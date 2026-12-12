@@ -1,0 +1,52 @@
+using System.Text.Json;
+using VillageSample;
+
+internal static class AgreementTests
+{
+    internal static async Task Run(Action<bool,string> check)
+    {
+        string Key() => Guid.NewGuid().ToString("N");
+        var bed = new Site(4,5,6,0);
+        var v = Register.Found(Key(), "owner", "Oak", bed);
+        var t = new Proposal(v.World,v.Id,v.Revision,v.Owner,Key(),"mill",bed,Key(),100,12,20);
+        var yes = await t.Consider("mill",80,4);
+        var counter = await (t with { Ticket=Key() }).Consider("garden",90,0);
+        var tired = await (t with { Ticket=Key() }).Consider("mill",5,0);
+        var home = await (t with { Person=Key(), Ticket=Key(), Duty="home" }).Consider("garden",95,0);
+        Console.WriteLine($"native decisions {yes.Answer} {counter.Answer} {tired.Answer} {home.Answer}");
+        check(yes.Answer=="endorse" && counter.Answer=="counter" && tired.Answer=="decline" &&
+              home.Answer=="endorse","Society Sim evaluates offer against needs and preference");
+        void Reject(Func<Register> attempt,string message)
+        {
+            try { attempt(); } catch (Exception ex) when (ex is InvalidOperationException or InvalidDataException)
+            { check(true,message); return; }
+            throw new Exception(message);
+        }
+        Register Confirm(Register r,Endorsement e) => r.Confirm(e,"owner",e.Terms.Person,e.Terms.Ticket,50,13,true);
+        Reject(()=>Confirm(v,counter),"counter is not consent");
+        Reject(()=>Confirm(v,tired),"refusal is not consent");
+        Reject(()=>v.Confirm(yes,"other",t.Person,t.Ticket,50,13,true),"wrong issuer");
+        Reject(()=>v.Confirm(yes,"owner",Key(),t.Ticket,50,13,true),"other resident");
+        Reject(()=>v.Confirm(yes,"owner",t.Person,Key(),50,13,true),"different offer");
+        Reject(()=>v.Confirm(yes,"owner",t.Person,t.Ticket,100,13,true),"expired offer");
+        Reject(()=>v.Confirm(yes,"owner",t.Person,t.Ticket,50,13,false),"lost bed");
+        var joined = Confirm(v,yes);
+        check(Confirm(joined,yes)==joined && joined.History.Length==1,"duplicate confirmation returns original");
+        Reject(()=>Confirm(joined,home),"stale proposal");
+        var competing = await (home.Terms with {Ticket=Key(),Revision=joined.Revision}).Consider("garden",95,0);
+        Reject(()=>Confirm(joined,competing),"one bed only");
+        var room = Confirm(v,home);
+        check(room.Active(home.Terms.Person,13)!=null && !room.Allows(v.Owner,home.Terms.Person,"mill",13,home.Terms.Ticket),"housing no work");
+        byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(joined);
+        Reject(()=>Register.Decode(bytes,Key()),"other save");
+        Reject(()=>Register.Decode(JsonSerializer.SerializeToUtf8Bytes(joined with {Schema=2}),v.World),"unknown schema");
+        var saved = Register.Decode(bytes,v.World);
+        bool Allowed(Register r,double hour=13) => r.Allows("owner",t.Person,"mill",hour,t.Ticket);
+        check(Allowed(saved) && !Allowed(v) && !Allowed(saved,20) && !Allowed(saved,11),"restore, rewind and expiry");
+        check(!saved.Allows("other",t.Person,"mill",13,t.Ticket) &&
+              !saved.Allows("owner",t.Person,"workshop",13,t.Ticket),"foreign owner and wrong duty");
+        Reject(()=>saved.Release("other",t.Ticket),"unauthorized dismissal");
+        var ended = saved.Release("owner",t.Ticket);
+        check(!Allowed(ended) && !Allowed(Confirm(ended,yes)),"dismissal and stale replay");
+    }
+}

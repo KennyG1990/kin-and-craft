@@ -1,0 +1,185 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace VillageSample
+{
+    // The game thread captures values only. The simulation owns memory, access, ranking and messages.
+    internal sealed record Witness(string Save, string Identity, string Name, string Trade, string Story,
+        string Opinion, string Preference, string Activity, string[] Work, Appearance Looks = null);
+    internal sealed record Packet(JsonElement Messages, string Method, int Vectors, int Evidence,
+        string Status, string Text, int Calls);
+
+    internal sealed partial class Society : IDisposable
+    {
+        readonly Process child;
+        readonly CancellationToken token;
+        int requestId;
+        static string Home => Environment.GetEnvironmentVariable("VILLAGE_SOCIETY_HOME");
+        static string Program => Path.Combine(Home, "engine", "SocietySim.Cli.exe");
+        internal static bool Installed => Path.IsPathFullyQualified(Home ?? "") && File.Exists(Program);
+        static string Alias(string s) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(s)))[..24];
+
+        Society(string manifest, string slot, bool semantic, CancellationToken cancel)
+        {
+            token = cancel;
+            var start = new ProcessStartInfo(Program) {
+                UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true,
+                RedirectStandardOutput = true, StandardInputEncoding = new UTF8Encoding(false),
+                StandardOutputEncoding = Encoding.UTF8, WorkingDirectory = Path.GetDirectoryName(Program)
+            };
+            start.ArgumentList.Add("connect");
+            start.ArgumentList.Add(manifest);
+            start.ArgumentList.Add(slot);
+            // Never inherit a provider choice or give the engine another game's key.
+            start.Environment.Remove("PLAYER2_API_KEY");
+            start.Environment.Remove("OPENROUTER_API_KEY");
+            start.Environment["SOCIETYSIM_ALLOW_METERED_PLAYER2"] = semantic ? "1" : "0";
+            start.Environment["SOCIETYSIM_PLAYER2_GAME_KEY"] = Player2.GameId;
+            child = Process.Start(start) ?? throw new IOException("Society Sim failed to start.");
+        }
+
+        async Task<JsonElement> Read()
+        {
+            var line = await child.StandardOutput.ReadLineAsync(token).ConfigureAwait(false);
+            if (line == null) throw new InvalidDataException("Society Sim stopped.");
+            using var doc = JsonDocument.Parse(line);
+            return doc.RootElement.Clone();
+        }
+
+        async Task<JsonElement> Call(string op, object data)
+        {
+            token.ThrowIfCancellationRequested();
+            var line = JsonSerializer.Serialize(new { id = ++requestId, op, data });
+            await child.StandardInput.WriteLineAsync(line.AsMemory(), token).ConfigureAwait(false);
+            var result = await Read().ConfigureAwait(false);
+            if (result.GetProperty("id").GetInt32() != requestId || !result.GetProperty("ok").GetBoolean())
+                throw new InvalidDataException("Society Sim refused " + op);
+            return result.GetProperty("result");
+        }
+
+        public void Dispose()
+        {
+            try { child.StandardInput.Close(); } // connect drains on EOF
+            finally { child.Dispose(); }
+        }
+
+        internal static async Task<Packet> Compile(Witness w, string question, int port, CancellationToken cancel,
+            Func<JsonElement, bool, Task<string>> complete)
+        {
+            if (!Installed || string.IsNullOrWhiteSpace(w.Save) || !Guid.TryParseExact(w.Identity, "N", out _) ||
+                w.Work.Any(string.IsNullOrWhiteSpace)) throw new InvalidDataException("Incomplete resident history.");
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+            deadline.CancelAfter(TimeSpan.FromSeconds(75));
+            var world = Alias(w.Save);
+            var root = Path.Combine(Home, "worlds", world);
+            Directory.CreateDirectory(root);
+            var manifest = Path.Combine(root, "manifest.json");
+            var slot = Path.Combine(root, "world.sim");
+            var settings = JsonSerializer.Serialize(new {
+                version = 1, world, provides = new[] { "actorIds", "witnesses" },
+                enable = new[] { "identity", "memory", "retrieval" }
+            });
+            bool fresh = !File.Exists(manifest) && !File.Exists(slot);
+            if (fresh)
+            {
+                using var file = new FileStream(manifest, FileMode.CreateNew, FileAccess.Write);
+                file.Write(Encoding.UTF8.GetBytes(settings));
+            }
+            else if (!File.Exists(slot) || File.ReadAllText(manifest) != settings)
+                throw new InvalidDataException("Wrong simulation database.");
+
+            // The pinned desktop provider targets port 4315. Never send a batch to a
+            // stale default port if Player2 has chosen another one.
+            bool semantic = port == 4315 && Environment.GetEnvironmentVariable("VILLAGE_SEMANTIC") == "1";
+            using var host = new Society(manifest, slot, semantic, deadline.Token);
+            var hello = await host.Read();
+            if (!hello.GetProperty("ready").GetBoolean() || hello.GetProperty("world").GetString() != world ||
+                hello.GetProperty("version").GetInt32() != 1) throw new InvalidDataException("World mismatch.");
+            return await host.Retrieve(w, "npc/" + Alias(world + "/" + w.Identity), question, semantic, complete);
+        }
+
+        async Task<Packet> Retrieve(Witness w, string actor, string question, bool semantic,
+            Func<JsonElement, bool, Task<string>> complete)
+        {
+            const string listener = "local-player";
+            await Call("registerActor", new { actorId = listener });
+            await Call("bindActor", new { hostKey = "resident/" + w.Identity, actorId = actor,
+                kind = "villager", roles = new[] { w.Trade }, tags = new[] { w.Preference }, capabilities = new[] { "witness" } });
+            Task<JsonElement> Learn(string domain, string text, int tick = 0, string basis = "canon", string key = null) =>
+                Call("learn", new { recordId = actor + "/" + (key ?? domain), domain, basis, source = actor, tick, text,
+                    knownTo = new[] { actor }, discloseTo = new[] { listener } });
+
+            await Learn("persona", $"I am {w.Name}, a {w.Trade}. {w.Story} I prefer {w.Preference} work.");
+            await Learn("relationship", w.Opinion, basis: "belief");
+            for (int i = 0; i < w.Work.Length; i++)
+                await Call("observe", new { eventId = actor + "/mill/" + (i + 1), tick = i + 1,
+                    text = w.Work[i], witnesses = new[] { actor }, site = "mill", kind = "work", subject = "flour" });
+            // Commit immutable facts before adding transient state. Do not persist the
+            // question, the current animation/activity, or any model-generated claim.
+            await Call("save", new { });
+            await Learn("world", $"My current activity is {w.Activity}.", w.Work.Length);
+            // Snapshot only. A change of clothes must not rewrite a durable persona.
+            if (w.Looks is { } look)
+            {
+                if (!string.IsNullOrEmpty(look.Hair)) await Learn("world", look.Hair, w.Work.Length, key: "hair");
+                if (look.Features.Length > 0) await Learn("world", look.Features, w.Work.Length, key: "features");
+                if (look.Outfit.Length > 0) await Learn("world", look.Outfit, w.Work.Length, key: "outfit");
+                if (look.Preference != null) await Learn("relationship", look.Preference, w.Work.Length, "belief", "taste");
+            }
+            var query = new { actorId = actor, listenerId = listener, question, asOfTick = w.Work.Length,
+                maxBytes = 3072, limit = 5 };
+            // The spoken compiler excludes anchors from factual choices. Let the
+            // engine rank persona, activity and witnessed work as eligible accounts.
+            int vectors = 0;
+            JsonElement prompt;
+            if (semantic)
+            {
+                var ticket = (await Call("beginContext", new { query, provider = "player2-desktop", maxDocuments = 8 }))
+                    .GetProperty("ticket").GetString();
+                while (true)
+                {
+                    var job = await Call("contextStatus", new { ticket });
+                    if (job.GetProperty("ticket").GetString() != ticket) throw new InvalidDataException("Ticket changed.");
+                    if (job.GetProperty("state").GetString() == "ready")
+                    {
+                        vectors = job.GetProperty("packet").GetProperty("withVectors").GetInt32();
+                        break;
+                    }
+                    await Task.Delay(50, token);
+                }
+                prompt = await Call("prepareReply", new { contextTicket = ticket, presentation = "spoken" });
+            }
+            else prompt = await Call("prepareReply", new { query, presentation = "spoken" });
+
+            string turn = prompt.GetProperty("turn").GetString();
+            var messages = prompt.GetProperty("messages");
+            int calls = 0;
+            async Task<string> Generate(JsonElement input, bool review)
+            {
+                token.ThrowIfCancellationRequested();
+                calls++;
+                return await complete(input, review).WaitAsync(token) ?? throw new IOException("Player2 unavailable.");
+            }
+            var response = prompt.GetProperty("needsModel").GetBoolean()
+                ? await Generate(messages, review: false) : "{\"choice\":0,\"line\":\"I don't know.\"}";
+            var result = await Call("resolveReply", new { turn, response });
+            if (result.GetProperty("status").GetString() == "needs-review")
+            {
+                string review = await Generate(result.GetProperty("reviewMessages"), review: true);
+                result = await Call("confirmReply", new { turn, response = review });
+            }
+            string status = result.GetProperty("status").GetString();
+            if (result.GetProperty("turn").GetString() != turn || status is not ("account" or "unknown" or "fallback"))
+                throw new InvalidDataException("Unverified dialogue.");
+            return new Packet(messages, prompt.GetProperty("method").GetString(), vectors,
+                prompt.GetProperty("options").GetArrayLength(), status, result.GetProperty("text").GetString(), calls);
+        }
+    }
+}

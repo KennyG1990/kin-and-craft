@@ -1,0 +1,38 @@
+{
+  "code": "resident",
+  "class": "villagersample.Resident",
+  "variantgroups": [{ "code": "person", "states": ["nell", "orin"] }],
+  "weight": 70,
+  "hitboxSize": { "x": 0.58, "y": 1.8 },
+  "deadHitboxSize": { "x": 0.58, "y": 0.45 },
+  "eyeHeight": 1.58,
+  "drops": [],
+  "attributes": {
+    "outfitConfigFileNameByType": {
+      "*-nell": "game:villageraccessories-female",
+      "*-orin": "game:villageraccessories-male"
+    }
+  },
+  "client": {
+    "renderer": "Shape",
+    "shapeByType": {
+      "*-nell": { "base": "game:entity/humanoid/villager-female" },
+      "*-orin": { "base": "game:entity/humanoid/villager-male" }
+    },
+    "animations": [
+      { "code": "idle", "animation": "idle", "blendMode": "Average", "triggeredBy": { "defaultAnim": true } }
+    ],
+    "behaviors": [
+      { "code": "repulseagents" },
+      { "code": "controlledphysics", "stepHeight": 1.01 },
+      { "code": "interpolateposition" }
+    ]
+  },
+  "server": {
+    "behaviors": [
+      { "code": "repulseagents" },
+      { "code": "controlledphysics", "stepHeight": 1.01 },
+      { "code": "health", "currenthealth": 20, "maxhealth": 20 }
+    ]
+  }
+}

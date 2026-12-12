@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Villagers/Player2.cs" />
+    <Compile Include="../Villagers/Society.cs" />
+    <Compile Include="../Villagers/Actions.cs" />
+    <Compile Include="../Villagers/Agreements.cs" />
+    <Compile Include="../Villagers/Appearance.cs" />
+    <Compile Include="../Villagers/LocalAddress.cs" />
+  </ItemGroup>
+</Project>

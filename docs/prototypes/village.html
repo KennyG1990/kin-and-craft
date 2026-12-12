@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>A conversation at Alder Mill · Village design study</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#28332f;color:#f2e6c9;font:16px/1.48 "Segoe UI",sans-serif;min-height:100vh}
+body:before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse at 70% 0,#e7cb97,#a3b1a9 45%,#5a736e 80%);z-index:-3}
+#ridge{position:fixed;bottom:0;width:100%;height:80vh;z-index:-2}
+main{max-width:1110px;margin:auto;padding:clamp(15px,4.5vh,70px) 18px}
+nav,header,footer,.row,.compose,.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+nav{justify-content:space-between;margin-bottom:12px;color:#211e16;font-weight:600}
+nav button{color:#fff1d2}nav button.active{background:#302b20;border-color:#f0c786;box-shadow:inset 0 -3px #edc379}
+header{border-bottom:1px solid #9c8053;background:linear-gradient(#453b30,#2f2b25);padding:14px 22px}
+strong,h1,h2,h3,p{margin:0}h1,h2{font:normal 27px/1.2 Georgia,serif;letter-spacing:.01em}h1{flex:1}h3,.label{font:bold 12px/1.45 "Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:.14em;color:#ddbd7e}
+.panel{border:2px solid #98784b;outline:3px solid #28231a;box-shadow:0 15px 50px #14120fa6;background:#2b2822}
+button,input,select{font:inherit;color:inherit;border:1px solid #837352;border-radius:3px;padding:9px 13px;background:#413b30;min-width:0}
+button{cursor:pointer;font-weight:600}button:hover:not(:disabled),button.active{background:#645436;border-color:#e2b66e}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #ffe1a0;outline-offset:2px}
+button.major{background:#e3be7b;color:#2c2115;border-color:#f6daa9}button.major:hover:not(:disabled){background:#f6d598}
+button:disabled{opacity:.55;cursor:default}input{background:#211f1b;border-color:#8f8268;flex:1}input::placeholder{color:#baa990}
+small,.muted{font-size:14px;color:#c7baa3}.good{color:#abd69a}
+.grid{display:grid;grid-template-columns:218px minmax(320px,1fr) 245px;min-height:480px}
+aside,.page{padding:21px}aside{background:#332f28;border-right:1px solid #594e3c}
+aside:last-child{border-left:1px solid #594e3c;border-right:0}
+.portrait{display:block;background:linear-gradient(#78867c,#46564d);border:1px solid #9a875d;margin-bottom:15px;width:100%;height:173px}
+hr{border:0;border-top:1px solid #605542;margin:17px 0}
+#log{height:clamp(235px,39vh,440px);overflow:auto;scrollbar-color:#8d7954 #292620;padding:21px}
+article{margin-bottom:18px}article p{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:3px}article b{color:#ebc783}.mine b{color:#a4c6bb}
+.center{display:flex;flex-flow:column;min-width:0;background:#24231f}
+#terms{background:#403a2c;border:1px solid #ab9156;padding:13px;margin:0 18px 8px}
+.compose{padding:15px 19px 5px;margin-top:auto;border-top:1px solid #65573e}
+#counter{padding:0 19px 15px;font-size:13px;display:flex;justify-content:space-between;color:#beaf93}
+aside button{display:block;width:100%;text-align:left;margin-top:9px;font-size:15px}
+footer{border-top:1px solid #806b47;padding:12px 20px;justify-content:space-between;background:#342e26}
+table{width:100%;border-collapse:collapse;text-align:left}td,th{padding:12px 8px;border-bottom:1px solid #5d503e}th{font-size:14px;color:#debf84}td select{padding:6px;width:78px}
+.scroll{overflow:auto;margin:14px 0 22px}section.page{min-height:456px}
+#details{padding:15px;background:#37342b;border:1px solid #66583e}
+label{display:flex;flex-flow:column;gap:5px;font-size:14px;color:#e2d5bb}
+#hint{font-size:14px;color:#e2d3b8}
+#entry{max-width:575px;margin:6vh auto;min-height:330px}#entry p{margin:18px 0}
+[hidden]{display:none!important}#notice{padding:10px 14px;background:#232520ec;margin:16px 0;color:#e5d8be;font-size:14px}
+@media(max-width:880px){.grid{grid-template-columns:1fr}.portrait{width:82px;height:88px;float:left;margin:0 16px 0 0}aside{padding:12px}aside hr,aside .extra{display:none}aside:last-child{display:flex;flex-wrap:wrap;gap:7px;align-items:center}aside button{width:auto}#log{height:245px}.compose{padding:12px}h1{font-size:21px}header{padding:12px}main{padding:14px 10px}.page{padding:12px}}
+</style></head>
+<body>
+<svg id="ridge" viewBox="0 0 1200 680" preserveAspectRatio="none" aria-hidden="true">
+<path fill="#6c817d" d="M0 30L194 160 350 80 680 225 900 25 1040 145 1200 64V680H0Z"/>
+<path fill="#54695c" d="M0 158L220 275 420 225 660 350 1000 231 1200 189V680H0Z"/>
+<path fill="#8d9064" d="M0 410Q315 371 582 440T1200 398V680H0Z"/>
+<path fill="#596647" d="M0 504L320 530 734 483 1200 543V680H0Z"/>
+<path fill="#394638" d="M0 590L620 560 1200 630V680H0Z"/>
+<g fill="#30483d"><path id="fir" d="M68 152L12 313H34L0 396H29L-12 488H61V532H76V488H144L106 396H133L98 313H121Z"/>
+<use href="#fir" transform="translate(1070 40)"/><use href="#fir" transform="translate(1150 170) scale(.75)"/><use href="#fir" transform="translate(95 218) scale(.6)"/></g></svg>
+<main><nav><span>ALDER MILL &nbsp; / &nbsp; Interactive design study</span><div class="row"><button id="chat">Conversation</button><button id="roster">Village · 1</button><button id="reset">Reset</button></div></nav>
+<div class="panel">
+<header><h1 id="title">A conversation by the mill</h1><small id="meta">Nearby · 3 blocks</small><button id="exit" aria-label="Leave conversation">Leave</button></header>
+<section id="entry" class="page" hidden><h2>Call out to a villager</h2><p>You can see Nell by the quern. Type her name, address a line to her or press Talk while facing her.</p><form id="call" class="row"><input id="name" aria-label="Name or addressed line" placeholder="Nell, what are you planting?" maxlength="240"><button class="major">Call</button></form><p><button id="talk">V &nbsp; Talk to Nell</button></p><small id="callNote" role="status"></small></section>
+<div class="grid" id="dialog">
+<aside><svg class="portrait" viewBox="0 0 64 64" shape-rendering="crispEdges" aria-label="Illustrated portrait of Nell" role="img">
+<path fill="#33423c" d="M0 48H64V64H0Z"/><path fill="#61402d" d="M17 15H48V50H16Z"/>
+<path fill="#b27445" d="M20 19H45V43H40V49H25V43H20Z"/>
+<path fill="#e2ae7a" d="M21 19H42V42H25V39H21Z"/><path fill="#704730" d="M18 17H43V22H33V26H27V29H21V45H17Z"/>
+<path fill="#503322" d="M23 29H29V31H23ZM35 29H41V31H35Z"/><path fill="#282419" d="M25 32H28V35H25ZM36 32H39V35H36Z"/>
+<path fill="#964731" d="M30 38H36V40H30Z"/><path fill="#35534c" d="M6 64V53H14V49H24V46H40V49H50V53H58V64Z"/>
+<path fill="#c8b88b" d="M21 47H26V50H38V47H43V51H38V54H26V51H21Z"/><path fill="#ba9957" d="M12 16H20V9H26V6H40V9H46V16H53V20H12Z"/>
+<path fill="#455c40" d="M19 13H46V16H19ZM43 8H47V12H43ZM47 4H51V8H47Z"/>
+<path fill="#eee0a0" d="M44 10H49V14H44ZM30 55H35V60H30Z"/></svg>
+<h2>Nell</h2><p>Botanist</p><p id="relation" class="good">Independent visitor</p>
+<hr><div class="extra"><h3>What you can see</h3><p class="muted">Chestnut hair under a woven hat. Dried leaves tucked into the band.</p></div></aside>
+<div class="center"><div id="log" role="log" aria-label="Conversation"></div>
+<div id="terms" hidden><h3>Proposed terms</h3><p>Gardening, food gathering and hauling for a daily meal and lodging. Start in Willow House, bed 2. Adjustable daytime shifts, initially 08–16 with sleep from 22–06.</p><small>Nell accepts these terms if you confirm.</small>
+<div class="actions"><button id="confirm" class="major">Confirm agreement</button><button id="cancel">Cancel</button></div></div>
+<form class="compose" id="send"><input aria-label="Message to Nell" id="draft" placeholder="Ask Nell a question…" maxlength="240" autocomplete="off"><button class="major">Send</button></form>
+<div id="counter"><span>Enter to send · Esc to leave</span><span id="count">0 / 240</span></div></div>
+<aside><h3>Conversation</h3>
+<button data-topic="Do you like your hair?">Ask about her hair</button>
+<button data-topic="What did you save from the flood?">Ask about the flood</button>
+<button data-topic="What work do you enjoy?">Ask about work</button>
+<hr><h3>Village</h3><button id="offer">Offer work &amp; a home</button><button id="manage" hidden>Manage duties</button><p class="muted extra" id="limits" style="margin-top:10px">Only members appear on the work roster.</p></aside>
+</div>
+<section id="village" class="page" hidden><h2>Work priorities</h2><p class="muted">1 urgent · 2 high · 3 normal · 4 low · Off skips a duty</p>
+<div class="scroll"><table><thead><tr><th>Member</th><th>Role</th><th>Growing</th><th>Milling</th><th>Wood</th><th>Food</th><th>Hauling</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div id="details"><h3 id="who"></h3><div class="row" id="fields" style="margin:10px 0"></div><div class="actions"><button id="apply" class="major">Apply changes</button><button id="discard">Discard edits</button><span id="change" role="status" class="good"></span></div></div></section>
+<footer><span id="hint">Choose a topic to draft a question, or type your own.</span><button id="back">Call by name</button></footer></div>
+<p id="notice">Design preview · Scripted replies and sample terms. Nothing is sent to Player2 or saved to the game. Reset starts over.</p></main>
+<script>
+'use strict'
+const el = id => document.getElementById(id)
+const listen = (id,fn) => el(id).addEventListener('click',fn)
+const jobs=['Growing','Milling','Wood','Food','Hauling']
+let active='Orin', dirty=false
+const roster={Orin:{role:'Miller',priorities:[null,1,4,3,2],home:'Mill loft',work:'Mill quern',shift:'06–14',sleep:'21–05'}}
+function view(which){
+ if(dirty && !confirm('Discard unsaved changes?'))return false
+ dirty=false
+ for(const id of ['entry','dialog','village'])el(id).hidden=id!==which
+ const isChat=which==='dialog', village=which==='village'
+ el('title').textContent=village?'Alder Mill':isChat?'A conversation by the mill':'On the village path'
+ el('meta').textContent=village?'Owner · '+(roster.Nell?'2 members':'1 member'):'Nearby · 3 blocks'
+ el('exit').hidden=which==='entry'
+ el('back').hidden=which==='entry'
+ el('hint').textContent=village?'Choose a member to inspect their schedule.':isChat?'Choose a topic to draft a question, or type your own.':'Try typing Nell or pressing V.'
+ el('chat').classList.toggle('active',isChat)
+ el('roster').classList.toggle('active',village)
+ if(!isChat)el('terms').hidden=true
+ if(village)draw()
+ else el(isChat?'draft':'talk').focus({preventScroll:true})
+ if(isChat)el('log').scrollTop=el('log').scrollHeight
+ return true
+}
+function line(who,words){
+ const a=document.createElement('article'), b=document.createElement('b'), p=document.createElement('p')
+ if(who==='You')a.className='mine'
+ b.textContent=who
+ p.textContent=words
+ a.append(b,p)
+ el('log').append(a)
+ el('log').scrollTop=el('log').scrollHeight
+}
+function ask(message){
+ const text=message.trim()
+ if(!text)return
+ line('You',text)
+ let answer='I can tell you about the garden, the flood or my hair.'
+ if(/hair|hat/i.test(text))answer='I like the chestnut brown of my hair. The hat keeps the sun off while I plant.'
+ else if(/flood|seed/i.test(text))answer='I saved the last seeds from the flooded garden. I still keep a handful in reserve.'
+ else if(/plant|work|grow|garden/i.test(text))answer='Give me a patch of ground. I can mill grain, but I would rather grow it.'
+ else if(/hire|join|offer/i.test(text))answer=roster.Nell?'We already have an agreement.':'I would like to see the terms before I decide.'
+ line('Nell',answer)
+}
+function count(){el('count').textContent=el('draft').value.length+' / 240'}
+el('draft').oninput=count
+el('send').onsubmit=e=>{e.preventDefault();ask(el('draft').value);el('draft').value='';count();el('draft').focus()}
+for(const b of document.querySelectorAll('[data-topic]'))b.onclick=()=>{el('draft').value=b.dataset.topic;count();el('draft').focus()}
+listen('chat',()=>view('dialog'))
+listen('roster',()=>view('village'))
+for(const id of ['exit','back'])listen(id,()=>view('entry'))
+listen('talk',()=>{view('dialog');line('Nell','What can I do for you?')})
+el('call').onsubmit=e=>{
+ e.preventDefault()
+ const m=el('name').value.trim().match(/^Nell(?:[!?]?|[:,]\s*(.+))$/i)
+ if(!m){el('callNote').textContent='This sample recognizes Nell. Other lines would stay in normal chat.';return}
+ el('name').value='';el('callNote').textContent=''
+ view('dialog')
+ if(m[1])ask(m[1]);else line('Nell','Yes? I’m listening.')
+}
+listen('offer',()=>{
+ if(roster.Nell||!el('terms').hidden)return
+ line('You','Would you join us as a gardener at Alder Mill?')
+ line('Nell','A bed and a daily meal for a daytime shift? I would take that.')
+ el('terms').hidden=false
+})
+listen('cancel',()=>{el('terms').hidden=true;line('You','Let’s leave it for now.')})
+listen('confirm',()=>{
+ if(roster.Nell||el('terms').hidden)return
+ roster.Nell={role:'Gardener',priorities:[1,null,null,2,3],home:'Willow House · 2',work:'Terrace garden',shift:'08–16',sleep:'22–06'}
+ active='Nell'
+ el('terms').hidden=true;el('offer').hidden=true;el('manage').hidden=false
+ el('roster').textContent='Village · 2'
+ el('relation').textContent='Member · Gardener'
+ el('limits').textContent='Joined Alder Mill. Gardening, food and hauling are agreed.'
+ line('Agreement confirmed','Nell joined Alder Mill as a gardener.')
+})
+listen('manage',()=>{active='Nell';view('village')})
+function choice(label,values,selected){
+ const s=document.createElement('select')
+ s.setAttribute('aria-label',label)
+ for(const v of values)s.add(new Option(v,v,false,String(v)===String(selected)))
+ s.onchange=()=>{dirty=true;el('change').textContent='Unsaved changes'}
+ return s
+}
+function draw(){
+ el('rows').replaceChildren()
+ for(const [name,person] of Object.entries(roster)){
+  const row=el('rows').insertRow()
+  const button=document.createElement('button');button.textContent=name;button.classList.toggle('active',name===active)
+  button.onclick=()=>{if(!dirty||confirm('Discard unsaved changes?')){active=name;draw()}}
+  row.insertCell().append(button)
+  row.insertCell().textContent=person.role
+  person.priorities.forEach((value,i)=>{
+   const cell=row.insertCell()
+   if(value===null){cell.textContent='Locked';cell.title='Outside this agreement';cell.className='muted';return}
+   const s=choice(name+' '+jobs[i],[1,2,3,4,'Off'],value)
+   s.dataset.person=name;s.dataset.job=i;cell.append(s)
+  })
+ }
+ el('who').textContent=active+' · Home and schedule'
+ el('fields').replaceChildren()
+ const person=roster[active]
+ const fields={home:['Home',[person.home,'Cottage · 1','Cottage · 2']],work:['Workplace',active==='Nell'?['Terrace garden','Orchard']:['Mill quern','River quern']],shift:['Work',['06–14','08–16','10–18']],sleep:['Sleep',['21–05','22–06','23–07']]}
+ for(const [field,[title,values]] of Object.entries(fields)){
+  const label=document.createElement('label')
+  label.textContent=title
+  const s=choice(title,[...new Set(values)],person[field]);s.id='f-'+field
+  label.append(s);el('fields').append(label)
+ }
+ dirty=false;el('change').textContent=''
+}
+listen('apply',()=>{
+ const fail=msg=>{el('change').textContent=msg}
+ const home=el('f-home').value
+ if(Object.entries(roster).some(([n,p])=>n!==active&&p.home===home))return fail('That bed is occupied.')
+ if(el('f-shift').value==='06–14'&&el('f-sleep').value==='23–07')return fail('Work and sleep overlap.')
+ for(const s of el('rows').querySelectorAll('select'))roster[s.dataset.person].priorities[s.dataset.job]=s.value
+ for(const k of ['home','work','shift','sleep'])roster[active][k]=el('f-'+k).value
+ dirty=false;el('change').textContent='Applied in preview'
+})
+listen('discard',draw)
+listen('reset',()=>location.reload())
+document.onkeydown=e=>{
+ if(e.key==='Escape')view('entry')
+ if(!el('entry').hidden && e.key.toLowerCase()==='v' && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey && !e.target.matches('input,select,textarea')){e.preventDefault();el('talk').click()}
+}
+line('Nell','The ground by the mill is still damp. I could plant here tomorrow.')
+line('You','Have you always been a gardener?')
+line('Nell','I spent nine winters at the quern. These days I like to see what comes up from the soil.')
+view('dialog')
+</script></body></html>

@@ -1,0 +1,88 @@
+# VS Villagers
+
+A development mod for **Vintage Story** about residents who have their own lives. Nell prefers
+gardening even though she is the better miller. Orin can choose to rest before finishing your
+order. Neither owes you a shift just because you found them.
+
+[Project board](https://github.com/users/KennyG1990/projects/66) · [Milestones](https://github.com/KennyG1990/vs-villagers/issues/1) · [Editor](https://github.com/KennyG1990/vs-live) · [Society Sim](https://github.com/KennyG1990/society-sim) · [Glossary](GLOSSARY.md)
+
+**Private development build.** Tested in isolated Windows single-player worlds with Vintage
+Story 1.22.7. There is no supported release for existing saves or multiplayer. Keep the
+internal ID `villagersample` intact when testing a previous fixture.
+
+## What you can try
+
+| Area | Observed in the test village | Still to prove |
+| --- | --- | --- |
+| People | Two residents with biographies, preferences, appearance and separate memories | A growing population with independent daily routines |
+| Conversation | Address a nearby resident by name or through a chat panel | Sustained dialogue across changing world conditions |
+| Membership | A resident can refuse or counter an offer. A confirmed milling agreement grants limited work rights. | Long-term contracts, schedules and management across villages |
+| Work | Orin navigated the mill door in both directions, rested, ground real grain and left flour in the quern. | Collection, carrying and delivery to a designated store |
+| Trades | Stock for six professions, a forge, anvil, bloomery, working querns and separate storage | Complete orders for the smith, botanist, arborist, potter and glassmaker |
+
+These are development observations from the [editor trials](https://github.com/KennyG1990/vs-live/issues/270).
+The [trade plan](docs/specs/village-trades.md) defines what each profession needs to demonstrate.
+Imported specs and their original issue numbers refer to the editor project. Follow the current
+board decisions and the agreement guide for permissions.
+
+## How a shift works
+
+1. The game checks the agreement and observes usable locations, inventory and needs.
+2. [Society Sim](Villagers/Actions.cs) selects among the offered actions. Vintage Story handles
+   navigation, [doors](Villagers/Passage.cs), collisions, claims and inventory changes.
+3. The game reports success or refusal. A missing receipt suspends uncertain work for review.
+   The [memory integration](Villagers/Society.cs) separates people and saves.
+4. Optional [Player2 dialogue](Villagers/Player2.cs) uses the simulation's compiled context.
+   Dialogue cannot grant work rights or modify inventory.
+
+## Development setup
+
+Use PowerShell, Git, the .NET 10 SDK and a separate clean checkout of
+[Society Sim at the tested revision](https://github.com/KennyG1990/society-sim/tree/83e6f12e8c97c0f393980e212c6877f3f41cab54).
+Start at this repository's root. The helper checks the revision and requires a fresh output path.
+
+```powershell
+. ./scripts/village-sim.ps1 -Source ../society-sim -Output ./run/local-01
+dotnet build ./tests/Transport.csproj
+dotnet run --no-build --project ./tests/Transport.csproj -- agreements
+dotnet run --no-build --project ./tests/Transport.csproj -- actions
+dotnet run --no-build --project ./tests/Transport.csproj -- simulation
+```
+
+These contract checks use a test HTTP handler and disposable simulation data. The memory
+test deliberately damages and restores a scratch checkpoint. Never point tests at a live
+simulation directory. The full mod compiles inside the game through vs-live.
+
+### In the editor
+
+Use the [vs-live harness](https://github.com/KennyG1990/vs-live/blob/codex/editor-integration-278/docs/howto/use-the-harness.md)
+from the same shell so the game inherits `VILLAGE_SOCIETY_HOME`. Reserve the editor's game lock.
+Use a disposable world whose name exactly matches `VSLIVE_TEST_WORLD` and begins with
+`vs-live-test-`. Open a scratch copy of [Villagers](Villagers) containing `modinfo.json`.
+Keep the repository itself outside the game's Mods directory.
+
+Spawn `villagersample:resident-orin` and `villagersample:resident-nell` from the Outliner.
+Provide a bed, an accessible manual quern and grain. Follow the [agreement walkthrough](docs/howto/village-agreement.md)
+to offer a shift, confirm consent and check the result. Verify inventory on the server.
+Keep the save and matching simulation data together for recovery tests.
+
+### Optional dialogue
+
+Start with Player2 off. Use `.villagechat Orin` nearby for the interaction panel. The
+**Talk to villager** key defaults to V when available. Use `.villageai` for status.
+Enabling `.villagechat on` may send questions, memories and character details to a cloud
+service. Use `.villagechat off` to stop. The integration sends a health heartbeat first
+and identifies this mod on every request. Semantic retrieval is separately opt-in through
+the helper's `-Semantic` switch and may incur charges. Keep credentials out of this repository.
+
+## Where work belongs
+
+- [Mod board](https://github.com/users/KennyG1990/projects/66) tracks residents, village rules,
+  trades, regressions and packaging. Start with [AGENTS.md](AGENTS.md) and [workflow v4](WORKFLOW.md).
+- [Editor board](https://github.com/users/KennyG1990/projects/13) tracks live editing, diagnostics
+  and harness capabilities. Reproduce editor failures there and rerun the mod scenario after the fix.
+- [Society Sim issues](https://github.com/KennyG1990/society-sim/issues) track general simulation
+  problems. Give the input, required output and a second example outside this game.
+
+The game, third-party map, account data, simulation databases and generated evidence are excluded.
+No redistribution license or public release is implied.

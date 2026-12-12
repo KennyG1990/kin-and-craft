@@ -1,0 +1,277 @@
+using System;
+using System.Threading.Tasks;
+using Vintagestory.API.Common;
+using Vintagestory.API.Common.Entities;
+using Vintagestory.API.MathTools;
+using Vintagestory.API.Server;
+
+namespace VillageSample
+{
+    public partial class Resident
+    {
+        sealed class Execution
+        {
+            internal Society.Actions Engine;
+            internal string Identity, Owner, WorldId, Material;
+            internal BlockPos Site;
+            internal IInventory StationSlots;
+            internal ItemStack Grain;
+            internal Task<Step> Choice;
+            internal Step Intent;
+            internal Task<string> Receipt;
+            internal bool Terminal, Cancelled;
+            internal int Replans;
+            internal Passage Gate;
+            internal bool Surveyed;
+            internal int Crossings;
+            internal int Ticks;
+            internal float Time;
+        }
+
+        Execution action;
+        internal bool Settling => action != null || Read("unsettled") != "";
+
+        internal bool InTestWorld()
+        {
+            var name = Environment.GetEnvironmentVariable("VSLIVE_TEST_WORLD");
+            return name != null && name.StartsWith("vs-live-test-", StringComparison.Ordinal) &&
+                Api is ICoreServerAPI api && api.WorldManager.SaveGame.WorldName == name;
+        }
+
+        // The game owns all entity and inventory reads. No CLI work or blocking waits here.
+        void SimulateWork(float dt)
+        {
+            if (Read("unsettled") != "") { StopForReview("Unconfirmed action"); return; }
+            var site = Station;
+            var ownerId = Attributes.GetString(Key + "owner");
+            var owner = World.PlayerByUid(ownerId);
+            if (owner == null || Pos.Dimension != site.dimension ||
+                Pos.SquareDistanceTo(site.X + .5, site.Y, site.Z + .5) > 400 ||
+                World.BlockAccessor.GetChunkAtBlockPos(site) == null ||
+                !ReferenceEquals(World.GetEntityById(EntityId), this))
+            {
+                Decline("Station or owner unavailable");
+                return;
+            }
+            bool workshop = Read("job") == "workshop";
+            var slots = workshop ? Basket(World, site, owner) : Quern(World, site, owner);
+            if (workshop && slots == null) { Decline("Workshop unavailable"); return; }
+            if (slots == null) { Decline("Quern unavailable"); return; }
+            bool near = Adjacent(site);
+            if (!workshop && near && action == null && (slots[0].Empty || !slots[1].Empty))
+            {
+                Write("activity", !slots[1].Empty ? "Collect the output first" : "Waiting for grain");
+                return;
+            }
+            if (action == null)
+            {
+                if (!Society.Installed || !Guid.TryParseExact(Read("identity"), "N", out _))
+                {
+                    StopForReview("Society Sim or identity unavailable");
+                    return;
+                }
+                action = new Execution {
+                    Identity = Read("identity"), WorldId = World.SavegameIdentifier, Owner = ownerId,
+                    Site = site.Copy(), StationSlots = slots,
+                    Engine = new Society.Actions(World.SavegameIdentifier, Read("identity"), "order-" + (Stat("orders") + 1),
+                        new Need("access", 0), new Need("energy", Stat("energy"), 3), new Need("order", 0),
+                        new Need("satiety", Stat("satiety"), 2), new Need("materials", 0))
+                };
+                Api.Event.OnEntityDespawn += EndExecution;
+            }
+            var a = action;
+            if (a.Identity != Read("identity") || a.WorldId != World.SavegameIdentifier || a.Owner != ownerId ||
+                !a.Site.Equals(site) || !ReferenceEquals(slots, a.StationSlots))
+            {
+                Decline("Assignment changed");
+                return;
+            }
+            if (workshop)
+            {
+                WorkshopTick(a, owner, near, dt);
+                return;
+            }
+            var input = slots[0].Itemstack;
+            string material = input?.Collectible?.Code?.ToString();
+            var product = input?.Collectible.GetGrindingProperties(World, input)?.GroundStack?.ResolvedItemstack;
+            string invalid = input == null ? "Waiting for grain" : !slots[1].Empty ? "Collect the output first" :
+                input.StackSize < 1 || input.Collectible.Code.Domain != "game" ||
+                input.Collectible.Code.FirstCodePart() != "grain" || product == null ? "Need a grain with a milling recipe" : null;
+            // A worker can be sent ahead of a delivery. Once supplied, changing the batch
+            // invalidates the trip, even if the replacement has the same item code.
+            if (a.Grain != null && (!ReferenceEquals(input, a.Grain) || invalid != null))
+            {
+                Decline("Mill supplies changed. Reassign the order.");
+                return;
+            }
+            if (invalid == null) a.Grain = input;
+            if (a.Choice == null && a.Intent == null)
+            {
+                if (near && invalid != null)
+                {
+                    Write("activity", invalid);
+                    ReleaseExecution();
+                    return;
+                }
+                if (near && Read("input") != material)
+                {
+                    Write("input", material);
+                    Stat("progress", 0);
+                }
+                int duration = 32 - Stat("milling");
+                int progress = Stat("progress");
+                if (duration < 1 || progress < 0 || progress >= duration) { StopForReview("Invalid work progress"); return; }
+                a.Material = material;
+                var station = $"{site.dimension}-{site.X}-{site.Y}-{site.Z}";
+                var work = near
+                    ? new Offer("mill", station + "/" + material, duration - progress, 0,
+                        new Effect("order", 100), new Effect("energy", -(8 - progress * 8 / duration)))
+                    : new Offer("walk", station, 1, (int)Pos.SquareDistanceTo(site.X, site.Y, site.Z), new Effect("access", 100));
+                var rest = new Offer("rest", "here", 40, 0, new Effect("energy", 40));
+                Write("activity", "Choosing next action");
+                a.Choice = Task.Run(() => a.Engine.Choose(work, rest));
+                return;
+            }
+            if (a.Choice != null && !AcceptChoice(a)) return;
+            a.Time += dt;
+            var verb = a.Intent.Offer.Verb;
+            if (verb == "walk")
+            {
+                if (PassageStep(a, owner, dt)) return;
+                if (near)
+                {
+                    Halt();
+                    if (a.Time >= .25f) Acknowledge(true, false);
+                }
+                else
+                {
+                    Approach(site, dt);
+                    if (!Assigned) Acknowledge(false, true);
+                }
+                return;
+            }
+            if (a.Time < .25f) return;
+            a.Time = 0;
+            a.Ticks++;
+            if (verb == "rest")
+            {
+                Write("activity", "Resting");
+                Stat("energy", Math.Min(100, Stat("energy") + 1));
+                if (a.Ticks == a.Intent.Offer.Duration)
+                {
+                    Stat("rests", Stat("rests") + 1);
+                    Acknowledge(true, false);
+                }
+                return;
+            }
+            if (verb != "mill" || !near || invalid != null || material != a.Material)
+            {
+                Decline(invalid ?? "Inputs or position changed");
+                return;
+            }
+            MillTick(site, slots, material, product);
+        }
+
+        bool AcceptChoice(Execution a)
+        {
+            if (!a.Choice.IsCompleted) return false;
+            if (!a.Choice.IsCompletedSuccessfully)
+            {
+                StopForReview(a.Choice.Exception?.GetBaseException().Message ?? "Decision cancelled");
+                return false;
+            }
+            a.Intent = a.Choice.Result;
+            a.Choice = null;
+            if (a.Intent == null) { StopForReview("No feasible action"); return false; }
+            a.Time = 0;
+            a.Ticks = 0;
+            Write("decision", a.Intent.Offer.Verb);
+            World.Logger.Notification("Village Society Sim intent {0} {1} score {2}", a.Intent.Token, a.Intent.Offer.Verb, a.Intent.Score);
+            return true;
+        }
+
+        void Acknowledge(bool success, bool terminal)
+        {
+            var a = action;
+            if (a.Receipt != null) return;
+            a.Terminal = terminal;
+            int elapsedTicks = a.Intent.Offer.Verb == "walk" ? (int)(a.Time * 4) : a.Ticks;
+            a.Receipt = Task.Run(() => a.Engine.Settle(a.Intent, success, elapsedTicks));
+        }
+
+        bool PollResult()
+        {
+            var a = action;
+            if (a.Cancelled && a.Receipt == null)
+            {
+                SuspendAction();
+                return false;
+            }
+            if (a.Receipt == null) return true;
+            if (!a.Receipt.IsCompleted) return false;
+            if (!a.Receipt.IsCompletedSuccessfully)
+            {
+                StopForReview(a.Receipt.Exception?.GetBaseException().Message ?? "Receipt unavailable");
+                return false;
+            }
+            string outcome = a.Receipt.Result;
+            World.Logger.Notification("Village Society Sim receipt {0} {1} {2}", a.Intent.Token, a.Intent.Offer.Verb, outcome);
+            if (Read("unsettled") == a.Intent.Token) Write("unsettled", "");
+            Write("result", a.Intent.Offer.Verb + " " + outcome);
+            Write("decision", "");
+            a.Intent = null;
+            a.Receipt = null;
+            if (a.Terminal) ReleaseExecution();
+            return false;
+        }
+
+        void Decline(string reason)
+        {
+            Halt();
+            Write("activity", reason);
+            if (Assigned) Write("job", "blocked");
+            SuspendAction();
+        }
+
+        void SuspendAction()
+        {
+            var a = action;
+            if (a == null) return;
+            a.Cancelled = true;
+            if (a.Gate?.OpenedHere == true)
+            {
+                Write("activity", Read("activity") + " Check the interrupted door.");
+                World.Logger.Warning("Village passage interrupted at {0}, inspect before continuing", a.Gate.At);
+                a.Gate = null;
+            }
+            if (a.Receipt != null) { a.Terminal = true; return; }
+            if (a.Choice != null && !AcceptChoice(a)) return;
+            if (a.Intent != null) Acknowledge(false, true);
+            else ReleaseExecution();
+        }
+
+        void StopForReview(string reason)
+        {
+            Halt();
+            if (Assigned) Write("job", "blocked");
+            Write("activity", "Action suspended. Review required.");
+            World.Logger.Warning("Village Society Sim suspended: {0}", reason);
+            ReleaseExecution();
+        }
+
+        void EndExecution(Entity entity, EntityDespawnData reason)
+        {
+            if (ReferenceEquals(entity, this)) ReleaseExecution();
+        }
+
+        void ReleaseExecution()
+        {
+            var a = action;
+            if (a == null) return;
+            Api.Event.OnEntityDespawn -= EndExecution;
+            action = null;
+            Task pending = (Task)a.Receipt ?? a.Choice ?? Task.CompletedTask;
+            _ = pending.ContinueWith(t => { _ = t.Exception; a.Engine.Dispose(); }, TaskScheduler.Default);
+        }
+    }
+}

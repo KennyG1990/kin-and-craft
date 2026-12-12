@@ -1,0 +1,288 @@
+using System;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using System.Threading.Tasks;
+using Vintagestory.API.Common;
+using Vintagestory.API.MathTools;
+using Vintagestory.API.Server;
+using Vintagestory.GameContent;
+
+namespace VillageSample
+{
+    // One server-thread authority per open save. Never copy the owner UID into chat
+    // or watched attributes. Pending decisions retain the exact live entity and player.
+    internal sealed class Membership
+    {
+        const string Key = "villagersample:membership";
+        static readonly ConditionalWeakTable<ISaveGame, Membership> open = new();
+        readonly ICoreServerAPI api;
+        readonly ISaveGame save;
+        byte[] observed;
+        Register roster;
+        Site bed;
+        string reviewed;
+        sealed record Pending(Resident Person, IPlayer Issuer, Proposal Offer, Task<Endorsement> Decision);
+        Pending pending;
+
+        internal static Membership For(ICoreServerAPI api)
+        {
+            var game = api.WorldManager.SaveGame;
+            if (game == null || game.WorldName != Environment.GetEnvironmentVariable("VSLIVE_TEST_WORLD") ||
+                !game.WorldName.StartsWith("vs-live-test-", StringComparison.Ordinal)) return null;
+            return open.GetValue(game, key => new Membership(api, key));
+        }
+
+        Membership(ICoreServerAPI api, ISaveGame game)
+        {
+            this.api = api;
+            save = game;
+            api.ChatCommands.Create("villagepact").RequiresPlayer().RequiresPrivilege(Privilege.controlserver)
+                .WithDescription("Found a settlement, select a bed, offer terms, review or confirm.")
+                .WithArgs(api.ChatCommands.Parsers.OptionalAll("action"))
+                .HandleWith(args => Command(args.Caller.Player, (string)args[0] ?? ""));
+        }
+
+        double Hour => api.World.Calendar.TotalHours;
+        string Clock(double hour)
+        {
+            int minutes = (int)Math.Floor((hour % api.World.Calendar.HoursPerDay) * 60);
+            return $"{minutes/60:00}:{minutes%60:00}";
+        }
+        static Site Place(BlockPos p) => new Site(p.X, p.Y, p.Z, p.dimension);
+
+        Register Read()
+        {
+            var raw = save.GetData(Key);
+            if (!ReferenceEquals(observed, raw))
+            {
+                roster = Register.Decode(raw, save.SavegameIdentifier);
+                observed = raw;
+            }
+            return roster;
+        }
+
+        void Store(Register before, Register next)
+        {
+            var bytes = JsonSerializer.SerializeToUtf8Bytes(next);
+            Register.Decode(bytes, save.SavegameIdentifier);
+            if (!ReferenceEquals(Read(), before)) throw new InvalidOperationException("Village changed. Review again.");
+            save.StoreData(Key, bytes);
+        }
+
+        bool Current(Resident person) => person != null && person.Alive && person.InTestWorld() &&
+            ReferenceEquals(api.World.GetEntityById(person.EntityId), person);
+
+        internal string Permit(Resident person, string uid, string duty)
+        {
+            if (!Current(person) || string.IsNullOrWhiteSpace(uid)) return null;
+            try
+            {
+                var v = Read();
+                var id = person.Read("identity");
+                var hour = Hour;
+                var grant = v?.Active(id, hour);
+                return grant != null && v.Allows(uid, id, duty, hour, grant.Terms.Ticket) ? grant.Terms.Ticket : null;
+            }
+            catch (Exception) { return null; }
+        }
+
+        internal void Died(Resident person)
+        {
+            var v = Read();
+            var g = v?.Active(person.Read("identity"), Hour);
+            if (g != null) Store(v, v.Release(v.Owner, g.Terms.Ticket));
+        }
+
+        bool Near(IPlayer who, Resident r) => Current(r) && r.Pos.Dimension == who.Entity.Pos.Dimension &&
+            r.Pos.SquareDistanceTo(who.Entity.Pos) <= 144 && api.World.LoadedEntities.Values.OfType<Resident>()
+                .Count(x => x.Alive && x.Read("identity") == r.Read("identity")) == 1;
+
+        bool Available(Register v, IPlayer owner, Site site)
+        {
+            if (site == null || site.Dimension != v.Centre.Dimension || site.Dimension != owner.Entity.Pos.Dimension ||
+                Math.Abs(site.X-v.Centre.X)>48 || Math.Abs(site.Z-v.Centre.Z)>48 || Math.Abs(site.Y-v.Centre.Y)>24 ||
+                v.History.Any(g => g.Current(Hour) && g.Terms.Bed == site)) return false;
+            var map = api.World.BlockAccessor;
+            var p = new BlockPos(site.X, site.Y, site.Z, site.Dimension);
+            bool Allowed(BlockPos here) => map.GetChunkAtBlockPos(here) != null &&
+                api.World.Claims.TestAccess(owner, here, EnumBlockAccessFlags.Use) == EnumWorldAccessResponse.Granted;
+            if (!Allowed(p) || map.GetBlockEntity(p) is not BlockEntityBed head || head.MountedBy != null) return false;
+            var code = map.GetBlock(p).Code.ToString();
+            if (!code.StartsWith("game:bed-") || !code.Contains("-head-")) return false;
+            var face = BlockFacing.FromCode(code.Split('-').Last());
+            if (face == null) return false;
+            var foot = p.AddCopy(face);
+            return Allowed(foot) && map.GetBlock(foot).Code.ToString() == code.Replace("-head-", "-feet-");
+        }
+
+        TextCommandResult Command(IPlayer who, string text)
+        {
+            try
+            {
+                if (!ReferenceEquals(For(api), this) || who?.Entity?.Alive != true ||
+                    string.IsNullOrWhiteSpace(who.PlayerUID) || !ReferenceEquals(api.World.PlayerByUid(who.PlayerUID), who))
+                    return TextCommandResult.Error("Village session unavailable.");
+                return TextCommandResult.Success(Handle(who, text.Split(' ', StringSplitOptions.RemoveEmptyEntries)));
+            }
+            catch (InvalidOperationException ex) { return TextCommandResult.Error(ex.Message); }
+            catch (Exception ex)
+            {
+                api.Logger.Warning("Village agreement suspended: {0}", ex.GetType().Name);
+                return TextCommandResult.Error("Village data unavailable. Review the save before continuing.");
+            }
+        }
+
+        static void Require(bool ok, string message)
+        {
+            if (!ok) throw new InvalidOperationException(message);
+        }
+
+        internal PactReply Discuss(IServerPlayer who, Resident person, PactRequest request)
+        {
+            PactReply Result(string state, string message, string ticket = "") =>
+                new PactReply(request.Request,request.Person,state,message,ticket);
+            try
+            {
+                Require(ReferenceEquals(api.World.PlayerByUid(who.PlayerUID),who) && who.Entity.Alive &&
+                    Near(who,person) && person.Read("identity")==request.Person && who.HasPrivilege(Privilege.controlserver),
+                    "This conversation is no longer available.");
+                var v = Read();
+                Require(v != null, "Found a village first. Use /villagepact found and a name.");
+                Require(who.PlayerUID == v.Owner, "Only the village owner can invite residents.");
+                if (request.Action is "mill" or "home" or "garden" or "workshop")
+                {
+                    Handle(who,new[] {"offer",person.EntityId.ToString(),request.Action});
+                    return Result("waiting","Considering your offer…",pending.Offer.Ticket);
+                }
+                Require(request.Action is "confirm" or "review" && Guid.TryParseExact(request.Ticket,"N",out _),
+                    "Unknown invitation.");
+                var existing = v.History.SingleOrDefault(g => g.Terms.Ticket==request.Ticket);
+                if (existing != null)
+                {
+                    Require(existing.Terms.Person==request.Person,"Different resident.");
+                    return existing.Current(Hour) ? Result("joined",person.GetName()+" already joined "+v.Name+".")
+                        : Result("closed","That agreement has ended.");
+                }
+                Require(pending != null && ReferenceEquals(pending.Person,person) && pending.Offer.Ticket==request.Ticket,
+                    "Offer changed. Please start again.");
+                if (request.Action=="review" && !pending.Decision.IsCompleted)
+                    return Result("waiting","Considering your offer…",request.Ticket);
+                string answer = Handle(who,new[] {request.Action,request.Ticket});
+                if (request.Action=="confirm") return Result("joined",person.GetName()+" joined "+v.Name+".");
+                return reviewed==request.Ticket ? Result("review",answer,request.Ticket) : Result("closed",answer);
+            }
+            catch (InvalidOperationException ex) { return Result("closed",ex.Message); }
+            catch (Exception ex)
+            {
+                api.Logger.Warning("Village invitation suspended: {0}",ex.GetType().Name);
+                return Result("closed","Village unavailable. Check the roster before retrying.");
+            }
+        }
+
+        string Handle(IPlayer who, string[] words)
+        {
+            var v = Read();
+            var uid = who.PlayerUID;
+            if (words.Length == 2 && words[0] == "found")
+            {
+                Require(v == null, "This world already has a village.");
+                var p = who.Entity.Pos.AsBlockPos;
+                Require(api.World.BlockAccessor.GetChunkAtBlockPos(p) != null &&
+                    api.World.BlockAccessor.GetBlock(p.DownCopy()).SideSolid[BlockFacing.UP.Index] &&
+                    // WorldMap.Get returns null for a region with no registered claims.
+                    api.World.Claims.Get(p) is not { Length: > 0 } &&
+                    api.World.Claims.Get(p.DownCopy()) is not { Length: > 0 } &&
+                    api.World.Claims.TestAccess(who,p,EnumBlockAccessFlags.BuildOrBreak)==EnumWorldAccessResponse.Granted,
+                    "Choose unclaimed solid ground.");
+                Require(words[1].Length <= 30 && words[1].All(char.IsLetterOrDigit), "Use a short village name.");
+                Store(null, Register.Found(save.SavegameIdentifier, uid, words[1], Place(p)));
+                return "Founded " + words[1] + ".";
+            }
+            Require(v != null, "Found a village first.");
+            Require(v.Owner == uid, "Only the village owner may manage this settlement.");
+            if (words.Length == 0 || words.SequenceEqual(new[] { "roster" }))
+            {
+                var active = v.History.Where(g => g.Current(Hour)).ToArray();
+                return $"{v.Name} · population {active.Length} · revision {v.Revision}. " +
+                    string.Join(", ", active.Select(g => g.Terms.Person[..8] + " " + g.Terms.Duty));
+            }
+            if (words.SequenceEqual(new[] { "bed" }))
+            {
+                var p = who.CurrentBlockSelection?.Position;
+                Require(p != null && who.Entity.Pos.SquareDistanceTo(p.X+.5,p.Y,p.Z+.5)<=25 && Available(v,who,Place(p)),
+                    "Look at the head of an available bed in this village.");
+                bed = Place(p);
+                pending = null;
+                return $"Selected bed {p.X},{p.Y},{p.Z}.";
+            }
+            if (words.Length == 3 && words[0] == "offer")
+            {
+                Require(long.TryParse(words[1], out long id) && words[2] is "home" or "mill" or "garden" or "workshop",
+                    "Choose a nearby resident and home, mill, garden or workshop.");
+                var r = api.World.GetEntityById(id) as Resident;
+                Require(Near(who,r) && !r.Assigned && !r.Settling && v.Active(r.Read("identity"),Hour)==null,
+                    "Resident unavailable or already a member.");
+                Require(Available(v,who,bed), "Select a free bed first.");
+                Require(pending == null || pending.Decision.IsCompleted, "A decision is still pending.");
+                var start = Hour;
+                var offer = new Proposal(v.World,v.Id,v.Revision,uid,r.Read("identity"),words[2],bed,
+                    Guid.NewGuid().ToString("N"), Environment.TickCount64 + 120000, start, start + 8);
+                string preference = r.Read("choice");
+                int energy = r.WatchedAttributes.GetInt("village:energy");
+                int experience = r.WatchedAttributes.GetInt("village:orders");
+                pending = new Pending(r, who, offer, Task.Run(() => offer.Consider(preference,energy,experience)));
+                return $"Considering {offer.Ticket}. Review before confirming.";
+            }
+            Require(words.Length==2 && Guid.TryParseExact(words[1],"N",out _), "Review, confirm or end with the exact ticket.");
+            var ticket = words[1];
+            var previous = v.History.SingleOrDefault(g => g.Terms.Ticket == ticket);
+            if (words[0] == "end")
+            {
+                Require(previous != null && previous.Current(Hour), "No active agreement.");
+                Store(v,v.Release(uid,ticket));
+                pending = null;
+                return "Agreement ended. Rights withdrawn.";
+            }
+            Require(words[0] is "review" or "confirm", "Unknown agreement action.");
+            if (previous != null)
+                return previous.Current(Hour) ? "Joined previously. Receipt " + ticket : "Closed receipt " + ticket;
+            var pnd = pending;
+            Require(pnd != null && pnd.Offer.Ticket == ticket && ReferenceEquals(pnd.Issuer,who) &&
+                pnd.Offer.Revision==v.Revision && Environment.TickCount64 < pnd.Offer.Deadline &&
+                Near(who,pnd.Person) && pnd.Person.Read("identity")==pnd.Offer.Person, "No current matching offer.");
+            Require(pnd.Decision.IsCompleted, "Decision pending.");
+            if (!pnd.Decision.IsCompletedSuccessfully)
+            {
+                _ = pnd.Decision.Exception;
+                throw new InvalidOperationException("Society Sim unavailable. No agreement.");
+            }
+            var answer = pnd.Decision.Result;
+            var t = pnd.Offer;
+            Require(answer.Terms == t, "Offer changed.");
+            if (words[0] == "review")
+            {
+                if (answer.Answer == "counter") return "Counteroffer. Ask about " + pnd.Person.Read("choice") + " instead.";
+                if (answer.Answer != "endorse") return "Offer declined.";
+                reviewed = t.Ticket;
+                string duty = t.Duty switch {
+                    "home" => "Housing only. No work.",
+                    "mill" => "Milling in exchange for lodging.",
+                    "garden" => "Gardening in exchange for lodging.",
+                    _ => "Workshop duty in exchange for lodging."
+                };
+                string nextDay = t.Ends % api.World.Calendar.HoursPerDay < t.Starts % api.World.Calendar.HoursPerDay
+                    ? " next day" : "";
+                return $"{pnd.Person.GetName()} accepts your offer in {v.Name}.\n{duty} No pay or meals.\n" +
+                    $"{Clock(t.Starts)} to {Clock(t.Ends)}{nextDay}   ·   Bed {t.Bed.X}, {t.Bed.Y}, {t.Bed.Z}";
+            }
+            Require(reviewed == ticket, "Review accepted terms before confirming.");
+            Require(!pnd.Person.Assigned && !pnd.Person.Settling, "Resident is busy.");
+            var next = v.Confirm(answer, uid, pnd.Person.Read("identity"),ticket,Environment.TickCount64,Hour,Available(v,who,t.Bed));
+            Store(v,next);
+            bed = null;
+            pending = null;
+            return "Joined " + v.Name + ". Receipt " + ticket;
+        }
+    }
+}

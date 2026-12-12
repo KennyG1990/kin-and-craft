@@ -1,0 +1,138 @@
+using System.Linq;
+using Newtonsoft.Json.Linq;
+using Vintagestory.API.Client;
+using Vintagestory.API.Common;
+using Vintagestory.API.MathTools;
+using Vintagestory.API.Server;
+
+namespace VillageSample
+{
+    public class Village : ModSystem
+    {
+        public override void Start(ICoreAPI api) => api.RegisterEntity("villagersample.Resident", typeof(Resident));
+
+        // Read when an arrival is created. Reopening a world must not replace earned energy.
+        internal static int ArrivalEnergy(ICoreAPI api, string person)
+        {
+            var asset = api.Assets.TryGet(new AssetLocation("villagersample:config/arrivals.json"));
+            try
+            {
+                var token = asset?.ToObject<JObject>()?[person];
+                if (token?.Type == JTokenType.Integer && int.TryParse(token.ToString(), out var energy)
+                    && energy is >= 0 and <= 100) return energy;
+            }
+            catch (Newtonsoft.Json.JsonException) { }
+            api.Logger.Warning("Missing or invalid starting energy for {0} in arrivals.json. Using 90.", person);
+            return 90;
+        }
+
+        static TextCommandResult Preview(ICoreAPI api) => TextCommandResult.Success(
+            $"New arrivals ({api.Side}) Nell {ArrivalEnergy(api, "nell")}, Orin {ArrivalEnergy(api, "orin")}.");
+
+        Conversation conversation;
+        public override void StartClientSide(ICoreClientAPI api)
+        {
+            api.ChatCommands.Create("villageenergy").WithDescription("Show client energy settings for new residents.")
+                .HandleWith(_ => Preview(api));
+            conversation = new Conversation(api);
+        }
+
+        public override void Dispose()
+        {
+            conversation?.Dispose();
+            base.Dispose();
+        }
+
+        public override void StartServerSide(ICoreServerAPI api)
+        {
+            api.ChatCommands.Create("villageenergy").RequiresPrivilege(Privilege.chat)
+                .WithDescription("Show server energy settings for new residents.").HandleWith(_ => Preview(api));
+            var command = api.ChatCommands.Create("village").RequiresPlayer().RequiresPrivilege(Privilege.controlserver)
+                .WithDescription("Manage a nearby sample mill shift.");
+            foreach (var action in new[] { "assign", "send", "pause", "resume", "load", "stock" })
+                command.BeginSubCommand(action).WithDescription("Mill shift / " + action)
+                    .WithArgs(api.ChatCommands.Parsers.OptionalLong("resident ID"))
+                    .HandleWith(args => Shift(api, args.Caller.Player, action,
+                        args.Parsers[0].IsMissing ? null : (long)args[0])).EndSubCommand();
+        }
+
+        static TextCommandResult Shift(ICoreServerAPI api, IPlayer player, string action, long? id)
+        {
+            var world = api.World;
+            var here = player.Entity.Pos;
+            var nearby = world.LoadedEntities.Values.OfType<Resident>()
+                .Where(r => r.Alive && r.Pos.Dimension == here.Dimension && r.Pos.SquareDistanceTo(here) <= 144).ToList();
+            var workers = nearby.Where(r => id.HasValue ? r.EntityId == id : r.Read("choice") == "mill").ToList();
+            if (workers.Count != 1) return TextCommandResult.Error(id.HasValue
+                ? $"No resident with ID {id} within twelve blocks."
+                : "Stand within twelve blocks of exactly one willing miller or add the resident ID from the Outliner.");
+            var worker = workers.Single();
+            var authority = Membership.For(api);
+            string duty = action == "send" && player.CurrentBlockSelection?.Position is BlockPos site &&
+                Resident.Basket(world,site,player)!=null ? "workshop" :
+                action is "assign" or "send" ? "mill" : worker.Read("assignedDuty");
+            var permit = authority?.Permit(worker,player.PlayerUID,duty);
+            if (permit == null || (action is not ("send" or "assign") && !worker.HasPermit(permit)))
+                return TextCommandResult.Error("No current village agreement for this work.");
+            if ((action == "send" || action == "assign") && !worker.Assigned && worker.Settling)
+                return TextCommandResult.Error("Wait for the previous action receipt.");
+            bool Reserved(BlockPos pos) => world.LoadedEntities.Values.OfType<Resident>()
+                .Any(r => r.Alive && r.Assigned && r.Station.Equals(pos));
+            if (action == "send")
+            {
+                if (worker.Assigned) return TextCommandResult.Error("Already assigned.");
+                var target = player.CurrentBlockSelection?.Position;
+                if (target != null && worker.InTestWorld() && target.dimension == here.Dimension &&
+                    here.SquareDistanceTo(target.X + .5, target.Y, target.Z + .5) <= 25 &&
+                    Resident.Basket(world, target, player) != null)
+                {
+                    if (Reserved(target)) return TextCommandResult.Error("Workshop already reserved.");
+                    return worker.StartWorkshop(target, player);
+                }
+                if (target == null || target.dimension != here.Dimension ||
+                    here.SquareDistanceTo(target.X + .5, target.Y, target.Z + .5) > 25 ||
+                    Resident.Quern(world, target, player) == null)
+                    return TextCommandResult.Error("Look at an available quern within five blocks.");
+                if (Reserved(target)) return TextCommandResult.Error("Another miller has this quern.");
+                worker.Assign(target, player);
+                return TextCommandResult.Success($"Sent {worker.GetName()} to the quern.");
+            }
+            if (action == "assign")
+            {
+                if (worker.Assigned) return TextCommandResult.Error("Already assigned.");
+                var options = BlockFacing.HORIZONTALS.Select(face => worker.Pos.AsBlockPos.AddCopy(face))
+                    .Where(pos => Resident.Quern(world, pos, player) != null).ToList();
+                if (options.Count != 1) return TextCommandResult.Error("Need one available quern beside the miller.");
+                if (Reserved(options.Single())) return TextCommandResult.Error("Another miller has this quern.");
+                worker.Assign(options.Single(), player);
+                return TextCommandResult.Success($"Assigned {worker.GetName()} to the quern.");
+            }
+            if (worker.Read("job") == "") return TextCommandResult.Error("Assign a quern first.");
+            if (action == "pause" || action == "resume")
+            {
+                if (!worker.Assigned) return TextCommandResult.Error("No active order.");
+                worker.Pause(action == "pause");
+                return TextCommandResult.Success(action == "pause" ? "Shift paused." : "Shift resumed.");
+            }
+            var station = worker.Station;
+            var slots = here.Dimension == station.dimension && here.SquareDistanceTo(station.X + .5, station.Y, station.Z + .5) <= 25
+                ? Resident.Quern(world, station, player) : null;
+            if (slots == null) return TextCommandResult.Error("Station unavailable.");
+            if (action == "load")
+            {
+                if (!worker.Assigned || !slots[0].Empty || !slots[1].Empty)
+                    return TextCommandResult.Error("Need an active order and an empty quern.");
+                var source = player.InventoryManager.GetHotbarInventory().FirstOrDefault(s =>
+                    s.Itemstack?.Collectible.Code.Domain == "game" && s.Itemstack.Collectible.Code.FirstCodePart() == "grain"
+                    && s.Itemstack.Collectible.GetGrindingProperties(world, s.Itemstack)?.GroundStack?.ResolvedItemstack != null);
+                if (source == null || source.TryPutInto(world, slots[0], 1) != 1)
+                    return TextCommandResult.Error("Put one millable grain on your hotbar.");
+                world.BlockAccessor.GetBlockEntity(station).MarkDirty(true);
+            }
+            string Describe(ItemSlot s) => s.Empty ? "empty" : $"{s.Itemstack.StackSize} {s.Itemstack.Collectible.Code}";
+            string detail = action == "stock" && worker.InTestWorld()
+                ? " " + Workplace.Survey(world.BlockAccessor, station) : "";
+            return TextCommandResult.Success($"Quern input {Describe(slots[0])}, output {Describe(slots[1])}." + detail);
+        }
+    }
+}

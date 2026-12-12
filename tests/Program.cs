@@ -1,0 +1,104 @@
+using System.Net;
+using System.Text.Json;
+using VillageSample;
+
+// No requests reach the network. Exercise the actual HttpClient headers at the handler.
+static void Require(bool ok, string check)
+{
+    if (!ok) throw new Exception(check);
+    Console.WriteLine("PASS " + check);
+}
+
+var wire = new Probe();
+var input = JsonSerializer.SerializeToElement(new[] {
+    new {role = "system", content = "Nell"}, new {role = "user", content = "What did you save?"}
+});
+int port = 4315;
+using var p = new Player2(wire, () => port);
+Require(await p.Ask(input) == null && wire.Calls.Count == 0, "no chat before heartbeat");
+wire.Body = """{"client_version":"test"}""";
+Require(await p.Heartbeat(0) && p.Ready && p.Heartbeats == 1, "healthy");
+Require(await p.Heartbeat(59999) && wire.Calls.Count == 1, "no extra beat");
+Require(await p.Heartbeat(60000) && wire.Calls.Count == 2, "60 second cadence");
+wire.Body = """{"choices":[{"message":{"content":"I saved the seeds."}}]}""";
+Require(await p.Ask(input) == "I saved the seeds.", "plain reply");
+var calls = wire.Calls;
+Require(calls.Select(c => c.method).SequenceEqual(new[] {"GET", "GET", "POST"}) &&
+    calls.Take(2).All(c => c.url == "http://127.0.0.1:4315/v1/health") &&
+    calls[2].url == "http://127.0.0.1:4315/v1/chat/completions", "health first on loopback");
+using var json = JsonDocument.Parse(calls[2].body);
+var format = json.RootElement.GetProperty("response_format");
+Require(json.RootElement.GetProperty("temperature").GetDouble() == 0 &&
+    format.GetProperty("type").GetString() == "json_schema" &&
+    format.GetProperty("json_schema").GetProperty("name").GetString() == "spoken",
+    "factual dialogue uses zero temperature and spoken schema");
+await p.Ask(input, review: true);
+using var check = JsonDocument.Parse(calls.Last().body);
+var schema = check.RootElement.GetProperty("response_format").GetProperty("json_schema");
+var properties = schema.GetProperty("schema").GetProperty("properties");
+Require(schema.GetProperty("name").GetString() == "review" && schema.GetProperty("strict").GetBoolean() &&
+    properties.GetProperty("supported").GetProperty("type").GetString() == "boolean" &&
+    properties.GetProperty("quote").EnumerateObject().Single().Name == "type",
+    "review schema supplies no quotation or verdict");
+var messages = json.RootElement.GetProperty("messages");
+Require(messages.GetArrayLength() == 2 && messages[0].GetProperty("content").GetString().EndsWith("Nell") &&
+    messages[1].GetProperty("content").GetString() == "What did you save?", "only selected context and question");
+foreach (var text in new[] { "/command", ".command", "<a>link</a>", "two\nlines", new string('a', 421), "" })
+{
+    wire.Body = JsonSerializer.Serialize(new {choices = new[] {new {message = new { content = text }}}});
+    Require(!Player2.SafeLine(await p.Ask(input)), "reject unsafe or empty reply");
+}
+const string receipt = "I ground game:grain-spelt into game:flour-spelt.";
+string LocalName(string key) => key switch {
+    "item-grain-spelt" => "Spelt grain", "item-flour-spelt" => "Spelt flour",
+    "item-grain-rye" => "Roggen", "item-flour-rye" => "Roggenmehl", _ => key
+};
+Require(Player2.DisplayLine(receipt, LocalName) == "I ground Spelt grain into Spelt flour.", "render game names");
+Require(Player2.DisplayLine(receipt.Replace("spelt", "rye"), LocalName) == "I ground Roggen into Roggenmehl.",
+    "render different grain with alternate translations");
+Require(Player2.DisplayLine("I remember the seeds.", LocalName) == "I remember the seeds.", "plain speech unchanged");
+Require(Player2.DisplayLine(receipt.Replace("spelt", "unlisted"), LocalName) == null &&
+    Player2.DisplayLine("According to npc/123: grain.", LocalName) == null, "hide unknown item and actor identifiers");
+Require(Player2.DisplayLine(receipt, _ => "<script>") == null &&
+    Player2.DisplayLine(receipt, _ => new string('x', 300)) == null, "check translations and final size");
+wire.Body = "bad";
+Require(await p.Ask(input) == null, "malformed JSON");
+port = 4321;
+int before = calls.Count;
+Require(await p.Ask(input) == null && calls.Count == before, "port change needs health");
+Require(!await p.Heartbeat(120000) && !p.Ready, "reject invalid health");
+wire.Body = """{"client_version":"test"}""";
+wire.Code = HttpStatusCode.ServiceUnavailable;
+Require(!await p.Heartbeat(180000) && !p.Ready, "offline");
+wire.Code = HttpStatusCode.OK;
+Require(await p.Heartbeat(240000) && calls.Last().url == "http://127.0.0.1:4321/v1/health", "recover on discovered port");
+Require(calls.All(c => c.key == "01a26a99-9db0-7223-b598-94937aa87728"), "exact game ID on all " + calls.Count + " requests");
+wire.Hold = true;
+var waiting = p.Ask(input);
+p.Dispose();
+Require(await waiting.WaitAsync(TimeSpan.FromSeconds(2)) == null, "cancel on exit");
+string[] names = ["Nell", "Nell Rose", "Nell", "Orín"];
+foreach (var ordinary in new[] { "I saw Nell", ".Nell", "/tell Nell", "Nellish", "Nell is here", "Nell! hey", "Nell,\nhi", "Orin" })
+    Require(!LocalAddress.Match(ordinary, names, out _, out _), "pass through " + ordinary.TrimEnd());
+Require(LocalAddress.Match(" nell! ", names, out var bare, out var empty) && bare == "Nell" && empty == "", "local call");
+Require(LocalAddress.Match("NELL ROSE: hello", names, out var both, out var line) && both == "Nell Rose" && line == "hello", "longest");
+Require(LocalAddress.Match("Ori\u0301n, Where?", names, out _, out var where) && where == "Where?", "composed accents");
+if (args.SequenceEqual(new[] { "simulation" })) await MemoryTests.Run(Require);
+if (args.SequenceEqual(new[] { "actions" })) await ActionTests.Run(Require);
+if (args.SequenceEqual(new[] { "agreements" })) await AgreementTests.Run(Require);
+
+sealed class Probe : HttpMessageHandler
+{
+    public string Body;
+    public bool Hold;
+    public HttpStatusCode Code = HttpStatusCode.OK;
+    public List<(string method, string url, string key, string body)> Calls = new();
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+    {
+        Calls.Add((request.Method.Method, request.RequestUri.AbsoluteUri,
+            request.Headers.GetValues("player2-game-key").Single(),
+            request.Content == null ? "" : await request.Content.ReadAsStringAsync(token)));
+        if (Hold) await Task.Delay(Timeout.Infinite, token);
+        return new HttpResponseMessage(Code) { Content = new StringContent(Body) };
+    }
+}

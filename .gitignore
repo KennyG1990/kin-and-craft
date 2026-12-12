@@ -1,0 +1,10 @@
+bin/
+obj/
+run/
+*.user
+.vs/
+__pycache__/
+*.pyc
+*.vcdbs*
+*.sim
+.env

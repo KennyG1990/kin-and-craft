@@ -1,0 +1,331 @@
+using System;
+using System.Linq;
+using Vintagestory.API.Common;
+using Vintagestory.API.MathTools;
+using Vintagestory.API.Server;
+using Vintagestory.Essentials;
+using Vintagestory.GameContent;
+
+namespace VillageSample
+{
+    // The game rolls outfit slots on the server once and synchronizes them with the entity.
+    public partial class Resident : EntityDressedHumanoid
+    {
+        const string Key = "village:";
+        public string Read(string key) => WatchedAttributes.GetString(Key + key, "");
+        void Write(string key, string value)
+        {
+            if (Read(key) != value) WatchedAttributes.SetString(Key + key, value);
+        }
+        int Stat(string key) => WatchedAttributes.GetInt(Key + key);
+        void Stat(string key, int n) => WatchedAttributes.SetInt(Key + key, n);
+        public override string GetName() => Read("name") == "" ? base.GetName() : Read("name");
+        public override string GetInfoText() =>
+            $"{Read("trade")} · {Read("activity")}\n{Read("story")}\nMilling {Stat("milling")}/10 · {Read("memory")}";
+
+        public override void OnEntitySpawn()
+        {
+            base.OnEntitySpawn();
+            if (Api.Side != EnumAppSide.Server || Read("identity") != "") return;
+            bool nell = Code.Path == "resident-nell";
+            Write("identity", Guid.NewGuid().ToString("N"));
+            Write("name", nell ? "Nell" : "Orin");
+            Write("trade", nell ? "Botanist" : "Miller");
+            Write("story", nell
+                ? "I turned a quern for nine winters. I kept the last seeds from our flooded garden and started over on higher ground."
+                : "I grew up hungry. The miller let me sleep beside the flour sacks if I helped. I still set some aside for travellers.");
+            Write("event", nell ? "rescued seeds" : "fed by a stranger");
+            Write("opinion", nell ? "Orin shares what he has." : "Nell taught me to keep seed grain apart.");
+            Stat("milling", nell ? 9 : 5);
+            Stat("growing", nell ? 8 : 3);
+            Stat("millInterest", nell ? -3 : 1);
+            Stat("growInterest", nell ? 4 : 2);
+            Stat("energy", Village.ArrivalEnergy(Api, nell ? "nell" : "orin"));
+            Decide();
+        }
+
+        void Decide()
+        {
+            int mill = Stat("millInterest") + (Read("event") == "fed by a stranger" ? 3 : 0);
+            int garden = Stat("growInterest") + (Read("event") == "rescued seeds" ? 3 : 0);
+            string choice = mill > garden ? "mill" : "garden";
+            Write("choice", choice);
+            Write("activity", choice == "mill" ? "Looking for a quern" : "Looking for a garden");
+        }
+
+        public BlockPos Station => new BlockPos(Stat("x"), Stat("y"), Stat("z"), Stat("dimension"));
+        public bool Assigned => Read("job") is "mill" or "workshop";
+        internal Witness Capture()
+        {
+            int count = Stat("orders");
+            if (count < 0 || count > 4096) return null;
+            var work = new string[count];
+            for (int i = 1; i <= count; i++)
+            {
+                work[i - 1] = Read("work-" + i);
+                // Before #223 only the last receipt existed. Never invent missing history.
+                if (i == count && work[i - 1] == "") work[i - 1] = Read("memory");
+            }
+            return new Witness(World.SavegameIdentifier, Read("identity"), GetName(), Read("trade"),
+                Read("story"), Read("opinion"), Read("choice"), Read("activity"), work,
+                Appearance.Read(OutfitSlots, OutfitCodes, Vintagestory.API.Config.GameVersion.ShortGameVersion,
+                    likesHair: Code.Path == "resident-nell"));
+        }
+        internal bool HasPermit(string ticket) => ticket != null && Attributes.GetString(Key+"ticket")==ticket;
+
+        public void Assign(BlockPos pos, IPlayer owner) => AssignDuty(pos, owner, "mill");
+        internal void AssignDuty(BlockPos pos, IPlayer owner, string duty)
+        {
+            var permit = Membership.For((ICoreServerAPI)Api)?.Permit(this,owner.PlayerUID,duty);
+            if (permit == null) throw new InvalidOperationException("Missing work agreement.");
+            if (action != null || Read("unsettled") != "") throw new InvalidOperationException("Previous action not settled.");
+            Halt();
+            Stat("progress", 0);
+            WatchedAttributes.SetBool(Key + "paused", false);
+            Stat("x", pos.X);
+            Stat("y", pos.Y);
+            Stat("z", pos.Z);
+            Stat("dimension", pos.dimension);
+            Attributes.SetString(Key + "owner", owner.PlayerUID);
+            Attributes.SetString(Key + "ticket", permit);
+            Write("assignedDuty", duty);
+            Write("job", duty);
+            Write("activity", "Checking the quern");
+        }
+
+        public void Pause(bool pause)
+        {
+            if (!Assigned || !HasPermit(Membership.For((ICoreServerAPI)Api)?.Permit(this,
+                    Attributes.GetString(Key+"owner"),Read("job")))) return;
+            WatchedAttributes.SetBool(Key + "paused", pause);
+            if (pause)
+            {
+                Write("activity", "On break");
+                SuspendAction();
+                Halt();
+            }
+        }
+
+        public bool Adjacent(BlockPos p)
+        {
+            var at = Pos.AsBlockPos;
+            return at.dimension == p.dimension && at.Y == p.Y && Math.Abs(p.X - at.X) + Math.Abs(p.Z - at.Z) == 1;
+        }
+
+        public static IInventory Quern(IWorldAccessor world, BlockPos p, IPlayer player)
+        {
+            if (player == null || world.Claims.TestAccess(player, p, EnumBlockAccessFlags.Use) != EnumWorldAccessResponse.Granted)
+                return null;
+            var be = world.BlockAccessor.GetBlockEntity(p);
+            if (be is not IBlockEntityContainer container || be.Block?.Code?.Domain != "game"
+                || be.Block.Code.FirstCodePart() != "quern") return null;
+            var slots = container.Inventory;
+            if (slots.Count != 2 || slots.PutLocked || slots.TakeLocked || world.AllOnlinePlayers.Any(slots.HasOpened))
+                return null;
+            return slots;
+        }
+
+        WaypointsTraverser path;
+        float elapsed;
+        void Halt()
+        {
+            path?.Stop();
+            path = null;
+            elapsed = 0;
+        }
+
+        void Blocked()
+        {
+            Halt();
+            if (action != null && ++action.Replans < BlockFacing.HORIZONTALS.Length)
+            {
+                Write("activity", "Checking another route");
+                return;
+            }
+            Write("job", "blocked");
+            if (action != null) Write("activity", "No route to the work area");
+            else WaitFor("No route to the quern");
+        }
+
+        // A manual break freezes the whole job. Fatigue instead suspends work until rested.
+        bool RecoverEnergy()
+        {
+            if (!WatchedAttributes.GetBool(Key + "resting"))
+            {
+                if (Stat("energy") > 20) return false;
+                WatchedAttributes.SetBool(Key + "resting", true);
+            }
+            Write("activity", "Resting at the mill");
+            Stat("energy", Stat("energy") + 1);
+            if (Stat("energy") >= 60)
+            {
+                WatchedAttributes.SetBool(Key + "resting", false);
+                Stat("rests", Stat("rests") + 1);
+                Write("activity", "Ready to resume milling");
+            }
+            return true;
+        }
+
+        // Work is attached to the station. A path is temporary and must be replanned on load.
+        void Approach(BlockPos station, float dt)
+        {
+            if (path != null)
+            {
+                elapsed += dt;
+                if (action != null && path.Ready)
+                    Write("activity", Read("job") == "mill" ? "Walking to the quern" : "Walking to the workshop");
+                if (elapsed > 20) Blocked();
+                else path.OnGameTick(dt);
+                return;
+            }
+            var access = World.BlockAccessor;
+            var faces = BlockFacing.HORIZONTALS.OrderBy(f => Pos.SquareDistanceTo(
+                station.X + f.Normali.X + .5, station.Y, station.Z + f.Normali.Z + .5)).ToArray();
+            for (int i = 0; i < faces.Length; i++)
+            {
+                var face = faces[(i + (action?.Replans ?? 0)) % faces.Length];
+                var next = station.AddCopy(face);
+                if (access.GetChunkAtBlockPos(next) == null || access.GetBlock(next).Id != 0
+                    || access.GetBlock(next.UpCopy()).Id != 0 || !access.GetBlock(next.DownCopy()).SideSolid[BlockFacing.UP.Index])
+                    continue;
+                var candidate = new WaypointsTraverser(this);
+                var destination = new Vec3d(next.X + .5, next.InternalY, next.Z + .5);
+                if (action != null)
+                {
+                    // #262. An entrance on the opposite side of a building can exceed the
+                    // flat test's 400 nodes. Queue one bounded search per approach off-thread.
+                    path = candidate;
+                    Write("activity", "Finding a route");
+                    if (!candidate.NavigateTo_Async(destination, .035f, .25f, Halt, Blocked, Blocked,
+                            searchDepth: 4096) && path == candidate) Blocked();
+                    return;
+                }
+                if (candidate.NavigateTo(destination, .035f, .25f, Halt, Blocked, candidate.Stop,
+                        giveUpWhenNoPath: true, searchDepth: 400))
+                {
+                    path = candidate;
+                    Write("activity", "Walking to the quern");
+                    return;
+                }
+                candidate.Stop();
+            }
+            Blocked();
+        }
+
+        float clock;
+        public override void OnGameTick(float dt)
+        {
+            base.OnGameTick(dt);
+            if (GetBehavior<PactChannel>() == null &&
+                Environment.GetEnvironmentVariable("VSLIVE_TEST_WORLD")?.StartsWith("vs-live-test-") == true)
+                AddBehavior(new PactChannel(this));
+            if (Api.Side != EnumAppSide.Server) return;
+            var authority = Membership.For((ICoreServerAPI)Api);
+            if (!Alive && authority != null) authority.Died(this);
+            if (action != null && !PollResult()) return;
+            if (action == null && Read("unsettled") != "")
+            {
+                if (Read("activity") != "Action suspended. Review required.") StopForReview("Unconfirmed action on reload");
+                return;
+            }
+            if (Assigned && authority != null && !HasPermit(authority.Permit(this,Attributes.GetString(Key+"owner"),Read("job"))))
+            {
+                Decline("Work suspended. Check the village agreement.");
+                return;
+            }
+            if (!Alive || !Assigned || WatchedAttributes.GetBool(Key + "paused"))
+            {
+                if (action != null) SuspendAction();
+                return;
+            }
+            if (InTestWorld())
+            {
+                SimulateWork(dt);
+                return;
+            }
+            // Existing non-fixture sample worlds keep their previous shift implementation.
+            LegacyShift(dt);
+        }
+
+        void LegacyShift(float dt)
+        {
+            var p = Station;
+            if (!Adjacent(p))
+            {
+                if (Pos.Dimension != p.dimension || Pos.SquareDistanceTo(p.X + .5, p.Y, p.Z + .5) > 20 * 20
+                    || World.BlockAccessor.GetBlock(p).Code?.FirstCodePart() != "quern")
+                {
+                    Blocked();
+                    return;
+                }
+                Approach(p, dt);
+                return;
+            }
+            if (path != null) Halt();
+            clock += dt;
+            if (clock < .25f) return;
+            clock = 0;
+            if (RecoverEnergy()) return;
+            var owner = World.PlayerByUid(Attributes.GetString(Key + "owner"));
+            var slots = Adjacent(p) ? Quern(World, p, owner) : null;
+            if (slots == null) { WaitFor("Quern unavailable"); return; }
+            var input = slots[0].Itemstack;
+            if (input == null) { WaitFor("Waiting for grain"); return; }
+            if (!slots[1].Empty) { WaitFor("Collect the output first"); return; }
+            var product = input.Collectible.GetGrindingProperties(World, input)?.GroundStack?.ResolvedItemstack;
+            if (product == null || input.StackSize < 1 || input.Collectible.Code.Domain != "game"
+                || input.Collectible.Code.FirstCodePart() != "grain")
+            {
+                WaitFor("Need a grain with a milling recipe");
+                return;
+            }
+            var material = input.Collectible.Code.ToString();
+            if (Read("input") != material)
+            {
+                Write("input", material);
+                Stat("progress", 0);
+            }
+            MillTick(p, slots, material, product);
+        }
+
+        void MillTick(BlockPos p, IInventory slots, string material, ItemStack product)
+        {
+            Write("activity", "Milling");
+            int progress = Stat("progress") + 1;
+            int duration = 32 - Stat("milling");
+            // Spread the eight points across the shift, including work done before an interruption.
+            int effort = progress * 8 / duration - (progress - 1) * 8 / duration;
+            if (effort > 0) Stat("energy", Stat("energy") - effort);
+            Stat("progress", progress);
+            if (progress < duration) return;
+
+            // Complete one order on the server thread. The quern owns both stacks.
+            var output = product.Clone();
+            if (action != null) Write("unsettled", action.Intent.Token);
+            if (slots[0].TakeOut(1) == null)
+            {
+                if (action != null) { Write("unsettled", ""); Decline("Input changed"); }
+                return;
+            }
+            slots[1].Itemstack = output;
+            Write("job", "done");
+            int prior = Stat("orders");
+            // SyncedTreeAttribute treats slashes as path separators on incremental updates.
+            if (prior > 0 && Read("work-" + prior) == "") Write("work-" + prior, Read("memory"));
+            Stat("orders", prior + 1);
+            Write("memory", $"I ground {material} into {output.Collectible.Code}.");
+            Write("work-" + (prior + 1), Read("memory"));
+            Write("activity", "Order complete");
+            slots[0].MarkDirty();
+            slots[1].MarkDirty();
+            World.BlockAccessor.GetBlockEntity(p).MarkDirty(true);
+            if (action != null) Acknowledge(true, true);
+        }
+
+        void WaitFor(string reason)
+        {
+            Write("activity", reason);
+            if (Stat("progress") != 0) Stat("progress", 0);
+        }
+    }
+}
