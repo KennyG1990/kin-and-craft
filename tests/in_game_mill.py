@@ -27,7 +27,7 @@ from world import h, load, save
 from shift import command, data, read, tool
 
 
-def trial():
+def prepare(check_plot=None):
     assert not h.api("viewport")["mouseGrabbed"]
     name, root = nav.context()
     pid = h.api("status")["process"]
@@ -48,6 +48,8 @@ def trial():
     time.sleep(1.5)
     assert read("orin")[0]["id"] == spawn["id"]
     nav.join()
+    if check_plot is not None:
+        check_plot()
     command("testlayout","differences 0")
     # Reuse the matching identity guard in the editor's village fixtures.
     save("finished262-done",data("orin"))
@@ -58,6 +60,11 @@ def trial():
     time.sleep(1)
     command("villagepact found Oak","Founded Oak.")
     membership.employ("employ34")
+    return name, pid, source, scratch
+
+
+def trial():
+    name, pid, source, scratch = prepare()
     delivery.start("native34")
     delivery.full_store("full34")
     delivery.recover("retry34")

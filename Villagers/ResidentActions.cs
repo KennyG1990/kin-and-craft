@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
@@ -249,10 +250,26 @@ namespace VillageSample
             if (Read("unsettled") == a.Intent.Token) Write("unsettled", "");
             Write("result", a.Intent.Offer.Verb + " " + outcome);
             Write("decision", "");
+            bool deposit = a.Intent.Offer.Verb=="deposit";
+            bool full = deposit && a.Engine.DestinationFull;
             a.Intent = null;
             a.Receipt = null;
             if (a.Terminal) ReleaseExecution();
+            if (deposit) ReportDeposit(outcome,full);
             return false;
+        }
+
+        void ReportDeposit(string outcome, bool full)
+        {
+            try
+            {
+                if (outcome=="completed" && shipment==null && Read("job")=="done")
+                    Membership.For((ICoreServerAPI)Api)?.Report(this,Read("delivery"));
+                else if (outcome=="declined" && full && shipment is { Stage:"deposit" } d &&
+                    ValidateShipment(World.PlayerByUid(d.Owner))==null && !d.Destination.Any(s=>s.CanTakeFrom(d.Hand)))
+                    Membership.For((ICoreServerAPI)Api)?.Report(this,d.Order,d.Store);
+            }
+            catch (Exception ex) { World.Logger.Warning("Village delivery report unavailable: {0}",ex.GetType().Name); }
         }
 
         void Decline(string reason)

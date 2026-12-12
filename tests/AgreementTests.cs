@@ -71,6 +71,17 @@ internal static class AgreementTests
         Reject(()=>Confirm(joined,competing),"one bed only");
         var room = Confirm(v,home);
         check(room.Active(home.Terms.Person,13)!=null && !room.Allows(v.Owner,home.Terms.Person,"mill",13,home.Terms.Ticket),"housing no work");
+        bool Audience(Register r, Proposal p, string who="owner", double at=13, bool delivery=false) =>
+            Notices.Allowed(r,who,p.World,p.Person,p.Ticket,at,delivery);
+        check(Audience(joined,t,delivery:true) && Audience(room,home.Terms) &&
+              !Audience(room,home.Terms,delivery:true),"bed reports do not grant work rights");
+        check(!Audience(joined,t,"other") && !Audience(joined,t,at:20) &&
+              !Audience(joined,t with { Person=Key() }) && !Audience(joined,t with { Ticket=Key() }) &&
+              !Audience(joined,t with { World=Key() }) && !Audience(joined.Release(v.Owner,t.Ticket),t),
+              "reports reject unrelated, expired, forged, stale and withdrawn grants");
+        check(Notices.Change(null,t.Ticket,true)==1 && Notices.Change(t.Ticket,t.Ticket,true)==0 &&
+              Notices.Change(t.Ticket,t.Ticket,false)==-1 && Notices.Change("",t.Ticket,false)==0 &&
+              Notices.Change(t.Ticket,Key(),false)==0,"one alert, one recovery, no stale clear");
         byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(joined);
         Reject(()=>Register.Decode(bytes,Key()),"other save");
         Reject(()=>Register.Decode(JsonSerializer.SerializeToUtf8Bytes(joined with {Schema=2}),v.World),"unknown schema");

@@ -215,7 +215,7 @@ namespace VillageSample
             Blocked();
         }
 
-        float clock;
+        float clock, reportClock;
         public override void OnGameTick(float dt)
         {
             base.OnGameTick(dt);
@@ -233,6 +233,11 @@ namespace VillageSample
             }
             var authority = Membership.For((ICoreServerAPI)Api);
             if (!Alive && authority != null) authority.Died(this);
+            if (Alive && authority != null && (reportClock += dt) >= 2)
+            {
+                reportClock = 0;
+                authority.Report(this);
+            }
             if (action != null && !PollResult()) return;
             if (action == null && Read("unsettled") != "")
             {

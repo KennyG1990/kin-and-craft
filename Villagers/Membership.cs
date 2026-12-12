@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Vintagestory.API.Common;
+using Vintagestory.API.Config;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
 using Vintagestory.GameContent;
@@ -99,6 +100,70 @@ namespace VillageSample
             if (g != null) Store(v, v.Release(v.Owner, g.Terms.Ticket));
         }
 
+        internal void Report(Resident resident, string order = null, BlockPos destination = null)
+        {
+            try
+            {
+                if (!Current(resident)) return;
+                var v = Read();
+                string id = resident.Read("identity");
+                var terms = v?.Active(id,Hour)?.Terms;
+                if (terms == null || api.World.PlayerByUid(v.Owner) is not IServerPlayer owner ||
+                    owner.Entity?.Alive != true || resident.Pos.Dimension != owner.Entity.Pos.Dimension ||
+                    !Notices.Allowed(v,owner.PlayerUID,api.World.SavegameIdentifier,id,terms.Ticket,Hour,order!=null))
+                    return;
+                var attrs = resident.Attributes;
+                string key = order == null ? "village:bedReport" : "village:storeReport";
+                string incident = terms.Ticket + order;
+                string previous = attrs.GetString(key,"");
+                string message;
+                bool blocked;
+                if (order == null)
+                {
+                    var b = terms.Bed;
+                    var at = new BlockPos(b.X,b.Y,b.Z,b.Dimension);
+                    var map = api.World.BlockAccessor;
+                    if (owner.Entity.Pos.Dimension != b.Dimension || map.GetChunkAtBlockPos(at)==null ||
+                        map.GetChunkAtBlockPos(at.UpCopy())==null ||
+                        api.World.Claims.TestAccess(owner,at,EnumBlockAccessFlags.Use)!=EnumWorldAccessResponse.Granted)
+                        return;
+                    bool missing = map.GetBlock(at).Id==0;
+                    if (!missing && (map.GetBlockEntity(at) is not BlockEntityBed bedHead || bedHead.MountedBy!=null))
+                        return;
+                    blocked = missing || map.GetBlock(at.UpCopy()).Id!=0;
+                    if (!blocked && (previous!=incident || !UsableBed(owner,b))) return;
+                    message = missing ? $"My bed is missing at {Location(at)}. Please replace it." :
+                        blocked ? $"My bed at {Location(at)} is blocked. Please clear the space above it." :
+                        $"I can use my bed at {Location(at)} again.";
+                }
+                else
+                {
+                    if (!resident.HasPermit(terms.Ticket) || order!=resident.Read("delivery") ||
+                        !Guid.TryParseExact(order,"N",out _)) return;
+                    blocked = destination!=null;
+                    message = blocked
+                        ? $"I'm carrying flour. Please free a slot in the store chest at {Location(destination)} and retry my delivery."
+                        : "I delivered the flour. Thanks for making room.";
+                }
+                int change = Notices.Change(previous,incident,blocked);
+                if (change==0 || api.World.LoadedEntities.Values.OfType<Resident>()
+                    .Count(r => r.Alive && r.Read("identity")==id)!=1) return;
+                owner.SendMessage(GlobalConstants.GeneralChatGroup, resident.GetName()+": "+message, EnumChatType.Notification);
+                attrs.SetString(key,change>0 ? incident : "");
+            }
+            catch (Exception ex)
+            {
+                // A chat failure must never interrupt settlement or initiate another transfer.
+                api.Logger.Warning("Village report unavailable: {0}",ex.GetType().Name);
+            }
+        }
+
+        string Location(BlockPos p)
+        {
+            var origin = api.World.DefaultSpawnPosition.AsBlockPos;
+            return $"{p.X-origin.X}, {p.Y}, {p.Z-origin.Z}";
+        }
+
         bool Near(IPlayer who, Resident r) => Current(r) && r.Pos.Dimension == who.Entity.Pos.Dimension &&
             r.Pos.SquareDistanceTo(who.Entity.Pos) <= 144 && api.World.LoadedEntities.Values.OfType<Resident>()
                 .Count(x => x.Alive && x.Read("identity") == r.Read("identity")) == 1;
@@ -108,6 +173,11 @@ namespace VillageSample
             if (site == null || site.Dimension != v.Centre.Dimension || site.Dimension != owner.Entity.Pos.Dimension ||
                 Math.Abs(site.X-v.Centre.X)>48 || Math.Abs(site.Z-v.Centre.Z)>48 || Math.Abs(site.Y-v.Centre.Y)>24 ||
                 v.History.Any(g => g.Current(Hour) && g.Terms.Bed == site)) return false;
+            return UsableBed(owner,site);
+        }
+
+        bool UsableBed(IPlayer owner, Site site)
+        {
             var map = api.World.BlockAccessor;
             var p = new BlockPos(site.X, site.Y, site.Z, site.Dimension);
             bool Allowed(BlockPos here) => map.GetChunkAtBlockPos(here) != null &&
