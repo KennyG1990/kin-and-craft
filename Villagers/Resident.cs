@@ -103,7 +103,7 @@ namespace VillageSample
             if (pause)
             {
                 Write("activity", "On break");
-                SuspendAction();
+                if (!HoldGrind()) SuspendAction();
                 Halt();
             }
         }
@@ -251,7 +251,7 @@ namespace VillageSample
             }
             if (!Alive || !Assigned || WatchedAttributes.GetBool(Key + "paused"))
             {
-                if (action != null) SuspendAction();
+                if (action != null && !HoldGrind()) SuspendAction();
                 return;
             }
             if (InTestWorld())

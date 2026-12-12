@@ -1,6 +1,6 @@
 # Dot-source in the shell that will start the editor. No installed files or user settings.
 param([Parameter(Mandatory)][string]$Source, [Parameter(Mandatory)][string]$Output, [switch]$Semantic)
-$simRevision = '65494a54ec843ae4c301b10023de6f3251b226f6'
+$simRevision = '4a5b203a6ed0fb2df834df108bc12545b7f7d8fc'
 $simPath = (Resolve-Path -LiteralPath $Source -ErrorAction Stop).Path
 $simDest = [IO.Path]::GetFullPath($Output, $PWD.Path)
 if ((git -C $simPath rev-parse HEAD) -ne $simRevision -or
@@ -11,6 +11,7 @@ if ($LASTEXITCODE -or !(Test-Path -LiteralPath "$simDest/engine/SocietySim.Cli.e
 $catalog = & "$simDest/engine/SocietySim.Cli.exe" modules | ConvertFrom-Json
 $behavior = @($catalog.modules | Where-Object Id -eq 'behavior')
 if ($LASTEXITCODE -or $behavior.Count -ne 1 -or $behavior[0].operationEffectsVersion -ne 1 -or
+    $behavior[0].operationCancellationVersion -ne 1 -or
     $behavior[0].stationaryCustodyVersion -ne 1 -or $behavior[0].agreementVersion -ne 1) {
     throw 'Required Society Sim work and agreement capabilities are missing.'
 }

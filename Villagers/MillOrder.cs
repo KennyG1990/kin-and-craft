@@ -82,6 +82,13 @@ namespace VillageSample
                     string site = Place(stage);
                     if (millOrder == null) await OpenMill(order, stage, duration);
                     if (order != millOrder) throw new InvalidDataException("Wrong order.");
+                    if (resurvey)
+                    {
+                        if (stage!="grind") throw new InvalidDataException("Interrupted batch changed.");
+                        await engine.Call("reportFacility", new { actorId=actor, siteId="mill", source="server",
+                            revision=++millRevision, tick, access=true, accepting=false, tools=new[] { "quern" } });
+                        resurvey=false;
+                    }
                     long start = tick;
                     await Advance(start + 1);
                     var status = await engine.Call("autonomyStatus", new { actorId=actor });

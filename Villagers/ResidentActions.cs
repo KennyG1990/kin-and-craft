@@ -280,6 +280,35 @@ namespace VillageSample
             SuspendAction();
         }
 
+        // Manual pause is reversible. Keep a partially worked intent in place, never claim
+        // that no work occurred. Recheck the live shipment before any progress on resume.
+        bool HoldGrind()
+        {
+            var a = action;
+            if (!Alive || !Assigned || !WatchedAttributes.GetBool(Key+"paused") ||
+                shipment is not { Stage:"grind" } d || a==null || a.Cancelled) return false;
+            if (a.Receipt!=null || (a.Choice!=null && !AcceptChoice(a))) return true;
+            if (a.Intent?.Offer.Verb!="grind" || a.Ticks!=0 || Stat("progress")!=0) return true;
+
+            var step = a.Intent;
+            var owner = World.PlayerByUid(d.Owner);
+            if (Read("unsettled")!="" || !Adjacent(d.Mill) || !d.Mill.Equals(a.Site) ||
+                Membership.For((ICoreServerAPI)Api)?.Permit(this,d.Owner,"mill")!=d.Ticket ||
+                ValidateShipment(owner)!=null)
+            {
+                Write("unsettled",step.Token);
+                StopForReview("Cannot verify interrupted batch");
+                return true;
+            }
+            var seen = new GrindObservation(d.Save,d.Person,d.Order,d.Ticket,
+                $"{d.Mill.dimension}/{d.Mill.X}/{d.Mill.Y}/{d.Mill.Z}",Stat("progress"),a.Ticks,
+                Stat("energy"),d.Batch.Collectible.Code.ToString(),d.Batch.StackSize,
+                d.Quern[1].Empty,d.Hand.Empty,Read("unsettled")=="");
+            Write("unsettled",step.Token);
+            a.Receipt = Task.Run(() => a.Engine.CancelGrind(step,seen));
+            return true;
+        }
+
         void SuspendAction()
         {
             var a = action;
@@ -293,7 +322,13 @@ namespace VillageSample
             }
             if (a.Receipt != null) { a.Terminal = true; return; }
             if (a.Choice != null && !AcceptChoice(a)) return;
-            if (a.Intent != null) Acknowledge(false, true);
+            if (a.Intent?.Offer.Verb=="grind" && a.Ticks<a.Intent.Offer.Duration)
+            {
+                // A suspension outside the manual-pause path has no unconsumed witness.
+                Write("unsettled",a.Intent.Token);
+                StopForReview("Unverified interrupted grind");
+            }
+            else if (a.Intent != null) Acknowledge(false, true);
             else ReleaseExecution();
         }
 

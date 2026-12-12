@@ -17,15 +17,15 @@ permission. The game owns physical stock. Do not run a virtual stock ledger agai
 ## What the mill uses
 
 The [adapter](../../Villagers/MillOrder.cs) submits an unordered set of recipe transitions
-and candidate sites to [procedures v1](https://github.com/KennyG1990/society-sim/blob/65494a54ec843ae4c301b10023de6f3251b226f6/docs/procedures.md).
+and candidate sites to [procedures v1](https://github.com/KennyG1990/society-sim/blob/4a5b203a6ed0fb2df834df108bc12545b7f7d8fc/docs/procedures.md).
 The order subject is a work ticket. The game checks the chest slot, hand or quern holding
 the actual item before acting. The worker must stay at the quern while it holds the batch.
-The engine now supports [stationary custody](https://github.com/KennyG1990/society-sim/blob/65494a54ec843ae4c301b10023de6f3251b226f6/docs/stationary-custody.md).
+The engine now supports [stationary custody](https://github.com/KennyG1990/society-sim/blob/4a5b203a6ed0fb2df834df108bc12545b7f7d8fc/docs/stationary-custody.md).
 The mod still needs to connect real processing stations to that contract.
 
 The engine chooses the intent, including whether to rest at the start. The game supplies
 elapsed travel ticks and confirms or refuses the step. Starting in reach of the target
-skips the journey. [Route learning](https://github.com/KennyG1990/society-sim/blob/65494a54ec843ae4c301b10023de6f3251b226f6/docs/route-learning.md)
+skips the journey. [Route learning](https://github.com/KennyG1990/society-sim/blob/4a5b203a6ed0fb2df834df108bc12545b7f7d8fc/docs/route-learning.md)
 records elapsed time between logical sites within this attempt. Alternate paths through
 the building are still chosen by the game. No learned shortcut or multi-day recall is claimed.
 
@@ -36,8 +36,7 @@ the building are still chosen by the game. No learned shortcut or multi-day reca
   one continuous day.
 - Delivery and rest use confirmed engine levels. A confirmed grinding operation costs
   eight energy once per batch. The legacy standalone quern path still computes its own
-  cost. An [early refusal](https://github.com/KennyG1990/society-sim/issues/61)
-  can leave an unresolved operation. Do not retry uncertain effects automatically.
+  cost. Do not retry uncertain effects automatically.
 - [Agreements.cs](../../Villagers/Agreements.cs) assigns incentives and filters counteroffers.
   Keep the game's permission checks. Move social evaluation to the simulation.
 - Retry and reopen require new execution contexts. The game revalidates the original
@@ -45,6 +44,20 @@ the building are still chosen by the game. No learned shortcut or multi-day reca
   A shared persistent timeline is tracked separately in [#32](https://github.com/KennyG1990/vs-villagers/issues/32).
 
 ## Check the boundary
+
+On a manual pause before the first grinding tick, the game rechecks the active
+agreement, resident, physical quern, grain, empty output and free hand.
+[Cancellation](../../Villagers/MillCancellation.cs) records the evidence and exact
+request beside the simulation checkpoint. The simulation must confirm cancellation
+without charging energy. Resume supplies a new station observation in the same order.
+After grinding begins, pause holds the current step in memory. Missing evidence or
+an ambiguous settlement requires review. A mid-grind game restart remains unsupported.
+
+Use the [mill setup](flour-delivery.md#repeat-the-isolated-trial) with a fresh suffix.
+From vs-live run `python -B ../vs-villagers/tests/in_game_cancel.py cancel58-new start interrupt partial finish reopen`.
+This deliberately reopens after delivery. The test also replays the cancellation
+against separate copies of its before and after checkpoints. Keep both with the
+original action manifest in the disposable simulation home.
 
 After the README setup, run `python -B tests/host_autonomy.py`. In temporary engine saves,
 the same observed sites and grants permit both work and rest. Only the initial energy differs.

@@ -40,7 +40,7 @@ board decisions and the agreement guide for permissions.
 ## Development setup
 
 Use PowerShell, Git, the .NET 10 SDK and a separate clean checkout of
-[Society Sim at the pinned revision](https://github.com/KennyG1990/society-sim/tree/65494a54ec843ae4c301b10023de6f3251b226f6).
+[Society Sim at the pinned revision](https://github.com/KennyG1990/society-sim/tree/4a5b203a6ed0fb2df834df108bc12545b7f7d8fc).
 Start at this repository's root. The helper checks the revision and requires a fresh output path.
 
 ```powershell
