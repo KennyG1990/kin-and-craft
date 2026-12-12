@@ -22,10 +22,16 @@ foreach ($step in 'hire','order') {
     python -B ../vs-villagers/tests/in_game_carpentry.py trades36-example $step
     if ($LASTEXITCODE) { throw $step }
 }
+foreach ($step in 'place','challenge','house') {
+    python -B ../vs-villagers/tests/in_game_housing.py trades36-example $step
+    if ($LASTEXITCODE) { throw $step }
+}
 Select-String -Path "$env:APPDATA/VintagestoryData/Logs/server-main.log" -Pattern 'Village Society Sim|Village delivery|Village passage' |
     ForEach-Object Line | Set-Content "$trial/receipts.txt" -Encoding utf8
-python -B ../vs-villagers/tests/in_game_carpentry.py trades36-example reopen
-if ($LASTEXITCODE) { throw 'reopen' }
+foreach ($step in 'reload','routes') {
+    python -B ../vs-villagers/tests/in_game_housing.py trades36-example $step
+    if ($LASTEXITCODE) { throw $step }
+}
 python -B ../vs-villagers/tests/trade_receipts.py $trial --linen --boards
 if ($LASTEXITCODE) { throw 'receipts' }
 python -B ../vs-villagers/tests/handbook_audit.py $trial
@@ -73,6 +79,13 @@ for inspection, then save through the editor and close only this test session.
   with one less durability. The adapter transfers that result into the chest.
   Check the server-side [tool condition](https://github.com/KennyG1990/vs-live/issues/315)
   before and after work and after reload. No change to the hammer is expected.
+* Housing adds two halls north of the four original beds. Each of the other
+  26 residents gets a separate housing offer. Check `occupied-grants.json`
+  against `restored-grants.json` for the identity, agreement, assigned bed,
+  ticket and decision. These are temporary eight-hour terms. Run the test
+  steps together to keep the agreements active. Do not replay a partially
+  confirmed batch. Check the actual roster first. No work order follows from
+  lodging alone. The bed route survey does not make anyone go to sleep.
 
 The trial uses a local geometry import. It omits live terrain, crops and animals.
 The extra equipment is installed after the first mill order. The repeat order

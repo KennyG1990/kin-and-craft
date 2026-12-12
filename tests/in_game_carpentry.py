@@ -104,9 +104,9 @@ def order():
     print("PASS carpenter stored 12 boards and one saw wear")
 
 
-def reopen():
+def reopen(housed=False):
     assert stock()==END and recipe()==load("boards-rule") and textile_stock()==materials(5)
-    garden.reopen(woven=True,sawn=True)
+    garden.reopen(woven=True,sawn=True,housed=housed)
     assert textile_stock()==materials(5)
     save("persisted-linen",textile_stock())
     assert roster("weaver-reload")==load("boards-after-roster")

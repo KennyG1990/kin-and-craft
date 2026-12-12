@@ -94,7 +94,7 @@ def verify(label):
     print("PASS",label,left,result["block"])
 
 
-def reopen(woven=False,sawn=False):
+def reopen(woven=False,sawn=False,housed=False):
     import trade_equipment as eq
     guard()
     verify("before-save")
@@ -122,7 +122,8 @@ def reopen(woven=False,sawn=False):
     assert delivery.counts(delivery.STORE,"game:chest-west")==[(0,"game:flour-spelt",2)]
     assert delivery.counts(delivery.SOURCE,"game:chest-east")==[(0,"game:grain-spelt",2)]
     assert not delivery.counts(delivery.MILL,"game:quern-granite")
-    command("villagepact roster",f"population {2+int(woven)+int(sawn)} ")
+    assert not housed or (woven and sawn)
+    command("villagepact roster",f"population {2+int(woven)+int(sawn)+26*int(housed)} ")
     print("PASS roster and planting after deliberate reopen")
 
 

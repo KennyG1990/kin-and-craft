@@ -118,7 +118,14 @@ namespace VillageSample
             var face = BlockFacing.FromCode(code.Split('-').Last());
             if (face == null) return false;
             var foot = p.AddCopy(face);
-            return Allowed(foot) && map.GetBlock(foot).Code.ToString() == code.Replace("-head-", "-feet-");
+            bool Clear(BlockPos cell) => map.GetChunkAtBlockPos(cell) != null && map.GetBlock(cell).Id==0;
+            bool Approach(BlockPos cell) => BlockFacing.HORIZONTALS.Any(side => {
+                var next = cell.AddCopy(side);
+                return Clear(next) && Clear(next.UpCopy()) && Allowed(next) &&
+                    map.GetBlock(next.DownCopy()).SideSolid[BlockFacing.UP.Index];
+            });
+            return Allowed(foot) && map.GetBlock(foot).Code.ToString() == code.Replace("-head-", "-feet-") &&
+                Clear(p.UpCopy()) && Clear(foot.UpCopy()) && (Approach(p) || Approach(foot));
         }
 
         TextCommandResult Command(IPlayer who, string text)
@@ -300,11 +307,13 @@ namespace VillageSample
             }
             if (words.SequenceEqual(new[] { "bed" }))
             {
+                bed = null;
+                pending = null;
+                reviewed = null;
                 var p = who.CurrentBlockSelection?.Position;
                 Require(p != null && who.Entity.Pos.SquareDistanceTo(p.X+.5,p.Y,p.Z+.5)<=25 && Available(v,who,Place(p)),
                     "Look at the head of an available bed in this village.");
                 bed = Place(p);
-                pending = null;
                 return $"Selected bed {p.X},{p.Y},{p.Z}.";
             }
             if (words.Length == 3 && words[0] == "offer")

@@ -54,6 +54,17 @@ internal static class AgreementTests
         Reject(()=>v.Confirm(yes,"owner",t.Person,t.Ticket,100,13,true),"expired offer");
         Reject(()=>v.Confirm(yes,"owner",t.Person,t.Ticket,50,13,false),"lost bed");
         var joined = Confirm(v,yes);
+        // Rewinding the clock must not let a second booking overlap a future grant.
+        var early = home with { Terms = home.Terms with { Revision=joined.Revision, Starts=8, Ends=15 } };
+        Register Book(Endorsement e) => joined.Confirm(e,v.Owner,e.Terms.Person,e.Terms.Ticket,50,9,true);
+        Reject(()=>Book(early),"rewind cannot share a bed");
+        Reject(()=>Book(early with { Terms=early.Terms with { Person=t.Person, Bed=bed with { X=8 } } }),
+            "rewind cannot assign one resident twice");
+        var conflict = joined with { Revision=3, History=new[] { joined.History[0],new Grant(early.Terms,early.Evidence,false) } };
+        Reject(()=>Register.Decode(JsonSerializer.SerializeToUtf8Bytes(conflict),v.World),"overlapping bed on load");
+        var adjacent = Book(early with { Terms=early.Terms with { Ends=12 } });
+        check(Register.Decode(JsonSerializer.SerializeToUtf8Bytes(adjacent),v.World).History.Length==2,
+            "nonoverlapping bookings can meet at the boundary");
         check(Confirm(joined,yes)==joined && joined.History.Length==1,"duplicate confirmation returns original");
         Reject(()=>Confirm(joined,home),"stale proposal");
         var competing = await (home.Terms with {Ticket=Key(),Revision=joined.Revision}).Consider("garden",95,0);

@@ -14,7 +14,7 @@ internal ID `villagersample` intact when testing a previous fixture.
 
 | Area | Observed in the test village | Still to prove |
 | --- | --- | --- |
-| People | 30 distinct residents in the imported settlement, with 4 contracted workers | More housing, independent daily routines and trade behaviors for the rest |
+| People | All 30 residents kept distinct bed assignments across a save and reopen. The eight-hour agreements cover work and lodging for 4 residents and lodging alone for 26. | [Bedtime and waking](https://github.com/KennyG1990/vs-villagers/issues/56), [requests for unmet needs](https://github.com/KennyG1990/vs-villagers/issues/55) and independent daily routines |
 | Conversation | Address a nearby resident by name or through a chat panel | Sustained dialogue across changing world conditions |
 | Membership | A resident can refuse or counter an offer. A confirmed milling agreement grants limited work rights. | Long-term contracts, schedules and management across villages |
 | Work | Orin carried grain, milled it and delivered flour. Separate trials covered a full chest, reopening mid-trip and crossing a door. | Autonomous planning across trades, changing terrain and recovery at every stage |

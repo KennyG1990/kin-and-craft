@@ -63,13 +63,30 @@ namespace VillageSample
             if (v == null || v.Schema != 1 || v.World != world || !Guid.TryParseExact(v.Id, "N", out _) ||
                 string.IsNullOrWhiteSpace(v.Owner) || v.Centre == null || v.History == null ||
                 v.Revision != 1 + v.History.Length + v.History.Count(g => g.Released) ||
-                v.History.Any(g => g.Terms is not { Valid:true } t || t.World != world ||
+                v.History.Any(g => g?.Terms is not { Valid:true } t || t.World != world ||
                     t.Owner != v.Owner || t.VillageId != v.Id || t.Revision < 1 || t.Revision >= v.Revision ||
                     !EvidenceValid(g.Evidence)) ||
                 v.History.Select(g => g.Terms.Ticket).Distinct().Count() != v.History.Length ||
-                v.History.Select(g => g.Evidence).Distinct().Count() != v.History.Length)
+                v.History.Select(g => g.Evidence).Distinct().Count() != v.History.Length ||
+                Overlap(v.History,g=>g.Terms.Person) || Overlap(v.History,g=>g.Terms.Bed))
                 throw new InvalidDataException("Unrecognized village save.");
             return v;
+        }
+
+        // The current clock can be earlier than a saved grant after a rewind.
+        // Compare half-open intervals so a new booking can start at checkout.
+        static bool Overlap<T>(Grant[] history, Func<Grant,T> key)
+        {
+            foreach (var group in history.Where(g=>!g.Released).GroupBy(key))
+            {
+                double end = double.NegativeInfinity;
+                foreach (var grant in group.OrderBy(g=>g.Terms.Starts))
+                {
+                    if (grant.Terms.Starts < end) return true;
+                    end = grant.Terms.Ends;
+                }
+            }
+            return false;
         }
 
         static bool EvidenceValid(string value) => value?.Length == 64 && value.All(Uri.IsHexDigit);
@@ -96,7 +113,8 @@ namespace VillageSample
             if (prior != null && prior.Terms == t && prior.Evidence == decision.Evidence) return this;
             if (prior != null || t.Revision != Revision || now >= t.Deadline || !double.IsFinite(hour) ||
                 hour < t.Starts || hour >= t.Ends || !bedAvailable || History.Any(g => g.Evidence == decision.Evidence ||
-                    (g.Current(hour) && (g.Terms.Person == person || g.Terms.Bed == t.Bed))))
+                    (!g.Released && g.Terms.Starts < t.Ends && t.Starts < g.Terms.Ends &&
+                        (g.Terms.Person == person || g.Terms.Bed == t.Bed))))
                 throw new InvalidOperationException("Offer changed, expired or no longer available.");
             return this with { Revision = checked(Revision + 1),
                 History = History.Append(new Grant(t, decision.Evidence, false)).ToArray() };

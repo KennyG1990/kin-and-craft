@@ -8,6 +8,41 @@ from handbook_audit import audit
 from trade_receipts import check
 
 
+def housing(read, roster):
+    import re
+    from housing_fixture import ORIGINAL, BASE, plan
+    from trade_sites import SITES
+    grants = read("restored-grants")
+    assert grants == read("occupied-grants") and set(grants)==set(roster)
+    assert len(grants)==len({r[5] for r in grants.values()})==len({r[6] for r in grants.values()})==30
+    beds = read("restored-beds")
+    assert read("built-beds")==read("occupied-beds")==beds and len({tuple(b[:3]) for b in beds})==len(beds)==60
+    blocks = {tuple(b[:3]):b[3] for b in beds}
+    paths = read("bed-paths")
+    assert len(paths)==30 and {r["name"] for r in paths}==set(roster)
+    records = {"Orin":("employ36","mill"), "Nell":("garden-ticket","garden"),
+               "Elsa":("weaver-ticket","weave"), "Nico":("carpenter-ticket","carpentry")}
+    expected = {k:(BASE+x,4,BASE+z,f) for k,(x,z,f) in ORIGINAL.items()}
+    for i,(name,bed) in enumerate(zip([n for n,*_ in SITES if n not in ORIGINAL],plan()[1],strict=True)):
+        expected[name] = bed
+        records[name] = (f"lodging{i}-ticket","home")
+    result = {}
+    for r in paths:
+        name = r["name"]
+        identity,duty,x,y,z,ticket,token = grants[name]
+        key,right = records[name]
+        assert read(key)==dict(person=identity,duty=right,ticket=ticket) and right==duty
+        assert roster[name]["village:identity"]==identity and re.fullmatch("[a-f0-9]{64}",token)
+        a,b,c,face = expected[name]
+        assert tuple(map(int,(x,y,z)))==(a,b,c)==tuple(r["position"])
+        dx,dz = dict(south=(0,1),north=(0,-1),east=(1,0),west=(-1,0))[face]
+        assert blocks[a,b,c]=="game:bed-wood-head-"+face and blocks[a+dx,b,c+dz]=="game:bed-wood-feet-"+face
+        assert r["roundtrip"] and any(re.fullmatch("[0-9]+/[0-9]+",v) for v in r["paths"]["faces"].values())
+        label = "Housing only" if duty=="home" else "Work and lodging"
+        result[name] = f'{label}<br><small>Bed {a}, {b}, {c}</small>'
+    return result
+
+
 # Each entry names one outstanding check. More prerequisites may be required.
 NEXT = {
     "Miller": (22,"Compare the timed quern adapter with native grinding and exercise changing stock."),
@@ -53,6 +88,7 @@ def build(path, label):
     def read(key):
         return json.loads((run/(key+".json")).read_bytes())
     roster = read("reloaded-roster")
+    lodging = housing(read,roster) if (run/"housing-join.json").exists() else {}
     roles = read("handbook-audit")["roles"]
     routes = read(label)
     assert len(routes)==83 and len({(r["trade"],tuple(r["at"])) for r in routes})==83
@@ -82,7 +118,8 @@ def build(path, label):
         link = f"https://github.com/KennyG1990/vs-villagers/issues/{issue}"
         stock = ", ".join(r["seen_at_setup"])
         pages = ", ".join(map(str,r["chapters"])) or "Grid or item data"
-        rows.append(f'<tr><td><b>{escape(role)}</b><br>{escape(name)}</td><td>{pages}</td>'
+        residence = "<br>"+lodging[name] if lodging else ""
+        rows.append(f'<tr><td><b>{escape(role)}</b><br>{escape(name)}{residence}</td><td>{pages}</td>'
                     f'<td>{escape(stock)}</td><td>{counts}</td><td data-proof="{int(role in proof)}">'
                     f'{proof.get(role,"No completed order")}</td><td>{gap} <a href="{link}">#{issue}</a></td></tr>')
     report = """<!doctype html><meta charset=utf-8><title>Oak village trial</title>
@@ -91,6 +128,7 @@ th,td{padding:10px;vertical-align:top;text-align:left;border-bottom:1px solid #c
 th{background:#183a36;color:white;position:sticky;top:0}tr:nth-child(even){background:#f4f7f6}
 td[data-proof="1"]{background:#d8f1e1}a{color:#00615c}p{max-width:90ch}</style>
 <h1>Oak village · 30 residents</h1>
+@LODGING@
 <p>@COUNT@ residents completed specific orders after setup. The other @LEFT@ have no completed order in this run.
 No profession has passed its full handbook and interruption checks. The roster is a test selection.</p>
 <p>Stock lists observed types at setup. Shared storage and the later quern are separate.
@@ -100,6 +138,9 @@ position, including a shared store. They do not prove the resident walked that r
 <th>Paths</th><th>Observed result</th><th>Next check</th></tr></thead><tbody>"""
     target = run/"professions.html"
     report = report.replace("@COUNT@",str(len(proof))).replace("@LEFT@",str(len(roles)-len(proof)))
+    report = report.replace("@LODGING@", "<p>All 30 residents retained distinct beds after reload. "
+        "26 accepted housing only. Four agreed to work. The pathfinder found routes to the beds "
+        "and back. Sleeping and traffic at shift change remain untested.</p>" if lodging else "")
     target.write_text(report+"".join(rows)+"</tbody></table>",encoding="utf-8")
     print(target)
 
