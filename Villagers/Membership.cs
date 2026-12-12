@@ -21,6 +21,11 @@ namespace VillageSample
         byte[] observed;
         Register roster;
         Site bed;
+        BlockPos supply, store;
+        IInventory supplySlots, storeSlots;
+        BlockPos selectedMill;
+        IInventory selectedSlots;
+        long millDeadline;
         string reviewed;
         sealed record Pending(Resident Person, IPlayer Issuer, Proposal Offer, Task<Endorsement> Decision);
         Pending pending;
@@ -180,6 +185,11 @@ namespace VillageSample
             }
         }
 
+        static bool InBounds(IPlayer owner, Register v, BlockPos p) =>
+            p != null && p.dimension == v.Centre.Dimension && p.dimension == owner.Entity.Pos.Dimension &&
+            Math.Abs(p.X-v.Centre.X) <= 48 && Math.Abs(p.Z-v.Centre.Z) <= 48 && Math.Abs(p.Y-v.Centre.Y) <= 24 &&
+            owner.Entity.Pos.SquareDistanceTo(p.X+.5, p.Y, p.Z+.5) <= 25;
+
         string Handle(IPlayer who, string[] words)
         {
             var v = Read();
@@ -201,6 +211,58 @@ namespace VillageSample
             }
             Require(v != null, "Found a village first.");
             Require(v.Owner == uid, "Only the village owner may manage this settlement.");
+            if (words.Length == 1 && words[0] is "supply" or "store")
+            {
+                var p = who.CurrentBlockSelection?.Position;
+                Require(InBounds(who, v, p), "Look at a village chest within five blocks.");
+                var slots = Resident.Storehouse(api.World, p, who);
+                Require(slots != null, "Choose an accessible, closed village chest.");
+                selectedMill = null;
+                selectedSlots = null;
+                if (words[0] == "supply") { supply = p.Copy(); supplySlots = slots; }
+                else { store = p.Copy(); storeSlots = slots; }
+                return $"Selected {words[0]} at {p}.";
+            }
+            if (words.SequenceEqual(new[] { "quern" }))
+            {
+                var p = who.CurrentBlockSelection?.Position;
+                Require(InBounds(who,v,p) && supply != null && store != null && !supply.Equals(store),
+                    "Select separate supply and store chests, then look at the quern.");
+                var slots = Resident.Quern(api.World,p,who);
+                Require(slots != null && slots[0].Empty && slots[1].Empty, "Choose an empty quern.");
+                selectedMill = p.Copy();
+                selectedSlots = slots;
+                millDeadline = Environment.TickCount64 + 120000;
+                return $"Selected quern {p}. Request delivery from the miller within two minutes.";
+            }
+            if (words.Length == 3 && words[0] == "recover")
+            {
+                Require(long.TryParse(words[1], out var id), "Specify the resident ID and order.");
+                var r = api.World.GetEntityById(id) as Resident;
+                Require(Near(who,r) && Permit(r,uid,"mill") != null, "Need a nearby contracted miller.");
+                var result = r.RecoverDelivery(who,words[2],store,storeSlots);
+                store = selectedMill = null;
+                storeSlots = selectedSlots = null;
+                return result;
+            }
+            if (words.Length == 2 && words[0] is "deliver" or "retry")
+            {
+                Require(long.TryParse(words[1], out var id), "Specify the resident ID.");
+                var r = api.World.GetEntityById(id) as Resident;
+                Require(Near(who,r) && Permit(r,uid,"mill") != null, "Need a nearby contracted miller.");
+                if (words[0] == "retry") return r.RetryDelivery(who);
+                var mill = selectedMill ?? who.CurrentBlockSelection?.Position;
+                Require((selectedMill == null ? InBounds(who,v,mill) :
+                    Environment.TickCount64 < millDeadline && ReferenceEquals(selectedSlots,Resident.Quern(api.World,mill,who))) &&
+                    supply != null && store != null && !supply.Equals(store),
+                    "Select separate supply and store chests, then look at the quern.");
+                Require(ReferenceEquals(supplySlots, Resident.Storehouse(api.World,supply,who)) &&
+                    ReferenceEquals(storeSlots, Resident.Storehouse(api.World,store,who)), "Select the chests again.");
+                var result = r.StartDelivery(who,supply,mill.Copy(),store);
+                supply = store = selectedMill = null;
+                supplySlots = storeSlots = selectedSlots = null;
+                return result;
+            }
             if (words.Length == 0 || words.SequenceEqual(new[] { "roster" }))
             {
                 var active = v.History.Where(g => g.Current(Hour)).ToArray();

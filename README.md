@@ -17,7 +17,7 @@ internal ID `villagersample` intact when testing a previous fixture.
 | People | Two residents with biographies, preferences, appearance and separate memories | A growing population with independent daily routines |
 | Conversation | Address a nearby resident by name or through a chat panel | Sustained dialogue across changing world conditions |
 | Membership | A resident can refuse or counter an offer. A confirmed milling agreement grants limited work rights. | Long-term contracts, schedules and management across villages |
-| Work | Orin navigated the mill door in both directions, rested, ground real grain and left flour in the quern. | Collection, carrying and delivery to a designated store |
+| Work | Orin carried grain, milled it and delivered flour. Separate trials covered a full chest, reopening mid-trip and crossing a door. | Autonomous planning across trades, changing terrain and recovery at every stage |
 | Trades | Stock for six professions, a forge, anvil, bloomery, working querns and separate storage | Complete orders for the smith, botanist, arborist, potter and glassmaker |
 
 These are development observations from the [editor trials](https://github.com/KennyG1990/vs-live/issues/270).
@@ -28,7 +28,9 @@ board decisions and the agreement guide for permissions.
 ## How a shift works
 
 1. The game checks the agreement and observes usable locations, inventory and needs.
-2. [Society Sim](Villagers/Actions.cs) selects among the offered actions. Vintage Story handles
+2. [Society Sim](Villagers/Actions.cs) selects among the offered actions. The current milling
+   trial still prescribes their sequence and tracks energy locally. See the
+   [simulation boundary](docs/howto/simulation-boundary.md). Vintage Story handles
    navigation, [doors](Villagers/Passage.cs), collisions, claims and inventory changes.
 3. The game reports success or refusal. A missing receipt suspends uncertain work for review.
    The [memory integration](Villagers/Society.cs) separates people and saves.
@@ -63,7 +65,8 @@ Keep the repository itself outside the game's Mods directory.
 
 Spawn `villagersample:resident-orin` and `villagersample:resident-nell` from the Outliner.
 Provide a bed, an accessible manual quern and grain. Follow the [agreement walkthrough](docs/howto/village-agreement.md)
-to offer a shift, confirm consent and check the result. Verify inventory on the server.
+to offer a shift and confirm consent. For the [delivery test](docs/howto/flour-delivery.md),
+use two chests, spelt grain and an empty quern. Verify inventory on the server.
 Keep the save and matching simulation data together for recovery tests.
 
 ### Optional dialogue

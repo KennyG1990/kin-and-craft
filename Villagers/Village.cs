@@ -74,10 +74,12 @@ namespace VillageSample
             var permit = authority?.Permit(worker,player.PlayerUID,duty);
             if (permit == null || (action is not ("send" or "assign") && !worker.HasPermit(permit)))
                 return TextCommandResult.Error("No current village agreement for this work.");
+            if (worker.HasDelivery && action is "send" or "load" or "assign")
+                return TextCommandResult.Error("Finish the current delivery first.");
             if ((action == "send" || action == "assign") && !worker.Assigned && worker.Settling)
                 return TextCommandResult.Error("Wait for the previous action receipt.");
             bool Reserved(BlockPos pos) => world.LoadedEntities.Values.OfType<Resident>()
-                .Any(r => r.Alive && r.Assigned && r.Station.Equals(pos));
+                .Any(r => r.Alive && (r.Assigned || r.HasDelivery) && r.Station.Equals(pos));
             if (action == "send")
             {
                 if (worker.Assigned) return TextCommandResult.Error("Already assigned.");

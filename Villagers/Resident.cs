@@ -76,6 +76,7 @@ namespace VillageSample
         public void Assign(BlockPos pos, IPlayer owner) => AssignDuty(pos, owner, "mill");
         internal void AssignDuty(BlockPos pos, IPlayer owner, string duty)
         {
+            if (HasDelivery) throw new InvalidOperationException("Finish the current delivery first.");
             var permit = Membership.For((ICoreServerAPI)Api)?.Permit(this,owner.PlayerUID,duty);
             if (permit == null) throw new InvalidOperationException("Missing work agreement.");
             if (action != null || Read("unsettled") != "") throw new InvalidOperationException("Previous action not settled.");
@@ -220,6 +221,14 @@ namespace VillageSample
                 Environment.GetEnvironmentVariable("VSLIVE_TEST_WORLD")?.StartsWith("vs-live-test-") == true)
                 AddBehavior(new PactChannel(this));
             if (Api.Side != EnumAppSide.Server) return;
+            if (InTestWorld() && WatchedAttributes.HasAttribute("villagerinv") &&
+                GetBehavior<EntityBehaviorVillagerInv>() == null) Carrier();
+            if (HasDelivery && shipment == null && Assigned)
+            {
+                Halt();
+                Write("job", "blocked");
+                Write("activity", "Delivery interrupted. Review " + Read("freight") + " before resuming.");
+            }
             var authority = Membership.For((ICoreServerAPI)Api);
             if (!Alive && authority != null) authority.Died(this);
             if (action != null && !PollResult()) return;
@@ -240,6 +249,7 @@ namespace VillageSample
             }
             if (InTestWorld())
             {
+                if (HasDelivery) { DeliveryTick(dt); return; }
                 SimulateWork(dt);
                 return;
             }
@@ -308,6 +318,20 @@ namespace VillageSample
                 return;
             }
             slots[1].Itemstack = output;
+            if (shipment != null)
+            {
+                slots[0].MarkDirty();
+                slots[1].MarkDirty();
+                World.BlockAccessor.GetBlockEntity(p).MarkDirty(true);
+                if (!slots[0].Empty || !ReferenceEquals(slots[1].Itemstack, output))
+                {
+                    StopForReview("Quern result changed");
+                    return;
+                }
+                shipment.Batch = output;
+                AdvanceDelivery("collect");
+                return;
+            }
             Write("job", "done");
             int prior = Stat("orders");
             // SyncedTreeAttribute treats slashes as path separators on incremental updates.
