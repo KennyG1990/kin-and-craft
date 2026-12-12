@@ -94,7 +94,7 @@ def verify(label):
     print("PASS",label,left,result["block"])
 
 
-def reopen(woven=False):
+def reopen(woven=False,sawn=False):
     import trade_equipment as eq
     guard()
     verify("before-save")
@@ -113,11 +113,16 @@ def reopen(woven=False):
         # the item and its quantity in the full two-sided equipment survey.
         equipment = [(pos,code,floor,"@linen-normal-down:1" if pos==CHEST else contents)
                      for pos,code,floor,contents in equipment]
+    if sawn:
+        from in_game_carpentry import CHEST, END, stock as boards
+        assert woven and boards()==END
+        equipment = [(pos,code,floor,"saw-copper:1 chisel-copper:1 hammer-copper:1 plank-oak:12"
+                      if pos==CHEST else contents) for pos,code,floor,contents in equipment]
     eq.verify("persisted36",equipment,nav,trades,save)
     assert delivery.counts(delivery.STORE,"game:chest-west")==[(0,"game:flour-spelt",2)]
     assert delivery.counts(delivery.SOURCE,"game:chest-east")==[(0,"game:grain-spelt",2)]
     assert not delivery.counts(delivery.MILL,"game:quern-granite")
-    command("villagepact roster","population 3 " if woven else "population 2 ")
+    command("villagepact roster",f"population {2+int(woven)+int(sawn)} ")
     print("PASS roster and planting after deliberate reopen")
 
 

@@ -55,7 +55,7 @@ namespace VillageSample
         }
 
         public BlockPos Station => new BlockPos(Stat("x"), Stat("y"), Stat("z"), Stat("dimension"));
-        public bool Assigned => Read("job") is "mill" or "workshop" or "garden" or "weave";
+        public bool Assigned => Read("job") is "mill" or "workshop" or "garden" or "weave" or "carpentry";
         internal Witness Capture()
         {
             int count = Stat("orders");

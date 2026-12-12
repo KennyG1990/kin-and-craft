@@ -43,7 +43,7 @@ STATIONS = [
     ("Weaver", 57, 22, "table-normal", ""),
     ("Weaver", 57, 23, "chest-east", "flaxfibers:16"),
     ("Carpenter", 63, 16, "table-normal", ""),
-    ("Carpenter", 64, 16, "chest-south", "saw-copper:1 chisel-copper:1 hammer-copper:1"),
+    ("Carpenter", 64, 16, "chest-south", "saw-copper:1 chisel-copper:1 hammer-copper:1 @log-placed-oak-ud:1"),
     ("Beekeeper", 56, 13, "skep-reed-empty-south", ""),
     ("Beekeeper", 59, 13, "chest-north", "drygrass:8 stick:4"),
     ("Potter", 60, 30, "table-normal", ""),

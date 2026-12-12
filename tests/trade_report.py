@@ -1,4 +1,4 @@
-"""Local evidence sheet for one isolated populated trial with all three order types."""
+"""Local evidence sheet for one isolated populated trial with linen and optional boards."""
 from html import escape
 import json
 from pathlib import Path
@@ -47,7 +47,8 @@ def build(path, label):
     import re
     assert __debug__ and re.fullmatch("routes[a-z0-9]+",label)
     run = Path(path).resolve(strict=True)
-    check(run, woven=True)
+    sawn = (run/"carpenter-ticket.json").exists()
+    check(run, woven=True, sawn=sawn)
     audit(run)
     def read(key):
         return json.loads((run/(key+".json")).read_bytes())
@@ -65,6 +66,8 @@ def build(path, label):
     proof = {"Miller":"Two deliveries of spelt flour using a timed quern adapter.",
              "Botanist":"One oak planted from seed. Still at seed stage on reload.",
              "Weaver":"16 flax fibers to four twine to one plain linen in the supply chest."}
+    if sawn:
+        proof["Carpenter"] = "One oak log to 12 boards. Saw durability fell from 250 to 249."
     rows = []
     for r in sorted(roles,key=lambda r:r["trade"]):
         name,role = r["resident"], r["trade"]
@@ -74,6 +77,8 @@ def build(path, label):
         assert all(p["identity"]==actor["village:identity"] for p in pairs)
         counts = str(sum(p["round_trip"] for p in pairs))+" / "+str(len(pairs))
         issue, gap = NEXT[role]
+        if sawn and role=="Carpenter":
+            issue, gap = 51, "Challenge a changed saw during work and verify interruption recovery."
         link = f"https://github.com/KennyG1990/vs-villagers/issues/{issue}"
         stock = ", ".join(r["seen_at_setup"])
         pages = ", ".join(map(str,r["chapters"])) or "Grid or item data"
@@ -86,7 +91,7 @@ th,td{padding:10px;vertical-align:top;text-align:left;border-bottom:1px solid #c
 th{background:#183a36;color:white;position:sticky;top:0}tr:nth-child(even){background:#f4f7f6}
 td[data-proof="1"]{background:#d8f1e1}a{color:#00615c}p{max-width:90ch}</style>
 <h1>Oak village · 30 residents</h1>
-<p>Three residents completed specific orders after setup. The other 27 have no completed order in this run.
+<p>@COUNT@ residents completed specific orders after setup. The other @LEFT@ have no completed order in this run.
 No profession has passed its full handbook and interruption checks. The roster is a test selection.</p>
 <p>Stock lists observed types at setup. Shared storage and the later quern are separate.
 Paths count targets with at least one round trip in the native pathfinder from the resident's current
@@ -94,6 +99,7 @@ position, including a shared store. They do not prove the resident walked that r
 <table><thead><tr><th>Trade</th><th>Handbook chapters</th><th>Initial equipment and supplies</th>
 <th>Paths</th><th>Observed result</th><th>Next check</th></tr></thead><tbody>"""
     target = run/"professions.html"
+    report = report.replace("@COUNT@",str(len(proof))).replace("@LEFT@",str(len(roles)-len(proof)))
     target.write_text(report+"".join(rows)+"</tbody></table>",encoding="utf-8")
     print(target)
 

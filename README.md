@@ -14,11 +14,11 @@ internal ID `villagersample` intact when testing a previous fixture.
 
 | Area | Observed in the test village | Still to prove |
 | --- | --- | --- |
-| People | 30 distinct residents in the imported settlement, with 3 contracted workers | Independent daily routines and trade behaviors for the rest |
+| People | 30 distinct residents in the imported settlement, with 4 contracted workers | More housing, independent daily routines and trade behaviors for the rest |
 | Conversation | Address a nearby resident by name or through a chat panel | Sustained dialogue across changing world conditions |
 | Membership | A resident can refuse or counter an offer. A confirmed milling agreement grants limited work rights. | Long-term contracts, schedules and management across villages |
 | Work | Orin carried grain, milled it and delivered flour. Separate trials covered a full chest, reopening mid-trip and crossing a door. | Autonomous planning across trades, changing terrain and recovery at every stage |
-| Trades | [Populated trial](docs/howto/trade-village.md) with two flour deliveries, an oak planted from seed and four batches of flax twine woven into one linen | Tree survival, complete workshop equipment and [remaining orders](https://github.com/KennyG1990/vs-villagers/issues/38) |
+| Trades | [Populated trial](docs/howto/trade-village.md) with two flour deliveries, an oak planted from seed, one linen from flax and 12 boards from an oak log with one point of saw wear | Tree survival, complete workshop equipment and [remaining orders](https://github.com/KennyG1990/vs-villagers/issues/38) |
 
 These are development observations from the [editor trials](https://github.com/KennyG1990/vs-live/issues/270).
 The [trade plan](docs/specs/village-trades.md) defines what each profession needs to demonstrate.

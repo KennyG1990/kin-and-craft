@@ -6,11 +6,14 @@ import re
 import sys
 
 
-def verify(lines, woven=False):
+def verify(lines, woven=False, sawn=False):
     mill = ["walk","fetch","walk","load","grind","collect","walk","deposit"]
     actions = 2*mill + ["walk","plant"]
     if woven:
         actions += ["walk"] + ["spin"]*4 + ["weave"]
+    if sawn:
+        assert woven
+        actions += ["walk","saw"]
     closed = set()
     crossing = []
     pending = None
@@ -39,11 +42,11 @@ def verify(lines, woven=False):
     return len(closed)
 
 
-def check(folder, woven=False):
+def check(folder, woven=False, sawn=False):
     run = Path(folder).resolve(strict=True)
     root = Path(__file__).resolve().parents[1]
     assert run.parent == root.parent/"vs-live/run/paired" and re.fullmatch("trades36-[a-z0-9]+",run.name)
-    count = verify((run/"receipts.txt").read_text(encoding="utf-8-sig").splitlines(),woven)
+    count = verify((run/"receipts.txt").read_text(encoding="utf-8-sig").splitlines(),woven,sawn)
     def read(name):
         return json.loads((run/(name+".json")).read_bytes())
     assert read("source36")=={p.relative_to(root/"Villagers").as_posix():hashlib.sha256(p.read_bytes()).hexdigest()
@@ -52,8 +55,21 @@ def check(folder, woven=False):
     assert len(before)==len(after)==30 and read("before-save-roster")==after
     for name,state in before.items():
         assert state["village:identity"]==after[name]["village:identity"]
-        if name not in ("Orin","Nell") and not (woven and name=="Elsa"):
+        if name not in ("Orin","Nell") and not (woven and name=="Elsa") and not (sawn and name=="Nico"):
             assert state==after[name]
+    if sawn:
+        assert after["Nico"]["village:orders"]=="1" and after["Nico"]["village:result"]=="saw completed"
+        assert read("carpenter-ticket")["person"]==after["Nico"]["village:identity"]
+        for label,done in (("initial",False),("final",True),("restored",True)):
+            view = read("boards-"+label)
+            slots = view["server"]["inventory"]["slots"]
+            assert [{k:v for k,v in s.items() if k!="condition"} for s in slots]==view["inventory"]["slots"]
+            assert slots[0]["condition"]==dict(nominal=250,remaining=249 if done else 250,explicitWear=done)
+            assert slots[2]["condition"]==dict(nominal=500,remaining=500,explicitWear=False)
+            wood = (4,"game:plank-oak",12) if done else (3,"game:log-placed-oak-ud",1)
+            assert [(s["index"],s["code"],s["count"]) for s in slots if s["count"]]==[
+                (0,"game:saw-copper",1),(1,"game:chisel-copper",1),(2,"game:hammer-copper",1),wood]
+        print("PASS one log to 12 oak boards, saw 250 to 249, hammer 500 after reload")
     if woven:
         assert after["Elsa"]["village:orders"]=="1" and after["Elsa"]["village:result"]=="weave completed"
         assert read("weaver-ticket")["person"]==after["Elsa"]["village:identity"]
@@ -86,5 +102,5 @@ def check(folder, woven=False):
 if __name__=="__main__":
     if not __debug__:
         raise RuntimeError("Run without -O")
-    assert sys.argv[2:] in ([],["--linen"])
-    check(sys.argv[1],sys.argv[2:]==["--linen"])
+    assert sys.argv[2:] in ([],["--linen"],["--linen","--boards"])
+    check(sys.argv[1],"--linen" in sys.argv[2:],"--boards" in sys.argv[2:])

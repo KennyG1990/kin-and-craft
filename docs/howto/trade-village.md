@@ -18,11 +18,15 @@ foreach ($step in 'hire','linen') {
     python -B ../vs-villagers/tests/in_game_spinning.py trades36-example $step
     if ($LASTEXITCODE) { throw $step }
 }
+foreach ($step in 'hire','order') {
+    python -B ../vs-villagers/tests/in_game_carpentry.py trades36-example $step
+    if ($LASTEXITCODE) { throw $step }
+}
 Select-String -Path "$env:APPDATA/VintagestoryData/Logs/server-main.log" -Pattern 'Village Society Sim|Village delivery|Village passage' |
     ForEach-Object Line | Set-Content "$trial/receipts.txt" -Encoding utf8
-python -B ../vs-villagers/tests/in_game_spinning.py trades36-example reopen
+python -B ../vs-villagers/tests/in_game_carpentry.py trades36-example reopen
 if ($LASTEXITCODE) { throw 'reopen' }
-python -B ../vs-villagers/tests/trade_receipts.py $trial --linen
+python -B ../vs-villagers/tests/trade_receipts.py $trial --linen --boards
 if ($LASTEXITCODE) { throw 'receipts' }
 python -B ../vs-villagers/tests/handbook_audit.py $trial
 if ($LASTEXITCODE) { throw 'handbook' }
@@ -61,6 +65,14 @@ for inspection, then save through the editor and close only this test session.
   a production goal independently. Inspect `weaver-observed.json` for
   the four intermediate twine batches and resulting linen. A missing receipt
   or partial batch needs inspection before another order.
+* Use a `carpentry` agreement for Nico. The chest has a copper saw in
+  slot one and a single vertical oak log in slot four. Slot five must be
+  empty. Select the chest with `/villagepact supply` then request
+  `/villagepact boards <resident ID>`. The plain grid recipe works on copies
+  using the owner's crafting context. It must produce 12 boards and a saw
+  with one less durability. The adapter transfers that result into the chest.
+  Check the server-side [tool condition](https://github.com/KennyG1990/vs-live/issues/315)
+  before and after work and after reload. No change to the hammer is expected.
 
 The trial uses a local geometry import. It omits live terrain, crops and animals.
 The extra equipment is installed after the first mill order. The repeat order

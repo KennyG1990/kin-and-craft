@@ -56,14 +56,16 @@ namespace VillageSample
             bool workshop = Read("job") == "workshop";
             bool garden = Read("job") == "garden";
             bool weaving = Read("job") == "weave";
-            var slots = garden || weaving ? Storehouse(World, site, owner) :
+            bool sawing = Read("job") == "carpentry";
+            var slots = garden || weaving || sawing ? Storehouse(World, site, owner) :
                 workshop ? Basket(World, site, owner) : Quern(World, site, owner);
+            if (sawing && (slots == null || lumber == null)) { Decline("Inspect timber stock before reassigning"); return; }
             if (weaving && (slots == null || textiles == null)) { Decline("Inspect the flax chest before reassigning"); return; }
             if (garden && (slots == null || nursery == null)) { Decline("Select the nursery again"); return; }
             if (workshop && slots == null) { Decline("Workshop unavailable"); return; }
             if (slots == null) { Decline("Quern unavailable"); return; }
             bool near = Adjacent(site);
-            if (!weaving && !garden && !workshop && near && action == null && (slots[0].Empty || !slots[1].Empty))
+            if (!sawing && !weaving && !garden && !workshop && near && action == null && (slots[0].Empty || !slots[1].Empty))
             {
                 Write("activity", !slots[1].Empty ? "Collect the output first" : "Waiting for grain");
                 return;
@@ -89,6 +91,11 @@ namespace VillageSample
                 !a.Site.Equals(site) || !ReferenceEquals(slots, a.StationSlots))
             {
                 Decline("Assignment changed");
+                return;
+            }
+            if (sawing)
+            {
+                SawTick(a,owner,near,dt);
                 return;
             }
             if (weaving)

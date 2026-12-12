@@ -63,15 +63,23 @@ namespace VillageSample
             }
             bool spin = t.Spun < 4;
             string verb = spin ? "spin" : "weave";
+            if (!ReadyAtChest(a,owner,near,dt,verb,spin ? new Effect("materials",25) : new Effect("order",100),
+                spin ? "Spinning flax" : "Weaving linen")) return;
+            ApplyTextile(a,owner,t,spin);
+        }
+
+        // A registered grid recipe needs a working position beside the material chest.
+        bool ReadyAtChest(Execution a, IPlayer owner, bool near, float dt, string verb, Effect effect, string activity)
+        {
             string site = $"{a.Site.dimension}-{a.Site.X}-{a.Site.Y}-{a.Site.Z}";
             if (a.Intent == null && a.Choice == null)
             {
-                var option = near ? new Offer(verb,site,4,0,spin ? new Effect("materials",25) : new Effect("order",100))
+                var option = near ? new Offer(verb,site,4,0,effect)
                     : new Offer("walk",site,1,1,new Effect("access",100));
                 a.Choice = Task.Run(() => a.Engine.Choose(option));
-                return;
+                return false;
             }
-            if (a.Choice != null && !AcceptChoice(a)) return;
+            if (a.Choice != null && !AcceptChoice(a)) return false;
             a.Time += dt;
             if (a.Intent.Offer.Verb=="walk")
             {
@@ -81,17 +89,21 @@ namespace VillageSample
                     if (a.Time>=.25f) Acknowledge(true,false);
                 }
                 else if (!PassageStep(a,owner,dt)) Approach(a.Site,dt);
-                return;
+                return false;
             }
             if (!near || a.Intent.Offer.Verb!=verb || a.Intent.Offer.Site!=site)
             {
-                Decline("Textile work face or action changed");
-                return;
+                Decline("Work face or crafting action changed");
+                return false;
             }
-            Write("activity",spin ? "Spinning flax" : "Weaving linen");
-            if (a.Time<.25f) return;
+            Write("activity",activity);
+            if (a.Time<.25f) return false;
             a.Time=0;
-            if (++a.Ticks<a.Intent.Offer.Duration) return;
+            return ++a.Ticks>=a.Intent.Offer.Duration;
+        }
+
+        void ApplyTextile(Execution a, IPlayer owner, TextileBatch t, bool spin)
+        {
             var input = t.Slots[spin ? 0 : 1];
             var target = t.Slots[spin ? 1 : 2];
             string output = spin ? "game:flaxtwine" : "game:linen-normal-down";

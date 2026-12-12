@@ -25,6 +25,13 @@ internal static class AgreementTests
         Register Confirm(Register r,Endorsement e) => r.Confirm(e,"owner",e.Terms.Person,e.Terms.Ticket,50,13,true);
         var weaving = await (t with { Ticket=Key(), Duty="weave" }).Consider("weave",90,0);
         var textile = Confirm(v,weaving);
+        var carpenter = await (t with { Ticket=Key(), Duty="carpentry" }).Consider("carpentry",90,0);
+        var shop = Confirm(v,carpenter);
+        check(shop.Allows("owner",t.Person,"carpentry",13,carpenter.Terms.Ticket) &&
+            !shop.Allows("owner",t.Person,"weave",13,carpenter.Terms.Ticket) &&
+            !shop.Allows("owner",t.Person,"carpentry",20,carpenter.Terms.Ticket) &&
+            !shop.Allows("owner",t.Person,"carpentry",13,weaving.Terms.Ticket) &&
+            !textile.Allows("owner",t.Person,"carpentry",13,weaving.Terms.Ticket),"carpentry scope, expiry and crossed tickets");
         check(textile.Allows("owner",t.Person,"weave",13,weaving.Terms.Ticket) &&
             !textile.Allows("owner",t.Person,"garden",13,weaving.Terms.Ticket) &&
             !textile.Allows("owner",t.Person,"weave",20,weaving.Terms.Ticket) &&
