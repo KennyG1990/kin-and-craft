@@ -29,6 +29,7 @@ namespace VillageSample
             if (Api.Side != EnumAppSide.Server || Read("identity") != "") return;
             bool nell = Code.Path == "resident-nell";
             Write("identity", Guid.NewGuid().ToString("N"));
+            if (SetTradeProfile(Code.Path.Substring("resident-".Length))) return;
             Write("name", nell ? "Nell" : "Orin");
             Write("trade", nell ? "Botanist" : "Miller");
             Write("story", nell
