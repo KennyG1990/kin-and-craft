@@ -21,6 +21,9 @@ if ($LASTEXITCODE) { throw 'reopen' }
 python -B ../vs-villagers/tests/trade_receipts.py $trial
 if ($LASTEXITCODE) { throw 'receipts' }
 python -B ../vs-villagers/tests/handbook_audit.py $trial
+if ($LASTEXITCODE) { throw 'handbook' }
+python -B ../vs-villagers/tests/in_game_routes.py trades36-example routes1
+if ($LASTEXITCODE) { throw 'route survey' }
 ```
 
 The retained evidence is in `run/paired/trades36-example`. Keep the editor open
@@ -45,3 +48,10 @@ for inspection, then save through the editor and close only this test session.
 The trial uses a local geometry import. It omits live terrain, crops and animals.
 The extra equipment is installed after the first mill order. The repeat order
 checks travel from storage to supply and back through the equipped mill.
+
+The last step requires the [editor path probe](https://github.com/KennyG1990/vs-live/issues/313).
+It asks the native pathfinder about every worker's current position, their
+equipment and the shared store. Each side of a station records outbound and
+return node counts. Zero means already there, minus one means no path found.
+Check `routes1.json` for missing round trips. This checks geometry only. It
+cannot demonstrate walking, opening a door, correct tool use or rights to work.
