@@ -245,6 +245,19 @@ namespace VillageSample
                 storeSlots = selectedSlots = null;
                 return result;
             }
+            if (words.Length == 2 && words[0] == "linen")
+            {
+                Require(long.TryParse(words[1],out var id), "Specify the resident ID.");
+                var r = api.World.GetEntityById(id) as Resident;
+                Require(Near(who,r) && Permit(r,uid,"weave") != null, "Need a nearby contracted weaver.");
+                Require(InBounds(who,v,supply) && supplySlots != null &&
+                    ReferenceEquals(supplySlots,Resident.Storehouse(api.World,supply,who)),
+                    "Select the flax chest first.");
+                string result = r.Linen(who,supply,supplySlots);
+                supply = null;
+                supplySlots = null;
+                return result;
+            }
             if (words.Length == 2 && words[0] == "plant")
             {
                 Require(long.TryParse(words[1],out var id), "Specify the resident ID.");
@@ -294,11 +307,13 @@ namespace VillageSample
             }
             if (words.Length == 3 && words[0] == "offer")
             {
-                Require(long.TryParse(words[1], out long id) && words[2] is "home" or "mill" or "garden" or "workshop",
-                    "Choose a nearby resident and home, mill, garden or workshop.");
+                Require(long.TryParse(words[1], out long id) && words[2] is "home" or "mill" or "garden" or "workshop" or "weave",
+                    "Choose a nearby resident and home, mill, garden, workshop or weave.");
                 var r = api.World.GetEntityById(id) as Resident;
                 Require(Near(who,r) && !r.Assigned && !r.Settling && v.Active(r.Read("identity"),Hour)==null,
                     "Resident unavailable or already a member.");
+                if (words[2] == "weave")
+                    Require(r.InTestWorld() && r.Read("trade")=="Weaver", "Need a test weaver.");
                 Require(Available(v,who,bed), "Select a free bed first.");
                 Require(pending == null || pending.Decision.IsCompleted, "A decision is still pending.");
                 var start = Hour;
@@ -345,6 +360,7 @@ namespace VillageSample
                     "home" => "Housing only. No work.",
                     "mill" => "Milling in exchange for lodging.",
                     "garden" => "Gardening in exchange for lodging.",
+                    "weave" => "Weaving in exchange for lodging.",
                     _ => "Workshop duty in exchange for lodging."
                 };
                 string nextDay = t.Ends % api.World.Calendar.HoursPerDay < t.Starts % api.World.Calendar.HoursPerDay

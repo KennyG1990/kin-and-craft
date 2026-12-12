@@ -14,16 +14,22 @@ foreach ($step in 'hire','plant') {
     python -B ../vs-villagers/tests/in_game_garden.py trades36-example $step
     if ($LASTEXITCODE) { throw $step }
 }
+foreach ($step in 'hire','linen') {
+    python -B ../vs-villagers/tests/in_game_spinning.py trades36-example $step
+    if ($LASTEXITCODE) { throw $step }
+}
 Select-String -Path "$env:APPDATA/VintagestoryData/Logs/server-main.log" -Pattern 'Village Society Sim|Village delivery|Village passage' |
     ForEach-Object Line | Set-Content "$trial/receipts.txt" -Encoding utf8
-python -B ../vs-villagers/tests/in_game_garden.py trades36-example reopen
+python -B ../vs-villagers/tests/in_game_spinning.py trades36-example reopen
 if ($LASTEXITCODE) { throw 'reopen' }
-python -B ../vs-villagers/tests/trade_receipts.py $trial
+python -B ../vs-villagers/tests/trade_receipts.py $trial --linen
 if ($LASTEXITCODE) { throw 'receipts' }
 python -B ../vs-villagers/tests/handbook_audit.py $trial
 if ($LASTEXITCODE) { throw 'handbook' }
 python -B ../vs-villagers/tests/in_game_routes.py trades36-example routes1
 if ($LASTEXITCODE) { throw 'route survey' }
+python -B ../vs-villagers/tests/trade_report.py $trial routes1
+if ($LASTEXITCODE) { throw 'report' }
 ```
 
 The retained evidence is in `run/paired/trades36-example`. Keep the editor open
@@ -44,6 +50,17 @@ for inspection, then save through the editor and close only this test session.
   `/villagepact plant <resident ID>` after a confirmed garden agreement. The
   gardener must be able to stand between the two. Check the saved seed after
   reopening. Tree growth and later survival need a longer observation.
+* Elsa needs a confirmed `weave` agreement. Select her closed chest using
+  `/villagepact supply` then issue `/villagepact linen <resident ID>`. Start
+  with exactly 16 flax fibers in slot one and empty slots two and three.
+  The server matches each two-by-two recipe on copied inputs, verifies
+  consumption and applies the matching change to the chest. This uses the
+  owner's crafting context for the two plain recipes with no trait requirement.
+  The game needs no loom or tool for them. The adapter offers the action
+  allowed by the current stock to Society Sim. The resident does not select
+  a production goal independently. Inspect `weaver-observed.json` for
+  the four intermediate twine batches and resulting linen. A missing receipt
+  or partial batch needs inspection before another order.
 
 The trial uses a local geometry import. It omits live terrain, crops and animals.
 The extra equipment is installed after the first mill order. The repeat order

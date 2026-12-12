@@ -23,6 +23,22 @@ internal static class AgreementTests
             throw new Exception(message);
         }
         Register Confirm(Register r,Endorsement e) => r.Confirm(e,"owner",e.Terms.Person,e.Terms.Ticket,50,13,true);
+        var weaving = await (t with { Ticket=Key(), Duty="weave" }).Consider("weave",90,0);
+        var textile = Confirm(v,weaving);
+        check(textile.Allows("owner",t.Person,"weave",13,weaving.Terms.Ticket) &&
+            !textile.Allows("owner",t.Person,"garden",13,weaving.Terms.Ticket) &&
+            !textile.Allows("owner",t.Person,"weave",20,weaving.Terms.Ticket) &&
+            !textile.Allows("other",t.Person,"weave",13,weaving.Terms.Ticket),"weaver permission scope");
+        using (var sim = new Society.Actions(v.World,t.Person,Key(),new Need("materials",0),new Need("order",0)))
+        {
+            foreach (string verb in new[]{"spin","spin","spin","spin","weave"})
+            {
+                var offer = new Offer(verb,"stock",4,0,verb=="spin" ? new Effect("materials",25) : new Effect("order",100));
+                var step = await sim.Choose(offer);
+                check(step != null && step.Offer.Verb==verb && await sim.Settle(step,true,4)=="completed",
+                    "repeatable textile operation "+verb);
+            }
+        }
         Reject(()=>Confirm(v,counter),"counter is not consent");
         Reject(()=>Confirm(v,tired),"refusal is not consent");
         Reject(()=>v.Confirm(yes,"other",t.Person,t.Ticket,50,13,true),"wrong issuer");

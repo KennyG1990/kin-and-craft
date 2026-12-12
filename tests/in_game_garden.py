@@ -94,7 +94,7 @@ def verify(label):
     print("PASS",label,left,result["block"])
 
 
-def reopen():
+def reopen(woven=False):
     import trade_equipment as eq
     guard()
     verify("before-save")
@@ -105,11 +105,19 @@ def reopen():
     assert h.ready(name)["process"] != pid
     verify("reloaded")
     assert roster("reloaded")==before
-    eq.verify("persisted36",eq.plan(nav,trades),nav,trades,save)
+    equipment = eq.plan(nav,trades)
+    if woven:
+        from in_game_spinning import CHEST, stock as textiles, materials
+        assert textiles() == materials(5)
+        # Slot 3 is the linen output. Check the exact slot above as well as
+        # the item and its quantity in the full two-sided equipment survey.
+        equipment = [(pos,code,floor,"@linen-normal-down:1" if pos==CHEST else contents)
+                     for pos,code,floor,contents in equipment]
+    eq.verify("persisted36",equipment,nav,trades,save)
     assert delivery.counts(delivery.STORE,"game:chest-west")==[(0,"game:flour-spelt",2)]
     assert delivery.counts(delivery.SOURCE,"game:chest-east")==[(0,"game:grain-spelt",2)]
     assert not delivery.counts(delivery.MILL,"game:quern-granite")
-    command("villagepact roster","population 2 ")
+    command("villagepact roster","population 3 " if woven else "population 2 ")
     print("PASS roster and planting after deliberate reopen")
 
 

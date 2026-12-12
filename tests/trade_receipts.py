@@ -1,4 +1,4 @@
-"""Check one clean two-delivery and one planting run, including four physical door crossings."""
+"""Check the paired delivery, planting and optional textile evidence from one world."""
 import hashlib
 import json
 from pathlib import Path
@@ -6,9 +6,11 @@ import re
 import sys
 
 
-def verify(lines):
+def verify(lines, woven=False):
     mill = ["walk","fetch","walk","load","grind","collect","walk","deposit"]
     actions = 2*mill + ["walk","plant"]
+    if woven:
+        actions += ["walk"] + ["spin"]*4 + ["weave"]
     closed = set()
     crossing = []
     pending = None
@@ -37,11 +39,11 @@ def verify(lines):
     return len(closed)
 
 
-def check(folder):
+def check(folder, woven=False):
     run = Path(folder).resolve(strict=True)
     root = Path(__file__).resolve().parents[1]
     assert run.parent == root.parent/"vs-live/run/paired" and re.fullmatch("trades36-[a-z0-9]+",run.name)
-    count = verify((run/"receipts.txt").read_text(encoding="utf-8-sig").splitlines())
+    count = verify((run/"receipts.txt").read_text(encoding="utf-8-sig").splitlines(),woven)
     def read(name):
         return json.loads((run/(name+".json")).read_bytes())
     assert read("source36")=={p.relative_to(root/"Villagers").as_posix():hashlib.sha256(p.read_bytes()).hexdigest()
@@ -50,8 +52,24 @@ def check(folder):
     assert len(before)==len(after)==30 and read("before-save-roster")==after
     for name,state in before.items():
         assert state["village:identity"]==after[name]["village:identity"]
-        if name not in ("Orin","Nell"):
+        if name not in ("Orin","Nell") and not (woven and name=="Elsa"):
             assert state==after[name]
+    if woven:
+        assert after["Elsa"]["village:orders"]=="1" and after["Elsa"]["village:result"]=="weave completed"
+        assert read("weaver-ticket")["person"]==after["Elsa"]["village:identity"]
+        expected = [[[0,"game:flaxfibers",16]]]
+        for i in range(1,5):
+            expected.append(([[0,"game:flaxfibers",16-4*i]] if i<4 else [])+[[1,"game:flaxtwine",i]])
+        expected.append([[2,"game:linen-normal-down",1]])
+        assert read("weaver-start")["stock"]==expected[0]
+        assert read("weaver-end")["counts"]==expected
+        observed = []
+        for _,_,_,(_,_,client,server) in read("weaver-observed"):
+            if client==server and (not observed or observed[-1]!=server):
+                observed.append(server)
+        assert observed==expected
+        assert read("persisted-linen")==expected[-1] and read("weaver-reload-roster")==after
+        print("PASS 16 flax fibers, four twine, one plain linen after reload")
     assert after["Orin"]["village:orders"]=="2" and after["Nell"]["village:orders"]=="1"
     assert before["Orin"]["village:energy"]=="90" and after["Orin"]["village:energy"]=="74"
     assert before["Nell"]["village:energy"]==after["Nell"]["village:energy"]
@@ -68,4 +86,5 @@ def check(folder):
 if __name__=="__main__":
     if not __debug__:
         raise RuntimeError("Run without -O")
-    check(sys.argv[1])
+    assert sys.argv[2:] in ([],["--linen"])
+    check(sys.argv[1],sys.argv[2:]==["--linen"])

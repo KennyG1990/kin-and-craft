@@ -1,0 +1,135 @@
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using Vintagestory.API.Common;
+using Vintagestory.API.MathTools;
+
+namespace VillageSample
+{
+    public partial class Resident
+    {
+        // This order uses the two plain, trait-free grid recipes only. The actual
+        // fibers, intermediate twine and linen never leave the authorized chest.
+        sealed record TextileBatch(IInventory Slots, ItemStack Fibers, ItemStack Twine, int Spun);
+        TextileBatch textiles;
+
+        internal string Linen(IPlayer owner, BlockPos chest, IInventory slots)
+        {
+            if (!InTestWorld() || !Alive || Assigned || HasDelivery || Settling || Read("trade")!="Weaver" ||
+                slots == null || slots.Count < 3 || !ReferenceEquals(Storehouse(World,chest,owner),slots) ||
+                slots[0].Itemstack?.Collectible.Code.ToString()!="game:flaxfibers" ||
+                slots[0].StackSize != 16 || !slots[1].Empty || !slots[2].Empty)
+                throw new InvalidOperationException("Need 16 flax fibers in slot one and two empty output slots.");
+            AssignDuty(chest,owner,"weave");
+            textiles = new TextileBatch(slots,slots[0].Itemstack,null,0);
+            Write("activity","Checking flax stock");
+            return "Plain linen requested.";
+        }
+
+        static bool Intact(TextileBatch t)
+        {
+            var slots = t.Slots;
+            return slots[2].Empty && slots[0].StackSize == 16 - 4*t.Spun && slots[1].StackSize == t.Spun &&
+                (t.Spun==4 ? slots[0].Empty : ReferenceEquals(slots[0].Itemstack,t.Fibers) &&
+                    t.Fibers.Collectible.Code.ToString()=="game:flaxfibers") &&
+                (t.Spun==0 ? slots[1].Empty : ReferenceEquals(slots[1].Itemstack,t.Twine) &&
+                    t.Twine.Collectible.Code.ToString()=="game:flaxtwine");
+        }
+
+        ItemStack TextileRecipe(IPlayer owner, ItemStack input, string output)
+        {
+            var grid = Enumerable.Range(0,4).Select(i => {
+                var unit = input.Clone();
+                unit.StackSize = 1;
+                return (ItemSlot)new DummySlot(unit);
+            }).ToArray();
+            var match = World.GridRecipes.Where(r => r.Enabled && r.Width==2 && r.Height==2 &&
+                !r.Shapeless && r.RequiresTrait==null && r.Output?.Code?.ToString()==output &&
+                r.Output.Quantity==1 && r.ResolvedIngredients?.Length==4 &&
+                r.ResolvedIngredients.All(i => i!=null && !i.IsTool && i.ReturnedStack==null && i.Quantity==1) &&
+                r.Matches(owner,World,grid,2)).Take(2).ToArray();
+            if (match.Length!=1 || !match[0].ConsumeInput(owner,grid,2) || grid.Any(s=>!s.Empty)) return null;
+            var product = match[0].Output.ResolvedItemStack?.Clone();
+            return product?.StackSize==1 && product.Collectible.Code.ToString()==output ? product : null;
+        }
+
+        void TextileTick(Execution a, IPlayer owner, bool near, float dt)
+        {
+            var t = textiles;
+            if (!ReferenceEquals(t.Slots,a.StationSlots) || !Intact(t))
+            {
+                Decline("Flax stock changed. Inspect the batch.");
+                return;
+            }
+            bool spin = t.Spun < 4;
+            string verb = spin ? "spin" : "weave";
+            string site = $"{a.Site.dimension}-{a.Site.X}-{a.Site.Y}-{a.Site.Z}";
+            if (a.Intent == null && a.Choice == null)
+            {
+                var option = near ? new Offer(verb,site,4,0,spin ? new Effect("materials",25) : new Effect("order",100))
+                    : new Offer("walk",site,1,1,new Effect("access",100));
+                a.Choice = Task.Run(() => a.Engine.Choose(option));
+                return;
+            }
+            if (a.Choice != null && !AcceptChoice(a)) return;
+            a.Time += dt;
+            if (a.Intent.Offer.Verb=="walk")
+            {
+                if (near)
+                {
+                    Halt();
+                    if (a.Time>=.25f) Acknowledge(true,false);
+                }
+                else if (!PassageStep(a,owner,dt)) Approach(a.Site,dt);
+                return;
+            }
+            if (!near || a.Intent.Offer.Verb!=verb || a.Intent.Offer.Site!=site)
+            {
+                Decline("Textile work face or action changed");
+                return;
+            }
+            Write("activity",spin ? "Spinning flax" : "Weaving linen");
+            if (a.Time<.25f) return;
+            a.Time=0;
+            if (++a.Ticks<a.Intent.Offer.Duration) return;
+            var input = t.Slots[spin ? 0 : 1];
+            var target = t.Slots[spin ? 1 : 2];
+            string output = spin ? "game:flaxtwine" : "game:linen-normal-down";
+            var product = TextileRecipe(owner,input.Itemstack,output);
+            if (product==null || !target.CanHold(new DummySlot(product)) ||
+                (!target.Empty && (!target.Itemstack.Equals(World,product) || target.StackSize>=product.Collectible.MaxStackSize)))
+            {
+                Decline("Textile recipe or destination unavailable");
+                return;
+            }
+            Write("unsettled",a.Intent.Token);
+            try
+            {
+                if (input.TakeOut(4)?.StackSize!=4) { StopForReview("Textile input changed"); return; }
+                if (target.Empty) target.Itemstack=product;
+                else target.Itemstack.StackSize++;
+                input.MarkDirty();
+                target.MarkDirty();
+                World.BlockAccessor.GetBlockEntity(a.Site).MarkDirty(true);
+                if (spin) textiles = t with { Spun=t.Spun+1, Twine=target.Itemstack };
+                if (spin ? !Intact(textiles) : !input.Empty || target.StackSize!=1 ||
+                    target.Itemstack.Collectible.Code.ToString()!=output)
+                {
+                    StopForReview("Inspect textile output");
+                    return;
+                }
+            }
+            catch (Exception ex) { StopForReview("Textile work interrupted: "+ex.GetType().Name); return; }
+            if (!spin)
+            {
+                textiles = null;
+                Write("job","done");
+                Write("activity","Stored one plain linen");
+                Stat("orders",Stat("orders")+1);
+                Write("memory","I spun sixteen flax fibers and made one plain linen at "+a.Site+".");
+                Write("work-"+Stat("orders"),Read("memory"));
+            }
+            Acknowledge(true,!spin);
+        }
+    }
+}
