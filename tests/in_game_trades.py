@@ -122,7 +122,16 @@ def mill():
     time.sleep(1)
     command("villagepact found Oak","Founded Oak.")
     membership.employ("employ36")
-    delivery.start("unassisted36")
+    first_order()
+
+
+def first_order():
+    guard()
+    assert not (h.OUT/"unassisted36.json").exists()
+    before = delivery.audit("unassisted36-initial")
+    assert before["stock"] == [(0,"game:grain-spelt",4)] and not before["output"] and not before["quern"]
+    assert before["worker"]["villagerInventory"] is None
+    do_order(before,(512048.5,4,512014.5),"unassisted36")
     after = roster("done36")
     before = load("before36-roster")
     assert all(after[n]==v for n,v in before.items() if n!="Orin")
@@ -160,7 +169,43 @@ def audit():
     print("Installed handbook",len(catalog),"pages")
 
 
+def do_order(before,stand,label):
+    # Select the equipment, then leave both approaches clear before the order.
+    delivery.select()
+    command("villagepact quern","Selected quern")
+    delivery.aim(delivery.STORE,stand)
+    worker = before["worker"]
+    assert not before["quern"]
+    if worker["villagerInventory"] is None:
+        # Carrier() creates the native pack on the first delivery request.
+        assert not worker["watched"].get("village:delivery") and not worker["watched"].get("village:orders")
+    else:
+        assert not delivery.cargo(worker)
+    left = before["stock"][0][2]
+    assert 2 <= left <= 4 and before["stock"] == [(0,"game:grain-spelt",left)]
+    assert before["output"] == ([] if left==4 else [(0,"game:flour-spelt",4-left)])
+    command("villagepact deliver "+str(worker["id"]),"Delivering one batch")
+    after = delivery.watch(label,seconds=90)
+    assert after["stock"] == [(0,"game:grain-spelt",left-1)]
+    assert after["output"] == [(0,"game:flour-spelt",5-left)]
+    assert not after["quern"] and not delivery.cargo(after["worker"])
+    assert after["worker"]["watched"]["village:result"] == "deposit completed"
+    assert after["worker"]["watched"]["village:delivery"] != worker["watched"].get("village:delivery")
+    guard()
+
+
+def repeat():
+    """Order from the store. The worker must get back inside the equipped mill."""
+    import trade_equipment as eq
+    guard()
+    eq.verify("pre-roundtrip",eq.plan(nav,trades),nav,trades,save)
+    before = delivery.audit("roundtrip-before")
+    assert before["worker"]["watched"]["village:job"] == "done"
+    do_order(before,(512068.5,4,512024.5),"roundtrip")
+    print("PASS fresh round trip with equipped village")
+
+
 if __name__ == "__main__":
     assert re.fullmatch("trades36-[a-z0-9]+", sys.argv[1])
     world.select("run/paired/"+sys.argv[1])
-    {"start": start, "populate": populate, "mill": mill, "equip": equip, "audit": audit}[sys.argv[2]]()
+    {"start": start, "populate": populate, "mill": mill, "equip": equip, "audit": audit, "repeat": repeat}[sys.argv[2]]()

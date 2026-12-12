@@ -55,7 +55,7 @@ namespace VillageSample
         }
 
         public BlockPos Station => new BlockPos(Stat("x"), Stat("y"), Stat("z"), Stat("dimension"));
-        public bool Assigned => Read("job") is "mill" or "workshop";
+        public bool Assigned => Read("job") is "mill" or "workshop" or "garden";
         internal Witness Capture()
         {
             int count = Stat("orders");
@@ -169,7 +169,7 @@ namespace VillageSample
         }
 
         // Work is attached to the station. A path is temporary and must be replanned on load.
-        void Approach(BlockPos station, float dt)
+        void Approach(BlockPos station, float dt, BlockPos requiredFace = null)
         {
             if (path != null)
             {
@@ -187,6 +187,7 @@ namespace VillageSample
             {
                 var face = faces[(i + (action?.Replans ?? 0)) % faces.Length];
                 var next = station.AddCopy(face);
+                if (requiredFace != null && !next.Equals(requiredFace)) continue;
                 if (access.GetChunkAtBlockPos(next) == null || access.GetBlock(next).Id != 0
                     || access.GetBlock(next.UpCopy()).Id != 0 || !access.GetBlock(next.DownCopy()).SideSolid[BlockFacing.UP.Index])
                     continue;
@@ -198,7 +199,7 @@ namespace VillageSample
                     // flat test's 400 nodes. Queue one bounded search per approach off-thread.
                     path = candidate;
                     Write("activity", "Finding a route");
-                    if (!candidate.NavigateTo_Async(destination, .035f, .25f, Halt, Blocked, Blocked,
+                    if (!candidate.NavigateTo_Async(destination, .035f, requiredFace == null ? .25f : .09f, Halt, Blocked, Blocked,
                             searchDepth: 4096) && path == candidate) Blocked();
                     return;
                 }

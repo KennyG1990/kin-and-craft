@@ -34,7 +34,11 @@ namespace VillageSample
             var queue = new Queue<(BlockPos Cell, Passage First)>();
             var seen = new HashSet<BlockPos> { start };
             queue.Enqueue((start, null));
-            while (queue.Count > 0 && seen.Count < 512)
+            // #37. The return trip across the 34 x 34 village visits over 800
+            // cells before the supply face. Include the whole footprint with
+            // a margin for side paths, without scanning open terrain forever.
+            const int surveyLimit = 1536;
+            while (queue.Count > 0 && seen.Count < surveyLimit)
             {
                 var (cell, first) = queue.Dequeue();
                 if (Math.Abs(cell.X - site.X) + Math.Abs(cell.Z - site.Z) == 1) return first;
@@ -93,8 +97,14 @@ namespace VillageSample
         {
             if (!a.Surveyed)
             {
+                // #37. A worker arriving from a lower road has no same-floor
+                // route yet. Let native traversal handle the step, then check
+                // for a door before it walks the remaining path.
+                var here = Pos.AsBlockPos;
+                if (here.Y != a.Site.Y || !Footing(here)) return false;
                 a.Gate = Survey(a.Site);
                 a.Surveyed = true;
+                if (a.Gate != null) Halt();
             }
             var g = a.Gate;
             if (g == null) return false;

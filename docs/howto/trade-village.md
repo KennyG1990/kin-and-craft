@@ -5,10 +5,22 @@ archive. Start with no game or editor running. From the sibling vs-live checkout
 use a fresh folder name for each independent trial.
 
 ```powershell
-foreach ($step in 'start','populate','mill','equip','audit') {
+foreach ($step in 'start','populate','mill','equip','audit','repeat') {
     python -B ../vs-villagers/tests/in_game_trades.py trades36-example $step
     if ($LASTEXITCODE) { throw $step }
 }
+$trial = 'run/paired/trades36-example'
+foreach ($step in 'hire','plant') {
+    python -B ../vs-villagers/tests/in_game_garden.py trades36-example $step
+    if ($LASTEXITCODE) { throw $step }
+}
+Select-String -Path "$env:APPDATA/VintagestoryData/Logs/server-main.log" -Pattern 'Village Society Sim|Village delivery|Village passage' |
+    ForEach-Object Line | Set-Content "$trial/receipts.txt" -Encoding utf8
+python -B ../vs-villagers/tests/in_game_garden.py trades36-example reopen
+if ($LASTEXITCODE) { throw 'reopen' }
+python -B ../vs-villagers/tests/trade_receipts.py $trial
+if ($LASTEXITCODE) { throw 'receipts' }
+python -B ../vs-villagers/tests/handbook_audit.py $trial
 ```
 
 The retained evidence is in `run/paired/trades36-example`. Keep the editor open
@@ -24,7 +36,12 @@ for inspection, then save through the editor and close only this test session.
   files. `trade-scope36.json` maps related chapters and extra station placements.
   Some operations have no dedicated chapter. An installed item, a chapter link
   or a profession label cannot establish a completed job.
+* In the nursery, select a closed chest with oak seeds in its first slot using
+  `/villagepact supply`. Look at the lit soil two blocks west of the chest and use
+  `/villagepact plant <resident ID>` after a confirmed garden agreement. The
+  gardener must be able to stand between the two. Check the saved seed after
+  reopening. Tree growth and later survival need a longer observation.
 
 The trial uses a local geometry import. It omits live terrain, crops and animals.
-The extra equipment is installed after the first mill order. Repeat delivery in
-the final layout before claiming that those routes still work.
+The extra equipment is installed after the first mill order. The repeat order
+checks travel from storage to supply and back through the equipped mill.

@@ -245,6 +245,20 @@ namespace VillageSample
                 storeSlots = selectedSlots = null;
                 return result;
             }
+            if (words.Length == 2 && words[0] == "plant")
+            {
+                Require(long.TryParse(words[1],out var id), "Specify the resident ID.");
+                var r = api.World.GetEntityById(id) as Resident;
+                Require(Near(who,r) && Permit(r,uid,"garden") != null, "Need a nearby contracted gardener.");
+                var soil = who.CurrentBlockSelection?.Position;
+                Require(InBounds(who,v,soil) && InBounds(who,v,supply) && supplySlots != null &&
+                    ReferenceEquals(supplySlots,Resident.Storehouse(api.World,supply,who)),
+                    "Select a nearby seed chest and look at the soil.");
+                string result = r.PlantOak(who,supply,supplySlots,soil);
+                supply = null;
+                supplySlots = null;
+                return result;
+            }
             if (words.Length == 2 && words[0] is "deliver" or "retry")
             {
                 Require(long.TryParse(words[1], out var id), "Specify the resident ID.");

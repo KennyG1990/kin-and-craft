@@ -5,7 +5,7 @@ from trade_sites import SITES
 
 # @ resolves a block stack. Other supplies are ordinary items.
 STATIONS = [
-    ("Cook", 46, 6, "firepit-cold", ""),
+    ("Cook", 46, 8, "firepit-cold", ""),
     ("Cook", 47, 5, "chest-east", "@claypot-blue-fired:1 @bowl-blue-fired:1 grain-spelt:6 firewood:8 firestarter:1"),
     ("Baker", 54, 5, "clayoven-south", ""),
     ("Baker", 55, 5, "table-normal", ""),
@@ -62,6 +62,16 @@ def plan(nav, trades):
         assert pos not in occupied and pos not in cells and (a,5,b) not in cells, pos
         occupied.add(pos)
         rows.append((pos,code,cells[a,3,b],stock))
+    # The cook's cold pit once sealed the last face of the mill supply chest.
+    # Check the entire plan together. Real pathfinding is tested separately.
+    work = {tuple(r["at"]) for r in trades.plan()} | {row[0] for row in rows}
+    work.update([(512050,4,512009),(512071,4,512019)])
+    for x,y,z in work:
+        if y != 4:
+            continue
+        assert any((a,y,b) not in work and (a,y,b) not in cells and
+                   (a,y+1,b) not in cells and (a,y-1,b) in cells
+                   for a,b in ((x-1,z),(x+1,z),(x,z-1),(x,z+1))), ("No approach",x,y,z)
     return rows
 
 
