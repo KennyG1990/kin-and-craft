@@ -223,10 +223,11 @@ namespace VillageSample
                 return false;
             }
             string outcome = a.Receipt.Result;
-            if (outcome == "completed" && a.Intent.Offer.Verb == "rest" && a.Engine.RestedEnergy is int energy)
+            if (outcome == "completed" && a.Intent.Offer.Verb is "rest" or "grind" &&
+                a.Engine.ConfirmedEnergy is int energy)
             {
                 Stat("energy",energy);
-                Stat("rests",Stat("rests")+1);
+                if (a.Intent.Offer.Verb == "rest") Stat("rests",Stat("rests")+1);
             }
             if (a.Engine.MeasuredTrips > 0 && a.Intent.Offer.Verb == "walk")
                 World.Logger.Notification("Village Society Sim route history {0} legs for {1}",a.Engine.MeasuredTrips,a.Identity);

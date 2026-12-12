@@ -305,9 +305,13 @@ namespace VillageSample
             Write("activity", "Milling");
             int progress = Stat("progress") + 1;
             int duration = 32 - Stat("milling");
-            // Spread the eight points across the shift, including work done before an interruption.
-            int effort = progress * 8 / duration - (progress - 1) * 8 / duration;
-            if (effort > 0) Stat("energy", Stat("energy") - effort);
+            // Delivery batches settle their cost in Society Sim. The legacy
+            // standalone quern has no procedure and still charges per tick.
+            if (shipment == null)
+            {
+                int effort = progress * 8 / duration - (progress - 1) * 8 / duration;
+                if (effort > 0) Stat("energy", Stat("energy") - effort);
+            }
             Stat("progress", progress);
             if (progress < duration) return;
 

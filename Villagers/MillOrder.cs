@@ -13,7 +13,7 @@ namespace VillageSample
             // The subject is the worker's ticket. Only the server can attest actual custody.
             string millOrder, subject, input, output;
             long batch;
-            internal int? RestedEnergy { get; private set; }
+            internal int? ConfirmedEnergy { get; private set; }
             internal int MeasuredTrips { get; private set; }
             internal bool AlreadyAtTarget { get; init; }
             internal bool DestinationFull { get; set; }
@@ -43,10 +43,11 @@ namespace VillageSample
                 await engine.Call("enrollActor", new { actorId=actor, home=origin });
                 await engine.Call("setRouteLearning", new { actorId=actor, revision=1, context="onfoot" });
                 // Unordered recipe transitions. No local queue or next-action scoring.
-                await engine.Call("defineProcedure", new { id="milling", version=1, operations=new[] {
+                await engine.Call("defineProcedure", new { id="milling", version=1, operations=new object[] {
                     new { id="collect", input="collect", output="deposit", duration=1, tool="quern" },
                     new { id="fetch", input="fetch", output="load", duration=1, tool="stock" },
-                    new { id="grind", input="grind", output="collect", duration, tool="quern" },
+                    new { id="grind", input="grind", output="collect", duration, tool="quern",
+                        effects=new[] { new { needId="energy", delta=-8 } } },
                     new { id="load", input="load", output="grind", duration=1, tool="quern" }
                 }});
                 await engine.Call("openOrder", new { orderId=order, actorId=actor, subjectId=subject, quantity=1,
@@ -149,10 +150,10 @@ namespace VillageSample
                     var route = await engine.Call("routeStatus",new { actorId=actor, siteId=step.Target });
                     MeasuredTrips=route.GetProperty("history").GetArrayLength();
                 }
-                if (success && verb=="rest")
+                if (verb is "rest" or "grind")
                 {
                     var state = await engine.Call("behaviorStatus",new { actorId=actor, targetId="pause" });
-                    RestedEnergy=state.GetProperty("levels").EnumerateArray()
+                    ConfirmedEnergy=state.GetProperty("levels").EnumerateArray()
                         .Single(n => n.GetProperty("needId").GetString()=="energy").GetProperty("level").GetInt32();
                 }
                 await engine.Call("save", new { });

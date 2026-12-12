@@ -14,11 +14,11 @@ internal ID `villagersample` intact when testing a previous fixture.
 
 | Area | Observed in the test village | Still to prove |
 | --- | --- | --- |
-| People | Two residents with biographies, preferences, appearance and separate memories | A growing population with independent daily routines |
+| People | 30 distinct residents in the imported settlement, with 2 contracted workers | Independent daily routines and trade behaviors for the rest |
 | Conversation | Address a nearby resident by name or through a chat panel | Sustained dialogue across changing world conditions |
 | Membership | A resident can refuse or counter an offer. A confirmed milling agreement grants limited work rights. | Long-term contracts, schedules and management across villages |
 | Work | Orin carried grain, milled it and delivered flour. Separate trials covered a full chest, reopening mid-trip and crossing a door. | Autonomous planning across trades, changing terrain and recovery at every stage |
-| Trades | Stock for six professions, a forge, anvil, bloomery, working querns and separate storage | Complete orders for the smith, botanist, arborist, potter and glassmaker |
+| Trades | [Populated trial](docs/howto/trade-village.md) with two flour deliveries and an oak seed planted from stock | Tree survival, complete workshop equipment and [remaining orders](https://github.com/KennyG1990/vs-villagers/issues/38) |
 
 These are development observations from the [editor trials](https://github.com/KennyG1990/vs-live/issues/270).
 The [trade plan](docs/specs/village-trades.md) defines what each profession needs to demonstrate.
@@ -40,7 +40,7 @@ board decisions and the agreement guide for permissions.
 ## Development setup
 
 Use PowerShell, Git, the .NET 10 SDK and a separate clean checkout of
-[Society Sim at the pinned revision](https://github.com/KennyG1990/society-sim/tree/690c0f839395d10fa931b6c910a687deef6ba46f).
+[Society Sim at the pinned revision](https://github.com/KennyG1990/society-sim/tree/65494a54ec843ae4c301b10023de6f3251b226f6).
 Start at this repository's root. The helper checks the revision and requires a fresh output path.
 
 ```powershell

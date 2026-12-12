@@ -53,8 +53,11 @@ def check(folder):
         if name not in ("Orin","Nell"):
             assert state==after[name]
     assert after["Orin"]["village:orders"]=="2" and after["Nell"]["village:orders"]=="1"
+    assert before["Orin"]["village:energy"]=="90" and after["Orin"]["village:energy"]=="74"
+    assert before["Nell"]["village:energy"]==after["Nell"]["village:energy"]
     for label,total in (("unassisted36",1),("roundtrip",2)):
         state = read(label+"-outcome")
+        assert int(state["worker"]["watched"]["village:energy"]) == 90-8*total
         assert state["stock"]==[[0,"game:grain-spelt",4-total]] and not state["quern"]
         assert state["output"]==[[0,"game:flour-spelt",total]]
     assert read("reloaded-stock")==[[0,"game:treeseed-oak",3],[1,"game:treeseed-birch",4]]

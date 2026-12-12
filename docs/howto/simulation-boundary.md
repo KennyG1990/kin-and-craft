@@ -17,14 +17,15 @@ permission. The game owns physical stock. Do not run a virtual stock ledger agai
 ## What the mill uses
 
 The [adapter](../../Villagers/MillOrder.cs) submits an unordered set of recipe transitions
-and candidate sites to [procedures v1](https://github.com/KennyG1990/society-sim/blob/690c0f839395d10fa931b6c910a687deef6ba46f/docs/procedures.md).
+and candidate sites to [procedures v1](https://github.com/KennyG1990/society-sim/blob/65494a54ec843ae4c301b10023de6f3251b226f6/docs/procedures.md).
 The order subject is a work ticket. The game checks the chest slot, hand or quern holding
 the actual item before acting. The worker must stay at the quern while it holds the batch.
-Independent stationary custody remains [upstream #53](https://github.com/KennyG1990/society-sim/issues/53).
+The engine now supports [stationary custody](https://github.com/KennyG1990/society-sim/blob/65494a54ec843ae4c301b10023de6f3251b226f6/docs/stationary-custody.md).
+The mod still needs to connect real processing stations to that contract.
 
 The engine chooses the intent, including whether to rest at the start. The game supplies
 elapsed travel ticks and confirms or refuses the step. Starting in reach of the target
-skips the journey. [Route learning](https://github.com/KennyG1990/society-sim/blob/690c0f839395d10fa931b6c910a687deef6ba46f/docs/route-learning.md)
+skips the journey. [Route learning](https://github.com/KennyG1990/society-sim/blob/65494a54ec843ae4c301b10023de6f3251b226f6/docs/route-learning.md)
 records elapsed time between logical sites within this attempt. Alternate paths through
 the building are still chosen by the game. No learned shortcut or multi-day recall is claimed.
 
@@ -33,11 +34,10 @@ the building are still chosen by the game. No learned shortcut or multi-day reca
 - [Actions.cs](../../Villagers/Actions.cs) starts a new decision context per execution with
   fresh levels. The dialogue memory slot is separate. Sharing an actor ID does not create
   one continuous day.
-- [Delivery.cs](../../Villagers/Delivery.cs) checks the expected physical stage. Rest uses
-  confirmed engine levels. [Resident.cs](../../Villagers/Resident.cs) still debits milling
-  effort locally because operation-level need effects are missing in v1
-  ([upstream #55](https://github.com/KennyG1990/society-sim/issues/55)). Outside the isolated
-  fixture an older local shift can run. Do not extend these paths to another trade.
+- Delivery and rest use confirmed engine levels. A confirmed grinding operation costs
+  eight energy once per batch. The legacy standalone quern path still computes its own
+  cost. An [early refusal](https://github.com/KennyG1990/society-sim/issues/61)
+  can leave an unresolved operation. Do not retry uncertain effects automatically.
 - [Agreements.cs](../../Villagers/Agreements.cs) assigns incentives and filters counteroffers.
   Keep the game's permission checks. Move social evaluation to the simulation.
 - Retry and reopen require new execution contexts. The game revalidates the original
