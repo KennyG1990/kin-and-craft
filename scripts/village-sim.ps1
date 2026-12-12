@@ -1,6 +1,6 @@
 # Dot-source in the shell that will start the editor. No installed files or user settings.
 param([Parameter(Mandatory)][string]$Source, [Parameter(Mandatory)][string]$Output, [switch]$Semantic)
-$simRevision = '83e6f12e8c97c0f393980e212c6877f3f41cab54'
+$simRevision = '690c0f839395d10fa931b6c910a687deef6ba46f'
 $simPath = (Resolve-Path -LiteralPath $Source -ErrorAction Stop).Path
 $simDest = [IO.Path]::GetFullPath($Output, $PWD.Path)
 if ((git -C $simPath rev-parse HEAD) -ne $simRevision -or

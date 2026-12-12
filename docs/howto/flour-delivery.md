@@ -30,5 +30,16 @@ editor's server-side `vs_entities` villager inventory to check custody independe
   An earlier stage or an uncertain transfer needs manual reconciliation. Never issue another
   batch to compensate for an unconfirmed effect.
 
-This is a [physical integration trial](simulation-boundary.md). It exercises one registered
-recipe and one batch in a furnished settlement. It does not demonstrate autonomous planning.
+This [integration trial](simulation-boundary.md) exercises one registered recipe and one
+ticket. Society Sim selects the operation or next site. Its route observations cover a
+single attempt. Recovery starts a fresh attempt after the server verifies the carried flour.
+
+## Repeat the isolated trial
+
+Run the [README setup](../../README.md) with the default offline options. Use a sibling
+vs-live checkout with built binaries, the paired harness and the local hash-checked
+navigation archive. Reserve the game lock and ensure no game or editor is running.
+From vs-live, run `python -B ../vs-villagers/tests/in_game_mill.py`. It creates a fresh
+disposable world and checks delivery, a full store, refusal and a retry from beside the
+store. The script leaves that session open for inspection. Evidence goes under the
+printed `run/paired/mill34-…` directory. Save and stop only this session through the editor.

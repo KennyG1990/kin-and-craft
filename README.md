@@ -28,10 +28,10 @@ board decisions and the agreement guide for permissions.
 ## How a shift works
 
 1. The game checks the agreement and observes usable locations, inventory and needs.
-2. [Society Sim](Villagers/Actions.cs) selects among the offered actions. The current milling
-   trial still prescribes their sequence and tracks energy locally. See the
-   [simulation boundary](docs/howto/simulation-boundary.md). Vintage Story handles
-   navigation, [doors](Villagers/Passage.cs), collisions, claims and inventory changes.
+2. [Society Sim](Villagers/MillOrder.cs) chooses rest, travel, work and delivery from the milling
+   recipe and reported facilities. Vintage Story finds a walkable path, handles
+   [doors](Villagers/Passage.cs) and verifies the physical items at each step. The simulation
+   learns journey times within one attempt. See the [remaining limits](docs/howto/simulation-boundary.md).
 3. The game reports success or refusal. A missing receipt suspends uncertain work for review.
    The [memory integration](Villagers/Society.cs) separates people and saves.
 4. Optional [Player2 dialogue](Villagers/Player2.cs) uses the simulation's compiled context.
@@ -40,7 +40,7 @@ board decisions and the agreement guide for permissions.
 ## Development setup
 
 Use PowerShell, Git, the .NET 10 SDK and a separate clean checkout of
-[Society Sim at the tested revision](https://github.com/KennyG1990/society-sim/tree/83e6f12e8c97c0f393980e212c6877f3f41cab54).
+[Society Sim at the pinned revision](https://github.com/KennyG1990/society-sim/tree/690c0f839395d10fa931b6c910a687deef6ba46f).
 Start at this repository's root. The helper checks the revision and requires a fresh output path.
 
 ```powershell
@@ -48,7 +48,9 @@ Start at this repository's root. The helper checks the revision and requires a f
 dotnet build ./tests/Transport.csproj
 dotnet run --no-build --project ./tests/Transport.csproj -- agreements
 dotnet run --no-build --project ./tests/Transport.csproj -- actions
+dotnet run --no-build --project ./tests/Transport.csproj -- orders
 dotnet run --no-build --project ./tests/Transport.csproj -- simulation
+python -B tests/host_autonomy.py
 ```
 
 These contract checks use a test HTTP handler and disposable simulation data. The memory

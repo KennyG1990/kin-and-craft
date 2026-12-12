@@ -204,7 +204,8 @@ namespace VillageSample
             var d = shipment;
             if (to == null || (next != "done" && !to.Empty) || !to.CanTakeFrom(from) || !from.CanTake())
             {
-                Decline(next == "done" ? "Store full. I still have the flour." : "No room to transfer this batch.");
+                action.Engine.DestinationFull = next == "done" && to == null;
+                Decline(action.Engine.DestinationFull ? "Store full. I still have the flour." : "No room to transfer this batch.");
                 return;
             }
             int before = from.StackSize;
@@ -247,10 +248,8 @@ namespace VillageSample
                 if (!Society.Installed) { StopForReview("Society Sim unavailable"); return; }
                 action = new Execution {
                     Identity = d.Person, WorldId = d.Save, Owner = d.Owner,
-                    Engine = new Society.Actions(d.Save,d.Person,d.Order,
-                        new Need("energy",Stat("energy"),3), new Need("access",0),
-                        new Need("fetch",0), new Need("load",0), new Need("grind",0),
-                        new Need("collect",0), new Need("deposit",0))
+                    Engine = new Society.Actions(d.Save,d.Person,d.Order,new Need("energy",Stat("energy"),3))
+                        { AlreadyAtTarget = Adjacent(target) }
                 };
                 Api.Event.OnEntityDespawn += EndExecution;
             }
@@ -270,16 +269,9 @@ namespace VillageSample
             { StopForReview("Invalid milling progress"); return; }
             if (a.Intent == null && a.Choice == null)
             {
-                var location = $"{target.dimension}-{target.X}-{target.Y}-{target.Z}";
-                var option = !near ?
-                    new Offer("walk",location,1,(int)Math.Sqrt(Pos.SquareDistanceTo(target.X,target.Y,target.Z)),
-                        new Effect("access",25)) :
-                    grind ? new Offer("grind",location,duration-progress,0,
-                        new Effect("grind",100),new Effect("energy",-(8-progress*8/duration))) :
-                    new Offer(d.Stage,location,1,0,new Effect(d.Stage,100));
-                var rest = new Offer("rest","here",40,0,new Effect("energy",40));
+                string order = d.Order, observed = d.Stage;
                 Write("activity","Considering " + Read("freight"));
-                a.Choice = Task.Run(() => a.Engine.Choose(option,rest));
+                a.Choice = Task.Run(() => a.Engine.NextMill(order,observed,grind ? duration-progress : duration));
                 return;
             }
             if (a.Choice != null && !AcceptChoice(a)) return;
@@ -305,10 +297,8 @@ namespace VillageSample
             if (verb == "rest")
             {
                 Write("activity","Resting");
-                Stat("energy",Math.Min(100,Stat("energy")+1));
                 if (a.Ticks == a.Intent.Offer.Duration)
                 {
-                    Stat("rests",Stat("rests")+1);
                     Acknowledge(true,false);
                 }
                 return;

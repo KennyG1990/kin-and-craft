@@ -215,6 +215,13 @@ namespace VillageSample
                 return false;
             }
             string outcome = a.Receipt.Result;
+            if (outcome == "completed" && a.Intent.Offer.Verb == "rest" && a.Engine.RestedEnergy is int energy)
+            {
+                Stat("energy",energy);
+                Stat("rests",Stat("rests")+1);
+            }
+            if (a.Engine.MeasuredTrips > 0 && a.Intent.Offer.Verb == "walk")
+                World.Logger.Notification("Village Society Sim route history {0} legs for {1}",a.Engine.MeasuredTrips,a.Identity);
             World.Logger.Notification("Village Society Sim receipt {0} {1} {2}", a.Intent.Token, a.Intent.Offer.Verb, outcome);
             if (Read("unsettled") == a.Intent.Token) Write("unsettled", "");
             Write("result", a.Intent.Offer.Verb + " " + outcome);

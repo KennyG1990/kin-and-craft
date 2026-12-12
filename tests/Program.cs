@@ -85,6 +85,7 @@ Require(LocalAddress.Match("NELL ROSE: hello", names, out var both, out var line
 Require(LocalAddress.Match("Ori\u0301n, Where?", names, out _, out var where) && where == "Where?", "composed accents");
 if (args.SequenceEqual(new[] { "simulation" })) await MemoryTests.Run(Require);
 if (args.SequenceEqual(new[] { "actions" })) await ActionTests.Run(Require);
+if (args.SequenceEqual(new[] { "orders" })) await OrderTests.Run(Require);
 if (args.SequenceEqual(new[] { "agreements" })) await AgreementTests.Run(Require);
 
 sealed class Probe : HttpMessageHandler

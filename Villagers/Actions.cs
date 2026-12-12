@@ -17,7 +17,7 @@ namespace VillageSample
     {
         // An execution window is scoped to one physical order. No second copy of game inventory.
         // Only the worker touches the CLI. All arguments are values captured by the game server.
-        internal sealed class Actions : IDisposable
+        internal sealed partial class Actions : IDisposable
         {
             readonly CancellationTokenSource cancel = new();
             readonly string world, actor, context, identity;
@@ -118,6 +118,7 @@ namespace VillageSample
                 cancel.CancelAfter(TimeSpan.FromSeconds(12));
                 try
                 {
+                    if (millOrder != null) return await ConfirmMillStep(step, success, elapsed);
                     tick += elapsed;
                     var result = await engine.Call("resolveAction", new { actorId = actor, intentId = step.Token, tick, success });
                     var outcome = result.GetProperty("outcome");

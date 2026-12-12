@@ -9,6 +9,7 @@
     <Compile Include="../Villagers/Player2.cs" />
     <Compile Include="../Villagers/Society.cs" />
     <Compile Include="../Villagers/Actions.cs" />
+    <Compile Include="../Villagers/MillOrder.cs" />
     <Compile Include="../Villagers/Agreements.cs" />
     <Compile Include="../Villagers/Appearance.cs" />
     <Compile Include="../Villagers/LocalAddress.cs" />
