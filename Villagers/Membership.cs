@@ -371,6 +371,13 @@ namespace VillageSample
                 storeSlots = selectedSlots = null;
                 return result;
             }
+            if (words.Length == 2 && words[0]=="hammer")
+            {
+                Require(long.TryParse(words[1], out long smithId), "Specify a smith.");
+                var smith = api.World.GetEntityById(smithId) as Resident;
+                Require(Near(who,smith) && Permit(smith,uid,"smith")!=null, "Need a nearby contracted smith.");
+                return smith.StartSmith(who);
+            }
             if (words.Length == 2 && words[0] is "linen" or "boards")
             {
                 Require(long.TryParse(words[1],out var id), "Specify the resident ID.");
@@ -438,13 +445,15 @@ namespace VillageSample
             bool fullDay = words.Length==4 && words[2]=="mill" && words[3]=="day";
             if ((words.Length == 3 || fullDay) && words[0] == "offer")
             {
-                Require(long.TryParse(words[1], out long id) && words[2] is "home" or "mill" or "garden" or "workshop" or "weave" or "carpentry",
-                    "Choose a nearby resident and home, mill, garden, workshop, weave or carpentry.");
+                Require(long.TryParse(words[1], out long id) && words[2] is "home" or "mill" or "garden" or "workshop" or "weave" or "carpentry" or "smith",
+                    "Choose a nearby resident and home, mill, garden, workshop, weave, carpentry or smith.");
                 var r = api.World.GetEntityById(id) as Resident;
                 Require(Near(who,r) && !r.Assigned && !r.Settling && v.Active(r.Read("identity"),Hour)==null,
                     "Resident unavailable or already a member.");
                 if (words[2] == "weave")
                     Require(r.InTestWorld() && r.Read("trade")=="Weaver", "Need a test weaver.");
+                if (words[2] == "smith")
+                    Require(r.InTestWorld() && r.Read("trade")=="Smith", "Need a test smith.");
                 if (words[2] == "carpentry")
                     Require(r.InTestWorld() && r.Read("trade")=="Carpenter", "Need a test carpenter.");
                 Require(Available(v,who,bed), "Select a free bed first.");
@@ -494,6 +503,7 @@ namespace VillageSample
                     "mill" => "Milling in exchange for lodging.",
                     "garden" => "Gardening in exchange for lodging.",
                     "weave" => "Weaving in exchange for lodging.",
+                    "smith" => "Smithing in exchange for lodging.",
                     "carpentry" => "Carpentry in exchange for lodging.",
                     _ => "Workshop duty in exchange for lodging."
                 };

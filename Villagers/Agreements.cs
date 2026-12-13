@@ -10,7 +10,7 @@ namespace VillageSample
     internal sealed record Proposal(string World, string VillageId, int Revision, string Owner,
         string Person, string Duty, Site Bed, string Ticket, long Deadline, double Starts, double Ends)
     {
-        internal bool Valid => Duty is "home" or "mill" or "workshop" or "garden" or "weave" or "carpentry" &&
+        internal bool Valid => Duty is "home" or "mill" or "workshop" or "garden" or "weave" or "carpentry" or "smith" &&
             Guid.TryParseExact(Person, "N", out _) && Guid.TryParseExact(Ticket, "N", out _) &&
             Bed != null && double.IsFinite(Starts) && double.IsFinite(Ends) && Ends > Starts && Ends - Starts <= 24;
 
@@ -96,7 +96,7 @@ namespace VillageSample
 
         internal bool Allows(string actor, string person, string duty, double hour, string ticket)
         {
-            if (actor != Owner || duty is not ("mill" or "workshop" or "garden" or "weave" or "carpentry")) return false;
+            if (actor != Owner || duty is not ("mill" or "workshop" or "garden" or "weave" or "carpentry" or "smith")) return false;
             var grant = Active(person, hour);
             return grant != null && grant.Terms.Duty == duty && grant.Terms.Ticket == ticket;
         }

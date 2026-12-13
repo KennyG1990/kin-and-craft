@@ -21,7 +21,7 @@ namespace VillageSample
         void Stat(string key, int n) => WatchedAttributes.SetInt(Key + key, n);
         public override string GetName() => Read("name") == "" ? base.GetName() : Read("name");
         public override string GetInfoText() =>
-            $"{Read("trade")} · {Read("activity")}\n{Read("story")}\nMilling {Stat("milling")}/10 · {Read("memory")}";
+            $"{Read("trade")} · {Read("activity")}\n{Read("story")}\n{(Read("trade")=="Miller" ? $"Milling {Stat("milling")}/10 · " : "")}{Read("memory")}{Read("smithProblem")}";
 
         public override void OnEntitySpawn()
         {
@@ -55,7 +55,7 @@ namespace VillageSample
         }
 
         public BlockPos Station => new BlockPos(Stat("x"), Stat("y"), Stat("z"), Stat("dimension"));
-        public bool Assigned => Read("job") is "mill" or "workshop" or "garden" or "weave" or "carpentry";
+        public bool Assigned => Read("job") is "mill" or "workshop" or "garden" or "weave" or "carpentry" or "smith";
         internal Witness Capture()
         {
             int count = Stat("orders");
@@ -92,7 +92,7 @@ namespace VillageSample
             Attributes.SetString(Key + "ticket", permit);
             Write("assignedDuty", duty);
             Write("job", duty);
-            Write("activity", "Checking the quern");
+            Write("activity", duty=="smith" ? "Checking the workshop" : "Checking the quern");
         }
 
         public void Pause(bool pause)
@@ -174,7 +174,7 @@ namespace VillageSample
             if (path != null)
             {
                 elapsed += dt;
-                if (action != null && path.Ready)
+                if (action != null && path.Ready && Read("job")!="smith")
                     Write("activity", Read("job") == "mill" ? "Walking to the quern" : "Walking to the workshop");
                 if (elapsed > 20) Blocked();
                 else path.OnGameTick(dt);
@@ -222,6 +222,32 @@ namespace VillageSample
             // Beds suggest the player's "lie". The adult villager rig names its pose differently.
             if (Api.Side==EnumAppSide.Client && AnimManager!=null)
             {
+                if (Read("trade")=="Smith" && Read("smithOrder")!="" &&
+                    Environment.GetEnvironmentVariable("VSLIVE_TEST_WORLD")?.StartsWith("vs-live-test-")==true)
+                {
+                    if (WatchedAttributes.HasAttribute("villagerinv") && GetBehavior<EntityBehaviorVillagerInv>()==null)
+                    {
+                        // This test carrier is added after the humanoid cached its inventory.
+                        var pack=Carrier();
+                        typeof(EntityDressedHumanoid).GetField("ebhv",
+                            System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)?.SetValue(this,pack);
+                    }
+                    const string swing="balanced-hammer-forge";
+                    bool working=Alive && Read("job")=="smith" && Read("decision")=="shape" &&
+                        Read("unsettled")!="" && Stat("blows")>0 && Stat("blows")<38;
+                    if (working && !AnimManager.IsAnimationActive(swing))
+                        AnimManager.StartAnimation(new AnimationMetaData {
+                            Code=swing, Animation=swing, BlendMode=EnumAnimationBlendMode.Add
+                        }.Init());
+                    if (!working && AnimManager.IsAnimationActive(swing)) AnimManager.StopAnimation(swing);
+                    const string walk="balanced-walk";
+                    bool moving=Alive && Read("job")=="smith" && Read("decision")=="walk";
+                    if (moving && !AnimManager.IsAnimationActive(walk))
+                        AnimManager.StartAnimation(new AnimationMetaData {
+                            Code=walk, Animation=walk, BlendMode=EnumAnimationBlendMode.Average
+                        }.Init());
+                    if (!moving && AnimManager.IsAnimationActive(walk)) AnimManager.StopAnimation(walk);
+                }
                 const string pose="balanced-lie";
                 bool sleeping=Alive && MountedOn is BlockEntityBed && Read("dayAction")=="rest";
                 bool playing=AnimManager.IsAnimationActive(pose);
@@ -266,6 +292,7 @@ namespace VillageSample
                 if (action != null && !HoldGrind()) SuspendAction();
                 return;
             }
+            if (Read("job")=="smith") { SmithTick(dt); return; }
             if (InTestWorld())
             {
                 if (HasDelivery) { DeliveryTick(dt); return; }

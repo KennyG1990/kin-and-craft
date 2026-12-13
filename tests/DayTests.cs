@@ -8,6 +8,7 @@ internal static class DayTests
     internal static async Task Run(Action<bool,string> check)
     {
         string Id() => Guid.NewGuid().ToString("N");
+        await SmithTests.Run(check);
         var roster = Register.Found(Id(),"owner","Oak",new Site(0,4,0,0));
         DayResident Enroll(int x,int offset,string duty="mill")
         {

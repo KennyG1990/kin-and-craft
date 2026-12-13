@@ -1,0 +1,154 @@
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using Vintagestory.API.Common;
+using Vintagestory.API.MathTools;
+using Vintagestory.API.Server;
+using Vintagestory.GameContent;
+
+namespace VillageSample
+{
+    public partial class Resident
+    {
+        // #23. Only the surveyed isolated workshop. Never infer a workshop in a player save.
+        static readonly (string site,int x,int z,Type type)[] SmithSites = {
+            ("yard",48,24,null), ("fire",47,30,typeof(BlockEntityFirepit)),
+            ("mold",47,31,typeof(BlockEntityIngotMold)), ("forge",47,32,typeof(BlockEntityForge)),
+            ("anvil",49,32,typeof(BlockEntityAnvil)), ("bench",50,32,null), ("store",51,28,null)
+        };
+        static BlockPos SmithSite(string site)
+        {
+            var p=SmithSites.Single(s=>s.site==site);
+            return new BlockPos(512000+p.x,4,512000+p.z,0);
+        }
+
+        static void VerifySmith(bool ok,string reason)
+        {
+            if (!ok) throw new InvalidOperationException(reason);
+        }
+
+        sealed class SmithBatch
+        {
+            internal string Ticket,Stage="gather";
+            internal BlockEntity[] Stations;
+            internal IInventory Pack;
+            internal int Part,Blows;
+            internal float Last;
+            internal ItemStack Metal;
+        }
+        SmithBatch smithBatch;
+
+        BlockEntity[] InspectSmith(IPlayer owner)
+        {
+            return SmithSites.Select(s=>{
+                var p=SmithSite(s.site);
+                var be=World.BlockAccessor.GetBlockEntity(p);
+                VerifySmith(MayHandle(World,p,owner) && (s.type==null ? Storehouse(World,p,owner)!=null :
+                    s.type.IsInstanceOfType(be) && (be is not IBlockEntityContainer c ||
+                    !World.AllOnlinePlayers.Any(c.Inventory.HasOpened))),"Check access to "+s.site);
+                return be;
+            }).ToArray();
+        }
+
+        internal string StartSmith(IPlayer owner)
+        {
+            VerifySmith(InTestWorld() && Read("trade")=="Smith" && !Assigned && !Settling && !HasDelivery &&
+                (Read("smithOrder")=="" || (Read("job")=="done" && Read("result")=="deposit completed")) &&
+                Society.Installed && !ReservedMill(SmithSite("anvil")),"Smith unavailable");
+            var sites=InspectSmith(owner);
+            var pack=Carrier().Inventory;
+            VerifySmith(pack.Count==6 && pack.Take(3).All(s=>s.Empty),"Check smith pack");
+            if (Read("smithOrder")=="") VerifySmith(pack.All(s=>s.Empty),"Need six free pack slots");
+            else
+            {
+                RequireGoods(pack[3],"firestarter");
+                RequireGoods(pack[4],"tongs");
+                RequireGoods(pack[5],"crucible-blue-fired");
+            }
+            var batch=new SmithBatch { Ticket=Guid.NewGuid().ToString("N"),Stations=sites,Pack=pack };
+            AssignDuty(SmithSite("anvil"),owner,"smith");
+            smithBatch=batch;
+            Write("smithOrder",batch.Ticket);
+            Write("result","");
+            Stat("blows",0);
+            action=new Execution { Identity=Read("identity"), Owner=owner.PlayerUID, WorldId=World.SavegameIdentifier,
+                Engine=new Society.Actions(World.SavegameIdentifier,Read("identity"),"smith-"+batch.Ticket,
+                    new Need("energy",90,3),new Need("order",0)) };
+            Api.Event.OnEntityDespawn+=EndExecution;
+            return "Copper hammer ordered. "+batch.Ticket;
+        }
+
+        void SmithTick(float dt)
+        {
+            try
+            {
+                var a=action;
+                var b=smithBatch;
+                VerifySmith(InTestWorld() && a!=null && b!=null && b.Ticket==Read("smithOrder") &&
+                    a.Identity==Read("identity") && a.WorldId==World.SavegameIdentifier && Pos.Dimension==0 &&
+                    ReferenceEquals(World.GetEntityById(EntityId),this) && ReferenceEquals(b.Pack,Carrier().Inventory),
+                    "Inspect interrupted smith order");
+                var owner=World.PlayerByUid(a.Owner);
+                VerifySmith(HasPermit(Membership.For((ICoreServerAPI)Api)?.Permit(this,a.Owner,"smith")),
+                    "Smith agreement ended");
+                if (a.Intent==null)
+                {
+                    if (a.Choice==null)
+                    {
+                        VerifySmith(InspectSmith(owner).SequenceEqual(b.Stations),"Workshop changed");
+                        a.Choice=Task.Run(()=>a.Engine.NextSmith(b.Ticket,b.Stage));
+                        return;
+                    }
+                    if (!AcceptChoice(a)) return;
+                    a.Site=SmithSite(a.Intent.Target);
+                    a.Gate=null;
+                    a.Surveyed=false;
+                    a.Crossings=0;
+                    b.Part=0;
+                    b.Last=0;
+                }
+                a.Time+=dt;
+                VerifySmith(a.Time<300 && MayHandle(World,a.Site,owner),"Check "+a.Intent.Target);
+                string verb=a.Intent.Offer.Verb;
+                if (verb=="walk")
+                {
+                    Write("activity","Walking to "+a.Intent.Target);
+                    if (PassageStep(a,owner,dt)) return;
+                    if (Adjacent(a.Site))
+                    {
+                        Halt();
+                        if (a.Time>=.25f) Acknowledge(true,false);
+                    }
+                    else Approach(a.Site,dt);
+                    return;
+                }
+                VerifySmith(verb==b.Stage && Adjacent(a.Site),"Lost position at "+a.Intent.Target);
+                Pos.Yaw=(float)Math.Atan2(a.Site.X+.5-Pos.X,a.Site.Z+.5-Pos.Z);
+                if (a.Time-b.Last<(verb=="shape" ? .75f : .3f)) return;
+                b.Last=a.Time;
+                VerifySmith(InspectSmith(owner).SequenceEqual(b.Stations),"Workshop changed");
+                Write("unsettled",a.Intent.Token);
+                int part=b.Part;
+                bool completed=WorkSmith(a,b,owner);
+                if (part!=b.Part || completed) Carrier().storeInv();
+                if (!completed) return;
+                bool done=verb=="deposit";
+                b.Stage=Society.Actions.SmithOutput(verb);
+                a.Ticks=Math.Max(1,(int)(a.Time*4));
+                if (done)
+                {
+                    Stat("orders",Stat("orders")+1);
+                    Write("job","done");
+                    Write("activity","Delivered one copper hammer");
+                }
+                Acknowledge(true,done);
+            }
+            catch(Exception ex)
+            {
+                World.Logger.Warning("Smith work stopped: {0}",ex.ToString());
+                StopForReview(ex.Message);
+                Write("smithProblem",ex.Message);
+            }
+        }
+    }
+}

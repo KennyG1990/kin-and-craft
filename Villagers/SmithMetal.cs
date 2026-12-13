@@ -1,0 +1,207 @@
+using System;
+using System.Linq;
+using Vintagestory.API.Common;
+using Vintagestory.GameContent;
+
+namespace VillageSample
+{
+    public partial class Resident
+    {
+        static string SmithCode(ItemSlot slot)=>slot.Itemstack?.Collectible.Code.ToString();
+        static void RequireGoods(ItemSlot slot,string code,int count=1)
+        {
+            VerifySmith(SmithCode(slot)=="game:"+code && slot.StackSize>=count,"Missing "+code);
+        }
+        void TransferGoods(ItemSlot from,ItemSlot to,int count=1)
+        {
+            var code=SmithCode(from);
+            VerifySmith(!from.Empty && from.StackSize>=count && to.Empty && from.TryPutInto(World,to,count)==count &&
+                SmithCode(to)==code && to.StackSize==count,"Cannot move "+code);
+            from.MarkDirty();
+            to.MarkDirty();
+        }
+        void UseTool(ItemSlot slot,string code)
+        {
+            RequireGoods(slot,code);
+            var tool=slot.Itemstack.Collectible;
+            int before=tool.GetRemainingDurability(slot.Itemstack);
+            VerifySmith(before>1,"Replace worn "+code);
+            tool.DamageItem(World,this,slot,1);
+            VerifySmith(!slot.Empty && tool.GetRemainingDurability(slot.Itemstack)==before-1,"Unconfirmed wear "+code);
+            slot.MarkDirty();
+        }
+
+        bool WorkSmith(Execution a,SmithBatch b,IPlayer who)
+        {
+            var pack=b.Pack;
+            var box=Storehouse(World,a.Site,who);
+            switch (b.Stage)
+            {
+                case "gather":
+                    Write("activity","Collecting firewood, charcoal and copper");
+                    if (a.Time<2) return false;
+                    string[] codes={"firewood","charcoal","nugget-nativecopper","firestarter","tongs","crucible-blue-fired"};
+                    int[] counts={1,10,20,1,1,1};
+                    int needed=pack[3].Empty ? 6 : 3;
+                    for(int i=0;i<needed;i++) RequireGoods(box[i],codes[i],counts[i]);
+                    for(int i=0;i<needed;i++) TransferGoods(box[i],pack[i],counts[i]);
+                    break;
+                case "smelt": return SmeltCopper(a,b);
+                case "cast": return CastCopper(b);
+                case "equip":
+                    Write("activity","Taking the workshop hammer");
+                    if (a.Time<1) return false;
+                    RequireGoods(box[0],"hammer-copper");
+                    VerifySmith(box[0].Itemstack.Collectible.GetRemainingDurability(box[0].Itemstack)>38,
+                        "Need a serviceable smith hammer");
+                    TransferGoods(box[0],pack[0]);
+                    break;
+                case "heat": return HeatCopper(a,b);
+                case "shape": return StrikeCopper(b);
+                case "haft":
+                    Write("activity","Fitting the copper head to a handle");
+                    if (a.Time<2) return false;
+                    HaftHammer(pack,box,who);
+                    break;
+                case "deposit":
+                    Write("activity","Storing the new hammer");
+                    if (a.Time<1) return false;
+                    RequireGoods(pack[2],"hammer-copper");
+                    var destination=box.FirstOrDefault(s=>s.Empty && s.CanTakeFrom(pack[2]));
+                    VerifySmith(destination!=null,"Need a free hammer slot");
+                    TransferGoods(pack[2],destination);
+                    break;
+                default: throw new InvalidOperationException("Unexpected operation");
+            }
+            World.BlockAccessor.GetBlockEntity(a.Site).MarkDirty(true);
+            return true;
+        }
+
+        bool SmeltCopper(Execution a,SmithBatch b)
+        {
+            var pit=(BlockEntityFirepit)b.Stations[1];
+            var pack=b.Pack;
+            if (b.Part==0)
+            {
+                VerifySmith(!pit.IsBurning && !pit.IsSmoldering && pit.Inventory.All(s=>s.Empty),"Need a cold empty hearth");
+                RequireGoods(pack[5],"crucible-blue-fired");
+                RequireGoods(pack[2],"nugget-nativecopper",20);
+                RequireGoods(pack[0],"firewood");
+                RequireGoods(pack[1],"charcoal",10);
+                TransferGoods(pack[5],pit.inputSlot);
+                TransferGoods(pack[2],pit.Inventory[3],20);
+                TransferGoods(pack[0],pit.fuelSlot);
+                VerifySmith(pit.canSmeltInput(),"Invalid copper charge");
+                pit.MarkDirty(true);
+                Write("activity","Lighting firewood under the crucible");
+                b.Part++;
+                return false;
+            }
+            if (b.Part==1)
+            {
+                if (a.Time<4) return false;
+                VerifySmith(pit.GetIgnitableState(a.Time)==EnumIgniteState.IgniteNow,"Cannot light firepit");
+                UseTool(pack[3],"firestarter");
+                pit.canIgniteFuel=true;
+                pit.igniteFuel();
+                VerifySmith(pit.IsBurning,"Fire did not catch");
+                TransferGoods(pack[1],pit.fuelSlot,6);
+                pit.MarkDirty(true);
+                b.Part++;
+            }
+            Write("activity",$"Smelting copper · {pit.InputStackTemp:0} C · hearth {pit.furnaceTemperature:0} C");
+            if (pit.outputSlot.Empty)
+            {
+                VerifySmith(pit.IsBurning || !pit.fuelSlot.Empty,"Hearth out of fuel");
+                return false;
+            }
+            VerifySmith(pit.outputSlot.Itemstack.Block is BlockSmeltedContainer,"Unexpected crucible output");
+            UseTool(pack[4],"tongs");
+            TransferGoods(pit.outputSlot,pack[5]);
+            pit.MarkDirty(true);
+            return true;
+        }
+
+        bool CastCopper(SmithBatch b)
+        {
+            var mold=(BlockEntityIngotMold)b.Stations[2];
+            var pack=b.Pack;
+            if (b.Part==0)
+            {
+                var pot=pack[5].Itemstack;
+                var container=(BlockSmeltedContainer)pot.Block;
+                var contents=container.GetContents(World,pot);
+                int units=contents.Value;
+                float temp=container.GetTemperature(World,pot);
+                var empty=World.GetBlock(AssetLocation.Create(container.Attributes["emptiedBlockCode"].AsString(),container.Code.Domain));
+                VerifySmith(empty?.Code.ToString()=="game:crucible-blue-fired" && units==100 &&
+                    contents.Key?.Collectible.Code.ToString()=="game:ingot-copper" && temp>=1084 &&
+                    mold.FillLevelLeft==0 && mold.ContentsLeft==null && mold.CanReceive(contents.Key),
+                    $"Cannot cast {units} units of {contents.Key?.Collectible.Code} at {temp:0} C");
+                mold.BeginFill(new Vintagestory.API.MathTools.Vec3d(.25,.5,.5));
+                mold.ReceiveLiquidMetal(contents.Key,ref units,temp);
+                VerifySmith(units==0 && mold.IsFullLeft,"Partial pour");
+                pack[5].Itemstack=new ItemStack(empty);
+                pack[5].MarkDirty();
+                mold.OnPourOver();
+                mold.MarkDirty(true);
+                b.Metal=mold.ContentsLeft;
+                b.Part++;
+            }
+            VerifySmith(mold.IsFullLeft && b.Metal!=null && ReferenceEquals(mold.ContentsLeft,b.Metal),
+                "Mold changed during cooling");
+            Write("activity",$"Cooling 100 units of copper · {mold.TemperatureLeft:0} C");
+            if (!mold.IsHardenedLeft) return false;
+            var ingot=mold.GetStateAwareContentsLeft();
+            VerifySmith(ingot?.Collectible.Code.ToString()=="game:ingot-copper" && ingot.StackSize==1 && pack[2].Empty,
+                "Check hardened copper ingot");
+            mold.ContentsLeft=null;
+            mold.FillLevelLeft=0;
+            pack[2].Itemstack=b.Metal=ingot;
+            pack[2].MarkDirty();
+            mold.MarkDirty(true);
+            return true;
+        }
+
+        bool HeatCopper(Execution a,SmithBatch b)
+        {
+            var forge=(BlockEntityForge)b.Stations[3];
+            var pack=b.Pack;
+            if (b.Part==0)
+            {
+                VerifySmith(!forge.IsBurning && forge.Inventory.All(s=>s.Empty) &&
+                    ReferenceEquals(pack[2].Itemstack,b.Metal),"Check the forge and ingot");
+                RequireGoods(pack[1],"charcoal",4);
+                TransferGoods(pack[1],forge.FuelSlot,4);
+                TransferGoods(pack[2],forge.WorkItemSlot);
+                b.Metal=forge.WorkItemStack;
+                Write("activity","Lighting charcoal in the forge");
+                forge.MarkDirty(true);
+                b.Part++;
+            }
+            if (a.Time<4) return false;
+            if (b.Part==1)
+            {
+                UseTool(pack[3],"firestarter");
+                forge.TryIgnite();
+                b.Part++;
+            }
+            VerifySmith(forge.IsBurning && ReferenceEquals(b.Metal,forge.WorkItemStack),"Check forge heat and stock");
+            float temp=b.Metal.Collectible.GetTemperature(World,b.Metal);
+            Write("activity",$"Heating copper ingot · {temp:0} C");
+            // Workability belongs to the metal. Leave heat for the walk without asking
+            // a charcoal forge for a temperature above its own ceiling.
+            if (!((ItemIngot)b.Metal.Item).CanWork(b.Metal))
+            {
+                VerifySmith(temp<forge.MaxTemperature,"Forge cannot reach working heat");
+                return false;
+            }
+            if (temp<Math.Min(700,forge.MaxTemperature)) return false;
+            UseTool(pack[4],"tongs");
+            TransferGoods(forge.WorkItemSlot,pack[2]);
+            b.Metal=pack[2].Itemstack;
+            forge.MarkDirty(true);
+            return true;
+        }
+    }
+}
