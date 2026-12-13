@@ -14,6 +14,14 @@ The host must report actual outcomes against the right save, actor and step. A m
 leaves an unresolved effect. Never mint another item, simulate an outcome or use an LLM to grant
 permission. The game owns physical stock. Do not run a virtual stock ledger against the same goods.
 
+## Freight and stock
+
+The [pinned engine](https://github.com/KennyG1990/society-sim/blob/197f172d9220ba76b3adc423cb0284a803bb4a78/docs/procurement.md)
+can choose a replacement supplier or willing carrier for a funded order. A carrier change
+after pickup requires a handover from the current holder. The village runs with commerce
+and economy disabled. Its milling agreement pays in lodging and its flour stays in game
+inventory. A blocked delivery still belongs to the original resident and store.
+
 ## What the mill uses
 
 The [adapter](../../Villagers/MillOrder.cs) submits an unordered set of recipe transitions
