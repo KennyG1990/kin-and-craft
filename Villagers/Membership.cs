@@ -13,7 +13,7 @@ namespace VillageSample
 {
     // One server-thread authority per open save. Never copy the owner UID into chat
     // or watched attributes. Pending decisions retain the exact live entity and player.
-    internal sealed class Membership
+    internal sealed partial class Membership
     {
         const string Key = "villagersample:membership";
         static readonly ConditionalWeakTable<ISaveGame, Membership> open = new();
@@ -47,6 +47,7 @@ namespace VillageSample
                 .WithDescription("Found a settlement, select a bed, offer terms, review or confirm.")
                 .WithArgs(api.ChatCommands.Parsers.OptionalAll("action"))
                 .HandleWith(args => Command(args.Caller.Player, (string)args[0] ?? ""));
+            RestoreDay();
         }
 
         double Hour => api.World.Calendar.TotalHours;
@@ -81,7 +82,7 @@ namespace VillageSample
 
         internal string Permit(Resident person, string uid, string duty)
         {
-            if (!Current(person) || string.IsNullOrWhiteSpace(uid)) return null;
+            if (dayActive || !Current(person) || string.IsNullOrWhiteSpace(uid)) return null;
             try
             {
                 var v = Read();
@@ -176,13 +177,13 @@ namespace VillageSample
             return UsableBed(owner,site);
         }
 
-        bool UsableBed(IPlayer owner, Site site)
+        bool UsableBed(IPlayer owner, Site site, Resident occupant = null)
         {
             var map = api.World.BlockAccessor;
             var p = new BlockPos(site.X, site.Y, site.Z, site.Dimension);
             bool Allowed(BlockPos here) => map.GetChunkAtBlockPos(here) != null &&
                 api.World.Claims.TestAccess(owner, here, EnumBlockAccessFlags.Use) == EnumWorldAccessResponse.Granted;
-            if (!Allowed(p) || map.GetBlockEntity(p) is not BlockEntityBed head || head.MountedBy != null) return false;
+            if (!Allowed(p) || map.GetBlockEntity(p) is not BlockEntityBed head || head.MountedBy != occupant) return false;
             var code = map.GetBlock(p).Code.ToString();
             if (!code.StartsWith("game:bed-") || !code.Contains("-head-")) return false;
             var face = BlockFacing.FromCode(code.Split('-').Last());
@@ -288,6 +289,9 @@ namespace VillageSample
             }
             Require(v != null, "Found a village first.");
             Require(v.Owner == uid, "Only the village owner may manage this settlement.");
+            if (words.Length>0 && words[0].StartsWith("day",StringComparison.Ordinal))
+                return DayCommand(who,v,words);
+            Require(!dayActive || words.Length==0 || words[0] is "roster" or "end", "A shared day is active.");
             if (words.Length == 1 && words[0] is "supply" or "store")
             {
                 var p = who.CurrentBlockSelection?.Position;
@@ -386,7 +390,8 @@ namespace VillageSample
                 bed = Place(p);
                 return $"Selected bed {p.X},{p.Y},{p.Z}.";
             }
-            if (words.Length == 3 && words[0] == "offer")
+            bool fullDay = words.Length==4 && words[2]=="mill" && words[3]=="day";
+            if ((words.Length == 3 || fullDay) && words[0] == "offer")
             {
                 Require(long.TryParse(words[1], out long id) && words[2] is "home" or "mill" or "garden" or "workshop" or "weave" or "carpentry",
                     "Choose a nearby resident and home, mill, garden, workshop, weave or carpentry.");
@@ -401,7 +406,7 @@ namespace VillageSample
                 Require(pending == null || pending.Decision.IsCompleted, "A decision is still pending.");
                 var start = Hour;
                 var offer = new Proposal(v.World,v.Id,v.Revision,uid,r.Read("identity"),words[2],bed,
-                    Guid.NewGuid().ToString("N"), Environment.TickCount64 + 120000, start, start + 8);
+                    Guid.NewGuid().ToString("N"), Environment.TickCount64 + 120000, start, start + (fullDay ? 24 : 8));
                 string preference = r.Read("choice");
                 int energy = r.WatchedAttributes.GetInt("village:energy");
                 int experience = r.WatchedAttributes.GetInt("village:orders");
@@ -447,8 +452,9 @@ namespace VillageSample
                     "carpentry" => "Carpentry in exchange for lodging.",
                     _ => "Workshop duty in exchange for lodging."
                 };
-                string nextDay = t.Ends % api.World.Calendar.HoursPerDay < t.Starts % api.World.Calendar.HoursPerDay
+                string nextDay = Math.Floor(t.Ends / api.World.Calendar.HoursPerDay) > Math.Floor(t.Starts / api.World.Calendar.HoursPerDay)
                     ? " next day" : "";
+                if (t.Ends-t.Starts>8.01) duty += " Full 24-hour agreement with a sleep window.";
                 return $"{pnd.Person.GetName()} accepts your offer in {v.Name}.\n{duty} No pay or meals.\n" +
                     $"{Clock(t.Starts)} to {Clock(t.Ends)}{nextDay}   ·   Bed {t.Bed.X}, {t.Bed.Y}, {t.Bed.Z}";
             }

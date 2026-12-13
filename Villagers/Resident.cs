@@ -219,6 +219,18 @@ namespace VillageSample
         public override void OnGameTick(float dt)
         {
             base.OnGameTick(dt);
+            // Beds suggest the player's "lie". The adult villager rig names its pose differently.
+            if (Api.Side==EnumAppSide.Client && AnimManager!=null)
+            {
+                const string pose="balanced-lie";
+                bool sleeping=Alive && MountedOn is BlockEntityBed && Read("dayAction")=="rest";
+                bool playing=AnimManager.IsAnimationActive(pose);
+                if (sleeping && !playing)
+                    AnimManager.StartAnimation(new AnimationMetaData {
+                        Code=pose, Animation=pose, BlendMode=EnumAnimationBlendMode.Average
+                    }.Init());
+                else if (!sleeping && playing) AnimManager.StopAnimation(pose);
+            }
             if (GetBehavior<PactChannel>() == null &&
                 Environment.GetEnvironmentVariable("VSLIVE_TEST_WORLD")?.StartsWith("vs-live-test-") == true)
                 AddBehavior(new PactChannel(this));

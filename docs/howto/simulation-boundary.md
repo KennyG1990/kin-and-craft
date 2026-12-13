@@ -41,7 +41,33 @@ the building are still chosen by the game. No learned shortcut or multi-day reca
   Keep the game's permission checks. Move social evaluation to the simulation.
 - Retry and reopen require new execution contexts. The game revalidates the original
   ticket and physical cargo. The earlier engine checkpoint remains evidence of that attempt.
-  A shared persistent timeline is tracked separately in [#32](https://github.com/KennyG1990/vs-villagers/issues/32).
+  These limits apply to individual orders. The shared day below is a separate opt-in trial.
+
+## Two millers on one clock
+
+[Day](../../Villagers/Day.cs) uses the engine's host execution mode and a single batch counter.
+Each worker starts beside one preloaded manual quern. A reviewed 24-hour agreement covers
+two work windows and six hours of sleep. The second schedule starts two hours later.
+The mod supplies the windows, two authorized locations per person and elapsed calendar time.
+Society Sim chooses trips and actions. The server checks actual arrival, bed occupancy,
+permission and the registered spelt recipe. It calls the game's grinding operation only after
+the minimum work time, the engine deadline and a durable claim for that step.
+
+Run `dotnet run --no-build --project tests/Transport.csproj -- day` after the README setup.
+That check simulates physical outcomes. For the game trial reserve both locks, use a fresh
+suffix and run from vs-live with the same isolated simulation home.
+
+```powershell
+python -B ../vs-villagers/tests/in_game_day.py day56-new start fixture hire stock denials launch evening
+python -B ../vs-villagers/tests/in_game_day.py day56-new overnight again morning products expire
+```
+
+The fixture accelerates the calendar, changes each return route and reopens during sleep.
+Compare both native bed occupants, the two inventories, resident IDs and elapsed steps in
+`run/paired/day56-new`. Keep the save with its matching `days` directory. An unmatched
+checkpoint or interrupted inventory effect requires review. Never retry by deleting a claim.
+The bounded trial stops on expiry or withdrawal. It does not renew grants, supply grain,
+share the dialogue database, or run the thirty-person settlement.
 
 ## Check the boundary
 
