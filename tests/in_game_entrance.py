@@ -1,6 +1,4 @@
 """#71. Run in vs-live with both locks. Fresh isolated day71-... workspace only."""
-import os
-from pathlib import Path
 import re
 import sys
 import time
@@ -10,6 +8,7 @@ from in_game_day import command, guard, h, load, nav, save, world
 import doors
 from player_recovery import join
 from in_game_withdrawal import receipt
+from server_events import PassageWatch
 
 
 def start():
@@ -88,19 +87,21 @@ def sample(at,rows):
 
 
 def crossings(label,trace,originally_open=False):
-    """Compare the engine's interaction log with sampled positions in the same world."""
+    """Compare a retained editor interval with sampled positions, even after Stop."""
     x,y,z=load("hall")["at"]
-    lines=(Path(os.environ["APPDATA"])/"VintagestoryData/Logs/server-main.log").read_text(encoding="utf-8")
-    log=re.findall(r"Village passage ([a-f0-9]{64}) (entry|exit) at "+f"{x}, {y}, {z}"+
-        r", actor x=([0-9.]+), y=[0-9.]+, z=([0-9.]+), open (True|False), originally open (True|False)",lines)
-    save(label+"-passages",log)
+    record=load("events-"+("evening" if label=="outbound" else label))
+    session=load("initial" if label=="outbound" else label+"-session")
+    assert record["world"]==session["world"]==load("fixture")["world"]
+    assert record["process"]==session["process"] and record["end"]>record["start"]
+    log=record["events"]
     assert log and len(log)%2==0,log
-    assert len({r[0] for r in log})==len(log)//2
+    assert all(e["door"]==[x,y,z] for e in log)
+    assert len({e["token"] for e in log})==len(log)//2
     for enter,exit_ in zip(log[::2],log[1::2]):
-        assert enter[0]==exit_[0] and enter[1]=="entry" and exit_[1]=="exit"
-        assert enter[4]=="True" and enter[5]==exit_[4]==exit_[5]==str(originally_open)
-        assert int(float(enter[2]))==int(float(exit_[2]))==x
-        assert {int(float(enter[3])),int(float(exit_[3]))}=={z-1,z+1}
+        assert enter["token"]==exit_["token"] and enter["phase"]=="entry" and exit_["phase"]=="exit"
+        assert enter["opened"] and enter["initiallyOpen"]==exit_["opened"]==exit_["initiallyOpen"]==originally_open
+        assert int(enter["actor"][0])==int(exit_["actor"][0])==x
+        assert {int(enter["actor"][2]),int(exit_["actor"][2])}=={z-1,z+1}
     assert any(r["opened"] for r in trace)
     seen={p["id"] for row in trace for p in row["workers"] if int(p["x"])==x and int(p["z"])==z}
     ids=[p["id"] for p in load("layout")["rows"]]
@@ -112,6 +113,16 @@ def crossings(label,trace,originally_open=False):
         assert len(log)==2
         assert seen=={ids[1]}
     print("PASS",len(log)//2,"paired crossings",seen)
+
+
+def begin(label):
+    assert not (h.OUT/("events-"+label+".json")).exists()
+    status=h.api("status")
+    if label=="evening":
+        assert status["process"]==load("initial")["process"]
+    else:
+        save(label+"-session",dict(world=status["world"],process=status["process"]))
+    return PassageWatch()
 
 
 def changed():
@@ -127,6 +138,7 @@ def changed():
     ids=" ".join(str(row["id"]) for row in rows)
     trace=[]
     opened=False
+    watch=begin("changed")
     result=h.api("command",dict(text="/villagepact daystart "+ids,wait_ms=250))
     print(result)
     assert any("Opening shared day." in r["text"] for r in result["replies"]),result
@@ -153,6 +165,7 @@ def changed():
             raise AssertionError("Second resident did not finish walking")
     finally:
         save("changed-trace",trace)
+    watch.finish("changed")
     checkpoint,=set((day.home/"days").glob("*/latest.json"))-existing
     save("timeline",checkpoint.parent.name)
     command("testdoor inspect","Door open")
@@ -219,6 +232,8 @@ def follow(morning=False):
     trace=[]
     withdrawn=False
     label="return-trip" if morning else "outbound"
+    interval=label if morning else "evening"
+    watch=begin(interval)
     if morning:
         day.inspect("before-return",True)
         command("time calendarspeedmul 6","")
@@ -253,6 +268,7 @@ def follow(morning=False):
         command("time calendarspeedmul 0.01","")
     command("testdoor inspect","Door closed")
     guard()
+    watch.finish(interval)
     crossings(label,trace)
     if not morning:
         day.inspect("sleep",True)

@@ -15,6 +15,9 @@ A refusal must leave the other person's grant intact.
 
 Take the Villagers build and vs-live game locks. Use a fresh simulation home from
 the [README](../../README.md#development-setup) with semantic retrieval disabled.
+Use the [editor harness with PassageWatch](https://github.com/KennyG1990/vs-live/commit/f5613f0bd22ec7b8c1e90353f40b67b704d190ec)
+or a compatible revision. Each interval records only the passage events, world,
+process and log offsets. A change of process invalidates an unfinished observation.
 Start from vs-live with no editor or game running. Use a new suffix for each world.
 
 ```powershell
@@ -26,6 +29,11 @@ to learn the sites. Both residents should have one flour and one grain in their
 own quern. Reopen during sleep. End the first agreement on the morning approach.
 Only the second resident should cross and make another flour. Reopen again and
 compare both inventories, bed occupants and Society Sim commitments.
+
+To recheck the evening after Stop, run
+`python -B ../vs-villagers/tests/in_game_entrance.py day71-first audit` in the
+same environment. This reads the saved events and positions from that trial.
+The current server log may belong to another world.
 
 Keep the traces under `run/paired/day71-first`, the matching disposable world and
 its simulation directory together. Save and stop the owned session before the
