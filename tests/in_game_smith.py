@@ -43,12 +43,15 @@ RESTOCK=r"""        if (op=="restock")
             return TextCommandResult.Success("Fresh timber, charcoal, copper and handle");
         }
 """
-def guard():
+def guard(reopened=False):
     name,root,_=world.context()
     current=h.api("status")
-    assert name==current["world"]==load("fixture")["world"] and current["process"]==load("initial")["process"]
+    assert name==current["world"]==load("fixture")["world"]
+    assert current["process"]==load("oak-reopen" if reopened else "initial")["process"]
+    if reopened:
+        assert current["process"]!=load("initial")["process"]
     view=h.api("viewport")
-    base=load("input-baseline") if (h.OUT/"input-baseline.json").exists() else dict(captures=0,pointerMoves=0)
+    base=load("input-baseline") if not reopened and (h.OUT/"input-baseline.json").exists() else dict(captures=0,pointerMoves=0)
     assert view["mode"]=="free" and not view["mouseGrabbed"]
     assert all(view[k]==base[k] for k in ("captures","pointerMoves"))
     return root
@@ -146,8 +149,8 @@ def hammer_command(start):
     last=start["watched"].get("village:smithOrder","")
     return f"villagepact hammer {start['id']}" + (" "+last if last else "")
 
-def hammer_state():
-    guard()
+def hammer_state(reopened=False):
+    guard(reopened)
     worker,mirror=read("bera")
     w=worker["watched"]
     assert w["village:identity"]==load("bera")["watched"]["village:identity"]
@@ -307,6 +310,38 @@ def verify(label):
         assert b["resident"]["watched"]["village:result"]=="deposit completed"
     print(label,"verified",len(frames),"frames, two door cycles, 38 blows,",hammers,"stored")
 
+def check_reopened():
+    expected=load("before-reopen")
+    current=hammer_state(True)
+    save("after-reopen",current)
+    assert current["process"]!=expected["process"]
+    for k in ("actor","inventory","pack"):
+        assert current[k]==expected[k],k
+    for key in ("identity","trade","name","orders","blows","smithOrder","job","result","unsettled"):
+        assert current["watched"].get("village:"+key)==expected["watched"].get("village:"+key),key
+    assert nav.block(pos(50,27))["server"]["blockEntityData"]["opened"]=="False"
+    assert not h.api("compile").get("recoveryBlocked")
+    assert not h.api("failures")["failures"]
+    print("PASS saved identity, order, pack, workshop tool, finished products and door",current["process"])
+
+def reopen():
+    before=hammer_state()
+    assert before==load("smith-order-guard")
+    folder=home/"oak-before-reopen"
+    folder.mkdir()
+    save("before-reopen",before)
+    _,root,path=world.context()
+    world.stop()
+    shutil.copy2(path,folder/path.name)
+    shutil.copytree(root/"Villagers",folder/"Villagers")
+    shutil.copytree(home/"actions",folder/"actions")
+    shutil.copytree(home/"engine",folder/"engine")
+    pid=world.play()
+    assert pid!=before["process"]
+    save("oak-reopen",dict(process=pid))
+    time.sleep(2)
+    check_reopened()
+
 def next_day():
     guard()
     assert read("bera")[0]["watched"]["village:result"]=="deposit completed"
@@ -321,4 +356,4 @@ if __name__=="__main__":
     assert __debug__ and re.fullmatch("smith23-[a-z0-9]+",sys.argv[1]) and home.name==sys.argv[1]
     world.select("run/paired/"+sys.argv[1])
     for op in sys.argv[2:]:
-        {"start":condition.start,"village":village,"bind":bind,"employ":employ,"hire":hire,"run":run,"next":next_day,"repeat":lambda:run("repeat"),"guard":refuse_duplicates}[op]()
+        {"start":condition.start,"village":village,"bind":bind,"employ":employ,"hire":hire,"run":run,"next":next_day,"repeat":lambda:run("repeat"),"guard":refuse_duplicates,"reopen":reopen,"check":check_reopened}[op]()
