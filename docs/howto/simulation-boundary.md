@@ -49,6 +49,9 @@ the building are still chosen by the game. No learned shortcut or multi-day reca
 Each worker starts beside one preloaded manual quern. A reviewed 24-hour agreement covers
 two work windows and six hours of sleep. The second schedule starts two hours later.
 The mod supplies the windows, two authorized locations per person and elapsed calendar time.
+Each commitment gets [directions](https://github.com/KennyG1990/society-sim/blob/409be6bf42ed6c7a43456760b21783f9f76f28bd/docs/commitments.md)
+from that person's agreement. The directions expire at the end of the window. A report
+does not establish a visit or guarantee that the destination is available.
 Society Sim chooses trips and actions. The server checks actual arrival, bed occupancy,
 permission and the registered spelt recipe. It calls the game's grinding operation only after
 the minimum work time, the engine deadline and a durable claim for that step.
@@ -68,6 +71,25 @@ Compare both native bed occupants, the two inventories, resident IDs and elapsed
 checkpoint or interrupted inventory effect requires review. Never retry by deleting a claim.
 The bounded trial stops on expiry or withdrawal. It does not renew grants, supply grain,
 share the dialogue database, or run the thirty-person settlement.
+
+### Isolate the effect of directions
+
+The staggered trial allows a scouting trip before work. To remove that opportunity,
+run `python -B ../vs-villagers/tests/in_game_directions.py day56-control` from vs-live
+under the same locks in a fresh session. The harness changes only a scratch copy.
+Both millers start immediately with the same hours. Each has a separate bed and
+quern. Only the first receives directions to the bed. Check the first visit, actual
+occupant, energy and completed windows against the saved simulation in
+`comparison-final.json`. An occupied bed alone cannot prove completed sleep.
+
+## Who can ask for help
+
+`tests/day_capabilities.py` checks Society Sim's [help decisions](https://github.com/KennyG1990/society-sim/blob/409be6bf42ed6c7a43456760b21783f9f76f28bd/docs/help-seeking.md)
+with simulated host replies. Delivery to a nearby idle peer leaves the need unmet until the
+host confirms relief. A busy, distant or unauthorized peer receives nothing. The actual game
+still uses [owner notices](resident-notices.md) for observed blockages. The player has no
+autonomous simulation schedule. [External listeners](https://github.com/KennyG1990/society-sim/issues/74)
+are an open request. Do not enroll a second actor to impersonate the player.
 
 ## Check the boundary
 

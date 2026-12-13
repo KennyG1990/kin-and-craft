@@ -109,6 +109,13 @@ namespace VillageSample
                             authority=Tag(r), revision=1, actionId=id, targetId=id, start=w.Start, end=w.End,
                             importance=80, urgency=20, interruptible=true });
                         if (!result.GetProperty("applied").GetBoolean()) throw new InvalidDataException("Missing commitment.");
+                        // The owner points out this resident's assigned destination. Only the game
+                        // can subsequently confirm the walk, bed occupancy or physical production.
+                        var site = w.Duty=="rest" ? r.Terms.Bed : r.Station;
+                        var lead = await engine.Call("reportDirection", new { actorId, goalId="window/"+w.Start,
+                            goalRevision=1, revision=1, tick=0, until=w.End, siteId=Place(site), targetId=id,
+                            source=Tag(r), basis="reported" });
+                        Require(lead.GetProperty("applied").GetBoolean());
                     }
                 }
             }

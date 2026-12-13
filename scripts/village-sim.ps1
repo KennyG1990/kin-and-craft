@@ -1,6 +1,6 @@
 # Dot-source in the shell that will start the editor. No installed files or user settings.
 param([Parameter(Mandatory)][string]$Source, [Parameter(Mandatory)][string]$Output, [switch]$Semantic)
-$simRevision = '4a5b203a6ed0fb2df834df108bc12545b7f7d8fc'
+$simRevision = '409be6bf42ed6c7a43456760b21783f9f76f28bd'
 $simPath = (Resolve-Path -LiteralPath $Source -ErrorAction Stop).Path
 $simDest = [IO.Path]::GetFullPath($Output, $PWD.Path)
 if ((git -C $simPath rev-parse HEAD) -ne $simRevision -or
@@ -12,8 +12,10 @@ $catalog = & "$simDest/engine/SocietySim.Cli.exe" modules | ConvertFrom-Json
 $behavior = @($catalog.modules | Where-Object Id -eq 'behavior')
 if ($LASTEXITCODE -or $behavior.Count -ne 1 -or $behavior[0].operationEffectsVersion -ne 1 -or
     $behavior[0].operationCancellationVersion -ne 1 -or
-    $behavior[0].stationaryCustodyVersion -ne 1 -or $behavior[0].agreementVersion -ne 1) {
-    throw 'Required Society Sim work and agreement capabilities are missing.'
+    $behavior[0].stationaryCustodyVersion -ne 1 -or $behavior[0].agreementVersion -ne 1 -or
+    $behavior[0].commitmentVersion -ne 1 -or $behavior[0].directionVersion -ne 1 -or
+    $behavior[0].helpVersion -ne 1 -or $behavior[0].autonomyVersion -ne 2) {
+    throw 'Required Society Sim work, agreement, direction or help capabilities are missing.'
 }
 if ((git -C $simPath rev-parse HEAD) -ne $simRevision -or (git -C $simPath status --porcelain) -or $LASTEXITCODE) {
     throw 'Society Sim changed during the build.'

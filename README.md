@@ -14,7 +14,7 @@ internal ID `villagersample` intact when testing a previous fixture.
 
 | Area | Observed in the test village | Still to prove |
 | --- | --- | --- |
-| People | All 30 residents kept distinct bed assignments across a save and reopen. The eight-hour agreements cover work and lodging for 4 residents and lodging alone for 26. | [Bedtime and waking](https://github.com/KennyG1990/vs-villagers/issues/56), [requests for unmet needs](https://github.com/KennyG1990/vs-villagers/issues/55) and independent daily routines |
+| People | All 30 residents kept distinct bed assignments across a save and reopen. In a separate [two-miller trial](docs/howto/simulation-boundary.md#two-millers-on-one-clock), both slept in their assigned beds, woke at different times and returned to work. | Voluntary [requests to the player](https://github.com/KennyG1990/society-sim/issues/74), independent daily routines for the whole village and [individual expiry](https://github.com/KennyG1990/vs-villagers/issues/63) |
 | Conversation | Address a nearby resident by name or through a chat panel | Sustained dialogue across changing world conditions |
 | Membership | A resident can refuse or counter an offer. A confirmed milling agreement grants limited work rights. | Long-term contracts, schedules and management across villages |
 | Work | Orin carried grain, milled it and delivered flour. Separate trials covered a full chest, reopening mid-trip and crossing a door. | Autonomous planning across trades, changing terrain and recovery at every stage |
@@ -40,7 +40,7 @@ board decisions and the agreement guide for permissions.
 ## Development setup
 
 Use PowerShell, Git, the .NET 10 SDK and a separate clean checkout of
-[Society Sim at the pinned revision](https://github.com/KennyG1990/society-sim/tree/4a5b203a6ed0fb2df834df108bc12545b7f7d8fc).
+[Society Sim at the pinned revision](https://github.com/KennyG1990/society-sim/tree/409be6bf42ed6c7a43456760b21783f9f76f28bd).
 Start at this repository's root. The helper checks the revision and requires a fresh output path.
 
 ```powershell
@@ -50,7 +50,9 @@ dotnet run --no-build --project ./tests/Transport.csproj -- agreements
 dotnet run --no-build --project ./tests/Transport.csproj -- actions
 dotnet run --no-build --project ./tests/Transport.csproj -- orders
 dotnet run --no-build --project ./tests/Transport.csproj -- simulation
+dotnet run --no-build --project ./tests/Transport.csproj -- day
 python -B tests/host_autonomy.py
+python -B tests/day_capabilities.py
 ```
 
 These contract checks use a test HTTP handler and disposable simulation data. The memory

@@ -252,7 +252,7 @@ def inspect(label,sleep):
             assert sum(abs(int(n)-target) for n,target in zip(r["pos"],row["q"]))==1
     print(label,snapshot)
 
-def audit(directory,label,sleep):
+def read_checkpoint(directory,label):
     """Reopen a copy through the public CLI. Compare goals and identities with the server."""
     import json
     import hashlib
@@ -282,13 +282,35 @@ def audit(directory,label,sleep):
                             text=True,input=lines,capture_output=True,timeout=15,check=True,env=env)
         hello,*answers=map(json.loads,call.stdout.splitlines())
     assert hello["ready"] and hello["world"]==directory and len(answers)==2
-    evidence=[]
+    actors=[]
     for index,answer in enumerate(answers):
         assert answer["ok"] and answer["id"]==index+1
         resp=answer["result"]
         assert resp["population"]==2 and resp["tick"]==mark["Tick"] and resp["batch"]==mark["Batch"]
         actor=resp["actor"]
         assert actor["profile"]["actorId"]==names[index]
+        actors.append(actor)
+    return mark,actors
+
+def audit(directory,label,sleep):
+    mark,actors=read_checkpoint(directory,label)
+    rows=load("layout")["rows"]
+    evidence=[]
+    for index,actor in enumerate(actors):
+        directions={d["report"]["goalId"]:d for d in actor["directions"]}
+        assert len(actor["directions"])==len(directions)==len(actor["goals"])==3
+        sites={}
+        for goal in actor["goals"]:
+            rule=goal["rule"]
+            lead=directions[rule["goalId"]]
+            report=lead["report"]
+            assert report["actorId"]==actor["profile"]["actorId"] and report["targetId"]==rule["targetId"]
+            assert report["goalRevision"]==rule["revision"] and report["source"]==rule["authority"]
+            assert report["basis"]=="reported" and report["until"]==rule["end"]
+            assert 0<=lead["checkedAt"]<=mark["Tick"]
+            verb=rule["actionId"].split("/")[0]
+            assert sites.setdefault(verb,report["siteId"])==report["siteId"]
+        assert sites["rest"]!=sites["mill"] and sites["rest" if sleep else "mill"]==actor["place"]
         windows=sorted((g["rule"]["start"],g["rule"]["actionId"].split("/")[0],g.get("fulfilled"))
                        for g in actor["goals"])
         expected=[(start+index*8,verb) for start,verb in [(4,"mill"),(24,"rest"),(60,"mill")]]
@@ -296,7 +318,9 @@ def audit(directory,label,sleep):
         assert all(f==(None if sleep and i>0 else s) for i,(s,v,f) in enumerate(windows))
         if sleep:
             assert actor["step"]["actionId"].startswith("rest/") and not actor["waiting"]
-        evidence.append(dict(person=rows[index]["id"],windows=windows))
+        evidence.append(dict(person=rows[index]["id"],windows=windows,sites=sites,
+                             checked={k:d["checkedAt"] for k,d in directions.items()}))
+    assert len({site for person in evidence for site in person["sites"].values()})==4
     save(label+"-engine",dict(mark=mark,people=evidence))
     print("Confirmed engine batch",mark["Batch"],evidence)
 
