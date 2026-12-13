@@ -60,9 +60,12 @@ End the agreement while a worker occupies the open doorway. The reply should
 describe the entrance using the coordinates shown in game. When the waiting
 worker still cannot pass after three seconds, the owner should get one request
 to clear it. The former worker has no further permission to operate the door.
+The [stop check](https://github.com/KennyG1990/vs-villagers/issues/86) compares
+the server entry token and the occupied doorway with Society Sim's saved stop.
 Reopen after the interruption and check for duplicate notices and interactions.
-At the due tick, check both people in Society Sim. Neither should get credit for
-arriving. Both querns should still contain two grain each.
+At the due tick, the first worker should remain at that stop and the waiting
+worker should report a blocked trip from the origin. Neither receives arrival
+credit. Both querns should still contain two grain each.
 
 ```powershell
 python -B ../vs-villagers/tests/in_game_entrance.py day71-interrupttwo start workshop
@@ -74,6 +77,25 @@ then pass without a complaint. Once they are outside, the fixture closes the
 door. Expect each worker to return, make one flour and reach their own bed.
 
 The trial covers one ordinary door on level ground. A former worker may still
-physically block the door. There is no forced relocation. A live crossing uses
-a temporary reservation. Saving during an active crossing, changing building
-layouts and off-screen travel still need separate tests.
+physically block the door. There is no forced relocation. The host checks for
+a living resident, the same journey and door, and the actual occupied block.
+If it cannot establish that stop or confirm the worker stayed at the origin,
+the day suspends for review. Preserve the matching world and simulation data.
+Saving during an active crossing, changing building layouts, permanent loss
+and off-screen travel still need separate tests.
+
+## Missing traveller
+
+Use a third disposable world and a new offline home named `run/stop86loss1`.
+The following check removes one newly spawned test resident as it enters the
+doorway. The world and simulation suffixes must match. Keep this suspended
+fixture separate from the two completed trials.
+
+```powershell
+python -B ../vs-villagers/tests/in_game_entrance.py day71-interrupt86loss1 start workshop
+python -B ../vs-villagers/tests/in_game_interruption.py day71-interrupt86loss1 loss
+```
+
+Expect a suspended day, two pending trips, four grain and an unchanged
+checkpoint. A missing resident supplies no evidence of arrival, a verified
+doorway stop or the permanent end of a resident's timeline.

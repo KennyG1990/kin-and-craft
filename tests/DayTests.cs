@@ -125,6 +125,58 @@ internal static class DayTests
         await room.Advance(roster,18,new DayResult(rest,false));
         check(room.Energy(guest.Terms.Person)==90,"refused bed did not restore energy or grant work");
 
+        // #86. A physical observation can arrive before the due tick or while
+        // the engine is waiting for the original receipt. Use the same door
+        // twice across a reopen to challenge both isolation and map revisions.
+        foreach (var mode in new[]{"early","waiting","active","forged","wrong floor","endpoint","conflict"})
+        {
+            roster=Register.Found(Id(),"owner","Oak",new Site(0,4,0,0));
+            var first=Enroll(1,0);
+            var peer=Enroll(3,8);
+            var pair=new DayPlan(roster.World,12,new[]{first,peer});
+            var run=await Society.Day.Open(pair,roster,12);
+            try
+            {
+                double now=mode=="waiting" ? 12.25 : 12;
+                await run.Advance(roster,now);
+                var one=run.Steps.Single(s=>s.Person==first.Terms.Person);
+                var two=run.Steps.Single(s=>s.Person==peer.Terms.Person);
+                check(one.Verb=="walk" && one.Waiting==(mode=="waiting"),mode+" observed pending walk");
+                var door=new Site(2,4,6,0);
+                var stop=new DayResult(one,false,door);
+                if (mode!="active") roster=roster.Release(roster.Owner,first.Terms.Ticket);
+                if (mode=="forged") stop=stop with {Step=one with {Token=two.Token}};
+                if (mode=="wrong floor") stop=stop with {Stop=door with {Dimension=1}};
+                if (mode=="endpoint") stop=stop with {Stop=one.Destination};
+                if (mode=="conflict") stop=stop with {Success=true};
+                if (mode!="early" && mode!="waiting")
+                {
+                    var original=run.Mark;
+                    await Reject(()=>run.Advance(roster,now,stop),mode+" stop");
+                    check(run.Mark==original,mode+" unchanged save");
+                    continue;
+                }
+                await run.Advance(roster,now,stop);
+                var mark=run.Mark;
+                run.Dispose();
+                run=await Society.Day.Open(pair,roster,now,mark);
+                check(run.Steps.Single()==two && run.Energy(one.Person)==90 &&
+                    !run.Permitted(first,roster,now),mode+" peer intact after stop and reopen");
+                await Reject(()=>run.Advance(roster,now,stop),"duplicate stop after reconnect");
+                run.Dispose();
+                run=await Society.Day.Open(pair,roster,now,mark);
+                roster=roster.Release(roster.Owner,peer.Terms.Ticket);
+                await run.Advance(roster,now,new DayResult(two,false,door));
+                mark=run.Mark;
+                run.Dispose();
+                run=await Society.Day.Open(pair,roster,now,mark);
+                await run.Advance(roster,18);
+                check(!run.Steps.Any() && run.Mark.Tick==24 && run.Energy(two.Person)==90,
+                    mode+" two stops in one doorway remain settled");
+            }
+            finally { run.Dispose(); }
+        }
+
         // #63. Disabling one agreement must not discard the surviving clock or
         // credit an interrupted step, even across the deadline and reconnect.
         foreach (var mode in new[]{"expiry","sleep","mill","settled"})

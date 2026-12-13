@@ -112,8 +112,10 @@ namespace VillageSample
         // crossing or interact under the former grant, even to close the door.
         internal string InterruptPassage(IPlayer owner, System.Func<BlockPos,string> location)
         {
+            // Halt immediately. Keep the surveyed door until the server tick
+            // has checked the position and token against the pending journey.
+            if (dayRoute!=null) Halt();
             if (dayRoute?.Gate is not { } gate) return "";
-            StopTravel();
             if (!gate.Crossing) return "";
             if (owner.Entity.Pos.Dimension!=gate.At.dimension || !AuthorizedDoor(gate,owner))
                 return " Door state uncertain. Check the workshop entrance.";
@@ -121,6 +123,20 @@ namespace VillageSample
             return Occupied(gate)
                 ? $" The door at {where} is open and occupied. Clear the doorway before closing it."
                 : $" The door at {where} is still open. Check the entrance.";
+        }
+
+        internal BlockPos WithdrawalStop(DayIntent step, BlockPos origin, BlockPos destination, IPlayer owner)
+        {
+            Halt();
+            if (dayRoute?.Gate is { Crossing:true } gate)
+            {
+                if (dayToken==step.Token && gate.Reserved && dayRoute.Site.Equals(destination) &&
+                    Pos.AsBlockPos.Equals(gate.At) && MountedOn==null && gate.Door.Opened &&
+                    owner.Entity.Pos.Dimension==gate.At.dimension && AuthorizedDoor(gate,owner))
+                    return gate.At.Copy();
+            }
+            else if (MountedOn==null && Adjacent(origin)) return null;
+            throw new InvalidOperationException("Unverified position during interrupted travel.");
         }
 
         bool PassageStep(PassageRoute a, IPlayer owner, float dt, string token,

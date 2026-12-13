@@ -9,7 +9,7 @@ namespace VillageSample
 {
     internal sealed record DayIntent(string Person, string Ticket, string Token, string Verb,
         Site Destination, long Due, bool Waiting);
-    internal sealed record DayResult(DayIntent Step, bool Success);
+    internal sealed record DayResult(DayIntent Step, bool Success, Site Stop=null);
     internal sealed record DayMark(string Context, string Contract, long Batch, long Tick, string Digest);
 
     internal sealed partial class Society
@@ -27,6 +27,7 @@ namespace VillageSample
             internal DayIntent[] Steps => steps.ToArray();
             readonly System.Collections.Generic.Dictionary<string,int> levels = new();
             readonly System.Collections.Generic.HashSet<string> withdrawn = new();
+            int mapRevision;
             internal bool Permitted(DayResident r, Register roster, double hour) =>
                 !withdrawn.Contains(r.Terms.Ticket) && roster.Active(r.Terms.Person,hour)==r.Grant;
 
@@ -81,6 +82,7 @@ namespace VillageSample
             async Task Observe()
             {
                 var pending = new System.Collections.Generic.List<DayIntent>();
+                int latestStop=0;
                 foreach (var r in plan.Residents)
                 {
                     var view = await engine.Call("autonomyStatus",new { actorId=Actor(r) });
@@ -103,6 +105,15 @@ namespace VillageSample
                     }
                     if (!active) withdrawn.Add(r.Terms.Ticket);
                     else Require(!withdrawn.Contains(r.Terms.Ticket));
+                    // This day only revises terrain for confirmed final stops. Recover the
+                    // revision from the engine checkpoint, including after a writer change.
+                    if (actor.TryGetProperty("lastStop",out var stop))
+                    {
+                        Require(!active && !actor.TryGetProperty("step",out _) &&
+                            stop.GetProperty("actorId").GetString()==Actor(r) &&
+                            stop.GetProperty("siteId").GetString()==actor.GetProperty("place").GetString());
+                        latestStop=Math.Max(latestStop,stop.GetProperty("mapRevision").GetInt32());
+                    }
                     var state = await engine.Call("behaviorStatus",new { actorId=Actor(r),
                         targetId=Target(r,r.Windows[0].Duty) });
                     levels[r.Terms.Person] = state.GetProperty("levels").EnumerateArray()
@@ -127,7 +138,32 @@ namespace VillageSample
                     pending.Add(new DayIntent(r.Terms.Person,r.Terms.Ticket,token,verb,site,
                         step.GetProperty("dueTick").GetInt64(),actor.GetProperty("waiting").GetBoolean()));
                 }
+                Require(mapRevision==0 || mapRevision==latestStop);
+                mapRevision=latestStop;
                 steps = pending.ToArray();
+            }
+
+            async Task StopJourney(DayResident r, DayResult result)
+            {
+                var s=result.Step;
+                string origin=Place(s.Destination==r.Station ? r.Terms.Bed : r.Station);
+                string destination=Place(s.Destination);
+                // Endpoints are private to a grant. Sharing this waypoint across
+                // grants would introduce a route into another person's workplace.
+                string siteId="door/"+Alias(r.Terms.Ticket)+"/"+Place(result.Stop);
+                async Task Apply(string op, object data)
+                {
+                    var reply=await engine.Call(op,data);
+                    Require(reply.GetProperty("applied").GetBoolean());
+                }
+                await Apply("reviseHabitat",new {revision=++mapRevision,kind="add",siteId});
+                foreach (var (from,to) in new[]{(origin,siteId),(siteId,destination)})
+                {
+                    await Apply("reviseHabitat",new {revision=++mapRevision,kind="connect",siteId=from,other=to,cost=1});
+                    await Apply("setPassage",new {from,to,open=false,revision=1});
+                }
+                await Apply("stopJourney",new {world,eventId="stop/"+s.Token,actorId=Actor(r),revision=0,
+                    token=s.Token,origin,destination,siteId,tick=Mark.Tick,mapRevision,reason="accessEnded"});
             }
 
             // Synchronous on the server thread. Reserve the right to perform one irreversible
@@ -160,7 +196,16 @@ namespace VillageSample
                     foreach (var result in results)
                     {
                         var s = result.Step;
-                        Require(s.Waiting && steps.Contains(s) && s.Due<=until);
+                        Require(steps.Contains(s));
+                        if (result.Stop is { } stop)
+                        {
+                            var r=plan.Residents.Single(p=>p.Terms.Person==s.Person);
+                            Require(!result.Success && s.Verb=="walk" && r.Station!=null &&
+                                !withdrawn.Contains(s.Ticket) && !Permitted(r,roster,hour) &&
+                                stop.Dimension==s.Destination.Dimension && stop!=r.Station && stop!=r.Terms.Bed);
+                            continue;
+                        }
+                        Require(s.Waiting && s.Due<=until);
                         Require(!result.Success || s.Verb=="mill" ||
                             Permitted(plan.Residents.Single(r=>r.Terms.Person==s.Person),roster,hour));
                         if (s.Verb=="mill" && result.Success)
@@ -178,7 +223,13 @@ namespace VillageSample
                     foreach (var result in results)
                     {
                         var s = result.Step;
-                        var actorId = Actor(plan.Residents.Single(r=>r.Terms.Person==s.Person));
+                        var resident=plan.Residents.Single(r=>r.Terms.Person==s.Person);
+                        if (result.Stop!=null)
+                        {
+                            await StopJourney(resident,result);
+                            continue;
+                        }
+                        var actorId = Actor(resident);
                         var receipt = await engine.Call("respondAutonomy",new { actorId,token=s.Token,success=result.Success });
                         string kind = receipt.GetProperty("kind").GetString();
                         Require(receipt.GetProperty("actorId").GetString()==actorId &&

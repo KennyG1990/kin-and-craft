@@ -190,13 +190,7 @@ namespace VillageSample
                         Died(r);
                         roster=Read();
                     }
-                    if (!day.Permitted(actor,roster,hour))
-                    {
-                        if (r!=null && r.Alive && Current(r) && !r.Assigned && !r.HasDelivery &&
-                            (!present.TryGetValue(id,out var previous) || ReferenceEquals(previous,r)))
-                            r.LeaveShift(day.Energy(id),steps.SingleOrDefault(s=>s.Person==id),At(actor.Terms.Bed));
-                        continue;
-                    }
+                    if (!day.Permitted(actor,roster,hour)) continue;
                     if (map.GetChunkAtBlockPos(At(actor.Terms.Bed)) is not {Disposed:false} ||
                         map.GetChunkAtBlockPos(At(actor.Station)) is not {Disposed:false}) return;
                     if (r==null && !present.ContainsKey(id)) return;
@@ -205,6 +199,24 @@ namespace VillageSample
                     present[id]=r;
                 }
                 var results=new List<DayResult>();
+                // Finish checking the active residents first. A pending chunk
+                // must not discard a stop before we can submit this batch.
+                foreach (var actor in schedule.Residents.Where(a=>!day.Permitted(a,roster,hour)))
+                {
+                    var id=actor.Terms.Person;
+                    var r=api.World.LoadedEntities.Values.OfType<Resident>().SingleOrDefault(p=>p.Read("identity")==id);
+                    var step=steps.SingleOrDefault(s=>s.Person==id);
+                    bool available=Current(r) && !r.Assigned && !r.HasDelivery &&
+                        (!present.TryGetValue(id,out var previous) || ReferenceEquals(previous,r));
+                    if (step is { Verb:"walk" })
+                    {
+                        Require(available && actor.Station!=null,"Missing traveller during withdrawal.");
+                        var origin=step.Destination==actor.Station ? actor.Terms.Bed : actor.Station;
+                        var stop=r.WithdrawalStop(step,At(origin),At(step.Destination),owner);
+                        if (stop!=null) results.Add(new DayResult(step,false,Place(stop)));
+                    }
+                    if (available) r.LeaveShift(day.Energy(id),step,At(actor.Terms.Bed));
+                }
                 if (awaitingWorld)
                 {
                     // Reconcile both sides of the native mount before allowing any effect.

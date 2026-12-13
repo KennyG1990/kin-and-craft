@@ -17,7 +17,8 @@ permission. The game owns physical stock. Do not run a virtual stock ledger agai
 ## Reports from the game
 
 The [engine update](https://github.com/KennyG1990/society-sim/commit/b6275e15603fcdefbd98ab173277adf8fdeba407)
-adds four operations. Setup checks for all four. Each still needs a live caller in Villagers.
+adds four operations. Setup checks for all four. The shared day uses the first
+when a worker loses permission inside a verified doorway. The other three await integration.
 
 | Operation | What the host must verify |
 | --- | --- |
@@ -26,8 +27,13 @@ adds four operations. Setup checks for all four. Each still needs a live caller 
 | [reportReach](https://github.com/KennyG1990/vs-villagers/issues/55) | The player can receive a request here and now. Society Sim chooses whom to ask. |
 | [permitOffer](https://github.com/KennyG1990/vs-villagers/issues/68) | The player authorized these exact terms. The resident can decline or counter. |
 
-After the first [interrupted crossing trial](shared-entrance.md#interrupt-a-crossing),
-keep its simulation home selected and run this from the mod repository.
+Use the [interrupted crossing trial](shared-entrance.md#interrupt-a-crossing) to
+check the live caller. Each grant has private endpoints and its own stop at the
+observed block. Both links through that stop are closed to future travel under
+the expired grant. Society Sim retains the original trip and the last stop.
+
+For a historical comparison only, use a retained [pre-integration fixture](https://github.com/KennyG1990/vs-villagers/commit/a2b40cf9eeb8a7feb78e25cb84ebf5f5709fb046)
+and its matching simulation home. Run this from the mod repository.
 
 ```powershell
 python -B tests/host_update.py ../vs-live/run/paired/day71-interruptone

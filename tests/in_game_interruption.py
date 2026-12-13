@@ -1,4 +1,5 @@
 """#75. Start with the shared entrance fixture, then run baseline or interrupt."""
+import hashlib
 import json
 import math
 import re
@@ -20,6 +21,33 @@ def alerts(label):
     print(label,rows)
     save(label+"-alerts",rows)
     return rows
+
+
+def verify_stop(label):
+    snapshot=load(label)
+    first,peer=snapshot["actors"]
+    row=load("layout")["rows"][0]
+    entry,=load("events-interrupt")["events"]
+    at=load("hall")["at"]
+    assert entry["phase"]=="entry" and entry["door"]==at and entry["opened"]
+    assert list(map(math.floor,snapshot["residents"][0]["pos"]))==at
+
+    def digest(value):
+        return hashlib.sha256(value.encode()).hexdigest().upper()[:24]
+
+    def site(pos):
+        return digest(json.dumps(dict(zip("XYZ",pos),Dimension=0),separators=(",",":")))
+
+    stop=first["lastStop"]
+    assert stop["actorId"]==first["profile"]["actorId"] and stop["world"]==load("timeline")
+    assert stop["token"]==entry["token"] and stop["eventId"]=="stop/"+entry["token"]
+    assert stop["reason"]=="accessEnded" and stop["tick"]==0 and stop["mapRevision"]==3
+    assert stop["origin"]==site(row["q"]) and stop["destination"]==site(row["bed"])
+    assert stop["siteId"]==first["place"]=="door/"+digest(receipt())+"/"+site(at)
+    assert "step" not in first and "lastStop" not in peer
+    if label!="stopped":
+        assert stop==load("stopped")["actors"][0]["lastStop"]
+    print("PASS",label,"same physical and simulated doorway",at)
 
 
 def inspect(label):
@@ -91,6 +119,7 @@ def interrupt(baseline):
         assert lines==["Agreement ended. Rights withdrawn."]
         return
     assert all(r["opened"] for r in after)
+    verify_stop("stopped")
     assert len(events)==1 and events[0]["phase"]=="entry" and events[0]["door"]==at
     assert all(int(r["workers"][0]["z"])==z for r in after)
     assert len(lines)==1 and "door" in lines[0].lower() and "open" in lines[0].lower()
@@ -111,6 +140,7 @@ def reopen():
     watch=door.begin("reopened")
     time.sleep(6)
     after=inspect("reopened")
+    verify_stop("reopened")
     assert before==after
     assert watch.finish("reopened")==[]
     assert not alerts("reopened")
@@ -124,7 +154,7 @@ def settle():
     mark=day.home/"days"/load("timeline")/"latest.json"
     assert json.loads(mark.read_bytes())==before["mark"]
     actors=before["actors"]
-    assert all(a["step"]["dueTick"]==1 for a in actors)
+    assert "step" not in actors[0] and actors[1]["step"]["dueTick"]==1
     watch=door.begin("settle")
     try:
         day.command("time calendarspeedmul 2","")
@@ -135,11 +165,65 @@ def settle():
     settled=inspect("settled")
     assert settled["Tick"]==1 and settled["Context"]==before["mark"]["Context"]
     current=load("settled")["actors"]
-    for old,new in zip(actors,current,strict=True):
-        assert old["place"]==new["place"]!=old["step"]["destination"]
-        assert old["step"]["token"]!=new.get("step",{}).get("token")
+    verify_stop("settled")
+    old,new=actors[1],current[1]
+    assert old["place"]==new["place"]!=old["step"]["destination"]
+    assert old["step"]["token"]!=new.get("step",{}).get("token")
+    assert new["lastResult"]["kind"]=="blocked" and new["lastResult"]["step"]["token"]==old["step"]["token"]
     assert watch.finish("settle")==[]
     print("PASS neither trip was credited",settled["Batch"])
+
+
+def loss():
+    """Remove one disposable fixture resident during travel. No dismissal or stop receipt."""
+    name=guard()
+    assert re.fullmatch("vs-live-test-[0-9a-f]{10}",name)
+    assert re.fullmatch("day71-interrupt86loss[a-z0-9]+",h.OUT.name)
+    assert day.home.name=="stop86"+h.OUT.name.split("interrupt86")[1]
+    assert not (h.OUT/"timeline.json").exists() and not (day.home/"days").exists()
+    first,second=load("layout")["rows"]
+    code="villagersample:resident-orin"
+    original=h.api("entities?code="+code)
+    save("loss-residents",original)
+    for side in ("server","client"):
+        assert sorted(p["id"] for p in original[side] if p["alive"])==sorted([first["id"],second["id"]])
+    who=next(p for p in original["server"] if p["id"]==first["id"])
+    day.command(f'villagepact daystart {first["id"]} {second["id"]}',"Opening shared day.")
+    h.wait(lambda:list((day.home/"days").glob("*/latest.json")),20)
+    checkpoint,=(day.home/"days").glob("*/latest.json")
+    save("timeline",checkpoint.parent.name)
+    at=load("hall")["at"]
+    deadline=time.monotonic()+20
+    while time.monotonic()<deadline:
+        row=door.sample(at,[first,second])
+        a,b=row["workers"]
+        if row["opened"] and a["activity"]=="Crossing the doorway":
+            assert b["activity"]=="Waiting for the workshop door"
+            now=h.api("status")
+            assert now["process"]==load("initial")["process"] and now["world"]==name
+            p=next(p for p in h.api("entities?code="+code)["server"] if p["id"]==who["id"])
+            assert p["alive"] and p["code"]==code and p["watched"]["village:identity"]==who["watched"]["village:identity"]
+            assert p["watched"]["village:activity"]=="Crossing the doorway"
+            before=checkpoint.read_bytes()
+            removed=h.api("entity/remove",dict(id=p["id"]))
+            save("loss",dict(removed=removed,observed=row))
+            assert removed==dict(removed=p["id"],code=code)
+            break
+        time.sleep(.03)
+    else:
+        raise AssertionError("No crossing to challenge")
+    time.sleep(3)
+    day.command("villagepact daystatus","Day suspended. Review the paired save.")
+    assert checkpoint.read_bytes()==before
+    mark,actors=day.read_checkpoint(load("timeline"),"loss")
+    assert all("step" in a and "lastStop" not in a and "retiredAt" not in a for a in actors)
+    save("loss-pending",dict(mark=mark,actors=actors))
+    for r in (first,second):
+        q=nav.block(r["q"])
+        assert q["inventory"]==q["server"]["inventory"]
+        assert [(i["code"],i["count"]) for i in q["inventory"]["slots"]]==[("game:grain-spelt",2),(None,0)]
+    guard()
+    print("PASS missing traveller suspended the day with both trips pending and all grain intact")
 
 
 def clear():
@@ -239,4 +323,4 @@ if __name__=="__main__":
     world.select("run/paired/"+sys.argv[1])
     for step in sys.argv[2:]:
         {"baseline":lambda:interrupt(True),"interrupt":lambda:interrupt(False),"reopen":reopen,
-         "settle":settle,"clear":clear,"work":work}[step]()
+         "settle":settle,"clear":clear,"work":work,"loss":loss}[step]()
