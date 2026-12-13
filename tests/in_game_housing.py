@@ -75,7 +75,7 @@ def visit(name):
 def select(index):
     x,y,z,_ = BEDS[index]
     delivery.aim((x,3.75,z),(x-.5,y,z+.5))
-    command("villagepact bed",f"Selected bed {x},{y},{z}.")
+    command("villagepact bed",f"Selected bed {x-BASE}, {y}, {z-BASE}.")
 
 
 def challenge():

@@ -138,7 +138,7 @@ namespace VillageSample
                 Write("job","done");
                 Write("activity","Stored one plain linen");
                 Stat("orders",Stat("orders")+1);
-                Write("memory","I spun sixteen flax fibers and made one plain linen at "+a.Site+".");
+                Write("memory","I spun sixteen flax fibers and made one plain linen at "+Membership.DisplayLocation(World,a.Site)+".");
                 Write("work-"+Stat("orders"),Read("memory"));
             }
             Acknowledge(true,!spin);

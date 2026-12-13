@@ -82,7 +82,7 @@ namespace VillageSample
             Write("job","done");
             Write("activity","Stored twelve oak boards");
             Stat("orders",Stat("orders")+1);
-            Write("memory","I sawed one oak log into twelve boards at "+a.Site+".");
+            Write("memory","I sawed one oak log into twelve boards at "+Membership.DisplayLocation(World,a.Site)+".");
             Write("work-"+Stat("orders"),Read("memory"));
             Acknowledge(true,true);
         }

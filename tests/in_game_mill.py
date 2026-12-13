@@ -27,6 +27,24 @@ from world import h, load, save
 from shift import command, data, read, tool
 
 
+def employ_miller(label):
+    # The editor's older bundled sample still reports absolute coordinates.
+    # This mod must show the same HUD position at selection and consent.
+    membership.guard()
+    assert all(nav.block((512052,y,512007))["block"]=="game:air" for y in (4,5))
+    delivery.aim((512052,3.75,512005),(512052.5,4,512007.5))
+    command("villagepact bed","Selected bed 52, 4, 5.")
+    ticket = membership.offer(label,"mill")
+    review = h.api("command",dict(text="/villagepact review "+ticket,wait_ms=750))
+    save(label+"-terms",review)
+    terms = [r["text"] for r in review["replies"] if r["type"]=="CommandSuccess"]
+    assert len(terms)==1 and "Milling in exchange for lodging." in terms[0] and terms[0].endswith("Bed 52, 4, 5"),terms
+    command("villagepact confirm "+ticket,"Joined Oak.")
+    command("villagepact roster","population 1")
+    command("village stock","No current village agreement",True)
+    membership.guard()
+
+
 def prepare(check_plot=None):
     assert not h.api("viewport")["mouseGrabbed"]
     name, root = nav.context()
@@ -59,7 +77,7 @@ def prepare(check_plot=None):
     h.api("teleport",dict(x=512052.5,y=4,z=512007.5))
     time.sleep(1)
     command("villagepact found Oak","Founded Oak.")
-    membership.employ("employ34")
+    employ_miller("employ34")
     return name, pid, source, scratch
 
 

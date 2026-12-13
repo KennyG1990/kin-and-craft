@@ -34,7 +34,7 @@ def hire():
     assert stock() == [(0,"game:treeseed-oak",4),(1,"game:treeseed-birch",4)]
     trades.check_identity(nav.block(BED),"game:air")
     delivery.aim((512075,3.75,512019),(512075.5,4,512021.5))
-    command("villagepact bed","Selected bed 512075,4,512019.")
+    command("villagepact bed","Selected bed 75, 4, 19.")
     near()
     ticket = membership.offer("garden-ticket","garden","nell")
     command("villagepact review "+ticket,"Gardening in exchange for lodging.")
@@ -49,7 +49,7 @@ def plant():
     who = str(read("nell")[0]["id"])
     order = "villagepact plant "+who
     look(CHEST)
-    command("villagepact supply","Selected supply")
+    command("villagepact supply","Selected supply at 68, 4, 6.")
     look((512066,3.5,512007))
     command(order,"Need oak seeds",True)
     assert stock() == [(0,"game:treeseed-oak",4),(1,"game:treeseed-birch",4)]

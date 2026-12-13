@@ -200,11 +200,15 @@ namespace VillageSample
             }
         }
 
-        string Location(BlockPos p)
+        // #59. Only format at the presentation boundary. Agreement sites and
+        // inventory witnesses always use the original block and dimension.
+        internal static string DisplayLocation(IWorldAccessor world, BlockPos p)
         {
-            var origin = api.World.DefaultSpawnPosition.AsBlockPos;
+            var origin = world.DefaultSpawnPosition.AsBlockPos;
             return $"{p.X-origin.X}, {p.Y}, {p.Z-origin.Z}";
         }
+
+        string Location(BlockPos p) => DisplayLocation(api.World,p);
 
         bool Near(IPlayer who, Resident r) => Current(r) && r.Pos.Dimension == who.Entity.Pos.Dimension &&
             r.Pos.SquareDistanceTo(who.Entity.Pos) <= 144 && api.World.LoadedEntities.Values.OfType<Resident>()
@@ -343,7 +347,7 @@ namespace VillageSample
                 selectedSlots = null;
                 if (words[0] == "supply") { supply = p.Copy(); supplySlots = slots; }
                 else { store = p.Copy(); storeSlots = slots; }
-                return $"Selected {words[0]} at {p}.";
+                return $"Selected {words[0]} at {Location(p)}.";
             }
             if (words.SequenceEqual(new[] { "quern" }))
             {
@@ -355,7 +359,7 @@ namespace VillageSample
                 selectedMill = p.Copy();
                 selectedSlots = slots;
                 millDeadline = Environment.TickCount64 + 120000;
-                return $"Selected quern {p}. Request delivery from the miller within two minutes.";
+                return $"Selected quern {Location(p)}. Request delivery from the miller within two minutes.";
             }
             if (words.Length == 3 && words[0] == "recover")
             {
@@ -429,7 +433,7 @@ namespace VillageSample
                 Require(p != null && who.Entity.Pos.SquareDistanceTo(p.X+.5,p.Y,p.Z+.5)<=25 && Available(v,who,Place(p)),
                     "Look at the head of an available bed in this village.");
                 bed = Place(p);
-                return $"Selected bed {p.X},{p.Y},{p.Z}.";
+                return $"Selected bed {Location(p)}.";
             }
             bool fullDay = words.Length==4 && words[2]=="mill" && words[3]=="day";
             if ((words.Length == 3 || fullDay) && words[0] == "offer")
@@ -497,7 +501,7 @@ namespace VillageSample
                     ? " next day" : "";
                 if (t.Ends-t.Starts>8.01) duty += " Full 24-hour agreement with a sleep window.";
                 return $"{pnd.Person.GetName()} accepts your offer in {v.Name}.\n{duty} No pay or meals.\n" +
-                    $"{Clock(t.Starts)} to {Clock(t.Ends)}{nextDay}   ·   Bed {t.Bed.X}, {t.Bed.Y}, {t.Bed.Z}";
+                    $"{Clock(t.Starts)} to {Clock(t.Ends)}{nextDay}   ·   Bed {Location(new BlockPos(t.Bed.X,t.Bed.Y,t.Bed.Z,t.Bed.Dimension))}";
             }
             Require(reviewed == ticket, "Review accepted terms before confirming.");
             Require(!pnd.Person.Assigned && !pnd.Person.Settling, "Resident is busy.");

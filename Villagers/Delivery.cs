@@ -166,18 +166,19 @@ namespace VillageSample
         {
             var d = shipment;
             Attributes.SetString(Key+"handoff",d.Stage == "deposit" ? FreightWitness(d) : "");
-            string where = d.Stage switch {
-                "fetch" => "Grain in supply chest " + d.Source,
-                "load" => "Carrying grain to quern " + d.Mill,
-                "grind" => "Grain loaded at quern " + d.Mill,
-                "collect" => "Flour ready at quern " + d.Mill,
-                "deposit" => "Carrying flour to store " + d.Store,
-                _ => "Delivered to " + d.Store
+            var (description, site) = d.Stage switch {
+                "fetch" => ("Grain in supply chest ",d.Source),
+                "load" => ("Carrying grain to quern ",d.Mill),
+                "grind" => ("Grain loaded at quern ",d.Mill),
+                "collect" => ("Flour ready at quern ",d.Mill),
+                "deposit" => ("Carrying flour to store ",d.Store),
+                _ => ("Delivered to ",d.Store)
             };
+            string where = description + Membership.DisplayLocation(World,site);
             Write("freight",where);
             Write("activity",where);
             Write("cargo",d.Hand.Empty ? "" : d.Hand.StackSize + " " + d.Hand.Itemstack.Collectible.Code);
-            World.Logger.Notification("Village delivery {0} {1} at {2}, cargo {3}",d.Order,where,Pos.XYZ,Read("cargo"));
+            World.Logger.Notification("Village delivery {0} {1} at {2}, cargo {3}",d.Order,description+site,Pos.XYZ,Read("cargo"));
         }
 
         void AdvanceDelivery(string stage)

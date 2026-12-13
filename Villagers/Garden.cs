@@ -40,7 +40,7 @@ namespace VillageSample
             var n = new Nursery(chest.Copy(),slots,slots[0].Itemstack,slots[0].StackSize,soil.UpCopy(),
                 World.BlockAccessor.GetBlock(soil));
             if (!CanPlant(n,owner))
-                throw new InvalidOperationException($"Need oak seeds and clear, lit soil two blocks west of the chest. Selected {soil}, {n.Soil.Code}, fertility {n.Soil.Fertility}, sunlight {World.BlockAccessor.GetLightLevel(n.Bed,EnumLightLevelType.OnlySunLight)}.");
+                throw new InvalidOperationException($"Need oak seeds and clear, lit soil two blocks west of the chest. Selected {Membership.DisplayLocation(World,soil)}, {n.Soil.Code}, fertility {n.Soil.Fertility}, sunlight {World.BlockAccessor.GetLightLevel(n.Bed,EnumLightLevelType.OnlySunLight)}.");
             AssignDuty(n.Source,owner,"garden");
             nursery = n;
             Write("activity","Checking the nursery");
@@ -107,7 +107,7 @@ namespace VillageSample
             Write("job","done");
             Write("activity","Planted an oak seed");
             Stat("orders",Stat("orders")+1);
-            Write("memory","I planted an oak seed at "+n.Bed+".");
+            Write("memory","I planted an oak seed at "+Membership.DisplayLocation(World,n.Bed)+".");
             Write("work-"+Stat("orders"),Read("memory"));
             nursery = null;
             Acknowledge(true,true);

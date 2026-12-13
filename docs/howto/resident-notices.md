@@ -5,6 +5,12 @@ message when a resident finds a problem with their assigned bed or flour deliver
 Coordinates use the game's displayed X, Y and Z. The server sends each message to the
 owner alone. The text describes observed game conditions. No model call is involved.
 
+Bed selection, offer review, supply and store selection, quern selection and delivery
+status use the same coordinates as these messages. The server still checks the original
+block and dimension. Selecting another chest while recovering a delivery leaves the
+flour with the worker. Select the chest named in the alert and use the original order ID.
+Diagnostic logs and the test room survey use absolute world positions.
+
 * **Housing.** An absent bed head or a block above it triggers a request. Restore the
   bed and leave headroom and a clear standing space beside it. The resident checks
   local access again before reporting the repair. This does not test the entire route
@@ -30,7 +36,8 @@ with no game or editor running, choose an unused suffix and run
 python -B ../vs-villagers/tests/in_game_notices.py notices55-new start block reopen repair
 ```
 
-The test uses a fresh world and a real milling agreement. It deliberately saves and
+The test compares the selected bed with the reviewed offer and checks freight
+coordinates during two trips to different stores. It deliberately saves and
 reopens once while blocked and again after repair. Check the chat captures, screenshots,
 carrier and both sides of each chest in `run/paired/notices55-new`. Save and stop only
 the test session through the editor after inspection.

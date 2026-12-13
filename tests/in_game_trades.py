@@ -1,6 +1,6 @@
 """From vs-live in the offline mill environment, game lock held. Use a fresh trades36-* folder."""
 from in_game_mill import (h, nav, world, condition, delivery, membership, trades, doors, load, save,
-                          data, read, command, tool, MOD, shutil, sys, time)
+                          data, read, command, tool, MOD, shutil, sys, time, employ_miller)
 from shift import photo
 from trade_sites import SITES
 import hashlib
@@ -121,7 +121,7 @@ def mill():
     h.api("teleport",dict(x=512052.5,y=4,z=512007.5))
     time.sleep(1)
     command("villagepact found Oak","Founded Oak.")
-    membership.employ("employ36")
+    employ_miller("employ36")
     first_order()
 
 
