@@ -215,7 +215,7 @@ namespace VillageSample
                         api.Logger.Warning("Day access denied at tick {0}, bed {1}, mounted {2}, permission {3}",
                             day.Mark.Tick,bed,resident.MountedOn!=null,
                             api.World.Claims.TestAccess(owner,At(step.Destination),EnumBlockAccessFlags.Use));
-                    var result=resident.PerformDay(day,roster,hour,owner,step,At(step.Destination),access,dt);
+                    var result=resident.PerformDay(day,roster,hour,owner,step,At(step.Destination),access,dt,present.Values);
                     if (result.HasValue && step.Waiting) results.Add(new DayResult(step,result.Value));
                 }
                 int active=schedule.Residents.Count(r=>day.Permitted(r,roster,hour));

@@ -10,11 +10,10 @@ namespace VillageSample
 {
     public partial class Resident
     {
-        sealed class Execution
+        sealed class Execution : PassageRoute
         {
             internal Society.Actions Engine;
             internal string Identity, Owner, WorldId, Material;
-            internal BlockPos Site;
             internal IInventory StationSlots;
             internal ItemStack Grain;
             internal Task<Step> Choice;
@@ -22,11 +21,7 @@ namespace VillageSample
             internal Task<string> Receipt;
             internal bool Terminal, Cancelled;
             internal int Replans;
-            internal Passage Gate;
-            internal bool Surveyed;
-            internal int Crossings;
             internal int Ticks;
-            internal float Time;
         }
 
         Execution action;

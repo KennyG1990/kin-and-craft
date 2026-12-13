@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
@@ -13,10 +14,19 @@ namespace VillageSample
         bool refused;
         BlockEntityQuern working;
         ItemStack grain;
+        PassageRoute dayRoute;
+
+        void StopTravel()
+        {
+            Halt();
+            if (dayRoute?.Gate is { OpenedHere:true } gate)
+                World.Logger.Warning("Village passage interrupted at {0}, inspect before continuing",gate.At);
+            dayRoute=null;
+        }
 
         internal void StopDay()
         {
-            Halt();
+            StopTravel();
             ReleaseBed();
             Write("activity","Day suspended for review");
         }
@@ -25,7 +35,7 @@ namespace VillageSample
         {
             if (dayToken==null && Read("activity")=="Agreement ended" &&
                 !Attributes.HasAttribute(Key+"sleep")) return;
-            Halt();
+            StopTravel();
             if (Attributes.HasAttribute(Key+"sleep"))
             {
                 if (last is not {Verb:"rest"} || Attributes.GetString(Key+"sleep")!=last.Token ||
@@ -54,7 +64,7 @@ namespace VillageSample
         {
             if (Stat("energy")!=energy) Stat("energy",energy);
             if (dayToken==step?.Token) return;
-            Halt();
+            StopTravel();
             dayToken=step?.Token;
             working=null;
             grain=null;
@@ -65,12 +75,12 @@ namespace VillageSample
         }
 
         internal bool? PerformDay(Society.Day timeline,Register roster,double hour,IPlayer owner,
-            DayIntent step,BlockPos at,bool access,float dt)
+            DayIntent step,BlockPos at,bool access,float dt,IEnumerable<Resident> peers)
         {
             bool Refuse(string reason)
             {
                 refused=true;
-                Halt();
+                StopTravel();
                 ReleaseBed();
                 Write("activity",reason);
                 return false;
@@ -81,13 +91,18 @@ namespace VillageSample
             if (step.Verb=="walk")
             {
                 if (MountedOn!=null) return Refuse("Still mounted");
+                if (dayTime>24) return Refuse("No route to destination");
+                dayRoute ??= new PassageRoute { Site=at.Copy() };
+                dayRoute.Time=dayTime;
+                // Finish the crossing before accepting adjacency on the far side.
+                if (PassageStep(dayRoute,owner,dt,step.Token,reason=>Refuse(reason),peers))
+                    return refused ? false : null;
                 if (Adjacent(at))
                 {
                     Halt();
                     Write("activity","Reached destination");
                     return true;
                 }
-                if (dayTime>24) return Refuse("No route to destination");
                 Approach(at,dt);
                 Write("activity","Walking to "+(at.Equals(MembershipPosition(roster,hour)) ? "bed" : "the mill"));
                 return null;

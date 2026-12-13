@@ -9,12 +9,21 @@ namespace VillageSample
 {
     public partial class Resident
     {
+        class PassageRoute
+        {
+            internal BlockPos Site;
+            internal Passage Gate;
+            internal bool Surveyed;
+            internal int Crossings;
+            internal float Time;
+        }
+
         sealed class Passage
         {
             internal BlockPos Entry, At, Exit;
             internal BlockFacing Direction, Facing;
             internal BEBehaviorDoor Door;
-            internal bool InitiallyOpen, Crossing, OpenedHere;
+            internal bool InitiallyOpen, Crossing, OpenedHere, Reserved, Queued;
             internal float Wait;
         }
 
@@ -93,7 +102,11 @@ namespace VillageSample
             return ReferenceEquals(BlockBehaviorDoor.getDoorAt(World, g.At), g.Door) && g.Door.Opened == open;
         }
 
-        bool PassageStep(Execution a, IPlayer owner, float dt)
+        bool PassageStep(Execution a, IPlayer owner, float dt) =>
+            PassageStep(a, owner, dt, a.Intent.Token, Decline, null);
+
+        bool PassageStep(PassageRoute a, IPlayer owner, float dt, string token,
+            Action<string> fail, IEnumerable<Resident> peers)
         {
             if (!a.Surveyed)
             {
@@ -108,9 +121,27 @@ namespace VillageSample
             }
             var g = a.Gate;
             if (g == null) return false;
+            // #71. Reserve the approach as well as the opening. A closed door
+            // stops two native paths at the same spot. Only the server tick
+            // owns these transient routes, and only within this shared day.
+            if (peers != null && !g.Reserved)
+            {
+                foreach (var peer in peers)
+                    if (peer != this && peer.Alive && peer.dayRoute?.Gate is { Reserved:true } held &&
+                        held.At.Equals(g.At))
+                    {
+                        g.Queued = true;
+                        Write("activity","Waiting for the workshop door");
+                        return true;
+                    }
+                // A peer may have opened and closed this same door while we
+                // waited. Confirm its identity and facing before taking a turn.
+                if (g.Queued) g.InitiallyOpen = g.Door.Opened;
+                g.Reserved = true;
+            }
             if (a.Crossings >= 4 || a.Time > 25 || !AuthorizedDoor(g, owner))
             {
-                Decline("Door unavailable, changed or restricted");
+                fail("Door unavailable, changed or restricted");
                 return true;
             }
             var target = g.Crossing ? g.Exit : g.Entry;
@@ -123,7 +154,10 @@ namespace VillageSample
                 {
                     Write("activity", g.Crossing ? "Crossing the doorway" : "Approaching the door");
                     var walk = path = new WaypointsTraverser(this);
-                    void Fail() => Decline("Unable to reach the other side of the door");
+                    void Fail()
+                    {
+                        if (path == walk) fail("Unable to reach the other side of the door");
+                    }
                     bool moving = g.Crossing ? walk.WalkTowards(point, .035f, .09f, Halt, Fail)
                         : walk.NavigateTo_Async(point, .035f, .09f, Halt, Fail, Fail, searchDepth: 4096);
                     if (!moving && path == walk) Fail();
@@ -134,16 +168,16 @@ namespace VillageSample
             if (World.GetIntersectingEntities(g.At, new[] { new Cuboidf(0,0,0,1,2,1) }, e => e.Alive).Length != 0)
             {
                 Write("activity", "Waiting for a clear doorway");
-                if ((g.Wait += dt) > 3) Decline("Doorway occupied");
+                if ((g.Wait += dt) > 3) fail("Doorway occupied");
                 return true;
             }
             if (!g.InitiallyOpen && !InteractDoor(g, owner, !g.Crossing))
             {
-                Decline("Door interaction unconfirmed. Check the door.");
+                fail("Door interaction unconfirmed. Check the door.");
                 return true;
             }
             World.Logger.Notification("Village passage {0} {1} at {2}, actor {3}, open {4}, originally open {5}",
-                a.Intent.Token, g.Crossing ? "exit" : "entry", g.At, Pos.XYZ, g.Door.Opened, g.InitiallyOpen);
+                token, g.Crossing ? "exit" : "entry", g.At, Pos.XYZ, g.Door.Opened, g.InitiallyOpen);
             if (g.Crossing)
             {
                 a.Crossings++;
