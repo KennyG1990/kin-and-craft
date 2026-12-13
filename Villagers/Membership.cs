@@ -159,6 +159,47 @@ namespace VillageSample
             }
         }
 
+        internal void ReportDoor(Resident resident, DayIntent step, BlockPos door)
+        {
+            try
+            {
+                var v=Read();
+                if (!Current(resident) || v==null || step.Person!=resident.Read("identity") ||
+                    !present.TryGetValue(step.Person,out var known) || !ReferenceEquals(known,resident) ||
+                    api.World.PlayerByUid(v.Owner) is not IServerPlayer owner || owner.Entity?.Alive!=true ||
+                    owner.Entity.Pos.Dimension!=door.dimension ||
+                    !Notices.Allowed(v,owner.PlayerUID,api.World.SavegameIdentifier,step.Person,step.Ticket,Hour,true))
+                    return;
+                const string key="village:doorReport";
+                if (Notices.Change(resident.Attributes.GetString(key,""),step.Token,true)==0) return;
+                owner.SendMessage(GlobalConstants.GeneralChatGroup,
+                    $"{resident.GetName()}: I can't get through the door at {Location(door)}. Please clear the doorway.",
+                    EnumChatType.Notification);
+                resident.Attributes.SetString(key,step.Token);
+            }
+            catch (Exception ex)
+            {
+                api.Logger.Warning("Village door report unavailable: {0}",ex.GetType().Name);
+            }
+        }
+
+        string CheckInterruptedDoor(Grant grant,IPlayer owner)
+        {
+            try
+            {
+                if (schedule==null || !schedule.Residents.Any(a=>a.Grant==grant) ||
+                    !present.TryGetValue(grant.Terms.Person,out var r) || !Current(r) ||
+                    r.Read("identity")!=grant.Terms.Person) return "";
+                return r.InterruptPassage(owner,Location);
+            }
+            catch (Exception ex)
+            {
+                // Withdrawal is already durable. Never ask for another release.
+                api.Logger.Warning("Village entrance check failed: {0}",ex.GetType().Name);
+                return " Door state uncertain. Check the workshop entrance.";
+            }
+        }
+
         string Location(BlockPos p)
         {
             var origin = api.World.DefaultSpawnPosition.AsBlockPos;
@@ -421,7 +462,7 @@ namespace VillageSample
                 Require(previous != null && previous.Current(Hour), "No active agreement.");
                 Store(v,v.Release(uid,ticket));
                 pending = null;
-                return "Agreement ended. Rights withdrawn.";
+                return "Agreement ended. Rights withdrawn."+CheckInterruptedDoor(previous,who);
             }
             Require(words[0] is "review" or "confirm", "Unknown agreement action.");
             if (previous != null)

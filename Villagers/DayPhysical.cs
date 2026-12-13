@@ -95,7 +95,8 @@ namespace VillageSample
                 dayRoute ??= new PassageRoute { Site=at.Copy() };
                 dayRoute.Time=dayTime;
                 // Finish the crossing before accepting adjacency on the far side.
-                if (PassageStep(dayRoute,owner,dt,step.Token,reason=>Refuse(reason),peers))
+                if (PassageStep(dayRoute,owner,dt,step.Token,reason=>Refuse(reason),peers,
+                    door=>Membership.For((Vintagestory.API.Server.ICoreServerAPI)Api)?.ReportDoor(this,step,door)))
                     return refused ? false : null;
                 if (Adjacent(at))
                 {

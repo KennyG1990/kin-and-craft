@@ -46,7 +46,34 @@ python -B -u ../vs-villagers/tests/in_game_entrance.py day71-change start worksh
 The fixture opens the door as the first resident approaches. Expect a refusal,
 one crossing by the waiting peer, four grain untouched and an open door.
 
-This covers a single ordinary door on level ground. The approach reservation
-lives only in the current server session. Reopening mid-crossing, arbitrary
-building layouts and off-screen travel still need separate tests. If interrupted
-after opening, inspect the door before continuing.
+## Interrupt a crossing
+
+Use the same locks and a fresh world per pair of commands. Close the first
+session through the editor before starting the second.
+
+```powershell
+python -B ../vs-villagers/tests/in_game_entrance.py day71-interruptone start workshop
+python -B ../vs-villagers/tests/in_game_interruption.py day71-interruptone interrupt reopen settle
+```
+
+End the agreement while a worker occupies the open doorway. The reply should
+describe the entrance using the coordinates shown in game. When the waiting
+worker still cannot pass after three seconds, the owner should get one request
+to clear it. The former worker has no further permission to operate the door.
+Reopen after the interruption and check for duplicate notices and interactions.
+At the due tick, check both people in Society Sim. Neither should get credit for
+arriving. Both querns should still contain two grain each.
+
+```powershell
+python -B ../vs-villagers/tests/in_game_entrance.py day71-interrupttwo start workshop
+python -B ../vs-villagers/tests/in_game_interruption.py day71-interrupttwo clear work
+```
+
+The test player briefly stands in an open doorway. Both workers should wait,
+then pass without a complaint. Once they are outside, the fixture closes the
+door. Expect each worker to return, make one flour and reach their own bed.
+
+The trial covers one ordinary door on level ground. A former worker may still
+physically block the door. There is no forced relocation. A live crossing uses
+a temporary reservation. Saving during an active crossing, changing building
+layouts and off-screen travel still need separate tests.

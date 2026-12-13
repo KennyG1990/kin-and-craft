@@ -105,8 +105,26 @@ namespace VillageSample
         bool PassageStep(Execution a, IPlayer owner, float dt) =>
             PassageStep(a, owner, dt, a.Intent.Token, Decline, null);
 
+        bool Occupied(Passage g) =>
+            World.GetIntersectingEntities(g.At, new[] { new Cuboidf(0,0,0,1,2,1) }, e => e.Alive).Length != 0;
+
+        // Called only after the grant has been withdrawn. Never finish a
+        // crossing or interact under the former grant, even to close the door.
+        internal string InterruptPassage(IPlayer owner, System.Func<BlockPos,string> location)
+        {
+            if (dayRoute?.Gate is not { } gate) return "";
+            StopTravel();
+            if (!gate.Crossing) return "";
+            if (owner.Entity.Pos.Dimension!=gate.At.dimension || !AuthorizedDoor(gate,owner))
+                return " Door state uncertain. Check the workshop entrance.";
+            string where=location(gate.At);
+            return Occupied(gate)
+                ? $" The door at {where} is open and occupied. Clear the doorway before closing it."
+                : $" The door at {where} is still open. Check the entrance.";
+        }
+
         bool PassageStep(PassageRoute a, IPlayer owner, float dt, string token,
-            Action<string> fail, IEnumerable<Resident> peers)
+            Action<string> fail, IEnumerable<Resident> peers, Action<BlockPos> report=null)
         {
             if (!a.Surveyed)
             {
@@ -144,6 +162,25 @@ namespace VillageSample
                 fail("Door unavailable, changed or restricted");
                 return true;
             }
+            void WaitForClearance()
+            {
+                Halt();
+                Write("activity", "Waiting for a clear doorway");
+                if ((g.Wait += dt) <= 3) return;
+                report?.Invoke(g.At);
+                fail("Doorway occupied");
+            }
+            // A previous traveller can lose permission while still inside
+            // the doorway. Releasing a reservation doesn't clear their body.
+            if (peers != null && !g.Crossing)
+            {
+                if (Occupied(g))
+                {
+                    WaitForClearance();
+                    return true;
+                }
+                g.Wait = 0;
+            }
             var target = g.Crossing ? g.Exit : g.Entry;
             var point = new Vec3d(target.X + .5, target.InternalY, target.Z + .5);
             // The worker's own selection box can still overlap the threshold at .29.
@@ -165,10 +202,9 @@ namespace VillageSample
                 return true;
             }
             Halt();
-            if (World.GetIntersectingEntities(g.At, new[] { new Cuboidf(0,0,0,1,2,1) }, e => e.Alive).Length != 0)
+            if (Occupied(g))
             {
-                Write("activity", "Waiting for a clear doorway");
-                if ((g.Wait += dt) > 3) fail("Doorway occupied");
+                WaitForClearance();
                 return true;
             }
             if (!g.InitiallyOpen && !InteractDoor(g, owner, !g.Crossing))
