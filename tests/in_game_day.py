@@ -13,6 +13,20 @@ def guard():
             assert (root/"Villagers"/src.relative_to(MOD/"Villagers")).read_bytes()==src.read_bytes()
     return name
 
+def check_join(joined,initial):
+    if joined.get("opened") is not True or joined.get("joined") is not True:
+        failures=h.api("failures")
+        save("join-failures",failures)
+        reason=joined.get("reason") or "Editor did not confirm the live join"
+        # condition.start creates a fresh process. The full history belongs
+        # to this attempt and must remain visible to the clean-session guard.
+        errors=[f.get("error") or f.get("what") for f in failures["failures"]]
+        raise AssertionError("\n".join([reason,*filter(None,errors)]))
+    assert joined.get("engineRelaunched") is False, "Live import must keep the engine"
+    assert joined.get("world")==initial["world"]==guard(), "Live import changed the world"
+    assert h.api("status")["process"]==initial["process"], "Live import changed the process"
+
+
 def start():
     condition.start()
     name, root, _=world.context()
@@ -20,8 +34,9 @@ def start():
     shutil.copytree(MOD/"Villagers",mod)
     joined=h.editor("open",{"mod":str(mod)})
     save("join",joined)
-    assert joined["joined"] and not joined["engineRelaunched"] and guard()==name
-    assert h.api("status")["process"]==load("initial")["process"]
+    initial=load("initial")
+    assert initial["world"]==name
+    check_join(joined,initial)
 
 def set_block(at,code):
     assert nav.block(at)["block"]=="game:air"
