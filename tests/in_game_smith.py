@@ -14,7 +14,23 @@ from player_recovery import join
 def pos(x,z):
     return (512000+x,4,512000+z)
 
-RESTOCK=r"""        if (op=="restock")
+RESTOCK=r"""        if (op=="withhold" || op=="replace")
+        {
+            var benchPos=new BlockPos(512050,4,512032,0);
+            if (w.Claims.TestAccess(player,benchPos,EnumBlockAccessFlags.Use)!=EnumWorldAccessResponse.Granted ||
+                w.BlockAccessor.GetBlockEntity(benchPos) is not IBlockEntityContainer bench ||
+                bench.Inventory.Count!=16 || bench.Inventory.HasOpened(player) || bench.Inventory.PutLocked ||
+                bench.Inventory.TakeLocked) return TextCommandResult.Error("Unavailable tool bench");
+            int index=op=="withhold" ? 0 : 2;
+            var from=bench.Inventory[index];
+            var to=bench.Inventory[2-index];
+            if (!to.Empty || from.Itemstack?.Collectible.Code.ToString()!="game:hammer-copper" ||
+                from.StackSize!=1 || from.TryPutInto(w,to,1)!=1)
+                return TextCommandResult.Error("Check hammer location");
+            w.BlockAccessor.GetBlockEntity(benchPos).MarkDirty(true);
+            return TextCommandResult.Success("Bench slot "+(2-index));
+        }
+        if (op=="restock")
         {
             BlockPos[] spots={new BlockPos(512048,4,512024,0),new BlockPos(512050,4,512032,0),new BlockPos(512047,4,512030,0)};
             var invs=new IInventory[3];
@@ -32,8 +48,13 @@ RESTOCK=r"""        if (op=="restock")
             if(stock.Count!=16 || bench.Count!=16 || !bench[1].Empty || bench[0].Itemstack?.Collectible.Code.ToString()!="game:hammer-copper" ||
                 (!fuel.Empty && fuel.Itemstack.Collectible.Code.ToString()!="game:charcoal"))
                 return TextCommandResult.Error("Check supplies");
-            foreach(var slot in stock) if(!slot.Empty) return TextCommandResult.Error("Already supplied");
-            if (!fuel.Empty && fuel.TryPutInto(w,stock[6],fuel.StackSize)==0)
+            // Preserve the previous shift's surplus. Never overwrite or supply from that reserve.
+            for (int i=0;i<stock.Count;i++)
+                if (!stock[i].Empty && !(i==6 && stock[i].Itemstack.Collectible.Code.ToString()=="game:charcoal"))
+                    return TextCommandResult.Error("Already supplied");
+            int bank=stock[6].Empty ? 6 : 7;
+            int spare=fuel.StackSize;
+            if (spare>0 && fuel.TryPutInto(w,stock[bank],spare)!=spare)
                 return TextCommandResult.Error("Cannot bank spare charcoal");
             stock[0].Itemstack=new ItemStack(w.GetItem(new AssetLocation("game:firewood")),1);
             stock[1].Itemstack=new ItemStack(w.GetItem(new AssetLocation("game:charcoal")),10);
@@ -93,7 +114,7 @@ def village():
     layout=nav.FIXTURE.replace("@DATA@",base64.b64encode(raw.encode()).decode())
     src=layout.replace("public class NavFixture","using Vintagestory.GameContent;\npublic class NavFixture")+"\npublic sealed class TradeFixture"+door.split("public sealed class TradeFixture",1)[1]
     result=join("SmithFixture",src)
-    assert result["joined"] and not result["engineRelaunched"]
+    assert result.get("joined") and not result["engineRelaunched"],h.api("failures")
     command("testplot","Player clear")
     command("testlayout","differences 0")
     time.sleep(1)
@@ -132,7 +153,11 @@ def hire():
     guard()
     bera=read("bera")[0]
     result=h.api("command",dict(text=f"/villagepact offer {bera['id']} smith",wait_ms=750))
-    save("offer2" if (h.OUT/"offer.json").exists() else "offer",result)
+    attempt=1
+    while (h.OUT/("offer"+("" if attempt==1 else str(attempt))+".json")).exists():
+        attempt+=1
+    suffix="" if attempt==1 else str(attempt)
+    save("offer"+suffix,result)
     print(result["replies"])
     ticket=next(re.search(r"Considering ([a-f0-9]{32})",r["text"])[1] for r in result["replies"] if r["type"]=="CommandSuccess")
     time.sleep(1)
@@ -140,7 +165,7 @@ def hire():
     command("villagepact confirm "+ticket,"Joined Oak.")
     command("villagepact roster","population 1")
     aim((bera["x"],5.35,bera["z"]),(512051.5,4,512032.5))
-    photo("hired2" if (h.OUT/"hired.png").exists() else "hired")
+    photo("hired"+suffix)
 
 def inspect_stations():
     return {code:nav.block(pos(x,z))["server"] for x,z,code,_ in load("site")}
@@ -179,7 +204,8 @@ def refuse_duplicates():
     assert not any(s["index"]==0 for s in before["inventory"]["yard"])
     start=read("bera")[0]
     base=f"villagepact hammer {start['id']}"
-    old=load("order-end")["watched"]["village:smithOrder"]
+    first="unattended" if (h.OUT/"unattended-end.json").exists() else "order"
+    old=load(first+"-end")["watched"]["village:smithOrder"]
     assert old!=before["watched"]["village:smithOrder"]
     for text,error in ((base,"Order already recorded"),(base+" "+old,"Order already recorded"),
                        (base+" invalid","Order already recorded"),(hammer_command(start),"Missing firewood")):
@@ -188,24 +214,77 @@ def refuse_duplicates():
     save("smith-order-guard",before)
     print("PASS no replay, no missing-stock dispatch, unchanged wear and deliveries")
 
-def run(label="order"):
+def idle_stations():
+    stations=inspect_stations()
+    # The engine updates this clock even when the forge is empty and cold.
+    data=stations["forge"]["blockEntityData"]
+    assert data["burning"]=="0" and data["partialFuelConsumed"]=="0"
+    data.pop("lastTickTotalHours")
+    return stations
+
+
+def unattended():
+    guard()
+    worker=read("bera")[0]
+    assert not worker["watched"].get("village:smithOrder")
+    assert not (h.OUT/"unattended").exists()
+    command("testdoor withhold","Bench slot 2")
+    before=idle_stations()
+    command(hammer_command(worker),"Missing hammer-copper",True)
+    assert idle_stations()==before
+    assert read("bera")[0]==worker
+    save("missing-tool-refusal",dict(stations=before,resident=worker))
+    command("testdoor replace","Bench slot 0")
+    run("unattended",fixed=True)
+
+
+def clean_shift(label="clean"):
+    previous=hammer_state()
+    prior="clean" if label=="still" else "unattended"
+    assert previous==load(prior+"-tools")
+    assert (h.OUT/"unattended-replay.json").exists()
+    assert not (h.OUT/label).exists()
+    reserve=previous["inventory"]["yard"]
+    spare=nav.block(pos(47,30))["server"]["inventory"]["slots"][0]["count"]
+    # Bank spare fuel between shifts. The active piece burns out naturally.
+    assert all(s["index"]==6 and s["code"]=="game:charcoal" for s in reserve)
+    command("testdoor restock","Fresh timber")
+    slots=nav.block(pos(48,24))["server"]["inventory"]["slots"]
+    assert sum(s["count"] for s in slots[6:])==spare+sum(s["count"] for s in reserve)
+    limit=time.monotonic()+200
+    while float(nav.block(pos(47,30))["server"]["blockEntityData"]["fuelBurnTime"])>0:
+        guard()
+        assert time.monotonic()<limit,"Hearth still burning"
+        time.sleep(1)
+    next_day()
+    run(label,fixed=True)
+
+
+def run(label="order",fixed=False):
     guard()
     start=read("bera")[0]
     assert start["watched"]["village:trade"]=="Smith"
     folder=h.OUT/label
     folder.mkdir()
+    command("time calendarspeedmul 1","")
+    if fixed:
+        # After delivery the smith waits beside storage. Stand clear of repulsion.
+        stand=(512051.5,4,512029.4) if label=="unattended" else (512052.35,4,512030.55)
+        aim((512048.5,4.85,512031.3),stand)
     save(label+"-before",inspect_stations())
     save(label+"-initial",dict(door=nav.block(pos(50,27))["server"],status=h.api("status"),view=h.api("viewport"),resident=start))
-    command("time calendarspeedmul 1","")
-    aim((512050.5,4.8,512028.5),(512052.4,4,512030.6))
+    if not fixed:
+        aim((512050.5,4.8,512028.5),(512052.4,4,512030.6))
     command(hammer_command(start),"Copper hammer ordered.")
-    record(label)
+    record(label,fixed)
 
-def record(label):
+
+def record(label,fixed=False):
     begin=time.monotonic()
     last=scene=None
     frames=[]
     faster=False
+    replay=None
     while time.monotonic()-begin<340:
         guard()
         s,c=read("bera")
@@ -213,17 +292,25 @@ def record(label):
         x,y,z=[s[k] for k in "xyz"]
         state=w.get("village:activity","")
         t=time.monotonic()-begin
+        if label=="unattended" and not replay and state.startswith("Smelting") and t>22:
+            ticket=w["village:smithOrder"]
+            assert ticket and w["village:job"]=="smith"
+            command(f"villagepact hammer {s['id']}","Order already recorded",True)
+            command(hammer_command(s),"Smith unavailable",True)
+            assert read("bera")[0]["watched"]["village:smithOrder"]==ticket
+            replay=ticket
+            save(label+"-replay",dict(at=t,ticket=ticket,activity=state))
         if state!=last:
             print(round(t,1),round(x-512000,1),round(z-512000,1),state,w.get("village:smithProblem",""),flush=True)
             last=state
         view="outside" if z<512027.4 else "door" if z<512029 or "yard" in state else "inside"
-        if view!=scene:
+        if not fixed and view!=scene:
             location={"outside":(512052.5,4,512024.5),"door":(512052.4,4,512030.6),
                       "inside":(512051.4,4,512029.6)}[view]
             h.api("teleport",dict(zip("xyz",location)))
             scene=view
-        h.api("look",dict(x=x,y=y+.83,z=z))
-        if state.startswith("Cooling") and not faster:
+        if not fixed: h.api("look",dict(x=x,y=y+.83,z=z))
+        if not fixed and state.startswith("Cooling") and not faster:
             command("time calendarspeedmul 4","")
             faster=True
         if faster and ("Taking" in state or "forge" in state or "Lighting charcoal" in state):
@@ -232,6 +319,10 @@ def record(label):
         frame=f"{label}/{len(frames):04}"
         photo(frame)
         frames.append(dict(at=round(t,2),frame=frame,server=s,client=c,door=nav.block(pos(50,27))["server"]))
+        if label in ("clean","still"):
+            frames[-1]["view"]=h.api("viewport")
+            site={"smelt":(47,30),"cast":(47,31),"heat":(47,32),"shape":(49,32)}.get(w.get("village:decision"))
+            if site: frames[-1]["station"]=nav.block(pos(*site))
         if len(frames)%10==1: save(label+"-latest",s)
         if w.get("village:job")=="blocked" or w.get("village:result")=="deposit completed": break
         if state.startswith(("Smelting","Heating","Cooling")):
@@ -246,6 +337,35 @@ def record(label):
     assert read("bera")[0]["watched"].get("village:result")=="deposit completed"
     verify(label)
     save(label+"-tools",hammer_state())
+    if fixed:
+        if label=="unattended":
+            assert replay and replay==load(label+"-end")["watched"]["village:smithOrder"]
+        assert load(label+"-initial")["view"]==load(label+"-final")["view"]
+        if label in ("clean","still"):
+            view=load(label+"-initial")["view"]
+            assert all(f["view"]==view for f in frames)
+        print("PASS fixed observer and normal calendar throughout production")
+
+def verify_metal(frames):
+    # Native station observations come from the editor, independently of the NPC status line.
+    def samples(stage):
+        return [f["station"] for f in frames if "station" in f and
+                f["server"]["watched"]["village:decision"]==stage]
+    def loaded(r,stock):
+        server=r["server"]
+        return server["inventory"]==r["inventory"] and all(
+            any(x["code"]=="game:"+code and x["count"]==n for x in server["inventory"]["slots"])
+            for code,n in stock.items())
+    assert any(loaded(r,{"crucible-blue-fired":1,"nugget-nativecopper":20}) and
+               float(r["server"]["blockEntityData"]["fuelBurnTime"])>0 for r in samples("smelt"))
+    assert any(r["server"]["blockEntityData"]["fillLevelLeft"]=="100" for r in samples("cast"))
+    assert any(loaded(r,{"ingot-copper":1}) and r["server"]["blockEntityData"]["burning"]=="1"
+               for r in samples("heat"))
+    work=[r["server"]["blockEntityData"] for r in samples("shape")]
+    shapes={r["voxels"] for r in work if int(r["selectedRecipeId"])>=0}
+    assert len(shapes)>=20,"Insufficient distinct anvil shapes"
+    print("Native firepit, mold, forge and",len(shapes),"anvil shapes observed")
+
 
 def verify(label):
     frames=load(label+"-frames")
@@ -308,6 +428,7 @@ def verify(label):
         assert a["status"]["live"]["generation"]==b["status"]["live"]["generation"]
         assert all(a["view"][k]==b["view"][k] for k in ("captures","pointerMoves","mouseGrabbed"))
         assert b["resident"]["watched"]["village:result"]=="deposit completed"
+    if label in ("clean","still"): verify_metal(frames)
     print(label,"verified",len(frames),"frames, two door cycles, 38 blows,",hammers,"stored")
 
 def check_reopened():
@@ -356,4 +477,4 @@ if __name__=="__main__":
     assert __debug__ and re.fullmatch("smith23-[a-z0-9]+",sys.argv[1]) and home.name==sys.argv[1]
     world.select("run/paired/"+sys.argv[1])
     for op in sys.argv[2:]:
-        {"start":condition.start,"village":village,"bind":bind,"employ":employ,"hire":hire,"run":run,"next":next_day,"repeat":lambda:run("repeat"),"guard":refuse_duplicates,"reopen":reopen,"check":check_reopened}[op]()
+        {"start":condition.start,"village":village,"bind":bind,"employ":employ,"hire":hire,"run":run,"next":next_day,"repeat":lambda:run("repeat"),"guard":refuse_duplicates,"reopen":reopen,"check":check_reopened,"unattended":unattended,"clean":clean_shift,"still":lambda:clean_shift("still")}[op]()

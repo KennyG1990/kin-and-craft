@@ -56,4 +56,30 @@ the calendar 18 hours and obtains a new agreement. Check both stored tools and t
 workshop hammer. Run the harness with `guard` immediately after that second delivery to check the stale,
 malformed and empty-yard requests. The server-side item condition inspection must show
 424 of 500 uses on the workshop tool and 500 on each new one. The test does not reopen
-the save.
+the save automatically.
+
+## Normal speed and fixed observer
+
+Start in a fresh disposable world with the same setup. Reserve the game slot throughout.
+Allow the current fuel to finish burning between shifts. Each shift needs a new agreement.
+The fixture supplies raw materials and a handle before each new order. Previously unused
+charcoal stays in the yard. Leave the player controls alone.
+
+```powershell
+python -B ../vs-villagers/tests/in_game_smith.py smith23-demo start village bind employ unattended
+python -B ../vs-villagers/tests/in_game_smith.py smith23-demo clean
+python -B ../vs-villagers/tests/in_game_smith.py smith23-demo guard
+```
+
+- `unattended` checks refusal with a missing bench tool, restores it, then deliberately
+  submits a duplicate and a competing order during smelting. Both must fail.
+- `clean` issues one successor order. No commands, camera adjustments or time changes
+  are allowed from acceptance through delivery. Check the native firepit charge, full
+  mold, hot forge, anvil shapes, two door cycles and 16 distinct action receipts.
+  The observer stands clear of the storage chest to avoid being pushed as Bera leaves.
+- For a third shift, insert `still` before `guard`. Expect three full tools and 386 uses
+  remaining on the borrowed one. All positions and input counters must stay fixed.
+- Run `reopen` after `guard` only for an approved persistence test. This explicitly saves
+  and stops the game, copies the isolated save, source and simulation state, and reopens
+  it. Compare identity, last ticket, completed orders, pack, stock, door and durability.
+  A failed assertion requires inspecting the saved evidence before another order.
