@@ -14,9 +14,9 @@ internal ID `villagersample` intact when testing a previous fixture.
 
 | Area | Observed in the test village | Still to prove |
 | --- | --- | --- |
-| People | All 30 residents kept distinct bed assignments across a save and reopen. In a separate [two-miller trial](docs/howto/simulation-boundary.md#two-millers-on-one-clock), both slept in their assigned beds, woke at different times and returned to work. | Voluntary [requests to the player](https://github.com/KennyG1990/society-sim/issues/74), independent daily routines for the whole village and [individual expiry](https://github.com/KennyG1990/vs-villagers/issues/63) |
+| People | All 30 residents kept distinct bed assignments across a save and reopen. In a separate [two-miller trial](docs/howto/simulation-boundary.md#two-millers-on-one-clock), both slept in their assigned beds, woke at different times and returned to work. | Voluntary [requests to the player](https://github.com/KennyG1990/society-sim/issues/74) and independent daily routines for the whole village |
 | Conversation | Address a nearby resident by name or through a chat panel | Sustained dialogue across changing world conditions |
-| Membership | A resident can refuse or counter an offer. A confirmed milling agreement grants limited work rights. | Long-term contracts, schedules and management across villages |
+| Membership | A resident can refuse or counter an offer. In [two-worker trials](docs/howto/simulation-boundary.md#check-withdrawal-and-expiry), one agreement expired or ended during sleep while the other worker finished their shift. | [New offers during a shared day](https://github.com/KennyG1990/vs-villagers/issues/68), long-term contracts and management across villages |
 | Work | Orin carried grain, milled it and delivered flour. Separate trials covered a full chest, reopening mid-trip and crossing a door. | Autonomous planning across trades, changing terrain and recovery at every stage |
 | Trades | [Populated trial](docs/howto/trade-village.md) with two flour deliveries, an oak planted from seed, one linen from flax and 12 boards from an oak log with one point of saw wear | Tree survival, complete workshop equipment and [remaining orders](https://github.com/KennyG1990/vs-villagers/issues/38) |
 

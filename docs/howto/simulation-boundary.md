@@ -69,8 +69,35 @@ The fixture accelerates the calendar, changes each return route and reopens duri
 Compare both native bed occupants, the two inventories, resident IDs and elapsed steps in
 `run/paired/day56-new`. Keep the save with its matching `days` directory. An unmatched
 checkpoint or interrupted inventory effect requires review. Never retry by deleting a claim.
-The bounded trial stops on expiry or withdrawal. It does not renew grants, supply grain,
-share the dialogue database, or run the thirty-person settlement.
+When one agreement ends, the server checks the original signed record, stops that
+resident's physical work and releases their bed without awarding unfinished sleep.
+Society Sim deactivates that ticket's commitments and directions. These two sites
+belong exclusively to the ticket in this fixture. A shared workshop would need
+per-person access checks. Pending requests receive a refusal when the engine asks
+for an outcome. A milling effect with uncertain custody still requires review.
+
+### Check withdrawal and expiry
+
+Use fresh suffixes under the same locks as above. Run one world at a time, then
+save and close it before starting another. In the first trial end one agreement
+while both people sleep. In the second, give the first worker an eight-hour shift.
+
+```powershell
+python -B ../vs-villagers/tests/in_game_day.py day56-63new start fixture hire stock launch evening
+python -B ../vs-villagers/tests/in_game_withdrawal.py day56-63new release reload reload finish returned
+python -B ../vs-villagers/tests/in_game_withdrawal.py day56-63short short finish returned closed
+```
+
+Expect one remaining grain, three flour and one completed rest across both people.
+The trial does not renew rights or run the thirty-person settlement. Asking a
+resident for a [new agreement](https://github.com/KennyG1990/society-sim/issues/77)
+from a player and [permanent removal](https://github.com/KennyG1990/society-sim/issues/78)
+from the simulation have separate requirements. Ending a shift leaves the actor's history intact.
+
+For a separate interruption check run
+`python -B ../vs-villagers/tests/in_game_withdrawal.py day56-63early short interrupt`.
+This ends the first agreement after the worker begins milling but before the
+recipe consumes grain. Expect both grains in that quern and one flour in the other.
 
 ### Isolate the effect of directions
 

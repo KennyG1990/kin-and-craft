@@ -124,5 +124,81 @@ internal static class DayTests
         var rest=room.Steps.Single(s=>s.Waiting && s.Verb=="rest");
         await room.Advance(roster,18,new DayResult(rest,false));
         check(room.Energy(guest.Terms.Person)==90,"refused bed did not restore energy or grant work");
+
+        // #63. Disabling one agreement must not discard the surviving clock or
+        // credit an interrupted step, even across the deadline and reconnect.
+        foreach (var mode in new[]{"expiry","sleep","mill","settled"})
+        {
+            roster=Register.Found(Id(),"owner","Fir",new Site(0,4,0,0));
+            var first=Enroll(1,0);
+            if (mode=="expiry")
+            {
+                var shorter=first.Grant with {Terms=first.Terms with {Ends=20}};
+                roster=roster with {History=new[]{shorter}};
+                first=first with {Grant=shorter,Windows=first.Windows.Take(1).ToArray()};
+            }
+            var peer=Enroll(3,8);
+            var pair=new DayPlan(roster.World,12,new[]{first,peer});
+            var run=await Society.Day.Open(pair,roster,12);
+            try
+            {
+                int reloads=0;
+                bool ended=false;
+                var done=new List<DayIntent>();
+                for (int i=0;i<=96;i++)
+                {
+                    var now=12+i/4.0;
+                    for(int j=0;j<8;j++)
+                    {
+                        var own=run.Steps.SingleOrDefault(s=>s.Person==first.Terms.Person);
+                        if (!ended && (mode=="expiry" ? now>=20 :
+                            mode=="sleep" ? own is {Verb:"rest",Waiting:false} :
+                            own is {Verb:"mill",Waiting:true}))
+                        {
+                            if (mode=="settled") run.BeginMill(own,roster,now);
+                            if (mode!="expiry") roster=roster.Release(roster.Owner,first.Terms.Ticket);
+                            ended=true;
+                            if (own is {Verb:"mill"} && mode!="settled")
+                                await Reject(()=>{run.BeginMill(own,roster,now);return Task.CompletedTask;},"withdrawn mill");
+                        }
+                        var responses=new List<DayResult>();
+                        foreach(var s in run.Steps.Where(s=>s.Waiting))
+                        {
+                            if (ended && s.Person==first.Terms.Person)
+                            {
+                                // Simulate a confirmed physical effect just before release.
+                                // Only the already claimed operation may settle.
+                                if (mode!="settled" || s.Verb!="mill" || done.Any(x=>x.Person==s.Person)) continue;
+                            }
+                            else if (s.Verb=="mill") run.BeginMill(s,roster,now);
+                            responses.Add(new DayResult(s,true));
+                            if (s.Verb!="walk") done.Add(s);
+                        }
+                        await run.Advance(roster,now,responses.ToArray());
+                        if (ended && reloads<2 && (reloads==0 || i>=56))
+                        {
+                            var mark=run.Mark;
+                            run.Dispose();
+                            if (reloads==0)
+                            {
+                                var changed=roster with { History=roster.History.Select(g=>
+                                    g.Terms.Person==first.Terms.Person ? g with {Evidence=Id()+Id()} : g).ToArray() };
+                                await Reject(()=>Society.Day.Open(pair,changed,now,mark),"changed original receipt after withdrawal");
+                            }
+                            run=await Society.Day.Open(pair,roster,now,mark);
+                            check(!run.Permitted(first,roster,12),"retired ticket stays inactive after rewind");
+                            reloads++;
+                        }
+                        if (!run.Steps.Any(s=>s.Waiting) && run.Mark.Tick==i) break;
+                    }
+                }
+                check(ended && reloads==2 && run.Mark.Tick==96 &&
+                    done.Count(s=>s.Person==first.Terms.Person)==(mode=="mill" ? 0 : 1) &&
+                    done.Where(s=>s.Person==peer.Terms.Person).Select(s=>s.Verb).SequenceEqual(new[]{"mill","rest","mill"}) &&
+                    run.Energy(peer.Terms.Person)==92 && run.Energy(first.Terms.Person)==(mode=="mill" ? 90 : 82),
+                    mode+" preserves peer shift, no unauthorized benefit, two reloads");
+            }
+            finally {run.Dispose();}
+        }
     }
 }

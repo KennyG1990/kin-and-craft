@@ -26,6 +26,12 @@ namespace VillageSample
             DayIntent[] steps = Array.Empty<DayIntent>();
             internal DayIntent[] Steps => steps.ToArray();
             readonly System.Collections.Generic.Dictionary<string,int> levels = new();
+            readonly System.Collections.Generic.HashSet<string> withdrawn = new();
+            internal bool Permitted(DayResident r, Register roster, double hour) =>
+                !withdrawn.Contains(r.Terms.Ticket) && roster.Active(r.Terms.Person,hour)==r.Grant;
+
+            internal bool Changed(Register roster,double hour) => plan.Residents.Any(r=>
+                !withdrawn.Contains(r.Terms.Ticket) && !Permitted(r,roster,hour));
             internal int Energy(string person) => levels[person];
             internal DayMark Mark { get; private set; }
             int busy;
@@ -48,7 +54,7 @@ namespace VillageSample
             internal static async Task<Day> Open(DayPlan plan, Register roster, double hour, DayMark previous=null)
             {
                 Require(Installed);
-                plan.Check(roster,hour);
+                plan.Check(roster,hour,opening:previous==null);
                 var day = new Day(plan);
                 try
                 {
@@ -83,6 +89,20 @@ namespace VillageSample
                         view.GetProperty("population").GetInt32()==plan.Residents.Length);
                     var actor = view.GetProperty("actor");
                     Require(actor.GetProperty("profile").GetProperty("actorId").GetString()==Actor(r));
+                    // Read revocation back from the same checkpoint as the needs
+                    // and pending steps. Never infer fresh rights from a rewind.
+                    var goals=actor.GetProperty("goals").EnumerateArray().Select(g=>g.GetProperty("rule")).ToArray();
+                    Require(goals.Length==r.Windows.Length);
+                    bool active=goals[0].GetProperty("active").GetBoolean();
+                    foreach (var window in r.Windows)
+                    {
+                        var goal=goals.Single(g=>g.GetProperty("goalId").GetString()=="window/"+window.Start);
+                        Require(goal.GetProperty("authority").GetString()==Tag(r) &&
+                            goal.GetProperty("active").GetBoolean()==active &&
+                            goal.GetProperty("revision").GetInt32()==(active ? 1 : 2));
+                    }
+                    if (!active) withdrawn.Add(r.Terms.Ticket);
+                    else Require(!withdrawn.Contains(r.Terms.Ticket));
                     var state = await engine.Call("behaviorStatus",new { actorId=Actor(r),
                         targetId=Target(r,r.Windows[0].Duty) });
                     levels[r.Terms.Person] = state.GetProperty("levels").EnumerateArray()
@@ -116,6 +136,8 @@ namespace VillageSample
             {
                 plan.Check(roster,hour);
                 Require(!failed && Volatile.Read(ref busy)==0 && step is { Verb:"mill", Waiting:true } &&
+                    plan.Residents.Any(r=>r.Terms.Person==step.Person && r.Terms.Ticket==step.Ticket &&
+                        r.Station==step.Destination && Permitted(r,roster,hour)) &&
                     steps.Contains(step) && step.Due<=plan.Clock(hour) && Mark.Tick<=plan.Clock(hour) &&
                     JsonSerializer.Deserialize<DayMark>(File.ReadAllBytes(Latest))==Mark);
                 using var claim = new FileStream(Claim(step),FileMode.CreateNew,FileAccess.Write);
@@ -130,8 +152,8 @@ namespace VillageSample
                 {
                     plan.Check(roster,hour);
                     long until = plan.Clock(hour);
-                    var results = outcomes.ToArray();
-                    Require(until>=Mark.Tick && results.Select(x=>x.Step.Person).Distinct().Count()==results.Length);
+                    var results = outcomes.ToList();
+                    Require(until>=Mark.Tick && results.Select(x=>x.Step.Person).Distinct().Count()==results.Count);
                     foreach (var mill in steps.Where(s=>s.Verb=="mill" && File.Exists(Claim(s))))
                         Require(results.Any(r=>r.Success && r.Step==mill) &&
                             JsonSerializer.Deserialize<DayMark>(File.ReadAllBytes(Claim(mill)))==Mark);
@@ -139,10 +161,20 @@ namespace VillageSample
                     {
                         var s = result.Step;
                         Require(s.Waiting && steps.Contains(s) && s.Due<=until);
+                        Require(!result.Success || s.Verb=="mill" ||
+                            Permitted(plan.Residents.Single(r=>r.Terms.Person==s.Person),roster,hour));
                         if (s.Verb=="mill" && result.Success)
                             Require(File.Exists(Claim(s)));
                     }
                     cancel.CancelAfter(TimeSpan.FromSeconds(12));
+                    foreach (var r in plan.Residents.Where(r=>!Permitted(r,roster,hour)))
+                    {
+                        // Never fabricate a receipt for unfinished work. A pending
+                        // step can be refused only once the engine requests it.
+                        var waiting=steps.SingleOrDefault(s=>s.Person==r.Terms.Person && s.Waiting);
+                        if (waiting!=null && !results.Any(x=>x.Step==waiting))
+                            results.Add(new DayResult(waiting,false));
+                    }
                     foreach (var result in results)
                     {
                         var s = result.Step;
@@ -154,6 +186,9 @@ namespace VillageSample
                             (result.Success ? kind==(s.Verb=="walk" ? "arrived" : "completed") :
                                 kind is "declined" or "blocked"));
                     }
+                    foreach (var r in plan.Residents)
+                        if (!withdrawn.Contains(r.Terms.Ticket) && !Permitted(r,roster,hour))
+                            await Withdraw(r);
                     long batch = checked(Mark.Batch+1);
                     var page = await engine.Call("advanceAutonomy",new { batch, until, budget=128, contextId=Mark.Context });
                     long tick = page.GetProperty("tick").GetInt64();

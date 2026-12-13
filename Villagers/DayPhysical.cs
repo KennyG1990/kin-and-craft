@@ -21,6 +21,26 @@ namespace VillageSample
             Write("activity","Day suspended for review");
         }
 
+        internal void LeaveShift(int energy,DayIntent last,BlockPos head)
+        {
+            if (dayToken==null && Read("activity")=="Agreement ended" &&
+                !Attributes.HasAttribute(Key+"sleep")) return;
+            Halt();
+            if (Attributes.HasAttribute(Key+"sleep"))
+            {
+                if (last is not {Verb:"rest"} || Attributes.GetString(Key+"sleep")!=last.Token ||
+                    World.BlockAccessor.GetBlockEntity(head) is not BlockEntityBed bed ||
+                    bed.MountedBy!=this || MountedOn!=bed || !TryUnmount() ||
+                    MountedOn!=null || bed.MountedBy!=null)
+                    throw new InvalidOperationException("Could not verify dismount after withdrawal.");
+                bed.MarkDirty(true);
+                Attributes.RemoveAttribute(Key+"sleep");
+            }
+            SyncDay(energy,null);
+            Write("dayAction","");
+            Write("activity","Agreement ended");
+        }
+
         void ReleaseBed()
         {
             if (MountedOn is BlockEntityBed bed && bed.MountedBy==this && Attributes.HasAttribute(Key+"sleep") && TryUnmount())

@@ -78,7 +78,7 @@ def stock():
     time.sleep(.8)
     guard()
 
-def hire():
+def hire(short_first=False):
     guard()
     data=load("layout")
     for row in data["rows"]:
@@ -91,12 +91,13 @@ def hire():
             h.api("look",dict(x=x,y=y-.25,z=z))
             time.sleep(.7)
         command("villagepact bed","Selected bed")
-        result=h.api("command",dict(text=f"/villagepact offer {row['id']} mill day",wait_ms=750))
+        term="" if short_first and row==data["rows"][0] else " day"
+        result=h.api("command",dict(text=f"/villagepact offer {row['id']} mill{term}",wait_ms=750))
         print(result)
         ticket=re.fullmatch(r"Considering ([a-f0-9]{32})\. Review before confirming\.",result["replies"][0]["text"])[1]
         save("offer-"+str(row["id"]),result)
         time.sleep(.6)
-        command("villagepact review "+ticket,"Full 24-hour agreement")
+        command("villagepact review "+ticket,"Full 24-hour agreement" if term else "Milling in exchange")
         command("villagepact confirm "+ticket,"Joined Oak.")
     h.api("teleport",data["player"])
     time.sleep(.8)
@@ -370,7 +371,7 @@ def expire():
     command("time add 7 hours","")
     time.sleep(.8)
     command("villagepact roster","population 0")
-    command("villagepact daystatus","Day suspended.")
+    command("villagepact daystatus","Active agreements 0.")
     command("village assign "+str(load("layout")["rows"][0]["id"]),"No current village agreement",True)
     inspect("expired",False)
 

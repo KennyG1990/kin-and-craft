@@ -23,23 +23,28 @@ namespace VillageSample
             return checked((long)Math.Floor((hour - StartHour) * 4));
         }
 
-        internal void Check(Register roster, double hour)
+        internal void Check(Register roster, double hour, bool opening=false)
         {
             Clock(hour);
             if (string.IsNullOrWhiteSpace(World) || roster == null || roster.World != World ||
                 Residents == null || Residents.Length is < 1 or > 30)
                 throw new InvalidDataException("Wrong day roster.");
             var sites = new HashSet<Site>();
+            var ids = new HashSet<string>();
             foreach (var person in Residents)
             {
+                // #63. The original signed record must still match. Ending the
+                // ticket withdraws its use without invalidating the other records.
                 if (person?.Grant?.Terms is not { Valid:true } t || t.World != World ||
                     t.Owner != roster.Owner || t.VillageId != roster.Id ||
-                    person.Grant != roster.Active(t.Person, hour) || !person.Grant.Current(StartHour) ||
+                    !ids.Add(t.Person) || !person.Grant.Current(StartHour) ||
+                    roster.History.SingleOrDefault(g=>g.Terms.Ticket==t.Ticket) is not { } saved ||
+                    saved != (person.Grant with { Released=saved.Released }) ||
+                    opening && person.Grant != roster.Active(t.Person,hour) ||
                     person.Energy is < 0 or > 100 || !sites.Add(t.Bed) ||
                     person.SleepTicks is < 1 or > 96 || person.Windows == null || person.Windows.Length is < 1 or > 32 ||
                     (person.Station != null && (!sites.Add(person.Station) ||
-                     person.Station.Dimension != t.Bed.Dimension || t.Duty != "mill" ||
-                     !roster.Allows(roster.Owner,t.Person,"mill",hour,t.Ticket))) ||
+                     person.Station.Dimension != t.Bed.Dimension || t.Duty != "mill")) ||
                     person.Start == null || person.Start != t.Bed && person.Start != person.Station)
                     throw new InvalidDataException("Stale or ambiguous day assignment.");
                 int end = 0;
@@ -63,6 +68,33 @@ namespace VillageSample
             static string Tag(DayResident r) => "grant/" + Alias(r.Terms.Ticket);
             static string Target(DayResident r, string verb) => verb + "/" + Alias(r.Terms.Ticket);
             static string Place(Site s) => Alias(JsonSerializer.Serialize(s));
+
+            object Window(DayResident r, DayWindow w, bool active)
+            {
+                var id=Target(r,w.Duty);
+                return new { actorId=Actor(r), goalId="window/"+w.Start, authority=Tag(r),
+                    revision=active ? 1 : 2, active, actionId=id, targetId=id, start=w.Start, end=w.End,
+                    importance=80, urgency=20, interruptible=true };
+            }
+
+            async Task Withdraw(DayResident r)
+            {
+                foreach (var w in r.Windows)
+                {
+                    var result=await engine.Call("setCommitment",Window(r,w,false));
+                    Require(result.GetProperty("applied").GetBoolean());
+                }
+                // Only this grant uses these two private endpoints. Withdrawing
+                // access also prevents a return trip to a former assignment.
+                if (r.Station==null) return;
+                var bed=Place(r.Terms.Bed);
+                var mill=Place(r.Station);
+                foreach (var route in new[]{(bed,mill),(mill,bed)})
+                {
+                    var result=await engine.Call("setPassage",new {from=route.Item1,to=route.Item2,open=false,revision=1});
+                    Require(result.GetProperty("applied").GetBoolean());
+                }
+            }
 
             async Task Configure()
             {
@@ -105,9 +137,7 @@ namespace VillageSample
                     foreach (var w in r.Windows)
                     {
                         string id = Target(r,w.Duty);
-                        var result = await engine.Call("setCommitment", new { actorId, goalId="window/"+w.Start,
-                            authority=Tag(r), revision=1, actionId=id, targetId=id, start=w.Start, end=w.End,
-                            importance=80, urgency=20, interruptible=true });
+                        var result = await engine.Call("setCommitment",Window(r,w,true));
                         if (!result.GetProperty("applied").GetBoolean()) throw new InvalidDataException("Missing commitment.");
                         // The owner points out this resident's assigned destination. Only the game
                         // can subsequently confirm the walk, bed occupancy or physical production.

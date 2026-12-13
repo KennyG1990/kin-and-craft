@@ -70,13 +70,16 @@ namespace VillageSample
                 var slots=Resident.Quern(api.World,options[0],owner);
                 Require(slots[0].Itemstack?.Collectible.Code.ToString()=="game:grain-spelt" &&
                     slots[0].Itemstack.StackSize==2 && slots[1].Empty,"Stock both querns first.");
-                return new DayResident(grant,r.WatchedAttributes.GetInt("village:energy"),at,at,24,new[] {
+                var windows=new[] {
                     new DayWindow("mill",4+offset,20+offset),new DayWindow("rest",24+offset,56+offset),
-                    new DayWindow("mill",60+offset,84+offset) });
+                    new DayWindow("mill",60+offset,84+offset) };
+                // The reviewed eight-hour agreement covers only the first shift.
+                if (grant.Terms.Ends-grant.Terms.Starts<=8.01) windows=windows.Take(1).ToArray();
+                return new DayResident(grant,r.WatchedAttributes.GetInt("village:energy"),at,at,24,windows);
             }
             Require(words[1]!=words[2],"Specify two different millers.");
             var plan=new DayPlan(save.SavegameIdentifier,Hour,new[] {Station(words[1],0),Station(words[2],8)});
-            plan.Check(roster,Hour);
+            plan.Check(roster,Hour,opening:true);
             StartDay(plan,null);
             return "Opening shared day.";
         }
@@ -156,24 +159,38 @@ namespace VillageSample
                     owner.ConnectionState!=EnumClientState.Playing || owner.Entity?.Alive!=true ||
                     api.World.AllOnlinePlayers.Length!=1) return;
                 var map=api.World.BlockAccessor;
+                var steps=day.Steps;
                 foreach (var actor in schedule.Residents)
                 {
-                    if (map.GetChunkAtBlockPos(At(actor.Terms.Bed)) is not {Disposed:false} ||
-                        map.GetChunkAtBlockPos(At(actor.Station)) is not {Disposed:false}) return;
                     var id=actor.Terms.Person;
                     var r=api.World.LoadedEntities.Values.OfType<Resident>().SingleOrDefault(p=>p.Read("identity")==id);
+                    if (r!=null && !r.Alive && day.Permitted(actor,roster,hour) &&
+                        present.TryGetValue(id,out var known) && ReferenceEquals(r,known))
+                    {
+                        Died(r);
+                        roster=Read();
+                    }
+                    if (!day.Permitted(actor,roster,hour))
+                    {
+                        if (r!=null && r.Alive && Current(r) && !r.Assigned && !r.HasDelivery &&
+                            (!present.TryGetValue(id,out var previous) || ReferenceEquals(previous,r)))
+                            r.LeaveShift(day.Energy(id),steps.SingleOrDefault(s=>s.Person==id),At(actor.Terms.Bed));
+                        continue;
+                    }
+                    if (map.GetChunkAtBlockPos(At(actor.Terms.Bed)) is not {Disposed:false} ||
+                        map.GetChunkAtBlockPos(At(actor.Station)) is not {Disposed:false}) return;
                     if (r==null && !present.ContainsKey(id)) return;
                     Require(Current(r) && !r.Settling && !r.Assigned && !r.HasDelivery &&
                         (!present.TryGetValue(id,out var prior) || ReferenceEquals(prior,r)), "Resident changed.");
                     present[id]=r;
                 }
                 var results=new List<DayResult>();
-                var steps=day.Steps;
                 if (awaitingWorld)
                 {
                     // Reconcile both sides of the native mount before allowing any effect.
                     foreach (var sleep in steps.Where(s=>s.Verb=="rest"))
                     {
+                        if (!day.Permitted(schedule.Residents.Single(a=>a.Terms.Person==sleep.Person),roster,hour)) continue;
                         var r=present[sleep.Person];
                         var head=map.GetBlockEntity(At(sleep.Destination)) as BlockEntityBed;
                         if (r.Attributes.GetString("village:sleep")!=sleep.Token && r.MountedOn==null) continue;
@@ -185,6 +202,7 @@ namespace VillageSample
                 }
                 foreach (var actor in schedule.Residents)
                 {
+                    if (!day.Permitted(actor,roster,hour)) continue;
                     string id=actor.Terms.Person;
                     var resident=present[id];
                     var step=steps.SingleOrDefault(s=>s.Person==id);
@@ -200,8 +218,11 @@ namespace VillageSample
                     var result=resident.PerformDay(day,roster,hour,owner,step,At(step.Destination),access,dt);
                     if (result.HasValue && step.Waiting) results.Add(new DayResult(step,result.Value));
                 }
-                dayStatus=$"Day tick {day.Mark.Tick} batch {committed}.";
-                if (results.Count==0 && day.Mark.Tick>=schedule.Clock(hour) && committed>0) return;
+                int active=schedule.Residents.Count(r=>day.Permitted(r,roster,hour));
+                dayStatus=$"Day tick {day.Mark.Tick} batch {committed}. Active agreements {active}.";
+                if (results.Count==0 && day.Mark.Tick>=schedule.Clock(hour) && committed>0 &&
+                    !day.Changed(roster,hour) && !steps.Any(s=>s.Waiting &&
+                        !day.Permitted(schedule.Residents.Single(a=>a.Terms.Person==s.Person),roster,hour))) return;
                 var observations=results.ToArray();
                 advancing=Task.Run(()=>day.Advance(roster,hour,observations));
             }
