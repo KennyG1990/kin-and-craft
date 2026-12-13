@@ -8,6 +8,12 @@ Select the head of the free bed at 52, 4, 34. With Bera nearby, use the village 
 commands to offer `smith`, review her answer and confirm the ticket. Then issue a single
 `/villagepact hammer <entity-id>`. The store is inside the door at 51, 4, 28.
 
+To order another hammer, append the previous order ID to the command. The owner sees
+the exact command if they repeat an old request. The server checks the permission and
+the expected previous order separately. A repeated, stale or understocked request must
+leave the existing ticket and stock unchanged. A running order still checks the live
+station at each operation.
+
 ## What has to happen
 
 Society Sim takes a procedure, an order and fresh facility observations. Each journey or
@@ -47,4 +53,7 @@ faster during cooling. Stay in Free mode. The fixture only provides buildings an
 For a second order, use `/testdoor restock` after the first delivery, let the empty hearth
 burn out, and run the harness again with `next repeat` in the same world. This advances
 the calendar 18 hours and obtains a new agreement. Check both stored tools and the separate
-workshop hammer. The test does not reopen the save.
+workshop hammer. Run the harness with `guard` immediately after that second delivery to check the stale,
+malformed and empty-yard requests. The server-side item condition inspection must show
+424 of 500 uses on the workshop tool and 500 on each new one. The test does not reopen
+the save.

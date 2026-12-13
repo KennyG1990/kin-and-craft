@@ -142,6 +142,49 @@ def hire():
 def inspect_stations():
     return {code:nav.block(pos(x,z))["server"] for x,z,code,_ in load("site")}
 
+def hammer_command(start):
+    last=start["watched"].get("village:smithOrder","")
+    return f"villagepact hammer {start['id']}" + (" "+last if last else "")
+
+def hammer_state():
+    guard()
+    worker,mirror=read("bera")
+    w=worker["watched"]
+    assert w["village:identity"]==load("bera")["watched"]["village:identity"]
+    for k in ("identity","smithOrder","orders","blows","result","job"):
+        assert w["village:"+k]==mirror["watched"]["village:"+k]
+    assert w["village:job"]=="done" and w["village:result"]=="deposit completed"
+    assert w["village:blows"]=="38" and w["village:unsettled"]==""
+    n=int(w["village:orders"])
+    inventory={}
+    for key,x,z in (("yard",48,24),("bench",50,32),("store",51,28)):
+        x,y,z=pos(x,z)
+        result=tool("vs_get_block",x=x,y=y,z=z,condition_world=world.context()[0])
+        slots=result["server"]["inventory"]["slots"]
+        assert [{k:v for k,v in s.items() if k!="condition"} for s in slots]==result["inventory"]["slots"]
+        inventory[key]=[s for s in slots if s["count"]]
+    assert len(inventory["bench"])==1 and len(inventory["store"])==n
+    for key in ("bench","store"):
+        for slot in inventory[key]:
+            assert slot["code"]=="game:hammer-copper" and slot["count"]==1
+            assert slot["condition"]==dict(nominal=500,remaining=500-(38*n if key=="bench" else 0),explicitWear=key=="bench")
+    return dict(actor=worker["id"],watched=w,pack=worker["villagerInventory"],inventory=inventory,
+                viewport=h.api("viewport"),process=h.api("status")["process"])
+
+def refuse_duplicates():
+    before=hammer_state()
+    assert not any(s["index"]==0 for s in before["inventory"]["yard"])
+    start=read("bera")[0]
+    base=f"villagepact hammer {start['id']}"
+    old=load("order-end")["watched"]["village:smithOrder"]
+    assert old!=before["watched"]["village:smithOrder"]
+    for text,error in ((base,"Order already recorded"),(base+" "+old,"Order already recorded"),
+                       (base+" invalid","Order already recorded"),(hammer_command(start),"Missing firewood")):
+        command(text,error,True)
+        assert hammer_state()==before
+    save("smith-order-guard",before)
+    print("PASS no replay, no missing-stock dispatch, unchanged wear and deliveries")
+
 def run(label="order"):
     guard()
     start=read("bera")[0]
@@ -152,7 +195,7 @@ def run(label="order"):
     save(label+"-initial",dict(door=nav.block(pos(50,27))["server"],status=h.api("status"),view=h.api("viewport"),resident=start))
     command("time calendarspeedmul 1","")
     aim((512050.5,4.8,512028.5),(512052.4,4,512030.6))
-    command(f"villagepact hammer {start['id']}","Copper hammer ordered.")
+    command(hammer_command(start),"Copper hammer ordered.")
     record(label)
 
 def record(label):
@@ -199,6 +242,7 @@ def record(label):
     command("testdoor inspect","Door closed")
     assert read("bera")[0]["watched"].get("village:result")=="deposit completed"
     verify(label)
+    save(label+"-tools",hammer_state())
 
 def verify(label):
     frames=load(label+"-frames")
@@ -277,4 +321,4 @@ if __name__=="__main__":
     assert __debug__ and re.fullmatch("smith23-[a-z0-9]+",sys.argv[1]) and home.name==sys.argv[1]
     world.select("run/paired/"+sys.argv[1])
     for op in sys.argv[2:]:
-        {"start":condition.start,"village":village,"bind":bind,"employ":employ,"hire":hire,"run":run,"next":next_day,"repeat":lambda:run("repeat")}[op]()
+        {"start":condition.start,"village":village,"bind":bind,"employ":employ,"hire":hire,"run":run,"next":next_day,"repeat":lambda:run("repeat"),"guard":refuse_duplicates}[op]()

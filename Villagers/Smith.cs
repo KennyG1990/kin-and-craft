@@ -50,21 +50,56 @@ namespace VillageSample
             }).ToArray();
         }
 
+        static void SmithTool(ItemSlot slot,string code,int uses)
+        {
+            RequireGoods(slot,code);
+            VerifySmith(slot.StackSize==1 &&
+                slot.Itemstack.Collectible.GetRemainingDurability(slot.Itemstack)>uses,"Replace worn "+code);
+        }
+
+        // Read only. A rejected request leaves even the previous ticket and pack intact.
+        void CheckSmithBatch(IPlayer owner, IInventory pack)
+        {
+            var yard=Storehouse(World,SmithSite("yard"),owner);
+            var bench=Storehouse(World,SmithSite("bench"),owner);
+            var store=Storehouse(World,SmithSite("store"),owner);
+            VerifySmith(yard.Count>=6 && bench.Count>=2,"Check workshop chests");
+            RequireGoods(yard[0],"firewood");
+            RequireGoods(yard[1],"charcoal",10);
+            RequireGoods(yard[2],"nugget-nativecopper",20);
+            var tools=yard;
+            if (Read("smithOrder")=="")
+                VerifySmith(pack==null || (pack.Count==6 && pack.All(s=>s.Empty)),"Need six free pack slots");
+            else
+            {
+                VerifySmith(pack!=null && pack.Count==6 && pack.Take(3).All(s=>s.Empty),"Check smith pack");
+                tools=pack;
+            }
+            SmithTool(tools[3],"firestarter",2);
+            SmithTool(tools[4],"tongs",2);
+            RequireGoods(tools[5],"crucible-blue-fired");
+            SmithTool(bench[0],"hammer-copper",HammerBlows.Length);
+            RequireGoods(bench[1],"stick");
+            VerifySmith(bench[1].StackSize==1,"Place one handle at the bench");
+            VerifySmith(store.Any(s=>s.Empty && s.CanTakeFrom(bench[0])),"Need a free hammer slot");
+            var pit=(BlockEntityFirepit)World.BlockAccessor.GetBlockEntity(SmithSite("fire"));
+            var mold=(BlockEntityIngotMold)World.BlockAccessor.GetBlockEntity(SmithSite("mold"));
+            var forge=(BlockEntityForge)World.BlockAccessor.GetBlockEntity(SmithSite("forge"));
+            var anvil=(BlockEntityAnvil)World.BlockAccessor.GetBlockEntity(SmithSite("anvil"));
+            VerifySmith(!pit.IsBurning && !pit.IsSmoldering && pit.Inventory.All(s=>s.Empty),"Need a cold empty hearth");
+            VerifySmith(mold.FillLevelLeft==0 && mold.ContentsLeft==null && !mold.ShatteredLeft,"Check the ingot mold");
+            VerifySmith(!forge.IsBurning && forge.Inventory.All(s=>s.Empty),"Need an idle empty forge");
+            VerifySmith(anvil.WorkItemStack==null,"Empty the anvil first");
+        }
+
         internal string StartSmith(IPlayer owner)
         {
             VerifySmith(InTestWorld() && Read("trade")=="Smith" && !Assigned && !Settling && !HasDelivery &&
                 (Read("smithOrder")=="" || (Read("job")=="done" && Read("result")=="deposit completed")) &&
                 Society.Installed && !ReservedMill(SmithSite("anvil")),"Smith unavailable");
             var sites=InspectSmith(owner);
+            CheckSmithBatch(owner,GetBehavior<EntityBehaviorVillagerInv>()?.Inventory);
             var pack=Carrier().Inventory;
-            VerifySmith(pack.Count==6 && pack.Take(3).All(s=>s.Empty),"Check smith pack");
-            if (Read("smithOrder")=="") VerifySmith(pack.All(s=>s.Empty),"Need six free pack slots");
-            else
-            {
-                RequireGoods(pack[3],"firestarter");
-                RequireGoods(pack[4],"tongs");
-                RequireGoods(pack[5],"crucible-blue-fired");
-            }
             var batch=new SmithBatch { Ticket=Guid.NewGuid().ToString("N"),Stations=sites,Pack=pack };
             AssignDuty(SmithSite("anvil"),owner,"smith");
             smithBatch=batch;

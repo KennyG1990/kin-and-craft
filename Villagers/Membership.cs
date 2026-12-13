@@ -371,11 +371,15 @@ namespace VillageSample
                 storeSlots = selectedSlots = null;
                 return result;
             }
-            if (words.Length == 2 && words[0]=="hammer")
+            if (words.Length is 2 or 3 && words[0]=="hammer")
             {
                 Require(long.TryParse(words[1], out long smithId), "Specify a smith.");
                 var smith = api.World.GetEntityById(smithId) as Resident;
                 Require(Near(who,smith) && Permit(smith,uid,"smith")!=null, "Need a nearby contracted smith.");
+                string current=smith.Read("smithOrder");
+                Require(SmithRequest.Matches(current,words.Length==3 ? words[2] : null),
+                    current=="" ? "No prior hammer order." :
+                    $"Order already recorded. To request another, use /villagepact hammer {smithId} {current}");
                 return smith.StartSmith(who);
             }
             if (words.Length == 2 && words[0] is "linen" or "boards")
