@@ -57,6 +57,12 @@ the building are still chosen by the game. No learned shortcut or multi-day reca
 Each worker starts beside one preloaded manual quern. A reviewed 24-hour agreement covers
 two work windows and six hours of sleep. The second schedule starts two hours later.
 The mod supplies the windows, two authorized locations per person and elapsed calendar time.
+During a live rebuild, [the outgoing server system](../../Villagers/Village.cs)
+retires its day through [DayHost](../../Villagers/DayHost.cs). A settled day
+releases the writer before the new system opens the saved checkpoint. Pending work
+keeps its lease until it settles. A busy writer, unmatched checkpoint or inconsistent
+bed passenger can suspend the day for review. Never erase the writer or replay a
+mill operation to force a resume.
 Each commitment gets [directions](https://github.com/KennyG1990/society-sim/blob/409be6bf42ed6c7a43456760b21783f9f76f28bd/docs/commitments.md)
 from that person's agreement. The directions expire at the end of the window. A report
 does not establish a visit or guarantee that the destination is available.

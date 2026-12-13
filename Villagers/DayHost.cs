@@ -108,12 +108,32 @@ namespace VillageSample
             dayStatus="Opening shared day.";
             opening=Task.Run(()=>Society.Day.Open(plan,roster,hour,mark));
             api.Event.RegisterGameTickListener(DayTick,100);
-            api.Event.ServerRunPhase(EnumServerRunPhase.Shutdown,()=>{
-                suspended=true;
-                if (opening!=null) _=opening.ContinueWith(t=>{ if(t.IsCompletedSuccessfully) t.Result.Dispose(); });
-                else if (advancing!=null) _=advancing.ContinueWith(t=>day.Dispose());
-                else day?.Dispose();
-            });
+            api.Event.ServerRunPhase(EnumServerRunPhase.Shutdown,Retire);
+        }
+
+        // #83. A live rebuild disposes the server system without shutting down the
+        // world. Look up only this build's existing owner. For() could start a day.
+        internal static void RetireDay(ICoreServerAPI server)
+        {
+            if (server.WorldManager?.SaveGame is { } game && open.TryGetValue(game,out var owner) &&
+                ReferenceEquals(owner.api.World,server.World)) owner.Retire();
+        }
+
+        bool retired;
+        void Retire()
+        {
+            if (retired) return;
+            retired=true;
+            suspended=true;
+            // Release a settled writer before the replacement starts. Never take
+            // an in-flight operation's lease away or manufacture an outcome.
+            if (opening is { IsCompleted:false })
+                _=opening.ContinueWith(t=>{ if (t.IsCompletedSuccessfully) t.Result.Dispose(); });
+            else if (opening is { IsCompletedSuccessfully:true })
+                opening.Result.Dispose();
+            else if (advancing is { IsCompleted:false })
+                _=advancing.ContinueWith(_=>day.Dispose());
+            else day?.Dispose();
         }
 
         void SuspendDay(Exception ex)

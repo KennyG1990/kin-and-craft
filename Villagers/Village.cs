@@ -30,6 +30,7 @@ namespace VillageSample
             $"New arrivals ({api.Side}) Nell {ArrivalEnergy(api, "nell")}, Orin {ArrivalEnergy(api, "orin")}.");
 
         Conversation conversation;
+        ICoreServerAPI server;
         public override void StartClientSide(ICoreClientAPI api)
         {
             api.ChatCommands.Create("villageenergy").WithDescription("Show client energy settings for new residents.")
@@ -39,12 +40,18 @@ namespace VillageSample
 
         public override void Dispose()
         {
+            if (server != null)
+            {
+                Membership.RetireDay(server);
+                server = null;
+            }
             conversation?.Dispose();
             base.Dispose();
         }
 
         public override void StartServerSide(ICoreServerAPI api)
         {
+            server = api;
             api.ChatCommands.Create("villageenergy").RequiresPrivilege(Privilege.chat)
                 .WithDescription("Show server energy settings for new residents.").HandleWith(_ => Preview(api));
             var command = api.ChatCommands.Create("village").RequiresPlayer().RequiresPrivilege(Privilege.controlserver)
