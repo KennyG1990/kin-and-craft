@@ -94,3 +94,18 @@ The native carrier exposes slots 0 and 1 as hands. Slot 3 holds a firestarter. I
 does not belong on the outfit. The check reads the client log and the native server slots.
 Inspect the printed gameplay frame to confirm the hammer is visible in Bera's hand and
 her clothes are intact. A clean log by itself cannot demonstrate either visual detail.
+
+## Compare carrier inventories
+
+With the paired client reader from [VS Live #355](https://github.com/KennyG1990/vs-live/issues/355),
+run `floor` after `resume` to check a full shift with level work positions. Then run `cargo` once
+in the same session. This starts a new order after checking the previous inventory. Each stage
+needs two consecutive matching samples. The test checks the returning firewood, remaining
+charcoal, ingot, borrowed hammer, copper head and newly assembled hammer, then requires the
+original pack to match on both sides at delivery. A temporarily different reading is counted.
+A missing client inventory fails the check. The last picture can catch the matching deposit
+receipt still in flight on the client. The separate end readings recorded before the next
+command must show the same order settled on both sides, with the original pack and view.
+Keep the recording and inspect the receipt before retrying a failed check.
+Run `review-cargo` alone in place of `cargo` to recheck a recorded sixth delivery without
+issuing commands to the game. It requires the original receipts and tool readings.

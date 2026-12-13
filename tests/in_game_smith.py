@@ -70,10 +70,12 @@ RESTOCK=r"""        if (op=="withhold" || op=="replace")
             return TextCommandResult.Success("Fresh timber, charcoal, copper and handle");
         }
 """
-STATION_TRIALS=("clean","still","resumed","floor")
+STATION_TRIALS=("clean","still","resumed","floor","cargo")
 continuing=False
 
-def reopen_pid():
+def reopen_pid(label=None):
+    if (label or continuing)=="cargo" and (h.OUT/"carrier355-reopen.json").exists():
+        return load("carrier355-reopen")["process"]
     # The outfit regression has a second explicit save/load and its own process receipt.
     return load("attire-reopen" if (h.OUT/"attire-reopen.json").exists() else "oak-reopen")["process"]
 
@@ -255,10 +257,15 @@ def unattended():
 
 def clean_shift(label="clean"):
     previous=hammer_state()
-    prior={"clean":"unattended-tools","still":"clean-tools","resumed":"after-reopen","floor":"resumed-tools"}[label]
+    prior={"clean":"unattended-tools","still":"clean-tools","resumed":"after-reopen","floor":"resumed-tools","cargo":"floor-tools"}[label]
     if label=="resumed" and (h.OUT/"attire-state.json").exists(): prior="attire-state"
     expected=load(prior)
-    if label=="floor":
+    if label=="cargo" and (h.OUT/"carrier355-reopen.json").exists():
+        before=load("carrier355-before")
+        assert all(before[k]==expected[k] for k in ("actor","process","watched","inventory","pack"))
+        assert previous["process"]!=before["process"]
+        assert all(previous[k]==before[k] for k in ("actor","watched","inventory","pack"))
+    elif label in ("floor","cargo"):
         # A photo of the delivery chest can change the observer between orders.
         assert all(previous[k]==expected[k] for k in ("actor","process","watched","inventory","pack"))
     else:
@@ -445,7 +452,7 @@ def verify(label):
     if (h.OUT/(label+"-initial.json")).exists():
         a,b=[load(label+"-"+s) for s in ("initial","final")]
         assert a["status"]["world"]==b["status"]["world"]==load("initial")["world"]
-        pid=reopen_pid() if label in ("resumed","floor") else load("initial")["process"]
+        pid=reopen_pid(label) if label in ("resumed","floor","cargo") else load("initial")["process"]
         assert a["status"]["process"]==b["status"]["process"]==pid
         assert a["status"]["live"]["generation"]==b["status"]["live"]["generation"]
         assert all(a["view"][k]==b["view"][k] for k in ("captures","pointerMoves","mouseGrabbed"))
@@ -485,6 +492,85 @@ def reopen():
     time.sleep(2)
     check_reopened()
 
+def verify_cargo(frames,end,final,deposit):
+    # Two sequential readings may straddle one physical change. Never present a
+    # different or missing mirror as a match. Require consecutive matching samples.
+    stages=[("return",0,"firewood",1),("charge",1,"charcoal",4),("ingot",2,"ingot-copper",1),
+            ("borrowed",0,"hammer-copper",1),("head",2,"hammerhead-copper",1),
+            ("finished",2,"hammer-copper",1)]
+    expected=frames[0]["server"]
+    tag=expected["watched"]["village:identity"]
+    order=expected["watched"]["village:smithOrder"]
+    assert tag and order and deposit
+    def same_worker(actor):
+        assert actor["id"]==expected["id"] and actor["code"]==expected["code"]
+        assert actor["watched"]["village:identity"]==tag
+        assert actor["watched"]["village:smithOrder"]==order
+    reached=[]
+    streak=lag=0
+    for row in frames:
+        a,b=row["server"],row["client"]
+        same_worker(a)
+        same_worker(b)
+        inv=a["villagerInventory"]
+        assert inv and inv["size"]==len(inv["slots"])==6
+        assert b["villagerInventory"] is not None,"Client carrier unavailable"
+        if inv!=b["villagerInventory"]:
+            lag+=1
+            streak=0
+            continue
+        if len(reached)==len(stages): continue
+        name,index,code,count=stages[len(reached)]
+        item=inv["slots"][index]
+        match=item==dict(index=index,code="game:"+code,count=count)
+        if name=="return":
+            match=match and inv["slots"][1:3]==[dict(index=1,code="game:charcoal",count=10),
+                                                dict(index=2,code="game:nugget-nativecopper",count=20)]
+        streak=streak+1 if match else 0
+        if streak==2:
+            reached.append((name,row["frame"]))
+            streak=0
+    assert len(reached)==len(stages),("Missing matched stage",stages[len(reached)][0],lag)
+    # The last picture can show a pending client receipt for this very deposit.
+    # Require the subsequent native reads captured by record() before any command.
+    assert a["villagerInventory"]==b["villagerInventory"]==expected["villagerInventory"]
+    assert frames[-1]["view"]==final["view"]
+    w=b["watched"]
+    assert (w["village:result"],w["village:unsettled"]) in (
+        ("deposit completed",""),("walk completed",deposit))
+    for actor in (a,end,final["resident"]):
+        same_worker(actor)
+        assert actor["villagerInventory"]==expected["villagerInventory"]
+        w=actor["watched"]
+        assert w["village:job"]=="done" and w["village:result"]=="deposit completed"
+        assert w["village:unsettled"]==""
+    print("PASS paired cargo",reached,"different snapshots",lag,"of",len(frames))
+
+
+def review_cargo():
+    # Require the original receipts before verify() can consult a newer game log.
+    receipt=load("cargo-receipts")[-1].split()
+    assert receipt[-2:]==["deposit","completed"]
+    initial=load("cargo-initial")
+    frames=load("cargo-frames")
+    assert all(r["view"]==initial["view"] for r in frames)
+    verify("cargo")
+    verify_floor(frames)
+    verify_cargo(frames,load("cargo-end"),load("cargo-final"),receipt[-3])
+    tools=load("cargo-tools")
+    assert tools["process"]==initial["status"]["process"]
+    assert tools["actor"]==frames[0]["server"]["id"]
+    assert tools["watched"]["village:smithOrder"]==frames[0]["server"]["watched"]["village:smithOrder"]
+    assert tools["pack"]==frames[0]["server"]["villagerInventory"]
+    for place,n,remaining in (("store",6,500),("bench",1,272)):
+        items=tools["inventory"][place]
+        assert len(items)==n and len({i["index"] for i in items})==n
+        for i in items:
+            assert i["code"]=="game:hammer-copper" and i["count"]==1
+            assert i["condition"]==dict(nominal=500,remaining=remaining,explicitWear=place=="bench")
+    print("Six full hammers stored and borrowed hammer returned at 272/500")
+
+
 def verify_floor(frames):
     # Check both the operation stance and transit across the equipment row.
     for stage in ("heat","shape","haft"):
@@ -520,15 +606,18 @@ def check_attachment_log(text):
 def resume(label="resumed"):
     global continuing
     assert not continuing and (h.OUT/"after-reopen.json").exists()
-    current=hammer_state(True)
-    first=load("resumed-tools" if label=="floor" else "after-reopen")
-    for key in ("actor","watched","pack","inventory"):
-        assert current[key]==first[key]
-    continuing=True
+    continuing=label
     try:
+        current=hammer_state(True)
+        first=load({"floor":"resumed-tools","resumed":"after-reopen","cargo":"floor-tools"}[label])
+        for key in ("actor","watched","pack","inventory"):
+            assert current[key]==first[key]
+        if label=="cargo":
+            assert read("bera")[1]["villagerInventory"]==current["pack"],"Need a synchronized native pack"
         clean_shift(label)
         verify_resumed(label)
-        if label=="floor": verify_floor(load(label+"-frames"))
+        if label=="floor": verify_floor(load("floor-frames"))
+        if label=="cargo": review_cargo()
     finally:
         continuing=False
 
@@ -551,8 +640,11 @@ if __name__=="__main__":
         "hire":hire, "run":run, "next":next_day, "repeat":lambda:run("repeat"),
         "guard":refuse_duplicates, "reopen":reopen, "check":check_reopened,
         "unattended":unattended, "clean":clean_shift, "still":lambda:clean_shift("still"),
-        "resume":resume, "floor":lambda:resume("floor"),
+        "review-cargo":review_cargo,
+        "resume":resume, "floor":lambda:resume("floor"), "cargo":lambda:resume("cargo"),
     }
+    if "review-cargo" in sys.argv[2:] and sys.argv[2:]!=["review-cargo"]:
+        raise SystemExit("Run review-cargo alone")
     assert all(op in commands for op in sys.argv[2:])
     for op in sys.argv[2:]:
         commands[op]()
