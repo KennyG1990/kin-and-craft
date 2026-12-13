@@ -12,7 +12,7 @@ MANIFEST = dict(version=1, world="probe", provides=["actorIds", "opportunities",
                 enable=["identity", "behavior"])
 
 
-def exchange(root, *requests):
+def exchange_rows(root, world, *requests):
     # Deliberately reopen at every checkpoint. No process-local state between calls.
     lines = [json.dumps(dict(id=i, op=op, data=data)) for i, (op, data) in enumerate(requests, 1)]
     env = dict(os.environ, SOCIETYSIM_ALLOW_METERED_PLAYER2="0")
@@ -22,10 +22,16 @@ def exchange(root, *requests):
                             input="\n".join(lines) + "\n", cwd=root, env=env, capture_output=True,
                             encoding="utf-8", timeout=15, check=True)
     hello, *rows = map(json.loads, result.stdout.splitlines())
-    assert hello["ready"] and hello["world"] == MANIFEST["world"]
+    assert hello["ready"] and hello["world"] == world
     assert len(rows) == len(requests)
+    assert all(row["id"] == i for i, row in enumerate(rows, 1))
+    return rows
+
+
+def exchange(root, *requests):
+    rows = exchange_rows(root, MANIFEST["world"], *requests)
     for i, row in enumerate(rows, 1):
-        assert row["id"] == i and row["ok"], (requests[i-1], row)
+        assert row["ok"], (requests[i-1], row)
     return [row["result"] for row in rows]
 
 

@@ -14,9 +14,32 @@ The host must report actual outcomes against the right save, actor and step. A m
 leaves an unresolved effect. Never mint another item, simulate an outcome or use an LLM to grant
 permission. The game owns physical stock. Do not run a virtual stock ledger against the same goods.
 
+## Reports from the game
+
+The [engine update](https://github.com/KennyG1990/society-sim/commit/b6275e15603fcdefbd98ab173277adf8fdeba407)
+adds four operations. Setup checks for all four. Each still needs a live caller in Villagers.
+
+| Operation | What the host must verify |
+| --- | --- |
+| [stopJourney](https://github.com/KennyG1990/vs-villagers/issues/86) | The resident actually stopped along this route. A generic refusal leaves them at the origin. |
+| [retireActor](https://github.com/KennyG1990/vs-villagers/issues/69) | Permanent loss after resolving outstanding work and custody. A dismissed worker can still live here. |
+| [reportReach](https://github.com/KennyG1990/vs-villagers/issues/55) | The player can receive a request here and now. Society Sim chooses whom to ask. |
+| [permitOffer](https://github.com/KennyG1990/vs-villagers/issues/68) | The player authorized these exact terms. The resident can decline or counter. |
+
+After the first [interrupted crossing trial](shared-entrance.md#interrupt-a-crossing),
+keep its simulation home selected and run this from the mod repository.
+
+```powershell
+python -B tests/host_update.py ../vs-live/run/paired/day71-interruptone
+```
+
+The test compares the recorded refusal with a stop on a disposable copy of the same
+checkpoint. It checks the original token, door position, peer and reopened state.
+It leaves the paired game save and simulation checkpoint untouched.
+
 ## Freight and stock
 
-The [pinned engine](https://github.com/KennyG1990/society-sim/blob/197f172d9220ba76b3adc423cb0284a803bb4a78/docs/procurement.md)
+The [pinned engine](https://github.com/KennyG1990/society-sim/blob/b6275e15603fcdefbd98ab173277adf8fdeba407/docs/procurement.md)
 can choose a replacement supplier or willing carrier for a funded order. A carrier change
 after pickup requires a handover from the current holder. The village runs with commerce
 and economy disabled. Its milling agreement pays in lodging and its flour stays in game

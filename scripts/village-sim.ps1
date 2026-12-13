@@ -1,6 +1,6 @@
 # Dot-source in the shell that will start the editor. No installed files or user settings.
 param([Parameter(Mandatory)][string]$Source, [Parameter(Mandatory)][string]$Output, [switch]$Semantic)
-$simRevision = '197f172d9220ba76b3adc423cb0284a803bb4a78'
+$simRevision = 'b6275e15603fcdefbd98ab173277adf8fdeba407'
 $simPath = (Resolve-Path -LiteralPath $Source -ErrorAction Stop).Path
 $simDest = [IO.Path]::GetFullPath($Output, $PWD.Path)
 if ((git -C $simPath rev-parse HEAD) -ne $simRevision -or
@@ -14,8 +14,10 @@ if ($LASTEXITCODE -or $behavior.Count -ne 1 -or $behavior[0].operationEffectsVer
     $behavior[0].operationCancellationVersion -ne 1 -or
     $behavior[0].stationaryCustodyVersion -ne 1 -or $behavior[0].agreementVersion -ne 1 -or
     $behavior[0].commitmentVersion -ne 1 -or $behavior[0].directionVersion -ne 1 -or
+    $behavior[0].journeyStopVersion -ne 1 -or $behavior[0].retirementVersion -ne 1 -or
+    $behavior[0].externalHelpVersion -ne 1 -or $behavior[0].externalOfferVersion -ne 1 -or
     $behavior[0].helpVersion -ne 1 -or $behavior[0].autonomyVersion -ne 2) {
-    throw 'Required Society Sim work, agreement, direction or help capabilities are missing.'
+    throw 'Required Society Sim work, travel, retirement, agreement, direction or help capabilities are missing.'
 }
 if ((git -C $simPath rev-parse HEAD) -ne $simRevision -or (git -C $simPath status --porcelain) -or $LASTEXITCODE) {
     throw 'Society Sim changed during the build.'
