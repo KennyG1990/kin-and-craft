@@ -49,12 +49,18 @@ RESTOCK=r"""        if (op=="withhold" || op=="replace")
                 (!fuel.Empty && fuel.Itemstack.Collectible.Code.ToString()!="game:charcoal"))
                 return TextCommandResult.Error("Check supplies");
             // Preserve the previous shift's surplus. Never overwrite or supply from that reserve.
+            int bank=stock.Count;
             for (int i=0;i<stock.Count;i++)
-                if (!stock[i].Empty && !(i==6 && stock[i].Itemstack.Collectible.Code.ToString()=="game:charcoal"))
+            {
+                if (stock[i].Empty)
+                {
+                    if (i>=6 && bank==stock.Count) bank=i;
+                }
+                else if (i<6 || stock[i].Itemstack.Collectible.Code.ToString()!="game:charcoal")
                     return TextCommandResult.Error("Already supplied");
-            int bank=stock[6].Empty ? 6 : 7;
+            }
             int spare=fuel.StackSize;
-            if (spare>0 && fuel.TryPutInto(w,stock[bank],spare)!=spare)
+            if (spare>0 && (bank==stock.Count || fuel.TryPutInto(w,stock[bank],spare)!=spare))
                 return TextCommandResult.Error("Cannot bank spare charcoal");
             stock[0].Itemstack=new ItemStack(w.GetItem(new AssetLocation("game:firewood")),1);
             stock[1].Itemstack=new ItemStack(w.GetItem(new AssetLocation("game:charcoal")),10);
@@ -64,11 +70,19 @@ RESTOCK=r"""        if (op=="withhold" || op=="replace")
             return TextCommandResult.Success("Fresh timber, charcoal, copper and handle");
         }
 """
+continuing=False
+
+def reopen_pid():
+    # The outfit regression has a second explicit save/load and its own process receipt.
+    return load("attire-reopen" if (h.OUT/"attire-reopen.json").exists() else "oak-reopen")["process"]
+
+
 def guard(reopened=False):
+    reopened=reopened or continuing
     name,root,_=world.context()
     current=h.api("status")
     assert name==current["world"]==load("fixture")["world"]
-    assert current["process"]==load("oak-reopen" if reopened else "initial")["process"]
+    assert current["process"]==(reopen_pid() if reopened else load("initial")["process"])
     if reopened:
         assert current["process"]!=load("initial")["process"]
     view=h.api("viewport")
@@ -240,14 +254,15 @@ def unattended():
 
 def clean_shift(label="clean"):
     previous=hammer_state()
-    prior="clean" if label=="still" else "unattended"
-    assert previous==load(prior+"-tools")
+    prior={"clean":"unattended-tools","still":"clean-tools","resumed":"after-reopen"}[label]
+    if label=="resumed" and (h.OUT/"attire-state.json").exists(): prior="attire-state"
+    assert previous==load(prior)
     assert (h.OUT/"unattended-replay.json").exists()
     assert not (h.OUT/label).exists()
     reserve=previous["inventory"]["yard"]
     spare=nav.block(pos(47,30))["server"]["inventory"]["slots"][0]["count"]
     # Bank spare fuel between shifts. The active piece burns out naturally.
-    assert all(s["index"]==6 and s["code"]=="game:charcoal" for s in reserve)
+    assert all(s["index"]>=6 and s["code"]=="game:charcoal" for s in reserve)
     command("testdoor restock","Fresh timber")
     slots=nav.block(pos(48,24))["server"]["inventory"]["slots"]
     assert sum(s["count"] for s in slots[6:])==spare+sum(s["count"] for s in reserve)
@@ -319,7 +334,7 @@ def record(label,fixed=False):
         frame=f"{label}/{len(frames):04}"
         photo(frame)
         frames.append(dict(at=round(t,2),frame=frame,server=s,client=c,door=nav.block(pos(50,27))["server"]))
-        if label in ("clean","still"):
+        if label in ("clean","still","resumed"):
             frames[-1]["view"]=h.api("viewport")
             site={"smelt":(47,30),"cast":(47,31),"heat":(47,32),"shape":(49,32)}.get(w.get("village:decision"))
             if site: frames[-1]["station"]=nav.block(pos(*site))
@@ -341,7 +356,7 @@ def record(label,fixed=False):
         if label=="unattended":
             assert replay and replay==load(label+"-end")["watched"]["village:smithOrder"]
         assert load(label+"-initial")["view"]==load(label+"-final")["view"]
-        if label in ("clean","still"):
+        if label in ("clean","still","resumed"):
             view=load(label+"-initial")["view"]
             assert all(f["view"]==view for f in frames)
         print("PASS fixed observer and normal calendar throughout production")
@@ -423,12 +438,13 @@ def verify(label):
     assert observed in ([False,True,False,True,False],[True,False,True,False]),observed
     if (h.OUT/(label+"-initial.json")).exists():
         a,b=[load(label+"-"+s) for s in ("initial","final")]
-        for key in ("world","process"):
-            assert a["status"][key]==b["status"][key]==load("initial")[key]
+        assert a["status"]["world"]==b["status"]["world"]==load("initial")["world"]
+        pid=reopen_pid() if label=="resumed" else load("initial")["process"]
+        assert a["status"]["process"]==b["status"]["process"]==pid
         assert a["status"]["live"]["generation"]==b["status"]["live"]["generation"]
         assert all(a["view"][k]==b["view"][k] for k in ("captures","pointerMoves","mouseGrabbed"))
         assert b["resident"]["watched"]["village:result"]=="deposit completed"
-    if label in ("clean","still"): verify_metal(frames)
+    if label in ("clean","still","resumed"): verify_metal(frames)
     print(label,"verified",len(frames),"frames, two door cycles, 38 blows,",hammers,"stored")
 
 def check_reopened():
@@ -463,6 +479,43 @@ def reopen():
     time.sleep(2)
     check_reopened()
 
+def verify_resumed():
+    guard(True)
+    frames=load("resumed-frames")
+    view=load("resumed-initial")["view"]
+    assert all(r["view"]==view for r in frames)
+    work=[r for r in frames if r["server"]["watched"].get("village:decision")=="shape"
+          and 0<int(r["server"]["watched"].get("village:blows","0"))<38]
+    assert work
+    for row in work:
+        slots=row["server"]["villagerInventory"]["slots"]
+        assert slots[0]["code"]=="game:hammer-copper" and slots[3]["code"]=="game:firestarter"
+        assert any(name.startswith("villagerinv (") for name in row["client"]["behaviors"])
+    log=Path(os.environ["APPDATA"])/"VintagestoryData/Logs/client-main.log"
+    check_attachment_log(log.read_text(encoding="utf8",errors="replace"))
+    print("Inspect the held hammer and outfit in",work[len(work)//2]["frame"]+".png")
+
+
+def check_attachment_log(text):
+    assert "game:item/tool/firestarter" not in " ".join(
+        line for line in text.splitlines() if "Step parented shape" in line),"Firestarter attached as clothing"
+
+
+def resume():
+    global continuing
+    assert not continuing and (h.OUT/"after-reopen.json").exists()
+    current=hammer_state(True)
+    first=load("after-reopen")
+    for key in ("actor","watched","pack","inventory"):
+        assert current[key]==first[key]
+    continuing=True
+    try:
+        clean_shift("resumed")
+        verify_resumed()
+    finally:
+        continuing=False
+
+
 def next_day():
     guard()
     assert read("bera")[0]["watched"]["village:result"]=="deposit completed"
@@ -477,4 +530,4 @@ if __name__=="__main__":
     assert __debug__ and re.fullmatch("smith23-[a-z0-9]+",sys.argv[1]) and home.name==sys.argv[1]
     world.select("run/paired/"+sys.argv[1])
     for op in sys.argv[2:]:
-        {"start":condition.start,"village":village,"bind":bind,"employ":employ,"hire":hire,"run":run,"next":next_day,"repeat":lambda:run("repeat"),"guard":refuse_duplicates,"reopen":reopen,"check":check_reopened,"unattended":unattended,"clean":clean_shift,"still":lambda:clean_shift("still")}[op]()
+        {"start":condition.start,"village":village,"bind":bind,"employ":employ,"hire":hire,"run":run,"next":next_day,"repeat":lambda:run("repeat"),"guard":refuse_duplicates,"reopen":reopen,"check":check_reopened,"unattended":unattended,"clean":clean_shift,"still":lambda:clean_shift("still"),"resume":resume}[op]()

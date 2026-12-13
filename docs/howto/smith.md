@@ -83,3 +83,14 @@ python -B ../vs-villagers/tests/in_game_smith.py smith23-demo guard
   and stops the game, copies the isolated save, source and simulation state, and reopens
   it. Compare identity, last ticket, completed orders, pack, stock, door and durability.
   A failed assertion requires inspecting the saved evidence before another order.
+
+## Check the outfit after loading a saved smith
+
+Once `reopen` passes, use `resume` once in that same session. This offers a new shift
+and starts a fresh order with the saved ticket. It does not resume an interrupted batch.
+The pack and the tools already delivered must match the recorded state before restocking.
+
+The native carrier exposes slots 0 and 1 as hands. Slot 3 holds a firestarter. Its shape
+does not belong on the outfit. The check reads the client log and the native server slots.
+Inspect the printed gameplay frame to confirm the hammer is visible in Bera's hand and
+her clothes are intact. A clean log by itself cannot demonstrate either visual detail.

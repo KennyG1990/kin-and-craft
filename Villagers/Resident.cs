@@ -225,12 +225,18 @@ namespace VillageSample
                 if (Read("trade")=="Smith" && Read("smithOrder")!="" &&
                     Environment.GetEnvironmentVariable("VSLIVE_TEST_WORLD")?.StartsWith("vs-live-test-")==true)
                 {
-                    if (WatchedAttributes.HasAttribute("villagerinv") && GetBehavior<EntityBehaviorVillagerInv>()==null)
+                    if (WatchedAttributes.HasAttribute("villagerinv"))
                     {
-                        // This test carrier is added after the humanoid cached its inventory.
                         var pack=Carrier();
-                        typeof(EntityDressedHumanoid).GetField("ebhv",
-                            System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)?.SetValue(this,pack);
+                        if (!pack.hideClothing)
+                        {
+                            // This cargo container also supplies the two hand slots. Its tools
+                            // must not be attached as clothing over the resident's own outfit.
+                            pack.hideClothing=true;
+                            typeof(EntityDressedHumanoid).GetField("ebhv",
+                                System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)?.SetValue(this,pack);
+                            MarkShapeModified();
+                        }
                     }
                     const string swing="balanced-hammer-forge";
                     bool working=Alive && Read("job")=="smith" && Read("decision")=="shape" &&
