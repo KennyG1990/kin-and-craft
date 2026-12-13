@@ -113,6 +113,12 @@ namespace VillageSample
             return "Copper hammer ordered. "+batch.Ticket;
         }
 
+        // The surveyed shop has a level floor. A foot on the low anvil can be
+        // in an adjacent cell at the same integer Y while still above that floor.
+        bool SmithFooting(BlockPos cell) =>
+            Pos.AsBlockPos.Equals(cell) && Math.Abs(Pos.Y-cell.Y)<.05 &&
+            Math.Abs(Pos.X-cell.X-.5)<.30 && Math.Abs(Pos.Z-cell.Z-.5)<.30 && Footing(cell);
+
         void SmithTick(float dt)
         {
             try
@@ -149,7 +155,22 @@ namespace VillageSample
                 {
                     Write("activity","Walking to "+a.Intent.Target);
                     if (PassageStep(a,owner,dt)) return;
-                    if (Adjacent(a.Site))
+                    // Cross the bench/forge row through the clear aisle. Going straight
+                    // across the anvil lets the native traverser step up onto its edge.
+                    if (b.Part==0 && (a.Intent.Target=="forge" || b.Stage=="haft"))
+                    {
+                        var workFace=SmithSite("forge").EastCopy();
+                        var aisle=workFace.NorthCopy();
+                        VerifySmith(Footing(aisle),"Clear the aisle beside the anvil");
+                        if (!SmithFooting(aisle))
+                        {
+                            Approach(workFace,dt,aisle);
+                            return;
+                        }
+                        Halt();
+                        b.Part=1;
+                    }
+                    if (Adjacent(a.Site) && SmithFooting(Pos.AsBlockPos))
                     {
                         Halt();
                         if (a.Time>=.25f) Acknowledge(true,false);
@@ -157,7 +178,8 @@ namespace VillageSample
                     else Approach(a.Site,dt);
                     return;
                 }
-                VerifySmith(verb==b.Stage && Adjacent(a.Site),"Lost position at "+a.Intent.Target);
+                VerifySmith(verb==b.Stage && Adjacent(a.Site) && SmithFooting(Pos.AsBlockPos),
+                    "Check floor position at "+a.Intent.Target);
                 Pos.Yaw=(float)Math.Atan2(a.Site.X+.5-Pos.X,a.Site.Z+.5-Pos.Z);
                 if (a.Time-b.Last<(verb=="shape" ? .75f : .3f)) return;
                 b.Last=a.Time;

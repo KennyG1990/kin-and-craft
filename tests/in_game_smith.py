@@ -70,6 +70,7 @@ RESTOCK=r"""        if (op=="withhold" || op=="replace")
             return TextCommandResult.Success("Fresh timber, charcoal, copper and handle");
         }
 """
+STATION_TRIALS=("clean","still","resumed","floor")
 continuing=False
 
 def reopen_pid():
@@ -254,9 +255,14 @@ def unattended():
 
 def clean_shift(label="clean"):
     previous=hammer_state()
-    prior={"clean":"unattended-tools","still":"clean-tools","resumed":"after-reopen"}[label]
+    prior={"clean":"unattended-tools","still":"clean-tools","resumed":"after-reopen","floor":"resumed-tools"}[label]
     if label=="resumed" and (h.OUT/"attire-state.json").exists(): prior="attire-state"
-    assert previous==load(prior)
+    expected=load(prior)
+    if label=="floor":
+        # A photo of the delivery chest can change the observer between orders.
+        assert all(previous[k]==expected[k] for k in ("actor","process","watched","inventory","pack"))
+    else:
+        assert previous==expected
     assert (h.OUT/"unattended-replay.json").exists()
     assert not (h.OUT/label).exists()
     reserve=previous["inventory"]["yard"]
@@ -334,7 +340,7 @@ def record(label,fixed=False):
         frame=f"{label}/{len(frames):04}"
         photo(frame)
         frames.append(dict(at=round(t,2),frame=frame,server=s,client=c,door=nav.block(pos(50,27))["server"]))
-        if label in ("clean","still","resumed"):
+        if label in STATION_TRIALS:
             frames[-1]["view"]=h.api("viewport")
             site={"smelt":(47,30),"cast":(47,31),"heat":(47,32),"shape":(49,32)}.get(w.get("village:decision"))
             if site: frames[-1]["station"]=nav.block(pos(*site))
@@ -356,7 +362,7 @@ def record(label,fixed=False):
         if label=="unattended":
             assert replay and replay==load(label+"-end")["watched"]["village:smithOrder"]
         assert load(label+"-initial")["view"]==load(label+"-final")["view"]
-        if label in ("clean","still","resumed"):
+        if label in STATION_TRIALS:
             view=load(label+"-initial")["view"]
             assert all(f["view"]==view for f in frames)
         print("PASS fixed observer and normal calendar throughout production")
@@ -439,12 +445,12 @@ def verify(label):
     if (h.OUT/(label+"-initial.json")).exists():
         a,b=[load(label+"-"+s) for s in ("initial","final")]
         assert a["status"]["world"]==b["status"]["world"]==load("initial")["world"]
-        pid=reopen_pid() if label=="resumed" else load("initial")["process"]
+        pid=reopen_pid() if label in ("resumed","floor") else load("initial")["process"]
         assert a["status"]["process"]==b["status"]["process"]==pid
         assert a["status"]["live"]["generation"]==b["status"]["live"]["generation"]
         assert all(a["view"][k]==b["view"][k] for k in ("captures","pointerMoves","mouseGrabbed"))
         assert b["resident"]["watched"]["village:result"]=="deposit completed"
-    if label in ("clean","still","resumed"): verify_metal(frames)
+    if label in STATION_TRIALS: verify_metal(frames)
     print(label,"verified",len(frames),"frames, two door cycles, 38 blows,",hammers,"stored")
 
 def check_reopened():
@@ -479,10 +485,20 @@ def reopen():
     time.sleep(2)
     check_reopened()
 
-def verify_resumed():
+def verify_floor(frames):
+    # Check both the operation stance and transit across the equipment row.
+    for stage in ("heat","shape","haft"):
+        observations=[r["server"] for r in frames if r["server"]["watched"].get("village:decision")==stage]
+        assert observations and all(abs(s["y"]-4)<.05 for s in observations),stage
+    assert all(abs(r["server"]["y"]-4)<.05 for r in frames
+               if 512047<=r["server"]["x"]<=512051 and 512031<=r["server"]["z"]<=512033)
+    print("PASS level floor at forge, anvil and bench")
+
+
+def verify_resumed(label="resumed"):
     guard(True)
-    frames=load("resumed-frames")
-    view=load("resumed-initial")["view"]
+    frames=load(label+"-frames")
+    view=load(label+"-initial")["view"]
     assert all(r["view"]==view for r in frames)
     work=[r for r in frames if r["server"]["watched"].get("village:decision")=="shape"
           and 0<int(r["server"]["watched"].get("village:blows","0"))<38]
@@ -501,17 +517,18 @@ def check_attachment_log(text):
         line for line in text.splitlines() if "Step parented shape" in line),"Firestarter attached as clothing"
 
 
-def resume():
+def resume(label="resumed"):
     global continuing
     assert not continuing and (h.OUT/"after-reopen.json").exists()
     current=hammer_state(True)
-    first=load("after-reopen")
+    first=load("resumed-tools" if label=="floor" else "after-reopen")
     for key in ("actor","watched","pack","inventory"):
         assert current[key]==first[key]
     continuing=True
     try:
-        clean_shift("resumed")
-        verify_resumed()
+        clean_shift(label)
+        verify_resumed(label)
+        if label=="floor": verify_floor(load(label+"-frames"))
     finally:
         continuing=False
 
@@ -529,5 +546,13 @@ def next_day():
 if __name__=="__main__":
     assert __debug__ and re.fullmatch("smith23-[a-z0-9]+",sys.argv[1]) and home.name==sys.argv[1]
     world.select("run/paired/"+sys.argv[1])
+    commands={
+        "start":condition.start, "village":village, "bind":bind, "employ":employ,
+        "hire":hire, "run":run, "next":next_day, "repeat":lambda:run("repeat"),
+        "guard":refuse_duplicates, "reopen":reopen, "check":check_reopened,
+        "unattended":unattended, "clean":clean_shift, "still":lambda:clean_shift("still"),
+        "resume":resume, "floor":lambda:resume("floor"),
+    }
+    assert all(op in commands for op in sys.argv[2:])
     for op in sys.argv[2:]:
-        {"start":condition.start,"village":village,"bind":bind,"employ":employ,"hire":hire,"run":run,"next":next_day,"repeat":lambda:run("repeat"),"guard":refuse_duplicates,"reopen":reopen,"check":check_reopened,"unattended":unattended,"clean":clean_shift,"still":lambda:clean_shift("still"),"resume":resume}[op]()
+        commands[op]()
