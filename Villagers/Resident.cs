@@ -21,7 +21,7 @@ namespace VillageSample
         void Stat(string key, int n) => WatchedAttributes.SetInt(Key + key, n);
         public override string GetName() => Read("name") == "" ? base.GetName() : Read("name");
         public override string GetInfoText() =>
-            $"{Read("trade")} · {Read("activity")}\n{Read("story")}\n{(Read("trade")=="Miller" ? $"Milling {Stat("milling")}/10 · " : "")}{Read("memory")}{Read("smithProblem")}{Read("arboristProblem")}";
+            $"{Read("trade")} · {Read("activity")}\n{Read("story")}\n{(Read("trade")=="Miller" ? $"Milling {Stat("milling")}/10 · " : "")}{Read("memory")}{Read("smithProblem")}{Read("arboristProblem")}{Read("potterProblem")}";
 
         public override void OnEntitySpawn()
         {
@@ -55,7 +55,7 @@ namespace VillageSample
         }
 
         public BlockPos Station => new BlockPos(Stat("x"), Stat("y"), Stat("z"), Stat("dimension"));
-        public bool Assigned => Read("job") is "mill" or "workshop" or "garden" or "weave" or "carpentry" or "smith" or "arborist";
+        public bool Assigned => Read("job") is "mill" or "workshop" or "garden" or "weave" or "carpentry" or "smith" or "arborist" or "potter";
         internal Witness Capture()
         {
             int count = Stat("orders");
@@ -92,7 +92,7 @@ namespace VillageSample
             Attributes.SetString(Key + "ticket", permit);
             Write("assignedDuty", duty);
             Write("job", duty);
-            Write("activity", duty=="smith" ? "Checking the workshop" : duty=="arborist" ? "Inspecting timber and tools" : "Checking the quern");
+            Write("activity", duty=="smith" ? "Checking the workshop" : duty=="arborist" ? "Inspecting timber and tools" : duty=="potter" ? "Preparing clay and pit kiln" : "Checking the quern");
         }
 
         public void Pause(bool pause)
@@ -223,7 +223,8 @@ namespace VillageSample
             if (Api.Side==EnumAppSide.Client && AnimManager!=null)
             {
                 if (((Read("trade")=="Smith" && Read("smithOrder")!="") ||
-                     (Read("trade")=="Arborist" && Read("arboristOrder")!="")) &&
+                     (Read("trade")=="Arborist" && Read("arboristOrder")!="") ||
+                     (Read("trade")=="Potter" && Read("potterOrder")!="")) &&
                     Environment.GetEnvironmentVariable("VSLIVE_TEST_WORLD")?.StartsWith("vs-live-test-")==true)
                 {
                     if (WatchedAttributes.HasAttribute("villagerinv"))
@@ -248,7 +249,7 @@ namespace VillageSample
                         }.Init());
                     if (!working && AnimManager.IsAnimationActive(swing)) AnimManager.StopAnimation(swing);
                     const string walk="balanced-walk";
-                    bool moving=Alive && Read("job") is "smith" or "arborist" && Read("decision")=="walk";
+                    bool moving=Alive && Read("job") is "smith" or "arborist" or "potter" && Read("decision")=="walk";
                     if (moving && !AnimManager.IsAnimationActive(walk))
                         AnimManager.StartAnimation(new AnimationMetaData {
                             Code=walk, Animation=walk, BlendMode=EnumAnimationBlendMode.Average
@@ -301,6 +302,7 @@ namespace VillageSample
             }
             if (Read("job")=="smith") { SmithTick(dt); return; }
             if (Read("job")=="arborist") { ArboristTick(dt); return; }
+            if (Read("job")=="potter") { PotterTick(dt); return; }
             if (InTestWorld())
             {
                 if (HasDelivery) { DeliveryTick(dt); return; }

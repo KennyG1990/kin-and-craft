@@ -96,5 +96,6 @@ static class OrderTests
         var walk = await denied.NextMill(order,"fetch",23);
         check(await denied.Settle(walk,false,2)=="declined","refused movement");
         await ArboristTests.Run(check);
+        await PotterTests.Run(check);
     }
 }

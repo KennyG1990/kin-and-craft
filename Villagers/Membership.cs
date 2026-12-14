@@ -24,7 +24,7 @@ namespace VillageSample
         Site bed;
         BlockPos supply, store;
         IInventory supplySlots, storeSlots;
-        BlockPos selectedMill;
+        BlockPos selectedMill, selectedKiln;
         IInventory selectedSlots;
         long millDeadline;
         string reviewed;
@@ -358,6 +358,7 @@ namespace VillageSample
                 Require(slots != null && slots[0].Empty && slots[1].Empty, "Choose an empty quern.");
                 selectedMill = p.Copy();
                 selectedSlots = slots;
+                selectedKiln = null;
                 millDeadline = Environment.TickCount64 + 120000;
                 return $"Selected quern {Location(p)}. Request delivery from the miller within two minutes.";
             }
@@ -400,6 +401,38 @@ namespace VillageSample
                 Require(InBounds(who,v,tree), "Look at the marked tree base within five blocks.");
                 string result = arborist.StartArborist(who,supply,supplySlots,tree.Copy(),store,storeSlots);
                 supply = store = null;
+                supplySlots = storeSlots = null;
+                return result;
+            }
+            if (words.SequenceEqual(new[] { "kiln" }))
+            {
+                var floor = who.CurrentBlockSelection?.Position;
+                var pit = floor?.UpCopy();
+                Require(InBounds(who, v, floor) && Resident.ValidKilnPit(api.World, pit, who),
+                    "Look at the floor of a valid 1x1x1 pit kiln.");
+                selectedKiln = pit.Copy();
+                return $"Selected kiln at {Location(selectedKiln)}.";
+            }
+            if (words.Length is 2 or 3 && words[0]=="potter")
+            {
+                Require(long.TryParse(words[1], out long potterId), "Specify a potter.");
+                var potter = api.World.GetEntityById(potterId) as Resident;
+                Require(Near(who,potter) && Permit(potter,uid,"potter")!=null, "Need a nearby contracted potter.");
+                string current=potter.Read("potterOrder");
+                Require(PotterRequest.Matches(current,words.Length==3 ? words[2] : null),
+                    current=="" ? "No prior potter order." :
+                    $"Order already recorded. To request another, use /villagepact potter {potterId} {current}");
+                Require(supply != null && store != null && !supply.Equals(store) &&
+                    supplySlots != null && storeSlots != null &&
+                    ReferenceEquals(supplySlots,Resident.Storehouse(api.World,supply,who)) &&
+                    ReferenceEquals(storeSlots,Resident.Storehouse(api.World,store,who)),
+                    "Select separate supply and store chests first.");
+                Require(selectedKiln != null && Resident.ValidKilnPit(api.World, selectedKiln, who),
+                    "Select a valid 1x1x1 pit kiln site first.");
+                var benchFloor = who.CurrentBlockSelection?.Position;
+                Require(InBounds(who, v, benchFloor), "Look at a clear clayforming floor within five blocks.");
+                string result = potter.StartPotter(who, supply, supplySlots, benchFloor.UpCopy(), selectedKiln, store, storeSlots);
+                supply = store = selectedKiln = null;
                 supplySlots = storeSlots = null;
                 return result;
             }
@@ -467,11 +500,11 @@ namespace VillageSample
                 bed = Place(p);
                 return $"Selected bed {Location(p)}.";
             }
-            bool fullDay = words.Length==4 && words[2]=="mill" && words[3]=="day";
+            bool fullDay = words.Length==4 && words[2] is "mill" or "potter" && words[3]=="day";
             if ((words.Length == 3 || fullDay) && words[0] == "offer")
             {
-                Require(long.TryParse(words[1], out long id) && words[2] is "home" or "mill" or "garden" or "workshop" or "weave" or "carpentry" or "smith" or "arborist",
-                    "Choose a nearby resident and home, mill, garden, workshop, weave, carpentry, smith or arborist.");
+                Require(long.TryParse(words[1], out long id) && words[2] is "home" or "mill" or "garden" or "workshop" or "weave" or "carpentry" or "smith" or "arborist" or "potter",
+                    "Choose a nearby resident and home, mill, garden, workshop, weave, carpentry, smith, arborist or potter.");
                 var r = api.World.GetEntityById(id) as Resident;
                 Require(Near(who,r) && !r.Assigned && !r.Settling && v.Active(r.Read("identity"),Hour)==null,
                     "Resident unavailable or already a member.");
@@ -483,6 +516,8 @@ namespace VillageSample
                     Require(r.InTestWorld() && r.Read("trade")=="Carpenter", "Need a test carpenter.");
                 if (words[2] == "arborist")
                     Require(r.InTestWorld() && r.Read("trade")=="Arborist", "Need a test arborist.");
+                if (words[2] == "potter")
+                    Require(r.InTestWorld() && r.Read("trade")=="Potter", "Need a test potter.");
                 Require(Available(v,who,bed), "Select a free bed first.");
                 Require(pending == null || pending.Decision.IsCompleted, "A decision is still pending.");
                 var start = Hour;
@@ -533,6 +568,7 @@ namespace VillageSample
                     "smith" => "Smithing in exchange for lodging.",
                     "carpentry" => "Carpentry in exchange for lodging.",
                     "arborist" => "Forestry in exchange for lodging.",
+                    "potter" => "Pottery in exchange for lodging.",
                     _ => "Workshop duty in exchange for lodging."
                 };
                 string nextDay = Math.Floor(t.Ends / api.World.Calendar.HoursPerDay) > Math.Floor(t.Starts / api.World.Calendar.HoursPerDay)

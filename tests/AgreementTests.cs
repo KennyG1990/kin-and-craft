@@ -39,6 +39,13 @@ internal static class AgreementTests
             !timber.Allows("owner",t.Person,"arborist",20,arborist.Terms.Ticket) &&
             !timber.Allows("owner",t.Person,"arborist",13,carpenter.Terms.Ticket) &&
             !shop.Allows("owner",t.Person,"arborist",13,carpenter.Terms.Ticket),"arborist scope, expiry and crossed tickets");
+        var potterOffer = await (t with { Ticket=Key(), Duty="potter" }).Consider("potter",90,0);
+        var pottery = Confirm(v,potterOffer);
+        check(pottery.Allows("owner",t.Person,"potter",13,potterOffer.Terms.Ticket) &&
+            !pottery.Allows("owner",t.Person,"arborist",13,potterOffer.Terms.Ticket) &&
+            !pottery.Allows("owner",t.Person,"potter",20,potterOffer.Terms.Ticket) &&
+            !pottery.Allows("owner",t.Person,"potter",13,arborist.Terms.Ticket) &&
+            !timber.Allows("owner",t.Person,"potter",13,arborist.Terms.Ticket),"potter scope, expiry and crossed tickets");
         check(textile.Allows("owner",t.Person,"weave",13,weaving.Terms.Ticket) &&
             !textile.Allows("owner",t.Person,"garden",13,weaving.Terms.Ticket) &&
             !textile.Allows("owner",t.Person,"weave",20,weaving.Terms.Ticket) &&
