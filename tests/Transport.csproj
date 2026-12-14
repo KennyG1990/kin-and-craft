@@ -16,6 +16,7 @@
     <Compile Include="../Villagers/SmithOrder.cs" />
     <Compile Include="../Villagers/ArboristOrder.cs" />
     <Compile Include="../Villagers/PotterOrder.cs" />
+    <Compile Include="../Villagers/GlassOrder.cs" />
     <Compile Include="../Villagers/MillCancellation.cs" />
     <Compile Include="../Villagers/Agreements.cs" />
     <Compile Include="../Villagers/Notices.cs" />

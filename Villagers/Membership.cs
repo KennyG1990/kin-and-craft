@@ -436,6 +436,28 @@ namespace VillageSample
                 supplySlots = storeSlots = null;
                 return result;
             }
+            if (words.Length is 2 or 3 && words[0]=="glass")
+            {
+                Require(long.TryParse(words[1], out long glassId), "Specify a glassmaker.");
+                var glassmaker = api.World.GetEntityById(glassId) as Resident;
+                Require(Near(who,glassmaker) && Permit(glassmaker,uid,"glass")!=null, "Need a nearby contracted glassmaker.");
+                string current=glassmaker.Read("glassOrder");
+                Require(GlassRequest.Matches(current,words.Length==3 ? words[2] : null),
+                    current=="" ? "No prior glass order." :
+                    $"Order already recorded. To request another, use /villagepact glass {glassId} {current}");
+                Require(supply != null && store != null && !supply.Equals(store) &&
+                    supplySlots != null && storeSlots != null &&
+                    ReferenceEquals(supplySlots,Resident.Storehouse(api.World,supply,who)) &&
+                    ReferenceEquals(storeSlots,Resident.Storehouse(api.World,store,who)),
+                    "Select separate supply and store chests first.");
+                var bloomery = who.CurrentBlockSelection?.Position;
+                Require(InBounds(who, v, bloomery) && Resident.ValidBloomery(api.World, bloomery, who),
+                    "Look at an empty, unlit bloomery with chimney within five blocks.");
+                string result = glassmaker.StartGlass(who, supply, supplySlots, bloomery.Copy(), store, storeSlots);
+                supply = store = null;
+                supplySlots = storeSlots = null;
+                return result;
+            }
             if (words.Length == 2 && words[0] is "linen" or "boards")
             {
                 Require(long.TryParse(words[1],out var id), "Specify the resident ID.");
@@ -500,11 +522,11 @@ namespace VillageSample
                 bed = Place(p);
                 return $"Selected bed {Location(p)}.";
             }
-            bool fullDay = words.Length==4 && words[2] is "mill" or "potter" && words[3]=="day";
+            bool fullDay = words.Length==4 && words[2] is "mill" or "potter" or "glass" && words[3]=="day";
             if ((words.Length == 3 || fullDay) && words[0] == "offer")
             {
-                Require(long.TryParse(words[1], out long id) && words[2] is "home" or "mill" or "garden" or "workshop" or "weave" or "carpentry" or "smith" or "arborist" or "potter",
-                    "Choose a nearby resident and home, mill, garden, workshop, weave, carpentry, smith, arborist or potter.");
+                Require(long.TryParse(words[1], out long id) && words[2] is "home" or "mill" or "garden" or "workshop" or "weave" or "carpentry" or "smith" or "arborist" or "potter" or "glass",
+                    "Choose a nearby resident and home, mill, garden, workshop, weave, carpentry, smith, arborist, potter or glass.");
                 var r = api.World.GetEntityById(id) as Resident;
                 Require(Near(who,r) && !r.Assigned && !r.Settling && v.Active(r.Read("identity"),Hour)==null,
                     "Resident unavailable or already a member.");
@@ -518,6 +540,8 @@ namespace VillageSample
                     Require(r.InTestWorld() && r.Read("trade")=="Arborist", "Need a test arborist.");
                 if (words[2] == "potter")
                     Require(r.InTestWorld() && r.Read("trade")=="Potter", "Need a test potter.");
+                if (words[2] == "glass")
+                    Require(r.InTestWorld() && r.Read("trade")=="Glassmaker", "Need a test glassmaker.");
                 Require(Available(v,who,bed), "Select a free bed first.");
                 Require(pending == null || pending.Decision.IsCompleted, "A decision is still pending.");
                 var start = Hour;
@@ -569,6 +593,7 @@ namespace VillageSample
                     "carpentry" => "Carpentry in exchange for lodging.",
                     "arborist" => "Forestry in exchange for lodging.",
                     "potter" => "Pottery in exchange for lodging.",
+                    "glass" => "Glassmaking in exchange for lodging.",
                     _ => "Workshop duty in exchange for lodging."
                 };
                 string nextDay = Math.Floor(t.Ends / api.World.Calendar.HoursPerDay) > Math.Floor(t.Starts / api.World.Calendar.HoursPerDay)

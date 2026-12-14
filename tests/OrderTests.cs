@@ -97,5 +97,6 @@ static class OrderTests
         check(await denied.Settle(walk,false,2)=="declined","refused movement");
         await ArboristTests.Run(check);
         await PotterTests.Run(check);
+        await GlassTests.Run(check);
     }
 }
