@@ -98,6 +98,7 @@ static class OrderTests
         await ArboristTests.Run(check);
         await PotterTests.Run(check);
         await GlassTests.Run(check);
+        await CookBakerTests.Run(check);
         await GardenTests.Run(check);
     }
 }

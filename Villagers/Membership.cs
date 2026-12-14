@@ -458,6 +458,50 @@ namespace VillageSample
                 supplySlots = storeSlots = null;
                 return result;
             }
+            if (words.Length is 2 or 3 && words[0] == "cook")
+            {
+                Require(long.TryParse(words[1], out long cookId), "Specify a cook.");
+                var cook = api.World.GetEntityById(cookId) as Resident;
+                Require(Near(who, cook) && Permit(cook, uid, "cook") != null, "Need a nearby contracted cook.");
+                string current = cook.Read("cookOrder");
+                Require(CookRequest.Matches(current, words.Length == 3 ? words[2] : null),
+                    current == "" ? "No prior cook order." :
+                    $"Order already recorded. To request another, use /villagepact cook {cookId} {current}");
+                Require(supply != null && store != null && !supply.Equals(store) &&
+                    supplySlots != null && storeSlots != null &&
+                    ReferenceEquals(supplySlots, Resident.Storehouse(api.World, supply, who)) &&
+                    ReferenceEquals(storeSlots, Resident.Storehouse(api.World, store, who)),
+                    "Select separate supply and store chests first.");
+                var firepit = who.CurrentBlockSelection?.Position;
+                Require(InBounds(who, v, firepit) && Resident.ValidFirepit(api.World, firepit, who),
+                    "Look at an empty, cold firepit within five blocks.");
+                string result = cook.StartCook(who, supply, supplySlots, firepit.Copy(), store, storeSlots);
+                supply = store = null;
+                supplySlots = storeSlots = null;
+                return result;
+            }
+            if (words.Length is 2 or 3 && words[0] == "baker")
+            {
+                Require(long.TryParse(words[1], out long bakerId), "Specify a baker.");
+                var baker = api.World.GetEntityById(bakerId) as Resident;
+                Require(Near(who, baker) && Permit(baker, uid, "baker") != null, "Need a nearby contracted baker.");
+                string current = baker.Read("bakerOrder");
+                Require(BakerRequest.Matches(current, words.Length == 3 ? words[2] : null),
+                    current == "" ? "No prior baker order." :
+                    $"Order already recorded. To request another, use /villagepact baker {bakerId} {current}");
+                Require(supply != null && store != null && !supply.Equals(store) &&
+                    supplySlots != null && storeSlots != null &&
+                    ReferenceEquals(supplySlots, Resident.Storehouse(api.World, supply, who)) &&
+                    ReferenceEquals(storeSlots, Resident.Storehouse(api.World, store, who)),
+                    "Select separate supply and store chests first.");
+                var oven = who.CurrentBlockSelection?.Position;
+                Require(InBounds(who, v, oven) && Resident.ValidOven(api.World, oven, who),
+                    "Look at an empty, unlit clay oven within five blocks.");
+                string result = baker.StartBaker(who, supply, supplySlots, oven.Copy(), store, storeSlots);
+                supply = store = null;
+                supplySlots = storeSlots = null;
+                return result;
+            }
             if (words.Length == 2 && words[0] is "linen" or "boards")
             {
                 Require(long.TryParse(words[1],out var id), "Specify the resident ID.");
@@ -531,11 +575,11 @@ namespace VillageSample
                 bed = Place(p);
                 return $"Selected bed {Location(p)}.";
             }
-            bool fullDay = words.Length==4 && words[2] is "mill" or "potter" or "glass" && words[3]=="day";
+            bool fullDay = words.Length==4 && words[2] is "mill" or "potter" or "glass" or "cook" or "baker" && words[3]=="day";
             if ((words.Length == 3 || fullDay) && words[0] == "offer")
             {
-                Require(long.TryParse(words[1], out long id) && words[2] is "home" or "mill" or "garden" or "workshop" or "weave" or "carpentry" or "smith" or "arborist" or "potter" or "glass",
-                    "Choose a nearby resident and home, mill, garden, workshop, weave, carpentry, smith, arborist, potter or glass.");
+                Require(long.TryParse(words[1], out long id) && words[2] is "home" or "mill" or "garden" or "workshop" or "weave" or "carpentry" or "smith" or "arborist" or "potter" or "glass" or "cook" or "baker",
+                    "Choose a nearby resident and home, mill, garden, workshop, weave, carpentry, smith, arborist, potter, glass, cook or baker.");
                 var r = api.World.GetEntityById(id) as Resident;
                 Require(Near(who,r) && !r.Assigned && !r.Settling && v.Active(r.Read("identity"),Hour)==null,
                     "Resident unavailable or already a member.");
@@ -551,6 +595,10 @@ namespace VillageSample
                     Require(r.InTestWorld() && r.Read("trade")=="Potter", "Need a test potter.");
                 if (words[2] == "glass")
                     Require(r.InTestWorld() && r.Read("trade")=="Glassmaker", "Need a test glassmaker.");
+                if (words[2] == "cook")
+                    Require(r.InTestWorld() && r.Read("trade")=="Cook", "Need a test cook.");
+                if (words[2] == "baker")
+                    Require(r.InTestWorld() && r.Read("trade")=="Baker", "Need a test baker.");
                 Require(Available(v,who,bed), "Select a free bed first.");
                 Require(pending == null || pending.Decision.IsCompleted, "A decision is still pending.");
                 var start = Hour;
@@ -603,6 +651,8 @@ namespace VillageSample
                     "arborist" => "Forestry in exchange for lodging.",
                     "potter" => "Pottery in exchange for lodging.",
                     "glass" => "Glassmaking in exchange for lodging.",
+                    "cook" => "Cooking in exchange for lodging.",
+                    "baker" => "Baking in exchange for lodging.",
                     _ => "Workshop duty in exchange for lodging."
                 };
                 string nextDay = Math.Floor(t.Ends / api.World.Calendar.HoursPerDay) > Math.Floor(t.Starts / api.World.Calendar.HoursPerDay)

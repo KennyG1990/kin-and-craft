@@ -53,6 +53,20 @@ internal static class AgreementTests
             !glass.Allows("owner",t.Person,"glass",20,glassOffer.Terms.Ticket) &&
             !glass.Allows("owner",t.Person,"glass",13,potterOffer.Terms.Ticket) &&
             !pottery.Allows("owner",t.Person,"glass",13,potterOffer.Terms.Ticket),"glass scope, expiry and crossed tickets");
+        var cookOffer = await (t with { Ticket=Key(), Duty="cook" }).Consider("cook",90,0);
+        var cooking = Confirm(v,cookOffer);
+        check(cooking.Allows("owner",t.Person,"cook",13,cookOffer.Terms.Ticket) &&
+            !cooking.Allows("owner",t.Person,"baker",13,cookOffer.Terms.Ticket) &&
+            !cooking.Allows("owner",t.Person,"cook",20,cookOffer.Terms.Ticket) &&
+            !cooking.Allows("owner",t.Person,"cook",13,glassOffer.Terms.Ticket) &&
+            !glass.Allows("owner",t.Person,"cook",13,glassOffer.Terms.Ticket),"cook scope, expiry and crossed tickets");
+        var bakerOffer = await (t with { Ticket=Key(), Duty="baker" }).Consider("baker",90,0);
+        var baking = Confirm(v,bakerOffer);
+        check(baking.Allows("owner",t.Person,"baker",13,bakerOffer.Terms.Ticket) &&
+            !baking.Allows("owner",t.Person,"cook",13,bakerOffer.Terms.Ticket) &&
+            !baking.Allows("owner",t.Person,"baker",20,bakerOffer.Terms.Ticket) &&
+            !baking.Allows("owner",t.Person,"baker",13,cookOffer.Terms.Ticket) &&
+            !cooking.Allows("owner",t.Person,"baker",13,cookOffer.Terms.Ticket),"baker scope, expiry and crossed tickets");
         check(textile.Allows("owner",t.Person,"weave",13,weaving.Terms.Ticket) &&
             !textile.Allows("owner",t.Person,"garden",13,weaving.Terms.Ticket) &&
             !textile.Allows("owner",t.Person,"weave",20,weaving.Terms.Ticket) &&
