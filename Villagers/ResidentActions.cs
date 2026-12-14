@@ -53,13 +53,20 @@ namespace VillageSample
             bool garden = Read("job") == "garden";
             bool weaving = Read("job") == "weave";
             bool sawing = Read("job") == "carpentry";
-            var slots = garden || weaving || sawing ? Storehouse(World, site, owner) :
-                workshop ? Basket(World, site, owner) : Quern(World, site, owner);
-            if (sawing && (slots == null || lumber == null)) { Decline("Inspect timber stock before reassigning"); return; }
-            if (weaving && (slots == null || textiles == null)) { Decline("Inspect the flax chest before reassigning"); return; }
-            if (garden && (slots == null || nursery == null)) { Decline("Select the nursery again"); return; }
-            if (workshop && slots == null) { Decline("Workshop unavailable"); return; }
-            if (slots == null) { Decline("Quern unavailable"); return; }
+            var slots = garden && seedlingCheck != null ? null
+                : garden || weaving || sawing ? Storehouse(World, site, owner)
+                : workshop ? Basket(World, site, owner) : Quern(World, site, owner);
+            if (garden)
+            {
+                if (seedlingCheck == null && (slots == null || nursery == null)) { Decline("Select the nursery again"); return; }
+            }
+            else
+            {
+                if (sawing && (slots == null || lumber == null)) { Decline("Inspect timber stock before reassigning"); return; }
+                if (weaving && (slots == null || textiles == null)) { Decline("Inspect the flax chest before reassigning"); return; }
+                if (workshop && slots == null) { Decline("Workshop unavailable"); return; }
+                if (slots == null) { Decline("Quern unavailable"); return; }
+            }
             bool near = Adjacent(site);
             if (!sawing && !weaving && !garden && !workshop && near && action == null && (slots[0].Empty || !slots[1].Empty))
             {

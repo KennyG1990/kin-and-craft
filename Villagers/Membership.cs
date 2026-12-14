@@ -487,6 +487,15 @@ namespace VillageSample
                 supplySlots = null;
                 return result;
             }
+            if (words.Length == 2 && words[0] == "check-seedling")
+            {
+                Require(long.TryParse(words[1], out var id), "Specify the resident ID.");
+                var r = api.World.GetEntityById(id) as Resident;
+                Require(Near(who, r) && Permit(r, uid, "garden") != null, "Need a nearby contracted gardener.");
+                var target = who.CurrentBlockSelection?.Position;
+                Require(InBounds(who, v, target), "Look at the nursery bed or oak.");
+                return r.CheckSeedling(who, target);
+            }
             if (words.Length == 2 && words[0] is "deliver" or "retry")
             {
                 Require(long.TryParse(words[1], out var id), "Specify the resident ID.");

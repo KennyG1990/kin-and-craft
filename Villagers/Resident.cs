@@ -250,7 +250,7 @@ namespace VillageSample
                         }.Init());
                     if (!working && AnimManager.IsAnimationActive(swing)) AnimManager.StopAnimation(swing);
                     const string walk="balanced-walk";
-                    bool moving=Alive && Read("job") is "smith" or "arborist" or "potter" or "glass" && Read("decision")=="walk";
+                    bool moving=Alive && Read("job") is "smith" or "arborist" or "potter" or "glass" or "garden" && Read("decision")=="walk";
                     if (moving && !AnimManager.IsAnimationActive(walk))
                         AnimManager.StartAnimation(new AnimationMetaData {
                             Code=walk, Animation=walk, BlendMode=EnumAnimationBlendMode.Average
