@@ -43,6 +43,7 @@ namespace VillageSample
             if (trade == "Weaver") Write("choice","weave");
             if (trade == "Smith") Write("choice","smith");
             if (trade == "Carpenter") Write("choice","carpentry");
+            if (trade == "Arborist") Write("choice","arborist");
             Write("story", story);
             Write("activity", "Available for discussion");
             Stat("energy", Village.ArrivalEnergy(Api, person));

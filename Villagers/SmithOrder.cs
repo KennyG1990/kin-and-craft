@@ -53,7 +53,7 @@ namespace VillageSample
                             tick,access=true,accepting=siteId=="store",
                             tools=siteId is "store" or "start" ? Array.Empty<string>() : new[]{siteId} });
                     string site=stage=="deposit" ? "store" : SmithOps.Single(o=>o.verb==stage).site;
-                    return await RequestWork(order,stage,site,1,true);
+                    return await RequestWork(order, stage, site, 1, "smithing", SmithOutput, false);
                 }
                 catch { failed=true; throw; }
                 finally { cancel.CancelAfter(System.Threading.Timeout.Infinite); }

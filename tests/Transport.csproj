@@ -14,6 +14,7 @@
     <Compile Include="../Villagers/DaySave.cs" />
     <Compile Include="../Villagers/MillOrder.cs" />
     <Compile Include="../Villagers/SmithOrder.cs" />
+    <Compile Include="../Villagers/ArboristOrder.cs" />
     <Compile Include="../Villagers/MillCancellation.cs" />
     <Compile Include="../Villagers/Agreements.cs" />
     <Compile Include="../Villagers/Notices.cs" />

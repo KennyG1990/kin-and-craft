@@ -95,5 +95,6 @@ static class OrderTests
         using var denied = Fresh(90);
         var walk = await denied.NextMill(order,"fetch",23);
         check(await denied.Settle(walk,false,2)=="declined","refused movement");
+        await ArboristTests.Run(check);
     }
 }

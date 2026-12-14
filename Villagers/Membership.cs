@@ -382,6 +382,27 @@ namespace VillageSample
                     $"Order already recorded. To request another, use /villagepact hammer {smithId} {current}");
                 return smith.StartSmith(who);
             }
+            if (words.Length is 2 or 3 && words[0]=="timber")
+            {
+                Require(long.TryParse(words[1], out long arboristId), "Specify an arborist.");
+                var arborist = api.World.GetEntityById(arboristId) as Resident;
+                Require(Near(who,arborist) && Permit(arborist,uid,"arborist")!=null, "Need a nearby contracted arborist.");
+                string current=arborist.Read("arboristOrder");
+                Require(ArboristRequest.Matches(current,words.Length==3 ? words[2] : null),
+                    current=="" ? "No prior timber order." :
+                    $"Order already recorded. To request another, use /villagepact timber {arboristId} {current}");
+                Require(supply != null && store != null && !supply.Equals(store) &&
+                    supplySlots != null && storeSlots != null &&
+                    ReferenceEquals(supplySlots,Resident.Storehouse(api.World,supply,who)) &&
+                    ReferenceEquals(storeSlots,Resident.Storehouse(api.World,store,who)),
+                    "Select separate tool and store chests first.");
+                var tree = who.CurrentBlockSelection?.Position;
+                Require(InBounds(who,v,tree), "Look at the marked tree base within five blocks.");
+                string result = arborist.StartArborist(who,supply,supplySlots,tree.Copy(),store,storeSlots);
+                supply = store = null;
+                supplySlots = storeSlots = null;
+                return result;
+            }
             if (words.Length == 2 && words[0] is "linen" or "boards")
             {
                 Require(long.TryParse(words[1],out var id), "Specify the resident ID.");
@@ -449,8 +470,8 @@ namespace VillageSample
             bool fullDay = words.Length==4 && words[2]=="mill" && words[3]=="day";
             if ((words.Length == 3 || fullDay) && words[0] == "offer")
             {
-                Require(long.TryParse(words[1], out long id) && words[2] is "home" or "mill" or "garden" or "workshop" or "weave" or "carpentry" or "smith",
-                    "Choose a nearby resident and home, mill, garden, workshop, weave, carpentry or smith.");
+                Require(long.TryParse(words[1], out long id) && words[2] is "home" or "mill" or "garden" or "workshop" or "weave" or "carpentry" or "smith" or "arborist",
+                    "Choose a nearby resident and home, mill, garden, workshop, weave, carpentry, smith or arborist.");
                 var r = api.World.GetEntityById(id) as Resident;
                 Require(Near(who,r) && !r.Assigned && !r.Settling && v.Active(r.Read("identity"),Hour)==null,
                     "Resident unavailable or already a member.");
@@ -460,6 +481,8 @@ namespace VillageSample
                     Require(r.InTestWorld() && r.Read("trade")=="Smith", "Need a test smith.");
                 if (words[2] == "carpentry")
                     Require(r.InTestWorld() && r.Read("trade")=="Carpenter", "Need a test carpenter.");
+                if (words[2] == "arborist")
+                    Require(r.InTestWorld() && r.Read("trade")=="Arborist", "Need a test arborist.");
                 Require(Available(v,who,bed), "Select a free bed first.");
                 Require(pending == null || pending.Decision.IsCompleted, "A decision is still pending.");
                 var start = Hour;
@@ -509,6 +532,7 @@ namespace VillageSample
                     "weave" => "Weaving in exchange for lodging.",
                     "smith" => "Smithing in exchange for lodging.",
                     "carpentry" => "Carpentry in exchange for lodging.",
+                    "arborist" => "Forestry in exchange for lodging.",
                     _ => "Workshop duty in exchange for lodging."
                 };
                 string nextDay = Math.Floor(t.Ends / api.World.Calendar.HoursPerDay) > Math.Floor(t.Starts / api.World.Calendar.HoursPerDay)

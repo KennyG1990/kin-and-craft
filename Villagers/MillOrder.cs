@@ -93,13 +93,14 @@ namespace VillageSample
                             revision=++millRevision, tick, access=true, accepting=false, tools=new[] { "quern" } });
                         resurvey=false;
                     }
-                    return await RequestWork(order,stage,site,duration,false);
+                    return await RequestWork(order, stage, site, duration, "milling",
+                        s => s switch { "fetch" => "load", "load" => "grind", "grind" => "collect", _ => "deposit" }, true);
                 }
                 catch { failed=true; throw; }
                 finally { cancel.CancelAfter(System.Threading.Timeout.Infinite); }
             }
 
-            async Task<Step> RequestWork(string order,string stage,string site,int duration,bool smith)
+            async Task<Step> RequestWork(string order, string stage, string site, int duration, string procedureId, Func<string, string> nextOutput, bool allowRest)
             {
                 long start = tick;
                 await Advance(start + 1);
@@ -113,7 +114,7 @@ namespace VillageSample
                 long due = s.GetProperty("dueTick").GetInt64();
                 string verb;
                 input = output = null;
-                if (!smith && purpose=="act" && destination==person.GetProperty("place").GetString() &&
+                if (allowRest && purpose=="act" && destination==person.GetProperty("place").GetString() &&
                     s.GetProperty("actionId").GetString()=="rest" && s.GetProperty("targetId").GetString()=="pause")
                     verb = "rest";
                 else if (purpose=="seek" && destination==site && !s.TryGetProperty("work",out _))
@@ -127,10 +128,9 @@ namespace VillageSample
                     if (destination!=site || person.GetProperty("place").GetString()!=site ||
                         w.GetProperty("orderId").GetString()!=order || w.GetProperty("subjectId").GetString()!=subject ||
                         w.GetProperty("quantity").GetInt32()!=1 || w.GetProperty("source").GetString()!="server" ||
-                        w.GetProperty("procedureId").GetString()!=(smith ? "smithing" : "milling") || w.GetProperty("version").GetInt32()!=1 ||
+                        w.GetProperty("procedureId").GetString()!=procedureId || w.GetProperty("version").GetInt32()!=1 ||
                         purpose!=(stage=="deposit" ? "deliver" : "operate") || input!=stage || verb!=stage ||
-                        (smith ? output!=SmithOutput(stage) :
-                        output!=(stage switch { "fetch"=>"load", "load"=>"grind", "grind"=>"collect", _=>"deposit" })))
+                        output!=nextOutput(stage))
                         throw new InvalidDataException("Unverified work request.");
                 }
                 int length = verb=="rest" ? 40 : verb=="grind" ? duration : 1;
