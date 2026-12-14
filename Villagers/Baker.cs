@@ -52,6 +52,15 @@ namespace VillageSample
                 slot.Itemstack.Collectible.Code.ToString() == "game:" + code, reason);
         }
 
+        static bool VerifyWaterCount(ItemStack stack, int expectedCount)
+        {
+            if (stack?.Block is not BlockLiquidContainerBase liquid) return false;
+            var content = liquid.GetContent(stack);
+            return expectedCount == 0
+                ? content == null && liquid.IsEmpty(stack)
+                : content?.Collectible?.Code?.ToString() == "game:waterportion" && content.StackSize == expectedCount;
+        }
+
         static void TransferBaker(IWorldAccessor world, ItemSlot from, ItemSlot to, int count, string expectedCode, string reason)
         {
             VerifyBaker(!from.Empty && from.StackSize >= count && to.Empty &&
@@ -274,15 +283,15 @@ namespace VillageSample
                         r.RequiresTrait == null && r.Output?.Code?.ToString() == "game:dough-spelt" && r.Output.Quantity == 1 &&
                         r.ResolvedIngredients?.Length == 2 && r.Matches(owner, World, grid, 2)).Take(2).ToArray();
                     VerifyBaker(recipes.Length == 1, $"Expected one spelt dough recipe, found {recipes.Length}");
-                    var dough = recipes[0].Output.ResolvedItemStack?.Clone();
+                    var outSlot = new DummySlot();
+                    recipes[0].GenerateOutputStack(grid, outSlot);
+                    var dough = outSlot.Itemstack;
                     VerifyBaker(dough != null && dough.StackSize == 1 && dough.Collectible.Code.ToString() == "game:dough-spelt",
                         "Invalid dough recipe output");
                     Write("unsettled", a.Intent.Token);
                     VerifyBaker(recipes[0].ConsumeInput(owner, grid, 2) && grid[1].Empty && !grid[0].Empty &&
                         grid[0].Itemstack.Collectible.Code.ToString() == "game:woodbucket" &&
-                        grid[0].Itemstack.Block is BlockLiquidContainerBase afterBucket &&
-                        afterBucket.GetContent(grid[0].Itemstack)?.Collectible?.Code?.ToString() == "game:waterportion" &&
-                        afterBucket.GetContent(grid[0].Itemstack)?.StackSize == b.StartWaterCount - 100,
+                        VerifyWaterCount(grid[0].Itemstack, b.StartWaterCount - 100),
                         "Dough recipe consumption did not deduct 1 L water cleanly");
                     pack[1].Itemstack = grid[0].Itemstack;
                     pack[0].Itemstack = dough;
@@ -293,7 +302,7 @@ namespace VillageSample
 
                 case "preheat":
                     Write("activity", "Loading firewood and lighting clay oven");
-                    if (a.Time < 1f) return false;
+                    if (a.Time < 4f) return false;
                     VerifyBaker(ValidOven(World, b.OvenPos, owner), "Clay oven unavailable for preheating");
                     RequireBakerStack(pack[2], "firewood", 4, "Missing carried firewood");
                     RequireBakerStack(pack[3], "firestarter", 1, "Missing carried firestarter");
@@ -381,9 +390,7 @@ namespace VillageSample
                     TransferBaker(World, pack[1], destSupply[1], 1, "woodbucket", "Cannot return water bucket");
                     TransferBaker(World, pack[3], destSupply[3], 1, "firestarter", "Cannot return firestarter");
                     VerifyBaker(pack[1].Empty && pack[3].Empty &&
-                        destSupply[1].Itemstack.Block is BlockLiquidContainerBase returnedBucket &&
-                        returnedBucket.GetContent(destSupply[1].Itemstack)?.Collectible?.Code?.ToString() == "game:waterportion" &&
-                        returnedBucket.GetContent(destSupply[1].Itemstack)?.StackSize == b.StartWaterCount - 100 &&
+                        VerifyWaterCount(destSupply[1].Itemstack, b.StartWaterCount - 100) &&
                         destSupply[3].Itemstack.Collectible.GetRemainingDurability(destSupply[3].Itemstack) == b.StartFirestarter - 1,
                         "Unconfirmed water bucket or firestarter state on return");
                     Carrier().storeInv();

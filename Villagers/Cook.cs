@@ -32,11 +32,18 @@ namespace VillageSample
                 !MayHandle(world, pos, owner) ||
                 world.Claims.TestAccess(owner, pos, EnumBlockAccessFlags.Use) != EnumWorldAccessResponse.Granted)
                 return false;
-            if (map.GetBlockEntity(pos) is not BlockEntityFirepit pit || pit.IsBurning || pit.IsSmoldering ||
-                !pit.Inventory.All(s => s.Empty))
+            if (map.GetBlock(pos)?.Code?.ToString() != "game:firepit-cold" ||
+                map.GetBlockEntity(pos) is not BlockEntityFirepit pit || pit.Inventory is not InventorySmelting ||
+                pit.IsBurning || pit.IsSmoldering || pit.Inventory.PutLocked || pit.Inventory.TakeLocked ||
+                world.AllOnlinePlayers.Any(pit.Inventory.HasOpened) || !pit.Inventory.All(s => s.Empty))
                 return false;
             return BlockFacing.HORIZONTALS.Any(f => FootingCell(world, pos.AddCopy(f)));
         }
+
+        static bool IsEmptyBowl(ItemStack stack) =>
+            stack?.Block is BlockLiquidContainerBase liquid && liquid.IsEmpty(stack) &&
+            liquid.GetContent(stack) == null && stack.Attributes["contents"] == null &&
+            stack.Attributes["ucontents"] == null;
 
         static void RequireCookStack(ItemSlot slot, string code, int minCount, string reason)
         {
@@ -72,6 +79,7 @@ namespace VillageSample
             RequireCookStack(supply[1], "bowl-blue-fired", 1, "Need a fired bowl in slot 2 of supply chest");
             VerifyCook(supply[1].Itemstack.Block?.Attributes?["mealBlockCode"].AsString() == "bowl-blue-meal",
                 "Slot 2 must be a serving bowl");
+            VerifyCook(IsEmptyBowl(supply[1].Itemstack), "Slot 2 must hold an empty serving bowl");
             RequireCookStack(supply[2], "grain-spelt", 4, "Need at least 4 spelt grain in slot 3 of supply chest");
             RequireCookStack(supply[3], "firewood", 3, "Need at least 3 firewood in slot 4 of supply chest");
             var fuelCombust = supply[3].Itemstack.Collectible.GetCombustibleProperties(World, supply[3].Itemstack, null);
@@ -221,6 +229,7 @@ namespace VillageSample
                     VerifyCook(ReferenceEquals(supply, b.Supply) && pack.All(s => s.Empty), "Check supply chest and pack");
                     RequireCookStack(supply[0], "claypot-blue-fired", 1, "Missing clay pot");
                     RequireCookStack(supply[1], "bowl-blue-fired", 1, "Missing bowl");
+                    VerifyCook(IsEmptyBowl(supply[1].Itemstack), "Bowl in slot 2 is not empty");
                     RequireCookStack(supply[2], "grain-spelt", 4, "Missing spelt grain");
                     RequireCookStack(supply[3], "firewood", 3, "Missing firewood");
                     RequireCookStack(supply[4], "firestarter", 1, "Missing firestarter");
@@ -286,7 +295,7 @@ namespace VillageSample
                         ?? throw new InvalidOperationException("Firepit destroyed before cooking finished");
                     if (cookPit.outputSlot.Empty)
                     {
-                        VerifyCook(cookPit.IsBurning || (!cookPit.inputSlot.Empty && !cookPit.fuelSlot.Empty),
+                        VerifyCook(cookPit.IsBurning || (cookPit.IsSmoldering && !cookPit.inputSlot.Empty && !cookPit.fuelSlot.Empty),
                             "Firepit cooking interrupted before meal finished");
                         Write("activity", $"Cooking spelt porridge · {cookPit.furnaceTemperature:0} C");
                         return false;

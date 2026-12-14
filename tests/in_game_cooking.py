@@ -75,11 +75,12 @@ COOK_HELPER = r"""
             return TextCommandResult.Error("Wrong fixture");
 
         var cookSupply = new BlockPos(512047, 4, 512005, 0);
+        var cookStore = new BlockPos(512049, 4, 512005, 0);
         var cookPit = new BlockPos(512046, 4, 512008, 0);
         var bakerSupply = new BlockPos(512056, 4, 512006, 0);
         var bakerStore = new BlockPos(512057, 4, 512008, 0);
 
-        if (op is "seed-cook-no-pot" or "seed-cook" or "clear-cook-supply")
+        if (op is "seed-cook-no-pot" or "seed-cook-filled-bowl" or "seed-cook" or "clear-cook-supply")
         {
             if (map.GetBlockEntity(cookSupply) is not IBlockEntityContainer box || box.Inventory.Count != 16)
                 return TextCommandResult.Error("Missing cook supply chest");
@@ -90,16 +91,20 @@ COOK_HELPER = r"""
                 return TextCommandResult.Success("Cleared cook supply");
             }
             bool full = op == "seed-cook";
+            var bowl = new ItemStack(w.GetBlock(new AssetLocation("game:bowl-blue-fired")), full ? 2 : 1);
+            if (op == "seed-cook-filled-bowl")
+                ((BlockLiquidContainerBase)bowl.Block).SetContent(bowl, new ItemStack(w.GetItem(new AssetLocation("game:waterportion")), 100));
             var items = new[] {
-                (1, new ItemStack(w.GetBlock(new AssetLocation("game:bowl-blue-fired")), full ? 2 : 1)),
+                (1, bowl),
                 (2, new ItemStack(w.GetItem(new AssetLocation("game:grain-spelt")), full ? 8 : 4)),
                 (3, new ItemStack(w.GetItem(new AssetLocation("game:firewood")), full ? 6 : 3)),
                 (4, new ItemStack(w.GetItem(new AssetLocation("game:firestarter")), 1)),
             };
-            if (full)
+            if (op is "seed-cook" or "seed-cook-filled-bowl")
             {
-                var pot = new ItemStack(w.GetBlock(new AssetLocation("game:claypot-blue-fired")), 2);
-                if (new DummySlot(pot).TryPutInto(w, box.Inventory[0], 2) != 2)
+                var pot = new ItemStack(w.GetBlock(new AssetLocation("game:claypot-blue-fired")), full ? 2 : 1);
+                int potNeed = pot.StackSize;
+                if (new DummySlot(pot).TryPutInto(w, box.Inventory[0], potNeed) != potNeed)
                     return TextCommandResult.Error("Cannot put clay pot");
             }
             foreach (var (idx, stack) in items)
@@ -109,20 +114,51 @@ COOK_HELPER = r"""
                     return TextCommandResult.Error("Cannot seed cook supply at " + idx);
             }
             map.GetBlockEntity(cookSupply).MarkDirty(true);
-            return TextCommandResult.Success(full ? "Seeded cook supply" : "Seeded cook supply without pot");
+            return TextCommandResult.Success(op == "seed-cook" ? "Seeded cook supply"
+                : op == "seed-cook-filled-bowl" ? "Seeded cook supply with filled bowl"
+                : "Seeded cook supply without pot");
         }
 
-        if (op == "reset-firepit")
+        if (op is "set-pit-construct" or "reset-firepit")
         {
-            var cold = w.GetBlock(new AssetLocation("game:firepit-cold"));
-            if (cold == null) return TextCommandResult.Error("Missing firepit-cold");
+            string code = op == "set-pit-construct" ? "game:firepit-construct1" : "game:firepit-cold";
+            var pitBlock = w.GetBlock(new AssetLocation(code));
+            if (pitBlock == null) return TextCommandResult.Error("Missing " + code);
             map.SetBlock(0, cookPit);
-            map.SetBlock(cold.Id, cookPit);
+            map.SetBlock(pitBlock.Id, cookPit);
             map.MarkBlockDirty(cookPit);
-            return TextCommandResult.Success("Reset firepit");
+            return TextCommandResult.Success(op == "set-pit-construct" ? "Set firepit-construct1" : "Reset firepit");
         }
 
-        if (op is "seed-baker-empty" or "fill-bucket")
+        if (op is "crowd-cook-store" or "uncrowd-cook-store")
+        {
+            if (map.GetBlockEntity(cookStore) is not IBlockEntityContainer box || box.Inventory.Count != 16)
+                return TextCommandResult.Error("Missing cook store chest");
+            var inv = box.Inventory;
+            if (op == "crowd-cook-store")
+            {
+                var sticks = new DummySlot(new ItemStack(w.GetItem(new AssetLocation("game:stick")), 16));
+                foreach (var s in inv)
+                {
+                    if (!s.Empty) continue;
+                    if (sticks.TryPutInto(w, s, 1) != 1) return TextCommandResult.Error("Cannot crowd cook store");
+                }
+                map.GetBlockEntity(cookStore).MarkDirty(true);
+                return TextCommandResult.Success("Cook store crowded");
+            }
+            foreach (var s in inv)
+            {
+                if (s.Itemstack?.Collectible?.Code?.ToString() == "game:stick")
+                {
+                    s.Itemstack = null;
+                    s.MarkDirty();
+                }
+            }
+            map.GetBlockEntity(cookStore).MarkDirty(true);
+            return TextCommandResult.Success("Cook store uncrowded");
+        }
+
+        if (op is "seed-baker-empty" or "fill-bucket" or "fill-bucket-1l")
         {
             if (map.GetBlockEntity(bakerSupply) is not IBlockEntityContainer box || box.Inventory.Count != 16)
                 return TextCommandResult.Error("Missing baker supply chest");
@@ -145,10 +181,11 @@ COOK_HELPER = r"""
             if (slot.Itemstack?.Block is not BlockLiquidContainerBase liquid ||
                 slot.Itemstack.Collectible.Code.ToString() != "game:woodbucket")
                 return TextCommandResult.Error("Expected woodbucket in slot 2");
-            liquid.SetContent(slot.Itemstack, new ItemStack(w.GetItem(new AssetLocation("game:waterportion")), 500));
+            int amount = op == "fill-bucket-1l" ? 100 : 500;
+            liquid.SetContent(slot.Itemstack, new ItemStack(w.GetItem(new AssetLocation("game:waterportion")), amount));
             slot.MarkDirty();
             map.GetBlockEntity(bakerSupply).MarkDirty(true);
-            return TextCommandResult.Success("Filled bucket with 5 L water");
+            return TextCommandResult.Success(amount == 100 ? "Filled bucket with 1 L water" : "Filled bucket with 5 L water");
         }
 
         if (op is "crowd-baker-store" or "uncrowd-baker-store")
@@ -302,9 +339,19 @@ def dispatch_baker(who, prev_order=""):
     command("villagepact baker " + who + suffix, "Baking ordered.")
 
 
+def station_view(pos, expected_block=None):
+    view = tool("vs_get_block", x=pos[0], y=pos[1], z=pos[2])
+    assert view["block"] == view["server"]["block"], view
+    if expected_block is not None:
+        assert view["block"] == expected_block, view
+    assert view["server"]["inventory"]["slots"] == view["inventory"]["slots"], view
+    return view
+
+
 def watch_cook(who_id, expected_orders, timeout=140):
     before_lines = len(log_lines())
     rows = []
+    seen_cooking = False
     start = time.monotonic()
     while time.monotonic() - start < timeout:
         s, c = read_resident("villagersample:resident-pia")
@@ -315,6 +362,13 @@ def watch_cook(who_id, expected_orders, timeout=140):
         if not rows or rows[-1][3:] != row[3:]:
             print("[Pia]", row, flush=True)
         rows.append(row)
+        if not seen_cooking and w.get("village:decision") == "cook":
+            pit_mid = station_view(COOK_PIT, "game:firepit-lit")
+            save("cook-pit-active", pit_mid)
+            pit_items = [(sl["index"], sl["code"], sl["count"]) for sl in pit_mid["server"]["inventory"]["slots"] if sl["count"]]
+            assert any(code == "game:firewood" for _, code, _ in pit_items), pit_items
+            assert any(code == "game:claypot-blue-fired" for _, code, _ in pit_items), pit_items
+            seen_cooking = True
         if w.get("village:job") == "blocked":
             raise RuntimeError("Cook blocked: " + str(w.get("village:activity")) + " / " + str(w.get("village:cookProblem")))
         if w.get("village:result") == "deposit completed" and w.get("village:job") == "done" and s["watched"] == c["watched"]:
@@ -322,6 +376,7 @@ def watch_cook(who_id, expected_orders, timeout=140):
         time.sleep(0.2)
     else:
         raise AssertionError("Timed out waiting for Cook Pia")
+    assert seen_cooking, "Never observed firepit cooking on server and client"
 
     save("cook-order1-trace", rows)
     s, c = h.wait(lambda: (lambda p: p if p[0]["watched"] == p[1]["watched"] else None)(read_resident("villagersample:resident-pia")), 5)
@@ -345,6 +400,8 @@ def watch_cook(who_id, expected_orders, timeout=140):
 def watch_baker(who_id, expected_orders, timeout=240):
     before_lines = len(log_lines())
     rows = []
+    seen_dough_transit = False
+    seen_baking = False
     start = time.monotonic()
     while time.monotonic() - start < timeout:
         s, c = read_resident("villagersample:resident-otto")
@@ -355,6 +412,17 @@ def watch_baker(who_id, expected_orders, timeout=240):
         if not rows or rows[-1][3:] != row[3:]:
             print("[Otto]", row, flush=True)
         rows.append(row)
+        if not seen_dough_transit and w.get("village:decision") == "preheat":
+            pack_s = [(sl["code"], sl["count"]) for sl in s["villagerInventory"]["slots"] if sl["count"]]
+            pack_c = [(sl["code"], sl["count"]) for sl in c["villagerInventory"]["slots"] if sl["count"]]
+            if ("game:dough-spelt", 1) in pack_s and pack_s == pack_c and ("game:woodbucket", 1) in pack_s:
+                seen_dough_transit = True
+        if not seen_baking and w.get("village:decision") == "bake":
+            oven_mid = station_view(BAKER_OVEN, "game:clayoven-south")
+            save("baker-oven-active", oven_mid)
+            oven_items = [(sl["index"], sl["code"], sl["count"]) for sl in oven_mid["server"]["inventory"]["slots"] if sl["count"]]
+            assert any(code in ("game:dough-spelt", "game:bread-spelt-partbaked", "game:bread-spelt-perfect") for _, code, _ in oven_items), oven_items
+            seen_baking = True
         if w.get("village:job") == "blocked":
             raise RuntimeError("Baker blocked: " + str(w.get("village:activity")) + " / " + str(w.get("village:bakerProblem")))
         if w.get("village:result") == "deposit completed" and w.get("village:job") == "done" and s["watched"] == c["watched"]:
@@ -362,6 +430,8 @@ def watch_baker(who_id, expected_orders, timeout=240):
         time.sleep(0.25)
     else:
         raise AssertionError("Timed out waiting for Baker Otto")
+    assert seen_dough_transit, "Never observed dough+woodbucket transit in Otto villagerInventory"
+    assert seen_baking, "Never observed clay oven baking on server and client"
 
     save("baker-order1-trace", rows)
     s, c = h.wait(lambda: (lambda p: p if p[0]["watched"] == p[1]["watched"] else None)(read_resident("villagersample:resident-otto")), 5)
@@ -414,7 +484,9 @@ def verify_cook_state(name, label):
     return items, ss[4]["condition"]
 
 
-def verify_baker_state(name, label):
+def verify_baker_state(name, label, expected_water=None):
+    if expected_water is None:
+        expected_water = dict(liquidCode=None, liquidCount=0, litres=0)
     store = chest_view(BAKER_STORE, "game:chest-west", name)
     save(label + "-baker-store", store)
     slots = [s for s in store["server"]["inventory"]["slots"] if s["count"]]
@@ -431,7 +503,7 @@ def verify_baker_state(name, label):
         (3, "game:firestarter", 1),
     ]
     assert items == expected, (items, expected)
-    assert ss[1]["condition"] == dict(liquidCode="game:waterportion", liquidCount=400, litres=4), ss[1]
+    assert ss[1]["condition"] == expected_water, (ss[1], expected_water)
     assert ss[3]["condition"] == dict(nominal=20, remaining=19, explicitWear=True), ss[3]
     return items, ss[1]["condition"], ss[3]["condition"]
 
@@ -488,6 +560,9 @@ def run():
                           "Cooking in exchange for lodging.", "cook-ticket")
     command("villagepact roster", "population 1")
 
+    pit_initial = station_view(COOK_PIT, "game:firepit-cold")
+    assert all(sl["count"] == 0 for sl in pit_initial["server"]["inventory"]["slots"]), pit_initial
+
     command("cookfix seed-cook-no-pot", "Seeded cook supply without pot")
     aim(COOK_SUPPLY, COOK_SUPPLY_STAND)
     command("villagepact supply", "Selected supply at ")
@@ -498,10 +573,38 @@ def run():
     aim(COOK_SUPPLY, COOK_SUPPLY_STAND)
     command("villagepact cook " + pia_id, "Look at an empty, cold firepit within five blocks.", True)
 
+    command("cookfix seed-cook-filled-bowl", "Seeded cook supply with filled bowl")
+    aim(COOK_SUPPLY, COOK_SUPPLY_STAND)
+    command("villagepact supply", "Selected supply at ")
+    aim(COOK_STORE, COOK_STORE_STAND)
+    command("villagepact store", "Selected store at ")
+    aim(COOK_PIT, COOK_PIT_STAND)
+    command("villagepact cook " + pia_id, "Slot 2 must hold an empty serving bowl", True)
+
     command("cookfix seed-cook", "Seeded cook supply")
+    command("cookfix set-pit-construct", "Set firepit-construct1")
+    aim(COOK_SUPPLY, COOK_SUPPLY_STAND)
+    command("villagepact supply", "Selected supply at ")
+    aim(COOK_STORE, COOK_STORE_STAND)
+    command("villagepact store", "Selected store at ")
+    aim(COOK_PIT, COOK_PIT_STAND)
+    command("villagepact cook " + pia_id, "Look at an empty, cold firepit within five blocks.", True)
+    command("cookfix reset-firepit", "Reset firepit")
+
+    command("cookfix crowd-cook-store", "Cook store crowded")
+    aim(COOK_SUPPLY, COOK_SUPPLY_STAND)
+    command("villagepact supply", "Selected supply at ")
+    aim(COOK_STORE, COOK_STORE_STAND)
+    command("villagepact store", "Selected store at ")
+    aim(COOK_PIT, COOK_PIT_STAND)
+    command("villagepact cook " + pia_id, "Store needs at least two free slots for cooked meal vessels", True)
+    command("cookfix uncrowd-cook-store", "Cook store uncrowded")
+
     dispatch_cook(pia_id)
     cook_order1 = watch_cook(pia_s["id"], 1, timeout=140)
     verify_cook_state(name, "order1")
+    pit_after = station_view(COOK_PIT)
+    assert all(sl["count"] == 0 for sl in pit_after["server"]["inventory"]["slots"]), pit_after
     p_after, _ = read_resident("villagersample:resident-pia")
     aim((p_after["x"], 4.8, p_after["z"]), COOK_STORE_STAND)
     photo("cook39-pia")
@@ -525,10 +628,13 @@ def run():
     assert revoked_pia["watched"]["village:orders"] == "1"
     verify_cook_state(name, "revoked")
 
-    # ---------------- Phase B: Baker Otto ----------------
+    # ---------------- Phase B: Baker Otto (exact 1 L -> 0 L water boundary) ----------------
     _, baker_ticket = hire("villagersample:resident-otto", "baker", BED_1, BED_1_STAND, BAKER_OVEN_STAND,
                            "Baking in exchange for lodging.", "baker-ticket")
     command("villagepact roster", "population 1")
+
+    oven_initial = station_view(BAKER_OVEN, "game:clayoven-south")
+    assert all(sl["count"] == 0 for sl in oven_initial["server"]["inventory"]["slots"]), oven_initial
 
     command("cookfix seed-baker-empty", "Seeded baker supply with empty bucket")
     empty_view = chest_view(BAKER_SUPPLY, "game:chest-west", name)
@@ -540,15 +646,17 @@ def run():
     aim(BAKER_OVEN, BAKER_OVEN_STAND)
     command("villagepact baker " + otto_id, "Wood bucket needs at least 1 L of water", True)
 
-    command("cookfix fill-bucket", "Filled bucket with 5 L water")
+    command("cookfix fill-bucket-1l", "Filled bucket with 1 L water")
     water_view = chest_view(BAKER_SUPPLY, "game:chest-west", name)
-    assert water_view["server"]["inventory"]["slots"][1]["condition"] == dict(liquidCode="game:waterportion", liquidCount=500, litres=5)
+    assert water_view["server"]["inventory"]["slots"][1]["condition"] == dict(liquidCode="game:waterportion", liquidCount=100, litres=1)
     aim(BAKER_SUPPLY, BAKER_SUPPLY_STAND)
     command("villagepact baker " + otto_id, "Look at an empty, unlit clay oven within five blocks.", True)
 
     dispatch_baker(otto_id)
     baker_order1 = watch_baker(otto_s["id"], 1, timeout=240)
-    verify_baker_state(name, "order1")
+    verify_baker_state(name, "order1", dict(liquidCode=None, liquidCount=0, litres=0))
+    oven_after = station_view(BAKER_OVEN, "game:clayoven-south")
+    assert all(sl["count"] == 0 for sl in oven_after["server"]["inventory"]["slots"]), oven_after
     o_after, _ = read_resident("villagersample:resident-otto")
     aim((o_after["x"], 4.8, o_after["z"]), BAKER_STORE_STAND)
     photo("cook39-otto")
@@ -561,7 +669,8 @@ def run():
     aim(BAKER_OVEN, BAKER_OVEN_STAND)
     command("villagepact baker " + otto_id, "Order already recorded", True)
 
-    # Full-store refusal
+    # Full-store refusal (refill bucket to 1 L first so store-full is the gating condition)
+    command("cookfix fill-bucket-1l", "Filled bucket with 1 L water")
     command("cookfix crowd-baker-store", "Baker store crowded")
     aim(BAKER_SUPPLY, BAKER_SUPPLY_STAND)
     command("villagepact supply", "Selected supply at ")
@@ -570,6 +679,19 @@ def run():
     aim(BAKER_OVEN, BAKER_OVEN_STAND)
     command("villagepact baker " + otto_id + " " + baker_order1, "Store needs a free slot for baked bread", True)
     command("cookfix uncrowd-baker-store", "Baker store uncrowded")
+
+    # Test mid-order revocation during walk to supply (bucket still holds 1 L)
+    dispatch_baker(otto_id, baker_order1)
+    h.wait(lambda: read_resident("villagersample:resident-otto")[0]["watched"].get("village:decision") == "walk", 10)
+    command("villagepact end " + baker_ticket, "Agreement ended.")
+    revoked_otto, _ = h.wait(lambda: (
+        lambda p: p if p[0]["watched"].get("village:job") == "blocked"
+        and "agreement" in p[0]["watched"].get("village:activity", "").lower()
+        and p[0]["watched"] == p[1]["watched"] else None
+    )(read_resident("villagersample:resident-otto")), 12)
+    assert revoked_otto["watched"]["village:orders"] == "1"
+    expected_revoked_water = dict(liquidCode="game:waterportion", liquidCount=100, litres=1)
+    verify_baker_state(name, "revoked", expected_revoked_water)
 
     # ---------------- Phase C: Deliberate Stop + Reopen ----------------
     pid = h.api("status")["process"]
@@ -586,10 +708,18 @@ def run():
     assert r_otto_s["id"] == otto_s["id"] and r_otto_s["watched"] == r_otto_c["watched"]
     assert r_pia_s["watched"]["village:orders"] == "1" and "porridge" in r_pia_s["watched"]["village:memory"]
     assert r_otto_s["watched"]["village:orders"] == "1" and "bread" in r_otto_s["watched"]["village:memory"]
+    assert not [x for x in r_pia_s["villagerInventory"]["slots"] if x["count"]]
+    assert not [x for x in r_pia_c["villagerInventory"]["slots"] if x["count"]]
+    assert not [x for x in r_otto_s["villagerInventory"]["slots"] if x["count"]]
+    assert not [x for x in r_otto_c["villagerInventory"]["slots"] if x["count"]]
+    pit_reopen = station_view(COOK_PIT)
+    assert all(sl["count"] == 0 for sl in pit_reopen["server"]["inventory"]["slots"]), pit_reopen
+    oven_reopen = station_view(BAKER_OVEN, "game:clayoven-south")
+    assert all(sl["count"] == 0 for sl in oven_reopen["server"]["inventory"]["slots"]), oven_reopen
     verify_cook_state(name, "reopened")
-    verify_baker_state(name, "reopened")
+    verify_baker_state(name, "reopened", expected_revoked_water)
     assert not h.api("failures")["failures"]
-    print("PASS Cook Pia (porridge bowl+pot, firestarter 20->19, revocation, reopen) & Baker Otto (5L->4L water, clayoven bread-spelt-perfect, firestarter 20->19, negative checks, reopen)")
+    print("PASS Cook Pia (porridge bowl+pot, firepit S/C, firestarter 20->19, filled-bowl/construct/full-store/revocation, reopen) & Baker Otto (1L->0L water, dough S/C, clayoven bread-spelt-perfect, firestarter 20->19, full-store/revocation, reopen)")
 
 
 if __name__ == "__main__":
