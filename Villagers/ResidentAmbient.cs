@@ -1,0 +1,288 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Vintagestory.API.Common;
+using Vintagestory.API.MathTools;
+using Vintagestory.API.Server;
+using Vintagestory.Essentials;
+using Vintagestory.GameContent;
+
+namespace VillageSample
+{
+    public partial class Resident
+    {
+        PassageRoute ambientRoute;
+        IPlayer ambientOwner;
+        float ambientClock;
+        float ambientTravelTime;
+        float ambientPause;
+        float ambientGreetCooldown;
+        int ambientPhase;
+        bool ambientMoving;
+        bool ambientVisitingPeer;
+        string ambientLabel;
+        string activeManagedAnim;
+
+        /// <summary>Cancels any in-flight ambient movement, doorway crossing, or gesture immediately.</summary>
+        internal void StopAmbient()
+        {
+            bool hadMove = ambientMoving || ambientRoute != null;
+            CloseAmbientDoorIfOpen();
+            ambientRoute = null;
+            ambientOwner = null;
+            ambientMoving = false;
+            ambientVisitingPeer = false;
+            ambientLabel = null;
+            ambientClock = 0;
+            ambientTravelTime = 0;
+            ambientPause = 0;
+            if (hadMove && path != null) Halt();
+            if (Read("ambient") != "") Write("ambient", "");
+        }
+
+        void CloseAmbientDoorIfOpen()
+        {
+            var g = ambientRoute?.Gate;
+            if (g is { Crossing: true, OpenedHere: true } && ambientOwner != null &&
+                AuthorizedDoor(g, ambientOwner) && !Occupied(g))
+            {
+                InteractDoor(g, ambientOwner, false);
+            }
+        }
+
+        void CancelAmbientMove()
+        {
+            CloseAmbientDoorIfOpen();
+            ambientRoute = null;
+            ambientOwner = null;
+            ambientMoving = false;
+            ambientVisitingPeer = false;
+            ambientLabel = null;
+            ambientTravelTime = 0;
+            ambientPause = 2.0f;
+            if (path != null) Halt();
+        }
+
+        void ArriveAmbient()
+        {
+            if (path != null) Halt();
+            ambientRoute = null;
+            ambientMoving = false;
+            ambientLabel = null;
+            ambientTravelTime = 0;
+            ambientPause = 2.5f;
+            Write("ambient", ambientVisitingPeer ? "balanced-nod" : "balanced-idlelook");
+            ambientVisitingPeer = false;
+        }
+
+        bool IsUnderRoof()
+        {
+            var pos = Pos.AsBlockPos;
+            return SettlementScan.IsEnclosedShelter(World.BlockAccessor, pos.X, pos.Y, pos.Z, pos.dimension);
+        }
+
+        bool AmbientAtTarget(BlockPos site) =>
+            site != null && Pos.Dimension == site.dimension &&
+            Pos.SquareDistanceTo(site.X + .5, site.InternalY, site.Z + .5) <= 0.36;
+
+        BlockPos ResolveWalkableTarget(BlockPos target)
+        {
+            if (target == null) return null;
+            if (Footing(target)) return target.Copy();
+            var faces = BlockFacing.HORIZONTALS.OrderBy(f =>
+                Pos.SquareDistanceTo(target.X + f.Normali.X + .5, target.Y, target.Z + f.Normali.Z + .5));
+            foreach (var face in faces)
+            {
+                var cell = target.AddCopy(face);
+                if (Footing(cell)) return cell;
+            }
+            return null;
+        }
+
+        IPlayer NearestVisitor(double maxDistSq)
+        {
+            IPlayer best = null;
+            double bestDist = maxDistSq;
+            foreach (var player in World.AllOnlinePlayers)
+            {
+                var ent = player?.Entity;
+                if (ent == null || !ent.Alive || ent.Pos.Dimension != Pos.Dimension) continue;
+                double d = ent.Pos.SquareDistanceTo(Pos.X, Pos.Y, Pos.Z);
+                if (d <= bestDist)
+                {
+                    bestDist = d;
+                    best = player;
+                }
+            }
+            return best;
+        }
+
+        void FacePoint(Vec3d target, float dt)
+        {
+            float targetYaw = (float)Math.Atan2(target.X - Pos.X, target.Z - Pos.Z);
+            float delta = GameMath.AngleRadDistance(ServerPos.Yaw, targetYaw);
+            float step = GameMath.Clamp(delta, -4.5f * dt, 4.5f * dt);
+            float next = (ServerPos.Yaw + step) % GameMath.TWOPI;
+            if (next < 0) next += GameMath.TWOPI;
+            ServerPos.Yaw = next;
+            Pos.Yaw = next;
+            BodyYawServer = next;
+            BodyYaw = next;
+        }
+
+        void SyncAnimation(bool sleeping)
+        {
+            if (!Alive)
+            {
+                if (Read("animCode") != "") Write("animCode", "");
+                if (Read("animAdd") != "") Write("animAdd", "");
+                return;
+            }
+            bool walking = path != null || dayRoute?.Gate != null || ambientMoving;
+            var (code, additive) = SettlementLogic.ResolveAnimation(
+                Read("job"), Read("decision"), Read("activity"), Read("ambient"), sleeping, walking);
+            if (Read("animCode") != code) Write("animCode", code);
+            string addFlag = additive ? "1" : "";
+            if (Read("animAdd") != addFlag) Write("animAdd", addFlag);
+        }
+
+        void AmbientTick(float dt, Membership authority)
+        {
+            if (ambientGreetCooldown > 0) ambientGreetCooldown = Math.Max(0, ambientGreetCooldown - dt);
+
+            if (ambientMoving)
+            {
+                if (authority == null || !authority.LivingEnabled)
+                {
+                    StopAmbient();
+                    return;
+                }
+                ambientTravelTime += dt;
+                if (ambientTravelTime > 30f || ambientRoute == null)
+                {
+                    CancelAmbientMove();
+                    return;
+                }
+                ambientOwner ??= authority.ResolveOwner();
+                if (ambientOwner == null)
+                {
+                    CancelAmbientMove();
+                    return;
+                }
+                var peers = ((ICoreServerAPI)Api).World.LoadedEntities.Values
+                    .OfType<Resident>()
+                    .Where(r => !ReferenceEquals(r, this) && r.Alive)
+                    .ToArray();
+                ambientRoute.Time += dt;
+                if (PassageStep(ambientRoute, ambientOwner, dt, "ambient", _ => CancelAmbientMove(), peers))
+                    return;
+                if (!string.IsNullOrEmpty(ambientLabel) && Read("activity") != ambientLabel)
+                    Write("activity", ambientLabel);
+                if (AmbientAtTarget(ambientRoute.Site))
+                {
+                    ArriveAmbient();
+                    return;
+                }
+                if (path != null)
+                {
+                    path.OnGameTick(dt);
+                    return;
+                }
+                var candidate = new WaypointsTraverser(this);
+                var dest = new Vec3d(ambientRoute.Site.X + .5, ambientRoute.Site.InternalY, ambientRoute.Site.Z + .5);
+                path = candidate;
+                if (!candidate.NavigateTo_Async(dest, .028f, .35f, ArriveAmbient, CancelAmbientMove, CancelAmbientMove,
+                        searchDepth: 1024) && path == candidate)
+                {
+                    CancelAmbientMove();
+                }
+                return;
+            }
+
+            bool living = authority?.LivingEnabled == true;
+            var cal = World.Calendar;
+            double tod = cal.HourOfDay;
+            double dayLen = Math.Max(1.0, cal.HoursPerDay);
+            bool night = tod >= dayLen * 0.79 || tod < dayLen * 0.25;
+            var weather = Api.ModLoader.GetModSystem<WeatherSystemBase>();
+            bool raining = (weather?.GetPrecipitation(ServerPos.XYZ) ?? 0f) > 0.1f;
+            bool preferShelter = night || raining;
+
+            var visitor = NearestVisitor(30.25);
+            if (!living)
+            {
+                if (visitor != null) FacePoint(visitor.Entity.Pos.XYZ, dt);
+                return;
+            }
+
+            if (visitor != null && !(preferShelter && !IsUnderRoof()))
+            {
+                FacePoint(visitor.Entity.Pos.XYZ, dt);
+                if (ambientGreetCooldown <= 0)
+                {
+                    Write("ambient", "balanced-greet");
+                    Write("activity", "Greeting a visitor");
+                    ambientGreetCooldown = 8.0f;
+                    ambientPause = 3.0f;
+                    ambientClock = 0;
+                    return;
+                }
+            }
+
+            if (ambientPause > 0)
+            {
+                ambientPause -= dt;
+                if (ambientPause <= 0 && Read("ambient") != "") Write("ambient", "");
+                if (!(preferShelter && !IsUnderRoof())) return;
+                ambientPause = 0;
+            }
+
+            ambientClock += dt;
+            if (ambientClock < 1.5f) return;
+            ambientClock = 0;
+            ambientPhase++;
+
+            if (preferShelter && IsUnderRoof())
+            {
+                Write("activity", night ? "Resting indoors" : "Waiting out the rain");
+                Write("ambient", (ambientPhase & 1) == 0 ? "balanced-watching" : "");
+                return;
+            }
+
+            var owner = authority.ResolveOwner();
+            var snapOwner = owner ?? World.AllOnlinePlayers.FirstOrDefault();
+            var snap = snapOwner == null ? null : authority.GetSettlementSnapshot(snapOwner);
+            var selfPos = Pos.AsBlockPos;
+            var peerCoords = ((ICoreServerAPI)Api).World.LoadedEntities.Values
+                .OfType<Resident>()
+                .Where(r => !ReferenceEquals(r, this) && r.Alive && r.Pos.Dimension == Pos.Dimension)
+                .Select(r => (r.Pos.AsBlockPos.X, r.Pos.AsBlockPos.Y, r.Pos.AsBlockPos.Z))
+                .ToArray();
+            int seed = (Read("identity")?.GetHashCode() ?? (int)EntityId) ^ (ambientPhase * 7919);
+            var chosen = SettlementLogic.ChooseAmbientDestination(
+                snap, preferShelter, selfPos.X, selfPos.Y, selfPos.Z, seed, peerCoords);
+
+            if (chosen is { } destCell)
+            {
+                var raw = new BlockPos(destCell.X, destCell.Y, destCell.Z, snap.Dimension);
+                var walkPos = ResolveWalkableTarget(raw);
+                if (walkPos != null && !AmbientAtTarget(walkPos))
+                {
+                    bool visiting = !preferShelter && peerCoords.Any(p => p.X == destCell.X && p.Y == destCell.Y && p.Z == destCell.Z);
+                    ambientOwner = owner;
+                    ambientVisitingPeer = visiting;
+                    ambientLabel = preferShelter ? "Seeking shelter" : visiting ? "Visiting a villager" : "Strolling the village";
+                    ambientRoute = new PassageRoute { Site = walkPos };
+                    ambientMoving = true;
+                    ambientTravelTime = 0;
+                    Write("ambient", "");
+                    Write("activity", ambientLabel);
+                    return;
+                }
+            }
+
+            Write("ambient", SettlementLogic.AmbientIdleAnimations[Math.Abs(ambientPhase) % SettlementLogic.AmbientIdleAnimations.Count]);
+            if (preferShelter) Write("activity", night ? "Resting indoors" : "Waiting out the rain");
+        }
+    }
+}

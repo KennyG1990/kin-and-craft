@@ -64,6 +64,7 @@ namespace VillageSample
         {
             if (Stat("energy")!=energy) Stat("energy",energy);
             if (dayToken==step?.Token) return;
+            StopAmbient();
             StopTravel();
             dayToken=step?.Token;
             working=null;
@@ -86,6 +87,7 @@ namespace VillageSample
                 return false;
             }
             if (refused) return false;
+            StopAmbient();
             if (!access || Pos.Dimension!=at.dimension) return Refuse("Destination unavailable");
             dayTime+=dt;
             if (step.Verb=="walk")

@@ -24,5 +24,6 @@
     <Compile Include="../Villagers/Notices.cs" />
     <Compile Include="../Villagers/Appearance.cs" />
     <Compile Include="../Villagers/LocalAddress.cs" />
+    <Compile Include="../Villagers/SettlementModel.cs" />
   </ItemGroup>
 </Project>

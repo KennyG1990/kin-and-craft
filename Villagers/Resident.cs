@@ -81,6 +81,7 @@ namespace VillageSample
             var permit = Membership.For((ICoreServerAPI)Api)?.Permit(this,owner.PlayerUID,duty);
             if (permit == null) throw new InvalidOperationException("Missing work agreement.");
             if (action != null || Read("unsettled") != "") throw new InvalidOperationException("Previous action not settled.");
+            StopAmbient();
             Halt();
             Stat("progress", 0);
             WatchedAttributes.SetBool(Key + "paused", false);
@@ -220,53 +221,49 @@ namespace VillageSample
         {
             base.OnGameTick(dt);
             // Beds suggest the player's "lie". The adult villager rig names its pose differently.
-            if (Api.Side==EnumAppSide.Client && AnimManager!=null)
+            if (Api.Side == EnumAppSide.Client && AnimManager != null)
             {
-                if (((Read("trade")=="Smith" && Read("smithOrder")!="") ||
-                     (Read("trade")=="Arborist" && Read("arboristOrder")!="") ||
-                     (Read("trade")=="Potter" && Read("potterOrder")!="") ||
-                     (Read("trade")=="Glassmaker" && Read("glassOrder")!="") ||
-                     (Read("trade")=="Cook" && Read("cookOrder")!="") ||
-                     (Read("trade")=="Baker" && Read("bakerOrder")!="")) &&
-                    Environment.GetEnvironmentVariable("VSLIVE_TEST_WORLD")?.StartsWith("vs-live-test-")==true)
+                bool showHeld = HasDelivery ||
+                    ((Read("trade") == "Smith" && Read("smithOrder") != "") ||
+                     (Read("trade") == "Arborist" && Read("arboristOrder") != "") ||
+                     (Read("trade") == "Potter" && Read("potterOrder") != "") ||
+                     (Read("trade") == "Glassmaker" && Read("glassOrder") != "") ||
+                     (Read("trade") == "Cook" && Read("cookOrder") != "") ||
+                     (Read("trade") == "Baker" && Read("bakerOrder") != ""));
+                if (showHeld && WatchedAttributes.HasAttribute("villagerinv"))
                 {
-                    if (WatchedAttributes.HasAttribute("villagerinv"))
+                    var pack = Carrier();
+                    if (!pack.hideClothing)
                     {
-                        var pack=Carrier();
-                        if (!pack.hideClothing)
-                        {
-                            // This cargo container also supplies the two hand slots. Its tools
-                            // must not be attached as clothing over the resident's own outfit.
-                            pack.hideClothing=true;
-                            typeof(EntityDressedHumanoid).GetField("ebhv",
-                                System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)?.SetValue(this,pack);
-                            MarkShapeModified();
-                        }
+                        // This cargo container also supplies the two hand slots. Its tools
+                        // must not be attached as clothing over the resident's own outfit.
+                        pack.hideClothing = true;
+                        typeof(EntityDressedHumanoid).GetField("ebhv",
+                            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.SetValue(this, pack);
+                        MarkShapeModified();
                     }
-                    const string swing="balanced-hammer-forge";
-                    bool working=Alive && Read("job")=="smith" && Read("decision")=="shape" &&
-                        Read("unsettled")!="" && Stat("blows")>0 && Stat("blows")<38;
-                    if (working && !AnimManager.IsAnimationActive(swing))
-                        AnimManager.StartAnimation(new AnimationMetaData {
-                            Code=swing, Animation=swing, BlendMode=EnumAnimationBlendMode.Add
-                        }.Init());
-                    if (!working && AnimManager.IsAnimationActive(swing)) AnimManager.StopAnimation(swing);
-                    const string walk="balanced-walk";
-                    bool moving=Alive && Read("job") is "smith" or "arborist" or "potter" or "glass" or "garden" or "cook" or "baker" && Read("decision")=="walk";
-                    if (moving && !AnimManager.IsAnimationActive(walk))
-                        AnimManager.StartAnimation(new AnimationMetaData {
-                            Code=walk, Animation=walk, BlendMode=EnumAnimationBlendMode.Average
-                        }.Init());
-                    if (!moving && AnimManager.IsAnimationActive(walk)) AnimManager.StopAnimation(walk);
                 }
-                const string pose="balanced-lie";
-                bool sleeping=Alive && MountedOn is BlockEntityBed && Read("dayAction")=="rest";
-                bool playing=AnimManager.IsAnimationActive(pose);
-                if (sleeping && !playing)
-                    AnimManager.StartAnimation(new AnimationMetaData {
-                        Code=pose, Animation=pose, BlendMode=EnumAnimationBlendMode.Average
-                    }.Init());
-                else if (!sleeping && playing) AnimManager.StopAnimation(pose);
+                string targetAnim = Alive ? Read("animCode") : "";
+                bool targetAdd = Read("animAdd") == "1";
+                if (activeManagedAnim != null && activeManagedAnim != targetAnim)
+                {
+                    if (AnimManager.IsAnimationActive(activeManagedAnim)) AnimManager.StopAnimation(activeManagedAnim);
+                    activeManagedAnim = null;
+                }
+                bool continuous = targetAdd || targetAnim is "balanced-walk" or "balanced-lie";
+                if (!string.IsNullOrEmpty(targetAnim) &&
+                    (activeManagedAnim != targetAnim || (continuous && !AnimManager.IsAnimationActive(targetAnim))))
+                {
+                    if (!AnimManager.IsAnimationActive(targetAnim))
+                    {
+                        AnimManager.StartAnimation(new AnimationMetaData {
+                            Code = targetAnim,
+                            Animation = targetAnim,
+                            BlendMode = targetAdd ? EnumAnimationBlendMode.Add : EnumAnimationBlendMode.Average
+                        }.Init());
+                    }
+                    activeManagedAnim = targetAnim;
+                }
             }
             if (GetBehavior<PactChannel>() == null &&
                 Environment.GetEnvironmentVariable("VSLIVE_TEST_WORLD")?.StartsWith("vs-live-test-") == true)
@@ -291,32 +288,46 @@ namespace VillageSample
             if (action == null && Read("unsettled") != "")
             {
                 if (Read("activity") != "Action suspended. Review required.") StopForReview("Unconfirmed action on reload");
+                SyncAnimation(false);
                 return;
             }
             if (Assigned && authority != null && !HasPermit(authority.Permit(this,Attributes.GetString(Key+"owner"),Read("job"))))
             {
                 Decline("Work suspended. Check the village agreement.");
+                SyncAnimation(false);
                 return;
             }
-            if (!Alive || !Assigned || WatchedAttributes.GetBool(Key + "paused"))
+            bool paused = WatchedAttributes.GetBool(Key + "paused");
+            bool sleeping = Alive && MountedOn is BlockEntityBed && (Read("dayAction") == "rest" || Read("ambient") == "balanced-lie");
+            if (!Alive || !Assigned || paused)
             {
                 if (action != null && !HoldGrind()) SuspendAction();
+                if (Alive && !Assigned && !paused && !HasDelivery && !Settling &&
+                    dayToken == null && Read("dayAction") == "" && MountedOn == null &&
+                    authority?.DayActive != true && (Read("job") is "" or "done"))
+                {
+                    AmbientTick(dt, authority);
+                }
+                else
+                {
+                    StopAmbient();
+                }
+                SyncAnimation(sleeping);
                 return;
             }
-            if (Read("job")=="smith") { SmithTick(dt); return; }
-            if (Read("job")=="arborist") { ArboristTick(dt); return; }
-            if (Read("job")=="potter") { PotterTick(dt); return; }
-            if (Read("job")=="glass") { GlassTick(dt); return; }
-            if (Read("job")=="cook") { CookTick(dt); return; }
-            if (Read("job")=="baker") { BakerTick(dt); return; }
-            if (InTestWorld())
+            if (Read("job")=="smith") SmithTick(dt);
+            else if (Read("job")=="arborist") ArboristTick(dt);
+            else if (Read("job")=="potter") PotterTick(dt);
+            else if (Read("job")=="glass") GlassTick(dt);
+            else if (Read("job")=="cook") CookTick(dt);
+            else if (Read("job")=="baker") BakerTick(dt);
+            else if (InTestWorld())
             {
-                if (HasDelivery) { DeliveryTick(dt); return; }
-                SimulateWork(dt);
-                return;
+                if (HasDelivery) DeliveryTick(dt);
+                else SimulateWork(dt);
             }
-            // Existing non-fixture sample worlds keep their previous shift implementation.
-            LegacyShift(dt);
+            else LegacyShift(dt);
+            SyncAnimation(sleeping);
         }
 
         void LegacyShift(float dt)

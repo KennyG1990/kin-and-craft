@@ -46,15 +46,17 @@ namespace VillageSample
     // Immutable per-save snapshots. A single write records the membership, its bed and
     // its receipt. Pending invitations never survive a world change or grant permission.
     internal sealed record Register(int Schema, string World, string Id, string Name, string Owner,
-        Site Centre, int Revision, Grant[] History)
+        Site Centre, int Revision, Grant[] History, bool Living = false)
     {
         internal static Register Found(string world, string owner, string name, Site centre)
         {
             if (string.IsNullOrWhiteSpace(world) || string.IsNullOrWhiteSpace(owner) || centre == null ||
                 string.IsNullOrWhiteSpace(name) || name.Length > 30 || !name.All(char.IsLetterOrDigit))
                 throw new InvalidDataException("Invalid founding details.");
-            return new Register(1, world, Guid.NewGuid().ToString("N"), name, owner, centre, 1, Array.Empty<Grant>());
+            return new Register(1, world, Guid.NewGuid().ToString("N"), name, owner, centre, 1, Array.Empty<Grant>(), false);
         }
+
+        internal Register SetLiving(bool enabled) => this with { Living = enabled };
 
         internal static Register Decode(byte[] bytes, string world)
         {

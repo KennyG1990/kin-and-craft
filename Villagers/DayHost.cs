@@ -104,6 +104,8 @@ namespace VillageSample
             double hour=Hour;
             schedule=plan;
             dayActive=true;
+            foreach (var r in api.World.LoadedEntities.Values.OfType<Resident>())
+                if (r.Alive) r.StopAmbient();
             awaitingWorld=mark!=null;
             dayStatus="Opening shared day.";
             opening=Task.Run(()=>Society.Day.Open(plan,roster,hour,mark));

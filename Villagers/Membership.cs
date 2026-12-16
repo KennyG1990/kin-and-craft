@@ -28,6 +28,28 @@ namespace VillageSample
         IInventory selectedSlots;
         long millDeadline;
         string reviewed;
+        SettlementSnapshot scanSnapshot;
+        long scanAtMs;
+
+        internal bool LivingEnabled => Read()?.Living == true;
+        internal bool DayActive => dayActive;
+
+        internal IPlayer ResolveOwner()
+        {
+            var v = Read();
+            return v == null ? null : api.World.PlayerByUid(v.Owner);
+        }
+
+        internal SettlementSnapshot GetSettlementSnapshot(IPlayer owner, bool force = false)
+        {
+            var v = Read();
+            if (v == null || v.World != save.SavegameIdentifier) return null;
+            if (!force && scanSnapshot != null && Environment.TickCount64 - scanAtMs < 10_000)
+                return scanSnapshot;
+            scanSnapshot = SettlementScan.Scan(api, v, owner);
+            scanAtMs = Environment.TickCount64;
+            return scanSnapshot;
+        }
         sealed record Pending(Resident Person, IPlayer Issuer, Proposal Offer, Task<Endorsement> Decision);
         Pending pending;
 
@@ -336,7 +358,7 @@ namespace VillageSample
             Require(v.Owner == uid, "Only the village owner may manage this settlement.");
             if (words.Length>0 && words[0].StartsWith("day",StringComparison.Ordinal))
                 return DayCommand(who,v,words);
-            Require(!dayActive || words.Length==0 || words[0] is "roster" or "end", "A shared day is active.");
+            Require(!dayActive || words.Length==0 || words[0] is "roster" or "end" or "scan" or "life", "A shared day is active.");
             if (words.Length == 1 && words[0] is "supply" or "store")
             {
                 var p = who.CurrentBlockSelection?.Position;
@@ -563,6 +585,25 @@ namespace VillageSample
                 var active = v.History.Where(g => g.Current(Hour)).ToArray();
                 return $"{v.Name} · population {active.Length} · revision {v.Revision}. " +
                     string.Join(", ", active.Select(g => g.Terms.Person[..8] + " " + g.Terms.Duty));
+            }
+            if (words.SequenceEqual(new[] { "scan" }))
+            {
+                var snap = GetSettlementSnapshot(who, force: true);
+                return SettlementScan.FormatSummary(v, snap);
+            }
+            if (words.Length is 1 or 2 && words[0] == "life")
+            {
+                if (words.Length == 1)
+                    return $"Village life {(v.Living ? "on" : "off")} for {v.Name}.";
+                Require(words[1] is "on" or "off", "Use /villagepact life on or /villagepact life off.");
+                bool on = words[1] == "on";
+                if (v.Living != on) Store(v, v.SetLiving(on));
+                if (!on)
+                {
+                    foreach (var r in api.World.LoadedEntities.Values.OfType<Resident>())
+                        if (r.Alive && !r.Assigned && !r.HasDelivery) r.StopAmbient();
+                }
+                return $"Village life {(on ? "on" : "off")} for {v.Name}.";
             }
             if (words.SequenceEqual(new[] { "bed" }))
             {

@@ -88,6 +88,7 @@ if (args.SequenceEqual(new[] { "actions" })) await ActionTests.Run(Require);
 if (args.SequenceEqual(new[] { "orders" })) await OrderTests.Run(Require);
 if (args.SequenceEqual(new[] { "agreements" })) await AgreementTests.Run(Require);
 if (args.SequenceEqual(new[] { "day" })) await DayTests.Run(Require);
+if (args.SequenceEqual(new[] { "life" })) await VillageLifeTests.Run(Require);
 
 sealed class Probe : HttpMessageHandler
 {
