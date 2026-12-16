@@ -107,8 +107,7 @@ namespace VillageSample
             Write("result","");
             Stat("blows",0);
             action=new Execution { Identity=Read("identity"), Owner=owner.PlayerUID, WorldId=World.SavegameIdentifier,
-                Engine=new Society.Actions(World.SavegameIdentifier,Read("identity"),"smith-"+batch.Ticket,
-                    new Need("energy",90,3),new Need("order",0)) };
+                Engine=new Society.Actions(World.SavegameIdentifier,Read("identity"),"smith-"+batch.Ticket) };
             Api.Event.OnEntityDespawn+=EndExecution;
             return "Copper hammer ordered. "+batch.Ticket;
         }
@@ -137,11 +136,12 @@ namespace VillageSample
                     if (a.Choice==null)
                     {
                         VerifySmith(InspectSmith(owner).SequenceEqual(b.Stations),"Workshop changed");
+                        SurveyTrade(a,owner,Society.Actions.SmithSitesForOrder(),SmithSite);
                         a.Choice=Task.Run(()=>a.Engine.NextSmith(b.Ticket,b.Stage));
                         return;
                     }
                     if (!AcceptChoice(a)) return;
-                    a.Site=SmithSite(a.Intent.Target);
+                    a.Site=a.Intent.Target=="bed" ? AssignedBed(a) : SmithSite(a.Intent.Target);
                     a.Gate=null;
                     a.Surveyed=false;
                     a.Crossings=0;
@@ -149,6 +149,7 @@ namespace VillageSample
                     b.Last=0;
                 }
                 a.Time+=dt;
+                if (BedStep(a,owner,dt)) return;
                 VerifySmith(a.Time<300 && MayHandle(World,a.Site,owner),"Check "+a.Intent.Target);
                 string verb=a.Intent.Offer.Verb;
                 if (verb=="walk")
@@ -178,8 +179,19 @@ namespace VillageSample
                     else Approach(a.Site,dt);
                     return;
                 }
-                VerifySmith(verb==b.Stage && Adjacent(a.Site) && SmithFooting(Pos.AsBlockPos),
-                    "Check floor position at "+a.Intent.Target);
+                VerifySmith(verb==b.Stage,"Changed smith operation");
+                if (!Adjacent(a.Site) || !SmithFooting(Pos.AsBlockPos))
+                {
+                    // Movement can settle a fraction past the approach radius between receipts.
+                    // Recenter on the same clear face only before touching any goods.
+                    var face=Pos.AsBlockPos;
+                    VerifySmith(Adjacent(a.Site) && Footing(face) && Read("unsettled")=="" &&
+                        b.Part==0 && a.Time<5 && Math.Abs(Pos.Y-face.Y)<.05,
+                        "Check floor position at "+a.Intent.Target);
+                    Approach(a.Site,dt,face);
+                    return;
+                }
+                if (path!=null) Halt();
                 Pos.Yaw=(float)Math.Atan2(a.Site.X+.5-Pos.X,a.Site.Z+.5-Pos.Z);
                 if (a.Time-b.Last<(verb=="shape" ? .75f : .3f)) return;
                 b.Last=a.Time;
@@ -195,6 +207,9 @@ namespace VillageSample
                 if (done)
                 {
                     Stat("orders",Stat("orders")+1);
+                    Write("memory","I made a copper hammer and delivered it to "+Membership.DisplayLocation(World,a.Site)+".");
+                    Write("work-"+Stat("orders"),Read("memory"));
+                    RememberWork("smith","hammer-copper",a.Site,b.Ticket);
                     Write("job","done");
                     Write("activity","Delivered one copper hammer");
                 }

@@ -240,7 +240,7 @@ namespace VillageSample
                 return false;
             }
             string outcome = a.Receipt.Result;
-            if (outcome == "completed" && a.Intent.Offer.Verb is "rest" or "grind" &&
+            if (outcome == "completed" &&
                 a.Engine.ConfirmedEnergy is int energy)
             {
                 Stat("energy",energy);
@@ -316,6 +316,7 @@ namespace VillageSample
             var a = action;
             if (a == null) return;
             a.Cancelled = true;
+            var gate=a.Gate;
             if (a.Gate?.OpenedHere == true)
             {
                 Write("activity", Read("activity") + " Check the interrupted door.");
@@ -324,6 +325,30 @@ namespace VillageSample
             }
             if (a.Receipt != null) { a.Terminal = true; return; }
             if (a.Choice != null && !AcceptChoice(a)) return;
+            if (a.Engine.Survey!=null && a.Intent?.Offer.Verb=="walk" && gate!=null &&
+                Alive && MountedOn==null && a.Identity==Read("identity") && a.WorldId==World.SavegameIdentifier &&
+                Read("unsettled")=="" && !Adjacent(a.Site))
+            {
+                Halt();
+                var p=Pos.AsBlockPos;
+                if ((p.Equals(gate.Entry) || (gate.Crossing && p.Equals(gate.Exit))) &&
+                    Footing(p) && Pos.SquareDistanceTo(p.X+.5,p.Y,p.Z+.5)<=.0256)
+                {
+                    var position=new Site(p.X,p.Y,p.Z,p.dimension);
+                    var step=a.Intent;
+                    a.Terminal=true;
+                    Write("unsettled",step.Token);
+                    a.Receipt=Task.Run(()=>a.Engine.StopWalk(step,position));
+                    return;
+                }
+            }
+            if (a.Engine.Survey!=null && a.Intent!=null &&
+                (Read("unsettled")!="" || a.Intent.Offer.Verb is "walk" or "rest"))
+            {
+                Write("unsettled",a.Intent.Token);
+                StopForReview("Confirm interrupted specialist custody or position");
+                return;
+            }
             if (a.Intent?.Offer.Verb=="grind" && a.Ticks<a.Intent.Offer.Duration)
             {
                 // A suspension outside the manual-pause path has no unconsumed witness.
@@ -352,6 +377,11 @@ namespace VillageSample
         {
             var a = action;
             if (a == null) return;
+            if (a.Intent?.Offer.Verb=="rest" && Read("dayAction")=="rest")
+            {
+                ReleaseBed();
+                Write("dayAction","");
+            }
             Api.Event.OnEntityDespawn -= EndExecution;
             action = null;
             Task pending = (Task)a.Receipt ?? a.Choice ?? Task.CompletedTask;

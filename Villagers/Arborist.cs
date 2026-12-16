@@ -127,8 +127,7 @@ namespace VillageSample
                 Identity = Read("identity"),
                 Owner = owner.PlayerUID,
                 WorldId = World.SavegameIdentifier,
-                Engine = new Society.Actions(World.SavegameIdentifier, Read("identity"), "arborist-" + batch.Ticket,
-                    new Need("energy", 90, 3), new Need("order", 0))
+                Engine = new Society.Actions(World.SavegameIdentifier, Read("identity"), "arborist-" + batch.Ticket)
             };
             Api.Event.OnEntityDespawn += EndExecution;
             return "Timber harvest ordered. " + batch.Ticket;
@@ -161,17 +160,19 @@ namespace VillageSample
                     {
                         VerifyArborist(ReferenceEquals(Storehouse(World, b.ToolsPos, owner), b.Tools) &&
                             ReferenceEquals(Storehouse(World, b.StorePos, owner), b.Store), "Chests changed");
+                        SurveyTrade(a,owner,Society.Actions.ArboristSitesForOrder(),name => ArboristSite(b, name));
                         a.Choice = Task.Run(() => a.Engine.NextArborist(b.Ticket, b.Stage));
                         return;
                     }
                     if (!AcceptChoice(a)) return;
-                    a.Site = ArboristSite(b, a.Intent.Target);
+                    a.Site = a.Intent.Target=="bed" ? AssignedBed(a) : ArboristSite(b, a.Intent.Target);
                     a.Gate = null;
                     a.Surveyed = false;
                     a.Crossings = 0;
                     b.Last = 0;
                 }
                 a.Time += dt;
+                if (BedStep(a,owner,dt)) return;
                 VerifyArborist(a.Time < 300 && MayHandle(World, a.Site, owner), "Check " + a.Intent.Target);
                 string verb = a.Intent.Offer.Verb;
                 if (verb == "walk")
@@ -209,6 +210,7 @@ namespace VillageSample
                     Write("activity", "Delivered harvested timber");
                     Write("memory", $"I felled marked timber ({b.WoodBlocks} logs) at {Membership.DisplayLocation(World, b.TreePos)} and delivered it to {Membership.DisplayLocation(World, b.StorePos)}.");
                     Write("work-" + (prior + 1), Read("memory"));
+                    RememberWork("arborist","logs",a.Site,b.Ticket);
                 }
                 Acknowledge(true, done);
             }

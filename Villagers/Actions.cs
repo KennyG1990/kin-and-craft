@@ -20,7 +20,7 @@ namespace VillageSample
         internal sealed partial class Actions : IDisposable
         {
             readonly CancellationTokenSource cancel = new();
-            readonly string world, actor, context, identity;
+            readonly string world, actor, context, identity, saveKey;
             readonly Need[] needs;
             Society engine;
             long turn, tick;
@@ -32,6 +32,7 @@ namespace VillageSample
                 if (!Installed || !Guid.TryParseExact(identity, "N", out _) ||
                     string.IsNullOrWhiteSpace(save) || string.IsNullOrWhiteSpace(order))
                     throw new InvalidDataException("Missing engine, world, actor or order.");
+                saveKey=save;
                 world = Alias(save);
                 this.identity = identity;
                 actor = "npc/" + Alias(world + "/" + identity);
@@ -118,6 +119,7 @@ namespace VillageSample
                 cancel.CancelAfter(TimeSpan.FromSeconds(12));
                 try
                 {
+                    if (specialist!=null) return await ConfirmSpecialist(step,success,elapsed);
                     if (millOrder != null) return await ConfirmMillStep(step, success, elapsed);
                     tick += elapsed;
                     var result = await engine.Call("resolveAction", new { actorId = actor, intentId = step.Token, tick, success });

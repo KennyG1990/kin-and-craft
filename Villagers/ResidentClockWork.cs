@@ -1,0 +1,271 @@
+using System;
+using System.Linq;
+using System.Collections.Generic;
+using System.IO;
+using System.Text.Json;
+using System.Threading.Tasks;
+
+namespace VillageSample
+{
+    internal sealed record WorkSite(string Name,Site Position,int Steps,bool Access,bool Accepting);
+    internal sealed record WorkSurvey(Grant Grant,WorkSite[] Sites,double Hour,long Night,double WakeAt);
+    internal sealed record Job(string Id,string Duty,string Procedure,string First,
+        (string verb,string result,string site)[] Operations);
+    internal sealed record Outcome(string State,int Energy,int Journeys);
+
+    internal sealed partial class Society
+    {
+        internal sealed partial class Actions
+        {
+            Job specialist;
+            internal WorkSurvey Survey { get; set; }
+            async Task<Step> NextSpecialist(string order,string stage,string duty,string procedure,string first,
+                (string verb,string result,string site)[] ops)
+            {
+                if (failed || pending!=null || !Guid.TryParseExact(order,"N",out _) || Survey==null ||
+                    (specialist!=null && specialist.Id!=order)) throw new InvalidOperationException("Missing survey or unsettled work.");
+                specialist ??= new Job(order,duty,procedure,first,ops);
+                try
+                {
+                    var s=await ResidentClock.Choose(saveKey,identity,specialist,stage,Survey);
+                    tick=0;
+                    return pending=new Step(actor,context,++turn,s.Token,s.Target,s.Offer,s.Offer.Duration,s.Score);
+                }
+                catch { failed=true; throw; }
+            }
+
+            internal async Task<string> StopWalk(Step s,Site position)
+            {
+                if (failed || specialist==null || !ReferenceEquals(pending,s) || position==null ||
+                    s?.Offer.Verb!="walk") throw new InvalidOperationException("No measured journey.");
+                await ResidentClock.Stop(saveKey,identity,specialist,s,position);
+                pending=null;
+                return "stopped";
+            }
+
+            async Task<string> ConfirmSpecialist(Step step,bool success,long elapsed)
+            {
+                var outcome=await ResidentClock.Settle(saveKey,identity,specialist,step,success,elapsed,DestinationFull);
+                ConfirmedEnergy=outcome.Energy;
+                MeasuredTrips=outcome.Journeys;
+                pending=null;
+                return outcome.State;
+            }
+        }
+
+        internal sealed partial class ResidentClock
+        {
+            static string Address(WorkSite place) => place.Name+"/"+Alias(JsonSerializer.Serialize(place.Position));
+
+            async Task Observe(WorkSurvey view,string here)
+            {
+                foreach (var site in view.Sites)
+                {
+                    string id=Node(Address(site));
+                    await Site(id);
+                    bool reachable=site.Access && site.Steps>=0;
+                    if (id!=here)
+                    {
+                        string edge=here+">"+id;
+                        int cost=map.Connections.GetValueOrDefault(edge);
+                        // Estimates describe observed steps in units of four cells. Only the
+                        // current site gains new outgoing edges. No inferred reverse journeys.
+                        int estimate=Math.Max(1,(site.Steps+3)/4);
+                        // A confirmed stop closes the previous segment. Require a new
+                        // physical observation before reopening its forward passage.
+                        if (reachable && map.Closed.Remove(edge))
+                            await cli.Call("setPassage",new {from=here,to=id,open=true,revision=2});
+                        if (reachable && cost!=estimate)
+                        {
+                            await Change("connect",here,id,estimate);
+                            map.Connections[edge]=estimate;
+                        }
+                        else if (!reachable && cost>0)
+                        {
+                            await Change("disconnect",here,id);
+                            map.Connections.Remove(edge);
+                        }
+                    }
+                    long revision=map.Reports.GetValueOrDefault(id)+1;
+                    await cli.Call("reportFacility",new {actorId=actor,siteId=id,source="server",revision,tick,
+                        access=reachable,accepting=reachable && site.Accepting,
+                        tools=reachable && site.Name is not ("store" or "bed") ? new[]{site.Name}:Array.Empty<string>()});
+                    map.Reports[id]=revision;
+                }
+            }
+
+            async Task Night(WorkSurvey view)
+            {
+                if (view.Night<0 || person.LastNight==view.Night) return;
+                var bed=view.Sites.Single(s=>s.Name=="bed");
+                Require(bed.Position==view.Grant.Terms.Bed && view.WakeAt>view.Hour &&
+                    view.Grant.Terms.Ends>view.WakeAt && bed.Access && bed.Steps>=0,"Bed or overnight rights unavailable.");
+                string site=Node(Address(bed));
+                string key="night/"+Alias(actor+"/"+view.Night);
+                await Supply(site,key,"bed");
+                await cli.Call("setCommitment",new {actorId=actor,authority="agreement",goalId=key,revision=1,
+                    actionId="sleep",targetId=key,start=tick,end=tick+96,importance=80,urgency=20});
+                await cli.Call("reportDirection",new {actorId=actor,goalId=key,goalRevision=1,revision=1,
+                    tick,until=tick+96,siteId=site,targetId=key,source="agreement",basis="reported"});
+                person.Sleep=key;
+                person.LastNight=view.Night;
+            }
+
+            internal static Task<Step> Choose(string save,string identity,Job job,string stage,WorkSurvey view) =>
+                Run(save,identity,async c =>
+                {
+                    var p=c.person;
+                    var terms=view.Grant.Terms;
+                    Require(terms.World==save && terms.Person==identity && terms.Duty==job.Duty &&
+                        p.Training==job.Duty && terms.Ticket==p.Grant && view.Grant.Current(view.Hour) &&
+                        p.Pending==null,"No matching active grant or unresolved operation.");
+                    var place=(await c.Mind()).GetProperty("place").GetString();
+                    string dest=c.Node(Address(view.Sites.Single(s=>s.Name=="store")));
+                    string locations=Alias(string.Join("|",view.Sites.Select(Address).OrderBy(x=>x)));
+                    if (p.Order==null)
+                    {
+                        Require(stage==job.First && p.Last!=job.Id,"Unexpected first stage or replay.");
+                        await c.Site(dest);
+                        await c.cli.Call("defineProcedure",new {id=job.Procedure,version=1,
+                            operations=job.Operations.Select(o=>new {id=o.verb,input=o.verb,output=o.result,
+                                duration=1,tool=o.site,effects=new[]{new {needId="energy",delta=-2}}})});
+                        var opened=await c.cli.Call("openOrder",new {orderId=job.Id,actorId=c.actor,subjectId="ticket/"+job.Id,
+                            quantity=1,condition=stage,procedureId=job.Procedure,version=1,final="deposit",destination=dest,
+                            authority="agreement",source="server",deadline=c.tick+10000,importance=20});
+                        Require(opened.GetProperty("applied").GetBoolean(),"Previously settled order.");
+                        p.Order=job.Id;
+                        p.Condition=stage;
+                        p.Locations=locations;
+                    }
+                    Require(p.Order==job.Id && p.Condition==stage && p.Locations==locations,"Changed subject, location or stage.");
+                    await c.Observe(view,place);
+                    await c.Night(view);
+                    JsonElement step=default;
+                    for(int i=0;i<12;i++)
+                    {
+                        var m=await c.Mind();
+                        if(m.TryGetProperty("step",out step)) break;
+                        await c.Advance(c.tick+1);
+                    }
+                    Require(step.ValueKind==JsonValueKind.Object,"No authorized action. Check route, needs and supplies.");
+                    string purpose=step.GetProperty("purpose").GetString();
+                    string targetId=step.GetProperty("destination").GetString();
+                    var target=view.Sites.Single(s=>c.Node(Address(s))==targetId);
+                    Require(target.Access && target.Steps>=0,"Stale route or closed station.");
+                    string verb;
+                    if (purpose is "seek" or "explore" or "return")
+                    {
+                        Require(!step.TryGetProperty("work",out _) && targetId!=place,"Invalid trip.");
+                        verb="walk";
+                    }
+                    else if (purpose=="act")
+                    {
+                        Require(target.Name=="bed" && targetId==place && p.Sleep!=null &&
+                            step.GetProperty("actionId").GetString()=="sleep" &&
+                            step.GetProperty("targetId").GetString()==p.Sleep,"Invalid rest.");
+                        verb="rest";
+                    }
+                    else
+                    {
+                        var w=step.GetProperty("work");
+                        bool delivery=stage=="deposit";
+                        var rule=delivery ? (verb:"deposit",result:"deposit",site:"store") : job.Operations.Single(o=>o.verb==stage);
+                        Require(targetId==place && target.Name==rule.site &&
+                            purpose==(delivery?"deliver":"operate") && (!delivery || target.Accepting) &&
+                            w.GetProperty("orderId").GetString()==job.Id && w.GetProperty("subjectId").GetString()=="ticket/"+job.Id &&
+                            w.GetProperty("procedureId").GetString()==job.Procedure && w.GetProperty("version").GetInt32()==1 &&
+                            w.GetProperty("quantity").GetInt32()==1 && w.GetProperty("source").GetString()=="server" &&
+                            w.GetProperty("input").GetString()==stage && w.GetProperty("output").GetString()==rule.result &&
+                            (delivery || w.GetProperty("operation").GetString()==stage),"Unverified physical operation.");
+                        verb=rule.verb;
+                    }
+                    string token=step.GetProperty("token").GetString();
+                    Require(!string.IsNullOrWhiteSpace(token),"Missing operation token.");
+                    p.Pending=token;
+                    return new Step(c.actor,job.Id,0,token,target.Name,new Offer(verb,target.Name,verb=="rest"?2:1,0),0,0);
+                });
+
+            internal static Task<bool> Stop(string save,string identity,Job job,Step s,Site position) =>
+                Run(save,identity,async c =>
+                {
+                    var mind=await c.Mind();
+                    var step=mind.GetProperty("step");
+                    Require(c.person.Order==job.Id && c.person.Pending==s.Token && s.Actor==c.actor &&
+                        step.GetProperty("token").GetString()==s.Token && !step.TryGetProperty("work",out _),
+                        "Wrong journey.");
+                    string origin=mind.GetProperty("place").GetString();
+                    string destination=step.GetProperty("destination").GetString();
+                    string siteId=c.Node("stop/"+Alias(s.Token));
+                    await c.Site(siteId);
+                    // The measured threshold lies on this segment. No future traversal
+                    // is authorized by that fact. Keep these links closed to planning.
+                    foreach(var (from,to) in new[]{(origin,siteId),(siteId,destination)})
+                    {
+                        await c.Change("connect",from,to);
+                        await c.cli.Call("setPassage",new {from,to,open=false,revision=1});
+                        c.map.Closed.Add(from+">"+to);
+                    }
+                    var result=await c.cli.Call("stopJourney",new {world=c.map.World,eventId="stop/"+s.Token,
+                        actorId=c.actor,revision=0,token=s.Token,origin,destination,siteId,tick=c.tick,
+                        mapRevision=c.map.Revision,reason="passageInterrupted"});
+                    Require(result.GetProperty("applied").GetBoolean() &&
+                        (await c.Mind()).GetProperty("place").GetString()==siteId,"Position unconfirmed.");
+                    c.person.StopSite=siteId;
+                    c.person.StopPosition=position;
+                    c.person.Pending=null;
+                    return true;
+                });
+
+            internal static Task<Outcome> Settle(string save,string identity,Job job,Step receipt,bool success,long elapsed,bool full) =>
+                Run(save,identity,async c =>
+                {
+                    var p=c.person;
+                    var mind=await c.Mind();
+                    var step=mind.GetProperty("step");
+                    string verb=receipt.Offer.Verb;
+                    Require(receipt.Actor==c.actor && p.Order==job.Id && p.Pending==receipt.Token &&
+                        step.GetProperty("token").GetString()==receipt.Token,"Unmatched receipt.");
+                    long due=step.GetProperty("dueTick").GetInt64();
+                    long started=due-(verb=="walk"?step.GetProperty("travelTicks").GetInt64():receipt.Offer.Duration);
+                    await c.Advance(Math.Max(due,started+elapsed));
+                    Require((await c.Mind()).GetProperty("waiting").GetBoolean(),"Early receipt.");
+                    string site=step.GetProperty("destination").GetString();
+                    object data=new {actorId=c.actor,token=p.Pending,success};
+                    if (verb=="walk" && success)
+                        data=new {actorId=c.actor,token=p.Pending,success,elapsed=Math.Max(1,elapsed)};
+                    if (step.TryGetProperty("work",out var w))
+                    {
+                        string condition=w.GetProperty(success?"output":"input").GetString();
+                        object work=success ? new {orderId=job.Id,subjectId="ticket/"+job.Id,quantity=1,siteId=site,source="server",condition} :
+                            new {orderId=job.Id,subjectId="ticket/"+job.Id,quantity=1,siteId=site,source="server",condition,
+                                failure=verb=="deposit" && full?"destinationFull":"interrupted"};
+                        data=new {actorId=c.actor,token=p.Pending,success,work};
+                        p.Condition=condition;
+                    }
+                    var result=await c.cli.Call("respondAutonomy",data);
+                    string kind=result.GetProperty("kind").GetString();
+                    Require(result.GetProperty("actorId").GetString()==c.actor &&
+                        result.GetProperty("step").GetProperty("token").GetString()==p.Pending &&
+                        (success ? kind==(verb switch {"walk"=>"arrived","rest"=>"completed","deposit"=>"delivered",_=>"processed"})
+                           : kind is "refused" or "declined" or "blocked"),"Unexpected settlement.");
+                    p.Pending=null;
+                    if (success && verb=="rest") p.Sleep=null;
+                    if (success && verb=="deposit")
+                    {
+                        p.Last=job.Id;
+                        p.Order=null;
+                        p.Completed++;
+                        // No host executor remains after delivery. Do not promise an unobserved journey.
+                        foreach(var edge in c.map.Connections.Keys.Where(x=>x.StartsWith(site+">",StringComparison.Ordinal)).ToArray())
+                        {
+                            await c.Change("disconnect",site,edge.Substring(site.Length+1));
+                            c.map.Connections.Remove(edge);
+                        }
+                        await c.Advance(c.tick+1);
+                    }
+                    int trips=(await c.cli.Call("routeStatus",new {actorId=c.actor,siteId=site})).GetProperty("history").GetArrayLength();
+                    return new Outcome(success?"completed":"declined",await c.Energy(),trips);
+                });
+        }
+    }
+}

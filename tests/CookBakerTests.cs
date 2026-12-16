@@ -16,8 +16,7 @@ internal static class CookBakerTests
         check(!CookRequest.Matches(cookNext, cookTicket), "stale second cook request after settlement");
         check(!CookRequest.Matches("bad", "bad"), "broken saved cook ticket");
 
-        using (var sim = new Society.Actions(Id(), Id(), "cook-" + cookTicket,
-            new Need("energy", 90, 3), new Need("order", 0)))
+        using (var sim = await SpecialistTests.Hire("cook",cookTicket))
         {
             foreach (var pair in new[] { "gather/supply", "load/firepit", "cook/firepit", "stow_tool/supply", "deposit/store" })
             {
@@ -33,8 +32,7 @@ internal static class CookBakerTests
         }
 
         string fullCookOrder = Id();
-        using (var fullCook = new Society.Actions(Id(), Id(), "cook-" + fullCookOrder,
-            new Need("energy", 90, 3), new Need("order", 0)))
+        using (var fullCook = await SpecialistTests.Hire("cook",fullCookOrder))
         {
             foreach (var pair in new[] { "gather/supply", "load/firepit", "cook/firepit", "stow_tool/supply" })
             {
@@ -64,8 +62,7 @@ internal static class CookBakerTests
         check(!BakerRequest.Matches(bakerNext, bakerTicket), "stale second baker request after settlement");
         check(!BakerRequest.Matches("bad", "bad"), "broken saved baker ticket");
 
-        using (var sim = new Society.Actions(Id(), Id(), "baker-" + bakerTicket,
-            new Need("energy", 90, 3), new Need("order", 0)))
+        using (var sim = await SpecialistTests.Hire("baker",bakerTicket))
         {
             foreach (var pair in new[] {
                 "gather/supply", "mix_dough/supply", "preheat/oven", "wait_heat/oven",
@@ -84,8 +81,7 @@ internal static class CookBakerTests
         }
 
         string fullBakerOrder = Id();
-        using (var fullBaker = new Society.Actions(Id(), Id(), "baker-" + fullBakerOrder,
-            new Need("energy", 90, 3), new Need("order", 0)))
+        using (var fullBaker = await SpecialistTests.Hire("baker",fullBakerOrder))
         {
             foreach (var pair in new[] {
                 "gather/supply", "mix_dough/supply", "preheat/oven", "wait_heat/oven",

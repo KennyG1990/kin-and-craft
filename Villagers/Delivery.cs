@@ -194,6 +194,7 @@ namespace VillageSample
                 Stat("orders",prior+1);
                 Write("memory",$"I ground {d.Grain} into {d.Flour} and delivered it to the village store.");
                 Write("work-" + (prior+1),Read("memory"));
+                RememberWork("mill",d.Flour.Replace(":","/"),d.Store,d.Order);
                 Write("freight","");
                 shipment = null;
             }

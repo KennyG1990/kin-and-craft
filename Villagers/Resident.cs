@@ -21,7 +21,7 @@ namespace VillageSample
         void Stat(string key, int n) => WatchedAttributes.SetInt(Key + key, n);
         public override string GetName() => Read("name") == "" ? base.GetName() : Read("name");
         public override string GetInfoText() =>
-            $"{Read("trade")} · {Read("activity")}\n{Read("story")}\n{(Read("trade")=="Miller" ? $"Milling {Stat("milling")}/10 · " : "")}{Read("memory")}{Read("smithProblem")}{Read("arboristProblem")}{Read("potterProblem")}{Read("glassProblem")}{Read("cookProblem")}{Read("bakerProblem")}";
+            $"{Read("trade")} Â· {Read("activity")}\n{Read("story")}\n{(Read("trade")=="Miller" ? $"Milling {Stat("milling")}/10 Â· " : "")}{Read("memory")}{Read("smithProblem")}{Read("arboristProblem")}{Read("potterProblem")}{Read("glassProblem")}{Read("cookProblem")}{Read("bakerProblem")}";
 
         public override void OnEntitySpawn()
         {
@@ -39,19 +39,8 @@ namespace VillageSample
             Write("opinion", nell ? "Orin shares what he has." : "Nell taught me to keep seed grain apart.");
             Stat("milling", nell ? 9 : 5);
             Stat("growing", nell ? 8 : 3);
-            Stat("millInterest", nell ? -3 : 1);
-            Stat("growInterest", nell ? 4 : 2);
             Stat("energy", Village.ArrivalEnergy(Api, nell ? "nell" : "orin"));
-            Decide();
-        }
-
-        void Decide()
-        {
-            int mill = Stat("millInterest") + (Read("event") == "fed by a stranger" ? 3 : 0);
-            int garden = Stat("growInterest") + (Read("event") == "rescued seeds" ? 3 : 0);
-            string choice = mill > garden ? "mill" : "garden";
-            Write("choice", choice);
-            Write("activity", choice == "mill" ? "Looking for a quern" : "Looking for a garden");
+            Write("activity","Available for discussion");
         }
 
         public BlockPos Station => new BlockPos(Stat("x"), Stat("y"), Stat("z"), Stat("dimension"));
@@ -61,17 +50,30 @@ namespace VillageSample
             int count = Stat("orders");
             if (count < 0 || count > 4096) return null;
             var work = new string[count];
+            var facts = new WorkFact[count];
             for (int i = 1; i <= count; i++)
             {
                 work[i - 1] = Read("work-" + i);
+                var raw = Read("fact-" + i);
+                if (raw!="")
+                    facts[i-1]=System.Text.Json.JsonSerializer.Deserialize<WorkFact>(raw);
                 // Before #223 only the last receipt existed. Never invent missing history.
                 if (i == count && work[i - 1] == "") work[i - 1] = Read("memory");
             }
             return new Witness(World.SavegameIdentifier, Read("identity"), GetName(), Read("trade"),
-                Read("story"), Read("opinion"), Read("choice"), Read("activity"), work,
+                Read("story"), Read("opinion"), Duties.Training(Read("trade")) ?? "unassigned", Read("activity"), work,
                 Appearance.Read(OutfitSlots, OutfitCodes, Vintagestory.API.Config.GameVersion.ShortGameVersion,
-                    likesHair: Code.Path == "resident-nell"));
+                    likesHair: Code.Path == "resident-nell"), facts);
         }
+
+        void RememberWork(string duty,string product,BlockPos at,string ticket=null)
+        {
+            var index=Stat("orders");
+            var fact=new WorkFact(duty,product,$"{duty}/{at.dimension}/{at.X}/{at.Y}/{at.Z}",
+                ticket ?? ("work-"+index),World.Calendar.TotalHours);
+            Write("fact-"+index,System.Text.Json.JsonSerializer.Serialize(fact));
+        }
+        internal void Admitted(int energy) => Stat("energy",energy);
         internal bool HasPermit(string ticket) => ticket != null && Attributes.GetString(Key+"ticket")==ticket;
 
         public void Assign(BlockPos pos, IPlayer owner) => AssignDuty(pos, owner, "mill");
@@ -416,6 +418,7 @@ namespace VillageSample
             Stat("orders", prior + 1);
             Write("memory", $"I ground {material} into {output.Collectible.Code}.");
             Write("work-" + (prior + 1), Read("memory"));
+            RememberWork("mill",output.Collectible.Code.ToString().Replace(":","/"),p);
             Write("activity", "Order complete");
             slots[0].MarkDirty();
             slots[1].MarkDirty();

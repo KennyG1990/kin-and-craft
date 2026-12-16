@@ -131,8 +131,7 @@ namespace VillageSample
                 Identity = Read("identity"),
                 Owner = owner.PlayerUID,
                 WorldId = World.SavegameIdentifier,
-                Engine = new Society.Actions(World.SavegameIdentifier, Read("identity"), "baker-" + batch.Ticket,
-                    new Need("energy", 90, 3), new Need("order", 0))
+                Engine = new Society.Actions(World.SavegameIdentifier, Read("identity"), "baker-" + batch.Ticket)
             };
             Api.Event.OnEntityDespawn += EndExecution;
             return "Baking ordered. " + batch.Ticket;
@@ -167,17 +166,19 @@ namespace VillageSample
                     {
                         VerifyBaker(ReferenceEquals(Storehouse(World, b.SupplyPos, owner), b.Supply) &&
                             ReferenceEquals(Storehouse(World, b.StorePos, owner), b.Store), "Chests changed");
+                        SurveyTrade(a,owner,Society.Actions.BakerSitesForOrder(),name => BakerSite(b, name));
                         a.Choice = Task.Run(() => a.Engine.NextBaker(b.Ticket, b.Stage));
                         return;
                     }
                     if (!AcceptChoice(a)) return;
-                    a.Site = BakerSite(b, a.Intent.Target);
+                    a.Site = a.Intent.Target=="bed" ? AssignedBed(a) : BakerSite(b, a.Intent.Target);
                     a.Gate = null;
                     a.Surveyed = false;
                     a.Crossings = 0;
                     b.Last = 0;
                 }
                 a.Time += dt;
+                if (BedStep(a,owner,dt)) return;
                 VerifyBaker(a.Time < 300 && MayHandle(World, a.Site, owner), "Check " + a.Intent.Target);
                 string verb = a.Intent.Offer.Verb;
                 if (verb == "walk")
@@ -221,6 +222,7 @@ namespace VillageSample
                     Write("activity", "Delivered baked spelt bread");
                     Write("memory", $"I baked spelt bread in the clay oven at {Membership.DisplayLocation(World, b.OvenPos)} and delivered it to {Membership.DisplayLocation(World, b.StorePos)}.");
                     Write("work-" + (prior + 1), Read("memory"));
+                    RememberWork("baker","spelt-bread",a.Site,b.Ticket);
                 }
                 Acknowledge(true, done);
             }
@@ -332,7 +334,7 @@ namespace VillageSample
                         ?? throw new InvalidOperationException("Clay oven destroyed during preheat");
                     if (waitOven.IsBurning)
                     {
-                        Write("activity", $"Preheating clay oven · {waitOven.ovenTemperature:0} C");
+                        Write("activity", $"Preheating clay oven Â· {waitOven.ovenTemperature:0} C");
                         return false;
                     }
                     VerifyBaker(!waitOven.HasFuel && waitOven.ovenTemperature >= 170f,
@@ -365,7 +367,7 @@ namespace VillageSample
                     {
                         VerifyBaker(bakeOven.ovenTemperature >= 155f,
                             $"Clay oven cooled to {bakeOven.ovenTemperature:0} C before bread finished");
-                        Write("activity", $"Baking spelt bread · {bakeOven.ovenTemperature:0} C");
+                        Write("activity", $"Baking spelt bread Â· {bakeOven.ovenTemperature:0} C");
                         return false;
                     }
                     VerifyBaker(loafCode == "game:bread-spelt-perfect" && pack[0].Empty,

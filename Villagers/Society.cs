@@ -12,7 +12,8 @@ namespace VillageSample
 {
     // The game thread captures values only. The simulation owns memory, access, ranking and messages.
     internal sealed record Witness(string Save, string Identity, string Name, string Trade, string Story,
-        string Opinion, string Preference, string Activity, string[] Work, Appearance Looks = null);
+        string Opinion, string Preference, string Activity, string[] Work, Appearance Looks = null, WorkFact[] Facts = null);
+    internal sealed record WorkFact(string Duty,string Product,string Site,string Ticket,double Hour);
     internal sealed record Packet(JsonElement Messages, string Method, int Vectors, int Evidence,
         string Status, string Text, int Calls);
 
@@ -60,7 +61,7 @@ namespace VillageSample
             await child.StandardInput.WriteLineAsync(line.AsMemory(), token).ConfigureAwait(false);
             var result = await Read().ConfigureAwait(false);
             if (result.GetProperty("id").GetInt32() != requestId || !result.GetProperty("ok").GetBoolean())
-                throw new InvalidDataException("Society Sim refused " + op);
+                throw new InvalidDataException("Society Sim refused " + op, result.TryGetProperty("error",out var error) ? new InvalidDataException(error.GetString()) : null);
             return result.GetProperty("result");
         }
 
@@ -74,7 +75,7 @@ namespace VillageSample
             Func<JsonElement, bool, Task<string>> complete)
         {
             if (!Installed || string.IsNullOrWhiteSpace(w.Save) || !Guid.TryParseExact(w.Identity, "N", out _) ||
-                w.Work.Any(string.IsNullOrWhiteSpace)) throw new InvalidDataException("Incomplete resident history.");
+                w.Work.Any(string.IsNullOrWhiteSpace) || (w.Facts!=null && w.Facts.Length!=w.Work.Length)) throw new InvalidDataException("Incomplete resident history.");
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancel);
             deadline.CancelAfter(TimeSpan.FromSeconds(75));
             var world = Alias(w.Save);
@@ -116,11 +117,20 @@ namespace VillageSample
                 Call("learn", new { recordId = actor + "/" + (key ?? domain), domain, basis, source = actor, tick, text,
                     knownTo = new[] { actor }, discloseTo = new[] { listener } });
 
-            await Learn("persona", $"I am {w.Name}, a {w.Trade}. {w.Story} I prefer {w.Preference} work.");
-            await Learn("relationship", w.Opinion, basis: "belief");
+            await Learn("persona", $"I am {w.Name}, a {w.Trade}. {w.Story}");
+            if (!string.IsNullOrWhiteSpace(w.Opinion)) await Learn("relationship", w.Opinion, basis: "belief");
+            var tickets=new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
             for (int i = 0; i < w.Work.Length; i++)
-                await Call("observe", new { eventId = actor + "/mill/" + (i + 1), tick = i + 1,
-                    text = w.Work[i], witnesses = new[] { actor }, site = "mill", kind = "work", subject = "flour" });
+            {
+                var fact=w.Facts?[i];
+                if (fact!=null && (string.IsNullOrEmpty(fact.Product) || string.IsNullOrEmpty(fact.Site) ||
+                    string.IsNullOrWhiteSpace(fact.Duty) || !fact.Site.StartsWith(fact.Duty+"/",StringComparison.Ordinal) ||
+                    string.IsNullOrWhiteSpace(fact.Ticket) || !tickets.Add(fact.Ticket) || !double.IsFinite(fact.Hour))) throw new InvalidDataException("Invalid work fact.");
+                // A legacy narrative is evidence of its text only. Do not infer a site from today's role.
+                await Call("observe", new { eventId=actor+"/work/"+(i+1), tick=i+1,
+                    text=w.Work[i], witnesses=new[] { actor }, site=fact?.Site ?? "unknown",
+                    kind="work", subject=fact?.Product ?? "unknown" });
+            }
             // Commit immutable facts before adding transient state. Do not persist the
             // question, the current animation/activity, or any model-generated claim.
             await Call("save", new { });

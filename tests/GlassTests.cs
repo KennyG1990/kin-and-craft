@@ -14,8 +14,7 @@ internal static class GlassTests
         check(!GlassRequest.Matches(next, ticket), "stale second glass request after settlement");
         check(!GlassRequest.Matches("bad", "bad"), "broken saved glass ticket");
 
-        using var sim = new Society.Actions(Id(), Id(), "glass-" + ticket,
-            new Need("energy", 90, 3), new Need("order", 0));
+        using var sim = await SpecialistTests.Hire("glass",ticket);
         foreach (var pair in new[] { "gather/supply", "load/bloomery", "fire/bloomery", "break_bloomery/bloomery", "collect/bloomery", "stow_tool/supply", "deposit/store" })
         {
             var fields = pair.Split('/');
@@ -29,8 +28,7 @@ internal static class GlassTests
         }
 
         string fullOrder = Id();
-        using var full = new Society.Actions(Id(), Id(), "glass-" + fullOrder,
-            new Need("energy", 90, 3), new Need("order", 0));
+        using var full = await SpecialistTests.Hire("glass",fullOrder);
         foreach (var pair in new[] { "gather/supply", "load/bloomery", "fire/bloomery", "break_bloomery/bloomery", "collect/bloomery", "stow_tool/supply" })
         {
             var fields = pair.Split('/');

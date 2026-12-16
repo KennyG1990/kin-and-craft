@@ -84,6 +84,7 @@ namespace VillageSample
             Stat("orders",Stat("orders")+1);
             Write("memory","I sawed one oak log into twelve boards at "+Membership.DisplayLocation(World,a.Site)+".");
             Write("work-"+Stat("orders"),Read("memory"));
+            RememberWork("carpentry","oak-boards",a.Site);
             Acknowledge(true,true);
         }
     }

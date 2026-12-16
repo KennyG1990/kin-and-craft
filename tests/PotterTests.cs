@@ -14,8 +14,7 @@ internal static class PotterTests
         check(!PotterRequest.Matches(next, ticket), "stale second potter request after settlement");
         check(!PotterRequest.Matches("bad", "bad"), "broken saved potter ticket");
 
-        using var sim = new Society.Actions(Id(), Id(), "potter-" + ticket,
-            new Need("energy", 90, 3), new Need("order", 0));
+        using var sim = await SpecialistTests.Hire("potter",ticket);
         foreach (var pair in new[] { "gather/supply", "form/bench", "build_kiln/kiln", "fire/kiln", "retrieve/kiln", "stow_tool/supply", "deposit/store" })
         {
             var fields = pair.Split('/');
@@ -29,8 +28,7 @@ internal static class PotterTests
         }
 
         string fullOrder = Id();
-        using var full = new Society.Actions(Id(), Id(), "potter-" + fullOrder,
-            new Need("energy", 90, 3), new Need("order", 0));
+        using var full = await SpecialistTests.Hire("potter",fullOrder);
         foreach (var pair in new[] { "gather/supply", "form/bench", "build_kiln/kiln", "fire/kiln", "retrieve/kiln", "stow_tool/supply" })
         {
             var fields = pair.Split('/');

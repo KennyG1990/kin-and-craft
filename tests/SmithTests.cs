@@ -13,7 +13,7 @@ internal static class SmithTests
         check(SmithRequest.Matches(ticket,ticket),"explicit next smith batch");
         check(!SmithRequest.Matches(next,ticket),"stale second request after settlement");
         check(!SmithRequest.Matches("bad","bad"),"broken saved ticket");
-        using var sim=new Society.Actions(Id(),Id(),"smith-"+ticket,new Need("energy",90,3),new Need("order",0));
+        using var sim=await SpecialistTests.Hire("smith",ticket);
         foreach(var pair in new[]{"gather/yard","smelt/fire","cast/mold","equip/bench","heat/forge","shape/anvil","haft/bench","deposit/store"})
         {
             var fields=pair.Split('/');

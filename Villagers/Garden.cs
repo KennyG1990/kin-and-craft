@@ -161,6 +161,7 @@ namespace VillageSample
             Stat("orders",Stat("orders")+1);
             Write("memory","I planted an oak seed at "+Membership.DisplayLocation(World,n.Bed)+".");
             Write("work-"+Stat("orders"),Read("memory"));
+            RememberWork("garden","oak-seed",n.Bed);
             nursery = null;
             Acknowledge(true,true);
         }

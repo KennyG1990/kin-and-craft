@@ -166,8 +166,7 @@ namespace VillageSample
                 Identity = Read("identity"),
                 Owner = owner.PlayerUID,
                 WorldId = World.SavegameIdentifier,
-                Engine = new Society.Actions(World.SavegameIdentifier, Read("identity"), "potter-" + batch.Ticket,
-                    new Need("energy", 90, 3), new Need("order", 0))
+                Engine = new Society.Actions(World.SavegameIdentifier, Read("identity"), "potter-" + batch.Ticket)
             };
             Api.Event.OnEntityDespawn += EndExecution;
             return "Pottery ordered. " + batch.Ticket;
@@ -210,17 +209,19 @@ namespace VillageSample
                     {
                         VerifyPotter(ReferenceEquals(Storehouse(World, b.SupplyPos, owner), b.Supply) &&
                             ReferenceEquals(Storehouse(World, b.StorePos, owner), b.Store), "Chests changed");
+                        SurveyTrade(a,owner,Society.Actions.PotterSitesForOrder(),name => PotterSite(b, name));
                         a.Choice = Task.Run(() => a.Engine.NextPotter(b.Ticket, b.Stage));
                         return;
                     }
                     if (!AcceptChoice(a)) return;
-                    a.Site = PotterSite(b, a.Intent.Target);
+                    a.Site = a.Intent.Target=="bed" ? AssignedBed(a) : PotterSite(b, a.Intent.Target);
                     a.Gate = null;
                     a.Surveyed = false;
                     a.Crossings = 0;
                     b.Last = 0;
                 }
                 a.Time += dt;
+                if (BedStep(a,owner,dt)) return;
                 VerifyPotter(a.Time < 300 && MayHandle(World, a.Site, owner), "Check " + a.Intent.Target);
                 string verb = a.Intent.Offer.Verb;
                 if (verb == "walk")
@@ -259,6 +260,7 @@ namespace VillageSample
                     Write("activity", "Delivered fired bowl");
                     Write("memory", $"I formed a blue clay bowl at {Membership.DisplayLocation(World, b.BenchPos)}, fired it in the pit kiln at {Membership.DisplayLocation(World, b.KilnPos)}, and stored it at {Membership.DisplayLocation(World, b.StorePos)}.");
                     Write("work-" + (prior + 1), Read("memory"));
+                    RememberWork("potter","blue-clay-bowl",a.Site,b.Ticket);
                 }
                 Acknowledge(true, done);
             }
@@ -355,7 +357,7 @@ namespace VillageSample
                         layer = (int)ClayNextLayerMethod.Invoke(cf, new object[] { 0 });
                     }
                     Stat("claySteps", b.ClaySteps);
-                    Write("activity", $"Forming clay bowl · step {b.ClaySteps}");
+                    Write("activity", $"Forming clay bowl Â· step {b.ClaySteps}");
                     cf.MarkDirty(true);
                     layer = (int)ClayNextLayerMethod.Invoke(cf, new object[] { 0 });
                     if (layer < recipe.Pattern.Length) return false;
@@ -454,7 +456,7 @@ namespace VillageSample
                         VerifyPotter(activeKiln.Lit && activeKiln.GetBehavior<BEBehaviorBurning>()?.IsBurning == true &&
                             activeKiln.IsComplete, "Pit kiln extinguished before firing completed");
                         double hoursLeft = Math.Max(0, activeKiln.BurningUntilTotalHours - World.Calendar.TotalHours);
-                        Write("activity", $"Firing bowl in pit kiln · {hoursLeft:0.0}h left");
+                        Write("activity", $"Firing bowl in pit kiln Â· {hoursLeft:0.0}h left");
                         return false;
                     }
                     if (fireBe is BlockEntityGroundStorage firedGround)

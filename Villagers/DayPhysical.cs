@@ -165,6 +165,7 @@ namespace VillageSample
             Stat("orders",count);
             Write("memory","I ground game:grain-spelt into game:flour-spelt.");
             Write("work-"+count,Read("memory"));
+            RememberWork("mill","flour-spelt",at);
             Write("activity","Finished milling");
             return true;
         }

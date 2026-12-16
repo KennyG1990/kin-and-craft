@@ -139,8 +139,7 @@ namespace VillageSample
                 Identity = Read("identity"),
                 Owner = owner.PlayerUID,
                 WorldId = World.SavegameIdentifier,
-                Engine = new Society.Actions(World.SavegameIdentifier, Read("identity"), "glass-" + batch.Ticket,
-                    new Need("energy", 90, 3), new Need("order", 0))
+                Engine = new Society.Actions(World.SavegameIdentifier, Read("identity"), "glass-" + batch.Ticket)
             };
             Api.Event.OnEntityDespawn += EndExecution;
             return "Glassmaking ordered. " + batch.Ticket;
@@ -175,17 +174,19 @@ namespace VillageSample
                     {
                         VerifyGlass(ReferenceEquals(Storehouse(World, b.SupplyPos, owner), b.Supply) &&
                             ReferenceEquals(Storehouse(World, b.StorePos, owner), b.Store), "Chests changed");
+                        SurveyTrade(a,owner,Society.Actions.GlassSitesForOrder(),name => GlassSite(b, name));
                         a.Choice = Task.Run(() => a.Engine.NextGlass(b.Ticket, b.Stage));
                         return;
                     }
                     if (!AcceptChoice(a)) return;
-                    a.Site = GlassSite(b, a.Intent.Target);
+                    a.Site = a.Intent.Target=="bed" ? AssignedBed(a) : GlassSite(b, a.Intent.Target);
                     a.Gate = null;
                     a.Surveyed = false;
                     a.Crossings = 0;
                     b.Last = 0;
                 }
                 a.Time += dt;
+                if (BedStep(a,owner,dt)) return;
                 VerifyGlass(a.Time < 300 && MayHandle(World, a.Site, owner), "Check " + a.Intent.Target);
                 string verb = a.Intent.Offer.Verb;
                 if (verb == "walk")
@@ -227,6 +228,7 @@ namespace VillageSample
                     Write("activity", "Delivered plain glass");
                     Write("memory", $"I smelted quartz in the bloomery at {Membership.DisplayLocation(World, b.BloomeryPos)} and delivered plain glass to {Membership.DisplayLocation(World, b.StorePos)}.");
                     Write("work-" + (prior + 1), Read("memory"));
+                    RememberWork("glass","plain-glass",a.Site,b.Ticket);
                 }
                 Acknowledge(true, done);
             }
@@ -319,7 +321,7 @@ namespace VillageSample
                     {
                         double untilDays = (double)BloomeryUntilField.GetValue(fireBe);
                         double hoursLeft = Math.Max(0, (untilDays - World.Calendar.TotalDays) * World.Calendar.HoursPerDay);
-                        Write("activity", $"Smelting quartz in bloomery · {hoursLeft:0.0}h left");
+                        Write("activity", $"Smelting quartz in bloomery Â· {hoursLeft:0.0}h left");
                         return false;
                     }
                     var fireInv = BloomeryInvField?.GetValue(fireBe) as IInventory

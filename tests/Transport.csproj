@@ -21,6 +21,8 @@
     <Compile Include="../Villagers/BakerOrder.cs" />
     <Compile Include="../Villagers/MillCancellation.cs" />
     <Compile Include="../Villagers/Agreements.cs" />
+    <Compile Include="../Villagers/Duties.cs" />
+    <Compile Include="../Villagers/ResidentClock*.cs" />
     <Compile Include="../Villagers/Notices.cs" />
     <Compile Include="../Villagers/Appearance.cs" />
     <Compile Include="../Villagers/LocalAddress.cs" />

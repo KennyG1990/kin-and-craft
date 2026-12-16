@@ -18,8 +18,17 @@ station at each operation.
 
 Society Sim takes a procedure, an order and fresh facility observations. Each journey or
 operation needs a matching proposal and receipt. The mod checks the grant, reaches the
-station, and tests the result before returning success. This trial uses a separate order
-session. It does not establish a continuous daily routine.
+station, and tests the result before returning success. The save's Society Sim checkpoint
+retains the enrolled specialist, energy, route history and open order across operations.
+Keep the matching `residents` folder with its world. Pending or unverified effects require
+inspection before another order.
+
+For a shift spanning midnight, use `/villagepact offer <entity-id> smith day`, review the
+terms, confirm and wait for the roster. The agreement lasts 24 hours. At a safe boundary
+between 21:00 and 06:00 the host reports a rest window and the assigned bed. Society Sim
+chooses the next action. The game verifies actual mounting, continued occupancy and release.
+The mod supplies the 06:00 wake time. Work waits for a valid receipt. The resident still
+needs an order and supplied materials. This trial does not exercise unscheduled daily life.
 
 - At the yard Bera collects one firewood, ten charcoal, twenty native copper nuggets and
   her tools. Later orders reuse her crucible, tongs and firestarter.
@@ -47,6 +56,33 @@ Use the same lowercase alphanumeric suffix in both paths. This example uses demo
 ```powershell
 python -B ../vs-villagers/tests/in_game_smith.py smith23-demo start village bind employ run
 ```
+
+For the overnight test, use a **different fresh suffix** and set the simulation home
+to match it. Run these commands from the editor checkout in order.
+
+```powershell
+python -B ../vs-villagers/tests/in_game_smith.py smith23-nightdemo start village bind
+python -B ../vs-villagers/tests/in_game_overnight.py smith23-nightdemo hire run verify
+```
+
+Only after a successful delivery, `reopen` saves and reloads this disposable world for
+the persistence check. Then `second` provides one more batch for the same shift, checks
+a stale order request and requires two distinct deliveries. Do not rerun an uncertain
+batch. Captures and per-frame server, client, bed and order data stay under the matching
+editor `run/paired` folder. Compare them with the mod's per-save `residents` checkpoint.
+
+To exercise the real buttons instead, run the same `start village bind` in a fresh
+fixture. From the editor checkout, use the matching suffix in these commands.
+
+```powershell
+python -B ../vs-villagers/tests/in_game_terms.py smith23-uitest
+python -B ../vs-villagers/tests/in_game_overnight.py smith23-uitest reopen second
+python -B ../vs-villagers/tests/in_game_terms.py smith23-uitest others
+```
+
+This hires Bera through the full-day button. The final step releases the
+test bed and verifies the gardening, milling and housing-only cases in succession.
+It uses the game's widgets with Player2 off and sends no operating-system input.
 
 The harness controls the observer camera, records the viewport and advances the calendar
 faster during cooling. Stay in Free mode. The fixture only provides buildings and supplies.

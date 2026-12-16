@@ -14,8 +14,7 @@ internal static class ArboristTests
         check(!ArboristRequest.Matches(next, ticket), "stale second arborist request after settlement");
         check(!ArboristRequest.Matches("bad", "bad"), "broken saved arborist ticket");
 
-        using var sim = new Society.Actions(Id(), Id(), "arborist-" + ticket,
-            new Need("energy", 90, 3), new Need("order", 0));
+        using var sim = await SpecialistTests.Hire("arborist",ticket);
         foreach (var pair in new[] { "equip/tools", "fell/tree", "collect/tree", "stow_tool/tools", "deposit/store" })
         {
             var fields = pair.Split('/');
@@ -29,8 +28,7 @@ internal static class ArboristTests
         }
 
         string fullOrder = Id();
-        using var full = new Society.Actions(Id(), Id(), "arborist-" + fullOrder,
-            new Need("energy", 90, 3), new Need("order", 0));
+        using var full = await SpecialistTests.Hire("arborist",fullOrder);
         foreach (var pair in new[] { "equip/tools", "fell/tree", "collect/tree", "stow_tool/tools" })
         {
             var fields = pair.Split('/');

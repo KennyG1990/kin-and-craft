@@ -3,6 +3,31 @@ using VillageSample;
 
 internal static class MemoryTests
 {
+    // Replay the actual immutable receipts into an isolated, offline projection.
+    internal static async Task Recorded(Action<bool,string> require)
+    {
+        Environment.SetEnvironmentVariable("VILLAGE_SEMANTIC","0");
+        string root=Environment.GetEnvironmentVariable("VILLAGE_SOCIETY_HOME");
+        var w=JsonSerializer.Deserialize<Witness>(File.ReadAllText(Path.Combine(root,"recorded.json")));
+        require(w.Name=="Bera" && w.Trade=="Smith" && w.Work.Length==2 && w.Facts.Length==2 &&
+            w.Facts.All(x=>x.Product=="hammer-copper" && x.Duty=="smith") &&
+            w.Facts[0].Ticket!=w.Facts[1].Ticket && w.Facts[0].Hour<w.Facts[1].Hour,"two physical receipts");
+        Task<Packet> Query() => Society.Compile(w,"Who made a copper hammer?",4315,CancellationToken.None,
+            (_,_)=>Task.FromResult("""{"choice":0,"line":"I don't know."}"""));
+        var first=await Query();
+        string text=first.Messages[1].GetProperty("content").GetString();
+        require(text.Contains("copper hammer") && !text.Contains("flour") && !text.Contains(w.Identity) &&
+            !w.Facts.Any(f=>text.Contains(f.Ticket)),"actual work retrieved without private receipt IDs");
+        require(JsonElement.DeepEquals(first.Messages,(await Query()).Messages),"replay after reopening the database");
+        var alias=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes(w.Save)))[..24];
+        string snapshot=System.Text.Encoding.UTF8.GetString(File.ReadAllBytes(
+            Path.Combine(root,"worlds",alias,"world.sim")));
+        require(snapshot.Split("\"subject\":\"hammer-copper\"").Length==3 &&
+            snapshot.Contains("/work/1") && snapshot.Contains("/work/2") &&
+            !snapshot.Contains("flour") && !snapshot.Contains("\"mill\""),"two stored smith events without fabricated milling metadata");
+    }
+
     internal static async Task Run(Action<bool, string> require)
     {
         // New world every time. No semantic calls from this offline suite.
@@ -53,6 +78,16 @@ internal static class MemoryTests
         await Reject(miller with { Work = ["I ground flax."] }, "conflicting order ID");
         var replay = await Compile(miller);
         require(Text(replay) == Text(first), "idempotent reopen after conflict");
+        var smith=new Witness(save,Guid.NewGuid().ToString("N"),"Bera","Smith",
+            "I learned metalwork.", "", "smith", "Resting",
+            ["I delivered a copper hammer to the east store.", "I delivered a second copper hammer to the west store."],
+            Facts:[new("smith","hammer-copper","smith/0/1/4/3","first",21),new("smith","hammer-copper","smith/0/5/4/3","second",30)]);
+        string smithText=Text(await Compile(smith,"Who delivered a copper hammer?"));
+        require(smithText.Contains("east store") && smithText.Contains("west store") &&
+            !smithText.Contains("flour") && !smithText.Contains("mill") &&
+            smithText==Text(await Compile(smith,"Who delivered a copper hammer?")),"two distinct smith deliveries on reopen");
+        await Reject(smith with { Facts=[smith.Facts[0],smith.Facts[0]] },"duplicate work receipt");
+        await Reject(smith with { Facts=[smith.Facts[0],smith.Facts[1] with { Site="mill/0/5/4/3" }] },"crossed station");
         string[] slots = ["haircolor", "face", "hair-base", "iris", "head"];
         string[] brown = ["liver", "face-fullmask", "hair-short-bangs", "iris-2", "head-innkeeper"];
         var covered = Appearance.Read(slots, brown, "1.22.7", true);

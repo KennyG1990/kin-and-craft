@@ -52,6 +52,32 @@ namespace VillageSample
         }
         sealed record Pending(Resident Person, IPlayer Issuer, Proposal Offer, Task<Endorsement> Decision);
         Pending pending;
+        // A local receipt reserves the bed. No physical authority until the matching
+        // engine admission completes. A save taken in between stays pending on reopen.
+        async Task CompleteAdmission(Endorsement answer,Resident resident)
+        {
+            var terms=answer.Terms;
+            int energy;
+            try { energy=await Society.ResidentClock.Confirm(answer).ConfigureAwait(false); }
+            catch(Exception) { energy=-1; }
+            api.Event.EnqueueMainThreadTask(() =>
+            {
+                if (!ReferenceEquals(api.WorldManager.SaveGame,save)) return;
+                var v=Read();
+                var g=v?.History.SingleOrDefault(x=>x.Terms==terms && x.Evidence==answer.Evidence);
+                if (g==null || g.Released || !g.AwaitingReceipt) return;
+                var owner=api.World.PlayerByUid(terms.Owner);
+                if (energy<0 || !Current(resident) || resident.Read("identity")!=terms.Person ||
+                    owner==null || Hour>=terms.Ends || Hour<terms.Starts || !UsableBed(owner,terms.Bed))
+                {
+                    Store(v,v.Release(terms.Owner,terms.Ticket));
+                    api.Logger.Warning("Village admission failed or expired. No work rights granted.");
+                    return;
+                }
+                Store(v,v.Admission(terms.Ticket,false));
+                resident.Admitted(energy);
+            },"village-admission");
+        }
 
         internal static Membership For(ICoreServerAPI api)
         {
@@ -300,9 +326,12 @@ namespace VillageSample
                 var v = Read();
                 Require(v != null, "Found a village first. Use /villagepact found and a name.");
                 Require(who.PlayerUID == v.Owner, "Only the village owner can invite residents.");
-                if (request.Action is "mill" or "home" or "garden" or "workshop")
+                string duty=Duties.Offered(person.Read("trade"),request.Action,person.InTestWorld(),out bool day);
+                if (duty!=null)
                 {
-                    Handle(who,new[] {"offer",person.EntityId.ToString(),request.Action});
+                    Require(string.IsNullOrEmpty(request.Ticket),"Unexpected receipt.");
+                    var id=person.EntityId.ToString();
+                    Handle(who,day ? new[] {"offer",id,duty,"day"} : new[] {"offer",id,duty});
                     return Result("waiting","Considering your offer…",pending.Offer.Ticket);
                 }
                 Require(request.Action is "confirm" or "review" && Guid.TryParseExact(request.Ticket,"N",out _),
@@ -311,6 +340,7 @@ namespace VillageSample
                 if (existing != null)
                 {
                     Require(existing.Terms.Person==request.Person,"Different resident.");
+                    if (existing.AwaitingReceipt && !existing.Released) return Result("waiting","Checking the receipt…",request.Ticket);
                     return existing.Current(Hour) ? Result("joined",person.GetName()+" already joined "+v.Name+".")
                         : Result("closed","That agreement has ended.");
                 }
@@ -319,7 +349,7 @@ namespace VillageSample
                 if (request.Action=="review" && !pending.Decision.IsCompleted)
                     return Result("waiting","Considering your offer…",request.Ticket);
                 string answer = Handle(who,new[] {request.Action,request.Ticket});
-                if (request.Action=="confirm") return Result("joined",person.GetName()+" joined "+v.Name+".");
+                if (request.Action=="confirm") return Result("waiting","Checking the receipt…",request.Ticket);
                 return reviewed==request.Ticket ? Result("review",answer,request.Ticket) : Result("closed",answer);
             }
             catch (InvalidOperationException ex) { return Result("closed",ex.Message); }
@@ -616,7 +646,7 @@ namespace VillageSample
                 bed = Place(p);
                 return $"Selected bed {Location(p)}.";
             }
-            bool fullDay = words.Length==4 && words[2] is "mill" or "potter" or "glass" or "cook" or "baker" && words[3]=="day";
+            bool fullDay = words.Length==4 && Duties.Day(words[2]) && words[3]=="day";
             if ((words.Length == 3 || fullDay) && words[0] == "offer")
             {
                 Require(long.TryParse(words[1], out long id) && words[2] is "home" or "mill" or "garden" or "workshop" or "weave" or "carpentry" or "smith" or "arborist" or "potter" or "glass" or "cook" or "baker",
@@ -624,6 +654,9 @@ namespace VillageSample
                 var r = api.World.GetEntityById(id) as Resident;
                 Require(Near(who,r) && !r.Assigned && !r.Settling && v.Active(r.Read("identity"),Hour)==null,
                     "Resident unavailable or already a member.");
+                Require(Duties.CanOffer(r.Read("trade"),words[2],r.InTestWorld()) ||
+                    (r.Read("trade") is "Miller" or "Botanist" && words[2] is "mill" or "garden" or "workshop"),
+                    "This resident cannot take that duty.");
                 if (words[2] == "weave")
                     Require(r.InTestWorld() && r.Read("trade")=="Weaver", "Need a test weaver.");
                 if (words[2] == "smith")
@@ -645,10 +678,9 @@ namespace VillageSample
                 var start = Hour;
                 var offer = new Proposal(v.World,v.Id,v.Revision,uid,r.Read("identity"),words[2],bed,
                     Guid.NewGuid().ToString("N"), Environment.TickCount64 + 120000, start, start + (fullDay ? 24 : 8));
-                string preference = r.Read("choice");
+                string training = Duties.Training(r.Read("trade"));
                 int energy = r.WatchedAttributes.GetInt("village:energy");
-                int experience = r.WatchedAttributes.GetInt("village:orders");
-                pending = new Pending(r, who, offer, Task.Run(() => offer.Consider(preference,energy,experience)));
+                pending = new Pending(r, who, offer, Task.Run(() => offer.Consider(training,energy)));
                 return $"Considering {offer.Ticket}. Review before confirming.";
             }
             Require(words.Length==2 && Guid.TryParseExact(words[1],"N",out _), "Review, confirm or end with the exact ticket.");
@@ -656,12 +688,14 @@ namespace VillageSample
             var previous = v.History.SingleOrDefault(g => g.Terms.Ticket == ticket);
             if (words[0] == "end")
             {
-                Require(previous != null && previous.Current(Hour), "No active agreement.");
+                Require(previous != null && (previous.Current(Hour) ||
+                    (previous.AwaitingReceipt && !previous.Released)), "No active agreement.");
                 Store(v,v.Release(uid,ticket));
                 pending = null;
                 return "Agreement ended. Rights withdrawn."+CheckInterruptedDoor(previous,who);
             }
             Require(words[0] is "review" or "confirm", "Unknown agreement action.");
+            if (previous is { AwaitingReceipt:true,Released:false }) return "Pending confirmation. Receipt "+ticket;
             if (previous != null)
                 return previous.Current(Hour) ? "Joined previously. Receipt " + ticket : "Closed receipt " + ticket;
             var pnd = pending;
@@ -679,7 +713,8 @@ namespace VillageSample
             Require(answer.Terms == t, "Offer changed.");
             if (words[0] == "review")
             {
-                if (answer.Answer == "counter") return "Counteroffer. Ask about " + pnd.Person.Read("choice") + " instead.";
+                if (answer.Answer == "counter") return "Counteroffer. Ask about " + answer.Option + " instead.";
+                if (answer.Answer=="defer") return "Decision deferred. Try later.";
                 if (answer.Answer != "endorse") return "Offer declined.";
                 reviewed = t.Ticket;
                 string duty = t.Duty switch {
@@ -705,10 +740,11 @@ namespace VillageSample
             Require(reviewed == ticket, "Review accepted terms before confirming.");
             Require(!pnd.Person.Assigned && !pnd.Person.Settling, "Resident is busy.");
             var next = v.Confirm(answer, uid, pnd.Person.Read("identity"),ticket,Environment.TickCount64,Hour,Available(v,who,t.Bed));
-            Store(v,next);
+            Store(v,next.Admission(t.Ticket,true));
+            _=Task.Run(()=>CompleteAdmission(answer,pnd.Person));
             bed = null;
             pending = null;
-            return "Joined " + v.Name + ". Receipt " + ticket;
+            return "Joined " + v.Name + ". Receipt " + ticket + ". Rights pending Society Sim confirmation.";
         }
     }
 }

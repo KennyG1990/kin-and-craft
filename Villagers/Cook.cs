@@ -117,8 +117,7 @@ namespace VillageSample
                 Identity = Read("identity"),
                 Owner = owner.PlayerUID,
                 WorldId = World.SavegameIdentifier,
-                Engine = new Society.Actions(World.SavegameIdentifier, Read("identity"), "cook-" + batch.Ticket,
-                    new Need("energy", 90, 3), new Need("order", 0))
+                Engine = new Society.Actions(World.SavegameIdentifier, Read("identity"), "cook-" + batch.Ticket)
             };
             Api.Event.OnEntityDespawn += EndExecution;
             return "Cooking ordered. " + batch.Ticket;
@@ -153,17 +152,19 @@ namespace VillageSample
                     {
                         VerifyCook(ReferenceEquals(Storehouse(World, b.SupplyPos, owner), b.Supply) &&
                             ReferenceEquals(Storehouse(World, b.StorePos, owner), b.Store), "Chests changed");
+                        SurveyTrade(a,owner,Society.Actions.CookSitesForOrder(),name => CookSite(b, name));
                         a.Choice = Task.Run(() => a.Engine.NextCook(b.Ticket, b.Stage));
                         return;
                     }
                     if (!AcceptChoice(a)) return;
-                    a.Site = CookSite(b, a.Intent.Target);
+                    a.Site = a.Intent.Target=="bed" ? AssignedBed(a) : CookSite(b, a.Intent.Target);
                     a.Gate = null;
                     a.Surveyed = false;
                     a.Crossings = 0;
                     b.Last = 0;
                 }
                 a.Time += dt;
+                if (BedStep(a,owner,dt)) return;
                 VerifyCook(a.Time < 300 && MayHandle(World, a.Site, owner), "Check " + a.Intent.Target);
                 string verb = a.Intent.Offer.Verb;
                 if (verb == "walk")
@@ -205,6 +206,7 @@ namespace VillageSample
                     Write("activity", "Delivered cooked porridge");
                     Write("memory", $"I cooked spelt porridge at {Membership.DisplayLocation(World, b.FirepitPos)} and delivered it to {Membership.DisplayLocation(World, b.StorePos)}.");
                     Write("work-" + (prior + 1), Read("memory"));
+                    RememberWork("cook","spelt-porridge",a.Site,b.Ticket);
                 }
                 Acknowledge(true, done);
             }
@@ -297,7 +299,7 @@ namespace VillageSample
                     {
                         VerifyCook(cookPit.IsBurning || (cookPit.IsSmoldering && !cookPit.inputSlot.Empty && !cookPit.fuelSlot.Empty),
                             "Firepit cooking interrupted before meal finished");
-                        Write("activity", $"Cooking spelt porridge · {cookPit.furnaceTemperature:0} C");
+                        Write("activity", $"Cooking spelt porridge Â· {cookPit.furnaceTemperature:0} C");
                         return false;
                     }
                     if (cookPit.outputSlot.Itemstack?.Block is not BlockCookedContainerBase cooked ||

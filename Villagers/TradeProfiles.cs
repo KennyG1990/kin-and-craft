@@ -17,7 +17,7 @@ namespace VillageSample
                 "joss" => ("Joss", "Preserver", "I stocked the cellar through two harsh winters."),
                 "fenn" => ("Fenn", "Herdsman", "I raised a lost lamb in the yard behind the inn."),
                 "una" => ("Una", "Panner", "I sift gravel for copper and collect unusual stones."),
-                "rolf" => ("Rolf", "Smelter", "I learned to pour copper in my grandfather’s foundry."),
+                "rolf" => ("Rolf", "Smelter", "I learned to pour copper in my grandfatherâ€™s foundry."),
                 "ada" => ("Ada", "Prospector", "I chart the seams I find in the hills."),
                 "kurt" => ("Kurt", "Millwright", "I spent my apprenticeship replacing broken wooden gear teeth."),
                 "hana" => ("Hana", "Steelmaker", "I learned to tend the cementation furnace on the far side of the valley."),
@@ -40,14 +40,6 @@ namespace VillageSample
             if (name == null) return false;
             Write("name", name);
             Write("trade", trade);
-            if (trade == "Weaver") Write("choice","weave");
-            if (trade == "Smith") Write("choice","smith");
-            if (trade == "Carpenter") Write("choice","carpentry");
-            if (trade == "Arborist") Write("choice","arborist");
-            if (trade == "Potter") Write("choice","potter");
-            if (trade == "Glassmaker") Write("choice","glass");
-            if (trade == "Cook") Write("choice","cook");
-            if (trade == "Baker") Write("choice","baker");
             Write("story", story);
             Write("activity", "Available for discussion");
             Stat("energy", Village.ArrivalEnergy(Api, person));
