@@ -40,6 +40,8 @@ SUPPLY_STAND = (512070.5, 4, 512029.5)
 BLOOMERY_POS = abs_pos(72, 4, 30)
 CHIMNEY_POS = abs_pos(72, 5, 30)
 BLOOMERY_STAND = (512072.5, 4, 512028.5)
+# vs-live #444. The camera uses a real player. Move clear before drops spawn.
+BLOOMERY_VIEW = (512075.45, 4, 512029.4)
 STORE_CHEST = abs_pos(74, 4, 22)
 STORE_STAND = (512072.5, 4, 512021.5)
 ENNO_SPAWN = (512073.5, 4.1, 512031.5)
@@ -83,21 +85,6 @@ GLASS_HELPER = r"""
                 total += ((EntityItem)ent).Slot.StackSize;
             }
             return TextCommandResult.Success("Bricks " + total);
-        }
-        if (op == "rebuild-bloomery")
-        {
-            var center = bloomeryPos.ToVec3d().Add(.5, .5, .5);
-            foreach (var ent in w.GetEntitiesAround(center, 4.5f, 4.5f, e => e is EntityItem))
-                ent.Die(EnumDespawnReason.Removed);
-            var baseBlock = w.GetBlock(new AssetLocation("game:bloomerybase-north"));
-            var chimney = w.GetBlock(new AssetLocation("game:bloomerychimney"));
-            if (baseBlock == null || chimney == null || map.GetBlock(bloomeryPos).Id != 0 || map.GetBlock(chimneyPos).Id != 0)
-                return TextCommandResult.Error("Bloomery site not clear");
-            map.SetBlock(baseBlock.Id, bloomeryPos);
-            map.SetBlock(chimney.Id, chimneyPos);
-            map.MarkBlockDirty(bloomeryPos);
-            map.MarkBlockDirty(chimneyPos);
-            return TextCommandResult.Success("Rebuilt bloomery");
         }
         if (op == "spoil-bloomery")
         {
@@ -161,14 +148,15 @@ GLASS_HELPER = r"""
 """
 
 
-def build_fixture(name, cells):
+def build_fixture(name, cells, reserve=24, extra=()):
     raw = "\n".join(f"{x},{y},{z},{code}" for (x, y, z), code in sorted(cells.items(), key=lambda t: t[0][1]))
     payload = base64.b64encode(raw.encode("ascii")).decode("ascii")
     equip_rows = []
-    for role, x, z, code, stock in trades.SITES:
+    for role, x, z, code, stock in [*trades.SITES,*extra]:
         if role == "glass" and code == "chest-south":
             # Shift 1 block east so the fence gate at (69, 4, 27) remains walkable.
             x = 70
+            stock += f" burnedbrick-fire:{reserve}"
         pos = (512000 + x, 4, 512000 + z)
         equip_rows.append(
             f'            (new BlockPos({pos[0]},{pos[1]},{pos[2]},0), "game:{code}", "{cells[pos[0], 3, pos[2]]}", "{stock}"),'
@@ -225,7 +213,7 @@ def chest_counts(pos, code, condition_world=None):
     return view, [(s["index"], s["code"], s["count"]) for s in slots if s["count"]]
 
 
-def check_supply(expected_firestarter, starter_wear, expected_pickaxe, pick_wear, expected_quartz, expected_charcoal, label, reopened=False):
+def check_supply(expected_firestarter, starter_wear, expected_pickaxe, pick_wear, expected_quartz, expected_charcoal, label, reopened=False, bricks=24):
     name, _ = guard(reopened)
     view, items = chest_counts(SUPPLY_CHEST, "game:chest-south", condition_world=name)
     save(label + "-supply", view)
@@ -234,6 +222,7 @@ def check_supply(expected_firestarter, starter_wear, expected_pickaxe, pick_wear
         (1, "game:charcoal", expected_charcoal),
         (2, "game:firestarter", 1),
         (3, "game:pickaxe-copper", 1),
+        (4, "game:burnedbrick-fire", bricks),
     ]
     assert items == expected, (items, expected)
     cond_f = view["server"]["inventory"]["slots"][2]["condition"]
@@ -252,7 +241,7 @@ def check_store_glass(expected_glass, label):
 
 
 def log_lines():
-    path = Path(os.environ["APPDATA"]) / "VintagestoryData/Logs/server-main.log"
+    path = h.logs_dir() / "server-main.log"
     return path.read_text(encoding="utf-8-sig", errors="replace").splitlines()
 
 
@@ -277,7 +266,7 @@ def dispatch_glass(who, prev_order=""):
     command("villagepact supply", "Selected supply at ")
     aim(STORE_CHEST, STORE_STAND)
     command("villagepact store", "Selected store at ")
-    aim(BLOOMERY_POS, BLOOMERY_STAND)
+    aim((512072,3.48,512030) if prev_order else BLOOMERY_POS, BLOOMERY_STAND)
     suffix = (" " + prev_order) if prev_order else ""
     command("villagepact glass " + who + suffix, "Glassmaking ordered.")
 
@@ -285,7 +274,8 @@ def dispatch_glass(who, prev_order=""):
 def wait_bloomery(expected_items, burning, timeout=5.0):
     def check():
         view = nav.block(BLOOMERY_POS)
-        trades.check_identity(view, "game:bloomerybase-north")
+        assert view["server"]["block"].startswith("game:bloomerybase-")
+        trades.check_identity(view,view["server"]["block"])
         if view["inventory"] != view["server"]["inventory"]:
             return None
         if view["server"]["blockEntityData"].get("burning") != burning:
@@ -298,8 +288,9 @@ def wait_bloomery(expected_items, burning, timeout=5.0):
     return h.wait(check, timeout)
 
 
-def watch_order(label, expected_orders, bloomery_photo=None, timeout=140):
-    before_lines = len(log_lines())
+def watch_order(label, expected_orders, before_lines, bloomery_photo=None, timeout=140):
+    observer=h.api("inventory")
+    save(label+"-observer-before",observer)
     rows = []
     carried = []
     sped = False
@@ -324,8 +315,8 @@ def watch_order(label, expected_orders, bloomery_photo=None, timeout=140):
             if not sped and w.get("village:decision") == "fire" and w.get("village:result") == "load completed":
                 lit_view = wait_bloomery([(0, "game:charcoal", 1), (1, "game:ore-quartz", 4)], "1", timeout=5.0)
                 save(label + "-bloomery-lit", lit_view)
+                aim(BLOOMERY_POS, BLOOMERY_VIEW)
                 if bloomery_photo:
-                    aim(BLOOMERY_POS, BLOOMERY_STAND)
                     photo(bloomery_photo)
                 command("time calendarspeedmul 60", "")
                 sped = True
@@ -343,6 +334,9 @@ def watch_order(label, expected_orders, bloomery_photo=None, timeout=140):
 
     save(label + "-trace", rows)
     save(label + "-carried", carried)
+    inventory=h.api("inventory")
+    save(label+"-observer-after",inventory)
+    assert inventory==observer, "Observer picked up or lost inventory"
     s, c = h.wait(lambda: (lambda p: p if p[0]["watched"] == p[1]["watched"] else None)(read("enno")), 5)
     assert s["watched"] == c["watched"]
     assert s["watched"]["village:job"] == "done"
@@ -359,7 +353,7 @@ def watch_order(label, expected_orders, bloomery_photo=None, timeout=140):
     bricks_res = h.api("command", dict(text="/glassfix count-bricks", wait_ms=600))
     bricks_text = next(r["text"] for r in bricks_res["replies"] if r["type"] == "CommandSuccess")
     brick_count = int(bricks_text.split("Bricks ", 1)[1].split()[0])
-    assert brick_count >= 1, bricks_res
+    assert brick_count == 0 and int(s["watched"]["village:glassBricks"])>0, bricks_res
 
     new_lines = log_lines()[before_lines:]
     receipts = []
@@ -368,11 +362,37 @@ def watch_order(label, expected_orders, bloomery_photo=None, timeout=140):
         if m:
             receipts.append(m.groups())
     save(label + "-receipts", receipts)
+    check_glass_receipts(receipts, expected_orders, rows, new_lines)
+    return s["watched"]["village:glassOrder"]
+
+
+def check_glass_receipts(receipts, expected_orders, rows, new_lines):
+    issued = [m.groups() for line in new_lines
+              if (m := re.search(r"Village Society Sim intent (\w+) (\w+) score", line))]
+    assert issued == [(token,verb) for token,verb,_ in receipts]
     expected_verbs = ["walk", "gather", "walk", "load", "fire", "break_bloomery", "collect", "walk", "stow_tool", "walk", "deposit"]
+    if expected_orders>1:
+        expected_verbs=["walk","take_bricks","craft_base","craft_chimney","walk","place_base","place_chimney"]+expected_verbs
+        if len(receipts)==len(expected_verbs)+1:
+            # #123. The saved route can include the bloomery on the way back
+            # from supply. Require both physical arrivals before accepting it.
+            start=next(i for i,r in enumerate(rows) if r[6]=="stow_tool completed")
+            end=next(i for i,r in enumerate(rows) if i>start and r[4]=="deposit")
+            arrivals=[]
+            walking=False
+            for row in rows[start:end]:
+                if row[4]=="walk":
+                    walking=True
+                elif walking and row[6]=="walk completed":
+                    arrivals.append(row)
+                    walking=False
+            assert len(arrivals)==2,arrivals
+            for row,site in zip(arrivals,(BLOOMERY_POS,STORE_CHEST)):
+                assert abs(int(row[1])-site[0])+abs(int(row[2])-site[2])==1,row
+            expected_verbs.insert(-1,"walk")
     assert [v for _, v, _ in receipts] == expected_verbs, receipts
     assert all(out == "completed" for _, _, out in receipts), receipts
-    assert len({tok for tok, _, _ in receipts}) == 11, receipts
-    return s["watched"]["village:glassOrder"]
+    assert len({tok for tok, _, _ in receipts}) == len(expected_verbs), receipts
 
 
 def run():
@@ -455,17 +475,17 @@ def run():
     command("glassfix uncrowd-store", "Store cleared")
 
     # 2. Order 1: Full quartz smelt -> break bloomery -> collect glass -> stow tools -> store
+    before_lines = len(log_lines())
     dispatch_glass(who)
-    order1 = watch_order("order1", 1, bloomery_photo="glass27-bloomery", timeout=140)
-    check_supply(19, True, 299, True, 12, 15, "order1")
+    order1 = watch_order("order1", 1, before_lines, bloomery_photo="glass27-bloomery", timeout=140)
+    stock=24+int(read("enno")[0]["watched"]["village:glassBricks"])
+    check_supply(19, True, 299, True, 12, 15, "order1",bricks=stock)
     store1 = check_store_glass(2, "order1")
     e1 = read("enno")[0]
     aim((e1["x"] - 0.5, 4.5, e1["z"] - 0.5), STORE_STAND)
     photo("glass27-done")
 
-    # 3. Rebuild bloomery and test bare replay refusal
-    command("glassfix rebuild-bloomery", "Rebuilt bloomery")
-    wait_bloomery([], "0", timeout=5.0)
+    # 3. Reject a replay without replacing the station.
     aim(SUPPLY_CHEST, SUPPLY_STAND)
     command("villagepact supply", "Selected supply at ")
     aim(STORE_CHEST, STORE_STAND)
@@ -477,10 +497,12 @@ def run():
     command("time add 15 hours", "")
     time.sleep(0.6)
     offer_and_hire(e1, who, "glass-ticket-2", STORE_STAND)
+    before_lines = len(log_lines())
     dispatch_glass(who, order1)
-    order2 = watch_order("order2", 2, timeout=140)
+    order2 = watch_order("order2", 2, before_lines, timeout=140)
     assert order2 != order1
-    check_supply(18, True, 298, True, 8, 14, "order2")
+    stock+=int(read("enno")[0]["watched"]["village:glassBricks"])-12
+    check_supply(18, True, 298, True, 8, 14, "order2",bricks=stock)
     store2 = check_store_glass(4, "order2")
 
     # 5. Deliberate stop and reopen persistence
@@ -490,6 +512,10 @@ def run():
     assert new_pid != pid
     save("glass-reopen", dict(process=new_pid))
     time.sleep(1.5)
+    check_reopened(enno,order2,stock,store2)
+
+
+def check_reopened(enno,order2,stock,store2):
     guard(reopened=True)
     reopened_enno, reopened_client = read("enno")
     assert reopened_enno["id"] == enno["id"]
@@ -499,12 +525,10 @@ def run():
     assert reopened_enno["watched"]["village:orders"] == "2"
     assert reopened_enno["watched"]["village:glassOrder"] == order2
     assert reopened_enno["watched"]["village:job"] == "done"
-    check_supply(18, True, 298, True, 8, 14, "reopened", reopened=True)
+    check_supply(18, True, 298, True, 8, 14, "reopened", reopened=True,bricks=stock)
     assert check_store_glass(4, "reopened") == store2
 
     # 6. Counterexample: mid-fire chimney loss on Order 3 blocks safely with store & orders unchanged
-    command("glassfix rebuild-bloomery", "Rebuilt bloomery")
-    wait_bloomery([], "0", timeout=5.0)
     command("time add 15 hours", "")
     time.sleep(0.6)
     offer_and_hire(reopened_enno, who, "glass-ticket-3", STORE_STAND)
@@ -523,7 +547,7 @@ def run():
     assert spoiled_enno["watched"]["village:orders"] == "2"
     assert check_store_glass(4, "spoiled") == store2
     assert not h.api("failures")["failures"]
-    print("PASS Glassmaker Enno complete: glass x4, firestarter 20->19->18, pickaxe 300->299->298, 11x2 receipts, reopen & spoiled bloomery clean")
+    print("PASS glass x4, tools 20->18 and 300->298, recovered firebricks, native rebuild, reopen and spoiled chimney")
 
 
 if __name__ == "__main__":

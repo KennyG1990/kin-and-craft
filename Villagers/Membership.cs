@@ -520,7 +520,11 @@ namespace VillageSample
                     ReferenceEquals(storeSlots,Resident.Storehouse(api.World,store,who)),
                     "Select separate supply and store chests first.");
                 var bloomery = who.CurrentBlockSelection?.Position;
-                Require(InBounds(who, v, bloomery) && Resident.ValidBloomery(api.World, bloomery, who),
+                if (current!="" && who.CurrentBlockSelection?.Face==BlockFacing.UP && InBounds(who,v,bloomery) &&
+                    glassmaker.SpentSite(bloomery.UpCopy(),who))
+                    bloomery=bloomery.UpCopy();
+                Require(InBounds(who, v, bloomery) && InBounds(who,v,bloomery.UpCopy()) &&
+                    (Resident.ValidBloomery(api.World,bloomery,who) || glassmaker.SpentSite(bloomery,who)),
                     "Look at an empty, unlit bloomery with chimney within five blocks.");
                 string result = glassmaker.StartGlass(who, supply, supplySlots, bloomery.Copy(), store, storeSlots);
                 supply = store = null;

@@ -297,7 +297,13 @@ def order():
             aim(*forest.TREES[1])
             command("villagepact timber "+who,"Timber harvest ordered.")
         if name=="pia":
-            kitchen.dispatch_cook(who)
+            # Sight both chest faces from the clear aisle between them.
+            aim(kitchen.COOK_SUPPLY,kitchen.COOK_STORE_STAND)
+            command("villagepact supply","Selected supply at 47, 4, 5")
+            aim(kitchen.COOK_STORE,kitchen.COOK_STORE_STAND)
+            command("villagepact store","Selected store at 49, 4, 5")
+            aim(kitchen.COOK_PIT,kitchen.COOK_PIT_STAND)
+            command("villagepact cook "+who,"Cooking ordered.")
         if name=="otto":
             kitchen.dispatch_baker(who)
         assert read(name)[0]["watched"]["village:activity"]=="Waiting for shift"
@@ -695,11 +701,13 @@ def stock_check(label):
         slots(key)
     def items(key):
         return contents(dict(slots=slots(key)))
+    bricks=int(load("delivered")["server"]["enno"]["watched"]["village:glassBricks"])
+    assert bricks>0 and not load("initial-stock")["70,28"]["server"]["inventory"]["slots"][4]["count"]
     for key,expected in {
         "48,24":"","50,32":"hammer-copper:1",
         "61,16":"axe-felling-copper:1 treeseed-pine:2",
         "59,30":"clay-blue:15 drygrass:6 stick:8 firewood:8 firestarter:1",
-        "70,28":"ore-quartz:12 charcoal:15 firestarter:1 pickaxe-copper:1",
+        "70,28":f"ore-quartz:12 charcoal:15 firestarter:1 pickaxe-copper:1 burnedbrick-fire:{bricks}",
         "47,5":"claypot-blue-fired:1 bowl-blue-fired:1 grain-spelt:4 firewood:3 firestarter:1",
         "56,6":"flour-spelt:2 woodbucket:1 firewood:6 firestarter:1"
     }.items():

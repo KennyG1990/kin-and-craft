@@ -28,6 +28,9 @@ namespace VillageSample
             internal BlockPos SupplyPos, BloomeryPos, StorePos;
             internal IInventory Supply, Store, Pack;
             internal int StartFirestarter, StartPickaxe;
+            internal bool Replacement;
+            internal BlockEntityBloomery BuiltBase;
+            internal readonly List<(EntityItem Item,string Code,int Count)> Drops = new();
             internal float Last;
         }
         GlassBatch glassBatch;
@@ -112,14 +115,24 @@ namespace VillageSample
             int pickDur = pick.Collectible.GetRemainingDurability(pick);
             VerifyGlass(supply[3].StackSize == 1 && pickDur > 1, "Replace worn copper pickaxe");
 
-            VerifyGlass(ValidBloomery(World, bloomeryPos, owner),
-                "Choose an empty, unlit bloomery with chimney and standing room");
+            bool rebuild = !ValidBloomery(World,bloomeryPos,owner);
+            if (rebuild)
+            {
+                VerifyGlass(SpentSite(bloomeryPos,owner),"Choose the clear floor of the last spent bloomery");
+                CheckBrickSupply(supply);
+            }
+            VerifyGlass(supply.Count>=5 && (supply[4].Empty ||
+                supply[4].Itemstack.Collectible.Code.ToString()=="game:burnedbrick-fire" &&
+                supply[4].StackSize-(rebuild?12:0)+12<=supply[4].Itemstack.Collectible.MaxStackSize),
+                "Leave room for recovered firebricks in supply slot 5");
             VerifyGlass(store.Any(s => s.Empty) && !store.PutLocked, "Store needs a free slot for glass");
 
             var pack = Carrier().Inventory;
             var batch = new GlassBatch
             {
                 Ticket = Guid.NewGuid().ToString("N"),
+                Replacement = rebuild,
+                Stage = rebuild ? "take_bricks" : "gather",
                 SupplyPos = supplyPos.Copy(),
                 BloomeryPos = bloomeryPos.Copy(),
                 StorePos = storePos.Copy(),
@@ -175,7 +188,7 @@ namespace VillageSample
                         VerifyGlass(ReferenceEquals(Storehouse(World, b.SupplyPos, owner), b.Supply) &&
                             ReferenceEquals(Storehouse(World, b.StorePos, owner), b.Store), "Chests changed");
                         SurveyTrade(a,owner,Society.Actions.GlassSitesForOrder(),name => GlassSite(b, name));
-                        a.Choice = Task.Run(() => a.Engine.NextGlass(b.Ticket, b.Stage));
+                        a.Choice = Task.Run(() => a.Engine.NextGlass(b.Ticket, b.Stage, b.Replacement));
                         return;
                     }
                     if (!AcceptChoice(a)) return;
@@ -225,6 +238,7 @@ namespace VillageSample
                     if (prior > 0 && Read("work-" + prior) == "") Write("work-" + prior, Read("memory"));
                     Stat("orders", prior + 1);
                     Write("job", "done");
+                    Write("glassSite",GlassLocation(b.BloomeryPos,b.Ticket));
                     Write("activity", "Delivered plain glass");
                     Write("memory", $"I smelted quartz in the bloomery at {Membership.DisplayLocation(World, b.BloomeryPos)} and delivered plain glass to {Membership.DisplayLocation(World, b.StorePos)}.");
                     Write("work-" + (prior + 1), Read("memory"));
@@ -246,6 +260,12 @@ namespace VillageSample
             var map = World.BlockAccessor;
             switch (b.Stage)
             {
+                case "take_bricks":
+                case "craft_base":
+                case "craft_chimney":
+                case "place_base":
+                case "place_chimney":
+                    return RebuildGlass(a,b,owner);
                 case "gather":
                     Write("activity", "Gathering quartz, charcoal and tools");
                     if (a.Time < 1f) return false;
@@ -354,7 +374,7 @@ namespace VillageSample
                         HitPosition = new Vec3d(.5, .5, .5),
                         Block = breakBlock
                     };
-                    bool broken = pack[3].Itemstack.Collectible.OnBlockBrokenWith(World, this, pack[3], sel, 1f);
+                    bool broken = BreakAndTrack(b,sel,owner);
                     VerifyGlass(broken && map.GetBlock(b.BloomeryPos).Id == 0 && map.GetBlock(b.BloomeryPos.UpCopy()).Id == 0,
                         "Bloomery did not break cleanly");
                     VerifyGlass(!pack[3].Empty && pack[3].StackSize == 1 &&
@@ -368,29 +388,7 @@ namespace VillageSample
                 case "collect":
                     Write("activity", "Collecting plain glass from bloomery ruins");
                     if (a.Time < 1f) return false;
-                    VerifyGlass(pack[4].Empty, "Glass pack slot not empty");
-                    var center = b.BloomeryPos.ToVec3d().Add(.5, .5, .5);
-                    var drops = World.GetEntitiesAround(center, 3.5f, 3.5f, e => e is EntityItem ei && ei.Alive &&
-                        !ei.Slot.Empty && ei.Slot.Itemstack?.Collectible?.Code?.ToString() == "game:glass-plain");
-                    Write("unsettled", a.Intent.Token);
-                    int need = 2;
-                    foreach (var ent in drops)
-                    {
-                        if (need <= 0) break;
-                        var ei = (EntityItem)ent;
-                        int want = Math.Min(need, ei.Slot.StackSize);
-                        int moved = ei.Slot.TryPutInto(World, pack[4], want);
-                        if (moved > 0)
-                        {
-                            need -= moved;
-                            ei.Slot.MarkDirty();
-                            if (ei.Slot.Empty) ei.Die(EnumDespawnReason.PickedUp);
-                        }
-                    }
-                    VerifyGlass(need == 0 && !pack[4].Empty && pack[4].StackSize == 2 &&
-                        pack[4].Itemstack.Collectible.Code.ToString() == "game:glass-plain",
-                        "Missing smelted plain glass drops");
-                    pack[4].MarkDirty();
+                    CollectGlass(a,b);
                     Carrier().storeInv();
                     return true;
 
@@ -402,7 +400,18 @@ namespace VillageSample
                         "Supply tool slots occupied");
                     RequireGlassStack(pack[2], "firestarter", 1, "Missing carried firestarter");
                     RequireGlassStack(pack[3], "pickaxe-copper", 1, "Missing carried copper pickaxe");
+                    var bricks = pack[5].StackSize;
+                    RequireGlassStack(pack[5],"burnedbrick-fire",1,"Missing recovered firebricks");
+                    int priorBricks=destSupply[4].StackSize;
+                    VerifyGlass(destSupply[4].CanTakeFrom(pack[5]) &&
+                        destSupply[4].GetRemainingSlotSpace(pack[5].Itemstack)>=bricks,
+                        "No room to return firebricks in slot 5");
                     Write("unsettled", a.Intent.Token);
+                    VerifyGlass(pack[5].TryPutInto(World,destSupply[4],bricks)==bricks && pack[5].Empty &&
+                        destSupply[4].StackSize==priorBricks+bricks,"Check recovered brick transfer");
+                    pack[5].MarkDirty();
+                    destSupply[4].MarkDirty();
+                    Stat("glassBricks",bricks);
                     TransferGlass(World, pack[2], destSupply[2], 1, "firestarter", "Cannot return firestarter");
                     TransferGlass(World, pack[3], destSupply[3], 1, "pickaxe-copper", "Cannot return copper pickaxe");
                     VerifyGlass(pack[2].Empty && pack[3].Empty &&

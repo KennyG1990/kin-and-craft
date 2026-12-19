@@ -27,6 +27,29 @@ internal static class GlassTests
             }
         }
 
+        using var rebuilt = new Society.Actions(sim.Survey.Grant.Terms.World,sim.Survey.Grant.Terms.Person,next) { Survey=sim.Survey };
+        var expected=sim.ConfirmedEnergy;
+        foreach(var sequence in new[] {"walk take_bricks craft_base craft_chimney","walk place_base place_chimney",
+            "walk gather","walk load fire break_bloomery collect","walk stow_tool","walk deposit"})
+        {
+            string[] verbs=sequence.Split(' ');
+            foreach(var verb in verbs)
+            {
+                var step=await rebuilt.NextGlass(next,verb=="walk"?verbs[1]:verb,true);
+                check(step.Offer.Verb==verb,"replacement operation "+verb);
+                if(verb!="walk" && verb!="deposit") expected-=2;
+                check(await rebuilt.Settle(step,true,4)=="completed" && rebuilt.ConfirmedEnergy==expected,
+                    "replacement receipt and retained energy "+verb);
+            }
+        }
+        foreach(var attempt in new[]{("gather",true),("place_base",true),("take_bricks",false)})
+        {
+            var order=Id();
+            using var rejected=new Society.Actions(sim.Survey.Grant.Terms.World,sim.Survey.Grant.Terms.Person,order) {Survey=sim.Survey};
+            try { await rejected.NextGlass(order,attempt.Item1,attempt.Item2); }
+            catch(InvalidDataException) { check(true,"refused invalid first operation "+attempt.Item1); continue; }
+            throw new Exception("Skipped prerequisites");
+        }
         string fullOrder = Id();
         using var full = await SpecialistTests.Hire("glass",fullOrder);
         foreach (var pair in new[] { "gather/supply", "load/bloomery", "fire/bloomery", "break_bloomery/bloomery", "collect/bloomery", "stow_tool/supply" })

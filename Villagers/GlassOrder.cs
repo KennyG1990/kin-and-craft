@@ -26,11 +26,24 @@ namespace VillageSample
                 ("stow_tool", "deposit", "supply")
             };
 
-            internal static string GlassOutput(string stage) =>
-                stage == "deposit" ? stage : GlassOps.Single(o => o.verb == stage).result;
+            // A spent site and an intact furnace have different prerequisites.
+            // Society Sim issues the work and travel steps for both.
+            static readonly (string verb,string result,string site)[] ReplacementOps = new[]
+            {
+                ("take_bricks","craft_base","supply"),
+                ("craft_base","craft_chimney","supply"),
+                ("craft_chimney","place_base","supply"),
+                ("place_base","place_chimney","bloomery"),
+                ("place_chimney","gather","bloomery")
+            }.Concat(GlassOps).ToArray();
 
-            internal Task<Step> NextGlass(string order,string stage) =>
-                NextSpecialist(order,stage,"glass","glassmaking","gather",GlassOps);
+            internal static string GlassOutput(string stage) =>
+                stage == "deposit" ? stage : ReplacementOps.Single(o => o.verb == stage).result;
+
+            internal Task<Step> NextGlass(string order,string stage,bool replacement=false) =>
+                replacement
+                    ? NextSpecialist(order,stage,"glass","glassmaking-rebuild","take_bricks",ReplacementOps)
+                    : NextSpecialist(order,stage,"glass","glassmaking","gather",GlassOps);
 
             internal static string[] GlassSitesForOrder() =>
                 GlassOps.Select(o=>o.site).Distinct().Append("store").ToArray();
