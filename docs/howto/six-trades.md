@@ -39,6 +39,14 @@ python -B ../vs-villagers/tests/in_game_six.py smith23-sixNN check
 python -B ../vs-villagers/tests/in_game_six.py smith23-sixNN reopen verify
 ```
 
+For [the low-energy control](https://github.com/KennyG1990/vs-villagers/issues/121),
+use a second fresh run number and insert `tired` between `bind` and `hire` in the first
+command. Compile changes only the six starting values in the isolated arrivals file to
+32 before spawning. Both sides must apply that file in the same process. The test checks
+24 after enrollment, two energy spent per operation and a single gain of 60 during rest
+up to the cap of 100. The standard control begins at 90. Compare the `energy` entries
+in `verified-shift.json` and check the tired run's `tired-compile.json`.
+
 Inspect the paired run directory, game logs and viewport guards before handoff.
 Leave any failed order intact and preserve its save with its own simulation snapshot.
 Never replenish inputs, move workers, reissue an order or load a different engine generation

@@ -154,6 +154,54 @@ def village():
     guard()
 
 
+def tired():
+    # Exercise the editor on the isolated mod copy before any resident exists.
+    root=guard()
+    path=root/"Villagers/assets/villagersample/config/arrivals.json"
+    assert path.resolve()==path and root.is_relative_to(h.OUT.resolve())
+    assert path.read_bytes()==(MOD/path.relative_to(root)).read_bytes()
+    assert not (h.OUT/"tired-compile.json").exists()
+    assert not any(i["code"].startswith("villagersample:resident-") for i in h.api("entities")["server"])
+    data=json.loads(path.read_text(encoding="utf8"))
+    assert all(data[name]==90 for name in crew)
+    data.update({name:32 for name in crew})
+    original=h.api("compile")["applyOnSave"]
+    try:
+        h.api("compile/mode",dict(applyOnSave=False))
+        assert not h.api("compile")["applyOnSave"]
+        assert guard()==root
+        path.write_text(json.dumps(data,indent=2)+"\n",encoding="utf8")
+        report=tool("vs_compile",mod="Villagers")
+        save("tired-compile",report)
+        assert arrival_energy()==32
+    finally:
+        assert guard()==root
+        h.api("compile/mode",dict(applyOnSave=original))
+    assert h.api("compile")["applyOnSave"]==original
+
+
+def arrival_energy():
+    if not (h.OUT/"tired-compile.json").exists():
+        return 90
+    report=load("tired-compile")
+    row,=report["mods"]
+    assert report["ok"] and row["mod"]=="Villagers" and row["result"]=="applied"
+    assert row["inWorld"] and row["code"]["result"]=="up to date"
+    assert row["content"]["files"]==["villagersample/config/arrivals.json"]
+    assert all(row["content"][key]=="applied" for key in ("result","server","client"))
+    assert row["pending"]==dict(code=[],content=[],rebuild=False)
+    return 32
+
+
+def check_enrollment(state,arrival):
+    for name in crew:
+        hired=load("hire-"+name)
+        assert int(hired["watched"]["village:energy"])==arrival,(name,"arrival")
+        for side in ("server","client"):
+            actor=state[side][name]
+            assert actor["id"]==hired["id"] and int(actor["watched"]["village:energy"])==arrival-8,(name,side)
+
+
 def hire():
     for n,(who,(duty,spawn,bed,stand,_)) in enumerate(crew.items(),1):
         guard()
@@ -170,6 +218,7 @@ def hire():
             time.sleep(1)
             save("hire-"+who,read(who)[0])
         assert actor["id"]==read(who)[0]["id"]
+        assert int(load("hire-"+who)["watched"]["village:energy"])==arrival_energy(),who
         aim((bed[0],bed[1]-.25,bed[2]),stand)
         if n==1:
             command("villagepact found Oak","Founded Oak.")
@@ -187,6 +236,7 @@ def hire():
         command("villagepact roster","population "+str(n))
     save("crew",clock())
     assert len(clock()["People"])==len(crew)
+    check_enrollment(snapshot(),arrival_energy())
 
 
 def stores():
@@ -338,6 +388,8 @@ def record():
     # this observer are calendar pacing and camera placement. No retries.
     (h.OUT/"film").mkdir()
     state=witness()
+    arrival=arrival_energy()
+    check_enrollment(state,arrival)
     assert all(i["watched"]["village:activity"]=="Waiting for shift" for i in state["server"].values())
     save("opening",state)
     save("initial-stock",conditions())
@@ -374,7 +426,7 @@ def record():
                         sleeping.append(name)
                 elif job!="done" and act!="Waiting for shift":
                     active.append(name)
-                if dec in ("equip","gather") or int(w.get("village:energy",82))<82:
+                if dec in ("equip","gather") or int(w["village:energy"])<arrival-8:
                     ready.append(name)
             if phase=="start" and active:
                 speed(.05)
@@ -522,8 +574,22 @@ def profile(record,duty):
     return selected
 
 
+def check_recovery(trace,name,resting,bed_left):
+    # The six physical wakeups and Society Sim confirmations can span ticks.
+    states=[r["server"][name]["watched"] for r in trace]
+    energy=[int(w["village:energy"]) for w in states]
+    gains=[(a,b,w) for a,b,w in zip(energy,energy[1:],states[1:]) if b>a]
+    assert len(gains)==1,(name,"expected one recovery")
+    before,after,w=gains[0]
+    assert before==resting and after==min(100,resting+60),(name,before,after)
+    assert w.get("village:bedLeft")==bed_left and w.get("village:result")=="rest completed",name
+    return after
+
+
 def check_shift():
     opening=load("opening")
+    arrival=arrival_energy()
+    check_enrollment(opening,arrival)
     asleep=load("asleep")
     late=load("still-asleep")
     morning=load("morning")
@@ -572,15 +638,17 @@ def check_shift():
             assert not contents(r["store"][name]["server"]["inventory"])
         boundary=steps.index(profile(asleep,duty)["Condition"])
         assert 0<boundary<len(steps)
+        resting=arrival-8-2*boundary
         for r in [asleep,late]+night:
             assert contents(r["server"][name]["villagerInventory"])==cargo[name], (name,r["server"][name])
-            assert int(r["server"][name]["watched"]["village:energy"])==82-2*boundary
+            assert int(r["server"][name]["watched"]["village:energy"])==resting
         for r in [asleep,late,delivered]:
             assert r["server"][name]["villagerInventory"]==r["client"][name]["villagerInventory"]
         for r in [morning,delivered]:
             assert int(r["bed"][name]["server"]["blockEntityData"]["mountedByEntityId"])==0
         end=delivered["server"][name]["watched"]
-        assert int(end["village:energy"])==100-2*(len(steps)-boundary)
+        recovered=check_recovery(trace,name,resting,end["village:bedLeft"])
+        assert int(end["village:energy"])==recovered-2*(len(steps)-boundary)
         entered=float(end["village:bedEntered"])
         left=float(end["village:bedLeft"])
         assert entered%24>=21 and left//24==entered//24+1 and 6<=left%24<7
@@ -604,6 +672,8 @@ def check_shift():
         else:
             assert stored==goods,(name,stored,goods)
         report[name]=dict(id=initial["id"],ticket=ticket,before=steps[:boundary],overnight=cargo[name],
+                          energy=dict(arrival=arrival,enrolled=arrival-8,asleep=resting,awake=recovered,
+                                      delivered=int(end["village:energy"])),
                           entered=entered,left=left,after=steps[boundary:],delivered=fact["Hour"],goods=stored)
         print("PASS",name,stored,entered,left,fact["Hour"])
     for sample in phases:
@@ -710,7 +780,7 @@ def main():
     sys.stdout.reconfigure(errors="backslashreplace")
     assert __debug__ and re.fullmatch("smith23-six[0-9]+",sys.argv[1]) and home.name==sys.argv[1]
     world.select("run/paired/"+sys.argv[1])
-    ops={"start":condition.start,"village":village,"bind":smith.bind,"hire":hire,"order":order,"record":record,
+    ops={"start":condition.start,"village":village,"bind":smith.bind,"tired":tired,"hire":hire,"order":order,"record":record,
          "reopen":reopen,"restored":restored,"check":check_shift,"verify":verify_reload}
     for op in sys.argv[2:]:
         ops[op]()
