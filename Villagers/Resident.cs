@@ -149,6 +149,11 @@ namespace VillageSample
                 Write("activity", "Checking another route");
                 return;
             }
+            if (action != null && action.Engine.Survey != null && action.Intent?.Offer.Verb == "walk")
+            {
+                ObstructWalk("No route to the work area");
+                return;
+            }
             Write("job", "blocked");
             if (action != null) Write("activity", "No route to the work area");
             else WaitFor("No route to the quern");
@@ -179,7 +184,7 @@ namespace VillageSample
         BlockPos ClearApproach(BlockPos station, BlockPos requiredFace)
         {
             var start = Pos.AsBlockPos;
-            if (start.Y != station.Y || !Footing(start)) return null;
+            if (start.Y != station.Y || !StandingFloor(start)) return null;
             var queue = new System.Collections.Generic.Queue<(BlockPos Cell, BlockPos First)>();
             var seen = new System.Collections.Generic.HashSet<BlockPos> { start, station };
             queue.Enqueue((start,null));

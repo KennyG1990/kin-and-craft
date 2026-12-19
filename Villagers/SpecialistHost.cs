@@ -29,19 +29,18 @@ namespace VillageSample
         {
             var start=Pos.AsBlockPos;
             var distance=new Dictionary<BlockPos,int>();
-            var queue=new Queue<BlockPos>();
+            var queue=new PriorityQueue<(BlockPos Cell,int Cost),int>();
             var missing=targets.ToHashSet();
             distance[start]=0;
-            queue.Enqueue(start);
+            queue.Enqueue((start,0),0);
             while (queue.Count>0 && distance.Count<1536 && missing.Count>0)
             {
-                var cell=queue.Dequeue();
-                int cost=distance[cell];
+                var (cell,cost)=queue.Dequeue();
+                if (cost>distance[cell]) continue;
                 foreach (var dir in BlockFacing.HORIZONTALS)
                 {
                     var next=cell.AddCopy(dir);
                     missing.Remove(next);
-                    if (distance.ContainsKey(next)) continue;
                     int steps=1;
                     if (!Footing(next))
                     {
@@ -50,12 +49,14 @@ namespace VillageSample
                         var exit=next.AddCopy(dir);
                         var crossing=new Passage {Entry=cell,At=next,Exit=exit,Door=door,Direction=dir,
                             Facing=door.facingWhenClosed,InitiallyOpen=door.Opened};
-                        if (!AuthorizedDoor(crossing,owner) || distance.ContainsKey(exit)) continue;
+                        if (!AuthorizedDoor(crossing,owner)) continue;
                         steps=2;
                         next=exit;
                     }
-                    distance[next]=cost+steps;
-                    queue.Enqueue(next);
+                    int nextCost=cost+steps;
+                    if (distance.TryGetValue(next,out int old) && old<=nextCost) continue;
+                    distance[next]=nextCost;
+                    queue.Enqueue((next,nextCost),nextCost);
                 }
             }
             return distance;

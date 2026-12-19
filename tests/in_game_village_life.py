@@ -266,9 +266,19 @@ def run():
     h.api("teleport", dict(x=o_hire["x"] - 1.5, y=o_hire["y"], z=o_hire["z"]))
     time.sleep(0.6)
     ticket = membership.offer("employ105", "mill")
-    review = h.api("command", dict(text="/villagepact review " + ticket, wait_ms=750))
-    terms = [r["text"] for r in review["replies"] if r["type"] == "CommandSuccess"]
-    assert len(terms) == 1 and "Milling in exchange for lodging." in terms[0], terms
+    deadline = time.monotonic() + 10.0
+    review = {}
+    terms = []
+    while time.monotonic() < deadline:
+        review = h.api("command", dict(text="/villagepact review " + ticket, wait_ms=750))
+        terms = [r["text"] for r in review["replies"] if r["type"] == "CommandSuccess"]
+        if terms:
+            break
+        if any("Decision pending." in r["text"] for r in review["replies"]):
+            time.sleep(0.5)
+            continue
+        break
+    assert len(terms) == 1 and "Milling in exchange for lodging." in terms[0], (terms, review)
     command("villagepact confirm " + ticket, "Joined Oak.")
     command("villagepact roster", "population 1")
 

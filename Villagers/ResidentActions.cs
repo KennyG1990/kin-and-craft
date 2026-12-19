@@ -21,6 +21,7 @@ namespace VillageSample
             internal Task<string> Receipt;
             internal bool Terminal, Cancelled;
             internal int Replans;
+            internal int RouteStops;
             internal int Ticks;
         }
 
@@ -241,11 +242,14 @@ namespace VillageSample
                 return false;
             }
             string outcome = a.Receipt.Result;
-            if (outcome == "completed" &&
-                a.Engine.ConfirmedEnergy is int energy)
+            if (outcome == "completed")
             {
-                Stat("energy",energy);
-                if (a.Intent.Offer.Verb == "rest") Stat("rests",Stat("rests")+1);
+                a.RouteStops = 0;
+                if (a.Engine.ConfirmedEnergy is int energy)
+                {
+                    Stat("energy", energy);
+                    if (a.Intent.Offer.Verb == "rest") Stat("rests", Stat("rests") + 1);
+                }
             }
             if (a.Engine.MeasuredTrips > 0 && a.Intent.Offer.Verb == "walk")
                 World.Logger.Notification("Village Society Sim route history {0} legs for {1}",a.Engine.MeasuredTrips,a.Identity);
@@ -312,6 +316,52 @@ namespace VillageSample
             return true;
         }
 
+        bool MeasuredStopPosition(Execution a, Passage gate, out Site position)
+        {
+            position = null;
+            if (a == null || a.Engine.Survey == null || a.Intent?.Offer.Verb != "walk" ||
+                a.Receipt != null || a.Choice != null || !Alive || MountedOn != null ||
+                a.Identity != Read("identity") || a.WorldId != World.SavegameIdentifier ||
+                Read("unsettled") != "" || Adjacent(a.Site))
+                return false;
+            var p = Pos.AsBlockPos;
+            if (Math.Abs(Pos.Y - p.Y) >= .05) return false;
+            bool clear = Footing(p);
+            bool doorway = gate is { Crossing: true } && p.Equals(gate.At) &&
+                ReferenceEquals(Vintagestory.GameContent.BlockBehaviorDoor.getDoorAt(World, gate.At), gate.Door) &&
+                gate.Door.Opened && World.BlockAccessor.GetBlock(gate.At.DownCopy()).SideSolid[BlockFacing.UP.Index];
+            if (!clear && !doorway) return false;
+            position = new Site(p.X, p.Y, p.Z, p.dimension);
+            return true;
+        }
+
+        void ObstructWalk(string reason)
+        {
+            var a = action;
+            if (a == null || a.Cancelled) return;
+            Halt();
+            var gate = a.Gate;
+            if (gate?.OpenedHere == true)
+                World.Logger.Warning("Village passage interrupted at {0}, inspect before continuing", gate.At);
+            a.Gate = null;
+            a.Surveyed = false;
+            a.Crossings = 0;
+            a.Replans = 0;
+            if (a.RouteStops < 3 && MeasuredStopPosition(a, gate, out var position))
+            {
+                a.RouteStops++;
+                Write("activity", reason + " Checking another route");
+                World.Logger.Notification("Village passage obstructed at {0}, stopping walk at {1} to replan ({2})",
+                    gate?.At ?? Pos.AsBlockPos, position, reason);
+                var step = a.Intent;
+                a.Terminal = false;
+                Write("unsettled", step.Token);
+                a.Receipt = Task.Run(() => a.Engine.StopWalk(step, position));
+                return;
+            }
+            Decline(reason);
+        }
+
         void SuspendAction()
         {
             var a = action;
@@ -326,16 +376,12 @@ namespace VillageSample
             }
             if (a.Receipt != null) { a.Terminal = true; return; }
             if (a.Choice != null && !AcceptChoice(a)) return;
-            if (a.Engine.Survey!=null && a.Intent?.Offer.Verb=="walk" && gate!=null &&
-                Alive && MountedOn==null && a.Identity==Read("identity") && a.WorldId==World.SavegameIdentifier &&
-                Read("unsettled")=="" && !Adjacent(a.Site))
+            if (gate != null && MeasuredStopPosition(a, gate, out var position))
             {
                 Halt();
                 var p=Pos.AsBlockPos;
-                if ((p.Equals(gate.Entry) || (gate.Crossing && p.Equals(gate.Exit))) &&
-                    Footing(p) && Pos.SquareDistanceTo(p.X+.5,p.Y,p.Z+.5)<=.0256)
+                if ((p.Equals(gate.Entry) || (gate.Crossing && p.Equals(gate.Exit)) || p.Equals(gate.At)))
                 {
-                    var position=new Site(p.X,p.Y,p.Z,p.dimension);
                     var step=a.Intent;
                     a.Terminal=true;
                     Write("unsettled",step.Token);

@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
+using Vintagestory.API.Server;
 using Vintagestory.Essentials;
 using Vintagestory.GameContent;
 
@@ -34,39 +36,50 @@ namespace VillageSample
                 map.GetBlock(p.UpCopy()).Id == 0 && map.GetBlock(p.DownCopy()).SideSolid[BlockFacing.UP.Index];
         }
 
+        bool StandingFloor(BlockPos p) => Footing(p) ||
+            (World.BlockAccessor.GetChunkAtBlockPos(p) != null &&
+             World.BlockAccessor.GetBlock(p.DownCopy()).SideSolid[BlockFacing.UP.Index] &&
+             BlockBehaviorDoor.getDoorAt(World, p)?.Opened == true);
+
         // A small same-floor survey identifies the first threshold on a route to a work face.
         // Keep the engine's ordinary 3D path search for stairs, terrain and longer detours.
-        Passage Survey(BlockPos site)
+        Passage Survey(BlockPos site, IPlayer owner)
         {
             var start = Pos.AsBlockPos;
-            if (start.Y != site.Y || !Footing(start)) return null;
-            var queue = new Queue<(BlockPos Cell, Passage First)>();
-            var seen = new HashSet<BlockPos> { start };
-            queue.Enqueue((start, null));
+            if (start.Y != site.Y || !StandingFloor(start)) return null;
+            var queue = new PriorityQueue<(BlockPos Cell, Passage First, int Cost), int>();
+            var best = new Dictionary<BlockPos, int> { [start] = 0 };
+            queue.Enqueue((start, null, 0), 0);
             // #37. The return trip across the 34 x 34 village visits over 800
             // cells before the supply face. Include the whole footprint with
             // a margin for side paths, without scanning open terrain forever.
             const int surveyLimit = 1536;
-            while (queue.Count > 0 && seen.Count < surveyLimit)
+            while (queue.Count > 0 && best.Count < surveyLimit)
             {
-                var (cell, first) = queue.Dequeue();
+                var (cell, first, cost) = queue.Dequeue();
+                if (cost > best[cell]) continue;
                 if (Math.Abs(cell.X - site.X) + Math.Abs(cell.Z - site.Z) == 1) return first;
                 foreach (var dir in BlockFacing.HORIZONTALS)
                 {
                     var next = cell.AddCopy(dir);
-                    if (seen.Contains(next)) continue;
                     var gate = first;
+                    int steps = 1;
                     if (!Footing(next))
                     {
                         var door = World.BlockAccessor.GetBlockEntity(next)?.GetBehavior<BEBehaviorDoor>();
                         if (door == null || door.facingWhenClosed.Axis != dir.Axis) continue;
                         var exit = next.AddCopy(dir);
-                        if (!Footing(exit)) continue;
-                        gate ??= new Passage { Entry = cell, At = next, Exit = exit, Door = door,
+                        var crossing = new Passage { Entry = cell, At = next, Exit = exit, Door = door,
                             Direction = dir, Facing = door.facingWhenClosed, InitiallyOpen = door.Opened };
+                        if (!AuthorizedDoor(crossing, owner)) continue;
+                        gate ??= crossing;
                         next = exit;
+                        steps = 2;
                     }
-                    if (seen.Add(next)) queue.Enqueue((next, gate));
+                    int nextCost = cost + steps;
+                    if (best.TryGetValue(next, out int old) && old <= nextCost) continue;
+                    best[next] = nextCost;
+                    queue.Enqueue((next, gate, nextCost), nextCost);
                 }
             }
             return null;
@@ -102,11 +115,26 @@ namespace VillageSample
             return ReferenceEquals(BlockBehaviorDoor.getDoorAt(World, g.At), g.Door) && g.Door.Opened == open;
         }
 
-        bool PassageStep(Execution a, IPlayer owner, float dt) =>
-            PassageStep(a, owner, dt, a.Intent.Token, Decline, null);
+        bool HoldsDoor(BlockPos at) =>
+            (dayRoute?.Gate is { Reserved: true } d && d.At.Equals(at)) ||
+            (action?.Gate is { Reserved: true } e && e.At.Equals(at)) ||
+            (ambientRoute?.Gate is { Reserved: true } m && m.At.Equals(at));
 
-        bool Occupied(Passage g) =>
-            World.GetIntersectingEntities(g.At, new[] { new Cuboidf(0,0,0,1,2,1) }, e => e.Alive).Length != 0;
+        bool PassageStep(Execution a, IPlayer owner, float dt)
+        {
+            IEnumerable<Resident> peers = Api is ICoreServerAPI sapi
+                ? sapi.World.LoadedEntities.Values.OfType<Resident>()
+                : null;
+            Action<string> fail = a.Engine.Survey != null && a.Intent?.Offer.Verb == "walk"
+                ? ObstructWalk
+                : Decline;
+            return PassageStep(a, owner, dt, a.Intent.Token, fail, peers);
+        }
+
+        bool Occupied(Passage g, bool includeSelf = false) =>
+            World.GetIntersectingEntities(g.At, new[] { new Cuboidf(0,0,0,1,2,1) },
+                e => e.Alive && (includeSelf || !ReferenceEquals(e, this)) &&
+                     !e.Code.Path.StartsWith("butterfly", StringComparison.Ordinal)).Length != 0;
 
         // Called only after the grant has been withdrawn. Never finish a
         // crossing or interact under the former grant, even to close the door.
@@ -120,7 +148,7 @@ namespace VillageSample
             if (owner.Entity.Pos.Dimension!=gate.At.dimension || !AuthorizedDoor(gate,owner))
                 return " Door state uncertain. Check the workshop entrance.";
             string where=location(gate.At);
-            return Occupied(gate)
+            return Occupied(gate, includeSelf: true)
                 ? $" The door at {where} is open and occupied. Clear the doorway before closing it."
                 : $" The door at {where} is still open. Check the entrance.";
         }
@@ -148,8 +176,8 @@ namespace VillageSample
                 // route yet. Let native traversal handle the step, then check
                 // for a door before it walks the remaining path.
                 var here = Pos.AsBlockPos;
-                if (here.Y != a.Site.Y || !Footing(here)) return false;
-                a.Gate = Survey(a.Site);
+                if (here.Y != a.Site.Y || !StandingFloor(here)) return false;
+                a.Gate = Survey(a.Site, owner);
                 a.Surveyed = true;
                 if (a.Gate != null) Halt();
             }
@@ -161,8 +189,7 @@ namespace VillageSample
             if (peers != null && !g.Reserved)
             {
                 foreach (var peer in peers)
-                    if (peer != this && peer.Alive && peer.dayRoute?.Gate is { Reserved:true } held &&
-                        held.At.Equals(g.At))
+                    if (peer != this && peer.Alive && peer.HoldsDoor(g.At))
                     {
                         g.Queued = true;
                         Write("activity","Waiting for the workshop door");
@@ -173,7 +200,7 @@ namespace VillageSample
                 if (g.Queued) g.InitiallyOpen = g.Door.Opened;
                 g.Reserved = true;
             }
-            if (a.Crossings >= 4 || a.Time > 25 || !AuthorizedDoor(g, owner))
+            if (a.Crossings >= 4 || a.Time > (a is Execution ? 45 : 25) || !AuthorizedDoor(g, owner))
             {
                 fail("Door unavailable, changed or restricted");
                 return true;
@@ -183,6 +210,9 @@ namespace VillageSample
                 Halt();
                 Write("activity", "Waiting for a clear doorway");
                 if ((g.Wait += dt) <= 3) return;
+                World.Logger.Warning("Village doorway {0} occupied by {1}", g.At,
+                    string.Join(",", World.GetIntersectingEntities(g.At, new[] { new Cuboidf(0,0,0,1,2,1) },
+                        e => e.Alive).Select(e => $"{e.Code}@{e.Pos.XYZ}")));
                 report?.Invoke(g.At);
                 fail("Doorway occupied");
             }
@@ -211,8 +241,13 @@ namespace VillageSample
                     {
                         if (path == walk) fail("Unable to reach the other side of the door");
                     }
-                    bool moving = g.Crossing ? walk.WalkTowards(point, .035f, .09f, Halt, Fail)
-                        : walk.NavigateTo_Async(point, .035f, .09f, Halt, Fail, Fail, searchDepth: 4096);
+                    bool moving;
+                    if (g.Crossing)
+                        moving = walk.WalkTowards(point, .035f, .09f, Halt, Fail);
+                    else if (!Footing(Pos.AsBlockPos) && ClearApproach(g.At, g.Entry) is { } stepOff)
+                        moving = walk.WalkTowards(new Vec3d(stepOff.X + .5, stepOff.InternalY, stepOff.Z + .5), .035f, .10f, Halt, Fail);
+                    else
+                        moving = walk.NavigateTo_Async(point, .035f, .09f, Halt, Fail, Fail, searchDepth: 4096);
                     if (!moving && path == walk) Fail();
                 }
                 return true;
