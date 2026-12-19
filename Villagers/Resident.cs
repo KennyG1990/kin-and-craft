@@ -21,7 +21,7 @@ namespace VillageSample
         void Stat(string key, int n) => WatchedAttributes.SetInt(Key + key, n);
         public override string GetName() => Read("name") == "" ? base.GetName() : Read("name");
         public override string GetInfoText() =>
-            $"{Read("trade")} Â· {Read("activity")}\n{Read("story")}\n{(Read("trade")=="Miller" ? $"Milling {Stat("milling")}/10 Â· " : "")}{Read("memory")}{Read("smithProblem")}{Read("arboristProblem")}{Read("potterProblem")}{Read("glassProblem")}{Read("cookProblem")}{Read("bakerProblem")}";
+            $"{Read("trade")} · {Read("activity")}\n{Read("story")}\n{(Read("trade")=="Miller" ? $"Milling {Stat("milling")}/10 · " : "")}{Read("memory")}{Read("smithProblem")}{Read("arboristProblem")}{Read("potterProblem")}{Read("glassProblem")}{Read("cookProblem")}{Read("bakerProblem")}";
 
         public override void OnEntitySpawn()
         {
@@ -77,12 +77,14 @@ namespace VillageSample
         internal bool HasPermit(string ticket) => ticket != null && Attributes.GetString(Key+"ticket")==ticket;
 
         public void Assign(BlockPos pos, IPlayer owner) => AssignDuty(pos, owner, "mill");
+        double dispatchAt;
         internal void AssignDuty(BlockPos pos, IPlayer owner, string duty)
         {
             if (HasDelivery) throw new InvalidOperationException("Finish the current delivery first.");
             var permit = Membership.For((ICoreServerAPI)Api)?.Permit(this,owner.PlayerUID,duty);
             if (permit == null) throw new InvalidOperationException("Missing work agreement.");
             if (action != null || Read("unsettled") != "") throw new InvalidOperationException("Previous action not settled.");
+            dispatchAt=Duties.Specialist(duty) ? Membership.For((ICoreServerAPI)Api).DispatchAt : 0;
             StopAmbient();
             Halt();
             Stat("progress", 0);
@@ -171,6 +173,31 @@ namespace VillageSample
             return true;
         }
 
+        // The native search may repeatedly aim through a corner where two solid
+        // blocks meet. After a miss, walk cell centres on a measured clear floor.
+        // Keep doors, elevation changes and long trips with their usual handlers.
+        BlockPos ClearApproach(BlockPos station, BlockPos requiredFace)
+        {
+            var start = Pos.AsBlockPos;
+            if (start.Y != station.Y || !Footing(start)) return null;
+            var queue = new System.Collections.Generic.Queue<(BlockPos Cell, BlockPos First)>();
+            var seen = new System.Collections.Generic.HashSet<BlockPos> { start, station };
+            queue.Enqueue((start,null));
+            while (queue.Count>0 && seen.Count<1536)
+            {
+                var (cell,first) = queue.Dequeue();
+                if (requiredFace != null ? cell.Equals(requiredFace) :
+                    Math.Abs(cell.X-station.X)+Math.Abs(cell.Z-station.Z)==1)
+                    return first ?? start;
+                foreach (var side in BlockFacing.HORIZONTALS)
+                {
+                    var next=cell.AddCopy(side);
+                    if (seen.Add(next) && Footing(next)) queue.Enqueue((next,first ?? next));
+                }
+            }
+            return null;
+        }
+
         // Work is attached to the station. A path is temporary and must be replanned on load.
         void Approach(BlockPos station, float dt, BlockPos requiredFace = null)
         {
@@ -181,6 +208,15 @@ namespace VillageSample
                     Write("activity", Read("job") == "mill" ? "Walking to the quern" : "Walking to the workshop");
                 if (elapsed > 20) Blocked();
                 else path.OnGameTick(dt);
+                return;
+            }
+            if (action?.Replans>0 && Duties.Specialist(Read("job")) &&
+                ClearApproach(station,requiredFace) is { } cell)
+            {
+                var walk=path=new WaypointsTraverser(this);
+                var next=new Vec3d(cell.X+.5,cell.InternalY,cell.Z+.5);
+                World.Logger.Notification("Village clear approach {0} to {1} via {2}",EntityId,station,cell);
+                if (!walk.WalkTowards(next,.035f,.10f,Halt,Blocked) && path==walk) Blocked();
                 return;
             }
             var access = World.BlockAccessor;
@@ -316,6 +352,15 @@ namespace VillageSample
                 }
                 SyncAnimation(sleeping);
                 return;
+            }
+            if (dispatchAt>0)
+            {
+                if (World.Calendar.TotalHours<dispatchAt)
+                {
+                    Write("activity","Waiting for shift");
+                    return;
+                }
+                dispatchAt=0;
             }
             if (Read("job")=="smith") SmithTick(dt);
             else if (Read("job")=="arborist") ArboristTick(dt);

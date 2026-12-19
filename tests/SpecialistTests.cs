@@ -8,22 +8,41 @@ internal static class SpecialistTests
         "potter"=>Society.Actions.PotterSitesForOrder(), "glass"=>Society.Actions.GlassSitesForOrder(),
         "cook"=>Society.Actions.CookSitesForOrder(), "baker"=>Society.Actions.BakerSitesForOrder(), _=>throw new Exception(duty)
     };
-    internal static async Task<Society.Actions> Hire(string duty,string order,int energy=90,string world=null)
+    internal static async Task<Society.Actions> Hire(string duty,string order,int energy=90,string world=null,Site bed=null)
     {
-        var t=new Proposal(world??Id(),Id(),1,"owner",Id(),duty,Bed,Id(),100,16,40);
+        bed??=Bed;
+        var t=new Proposal(world??Id(),Id(),1,"owner",Id(),duty,bed,Id(),100,16,40);
         var offer=await t.Consider(duty,energy);
         if(offer.Answer!="endorse" || offer.Option!=duty) throw new Exception("No consent: "+offer.Answer);
         var available=await Society.ResidentClock.Confirm(offer);
         if(available!=energy-8) throw new Exception("Wrong initial cost "+available);
         var view=Stations(duty).Select((s,i)=>new WorkSite(s,new Site(i+4,4,1,0),1,true,s=="store"))
-            .Append(new WorkSite("bed",Bed,2,true,false)).ToArray();
+            .Append(new WorkSite("bed",bed,2,true,false)).ToArray();
         return new Society.Actions(t.World,t.Person,order) {Survey=new WorkSurvey(new Grant(t,offer.Evidence,false),view,17,-1,0)};
     }
 
-    internal static async Task Run(Action<bool,string> check,string duty)
+    internal static async Task Shared(Action<bool,string> check)
     {
-        string order=Id();
-        using var first=await Hire(duty,order,32);
+        string world=Id();
+        string[] trades={"smith","arborist","potter","glass","cook","baker"};
+        var crew=new List<(string Duty,string Order,Society.Actions Contract)>();
+        foreach (var duty in trades)
+        {
+            var order=Id();
+            crew.Add((duty,order,await Hire(duty,order,32,world,new Site(1,4,crew.Count+2,0))));
+        }
+        await Task.WhenAll(crew.Select(async x=>
+        {
+            try { await Run(check,x.Duty,x.Contract,x.Order); }
+            catch(Exception e) { Console.WriteLine($"FAILED {x.Duty} {e.Message} {e.InnerException?.Message}"); throw; }
+        }));
+        check(true,"six residents, same timeline, two deliveries each");
+    }
+
+    internal static async Task Run(Action<bool,string> check,string duty,Society.Actions hired=null,string order=null)
+    {
+        order??=Id();
+        using var first=hired??await Hire(duty,order,32);
         var view=first.Survey;
         var terms=view.Grant.Terms;
         var stage=duty=="arborist"?"equip":"gather";
@@ -37,7 +56,7 @@ internal static class SpecialistTests
             catch(InvalidDataException) { check(true,name); return; }
             throw new Exception("Unexpected authority "+name);
         }
-        if (duty=="smith")
+        if (duty=="smith" && hired==null)
         {
             using var journey=await Hire("smith",order);
             var root=Path.Combine(Environment.GetEnvironmentVariable("VILLAGE_SOCIETY_HOME"),"residents",
@@ -102,7 +121,9 @@ internal static class SpecialistTests
                         "potter"=>Society.Actions.PotterOutput(stage),"glass"=>Society.Actions.GlassOutput(stage),
                         "cook"=>Society.Actions.CookOutput(stage),_=>Society.Actions.BakerOutput(stage)};
                 }
-                check(await sim.Settle(s,true,4)=="completed" && sim.ConfirmedEnergy==energy,"durable energy "+energy);
+                int elapsed=hired==null ? 4 : duty switch {
+                    "smith"=>120, "glass"=>48, "baker"=>17, "potter"=>30, "cook"=>7, _=>2 };
+                check(await sim.Settle(s,true,elapsed)=="completed" && sim.ConfirmedEnergy==energy,"durable energy "+energy);
                 if(verb=="deposit")
                 {
                     check(sleeps==1,"single overnight rest, uninterrupted second order");

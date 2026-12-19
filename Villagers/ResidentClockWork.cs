@@ -94,6 +94,20 @@ namespace VillageSample
                 }
             }
 
+            // Access is a one-step lease. Another resident can advance this save before
+            // our next physical survey. Keep the route history but withdraw the executor's
+            // station offers so no new operation can reserve a superseded survey.
+            async Task ReleaseStations()
+            {
+                foreach (var id in map.Reports.Keys.Where(id=>id.StartsWith(Node(""),StringComparison.Ordinal)).ToArray())
+                {
+                    long revision=map.Reports[id]+1;
+                    await cli.Call("reportFacility",new {actorId=actor,siteId=id,source="server",revision,tick,
+                        access=false,accepting=false,tools=Array.Empty<string>()});
+                    map.Reports[id]=revision;
+                }
+            }
+
             async Task Night(WorkSurvey view)
             {
                 if (view.Night<0 || person.LastNight==view.Night) return;
@@ -103,10 +117,14 @@ namespace VillageSample
                 string site=Node(Address(bed));
                 string key="night/"+Alias(actor+"/"+view.Night);
                 await Supply(site,key,"bed");
+                // Solver ticks are shared, not game hours. Allow the six outstanding
+                // physical watchdogs (300 seconds at four ticks per second) plus travel.
+                // The actual right to mount still ends at the calendar wake boundary.
+                long until=tick+6*300*4+96;
                 await cli.Call("setCommitment",new {actorId=actor,authority="agreement",goalId=key,revision=1,
-                    actionId="sleep",targetId=key,start=tick,end=tick+96,importance=80,urgency=20});
+                    actionId="sleep",targetId=key,start=tick,end=until,importance=80,urgency=20});
                 await cli.Call("reportDirection",new {actorId=actor,goalId=key,goalRevision=1,revision=1,
-                    tick,until=tick+96,siteId=site,targetId=key,source="agreement",basis="reported"});
+                    tick,until,siteId=site,targetId=key,source="agreement",basis="reported"});
                 person.Sleep=key;
                 person.LastNight=view.Night;
             }
@@ -210,6 +228,7 @@ namespace VillageSample
                         mapRevision=c.map.Revision,reason="passageInterrupted"});
                     Require(result.GetProperty("applied").GetBoolean() &&
                         (await c.Mind()).GetProperty("place").GetString()==siteId,"Position unconfirmed.");
+                    await c.ReleaseStations();
                     c.person.StopSite=siteId;
                     c.person.StopPosition=position;
                     c.person.Pending=null;
@@ -248,6 +267,7 @@ namespace VillageSample
                         result.GetProperty("step").GetProperty("token").GetString()==p.Pending &&
                         (success ? kind==(verb switch {"walk"=>"arrived","rest"=>"completed","deposit"=>"delivered",_=>"processed"})
                            : kind is "refused" or "declined" or "blocked"),"Unexpected settlement.");
+                    await c.ReleaseStations();
                     p.Pending=null;
                     if (success && verb=="rest") p.Sleep=null;
                     if (success && verb=="deposit")

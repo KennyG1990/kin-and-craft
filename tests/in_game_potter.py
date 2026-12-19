@@ -359,6 +359,11 @@ def run():
     assert opened.get("joined") and not opened["engineRelaunched"], opened
 
     cells, _ = nav.layout()
+    # Keep the imported wooden fence outside the kiln's spread footprint (#117).
+    stone = cells[abs_pos(50, 3, 27)]
+    assert "granite" in stone
+    for x in range(58, 61):
+        cells[abs_pos(x, 3, 24)] = cells[abs_pos(x, 4, 24)] = stone
     fixture_dir = root / "PotterFixture"
     fixture_dir.mkdir()
     (fixture_dir / "modinfo.json").write_text(json.dumps(dict(

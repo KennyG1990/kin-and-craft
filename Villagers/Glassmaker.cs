@@ -320,8 +320,9 @@ namespace VillageSample
                     if (fireBe.IsBurning)
                     {
                         double untilDays = (double)BloomeryUntilField.GetValue(fireBe);
+                        if (RecheckFiring(a)) return false;
                         double hoursLeft = Math.Max(0, (untilDays - World.Calendar.TotalDays) * World.Calendar.HoursPerDay);
-                        Write("activity", $"Smelting quartz in bloomery Â· {hoursLeft:0.0}h left");
+                        Write("activity", $"Smelting quartz in bloomery · {hoursLeft:0.0}h left");
                         return false;
                     }
                     var fireInv = BloomeryInvField?.GetValue(fireBe) as IInventory

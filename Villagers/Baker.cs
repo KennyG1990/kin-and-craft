@@ -334,7 +334,7 @@ namespace VillageSample
                         ?? throw new InvalidOperationException("Clay oven destroyed during preheat");
                     if (waitOven.IsBurning)
                     {
-                        Write("activity", $"Preheating clay oven Â· {waitOven.ovenTemperature:0} C");
+                        Write("activity", $"Preheating clay oven · {waitOven.ovenTemperature:0} C");
                         return false;
                     }
                     VerifyBaker(!waitOven.HasFuel && waitOven.ovenTemperature >= 170f,
@@ -367,7 +367,7 @@ namespace VillageSample
                     {
                         VerifyBaker(bakeOven.ovenTemperature >= 155f,
                             $"Clay oven cooled to {bakeOven.ovenTemperature:0} C before bread finished");
-                        Write("activity", $"Baking spelt bread Â· {bakeOven.ovenTemperature:0} C");
+                        Write("activity", $"Baking spelt bread · {bakeOven.ovenTemperature:0} C");
                         return false;
                     }
                     VerifyBaker(loafCode == "game:bread-spelt-perfect" && pack[0].Empty,

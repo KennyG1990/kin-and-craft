@@ -59,7 +59,31 @@ namespace VillageSample
                     block.GetCombustibleProperties(world, null, wall) != null)
                     return false;
             }
-            return FindKilnStand(world, pos) != null;
+            return FindKilnStand(world, pos) != null && ClearKilnSurround(world,pos);
+        }
+
+        // The flame is one cell above the pit. Native spread can enter a
+        // neighbouring cell and ignite fuel touching any face of that cell.
+        // Check before accepting the site and again before consuming materials.
+        static bool ClearKilnSurround(IWorldAccessor world, BlockPos pit)
+        {
+            var map=world.BlockAccessor;
+            var flame=pit.UpCopy();
+            foreach (var cell in BlockFacing.ALLFACES.Select(f=>flame.AddCopy(f)).Append(flame))
+            {
+                if (cell.Equals(pit)) continue;
+                if (map.GetChunkAtBlockPos(cell)==null) return false;
+                if (map.GetBlockEntity(cell) is BlockEntityGroundStorage) return false;
+                foreach (var face in BlockFacing.ALLFACES)
+                {
+                    var p=cell.AddCopy(face);
+                    if (p.Equals(pit)) continue;
+                    if (map.GetChunkAtBlockPos(p)==null ||
+                        map.GetBlock(p).GetCombustibleProperties(world,null,p)?.BurnDuration>0)
+                        return false;
+                }
+            }
+            return true;
         }
 
         static (BlockPos Rim, BlockPos Stand)? FindKilnStand(IWorldAccessor world, BlockPos pos)
@@ -357,7 +381,7 @@ namespace VillageSample
                         layer = (int)ClayNextLayerMethod.Invoke(cf, new object[] { 0 });
                     }
                     Stat("claySteps", b.ClaySteps);
-                    Write("activity", $"Forming clay bowl Â· step {b.ClaySteps}");
+                    Write("activity", $"Forming clay bowl · step {b.ClaySteps}");
                     cf.MarkDirty(true);
                     layer = (int)ClayNextLayerMethod.Invoke(cf, new object[] { 0 });
                     if (layer < recipe.Pattern.Length) return false;
@@ -455,8 +479,9 @@ namespace VillageSample
                     {
                         VerifyPotter(activeKiln.Lit && activeKiln.GetBehavior<BEBehaviorBurning>()?.IsBurning == true &&
                             activeKiln.IsComplete, "Pit kiln extinguished before firing completed");
+                        if (RecheckFiring(a)) return false;
                         double hoursLeft = Math.Max(0, activeKiln.BurningUntilTotalHours - World.Calendar.TotalHours);
-                        Write("activity", $"Firing bowl in pit kiln Â· {hoursLeft:0.0}h left");
+                        Write("activity", $"Firing bowl in pit kiln · {hoursLeft:0.0}h left");
                         return false;
                     }
                     if (fireBe is BlockEntityGroundStorage firedGround)

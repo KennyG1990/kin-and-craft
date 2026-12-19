@@ -165,7 +165,8 @@ namespace VillageSample
                     tick=res.GetProperty("tick").GetInt64();
                     if (res.GetProperty("caughtUp").GetBoolean()) return;
                 }
-                Require(tick==until,"Incomplete scheduler advance.");
+                // Other residents can have advanced this same save past a late receipt.
+                Require(tick>=until,"Incomplete scheduler advance.");
             }
             async Task Change(string kind,string siteId,string other=null,int cost=1) =>
                 await cli.Call("reviseHabitat",new {kind,siteId,other,cost,revision=++map.Revision});

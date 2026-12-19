@@ -210,6 +210,7 @@ namespace VillageSample
             if (a.Intent == null) { StopForReview("No feasible action"); return false; }
             a.Time = 0;
             a.Ticks = 0;
+            if (Duties.Specialist(Read("job"))) a.Replans = 0;
             Write("decision", a.Intent.Offer.Verb);
             World.Logger.Notification("Village Society Sim intent {0} {1} score {2}", a.Intent.Token, a.Intent.Offer.Verb, a.Intent.Score);
             return true;

@@ -88,13 +88,31 @@ namespace VillageSample
                 return new WorkSite(key,new Site(p.X,p.Y,p.Z,p.dimension),steps,access,accepting);
             }).ToArray();
             double hour=World.Calendar.TotalHours;
+            long night=WorkNight(grant,hour,out double wake);
+            a.Engine.Survey=new WorkSurvey(grant,observations,hour,night,wake);
+        }
+
+        long WorkNight(Grant grant,double hour,out double wake)
+        {
             double length=World.Calendar.HoursPerDay;
             long day=(long)Math.Floor(hour/length);
             double now=hour-day*length;
             long night=now>=length*21/24 ? day : now<length/4 ? day-1 : -1;
-            double wake=(night+1)*length+length/4;
+            wake=(night+1)*length+length/4;
             if (grant.Terms.Ends-grant.Terms.Starts<=8.01 || wake>=grant.Terms.Ends) night=-1;
-            a.Engine.Survey=new WorkSurvey(grant,observations,hour,night,wake);
+            return night;
+        }
+
+        // A lit kiln or bloomery runs independently. At a calendar boundary close
+        // only the observation, with no product or energy credit. The simulation
+        // can now pick the next step against the unchanged, still firing order.
+        bool RecheckFiring(Execution a)
+        {
+            var view=a.Engine.Survey;
+            if (view.Night>=0 || WorkNight(view.Grant,World.Calendar.TotalHours,out _)<0) return false;
+            a.Ticks=Math.Max(1,(int)(a.Time*4));
+            Acknowledge(false,false);
+            return true;
         }
 
         // Only a Society Sim step naming this resident's assigned bed can mount it.

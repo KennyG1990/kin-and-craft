@@ -299,7 +299,7 @@ namespace VillageSample
                     {
                         VerifyCook(cookPit.IsBurning || (cookPit.IsSmoldering && !cookPit.inputSlot.Empty && !cookPit.fuelSlot.Empty),
                             "Firepit cooking interrupted before meal finished");
-                        Write("activity", $"Cooking spelt porridge Â· {cookPit.furnaceTemperature:0} C");
+                        Write("activity", $"Cooking spelt porridge · {cookPit.furnaceTemperature:0} C");
                         return false;
                     }
                     if (cookPit.outputSlot.Itemstack?.Block is not BlockCookedContainerBase cooked ||

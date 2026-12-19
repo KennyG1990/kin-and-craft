@@ -34,6 +34,10 @@ namespace VillageSample
         internal bool LivingEnabled => Read()?.Living == true;
         internal bool DayActive => dayActive;
 
+        // Owner-selected release time for subsequent specialist orders in this session.
+        // This neither extends a grant nor changes a decision already in flight.
+        internal double DispatchAt { get; private set; }
+
         internal IPlayer ResolveOwner()
         {
             var v = Read();
@@ -389,6 +393,17 @@ namespace VillageSample
             if (words.Length>0 && words[0].StartsWith("day",StringComparison.Ordinal))
                 return DayCommand(who,v,words);
             Require(!dayActive || words.Length==0 || words[0] is "roster" or "end" or "scan" or "life", "A shared day is active.");
+            if (words.Length==2 && words[0]=="startat")
+            {
+                Require(TimeOnly.TryParseExact(words[1],"HH:mm",System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None,out var at),"Use startat HH:mm.");
+                double length=api.World.Calendar.HoursPerDay;
+                double now=Hour;
+                double when=(Math.Floor(now/length)+at.ToTimeSpan().TotalDays)*length;
+                Require(when>now && when-now<=length/24,"Choose a time later today within one hour.");
+                DispatchAt=when;
+                return "New specialist orders start at "+words[1]+".";
+            }
             if (words.Length == 1 && words[0] is "supply" or "store")
             {
                 var p = who.CurrentBlockSelection?.Position;
@@ -461,7 +476,7 @@ namespace VillageSample
                 var floor = who.CurrentBlockSelection?.Position;
                 var pit = floor?.UpCopy();
                 Require(InBounds(who, v, floor) && Resident.ValidKilnPit(api.World, pit, who),
-                    "Look at the floor of a valid 1x1x1 pit kiln.");
+                    "Look at the floor of a valid 1x1x1 pit kiln. Clear fuel within two blocks of the flame.");
                 selectedKiln = pit.Copy();
                 return $"Selected kiln at {Location(selectedKiln)}.";
             }
