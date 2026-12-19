@@ -347,6 +347,18 @@ def watch_order(label, expected_orders, kiln_photo=None, timeout=140):
     return s["watched"]["village:potterOrder"]
 
 
+def kiln_shelter(cells, stone, open_roof=False):
+    # Granite overhang tied into the noncombustible back wall. Leave the
+    # central roof cell empty only for the overnight refusal control.
+    for y in (5, 6):
+        cells[abs_pos(59, y, 24)] = stone
+    for x in range(59, 62):
+        for z in range(24, 28):
+            if not open_roof or (x, z) != (60, 26):
+                assert abs_pos(x, 7, z) not in cells
+                cells[abs_pos(x, 7, z)] = stone
+
+
 def run():
     name, root = condition.guard()
     src = MOD / "Villagers"
@@ -364,6 +376,7 @@ def run():
     assert "granite" in stone
     for x in range(58, 61):
         cells[abs_pos(x, 3, 24)] = cells[abs_pos(x, 4, 24)] = stone
+    kiln_shelter(cells, stone)
     fixture_dir = root / "PotterFixture"
     fixture_dir.mkdir()
     (fixture_dir / "modinfo.json").write_text(json.dumps(dict(

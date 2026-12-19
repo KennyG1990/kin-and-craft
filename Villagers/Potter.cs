@@ -38,6 +38,14 @@ namespace VillageSample
         }
         PotterBatch potterBatch;
 
+        internal const string KilnCoverRequired = "Shelter the kiln from rain before ordering overnight pottery.";
+
+        // A full-day agreement allows the potter to leave the fire unattended.
+        // Use the same rain map and flame cell as BEBehaviorBurning.
+        internal static bool KilnCoveredForShift(IWorldAccessor world, BlockPos pit, Grant grant) =>
+            grant != null && (grant.Terms.Ends-grant.Terms.Starts <= 8.01 ||
+                world.BlockAccessor.GetRainMapHeightAt(pit.X,pit.Z) > pit.Y+1);
+
         internal static bool ValidKilnPit(IWorldAccessor world, BlockPos pos, IPlayer owner)
         {
             var map = world.BlockAccessor;
@@ -304,6 +312,8 @@ namespace VillageSample
                 case "gather":
                     Write("activity", "Gathering clay, kiln fuel and firestarter");
                     if (a.Time < 1f) return false;
+                    VerifyPotter(ValidKilnPit(World, b.KilnPos, owner), "Pit kiln site invalid");
+                    VerifyPotter(KilnCoveredForShift(World, b.KilnPos, a.Engine.Survey.Grant), KilnCoverRequired);
                     var supply = Storehouse(World, b.SupplyPos, owner);
                     VerifyPotter(ReferenceEquals(supply, b.Supply) && pack.All(s => s.Empty), "Check supply chest and pack");
                     RequireStack(supply[0], "clay-blue", 1, "Missing clay-blue");
@@ -401,6 +411,7 @@ namespace VillageSample
                     Write("activity", "Building and lighting pit kiln");
                     if (a.Time < 1f) return false;
                     VerifyPotter(ValidKilnPit(World, b.KilnPos, owner), "Pit kiln site invalid");
+                    VerifyPotter(KilnCoveredForShift(World, b.KilnPos, a.Engine.Survey.Grant), KilnCoverRequired);
                     RequireStack(pack[1], "drygrass", 10, "Missing carried drygrass");
                     RequireStack(pack[2], "stick", 8, "Missing carried sticks");
                     RequireStack(pack[3], "firewood", 4, "Missing carried firewood");

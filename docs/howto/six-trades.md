@@ -16,6 +16,11 @@ The trial first leaves a wooden fence within reach of the pit fire. Site selecti
 refuse it with no order or loss of supplies. Only the fixture may replace that fence
 with granite during setup. Fire spread remains enabled. See [#117](https://github.com/KennyG1990/vs-villagers/issues/117).
 
+The potter also refuses full-day orders when rain can reach the flame. The setup
+leaves one hole over the pit until the refusal and unchanged stock are verified.
+It then closes the stone roof and checks the native rain map. The potter rechecks
+cover before taking supplies and building the kiln. See [#119](https://github.com/KennyG1990/vs-villagers/issues/119).
+
 ## Run the checks
 
 From vs-villagers, build the transport tests in the README. Use a fresh offline engine home

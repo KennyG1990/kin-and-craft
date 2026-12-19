@@ -496,6 +496,8 @@ namespace VillageSample
                     "Select separate supply and store chests first.");
                 Require(selectedKiln != null && Resident.ValidKilnPit(api.World, selectedKiln, who),
                     "Select a valid 1x1x1 pit kiln site first.");
+                Require(Resident.KilnCoveredForShift(api.World, selectedKiln, v.Active(potter.Read("identity"), Hour)),
+                    Resident.KilnCoverRequired);
                 var benchFloor = who.CurrentBlockSelection?.Position;
                 Require(InBounds(who, v, benchFloor), "Look at a clear clayforming floor within five blocks.");
                 string result = potter.StartPotter(who, supply, supplySlots, benchFloor.UpCopy(), selectedKiln, store, storeSlots);

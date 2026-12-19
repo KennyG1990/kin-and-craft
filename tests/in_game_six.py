@@ -48,6 +48,7 @@ def fixture():
         cells[at(x,24,3)]=stone
         if x!=60:
             cells[pos(x,24)]=stone
+    pottery.kiln_shelter(cells,stone,open_roof=True)
     # Ceiling and wall lights make nighttime occupation visible. They don't
     # displace any walkable cell, station or sleep surface.
     for x,z,y in [(52,34,7),(75,19,7),(59,33,6),(75,34,7),(49,9,7),(52,5,7),
@@ -83,7 +84,25 @@ def fixture():
     assert "woodenfence" in fence
     branch='        if (op=="survey"'
     assert door.count(branch)==1
-    door=door.replace(branch,'''        if (op=="surround")
+    door=door.replace(branch,'''        if (op=="shelter")
+        {
+            var cap=new BlockPos(512060,7,512026,0);
+            var rock=w.GetBlock(new AssetLocation("@STONE@"));
+            if (rock==null || w.BlockAccessor.GetBlock(cap).Id!=0 ||
+                w.BlockAccessor.GetRainMapHeightAt(cap.X,cap.Z)>4 ||
+                w.Claims.TestAccess(player,cap,EnumBlockAccessFlags.BuildOrBreak)!=EnumWorldAccessResponse.Granted ||
+                w.BlockAccessor.GetBlock(cap.DownCopy(4)).Id!=0)
+                return TextCommandResult.Error("Expected open roof and empty pit");
+            w.BlockAccessor.SetBlock(rock.Id,cap);
+            return TextCommandResult.Success("Stone roof finished");
+        }
+        if (op=="sheltercheck")
+        {
+            var height=w.BlockAccessor.GetRainMapHeightAt(512060,512026);
+            if (height<=4) return TextCommandResult.Error("Rain can reach flame");
+            return TextCommandResult.Success("Sheltered flame below height "+height);
+        }
+        if (op=="surround")
         {
             var p=new BlockPos(512060,4,512024,0);
             var stone=w.GetBlock(new AssetLocation("@STONE@"));
@@ -206,6 +225,14 @@ def order():
                 save("surround",nav.block(pos(60,24)))
             command("villagepact kiln","Selected kiln at ")
             aim(pottery.BENCH_FLOOR,pottery.BENCH_STAND)
+            if nav.block(at(60,26,7))["server"]["block"]=="game:air":
+                stock=nav.block(pottery.SUPPLY_CHEST)["server"]["inventory"]
+                command("villagepact potter "+who,"Shelter the kiln from rain",True)
+                assert not read(name)[0]["watched"].get("village:potterOrder")
+                assert stock==nav.block(pottery.SUPPLY_CHEST)["server"]["inventory"]
+                command("testdoor shelter","Stone roof finished")
+            command("testdoor sheltercheck","Sheltered flame below height")
+            save("shelter",nav.block(at(60,26,7)))
             command("villagepact potter "+who,"Pottery ordered.")
         if name=="enno":
             glass.dispatch_glass(who)
@@ -658,6 +685,7 @@ def receipts():
     client=(h.OUT/"first-logs"/"client-main.log").read_text(encoding="utf8",errors="replace")
     assert not re.search(r"\[(Fatal|Error)\]|old=game:fire\s*$",client,re.M)
     assert "granite" in load("surround")["server"]["block"]
+    assert "granite" in load("shelter")["server"]["block"]
     for name in ("lit","night-equipment"):
         fired=load(name)
         assert fired["kiln"]["server"]["blockEntityData"]["lit"]=="True"
