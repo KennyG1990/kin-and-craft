@@ -27,11 +27,16 @@ namespace VillageSample
                 ("stow_tool", "deposit", "supply")
             };
 
-            internal static string BakerOutput(string stage) =>
-                stage == "deposit" ? stage : BakerOps.Single(o => o.verb == stage).result;
+            static readonly (string verb, string result, string site)[] RefillOps =
+                new[] { ("refill", "gather", "supply") }.Concat(BakerOps).ToArray();
 
-            internal Task<Step> NextBaker(string order,string stage) =>
-                NextSpecialist(order,stage,"baker","baking","gather",BakerOps);
+            internal static string BakerOutput(string stage) =>
+                stage == "deposit" ? stage : RefillOps.Single(o => o.verb == stage).result;
+
+            internal Task<Step> NextBaker(string order,string stage,bool refill=false) =>
+                refill
+                    ? NextSpecialist(order,stage,"baker","baking-refill","refill",RefillOps)
+                    : NextSpecialist(order,stage,"baker","baking","gather",BakerOps);
 
             internal static string[] BakerSitesForOrder() =>
                 BakerOps.Select(o=>o.site).Distinct().Append("store").ToArray();

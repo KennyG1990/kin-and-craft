@@ -78,6 +78,34 @@ internal static class CookBakerTests
                     check(await sim.Settle(s, true, 4) == "completed", "baker receipt " + verb);
                 }
             }
+            var terms = sim.Survey.Grant.Terms;
+            using var next = new Society.Actions(terms.World, terms.Person, bakerNext) { Survey = sim.Survey };
+            int energy = sim.ConfirmedEnergy ?? throw new Exception("Missing first bake energy");
+            string stage = "refill";
+            foreach (var verb in new[] { "walk", "refill", "gather", "mix_dough", "walk", "preheat", "wait_heat",
+                                        "load_dough", "bake", "walk", "stow_tool", "walk", "deposit" })
+            {
+                if (verb is not ("walk" or "deposit")) energy -= 2;
+                var step = await next.NextBaker(bakerNext, stage, true);
+                check(step.Offer.Verb == verb && (verb != "refill" || step.Target == "supply"),
+                    "second baker order " + verb);
+                check(await next.Settle(step, true, 4) == "completed", "second baker receipt " + verb);
+                check(next.ConfirmedEnergy == energy, "second bake keeps fatigue " + verb);
+                if (verb != "walk") stage = Society.Actions.BakerOutput(verb);
+            }
+        }
+
+        string changed = Id();
+        using (var refused = await SpecialistTests.Hire("baker", changed))
+        {
+            var walk = await refused.NextBaker(changed, "refill", true);
+            check(walk.Offer.Verb == "walk" && walk.Target == "supply", "refill requires arrival");
+            check(await refused.Settle(walk, true, 4) == "completed", "at water supply");
+            var energy = refused.ConfirmedEnergy;
+            var refill = await refused.NextBaker(changed, "refill", true);
+            check(refill.Offer.Verb == "refill" && await refused.Settle(refill, false, 0) == "declined",
+                "a changed reserve returns a negative receipt");
+            check(energy.HasValue && energy == refused.ConfirmedEnergy, "no charge for a refused refill");
         }
 
         string fullBakerOrder = Id();

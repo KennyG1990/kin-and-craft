@@ -29,6 +29,8 @@ namespace VillageSample
             internal BlockPos SupplyPos, OvenPos, StorePos;
             internal IInventory Supply, Store, Pack;
             internal int StartWaterCount, StartFirestarter;
+            internal int ReserveCount;
+            internal ItemStack Working, Reserve;
             internal float Last;
         }
         BakerBatch bakerBatch;
@@ -71,6 +73,58 @@ namespace VillageSample
             to.MarkDirty();
         }
 
+        // #125. Slot 5 is the bakery's optional reserve. An empty working bucket
+        // alone never supplies a recipe. Only an authorized refill can do that.
+        static int ReserveWater(IInventory supply)
+        {
+            if (supply.Count < 5 || supply[4].StackSize != 1 ||
+                supply[4].Itemstack?.Collectible?.Code?.ToString() != "game:woodbucket" ||
+                supply[4].Itemstack.Block is not BlockLiquidContainerBase liquid) return 0;
+            var water = liquid.GetContent(supply[4].Itemstack);
+            return water?.Collectible?.Code?.ToString() == "game:waterportion" &&
+                water.StackSize >= 100 && water.StackSize <= liquid.CapacityLitres * 100 &&
+                liquid.GetCurrentLitres(supply[4].Itemstack) >= 1 ? water.StackSize : 0;
+        }
+
+        static void CheckBakerSupplies(IInventory supply, BakerBatch b)
+        {
+            RequireBakerStack(supply[0], "flour-spelt", 1, "Missing spelt flour");
+            RequireBakerStack(supply[1], "woodbucket", 1, "Missing water bucket");
+            RequireBakerStack(supply[2], "firewood", 4, "Missing firewood");
+            RequireBakerStack(supply[3], "firestarter", 1, "Missing firestarter");
+            VerifyBaker(supply[3].StackSize == 1 &&
+                supply[3].Itemstack.Collectible.GetRemainingDurability(supply[3].Itemstack) == b.StartFirestarter,
+                "Firestarter changed before gather");
+        }
+
+        void RefillBaker(Execution a, BakerBatch b, IPlayer owner)
+        {
+            var supply = Storehouse(World, b.SupplyPos, owner);
+            VerifyBaker(ReferenceEquals(supply, b.Supply) && !supply.PutLocked && !supply.TakeLocked &&
+                b.Pack.All(s => s.Empty) && b.ReserveCount >= 100 && ReserveWater(supply) == b.ReserveCount &&
+                ReferenceEquals(supply[4].Itemstack, b.Reserve) && ReferenceEquals(supply[1].Itemstack, b.Working) &&
+                b.Working.StackSize == 1 && VerifyWaterCount(b.Working, 0), "Check bakery water reserve and working bucket");
+            CheckBakerSupplies(supply, b);
+
+            // Run both native operations on copies before committing either side.
+            var from = b.Reserve.Clone();
+            var to = b.Working.Clone();
+            var water = ((BlockLiquidContainerBase)from.Block).TryTakeContent(from, 100);
+            VerifyBaker(water?.StackSize == 100 && water.Collectible?.Code?.ToString() == "game:waterportion" &&
+                ((BlockLiquidContainerBase)to.Block).TryPutLiquid(to, water, 1f) == 100 &&
+                VerifyWaterCount(from, b.ReserveCount - 100) && VerifyWaterCount(to, 100),
+                "Cannot measure one litre of bakery water");
+            Write("unsettled", a.Intent.Token);
+            supply[4].Itemstack = from;
+            supply[1].Itemstack = to;
+            b.Working = to;
+            supply[4].MarkDirty();
+            supply[1].MarkDirty();
+            World.BlockAccessor.GetBlockEntity(b.SupplyPos).MarkDirty(true);
+            VerifyBaker(VerifyWaterCount(supply[4].Itemstack, b.ReserveCount - 100) &&
+                VerifyWaterCount(supply[1].Itemstack, 100), "Unconfirmed bakery refill");
+        }
+
         internal string StartBaker(IPlayer owner, BlockPos supplyPos, IInventory supply, BlockPos ovenPos, BlockPos storePos, IInventory store)
         {
             VerifyBaker(InTestWorld() && Read("trade") == "Baker" && !Assigned && !Settling && !HasDelivery &&
@@ -92,9 +146,11 @@ namespace VillageSample
                 throw new InvalidOperationException("Slot 2 must hold a single wood bucket");
             var waterStack = liquid.GetContent(supply[1].Itemstack);
             float litres = liquid.GetCurrentLitres(supply[1].Itemstack);
-            VerifyBaker(waterStack?.Collectible?.Code?.ToString() == "game:waterportion" && litres >= 1f && waterStack.StackSize >= 100,
-                "Wood bucket needs at least 1 L of water");
-            int waterCount = waterStack.StackSize;
+            int reserve = VerifyWaterCount(supply[1].Itemstack, 0) ? ReserveWater(supply) : 0;
+            VerifyBaker(reserve > 0 || (waterStack?.Collectible?.Code?.ToString() == "game:waterportion" &&
+                litres >= 1f && waterStack.StackSize >= 100),
+                "Wood bucket needs at least 1 L of water or an empty bucket with a water reserve in slot 5");
+            int waterCount = reserve > 0 ? 100 : waterStack.StackSize;
 
             RequireBakerStack(supply[2], "firewood", 4, "Need at least 4 firewood in slot 3 of supply chest");
             VerifyBaker(supply[2].Itemstack.Collectible.Attributes?.IsTrue("isClayOvenFuel") == true,
@@ -118,6 +174,10 @@ namespace VillageSample
                 Supply = supply,
                 Store = store,
                 Pack = pack,
+                Stage = reserve > 0 ? "refill" : "gather",
+                Working = supply[1].Itemstack,
+                Reserve = reserve > 0 ? supply[4].Itemstack : null,
+                ReserveCount = reserve,
                 StartWaterCount = waterCount,
                 StartFirestarter = starterDur
             };
@@ -167,7 +227,7 @@ namespace VillageSample
                         VerifyBaker(ReferenceEquals(Storehouse(World, b.SupplyPos, owner), b.Supply) &&
                             ReferenceEquals(Storehouse(World, b.StorePos, owner), b.Store), "Chests changed");
                         SurveyTrade(a,owner,Society.Actions.BakerSitesForOrder(),name => BakerSite(b, name));
-                        a.Choice = Task.Run(() => a.Engine.NextBaker(b.Ticket, b.Stage));
+                        a.Choice = Task.Run(() => a.Engine.NextBaker(b.Ticket, b.Stage, b.ReserveCount > 0));
                         return;
                     }
                     if (!AcceptChoice(a)) return;
@@ -240,22 +300,36 @@ namespace VillageSample
             var map = World.BlockAccessor;
             switch (b.Stage)
             {
+                case "refill":
+                    Write("activity", "Measuring one litre of bakery water");
+                    if (a.Time < 1f) return false;
+                    try
+                    {
+                        RefillBaker(a, b, owner);
+                    }
+                    catch (InvalidOperationException ex) when (Read("unsettled") == "")
+                    {
+                        // No live slot was touched. Retire this offer in Society Sim.
+                        // Once marked unsettled, only manual review can resolve an exception.
+                        Write("bakerProblem", ex.Message);
+                        Decline(ex.Message);
+                        return false;
+                    }
+                    World.Logger.Notification("Bakery refill confirmed: 100 water portions transferred, {0} in reserve",
+                        b.ReserveCount - 100);
+                    return true;
+
                 case "gather":
                     Write("activity", "Gathering spelt flour, water bucket and firewood");
                     if (a.Time < 1f) return false;
                     var supply = Storehouse(World, b.SupplyPos, owner);
                     VerifyBaker(ReferenceEquals(supply, b.Supply) && pack.All(s => s.Empty), "Check supply chest and pack");
-                    RequireBakerStack(supply[0], "flour-spelt", 1, "Missing spelt flour");
-                    RequireBakerStack(supply[1], "woodbucket", 1, "Missing water bucket");
-                    VerifyBaker(supply[1].StackSize == 1 && supply[1].Itemstack.Block is BlockLiquidContainerBase liquid &&
+                    CheckBakerSupplies(supply, b);
+                    VerifyBaker(ReferenceEquals(supply[1].Itemstack, b.Working) &&
+                        supply[1].StackSize == 1 && supply[1].Itemstack.Block is BlockLiquidContainerBase liquid &&
                         liquid.GetContent(supply[1].Itemstack)?.Collectible?.Code?.ToString() == "game:waterportion" &&
                         liquid.GetContent(supply[1].Itemstack)?.StackSize == b.StartWaterCount,
                         "Water bucket changed before gather");
-                    RequireBakerStack(supply[2], "firewood", 4, "Missing firewood");
-                    RequireBakerStack(supply[3], "firestarter", 1, "Missing firestarter");
-                    VerifyBaker(supply[3].StackSize == 1 &&
-                        supply[3].Itemstack.Collectible.GetRemainingDurability(supply[3].Itemstack) == b.StartFirestarter,
-                        "Firestarter changed before gather");
                     Write("unsettled", a.Intent.Token);
                     TransferBaker(World, supply[0], pack[0], 1, "flour-spelt", "Cannot take spelt flour");
                     TransferBaker(World, supply[1], pack[1], 1, "woodbucket", "Cannot take water bucket");
