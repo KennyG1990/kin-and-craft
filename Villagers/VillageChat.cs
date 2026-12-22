@@ -288,17 +288,21 @@ namespace VillageSample
             {
                 channel = person.GetBehavior<PactChannel>();
                 int half = (width-48)/2;
-                var work = person.Read("choice") == "garden" ? "garden" : "mill";
-                SingleComposer = Frame("Village terms   ·   "+person.GetName(), 306)
-                    .AddDynamicText("Choose lodging alone or an eight-hour work agreement with a bed. " +
+                var work = Duties.Training(person.Read("trade"));
+                SingleComposer = Frame("Village terms   ·   "+person.GetName(), 355)
+                    .AddDynamicText("Choose housing, an 8-hour shift, or an available full day with a bed. " +
                         "No food or pay is included. Review the response before confirming.",
                         CairoFont.WhiteSmallText().WithFontSize(18), At(20,50,width-40,130),"termsText")
                     .AddButton("Housing only", () => Request("home"), At(20,185,half,38),key:"home")
-                    .AddButton(work=="mill" ? "Offer milling" : "Offer gardening", () => Request(work),
+                    .AddButton(work==null ? "No available trade" : "Offer " + Duties.Label(work), () => Request(work),
                         At(28+half,185,half,38),key:"work")
-                    .AddButton("Confirm", () => Request("confirm"), At(20,245,half,38),key:"confirm")
-                    .AddButton("Close", () => { TryClose(); return true; }, At(28+half,245,half,38),key:"leave")
+                    .AddButton(Duties.Day(work) ? "Offer 24 hours of "+Duties.Label(work)+" with rest" : "No full-day agreement",
+                        () => Request(work+"-day"), At(20,233,width-40,38),key:"day")
+                    .AddButton("Confirm", () => Request("confirm"), At(20,293,half,38),key:"confirm")
+                    .AddButton("Close", () => { TryClose(); return true; }, At(28+half,293,half,38),key:"leave")
                     .Compose();
+                SingleComposer.GetButton("work").Enabled = work!=null;
+                SingleComposer.GetButton("day").Enabled = Duties.Day(work);
                 SingleComposer.GetButton("confirm").Enabled = false;
                 TryOpen();
             }
@@ -307,7 +311,8 @@ namespace VillageSample
             {
                 SingleComposer.GetDynamicText("termsText").SetNewText(message);
                 SingleComposer.GetButton("home").Enabled = choose;
-                SingleComposer.GetButton("work").Enabled = choose;
+                SingleComposer.GetButton("work").Enabled = choose && Duties.Training(person.Read("trade"))!=null;
+                SingleComposer.GetButton("day").Enabled = choose && Duties.Day(Duties.Training(person.Read("trade")));
                 SingleComposer.GetButton("confirm").Enabled = confirm;
             }
 

@@ -14,11 +14,12 @@ internal ID `villagersample` intact when testing a previous fixture.
 
 | Area | Observed in the test village | Still to prove |
 | --- | --- | --- |
-| People | Two residents with biographies, preferences, appearance and separate memories | A growing population with independent daily routines |
+| People | All 30 residents kept distinct bed assignments across a save and reopen. In a separate [two-miller trial](docs/howto/simulation-boundary.md#two-millers-on-one-clock), both slept in their assigned beds, woke at different times and returned to work. | Voluntary [requests to the player](https://github.com/KennyG1990/society-sim/issues/74) and independent daily routines for the whole village |
 | Conversation | Address a nearby resident by name or through a chat panel | Sustained dialogue across changing world conditions |
-| Membership | A resident can refuse or counter an offer. A confirmed milling agreement grants limited work rights. | Long-term contracts, schedules and management across villages |
-| Work | Orin navigated the mill door in both directions, rested, ground real grain and left flour in the quern. | Collection, carrying and delivery to a designated store |
-| Trades | Stock for six professions, a forge, anvil, bloomery, working querns and separate storage | Complete orders for the smith, botanist, arborist, potter and glassmaker |
+| Membership | A resident can refuse or counter an offer. In [two-worker trials](docs/howto/simulation-boundary.md#check-withdrawal-and-expiry), one agreement expired or ended during sleep while the other worker finished their shift. | [New offers during a shared day](https://github.com/KennyG1990/vs-villagers/issues/68), long-term contracts and management across villages |
+| Work | Orin carried grain, milled it and delivered flour. Two millers [shared a workshop door](docs/howto/shared-entrance.md). After one lost work access, the other returned and made another flour. | Autonomous planning across trades, changing terrain and recovery at every stage |
+| Smith | [Bera in Oak](docs/howto/smith.md) collected supplies, smelted copper, cast an ingot, worked the hot metal on the anvil, fitted a handle and stored a usable hammer. | Discovering workshops outside the fixed test village, sourcing raw inputs and resuming interrupted work |
+| Trades | [Populated trial](docs/howto/trade-village.md) with two flour deliveries, an oak planted from seed, one linen from flax and 12 boards from an oak log with one point of saw wear | Tree survival, complete workshop equipment and [remaining orders](https://github.com/KennyG1990/vs-villagers/issues/38) |
 
 These are development observations from the [editor trials](https://github.com/KennyG1990/vs-live/issues/270).
 The [trade plan](docs/specs/village-trades.md) defines what each profession needs to demonstrate.
@@ -28,8 +29,10 @@ board decisions and the agreement guide for permissions.
 ## How a shift works
 
 1. The game checks the agreement and observes usable locations, inventory and needs.
-2. [Society Sim](Villagers/Actions.cs) selects among the offered actions. Vintage Story handles
-   navigation, [doors](Villagers/Passage.cs), collisions, claims and inventory changes.
+2. [Society Sim](Villagers/MillOrder.cs) chooses rest, travel, work and delivery from the milling
+   recipe and reported facilities. Vintage Story finds a walkable path, handles
+   [doors](Villagers/Passage.cs) and verifies the physical items at each step. The simulation
+   learns journey times within one attempt. See the [remaining limits](docs/howto/simulation-boundary.md).
 3. The game reports success or refusal. A missing receipt suspends uncertain work for review.
    The [memory integration](Villagers/Society.cs) separates people and saves.
 4. Optional [Player2 dialogue](Villagers/Player2.cs) uses the simulation's compiled context.
@@ -38,7 +41,7 @@ board decisions and the agreement guide for permissions.
 ## Development setup
 
 Use PowerShell, Git, the .NET 10 SDK and a separate clean checkout of
-[Society Sim at the tested revision](https://github.com/KennyG1990/society-sim/tree/83e6f12e8c97c0f393980e212c6877f3f41cab54).
+[Society Sim at the pinned revision](https://github.com/KennyG1990/society-sim/tree/e36b74fb4864636c6e5e94bbd188462d1fb4369e).
 Start at this repository's root. The helper checks the revision and requires a fresh output path.
 
 ```powershell
@@ -46,7 +49,11 @@ Start at this repository's root. The helper checks the revision and requires a f
 dotnet build ./tests/Transport.csproj
 dotnet run --no-build --project ./tests/Transport.csproj -- agreements
 dotnet run --no-build --project ./tests/Transport.csproj -- actions
+dotnet run --no-build --project ./tests/Transport.csproj -- orders
 dotnet run --no-build --project ./tests/Transport.csproj -- simulation
+dotnet run --no-build --project ./tests/Transport.csproj -- day
+python -B tests/host_autonomy.py
+python -B tests/day_capabilities.py
 ```
 
 These contract checks use a test HTTP handler and disposable simulation data. The memory
@@ -63,7 +70,8 @@ Keep the repository itself outside the game's Mods directory.
 
 Spawn `villagersample:resident-orin` and `villagersample:resident-nell` from the Outliner.
 Provide a bed, an accessible manual quern and grain. Follow the [agreement walkthrough](docs/howto/village-agreement.md)
-to offer a shift, confirm consent and check the result. Verify inventory on the server.
+to offer a shift and confirm consent. For the [delivery test](docs/howto/flour-delivery.md),
+use two chests, spelt grain and an empty quern. Verify inventory on the server.
 Keep the save and matching simulation data together for recovery tests.
 
 ### Optional dialogue

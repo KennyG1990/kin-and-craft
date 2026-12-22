@@ -1,0 +1,86 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Threading.Tasks;
+
+namespace VillageSample
+{
+    internal sealed partial class Society
+    {
+        internal sealed partial class ResidentClock
+        {
+            static string Admission(Proposal t) => "offer/"+Alias(JsonSerializer.Serialize(t));
+
+            internal static Task<Endorsement> Consider(Proposal terms,string training,int energy) =>
+                Run(terms.World,terms.Person,async c =>
+                {
+                    await c.Register(terms.Person,training,energy);
+                    var other="owner/"+Alias(terms.Owner);
+                    await c.cli.Call("bindActor",new {actorId=other,hostKey=other,kind="operator"});
+                    var id=Admission(terms);
+                    var mind=await c.Mind();
+                    string where=mind.GetProperty("place").GetString();
+                    await c.Supply(where,id,"offer");
+                    // Offer only legal exchanges. A counter must be reviewed as a new offer.
+                    var choices=new[]{terms.Duty};
+                    if (terms.Duty!="home" && terms.Duty!=training && Duties.Label(training)!=null)
+                        choices=choices.Append(training).ToArray();
+                    foreach (var duty in choices)
+                    {
+                        // Admission reserves one shift of effort. An actual operation pays its own
+                        // costs. Refusal and deferral spend nothing and do not restore energy.
+                        var effects=duty=="home" ? new[]{new Effect("lodging",100)} :
+                            new[]{new Effect("lodging",100),new Effect("energy",-8)};
+                        await c.cli.Call("defineAction",new {actionId="join/"+duty,version=1,
+                            agreementOnly=true,resourceId="offer",duration=1,units=1,
+                            requiredTag=duty is "home" or "workshop" ? null : "qualified/"+duty,
+                            effects=effects.Select(e=>new {needId=e.NeedId,delta=e.Delta})});
+                    }
+                    long now=c.tick;
+                    var proposal=new {proposalId=id,revision=1,actorId=c.actor,other,identityRevision=1,
+                        authority="roster",expires=now+2,terms=choices.Select(duty=>new {
+                            termId=duty,actionId="join/"+duty,version=1,targetId=id,start=now,end=now+2}).ToArray()};
+                    await c.cli.Call("permitOffer",new {world=c.map.World,proposal,revision=1,tick=now,until=now+2,permitted=true});
+                    await c.cli.Call("submitOffer",proposal);
+                    var reply=await c.cli.Call("considerOffer",new {proposalId=id,revision=1,actorId=c.actor,authority="roster"});
+                    var answer=reply.GetProperty("decision").GetString();
+                    string option=reply.TryGetProperty("termId",out var term)?term.GetString():null;
+                    string proof=reply.TryGetProperty("token",out var token)?token.GetString():null;
+                    Require(answer switch {
+                        "accept" => option==terms.Duty && proof!=null,
+                        "counter" => option!=terms.Duty && choices.Contains(option) && proof!=null,
+                        "decline" or "defer" => proof==null,
+                        _ => false }, "Unexpected offer result.");
+                    return new Endorsement(terms, proof, answer=="accept"?"endorse":answer,option,
+                        JsonSerializer.SerializeToElement(proposal));
+                });
+
+            // Called only once the server has checked the player's confirmation and stored
+            // the exact allocation. Reconnecting invalidates the previous external permission.
+            internal static Task<int> Confirm(Endorsement e) => Run(e.Terms.World,e.Terms.Person,async c =>
+            {
+                var t=e.Terms;
+                var id=Admission(t);
+                Require(e.Answer=="endorse" && e.Option==t.Duty && e.Proposal.GetProperty("proposalId").GetString()==id,
+                    "Different reviewed offer.");
+                if (c.person.Grant==t.Ticket) return await c.Energy();
+                await c.cli.Call("permitOffer",new {world=c.map.World,proposal=e.Proposal,revision=2,tick=c.tick,
+                    until=e.Proposal.GetProperty("expires").GetInt64(),permitted=true});
+                await c.cli.Call("authorizeOffer",new {proposalId=id,revision=1,actorId=c.actor,authority="roster",
+                    termId=e.Option,token=e.Evidence,approved=true});
+                await c.Advance(c.tick+1);
+                var actorState=await c.Mind();
+                var step=actorState.GetProperty("step");
+                Require(step.GetProperty("actionId").GetString()=="join/"+t.Duty &&
+                    step.GetProperty("targetId").GetString()==id,"Different admission step.");
+                await c.Advance(step.GetProperty("dueTick").GetInt64());
+                var receipt=await c.cli.Call("respondAutonomy",new {actorId=c.actor,token=step.GetProperty("token").GetString(),success=true});
+                Require(receipt.GetProperty("kind").GetString()=="completed","Unsettled enrollment.");
+                c.person.Grant=t.Ticket;
+                await c.Advance(c.tick+1);
+                return await c.Energy();
+            });
+        }
+    }
+}

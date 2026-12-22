@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
@@ -9,11 +10,10 @@ namespace VillageSample
 {
     public partial class Resident
     {
-        sealed class Execution
+        sealed class Execution : PassageRoute
         {
             internal Society.Actions Engine;
             internal string Identity, Owner, WorldId, Material;
-            internal BlockPos Site;
             internal IInventory StationSlots;
             internal ItemStack Grain;
             internal Task<Step> Choice;
@@ -21,11 +21,8 @@ namespace VillageSample
             internal Task<string> Receipt;
             internal bool Terminal, Cancelled;
             internal int Replans;
-            internal Passage Gate;
-            internal bool Surveyed;
-            internal int Crossings;
+            internal int RouteStops;
             internal int Ticks;
-            internal float Time;
         }
 
         Execution action;
@@ -54,11 +51,25 @@ namespace VillageSample
                 return;
             }
             bool workshop = Read("job") == "workshop";
-            var slots = workshop ? Basket(World, site, owner) : Quern(World, site, owner);
-            if (workshop && slots == null) { Decline("Workshop unavailable"); return; }
-            if (slots == null) { Decline("Quern unavailable"); return; }
+            bool garden = Read("job") == "garden";
+            bool weaving = Read("job") == "weave";
+            bool sawing = Read("job") == "carpentry";
+            var slots = garden && seedlingCheck != null ? null
+                : garden || weaving || sawing ? Storehouse(World, site, owner)
+                : workshop ? Basket(World, site, owner) : Quern(World, site, owner);
+            if (garden)
+            {
+                if (seedlingCheck == null && (slots == null || nursery == null)) { Decline("Select the nursery again"); return; }
+            }
+            else
+            {
+                if (sawing && (slots == null || lumber == null)) { Decline("Inspect timber stock before reassigning"); return; }
+                if (weaving && (slots == null || textiles == null)) { Decline("Inspect the flax chest before reassigning"); return; }
+                if (workshop && slots == null) { Decline("Workshop unavailable"); return; }
+                if (slots == null) { Decline("Quern unavailable"); return; }
+            }
             bool near = Adjacent(site);
-            if (!workshop && near && action == null && (slots[0].Empty || !slots[1].Empty))
+            if (!sawing && !weaving && !garden && !workshop && near && action == null && (slots[0].Empty || !slots[1].Empty))
             {
                 Write("activity", !slots[1].Empty ? "Collect the output first" : "Waiting for grain");
                 return;
@@ -84,6 +95,21 @@ namespace VillageSample
                 !a.Site.Equals(site) || !ReferenceEquals(slots, a.StationSlots))
             {
                 Decline("Assignment changed");
+                return;
+            }
+            if (sawing)
+            {
+                SawTick(a,owner,near,dt);
+                return;
+            }
+            if (weaving)
+            {
+                TextileTick(a,owner,near,dt);
+                return;
+            }
+            if (garden)
+            {
+                GardenTick(a,owner,dt);
                 return;
             }
             if (workshop)
@@ -185,6 +211,7 @@ namespace VillageSample
             if (a.Intent == null) { StopForReview("No feasible action"); return false; }
             a.Time = 0;
             a.Ticks = 0;
+            if (Duties.Specialist(Read("job"))) a.Replans = 0;
             Write("decision", a.Intent.Offer.Verb);
             World.Logger.Notification("Village Society Sim intent {0} {1} score {2}", a.Intent.Token, a.Intent.Offer.Verb, a.Intent.Score);
             return true;
@@ -215,14 +242,41 @@ namespace VillageSample
                 return false;
             }
             string outcome = a.Receipt.Result;
+            if (outcome == "completed")
+            {
+                a.RouteStops = 0;
+                if (a.Engine.ConfirmedEnergy is int energy)
+                {
+                    Stat("energy", energy);
+                    if (a.Intent.Offer.Verb == "rest") Stat("rests", Stat("rests") + 1);
+                }
+            }
+            if (a.Engine.MeasuredTrips > 0 && a.Intent.Offer.Verb == "walk")
+                World.Logger.Notification("Village Society Sim route history {0} legs for {1}",a.Engine.MeasuredTrips,a.Identity);
             World.Logger.Notification("Village Society Sim receipt {0} {1} {2}", a.Intent.Token, a.Intent.Offer.Verb, outcome);
             if (Read("unsettled") == a.Intent.Token) Write("unsettled", "");
             Write("result", a.Intent.Offer.Verb + " " + outcome);
             Write("decision", "");
+            bool deposit = a.Intent.Offer.Verb=="deposit";
+            bool full = deposit && a.Engine.DestinationFull;
             a.Intent = null;
             a.Receipt = null;
             if (a.Terminal) ReleaseExecution();
+            if (deposit) ReportDeposit(outcome,full);
             return false;
+        }
+
+        void ReportDeposit(string outcome, bool full)
+        {
+            try
+            {
+                if (outcome=="completed" && shipment==null && Read("job")=="done")
+                    Membership.For((ICoreServerAPI)Api)?.Report(this,Read("delivery"));
+                else if (outcome=="declined" && full && shipment is { Stage:"deposit" } d &&
+                    ValidateShipment(World.PlayerByUid(d.Owner))==null && !d.Destination.Any(s=>s.CanTakeFrom(d.Hand)))
+                    Membership.For((ICoreServerAPI)Api)?.Report(this,d.Order,d.Store);
+            }
+            catch (Exception ex) { World.Logger.Warning("Village delivery report unavailable: {0}",ex.GetType().Name); }
         }
 
         void Decline(string reason)
@@ -233,11 +287,87 @@ namespace VillageSample
             SuspendAction();
         }
 
+        // Manual pause is reversible. Keep a partially worked intent in place, never claim
+        // that no work occurred. Recheck the live shipment before any progress on resume.
+        bool HoldGrind()
+        {
+            var a = action;
+            if (!Alive || !Assigned || !WatchedAttributes.GetBool(Key+"paused") ||
+                shipment is not { Stage:"grind" } d || a==null || a.Cancelled) return false;
+            if (a.Receipt!=null || (a.Choice!=null && !AcceptChoice(a))) return true;
+            if (a.Intent?.Offer.Verb!="grind" || a.Ticks!=0 || Stat("progress")!=0) return true;
+
+            var step = a.Intent;
+            var owner = World.PlayerByUid(d.Owner);
+            if (Read("unsettled")!="" || !Adjacent(d.Mill) || !d.Mill.Equals(a.Site) ||
+                Membership.For((ICoreServerAPI)Api)?.Permit(this,d.Owner,"mill")!=d.Ticket ||
+                ValidateShipment(owner)!=null)
+            {
+                Write("unsettled",step.Token);
+                StopForReview("Cannot verify interrupted batch");
+                return true;
+            }
+            var seen = new GrindObservation(d.Save,d.Person,d.Order,d.Ticket,
+                $"{d.Mill.dimension}/{d.Mill.X}/{d.Mill.Y}/{d.Mill.Z}",Stat("progress"),a.Ticks,
+                Stat("energy"),d.Batch.Collectible.Code.ToString(),d.Batch.StackSize,
+                d.Quern[1].Empty,d.Hand.Empty,Read("unsettled")=="");
+            Write("unsettled",step.Token);
+            a.Receipt = Task.Run(() => a.Engine.CancelGrind(step,seen));
+            return true;
+        }
+
+        bool MeasuredStopPosition(Execution a, Passage gate, out Site position)
+        {
+            position = null;
+            if (a == null || a.Engine.Survey == null || a.Intent?.Offer.Verb != "walk" ||
+                a.Receipt != null || a.Choice != null || !Alive || MountedOn != null ||
+                a.Identity != Read("identity") || a.WorldId != World.SavegameIdentifier ||
+                Read("unsettled") != "" || Adjacent(a.Site))
+                return false;
+            var p = Pos.AsBlockPos;
+            if (Math.Abs(Pos.Y - p.Y) >= .05) return false;
+            bool clear = Footing(p);
+            bool doorway = gate is { Crossing: true } && p.Equals(gate.At) &&
+                ReferenceEquals(Vintagestory.GameContent.BlockBehaviorDoor.getDoorAt(World, gate.At), gate.Door) &&
+                gate.Door.Opened && World.BlockAccessor.GetBlock(gate.At.DownCopy()).SideSolid[BlockFacing.UP.Index];
+            if (!clear && !doorway) return false;
+            position = new Site(p.X, p.Y, p.Z, p.dimension);
+            return true;
+        }
+
+        void ObstructWalk(string reason)
+        {
+            var a = action;
+            if (a == null || a.Cancelled) return;
+            Halt();
+            var gate = a.Gate;
+            if (gate?.OpenedHere == true)
+                World.Logger.Warning("Village passage interrupted at {0}, inspect before continuing", gate.At);
+            a.Gate = null;
+            a.Surveyed = false;
+            a.Crossings = 0;
+            a.Replans = 0;
+            if (a.RouteStops < 3 && MeasuredStopPosition(a, gate, out var position))
+            {
+                a.RouteStops++;
+                Write("activity", reason + " Checking another route");
+                World.Logger.Notification("Village passage obstructed at {0}, stopping walk at {1} to replan ({2})",
+                    gate?.At ?? Pos.AsBlockPos, position, reason);
+                var step = a.Intent;
+                a.Terminal = false;
+                Write("unsettled", step.Token);
+                a.Receipt = Task.Run(() => a.Engine.StopWalk(step, position));
+                return;
+            }
+            Decline(reason);
+        }
+
         void SuspendAction()
         {
             var a = action;
             if (a == null) return;
             a.Cancelled = true;
+            var gate=a.Gate;
             if (a.Gate?.OpenedHere == true)
             {
                 Write("activity", Read("activity") + " Check the interrupted door.");
@@ -246,7 +376,33 @@ namespace VillageSample
             }
             if (a.Receipt != null) { a.Terminal = true; return; }
             if (a.Choice != null && !AcceptChoice(a)) return;
-            if (a.Intent != null) Acknowledge(false, true);
+            if (gate != null && MeasuredStopPosition(a, gate, out var position))
+            {
+                Halt();
+                var p=Pos.AsBlockPos;
+                if ((p.Equals(gate.Entry) || (gate.Crossing && p.Equals(gate.Exit)) || p.Equals(gate.At)))
+                {
+                    var step=a.Intent;
+                    a.Terminal=true;
+                    Write("unsettled",step.Token);
+                    a.Receipt=Task.Run(()=>a.Engine.StopWalk(step,position));
+                    return;
+                }
+            }
+            if (a.Engine.Survey!=null && a.Intent!=null &&
+                (Read("unsettled")!="" || a.Intent.Offer.Verb is "walk" or "rest"))
+            {
+                Write("unsettled",a.Intent.Token);
+                StopForReview("Confirm interrupted specialist custody or position");
+                return;
+            }
+            if (a.Intent?.Offer.Verb=="grind" && a.Ticks<a.Intent.Offer.Duration)
+            {
+                // A suspension outside the manual-pause path has no unconsumed witness.
+                Write("unsettled",a.Intent.Token);
+                StopForReview("Unverified interrupted grind");
+            }
+            else if (a.Intent != null) Acknowledge(false, true);
             else ReleaseExecution();
         }
 
@@ -268,6 +424,11 @@ namespace VillageSample
         {
             var a = action;
             if (a == null) return;
+            if (a.Intent?.Offer.Verb=="rest" && Read("dayAction")=="rest")
+            {
+                ReleaseBed();
+                Write("dayAction","");
+            }
             Api.Event.OnEntityDespawn -= EndExecution;
             action = null;
             Task pending = (Task)a.Receipt ?? a.Choice ?? Task.CompletedTask;

@@ -9,8 +9,23 @@
     <Compile Include="../Villagers/Player2.cs" />
     <Compile Include="../Villagers/Society.cs" />
     <Compile Include="../Villagers/Actions.cs" />
+    <Compile Include="../Villagers/Day.cs" />
+    <Compile Include="../Villagers/DayPlan.cs" />
+    <Compile Include="../Villagers/DaySave.cs" />
+    <Compile Include="../Villagers/MillOrder.cs" />
+    <Compile Include="../Villagers/SmithOrder.cs" />
+    <Compile Include="../Villagers/ArboristOrder.cs" />
+    <Compile Include="../Villagers/PotterOrder.cs" />
+    <Compile Include="../Villagers/GlassOrder.cs" />
+    <Compile Include="../Villagers/CookOrder.cs" />
+    <Compile Include="../Villagers/BakerOrder.cs" />
+    <Compile Include="../Villagers/MillCancellation.cs" />
     <Compile Include="../Villagers/Agreements.cs" />
+    <Compile Include="../Villagers/Duties.cs" />
+    <Compile Include="../Villagers/ResidentClock*.cs" />
+    <Compile Include="../Villagers/Notices.cs" />
     <Compile Include="../Villagers/Appearance.cs" />
     <Compile Include="../Villagers/LocalAddress.cs" />
+    <Compile Include="../Villagers/SettlementModel.cs" />
   </ItemGroup>
 </Project>

@@ -30,6 +30,7 @@ namespace VillageSample
             $"New arrivals ({api.Side}) Nell {ArrivalEnergy(api, "nell")}, Orin {ArrivalEnergy(api, "orin")}.");
 
         Conversation conversation;
+        ICoreServerAPI server;
         public override void StartClientSide(ICoreClientAPI api)
         {
             api.ChatCommands.Create("villageenergy").WithDescription("Show client energy settings for new residents.")
@@ -39,12 +40,18 @@ namespace VillageSample
 
         public override void Dispose()
         {
+            if (server != null)
+            {
+                Membership.RetireDay(server);
+                server = null;
+            }
             conversation?.Dispose();
             base.Dispose();
         }
 
         public override void StartServerSide(ICoreServerAPI api)
         {
+            server = api;
             api.ChatCommands.Create("villageenergy").RequiresPrivilege(Privilege.chat)
                 .WithDescription("Show server energy settings for new residents.").HandleWith(_ => Preview(api));
             var command = api.ChatCommands.Create("village").RequiresPlayer().RequiresPrivilege(Privilege.controlserver)
@@ -74,10 +81,12 @@ namespace VillageSample
             var permit = authority?.Permit(worker,player.PlayerUID,duty);
             if (permit == null || (action is not ("send" or "assign") && !worker.HasPermit(permit)))
                 return TextCommandResult.Error("No current village agreement for this work.");
+            if (worker.HasDelivery && action is "send" or "load" or "assign")
+                return TextCommandResult.Error("Finish the current delivery first.");
             if ((action == "send" || action == "assign") && !worker.Assigned && worker.Settling)
                 return TextCommandResult.Error("Wait for the previous action receipt.");
             bool Reserved(BlockPos pos) => world.LoadedEntities.Values.OfType<Resident>()
-                .Any(r => r.Alive && r.Assigned && r.Station.Equals(pos));
+                .Any(r => r.Alive && (r.Assigned || r.HasDelivery) && r.Station.Equals(pos));
             if (action == "send")
             {
                 if (worker.Assigned) return TextCommandResult.Error("Already assigned.");

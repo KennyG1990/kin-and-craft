@@ -36,5 +36,33 @@ internal static class ActionTests
         require(resume.Offer == mill, "resumes after recovery");
         require(await tired.Settle(resume, false, 1) == "declined", "unavailable input declined");
         require(await tired.Choose() == null, "no offered work stays idle");
+
+        using var delivery = new Society.Actions(save,actor,"delivery",new Need("access",0),
+            new Need("fetch",0),new Need("load",0),new Need("grind",0),new Need("collect",0),
+            new Need("deposit",0),new Need("energy",100,3));
+        var tokens = new HashSet<string>();
+        foreach (var (verb,site) in new[] {
+            ("walk","supply"), ("fetch","supply"), ("walk","quern"), ("load","quern"),
+            ("grind","quern"), ("collect","quern"), ("walk","store"), ("deposit","store") })
+        {
+            var job = verb switch {
+                "walk" => new Offer(verb,site,1,30,new Effect("access",25)),
+                "grind" => new Offer(verb,site,27,0,new Effect("grind",100),new Effect("energy",-8)),
+                _ => new Offer(verb,site,1,0,new Effect(verb,100))
+            };
+            var chosen = await delivery.Choose(job,rest);
+            require(chosen?.Offer == job && tokens.Add(chosen.Token), $"distinct {verb} at {site}");
+            bool ok = verb != "deposit";
+            var result = await delivery.Settle(chosen,ok,job.Duration);
+            require(result == (ok ? "completed" : "declined"), $"settle {verb} at {site}");
+            if (!ok)
+            {
+                await Reject(() => delivery.Settle(chosen,true,1),"cannot rewrite a refused deposit");
+                var retry = await delivery.Choose(job);
+                require(tokens.Add(retry.Token) && await delivery.Settle(retry,true,1)=="completed",
+                    "a fresh deposit decision can succeed");
+                require(await delivery.Choose(job) == null,"completed delivery stays idle");
+            }
+        }
     }
 }

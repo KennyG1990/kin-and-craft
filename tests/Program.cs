@@ -83,9 +83,16 @@ foreach (var ordinary in new[] { "I saw Nell", ".Nell", "/tell Nell", "Nellish",
 Require(LocalAddress.Match(" nell! ", names, out var bare, out var empty) && bare == "Nell" && empty == "", "local call");
 Require(LocalAddress.Match("NELL ROSE: hello", names, out var both, out var line) && both == "Nell Rose" && line == "hello", "longest");
 Require(LocalAddress.Match("Ori\u0301n, Where?", names, out _, out var where) && where == "Where?", "composed accents");
+if (args.SequenceEqual(new[]{"recorded"})) await MemoryTests.Recorded(Require);
+if (args.SequenceEqual(new[]{"routes"})) await SpecialistTests.Routes(Require);
+if (args.SequenceEqual(new[]{"six"})) await SpecialistTests.Shared(Require);
+if (args.Length==2 && args[0]=="overnight") await SpecialistTests.Run(Require,args[1]);
 if (args.SequenceEqual(new[] { "simulation" })) await MemoryTests.Run(Require);
 if (args.SequenceEqual(new[] { "actions" })) await ActionTests.Run(Require);
+if (args.SequenceEqual(new[] { "orders" })) await OrderTests.Run(Require);
 if (args.SequenceEqual(new[] { "agreements" })) await AgreementTests.Run(Require);
+if (args.SequenceEqual(new[] { "day" })) await DayTests.Run(Require);
+if (args.SequenceEqual(new[] { "life" })) await VillageLifeTests.Run(Require);
 
 sealed class Probe : HttpMessageHandler
 {
