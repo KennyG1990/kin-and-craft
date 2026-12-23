@@ -3,8 +3,9 @@
     $env:VS_EDITOR_HOME = 'the published stable editor'
     python -B tests/live/smith.py run/local-01/engine
 
-The first order uses up the supplies of the first workshop, so the next one must be refused with the
-reason. Then a second workshop is built elsewhere and turned a quarter, and the smith must find it.
+An order must be refused while stones stand around the store chest. The first order then uses up the
+supplies of the first workshop, so the next one must be refused with the reason. Then a second workshop
+is built elsewhere and turned a quarter, and the smith must find it.
 """
 import json
 from pathlib import Path
@@ -69,13 +70,21 @@ def main(simulation):
     with Session(simulation, [ROOT / "Villagers", ROOT / "tests/live/Site"], "Live smith trial on the stable editor") as s:
         # A full day, so two orders fit in one agreement.
         hire(s, "smithy", PERSON, "smith day", "Smithing", 6)
+        s.aim(LOOKS[0], STANDS[0])
+        s.command("testsite wall", "Site ready.")
+        s.command(ask(s), "The store chest near the anvil at", refused=True)
+        assert bera(s)[1].get("smithOrder", "") == "" and hammers(s, STORES[0]) == 0
+        s.command("testsite open", "Site ready.")
+        print("PASS refused a workshop that cannot be reached", flush=True)
+
         report["first workshop"] = forge(s, 1)
         s.photo("first-workshop")
         print("PASS made a hammer in the first workshop", flush=True)
 
-        s.command(ask(s), "has no chest with firewood, charcoal and copper nuggets", refused=True)
+        # The hearth is still warm, or else the supplies are missing. Both name this anvil.
+        s.command(ask(s), "anvil at", refused=True)
         assert bera(s)[1]["orders"] == "1" and hammers(s, STORES[0]) == 1
-        print("PASS refused without supplies, and said why", flush=True)
+        print("PASS refused a used workshop, and said why", flush=True)
 
         s.aim(LOOKS[1], STANDS[1])
         time.sleep(1)

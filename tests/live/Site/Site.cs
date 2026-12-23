@@ -34,7 +34,9 @@ namespace VillageTestSite
                 "smithy" => Bed(api.World) ?? Smithy(api.World, new BlockPos(512076, 3, 512021, 0), (x, z) => (x, z), true),
                 // The same workshop somewhere else and turned a quarter. The smith already carries the tools.
                 "second" => Smithy(api.World, new BlockPos(512052, 3, 512030, 0), (x, z) => (-z, x), false),
-                _ => TextCommandResult.Error("Use build, plant, smithy or second.")
+                "wall" => Wall(api.World, true),
+                "open" => Wall(api.World, false),
+                _ => TextCommandResult.Error("Use build, plant, smithy, second, wall or open.")
             };
         }
 
@@ -60,6 +62,16 @@ namespace VillageTestSite
             return Place(world, plan, true) ??
                 Stock(world, yard, "firewood:1 charcoal:10 nugget-nativecopper:20" + (withTools ? " firestarter:1 tongs:1 crucible-blue-fired:1" : "")) ??
                 Stock(world, bench, "hammer-copper:1 stick:1") ?? TextCommandResult.Success("Site ready.");
+        }
+
+        // Stones on all sides of the first workshop's store chest, or none.
+        static TextCommandResult Wall(IWorldAccessor world, bool closed)
+        {
+            var store = new BlockPos(512078, 3, 512017, 0);
+            var stones = BlockFacing.HORIZONTALS.SelectMany(f => new[] { store.AddCopy(f), store.AddCopy(f).UpCopy() }).ToList();
+            if (closed) return Place(world, stones.Select(p => (p, "rock-granite")).ToList(), false) ?? TextCommandResult.Success("Site ready.");
+            foreach (var stone in stones) world.BlockAccessor.SetBlock(0, stone);
+            return TextCommandResult.Success("Site ready.");
         }
 
         // One stack in each slot, in order.
