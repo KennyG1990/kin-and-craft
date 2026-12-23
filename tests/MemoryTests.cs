@@ -193,6 +193,25 @@ internal static class MemoryTests
         // The game ended after the settings were written and before the first memory was saved.
         File.Delete(db);
         require(Text(await Compile(miller)) == Text(first), "a missing memory file is written again");
+        // A mod update gives a trade its first job, or words a life story differently.
+        var smelter = new Witness(save, Guid.NewGuid().ToString("N"), "Rolf", "Smelter", "I grew up hungry. I prefer mill work.", "", "unassigned", "Resting", ["I carried the ore home."]);
+        const string ore = "Who carried the ore home?";
+        require(!(await Compile(smelter, ore)).Renewed && !(await Compile(smelter, ore)).Renewed, "nothing is told again without a reason");
+        var trained = smelter with { Preference = "smelt" };
+        var taught = await Compile(trained, ore);
+        require(taught.Renewed && Said(taught).Contains("ore") && !(await Compile(trained, ore)).Renewed, "a trade that gains a job keeps its villagers talking");
+        var reworded = trained with { Story = "I grew up hungry." };
+        var told = await Compile(reworded, ore);
+        require(told.Renewed && Said(told).Contains("ore") && !(await Compile(reworded, ore)).Renewed, "a life story that is worded differently does too");
+        // The player stops a talk and starts another at once.
+        for (int i = 0; i < 16; i++)
+        {
+            using var stop = new CancellationTokenSource(10 + i * 15);
+            try { await Society.Compile(reworded, ore, 4315, stop.Token, (_, _) => Task.FromResult("{\"choice\":0,\"line\":\"I don't know.\"}")); }
+            catch (OperationCanceledException) { }
+            await Compile(reworded, ore);
+        }
+        require(true, "a stopped talk does not disturb the next one");
         // Memories that belong with other settings are never used, and never written over.
         string manifest = Path.Combine(Path.GetDirectoryName(db), "manifest.json"), settings = File.ReadAllText(manifest);
         File.WriteAllText(manifest, settings.Replace(world, second));

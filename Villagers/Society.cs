@@ -15,7 +15,7 @@ namespace VillageSample
         string Opinion, string Preference, string Activity, string[] Work, Appearance Looks = null, WorkFact[] Facts = null);
     internal sealed record WorkFact(string Duty,string Product,string Site,string Ticket,double Hour);
     internal sealed record Packet(JsonElement Messages, string Method, int Vectors, int Evidence,
-        string Status, string Text, int Calls);
+        string Status, string Text, int Calls, bool Renewed = false);
 
     internal sealed partial class Society : IDisposable
     {
@@ -56,7 +56,8 @@ namespace VillageSample
 
         // The simulation answered and said no. A stopped or unreadable simulation is a different failure.
         const string Refused = "Society Sim refused ";
-        static bool HistoryRefused(Exception e) => e.Message == Refused + "observe";
+        // These three say who a villager is, what they know and what they did. What was told once cannot change.
+        static bool HistoryRefused(Exception e) => e.Message is Refused + "bindActor" or Refused + "learn" or Refused + "observe";
 
         async Task<JsonElement> Call(string op, object data)
         {
@@ -64,7 +65,8 @@ namespace VillageSample
             var line = JsonSerializer.Serialize(new { id = ++requestId, op, data });
             await child.StandardInput.WriteLineAsync(line.AsMemory(), token).ConfigureAwait(false);
             var result = await Read().ConfigureAwait(false);
-            if (result.GetProperty("id").GetInt32() != requestId || !result.GetProperty("ok").GetBoolean())
+            if (result.GetProperty("id").GetInt32() != requestId) throw new InvalidDataException("Society Sim answered another request.");
+            if (!result.GetProperty("ok").GetBoolean())
                 throw new InvalidDataException(Refused + op, result.TryGetProperty("error",out var error) ? new InvalidDataException(error.GetString()) : null);
             return result.GetProperty("result");
         }
@@ -128,26 +130,29 @@ namespace VillageSample
             async Task<Packet> Talk()
             {
                 var host = new Society(manifest, slot, semantic, deadline.Token);
-                bool refused = false;
+                bool finished = false, refused = false;
                 try
                 {
                     var hello = await host.Read();
                     if (!hello.GetProperty("ready").GetBoolean() || hello.GetProperty("world").GetString() != world ||
                         hello.GetProperty("version").GetInt32() != 1) throw new InvalidDataException("World mismatch.");
-                    return await host.Retrieve(w, "npc/" + Alias(world + "/" + w.Identity), question, semantic, complete);
+                    var reply = await host.Retrieve(w, "npc/" + Alias(world + "/" + w.Identity), question, semantic, complete);
+                    finished = true;
+                    return reply;
                 }
                 catch (InvalidDataException e) when (HistoryRefused(e)) { refused = true; throw; }
                 finally
                 {
-                    // The memory file is about to be moved, so wait until the simulation has let go of it.
-                    if (refused) await host.Retire(false);
-                    else host.Dispose();
+                    // The next attempt needs the memory file, so wait until the simulation has let go of it.
+                    if (finished) host.Dispose();
+                    else await host.Retire(!refused);
                 }
             }
             try { return await Talk(); }
             catch (InvalidDataException e) when (HistoryRefused(e) && File.Exists(slot)) { }
-            // An older save was opened and this villager has done different work since. Every talk tells the
-            // simulation the villager's whole history again, so an account that no longer fits can start over.
+            // An older save was opened and this villager has done different work since, or an update of the mod
+            // changed who they are. Every talk tells the simulation all of it again, so an account that no
+            // longer fits can start over.
             var earlier = slot + ".earlier";
             File.Move(slot, earlier, true);
             try
@@ -155,7 +160,7 @@ namespace VillageSample
                 var reply = await Talk();
                 try { File.Delete(earlier); }
                 catch (IOException) { } // The next change replaces it.
-                return reply;
+                return reply with { Renewed = true };
             }
             catch (InvalidDataException e) when (HistoryRefused(e))
             {

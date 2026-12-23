@@ -200,7 +200,10 @@ namespace VillageSample
             else if (!result.IsCompletedSuccessfully)
             {
                 retrieval = "Conversation unavailable.";
-                api.Logger.Warning("Village context failed: " + result.Exception?.GetBaseException().GetType().Name);
+                var problem = result.Exception?.InnerException;
+                // Only these messages are written by the mod or the simulation. Others can quote what was said.
+                string why = problem is System.IO.InvalidDataException ? $" {problem.Message} {problem.InnerException?.Message}" : "";
+                api.Logger.Warning($"Village context failed: {problem?.GetBaseException().GetType().Name}{why}".TrimEnd());
                 Finish(resident, "Society Sim or Player2 could not complete this conversation. Check .villageai.", false);
             }
             else
@@ -209,6 +212,7 @@ namespace VillageSample
                 retrieval = $"{(packet.Vectors > 0 ? "Semantic" : "Keyword")} retrieval, {packet.Evidence} records, {packet.Vectors} vectors. " +
                     $"Outcome {packet.Status}. Model calls {packet.Calls}.";
                 api.Logger.Notification("Village Society Sim " + retrieval);
+                if (packet.Renewed) api.Logger.Notification("Village memories were told again to match this world.");
                 var line = packet.Status == "fallback" ? null :
                     Player2.DisplayLine(packet.Text, key => Vintagestory.API.Config.Lang.GetIfExists(key));
                 // Only this speaker's exact authored first-person taste is already
