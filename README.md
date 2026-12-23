@@ -47,6 +47,9 @@ Start at this repository's root. The helper checks the revision and requires a f
 ```powershell
 . ./scripts/village-sim.ps1 -Source ../society-sim -Output ./run/local-01
 dotnet build ./tests/Transport.csproj
+dotnet run --no-build --project ./tests/Transport.csproj -- session
+dotnet run --no-build --project ./tests/Transport.csproj -- pairing
+dotnet run --project ./tests/host/Hooks.csproj
 dotnet run --no-build --project ./tests/Transport.csproj -- agreements
 dotnet run --no-build --project ./tests/Transport.csproj -- actions
 dotnet run --no-build --project ./tests/Transport.csproj -- orders
