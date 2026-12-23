@@ -19,6 +19,9 @@ namespace VillageSample
             {
                 public string World { get; set; }
                 public string Digest { get; set; }
+                // Written by a version that puts the checkpoint itself into the world save. Without this, a
+                // save may know the checkpoint only by name, so its file must stay.
+                public bool Carried { get; set; }
                 public long Revision { get; set; }
                 public Dictionary<string,Profile> People { get; set; } = new();
                 public HashSet<string> Sites { get; set; } = new();

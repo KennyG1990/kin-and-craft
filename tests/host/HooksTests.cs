@@ -14,7 +14,8 @@ string Folder(string world) => Path.Combine(Environment.GetEnvironmentVariable("
     Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(world)))[..24]);
 byte[] Pointer(string world) => File.ReadAllBytes(Path.Combine(Folder(world),"latest.json"));
 bool Is(byte[] a,byte[] b) => a!=null && b!=null && a.AsSpan().SequenceEqual(b);
-const string Record="villagersample:simulation";
+const string Record="villagersample:simulation", Content="villagersample:checkpoint";
+string Generation(string world,byte[] mark) => Path.Combine(Folder(world),JsonDocument.Parse(mark).RootElement.GetProperty("Digest").GetString()+".sim");
 Environment.SetEnvironmentVariable("VSLIVE_TEST_WORLD","vs-live-test-hooks");
 
 foreach (bool modsFirst in new[]{true,false})
@@ -26,6 +27,7 @@ foreach (bool modsFirst in new[]{true,false})
     await smith.Settle(await smith.NextSmith(order,"gather"),true,4);
     game.Save();
     var autosave=game.Data[Record];
+    var saved=new Dictionary<string,byte[]>(game.Data);
     Check(Is(autosave,Pointer(world)),"autosave has the current record");
 
     // A job finishes as the player quits. Its result is still on the way when the game shuts down.
@@ -44,14 +46,15 @@ foreach (bool modsFirst in new[]{true,false})
 
     // Open the autosave instead. The job is undone.
     next.Quit(reopened,modsFirst);
-    var old=new Game(world) { Data=new() { [Record]=autosave } };
+    Check(!File.Exists(Generation(world,autosave)),"the autosave's checkpoint was replaced, "+how);
+    var old=new Game(world) { Data=saved };
     var older=old.Open();
     Check(Is(Pointer(world),autosave) && old.Told.Count==0,"reopening the autosave goes back, "+how);
     old.Quit(older,modsFirst);
 }
 
 {
-    // Refused, rebuilt, repaired. The world never moves on without its villagers' record.
+    // An older save has only the record. Refused, rebuilt, repaired. The world never moves on without its villagers' record.
     string world=Id(), order=Id();
     var game=new Game(world);
     var mod=game.Open();
@@ -59,11 +62,11 @@ foreach (bool modsFirst in new[]{true,false})
     await smith.Settle(await smith.NextSmith(order,"gather"),true,4);
     game.Save();
     var saved=game.Data[Record];
+    string file=Generation(world,saved);
+    File.Copy(file,file+".away");
     var gather=await smith.NextSmith(order,"gather");
     await smith.Settle(gather,true,4);
     game.Quit(mod,true);
-    string file=Path.Combine(Folder(world),JsonDocument.Parse(saved).RootElement.GetProperty("Digest").GetString()+".sim");
-    File.Move(file,file+".away");
 
     var later=Pointer(world);
     var again=new Game(world) { Data=new() { [Record]=saved } };

@@ -53,9 +53,9 @@ namespace VillageSample
                     if (seen==null)
                     {
                         // The game can die during a save's first call. Without a pointer that call never
-                        // counted, so set its one generation aside. More than one means the pointer was lost.
+                        // counted, so set its one generation aside. Otherwise the pointer was lost.
                         var left=Directory.GetFiles(root,"*.sim");
-                        Require(left.Length<2,"Missing paired checkpoint.");
+                        Require(left.Length<2 && !File.Exists(Path.Combine(root,Confirmed)),"Missing paired checkpoint.");
                         foreach (var path in left) File.Move(path,path+".unconfirmed",true);
                     }
                     // Its content follows from the world's name, so a lost one can be written again.
@@ -102,9 +102,13 @@ namespace VillageSample
                 internal async Task Publish(CancellationToken cancel)
                 {
                     await Engine.Call("save",new {}).ConfigureAwait(false);
+                    string before=Map.Digest;
+                    bool carried=Map.Carried;
                     // The engine closes each finished save. Taking the file leaves its next save a clean slot.
                     Map.Digest=HashFile(slot);
                     var final=Path.Combine(root,Map.Digest+".sim");
+                    // An older save, or the moment set aside, may already know a file with this name. Then it stays.
+                    if (Map.Digest!=before) Map.Carried=!File.Exists(final);
                     // The name is the content's hash. A file that does not match it was cut short, so replace it.
                     if (!File.Exists(final) || HashFile(final)!=Map.Digest)
                     {
@@ -121,6 +125,8 @@ namespace VillageSample
                     finally { Remove(temp); }
                     Published=next;
                     Used=DateTime.UtcNow;
+                    Confirm(root);
+                    if (carried && before!=null && before!=Map.Digest) Remove(Path.Combine(root,before+".sim"));
                 }
 
                 internal async Task Close(bool failed)
@@ -161,11 +167,29 @@ namespace VillageSample
                     Remove(slot);
                     Remove(slot+".lock");
                 }
-                static void Remove(string path)
-                {
-                    try { File.Delete(path); }
-                    catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-                }
+            }
+
+            // The state that was current when an older save was opened.
+            const string Aside="replaced.json";
+            // This world has had a pointer. If there is none now, it was lost.
+            const string Confirmed="confirmed";
+            static void Confirm(string root)
+            {
+                var path=Path.Combine(root,Confirmed);
+                try { if (!File.Exists(path)) File.WriteAllBytes(path,Array.Empty<byte>()); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            }
+            static bool Lost(string root) => Directory.Exists(root) &&
+                (File.Exists(Path.Combine(root,Confirmed)) || Directory.EnumerateFiles(root,"*.sim").Any());
+            static Map Named(string path)
+            {
+                try { return File.Exists(path) ? JsonSerializer.Deserialize<Map>(File.ReadAllBytes(path)) : null; }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return null; }
+            }
+            static void Remove(string path)
+            {
+                try { File.Delete(path); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
             }
 
             static async Task Drop(bool failed=false)

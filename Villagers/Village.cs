@@ -86,6 +86,7 @@ namespace VillageSample
         }
 
         const string RecordKey = "villagersample:simulation";
+        const string ContentKey = "villagersample:checkpoint";
         void Opened() => Pair(true);
 
         // Before any villager acts, put the simulation back to the moment this world was saved.
@@ -93,7 +94,7 @@ namespace VillageSample
         {
             var save = server.WorldManager.SaveGame;
             if (!Membership.Allowed(save)) return;
-            if (Society.ResidentClock.Pair(save.SavegameIdentifier, save.GetData(RecordKey), reopened).GetAwaiter().GetResult() == null) return;
+            if (Society.ResidentClock.Pair(save.SavegameIdentifier, save.GetData(RecordKey), save.GetData(ContentKey), reopened).GetAwaiter().GetResult() == null) return;
             server.Logger.Error(Waiting(save));
             if (!reopened) server.BroadcastMessageToAllGroups(Waiting(save), EnumChatType.Notification);
         }
@@ -105,7 +106,12 @@ namespace VillageSample
         {
             var save = server.WorldManager.SaveGame;
             if (!Membership.Allowed(save)) return;
-            try { if (Society.ResidentClock.Mark(save.SavegameIdentifier) is { } mark) save.StoreData(RecordKey, mark); }
+            try
+            {
+                if (Society.ResidentClock.Mark(save.SavegameIdentifier, out var content) is not { } mark) return;
+                save.StoreData(RecordKey, mark);
+                save.StoreData(ContentKey, content);
+            }
             catch (System.Exception e) when (e is System.IO.IOException or System.IO.InvalidDataException or System.UnauthorizedAccessException)
             {
                 server.Logger.Error("Could not record the villagers' state with this save. {0}", e.Message);

@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Concurrent;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -10,7 +12,8 @@ using System.Threading.Tasks;
 namespace VillageSample
 {
     // A world save and the simulation are separate files. The save carries the exact pointer that was
-    // current when it was written, so reopening it brings villagers back to that same moment.
+    // current when it was written and the checkpoint it names, so reopening it brings villagers back to
+    // that same moment. Checkpoints that a newer one replaced can then be removed.
     internal sealed partial class Society
     {
         internal sealed partial class ResidentClock
@@ -21,6 +24,8 @@ namespace VillageSample
                 Shared<ConcurrentDictionary<string,(byte[],string)>>("villagersample:unrestored");
             // How many times a world was opened. A call left over from an earlier opening must not act in this one.
             static readonly StrongBox<int> openings=Shared<StrongBox<int>>("villagersample:openings");
+            // The checkpoint that came with a record, found by that exact record.
+            static readonly ConditionalWeakTable<byte[],byte[]> contents=Shared<ConditionalWeakTable<byte[],byte[]>>("villagersample:contents");
             static T Shared<T>(string key) where T:class,new()
             {
                 lock (AppDomain.CurrentDomain)
@@ -33,28 +38,70 @@ namespace VillageSample
             // Why villagers in this world cannot act, or null.
             internal static string Problem(string save) => waiting.TryGetValue(save,out var w) ? w.Reason : null;
 
-            // What to store with the world now. Null means keep whatever the save already has.
-            internal static byte[] Mark(string save)
+            // What to store with the world now: the pointer, and the checkpoint it names in packed form.
+            // Null means keep whatever the save already has. The two always belong together.
+            internal static byte[] Mark(string save,out byte[] content)
             {
+                content=Array.Empty<byte>();
                 if (!Installed || waiting.ContainsKey(save)) return null;
                 string world=Alias(save), root=Path.Combine(Home,"residents",world), pointer=Path.Combine(root,"latest.json");
                 for (int attempt=0;;attempt++)
                     try
                     {
-                        if (File.Exists(pointer)) return File.ReadAllBytes(pointer);
-                        // Checkpoints without a pointer mean it was lost. That is not a world with nobody in it.
-                        if (Directory.Exists(root) && Directory.EnumerateFiles(root,"*.sim").Any())
-                            throw new InvalidDataException("The villagers' current record is missing.");
+                        if (File.Exists(pointer))
+                        {
+                            var mark=File.ReadAllBytes(pointer);
+                            string digest;
+                            try { digest=JsonSerializer.Deserialize<Map>(mark)?.Digest; }
+                            catch (JsonException e) { throw new InvalidDataException("The villagers' current record is unreadable.",e); }
+                            if (digest==null) return mark;
+                            var file=Path.Combine(root,digest+".sim");
+                            // One that is lost or damaged is reported when the world opens, as it is on the next decision now.
+                            if (attempt<20 || File.Exists(file)) content=Pack(file,digest);
+                            return mark;
+                        }
+                        // That is not a world with nobody in it.
+                        if (Lost(root)) throw new InvalidDataException("The villagers' current record is missing.");
                         return JsonSerializer.SerializeToUtf8Bytes(new Map {World=world});
                     }
-                    // The pointer is being replaced at this instant.
+                    // A newer pair is being published at this instant. Read both again.
                     catch (Exception e) when (e is IOException or UnauthorizedAccessException && attempt<20) { Thread.Sleep(10); }
+            }
+
+            static byte[] Pack(string file,string digest)
+            {
+                byte[] data;
+                // The simulation may remove this file at any moment. Reading it must not get in the way.
+                using (var from=new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))
+                {
+                    data=new byte[from.Length];
+                    from.ReadExactly(data);
+                }
+                if (Convert.ToHexString(SHA256.HashData(data))!=digest) return Array.Empty<byte>();
+                using var packed=new MemoryStream();
+                using (var zip=new GZipStream(packed,CompressionLevel.Fastest)) zip.Write(data);
+                return packed.ToArray();
+            }
+
+            // The checkpoint a save brought along, or null if it has none that fits its record.
+            static byte[] Unpack(byte[] mark,string digest)
+            {
+                if (!contents.TryGetValue(mark,out var packed) || packed.Length==0) return null;
+                try
+                {
+                    using var data=new MemoryStream();
+                    using (var zip=new GZipStream(new MemoryStream(packed),CompressionMode.Decompress)) zip.CopyTo(data);
+                    var content=data.ToArray();
+                    return Convert.ToHexString(SHA256.HashData(content))==digest ? content : null;
+                }
+                catch (InvalidDataException) { return null; }
             }
 
             // Put the simulation where this save left it. Returns why it could not, or null. A rebuilt mod
             // in a running world never rewinds, it only finishes a restore that is still waiting.
-            internal static async Task<string> Pair(string save,byte[] mark,bool reopened)
+            internal static async Task<string> Pair(string save,byte[] mark,byte[] content,bool reopened)
             {
+                if (reopened && mark!=null && content!=null) contents.AddOrUpdate(mark,content);
                 if (reopened)
                 {
                     Interlocked.Increment(ref openings.Value);
@@ -74,6 +121,20 @@ namespace VillageSample
                 return Problem(save);
             }
 
+            // Keep the later moment, in case it was wanted after all. It takes the place of the one before.
+            static void SetAside(string root,byte[] later,string opened)
+            {
+                var path=Path.Combine(root,Aside);
+                var old=Named(path);
+                try
+                {
+                    File.WriteAllBytes(path,later);
+                    if (old is {Carried:true,Digest:not null} && old.Digest!=opened && old.Digest!=Named(path)?.Digest)
+                        Remove(Path.Combine(root,old.Digest+".sim"));
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            }
+
             // Another opening may have asked for a different moment meanwhile. That request is not ours to touch.
             static bool Ours(string save,byte[] mark,out (byte[] Mark,string Reason) request) =>
                 waiting.TryGetValue(save,out request) && ReferenceEquals(request.Mark,mark);
@@ -88,18 +149,34 @@ namespace VillageSample
                     string world=Alias(save), root=Path.Combine(Home,"residents",world), pointer=Path.Combine(root,"latest.json");
                     var map=JsonSerializer.Deserialize<Map>(wanted.Mark);
                     Require(map?.World==world,"This save's villager records belong to another world.");
-                    if (map.Digest!=null)
+                    Require(map.Digest==null || map.Digest.Length==64 && map.Digest.All(Uri.IsHexDigit),"This save's villager records are unreadable.");
+                    if (map.Digest!=null && !Directory.Exists(root))
                     {
-                        Require(map.Digest.Length==64 && map.Digest.All(Uri.IsHexDigit),"This save's villager records are unreadable.");
-                        var generation=Path.Combine(root,map.Digest+".sim");
-                        Require(File.Exists(generation),"The villager records for this save are missing.");
-                        Require(HashFile(generation)==map.Digest,"The villager records for this save are damaged.");
+                        Require(Unpack(wanted.Mark,map.Digest)!=null,"The villager records for this save are missing.");
+                        Directory.CreateDirectory(root);
                     }
                     // A call from an older build of the mod may still be finishing. Read only once nobody can write.
                     using var claim=Directory.Exists(root)
                         ? new FileStream(Path.Combine(root,"writer.lock"),FileMode.OpenOrCreate,FileAccess.Write,FileShare.None) : null;
+                    if (map.Digest!=null)
+                    {
+                        var generation=Path.Combine(root,map.Digest+".sim");
+                        bool found=File.Exists(generation);
+                        if (!found || HashFile(generation)!=map.Digest)
+                        {
+                            var content=Unpack(wanted.Mark,map.Digest);
+                            Require(content!=null,"The villager records for this save are "+(found ? "damaged." : "missing."));
+                            var part=Path.Combine(root,Guid.NewGuid().ToString("N")+".part");
+                            try
+                            {
+                                File.WriteAllBytes(part,content);
+                                File.Move(part,generation,true);
+                            }
+                            finally { Remove(part); }
+                        }
+                    }
                     var now=File.Exists(pointer) ? File.ReadAllBytes(pointer) : null;
-                    bool lost=now==null && Directory.Exists(root) && Directory.EnumerateFiles(root,"*.sim").Any();
+                    bool lost=now==null && Lost(root);
                     if (now==null ? map.Digest!=null || lost : !now.AsSpan().SequenceEqual(wanted.Mark))
                     {
                         await Drop().ConfigureAwait(false);
@@ -108,9 +185,8 @@ namespace VillageSample
                         {
                             File.WriteAllBytes(temp,wanted.Mark);
                             await Publish(temp,pointer,cancel).ConfigureAwait(false);
-                            // The later moment, in case it was wanted after all.
-                            if (now!=null) try { File.WriteAllBytes(Path.Combine(root,"replaced.json"),now); }
-                                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+                            if (map.Digest!=null) Confirm(root);
+                            if (now!=null) SetAside(root,now,map.Digest);
                         }
                         finally { File.Delete(temp); }
                     }

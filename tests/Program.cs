@@ -89,6 +89,7 @@ if (args.SequenceEqual(new[]{"interrupted"})) await SpecialistTests.Interrupted(
 if (args.SequenceEqual(new[]{"nights"})) await SpecialistTests.Nights(Require);
 if (args.SequenceEqual(new[]{"session"})) await SessionTests.Run(Require);
 if (args.SequenceEqual(new[]{"pairing"})) await PairingTests.Run(Require);
+if (args.SequenceEqual(new[]{"checkpoints"})) await CheckpointTests.Run(Require);
 if (args.Length==2 && args[0]=="first") using (await SpecialistTests.Hire("cook",Guid.NewGuid().ToString("N"),90,args[1])) Require(true,"first call");
 if (args.Length==2 && args[0]=="upgrade") await SessionTests.Upgrade(Require,args[1]);
 if (args.Length==2 && args[0]=="bench") await VillageBench.Run(int.Parse(args[1]));

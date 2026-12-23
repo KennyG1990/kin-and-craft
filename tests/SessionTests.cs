@@ -97,8 +97,11 @@ static class SessionTests
 
         // Put an older generation back, as reopening an earlier save does.
         var older=File.ReadAllBytes(pointer);
+        string olderFile=Path.Combine(Folder(terms.World),JsonDocument.Parse(older).RootElement.GetProperty("Digest").GetString()+".sim");
+        var olderState=File.ReadAllBytes(olderFile);
         check(await sim.Settle(back,true,4)=="completed","arrival before restore");
         engine=Society.ResidentClock.Engine.Value;
+        File.WriteAllBytes(olderFile,olderState);
         File.WriteAllBytes(pointer,older);
         using (var stale=new Society.Actions(terms.World,terms.Person,order) { Survey=sim.Survey })
             try { await stale.NextSmith(order,"smelt"); throw new Exception("Restored save ignored"); }
@@ -162,11 +165,14 @@ static class SessionTests
             var step=await cutter.NextSmith(cutOrder,"gather");
             await Society.ResidentClock.Release();
             var asked=File.ReadAllBytes(at);
+            string earlier=Path.Combine(Folder(t.World),Digest()+".sim");
+            var askedState=File.ReadAllBytes(earlier);
             check(await cutter.Settle(step,true,4)=="completed","result before the cut");
             await Society.ResidentClock.Release();
             string result=Digest(), half=Path.Combine(Folder(t.World),result+".sim");
             long whole=new FileInfo(half).Length;
             File.WriteAllBytes(at,asked);
+            File.WriteAllBytes(earlier,askedState);
             using (var f=new FileStream(half,FileMode.Open)) f.SetLength(whole/2);
             check((await Society.ResidentClock.Settle(t.World,t.Person,cutter.Assigned,step,true,4,false)).State=="completed" &&
                 Digest()==result && new FileInfo(half).Length==whole,"cut checkpoint repaired");
