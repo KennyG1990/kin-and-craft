@@ -41,9 +41,7 @@ namespace VillageSample
                 stage == "deposit" ? stage : ReplacementOps.Single(o => o.verb == stage).result;
 
             internal Task<Step> NextGlass(string order,string stage,bool replacement=false) =>
-                replacement
-                    ? NextSpecialist(order,stage,"glass","glassmaking-rebuild","take_bricks",ReplacementOps)
-                    : NextSpecialist(order,stage,"glass","glassmaking","gather",GlassOps);
+                NextSpecialist(JobOf("glass",order,replacement),stage);
 
             internal static string[] GlassSitesForOrder() =>
                 GlassOps.Select(o=>o.site).Distinct().Append("store").ToArray();

@@ -22,16 +22,14 @@ namespace VillageSample
             if (!ok) throw new InvalidOperationException(reason);
         }
 
-        sealed class GlassBatch
+        sealed class GlassBatch : TradeBatch
         {
-            internal string Ticket, Stage = "gather";
             internal BlockPos SupplyPos, BloomeryPos, StorePos;
-            internal IInventory Supply, Store, Pack;
+            internal IInventory Supply, Store;
             internal int StartFirestarter, StartPickaxe;
             internal bool Replacement;
             internal BlockEntityBloomery BuiltBase;
             internal readonly List<(EntityItem Item,string Code,int Count)> Drops = new();
-            internal float Last;
         }
         GlassBatch glassBatch;
 
@@ -78,9 +76,9 @@ namespace VillageSample
 
         internal string StartGlass(IPlayer owner, BlockPos supplyPos, IInventory supply, BlockPos bloomeryPos, BlockPos storePos, IInventory store)
         {
-            VerifyGlass(InTestWorld() && Read("trade") == "Glassmaker" && !Assigned && !Settling && !HasDelivery &&
-                (Read("glassOrder") == "" || (Read("job") == "done" && Read("result") == "deposit completed")) &&
-                Society.Installed && supplyPos != null && bloomeryPos != null && storePos != null &&
+            string busy = CannotStart("glass");
+            VerifyGlass(busy == null, busy);
+            VerifyGlass(supplyPos != null && bloomeryPos != null && storePos != null &&
                 !supplyPos.Equals(storePos), "Glassmaker unavailable");
             VerifyGlass(BloomeryInvField != null && BloomeryUntilField != null, "Bloomery API changed");
             VerifyGlass(ReferenceEquals(Storehouse(World, supplyPos, owner), supply) && supply.Count >= 4 &&
@@ -147,14 +145,8 @@ namespace VillageSample
             Write("glassOrder", batch.Ticket);
             Write("result", "");
             Write("glassProblem", "");
-            action = new Execution
-            {
-                Identity = Read("identity"),
-                Owner = owner.PlayerUID,
-                WorldId = World.SavegameIdentifier,
-                Engine = new Society.Actions(World.SavegameIdentifier, Read("identity"), "glass-" + batch.Ticket)
-            };
-            Api.Event.OnEntityDespawn += EndExecution;
+            BeginExecution("glass",batch.Ticket,owner.PlayerUID);
+            KeepOrder("glass");
             return "Glassmaking ordered. " + batch.Ticket;
         }
 
@@ -196,13 +188,14 @@ namespace VillageSample
                     a.Gate = null;
                     a.Surveyed = false;
                     a.Crossings = 0;
+                    a.Returning = a.Intent.Offer.Verb != "walk" && !(a.Intent.Target=="bed" ? Adjacent(a.Site) : AtGlassSite(b, a.Intent.Target));
                     b.Last = 0;
                 }
                 a.Time += dt;
                 if (BedStep(a,owner,dt)) return;
                 VerifyGlass(a.Time < 300 && MayHandle(World, a.Site, owner), "Check " + a.Intent.Target);
                 string verb = a.Intent.Offer.Verb;
-                if (verb == "walk")
+                if (verb == "walk" || a.Returning)
                 {
                     Write("activity", "Walking to " + a.Intent.Target);
                     if (PassageStep(a, owner, dt)) return;
@@ -212,7 +205,7 @@ namespace VillageSample
                         if (b.Last == 0) b.Last = a.Time;
                         if (a.Time - b.Last >= .25f &&
                             Math.Abs(ServerPos.Motion.X) < 0.001 && Math.Abs(ServerPos.Motion.Z) < 0.001)
-                            Acknowledge(true, false);
+                            Arrive(a, b);
                     }
                     else
                     {

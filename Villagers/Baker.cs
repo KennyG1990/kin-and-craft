@@ -23,15 +23,13 @@ namespace VillageSample
             if (!ok) throw new InvalidOperationException(reason);
         }
 
-        sealed class BakerBatch
+        sealed class BakerBatch : TradeBatch
         {
-            internal string Ticket, Stage = "gather";
             internal BlockPos SupplyPos, OvenPos, StorePos;
-            internal IInventory Supply, Store, Pack;
+            internal IInventory Supply, Store;
             internal int StartWaterCount, StartFirestarter;
             internal int ReserveCount;
             internal ItemStack Working, Reserve;
-            internal float Last;
         }
         BakerBatch bakerBatch;
 
@@ -127,9 +125,9 @@ namespace VillageSample
 
         internal string StartBaker(IPlayer owner, BlockPos supplyPos, IInventory supply, BlockPos ovenPos, BlockPos storePos, IInventory store)
         {
-            VerifyBaker(InTestWorld() && Read("trade") == "Baker" && !Assigned && !Settling && !HasDelivery &&
-                (Read("bakerOrder") == "" || (Read("job") == "done" && Read("result") == "deposit completed")) &&
-                Society.Installed && supplyPos != null && ovenPos != null && storePos != null &&
+            string busy = CannotStart("baker");
+            VerifyBaker(busy == null, busy);
+            VerifyBaker(supplyPos != null && ovenPos != null && storePos != null &&
                 !supplyPos.Equals(storePos), "Baker unavailable");
             VerifyBaker(OvenTryAddFuel != null && OvenTryPut != null && OvenBakingData != null,
                 "Clay oven API changed");
@@ -186,14 +184,8 @@ namespace VillageSample
             Write("bakerOrder", batch.Ticket);
             Write("result", "");
             Write("bakerProblem", "");
-            action = new Execution
-            {
-                Identity = Read("identity"),
-                Owner = owner.PlayerUID,
-                WorldId = World.SavegameIdentifier,
-                Engine = new Society.Actions(World.SavegameIdentifier, Read("identity"), "baker-" + batch.Ticket)
-            };
-            Api.Event.OnEntityDespawn += EndExecution;
+            BeginExecution("baker",batch.Ticket,owner.PlayerUID);
+            KeepOrder("baker");
             return "Baking ordered. " + batch.Ticket;
         }
 
@@ -235,13 +227,14 @@ namespace VillageSample
                     a.Gate = null;
                     a.Surveyed = false;
                     a.Crossings = 0;
+                    a.Returning = a.Intent.Offer.Verb != "walk" && !(a.Intent.Target=="bed" ? Adjacent(a.Site) : AtBakerSite(b, a.Intent.Target));
                     b.Last = 0;
                 }
                 a.Time += dt;
                 if (BedStep(a,owner,dt)) return;
                 VerifyBaker(a.Time < 300 && MayHandle(World, a.Site, owner), "Check " + a.Intent.Target);
                 string verb = a.Intent.Offer.Verb;
-                if (verb == "walk")
+                if (verb == "walk" || a.Returning)
                 {
                     Write("activity", "Walking to " + a.Intent.Target);
                     if (PassageStep(a, owner, dt)) return;
@@ -251,7 +244,7 @@ namespace VillageSample
                         if (b.Last == 0) b.Last = a.Time;
                         if (a.Time - b.Last >= .25f &&
                             Math.Abs(ServerPos.Motion.X) < 0.001 && Math.Abs(ServerPos.Motion.Z) < 0.001)
-                            Acknowledge(true, false);
+                            Arrive(a, b);
                     }
                     else
                     {

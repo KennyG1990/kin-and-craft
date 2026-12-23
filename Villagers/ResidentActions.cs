@@ -20,13 +20,14 @@ namespace VillageSample
             internal Step Intent;
             internal Task<string> Receipt;
             internal bool Terminal, Cancelled;
+            internal bool Returning; // On the way back to the station of this step.
             internal int Replans;
             internal int RouteStops;
             internal int Ticks;
         }
 
         Execution action;
-        internal bool Settling => action != null || Read("unsettled") != "";
+        internal bool Settling => action != null || Read("unsettled") != "" || (Alive && OpenOrder != null);
 
         internal bool InTestWorld()
         {
@@ -262,6 +263,7 @@ namespace VillageSample
             a.Intent = null;
             a.Receipt = null;
             if (a.Terminal) ReleaseExecution();
+            if (deposit && outcome=="completed" && OpenOrder!=null) ForgetOrder();
             if (deposit) ReportDeposit(outcome,full);
             return false;
         }
@@ -281,6 +283,7 @@ namespace VillageSample
 
         void Decline(string reason)
         {
+            stopReason ??= reason;
             Halt();
             Write("activity", reason);
             if (Assigned) Write("job", "blocked");
@@ -393,6 +396,7 @@ namespace VillageSample
                 (Read("unsettled")!="" || a.Intent.Offer.Verb is "walk" or "rest"))
             {
                 Write("unsettled",a.Intent.Token);
+                stopReason ??= "I was interrupted";
                 StopForReview("Confirm interrupted specialist custody or position");
                 return;
             }
@@ -408,6 +412,7 @@ namespace VillageSample
 
         void StopForReview(string reason)
         {
+            stopReason ??= reason;
             Halt();
             if (Assigned) Write("job", "blocked");
             Write("activity", "Action suspended. Review required.");
@@ -431,7 +436,7 @@ namespace VillageSample
             }
             Api.Event.OnEntityDespawn -= EndExecution;
             action = null;
-            Task pending = (Task)a.Receipt ?? a.Choice ?? Task.CompletedTask;
+            Task pending = lastCall = (Task)a.Receipt ?? a.Choice ?? Task.CompletedTask;
             _ = pending.ContinueWith(t => { _ = t.Exception; a.Engine.Dispose(); }, TaskScheduler.Default);
         }
     }

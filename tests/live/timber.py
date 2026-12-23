@@ -76,14 +76,21 @@ def hire(s, site="build", code=PERSON, duty="arborist", agreed="Forestry", hour=
     wait(lambda: duty.split()[0] in s.command("villagepact roster", "Trial"), 30, "the new villager to join")
 
 
-def fell(s, done):
-    """One order, which must be order number done. Returns its receipts from the simulation."""
-    assert standing(s) and logs(s) == 4 * (done - 1), (standing(s), logs(s))
+def order(s):
+    """Asks for the timber. Returns the number of the order before this one."""
     person, before = ivo(s)
-    earlier, start = before.get("arboristOrder", ""), len(receipts(s))
+    earlier = before.get("arboristOrder", "")
     s.choose(TOOLS, STAND, "villagepact supply", "Selected supply")
     s.choose(STORE, STAND, "villagepact store", "Selected store")
     s.choose(TREE, STAND, f"villagepact timber {person} {earlier}".strip(), "Timber harvest ordered.")
+    return earlier
+
+
+def fell(s, done):
+    """One order, which must be order number done. Returns its receipts from the simulation."""
+    assert standing(s) and logs(s) == 4 * (done - 1), (standing(s), logs(s))
+    start = len(receipts(s))
+    earlier = order(s)
     seen = []
 
     def finished():

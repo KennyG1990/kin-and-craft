@@ -915,7 +915,7 @@ def scenario_c_total_block(pid, ivo_ticket):
     end_s = read("bera")[0]
     ew = end_s["watched"]
     assert ew["village:job"] == "blocked" and ew["village:orders"] == "3"
-    assert ew["village:activity"] == "Action suspended. Review required.", ew
+    assert ew["village:activity"] == "Action suspended. Review required." or "Trying again soon" in ew["village:activity"], ew
     assert end_s["villagerInventory"] == pack_before
     yard_after = tool("vs_get_block", x=512048, y=4, z=512024, condition_world=load("fixture")["world"])["server"]["inventory"]["slots"]
     assert yard_after == yard_before

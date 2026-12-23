@@ -30,7 +30,7 @@ namespace VillageSample
                 stage == "deposit" ? stage : PotterOps.Single(o => o.verb == stage).result;
 
             internal Task<Step> NextPotter(string order,string stage) =>
-                NextSpecialist(order,stage,"potter","pottery","gather",PotterOps);
+                NextSpecialist(JobOf("potter",order),stage);
 
             internal static string[] PotterSitesForOrder() =>
                 PotterOps.Select(o=>o.site).Distinct().Append("store").ToArray();

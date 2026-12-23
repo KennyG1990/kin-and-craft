@@ -16,16 +16,15 @@ namespace VillageSample
             if (!ok) throw new InvalidOperationException(reason);
         }
 
-        sealed class ArboristBatch
+        sealed class ArboristBatch : TradeBatch
         {
-            internal string Ticket, Stage = "equip", BaseCode;
+            internal string BaseCode;
             internal BlockPos ToolsPos, TreePos, StorePos;
-            internal IInventory Tools, Store, Pack;
+            internal IInventory Tools, Store;
             internal ItemStack Axe;
             internal int StartDurability, WoodBlocks, CollectedLogs;
             internal BlockPos[] TreeBlocks;
             internal HashSet<long> SpawnedDropIds = new();
-            internal float Last;
         }
         ArboristBatch arboristBatch;
 
@@ -82,9 +81,9 @@ namespace VillageSample
 
         internal string StartArborist(IPlayer owner, BlockPos toolsPos, IInventory tools, BlockPos treePos, BlockPos storePos, IInventory store)
         {
-            VerifyArborist(InTestWorld() && Read("trade") == "Arborist" && !Assigned && !Settling && !HasDelivery &&
-                (Read("arboristOrder") == "" || (Read("job") == "done" && Read("result") == "deposit completed")) &&
-                Society.Installed && toolsPos != null && treePos != null && storePos != null && !toolsPos.Equals(storePos),
+            string busy = CannotStart("arborist");
+            VerifyArborist(busy == null, busy);
+            VerifyArborist(toolsPos != null && treePos != null && storePos != null && !toolsPos.Equals(storePos),
                 "Arborist unavailable");
             VerifyArborist(ReferenceEquals(Storehouse(World, toolsPos, owner), tools) && tools.Count >= 1 &&
                 ReferenceEquals(Storehouse(World, storePos, owner), store) && !ReservedMill(treePos),
@@ -105,6 +104,7 @@ namespace VillageSample
             var batch = new ArboristBatch
             {
                 Ticket = Guid.NewGuid().ToString("N"),
+                Stage = "equip",
                 ToolsPos = toolsPos.Copy(),
                 TreePos = treePos.Copy(),
                 StorePos = storePos.Copy(),
@@ -122,14 +122,8 @@ namespace VillageSample
             Write("arboristOrder", batch.Ticket);
             Write("result", "");
             Write("arboristProblem", "");
-            action = new Execution
-            {
-                Identity = Read("identity"),
-                Owner = owner.PlayerUID,
-                WorldId = World.SavegameIdentifier,
-                Engine = new Society.Actions(World.SavegameIdentifier, Read("identity"), "arborist-" + batch.Ticket)
-            };
-            Api.Event.OnEntityDespawn += EndExecution;
+            BeginExecution("arborist",batch.Ticket,owner.PlayerUID);
+            KeepOrder("arborist");
             return "Timber harvest ordered. " + batch.Ticket;
         }
 
@@ -169,20 +163,21 @@ namespace VillageSample
                     a.Gate = null;
                     a.Surveyed = false;
                     a.Crossings = 0;
+                    a.Returning = a.Intent.Offer.Verb != "walk" && !(a.Intent.Target=="bed" ? Adjacent(a.Site) : Adjacent(a.Site) && Footing(Pos.AsBlockPos));
                     b.Last = 0;
                 }
                 a.Time += dt;
                 if (BedStep(a,owner,dt)) return;
                 VerifyArborist(a.Time < 300 && MayHandle(World, a.Site, owner), "Check " + a.Intent.Target);
                 string verb = a.Intent.Offer.Verb;
-                if (verb == "walk")
+                if (verb == "walk" || a.Returning)
                 {
                     Write("activity", "Walking to " + a.Intent.Target);
                     if (PassageStep(a, owner, dt)) return;
                     if (Adjacent(a.Site) && Footing(Pos.AsBlockPos))
                     {
                         Halt();
-                        if (a.Time >= .25f) Acknowledge(true, false);
+                        if (a.Time >= .25f) Arrive(a, b);
                     }
                     else
                     {

@@ -66,17 +66,20 @@ simulation directory. The full mod compiles inside the game through vs-live.
 
 ### In the editor
 
-Use the published stable editor, never a development build. One trial checks everything first,
-then opens a disposable world, runs, saves, reopens and closes. It takes the shared game lock
-and ends only what it started, even if you stop the script.
+Use the published stable editor, never a development build. Open it once and leave it open while you
+work. Every trial then runs inside it, each in a new disposable world. A trial takes the shared game
+lock only while its game runs, and ends only what it started.
 
 ```powershell
 $env:VS_EDITOR_HOME = '../../../../apps/VintageStoryEditor-v1.0.0'   # your unpacked release
 python -B tests/live/editor.py                         # only checks, starts nothing
+python -B tests/live/editor.py open ./run/local-01/engine   # opens the editor for all trials
 python -B tests/live/timber.py ./run/local-01/engine   # one arborist, two trees, an older save
+python -B tests/live/recovery.py ./run/local-01/engine forest   # orders interrupted by closing the game, or smithy
 ```
 
-Reports and screenshots go to `run/live`. The editor accepts test worlds only inside its own `run`
+Without an open editor, a trial opens one for itself and closes it again. Reports and screenshots go to
+`run/live`, those of earlier trials in its `earlier` folder. The editor accepts test worlds only inside its own `run`
 folder, so the worlds stay there. The older `tests/in_game_*.py` trials still use the editor's source
 checkout. Move each one to `tests/live` when its trade is next worked on.
 

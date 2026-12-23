@@ -34,9 +34,7 @@ namespace VillageSample
                 stage == "deposit" ? stage : RefillOps.Single(o => o.verb == stage).result;
 
             internal Task<Step> NextBaker(string order,string stage,bool refill=false) =>
-                refill
-                    ? NextSpecialist(order,stage,"baker","baking-refill","refill",RefillOps)
-                    : NextSpecialist(order,stage,"baker","baking","gather",BakerOps);
+                NextSpecialist(JobOf("baker",order,refill),stage);
 
             internal static string[] BakerSitesForOrder() =>
                 BakerOps.Select(o=>o.site).Distinct().Append("store").ToArray();

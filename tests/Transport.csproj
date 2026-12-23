@@ -29,5 +29,6 @@
     <Compile Include="../Villagers/LocalAddress.cs" />
     <Compile Include="../Villagers/SettlementModel.cs" />
     <Compile Include="../Villagers/SmithShop.cs" />
+    <Compile Include="../Villagers/OrderNote.cs" />
   </ItemGroup>
 </Project>

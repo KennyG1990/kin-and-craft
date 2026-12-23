@@ -1,0 +1,104 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Vintagestory.API.Common;
+using Vintagestory.API.MathTools;
+using Vintagestory.GameContent;
+
+namespace VillageSample
+{
+    // #155. How the running order of each trade is written down, and how it is found again in the world.
+    // The names of the places are those that the simulation knows. Others only belong to the order.
+    public partial class Resident
+    {
+        TradeBatch Batch(string duty) => duty switch
+        {
+            "smith"=>smithBatch, "arborist"=>arboristBatch, "potter"=>potterBatch,
+            "glass"=>glassBatch, "cook"=>cookBatch, "baker"=>bakerBatch, _=>null
+        };
+
+        OrderNote Describe(string duty)
+        {
+            OrderNote Note(TradeBatch b,(string,BlockPos)[] places,params (string,int)[] counts) => new(duty,b.Ticket,b.Stage,
+                places.ToDictionary(p=>p.Item1,p=>Spot(p.Item2)),counts.ToDictionary(c=>c.Item1,c=>c.Item2));
+            return Batch(duty) switch
+            {
+                SmithBatch b => new OrderNote(duty,b.Ticket,b.Stage,b.Places.ToDictionary(p=>p.Key,p=>p.Value),
+                    new() {["part"]=b.Part,["strokes"]=b.Blows}),
+                ArboristBatch b => Note(b,new[] {("tools",b.ToolsPos),("tree",b.TreePos),("store",b.StorePos)},
+                    ("axe",b.StartDurability),("wood",b.WoodBlocks)) with
+                    { Wood=b.BaseCode,Tree=b.TreeBlocks.Select(Spot).ToArray(),Drops=b.SpawnedDropIds.Select(id=>new Fallen(id,"",0)).ToArray() },
+                PotterBatch b => Note(b,new[] {("supply",b.SupplyPos),("bench",b.BenchPos),("kiln",b.KilnRimPos),("store",b.StorePos),
+                    ("pit",b.KilnPos),("stand",b.KilnStandPos)},("strokes",b.ClaySteps),("firestarter",b.StartDurability),("recipe",b.RecipeId)),
+                GlassBatch b => Note(b,new[] {("supply",b.SupplyPos),("bloomery",b.BloomeryPos),("store",b.StorePos)},
+                    ("firestarter",b.StartFirestarter),("pickaxe",b.StartPickaxe)) with
+                    { More=b.Replacement,Drops=b.Drops.Select(d=>new Fallen(d.Item.EntityId,d.Code,d.Count)).ToArray() },
+                CookBatch b => Note(b,new[] {("supply",b.SupplyPos),("firepit",b.FirepitPos),("store",b.StorePos)},
+                    ("firestarter",b.StartFirestarter)),
+                BakerBatch b => Note(b,new[] {("supply",b.SupplyPos),("oven",b.OvenPos),("store",b.StorePos)},
+                    ("firestarter",b.StartFirestarter),("water",b.StartWaterCount),("reserve",b.ReserveCount)) with { More=b.ReserveCount>0 },
+                _ => throw new InvalidOperationException("No running order.")
+            };
+        }
+
+        void Restore(OrderNote n,IPlayer owner)
+        {
+            BlockPos At(string place) => Block(n.Places[place]);
+            IInventory Chest(string place) => Storehouse(World,At(place),owner) ??
+                throw new InvalidOperationException($"Check the {place} chest at {Membership.DisplayLocation(World,At(place))}");
+            var pack=Carrier().Inventory;
+            switch (n.Duty)
+            {
+                case "smith":
+                    var smith=new SmithBatch {Ticket=n.Ticket,Stage=n.Stage,Places=n.Places,Pack=pack,
+                        Part=n.Count("part"),Blows=n.Count("strokes")};
+                    smith.Stations=InspectSmith(smith,owner);
+                    smith.Metal=(n.Stage,smith.Part) switch
+                    {
+                        ("cast",>0) => ((BlockEntityIngotMold)smith.Stations[2]).ContentsLeft,
+                        ("heat",>0) => ((BlockEntityForge)smith.Stations[3]).WorkItemStack,
+                        ("shape",>0) => ((BlockEntityAnvil)smith.Stations[4]).WorkItemStack,
+                        ("heat" or "shape",_) => pack[2].Itemstack,
+                        _ => null
+                    };
+                    smithBatch=smith;
+                    break;
+                case "arborist":
+                    var tools=Chest("tools");
+                    arboristBatch=new ArboristBatch {Ticket=n.Ticket,Stage=n.Stage,Pack=pack,ToolsPos=At("tools"),TreePos=At("tree"),
+                        StorePos=At("store"),Tools=tools,Store=Chest("store"),
+                        Axe=n.Stage is "equip" or "deposit" ? tools[0].Itemstack : pack[0].Itemstack,
+                        StartDurability=n.Count("axe"),WoodBlocks=n.Count("wood"),BaseCode=n.Wood,
+                        TreeBlocks=n.Tree.Select(Block).ToArray(),SpawnedDropIds=n.Drops.Select(d=>d.Id).ToHashSet()};
+                    break;
+                case "potter":
+                    potterBatch=new PotterBatch {Ticket=n.Ticket,Stage=n.Stage,Pack=pack,SupplyPos=At("supply"),BenchPos=At("bench"),
+                        KilnPos=At("pit"),KilnRimPos=At("kiln"),KilnStandPos=At("stand"),StorePos=At("store"),
+                        Supply=Chest("supply"),Store=Chest("store"),StartDurability=n.Count("firestarter"),RecipeId=n.Count("recipe"),
+                        ClaySteps=n.Count("strokes")};
+                    break;
+                case "glass":
+                    var glass=new GlassBatch {Ticket=n.Ticket,Stage=n.Stage,Pack=pack,SupplyPos=At("supply"),BloomeryPos=At("bloomery"),
+                        StorePos=At("store"),Supply=Chest("supply"),Store=Chest("store"),Replacement=n.More,
+                        StartFirestarter=n.Count("firestarter"),StartPickaxe=n.Count("pickaxe"),
+                        BuiltBase=World.BlockAccessor.GetBlockEntity(At("bloomery")) as BlockEntityBloomery};
+                    foreach (var d in n.Drops)
+                        glass.Drops.Add((World.GetEntityById(d.Id) as EntityItem ??
+                            throw new InvalidOperationException("The glass from the bloomery is gone"),d.Code,d.Count));
+                    glassBatch=glass;
+                    break;
+                case "cook":
+                    cookBatch=new CookBatch {Ticket=n.Ticket,Stage=n.Stage,Pack=pack,SupplyPos=At("supply"),FirepitPos=At("firepit"),
+                        StorePos=At("store"),Supply=Chest("supply"),Store=Chest("store"),StartFirestarter=n.Count("firestarter")};
+                    break;
+                case "baker":
+                    var supply=Chest("supply");
+                    bakerBatch=new BakerBatch {Ticket=n.Ticket,Stage=n.Stage,Pack=pack,SupplyPos=At("supply"),OvenPos=At("oven"),
+                        StorePos=At("store"),Supply=supply,Store=Chest("store"),StartFirestarter=n.Count("firestarter"),
+                        StartWaterCount=n.Count("water"),ReserveCount=n.Count("reserve"),Working=supply[1].Itemstack,
+                        Reserve=n.More ? supply[4].Itemstack : null};
+                    break;
+            }
+        }
+    }
+}

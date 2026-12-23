@@ -28,13 +28,12 @@ namespace VillageSample
             if (!ok) throw new InvalidOperationException(reason);
         }
 
-        sealed class PotterBatch
+        sealed class PotterBatch : TradeBatch
         {
-            internal string Ticket, Stage = "gather";
             internal BlockPos SupplyPos, BenchPos, KilnPos, KilnRimPos, KilnStandPos, StorePos;
-            internal IInventory Supply, Store, Pack;
+            internal IInventory Supply, Store;
             internal int StartDurability, RecipeId, ClaySteps;
-            internal float Last;
+            internal override string Step => OrderNote.StepOf(Stage, 0, ClaySteps);
         }
         PotterBatch potterBatch;
 
@@ -135,9 +134,9 @@ namespace VillageSample
 
         internal string StartPotter(IPlayer owner, BlockPos supplyPos, IInventory supply, BlockPos benchPos, BlockPos kilnPos, BlockPos storePos, IInventory store)
         {
-            VerifyPotter(InTestWorld() && Read("trade") == "Potter" && !Assigned && !Settling && !HasDelivery &&
-                (Read("potterOrder") == "" || (Read("job") == "done" && Read("result") == "deposit completed")) &&
-                Society.Installed && supplyPos != null && benchPos != null && kilnPos != null && storePos != null &&
+            string busy = CannotStart("potter");
+            VerifyPotter(busy == null, busy);
+            VerifyPotter(supplyPos != null && benchPos != null && kilnPos != null && storePos != null &&
                 !supplyPos.Equals(storePos), "Potter unavailable");
             VerifyPotter(ClayNextLayerMethod != null && ClayRemoveMethod != null && ClayAddMethod != null && KilnStageField != null,
                 "Clayforming or pit kiln API changed");
@@ -175,6 +174,7 @@ namespace VillageSample
             var batch = new PotterBatch
             {
                 Ticket = Guid.NewGuid().ToString("N"),
+                Stage = "gather",
                 SupplyPos = supplyPos.Copy(),
                 BenchPos = benchPos.Copy(),
                 KilnPos = kilnPos.Copy(),
@@ -193,14 +193,8 @@ namespace VillageSample
             Write("result", "");
             Write("potterProblem", "");
             Stat("claySteps", 0);
-            action = new Execution
-            {
-                Identity = Read("identity"),
-                Owner = owner.PlayerUID,
-                WorldId = World.SavegameIdentifier,
-                Engine = new Society.Actions(World.SavegameIdentifier, Read("identity"), "potter-" + batch.Ticket)
-            };
-            Api.Event.OnEntityDespawn += EndExecution;
+            BeginExecution("potter",batch.Ticket,owner.PlayerUID);
+            KeepOrder("potter");
             return "Pottery ordered. " + batch.Ticket;
         }
 
@@ -250,20 +244,21 @@ namespace VillageSample
                     a.Gate = null;
                     a.Surveyed = false;
                     a.Crossings = 0;
+                    a.Returning = a.Intent.Offer.Verb != "walk" && !(a.Intent.Target=="bed" ? Adjacent(a.Site) : AtPotterSite(b, a.Intent.Target));
                     b.Last = 0;
                 }
                 a.Time += dt;
                 if (BedStep(a,owner,dt)) return;
                 VerifyPotter(a.Time < 300 && MayHandle(World, a.Site, owner), "Check " + a.Intent.Target);
                 string verb = a.Intent.Offer.Verb;
-                if (verb == "walk")
+                if (verb == "walk" || a.Returning)
                 {
                     Write("activity", "Walking to " + a.Intent.Target);
                     if (PassageStep(a, owner, dt)) return;
                     if (AtPotterSite(b, a.Intent.Target))
                     {
                         Halt();
-                        if (a.Time >= .25f) Acknowledge(true, false);
+                        if (a.Time >= .25f) Arrive(a, b);
                     }
                     else
                     {

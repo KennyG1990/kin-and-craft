@@ -31,12 +31,13 @@ namespace VillageTestSite
             {
                 "build" => Build(api.World),
                 "plant" => Plant(api.World),
+                "clear" => Clear(api.World),
                 "smithy" => Bed(api.World) ?? Smithy(api.World, new BlockPos(512076, 3, 512021, 0), (x, z) => (x, z), true),
                 // The same workshop somewhere else and turned a quarter. The smith already carries the tools.
                 "second" => Smithy(api.World, new BlockPos(512052, 3, 512030, 0), (x, z) => (-z, x), false),
                 "wall" => Wall(api.World, true),
                 "open" => Wall(api.World, false),
-                _ => TextCommandResult.Error("Use build, plant, smithy, second, wall or open.")
+                _ => TextCommandResult.Error("Use build, plant, clear, smithy, second, wall or open.")
             };
         }
 
@@ -89,6 +90,15 @@ namespace VillageTestSite
             }
             world.BlockAccessor.GetBlockEntity(at).MarkDirty(true);
             return null;
+        }
+
+        // The tree is gone, and nobody gets any wood.
+        static TextCommandResult Clear(IWorldAccessor world)
+        {
+            for (int y = 0; y < 5; y++)
+                for (int x = -1; x <= 1; x++)
+                    for (int z = -1; z <= 1; z++) world.BlockAccessor.SetBlock(0, tree.AddCopy(x, y, z));
+            return TextCommandResult.Success("Site ready.");
         }
 
         // Four logs with leaves around the top two.

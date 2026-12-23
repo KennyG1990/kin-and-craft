@@ -52,8 +52,8 @@ needs an order and supplied materials. This trial does not exercise unscheduled 
   the bench. The finished hammer goes into a free storage slot.
 
 There is no logging, mining, charcoal production or general
-recipe planning in this trial. A paused or interrupted batch needs inspection. Do not retry
-ambiguous inventory changes. The first completed order can remain in storage for the next.
+recipe planning in this trial. An interrupted batch goes on by itself. See
+[interrupted orders](interrupted-orders.md). The first completed order can remain in storage for the next.
 
 ## Reproduction
 
@@ -132,7 +132,7 @@ python -B ../vs-villagers/tests/in_game_smith.py smith23-demo guard
 ## Check the outfit after loading a saved smith
 
 Once `reopen` passes, use `resume` once in that same session. This offers a new shift
-and starts a fresh order with the saved ticket. It does not resume an interrupted batch.
+and starts a fresh order with the saved ticket.
 The pack and the tools already delivered must match the recorded state before restocking.
 
 The native carrier exposes slots 0 and 1 as hands. Slot 3 holds a firestarter. Its shape

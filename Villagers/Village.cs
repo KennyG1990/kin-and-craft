@@ -151,7 +151,7 @@ namespace VillageSample
             if ((action == "send" || action == "assign") && !worker.Assigned && worker.Settling)
                 return TextCommandResult.Error("Wait for the previous action receipt.");
             bool Reserved(BlockPos pos) => world.LoadedEntities.Values.OfType<Resident>()
-                .Any(r => r.Alive && (r.Assigned || r.HasDelivery) && r.Station.Equals(pos));
+                .Any(r => r.Alive && (r.Assigned || r.HasDelivery || r.OpenOrder!=null) && r.Station.Equals(pos));
             if (action == "send")
             {
                 if (worker.Assigned) return TextCommandResult.Error("Already assigned.");
@@ -184,7 +184,7 @@ namespace VillageSample
             if (worker.Read("job") == "") return TextCommandResult.Error("Assign a quern first.");
             if (action == "pause" || action == "resume")
             {
-                if (!worker.Assigned) return TextCommandResult.Error("No active order.");
+                if (!worker.Assigned && worker.OpenOrder==null) return TextCommandResult.Error("No active order.");
                 worker.Pause(action == "pause");
                 return TextCommandResult.Success(action == "pause" ? "Shift paused." : "Shift resumed.");
             }

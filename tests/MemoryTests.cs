@@ -113,7 +113,8 @@ internal static class MemoryTests
         Directory.CreateDirectory(Path.Combine(broken, "engine"));
         Directory.CreateDirectory(copy);
         File.Copy(Path.Combine(Environment.SystemDirectory, "where.exe"), Path.Combine(broken, "engine", "SocietySim.Cli.exe"), true);
-        foreach (var file in Directory.GetFiles(folder)) File.Copy(file, Path.Combine(copy, Path.GetFileName(file)));
+        // The simulation may still be letting go of its lock file, and a new one makes its own.
+        foreach (var file in Directory.GetFiles(folder).Where(f => !f.EndsWith(".lock"))) File.Copy(file, Path.Combine(copy, Path.GetFileName(file)));
         var intact = File.ReadAllBytes(db);
         failed = false;
         try

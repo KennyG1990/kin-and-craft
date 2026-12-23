@@ -29,7 +29,7 @@ namespace VillageSample
                 stage == "deposit" ? stage : ArboristOps.Single(o => o.verb == stage).result;
 
             internal Task<Step> NextArborist(string order,string stage) =>
-                NextSpecialist(order,stage,"arborist","forestry","equip",ArboristOps);
+                NextSpecialist(JobOf("arborist",order),stage);
 
             internal static string[] ArboristSitesForOrder() =>
                 ArboristOps.Select(o=>o.site).Distinct().Append("store").ToArray();

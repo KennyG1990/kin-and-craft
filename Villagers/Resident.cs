@@ -102,8 +102,9 @@ namespace VillageSample
 
         public void Pause(bool pause)
         {
-            if (!Assigned || !HasPermit(Membership.For((ICoreServerAPI)Api)?.Permit(this,
-                    Attributes.GetString(Key+"owner"),Read("job")))) return;
+            string duty = OpenOrder?.Duty ?? (Assigned ? Read("job") : null);
+            if (duty == null || !HasPermit(Membership.For((ICoreServerAPI)Api)?.Permit(this,
+                    Attributes.GetString(Key+"owner"),duty))) return;
             WatchedAttributes.SetBool(Key + "paused", pause);
             if (pause)
             {
@@ -154,6 +155,7 @@ namespace VillageSample
                 ObstructWalk("No route to the work area");
                 return;
             }
+            if (action != null) stopReason ??= "No route to the work area";
             Write("job", "blocked");
             if (action != null) Write("activity", "No route to the work area");
             else WaitFor("No route to the quern");
@@ -215,7 +217,7 @@ namespace VillageSample
                 else path.OnGameTick(dt);
                 return;
             }
-            if (action?.Replans>0 && Duties.Specialist(Read("job")) &&
+            if (action?.Replans>0 && (Duties.Specialist(Read("job")) || recovery?.Ending==true) &&
                 ClearApproach(station,requiredFace) is { } cell)
             {
                 var walk=path=new WaypointsTraverser(this);
@@ -328,6 +330,12 @@ namespace VillageSample
                 authority.Report(this);
             }
             if (action != null && !PollResult()) return;
+            if (RecoverOrder(dt))
+            {
+                StopAmbient();
+                SyncAnimation(false);
+                return;
+            }
             if (action == null && Read("unsettled") != "")
             {
                 if (Read("activity") != "Action suspended. Review required.") StopForReview("Unconfirmed action on reload");
@@ -367,18 +375,20 @@ namespace VillageSample
                 }
                 dispatchAt=0;
             }
-            if (Read("job")=="smith") SmithTick(dt);
-            else if (Read("job")=="arborist") ArboristTick(dt);
-            else if (Read("job")=="potter") PotterTick(dt);
-            else if (Read("job")=="glass") GlassTick(dt);
-            else if (Read("job")=="cook") CookTick(dt);
-            else if (Read("job")=="baker") BakerTick(dt);
+            string duty = Read("job");
+            if (duty=="smith") SmithTick(dt);
+            else if (duty=="arborist") ArboristTick(dt);
+            else if (duty=="potter") PotterTick(dt);
+            else if (duty=="glass") GlassTick(dt);
+            else if (duty=="cook") CookTick(dt);
+            else if (duty=="baker") BakerTick(dt);
             else if (InTestWorld())
             {
                 if (HasDelivery) DeliveryTick(dt);
                 else SimulateWork(dt);
             }
             else LegacyShift(dt);
+            if (Duties.Specialist(duty)) KeepOrder(duty);
             SyncAnimation(sleeping);
         }
 

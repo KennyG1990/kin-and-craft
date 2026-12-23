@@ -28,7 +28,7 @@ namespace VillageSample
                 stage=="deposit" ? stage : SmithOps.Single(o=>o.verb==stage).result;
 
             internal Task<Step> NextSmith(string order,string stage) =>
-                NextSpecialist(order,stage,"smith","smithing","gather",SmithOps);
+                NextSpecialist(JobOf("smith",order),stage);
 
             internal static string[] SmithSitesForOrder() =>
                 SmithOps.Select(o=>o.site).Distinct().Append("store").ToArray();

@@ -28,7 +28,7 @@ namespace VillageSample
                 stage == "deposit" ? stage : CookOps.Single(o => o.verb == stage).result;
 
             internal Task<Step> NextCook(string order,string stage) =>
-                NextSpecialist(order,stage,"cook","cooking","gather",CookOps);
+                NextSpecialist(JobOf("cook",order),stage);
 
             internal static string[] CookSitesForOrder() =>
                 CookOps.Select(o=>o.site).Distinct().Append("store").ToArray();

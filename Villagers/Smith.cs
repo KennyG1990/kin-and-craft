@@ -19,17 +19,9 @@ namespace VillageSample
         static Site Spot(BlockPos p) => new(p.X,p.Y,p.Z,p.dimension);
 
         // Every place that this villager's running order needs. Nobody else may use them until it ends.
-        IEnumerable<BlockPos> HeldPlaces() => (Read("job") switch
-        {
-            "smith" => smithBatch?.Places.Values.Select(Block),
-            "arborist" when arboristBatch is { } b => new[] {b.ToolsPos,b.StorePos},
-            "potter" when potterBatch is { } b => new[] {b.SupplyPos,b.BenchPos,b.KilnPos,b.StorePos},
-            "glass" when glassBatch is { } b => new[] {b.SupplyPos,b.BloomeryPos,b.StorePos},
-            "cook" when cookBatch is { } b => new[] {b.SupplyPos,b.FirepitPos,b.StorePos},
-            "baker" when bakerBatch is { } b => new[] {b.SupplyPos,b.OvenPos,b.StorePos},
-            "mill" when shipment is { } d => new[] {d.Source,d.Mill,d.Store},
-            _ => null
-        }) ?? Enumerable.Empty<BlockPos>();
+        IEnumerable<BlockPos> HeldPlaces() =>
+            OpenOrder is { } note ? note.Places.Values.Select(Block) :
+            Read("job")=="mill" && shipment is { } d ? new[] {d.Source,d.Mill,d.Store} : Enumerable.Empty<BlockPos>();
 
         static string SmithKind(BlockEntity be) => be switch { BlockEntityAnvil=>"anvil", BlockEntityForge=>"forge",
             BlockEntityFirepit=>"firepit", BlockEntityIngotMold=>"mold", BlockEntityGenericTypedContainer=>"chest", _=>null };
@@ -76,18 +68,16 @@ namespace VillageSample
             if (!ok) throw new InvalidOperationException(reason);
         }
 
-        sealed class SmithBatch
+        sealed class SmithBatch : TradeBatch
         {
-            internal string Ticket,Stage="gather";
             internal BlockEntity[] Stations;
             internal IReadOnlyDictionary<string,Site> Places;
             internal Site Aisle,Face;
-            internal bool Planned;
+            internal bool Planned,Passed;
             internal BlockPos At(string site) => Block(Places[site]);
-            internal IInventory Pack;
-            internal int Part,Blows;
-            internal float Last;
+            internal int Part,Blows; // Within one step. Goods are already at the station then.
             internal ItemStack Metal;
+            internal override string Step => OrderNote.StepOf(Stage,Part,Blows);
         }
         SmithBatch smithBatch;
 
@@ -127,7 +117,7 @@ namespace VillageSample
             RequireGoods(yard[0],"firewood");
             RequireGoods(yard[1],"charcoal",10);
             RequireGoods(yard[2],"nugget-nativecopper",20);
-            var tools=Read("smithOrder")=="" ? yard : pack;
+            var tools=pack==null || pack[3].Empty ? yard : pack;
             SmithTool(tools[3],"firestarter",2);
             SmithTool(tools[4],"tongs",2);
             RequireGoods(tools[5],"crucible-blue-fired");
@@ -148,16 +138,15 @@ namespace VillageSample
 
         internal string StartSmith(IPlayer owner,Site centre)
         {
-            VerifySmith(InTestWorld() && Read("trade")=="Smith" && !Assigned && !Settling && !HasDelivery &&
-                (Read("smithOrder")=="" || (Read("job")=="done" && Read("result")=="deposit completed")) &&
-                Society.Installed,"Smith unavailable");
+            string busy=CannotStart("smith");
+            VerifySmith(busy==null,busy);
             var pack=GetBehavior<EntityBehaviorVillagerInv>()?.Inventory;
             CheckSmithPack(pack);
             SmithBatch batch=null;
             var (places,problem)=SmithShop.Find(Spot(Pos.AsBlockPos),SmithParts(centre,owner),
                 at=>Membership.DisplayLocation(World,Block(at)),found=>
                 {
-                    batch=new SmithBatch { Ticket=Guid.NewGuid().ToString("N"),Places=found };
+                    batch=new SmithBatch { Ticket=Guid.NewGuid().ToString("N"),Stage="gather",Places=found };
                     try
                     {
                         batch.Stations=InspectSmith(batch,owner);
@@ -172,10 +161,10 @@ namespace VillageSample
             smithBatch=batch;
             Write("smithOrder",batch.Ticket);
             Write("result","");
+            Write("smithProblem","");
             Stat("blows",0);
-            action=new Execution { Identity=Read("identity"), Owner=owner.PlayerUID, WorldId=World.SavegameIdentifier,
-                Engine=new Society.Actions(World.SavegameIdentifier,Read("identity"),"smith-"+batch.Ticket) };
-            Api.Event.OnEntityDespawn+=EndExecution;
+            BeginExecution("smith",batch.Ticket,owner.PlayerUID);
+            KeepOrder("smith");
             return "Copper hammer ordered. "+batch.Ticket;
         }
 
@@ -229,21 +218,21 @@ namespace VillageSample
                     a.Gate=null;
                     a.Surveyed=false;
                     a.Crossings=0;
-                    b.Part=0;
+                    a.Returning=a.Intent.Offer.Verb!="walk" && !(Adjacent(a.Site) && (a.Intent.Target=="bed" || SmithFooting(Pos.AsBlockPos)));
                     b.Last=0;
                     b.Aisle=b.Face=null;
-                    b.Planned=false;
+                    b.Planned=b.Passed=false;
                 }
                 a.Time+=dt;
                 if (BedStep(a,owner,dt)) return;
                 VerifySmith(a.Time<300 && MayHandle(World,a.Site,owner),"Check "+a.Intent.Target);
                 string verb=a.Intent.Offer.Verb;
-                if (verb=="walk")
+                if (verb=="walk" || a.Returning)
                 {
                     Write("activity","Walking to "+a.Intent.Target);
                     if (PassageStep(a,owner,dt)) return;
                     if (!b.Planned) PlanAisle(b,a.Intent.Target,owner);
-                    if (b.Part==0 && b.Aisle!=null)
+                    if (!b.Passed && b.Aisle!=null)
                     {
                         var aisle=Block(b.Aisle);
                         VerifySmith(Footing(aisle),"Clear the aisle beside the anvil");
@@ -253,13 +242,13 @@ namespace VillageSample
                             return;
                         }
                         Halt();
-                        b.Part=1;
+                        b.Passed=true;
                     }
                     var face=b.Face==null ? null : Block(b.Face);
                     if (Adjacent(a.Site) && SmithFooting(Pos.AsBlockPos) && (face==null || Pos.AsBlockPos.Equals(face)))
                     {
                         Halt();
-                        if (a.Time>=.25f) Acknowledge(true,false);
+                        if (a.Time>=.25f) Arrive(a,b);
                     }
                     else Approach(a.Site,dt,face);
                     return;
@@ -288,6 +277,7 @@ namespace VillageSample
                 if (!completed) return;
                 bool done=verb=="deposit";
                 b.Stage=Society.Actions.SmithOutput(verb);
+                b.Part=b.Blows=0;
                 a.Ticks=Math.Max(1,(int)(a.Time*4));
                 if (done)
                 {

@@ -1,0 +1,336 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Vintagestory.API.Common;
+using Vintagestory.API.MathTools;
+using Vintagestory.API.Server;
+using Vintagestory.GameContent;
+
+namespace VillageSample
+{
+    internal sealed partial class Membership
+    {
+        // The agreement behind this ticket is over. False when that cannot be told now.
+        internal bool Ended(Resident person,string ticket)
+        {
+            if (!Current(person)) return false;
+            try { return Read() is { } v && v.Active(person.Read("identity"),Hour)?.Terms.Ticket!=ticket; }
+            catch (Exception) { return false; }
+        }
+    }
+
+    // #155. A trade order survives a closed game, a break and a problem. The villager looks at what was finished,
+    // tells the simulation, and goes on. If that keeps failing, they put the goods back and end the order.
+    public partial class Resident
+    {
+        abstract class TradeBatch
+        {
+            internal string Ticket,Stage;
+            internal IInventory Pack;
+            internal float Last;
+            internal virtual string Step => OrderNote.StepOf(Stage,0,0);
+        }
+
+        sealed class Recovery
+        {
+            internal readonly Patience Patience=new();
+            internal string Why="";
+            internal bool Active,Ending;
+            internal Task<string> Look;
+            internal Task<bool> Close;
+            internal BlockPos Chest;
+            internal int Carried;
+            internal float Rest;
+            internal readonly HashSet<BlockPos> Skipped=new();
+        }
+
+        OrderNote order;
+        bool orderLoaded;
+        Recovery recovery;
+        string stopReason;
+        Task lastCall;
+
+        // An order that is not finished. It lasts from the start of the order until the simulation confirms its end.
+        internal OrderNote OpenOrder
+        {
+            get
+            {
+                if (!orderLoaded) order=OrderNote.Load(Attributes.GetString(Key+"order"));
+                orderLoaded=true;
+                return order;
+            }
+        }
+
+        void Remember(OrderNote note)
+        {
+            order=note;
+            orderLoaded=true;
+            if (note!=null) Attributes.SetString(Key+"order",note.Save());
+            else Attributes.RemoveAttribute(Key+"order");
+        }
+
+        // After every tick of trade work.
+        void KeepOrder(string duty)
+        {
+            var known=OpenOrder;
+            if (Read("job")=="done")
+            {
+                if (known is {Done:false}) Remember(known with {Stage="deposit",Done=true});
+                return;
+            }
+            var now=Batch(duty);
+            if (now!=null && (known==null || known.Ticket!=now.Ticket || known.Step!=now.Step)) Remember(Describe(duty));
+        }
+
+        void ForgetOrder()
+        {
+            Remember(null);
+            recovery=null;
+            stopReason=null;
+            WatchedAttributes.SetBool(Key+"paused",false);
+        }
+
+        // Why this villager cannot start an order in their trade now, or null.
+        string CannotStart(string duty) =>
+            OpenOrder!=null ? $"{GetName()} is still busy with an earlier order. {Read("activity")}" :
+            InTestWorld() && Duties.Training(Read("trade"))==duty && !Assigned && !Settling && !HasDelivery && Society.Installed &&
+            (Read(duty+"Order")=="" || (Read("job")=="done" && Read("result") is "deposit completed" or "order returned"))
+                ? null : Read("trade")+" unavailable";
+
+        void BeginExecution(string duty,string ticket,string owner)
+        {
+            action=new Execution { Identity=Read("identity"),Owner=owner,WorldId=World.SavegameIdentifier,
+                Engine=new Society.Actions(World.SavegameIdentifier,Read("identity"),duty+"-"+ticket) };
+            Api.Event.OnEntityDespawn+=EndExecution;
+        }
+
+        // The simulation has them at this station already. In the game they may have been pushed away since.
+        void Arrive(Execution a,TradeBatch b=null)
+        {
+            if (!a.Returning) { Acknowledge(true,false); return; }
+            a.Returning=false;
+            a.Time=0;
+            if (b!=null) b.Last=0;
+        }
+
+        // True while an unfinished order needs attention. Nothing else happens in that time.
+        bool RecoverOrder(float dt)
+        {
+            if (OpenOrder is not { } note || !Alive || (action!=null && recovery?.Active!=true)) return false;
+            var r=recovery??=new Recovery();
+            // Nobody can end the break of someone whose agreement is over.
+            if (WatchedAttributes.GetBool(Key+"paused") &&
+                Membership.For((ICoreServerAPI)Api)?.Ended(this,Attributes.GetString(Key+"ticket"))==true)
+                WatchedAttributes.SetBool(Key+"paused",false);
+            bool paused=WatchedAttributes.GetBool(Key+"paused");
+            if (!r.Active)
+            {
+                r.Active=true;
+                r.Why=stopReason??"";
+                if (!paused) r.Patience.Failed(note.Step); // A break is not a failure.
+                Halt();
+                if (Assigned) Write("job","blocked");
+            }
+            if (MountedOn!=null)
+            {
+                ReleaseBed();
+                if (MountedOn!=null && !TryUnmount()) return true;
+            }
+            Attributes.RemoveAttribute(Key+"sleep");
+            if (Read("dayAction")=="rest") Write("dayAction","");
+            if (paused)
+            {
+                Halt();
+                Write("activity","On break");
+                return true;
+            }
+            // An earlier call to the simulation can still be under way.
+            if (lastCall is {IsCompleted:false}) return true;
+            try { Recover(r,note,dt); }
+            catch (Exception e)
+            {
+                World.Logger.Warning("Village order recovery stopped: {0}",e.ToString());
+                r.Look=null;
+                r.Close=null;
+                r.Ending=false;
+                ReleaseExecution();
+                TryLater(r,note,e.Message);
+            }
+            return true;
+        }
+
+        void TryLater(Recovery r,OrderNote note,string why)
+        {
+            r.Why=why;
+            r.Patience.Failed(note.Step);
+        }
+
+        static string Sentence(string text) => text=="" ? "" : text[^1] is '.' or '!' or '?' ? text+" " : text+". ";
+
+        void Recover(Recovery r,OrderNote note,float dt)
+        {
+            string save=World.SavegameIdentifier, person=Read("identity");
+            var job=Society.Actions.JobOf(note.Duty,note.Ticket,note.More);
+            if (r.Close!=null)
+            {
+                if (!r.Close.IsCompleted) return;
+                var closed=r.Close;
+                r.Close=null;
+                closed.GetAwaiter().GetResult();
+                EndOrder(note,"order returned",$"I could not finish the order. {Sentence(r.Why)}".TrimEnd());
+                return;
+            }
+            var service=Membership.For((ICoreServerAPI)Api);
+            var owner=World.PlayerByUid(Attributes.GetString(Key+"owner"));
+            if (service==null || owner==null || !InTestWorld() || !Society.Installed ||
+                note.Places.Values.Any(p=>World.BlockAccessor.GetChunkAtBlockPos(Block(p))==null))
+            {
+                Write("activity","Waiting to go on with my order");
+                return;
+            }
+            if (r.Ending) { PutAway(r,note,job,owner,dt); return; }
+            if (r.Look==null)
+            {
+                Write("activity",Sentence(r.Why)+(note.Done ? "Checking my delivery" : "Trying again soon"));
+                if (!r.Patience.Ready(dt)) return;
+                var here=Spot(Pos.AsBlockPos);
+                r.Look=Task.Run(()=>Society.ResidentClock.Reconcile(save,person,job,note.Stage,note.Done,here));
+                return;
+            }
+            if (!r.Look.IsCompleted) return;
+            var look=r.Look;
+            r.Look=null;
+            if (!look.IsCompletedSuccessfully)
+            {
+                // Nothing is known, so nothing can be decided.
+                r.Why=look.Exception?.GetBaseException().Message??"The simulation did not answer";
+                r.Patience.Hold();
+                World.Logger.Warning("Village order recovery waits: {0}",r.Why);
+                return;
+            }
+            string state=look.Result;
+            World.Logger.Notification("Village order {0} of {1} is {2} at {3}",note.Ticket,person,state,note.Step);
+            Write("unsettled","");
+            Write("decision","");
+            if (state==Reconciled.Delivered) { EndOrder(note,"deposit completed","Finished my order"); return; }
+            bool known=state==Reconciled.Open || (state==Reconciled.Unopened && note.Stage==job.First);
+            bool permitted=HasPermit(service.Permit(this,owner.PlayerUID,note.Duty));
+            if (known && !permitted && !service.Ended(this,Attributes.GetString(Key+"ticket")))
+            {
+                r.Patience.Hold();
+                return;
+            }
+            if (!known || !permitted || r.Patience.Exhausted)
+            {
+                if (!permitted) r.Why="The work agreement ended";
+                else if (!known) r.Why="The order was changed elsewhere";
+                r.Ending=true;
+                r.Chest=null;
+                r.Skipped.Clear();
+                return;
+            }
+            Restore(note,owner);
+            Write("job",note.Duty);
+            Write(note.Duty+"Problem","");
+            stopReason=null;
+            r.Active=false;
+            BeginExecution(note.Duty,note.Ticket,owner.PlayerUID);
+        }
+
+        void EndOrder(OrderNote note,string result,string activity)
+        {
+            ReleaseExecution();
+            if (result=="order returned")
+            {
+                Write(note.Duty+"Problem",recovery.Why);
+                // They may have broken the bloomery already. The next order may then build a new one there.
+                if (note.Duty=="glass") Write("glassSite",GlassLocation(Block(note.Places["bloomery"]),note.Ticket));
+            }
+            Write("job","done");
+            Write("result",result);
+            Write("activity",activity);
+            ForgetOrder();
+        }
+
+        // One stack at a time, on foot, into the slot it came from if that is free. Then the order ends.
+        void PutAway(Recovery r,OrderNote note,Job job,IPlayer owner,float dt)
+        {
+            var pack=Carrier().Inventory;
+            int carried=note.NextToPutAway(pack.Select(SmithCode).ToArray());
+            if (carried<0)
+            {
+                ReleaseExecution();
+                string save=World.SavegameIdentifier, person=Read("identity");
+                r.Close=Task.Run(()=>Society.ResidentClock.Return(save,person,job));
+                return;
+            }
+            var goods=pack[carried];
+            // Everything has its own chest, so choose again for each thing.
+            if (r.Chest==null || r.Carried!=carried || action==null || Shelf(note,r.Chest,owner,carried,goods)==null)
+            {
+                ReleaseExecution();
+                r.Carried=carried;
+                r.Chest=ChestFor(r,note,owner,carried,goods);
+                if (r.Chest==null)
+                {
+                    r.Ending=false;
+                    r.Why=$"I cannot reach a chest with room for {goods.Itemstack.GetName()}";
+                    r.Patience.Stuck();
+                    return;
+                }
+                BeginExecution(note.Duty,note.Ticket,owner.PlayerUID);
+                action.Site=r.Chest;
+            }
+            var a=action;
+            a.Time+=dt;
+            void Skip(string reason)
+            {
+                Halt();
+                r.Skipped.Add(r.Chest);
+                r.Chest=null;
+            }
+            if (!Adjacent(r.Chest) || !Footing(Pos.AsBlockPos))
+            {
+                if (a.Time>120 || a.Replans>=BlockFacing.HORIZONTALS.Length) { Skip("No route"); return; }
+                if (!PassageStep(a,owner,dt,note.Ticket,Skip,((ICoreServerAPI)Api).World.LoadedEntities.Values.OfType<Resident>()) &&
+                    r.Chest!=null) Approach(r.Chest,dt);
+                Write("activity",Sentence(r.Why)+"Putting the goods back");
+                return;
+            }
+            Halt();
+            Pos.Yaw=(float)Math.Atan2(r.Chest.X+.5-Pos.X,r.Chest.Z+.5-Pos.Z);
+            if ((r.Rest+=dt)<.5f) return;
+            r.Rest=0;
+            var shelf=Shelf(note,r.Chest,owner,carried,goods);
+            int count=goods.StackSize;
+            if (goods.TryPutInto(World,shelf,count)<=0 && goods.StackSize==count) { Skip("Not accepted"); return; }
+            goods.MarkDirty();
+            shelf.MarkDirty();
+            Carrier().storeInv();
+            World.BlockAccessor.GetBlockEntity(r.Chest).MarkDirty(true);
+        }
+
+        // The trades expect their goods in the first slots of a chest, so anything else goes to the last free one.
+        ItemSlot Shelf(OrderNote note,BlockPos chest,IPlayer owner,int carried,ItemSlot goods)
+        {
+            if (Storehouse(World,chest,owner) is not { } box) return null;
+            bool Fits(ItemSlot s) => s.CanTakeFrom(goods) && (s.Empty || s.GetRemainingSlotSpace(goods.Itemstack)>0);
+            if (note.Home(carried,SmithCode(goods)) is { } home && Block(note.Places[home.Site]).Equals(chest) &&
+                home.Slot<box.Count && Fits(box[home.Slot])) return box[home.Slot];
+            return box.FirstOrDefault(s=>!s.Empty && Fits(s)) ?? box.LastOrDefault(Fits);
+        }
+
+        BlockPos ChestFor(Recovery r,OrderNote note,IPlayer owner,int carried,ItemSlot goods)
+        {
+            var api=(ICoreServerAPI)Api;
+            var taken=api.World.LoadedEntities.Values.OfType<Resident>().Where(o=>!ReferenceEquals(o,this) && o.Alive)
+                .SelectMany(o=>o.HeldPlaces()).ToHashSet();
+            var own=new[] {note.Home(carried,SmithCode(goods))?.Site,"store"}.Where(s=>s!=null).Select(s=>Block(note.Places[s]));
+            var others=SettlementScan.Stations(api,Spot(Pos.AsBlockPos)).Where(s=>s.Entity is BlockEntityGenericTypedContainer)
+                .Select(s=>s.At.Copy()).Where(p=>!taken.Contains(p)).OrderBy(p=>Pos.SquareDistanceTo(p.X+.5,p.Y,p.Z+.5));
+            return own.Concat(others).FirstOrDefault(p=>!r.Skipped.Contains(p) &&
+                Shelf(note,p,owner,carried,goods)!=null);
+        }
+    }
+}

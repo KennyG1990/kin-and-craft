@@ -105,13 +105,14 @@ namespace VillageSample
             return night;
         }
 
-        // A lit kiln or bloomery runs independently. At a calendar boundary close
-        // only the observation, with no product or energy credit. The simulation
+        // A lit kiln or bloomery runs independently. At a calendar boundary, or after some
+        // minutes, close only the observation, with no product or energy credit. The simulation
         // can now pick the next step against the unchanged, still firing order.
         bool RecheckFiring(Execution a)
         {
             var view=a.Engine.Survey;
-            if (view.Night>=0 || WorkNight(view.Grant,World.Calendar.TotalHours,out _)<0) return false;
+            bool evening=view.Night<0 && WorkNight(view.Grant,World.Calendar.TotalHours,out _)>=0;
+            if (!evening && a.Time<240) return false;
             a.Ticks=Math.Max(1,(int)(a.Time*4));
             Acknowledge(false,false);
             return true;
@@ -133,14 +134,14 @@ namespace VillageSample
             var head=grant.Terms.Bed;
             if (grant!=survey.Grant || !service.BedAvailable(owner,head,MountedOn==null?null:this))
                 throw new InvalidOperationException("Bed or agreement changed.");
-            if (a.Intent.Offer.Verb=="walk")
+            if (a.Intent.Offer.Verb=="walk" || a.Returning)
             {
                 if (MountedOn!=null || a.Time>70) throw new InvalidOperationException("Cannot reach assigned bed.");
                 Write("activity","Walking to bed");
                 if (PassageStep(a,owner,dt)) return true;
                 if (!Adjacent(a.Site)) { Approach(a.Site,dt); return true; }
                 Halt();
-                if (a.Time>=.25f) Acknowledge(true,false);
+                if (a.Time>=.25f) Arrive(a);
                 return true;
             }
             Halt();

@@ -15,13 +15,11 @@ namespace VillageSample
             if (!ok) throw new InvalidOperationException(reason);
         }
 
-        sealed class CookBatch
+        sealed class CookBatch : TradeBatch
         {
-            internal string Ticket, Stage = "gather";
             internal BlockPos SupplyPos, FirepitPos, StorePos;
-            internal IInventory Supply, Store, Pack;
+            internal IInventory Supply, Store;
             internal int StartFirestarter;
-            internal float Last;
         }
         CookBatch cookBatch;
 
@@ -63,9 +61,9 @@ namespace VillageSample
 
         internal string StartCook(IPlayer owner, BlockPos supplyPos, IInventory supply, BlockPos firepitPos, BlockPos storePos, IInventory store)
         {
-            VerifyCook(InTestWorld() && Read("trade") == "Cook" && !Assigned && !Settling && !HasDelivery &&
-                (Read("cookOrder") == "" || (Read("job") == "done" && Read("result") == "deposit completed")) &&
-                Society.Installed && supplyPos != null && firepitPos != null && storePos != null &&
+            string busy = CannotStart("cook");
+            VerifyCook(busy == null, busy);
+            VerifyCook(supplyPos != null && firepitPos != null && storePos != null &&
                 !supplyPos.Equals(storePos), "Cook unavailable");
             VerifyCook(ReferenceEquals(Storehouse(World, supplyPos, owner), supply) && supply.Count >= 5 &&
                 ReferenceEquals(Storehouse(World, storePos, owner), store) && !ReservedMill(firepitPos),
@@ -99,6 +97,7 @@ namespace VillageSample
             var batch = new CookBatch
             {
                 Ticket = Guid.NewGuid().ToString("N"),
+                Stage = "gather",
                 SupplyPos = supplyPos.Copy(),
                 FirepitPos = firepitPos.Copy(),
                 StorePos = storePos.Copy(),
@@ -112,14 +111,8 @@ namespace VillageSample
             Write("cookOrder", batch.Ticket);
             Write("result", "");
             Write("cookProblem", "");
-            action = new Execution
-            {
-                Identity = Read("identity"),
-                Owner = owner.PlayerUID,
-                WorldId = World.SavegameIdentifier,
-                Engine = new Society.Actions(World.SavegameIdentifier, Read("identity"), "cook-" + batch.Ticket)
-            };
-            Api.Event.OnEntityDespawn += EndExecution;
+            BeginExecution("cook",batch.Ticket,owner.PlayerUID);
+            KeepOrder("cook");
             return "Cooking ordered. " + batch.Ticket;
         }
 
@@ -161,13 +154,14 @@ namespace VillageSample
                     a.Gate = null;
                     a.Surveyed = false;
                     a.Crossings = 0;
+                    a.Returning = a.Intent.Offer.Verb != "walk" && !(a.Intent.Target=="bed" ? Adjacent(a.Site) : AtCookSite(b, a.Intent.Target));
                     b.Last = 0;
                 }
                 a.Time += dt;
                 if (BedStep(a,owner,dt)) return;
                 VerifyCook(a.Time < 300 && MayHandle(World, a.Site, owner), "Check " + a.Intent.Target);
                 string verb = a.Intent.Offer.Verb;
-                if (verb == "walk")
+                if (verb == "walk" || a.Returning)
                 {
                     Write("activity", "Walking to " + a.Intent.Target);
                     if (PassageStep(a, owner, dt)) return;
@@ -177,7 +171,7 @@ namespace VillageSample
                         if (b.Last == 0) b.Last = a.Time;
                         if (a.Time - b.Last >= .25f &&
                             Math.Abs(ServerPos.Motion.X) < 0.001 && Math.Abs(ServerPos.Motion.Z) < 0.001)
-                            Acknowledge(true, false);
+                            Arrive(a, b);
                     }
                     else
                     {

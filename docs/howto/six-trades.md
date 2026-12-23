@@ -5,7 +5,8 @@ Village mod and the same Society Sim checkpoint for every worker. One order per 
 The player founds Oak and negotiates six full-day agreements. In the isolated test world,
 `/villagepact startat 20:20` sets a release time within the next hour for subsequent specialist
 orders. It changes neither an existing job nor the right to work. This is an in-session
-dispatch control. It cannot resume a job interrupted by closing the game.
+dispatch control. An order that is interrupted, also by closing the game, goes on by itself.
+See [interrupted orders](interrupted-orders.md).
 
 The potter and glassmaker start earlier because a pit kiln and a bloomery run on calendar
 time. When the rest window opens, monitoring can stop without completing the firing step.

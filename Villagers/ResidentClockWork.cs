@@ -19,12 +19,11 @@ namespace VillageSample
         {
             Job specialist;
             internal WorkSurvey Survey { get; set; }
-            async Task<Step> NextSpecialist(string order,string stage,string duty,string procedure,string first,
-                (string verb,string result,string site)[] ops)
+            async Task<Step> NextSpecialist(Job job,string stage)
             {
-                if (failed || pending!=null || !Guid.TryParseExact(order,"N",out _) || Survey==null ||
-                    (specialist!=null && specialist.Id!=order)) throw new InvalidOperationException("Missing survey or unsettled work.");
-                specialist ??= new Job(order,duty,procedure,first,ops);
+                if (failed || pending!=null || !Guid.TryParseExact(job.Id,"N",out _) || Survey==null ||
+                    (specialist!=null && specialist.Id!=job.Id)) throw new InvalidOperationException("Missing survey or unsettled work.");
+                specialist ??= job;
                 try
                 {
                     var s=await ResidentClock.Choose(saveKey,identity,specialist,stage,Survey);
@@ -55,7 +54,8 @@ namespace VillageSample
 
         internal sealed partial class ResidentClock
         {
-            static string Address(WorkSite place) => place.Name+"/"+Alias(JsonSerializer.Serialize(place.Position));
+            static string Address(WorkSite place) => Address(place.Name,place.Position);
+            static string Address(string name,Site at) => name+"/"+Alias(JsonSerializer.Serialize(at));
 
             async Task Observe(WorkSurvey view,string here)
             {
@@ -179,9 +179,10 @@ namespace VillageSample
                         await c.cli.Call("defineProcedure",new {id=job.Procedure,version=1,
                             operations=job.Operations.Select(o=>new {id=o.verb,input=o.verb,output=o.result,
                                 duration=1,tool=o.site,effects=new[]{new {needId="energy",delta=-2}}})});
+                        // Four ticks a second. A kiln can keep them busy for an hour, and they end a failed order themselves.
                         var opened=await c.cli.Call("openOrder",new {orderId=job.Id,actorId=c.actor,subjectId="ticket/"+job.Id,
                             quantity=1,condition=stage,procedureId=job.Procedure,version=1,final="deposit",destination=dest,
-                            authority="agreement",source="server",deadline=c.tick+10000,importance=20});
+                            authority="agreement",source="server",deadline=c.tick+1000000,importance=20});
                         Require(opened.GetProperty("applied").GetBoolean(),"Previously settled order.");
                         p.Order=job.Id;
                         p.Condition=stage;
@@ -236,93 +237,101 @@ namespace VillageSample
                 });
 
             internal static Task<bool> Stop(string save,string identity,Job job,Step s,Site position) =>
-                Run(save,identity,async c =>
+                Run(save,identity,c => c.Stopped(job,s,position));
+
+            async Task<bool> Stopped(Job job,Step s,Site position)
+            {
+                var c=this;
+                Require(c.person.Order==job.Id && c.person.Pending==s.Token,"Wrong journey.");
+                var mind=await c.Mind();
+                var step=mind.GetProperty("step");
+                Require(s.Actor==c.actor &&
+                    step.GetProperty("token").GetString()==s.Token && !step.TryGetProperty("work",out _),
+                    "Wrong journey.");
+                string origin=mind.GetProperty("place").GetString();
+                string destination=step.GetProperty("destination").GetString();
+                // The simulation holds a limited number of places, so a villager's last stop is moved here.
+                // Interrupted again on the way out of one, they stop at the other.
+                string siteId=c.Node("stop/a");
+                if (origin==siteId) siteId=c.Node("stop/b");
+                await c.Site(siteId);
+                // Routes seen from its last position do not hold here.
+                await c.Disconnect(siteId);
+                // The measured threshold lies on this segment. No future traversal
+                // is authorized by that fact. Keep these links closed to planning.
+                foreach(var (from,to) in new[]{(origin,siteId),(siteId,destination)})
                 {
-                    var mind=await c.Mind();
-                    var step=mind.GetProperty("step");
-                    Require(c.person.Order==job.Id && c.person.Pending==s.Token && s.Actor==c.actor &&
-                        step.GetProperty("token").GetString()==s.Token && !step.TryGetProperty("work",out _),
-                        "Wrong journey.");
-                    string origin=mind.GetProperty("place").GetString();
-                    string destination=step.GetProperty("destination").GetString();
-                    // The simulation holds a limited number of places, so a villager's last stop is moved here.
-                    // Interrupted again on the way out of one, they stop at the other.
-                    string siteId=c.Node("stop/a");
-                    if (origin==siteId) siteId=c.Node("stop/b");
-                    await c.Site(siteId);
-                    // Routes seen from its last position do not hold here.
-                    await c.Disconnect(siteId);
-                    // The measured threshold lies on this segment. No future traversal
-                    // is authorized by that fact. Keep these links closed to planning.
-                    foreach(var (from,to) in new[]{(origin,siteId),(siteId,destination)})
-                    {
-                        await c.Change("connect",from,to);
-                        await c.Passage(from,to,false);
-                        c.map.Closed.Add(from+">"+to);
-                    }
-                    var result=await c.cli.Call("stopJourney",new {world=c.map.World,eventId="stop/"+s.Token,
-                        actorId=c.actor,revision=0,token=s.Token,origin,destination,siteId,tick=c.tick,
-                        mapRevision=c.map.Revision,reason="passageInterrupted"});
-                    Require(result.GetProperty("applied").GetBoolean() &&
-                        (await c.Mind()).GetProperty("place").GetString()==siteId,"Position unconfirmed.");
-                    await c.ReleaseStations();
-                    c.person.StopSite=siteId;
-                    c.person.StopPosition=position;
-                    c.person.Pending=null;
-                    return true;
-                });
+                    await c.Change("connect",from,to);
+                    await c.Passage(from,to,false);
+                    c.map.Closed.Add(from+">"+to);
+                }
+                var result=await c.cli.Call("stopJourney",new {world=c.map.World,eventId="stop/"+s.Token,
+                    actorId=c.actor,revision=0,token=s.Token,origin,destination,siteId,tick=c.tick,
+                    mapRevision=c.map.Revision,reason="passageInterrupted"});
+                Require(result.GetProperty("applied").GetBoolean() &&
+                    (await c.Mind()).GetProperty("place").GetString()==siteId,"Position unconfirmed.");
+                await c.ReleaseStations();
+                c.person.StopSite=siteId;
+                c.person.StopPosition=position;
+                c.person.Pending=null;
+                return true;
+            }
 
             internal static Task<Outcome> Settle(string save,string identity,Job job,Step receipt,bool success,long elapsed,bool full) =>
-                Run(save,identity,async c =>
+                Run(save,identity,c => c.Settled(job,receipt,success,elapsed,full));
+
+            async Task<Outcome> Settled(Job job,Step receipt,bool success,long elapsed,bool full)
+            {
+                var c=this;
+                var p=c.person;
+                Require(p.Order==job.Id && p.Pending==receipt.Token,"Unmatched receipt.");
+                var mind=await c.Mind();
+                var step=mind.GetProperty("step");
+                string verb=receipt.Offer.Verb;
+                Require(receipt.Actor==c.actor &&
+                    step.GetProperty("token").GetString()==receipt.Token,"Unmatched receipt.");
+                long due=step.GetProperty("dueTick").GetInt64();
+                long started=due-(verb=="walk"?step.GetProperty("travelTicks").GetInt64():receipt.Offer.Duration);
+                await c.Advance(Math.Max(due,started+elapsed));
+                Require((await c.Mind()).GetProperty("waiting").GetBoolean(),"Early receipt.");
+                string site=step.GetProperty("destination").GetString();
+                object data=new {actorId=c.actor,token=p.Pending,success};
+                if (verb=="walk" && success)
+                    data=new {actorId=c.actor,token=p.Pending,success,elapsed=Math.Max(1,elapsed)};
+                if (step.TryGetProperty("work",out var w))
                 {
-                    var p=c.person;
-                    var mind=await c.Mind();
-                    var step=mind.GetProperty("step");
-                    string verb=receipt.Offer.Verb;
-                    Require(receipt.Actor==c.actor && p.Order==job.Id && p.Pending==receipt.Token &&
-                        step.GetProperty("token").GetString()==receipt.Token,"Unmatched receipt.");
-                    long due=step.GetProperty("dueTick").GetInt64();
-                    long started=due-(verb=="walk"?step.GetProperty("travelTicks").GetInt64():receipt.Offer.Duration);
-                    await c.Advance(Math.Max(due,started+elapsed));
-                    Require((await c.Mind()).GetProperty("waiting").GetBoolean(),"Early receipt.");
-                    string site=step.GetProperty("destination").GetString();
-                    object data=new {actorId=c.actor,token=p.Pending,success};
-                    if (verb=="walk" && success)
-                        data=new {actorId=c.actor,token=p.Pending,success,elapsed=Math.Max(1,elapsed)};
-                    if (step.TryGetProperty("work",out var w))
-                    {
-                        string condition=w.GetProperty(success?"output":"input").GetString();
-                        object work=success ? new {orderId=job.Id,subjectId="ticket/"+job.Id,quantity=1,siteId=site,source="server",condition} :
-                            new {orderId=job.Id,subjectId="ticket/"+job.Id,quantity=1,siteId=site,source="server",condition,
-                                failure=verb=="deposit" && full?"destinationFull":"interrupted"};
-                        data=new {actorId=c.actor,token=p.Pending,success,work};
-                        p.Condition=condition;
-                    }
-                    var result=await c.cli.Call("respondAutonomy",data);
-                    string kind=result.GetProperty("kind").GetString();
-                    Require(result.GetProperty("actorId").GetString()==c.actor &&
-                        result.GetProperty("step").GetProperty("token").GetString()==p.Pending &&
-                        (success ? kind==(verb switch {"walk"=>"arrived","rest"=>"completed","deposit"=>"delivered",_=>"processed"})
-                           : kind is "refused" or "declined" or "blocked"),"Unexpected settlement.");
-                    await c.ReleaseStations();
-                    p.Pending=null;
-                    if (success && verb=="rest")
-                    {
-                        if (p.Rest!=null) c.map.Used.Add(p.Rest.Target);
-                        await c.EndRest();
-                    }
-                    if (success && verb=="deposit")
-                    {
-                        p.Last=job.Id;
-                        p.Order=null;
-                        p.Completed++;
-                        // No host executor remains after delivery. Do not promise an unobserved journey.
-                        await c.Disconnect(site);
-                        await c.Advance(c.tick+1);
-                    }
-                    int trips=(await c.cli.Call("routeStatus",new {actorId=c.actor,siteId=site})).GetProperty("history").GetArrayLength();
-                    return new Outcome(success?"completed":"declined",await c.Energy(),trips);
-                });
+                    string condition=w.GetProperty(success?"output":"input").GetString();
+                    object work=success ? new {orderId=job.Id,subjectId="ticket/"+job.Id,quantity=1,siteId=site,source="server",condition} :
+                        new {orderId=job.Id,subjectId="ticket/"+job.Id,quantity=1,siteId=site,source="server",condition,
+                            failure=verb=="deposit" && full?"destinationFull":"interrupted"};
+                    data=new {actorId=c.actor,token=p.Pending,success,work};
+                    p.Condition=condition;
+                }
+                var result=await c.cli.Call("respondAutonomy",data);
+                string kind=result.GetProperty("kind").GetString();
+                Require(result.GetProperty("actorId").GetString()==c.actor &&
+                    result.GetProperty("step").GetProperty("token").GetString()==p.Pending &&
+                    (success ? kind==(verb switch {"walk"=>"arrived","rest"=>"completed","deposit"=>"delivered",_=>"processed"})
+                       : kind is "refused" or "declined" or "blocked"),"Unexpected settlement.");
+                await c.ReleaseStations();
+                p.Pending=null;
+                if (success && verb=="rest")
+                {
+                    if (p.Rest!=null) c.map.Used.Add(p.Rest.Target);
+                    await c.EndRest();
+                }
+                if (success && verb=="deposit")
+                {
+                    p.Last=job.Id;
+                    p.Order=null;
+                    p.Completed++;
+                    // No host executor remains after delivery. Do not promise an unobserved journey.
+                    await c.Disconnect(site);
+                    await c.Advance(c.tick+1);
+                }
+                int trips=(await c.cli.Call("routeStatus",new {actorId=c.actor,siteId=site})).GetProperty("history").GetArrayLength();
+                return new Outcome(success?"completed":"declined",await c.Energy(),trips);
+            }
         }
     }
 }
