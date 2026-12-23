@@ -10,10 +10,9 @@ is built elsewhere and turned a quarter, and the smith must find it.
 import json
 from pathlib import Path
 import sys
-import time
 
 from editor import ROOT, Refused, Session, wait
-from timber import hire, receipts, resident
+from timber import beside, hire, picture, receipts, resident
 
 PERSON = "villagersample:resident-bera"
 # Site.cs builds the workshops at these places.
@@ -44,7 +43,9 @@ def forge(s, done):
     assert hammers(s, STORES[place]) == 0
     start = len(receipts(s))
     s.command("time calendarspeedmul 1", "")
+    beside(s, PERSON)  # Orders are given in person, wherever the workshop is.
     s.command(ask(s), "Copper hammer ordered.")
+    s.aim(LOOKS[place], STANDS[place])
     seen = []
 
     def finished():
@@ -78,7 +79,7 @@ def main(simulation):
         print("PASS refused a workshop that cannot be reached", flush=True)
 
         report["first workshop"] = forge(s, 1)
-        s.photo("first-workshop")
+        picture(s, PERSON, "first-workshop")
         print("PASS made a hammer in the first workshop", flush=True)
 
         # The hearth is still warm, or else the supplies are missing. Both name this anvil.
@@ -86,11 +87,9 @@ def main(simulation):
         assert bera(s)[1]["orders"] == "1" and hammers(s, STORES[0]) == 1
         print("PASS refused a used workshop, and said why", flush=True)
 
-        s.aim(LOOKS[1], STANDS[1])
-        time.sleep(1)
         s.command("testsite second", "Site ready.")
         report["second workshop"] = forge(s, 2)
-        s.photo("second-workshop")
+        picture(s, PERSON, "second-workshop")
         assert hammers(s, STORES[0]) == 1
         s.stop()
         print("PASS found the second workshop and made a hammer there", flush=True)

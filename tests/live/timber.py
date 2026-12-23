@@ -29,10 +29,14 @@ def resident(s, code):
     return found[0]["id"], {k.removeprefix("village:"): v for k, v in found[0]["watched"].items()}
 
 
-def picture(s, code, name):
-    """The villager from a few steps away."""
+def beside(s, code):
+    """The player stands a few steps from the villager and looks at them."""
     at = s.api("entities?code=" + code)["server"][0]
     s.aim((at["x"], at["y"] + 1, at["z"]), (at["x"] + 2, at["y"], at["z"] + 3))
+
+
+def picture(s, code, name):
+    beside(s, code)
     s.photo(name)
 
 
