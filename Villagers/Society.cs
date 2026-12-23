@@ -50,10 +50,19 @@ namespace VillageSample
         const string Unopened = "Society Sim could not open its file.";
         async Task<JsonElement> Read(string stopped = "Society Sim stopped.")
         {
-            var line = await child.StandardOutput.ReadLineAsync(token).ConfigureAwait(false);
+            return Answer(await child.StandardOutput.ReadLineAsync(token).ConfigureAwait(false), stopped);
+        }
+
+        // A simulation that ends while it writes leaves half a line. That is no answer either.
+        internal static JsonElement Answer(string line, string stopped)
+        {
             if (line == null) throw new InvalidDataException(stopped);
-            using var doc = JsonDocument.Parse(line);
-            return doc.RootElement.Clone();
+            try
+            {
+                using var doc = JsonDocument.Parse(line);
+                return doc.RootElement.Clone();
+            }
+            catch (JsonException e) { throw new InvalidDataException(stopped, e); }
         }
 
         // The simulation answered and said no. A stopped or unreadable simulation is a different failure.

@@ -185,6 +185,12 @@ static class SessionTests
         using (var third=await SpecialistTests.Hire("cook",Id()))
             check(Society.ResidentClock.Engine!=engine && !Alive(engine),"another save gets its own engine");
 
+        // #160. The engine can end while it writes.
+        foreach (string line in new[] {null,"","{\"id\":1,\"ok\":tr","{\"id\":1,\"result\":{\"act"})
+            try { Society.Answer(line,"stopped"); throw new Exception("Half an answer was accepted"); }
+            catch (InvalidDataException e) { check(e.Message=="stopped","half an answer is no answer"); }
+        check(Society.Answer("{\"id\":1}","stopped").GetProperty("id").GetInt32()==1,"a whole answer is read");
+
         // Lose the engine during a call, at different moments. The result lands exactly once.
         for (int delay=0;delay<60;delay+=12)
         {
