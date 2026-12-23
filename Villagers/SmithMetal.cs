@@ -197,7 +197,9 @@ namespace VillageSample
                 VerifySmith(temp<forge.MaxTemperature,"Forge cannot reach working heat");
                 return false;
             }
-            if (temp<Math.Min(700,forge.MaxTemperature)) return false;
+            // Copper cools below its working heat in half a game hour. Take it out at
+            // nearly the full heat of the forge, so 38 blows fit in on a short day too.
+            if (temp<Math.Min(740,forge.MaxTemperature-10)) return false;
             UseTool(pack[4],"tongs");
             TransferGoods(forge.WorkItemSlot,pack[2]);
             b.Metal=pack[2].Itemstack;

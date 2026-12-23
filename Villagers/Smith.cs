@@ -196,7 +196,7 @@ namespace VillageSample
                 }
                 if (path!=null) Halt();
                 Pos.Yaw=(float)Math.Atan2(a.Site.X+.5-Pos.X,a.Site.Z+.5-Pos.Z);
-                if (a.Time-b.Last<(verb=="shape" ? .75f : .3f)) return;
+                if (a.Time-b.Last<(verb=="shape" ? .5f : .3f)) return;
                 b.Last=a.Time;
                 VerifySmith(InspectSmith(b,owner).SequenceEqual(b.Stations),"Workshop changed");
                 Write("unsettled",a.Intent.Token);
