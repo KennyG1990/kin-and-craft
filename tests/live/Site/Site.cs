@@ -17,9 +17,88 @@ namespace VillageTestSite
 
         public override void StartServerSide(ICoreServerAPI api)
         {
+            Watch(api);
             api.ChatCommands.Create("testsite").RequiresPlayer().RequiresPrivilege(Privilege.controlserver)
                 .WithDescription("Prepare the village test site.").WithArgs(api.ChatCommands.Parsers.Word("op"))
                 .HandleWith(args => Run(api, (string)args[0]));
+        }
+
+        // What a player does with a right click on a villager, and with the tabs of the window that opens.
+        public override void StartClientSide(Vintagestory.API.Client.ICoreClientAPI api)
+        {
+            api.ChatCommands.Create("testpeople").WithDescription("Open the list of villagers, or click on a row.")
+                .WithArgs(api.ChatCommands.Parsers.OptionalInt("row", -1)).HandleWith(args => People(api, (int)args[0]));
+            api.ChatCommands.Create("testclick").WithDescription("Click on the villager in view, or on a tab.")
+                .WithArgs(api.ChatCommands.Parsers.OptionalInt("tab", -1), api.ChatCommands.Parsers.OptionalWord("topic"))
+                .HandleWith(args =>
+                {
+                    const System.Reflection.BindingFlags inside = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                    var self = api.World.Player;
+                    var window = api.Gui.OpenedGuis.FirstOrDefault(g => g.GetType().Name == "VillagerWindow");
+                    if ((int)args[0] < 0)
+                    {
+                        // The client itself looks only while somebody plays in the view of the editor.
+                        BlockSelection wall = null;
+                        EntitySelection view = null;
+                        api.World.RayTraceForSelection(self.Entity.Pos.XYZ.Add(self.Entity.LocalEyePos), self.Entity.Pos.Pitch, self.Entity.Pos.Yaw,
+                            self.WorldData.PickingRange, ref wall, ref view, null, e => e.IsInteractable && e != self.Entity);
+                        if (view?.Entity is not { } who || who.GetType().Name != "Resident")
+                            return TextCommandResult.Error("No villager in view.");
+                        who.OnInteract(self.Entity, self.InventoryManager.ActiveHotbarSlot, view.HitPosition, EnumInteractMode.Interact);
+                        window = api.Gui.OpenedGuis.FirstOrDefault(g => g.GetType().Name == "VillagerWindow");
+                        return window == null ? TextCommandResult.Error("Nothing opened.") : TextCommandResult.Success("Opened.");
+                    }
+                    if (window == null) return TextCommandResult.Error("The window is closed.");
+                    window.GetType().GetMethod("Turn", inside).Invoke(window, new object[] { (int)args[0] });
+                    if ((int)args[0] == 1 && args[1] is string hours)
+                        window.GetType().GetMethod("Shift", inside).Invoke(window, new object[] { double.Parse(hours, System.Globalization.CultureInfo.InvariantCulture) });
+                    else if (args[1] is string topic) window.GetType().GetMethod("Ask", inside).Invoke(window, new object[] { topic, topic });
+                    return TextCommandResult.Success("Turned.");
+                });
+        }
+
+        // Opens or closes the list of villagers, as its key does. With a number it clicks on that row.
+        static TextCommandResult People(Vintagestory.API.Client.ICoreClientAPI api, int row)
+        {
+            if (row < 0) return api.Input.HotKeys["village"].Handler(null) ? TextCommandResult.Success("Turned.") : TextCommandResult.Error("Nothing happened.");
+            var window = api.Gui.OpenedGuis.First(g => g.GetType().Name == "VillageWindow");
+            ((GuiElementFlatList)window.SingleComposer.GetElement("people")).onLeftClick(row);
+            return TextCommandResult.Success("Turned.");
+        }
+
+        // Gives everyone these traits, so that a trial can compare them.
+        static TextCommandResult Traits(ICoreServerAPI api, string traits)
+        {
+            foreach (var who in api.World.LoadedEntities.Values.Where(e => e.Alive && e.GetType().Name == "Resident"))
+                who.WatchedAttributes.SetString("village:traits", traits);
+            return TextCommandResult.Success("Site ready.");
+        }
+
+        // How many seconds everyone spent on each activity since the last time somebody asked, and how fast they walked.
+        static readonly Dictionary<string, float> times = new();
+        static readonly Dictionary<long, (Vec3d From, float Since)> walks = new();
+        static void Watch(ICoreServerAPI api) => api.Event.RegisterGameTickListener(dt =>
+        {
+            foreach (var who in api.World.LoadedEntities.Values.Where(e => e.Alive && e.GetType().Name == "Resident"))
+            {
+                if (who.WatchedAttributes.GetString("village:activity") is not { } now) continue;
+                times[now] = times.GetValueOrDefault(now) + dt;
+                if (!now.StartsWith("Walking", StringComparison.Ordinal)) { walks.Remove(who.EntityId); continue; }
+                var (from, since) = walks.TryGetValue(who.EntityId, out var walk) ? walk : (who.Pos.XYZ, -dt);
+                since += dt;
+                if (since < .25f) { walks[who.EntityId] = (from, since); continue; }
+                double far = who.Pos.XYZ.HorizontalSquareDistanceTo(from);
+                walks[who.EntityId] = (who.Pos.XYZ, 0);
+                if (far < .04) continue; // They stood still, or turned round.
+                times["blocks"] = times.GetValueOrDefault("blocks") + (float)Math.Sqrt(far);
+                times["moving"] = times.GetValueOrDefault("moving") + since;
+            }
+        }, 20);
+        static TextCommandResult Times()
+        {
+            string all = string.Join("|", times.Select(t => t.Key + "=" + t.Value.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)));
+            times.Clear();
+            return TextCommandResult.Success("Times|" + all);
         }
 
         static TextCommandResult Run(ICoreServerAPI api, string op)
@@ -29,6 +108,8 @@ namespace VillageTestSite
                 name != Environment.GetEnvironmentVariable("VSLIVE_TEST_WORLD") || api.World.AllOnlinePlayers.Length != 1)
                 return TextCommandResult.Error("Only for a disposable test world.");
             var player = api.World.AllOnlinePlayers[0];
+            if (op.StartsWith("traits:", StringComparison.Ordinal)) return Traits(api, op[7..]);
+            if (op == "times") return Times();
             return op switch
             {
                 "build" => Build(api.World),

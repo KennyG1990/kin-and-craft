@@ -32,6 +32,7 @@ namespace VillageSample
             ambientOwner = null;
             ambientMoving = false;
             ambientVisitingPeer = false;
+            ambientToBed = false;
             ambientLabel = null;
             ambientClock = 0;
             ambientTravelTime = 0;
@@ -57,6 +58,7 @@ namespace VillageSample
             ambientOwner = null;
             ambientMoving = false;
             ambientVisitingPeer = false;
+            ambientToBed = false;
             ambientLabel = null;
             ambientTravelTime = 0;
             ambientPause = 2.0f;
@@ -66,8 +68,10 @@ namespace VillageSample
         void ArriveAmbient()
         {
             if (path != null) Halt();
+            if (ambientToBed && Adjacent(ambientRoute.Site)) bedPause = 0;
             ambientRoute = null;
             ambientMoving = false;
+            ambientToBed = false;
             ambientLabel = null;
             ambientTravelTime = 0;
             ambientPause = 2.5f;
@@ -148,11 +152,12 @@ namespace VillageSample
 
         void AmbientTick(float dt, Membership authority)
         {
+            if (BedTime(dt, authority)) return;
             if (ambientGreetCooldown > 0) ambientGreetCooldown = Math.Max(0, ambientGreetCooldown - dt);
 
             if (ambientMoving)
             {
-                if (authority == null || !authority.LivingEnabled)
+                if (authority == null || !authority.LivingEnabled && !ambientToBed)
                 {
                     StopAmbient();
                     return;
@@ -178,7 +183,7 @@ namespace VillageSample
                     return;
                 if (!string.IsNullOrEmpty(ambientLabel) && Read("activity") != ambientLabel)
                     Write("activity", ambientLabel);
-                if (AmbientAtTarget(ambientRoute.Site))
+                if (ambientToBed ? Adjacent(ambientRoute.Site) : AmbientAtTarget(ambientRoute.Site))
                 {
                     ArriveAmbient();
                     return;
@@ -188,10 +193,15 @@ namespace VillageSample
                     path.OnGameTick(dt);
                     return;
                 }
+                if ((ambientToBed ? Bedside(ambientOwner, ambientRoute.Site) : ambientRoute.Site) is not { } spot)
+                {
+                    CancelAmbientMove();
+                    return;
+                }
                 var candidate = new WaypointsTraverser(this);
-                var dest = new Vec3d(ambientRoute.Site.X + .5, ambientRoute.Site.InternalY, ambientRoute.Site.Z + .5);
+                var dest = new Vec3d(spot.X + .5, spot.InternalY, spot.Z + .5);
                 path = candidate;
-                if (!candidate.NavigateTo_Async(dest, .028f, .35f, ArriveAmbient, CancelAmbientMove, CancelAmbientMove,
+                if (!candidate.NavigateTo_Async(dest, .8f * Stride, .35f, ArriveAmbient, CancelAmbientMove, CancelAmbientMove,
                         searchDepth: 1024) && path == candidate)
                 {
                     CancelAmbientMove();
@@ -222,7 +232,7 @@ namespace VillageSample
                 {
                     Write("ambient", "balanced-greet");
                     Write("activity", "Greeting a visitor");
-                    ambientGreetCooldown = 8.0f;
+                    ambientGreetCooldown = (float)(8 / Math.Max(.01, Nature.Greet));
                     ambientPause = 3.0f;
                     ambientClock = 0;
                     return;

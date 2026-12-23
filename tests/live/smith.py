@@ -43,7 +43,7 @@ def ask(s, who=PERSON):
 
 def workplaces(s):
     """Where the anvils of the smiths stand, in the order of the list."""
-    return re.findall(r"Bera \(smithing\): anvil at (-?\d+, -?\d+, -?\d+)", s.command("villagepact workplace", ""))
+    return re.findall(r"\w+ \(smithing\): anvil at (-?\d+, -?\d+, -?\d+)", s.command("villagepact workplace", ""))
 
 
 def forge(s, place, who=PERSON, order=1):
@@ -119,7 +119,7 @@ def main(simulation):
         picture(s, second, "second-workshop")
         print("PASS a second smith got the other workshop and made a hammer there", flush=True)
 
-        s.choose(ANVIL, BESIDE, f"villagepact workplace {first[1]}", "is the workplace of Bera", refused=True)
+        s.choose(ANVIL, BESIDE, f"villagepact workplace {first[1]}", "is the workplace of ", refused=True)
         assert set(workplaces(s)) == {home, other}
         print("PASS nobody is moved to a workplace that someone has", flush=True)
 

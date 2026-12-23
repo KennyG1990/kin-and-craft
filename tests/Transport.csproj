@@ -31,6 +31,9 @@
     <Compile Include="../Villagers/SmithShop.cs" />
     <Compile Include="../Villagers/TradePlaces.cs" />
     <Compile Include="../Villagers/Workshops.cs" />
+    <Compile Include="../Villagers/Traits.cs" />
+    <Compile Include="../Villagers/Names.cs" />
+    <Compile Include="../Villagers/VillagerPage.cs" />
     <Compile Include="../Villagers/Ways.cs" />
     <Compile Include="../Villagers/OrderNote.cs" />
   </ItemGroup>

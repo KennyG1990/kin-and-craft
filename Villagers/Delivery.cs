@@ -278,7 +278,7 @@ namespace VillageSample
                 return;
             }
             if (a.Choice != null && !AcceptChoice(a)) return;
-            a.Time += dt;
+            a.Time += dt * Pace(a);
             var verb = a.Intent.Offer.Verb;
             if (verb == "walk")
             {

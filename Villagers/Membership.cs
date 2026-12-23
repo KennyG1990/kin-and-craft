@@ -298,12 +298,13 @@ namespace VillageSample
             if (face == null) return false;
             var foot = p.AddCopy(face);
             bool Clear(BlockPos cell) => map.GetChunkAtBlockPos(cell) != null && map.GetBlock(cell).Id==0;
+            // They get in and out beside the head.
             bool Approach(BlockPos cell) => BlockFacing.HORIZONTALS.Any(side => {
                 var next = cell.AddCopy(side);
                 return Resident.Footing(map,next) && Allowed(next);
             });
             return Allowed(foot) && map.GetBlock(foot).Code.ToString() == code.Replace("-head-", "-feet-") &&
-                Clear(p.UpCopy()) && Clear(foot.UpCopy()) && (Approach(p) || Approach(foot));
+                Clear(p.UpCopy()) && Clear(foot.UpCopy()) && Approach(p);
         }
 
         static string OrderOf(string word) => word switch { "hammer"=>"smith", "timber"=>"arborist",
@@ -588,7 +589,7 @@ namespace VillageSample
                 reviewed = null;
                 var p = who.CurrentBlockSelection?.Position;
                 Require(p != null && who.Entity.Pos.SquareDistanceTo(p.X+.5,p.Y,p.Z+.5)<=25 && Available(v,who,Place(p)),
-                    "Look at the head of an available bed in this village.");
+                    "Look at the head of an available bed in this village. It needs a clear place to stand beside the head.");
                 bed = Place(p);
                 return $"Selected bed {Location(p)}.";
             }

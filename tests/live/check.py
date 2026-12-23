@@ -79,7 +79,7 @@ def stand_in(world, save, game, port, mode, *options):
                 self.send(dict(replies=[] if text == "/silent" else
                                [dict(text="Done " + text, type="CommandError" if early else "CommandSuccess")]))
             else:
-                self.send(dict(phase="in world", world=world, process=up and state["engine"].pid, paused=False))
+                self.send(dict(phase="in world", world=world, process=up and state["engine"].pid, paused=False, shown=[0, 0, 0], yaw=0, pitch=0))
 
         def send(self, value):
             data = json.dumps(value).encode()
@@ -213,6 +213,11 @@ def main(temp):
                     check(False, why)
                 except AssertionError as problem:
                     check(problem.refused == (text == "never"), why)
+            chat = s.out / "data/Logs/client-chat.log"
+            chat.parent.mkdir()
+            chat.write_text("1.1.2026 [Chat] Done before @ 0\n")
+            threading.Timer(2, lambda: chat.open("a").write("1.1.2026 [Chat] Done late @ 0\n")).start()
+            check(s.command("silent", "Done") == "Done late", "an answer that comes late counts")
             check(not leftover.exists(), "a sign-in left by a killed run is removed")
             taken = editor.Session.__new__(Trial)
             taken.home = s.home

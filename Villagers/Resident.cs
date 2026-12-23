@@ -22,7 +22,7 @@ namespace VillageSample
         void Stat(string key, int n) => WatchedAttributes.SetInt(Key + key, n);
         public override string GetName() => Read("name") == "" ? base.GetName() : Read("name");
         public override string GetInfoText() =>
-            $"{Read("trade")} · {Read("activity")}\n{Read("story")}\n{(Read("trade")=="Miller" ? $"Milling {Stat("milling")}/10 · " : "")}{Read("memory")}{Read("smithProblem")}{Read("arboristProblem")}{Read("potterProblem")}{Read("glassProblem")}{Read("cookProblem")}{Read("bakerProblem")}";
+            $"{Read("trade")} · {Read("activity")}\n{TraitNames()}\n{Read("story")}\n{(Read("trade")=="Miller" ? $"Milling {Stat("milling")}/10 · " : "")}{Read("memory")}{Read("smithProblem")}{Read("arboristProblem")}{Read("potterProblem")}{Read("glassProblem")}{Read("cookProblem")}{Read("bakerProblem")}";
 
         public override void OnEntitySpawn()
         {
@@ -30,7 +30,12 @@ namespace VillageSample
             if (Api.Side != EnumAppSide.Server || Read("identity") != "") return;
             bool nell = Code.Path == "resident-nell";
             Write("identity", Guid.NewGuid().ToString("N"));
-            if (SetTradeProfile(Code.Path.Substring("resident-".Length))) return;
+            DrawTraits();
+            if (SetTradeProfile(Code.Path.Substring("resident-".Length)))
+            {
+                OwnName();
+                return;
+            }
             Write("name", nell ? "Nell" : "Orin");
             Write("trade", nell ? "Botanist" : "Miller");
             Write("story", nell
@@ -42,6 +47,7 @@ namespace VillageSample
             Stat("growing", nell ? 8 : 3);
             Stat("energy", Village.ArrivalEnergy(Api, nell ? "nell" : "orin"));
             Write("activity","Available for discussion");
+            OwnName();
         }
 
         public BlockPos Station => new BlockPos(Stat("x"), Stat("y"), Stat("z"), Stat("dimension"));
@@ -189,7 +195,7 @@ namespace VillageSample
 
         bool Follow(WaypointsTraverser walk, List<Vec3d> way, Action fail)
         {
-            walk.FollowRoute(way, .035f, .10f, Halt, fail);
+            walk.FollowRoute(way, Stride, .10f, Halt, fail);
             return walk.Active;
         }
 
@@ -245,11 +251,11 @@ namespace VillageSample
                     // flat test's 400 nodes. Queue one bounded search per approach off-thread.
                     path = candidate;
                     Write("activity", "Finding a route");
-                    if (!candidate.NavigateTo_Async(destination, .035f, requiredFace == null ? .25f : .09f, Halt, Blocked, Blocked,
+                    if (!candidate.NavigateTo_Async(destination, Stride, requiredFace == null ? .25f : .09f, Halt, Blocked, Blocked,
                             searchDepth: 4096) && path == candidate) Blocked();
                     return;
                 }
-                if (candidate.NavigateTo(destination, .035f, .25f, Halt, Blocked, candidate.Stop,
+                if (candidate.NavigateTo(destination, Stride, .25f, Halt, Blocked, candidate.Stop,
                         giveUpWhenNoPath: true, searchDepth: 400))
                 {
                     path = candidate;
@@ -355,18 +361,20 @@ namespace VillageSample
             {
                 if (action != null && !HoldGrind()) SuspendAction();
                 if (Alive && !Assigned && !paused && !HasDelivery && !Settling &&
-                    dayToken == null && Read("dayAction") == "" && MountedOn == null &&
+                    dayToken == null && Read("dayAction") == "" && MountedOn is null or BlockEntityBed &&
                     authority?.DayActive != true && (Read("job") is "" or "done"))
                 {
                     AmbientTick(dt, authority);
                 }
                 else
                 {
+                    GetUp();
                     StopAmbient();
                 }
                 SyncAnimation(sleeping);
                 return;
             }
+            GetUp();
             if (dispatchAt>0)
             {
                 if (World.Calendar.TotalHours<dispatchAt)

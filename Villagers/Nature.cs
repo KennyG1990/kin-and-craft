@@ -1,0 +1,68 @@
+using System;
+using System.Globalization;
+using System.Linq;
+using Vintagestory.API.Common;
+using Vintagestory.API.Config;
+
+namespace VillageSample
+{
+    // #170. What somebody is like, and how that shows in walking, working, sleeping and greeting.
+    public partial class Resident
+    {
+        static TraitList traitList;
+        Character nature;
+        string natureOf;
+
+        TraitList KnownTraits()
+        {
+            if (traitList != null) return traitList;
+            try { return traitList = TraitList.Read(Api.Assets.TryGet(new AssetLocation("villagersample:config/villagertraits.json")).ToText()); }
+            catch (Exception ex)
+            {
+                Api.Logger.Error("Villagers have no traits. Check villagertraits.json: {0}", ex.Message);
+                return traitList = TraitList.Read("""{"traits":[]}""");
+            }
+        }
+
+        internal Character Nature
+        {
+            get
+            {
+                var saved = Read("traits");
+                if (nature == null || natureOf != saved) nature = KnownTraits().Of(natureOf = saved);
+                return nature;
+            }
+        }
+
+        // Drawn once, also for somebody who arrived before there were traits.
+        void DrawTraits()
+        {
+            if (Api.Side != EnumAppSide.Server || Read("identity") == "" || WatchedAttributes.HasAttribute(Key + "traits")) return;
+            Write("traits", KnownTraits().Choose(Read("identity")));
+        }
+
+        public override void OnEntityLoaded()
+        {
+            base.OnEntityLoaded();
+            DrawTraits();
+            if (Api.Side != EnumAppSide.Server || Read("name") == "") return;
+            Attributes.SetBool(Key + "named", true); // They keep the name from before #164.
+            OwnName();
+        }
+
+        internal Rest Rest => Nature.Rest(Read("identity")) is var own &&
+            double.TryParse(Read("bedtime"), NumberStyles.Float, CultureInfo.InvariantCulture, out var chosen) ? own.At(chosen) : own;
+        float Stride => (float)(.035 * Nature.Walk);
+
+        // Walking has its own speed, sleep takes as long as it takes, and hot metal waits for nobody.
+        float Pace(Execution a)
+        {
+            if (a.Returning || a.Intent.Target == "bed" || a.Intent.Offer.Verb is "walk" or "rest" or "shape") return 1;
+            double awake = double.TryParse(Read("bedLeft"), NumberStyles.Float, CultureInfo.InvariantCulture, out var left) ?
+                World.Calendar.TotalHours - left : -1;
+            return (float)Nature.Work(awake);
+        }
+
+        internal string TraitNames() => string.Join(" · ", Nature.Traits.Select(t => Lang.Get("villagersample:trait-" + t.Code)));
+    }
+}

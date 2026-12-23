@@ -158,7 +158,7 @@ namespace VillageSample
                     b.Aisle=b.Face=null;
                     b.Planned=b.Passed=false;
                 }
-                a.Time+=dt;
+                a.Time+=dt*Pace(a);
                 if (BedStep(a,owner,dt)) return;
                 VerifySmith(a.Time<300 && MayHandle(World,a.Site,owner),"Check "+a.Intent.Target);
                 string verb=a.Intent.Offer.Verb;

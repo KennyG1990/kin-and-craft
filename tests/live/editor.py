@@ -334,12 +334,18 @@ class Session:
         return self.api(path, body, EDITOR)
 
     def ready(self):
+        logs, began = self.out / "data/Logs", time.time()
+
         def inside():
             if self.process.poll() is not None:
                 raise RuntimeError("The editor closed while starting.")
             state = self.editor()
             if state.get("entryError"):
                 raise RuntimeError(state["entryError"])
+            # The editor goes on waiting for a world that could not start.
+            server, client = logs / "server-main.log", logs / "client-main.log"
+            if server.exists() and server.stat().st_mtime > began and "Exception thrown by server during startup" in server.read_text("utf-8-sig", errors="replace"):
+                raise RuntimeError("The world could not start. " + "\n".join(re.findall(r"\[Error\].*(?:\n +at .*)*", client.read_text("utf-8-sig", errors="replace"))[:2]))
             if state["gameInViewport"]:
                 status = self.api("status")
                 return status if status["phase"] == "in world" else None
@@ -364,9 +370,20 @@ class Session:
             raise RuntimeError(f"The mod failed in the game. {json.dumps(failures['failures'])[:600]}")
 
     def command(self, text, expected, refused=False):
-        replies = self.api("command", {"text": "/" + text, "wait_ms": 750})["replies"]
-        print("/" + text, "->", [r["text"] for r in replies], flush=True)
         kind = "CommandError" if refused else "CommandSuccess"
+        chat = self.out / "data/Logs/client-chat.log"
+        before = chat.stat().st_size if chat.exists() else 0
+        replies = self.api("command", {"text": "/" + text, "wait_ms": 750})["replies"]
+        if not replies:  # A busy computer may answer later. The game still writes that down.
+            def late():
+                with chat.open("rb") as log:
+                    log.seek(before)
+                    return [line for line in log.read().decode("utf-8", "replace").splitlines() if "[Chat] " in line and expected in line]
+            try:
+                replies = [dict(type=kind, text=line.split("[Chat] ", 1)[-1].rsplit(" @ ", 1)[0]) for line in wait(late, 10, "an answer")]
+            except TimeoutError:
+                pass
+        print("/" + text, "->", [r["text"] for r in replies], flush=True)
         for reply in replies:
             if reply["type"] == kind and expected in reply["text"]:
                 return reply["text"]

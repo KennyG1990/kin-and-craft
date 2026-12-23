@@ -80,7 +80,7 @@ namespace VillageSample
                 return false;
             }
             if (a.Choice != null && !AcceptChoice(a)) return false;
-            a.Time += dt;
+            a.Time += dt * Pace(a);
             if (a.Intent.Offer.Verb=="walk")
             {
                 if (near)

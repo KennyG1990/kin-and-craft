@@ -56,14 +56,9 @@ namespace VillageSample
 
         long WorkNight(Grant grant,double hour,out double wake)
         {
-            double length=World.Calendar.HoursPerDay;
-            long day=(long)Math.Floor(hour/length);
-            double now=hour-day*length;
-            long night=now>=length*21/24 ? day : now<length/4 ? day-1 : -1;
-            wake=(night+1)*length+length/4;
-            // An hour is enough to finish what is ready in the morning. With less than that they stay up.
-            if (grant.Terms.Ends-grant.Terms.Starts<=8.01 || wake+1>grant.Terms.Ends) night=-1;
-            return night;
+            // An hour is enough to finish what is ready in the morning.
+            long night=Rest.Night(hour,World.Calendar.HoursPerDay,grant.Terms.Ends-1,out wake);
+            return grant.Terms.Ends-grant.Terms.Starts<=8.01 ? -1 : night;
         }
 
         // A lit kiln or bloomery runs independently. At a calendar boundary, or after some

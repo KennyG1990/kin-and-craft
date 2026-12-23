@@ -12,7 +12,7 @@ flour with the worker. Select the chest named in the alert and use the original 
 Diagnostic logs and the test room survey use absolute world positions.
 
 * **Housing.** An absent bed head or a block above it triggers a request. Restore the
-  bed and leave headroom and a clear standing space beside it. The resident checks
+  bed and leave headroom and a clear standing space beside its head. The resident checks
   local access again before reporting the repair. This does not test the entire route
   or put the resident to sleep. A housing-only agreement permits this report.
 * **Work.** If the destination fills while the miller is carrying flour, the miller

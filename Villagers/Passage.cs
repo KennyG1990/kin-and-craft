@@ -209,11 +209,11 @@ namespace VillageSample
                     }
                     bool moving;
                     if (g.Crossing)
-                        moving = walk.WalkTowards(point, .035f, .09f, Halt, Fail);
+                        moving = walk.WalkTowards(point, Stride, .09f, Halt, Fail);
                     else if ((g.Missed > 0 || !Footing(Pos.AsBlockPos)) && ClearApproach(g.At, g.Entry, owner) is { } way)
                         moving = Follow(walk, way, Fail);
                     else
-                        moving = walk.NavigateTo_Async(point, .035f, .09f, Halt, Fail, Fail, searchDepth: 4096);
+                        moving = walk.NavigateTo_Async(point, Stride, .09f, Halt, Fail, Fail, searchDepth: 4096);
                     if (!moving && path == walk) Fail();
                 }
                 return true;

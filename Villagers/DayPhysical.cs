@@ -33,6 +33,7 @@ namespace VillageSample
 
         internal void LeaveShift(int energy,DayIntent last,BlockPos head)
         {
+            GetUp();
             if (dayToken==null && Read("activity")=="Agreement ended" &&
                 !Attributes.HasAttribute(Key+"sleep")) return;
             StopTravel();
@@ -53,6 +54,14 @@ namespace VillageSample
 
         void ReleaseBed()
         {
+            if (MountedOn is BlockEntityBed {MountedBy: { } other} && other!=this)
+            {
+                // Somebody else lay down in it before this villager was back in the world.
+                MountedOn=null;
+                WatchedAttributes.RemoveAttribute("mountedOn");
+                Attributes.RemoveAttribute(Key+"sleep");
+                return;
+            }
             if (MountedOn is BlockEntityBed bed && bed.MountedBy==this && Attributes.HasAttribute(Key+"sleep") && TryUnmount())
             {
                 bed.MarkDirty(true);

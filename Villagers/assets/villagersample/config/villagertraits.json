@@ -1,0 +1,23 @@
+{
+  "traits": [
+    { "code": "quick",       "kind": "good",  "walk": 1.2 },
+    { "code": "hardworking", "kind": "good",  "work": 1.2 },
+    { "code": "shortsleeper","kind": "good",  "sleep": 6 },
+    { "code": "friendly",    "kind": "good",  "greet": 3 },
+    { "code": "slow",        "kind": "bad",   "walk": 0.8 },
+    { "code": "easygoing",   "kind": "bad",   "work": 0.8 },
+    { "code": "longsleeper", "kind": "bad",   "sleep": 10 },
+    { "code": "slowstarter", "kind": "bad",   "morning": 0.5 },
+    { "code": "gruff",       "kind": "bad",   "greet": 0.2 },
+    { "code": "nightowl",    "kind": "mixed", "bedtime": 25 },
+    { "code": "earlyriser",  "kind": "mixed", "bedtime": 20 }
+  ],
+  "exclude": [
+    ["quick", "slow"],
+    ["hardworking", "easygoing"],
+    ["shortsleeper", "longsleeper"],
+    ["friendly", "gruff"],
+    ["nightowl", "earlyriser"],
+    ["earlyriser", "slowstarter"]
+  ]
+}

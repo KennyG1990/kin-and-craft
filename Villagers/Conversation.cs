@@ -94,6 +94,12 @@ namespace VillageSample
             return now != null && now.Work.SequenceEqual(facts.Work) && (now with { Work = facts.Work }) == facts;
         }
 
+        // Agreements are made in single player only, for now. The rest of the window works everywhere.
+        internal void Open(Resident person) => VillagerWindow.Show(api, person, chat == null ? null : who => chat.Terms(who), chat == null ? null : chat.OwnWords);
+
+        // From the list of the village.
+        internal void About(Resident person) => VillagerWindow.Show(api, person, null, null, true);
+
         internal Resident LookingAt()
         {
             if (api.World.Player.CameraMode != EnumCameraMode.FirstPerson) return null;

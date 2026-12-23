@@ -105,7 +105,7 @@ namespace VillageSample
                 return;
             }
             if (a.Choice != null && !AcceptChoice(a)) return;
-            a.Time += dt;
+            a.Time += dt * Pace(a);
             if (a.Intent.Offer.Verb == "walk")
             {
                 if (near)
@@ -191,7 +191,7 @@ namespace VillageSample
                 return;
             }
             if (a.Choice != null && !AcceptChoice(a)) return;
-            a.Time += dt;
+            a.Time += dt * Pace(a);
             if (a.Intent.Offer.Verb == "walk")
             {
                 if (near)

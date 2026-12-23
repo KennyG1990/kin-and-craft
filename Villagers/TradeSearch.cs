@@ -221,6 +221,7 @@ namespace VillageSample
         internal string StartOrder(string duty,IPlayer owner,Site centre,Chosen chosen,out IReadOnlyDictionary<string,Site> places)
         {
             if (CannotStart(duty) is { } busy) throw new InvalidOperationException(busy);
+            GetUp();
             var pack=GetBehavior<EntityBehaviorVillagerInv>()?.Inventory;
             if (duty!="smith" && pack!=null && (pack.Count!=6 || pack.Any(s=>!s.Empty)))
                 throw new InvalidOperationException("Need six free pack slots");

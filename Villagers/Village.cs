@@ -33,11 +33,13 @@ namespace VillageSample
         Conversation conversation;
         ICoreServerAPI server;
         bool ended;
+        internal void Open(Resident person) => conversation?.Open(person);
         public override void StartClientSide(ICoreClientAPI api)
         {
             api.ChatCommands.Create("villageenergy").WithDescription("Show client energy settings for new residents.")
                 .HandleWith(_ => Preview(api));
             conversation = new Conversation(api);
+            _ = new VillageWindow(api, conversation.About);
         }
 
         public override void Dispose()

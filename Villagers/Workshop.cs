@@ -114,7 +114,7 @@ namespace VillageSample
             if (a.Choice != null && !AcceptChoice(a)) return;
             var intent = a.Intent;
             var verb = intent.Offer.Verb;
-            a.Time += dt;
+            a.Time += dt * Pace(a);
             if (verb == "walk")
             {
                 if (PassageStep(a, owner, dt)) return;

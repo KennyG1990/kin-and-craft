@@ -179,7 +179,7 @@ namespace VillageSample
                     a.Returning = a.Intent.Offer.Verb != "walk" && !(a.Intent.Target=="bed" ? Adjacent(a.Site) : AtGlassSite(b, a.Intent.Target));
                     b.Last = 0;
                 }
-                a.Time += dt;
+                a.Time += dt * Pace(a);
                 if (BedStep(a,owner,dt)) return;
                 VerifyGlass(a.Time < 300 && MayHandle(World, a.Site, owner), "Check " + a.Intent.Target);
                 string verb = a.Intent.Offer.Verb;

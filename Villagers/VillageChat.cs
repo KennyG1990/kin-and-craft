@@ -46,8 +46,14 @@ namespace VillageSample
             if (!Local || api.IsGamePaused || panel != null || api.Gui.OpenedGuis.Any(g => g.Focused)) return false;
             var r = talk.LookingAt();
             if (!Valid(r)) return false;
-            Queue(new[] { r }, "", false);
+            talk.Open(r);
             return true;
+        }
+
+        // From the window of a villager. The answers can then come from a language model.
+        internal void OwnWords(Resident r)
+        {
+            if (Valid(r) && panel == null) Queue(new[] { r }, "", false);
         }
 
         TextCommandResult Command(string input)
@@ -212,7 +218,7 @@ namespace VillageSample
             else panel?.PollTerms();
         }
 
-        bool Terms(Resident person)
+        internal bool Terms(Resident person)
         {
             if (!Valid(person) || talk.Pending) return true;
             Close();

@@ -96,6 +96,7 @@ namespace VillageSample
                 "potter" => "Look at the floor of the pit and enter /villagepact kiln first.",
                 _ => $"Look at the {name} where {r.GetName()} will work."
             });
+            r.GetUp(); // They look for the way from where they stand.
             var (places,problem)=r.Settle(duty,who,v.Centre,chosen);
             // They keep what they have if they cannot use everything that the player chose.
             Require(trade.Keeps.All(o=>!chosen.TryGetValue(o.Place,out var at) || places?.GetValueOrDefault(o.Place)==at),problem ?? "That place cannot be used.");
@@ -140,6 +141,10 @@ namespace VillageSample
             {
                 var v=Read();
                 string id=resident.Read("identity");
+                string Place(Site at)=>Location(new BlockPos(at.X,at.Y,at.Z,at.Dimension));
+                var lodging=v?.Active(id,Hour)?.Terms;
+                resident.Settled(lodging?.Owner,lodging?.Bed is { } bed ? Place(bed) : "",
+                    v?.Home(id)?.Sign() is { } sign ? $"{sign.Name} at {Place(sign.At)}" : "");
                 if (v?.Home(id) is not { } home || !Current(resident) || v.Active(id,Hour)?.Terms is not { } terms ||
                     terms.Duty!=home.Duty || api.World.PlayerByUid(v.Owner) is not IServerPlayer owner ||
                     owner.Entity?.Alive!=true || resident.Pos.Dimension!=owner.Entity.Pos.Dimension ||

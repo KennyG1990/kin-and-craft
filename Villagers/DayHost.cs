@@ -59,6 +59,7 @@ namespace VillageSample
             {
                 Require(long.TryParse(id,out long number),"Specify the resident ID.");
                 var r=api.World.GetEntityById(number) as Resident;
+                r?.GetUp();
                 Require(Near(owner,r) && r.MountedOn==null && Permit(r,owner.PlayerUID,"mill")!=null,
                     "Need a nearby contracted miller.");
                 var grant=roster.Active(r.Read("identity"),Hour);
