@@ -411,7 +411,7 @@ class Session:
             raise RuntimeError(f"The game did not stop. {reply['reason']}")
         wait(lambda: not alive(self.engine), 90, "the game to end")
         self.engine = None
-        files = list(self.save.parent.iterdir())
+        files = [f for f in self.save.parent.iterdir() if f.is_file()]  # The editor keeps a ModConfig folder there.
         if files != [self.save] or not self.save.stat().st_size:
             raise RuntimeError(f"The world was not saved cleanly. {[f.name for f in files]}")
 

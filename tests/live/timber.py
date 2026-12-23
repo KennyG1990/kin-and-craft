@@ -29,6 +29,13 @@ def resident(s, code):
     return found[0]["id"], {k.removeprefix("village:"): v for k, v in found[0]["watched"].items()}
 
 
+def picture(s, code, name):
+    """The villager from a few steps away."""
+    at = s.api("entities?code=" + code)["server"][0]
+    s.aim((at["x"], at["y"] + 1, at["z"]), (at["x"] + 2, at["y"], at["z"] + 3))
+    s.photo(name)
+
+
 def ivo(s):
     return resident(s, PERSON)
 
@@ -126,7 +133,7 @@ def main(simulation):
         records["hired"] = record(s)
         report["first order"] = fell(s, 1)
         order = ivo(s)[1]["arboristOrder"]
-        s.photo("first-order")
+        picture(s, PERSON, "first-order")
         s.stop()
         older, records["first save"] = s.out / "older.vcdbs", record(s)
         assert records["first save"] != records["hired"], "The order left no trace in the simulation record"
@@ -149,7 +156,7 @@ def main(simulation):
         back(s, 1, order)
         s.command("testsite plant", "Site ready.")
         report["again from the older save"] = fell(s, 2)
-        s.photo("older-save")
+        picture(s, PERSON, "older-save")
         s.stop()
         assert record(s) not in (records["first save"], records["second save"])
         print("PASS went back with the older save and carried on from there", flush=True)

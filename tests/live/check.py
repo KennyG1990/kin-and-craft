@@ -36,7 +36,7 @@ def stand_in(world, save, game, port, mode, *options):
                                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def stop():
-        save.parent.mkdir(parents=True, exist_ok=True)
+        (save.parent / "ModConfig").mkdir(parents=True, exist_ok=True)
         save.write_bytes(b"world")
         state["engine"].kill()
         state["engine"].wait()

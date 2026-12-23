@@ -13,7 +13,7 @@ import sys
 
 from editor import ROOT, Refused, Session, wait
 from smith import LOOKS, PERSON as SMITH, STANDS, STORES, ask, bera, hammers
-from timber import STAND, STORE, TOOLS, TREE, fell, hire, ivo, logs, order, standing
+from timber import PERSON as ARBORIST, STAND, STORE, TOOLS, TREE, fell, hire, ivo, logs, order, picture, standing
 
 
 def slots(s, chest):
@@ -61,7 +61,7 @@ def forest(s):
     assert now["result"] == "deposit completed" and now["orders"] == "1" and now["arboristOrder"] == ticket, now
     assert logs(s) == 4 and slots(s, TOOLS)[0] == (axe, 1)
     assert f"Village order {ticket}" in log(s)
-    s.photo("carried-on")
+    picture(s, ARBORIST, "carried-on")
     s.healthy()
     print("PASS closed the game with timber in hand, and it was delivered once", flush=True)
 
@@ -73,7 +73,7 @@ def forest(s):
     now = until(ivo, s, "Ivo", 260, "", "deposit completed", "order returned")
     assert now["result"] == "order returned" and now["orders"] == "1" and now["activity"].startswith("I could not finish"), now
     assert logs(s) == 4 and slots(s, TOOLS)[0] == (axe, 1), slots(s, TOOLS)
-    s.photo("gave-up")
+    picture(s, ARBORIST, "gave-up")
     print("PASS the tree was gone, so the axe went back and the order ended", flush=True)
 
     s.command("testsite plant", "Site ready.")
@@ -97,7 +97,7 @@ def smithy(s):
     now = until(bera, s, "Bera", 300, "", "deposit completed", "order returned")
     assert now["result"] == "deposit completed" and now["orders"] == "1" and now["smithOrder"] == ticket, now
     assert now["blows"] == "38" and hammers(s, STORES[0]) == 1, now
-    s.photo("one-hammer")
+    picture(s, SMITH, "one-hammer")
     s.stop()
     print("PASS one hammer from one order, with the same blows as always", flush=True)
 
