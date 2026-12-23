@@ -71,20 +71,27 @@ namespace VillageSample
             finally { child.Dispose(); }
         }
 
-        // An open session can be stuck mid-request. Let it drain, then make sure it is gone.
-        async Task Retire()
+        // An open session can be stuck mid-request. Let it drain, then make sure it is gone. After a
+        // failure its work is already void, so do not keep other residents waiting for it.
+        async Task Retire(bool failed)
         {
             try
             {
                 try { child.StandardInput.Close(); }
                 catch (IOException) { } // already stopped
-                using var grace = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+                using var grace = new CancellationTokenSource(TimeSpan.FromSeconds(failed ? .5 : 3));
                 try { await child.WaitForExitAsync(grace.Token).ConfigureAwait(false); }
                 catch (OperationCanceledException)
                 {
-                    try { child.Kill(); }
-                    catch (InvalidOperationException) { } // exited as the wait ended
-                    await child.WaitForExitAsync().ConfigureAwait(false);
+                    using var ending = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+                    try
+                    {
+                        child.Kill();
+                        await child.WaitForExitAsync(ending.Token).ConfigureAwait(false);
+                    }
+                    // Exited as the wait ended, or Windows refused. Closed input still ends it later.
+                    catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception
+                        or OperationCanceledException) { }
                 }
             }
             finally { child.Dispose(); }

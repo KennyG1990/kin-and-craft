@@ -102,7 +102,7 @@ namespace VillageSample
                         published=true;
                         return result;
                     }
-                    finally { if (!published) await Drop().ConfigureAwait(false); }
+                    finally { if (!published) await Drop(true).ConfigureAwait(false); }
                 }
                 finally { Gate.Release(); }
             }
