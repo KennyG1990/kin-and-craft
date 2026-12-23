@@ -15,8 +15,9 @@ import time
 
 from editor import ROOT, Refused, Session, wait
 
-TOOLS, STORE, BED, TREE = (512061, 4, 512017), (512068, 4, 512017), (512064, 4, 512021), (512064, 4, 512014)
-STAND = (512064.5, 4, 512018.5)
+# The flat test world has three layers, so the first free block is at height 3. Site.cs uses the same places.
+TOOLS, STORE, BED, TREE = (512061, 3, 512017), (512068, 3, 512017), (512064, 3, 512021), (512064, 3, 512014)
+STAND = (512064.5, 3, 512018.5)
 PERSON = "villagersample:resident-ivo"
 STEPS = ["walk", "equip", "walk", "fell", "collect", "walk", "stow_tool", "walk", "deposit"]
 RECEIPT = re.compile(r"Village Society Sim receipt (\w+) (\w+) (\w+)")
@@ -56,9 +57,9 @@ def look(s, block):
 def hire(s):
     s.command("time set 10", "")
     s.command("time calendarspeedmul 0.1", "")
-    s.aim((TREE[0] + .5, 5, TREE[2] + .5), STAND)
+    s.aim((TREE[0] + .5, TREE[1] + 1, TREE[2] + .5), STAND)
     s.command("testsite build", "Site ready.")
-    s.api("entity/spawn", dict(code=PERSON, x=512066.5, y=4.1, z=512019.5))
+    s.api("entity/spawn", dict(code=PERSON, x=512066.5, y=3.1, z=512019.5))
     time.sleep(1.5)
     person, _ = ivo(s)
     s.command("villagepact found Trial", "Founded Trial.")

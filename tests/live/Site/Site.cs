@@ -10,8 +10,8 @@ namespace VillageTestSite
     // Places a bed, two chests and a small pine for the live trials. It works only in the disposable world of this run.
     public sealed class Site : ModSystem
     {
-        static readonly BlockPos tools = new(512061, 4, 512017, 0), store = new(512068, 4, 512017, 0),
-            head = new(512064, 4, 512021, 0), tree = new(512064, 4, 512014, 0);
+        static readonly BlockPos tools = new(512061, 3, 512017, 0), store = new(512068, 3, 512017, 0),
+            head = new(512064, 3, 512021, 0), tree = new(512064, 3, 512014, 0);
 
         public override void StartServerSide(ICoreServerAPI api)
         {
