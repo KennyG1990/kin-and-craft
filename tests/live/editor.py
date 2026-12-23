@@ -1,7 +1,12 @@
 """Drives the published stable editor through one disposable world.
 
 Set VS_EDITOR_HOME to an unpacked release. Everything is checked before anything starts.
-Run this file alone to check without starting: python -B tests/live/editor.py
+
+    python -B tests/live/editor.py                              only checks, starts nothing
+    python -B tests/live/editor.py open run/local-01/engine     opens the editor and leaves it open
+
+While an editor is open that way, every trial runs inside it, one after the other. Without one, a trial opens
+an editor for itself and closes it at the end. Stop the second command, or close the editor, when you are done.
 """
 import base64
 import ctypes
@@ -133,6 +138,25 @@ def holder(status):
     return found[1].strip() if found else "someone"
 
 
+def opened(home):
+    """The editor that was opened for all trials, or None."""
+    try:
+        desk = json.loads((home / "run/villagers-open.json").read_text("utf-8"))
+    except (OSError, ValueError):
+        return None
+    return desk if desk["process"] in running(home) else None
+
+
+class Opened:
+    """That editor's process. This script did not start it."""
+
+    def __init__(self, pid):
+        self.pid = pid
+
+    def poll(self):
+        return None if alive(self.pid) else 0
+
+
 def vacant(home):
     here = running(home)
     if here:
@@ -144,7 +168,8 @@ def vacant(home):
 
 def preflight():
     home, facts = release()
-    vacant(home)
+    if not opened(home):
+        vacant(home)
     free = free_gb()
     if free < NEEDED_GB:
         raise Refused(f"Only {free:.1f} GB of memory is free. A game needs at least {NEEDED_GB:g} GB.")
@@ -209,7 +234,8 @@ class Session:
         if not (self.simulation / "SocietySim.Cli.exe").is_file():
             raise Refused(f"No Society Sim program in {self.simulation}. Build it with scripts/village-sim.ps1.")
         self.home, self.facts = preflight()
-        self.world = "vs-live-test-" + uuid4().hex[:10]
+        self.desk = opened(self.home)
+        self.world = self.desk["world"] if self.desk else "vs-live-test-" + uuid4().hex[:10]
         self.out = ROOT / "run/live" / self.world
         # The editor accepts a test world only when its mods and save are inside its own run folder.
         self.mods = self.home / "run/villagers" / self.world
@@ -217,36 +243,85 @@ class Session:
         self.society = self.out / "society"
         self.process = self.engine = self.family = self.turn = None
 
-    def launch(self):
-        return [str(self.home / "bin/VsLive.Editor.exe"), "--play", "--api-port", str(GAME),
+    def launch(self, *options):
+        return [str(self.home / "bin/VsLive.Editor.exe"), *options, "--api-port", str(GAME),
                 "--world", self.world, "--mod", str(self.mods / self.sources[0].name)]
 
     def __enter__(self):
         try:
             self.alone()
             self.before = personal()
-            shutil.copytree(self.simulation, self.society / "engine")
-            for source in self.sources:
-                shutil.copytree(source, self.mods / source.name, ignore=shutil.ignore_patterns("bin", "obj", "__pycache__"))
-            environment = {k: v for k, v in os.environ.items() if not k.upper().startswith(("VSLIVE_", "VILLAGE_"))}
-            environment.update(VSLIVE_API_PORT=str(GAME), VSLIVE_TEST_WORLD=self.world, VSLIVE_MUTE="1",
-                               VSLIVE_DATA_PATH=str(self.out / "data"), VSLIVE_LAYOUT_PROFILE="villagers",
-                               VILLAGE_SOCIETY_HOME=str(self.society), VILLAGE_SEMANTIC="0")
+            if self.desk:
+                self.process = Opened(self.desk["process"])
+                self.settle()
+            self.supply()
             lock("take", f"{self.why} ({self.world})")
             # The board lets one agent take a lock twice, so make sure that it names this run.
             if self.world not in lock("status"):
                 raise Refused("Another run took the game lock at the same moment.")
-            vacant(self.home)
-            self.process = subprocess.Popen(self.launch(), cwd=self.home, env=environment)
-            self.family = Family(self.process)
-            print("Editor", self.facts["version"], "process", self.process.pid, "world", self.world, flush=True)
-            self.ready()
+            if self.desk:
+                print("Editor", self.facts["version"], "stays open, process", self.process.pid, "world", self.world, flush=True)
+                self.editor("open", {"mod": str(self.mods / self.sources[0].name)})  # A new world starts with the last one opened.
+                self.play()
+            else:
+                vacant(self.home)
+                self.start("--play")
+                self.ready()
             for source in self.sources[1:]:
                 self.open(self.mods / source.name)
             return self
         except BaseException:
             self.close()
             raise
+
+    def supply(self):
+        """Fresh copies. An open editor watches its mod folder, so replace what is in it and never the folder."""
+        for source, copy in [(self.simulation, self.society / "engine")] + [(m, self.mods / m.name) for m in self.sources]:
+            for old in [p for p in copy.rglob("*") if p.is_file() and not (source / p.relative_to(copy)).is_file()]:
+                old.unlink()
+            shutil.copytree(source, copy, ignore=shutil.ignore_patterns("bin", "obj", "__pycache__"), dirs_exist_ok=True)
+
+    def settle(self):
+        """Ends a game that an earlier trial left behind, and puts its world and results aside."""
+        if self.editor()["gameRunning"]:
+            self.editor("stop", {})
+            wait(lambda: not self.editor()["gameRunning"], 90, "the earlier game to end")
+        aside = self.out / "earlier" / time.strftime("%m%d-%H%M%S")
+        aside.mkdir(parents=True)
+        for item in [*self.out.iterdir(), *self.save.parent.glob("*"), *self.society.iterdir()]:
+            if item.name not in ("data", "society", "engine", "earlier"):
+                shutil.move(item, aside / item.name)
+
+    def start(self, *options):
+        environment = {k: v for k, v in os.environ.items() if not k.upper().startswith(("VSLIVE_", "VILLAGE_"))}
+        environment.update(VSLIVE_API_PORT=str(GAME), VSLIVE_TEST_WORLD=self.world, VSLIVE_MUTE="1",
+                           VSLIVE_DATA_PATH=str(self.out / "data"), VSLIVE_LAYOUT_PROFILE="villagers",
+                           VILLAGE_SOCIETY_HOME=str(self.society), VILLAGE_SEMANTIC="0")
+        self.process = subprocess.Popen(self.launch(*options), cwd=self.home, env=environment)
+        self.family = Family(self.process)
+        print("Editor", self.facts["version"], "process", self.process.pid, "world", self.world, flush=True)
+
+    def stay(self):
+        """Opens the editor for all trials and waits until someone closes it."""
+        note = self.home / "run/villagers-open.json"
+        try:
+            self.alone()
+            if self.desk:
+                raise Refused("The editor is already open.")
+            vacant(self.home)
+            self.supply()
+            self.start()
+            wait(self.editor, 60, "the editor to answer")
+            note.write_text(json.dumps(dict(process=self.process.pid, world=self.world)), "utf-8")
+            self.turn.close()  # Now the trials take turns.
+            self.turn = None
+            print("The editor is open for trials.", flush=True)
+            self.process.wait()
+        finally:
+            if self.family:
+                self.family.end()
+            if self.turn:
+                self.turn.close()
 
     def __exit__(self, kind, *_):
         if kind and self.engine:
@@ -329,7 +404,7 @@ class Session:
     def aim(self, point, stand):
         self.api("teleport", dict(zip("xyz", stand)))
         time.sleep(.8)
-        self.api("look", dict(zip("xyz", point)))
+        self.api("look", {axis: at - .5 for axis, at in zip("xyz", point)})  # It aims at the middle of a block.
         time.sleep(.7)
 
     def choose(self, block, stand, text, expected):
@@ -382,12 +457,14 @@ class Session:
         if self.process and self.process.poll() is None:
             self.attempt("The game did not save on the way out.",
                          lambda: self.editor()["gameRunning"] and self.editor("stop", {}))
-            self.attempt("The editor did not close by itself.", self.leave)
+            if not self.desk:
+                self.attempt("The editor did not close by itself.", self.leave)
         if self.family:
             self.family.end()
-        elif self.process:
+        elif self.process and not self.desk:
             self.process.kill()
-        ended = not self.process or self.attempt("The editor is still running.", lambda: self.process.wait(30) is not None)
+        ended = self.desk or not self.process or self.attempt(
+            "The editor is still running.", lambda: self.process.wait(30) is not None)
         if self.engine and ended:
             ended = self.attempt("The game is still running.", lambda: wait(lambda: not alive(self.engine), 30, "it to end"))
         self.attempt("The copied sign-in is still in the run folder.", lambda: forget(self.out))
@@ -431,6 +508,14 @@ def forget(folder):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "open":
+        try:
+            Session(sys.argv[2], [ROOT / "Villagers"], "The editor for all trials").stay()
+        except Refused as reason:
+            raise SystemExit(f"Not started. {reason}")
+        except KeyboardInterrupt:
+            pass
+        raise SystemExit(0)
     try:
         folder, facts = preflight()
     except Refused as reason:

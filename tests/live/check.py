@@ -17,7 +17,7 @@ import subprocess, sys, time
 sys.path.insert(0, sys.argv[1])
 import editor
 editor.GAME, editor.EDITOR = map(int, sys.argv[4:6])
-process = subprocess.Popen([sys.executable, "-B", sys.argv[2], "alone", *sys.argv[3:6], "works"], stdout=subprocess.DEVNULL)
+process = subprocess.Popen([sys.executable, "-B", sys.argv[2], "alone", *sys.argv[3:6], "works", "--play"], stdout=subprocess.DEVNULL)
 family = editor.Family(process)
 ask = editor.Session.__new__(editor.Session)
 print(process.pid, flush=True)
@@ -26,7 +26,7 @@ time.sleep(120)
 """
 
 
-def stand_in(world, save, game, port, mode):
+def stand_in(world, save, game, port, mode, *options):
     """Plays the editor and the game. A child process plays the engine."""
     state = dict(engine=None, failures=0, joined=[])
 
@@ -65,6 +65,8 @@ def stand_in(world, save, game, port, mode):
                     stop()
                 elif path == "open":
                     state["joined"].append(Path(body["mod"]).name)
+                elif path == "opened":
+                    return self.send(state["joined"])
                 error = "The mod has an error." if mode == "refuses" else None
                 self.send(dict(gameRunning=up, gameInViewport=up, entryError=error, started=True, stopped=True,
                                joined=True, reason=None))
@@ -86,7 +88,8 @@ def stand_in(world, save, game, port, mode):
             self.end_headers()
             self.wfile.write(data)
 
-    play()
+    if "--play" in options:
+        play()
     servers = [http.server.ThreadingHTTPServer(("127.0.0.1", n), Reply) for n in (game, port)]
     threading.Thread(target=servers[0].serve_forever, daemon=True).start()
     servers[1].serve_forever()
@@ -148,9 +151,9 @@ def main(temp):
     class Trial(editor.Session):
         mode = "works"
 
-        def launch(self):
+        def launch(self, *options):
             started.append(self)
-            return [sys.executable, "-B", __file__, self.world, str(self.save), str(editor.GAME), str(editor.EDITOR), self.mode]
+            return [sys.executable, "-B", __file__, self.world, str(self.save), str(editor.GAME), str(editor.EDITOR), self.mode, *options]
 
     def refused(what, word):
         locks.clear()
@@ -231,6 +234,10 @@ def main(temp):
             (s.out / "data").mkdir()
             (s.out / "data/clientsettings.json").write_text("sign-in")
             check(s.engine and s.command("hello", "Done"), "the game opens and answers")
+            sent, s.api = [], lambda path, body: sent.append(body)
+            s.aim((4.5, 3.4, 9.5), (1, 2, 3))
+            check(sent == [dict(x=1, y=2, z=3), dict(x=4, y=2.9, z=9)], "a look aims at the given point")
+            del s.api
             s.aim = lambda *_: None
             check(s.choose((0, 0, 0), (0, 0, 0), "late", "Done"), "a choice made before the look arrived is tried again")
             for text, why in (("never", "a choice that is always refused fails"), ("silent", "a choice without an answer is not repeated")):
@@ -265,6 +272,37 @@ def main(temp):
             check(False, "a changed personal world is reported")
         except AssertionError as error:
             check("mine.vcdbs" in str(error), "a changed personal world is reported")
+
+        # One editor stays open, and the trials run inside it.
+        locks.clear()
+        desk = Trial(engine, [mod], "check")
+        keeper = threading.Thread(target=desk.stay, daemon=True)
+        keeper.start()
+        note = home / "run/villagers-open.json"
+        editor.wait(lambda: note.is_file() and not desk.turn, 60, "the editor to open")
+        others[:] = [desk.process.pid]
+        check("take" not in locks, "an open editor without a game leaves the game lock alone")
+        (mod / "gone.cs").write_text("old")
+        seen = []
+        for turn in (1, 2):
+            with Trial(engine, [mod, helper], "check") as s:
+                check(s.process.pid == desk.process.pid and s.world == desk.world and s.engine not in seen,
+                      f"trial {turn} opens a new game in the open editor")
+                check(not s.save.exists() and not (s.society / "worlds").exists() and not (s.out / "report.json").exists() and
+                      (s.mods / "Villagers/gone.cs").exists() == (turn == 1), f"trial {turn} starts clean with today's mod")
+                check(s.editor("opened")[-2:] == ["Villagers", "Site"], f"trial {turn} opens the villagers first")
+                seen.append(s.engine)
+                (s.society / "worlds").mkdir()
+                (s.out / "report.json").write_text("result")
+            (mod / "gone.cs").unlink(missing_ok=True)
+            check(desk.process.poll() is None and not editor.alive(seen[-1]) and locks[-1] == "release" and not held,
+                  f"trial {turn} ends its game, gives the lock back and leaves the editor open")
+        put = [p.name for p in (s.out / "earlier").glob("*/*")]
+        check({s.save.name, "worlds", "report.json"} <= set(put), "the world and results of an earlier trial are kept")
+        desk.process.kill()
+        keeper.join(60)
+        others.clear()
+        check(not keeper.is_alive() and editor.opened(home) is None, "a closed editor is not used again")
 
         # Cleanup steps that fail do not stop the others.
         locks.clear()
@@ -322,8 +360,8 @@ def main(temp):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 6:
-        stand_in(sys.argv[1], Path(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]), sys.argv[5])
+    if len(sys.argv) > 1:
+        stand_in(sys.argv[1], Path(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]), *sys.argv[5:])
     else:
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             main(Path(folder).resolve())
