@@ -1,12 +1,17 @@
 # One smith in Oak
 
 This is an isolated Villagers trial for [#23](https://github.com/KennyG1990/vs-villagers/issues/23).
-It requires the imported workshop and the approved test world. The seven positions are fixed
-in `Villagers/Smith.cs`. A player save cannot start this order.
+It requires the approved test world. A player save cannot start this order.
+
+Bera works at the nearest anvil in the village that has a forge, a firepit, an ingot mold and
+three chests within 12 blocks on the same floor. She knows a chest by its first slots:
+firewood, charcoal and native copper nuggets are the supplies, a copper hammer and one stick
+are the tool bench, and the nearest other chest with a free slot is the store. If something is
+missing, the order is refused and says what. The places stay the same until the order ends.
 
 Select the head of the free bed at 52, 4, 34. With Bera nearby, use the village agreement
 commands to offer `smith`, review her answer and confirm the ticket. Then issue a single
-`/villagepact hammer <entity-id>`. The store is inside the door at 51, 4, 28.
+`/villagepact hammer <entity-id>`. In Oak the store is inside the door at 51, 4, 28.
 
 To order another hammer, append the previous order ID to the command. The owner sees
 the exact command if they repeat an old request. The server checks the permission and
@@ -42,7 +47,7 @@ needs an order and supplied materials. This trial does not exercise unscheduled 
 - The registered grid recipe consumes a head and a stick. The borrowed hammer returns to
   the bench. The finished hammer goes into a free storage slot.
 
-There is no logging, mining, charcoal production, arbitrary building discovery or general
+There is no logging, mining, charcoal production or general
 recipe planning in this trial. A paused or interrupted batch needs inspection. Do not retry
 ambiguous inventory changes. The first completed order can remain in storage for the next.
 

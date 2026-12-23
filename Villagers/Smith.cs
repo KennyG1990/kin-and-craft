@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Vintagestory.API.Common;
@@ -10,16 +11,33 @@ namespace VillageSample
 {
     public partial class Resident
     {
-        // #23. Only the surveyed isolated workshop. Never infer a workshop in a player save.
-        static readonly (string site,int x,int z,Type type)[] SmithSites = {
-            ("yard",48,24,null), ("fire",47,30,typeof(BlockEntityFirepit)),
-            ("mold",47,31,typeof(BlockEntityIngotMold)), ("forge",47,32,typeof(BlockEntityForge)),
-            ("anvil",49,32,typeof(BlockEntityAnvil)), ("bench",50,32,null), ("store",51,28,null)
+        static readonly (string site,Type type)[] SmithSites = {
+            ("yard",null), ("fire",typeof(BlockEntityFirepit)), ("mold",typeof(BlockEntityIngotMold)),
+            ("forge",typeof(BlockEntityForge)), ("anvil",typeof(BlockEntityAnvil)), ("bench",null), ("store",null)
         };
-        static BlockPos SmithSite(string site)
+        static BlockPos Block(Site p) => new(p.X,p.Y,p.Z,p.Dimension);
+        static Site Spot(BlockPos p) => new(p.X,p.Y,p.Z,p.dimension);
+
+        // The stations of this village as the smith's search sees them.
+        ShopPart[] SmithParts(Site centre,IPlayer owner)
         {
-            var p=SmithSites.Single(s=>s.site==site);
-            return new BlockPos(512000+p.x,4,512000+p.z,0);
+            var parts=new List<ShopPart>();
+            // Another smith's order keeps its whole workshop until it ends.
+            var taken=((ICoreServerAPI)Api).World.LoadedEntities.Values.OfType<Resident>()
+                .Where(r=>!ReferenceEquals(r,this) && r.Alive && r.Assigned && r.smithBatch!=null)
+                .SelectMany(r=>r.smithBatch.Places.Values).ToHashSet();
+            foreach (var (p,be) in SettlementScan.Stations((ICoreServerAPI)Api,centre))
+            {
+                bool free=!taken.Contains(Spot(p));
+                string kind=be switch { BlockEntityAnvil=>"anvil", BlockEntityForge=>"forge", BlockEntityFirepit=>"firepit",
+                    BlockEntityIngotMold=>"mold", _=>null };
+                if (kind!=null)
+                    parts.Add(new ShopPart(kind,Spot(p),free && MayHandle(World,p,owner) && !ReservedMill(p) &&
+                        (be is not IBlockEntityContainer c || !World.AllOnlinePlayers.Any(c.Inventory.HasOpened))));
+                else if (free && Storehouse(World,p,owner) is { } box)
+                    parts.Add(new ShopPart("chest",Spot(p),true,box.Take(3).Select(SmithCode).ToArray(),box.Any(s=>s.Empty)));
+            }
+            return parts.ToArray();
         }
 
         static void VerifySmith(bool ok,string reason)
@@ -31,6 +49,10 @@ namespace VillageSample
         {
             internal string Ticket,Stage="gather";
             internal BlockEntity[] Stations;
+            internal IReadOnlyDictionary<string,Site> Places;
+            internal Site Aisle;
+            internal bool Planned;
+            internal BlockPos At(string site) => Block(Places[site]);
             internal IInventory Pack;
             internal int Part,Blows;
             internal float Last;
@@ -38,10 +60,10 @@ namespace VillageSample
         }
         SmithBatch smithBatch;
 
-        BlockEntity[] InspectSmith(IPlayer owner)
+        BlockEntity[] InspectSmith(SmithBatch b,IPlayer owner)
         {
             return SmithSites.Select(s=>{
-                var p=SmithSite(s.site);
+                var p=b.At(s.site);
                 var be=World.BlockAccessor.GetBlockEntity(p);
                 VerifySmith(MayHandle(World,p,owner) && (s.type==null ? Storehouse(World,p,owner)!=null :
                     s.type.IsInstanceOfType(be) && (be is not IBlockEntityContainer c ||
@@ -58,11 +80,11 @@ namespace VillageSample
         }
 
         // Read only. A rejected request leaves even the previous ticket and pack intact.
-        void CheckSmithBatch(IPlayer owner, IInventory pack)
+        void CheckSmithBatch(SmithBatch b,IPlayer owner,IInventory pack)
         {
-            var yard=Storehouse(World,SmithSite("yard"),owner);
-            var bench=Storehouse(World,SmithSite("bench"),owner);
-            var store=Storehouse(World,SmithSite("store"),owner);
+            var yard=Storehouse(World,b.At("yard"),owner);
+            var bench=Storehouse(World,b.At("bench"),owner);
+            var store=Storehouse(World,b.At("store"),owner);
             VerifySmith(yard.Count>=6 && bench.Count>=2,"Check workshop chests");
             RequireGoods(yard[0],"firewood");
             RequireGoods(yard[1],"charcoal",10);
@@ -82,26 +104,29 @@ namespace VillageSample
             RequireGoods(bench[1],"stick");
             VerifySmith(bench[1].StackSize==1,"Place one handle at the bench");
             VerifySmith(store.Any(s=>s.Empty && s.CanTakeFrom(bench[0])),"Need a free hammer slot");
-            var pit=(BlockEntityFirepit)World.BlockAccessor.GetBlockEntity(SmithSite("fire"));
-            var mold=(BlockEntityIngotMold)World.BlockAccessor.GetBlockEntity(SmithSite("mold"));
-            var forge=(BlockEntityForge)World.BlockAccessor.GetBlockEntity(SmithSite("forge"));
-            var anvil=(BlockEntityAnvil)World.BlockAccessor.GetBlockEntity(SmithSite("anvil"));
+            var pit=(BlockEntityFirepit)World.BlockAccessor.GetBlockEntity(b.At("fire"));
+            var mold=(BlockEntityIngotMold)World.BlockAccessor.GetBlockEntity(b.At("mold"));
+            var forge=(BlockEntityForge)World.BlockAccessor.GetBlockEntity(b.At("forge"));
+            var anvil=(BlockEntityAnvil)World.BlockAccessor.GetBlockEntity(b.At("anvil"));
             VerifySmith(!pit.IsBurning && !pit.IsSmoldering && pit.Inventory.All(s=>s.Empty),"Need a cold empty hearth");
             VerifySmith(mold.FillLevelLeft==0 && mold.ContentsLeft==null && !mold.ShatteredLeft,"Check the ingot mold");
             VerifySmith(!forge.IsBurning && forge.Inventory.All(s=>s.Empty),"Need an idle empty forge");
             VerifySmith(anvil.WorkItemStack==null,"Empty the anvil first");
         }
 
-        internal string StartSmith(IPlayer owner)
+        internal string StartSmith(IPlayer owner,Site centre)
         {
             VerifySmith(InTestWorld() && Read("trade")=="Smith" && !Assigned && !Settling && !HasDelivery &&
                 (Read("smithOrder")=="" || (Read("job")=="done" && Read("result")=="deposit completed")) &&
-                Society.Installed && !ReservedMill(SmithSite("anvil")),"Smith unavailable");
-            var sites=InspectSmith(owner);
-            CheckSmithBatch(owner,GetBehavior<EntityBehaviorVillagerInv>()?.Inventory);
-            var pack=Carrier().Inventory;
-            var batch=new SmithBatch { Ticket=Guid.NewGuid().ToString("N"),Stations=sites,Pack=pack };
-            AssignDuty(SmithSite("anvil"),owner,"smith");
+                Society.Installed,"Smith unavailable");
+            var (places,problem)=SmithShop.Find(Spot(Pos.AsBlockPos),SmithParts(centre,owner),
+                at=>Membership.DisplayLocation(World,Block(at)));
+            VerifySmith(places!=null,problem);
+            var batch=new SmithBatch { Ticket=Guid.NewGuid().ToString("N"),Places=places };
+            batch.Stations=InspectSmith(batch,owner);
+            CheckSmithBatch(batch,owner,GetBehavior<EntityBehaviorVillagerInv>()?.Inventory);
+            batch.Pack=Carrier().Inventory;
+            AssignDuty(batch.At("anvil"),owner,"smith");
             smithBatch=batch;
             Write("smithOrder",batch.Ticket);
             Write("result","");
@@ -110,6 +135,18 @@ namespace VillageSample
                 Engine=new Society.Actions(World.SavegameIdentifier,Read("identity"),"smith-"+batch.Ticket) };
             Api.Event.OnEntityDespawn+=EndExecution;
             return "Copper hammer ordered. "+batch.Ticket;
+        }
+
+        // Before the forge, when its working face touches the anvil. After the anvil, when leaving it.
+        void PlanAisle(SmithBatch b,string target)
+        {
+            b.Planned=true;
+            var anvil=b.Places["anvil"];
+            bool Floor(Site c) => Footing(Block(c));
+            var beside=target=="forge" ? SmithShop.Face(b.Places["forge"],anvil,Floor) : b.Stage=="haft" ? Spot(Pos.AsBlockPos) : null;
+            if (beside==null || !SmithShop.Beside(beside,anvil)) return;
+            b.Aisle=SmithShop.Aisle(beside,anvil,Floor);
+            VerifySmith(b.Aisle!=null,"Clear the aisle beside the anvil");
         }
 
         // The surveyed shop has a level floor. A foot on the low anvil can be
@@ -135,18 +172,20 @@ namespace VillageSample
                 {
                     if (a.Choice==null)
                     {
-                        VerifySmith(InspectSmith(owner).SequenceEqual(b.Stations),"Workshop changed");
-                        SurveyTrade(a,owner,Society.Actions.SmithSitesForOrder(),SmithSite);
+                        VerifySmith(InspectSmith(b,owner).SequenceEqual(b.Stations),"Workshop changed");
+                        SurveyTrade(a,owner,Society.Actions.SmithSitesForOrder(),b.At);
                         a.Choice=Task.Run(()=>a.Engine.NextSmith(b.Ticket,b.Stage));
                         return;
                     }
                     if (!AcceptChoice(a)) return;
-                    a.Site=a.Intent.Target=="bed" ? AssignedBed(a) : SmithSite(a.Intent.Target);
+                    a.Site=a.Intent.Target=="bed" ? AssignedBed(a) : b.At(a.Intent.Target);
                     a.Gate=null;
                     a.Surveyed=false;
                     a.Crossings=0;
                     b.Part=0;
                     b.Last=0;
+                    b.Aisle=null;
+                    b.Planned=false;
                 }
                 a.Time+=dt;
                 if (BedStep(a,owner,dt)) return;
@@ -156,16 +195,14 @@ namespace VillageSample
                 {
                     Write("activity","Walking to "+a.Intent.Target);
                     if (PassageStep(a,owner,dt)) return;
-                    // Cross the bench/forge row through the clear aisle. Going straight
-                    // across the anvil lets the native traverser step up onto its edge.
-                    if (b.Part==0 && (a.Intent.Target=="forge" || b.Stage=="haft"))
+                    if (!b.Planned) PlanAisle(b,a.Intent.Target);
+                    if (b.Part==0 && b.Aisle!=null)
                     {
-                        var workFace=SmithSite("forge").EastCopy();
-                        var aisle=workFace.NorthCopy();
+                        var aisle=Block(b.Aisle);
                         VerifySmith(Footing(aisle),"Clear the aisle beside the anvil");
                         if (!SmithFooting(aisle))
                         {
-                            Approach(workFace,dt,aisle);
+                            Approach(aisle.SouthCopy(),dt,aisle);
                             return;
                         }
                         Halt();
@@ -195,7 +232,7 @@ namespace VillageSample
                 Pos.Yaw=(float)Math.Atan2(a.Site.X+.5-Pos.X,a.Site.Z+.5-Pos.Z);
                 if (a.Time-b.Last<(verb=="shape" ? .75f : .3f)) return;
                 b.Last=a.Time;
-                VerifySmith(InspectSmith(owner).SequenceEqual(b.Stations),"Workshop changed");
+                VerifySmith(InspectSmith(b,owner).SequenceEqual(b.Stations),"Workshop changed");
                 Write("unsettled",a.Intent.Token);
                 int part=b.Part;
                 bool completed=WorkSmith(a,b,owner);

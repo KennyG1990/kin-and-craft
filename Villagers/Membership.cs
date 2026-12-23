@@ -450,7 +450,7 @@ namespace VillageSample
                 Require(SmithRequest.Matches(current,words.Length==3 ? words[2] : null),
                     current=="" ? "No prior hammer order." :
                     $"Order already recorded. To request another, use /villagepact hammer {smithId} {current}");
-                return smith.StartSmith(who);
+                return smith.StartSmith(who,v.Centre);
             }
             if (words.Length is 2 or 3 && words[0]=="timber")
             {

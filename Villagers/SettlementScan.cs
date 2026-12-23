@@ -11,6 +11,23 @@ namespace VillageSample
     /// <summary>Discovers usable village stations, storage, beds, and sheltered ground inside loaded chunks.</summary>
     internal static class SettlementScan
     {
+        /// <summary>Every loaded block entity within the village, once.</summary>
+        internal static IEnumerable<(BlockPos At, BlockEntity Entity)> Stations(ICoreServerAPI api, Site centre)
+        {
+            var seenPos = new HashSet<BlockPos>();
+            foreach (var entry in api.WorldManager.AllLoadedChunks.Values.ToArray())
+            {
+                if (entry?.BlockEntities == null || entry.BlockEntities.Count == 0) continue;
+                foreach (var kv in entry.BlockEntities)
+                {
+                    var pos = kv.Key;
+                    if (pos == null || !SettlementLogic.InBounds(centre, pos.dimension, pos.X, pos.Y, pos.Z) ||
+                        !seenPos.Add(pos.Copy())) continue;
+                    yield return (pos, kv.Value);
+                }
+            }
+        }
+
         internal static SettlementSnapshot Scan(ICoreServerAPI api, Register village, IPlayer owner)
         {
             if (api?.World == null || village?.Centre == null) return null;
@@ -18,26 +35,15 @@ namespace VillageSample
             var access = world.BlockAccessor;
             var centre = village.Centre;
             var features = new List<VillageFeature>();
-            var seenPos = new HashSet<BlockPos>();
-
-            foreach (var entry in api.WorldManager.AllLoadedChunks.Values.ToArray())
+            foreach (var (pos, entity) in Stations(api, centre))
             {
-                if (entry?.BlockEntities == null || entry.BlockEntities.Count == 0) continue;
-                foreach (var kv in entry.BlockEntities)
-                {
-                    var pos = kv.Key;
-                    if (pos == null || !SettlementLogic.InBounds(centre, pos.dimension, pos.X, pos.Y, pos.Z))
-                        continue;
-                    if (!seenPos.Add(pos.Copy())) continue;
+                var block = access.GetBlock(pos);
+                var kind = ResolveEntityFeature(entity, block);
+                if (kind == null) continue;
 
-                    var block = access.GetBlock(pos);
-                    var kind = ResolveEntityFeature(kv.Value, block);
-                    if (kind == null) continue;
-
-                    bool usable = IsUsable(world, pos, owner, kind.Value, kv.Value);
-                    features.Add(new VillageFeature(kind.Value, pos.dimension, pos.X, pos.Y, pos.Z,
-                        block?.Code?.ToString() ?? "", usable));
-                }
+                bool usable = IsUsable(world, pos, owner, kind.Value, entity);
+                features.Add(new VillageFeature(kind.Value, pos.dimension, pos.X, pos.Y, pos.Z,
+                    block?.Code?.ToString() ?? "", usable));
             }
 
             AddShelterCells(world, access, centre, owner, features);
