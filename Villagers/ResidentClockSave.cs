@@ -74,6 +74,10 @@ namespace VillageSample
                 return Problem(save);
             }
 
+            // Another opening may have asked for a different moment meanwhile. That request is not ours to touch.
+            static bool Ours(string save,byte[] mark,out (byte[] Mark,string Reason) request) =>
+                waiting.TryGetValue(save,out request) && ReferenceEquals(request.Mark,mark);
+
             // Call with the gate held.
             static async Task Restore(string save,CancellationToken cancel)
             {
@@ -91,13 +95,14 @@ namespace VillageSample
                         Require(File.Exists(generation),"The villager records for this save are missing.");
                         Require(HashFile(generation)==map.Digest,"The villager records for this save are damaged.");
                     }
+                    // A call from an older build of the mod may still be finishing. Read only once nobody can write.
+                    using var claim=Directory.Exists(root)
+                        ? new FileStream(Path.Combine(root,"writer.lock"),FileMode.OpenOrCreate,FileAccess.Write,FileShare.None) : null;
                     var now=File.Exists(pointer) ? File.ReadAllBytes(pointer) : null;
                     bool lost=now==null && Directory.Exists(root) && Directory.EnumerateFiles(root,"*.sim").Any();
                     if (now==null ? map.Digest!=null || lost : !now.AsSpan().SequenceEqual(wanted.Mark))
                     {
                         await Drop().ConfigureAwait(false);
-                        Directory.CreateDirectory(root);
-                        using var claim=new FileStream(Path.Combine(root,"writer.lock"),FileMode.OpenOrCreate,FileAccess.Write,FileShare.None);
                         var temp=Path.Combine(root,Guid.NewGuid().ToString("N")+".mark.json");
                         try
                         {
@@ -109,13 +114,12 @@ namespace VillageSample
                         }
                         finally { File.Delete(temp); }
                     }
-                    // Another opening may have asked for a different moment meanwhile. Leave that request alone.
-                    waiting.TryRemove(new(save,wanted));
+                    while (Ours(save,wanted.Mark,out var request) && !waiting.TryRemove(new(save,request))) { }
                 }
                 catch (Exception e)
                 {
                     string reason=e is InvalidDataException ? e.Message : "The villager records for this save could not be opened.";
-                    waiting.TryUpdate(save,(wanted.Mark,reason),wanted);
+                    while (Ours(save,wanted.Mark,out var request) && !waiting.TryUpdate(save,(wanted.Mark,reason),request)) { }
                     throw new InvalidDataException(reason,e);
                 }
             }

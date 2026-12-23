@@ -101,6 +101,7 @@ namespace VillageSample
                         if (session.Published==null) await clock.Create();
                         await clock.Refresh();
                         var result=await action(clock);
+                        Require(opening==Volatile.Read(ref openings.Value),"That world was closed.");
                         await session.Publish(timeout.Token).ConfigureAwait(false);
                         published=true;
                         return result;

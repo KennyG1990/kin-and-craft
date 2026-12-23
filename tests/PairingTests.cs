@@ -24,6 +24,16 @@ static class PairingTests
         catch (Exception e) when (e is InvalidDataException or KeyNotFoundException) { return e.Message; }
     }
 
+    // A rebuilt mod is a second copy of the code in the same process. These run inside that copy.
+    static async Task<string> ActElsewhere(string survey,string order)
+    {
+        var view=JsonSerializer.Deserialize<WorkSurvey>(survey);
+        using var actions=new Society.Actions(view.Grant.Terms.World,view.Grant.Terms.Person,order) { Survey=view };
+        try { return (await actions.NextSmith(order,"gather")).Offer.Verb; }
+        catch (InvalidDataException e) { return e.Message; }
+    }
+    static Task EndElsewhere() => Society.ResidentClock.Release();
+
     internal static async Task Run(Action<bool,string> check)
     {
         string order=Id();
@@ -160,7 +170,7 @@ static class PairingTests
             var step=await busy.NextSmith(order,"gather");
             var landing=busy.Settle(step,true,4);
             await Society.ResidentClock.Pair(t.World,before,true);
-            await landing;
+            check(await Refused(()=>landing) is null or "That world was closed.","a late result is kept or refused, never lost silently");
             check(File.ReadAllBytes(pointer).AsSpan().SequenceEqual(before),"a late result cannot overwrite the opened save");
         }
 
@@ -198,6 +208,45 @@ static class PairingTests
                 "the save opened last wins, first restore "+(succeeds ? "late" : "failed"));
         }
         await Society.ResidentClock.Pair(t.World,before,true);
+
+        // Another copy of the mod changes the reason while this one is putting the save back.
+        {
+            await Society.ResidentClock.Pair(t.World,after,true);
+            await Society.ResidentClock.Release();
+            var used=new FileStream(pointer,FileMode.Open,FileAccess.Read,FileShare.Read);
+            var restoring=Society.ResidentClock.Pair(t.World,before,true);
+            await Task.Delay(60);
+            var requests=(System.Collections.Concurrent.ConcurrentDictionary<string,(byte[] Mark,string Reason)>)
+                AppDomain.CurrentDomain.GetData("villagersample:unrestored");
+            requests[t.World]=(requests[t.World].Mark,"The other copy could not open it.");
+            used.Dispose();
+            check(await restoring==null,"a finished restore is not repeated because another copy failed");
+        }
+
+        // A call from before a rebuild is still running when the rebuilt mod opens the world again.
+        {
+            await Society.ResidentClock.Release();
+            var copy=new System.Runtime.Loader.AssemblyLoadContext("older build").LoadFromAssemblyPath(typeof(PairingTests).Assembly.Location)
+                .GetType(nameof(PairingTests));
+            object Call(string name,params object[] with) => copy.GetMethod(name,System.Reflection.BindingFlags.NonPublic |
+                System.Reflection.BindingFlags.Static).Invoke(null,with);
+            string survey=JsonSerializer.Serialize(smith.Survey);
+            check(await (Task<string>)Call(nameof(ActElsewhere),survey,order)=="gather","another copy of the mod can act");
+            await (Task)Call(nameof(EndElsewhere));
+            await Society.ResidentClock.Pair(t.World,before,true);
+            await Society.ResidentClock.Release();
+            var old=(Task<string>)Call(nameof(ActElsewhere),survey,order);
+            string claim=Path.Combine(folder,"writer.lock");
+            for (bool held=false; !held;)
+                try { using (new FileStream(claim,FileMode.Open,FileAccess.Write,FileShare.None)) { } await Task.Delay(1); }
+                catch (IOException) { held=true; }
+            await Society.ResidentClock.Pair(t.World,before,true);
+            check(await old=="That world was closed.","a call from an older build is refused");
+            await Society.ResidentClock.Pair(t.World,null,false);
+            check(Society.ResidentClock.Problem(t.World)==null && File.ReadAllBytes(pointer).AsSpan().SequenceEqual(before),
+                "an older build leaves the opened save alone");
+            await (Task)Call(nameof(EndElsewhere));
+        }
 
         // The current record is briefly in use, or gone. A good record is never replaced with an empty one.
         var hold=new FileStream(pointer,FileMode.Open,FileAccess.Read,FileShare.None);
