@@ -67,8 +67,8 @@ simulation directory. The full mod compiles inside the game through vs-live.
 ### In the editor
 
 Use the published stable editor, never a development build. Open it once and leave it open while you
-work. Every trial then runs inside it, each in a new disposable world. A trial takes the shared game
-lock only while its game runs, and ends only what it started.
+work. Every trial then runs inside it, each in a new disposable world, and ends only what it started.
+It runs next to the development editor. A game needs about 4 GB of free memory.
 
 ```powershell
 $env:VS_EDITOR_HOME = '../../../../apps/VintageStoryEditor-v1.0.0'   # your unpacked release

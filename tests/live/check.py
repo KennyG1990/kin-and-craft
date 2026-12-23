@@ -1,4 +1,4 @@
-"""Checks the live driver against a stand-in editor. No game, no lock and no published editor are used."""
+"""Checks the live driver against a stand-in editor. No game and no published editor are used."""
 import http.server
 import json
 import os
@@ -129,21 +129,7 @@ def main(temp):
         marker.write_text(json.dumps({**facts, **changes}))
     publish()
     os.environ["VS_EDITOR_HOME"] = str(home)
-    locks, held, after_take = [], [], []
-
-    def lock(action, why=None):
-        """Behaves like the shared board, which lets one agent take a lock twice."""
-        locks.append(action)
-        if action == "take":
-            if held and not held[0].startswith("Claude:"):
-                raise editor.Refused("Game lock: held by Gemini")
-            held[:] = [f"Claude: {why}"]
-            for step in after_take:
-                step()
-        elif action == "release":
-            held.clear()
-        return "#41 [LOCK] game: " + (f"HELD  HELD by {held[0]}" if held else "FREE  FREE")
-    editor.lock, editor.free_gb = lock, lambda: 16.0
+    editor.free_gb = lambda: 16.0
     real_running, others = editor.running, []
     editor.running = lambda folder: others or real_running(folder)
     started = []
@@ -156,11 +142,10 @@ def main(temp):
             return [sys.executable, "-B", __file__, self.world, str(self.save), str(editor.GAME), str(editor.EDITOR), self.mode, *options]
 
     def refused(what, word):
-        locks.clear()
         try:
-            Trial(engine, [mod, helper], "check")
+            Trial(engine, [mod, helper])
         except editor.Refused as reason:
-            return check(word in str(reason) and not started and "take" not in locks and not (temp / "repo").exists(), what)
+            return check(word in str(reason) and not started and not (temp / "repo").exists(), what)
         check(False, what)
 
     check(os.getpid() in editor.running(Path(sys.executable).parent) and not editor.running(home), "programs are found by their folder")
@@ -195,33 +180,16 @@ def main(temp):
     editor.free_gb = lambda: 2.4
     refused("too little memory is refused", "2.4 GB")
     editor.free_gb = lambda: 16.0
-    held.append("Gemini: a test")
-    refused("a held game lock is refused", "Gemini")
-    held.clear()
-    for text, who in (("something went wrong", "someone"), ("#41 [LOCK] game: FREE  FREE", None),
-                      ("#41 [LOCK] game: HELD  HELD by Claude: FREE camera trial", "Claude")):
-        check(editor.holder(text) == who, f"the lock answer {text!r} is understood")
 
-    def late(what, word, release):
-        """Something changes between the first check and the start."""
-        locks.clear()
-        try:
-            with Trial(engine, [mod, helper], "check"):
-                check(False, what)
-        except editor.Refused as reason:
-            check(word in str(reason) and not started and ("release" in locks) == release, what)
-        after_take.clear()
-        others.clear()
-    after_take.append(lambda: held.__setitem__(0, "Claude: another run"))
-    late("a second run that takes the same lock is refused and its lock is kept", "same moment", False)
-    held.clear()
-    after_take.append(lambda: others.append(4242))
-    late("an editor that starts in between is refused and the lock is given back", "4242", True)
-
-    def slow():
-        raise editor.Refused("Game lock: the board did not answer.")
-    after_take.append(slow)
-    late("a lock that was taken without an answer is given back", "did not answer", True)
+    class Late(Trial):
+        def supply(self):
+            others.append(4242)
+    try:
+        with Late(engine, [mod, helper]):
+            check(False, "an editor that starts in between is refused")
+    except editor.Refused as reason:
+        check("4242" in str(reason) and not started, "an editor that starts in between is refused")
+    others.clear()
     leftover = editor.ROOT / "run/live/killed/data/clientsettings.json"
     leftover.parent.mkdir(parents=True)
     leftover.write_text("sign-in")
@@ -229,8 +197,7 @@ def main(temp):
     # A whole run, next to someone else's program.
     neighbour = subprocess.Popen([sys.executable, "-c", IDLE], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
-        locks.clear()
-        with Trial(engine, [mod, helper], "check") as s:
+        with Trial(engine, [mod, helper]) as s:
             (s.out / "data").mkdir()
             (s.out / "data/clientsettings.json").write_text("sign-in")
             check(s.engine and s.command("hello", "Done"), "the game opens and answers")
@@ -264,28 +231,24 @@ def main(temp):
         check(s.process.poll() is not None and not editor.alive(game), "closing ends the editor and its game")
         check(neighbour.poll() is None, "another program is left running")
         check(not (s.out / "data/clientsettings.json").exists(), "the copied sign-in is removed")
-        check(locks.count("take") == locks.count("release") == 1 and locks[-1] == "release" and not held,
-              "the game lock is taken once and given back")
         try:
-            with Trial(engine, [mod, helper], "check"):
+            with Trial(engine, [mod, helper]):
                 world_file.write_text("changed by a run")
             check(False, "a changed personal world is reported")
         except AssertionError as error:
             check("mine.vcdbs" in str(error), "a changed personal world is reported")
 
         # One editor stays open, and the trials run inside it.
-        locks.clear()
-        desk = Trial(engine, [mod], "check")
+        desk = Trial(engine, [mod])
         keeper = threading.Thread(target=desk.stay, daemon=True)
         keeper.start()
         note = home / "run/villagers-open.json"
         editor.wait(lambda: note.is_file() and not desk.turn, 60, "the editor to open")
         others[:] = [desk.process.pid]
-        check("take" not in locks, "an open editor without a game leaves the game lock alone")
         (mod / "gone.cs").write_text("old")
         seen = []
         for turn in (1, 2):
-            with Trial(engine, [mod, helper], "check") as s:
+            with Trial(engine, [mod, helper]) as s:
                 check(s.process.pid == desk.process.pid and s.world == desk.world and s.engine not in seen,
                       f"trial {turn} opens a new game in the open editor")
                 check(not s.save.exists() and not (s.society / "worlds").exists() and not (s.out / "report.json").exists() and
@@ -295,8 +258,8 @@ def main(temp):
                 (s.society / "worlds").mkdir()
                 (s.out / "report.json").write_text("result")
             (mod / "gone.cs").unlink(missing_ok=True)
-            check(desk.process.poll() is None and not editor.alive(seen[-1]) and locks[-1] == "release" and not held,
-                  f"trial {turn} ends its game, gives the lock back and leaves the editor open")
+            check(desk.process.poll() is None and not editor.alive(seen[-1]),
+                  f"trial {turn} ends its game and leaves the editor open")
         put = [p.name for p in (s.out / "earlier").glob("*/*")]
         check({s.save.name, "worlds", "report.json"} <= set(put), "the world and results of an earlier trial are kept")
         desk.process.kill()
@@ -305,41 +268,38 @@ def main(temp):
         check(not keeper.is_alive() and editor.opened(home) is None, "a closed editor is not used again")
 
         # Cleanup steps that fail do not stop the others.
-        locks.clear()
 
         def stalled(_):
             raise subprocess.TimeoutExpired("the editor", 30)
-        with Trial(engine, [mod, helper], "check") as s:
+        with Trial(engine, [mod, helper]) as s:
             (s.out / "data").mkdir()
             copied = s.out / "data/clientsettings.json"
             copied.write_text("sign-in")
             game, busy = s.engine, open(copied)
             real_close, editor.close_windows = editor.close_windows, stalled
         editor.close_windows = real_close
-        check(s.process.poll() is not None and not editor.alive(game) and locks[-1] == "release",
-              "failed cleanup steps still end the editor and give the lock back")
+        check(s.process.poll() is not None and not editor.alive(game),
+              "failed cleanup steps still end the editor")
         busy.close()
         editor.forget(s.out)
 
         # Runs that go wrong still clean up.
         for mode, word in (("refuses", "error"), ("fails", "failed in the game")):
-            locks.clear()
             Trial.mode = mode
             try:
-                with Trial(engine, [mod, helper], "check"):
+                with Trial(engine, [mod, helper]):
                     check(False, mode)
             except RuntimeError as error:
-                check(word in str(error) and started[-1].process.poll() is not None and locks[-1] == "release",
-                      f"a game that {mode} is closed and the lock is given back")
+                check(word in str(error) and started[-1].process.poll() is not None,
+                      f"a game that {mode} is closed")
         Trial.mode = "stuck"
-        locks.clear()
         try:
-            with Trial(engine, [mod, helper], "check") as s:
+            with Trial(engine, [mod, helper]) as s:
                 game = s.engine
                 s.stop()
         except RuntimeError as error:
-            check("did not stop" in str(error) and not editor.alive(game) and s.process.poll() is not None and
-                  locks[-1] == "release", "a stuck game is ended and the lock is given back")
+            check("did not stop" in str(error) and not editor.alive(game) and s.process.poll() is not None,
+                  "a stuck game is ended")
         # The script itself is killed.
         Trial.mode = "works"
         killed = subprocess.Popen([sys.executable, "-B", "-c", KILLED, str(Path(__file__).parent), __file__, str(temp / "alone.vcdbs"),

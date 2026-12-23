@@ -121,7 +121,7 @@ def back(s, done, order):
 
 def main(simulation):
     report, records = {}, {}
-    with Session(simulation, [ROOT / "Villagers", ROOT / "tests/live/Site"], "Live forestry trial on the stable editor") as s:
+    with Session(simulation, [ROOT / "Villagers", ROOT / "tests/live/Site"]) as s:
         hire(s)
         records["hired"] = record(s)
         report["first order"] = fell(s, 1)

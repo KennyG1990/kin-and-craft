@@ -67,7 +67,7 @@ def forge(s, done):
 
 def main(simulation):
     report = {}
-    with Session(simulation, [ROOT / "Villagers", ROOT / "tests/live/Site"], "Live smith trial on the stable editor") as s:
+    with Session(simulation, [ROOT / "Villagers", ROOT / "tests/live/Site"]) as s:
         # A full day, so two orders fit in one agreement.
         hire(s, "smithy", PERSON, "smith day", "Smithing", 6)
         s.aim(LOOKS[0], STANDS[0])

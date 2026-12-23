@@ -103,7 +103,7 @@ def smithy(s):
 
 
 def main(simulation, part):
-    with Session(simulation, [ROOT / "Villagers", ROOT / "tests/live/Site"], f"Live {part} recovery trial on the stable editor") as s:
+    with Session(simulation, [ROOT / "Villagers", ROOT / "tests/live/Site"]) as s:
         dict(forest=forest, smithy=smithy)[part](s)
     (s.out / "report.json").write_text(json.dumps(dict(editor=s.facts, world=s.world, part=part), indent=2), "utf-8")
     print("PASS personal worlds and mods unchanged. Report in", s.out.relative_to(ROOT), flush=True)

@@ -1,5 +1,7 @@
 """Drives the published stable editor through one disposable world.
 
+It has its own ports and folders, so it runs next to the development editor. They only share the memory.
+
 Set VS_EDITOR_HOME to an unpacked release. Everything is checked before anything starts.
 
     python -B tests/live/editor.py                              only checks, starts nothing
@@ -114,30 +116,6 @@ class Family:
         WINDOWS.TerminateJobObject(self.group, 1)
 
 
-def lock(action, why=None):
-    """The shared game lock on KennyG1990/vs-live. Every agent takes it before starting a game."""
-    board = Path(os.environ.get("GHBOARD", "G:/DEV_ENV/tools/ghboard/ghboard.py"))
-    command = [sys.executable, str(board), "--owner", "KennyG1990", "--project", "13",
-               "--repo", "KennyG1990/vs-live", "lock", action, "game"]
-    if action != "status":
-        command += ["--as", "Claude"] + (["--why", why] if why else [])
-    try:
-        done = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", timeout=90)
-    except subprocess.TimeoutExpired:
-        raise Refused("Game lock: the board did not answer.") from None
-    if done.returncode:
-        raise Refused("Game lock: " + (done.stderr or done.stdout).strip()[:300])
-    return done.stdout.strip()
-
-
-def holder(status):
-    """Who holds the lock, or None when it is free. An unclear answer counts as held."""
-    if re.match(r"#\d+ \[LOCK\] game: FREE\b", status):
-        return None
-    found = re.match(r"#\d+ \[LOCK\] game: HELD\s+HELD by ([^:]+):", status)
-    return found[1].strip() if found else "someone"
-
-
 def opened(home):
     """The editor that was opened for all trials, or None."""
     try:
@@ -173,9 +151,6 @@ def preflight():
     free = free_gb()
     if free < NEEDED_GB:
         raise Refused(f"Only {free:.1f} GB of memory is free. A game needs at least {NEEDED_GB:g} GB.")
-    who = holder(lock("status"))
-    if who:
-        raise Refused(f"{who} holds the game lock.")
     return home, facts
 
 
@@ -229,8 +204,8 @@ def close_windows(pid):
 class Session:
     """One editor, one game and one disposable world. Use it in a with block."""
 
-    def __init__(self, simulation, mods, why):
-        self.simulation, self.sources, self.why = Path(simulation).resolve(), [Path(m).resolve() for m in mods], why
+    def __init__(self, simulation, mods):
+        self.simulation, self.sources = Path(simulation).resolve(), [Path(m).resolve() for m in mods]
         if not (self.simulation / "SocietySim.Cli.exe").is_file():
             raise Refused(f"No Society Sim program in {self.simulation}. Build it with scripts/village-sim.ps1.")
         self.home, self.facts = preflight()
@@ -255,10 +230,6 @@ class Session:
                 self.process = Opened(self.desk["process"])
                 self.settle()
             self.supply()
-            lock("take", f"{self.why} ({self.world})")
-            # The board lets one agent take a lock twice, so make sure that it names this run.
-            if self.world not in lock("status"):
-                raise Refused("Another run took the game lock at the same moment.")
             if self.desk:
                 print("Editor", self.facts["version"], "stays open, process", self.process.pid, "world", self.world, flush=True)
                 self.editor("open", {"mod": str(self.mods / self.sources[0].name)})  # A new world starts with the last one opened.
@@ -451,7 +422,7 @@ class Session:
         self.ready()
 
     def close(self):
-        """Ends only what this run started, then gives the lock back. One failed step never stops the next."""
+        """Ends only what this run started. One failed step never stops the next."""
         if not self.turn:
             return
         if self.process and self.process.poll() is None:
@@ -466,13 +437,8 @@ class Session:
         ended = self.desk or not self.process or self.attempt(
             "The editor is still running.", lambda: self.process.wait(30) is not None)
         if self.engine and ended:
-            ended = self.attempt("The game is still running.", lambda: wait(lambda: not alive(self.engine), 30, "it to end"))
+            self.attempt("The game is still running.", lambda: wait(lambda: not alive(self.engine), 30, "it to end"))
         self.attempt("The copied sign-in is still in the run folder.", lambda: forget(self.out))
-        if ended:
-            self.attempt("The game lock may still be taken. Check it on the board.",
-                         lambda: self.world not in lock("status") or lock("release"))
-        else:
-            print("The game lock stays taken, because this run's programs have not ended.", flush=True)
         self.turn.close()
         self.turn = None
 
@@ -510,7 +476,7 @@ def forget(folder):
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "open":
         try:
-            Session(sys.argv[2], [ROOT / "Villagers"], "The editor for all trials").stay()
+            Session(sys.argv[2], [ROOT / "Villagers"]).stay()
         except Refused as reason:
             raise SystemExit(f"Not started. {reason}")
         except KeyboardInterrupt:
