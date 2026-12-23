@@ -139,7 +139,7 @@ namespace VillageSample
             to.MarkDirty();
         }
 
-        (TradeBatch, BlockPos, string) PlanPotter(Trade trade, IPlayer owner, Site centre, IReadOnlyDictionary<string, Site> chosen)
+        (TradeBatch, BlockPos, string) PlanPotter(Trade trade, IPlayer owner, Site centre, Chosen chosen)
         {
             VerifyPotter(ClayNextLayerMethod != null && ClayRemoveMethod != null && ClayAddMethod != null && KilnStageField != null,
                 "Clayforming or pit kiln API changed");

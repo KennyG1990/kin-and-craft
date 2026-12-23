@@ -3,13 +3,12 @@
 This is an isolated Villagers trial for [#23](https://github.com/KennyG1990/vs-villagers/issues/23).
 It requires the approved test world. A player save cannot start this order.
 
-Bera works at the nearest anvil in the village that has a forge, a firepit, an ingot mold and
-her chests within 12 blocks on the same floor. She [finds them herself](workplaces.md) by what
-is in them. A chest that stands closer to another anvil is left alone.
+Bera has [her own workshop](workplaces.md): an anvil with a forge, a firepit, an ingot mold and
+her chests within 12 blocks on the same floor. She gets it when she is hired and works nowhere else.
+She knows her chests by what is in them. A chest that stands closer to another anvil is left alone.
 
-Bera skips anything that is warm, full, locked, open, needed by another villager's running order or
-out of reach on foot. If no workshop can be used, the order is refused and says why for the two
-nearest anvils. The places stay the same until the order ends.
+If something there is warm, full, locked, open, out of reach on foot or missing, the order is refused
+and says what and where.
 
 Select the head of the free bed at 52, 4, 34. With Bera nearby, use the village agreement
 commands to offer `smith`, review her answer and confirm the ticket. Then issue a single

@@ -123,7 +123,7 @@ namespace VillageSample
                 VerifyWaterCount(b.From(1).Itemstack, 100), "Unconfirmed bakery refill");
         }
 
-        (TradeBatch, BlockPos, string) PlanBaker(Trade trade, IPlayer owner, Site centre, IReadOnlyDictionary<string, Site> chosen)
+        (TradeBatch, BlockPos, string) PlanBaker(Trade trade, IPlayer owner, Site centre, Chosen chosen)
         {
             VerifyBaker(OvenTryAddFuel != null && OvenTryPut != null && OvenBakingData != null,
                 "Clay oven API changed");

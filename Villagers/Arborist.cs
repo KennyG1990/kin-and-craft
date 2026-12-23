@@ -80,7 +80,7 @@ namespace VillageSample
             return actual.All(set.Contains);
         }
 
-        (TradeBatch, BlockPos, string) PlanArborist(Trade trade, IPlayer owner, Site centre, IReadOnlyDictionary<string, Site> chosen)
+        (TradeBatch, BlockPos, string) PlanArborist(Trade trade, IPlayer owner, Site centre, Chosen chosen)
         {
             ArboristBatch batch = null;
             var floor = SurveyFloor(owner);

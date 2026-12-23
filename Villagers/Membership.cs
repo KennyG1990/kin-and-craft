@@ -26,6 +26,7 @@ namespace VillageSample
         BlockPos supply, store;
         IInventory supplySlots, storeSlots;
         BlockPos selectedMill, selectedKiln;
+        string supplyFor, storeFor, kilnFor; // Who the player already tried to give an order with this selection.
         IInventory selectedSlots;
         long millDeadline;
         string reviewed;
@@ -81,6 +82,8 @@ namespace VillageSample
                 }
                 Store(v,v.Admission(terms.Ticket,false));
                 resident.Admitted(energy);
+                try { Welcome(resident,owner,terms.Duty); }
+                catch (Exception e) { api.Logger.Warning("No workplace for a new villager: {0}",e); } // The first order looks again.
             },"village-admission");
         }
 
@@ -153,7 +156,9 @@ namespace VillageSample
         {
             var v = Read();
             var g = v?.Active(person.Read("identity"), Hour);
-            if (g != null) Store(v, v.Release(v.Owner, g.Terms.Ticket));
+            var next = g == null ? v : v.Release(v.Owner, g.Terms.Ticket);
+            next = next?.Vacate(person.Read("identity"));
+            if (!ReferenceEquals(next, v)) Store(v, next);
         }
 
         internal void Report(Resident resident, string order = null, BlockPos destination = null)
@@ -398,7 +403,9 @@ namespace VillageSample
             Require(v.Owner == uid, "Only the village owner may manage this settlement.");
             if (words.Length>0 && words[0].StartsWith("day",StringComparison.Ordinal))
                 return DayCommand(who,v,words);
-            Require(!dayActive || words.Length==0 || words[0] is "roster" or "end" or "scan" or "life", "A shared day is active.");
+            Require(!dayActive || words.Length==0 || words[0] is "roster" or "end" or "scan" or "life" ||
+                words is ["workplace"], "A shared day is active.");
+            if (words.Length is 1 or 2 or 3 && words[0]=="workplace") return WorkplaceCommand(who,v,words);
             if (words.Length==2 && words[0]=="startat")
             {
                 Require(TimeOnly.TryParseExact(words[1],"HH:mm",System.Globalization.CultureInfo.InvariantCulture,
@@ -418,8 +425,8 @@ namespace VillageSample
                 Require(slots != null, "Choose an accessible, closed village chest.");
                 selectedMill = null;
                 selectedSlots = null;
-                if (words[0] == "supply") { supply = p.Copy(); supplySlots = slots; }
-                else { store = p.Copy(); storeSlots = slots; }
+                if (words[0] == "supply") { supply = p.Copy(); supplySlots = slots; supplyFor = null; }
+                else { store = p.Copy(); storeSlots = slots; storeFor = null; }
                 return $"Selected {words[0]} at {Location(p)}.";
             }
             if (words.SequenceEqual(new[] { "clear" }))
@@ -461,13 +468,12 @@ namespace VillageSample
                 Require(OrderRequest.Matches(current,words.Length==3 ? words[2] : null),
                     current=="" ? $"No prior {words[0]} order." :
                     $"Order already recorded. To request another, use /villagepact {words[0]} {id} {current}");
-                // Whatever the player selected or looks at goes first. The villager finds the rest.
-                var chosen=new Dictionary<string,Site>();
-                if (supply!=null) chosen[Trade.All[trade].Supply]=new(supply.X,supply.Y,supply.Z,supply.dimension);
-                if (store!=null) chosen["store"]=new(store.X,store.Y,store.Z,store.dimension);
-                worker.Point(trade,who,selectedKiln,chosen);
+                // They work at their own workplace. The first order finds what they do not have yet.
+                var home=v.Home(worker.Read("identity"));
+                var chosen=Pointed(who,worker,trade,home?.Duty==trade ? home : null);
                 string result;
-                try { result=worker.StartOrder(trade,who,v.Centre,chosen); }
+                IReadOnlyDictionary<string,Site> places;
+                try { result=worker.StartOrder(trade,who,v.Centre,chosen,out places); }
                 catch (InvalidOperationException e)
                 {
                     // The next order may then use another chest.
@@ -478,9 +484,8 @@ namespace VillageSample
                     if (supplies || storage) throw new InvalidOperationException(e.Message+" A chest you selected is gone. It is not selected any more.");
                     throw;
                 }
-                supply=store=null;
-                if (trade=="potter") selectedKiln=null;
-                supplySlots=storeSlots=null;
+                if (Settle(worker,trade,places) is { } news) Say(who,news);
+                Deselect(worker);
                 return result;
             }
             if (words.SequenceEqual(new[] { "kiln" }))
@@ -490,6 +495,7 @@ namespace VillageSample
                 Require(InBounds(who, v, floor) && Resident.ValidKilnPit(api.World, pit, who),
                     "Look at the floor of a valid 1x1x1 pit kiln. Clear fuel within two blocks of the flame.");
                 selectedKiln = pit.Copy();
+                kilnFor = null;
                 return $"Selected kiln at {Location(selectedKiln)}.";
             }
             if (words.Length == 2 && words[0] is "linen" or "boards")
@@ -628,7 +634,7 @@ namespace VillageSample
             {
                 Require(previous != null && (previous.Current(Hour) ||
                     (previous.AwaitingReceipt && !previous.Released)), "No active agreement.");
-                Store(v,v.Release(uid,ticket));
+                Store(v,v.Release(uid,ticket).Vacate(previous.Terms.Person));
                 pending = null;
                 return "Agreement ended. Rights withdrawn."+CheckInterruptedDoor(previous,who);
             }

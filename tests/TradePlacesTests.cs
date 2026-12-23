@@ -168,7 +168,7 @@ static class TradePlacesTests
         Site home=new(40,70,-300,0), main=new(44,70,-296,0), other=main with {X=main.X+60};
         foreach (var (duty,trade) in Trade.All)
         {
-            (Found Found,string Problem) Look(IEnumerable<Part> parts,IReadOnlyDictionary<string,Site> chosen=null,Trade with=null) =>
+            (Found Found,string Problem) Look(IEnumerable<Part> parts,Chosen chosen=null,Trade with=null) =>
                 TradePlaces.Find(home,with ?? trade,parts,Where,chosen);
             var shop=Place(trade,main);
             var stores=shop[^1];
@@ -225,18 +225,23 @@ static class TradePlacesTests
             // The player's own choice is used and nothing else, even when it is further away.
             var names=new[]{trade.Place,trade.Supply,"store"};
             var ends=new[]{far[0].At,far[first].At,far[^1].At};
-            Dictionary<string,Site> Chosen(params int[] which) => which.ToDictionary(i=>names[i],i=>ends[i]);
+            Chosen Chosen(params int[] which)
+            {
+                var chosen=new Chosen();
+                foreach (int i in which) chosen[names[i]]=ends[i];
+                return chosen;
+            }
             check(Look(shop.Concat(far),Chosen(0)).Found.Places[trade.Place]==ends[0],duty+" works where the player points");
             // Two more chests one step further from this workplace.
             Part Next(Part p) => p with {At=p.At with {Z=p.At.Z+1}};
             Part goods=Next(shop[first]), stock=Next(stores);
-            var picked=Look(shop.Append(goods).Append(stock),new Dictionary<string,Site> {[trade.Supply]=goods.At,["store"]=stock.At}).Found;
+            var picked=Look(shop.Append(goods).Append(stock),new Chosen {[trade.Supply]=goods.At,["store"]=stock.At}).Found;
             check(picked!=null && picked.Places[trade.Place]==main && picked.Places[trade.Supply]==goods.At && picked.Places["store"]==stock.At,duty+" uses the selected chests");
             check(Look(shop.Concat(far),Chosen(1,2)).Found.Places[trade.Place]==ends[0],duty+" works where the selected chests are");
-            check(Look(shop.Append(far[first]),new Dictionary<string,Site> {[trade.Supply]=far[first].At}).Problem.Contains($"you chose at {Where(far[first].At)} is not within"),duty+" says that a selected chest is too far away");
+            check(Look(shop.Append(far[first]),new Chosen {[trade.Supply]=far[first].At}).Problem.Contains($"you chose at {Where(far[first].At)} is not within"),duty+" says that a selected chest is too far away");
             check(Look(shop.Concat(far.Where(p=>p.At!=ends[2])),Chosen(2)).Problem.Contains($"The store chest you chose at {Where(ends[2])} is gone"),duty+" says that a selected chest is gone");
             check(Look(shop,Chosen(0)).Problem==$"The {trade.Name} you chose at {Where(ends[0])} is gone or out of reach.",duty+" says that the chosen place is gone");
-            check(Look(shop.Append(Next(stores)),new Dictionary<string,Site> {[trade.Supply]=stock.At}).Problem.Contains($"The chest at {Where(stock.At)} still needs"),duty+" says what a selected chest lacks");
+            check(Look(shop.Append(Next(stores)),new Chosen {[trade.Supply]=stock.At}).Problem.Contains($"The chest at {Where(stock.At)} still needs"),duty+" says what a selected chest lacks");
         }
 
         // Bricks need room for all twelve that may come back.
@@ -270,7 +275,7 @@ static class TradePlacesTests
         var kitchen=Place(Trade.All["cook"],main);
         Site supplies=kitchen[1].At, shelf=kitchen[2].At;
         (Found Found,string Problem) Store(Site at,IEnumerable<Part> parts,bool both=false) => TradePlaces.Find(home,Trade.All["cook"],parts,Where,
-            both ? new Dictionary<string,Site> {["store"]=at,["supply"]=at} : new Dictionary<string,Site> {["store"]=at});
+            both ? new Chosen {["store"]=at,["supply"]=at} : new Chosen {["store"]=at});
         check(Store(shelf,kitchen.Select(p=>p.At==shelf ? p with {Goods=Empty.Take(1).ToArray()} : p).Append(kitchen[2] with {At=shelf with {Z=shelf.Z-1}})).Problem==
             $"The store chest you chose at {Where(shelf)} needs 2 free slots.","says that the chosen store is full");
         check(Store(supplies,kitchen,true).Problem==$"The store chest you chose at {Where(supplies)} is also the supply chest. Choose another one.","one chest cannot be both");
@@ -284,9 +289,8 @@ static class TradePlacesTests
         check(kept.Places["store"]==supplies && kept.Places["supply"]==twin.At,"supplies come from another chest than the chosen store");
         var forge=Shop(OakAnvil);
         var closer=new Part("anvil",forge[6].At with {X=forge[6].At.X+1});
-        (Found Found,string Problem) At(params (string,Site)[] chosen) =>
-            TradePlaces.Find(OakAnvil,Trade.All["smith"],forge.Append(closer),Where,chosen.ToDictionary(p=>p.Item1,p=>p.Item2));
-        check(At(("anvil",OakAnvil)).Problem.Contains("no other chest") && At(("anvil",OakAnvil),("store",forge[6].At)).Found.Places["store"]==forge[6].At,
+        (Found Found,string Problem) At(Chosen chosen) => TradePlaces.Find(OakAnvil,Trade.All["smith"],forge.Append(closer),Where,chosen);
+        check(At(new() {["anvil"]=OakAnvil}).Problem.Contains("no other chest") && At(new() {["anvil"]=OakAnvil,["store"]=forge[6].At}).Found.Places["store"]==forge[6].At,
             "a chosen store may stand near another anvil");
 
         // A locked chest in front of the one that is used. The slots are those of the chest that is used.

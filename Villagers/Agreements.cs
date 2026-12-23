@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 
 namespace VillageSample
@@ -43,6 +44,20 @@ namespace VillageSample
 
         internal Register SetLiving(bool enabled) => this with { Living = enabled };
 
+        // #159. A villager keeps their workplace when an agreement runs out, for the next one.
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+        public Workshop[] Workplaces { get; init; }
+        internal Workshop Home(string person) => Workplaces?.FirstOrDefault(w=>w.Person==person);
+        internal Register Settle(Workshop home)
+        {
+            var rest = (Workplaces ?? Array.Empty<Workshop>()).Where(w=>w.Person!=home.Person).ToArray();
+            if (!home.Valid(Centre) || rest.Any(w=>w.Shares(home)))
+                throw new InvalidOperationException("That place cannot be the workplace of "+home.Name+".");
+            return this with { Workplaces = rest.Append(home).ToArray() };
+        }
+        internal Register Vacate(string person) => Home(person)==null ? this :
+            this with { Workplaces = Workshop.Usable(Workplaces.Where(w=>w.Person!=person).ToArray(),Centre) };
+
         internal static Register Decode(byte[] bytes, string world)
         {
             if (bytes == null) return null;
@@ -57,7 +72,7 @@ namespace VillageSample
                 v.History.Select(g => g.Evidence).Distinct().Count() != v.History.Length ||
                 Overlap(v.History,g=>g.Terms.Person) || Overlap(v.History,g=>g.Terms.Bed))
                 throw new InvalidDataException("Unrecognized village save.");
-            return v;
+            return v.Workplaces==null ? v : v with { Workplaces = Workshop.Usable(v.Workplaces,v.Centre) };
         }
 
         // The current clock can be earlier than a saved grant after a rewind.

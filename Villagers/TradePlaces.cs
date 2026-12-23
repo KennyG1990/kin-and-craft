@@ -11,8 +11,9 @@ namespace VillageSample
     // #144, #158. What a villager can see of a village, without any game types so it can be checked offline.
     // Busy says why it cannot be used right now, and is null when it can. Goods are all slots of a chest.
     // Something with a higher Rank is taken only if there is nothing better. Order is what an order at this
-    // main place needs, when that depends on the place.
-    internal sealed record Part(string Kind,Site At,string Busy=null,Stock[] Goods=null,int Rank=0,Trade Order=null);
+    // main place needs, when that depends on the place. Barred means that it will not be free later either.
+    // Theirs is a station where someone else works. The chests around it are theirs too.
+    internal sealed record Part(string Kind,Site At,string Busy=null,Stock[] Goods=null,int Rank=0,Trade Order=null,bool Barred=false,bool Theirs=false);
 
     // Goods that must lie in the chest at Place, in one stack. A tool needs more than Uses left. A Count of 0
     // asks only for Room for that many, and a negative one for nothing.
@@ -26,9 +27,14 @@ namespace VillageSample
     {
         public (string Place,string Kind,string Name)[] Stations {get;init;}=Array.Empty<(string,string,string)>();
         public int Free {get;init;}=1; // Empty slots in the store.
-        public int Reach {get;init;}=12;
+        internal const int Around=12; // How far the things of one workplace stand from its station.
+        public int Reach {get;init;}=Around;
         public bool Owns {get;init;} // A chest near another place of this kind belongs to that one.
         internal string Supply => Goods[0].Place;
+        static string ChestName(string place) => place switch { "bench" or "tools"=>"tool chest", "store"=>"store chest", _=>"supply chest" };
+        // What a villager keeps from one order to the next. A tree is gone afterwards, and any clear floor will do.
+        internal IEnumerable<(string Place,string Kind,string Name)> Keeps => Stations.Prepend((Place,Kind,Name)).Where(s=>s.Kind is not ("tree" or "floor"))
+            .Concat(Goods.Select(g=>g.Place).Append("store").Distinct().Select(p=>(p,"chest",ChestName(p))));
 
         // An order that does not need these goods, or needs another number of them.
         internal Trade With(int count,params string[] codes) =>
@@ -71,6 +77,7 @@ namespace VillageSample
 
     internal static class TradePlaces
     {
+        const int Beside=6; // One that stands further away may be meant for something else.
         static int Away(Site a,Site b) => Math.Abs(a.X-b.X)+Math.Abs(a.Z-b.Z);
 
         // Close enough to belong to one workplace, on the same floor. Villagers do not climb yet.
@@ -96,34 +103,71 @@ namespace VillageSample
             return words.Length==1 ? words[0] : string.Join(", ",words[..^1])+" and "+words[^1];
         }
 
-        // The nearest main place with everything else around it. Several villages, floors or workers never mix.
-        // A place in chosen was picked by the player, so nothing else is taken for it. Check looks at one
-        // complete workplace more closely and says what is wrong with it, or null.
-        internal static (Found Found,string Problem) Find(Site from,Trade trade,IEnumerable<Part> seen,Func<Site,string> location,
-            IReadOnlyDictionary<string,Site> chosen=null,Func<Found,string> check=null)
+        static Part[] Mains(Trade trade,IEnumerable<Part> parts,Site from) => parts.Where(p=>p.Kind==trade.Kind && p.At.Dimension==from.Dimension)
+            .OrderBy(p=>Away(p.At,from)+Math.Abs(p.At.Y-from.Y)).ThenBy(p=>p.At.X).ThenBy(p=>p.At.Z).ThenBy(p=>p.At.Y).ToArray();
+
+        // Where someone will work from now on, or null, and what is still missing there. Other workplaces do not matter then.
+        internal static (Dictionary<string,Site> Places,string Problem) Home(Site from,Trade trade,IEnumerable<Part> seen,
+            Func<Site,string> location,Chosen chosen)
         {
             var parts=seen.ToArray();
-            var problems=new List<string>();
-            var pick=chosen?.GetValueOrDefault(trade.Place);
-            var mains=parts.Where(p=>p.Kind==trade.Kind && p.At.Dimension==from.Dimension)
-                .OrderBy(p=>Away(p.At,from)+Math.Abs(p.At.Y-from.Y)).ThenBy(p=>p.At.X).ThenBy(p=>p.At.Z).ThenBy(p=>p.At.Y).ToArray();
+            var (found,problem)=Find(from,trade,parts,location,chosen);
+            var home=Settle(from,trade,parts,chosen,found);
+            return (home,found==null && home?.ContainsKey(trade.Place)==true ? Find(from,trade,parts,location,chosen.With(home)).Problem : problem);
+        }
+
+        // That is the complete workplace that was found, or else the nearest station that nobody has, with the
+        // smaller stations beside it. The chests are still unknown then, because nothing is in them.
+        static Dictionary<string,Site> Settle(Site from,Trade trade,IEnumerable<Part> seen,Chosen chosen,Found found)
+        {
+            var own=trade.Keeps.ToDictionary(o=>o.Place,o=>o.Kind);
+            if (found!=null) return found.Places.Where(p=>own.ContainsKey(p.Key)).ToDictionary(p=>p.Key,p=>p.Value);
+            var free=seen.Where(p=>!p.Barred).ToArray();
+            var home=chosen.Where(c=>own.TryGetValue(c.Key,out var kind) && free.Any(p=>p.Kind==kind && p.At==c.Value))
+                .ToDictionary(c=>c.Key,c=>c.Value);
+            if (own.ContainsKey(trade.Place))
+            {
+                if (!home.ContainsKey(trade.Place) && (chosen.ContainsKey(trade.Place) || Mains(trade,free,from).Length==0)) return null;
+                var main=home.TryGetValue(trade.Place,out var picked) ? picked : Mains(trade,free,from)[0].At;
+                home=home.Where(h=>Near(trade,h.Value,main)).ToDictionary(h=>h.Key,h=>h.Value);
+                home[trade.Place]=main;
+                foreach (var (place,kind,_) in trade.Stations.Where(o=>own.ContainsKey(o.Place) && !home.ContainsKey(o.Place)))
+                    if (free.Where(p=>p.Kind==kind && Near(trade,p.At,main) && Away(p.At,main)<=Beside).OrderBy(p=>Away(p.At,main)).ThenBy(p=>p.At.X).ThenBy(p=>p.At.Z)
+                        .FirstOrDefault() is { } beside) home[place]=beside.At;
+            }
+            if (home.TryGetValue("store",out var store) && home.Any(h=>h.Key!="store" && h.Value==store)) home.Remove("store");
+            return home.Count>0 ? home : null;
+        }
+
+        // The nearest main place with everything else around it. Several villages, floors or workers never mix.
+        // Nothing else is taken for a place in chosen. Check looks at one complete workplace more closely and says
+        // what is wrong with it, or null.
+        internal static (Found Found,string Problem) Find(Site from,Trade trade,IEnumerable<Part> seen,Func<Site,string> location,
+            Chosen chosen=null,Func<Found,string> check=null)
+        {
+            chosen??=new();
+            var parts=seen.ToArray();
+            var problems=new List<(bool Barred,string Text)>();
+            var pick=chosen.GetValueOrDefault(trade.Place);
+            var mains=Mains(trade,parts,from);
             foreach (var main in mains.Where(p=>pick==null || p.At==pick))
             {
                 string where=trade.Name+" at "+location(main.At);
                 var found=Complete(main.Order ?? trade,main,parts,mains,where,location,chosen,out var problem);
                 if (found!=null && check?.Invoke(found) is { } why) problem=$"The {where} cannot be used yet. {why.TrimEnd('.')}.";
                 if (problem==null) return (found,null);
-                problems.Add(problem);
+                problems.Add((main.Barred,problem));
             }
-            // The two nearest are the ones the player most likely means.
-            return (null,problems.Count>0 ? string.Join(" ",problems.Take(2)) :
-                pick!=null ? Gone(trade.Name,location(pick)) : $"This village has no {trade.Name}.");
+            // The two nearest are the ones the player most likely means, unless they can never be used.
+            return (null,problems.Count>0 ? string.Join(" ",problems.OrderBy(p=>p.Barred).Select(p=>p.Text).Distinct().Take(2)) :
+                pick!=null ? Gone(chosen,trade.Place,trade.Name,location(pick)) : $"This village has no {trade.Name}.");
         }
 
-        static string Gone(string name,string at) => $"The {name} you chose at {at} is gone or out of reach.";
+        static string Start(string text) => char.ToUpperInvariant(text[0])+text[1..];
+        static string Gone(Chosen chosen,string place,string name,string at) => $"{Start(chosen.Name(place,name))} at {at} is gone or out of reach.";
 
         static Found Complete(Trade trade,Part main,Part[] parts,Part[] mains,string where,Func<Site,string> location,
-            IReadOnlyDictionary<string,Site> chosen,out string problem)
+            Chosen chosen,out string problem)
         {
             problem=main.Busy==null ? null : $"The {where} is {main.Busy}.";
             if (problem!=null) return null;
@@ -132,14 +176,14 @@ namespace VillageSample
             var places=new Dictionary<string,Site> {[trade.Place]=main.At};
             string around=$"within {trade.Reach} blocks on the same floor";
 
-            var kept=chosen?.GetValueOrDefault("store");
+            var kept=chosen.GetValueOrDefault("store");
             Part[] For(string place,string kind,string name,out string gone)
             {
                 gone=null;
-                if (chosen?.GetValueOrDefault(place) is not { } at) return near.Where(p=>p.Kind==kind && p.At!=kept).ToArray();
+                if (chosen.GetValueOrDefault(place) is not { } at) return near.Where(p=>p.Kind==kind && p.At!=kept).ToArray();
                 var only=parts.Where(p=>p.Kind==kind && p.At==at).ToArray();
-                if (only.Length==0) gone=Gone(name,location(at));
-                else if (!Near(trade,at,main.At)) gone=$"The {name} you chose at {location(at)} is not {around} of the {where}.";
+                if (only.Length==0) gone=Gone(chosen,place,name,location(at));
+                else if (!Near(trade,at,main.At)) gone=$"{Start(chosen.Name(place,name))} at {location(at)} is not {around} of the {where}.";
                 return only;
             }
             string Pick(string place,Part[] fitting,string name,string none)
@@ -160,7 +204,7 @@ namespace VillageSample
             foreach (var group in trade.Goods.GroupBy(g=>g.Place))
             {
                 var wanted=group.ToArray();
-                string name=group.Key is "bench" or "tools" ? "tool chest" : "supply chest";
+                string name=trade.Keeps.First(o=>o.Place==group.Key).Name;
                 bool Lacks(int slot,int i) => slot<0 && wanted[i].Count>=0;
                 var chests=For(group.Key,"chest",name,out problem).Select(p=>(Part:p,Slots:Slots(p.Goods,wanted))).ToArray();
                 if (problem!=null) return null;
@@ -169,11 +213,11 @@ namespace VillageSample
                 {
                     // The one with the most of it is the one that the player still has to fill.
                     int Some(Part p) => wanted.Count(g=>p.Goods.Any(s=>Is(s,g)));
-                    var (best,own)=chests.OrderByDescending(c=>c.Slots.Where((slot,i)=>slot>=0 && wanted[i].Count>0).Count())
+                    var (best,own)=chests.Where(c=>!c.Part.Barred || chosen.ContainsKey(group.Key)).OrderByDescending(c=>c.Slots.Where((slot,i)=>slot>=0 && wanted[i].Count>0).Count())
                         .ThenByDescending(c=>Some(c.Part)).FirstOrDefault();
                     problem=parts.Any(p=>p.At==kept && p.Kind=="chest" && !Slots(p.Goods,wanted).Where(Lacks).Any()) ?
-                        $"The {where} has no other {name} than the store chest you chose at {location(kept)}." :
-                        best==null || (Some(best)==0 && chosen?.ContainsKey(group.Key)!=true) ? $"The {where} has no chest with {List(wanted)} {around}." :
+                        $"The {where} has no other {name} than {chosen.Name("store","store chest")} at {location(kept)}." :
+                        best==null || (Some(best)==0 && !chosen.ContainsKey(group.Key)) ? $"The {where} has no chest with {List(wanted)} {around}." :
                         $"The {where} has no complete {name}. The chest at {location(best.At)} still needs {List(wanted.Where((g,i)=>Lacks(own[i],i)),best.Goods)}.";
                     return null;
                 }
@@ -189,10 +233,15 @@ namespace VillageSample
             if (problem!=null) return null;
             string room=trade.Free==1 ? "a free slot" : trade.Free+" free slots";
             if (kept!=null && (used.Contains(kept) || Space(stores[0])<trade.Free))
-                problem=$"The store chest you chose at {location(kept)} {(used.Contains(kept) ? "is also the supply chest. Choose another one" : "needs "+room)}.";
-            problem??=Pick("store",stores.Where(p=>kept!=null || (Space(p)>=trade.Free && !used.Contains(p.At) &&
-                    !(trade.Owns && mains.Any(m=>Near(trade,p.At,m.At) && Away(p.At,m.At)<Away(p.At,main.At)))))
-                .OrderBy(p=>!Clear(p)).ToArray(),"store chest",$"The {where} has no other chest with {room} {around}.");
+                problem=$"{Start(chosen.Name("store","store chest"))} at {location(kept)} {(used.Contains(kept) ? "is also the supply chest. Choose another one" : "needs "+room)}.";
+            // An empty chest belongs to the station that it is closest to. A wood cutter has only their tool chest.
+            var home=trade.Keeps.Any(o=>o.Place==trade.Place) ? main.At : places[trade.Supply];
+            bool Elsewhere(Part p) => (trade.Owns ? mains : Array.Empty<Part>()).Concat(parts.Where(m=>m.Theirs))
+                .Any(m=>Near(trade,p.At,m.At) && Away(p.At,m.At)<=Trade.Around && Away(p.At,m.At)<Away(p.At,home));
+            var roomy=stores.Where(p=>kept!=null || (Space(p)>=trade.Free && !used.Contains(p.At))).ToArray();
+            problem??=Pick("store",roomy.Where(p=>kept!=null || p.Barred || !Elsewhere(p)).OrderBy(p=>!Clear(p)).ToArray(),"store chest",
+                $"The {where} has no other chest with {room} {around}."+
+                (roomy.Length>0 ? $" The one at {location(roomy[0].At)} stands closer to another workplace." : ""));
             return problem==null ? new(places,slots.ToArray()) : null;
         }
     }

@@ -76,6 +76,8 @@ python -B tests/live/editor.py                         # only checks, starts not
 python -B tests/live/editor.py open ./run/local-01/engine   # opens the editor for all trials
 python -B tests/live/timber.py ./run/local-01/engine   # one arborist, two trees, an older save
 python -B tests/live/trades.py ./run/local-01/engine cook   # one order, the villager finds everything alone
+python -B tests/live/smith.py ./run/local-01/engine    # two smiths, each with their own workshop
+python -B tests/live/village.py ./run/local-01/engine  # seven villagers with six trades, all at work at once
 python -B tests/live/recovery.py ./run/local-01/engine forest   # orders interrupted by closing the game, or smithy
 ```
 

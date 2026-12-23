@@ -74,7 +74,15 @@ namespace VillageSample
             to.MarkDirty();
         }
 
-        (TradeBatch, BlockPos, string) PlanGlass(Trade trade, IPlayer owner, Site centre, IReadOnlyDictionary<string, Site> chosen)
+        // A new bloomery in the place of the last one, out of its own bricks.
+        static readonly Trade Rebuild = Trade.All["glass"].With(12, "burnedbrick-fire") with { Kind = "spent", Name = "place of the last bloomery" };
+
+        // Why they cannot build there, or null.
+        string NoRoom(BlockPos last, IPlayer owner) =>
+            World.BlockAccessor.GetBlockEntity(last) is BlockEntityBloomery || BuildableGlass(last, owner, false) ? null :
+            $"There is no room for a new bloomery at {Membership.DisplayLocation(World, last)}. Nothing and nobody may stand there.";
+
+        (TradeBatch, BlockPos, string) PlanGlass(Trade trade, IPlayer owner, Site centre, Chosen chosen)
         {
             VerifyGlass(BloomeryInvField != null && BloomeryUntilField != null, "Bloomery API changed");
             GlassBatch batch = null;
@@ -108,21 +116,25 @@ namespace VillageSample
             // Breaking the bloomery is part of the work. When there is no other, they build a new one in its place.
             var last = LastBloomery();
             var pick = chosen.GetValueOrDefault("bloomery");
-            bool spent = last != null && (pick == null || pick == Spot(last)) && SpentSite(last, owner);
-            string problem = null;
+            bool here = last != null && (pick == null || pick == Spot(last));
+            bool spent = here && SpentSite(last, owner);
+            string problem = null, none = $"This village has no {trade.Name}.";
             if (!spent || pick == null)
             {
                 try { Search(trade, owner, centre, chosen, at => Check(at, false)); }
                 catch (InvalidOperationException e) when (spent) { problem = e.Message; }
+                catch (InvalidOperationException e) when (here && NoRoom(last, owner) != null)
+                {
+                    throw new InvalidOperationException((pick == null && e.Message != none ? e.Message + " " : "") + NoRoom(last, owner));
+                }
             }
             if (batch == null)
             {
                 try
                 {
-                    Search(trade.With(12, "burnedbrick-fire") with { Kind = "spent", Name = "place of the last bloomery" },
-                        owner, centre, chosen, at => Check(at, true));
+                    Search(Rebuild, owner, centre, chosen, at => Check(at, true));
                 }
-                catch (InvalidOperationException e) when (problem != null && problem != $"This village has no {trade.Name}.")
+                catch (InvalidOperationException e) when (problem != null && problem != none)
                 {
                     throw new InvalidOperationException(problem + " " + e.Message);
                 }

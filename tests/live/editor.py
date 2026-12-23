@@ -11,8 +11,10 @@ While an editor is open that way, every trial runs inside it, one after the othe
 an editor for itself and closes it at the end. Stop the second command, or close the editor, when you are done.
 """
 import base64
+from cmath import rect
 import ctypes
 import json
+from math import radians
 import msvcrt
 import os
 from pathlib import Path
@@ -378,13 +380,16 @@ class Session:
         self.api("look", {axis: at - .5 for axis, at in zip("xyz", point)})  # It aims at the middle of a block.
         time.sleep(.7)
 
-    def choose(self, block, stand, text, expected):
+    def choose(self, block, stand, text, expected, refused=False):
         """Looks at a block and gives a command about it. On a slow computer the look can arrive after the
-        command, so a clear refusal is tried again. No answer at all is a failure, because it may have worked."""
-        for tries in range(5, -1, -1):
-            self.aim((block[0] + .5, block[1] + .4, block[2] + .5), stand)
+        command, so a clear refusal is tried again, from another side in case a villager stands in between.
+        No answer at all is a failure, because it may have worked."""
+        x, z = block[0] + .5, block[2] + .5
+        for tries, turn in zip(range(5, -1, -1), (0, 0, 25, -25, 50, -50)):
+            turned = complex(stand[0] - x, stand[2] - z) * rect(1, radians(turn))
+            self.aim((x, block[1] + .4, z), (x + turned.real, stand[1], z + turned.imag))
             try:
-                return self.command(text, expected)
+                return self.command(text, expected, refused)
             except AssertionError as problem:
                 if not problem.refused or not tries:
                     raise
@@ -420,6 +425,8 @@ class Session:
         if not reply["started"]:
             raise RuntimeError(f"The world did not start. {reply['reason']}")
         self.ready()
+        # A world that has only just opened can be too busy for its first command.
+        wait(lambda: self.api("command", {"text": "/time", "wait_ms": 750})["replies"], 60, "the game to answer")
 
     def close(self):
         """Ends only what this run started. One failed step never stops the next."""

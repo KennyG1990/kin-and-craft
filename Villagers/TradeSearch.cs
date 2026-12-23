@@ -60,10 +60,11 @@ namespace VillageSample
         Part[] Parts(Trade trade,IPlayer owner,Site centre,ICollection<Site> chosen)
         {
             var api=(ICoreServerAPI)Api;
-            var taken=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>!ReferenceEquals(r,this) && r.Alive)
+            var running=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>!ReferenceEquals(r,this) && r.Alive)
                 .SelectMany(r=>r.HeldPlaces()).Select(Spot).ToHashSet();
+            var others=Membership.For(api)?.Others(Read("identity")) ?? new();
             var floor=SurveyFloor(owner);
-            string Shut(BlockPos p) => taken.Contains(Spot(p)) ? "in use by another villager" :
+            string Shut(BlockPos p) => running.Contains(Spot(p)) ? "in use by another villager" :
                 !MayHandle(World,p,owner) || ReservedMill(p) ? "locked or not yours to use" : null;
             bool Inside(BlockPos p) => SettlementLogic.InBounds(centre,p.dimension,p.X,p.Y,p.Z);
             // Asking about locks is slow, so ask only for the best ones. The player's choice is always among them.
@@ -72,14 +73,19 @@ namespace VillageSample
             double Walk(BlockPos p) => BlockFacing.HORIZONTALS.Min(d=>floor.GetValueOrDefault(p.AddCopy(d),int.MaxValue));
             bool Reached(BlockPos p) => BlockFacing.HORIZONTALS.Any(d=>floor.ContainsKey(p.AddCopy(d)));
 
+            // #159. Someone else works there, or this villager could never use it.
+            Part Main(BlockPos p,string busy,Trade order=null) =>
+                others.TryGetValue(Spot(p),out var who) ? new(trade.Kind,Spot(p),"the workplace of "+who.Name,Barred:true,Theirs:true) :
+                Shut(p) is { } shut ? new(trade.Kind,Spot(p),shut,Barred:true) : new(trade.Kind,Spot(p),busy,Order:order);
+
             var seen=SettlementScan.Stations(api,centre).Select(s=>(At:Spot(s.At),s.Entity,Kind:StationKind(s.Entity)))
                 .Where(s=>s.Kind=="chest" || s.Kind==trade.Kind || trade.Stations.Any(t=>t.Kind==s.Kind)).ToArray();
             var parts=trade.Kind switch
             {
                 "tree" => Best(Trunks(floor.Keys),24,Walk).Select(p=>(At:p,Logs:TrunkSize(p)))
-                    .Select(t=>new Part("tree",Spot(t.At),Shut(t.At) ?? (t.Logs>MaxTrunk ? "too big for one order" : null),null,0,trade.Fell(t.Logs))).ToList(),
-                "pit" => Best(KilnPits(floor.Keys),12,Walk).Select(p=>new Part("pit",Spot(p),Shut(p) ?? Shut(p.DownCopy()) ?? KilnBusy(p.DownCopy(),owner))).ToList(),
-                "spent" => LastBloomery() is { } p && SpentSite(p,owner) && Reached(p) ? new List<Part> {new("spent",Spot(p),Shut(p))} : new(),
+                    .Select(t=>Main(t.At,t.Logs>MaxTrunk ? "too big for one order" : null,trade.Fell(t.Logs))).ToList(),
+                "pit" => Best(KilnPits(floor.Keys),12,Walk).Select(p=>Main(p,Shut(p.DownCopy()) ?? KilnBusy(p.DownCopy(),owner))).ToList(),
+                "spent" => LastBloomery() is { } p && Inside(p) && SpentSite(p,owner) && Reached(p) ? new List<Part> {Main(p,null)} : new(),
                 _ => new List<Part>()
             };
             var mains=seen.Where(s=>s.Kind==trade.Kind).Select(s=>s.At).Concat(parts.Select(p=>p.At)).ToArray();
@@ -93,12 +99,18 @@ namespace VillageSample
             {
                 var p=Block(s.At);
                 var box=(s.Entity as IBlockEntityContainer)?.Inventory;
-                string busy=Shut(p) ?? (box!=null && World.AllOnlinePlayers.Any(box.HasOpened) ? "open" :
-                    s.Kind=="chest" && Storehouse(World,p,owner)==null ? "a kind that villagers cannot use yet" :
-                    Reached(p) ? StationBusy(World,s.Entity) :
-                    "out of reach. It may be too far away, or behind a wall or a step");
-                return new Part(s.Kind,s.At,busy,s.Kind=="chest" ? box.Select(Stocked).ToArray() : null);
+                bool open=box!=null && World.AllOnlinePlayers.Any(box.HasOpened);
+                // The player may let two villagers share a chest.
+                bool taken=others.TryGetValue(s.At,out var who) && !(s.Kind=="chest" && chosen.Contains(s.At));
+                string never=taken ? (s.Kind==trade.Kind ? "the workplace of " : "part of the workplace of ")+who.Name :
+                    Shut(p) ?? (!open && s.Kind=="chest" && Storehouse(World,p,owner)==null ? "a kind that villagers cannot use yet" :
+                    Reached(p) ? null : "out of reach. It may be too far away, or behind a wall or a step");
+                return new Part(s.Kind,s.At,never ?? (open ? "open" : StationBusy(World,s.Entity)),
+                    s.Kind=="chest" ? box.Select(Stocked).ToArray() : null,Barred:never!=null,Theirs:taken && s.Kind!="chest");
             }));
+            // Stations of other trades matter too, because chests stand around them.
+            parts.AddRange(others.Where(o=>o.Value.Kind!="chest" && !parts.Any(p=>p.At==o.Key))
+                .Select(o=>new Part(o.Value.Kind,o.Key,"part of the workplace of "+o.Value.Name,Barred:true,Theirs:true)).ToArray());
             return parts.ToArray();
         }
 
@@ -109,43 +121,94 @@ namespace VillageSample
         bool IsBench(BlockPos cell,Site pit) => TradePlaces.Near(Trade.All["potter"],Spot(cell),pit) &&
             Math.Abs(cell.X-pit.X)+Math.Abs(cell.Z-pit.Z)>2 && Footing(cell) && Crowd(cell)<4;
 
+        // The places of the last order. Its note may call them something else.
+        IReadOnlyDictionary<string,Site> searched;
+
         // Chooses the places for one order. Check gets each complete workplace and throws if it will not do.
-        Found Search(Trade trade,IPlayer owner,Site centre,IReadOnlyDictionary<string,Site> chosen,Action<Found> check)
+        Found Search(Trade trade,IPlayer owner,Site centre,Chosen chosen,Action<Found> check)
         {
             var parts=Parts(trade,owner,centre,chosen.Values.ToArray());
-            // Players know a pit by its floor.
-            var pits=parts.Where(p=>p.Kind=="pit").Select(p=>p.At).Append(chosen.GetValueOrDefault("kiln")).ToHashSet();
-            var (found,problem)=TradePlaces.Find(Spot(Pos.AsBlockPos),trade,parts,
-                at=>Membership.DisplayLocation(World,pits.Contains(at) ? Block(at).DownCopy() : Block(at)),chosen,at=>
-                {
-                    try { check(at); return null; }
-                    catch (InvalidOperationException e) { return e.Message; }
-                });
+            var (found,problem)=TradePlaces.Find(Spot(Pos.AsBlockPos),trade,parts,Named(parts,chosen),chosen,at=>
+            {
+                try { check(at); return null; }
+                catch (InvalidOperationException e) { return e.Message; }
+            });
+            searched=found?.Places;
             return found ?? throw new InvalidOperationException(problem);
         }
 
-        // The place that the player looks at counts as chosen when this trade works at such a place.
-        internal void Point(string duty,IPlayer who,BlockPos pit,IDictionary<string,Site> chosen)
+        // Players know a pit by its floor.
+        System.Func<Site,string> Named(Part[] parts,Chosen chosen)
+        {
+            var pits=parts.Where(p=>p.Kind=="pit").Select(p=>p.At).Append(chosen.GetValueOrDefault("kiln")).ToHashSet();
+            return at=>Membership.DisplayLocation(World,pits.Contains(at) ? Block(at).DownCopy() : Block(at));
+        }
+
+        // #159. Where this villager will work, or null, and what is still missing there.
+        internal (Dictionary<string,Site> Places,string Problem) Settle(string duty,IPlayer owner,Site centre,Chosen chosen)
+        {
+            var here=Spot(Pos.AsBlockPos);
+            (Dictionary<string,Site> Places,string Problem) Look(Trade trade)
+            {
+                var parts=Parts(trade,owner,centre,chosen.Values.ToArray());
+                return TradePlaces.Home(here,trade,parts,Named(parts,chosen),chosen);
+            }
+            var home=Look(duty=="smith" ? Equipped(Carrier()?.Inventory) : Trade.All[duty]);
+            var last=duty=="glass" ? LastBloomery() : null;
+            if (last==null || (home.Places!=null && home.Problem==null)) return home;
+            // They can go on where they broke their last bloomery.
+            if (Look(Rebuild) is {Places:not null} again) return again;
+            return chosen.GetValueOrDefault("bloomery")==Spot(last) && NoRoom(last,owner) is { } full ? (null,full) : home;
+        }
+
+        // Something that belongs to a workplace is not there any more. It counts as there while nobody can see it.
+        internal bool Lost(string kind,Site at)
+        {
+            var map=World.BlockAccessor;
+            return map.GetChunkAtBlockPos(Block(at))!=null && StationKind(map.GetBlockEntity(Block(at)))!=kind;
+        }
+
+        // Someone took the station away, or filled in the pit. Glassmakers break their own bloomery. Null when
+        // it cannot be seen now.
+        internal bool? StationGone(string duty,Site at)
+        {
+            var p=Block(at);
+            var map=World.BlockAccessor;
+            if (OpenOrder!=null || map.GetChunkAtBlockPos(p)==null) return null;
+            var there=map.GetBlockEntity(duty=="potter" ? p.DownCopy() : p);
+            return duty switch
+            {
+                "potter" => there==null && !KilnShape(World,p.DownCopy()),
+                "arborist" => StationKind(there)!="chest",
+                "glass" => StationKind(there)!="bloomery" && !p.Equals(LastBloomery()),
+                _ => StationKind(there)!=Trade.All[duty].Kind
+            };
+        }
+
+        // The place that the player looks at counts as chosen when this trade works at such a place. Someone who
+        // has a workplace stays there, wherever the player looks.
+        internal void Point(string duty,IPlayer who,BlockPos pit,Chosen chosen)
         {
             var trade=Trade.All[duty];
             var map=World.BlockAccessor;
-            if (pit!=null && duty=="potter") chosen["kiln"]=Spot(pit.UpCopy());
+            void Pick(BlockPos at) { if (!chosen.Owns(trade.Place)) chosen.Pick(trade,trade.Place,Spot(at)); }
+            if (pit!=null && duty=="potter") chosen.Pick(trade,"kiln",Spot(pit.UpCopy()));
             if (who.CurrentBlockSelection is not {Position: { } p} look) return;
             var above=p.UpCopy();
             if (duty=="arborist" && IsMarkedWood(map.GetBlock(p)))
             {
                 while (IsMarkedWood(map.GetBlock(p.DownCopy()))) p=p.DownCopy();
-                chosen["tree"]=Spot(p);
+                Pick(p);
             }
             // They look at the pit to choose it, or anywhere. So a floor counts only if the villager can work there.
             else if (duty=="potter" && pit!=null && look.Face==BlockFacing.UP && IsBench(above,chosen["kiln"]) &&
                 SurveyFloor(who).ContainsKey(above)) chosen["bench"]=Spot(above);
-            else if (duty=="glass" && look.Face==BlockFacing.UP && above.Equals(LastBloomery())) chosen["bloomery"]=Spot(above);
-            else if (duty=="glass" && StationKind(map.GetBlockEntity(p.DownCopy()))=="bloomery") chosen["bloomery"]=Spot(p.DownCopy());
-            else if (StationKind(map.GetBlockEntity(p))==trade.Kind) chosen[trade.Place]=Spot(p);
+            else if (duty=="glass" && look.Face==BlockFacing.UP && above.Equals(LastBloomery())) Pick(above);
+            else if (duty=="glass" && StationKind(map.GetBlockEntity(p.DownCopy()))=="bloomery") Pick(p.DownCopy());
+            else if (StationKind(map.GetBlockEntity(p))==trade.Kind) Pick(p);
         }
 
-        internal string StartOrder(string duty,IPlayer owner,Site centre,IReadOnlyDictionary<string,Site> chosen)
+        internal string StartOrder(string duty,IPlayer owner,Site centre,Chosen chosen,out IReadOnlyDictionary<string,Site> places)
         {
             if (CannotStart(duty) is { } busy) throw new InvalidOperationException(busy);
             var pack=GetBehavior<EntityBehaviorVillagerInv>()?.Inventory;
@@ -162,6 +225,7 @@ namespace VillageSample
                 "baker" => PlanBaker(trade,owner,centre,chosen),
                 _ => throw new InvalidOperationException("Unknown trade")
             };
+            places=searched;
             batch.Ticket=Guid.NewGuid().ToString("N");
             batch.Pack=Carrier().Inventory;
             AssignDuty(station,owner,duty);

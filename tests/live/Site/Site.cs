@@ -13,7 +13,7 @@ namespace VillageTestSite
     public sealed class Site : ModSystem
     {
         static readonly BlockPos tools = new(512061, 3, 512017, 0), store = new(512068, 3, 512017, 0),
-            head = new(512064, 3, 512021, 0), tree = new(512064, 3, 512014, 0);
+            head = new(512064, 3, 512021, 0), bed = new(512062, 3, 512021, 0), tree = new(512064, 3, 512014, 0);
 
         public override void StartServerSide(ICoreServerAPI api)
         {
@@ -34,23 +34,43 @@ namespace VillageTestSite
                 "plant" => Plant(api.World),
                 "clear" => Clear(api.World),
                 "smithy" => Bed(api.World) ?? Smithy(api.World, new BlockPos(512076, 3, 512021, 0), (x, z) => (x, z), true),
-                // The same workshop somewhere else and turned a quarter. The smith already carries the tools.
-                "second" => Smithy(api.World, new BlockPos(512064, 3, 512028, 0), (x, z) => (-z, x), false),
+                // The same workshop somewhere else and turned a quarter, and a bed for someone else.
+                "second" => Bed(api.World, bed) ?? Smithy(api.World, new BlockPos(512064, 3, 512028, 0), (x, z) => (-z, x), true),
+                // The first workshop again has enough for one hammer. The smith already carries the tools.
+                "restock" => Stock(api.World, new BlockPos(512075, 3, 512013, 0), "firewood:1 charcoal:10 nugget-nativecopper:20") ??
+                    Stock(api.World, new BlockPos(512077, 3, 512021, 0), "hammer-copper:1 stick:1") ?? TextCommandResult.Success("Site ready."),
                 "cook" or "baker" or "potter" or "glass" => Bed(api.World) ?? Workplace(api.World, op),
+                "village" => Village(api.World),
                 "wall" => Wall(api.World, true),
                 "open" => Wall(api.World, false),
-                _ => TextCommandResult.Error("Use build, plant, clear, smithy, second, cook, baker, potter, glass, wall or open.")
+                _ => TextCommandResult.Error("Use build, plant, clear, smithy, second, restock, cook, baker, potter, glass, village, wall or open.")
             };
         }
 
-        static TextCommandResult Build(IWorldAccessor world)
+        static TextCommandResult Build(IWorldAccessor world) => Bed(world) ?? Woods(world);
+
+        static TextCommandResult Woods(IWorldAccessor world)
         {
             var plan = new List<(BlockPos, string)> { (tools, "chest-south"), (store, "chest-south") };
-            return Bed(world) ?? Place(world, plan, true) ?? Stock(world, tools, "axe-felling-copper:1") ?? Plant(world);
+            return Place(world, plan, true) ?? Stock(world, tools, "axe-felling-copper:1") ?? Plant(world);
         }
 
-        static TextCommandResult Bed(IWorldAccessor world) => Place(world, new()
-            { (head, "bed-wood-head-south"), (head.SouthCopy(), "bed-wood-feet-south") }, true);
+        // Seven beds in a row, with two smithies, the four other workshops and the wood cutter's chests around them.
+        static TextCommandResult Village(IWorldAccessor world)
+        {
+            var steps = Enumerable.Range(0, 7).Select(n => (System.Func<TextCommandResult>)(() => Bed(world, new BlockPos(512060 + 2 * n, 3, 512021, 0))))
+                .Append(() => Smithy(world, new BlockPos(512076, 3, 512021, 0), (x, z) => (x, z), true))
+                .Append(() => Smithy(world, new BlockPos(512064, 3, 512028, 0), (x, z) => (-z, x), true))
+                .Append(() => Workplace(world, "cook", new BlockPos(512056, 3, 512014, 0)))
+                .Append(() => Workplace(world, "baker", new BlockPos(512056, 3, 512022, 0)))
+                .Append(() => Workplace(world, "glass", new BlockPos(512056, 3, 512030, 0)))
+                .Append(() => Workplace(world, "potter", new BlockPos(512066, 3, 512008, 0)))
+                .Append(() => Woods(world));
+            return steps.Select(step => step()).FirstOrDefault(r => r?.Status == EnumCommandStatus.Error) ?? TextCommandResult.Success("Site ready.");
+        }
+
+        static TextCommandResult Bed(IWorldAccessor world, BlockPos at = null) => Place(world, new()
+            { (at ?? head, "bed-wood-head-south"), ((at ?? head).SouthCopy(), "bed-wood-feet-south") }, true);
 
         // Everything is measured from the anvil.
         static TextCommandResult Smithy(IWorldAccessor world, BlockPos anvil, System.Func<int, int, (int X, int Z)> turn, bool withTools)
@@ -68,9 +88,9 @@ namespace VillageTestSite
         }
 
         // One station with its supplies in any order, an empty chest, and a nearer chest with other things in it.
-        static TextCommandResult Workplace(IWorldAccessor world, string trade)
+        static TextCommandResult Workplace(IWorldAccessor world, string trade, BlockPos main = null)
         {
-            var main = new BlockPos(512074, 3, 512014, 0);
+            main ??= new BlockPos(512074, 3, 512014, 0);
             BlockPos supply = main.AddCopy(3, 0, -2), other = main.AddCopy(1, 0, -3), store = main.AddCopy(-3, 0, -3);
             var plan = new List<(BlockPos, string)> { (supply, "chest-south"), (other, "chest-south"), (store, "chest-south") };
             var (stations, goods) = trade switch

@@ -23,20 +23,27 @@ STEPS = ["walk", "equip", "walk", "fell", "collect", "walk", "stow_tool", "walk"
 RECEIPT = re.compile(r"Village Society Sim receipt (\w+) (\w+) (\w+)")
 
 
-def resident(s, code):
-    found = s.api("entities?code=" + code)["server"]
+def entity(s, who):
+    """A villager by their code, or by (code, id) where several have the same."""
+    code, person = who if isinstance(who, tuple) else (who, None)
+    found = [e for e in s.api("entities?code=" + code)["server"] if person in (None, e["id"])]
     assert len(found) == 1 and found[0]["alive"], found
-    return found[0]["id"], {k.removeprefix("village:"): v for k, v in found[0]["watched"].items()}
+    return found[0]
 
 
-def beside(s, code):
+def resident(s, who):
+    found = entity(s, who)
+    return found["id"], {k.removeprefix("village:"): v for k, v in found["watched"].items()}
+
+
+def beside(s, who, east=2, south=3):
     """The player stands a few steps from the villager and looks at them."""
-    at = s.api("entities?code=" + code)["server"][0]
-    s.aim((at["x"], at["y"] + 1, at["z"]), (at["x"] + 2, at["y"], at["z"] + 3))
+    at = entity(s, who)
+    s.aim((at["x"], at["y"] + 1, at["z"]), (at["x"] + east, at["y"], at["z"] + south))
 
 
-def picture(s, code, name):
-    beside(s, code)
+def picture(s, who, name):
+    beside(s, who)
     s.photo(name)
 
 
@@ -70,11 +77,24 @@ def hire(s, site="build", code=PERSON, duty="arborist", agreed="Forestry", hour=
     s.command("time calendarspeedmul 0.1", "")
     s.aim((TREE[0] + .5, TREE[1] + 1, TREE[2] + .5), STAND)
     s.command("testsite " + site, "Site ready.")
-    s.api("entity/spawn", dict(code=code, x=512066.5, y=3.1, z=512019.5))
+    who = arrive(s, code)
+    s.command("villagepact found Trial", "Founded Trial.")  # The command exists once there is a villager.
+    return join(s, who, duty, agreed, BED)
+
+
+def arrive(s, code, x=512066.5, z=512019.5):
+    """Someone new comes to the village. Returns who it is."""
+    before = {e["id"] for e in s.api("entities?code=" + code)["server"]}
+    s.api("entity/spawn", dict(code=code, x=x, y=3.1, z=z))
     time.sleep(1.5)
-    person, _ = resident(s, code)
-    s.command("villagepact found Trial", "Founded Trial.")
-    s.choose(BED, STAND, "villagepact bed", "Selected bed")
+    person, = {e["id"] for e in s.api("entities?code=" + code)["server"]} - before
+    return code, person
+
+
+def join(s, who, duty, agreed, bed, stand=STAND):
+    """They take this bed and agree to work."""
+    person = who[1]
+    s.choose(bed, stand, "villagepact bed", "Selected bed")
     ticket = re.search(r"[0-9a-f]{32}", s.command(f"villagepact offer {person} {duty}", "Considering"))[0]
 
     def answered():
@@ -83,8 +103,11 @@ def hire(s, site="build", code=PERSON, duty="arborist", agreed="Forestry", hour=
         assert "Decision pending" in text or agreed + " in exchange for lodging." in text, text
         return agreed in text
     wait(answered, 30, "an answer to the offer")
+    members = lambda: s.command("villagepact roster", "Trial").count(duty.split()[0])
+    before = members()
     s.command("villagepact confirm " + ticket, "")
-    wait(lambda: duty.split()[0] in s.command("villagepact roster", "Trial"), 30, "the new villager to join")
+    wait(lambda: members() > before, 30, "the new villager to join")
+    return who
 
 
 def order(s):

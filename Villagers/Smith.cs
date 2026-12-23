@@ -82,10 +82,14 @@ namespace VillageSample
             return SmithShop.Stand(b.Places["forge"],b.Places["anvil"],c=>floor.ContainsKey(Block(c)));
         }
 
-        (TradeBatch,BlockPos,string) PlanSmith(Trade trade,IPlayer owner,Site centre,IReadOnlyDictionary<string,Site> chosen,IInventory pack)
+        // They carry their own tools from one order to the next, and need no others then.
+        static Trade Equipped(IInventory pack) => pack is {Count:>3} && !pack[3].Empty ?
+            Trade.All["smith"].With(-1,"firestarter","tongs","crucible-blue-fired") : Trade.All["smith"];
+
+        (TradeBatch,BlockPos,string) PlanSmith(Trade trade,IPlayer owner,Site centre,Chosen chosen,IInventory pack)
         {
             CheckSmithPack(pack);
-            if (pack!=null && !pack[3].Empty) trade=trade.With(-1,"firestarter","tongs","crucible-blue-fired");
+            trade=Equipped(pack);
             SmithBatch batch=null;
             Search(trade,owner,centre,chosen,at=>
             {

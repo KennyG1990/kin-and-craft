@@ -6,11 +6,10 @@ Stock the supply chest with quartz, charcoal, a firestarter, a copper pickaxe an
 firebricks, in any slots. Leave room for recovered bricks. Each firing uses four quartz and one
 charcoal, wears both tools once, and delivers two plain glass blocks.
 
-Use `/villagepact glass <id>`. Enno [finds the bloomery and both chests](workplaces.md).
+Use `/villagepact glass <id>`. Enno has [their own bloomery and chests](workplaces.md).
 After delivery, repeating that command prints the last order number without starting work.
-Use `/villagepact glass <id> <last-order>` for an explicit second request. Without another
-bloomery in the village, Enno builds a new one where the last one stood. To choose that
-place, look at the top face of the floor under it.
+Use `/villagepact glass <id> <last-order>` for an explicit second request. Enno breaks
+the bloomery to get the glass out, and builds a new one in the same place for the next order.
 
 The game determines the recipe, physical access, inventory and tool costs. Society Sim
 receives the operation prerequisites and issues the next action, including travel and

@@ -6,6 +6,7 @@
 The trades are arborist, cook, baker, potter and glass. Nothing is selected. The supplies lie in other slots
 than the villagers were taught at first, and the nearest chest holds other things, so it is not the store.
 The supplies are enough for one order. The next one must be refused with what is missing.
+The workplace must be the same before and after. The potter and the glassmaker then lose theirs and get it back.
 """
 import json
 from pathlib import Path
@@ -23,9 +24,9 @@ TRADES = {
     "baker": ("villagersample:resident-otto", "baker", "Baking", "baker", "Baking ordered.",
               {"bread-spelt-perfect": 1}, "clay oven at", 8),
     "potter": ("villagersample:resident-tala", "potter day", "Pottery", "potter", "Pottery ordered.",
-               {"bowl-blue-fired": 1}, "kiln pit at", 20),
+               {"bowl-blue-fired": 1}, "still needs", 20),
     "glass": ("villagersample:resident-enno", "glass day", "Glassmaking", "glass", "Glassmaking ordered.",
-              {"glass-plain": 2}, "loomery", 20),
+              {"glass-plain": 2}, "still needs 4 quartz", 20),
 }
 
 
@@ -35,12 +36,34 @@ def chest(s, at):
     return {n: (slot["code"].removeprefix("game:"), slot["count"]) for n, slot in enumerate(slots) if slot["count"]}
 
 
+def regain(s, trade, person, label, station=(512074, 512014)):
+    """The villager loses the workplace and gets it back. A pit is chosen by its floor. The bloomery is broken
+    now, and only the ground below it is left."""
+    x, z = station
+    rows = lambda: [row for row in s.command("villagepact workplace", "").split("\n") if f"({label.lower()})" in row]
+    home, = rows()
+    s.command(f"villagepact workplace free {person}", "is free")
+    assert not rows(), rows()
+    if trade == "potter":
+        s.aim((x + .5, 2, z + .3), (x + .5, 3, z + 1.7))
+        s.command("villagepact kiln", "Selected kiln")
+    else:
+        s.aim((x + .5, 3, z + .5), (x + .5, 3, z + 2.5))
+    s.command(f"villagepact workplace {person}", "from now on.")
+    again, = rows()
+    assert home.startswith(again), (home, again)  # The empty chest is not known yet.
+    print(f"PASS {trade} lost the workplace and got it back", flush=True)
+
+
 def main(simulation, trade):
     code, agreement, label, word, said, products, missing, minutes = TRADES[trade]
     duty = agreement.split()[0]
     supply, store = (TOOLS, STORE) if trade == "arborist" else (SUPPLY, SHELF)
     with Session(simulation, [ROOT / "Villagers", ROOT / "tests/live/Site"]) as s:
-        hire(s, "build" if trade == "arborist" else trade, code, agreement, label, 6 if "day" in agreement else 10)
+        hire(s, "build" if trade == "arborist" else trade, code, agreement, label, 8 if "day" in agreement else 10)
+        roster = lambda: s.command("villagepact workplace", "")
+        wait(lambda: f"({label.lower()})" in roster().lower(), 20, "the villager to get a workplace")
+        home = roster()
         before = chest(s, supply)
         other = None if trade == "arborist" else chest(s, OTHER)
         beside(s, code)
@@ -57,8 +80,8 @@ def main(simulation, trade):
                 if not seen or seen[-1][0].split("\u00b7")[0] != step[0].split("\u00b7")[0]:
                     print(f"  {trade}:", step, flush=True)
                 seen.append(step)
-            # A kiln and a bloomery burn for most of a day.
-            burning = "h left" in step[0]
+            # A kiln and a bloomery burn for most of a day, and a night is long too.
+            burning = "h left" in step[0] or step[0] == "Sleeping"
             if trade in ("potter", "glass") and burning != fast:
                 fast = burning
                 s.command(f"time calendarspeedmul {8 if fast else 1}", "")
@@ -76,16 +99,15 @@ def main(simulation, trade):
         assert all(result == "completed" for *_, result in receipts(s) if result != "interrupted"), receipts(s)
         print(f"PASS {trade} found everything alone and delivered {products}", flush=True)
 
-        if trade == "potter":
-            # The pit may be chosen first, and then the order given without looking away.
-            s.aim((512074.5, 2, 512014.3), (512074.5, 3, 512015.7))
-            s.command("villagepact kiln", "Selected kiln")
-        else:
-            beside(s, code)
+        assert roster() == home, (roster(), home)
+        beside(s, code, 3, -2)  # Not where a new bloomery has to stand.
         answer = s.command(f"villagepact {word} {person} {resident(s, code)[1][duty + 'Order']}", missing, refused=True)
+        print("PASS the next order was refused:", str(answer)[:300], flush=True)
+
+        if trade in ("potter", "glass"):
+            regain(s, trade, person, label)
         s.healthy()
         s.stop()
-        print("PASS the next order was refused:", str(answer)[:300], flush=True)
     (s.out / "report.json").write_text(json.dumps(dict(editor=s.facts, world=s.world, trade=trade, seen=seen), indent=2), "utf-8")
     print("PASS personal worlds and mods unchanged. Report in", s.out.relative_to(ROOT), flush=True)
 

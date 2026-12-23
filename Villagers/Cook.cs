@@ -60,7 +60,7 @@ namespace VillageSample
             to.MarkDirty();
         }
 
-        (TradeBatch, BlockPos, string) PlanCook(Trade trade, IPlayer owner, Site centre, IReadOnlyDictionary<string, Site> chosen)
+        (TradeBatch, BlockPos, string) PlanCook(Trade trade, IPlayer owner, Site centre, Chosen chosen)
         {
             CookBatch batch = null;
             Search(trade, owner, centre, chosen, at =>

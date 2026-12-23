@@ -328,6 +328,7 @@ namespace VillageSample
             {
                 reportClock = 0;
                 authority.Report(this);
+                authority.ReportWorkplace(this);
             }
             if (action != null && !PollResult()) return;
             if (RecoverOrder(dt))
