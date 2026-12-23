@@ -26,8 +26,11 @@ namespace VillageSample
                 public HashSet<string> Targets { get; set; } = new();
                 public Dictionary<string,int> Connections { get; set; } = new();
                 public Dictionary<string,int> Passages { get; set; } = new();
+                public Dictionary<string,int> Supplies { get; set; } = new();
+                public HashSet<string> Used { get; set; } = new();
                 public Dictionary<string,long> Reports { get; set; } = new();
             }
+            sealed record Rest(string Goal,string Target,long Start,long End);
             sealed class Profile
             {
                 public string Training { get; set; }
@@ -35,6 +38,7 @@ namespace VillageSample
                 public string Order { get; set; }
                 public string Last { get; set; }
                 public string Sleep { get; set; }
+                public Rest Rest { get; set; }
                 public string Pending { get; set; }
                 public string Condition { get; set; }
                 public string StopSite { get; set; }
@@ -153,7 +157,11 @@ namespace VillageSample
             }
             async Task Supply(string site,string target,string resource)
             {
-                await cli.Call("supplyTarget",new {targetId=target,resourceId=resource,revision=1,units=1});
+                int revision=map.Supplies.GetValueOrDefault(target);
+                // Still there if nobody used it. Everything holds one unit.
+                if (revision>0 && !map.Used.Remove(target)) return;
+                await cli.Call("supplyTarget",new {targetId=target,resourceId=resource,revision=revision+1,units=1});
+                map.Supplies[target]=revision+1;
                 if (map.Targets.Add(target)) await Change("attach",site,target);
             }
             async Task Register(string identity,string training,int energy)

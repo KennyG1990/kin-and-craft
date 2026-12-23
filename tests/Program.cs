@@ -86,6 +86,7 @@ Require(LocalAddress.Match("Ori\u0301n, Where?", names, out _, out var where) &&
 if (args.SequenceEqual(new[]{"recorded"})) await MemoryTests.Recorded(Require);
 if (args.SequenceEqual(new[]{"routes"})) await SpecialistTests.Routes(Require);
 if (args.SequenceEqual(new[]{"interrupted"})) await SpecialistTests.Interrupted(Require);
+if (args.SequenceEqual(new[]{"nights"})) await SpecialistTests.Nights(Require);
 if (args.SequenceEqual(new[]{"session"})) await SessionTests.Run(Require);
 if (args.SequenceEqual(new[]{"pairing"})) await PairingTests.Run(Require);
 if (args.Length==2 && args[0]=="first") using (await SpecialistTests.Hire("cook",Guid.NewGuid().ToString("N"),90,args[1])) Require(true,"first call");

@@ -133,17 +133,32 @@ namespace VillageSample
                     view.Grant.Terms.Ends>view.WakeAt && bed.Access && bed.Steps>=0,"Bed or overnight rights unavailable.");
                 string site=Node(Address(bed));
                 string key="night/"+Alias(actor+"/"+view.Night);
-                await Supply(site,key,"bed");
+                // One target for each bed. A place has room for a limited number, and a bed is used for years.
+                string target="rest/"+Alias(site);
+                await EndRest();
+                await Supply(site,target,"bed");
                 // Solver ticks are shared, not game hours. Allow the six outstanding
                 // physical watchdogs (300 seconds at four ticks per second) plus travel.
                 // The actual right to mount still ends at the calendar wake boundary.
                 long until=tick+6*300*4+96;
                 await cli.Call("setCommitment",new {actorId=actor,authority="agreement",goalId=key,revision=1,
-                    actionId="sleep",targetId=key,start=tick,end=until,importance=80,urgency=20});
+                    actionId="sleep",targetId=target,start=tick,end=until,importance=80,urgency=20});
                 await cli.Call("reportDirection",new {actorId=actor,goalId=key,goalRevision=1,revision=1,
-                    tick,until,siteId=site,targetId=key,source="agreement",basis="reported"});
-                person.Sleep=key;
+                    tick,until,siteId=site,targetId=target,source="agreement",basis="reported"});
+                person.Rest=new Rest(key,target,tick,until);
+                person.Sleep=target;
                 person.LastNight=view.Night;
+            }
+
+            // A night is over once it was slept through or the next one begins. The simulation keeps a limited
+            // number of commitments for each person and only makes room by dropping those that ended.
+            async Task EndRest()
+            {
+                person.Sleep=null;
+                if (person.Rest is not {} rest) return;
+                await cli.Call("setCommitment",new {actorId=actor,authority="agreement",goalId=rest.Goal,revision=2,active=false,
+                    actionId="sleep",targetId=rest.Target,start=rest.Start,end=rest.End,importance=80,urgency=20});
+                person.Rest=null;
             }
 
             internal static Task<Step> Choose(string save,string identity,Job job,string stage,WorkSurvey view) =>
@@ -291,7 +306,11 @@ namespace VillageSample
                            : kind is "refused" or "declined" or "blocked"),"Unexpected settlement.");
                     await c.ReleaseStations();
                     p.Pending=null;
-                    if (success && verb=="rest") p.Sleep=null;
+                    if (success && verb=="rest")
+                    {
+                        if (p.Rest!=null) c.map.Used.Add(p.Rest.Target);
+                        await c.EndRest();
+                    }
                     if (success && verb=="deposit")
                     {
                         p.Last=job.Id;

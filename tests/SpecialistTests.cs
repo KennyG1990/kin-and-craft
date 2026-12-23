@@ -230,6 +230,32 @@ internal static class SpecialistTests
             "later interruptions add no places, and links only between those there are");
     }
 
+    // One villager keeps the same bed for years. A place in the simulation has room for 256 targets.
+    internal static async Task Nights(Action<bool,string> check)
+    {
+        const int nights=270;
+        string order=Id();
+        using var hired=await Hire("arborist",order,90);
+        var view=hired.Survey;
+        var terms=view.Grant.Terms;
+        int slept=0;
+        for (int night=0;night<nights;night++)
+        {
+            for (bool rested=false;!rested;)
+            {
+                using var sim=new Society.Actions(terms.World,terms.Person,order) {Survey=view with {Hour=21,Night=night,WakeAt=30}};
+                Step s;
+                try { s=await sim.NextArborist(order,"equip"); }
+                catch(Exception e) { throw new Exception($"Night {night}: {e.Message} {e.InnerException?.Message}"); }
+                rested=s.Offer.Verb!="walk" || s.Target!="bed";
+                if (s.Offer.Verb=="rest") slept++;
+                if (s.Offer.Verb=="equip") throw new Exception("Worked at night "+night);
+                if (await sim.Settle(s,true,3)!="completed") throw new Exception("Not completed");
+            }
+        }
+        check(slept==nights,$"slept {slept} of {nights} nights in the same bed");
+    }
+
     internal static async Task Shared(Action<bool,string> check)
     {
         string world=Id();
