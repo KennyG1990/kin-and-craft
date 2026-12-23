@@ -23,7 +23,7 @@ LOW_BED, FIRE, ABOVE = (512072, 3, 512040), (512082, 3, 512040), (512082, 6, 512
 
 def main(simulation):
     with Session(simulation, [ROOT / "Villagers", ROOT / "tests/live/Site"]) as s:
-        s.command("time set 8", "")
+        s.command("time set 12", "")
         s.command("time calendarspeedmul 0.1", "")
         s.aim((DOOR[0] + .5, 4, DOOR[2] + .5), (DOOR[0] + .5, 3, DOOR[2] + 3.5))
         s.command("testsite hills", "Site ready.")

@@ -76,7 +76,7 @@ namespace VillageSample
             // The first ceiling above something. A roof over the tools says nothing about a tree further up the hill.
             int Roof(BlockPos p)
             {
-                if (trade.Kind!="tree")
+                if (trade.Kind is not ("tree" or "site"))
                     for (var up=p.UpCopy();up.Y<=p.Y+trade.Climb;up.Up())
                         if (World.BlockAccessor.GetBlock(up) is var b && (b.SideSolid[BlockFacing.UP.Index] || b.SideSolid[BlockFacing.DOWN.Index]) &&
                             b.BlockMaterial!=EnumBlockMaterial.Leaves) return up.Y;
@@ -96,6 +96,8 @@ namespace VillageSample
                     .Select(t=>Main(t.At,t.Logs>MaxTrunk ? "too big for one order" : null,trade.Fell(t.Logs))).ToList(),
                 "pit" => Best(KilnPits(floor.Keys),12,Walk).Select(p=>Main(p,Shut(p.DownCopy()) ?? KilnBusy(p.DownCopy(),owner))).ToList(),
                 "spent" => LastBloomery() is { } p && Inside(p) && SpentSite(p,owner) && Reached(p) ? new List<Part> {Main(p,null)} : new(),
+                "site" => chosen.Select(Block).Where(p=>Inside(p) && World.BlockAccessor.GetBlockEntity(p)==null)
+                    .Select(p=>Main(p,Reached(p) ? null : "out of reach")).ToList(),
                 _ => new List<Part>()
             };
             var mains=seen.Where(s=>s.Kind==trade.Kind).Select(s=>s.At).Concat(parts.Select(p=>p.At)).ToArray();
@@ -189,7 +191,7 @@ namespace VillageSample
             return duty switch
             {
                 "potter" => there==null && !KilnShape(World,p.DownCopy()),
-                "arborist" => StationKind(there)!="chest",
+                "arborist" or "builder" => StationKind(there)!="chest",
                 "glass" => StationKind(there)!="bloomery" && !p.Equals(LastBloomery()),
                 _ => StationKind(there)!=Trade.All[duty].Kind
             };
@@ -234,6 +236,7 @@ namespace VillageSample
                 "glass" => PlanGlass(trade,owner,centre,chosen),
                 "cook" => PlanCook(trade,owner,centre,chosen),
                 "baker" => PlanBaker(trade,owner,centre,chosen),
+                "builder" => PlanBuilder(trade,owner,centre,chosen),
                 _ => throw new InvalidOperationException("Unknown trade")
             };
             places=searched;
@@ -259,6 +262,7 @@ namespace VillageSample
                 case GlassBatch b: glassBatch=b; break;
                 case CookBatch b: cookBatch=b; break;
                 case BakerBatch b: bakerBatch=b; break;
+                case BuilderBatch b: builderBatch=b; break;
             }
         }
     }

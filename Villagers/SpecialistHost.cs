@@ -45,7 +45,7 @@ namespace VillageSample
                 {
                     var slots=Storehouse(World,p,owner);
                     access &= slots!=null;
-                    accepting=access && slots.Any(s=>s.Empty);
+                    accepting=access && (slots.Any(s=>s.Empty) || grant.Terms.Duty=="builder" && TakesBack(slots));
                 }
                 return new WorkSite(key,new Site(p.X,p.Y,p.Z,p.dimension),steps,access,accepting);
             }).ToArray();

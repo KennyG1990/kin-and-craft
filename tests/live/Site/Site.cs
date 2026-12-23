@@ -74,6 +74,15 @@ namespace VillageTestSite
             return TextCommandResult.Success("Site ready.");
         }
 
+        // How many blocks there are between two corners, without the air.
+        static TextCommandResult Count(IWorldAccessor world, int[] c) => TextCommandResult.Success("Count " +
+            (from x in Enumerable.Range(c[0], c[3] - c[0] + 1) from y in Enumerable.Range(c[1], c[4] - c[1] + 1) from z in Enumerable.Range(c[2], c[5] - c[2] + 1)
+             select world.BlockAccessor.GetBlock(new BlockPos(x, y, z, 0)).Id).Count(id => id != 0));
+
+        // Where a chest looks, in degrees from the south. The game draws it that way, whatever its block says.
+        static TextCommandResult Angle(IWorldAccessor world, int[] c) => TextCommandResult.Success("Angle " +
+            (world.BlockAccessor.GetBlockEntity(new BlockPos(c[0], c[1], c[2], 0)) is BlockEntityGenericTypedContainer box ? Math.Round(box.MeshAngle * 180 / Math.PI) : "of nothing"));
+
         // How many seconds everyone spent on each activity since the last time somebody asked, and how fast they walked.
         static readonly Dictionary<string, float> times = new();
         static readonly Dictionary<long, (Vec3d From, float Since)> walks = new();
@@ -110,6 +119,8 @@ namespace VillageTestSite
             var player = api.World.AllOnlinePlayers[0];
             if (op.StartsWith("traits:", StringComparison.Ordinal)) return Traits(api, op[7..]);
             if (op == "times") return Times();
+            if (op.StartsWith("count:", StringComparison.Ordinal)) return Count(api.World, op[6..].Split(',').Select(int.Parse).ToArray());
+            if (op.StartsWith("angle:", StringComparison.Ordinal)) return Angle(api.World, op[6..].Split(',').Select(int.Parse).ToArray());
             return op switch
             {
                 "build" => Build(api.World),
@@ -127,13 +138,21 @@ namespace VillageTestSite
                 "floors" => Floors(api.World),
                 "hole" => Hole(api.World),
                 "time" => Time(api.World, player),
+                "yard" => Yard(api.World),
+                "door" => Stock(api.World, yard, "- - - - - - door-solid-oak:1") ?? TextCommandResult.Success("Site ready."),
                 "wall" => Wall(api.World, true),
                 "open" => Wall(api.World, false),
-                _ => TextCommandResult.Error("Use build, plant, clear, smithy, second, restock, cook, baker, potter, glass, village, hills, floors, hole, time, wall or open.")
+                _ => TextCommandResult.Error("Use build, plant, clear, smithy, second, restock, cook, baker, potter, glass, village, hills, floors, hole, time, yard, door, wall or open.")
             };
         }
 
         static TextCommandResult Build(IWorldAccessor world) => Bed(world) ?? Woods(world);
+
+        // #163. A bed, and a chest with everything for a small house but the door.
+        static readonly BlockPos yard = new(512060, 3, 512026, 0);
+        static TextCommandResult Yard(IWorldAccessor world) => Bed(world) ?? Place(world, new() { (yard, "chest-south") }, true) ??
+            Stock(world, yard, "slantedroofing-thatch-east-free:60 cobblestone-granite:64 glass-plain:3 bed-wood-head-north:1 " +
+                "slantedroofingridge-thatch-ns-free:10 chest-east:1") ?? TextCommandResult.Success("Site ready.");
 
         static TextCommandResult Woods(IWorldAccessor world)
         {

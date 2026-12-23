@@ -14,7 +14,7 @@ namespace VillageSample
         TradeBatch Batch(string duty) => duty switch
         {
             "smith"=>smithBatch, "arborist"=>arboristBatch, "potter"=>potterBatch,
-            "glass"=>glassBatch, "cook"=>cookBatch, "baker"=>bakerBatch, _=>null
+            "glass"=>glassBatch, "cook"=>cookBatch, "baker"=>bakerBatch, "builder"=>builderBatch, _=>null
         };
 
         OrderNote Describe(string duty)
@@ -37,6 +37,7 @@ namespace VillageSample
                     ("firestarter",b.StartFirestarter)),
                 BakerBatch b => Note(b,new[] {("supply",b.SupplyPos),("oven",b.OvenPos),("store",b.StorePos)},
                     ("firestarter",b.StartFirestarter),("water",b.StartWaterCount),("reserve",b.ReserveCount)) with { More=b.ReserveCount>0 },
+                BuilderBatch b => Note(b,new[] {("supply",b.SupplyPos),("site",b.SitePos),("store",b.SupplyPos)},("part",b.Left)) with { House=b.House },
                 _ => throw new InvalidOperationException("No running order.")
             };
         }
@@ -90,6 +91,10 @@ namespace VillageSample
                 case "cook":
                     cookBatch=new CookBatch {Ticket=n.Ticket,Stage=n.Stage,Slots=n.Slots,Pack=pack,SupplyPos=At("supply"),FirepitPos=At("firepit"),
                         StorePos=At("store"),Supply=Chest("supply"),Store=Chest("store"),StartFirestarter=n.Count("firestarter")};
+                    break;
+                case "builder":
+                    builderBatch=new BuilderBatch {Ticket=n.Ticket,Stage=n.Stage,Slots=n.Slots,Pack=pack,SupplyPos=At("supply"),SitePos=At("site"),
+                        Supply=Chest("supply"),House=n.House,Left=n.Count("part")};
                     break;
                 case "baker":
                     var supply=Chest("supply");

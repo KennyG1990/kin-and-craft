@@ -11,7 +11,7 @@ static class OrderNoteTests
             ("bad","bad",false,"a broken saved order")})
             check(OrderRequest.Matches(current,previous)==fine,what);
 
-        string[] trades={"smith","arborist","potter","glass","cook","baker"};
+        string[] trades={"smith","arborist","potter","glass","cook","baker","builder"};
         var here=new Site(-3,64,900,0);
         OrderNote Note(string duty) => new(duty,Guid.NewGuid().ToString("N"),"gather",
             new() {["supply"]=here,["store"]=new(1,2,3,0)},new() {["part"]=2,["strokes"]=17})
@@ -37,6 +37,7 @@ static class OrderNoteTests
             var old=OrderNote.Load((n with {Slots=null}).Save());
             check(old!=null && Trade.All[duty].Goods.GroupBy(g=>g.Place).All(box=>box.Select((g,i)=>old.Home(0,"game:"+g.Code)==(g.Place,i)).All(x=>x)),
                 duty+" goes on with an older order");
+            if (duty=="builder") { check((n with {House=note.Ticket}).Save().Contains(note.Ticket) && n.Home(2,"game:door-solid-oak")==null,"a builder's note names the house"); continue; }
             var goods=Trade.All[duty].Goods;
             check(goods.Select((g,i)=>n.Home(0,"game:"+g.Code)==(g.Place,n.Slots[i]) && sites.Contains(g.Place)).All(x=>x),duty+" knows where each supply came from");
             check(goods.All(g=>(n with {Slots=new[]{-1,-1,-1,-1,-1,-1,-1,-1}}).Home(0,"game:"+g.Code)==(g.Place,-1)),duty+" puts what they brought along with the other supplies");

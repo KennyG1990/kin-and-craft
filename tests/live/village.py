@@ -34,7 +34,7 @@ def places(s):
 def main(simulation):
     began = time.monotonic()
     with Session(simulation, [ROOT / "Villagers", ROOT / "tests/live/Site"]) as s:
-        s.command("time set 8", "")
+        s.command("time set 12", "")
         s.command("time calendarspeedmul 0.1", "")
         s.aim((512066.5, 3, 512021), (512066.5, 3, 512018.5))
         s.command("testsite village", "Site ready.")

@@ -27,10 +27,11 @@ namespace VillageSample
         bool Vacant(BlockPos p) => Footing(p) && World.BlockAccessor.GetBlock(p).Id==0;
 
         // Reads the blocks for Ground. The same for everyone, and valid for as long as nothing changes.
-        static Ground GroundOf(IBlockAccessor map,int dimension)
+        static Ground GroundOf(IBlockAccessor map,int dimension) => new(FillOf(map,dimension));
+        internal static System.Func<Cell,Fill> FillOf(IBlockAccessor map,int dimension)
         {
             var at=new BlockPos(dimension);
-            return new(c=>
+            return c=>
             {
                 at.Set(c.X,c.Y,c.Z);
                 var block=map.GetBlock(at);
@@ -44,7 +45,7 @@ namespace VillageSample
                 var boxes=stand ? block.GetCollisionBoxes(map,at) : null;
                 return new(false,boxes is {Length: >0} && boxes.Any(b=>b.X1<=.01f && b.Z1<=.01f && b.X2>=.99f && b.Z2>=.99f && b.Y1<=.01f) ?
                     boxes.Max(b=>b.Y2) : float.NaN);
-            });
+            };
         }
 
         static Cell At(BlockPos p) => new(p.X,p.Y,p.Z);

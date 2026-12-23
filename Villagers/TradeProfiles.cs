@@ -34,6 +34,7 @@ namespace VillageSample
                 "otto" => ("Otto", "Baker", "I fired the bread oven each morning before the mill opened."),
                 "elsa" => ("Elsa", "Weaver", "I spun flax for the sailmakers before I had my own loom."),
                 "nico" => ("Nico", "Carpenter", "I helped build the timber roof over the old mill."),
+                "thea" => ("Thea", "Builder", "I laid the footings of the old mill with my father. It still stands straight."),
                 "ida" => ("Ida", "Beekeeper", "I moved my first colony from a hollow tree to a skep."),
                 _ => (null, null, null)
             };

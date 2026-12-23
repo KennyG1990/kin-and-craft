@@ -20,6 +20,9 @@
     <Compile Include="../Villagers/GlassOrder.cs" />
     <Compile Include="../Villagers/CookOrder.cs" />
     <Compile Include="../Villagers/BakerOrder.cs" />
+    <Compile Include="../Villagers/BuilderOrder.cs" />
+    <Compile Include="../Villagers/Buildings.cs" />
+    <Compile Include="../Villagers/Plans.cs" />
     <Compile Include="../Villagers/MillCancellation.cs" />
     <Compile Include="../Villagers/Agreements.cs" />
     <Compile Include="../Villagers/Duties.cs" />

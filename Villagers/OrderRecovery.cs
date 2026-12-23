@@ -223,9 +223,11 @@ namespace VillageSample
                 r.Patience.Hold();
                 return;
             }
-            if (!known || !permitted || r.Patience.Exhausted)
+            bool wanted=note.House==null || service.Planned(note.House);
+            if (!known || !permitted || !wanted || r.Patience.Exhausted)
             {
                 if (!permitted) r.Why="The work agreement ended";
+                else if (!wanted) r.Why="Nobody wants this building any more";
                 else if (!known) r.Why="The order was changed elsewhere";
                 r.Ending=true;
                 r.Chest=null;

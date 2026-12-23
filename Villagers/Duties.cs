@@ -7,16 +7,16 @@ namespace VillageSample
             "Miller" => "mill", "Botanist" => "garden", "Smith" => "smith",
             "Carpenter" => "carpentry", "Weaver" => "weave", "Arborist" => "arborist",
             "Potter" => "potter", "Glassmaker" => "glass", "Cook" => "cook",
-            "Baker" => "baker", _ => null
+            "Baker" => "baker", "Builder" => "builder", _ => null
         };
         internal static string Label(string duty) => duty switch {
             "mill" => "milling", "garden" => "gardening", "smith" => "smithing",
             "carpentry" => "carpentry", "weave" => "weaving", "arborist" => "forestry",
             "potter" => "pottery", "glass" => "glassmaking", "cook" => "cooking",
-            "baker" => "baking", _ => null
+            "baker" => "baking", "builder" => "building", _ => null
         };
         internal static bool Specialist(string duty) =>
-            duty is "smith" or "arborist" or "glass" or "potter" or "cook" or "baker";
+            duty is "smith" or "arborist" or "glass" or "potter" or "cook" or "baker" or "builder";
         internal static bool Day(string duty) => duty=="mill" || Specialist(duty);
         internal static string Offered(string trade,string request,bool test,out bool day)
         {

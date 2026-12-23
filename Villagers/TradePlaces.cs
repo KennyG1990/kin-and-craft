@@ -21,6 +21,7 @@ namespace VillageSample
     internal sealed record Good(string Place,string Code,int Count,string Name,int Uses=0,string Holds=null)
     {
         public int Room {get;init;}
+        public System.Func<string,bool> Fits {get;init;} // Anything that will do, instead of one Code.
     }
 
     // What one order of a trade needs around its main place. The names of the places are those of Society Sim.
@@ -31,12 +32,13 @@ namespace VillageSample
         internal const int Around=12; // How far the things of one workplace stand from its station.
         public int Reach {get;init;}=Around;
         public int Climb {get;init;}=3;
+        public bool Stores {get;init;}=true; // What they make goes to another chest.
         public bool Owns {get;init;} // A chest near another place of this kind belongs to that one.
         internal string Supply => Goods[0].Place;
         static string ChestName(string place) => place switch { "bench" or "tools"=>"tool chest", "store"=>"store chest", _=>"supply chest" };
         // What a villager keeps from one order to the next. A tree is gone afterwards, and any clear floor will do.
-        internal IEnumerable<(string Place,string Kind,string Name)> Keeps => Stations.Prepend((Place,Kind,Name)).Where(s=>s.Kind is not ("tree" or "floor"))
-            .Concat(Goods.Select(g=>g.Place).Append("store").Distinct().Select(p=>(p,"chest",ChestName(p))));
+        internal IEnumerable<(string Place,string Kind,string Name)> Keeps => Stations.Prepend((Place,Kind,Name)).Where(s=>s.Kind is not ("tree" or "floor" or "site"))
+            .Concat(Goods.Select(g=>g.Place).Concat(Stores ? new[] {"store"} : Array.Empty<string>()).Distinct().Select(p=>(p,"chest",ChestName(p))));
 
         // An order that does not need these goods, or needs another number of them.
         internal Trade With(int count,params string[] codes) =>
@@ -70,7 +72,10 @@ namespace VillageSample
                 new("supply","firestarter",1,"firestarter",1)},"bowl-blue-meal","claypot-blue-cooked") { Free=2 },
             ["baker"]=new("oven","oven","clay oven",new Good[] {
                 new("supply","flour-spelt",1,"spelt flour"), new("supply","woodbucket",1,"bucket with a litre of water",99,"waterportion"),
-                new("supply","firewood",4,"firewood"), new("supply","firestarter",1,"firestarter",1)},"bread-spelt-")
+                new("supply","firewood",4,"firewood"), new("supply","firestarter",1,"firestarter",1)},"bread-spelt-"),
+            // Which materials and how many depends on the building.
+            ["builder"]=new("site","site","building site",new Good[] {
+                new("supply","",1,"building materials") {Fits=Material.Any}}) { Reach=48, Climb=24, Stores=false }
         };
     }
 
@@ -89,7 +94,8 @@ namespace VillageSample
         static bool SameFloor(Part a,Part b) => a.At.Y<b.At.Y ? b.At.Y<=a.Roof : a.At.Y<=b.Roof;
         static bool Near(Trade trade,Part a,Part main) => Near(trade,a.At,main.At) && SameFloor(a,main);
 
-        static bool Is(Stock s,Good g) => s.Code=="game:"+g.Code && s.Holds==g.Holds;
+        static bool Is(Stock s,Good g) => (g.Fits==null ? s.Code=="game:"+g.Code :
+            s.Code?.StartsWith("game:",StringComparison.Ordinal)==true && g.Fits(s.Code["game:".Length..])) && s.Holds==g.Holds;
 
         static int[] Slots(Stock[] chest,Good[] wanted) => wanted.Select(g=>
         {
@@ -102,7 +108,7 @@ namespace VillageSample
             var words=goods.Where(g=>g.Count>=0).Select(g=>
             {
                 var there=(chest??Array.Empty<Stock>()).Where(s=>Is(s,g)).ToArray();
-                return g.Count==0 ? $"room for {g.Room} {g.Name}" : there.Length>0 && g.Uses>0 && g.Holds==null ? "a less worn "+g.Name :
+                return g.Fits!=null ? g.Name : g.Count==0 ? $"room for {g.Room} {g.Name}" : there.Length>0 && g.Uses>0 && g.Holds==null ? "a less worn "+g.Name :
                     g.Count+" "+g.Name+(there.Sum(s=>(long)s.Count)>=g.Count && g.Count>1 ? " in one stack" : "");
             }).ToArray();
             return words.Length==1 ? words[0] : string.Join(", ",words[..^1])+" and "+words[^1];
@@ -231,6 +237,11 @@ namespace VillageSample
                 slots.AddRange(full.First(c=>c.Part.At==places[group.Key]).Slots);
             }
 
+            if (!trade.Stores)
+            {
+                places["store"]=places[trade.Supply];
+                return new(places,slots.ToArray());
+            }
             // A chest with nothing but earlier products comes first, so they do not end up among someone's supplies.
             var used=trade.Goods.Select(g=>places[g.Place]).ToHashSet();
             bool Clear(Part p) => p.Goods.All(s=>s.Code==null || trade.Makes.Any(m=>s.Code.StartsWith("game:"+m,StringComparison.Ordinal)));

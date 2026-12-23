@@ -23,6 +23,7 @@ namespace VillageSample
                 ("glass",false) => new(order,duty,"glassmaking","gather",GlassOps),
                 ("glass",true) => new(order,duty,"glassmaking-rebuild","take_bricks",ReplacementOps),
                 ("cook",false) => new(order,duty,"cooking","gather",CookOps),
+                ("builder",false) => new(order,duty,"building","gather",BuilderOps),
                 ("baker",false) => new(order,duty,"baking","gather",BakerOps),
                 ("baker",true) => new(order,duty,"baking-refill","refill",RefillOps),
                 _ => throw new System.ArgumentException("Unknown trade "+duty)

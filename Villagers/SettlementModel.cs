@@ -152,7 +152,7 @@ namespace VillageSample
                 return ("balanced-hoe-till", true);
             if (j == "weave" && (d is "spin" or "weave" || a.StartsWith("Spinning", StringComparison.Ordinal) || a.StartsWith("Weaving", StringComparison.Ordinal)))
                 return ("balanced-spindle-spinsit", true);
-            if (j is "workshop" or "carpentry" or "potter" or "glass" or "baker" &&
+            if (j is "workshop" or "carpentry" or "potter" or "glass" or "baker" or "builder" &&
                 d != "" && d != "rest" && d != "eat")
                 return ("balanced-tinkering-table", true);
             if (d == "rest" || a.StartsWith("Resting", StringComparison.Ordinal))

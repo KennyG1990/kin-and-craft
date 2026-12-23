@@ -92,6 +92,7 @@ namespace VillageSample
             var (sign,_,name)=trade.Keeps.First();
             Require(chosen.ContainsKey(sign),duty switch
             {
+                "builder" => "Look at the chest with building materials and enter /villagepact supply first.",
                 "arborist" => "Look at the tool chest and enter /villagepact supply first.",
                 "potter" => "Look at the floor of the pit and enter /villagepact kiln first.",
                 _ => $"Look at the {name} where {r.GetName()} will work."
@@ -121,7 +122,7 @@ namespace VillageSample
             }
             worker.Point(duty,who,duty=="potter" && Meant(selectedKiln,ref kilnFor) ? selectedKiln : null,chosen);
             if (Meant(supply,ref supplyFor)) chosen.Pick(trade,trade.Supply,Place(supply));
-            if (Meant(store,ref storeFor)) chosen.Pick(trade,"store",Place(store));
+            if (trade.Stores && Meant(store,ref storeFor)) chosen.Pick(trade,"store",Place(store));
             return chosen;
         }
 

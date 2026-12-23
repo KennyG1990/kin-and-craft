@@ -22,7 +22,7 @@ namespace VillageSample
         void Stat(string key, int n) => WatchedAttributes.SetInt(Key + key, n);
         public override string GetName() => Read("name") == "" ? base.GetName() : Read("name");
         public override string GetInfoText() =>
-            $"{Read("trade")} · {Read("activity")}\n{TraitNames()}\n{Read("story")}\n{(Read("trade")=="Miller" ? $"Milling {Stat("milling")}/10 · " : "")}{Read("memory")}{Read("smithProblem")}{Read("arboristProblem")}{Read("potterProblem")}{Read("glassProblem")}{Read("cookProblem")}{Read("bakerProblem")}";
+            $"{Read("trade")} · {Read("activity")}\n{TraitNames()}\n{Read("story")}\n{(Read("trade")=="Miller" ? $"Milling {Stat("milling")}/10 · " : "")}{Read("memory")}{Read("smithProblem")}{Read("arboristProblem")}{Read("potterProblem")}{Read("glassProblem")}{Read("cookProblem")}{Read("bakerProblem")}{Read("builderProblem")}";
 
         public override void OnEntitySpawn()
         {
@@ -51,7 +51,7 @@ namespace VillageSample
         }
 
         public BlockPos Station => new BlockPos(Stat("x"), Stat("y"), Stat("z"), Stat("dimension"));
-        public bool Assigned => Read("job") is "mill" or "workshop" or "garden" or "weave" or "carpentry" or "smith" or "arborist" or "potter" or "glass" or "cook" or "baker";
+        public bool Assigned => Read("job") is "mill" or "workshop" or "garden" or "weave" or "carpentry" or "smith" or "arborist" or "potter" or "glass" or "cook" or "baker" or "builder";
         internal Witness Capture()
         {
             int count = Stat("orders");
@@ -104,7 +104,7 @@ namespace VillageSample
             Attributes.SetString(Key + "ticket", permit);
             Write("assignedDuty", duty);
             Write("job", duty);
-            Write("activity", duty=="smith" ? "Checking the workshop" : duty=="arborist" ? "Inspecting timber and tools" : duty=="potter" ? "Preparing clay and pit kiln" : duty=="glass" ? "Checking quartz and bloomery" : duty=="cook" ? "Checking pot and hearth" : duty=="baker" ? "Checking flour, water and oven" : "Checking the quern");
+            Write("activity", duty=="smith" ? "Checking the workshop" : duty=="builder" ? "Looking at the building site" : duty=="arborist" ? "Inspecting timber and tools" : duty=="potter" ? "Preparing clay and pit kiln" : duty=="glass" ? "Checking quartz and bloomery" : duty=="cook" ? "Checking pot and hearth" : duty=="baker" ? "Checking flour, water and oven" : "Checking the quern");
         }
 
         public void Pause(bool pause)
@@ -226,7 +226,7 @@ namespace VillageSample
                 action.Surveyed=false;
                 return;
             }
-            if ((action?.Replans>0 && (Duties.Specialist(Read("job")) || recovery?.Ending==true) || dayRoute!=null && action==null) &&
+            if (((action?.Replans>0 || Read("job")=="builder") && action!=null && (Duties.Specialist(Read("job")) || recovery?.Ending==true) || dayRoute!=null && action==null) &&
                 ClearApproach(station,requiredFace,route.Rights ?? World.PlayerByUid(Attributes.GetString(Key+"owner"))) is { } way)
             {
                 var walk=path=new WaypointsTraverser(this);
@@ -280,7 +280,8 @@ namespace VillageSample
                      (Read("trade") == "Potter" && Read("potterOrder") != "") ||
                      (Read("trade") == "Glassmaker" && Read("glassOrder") != "") ||
                      (Read("trade") == "Cook" && Read("cookOrder") != "") ||
-                     (Read("trade") == "Baker" && Read("bakerOrder") != ""));
+                     (Read("trade") == "Baker" && Read("bakerOrder") != "") ||
+                     (Read("trade") == "Builder" && Read("builderOrder") != ""));
                 if (showHeld && WatchedAttributes.HasAttribute("villagerinv"))
                 {
                     var pack = Carrier();
@@ -335,6 +336,7 @@ namespace VillageSample
                 reportClock = 0;
                 authority.Report(this);
                 authority.ReportWorkplace(this);
+                authority.GoOnBuilding(this);
             }
             if (action != null && !PollResult()) return;
             if (RecoverOrder(dt))
@@ -391,6 +393,7 @@ namespace VillageSample
             else if (duty=="glass") GlassTick(dt);
             else if (duty=="cook") CookTick(dt);
             else if (duty=="baker") BakerTick(dt);
+            else if (duty=="builder") BuilderTick(dt);
             else if (InTestWorld())
             {
                 if (HasDelivery) DeliveryTick(dt);

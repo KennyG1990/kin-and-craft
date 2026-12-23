@@ -307,7 +307,7 @@ namespace VillageSample
                 Clear(p.UpCopy()) && Clear(foot.UpCopy()) && Approach(p);
         }
 
-        static string OrderOf(string word) => word switch { "hammer"=>"smith", "timber"=>"arborist",
+        static string OrderOf(string word) => word switch { "hammer"=>"smith", "timber"=>"arborist", "build"=>"builder",
             "potter" or "glass" or "cook" or "baker"=>word, _=>null };
 
         TextCommandResult Command(IPlayer who, string text)
@@ -432,8 +432,10 @@ namespace VillageSample
                 else { store = p.Copy(); storeSlots = slots; storeFor = null; }
                 return $"Selected {words[0]} at {Location(p)}.";
             }
+            if (words.Length is 1 or 2 && words[0] == "house") return HouseCommand(who,v,words);
             if (words.SequenceEqual(new[] { "clear" }))
             {
+                Outline(who,null);
                 supply=store=selectedMill=selectedKiln=null;
                 supplySlots=storeSlots=selectedSlots=null;
                 return "Nothing is selected now.";
@@ -596,8 +598,8 @@ namespace VillageSample
             bool fullDay = words.Length==4 && Duties.Day(words[2]) && words[3]=="day";
             if ((words.Length == 3 || fullDay) && words[0] == "offer")
             {
-                Require(long.TryParse(words[1], out long id) && words[2] is "home" or "mill" or "garden" or "workshop" or "weave" or "carpentry" or "smith" or "arborist" or "potter" or "glass" or "cook" or "baker",
-                    "Choose a nearby resident and home, mill, garden, workshop, weave, carpentry, smith, arborist, potter, glass, cook or baker.");
+                Require(long.TryParse(words[1], out long id) && words[2] is "home" or "mill" or "garden" or "workshop" or "weave" or "carpentry" or "smith" or "arborist" or "potter" or "glass" or "cook" or "baker" or "builder",
+                    "Choose a nearby resident and home, mill, garden, workshop, weave, carpentry, smith, arborist, potter, glass, cook, baker or builder.");
                 var r = api.World.GetEntityById(id) as Resident;
                 Require(Near(who,r) && !r.Assigned && !r.Settling && v.Active(r.Read("identity"),Hour)==null,
                     "Resident unavailable or already a member.");
@@ -618,6 +620,8 @@ namespace VillageSample
                     Require(r.InTestWorld() && r.Read("trade")=="Glassmaker", "Need a test glassmaker.");
                 if (words[2] == "cook")
                     Require(r.InTestWorld() && r.Read("trade")=="Cook", "Need a test cook.");
+                if (words[2] == "builder")
+                    Require(r.InTestWorld() && r.Read("trade")=="Builder", "Need a test builder.");
                 if (words[2] == "baker")
                     Require(r.InTestWorld() && r.Read("trade")=="Baker", "Need a test baker.");
                 Require(Available(v,who,bed), "Select a free bed first.");
@@ -676,6 +680,7 @@ namespace VillageSample
                     "glass" => "Glassmaking in exchange for lodging.",
                     "cook" => "Cooking in exchange for lodging.",
                     "baker" => "Baking in exchange for lodging.",
+                    "builder" => "Building in exchange for lodging.",
                     _ => "Workshop duty in exchange for lodging."
                 };
                 string nextDay = Math.Floor(t.Ends / api.World.Calendar.HoursPerDay) > Math.Floor(t.Starts / api.World.Calendar.HoursPerDay)

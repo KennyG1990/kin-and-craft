@@ -11,7 +11,7 @@ namespace VillageSample
     internal sealed record Proposal(string World, string VillageId, int Revision, string Owner,
         string Person, string Duty, Site Bed, string Ticket, long Deadline, double Starts, double Ends)
     {
-        internal bool Valid => Duty is "home" or "mill" or "workshop" or "garden" or "weave" or "carpentry" or "smith" or "arborist" or "potter" or "glass" or "cook" or "baker" &&
+        internal bool Valid => Duty is "home" or "mill" or "workshop" or "garden" or "weave" or "carpentry" or "smith" or "arborist" or "potter" or "glass" or "cook" or "baker" or "builder" &&
             Guid.TryParseExact(Person, "N", out _) && Guid.TryParseExact(Ticket, "N", out _) &&
             Bed != null && double.IsFinite(Starts) && double.IsFinite(Ends) && Ends > Starts && Ends - Starts <= 24;
 
@@ -47,6 +47,12 @@ namespace VillageSample
         // #159. A villager keeps their workplace when an agreement runs out, for the next one.
         [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
         public Workshop[] Workplaces { get; init; }
+        // #163. The houses that villagers built or still build.
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+        public Building[] Buildings { get; init; }
+        internal Register Build(Building house) => this with { Buildings = Building.Usable(
+            (Buildings ?? Array.Empty<Building>()).Where(b=>b.Id!=house.Id).Append(house).ToArray(),Centre) };
+
         internal Workshop Home(string person) => Workplaces?.FirstOrDefault(w=>w.Person==person);
         internal Register Settle(Workshop home)
         {
@@ -72,7 +78,8 @@ namespace VillageSample
                 v.History.Select(g => g.Evidence).Distinct().Count() != v.History.Length ||
                 Overlap(v.History,g=>g.Terms.Person) || Overlap(v.History,g=>g.Terms.Bed))
                 throw new InvalidDataException("Unrecognized village save.");
-            return v.Workplaces==null ? v : v with { Workplaces = Workshop.Usable(v.Workplaces,v.Centre) };
+            return v.Workplaces==null && v.Buildings==null ? v :
+                v with { Workplaces = Workshop.Usable(v.Workplaces,v.Centre), Buildings = Building.Usable(v.Buildings,v.Centre) };
         }
 
         // The current clock can be earlier than a saved grant after a rewind.
@@ -98,7 +105,7 @@ namespace VillageSample
 
         internal bool Allows(string actor, string person, string duty, double hour, string ticket)
         {
-            if (actor != Owner || duty is not ("mill" or "workshop" or "garden" or "weave" or "carpentry" or "smith" or "arborist" or "potter" or "glass" or "cook" or "baker")) return false;
+            if (actor != Owner || duty is not ("mill" or "workshop" or "garden" or "weave" or "carpentry" or "smith" or "arborist" or "potter" or "glass" or "cook" or "baker" or "builder")) return false;
             var grant = Active(person, hour);
             return grant != null && grant.Terms.Duty == duty && grant.Terms.Ticket == ticket;
         }

@@ -131,6 +131,7 @@ static class TradePlacesTests
             "The anvil at 512049/512032 cannot be used yet. Replace worn tongs. The forge near the anvil at 512089/512032 is still burning.","the two nearest are explained");
 
         Every(check);
+        Builder(check);
 
         // Where to stand at the forge.
         Site forge=found["forge"], anvil=found["anvil"], gap=new(512048,4,512032,0);
@@ -174,10 +175,33 @@ static class TradePlacesTests
         return parts.ToArray();
     }
 
+    // #163. A building site is a place that the player chose, and one chest is enough.
+    static void Builder(Action<bool,string> check)
+    {
+        var trade=Trade.All["builder"];
+        Site home=new(40,70,-300,0), site=new(60,70,-280,0), near=site with {X=site.X+5}, far=site with {X=site.X-20};
+        Part Chest(Site at,string goods) => new("chest",at,null,Box(goods));
+        (Found Found,string Problem) Look(Chosen chosen,params Part[] parts) => TradePlaces.Find(home,trade,parts.Append(new Part("site",site)),Where,chosen);
+        Chosen At(string supply=null)
+        {
+            var chosen=new Chosen {["site"]=site};
+            if (supply!=null) chosen["supply"]=supply=="near" ? near : far;
+            return chosen;
+        }
+        var found=Look(At(),Chest(near,"stick:5 firewood:9"),Chest(far,"dirt:3 cobblestone-granite:2")).Found;
+        check(found.Places["supply"]==far && found.Places["store"]==far && found.Places.Count==3,"a builder takes the chest with something to build with, and puts the rest back there");
+        check(Look(At("far"),Chest(near,"planks-oak-ud:9"),Chest(far,"door-solid-oak:1")).Found.Places["supply"]==far,"a builder uses the chest that the player chose");
+        check(Look(At("far"),Chest(near,"planks-oak-ud:9"),Chest(far,"stick:1")).Problem is { } why && why.Contains("building materials"),"a chosen chest without materials: "+Look(At("far"),Chest(far,"stick:1")).Problem);
+        check(Look(At(),Chest(near,"planks-oak-hor:9 bed-wood-feet-north:1")).Problem?.Contains("building materials")==true,"nothing to build with: "+Look(At()).Problem);
+        check(TradePlaces.Find(home,trade.With(0,""),new[] {new Part("site",site),Chest(far,"")},Where,At("far")).Found?.Places["supply"]==far,"an empty chest is still theirs, so they can say what the house needs");
+        check(trade.Keeps.Select(k=>k.Place).SequenceEqual(new[]{"supply"}),"a builder keeps the chest and not the site");
+        check(Society.Actions.JobOf("builder",Id()).Operations.Select(o=>o.site).Append("store").All(found.Places.ContainsKey),"builder knows every place of the order");
+    }
+
     static void Every(Action<bool,string> check)
     {
         Site home=new(40,70,-300,0), main=new(44,70,-296,0), other=main with {X=main.X+60};
-        foreach (var (duty,trade) in Trade.All)
+        foreach (var (duty,trade) in Trade.All.Where(t=>t.Value.Stores))
         {
             (Found Found,string Problem) Look(IEnumerable<Part> parts,Chosen chosen=null,Trade with=null) =>
                 TradePlaces.Find(home,with ?? trade,parts,Where,chosen);

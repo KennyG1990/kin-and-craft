@@ -1,0 +1,217 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
+
+namespace VillageSample
+{
+    // One thing to put down, at its cell in the plan. A bed also takes the cell on its Side, and a door the one above.
+    // Side is where a roof rises to, where the foot of a bed lies, and where a door or a chest faces.
+    internal sealed record Piece(Cell At,string Role,string Side="")
+    {
+        internal bool Last => Role is "door" or "bed" or "chest"; // Put in when the house stands.
+        internal IEnumerable<Cell> Takes() => Role switch
+        {
+            "door" => new[] {At,At with {Y=At.Y+1}},
+            "bed" => new[] {At,Plan.Beside(At,Side)},
+            _ => new[] {At}
+        };
+    }
+
+    // #163. A building that a person designed. Each level is a map from above, north at the top, from the ground up.
+    internal sealed class Plan
+    {
+        static readonly string[] sides={"north","east","south","west"};
+        internal string Name {get;private init;}
+        internal Piece[] Pieces {get;private init;}
+        internal int Wide {get;private init;}
+        internal int Deep {get;private init;}
+        internal int High {get;private init;}
+        internal Cell Corner {get;private init;}
+
+        internal static Cell Beside(Cell c,string side) => Ways.Sides(c).ElementAt(Array.IndexOf(sides,side));
+
+        internal static Plan Read(string json)
+        {
+            var file=JsonDocument.Parse(json).RootElement;
+            var signs=file.GetProperty("signs").EnumerateObject().ToDictionary(s=>s.Name.Single(),s=>s.Value.GetString().Split(' '));
+            var levels=file.GetProperty("levels").EnumerateArray().Select(l=>l.EnumerateArray().Select(r=>r.GetString()).ToArray()).ToArray();
+            string name=file.GetProperty("name").GetString();
+            int wide=levels[0][0].Length, deep=levels[0].Length;
+            void Fair(bool ok,string what) { if (!ok) throw new FormatException($"The plan {name} {what}."); }
+            Fair(levels.All(l=>l.Length==deep && l.All(r=>r.Length==wide)),"has levels of different sizes");
+            var pieces=new List<Piece>();
+            for (int y=0;y<levels.Length;y++)
+                for (int z=0;z<deep;z++)
+                    for (int x=0;x<wide;x++)
+                    {
+                        char sign=levels[y][z][x];
+                        if (sign is '.' or '"') continue; // Nothing, or the other half of a bed or door.
+                        Fair(signs.ContainsKey(sign),$"does not explain {sign}");
+                        pieces.Add(new(new(x,y,z),signs[sign][0],signs[sign].ElementAtOrDefault(1) ?? ""));
+                    }
+            var taken=pieces.SelectMany(p=>p.Takes()).ToArray();
+            Fair(taken.Distinct().Count()==taken.Length,"has two things in one place");
+            Fair(taken.All(c=>c.X>=0 && c.X<wide && c.Y>=0 && c.Y<levels.Length && c.Z>=0 && c.Z<deep),"has something outside its edges");
+            Fair(taken.Except(pieces.Select(p=>p.At)).All(c=>levels[c.Y][c.Z][c.X]=='"'),"does not mark the other half of a bed or door");
+            return new() {Name=name,Pieces=pieces.ToArray(),Wide=wide,Deep=deep,High=levels.Length};
+        }
+
+        // A quarter turn clockwise, seen from above.
+        internal Plan Turned() => new()
+        {
+            Name=Name, Wide=Deep, Deep=Wide, High=High,
+            Pieces=Pieces.Select(p=>new Piece(new(Deep-1-p.At.Z,p.At.Y,p.At.X),p.Role,
+                p.Side=="" ? "" : sides[(Array.IndexOf(sides,p.Side)+1)%4])).ToArray()
+        };
+        // The same building with its corner here.
+        internal Plan Moved(Cell to) => new() {Name=Name, Wide=Wide, Deep=Deep, High=High, Corner=to,
+            Pieces=Pieces.Select(p=>p with {At=new(p.At.X+to.X,p.At.Y+to.Y,p.At.Z+to.Z)}).ToArray()};
+        internal Plan Turned(int quarters) => quarters==0 ? this : Turned().Turned(quarters-1);
+
+        // The ground that the walls enclose, with the walls.
+        internal Cell[] Floor
+        {
+            get
+            {
+                int low=Pieces.Where(p=>!p.Last).Min(p=>p.At.Y);
+                var walls=Pieces.Where(p=>!p.Last && p.At.Y==low).Select(p=>p.At).ToArray();
+                var (west,north)=(walls.Min(c=>c.X),walls.Min(c=>c.Z));
+                return (from x in Enumerable.Range(west,walls.Max(c=>c.X)-west+1) from z in Enumerable.Range(north,walls.Max(c=>c.Z)-north+1)
+                    select new Cell(x,low,z)).ToArray();
+            }
+        }
+        // Two steps in front of the door. That place stays free, and the builder starts and ends there.
+        internal Cell[] Front
+        {
+            get
+            {
+                var door=Pieces.First(p=>p.Role=="door");
+                var step=Beside(door.At,door.Side);
+                return new[] {step,Beside(step,door.Side)};
+            }
+        }
+        // Everything the house needs for itself.
+        internal IEnumerable<Cell> Space => Pieces.SelectMany(p=>p.Takes())
+            .Concat(Floor.SelectMany(c=>new[] {c,c with {Y=c.Y+1},c with {Y=c.Y+2}})).Concat(Front.SelectMany(c=>new[] {c,c with {Y=c.Y+1}})).Distinct();
+        internal Dictionary<string,int> Needs => Pieces.GroupBy(p=>p.Role).ToDictionary(g=>g.Key,g=>g.Count());
+    }
+
+    // A building that is only thought through, to see whether somebody can build it on this ground.
+    internal sealed class Rehearsal
+    {
+        readonly System.Func<Cell,Fill> ground;
+        readonly System.Func<System.Func<Cell,Fill>,IEnumerable<Piece>,Cell,Ways> ways;
+        readonly Dictionary<Cell,Fill> seen=new(), built=new();
+        readonly List<Piece> doors=new();
+        internal int Walks {get;private set;}
+
+        internal Rehearsal(System.Func<Cell,Fill> ground,System.Func<System.Func<Cell,Fill>,IEnumerable<Piece>,Cell,Ways> ways)
+        {
+            this.ground=ground;
+            this.ways=ways;
+        }
+
+        Fill In(Cell c)
+        {
+            if (built.TryGetValue(c,out var here)) return here;
+            return seen.TryGetValue(c,out here) ? here : seen[c]=ground(c);
+        }
+        internal Ways From(Cell start) => ways(In,doors,start);
+
+        // Null when it can be built, or else what nobody gets to. How many are left then.
+        internal Piece Build(Plan plan,Cell exit,out int left)
+        {
+            var work=new Construction(In,(fill,more,from)=>ways(fill,doors.Concat(more),from));
+            var me=exit;
+            var missing=plan.Pieces.ToList();
+            while ((left=missing.Count)>0)
+            {
+                if (work.Next(me,missing,exit) is not { } move) return work.Ready(missing).FirstOrDefault() ?? missing[0];
+                if (me!=move.From) Walks++;
+                me=move.From;
+                var put=Construction.Put(move.What);
+                foreach (var cell in move.What.Takes()) built[cell]=put;
+                if (move.What.Role=="door") doors.Add(move.What);
+                missing.Remove(move.What);
+            }
+            return null;
+        }
+    }
+
+    // What to put down next, and from where. Someone builds from the ground up, without a ladder, and never closes
+    // themself in. Fill says what each cell holds now, and ways gives everywhere they can go from a cell. Both are
+    // asked again after every piece.
+    internal sealed class Construction
+    {
+        internal const float Arm=4.5f, Eye=1.6f; // As far as a player reaches.
+        internal readonly record struct Move(Piece What,Cell From);
+        readonly System.Func<Cell,Fill> fill;
+        readonly System.Func<System.Func<Cell,Fill>,IEnumerable<Piece>,Cell,Ways> ways;
+
+        internal Construction(System.Func<Cell,Fill> fill,System.Func<System.Func<Cell,Fill>,IEnumerable<Piece>,Cell,Ways> ways)
+        {
+            this.fill=fill;
+            this.ways=ways;
+        }
+
+        // The pieces that can come now: the lowest level first, and only against something that already stands.
+        internal IEnumerable<Piece> Ready(IEnumerable<Piece> missing)
+        {
+            var left=missing.ToArray();
+            if (left.Any(p=>!p.Last)) left=left.Where(p=>!p.Last).ToArray();
+            if (left.Length==0) return left;
+            int low=left.Min(p=>p.At.Y);
+            return left.Where(p=>p.At.Y==low && Around(p.At).Any(c=>!fill(c).Open));
+        }
+        static IEnumerable<Cell> Around(Cell c) => Ways.Sides(c).Append(c with {Y=c.Y-1}).Append(c with {Y=c.Y+1});
+
+        // The piece with the shortest way to it, or null. Afterwards they can still get to the exit.
+        internal Move? Next(Cell me,IEnumerable<Piece> missing,Cell exit)
+        {
+            var ready=Ready(missing).ToList();
+            var ground=new Ground(fill);
+            foreach (var (cell,_) in ways(fill,Array.Empty<Piece>(),me).Everywhere().OrderBy(n=>n.Value).ThenBy(n=>n.Key.X).ThenBy(n=>n.Key.Z))
+            {
+                float feet=ground.Feet(cell);
+                if (float.IsNaN(feet)) continue;
+                foreach (var piece in ready.OrderBy(p=>Math.Abs(p.At.X-cell.X)+Math.Abs(p.At.Z-cell.Z)))
+                {
+                    if (piece.Takes().Any(t=>t==cell || t==cell with {Y=cell.Y+1}) || !Sees(cell,feet,piece.At)) continue;
+                    var takes=piece.Takes().ToHashSet();
+                    var put=Put(piece);
+                    Fill Then(Cell c) => takes.Contains(c) ? put : fill(c);
+                    if (!float.IsNaN(new Ground(Then).Feet(cell)) && ways(Then,new[] {piece},cell).To(exit)!=null) return new(piece,cell);
+                }
+            }
+            return null;
+        }
+
+        // Nobody stands on a roof or on furniture. A wall can be climbed while it is one block high.
+        internal static Fill Put(Piece piece) => new(false,piece.Role is "wall" or "window" ? 1 : float.NaN);
+
+        // From these feet the cell is in reach, and nothing stands in between.
+        internal bool Sees(Cell stand,float feet,Cell cell)
+        {
+            var eye=(X:stand.X+.5f,Y:feet+Eye,Z:stand.Z+.5f);
+            var (dx,dy,dz)=(Gap(eye.X,cell.X),Gap(eye.Y,cell.Y),Gap(eye.Z,cell.Z));
+            return dx*dx+dy*dy+dz*dz<=Arm*Arm && points.Any(p=>Clear(eye,(cell.X+p.X,cell.Y+p.Y,cell.Z+p.Z),cell));
+        }
+        static float Gap(float eye,int from) => Math.Max(0,Math.Max(from-eye,eye-from-1));
+        // The middle of a cell and of each of its faces.
+        static readonly (float X,float Y,float Z)[] points={(.5f,.5f,.5f),(.5f,.02f,.5f),(.5f,.98f,.5f),(.02f,.5f,.5f),(.98f,.5f,.5f),(.5f,.5f,.02f),(.5f,.5f,.98f)};
+
+        bool Clear((float X,float Y,float Z) a,(float X,float Y,float Z) b,Cell goal)
+        {
+            const int steps=48;
+            for (int n=0;n<=steps;n++)
+            {
+                float t=n/(float)steps;
+                var at=new Cell((int)MathF.Floor(a.X+(b.X-a.X)*t),(int)MathF.Floor(a.Y+(b.Y-a.Y)*t),(int)MathF.Floor(a.Z+(b.Z-a.Z)*t));
+                if (at==goal) return true;
+                if (!fill(at).Open) return false;
+            }
+            return true;
+        }
+    }
+}

@@ -374,13 +374,14 @@ class Session:
         chat = self.out / "data/Logs/client-chat.log"
         before = chat.stat().st_size if chat.exists() else 0
         replies = self.api("command", {"text": "/" + text, "wait_ms": 750})["replies"]
-        if not replies:  # A busy computer may answer later. The game still writes that down.
+        # A busy computer may answer later, or only say something else so far. The game writes everything down.
+        if not any(r["type"] == "CommandError" or r["type"] == kind and expected in r["text"] for r in replies):
             def late():
                 with chat.open("rb") as log:
                     log.seek(before)
                     return [line for line in log.read().decode("utf-8", "replace").splitlines() if "[Chat] " in line and expected in line]
             try:
-                replies = [dict(type=kind, text=line.split("[Chat] ", 1)[-1].rsplit(" @ ", 1)[0]) for line in wait(late, 10, "an answer")]
+                replies += [dict(type=kind, text=line.split("[Chat] ", 1)[-1].rsplit(" @ ", 1)[0]) for line in wait(late, 10, "an answer")]
             except TimeoutError:
                 pass
         print("/" + text, "->", [r["text"] for r in replies], flush=True)

@@ -72,7 +72,8 @@ def receipts(s):
     return RECEIPT.findall(log.read_text("utf-8-sig", errors="replace")) if log.is_file() else []
 
 
-def hire(s, site="build", code=PERSON, duty="arborist", agreed="Forestry", hour=10):
+def hire(s, site="build", code=PERSON, duty="arborist", agreed="Forestry", hour=12):
+    # Some sleep until half past eleven, and the first go to bed at half past seven.
     s.command(f"time set {hour}", "")
     s.command("time calendarspeedmul 0.1", "")
     s.aim((TREE[0] + .5, TREE[1] + 1, TREE[2] + .5), STAND)

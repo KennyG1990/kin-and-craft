@@ -108,6 +108,7 @@ def main(simulation, evening=False):
         wait(lambda: resident(s, IVO)[1].get("bedtime") not in (None, before), 10, "the earlier bedtime")
         bedtime = float(resident(s, IVO)[1]["bedtime"])
         assert before is None or bedtime == float(before) - .5, (before, bedtime)
+        s.api("dialogs/close", {})
         s.command("time set " + clock(bedtime - 1), "")
         if not standing(s):
             s.command("testsite plant", "Site ready.")

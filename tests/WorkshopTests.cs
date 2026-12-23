@@ -34,7 +34,7 @@ static class WorkshopTests
         check(village.Home(bera)==null && !JsonSerializer.Serialize(village).Contains("Workplaces"),"a village without workplaces is saved as before");
         Register Reopen(Register v) => Register.Decode(JsonSerializer.SerializeToUtf8Bytes(v),v.World);
 
-        foreach (var (duty,trade) in Trade.All)
+        foreach (var (duty,trade) in Trade.All.Where(t=>t.Value.Stores))
         {
             bool station=trade.Kind!="tree";
             Site first=new(2,4,2,0), second=new(2,4,20,0), door=new(0,4,0,0);

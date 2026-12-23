@@ -24,6 +24,7 @@ namespace VillageSample
         public string Wood {get;init;}
         public Site[] Tree {get;init;}
         public Fallen[] Drops {get;init;}
+        public string House {get;init;}
 
         internal int Count(string name) => Counts.GetValueOrDefault(name);
         internal string Step => StepOf(Stage,Count("part"),Count("strokes"));
