@@ -15,7 +15,7 @@ namespace VillageSample
         string Opinion, string Preference, string Activity, string[] Work, Appearance Looks = null, WorkFact[] Facts = null);
     internal sealed record WorkFact(string Duty,string Product,string Site,string Ticket,double Hour);
     internal sealed record Packet(JsonElement Messages, string Method, int Vectors, int Evidence,
-        string Status, string Text, int Calls, bool Renewed = false);
+        string Status, string Text, int Calls, bool Renewed = false, string Kept = null);
 
     internal sealed partial class Society : IDisposable
     {
@@ -46,10 +46,12 @@ namespace VillageSample
             child = Process.Start(start) ?? throw new IOException("Society Sim failed to start.");
         }
 
-        async Task<JsonElement> Read()
+        // It ends at once, without a word, when it cannot open the file it was given.
+        const string Unopened = "Society Sim could not open its file.";
+        async Task<JsonElement> Read(string stopped = "Society Sim stopped.")
         {
             var line = await child.StandardOutput.ReadLineAsync(token).ConfigureAwait(false);
-            if (line == null) throw new InvalidDataException("Society Sim stopped.");
+            if (line == null) throw new InvalidDataException(stopped);
             using var doc = JsonDocument.Parse(line);
             return doc.RootElement.Clone();
         }
@@ -103,6 +105,9 @@ namespace VillageSample
             finally { child.Dispose(); }
         }
 
+        // Between the two tries at a file that did not open. A test can end the pause itself.
+        internal static Func<CancellationToken, Task> Moment = stop => Task.Delay(250, stop);
+
         internal static async Task<Packet> Compile(Witness w, string question, int port, CancellationToken cancel,
             Func<JsonElement, bool, Task<string>> complete)
         {
@@ -119,10 +124,29 @@ namespace VillageSample
                 version = 1, world, provides = new[] { "actorIds", "witnesses" },
                 enable = new[] { "identity", "memory", "retrieval" }
             });
-            // Without a memory file there is nothing to mix up, so an interrupted first talk starts over.
-            if (!File.Exists(slot)) File.WriteAllText(manifest, settings);
-            else if (!File.Exists(manifest) || File.ReadAllText(manifest) != settings)
-                throw new InvalidDataException("Wrong simulation database.");
+            // Every talk tells the simulation a villager's whole history again, so memories can always start over.
+            // A file that cannot be used is kept beside the new one.
+            string damaged = slot + ".damaged", kept = null;
+            async Task SetAside(string name)
+            {
+                // The simulation holds this lock while it has the file open. That of the last talk may still be closing.
+                for (int left = 40; ; left--)
+                    try
+                    {
+                        using (new FileStream(slot + ".lock", FileMode.OpenOrCreate, FileAccess.Write, FileShare.None)) File.Move(slot, name, true);
+                        return;
+                    }
+                    catch (IOException) when (left > 0) { await Task.Delay(50, deadline.Token); }
+            }
+            if (!File.Exists(manifest) || File.ReadAllText(manifest) != settings)
+            {
+                if (File.Exists(slot))
+                {
+                    await SetAside(damaged);
+                    kept = damaged;
+                }
+                File.WriteAllText(manifest, settings);
+            }
 
             // The pinned desktop provider targets port 4315. Never send a batch to a
             // stale default port if Player2 has chosen another one.
@@ -133,7 +157,7 @@ namespace VillageSample
                 bool finished = false, refused = false;
                 try
                 {
-                    var hello = await host.Read();
+                    var hello = await host.Read(Unopened);
                     if (!hello.GetProperty("ready").GetBoolean() || hello.GetProperty("world").GetString() != world ||
                         hello.GetProperty("version").GetInt32() != 1) throw new InvalidDataException("World mismatch.");
                     var reply = await host.Retrieve(w, "npc/" + Alias(world + "/" + w.Identity), question, semantic, complete);
@@ -148,21 +172,30 @@ namespace VillageSample
                     else await host.Retire(!refused);
                 }
             }
-            try { return await Talk(); }
+            bool unopened = false;
+            try { return await Talk() with { Kept = kept }; }
+            catch (InvalidDataException e) when (e.Message == Unopened && File.Exists(slot)) { unopened = true; }
             catch (InvalidDataException e) when (HistoryRefused(e) && File.Exists(slot)) { }
-            // An older save was opened and this villager has done different work since, or an update of the mod
-            // changed who they are. Every talk tells the simulation all of it again, so an account that no
-            // longer fits can start over.
-            var earlier = slot + ".earlier";
-            File.Move(slot, earlier, true);
+            if (unopened)
+            {
+                // Another program may have been reading the file. Damage is still there a moment later.
+                await Moment(deadline.Token);
+                try { return await Talk(); }
+                catch (InvalidDataException e) when (e.Message == Unopened || HistoryRefused(e)) { unopened = e.Message == Unopened; }
+            }
+            // The file is damaged or belongs to another world. Or an older save was opened and this villager has
+            // done different work since, or an update of the mod changed who they are.
+            var earlier = unopened ? damaged : slot + ".earlier";
+            await SetAside(earlier);
             try
             {
                 var reply = await Talk();
+                if (unopened) return reply with { Kept = damaged };
                 try { File.Delete(earlier); }
                 catch (IOException) { } // The next change replaces it.
                 return reply with { Renewed = true };
             }
-            catch (InvalidDataException e) when (HistoryRefused(e))
+            catch (InvalidDataException e) when (HistoryRefused(e) || e.Message == Unopened)
             {
                 File.Move(earlier, slot, true); // Starting over did not help. Nothing was wrong with the file.
                 throw;

@@ -213,6 +213,7 @@ namespace VillageSample
                     $"Outcome {packet.Status}. Model calls {packet.Calls}.";
                 api.Logger.Notification("Village Society Sim " + retrieval);
                 if (packet.Renewed) api.Logger.Notification("Village memories were told again to match this world.");
+                if (packet.Kept != null) api.Logger.Warning("The villagers' memory file could not be used. They were told their history again. The old file is kept as " + packet.Kept);
                 var line = packet.Status == "fallback" ? null :
                     Player2.DisplayLine(packet.Text, key => Vintagestory.API.Config.Lang.GetIfExists(key));
                 // Only this speaker's exact authored first-person taste is already

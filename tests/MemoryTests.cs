@@ -28,6 +28,107 @@ internal static class MemoryTests
             !snapshot.Contains("flour") && !snapshot.Contains("\"mill\""),"two stored smith events without fabricated milling metadata");
     }
 
+    // #154. A file that cannot be used is kept, and everyone is told their history again.
+    internal static async Task Damaged(Action<bool, string> require)
+    {
+        Environment.SetEnvironmentVariable("VILLAGE_SEMANTIC", "0");
+        string home = Environment.GetEnvironmentVariable("VILLAGE_SOCIETY_HOME"), save = Guid.NewGuid().ToString("N"), otherSave = Guid.NewGuid().ToString("N");
+        var miller = new Witness(save, Guid.NewGuid().ToString("N"), "Orin", "Miller", "I was hungry.", "Nell taught me about seeds.", "mill", "Resting",
+            ["I ground rye into flour.", "I ground spelt into flour."]);
+        Task<Packet> Compile(Witness who) => Society.Compile(who, "Who ground rye?", 4315, CancellationToken.None,
+            (_, _) => Task.FromResult("{\"choice\":0,\"line\":\"I don't know.\"}"));
+        string Text(Packet packet) => packet.Messages[1].GetProperty("content").GetString();
+        string world = World(save), second = World(otherSave), folder = Path.Combine(home, "worlds", world), db = Path.Combine(folder, "world.sim");
+        var first = await Compile(miller);
+        var original = File.ReadAllBytes(db);
+        await Compile(miller with { Save = otherSave, Work = ["I ground oats."] });
+
+        string aside = db + ".damaged", form = Path.Combine(folder, "manifest.json"), usual = File.ReadAllText(form);
+        async Task Renews(string check, byte[] bad)
+        {
+            File.WriteAllBytes(db, bad);
+            var reply = await Compile(miller);
+            require(reply.Kept == aside && !reply.Renewed && Text(reply) == Text(first) && File.ReadAllBytes(aside).AsSpan().SequenceEqual(bad) &&
+                File.ReadAllText(form) == usual, check + " is kept, and the talk works");
+            File.Delete(aside);
+            require((await Compile(miller)).Kept == null && !File.Exists(aside), "the talk after " + check + " finds nothing wrong");
+        }
+        await Renews("another world's file", File.ReadAllBytes(Path.Combine(home, "worlds", second, "world.sim")));
+        await Renews("a short file", [1, 2, 3]);
+        await Renews("an empty file", []);
+        await Renews("a cut file", original[..(original.Length / 2)]);
+        var flipped = original.ToArray();
+        flipped[^20] ^= 1;
+        await Renews("a file with one wrong byte", flipped);
+        File.Delete(form);
+        await Renews("a file without settings", original);
+        File.WriteAllText(form, "{");
+        await Renews("a file with damaged settings", original);
+        File.WriteAllText(form, usual.Replace(world, second));
+        await Renews("a file with other settings", original);
+
+        // The simulation of the last talk is still closing when the next one finds other settings.
+        File.WriteAllBytes(db, original);
+        File.WriteAllText(form, "{");
+        var closing = await Hold(db + ".lock");
+        var closed = Task.Run(async () => { await Task.Delay(400); closing.Dispose(); });
+        require((await Compile(miller)).Kept == aside, "a talk waits for the last one to close");
+        await closed;
+        File.Delete(aside);
+
+        // In use by another program, for a moment or longer. That is not damage.
+        File.WriteAllBytes(db, original);
+        // The simulation of the last talk may still be closing.
+        async Task<FileStream> Hold(string file)
+        {
+            for (int left = 200; ; left--)
+                try { return new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None); }
+                catch (IOException) when (left > 0) { await Task.Delay(25); }
+        }
+        await (await Hold(db + ".lock")).DisposeAsync();
+        var reading = await Hold(db);
+        // The other program lets go after the first try.
+        var pause = Society.Moment;
+        Society.Moment = _ => { reading.Dispose(); return Task.CompletedTask; };
+        require((await Compile(miller)).Kept == null && !reading.CanRead && !File.Exists(aside), "a file in use for a moment is opened after all");
+        // The same, and this villager has done other work since. That still only starts their account over.
+        reading = await Hold(db);
+        var changed = await Compile(miller with { Work = ["I ground rye into flour.", "I ground oats."] });
+        require(changed.Renewed && changed.Kept == null && !reading.CanRead && !File.Exists(aside), "and what no longer fits is told again");
+        Society.Moment = pause;
+        await (await Hold(db + ".lock")).DisposeAsync();
+        File.WriteAllBytes(db, original);
+        bool failed = false;
+        foreach (string held in new[] { db, db + ".lock" })
+        {
+            failed = false;
+            using (await Hold(held))
+                try { await Compile(miller); } catch (IOException) { failed = true; }
+            require(failed && !File.Exists(aside) && File.ReadAllBytes(db).AsSpan().SequenceEqual(original), "a file in use for longer fails this talk only, " + Path.GetExtension(held));
+            require((await Compile(miller)).Kept == null, "and the next one works");
+        }
+
+        // A simulation that cannot open anything is not the file's fault.
+        string broken = Path.Combine(home, "broken"), copy = Path.Combine(broken, "worlds", world);
+        Directory.CreateDirectory(Path.Combine(broken, "engine"));
+        Directory.CreateDirectory(copy);
+        File.Copy(Path.Combine(Environment.SystemDirectory, "where.exe"), Path.Combine(broken, "engine", "SocietySim.Cli.exe"), true);
+        foreach (var file in Directory.GetFiles(folder)) File.Copy(file, Path.Combine(copy, Path.GetFileName(file)));
+        var intact = File.ReadAllBytes(db);
+        failed = false;
+        try
+        {
+            Environment.SetEnvironmentVariable("VILLAGE_SOCIETY_HOME", broken);
+            await Compile(miller);
+        }
+        catch (InvalidDataException) { failed = true; }
+        finally { Environment.SetEnvironmentVariable("VILLAGE_SOCIETY_HOME", home); }
+        require(failed && File.ReadAllBytes(Path.Combine(copy, "world.sim")).AsSpan().SequenceEqual(intact) && !File.Exists(Path.Combine(copy, "world.sim.damaged")),
+            "a simulation that does not work leaves the files as they were");
+    }
+
+    static string World(string id) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(id)))[..24];
+
     internal static async Task Run(Action<bool, string> require)
     {
         // New world every time. No semantic calls from this offline suite.
@@ -150,23 +251,12 @@ internal static class MemoryTests
             "never accept an invented quote");
         require((await Propose("""{"supported":true,"quote":"I ground rye into flour."}""")).Text == "I ground rye.",
             "reviewed line speaks from an exact source");
-        string World(string id) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(id)))[..24];
         var world = World(save);
         string db = Path.Combine(Environment.GetEnvironmentVariable("VILLAGE_SOCIETY_HOME"), "worlds", world, "world.sim");
-        var original = File.ReadAllBytes(db);
         var otherSave = Guid.NewGuid().ToString("N");
         await Compile(botanist with { Save = otherSave });
         string second = World(otherSave);
         require(world != second, "world separation");
-        try
-        {
-            File.Copy(Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(db)), second, "world.sim"), db, true);
-            await Reject(miller, "crossed world");
-            File.WriteAllBytes(db, [1, 2, 3]);
-            await Reject(miller, "corrupt checkpoint");
-        }
-        finally { File.WriteAllBytes(db, original); }
-        require(Text(await Compile(miller)) == Text(first), "checkpoint restored");
 
         // #151. An older save is opened and the same villager does a different second job there.
         const string day = "Who ground rye, spelt or oats?";
@@ -212,11 +302,6 @@ internal static class MemoryTests
             await Compile(reworded, ore);
         }
         require(true, "a stopped talk does not disturb the next one");
-        // Memories that belong with other settings are never used, and never written over.
-        string manifest = Path.Combine(Path.GetDirectoryName(db), "manifest.json"), settings = File.ReadAllText(manifest);
-        File.WriteAllText(manifest, settings.Replace(world, second));
-        await Reject(miller, "memories with other settings");
-        File.WriteAllText(manifest, settings);
         // A refusal that starting again cannot fix is still an error, and the stored memories stay.
         var kept = File.ReadAllBytes(db);
         await Reject(miller with { Work = ["I ground rye into flour.", new string('x', 1 << 20)] }, "an impossible memory");
