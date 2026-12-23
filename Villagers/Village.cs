@@ -43,6 +43,7 @@ namespace VillageSample
             if (server != null)
             {
                 Membership.RetireDay(server);
+                _ = System.Threading.Tasks.Task.Run(Society.ResidentClock.Release);
                 server = null;
             }
             conversation?.Dispose();

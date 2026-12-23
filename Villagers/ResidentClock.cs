@@ -73,6 +73,9 @@ namespace VillageSample
                 }
             }
 
+            // Each call is one transaction. It becomes real only when its checkpoint and map are published
+            // together. Any failure discards the open session, so the next call starts from the last
+            // published generation and never sees a half-finished change.
             static async Task<T> Run<T>(string save,string identity,Func<ResidentClock,Task<T>> action)
             {
                 Require(Installed && Guid.TryParseExact(identity,"N",out _) && !string.IsNullOrWhiteSpace(save),"Missing identity or engine.");
@@ -84,53 +87,22 @@ namespace VillageSample
                     var root=Path.Combine(Home,"residents",world);
                     Directory.CreateDirectory(root);
                     using var claim=new FileStream(Path.Combine(root,"writer.lock"),FileMode.OpenOrCreate,FileAccess.Write,FileShare.None);
-                    string manifest=Path.Combine(root,"host.json");
-                    var settings=JsonSerializer.Serialize(new { version=1,world,
-                        provides=new[]{"actorIds","opportunities","actionOutcomes","witnesses"},
-                        enable=new[]{"identity","behavior","memory"} });
-                    string pointer=Path.Combine(root,"latest.json");
-                    string slot=Path.Combine(root,Guid.NewGuid().ToString("N")+".sim");
-                    bool fresh=!File.Exists(pointer);
-                    if (fresh)
-                    {
-                        Require(!File.Exists(manifest) && !Directory.EnumerateFiles(root,"*.sim").Any(),"Missing paired checkpoint.");
-                        File.WriteAllText(manifest,settings);
-                    }
-                    var state=fresh ? new Map {World=world} : JsonSerializer.Deserialize<Map>(File.ReadAllBytes(pointer));
-                    Require(state!=null && state.World==world && File.ReadAllText(manifest)==settings,"Wrong simulation owner.");
-                    if (!fresh)
-                    {
-                        Require(state.Digest?.Length==64 && state.Digest.All(Uri.IsHexDigit),"Invalid generation.");
-                        File.Copy(Path.Combine(root,state.Digest+".sim"),slot);
-                        Require(HashFile(slot)==state.Digest,"Corrupt simulation generation.");
-                    }
+                    if (open?.Current(root)==false) await Drop().ConfigureAwait(false);
+                    bool published=false;
                     try
                     {
-                        T result;
-                        using (var engine=new Society(manifest,slot,false,timeout.Token))
-                        {
-                            var hello=await engine.Read();
-                            Require(hello.GetProperty("ready").GetBoolean() && hello.GetProperty("world").GetString()==world &&
-                                hello.GetProperty("version").GetInt32()==1,"Wrong engine world.");
-                            var clock=new ResidentClock { cli=engine,map=state,actor="npc/"+Alias(world+"/"+identity) };
-                            if (fresh) await clock.Create();
-                            await clock.Refresh();
-                            result=await action(clock);
-                            await engine.Call("save",new {});
-                        }
-                        state.Digest=HashFile(slot);
-                        var final=Path.Combine(root,state.Digest+".sim");
-                        if (File.Exists(final)) Require(HashFile(final)==state.Digest,"Checkpoint collision.");
-                        else File.Move(slot,final);
-                        File.WriteAllBytes(slot+".json",JsonSerializer.SerializeToUtf8Bytes(state));
-                        await Publish(slot+".json",pointer,timeout.Token);
+                        open??=await Session.Start(world,root,timeout.Token).ConfigureAwait(false);
+                        var session=open;
+                        session.Engine.token=timeout.Token;
+                        var clock=new ResidentClock { cli=session.Engine,map=session.Map,actor="npc/"+Alias(world+"/"+identity) };
+                        if (session.Published==null) await clock.Create();
+                        await clock.Refresh();
+                        var result=await action(clock);
+                        await session.Publish(timeout.Token).ConfigureAwait(false);
+                        published=true;
                         return result;
                     }
-                    finally
-                    {
-                        if (File.Exists(slot)) File.Delete(slot);
-                        if (fresh && !File.Exists(pointer)) File.Delete(manifest);
-                    }
+                    finally { if (!published) await Drop().ConfigureAwait(false); }
                 }
                 finally { Gate.Release(); }
             }

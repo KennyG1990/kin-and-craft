@@ -20,7 +20,7 @@ namespace VillageSample
     internal sealed partial class Society : IDisposable
     {
         readonly Process child;
-        readonly CancellationToken token;
+        CancellationToken token;
         int requestId;
         static string Home => Environment.GetEnvironmentVariable("VILLAGE_SOCIETY_HOME");
         static string Program => Path.Combine(Home, "engine", "SocietySim.Cli.exe");
@@ -68,6 +68,25 @@ namespace VillageSample
         public void Dispose()
         {
             try { child.StandardInput.Close(); } // connect drains on EOF
+            finally { child.Dispose(); }
+        }
+
+        // An open session can be stuck mid-request. Let it drain, then make sure it is gone.
+        async Task Retire()
+        {
+            try
+            {
+                try { child.StandardInput.Close(); }
+                catch (IOException) { } // already stopped
+                using var grace = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+                try { await child.WaitForExitAsync(grace.Token).ConfigureAwait(false); }
+                catch (OperationCanceledException)
+                {
+                    try { child.Kill(); }
+                    catch (InvalidOperationException) { } // exited as the wait ended
+                    await child.WaitForExitAsync().ConfigureAwait(false);
+                }
+            }
             finally { child.Dispose(); }
         }
 
