@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -16,14 +17,15 @@ namespace VillageSample
         {
             // Worlds whose record is not restored yet, with the reason. Nobody acts there until it is.
             // A rebuilt mod is a new assembly in the same process and must not forget this.
-            const string WaitingKey="villagersample:unrestored";
-            static readonly ConcurrentDictionary<string,(byte[] Mark,string Reason)> waiting=Shared();
-            static ConcurrentDictionary<string,(byte[],string)> Shared()
+            static readonly ConcurrentDictionary<string,(byte[] Mark,string Reason)> waiting=
+                Shared<ConcurrentDictionary<string,(byte[],string)>>("villagersample:unrestored");
+            // How many times a world was opened. A call left over from an earlier opening must not act in this one.
+            static readonly StrongBox<int> openings=Shared<StrongBox<int>>("villagersample:openings");
+            static T Shared<T>(string key) where T:class,new()
             {
                 lock (AppDomain.CurrentDomain)
                 {
-                    if (AppDomain.CurrentDomain.GetData(WaitingKey) is not ConcurrentDictionary<string,(byte[],string)> known)
-                        AppDomain.CurrentDomain.SetData(WaitingKey,known=new());
+                    if (AppDomain.CurrentDomain.GetData(key) is not T known) AppDomain.CurrentDomain.SetData(key,known=new());
                     return known;
                 }
             }
@@ -55,8 +57,9 @@ namespace VillageSample
             {
                 if (reopened)
                 {
-                    waiting.TryRemove(save,out _);
+                    Interlocked.Increment(ref openings.Value);
                     if (mark!=null) waiting[save]=(mark,"The villager records for this save are not open yet.");
+                    else waiting.TryRemove(save,out _);
                 }
                 if (!waiting.ContainsKey(save)) return null;
                 try
@@ -106,12 +109,13 @@ namespace VillageSample
                         }
                         finally { File.Delete(temp); }
                     }
-                    waiting.TryRemove(save,out _);
+                    // Another opening may have asked for a different moment meanwhile. Leave that request alone.
+                    waiting.TryRemove(new(save,wanted));
                 }
                 catch (Exception e)
                 {
                     string reason=e is InvalidDataException ? e.Message : "The villager records for this save could not be opened.";
-                    waiting[save]=(wanted.Mark,reason);
+                    waiting.TryUpdate(save,(wanted.Mark,reason),wanted);
                     throw new InvalidDataException(reason,e);
                 }
             }

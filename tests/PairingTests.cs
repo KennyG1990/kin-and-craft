@@ -164,6 +164,41 @@ static class PairingTests
             check(File.ReadAllBytes(pointer).AsSpan().SequenceEqual(before),"a late result cannot overwrite the opened save");
         }
 
+        // Several calls are still queued when the world is opened again. None of them may act in it.
+        using (var busy=Again(smith))
+        {
+            var step=await busy.NextSmith(order,"gather");
+            var queued=Enumerable.Range(0,6).Select(_=>busy.Settle(step,true,4)).ToArray();
+            string late=await Society.ResidentClock.Pair(t.World,before,true);
+            int refused=0;
+            foreach (var call in queued)
+                try { await call; }
+                catch (InvalidDataException e) when (e.Message=="That world was closed.") { refused++; }
+                catch (Exception e) when (e is InvalidDataException or OperationCanceledException) { }
+            check(late==null && refused>0 && File.ReadAllBytes(pointer).AsSpan().SequenceEqual(before),"queued calls from the closed world are refused");
+        }
+        using (var fresh=Again(smith)) check((await fresh.NextSmith(order,"gather")).Offer.Verb=="gather","the reopened world carries on");
+        await Society.ResidentClock.Pair(t.World,before,true);
+
+        // One save is still being put back when another save of the same world is opened. The second one wins,
+        // whether the first restore still succeeds or fails.
+        foreach (bool succeeds in new[] {true,false})
+        {
+            await Society.ResidentClock.Pair(t.World,after,true);
+            await Society.ResidentClock.Release();
+            var used=new FileStream(pointer,FileMode.Open,FileAccess.Read,FileShare.Read);
+            var one=Society.ResidentClock.Pair(t.World,before,true);
+            await Task.Delay(40);
+            var two=Society.ResidentClock.Pair(t.World,after,true);
+            if (!succeeds) await Task.WhenAll(one,two);
+            used.Dispose();
+            await Task.WhenAll(one,two);
+            await Society.ResidentClock.Pair(t.World,null,false);
+            check(Society.ResidentClock.Problem(t.World)==null && File.ReadAllBytes(pointer).AsSpan().SequenceEqual(after),
+                "the save opened last wins, first restore "+(succeeds ? "late" : "failed"));
+        }
+        await Society.ResidentClock.Pair(t.World,before,true);
+
         // The current record is briefly in use, or gone. A good record is never replaced with an empty one.
         var hold=new FileStream(pointer,FileMode.Open,FileAccess.Read,FileShare.None);
         _=Task.Run(async () => { await Task.Delay(60); hold.Dispose(); });

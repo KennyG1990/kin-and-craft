@@ -6,7 +6,7 @@
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Remove="host/**" />
+    <Compile Remove="host/**;live/**" />
     <Compile Include="../Villagers/Player2.cs" />
     <Compile Include="../Villagers/Society.cs" />
     <Compile Include="../Villagers/Actions.cs" />
