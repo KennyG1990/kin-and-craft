@@ -49,6 +49,19 @@ static class SessionTests
             try { await stranger.NextSmith(order,"smelt"); throw new Exception("Withdrawn agreement accepted"); }
             catch (InvalidDataException) { check(File.ReadAllBytes(pointer).AsSpan().SequenceEqual(before),"refusal changes nothing"); }
         }
+        // The same, once the engine and map have already changed. Nothing here may reach the next order.
+        string blocked=Id(), clear=Id();
+        using (var two=await SpecialistTests.Hire("smith",Id()))
+        {
+            var g=two.Survey.Grant.Terms;
+            var ahead=two.Survey;
+            using (var shut=new Society.Actions(g.World,g.Person,blocked)
+                { Survey=ahead with { Sites=ahead.Sites.Select(s=>s with { Steps=-1 }).ToArray() } })
+                try { await shut.NextSmith(blocked,"gather"); throw new Exception("Blocked village accepted"); }
+                catch (InvalidDataException) { check(true,"no route refused"); }
+            using var free=new Society.Actions(g.World,g.Person,clear) { Survey=ahead };
+            check((await free.NextSmith(clear,"gather")).Offer.Verb=="walk","refused order leaves no trace for the next one");
+        }
         var back=await sim.NextSmith(order,"smelt");
         check(back.Offer.Verb=="walk","work continues after another's refusal");
 
@@ -74,6 +87,24 @@ static class SessionTests
         foreach (var (file,data) in saved) File.WriteAllBytes(file,data);
         var trip2=await other.NextSmith(order2,"gather");
         check(trip2.Offer.Verb=="walk","repaired checkpoint continues");
+
+        // The save folder is free between calls, so it can be replaced whole while the engine is open.
+        string kept=folder+"-kept";
+        check(Society.ResidentClock.Engine!=null,"engine open during the folder swap");
+        Directory.CreateDirectory(kept);
+        foreach (var file in Directory.EnumerateFiles(folder)) File.Copy(file,Path.Combine(kept,Path.GetFileName(file)));
+        Directory.Delete(folder,true);
+        Directory.Move(kept,folder);
+        check(await other.Settle(trip2,true,4)=="completed","restored folder continues");
+
+        // The very first publish fails. The save must stay usable.
+        string newWorld=Id(), newFolder=Folder(newWorld), wall=Path.Combine(newFolder,"latest.json");
+        Directory.CreateDirectory(wall);
+        try { await SpecialistTests.Hire("cook",Id(),90,newWorld); throw new Exception("Blocked first publish accepted"); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        Directory.Delete(wall);
+        check(Directory.EnumerateFiles(newFolder).All(f=>Path.GetFileName(f)=="writer.lock"),"failed first publish leaves the save untouched");
+        using (var retry=await SpecialistTests.Hire("cook",Id(),90,newWorld)) check(retry!=null,"first call works afterwards");
 
         // Two saves share nothing.
         check(terms.World!=world2 && !File.ReadAllBytes(Path.Combine(folder,"latest.json")).AsSpan()
@@ -119,7 +150,33 @@ static class SessionTests
         check(!Alive(engine) && Society.ResidentClock.Engine==null,"no engine after the world closes");
         check(!Directory.EnumerateFiles(Path.Combine(Environment.GetEnvironmentVariable("VILLAGE_SOCIETY_HOME"),"residents"),
             "*.sim.json",SearchOption.AllDirectories).Any(),"no half-published files");
-        check(await other.Settle(trip2,true,4)=="completed","reopens after closing");
+        var cut=await other.NextSmith(order2,"gather");
+        check(cut.Offer.Verb=="gather","reopens after closing");
+
+        // Working files from a crash are cleared by the next session. Another running game's files stay.
+        await Society.ResidentClock.Release();
+        var sessions=Path.Combine(Environment.GetEnvironmentVariable("VILLAGE_SOCIETY_HOME"),"sessions");
+        string crashed=Path.Combine(sessions,"crashed.sim"), running=Path.Combine(sessions,"running.sim"), starting=Path.Combine(sessions,"starting.sim");
+        foreach (var file in new[]{crashed,crashed+".lock",running,running+".lock",starting}) File.WriteAllText(file,"");
+        foreach (var file in Directory.EnumerateFiles(sessions).ToArray())
+            if (file!=starting) File.SetCreationTimeUtc(file,DateTime.UtcNow.AddHours(-1));
+        using (new FileStream(running+".lock",FileMode.Open,FileAccess.ReadWrite,FileShare.None))
+        {
+            check(await other.Settle(cut,true,4)=="completed","opens beside a crashed session's files");
+            var mine=Society.ResidentClock.Working;
+            check(Directory.EnumerateFiles(sessions).Where(f=>!f.StartsWith(mine,StringComparison.OrdinalIgnoreCase)).Select(Path.GetFileName)
+                .Order().SequenceEqual(new[]{"running.sim","running.sim.lock","starting.sim"}),"clears only abandoned working files");
+        }
+        foreach (var file in new[]{running,running+".lock",starting}) File.Delete(file);
+
+        // An engine nobody uses closes by itself.
+        engine=Society.ResidentClock.Engine.Value;
+        Society.ResidentClock.CloseAfter(TimeSpan.FromMilliseconds(200));
+        for (int i=0;i<100 && Alive(engine);i++) await Task.Delay(100);
+        check(!Alive(engine) && Society.ResidentClock.Engine==null,"idle engine closed");
+        // The engine ends just before its files are removed.
+        for (int i=0;i<20 && Directory.EnumerateFiles(sessions).Any();i++) await Task.Delay(100);
+        check(!Directory.EnumerateFiles(sessions).Any(),"no working files left");
     }
 }
 

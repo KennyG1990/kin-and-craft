@@ -13,11 +13,13 @@ namespace VillageSample
         {
             // Guarded by Gate. The game runs one save at a time, so one session is enough.
             static Session open;
-            static readonly TimeSpan Idle=TimeSpan.FromMinutes(1);
-            static readonly Timer Sweep=new(_=>CloseIdle(),null,Idle,Idle);
+            static TimeSpan idle=TimeSpan.FromMinutes(1);
+            static readonly Timer Sweep=new(_=>CloseIdle(),null,idle,idle);
             // Diagnostics for the offline checks.
             internal static int Launches { get; private set; }
             internal static int? Engine => open?.Engine.child.Id;
+            internal static string Working => open?.Slot;
+            internal static void CloseAfter(TimeSpan quiet) { idle=quiet; Sweep.Change(quiet,quiet); }
 
             sealed class Session
             {
@@ -26,7 +28,8 @@ namespace VillageSample
                 // The exact pointer bytes this session last wrote or opened. Null before the first publish.
                 internal byte[] Published { get; private set; }
                 internal DateTime Used { get; private set; }=DateTime.UtcNow;
-                string root, slot, settings;
+                string root, slot, settings, first;
+                internal string Slot => slot;
                 string Manifest => Path.Combine(root,"host.json");
                 string Pointer => Path.Combine(root,"latest.json");
 
@@ -36,7 +39,12 @@ namespace VillageSample
                     var settings=JsonSerializer.Serialize(new { version=1,world,
                         provides=new[]{"actorIds","opportunities","actionOutcomes","witnesses"},
                         enable=new[]{"identity","behavior","memory"} });
-                    string slot=Path.Combine(root,Guid.NewGuid().ToString("N")+".sim");
+                    // The engine locks its working file for as long as it is open. Keep that out of the save
+                    // folder, which a player or tool may copy, move or replace between calls.
+                    var working=Path.Combine(Home,"sessions");
+                    Directory.CreateDirectory(working);
+                    Tidy(working);
+                    string slot=Path.Combine(working,Guid.NewGuid().ToString("N")+".sim");
                     bool fresh=!File.Exists(pointer);
                     if (fresh)
                     {
@@ -64,7 +72,7 @@ namespace VillageSample
                     }
                     catch
                     {
-                        if (engine!=null) await engine.Retire().ConfigureAwait(false);
+                        if (engine!=null) await engine.Retire(true).ConfigureAwait(false);
                         Discard(slot);
                         if (fresh) File.Delete(manifest);
                         throw;
@@ -91,38 +99,73 @@ namespace VillageSample
                     Map.Digest=HashFile(slot);
                     var final=Path.Combine(root,Map.Digest+".sim");
                     if (File.Exists(final)) Require(HashFile(final)==Map.Digest,"Checkpoint collision.");
-                    else File.Move(slot,final);
+                    else
+                    {
+                        if (Published==null) first=final;
+                        File.Move(slot,final);
+                    }
                     var next=JsonSerializer.SerializeToUtf8Bytes(Map);
-                    File.WriteAllBytes(slot+".json",next);
-                    await ResidentClock.Publish(slot+".json",Pointer,cancel).ConfigureAwait(false);
+                    var temp=Path.Combine(root,Path.GetFileName(slot)+".json");
+                    try
+                    {
+                        File.WriteAllBytes(temp,next);
+                        await ResidentClock.Publish(temp,Pointer,cancel).ConfigureAwait(false);
+                    }
+                    finally { Remove(temp); }
                     Published=next;
                     Used=DateTime.UtcNow;
                 }
 
-                internal async Task Close()
+                internal async Task Close(bool failed)
                 {
-                    try { await Engine.Retire().ConfigureAwait(false); }
+                    try { await Engine.Retire(failed).ConfigureAwait(false); }
                     finally
                     {
                         Discard(slot);
-                        if (Published==null && !File.Exists(Pointer)) File.Delete(Manifest);
+                        // A save that never published must look untouched, or the next call refuses it forever.
+                        if (Published==null && !File.Exists(Pointer))
+                        {
+                            if (first!=null) Remove(first);
+                            Remove(Manifest);
+                        }
                     }
                 }
 
-                // A scanner can hold one of these for a moment. A leftover is harmless and never read again.
+                // A crash leaves working files that nothing reads again. An engine still running holds its
+                // lock, so its files stay. Creation time spares a session another game is just starting.
+                static void Tidy(string working)
+                {
+                    foreach (var path in Directory.GetFiles(working,"*.sim*"))
+                    {
+                        string slot=path.EndsWith(".lock",StringComparison.Ordinal) ? path[..^5] : path;
+                        try
+                        {
+                            if (File.GetCreationTimeUtc(path)>DateTime.UtcNow.AddMinutes(-10)) continue;
+                            File.Delete(slot+".lock");
+                            File.Delete(slot);
+                        }
+                        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+                    }
+                }
+
+                // Windows can hold one of these for a moment after an engine dies. Tidy removes it later.
                 static void Discard(string slot)
                 {
-                    foreach (var path in new[]{slot,slot+".json",slot+".lock"})
-                        try { File.Delete(path); }
-                        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+                    Remove(slot);
+                    Remove(slot+".lock");
+                }
+                static void Remove(string path)
+                {
+                    try { File.Delete(path); }
+                    catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
                 }
             }
 
-            static async Task Drop()
+            static async Task Drop(bool failed=false)
             {
                 var ending=open;
                 open=null;
-                if (ending!=null) await ending.Close().ConfigureAwait(false);
+                if (ending!=null) await ending.Close(failed).ConfigureAwait(false);
             }
 
             // Call when the world closes. The next call can always reopen from the published files.
@@ -137,8 +180,8 @@ namespace VillageSample
             static async void CloseIdle()
             {
                 if (!Gate.Wait(0)) return;
-                try { if (open!=null && DateTime.UtcNow-open.Used>=Idle) await Drop().ConfigureAwait(false); }
-                catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException) { }
+                try { if (open!=null && DateTime.UtcNow-open.Used>=idle) await Drop().ConfigureAwait(false); }
+                catch (Exception) { } // Nothing awaits a timer. A failed cleanup must not end the game.
                 finally { Gate.Release(); }
             }
         }
