@@ -1,0 +1,32 @@
+{
+  "name": "back-kitchen",
+  "category": "kitchen",
+  "title": "Back kitchen",
+  "good": "A cook with a small fire, right behind a cottage.",
+  "styles": ["all"],
+  "storey": "ground",
+  "holds": {"firepit": 1, "chest": 2, "table": 1, "shelf": 1},
+  "roof": {"shape": "gable", "ridge": "north", "width": 5},
+  "signs": {"J": "lamp east", "W": "shelf west", "d": "chest west"},
+  "ports": {"1": "door north", "2": "door south"},
+  "levels": [
+    ["#1###",
+     "#..FC",
+     "#..d#",
+     "#..d#",
+     "#..t#",
+     "#2###"],
+    ["#####",
+     "#...C",
+     "o...#",
+     "#..W#",
+     "#...o",
+     "#####"],
+    ["#####",
+     "#...C",
+     "#J..#",
+     "#...#",
+     "#...#",
+     "#####"]
+  ]
+}

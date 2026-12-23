@@ -22,6 +22,10 @@ namespace VillageSample
             internal float Since, Spent; // On this piece, and on all before it.
             internal int Missed, Left; // Tries for this piece, and pieces that do not stand yet.
             internal bool Tired;
+            internal string Trade; // #202. They furnish a room for this trade of theirs. Null when a builder builds.
+            internal Task<(Placed[] Layout,string Problem)> Thought;
+            internal string Duty => Trade ?? "builder";
+            internal Job Job => Trade==null ? Society.Actions.JobOf("builder",Ticket) : Society.Actions.FurnishJob(Trade,Ticket);
             // Every piece is a step further, so they try again as often after each.
             internal override string Step => OrderNote.StepOf(Stage,Left,0);
         }
@@ -55,8 +59,9 @@ namespace VillageSample
         // Whether the rest of their load goes back into a chest that has no empty slot.
         bool TakesBack(IInventory box,IEnumerable<ItemSlot> load) => load.Where(s=>!s.Empty).GroupBy(Plain).All(g=>
             box.Where(s=>!s.Empty && s.CanTakeFrom(g.First())).Sum(s=>s.Itemstack.Collectible.MaxStackSize-s.StackSize)>=g.Sum(s=>s.StackSize));
-        string NameOf(string code) => World.GetBlock(new AssetLocation("game",code)) is { } block ? new ItemStack(block).GetName() : code;
-        int StackOf(string code) => World.GetBlock(new AssetLocation("game",code))?.MaxStackSize ?? 1;
+        string NameOf(string code) => World.GetBlock(new AssetLocation("game",code)) is { } block ? new ItemStack(block).GetName() :
+            World.GetItem(new AssetLocation("game",code)) is { } item ? new ItemStack(item).GetName() : code;
+        int StackOf(string code) => (World.GetBlock(new AssetLocation("game",code)) as CollectibleObject ?? World.GetItem(new AssetLocation("game",code)))?.MaxStackSize ?? 1;
 
         Load LoadFor(Building house,Plan plan,IInventory chest) => Load.Of(Missing(World,house,plan),house.Used,Contents(chest),StackOf);
 
@@ -101,19 +106,19 @@ namespace VillageSample
             {
                 var a=action;
                 var b=builderBatch;
-                VerifyCook(InTestWorld() && a!=null && b!=null && b.Ticket==Read("builderOrder") && a.Identity==Read("identity") &&
+                VerifyCook(InTestWorld() && a!=null && b!=null && b.Ticket==Read(b.Duty+"Order") && a.Identity==Read("identity") &&
                     a.WorldId==World.SavegameIdentifier && ReferenceEquals(World.GetEntityById(EntityId),this) && ReferenceEquals(b.Pack,Carrier().Inventory),
                     "Inspect interrupted building order");
                 var service=Membership.For((ICoreServerAPI)Api);
                 var owner=World.PlayerByUid(a.Owner);
-                VerifyCook(HasPermit(service?.Permit(this,a.Owner,"builder")),"Building agreement ended");
+                VerifyCook(HasPermit(service?.Permit(this,a.Owner,b.Duty)),"Building agreement ended");
                 if (a.Intent==null)
                 {
                     if (a.Choice==null)
                     {
                         VerifyCook(ReferenceEquals(Storehouse(World,b.SupplyPos,owner),b.Supply),"Supply chest changed");
-                        SurveyTrade(a,owner,Society.Actions.BuilderSitesForOrder(),name=>BuilderSite(b,name));
-                        a.Choice=Task.Run(()=>a.Engine.NextBuilder(b.Ticket,b.Stage));
+                        SurveyTrade(a,owner,Society.Actions.SitesOf(b.Job),name=>BuilderSite(b,name));
+                        a.Choice=Task.Run(()=>a.Engine.NextOf(b.Job,b.Stage));
                         return;
                     }
                     if (!AcceptChoice(a)) return;
@@ -136,7 +141,8 @@ namespace VillageSample
                 if (verb=="walk" || a.Returning)
                 {
                     VerifyCook(a.Time<300 && MayHandle(World,a.Site,owner),"Check "+a.Intent.Target);
-                    Write("activity",a.Intent.Target=="site" ? "Walking to the building site" : "Walking to the building materials");
+                    Write("activity",(a.Intent.Target=="site",b.Trade==null) switch { (true,true) => "Walking to the building site", (false,true) => "Walking to the building materials",
+                        (true,false) => $"Going into the room for my {Furnishing.Rooms[b.Trade]}", _ => $"Walking to the chest with the things for my {Furnishing.Rooms[b.Trade]}" });
                     if (PassageStep(a,owner,dt)) return;
                     if (!Footing(Pos.AsBlockPos) || !Adjacent(a.Site)) { b.Last=0; Approach(a.Site,dt); return; }
                     Halt();
@@ -145,13 +151,24 @@ namespace VillageSample
                     return;
                 }
                 VerifyCook(verb==b.Stage,"Unexpected building step");
-                if (verb=="build" ? !Raise(a,b,service,owner,dt) : !Handle(a,b,service,owner)) return;
+                if (verb switch { "build" or "furnish" => !Raise(a,b,service,owner,dt), "look" => !LookAround(a,b,service,owner,dt), _ => !Handle(a,b,service,owner) }) return;
                 a.Time+=b.Spent;
                 a.Ticks=Math.Max(1,(int)(a.Time*4));
                 if (b.Tired) { Acknowledge(false,false); return; } // The rest of it comes tomorrow.
                 bool done=verb=="deposit";
-                b.Stage=Society.Actions.BuilderOutput(verb);
-                if (done)
+                b.Stage=Society.Actions.OutputOf(b.Job,verb);
+                if (done && b.Trade!=null)
+                {
+                    builderBatch=null;
+                    var (room,things)=service.House(b.House);
+                    bool ready=Missing(World,room,things).Length==0;
+                    string at=Membership.DisplayLocation(World,b.SitePos);
+                    Write("job","done");
+                    Write("activity",ready ? $"Set up my {things.Name}" : $"Worked on my {things.Name}");
+                    Write("memory",ready ? $"I set up my own {things.Name} at {at}." : $"I began to set up my {things.Name} at {at}.");
+                    if (ready) service.Furnished(this,room);
+                }
+                else if (done)
                 {
                     builderBatch=null;
                     var (house,plan)=service.House(b.House);
@@ -173,7 +190,7 @@ namespace VillageSample
             {
                 World.Logger.Warning("Building work stopped: {0}",ex.ToString());
                 StopForReview(ex.Message);
-                Write("builderProblem",ex.Message);
+                Write((builderBatch?.Duty ?? "builder")+"Problem",ex.Message);
             }
         }
 
@@ -183,14 +200,24 @@ namespace VillageSample
             VerifyCook(Footing(Pos.AsBlockPos) && Adjacent(b.SupplyPos),"Check the chest with building materials");
             Pos.Yaw=(float)Math.Atan2(b.SupplyPos.X+.5-Pos.X,b.SupplyPos.Z+.5-Pos.Z);
             bool take=b.Stage=="gather";
-            Write("activity",take ? "Taking building materials" : "Putting the rest back");
+            Write("activity",!take ? "Putting the rest back" : b.Trade==null ? "Taking building materials" : $"Taking the things for my {Furnishing.Rooms[b.Trade]}");
             if (a.Time<1.5f) return false;
             var chest=Storehouse(World,b.SupplyPos,owner);
             VerifyCook(ReferenceEquals(chest,b.Supply),"Supply chest changed");
             var pack=b.Pack;
             Write("unsettled",a.Intent.Token);
+            void Unload()
+            {
+                foreach (var from in pack.Where(s=>!s.Empty))
+                {
+                    foreach (var to in chest.Where(s=>!s.Empty && s.CanTakeFrom(from)).Concat(chest.Where(s=>s.Empty)))
+                        if (!from.Empty) from.TryPutInto(World,to,from.StackSize);
+                    VerifyCook(from.Empty,$"The chest at {Membership.DisplayLocation(World,b.SupplyPos)} is full");
+                }
+            }
             if (take)
             {
+                if (b.Trade!=null) Unload(); // Their own tools. They get them back with everything else that lies there.
                 VerifyCook(pack.All(s=>s.Empty),"Empty the pack first");
                 var (house,plan)=service.House(b.House);
                 var load=LoadFor(house,plan,chest);
@@ -205,13 +232,7 @@ namespace VillageSample
                 }
                 service.Keep(house with {Used=load.Used});
             }
-            else
-                foreach (var from in pack.Where(s=>!s.Empty))
-                {
-                    foreach (var to in chest.Where(s=>!s.Empty && s.CanTakeFrom(from)).Concat(chest.Where(s=>s.Empty)))
-                        if (!from.Empty) from.TryPutInto(World,to,from.StackSize);
-                    VerifyCook(from.Empty,$"The chest at {Membership.DisplayLocation(World,b.SupplyPos)} is full");
-                }
+            else Unload();
             foreach (var slot in pack.Concat(chest)) slot.MarkDirty();
             Carrier().storeInv();
             World.BlockAccessor.GetBlockEntity(b.SupplyPos).MarkDirty(true);
@@ -222,7 +243,9 @@ namespace VillageSample
         ItemSlot MaterialFor(BuilderBatch b,Building house,Piece piece)
         {
             ItemSlot Of(string role) => b.Pack.FirstOrDefault(s=>!s.Empty && (house.Used.TryGetValue(role,out string code) ? Plain(s)==code : Material.Fits(role,Plain(s) ?? "")));
-            return Of(piece.Role) ?? (piece.Role=="window" ? Of("wall") : null);
+            var takes=Material.Takes(piece.Role);
+            if (takes.Any(t=>Of(t.Role) is not { } s || b.Pack.Where(o=>Plain(o)==Plain(s)).Sum(o=>o.StackSize)<t.Count)) return piece.Role=="window" ? Of("wall") : null;
+            return Of(takes[0].Role);
         }
 
         // At the site. True when they can put down nothing more and are back where they started.
@@ -233,7 +256,7 @@ namespace VillageSample
             if (b.Move is not { } move)
             {
                 if (b.Exit==null) Weed(plan,house.At.Dimension);
-                b.Exit??=At(Pos.AsBlockPos);
+                b.Exit??=At(b.Trade==null ? Pos.AsBlockPos : b.SitePos);
                 var missing=Missing(World,house,plan);
                 var work=new Construction(FillOf(World.BlockAccessor,house.At.Dimension),(fill,more,from)=>SiteWays(plan,fill,more,from,(float)Pos.Y,
                     (ground,c,level,dir)=>Gate(ground,c,level,dir,owner) is { } gate ? (At(gate.At),At(gate.Exit)) : null));
@@ -272,7 +295,7 @@ namespace VillageSample
             if (At(Pos.AsBlockPos)!=move.From || path!=null)
             {
                 VerifyCook(b.Since<60+a.Length,$"I cannot get to the next part of the {plan.Name}");
-                Write("activity",$"Building the {plan.Name}");
+                Write("activity",Doing(b,plan));
                 if (!PassageStep(a,owner,dt)) Approach(a.Site,dt,At(move.From));
                 if (At(Pos.AsBlockPos)==move.From && path==null) b.Since=0;
                 return false;
@@ -280,7 +303,7 @@ namespace VillageSample
             if (move.What==null) { b.Move=null; return false; }
             var at=At(move.What.At);
             Pos.Yaw=(float)Math.Atan2(at.X+.5-Pos.X,at.Z+.5-Pos.Z);
-            Write("activity",$"Building the {plan.Name}");
+            Write("activity",Doing(b,plan));
             if (b.Since*Pace(a)<1.2f) return false;
             b.Move=null;
             b.Since=0;
@@ -293,6 +316,8 @@ namespace VillageSample
             b.Missed=0;
             return false;
         }
+
+        static string Doing(BuilderBatch b,Plan plan) => b.Trade==null ? $"Building the {plan.Name}" : $"Setting up my {plan.Name}";
 
         // Grass and flowers do not grow on inside the house.
         void Weed(Plan plan,int dimension)
@@ -317,6 +342,7 @@ namespace VillageSample
             var (block,at)=(Find(code),cells[0]);
             var other=piece.Role=="bed" ? Find(code.Replace("-head-","-feet-")) : null;
             var stack=slot.TakeOut(1);
+            if (piece.Role=="firepit") stack=null; // It is made of the grass and lit with the wood, which they keep.
             slot.MarkDirty();
             Carrier().storeInv();
             if (piece.Role=="door")

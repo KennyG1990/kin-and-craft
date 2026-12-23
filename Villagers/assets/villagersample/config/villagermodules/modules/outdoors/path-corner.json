@@ -1,0 +1,27 @@
+{
+  "name": "path-corner",
+  "category": "outdoors",
+  "title": "Path corner",
+  "good": "A path that turns, with a lamp post on the inside of the bend.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "yard",
+  "signs": {",": "lantern"},
+  "ports": {"1": "path north path", "2": "path east path"},
+  "floor": [
+    "1..",
+    "p..",
+    "pp2"
+  ],
+  "levels": [
+    ["...",
+     ".f.",
+     "..."],
+    ["...",
+     ".,.",
+     "..."],
+    ["...",
+     "...",
+     "..."]
+  ]
+}

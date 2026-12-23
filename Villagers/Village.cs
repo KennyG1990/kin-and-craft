@@ -31,6 +31,8 @@ namespace VillageSample
             $"New arrivals ({api.Side}) Nell {ArrivalEnergy(api, "nell")}, Orin {ArrivalEnergy(api, "orin")}.");
 
         Conversation conversation;
+        internal VillageWindow window;
+        Handbook handbook;
         ICoreServerAPI server;
         bool ended;
         internal void Open(Resident person) => conversation?.Open(person);
@@ -39,7 +41,8 @@ namespace VillageSample
             api.ChatCommands.Create("villageenergy").WithDescription("Show client energy settings for new residents.")
                 .HandleWith(_ => Preview(api));
             conversation = new Conversation(api);
-            _ = new VillageWindow(api, conversation.About);
+            window = new VillageWindow(api, conversation.About);
+            handbook = new Handbook(api);
         }
 
         public override void Dispose()
@@ -64,7 +67,15 @@ namespace VillageSample
                     server.Event.PlayerNowPlaying -= Explain;
                 }
             }
+            if (server != null)
+            {
+                server.Event.UnregisterGameTickListener(mapTick);
+                server.Event.ChunkDirty -= Changed;
+            }
             conversation?.Dispose();
+            if (window?.IsOpened() == true) window.TryClose();
+            window?.Dispose();
+            handbook?.Leave();
             base.Dispose();
         }
 
@@ -74,6 +85,8 @@ namespace VillageSample
             api.Event.SaveGameLoaded += Opened;
             api.Event.GameWorldSave += Saving;
             api.Event.PlayerNowPlaying += Explain;
+            api.Event.ChunkDirty += Changed;
+            mapTick = api.Event.RegisterGameTickListener(_ => Look(), 1000);
             // A live rebuild starts in a world that is already open.
             if (api.Server.CurrentRunPhase == EnumServerRunPhase.RunGame) Pair(false);
             api.ChatCommands.Create("villageenergy").RequiresPrivilege(Privilege.chat)
@@ -85,6 +98,18 @@ namespace VillageSample
                     .WithArgs(api.ChatCommands.Parsers.OptionalLong("resident ID"))
                     .HandleWith(args => Shift(api, args.Caller.Player, action,
                         args.Parsers[0].IsMissing ? null : (long)args[0])).EndSubCommand();
+        }
+
+        // #214. The village looks at its buildings when a block changes.
+        long mapTick;
+        void Changed(Vec3i chunk, IWorldChunk _, EnumChunkDirtyReason reason) => village?.BlocksChanged(chunk, reason);
+        Membership village; // Blocks also change while a world opens or closes, so this only knows one that is open.
+        void Look()
+        {
+            village = Membership.For(server);
+            if (village == null) return;
+            village.LookAtBuildings();
+            foreach (var player in server.World.AllOnlinePlayers) if (player.Entity is { } entity) MapChannel.On(entity);
         }
 
         const string RecordKey = "villagersample:simulation";

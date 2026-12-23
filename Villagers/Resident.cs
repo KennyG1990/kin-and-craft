@@ -393,6 +393,7 @@ namespace VillageSample
             }
             string duty = Read("job");
             if (aside!=null) SideTick(dt);
+            else if (builderBatch?.Trade!=null) BuilderTick(dt);
             else if (duty=="smith") SmithTick(dt);
             else if (duty=="arborist") ArboristTick(dt);
             else if (duty=="potter") PotterTick(dt);

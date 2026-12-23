@@ -1,0 +1,29 @@
+{
+  "name": "entry-hall",
+  "category": "hall",
+  "title": "Entry hall",
+  "good": "Joins a house in four directions. Coats and boots go into the chest.",
+  "styles": ["all"],
+  "storey": "ground",
+  "holds": {"chest": 1},
+  "roof": {"shape": "gable", "ridge": "north", "width": 5},
+  "signs": {"e": "chest south"},
+  "ports": {"1": "door north", "2": "door north", "3": "door east", "4": "door west", "5": "door south"},
+  "levels": [
+    ["#1#2#",
+     "#.e.#",
+     "4...3",
+     "#...#",
+     "##5##"],
+    ["##o##",
+     "#...#",
+     "#...#",
+     "#...#",
+     "#####"],
+    ["#####",
+     "#...#",
+     "#...#",
+     "#...#",
+     "#####"]
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "palisade-gate",
+  "category": "defence",
+  "title": "Palisade gate",
+  "good": "A gate for carts in a palisade, between two tall trunks.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "yard",
+  "signs": {"?": "biggate north"},
+  "ports": {"1": "palisade west", "2": "palisade east"},
+  "levels": [
+    ["1PP\"?PP2"],
+    ["PPP\"\"PPP"],
+    ["PPP\"\"PPP"],
+    ["P.PTTP.P"],
+    ["..P..P.."]
+  ]
+}

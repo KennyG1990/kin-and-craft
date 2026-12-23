@@ -1,0 +1,32 @@
+{
+  "name": "palisade-corner",
+  "category": "defence",
+  "title": "Palisade corner",
+  "good": "Turns a palisade, with a strong post in the corner.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "yard",
+  "ports": {"1": "palisade south", "2": "palisade east"},
+  "levels": [
+    ["PPP2",
+     "P   ",
+     "P   ",
+     "1   "],
+    ["PPPP",
+     "P   ",
+     "P   ",
+     "P   "],
+    ["PPPP",
+     "P   ",
+     "P   ",
+     "P   "],
+    ["P.PP",
+     ".   ",
+     "P   ",
+     "P   "],
+    ["P...",
+     ".   ",
+     ".   ",
+     ".   "]
+  ]
+}

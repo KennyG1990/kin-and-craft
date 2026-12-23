@@ -1,0 +1,34 @@
+{
+  "name": "path-straight",
+  "category": "outdoors",
+  "title": "Path",
+  "good": "A dry way from door to door. Stone paths are also quicker to walk on.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "yard",
+  "ports": {"1": "path north path", "2": "path south path"},
+  "floor": [
+    "1",
+    "p",
+    "p",
+    "p",
+    "2"
+  ],
+  "levels": [
+    [".",
+     ".",
+     ".",
+     ".",
+     "."],
+    [".",
+     ".",
+     ".",
+     ".",
+     "."],
+    [".",
+     ".",
+     ".",
+     ".",
+     "."]
+  ]
+}

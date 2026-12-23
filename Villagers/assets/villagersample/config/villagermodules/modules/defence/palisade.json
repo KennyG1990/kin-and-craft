@@ -1,0 +1,16 @@
+{
+  "name": "palisade",
+  "category": "defence",
+  "title": "Palisade",
+  "good": "The first wall of a young village: trunks side by side. Costs only wood.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "yard",
+  "ports": {"1": "palisade west", "2": "palisade east"},
+  "levels": [
+    ["1PPPPP2"],
+    ["PPPPPPP"],
+    ["PPPPPPP"],
+    ["P.P.P.P"]
+  ]
+}

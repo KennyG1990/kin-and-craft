@@ -26,6 +26,13 @@ namespace VillageTestSite
         // What a player does with a right click on a villager, and with the tabs of the window that opens.
         public override void StartClientSide(Vintagestory.API.Client.ICoreClientAPI api)
         {
+            api.ChatCommands.Create("testhud").WithDescription("Hide or show what lies over the picture.").HandleWith(_ =>
+            {
+                api.Input.GetHotKeyByCode("togglehud").Handler(new Vintagestory.API.Client.KeyCombination());
+                return TextCommandResult.Success("Site ready.");
+            });
+            api.ChatCommands.Create("testrooms").WithDescription("Use the page of buildings.")
+                .WithArgs(api.ChatCommands.Parsers.Word("op"), api.ChatCommands.Parsers.OptionalWord("value")).HandleWith(args => Rooms.Run(api, (string)args[0], args[1] as string));
             api.ChatCommands.Create("testpeople").WithDescription("Open the list of villagers, or click on a row.")
                 .WithArgs(api.ChatCommands.Parsers.OptionalInt("row", -1)).HandleWith(args => People(api, (int)args[0]));
             api.ChatCommands.Create("testclick").WithDescription("Click on the villager in view, or on a tab.")
@@ -120,6 +127,10 @@ namespace VillageTestSite
             if (op.StartsWith("traits:", StringComparison.Ordinal)) return Traits(api, op[7..]);
             if (op.StartsWith("village:", StringComparison.Ordinal)) return Village(api.World, int.Parse(op[8..]));
             if (op == "times") return Times();
+            if (op.StartsWith("room:", StringComparison.Ordinal)) return Room(api.World, player, op[5..]);
+            if (op.StartsWith("again:", StringComparison.Ordinal)) return Again(api.World, op[6..]);
+            if (op.StartsWith("block:", StringComparison.Ordinal)) return Hamlet.Change(api.World, op[6..].Split(','));
+            if (op is "table" or "notable") return Table(api.World, op == "table");
             if (op.StartsWith("count:", StringComparison.Ordinal)) return Count(api.World, op[6..].Split(',').Select(int.Parse).ToArray());
             if (op.StartsWith("angle:", StringComparison.Ordinal)) return Angle(api.World, op[6..].Split(',').Select(int.Parse).ToArray());
             return op switch
@@ -152,6 +163,7 @@ namespace VillageTestSite
                             at => kind != "potter" || Land.Level(api.World.BlockAccessor, at))))
                     .Concat(Enumerable.Range(0, 7).Select(n => new Land.Wanted("bed", BedPlan, at => Bed(api.World, at))))),
                 "yard" => Yard(api.World),
+                "hamlet" => Hamlet.Build(api.World, player),
                 "door" => Stock(api.World, yard, "- - - - - - door-solid-oak:1") ?? TextCommandResult.Success("Site ready."),
                 "wall" => Wall(api.World, true),
                 "open" => Wall(api.World, false),
@@ -166,6 +178,66 @@ namespace VillageTestSite
         static TextCommandResult Yard(IWorldAccessor world) => Bed(world) ?? Place(world, new() { (yard, "chest-south") }, true) ??
             Stock(world, yard, "slantedroofing-thatch-east-free:60 cobblestone-granite:64 glass-plain:3 bed-wood-head-north:1 " +
                 "slantedroofingridge-thatch-ns-free:10 chest-east:1") ?? TextCommandResult.Success("Site ready.");
+
+        // #202. A bed, an empty room with a door to the south, and outside a chest with everything for this trade. The roof is
+        // glass, so that a picture from above shows the whole room.
+        static TextCommandResult Room(IWorldAccessor world, IPlayer player, string trade)
+        {
+            var door = new BlockPos(512043, 3, south, 0);
+            var plan = new List<(BlockPos, string)> { (yard, "chest-south") };
+            for (int x = west; x <= east; x++)
+                for (int z = north; z <= south; z++)
+                    for (int y = 3; y <= 6; y++)
+                    {
+                        var at = new BlockPos(x, y, z, 0);
+                        bool wall = x is west or east || z is north or south;
+                        if (y < 6 && !wall || at.Equals(door) || at.Equals(door.UpCopy())) continue;
+                        plan.Add((at, y < 6 ? "cobblestone-granite" : "glass-plain"));
+                    }
+            return Bed(world) ?? Place(world, plan, false) ?? Hang(world, player, door) ?? Stock(world, yard, Things(trade)) ?? TextCommandResult.Success("Site ready.");
+        }
+
+        const int west = 512040, east = 512047, north = 512024, south = 512030; // The walls of that room.
+        static string Things(string trade) => trade switch
+            {
+                "smith" => "chest-east:3 anvil-copper:1 forge:1 ingotmold-blue-fired:1 firewood:8 drygrass:1 charcoal:10 nugget-nativecopper:20 " +
+                    "firestarter:1 tongs:1 crucible-blue-fired:1 hammer-copper:1 stick:1",
+                "cook" => "chest-east:2 firewood:9 drygrass:1 firestarter:1 grain-spelt:6 bowl-blue-fired:1 claypot-blue-fired:1",
+                "baker" => "chest-east:2 clayoven-north:1 firewood:6 firestarter:1 woodbucket:1:500 stick:3 flour-spelt:2",
+                "glass" => "chest-east:2 bloomerybase-north:1 bloomerychimney:1 pickaxe-copper:1 charcoal:3 firestarter:1 ore-quartz:5",
+                _ => throw new ArgumentException("Nobody makes a room for " + trade)
+            };
+
+        // The room is empty again, and everything lies in the chest once more.
+        static TextCommandResult Again(IWorldAccessor world, string trade)
+        {
+            for (int x = west + 1; x < east; x++)
+                for (int z = north + 1; z < south; z++)
+                    for (int y = 3; y < 6; y++) world.BlockAccessor.SetBlock(0, new BlockPos(x, y, z, 0));
+            foreach (var slot in ((IBlockEntityContainer)world.BlockAccessor.GetBlockEntity(yard)).Inventory) { slot.Itemstack = null; slot.MarkDirty(); }
+            return Stock(world, yard, Things(trade)) ?? TextCommandResult.Success("Site ready.");
+        }
+
+        // A table in the room, or none.
+        static TextCommandResult Table(IWorldAccessor world, bool there)
+        {
+            var at = new BlockPos(west + 3, 3, north + 2, 0);
+            if (there) return Place(world, new() { (at, "table-normal") }, true) ?? TextCommandResult.Success("Site ready.");
+            world.BlockAccessor.SetBlock(0, at);
+            return TextCommandResult.Success("Site ready.");
+        }
+
+        // As if the player stood to the south of it.
+        static TextCommandResult Hang(IWorldAccessor world, IPlayer player, BlockPos at)
+        {
+            var block = world.GetBlock(new AssetLocation("game", "door-solid-oak"));
+            var own = player.Entity.Pos;
+            string failure = "";
+            if (!block.TryPlaceBlock(world, player, new ItemStack(block), new BlockSelection { Position = at, Face = BlockFacing.UP,
+                    HitPosition = new Vec3d(own.X - at.X, 0, own.Z - at.Z - 1) }, ref failure)) return TextCommandResult.Error("No door. " + failure);
+            var axis = world.BlockAccessor.GetBlockEntity(at)?.GetBehavior<BEBehaviorDoor>()?.facingWhenClosed.Axis;
+            return axis == EnumAxis.Z ? null : TextCommandResult.Error("The door faces " + axis);
+        }
 
         // The chest for the axe, and the store seven blocks further.
         static List<(BlockPos, string)> WoodsPlan(BlockPos tools) => new() { (tools, "chest-south"), (tools.AddCopy(7, 0, 0), "chest-south") };

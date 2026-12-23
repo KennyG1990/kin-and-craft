@@ -1,0 +1,27 @@
+{
+  "name": "drying-shed",
+  "category": "storage",
+  "title": "Drying shed",
+  "good": "Hides, herbs and fish dry in the wind that blows through.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "open",
+  "roof": {"shape": "gable", "ridge": "east", "width": 5},
+  "levels": [
+    ["I...I...I",
+     ".fff.fff.",
+     ".........",
+     ".fff.fff.",
+     "I...I...I"],
+    ["I...I...I",
+     ".fff.fff.",
+     ".........",
+     ".fff.fff.",
+     "I...I...I"],
+    ["I...I...I",
+     ".........",
+     ".........",
+     ".........",
+     "I...I...I"]
+  ]
+}

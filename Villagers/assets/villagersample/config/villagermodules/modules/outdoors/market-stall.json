@@ -1,0 +1,37 @@
+{
+  "name": "market-stall",
+  "category": "outdoors",
+  "title": "Market stall",
+  "good": "One trader with goods from outside. Two of them face to face make a market.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "open",
+  "holds": {"vessel": 2, "crate": 1, "table": 3},
+  "roof": {"shape": "gable", "ridge": "east", "width": 5},
+  "signs": {"u": "cloth"},
+  "ports": {"1": "path south path"},
+  "floor": [
+    ".....",
+    ".....",
+    ".....",
+    ".....",
+    "..1.."
+  ],
+  "levels": [
+    ["I...I",
+     ".v.K.",
+     ".....",
+     ".ttt.",
+     "I...I"],
+    ["I...I",
+     ".....",
+     ".....",
+     ".v.u.",
+     "I...I"],
+    ["I...I",
+     ".....",
+     ".....",
+     ".....",
+     "I...I"]
+  ]
+}

@@ -115,7 +115,7 @@ namespace VillageSample
         }
 
         static Part[] Mains(Trade trade,IEnumerable<Part> parts,Site from) => parts.Where(p=>p.Kind==trade.Kind && p.At.Dimension==from.Dimension)
-            .OrderBy(p=>Away(p.At,from)).ThenBy(p=>p.At.X).ThenBy(p=>p.At.Z).ThenBy(p=>p.At.Y).ToArray();
+            .OrderBy(p=>p.Rank).ThenBy(p=>Away(p.At,from)).ThenBy(p=>p.At.X).ThenBy(p=>p.At.Z).ThenBy(p=>p.At.Y).ToArray();
 
         // Where someone will work from now on, or null, and what is still missing there. Other workplaces do not matter then.
         internal static (Dictionary<string,Site> Places,string Problem) Home(Site from,Trade trade,IEnumerable<Part> seen,

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json.Serialization;
 
 namespace VillageSample
 {
@@ -9,9 +10,21 @@ namespace VillageSample
     internal sealed record Building(string Id,string Plan,string Person,Site At,int Turn,Dictionary<string,string> Used)
     {
         public bool Done {get;init;}
+        // #202. A room that somebody furnishes for their trade, which Plan says then. At is the cell in front of its door,
+        // Things says what goes where, and nothing before they have looked at the room. The things come out of From.
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+        public Piece[] Things {get;init;}
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+        public Dictionary<string,Site> Places {get;init;}
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+        public Site From {get;init;}
+        internal bool Room => Things!=null;
+        // The player said that nobody may use this room.
+        internal bool Kept(string village) => Room && Done && Person==village;
         internal Cell Corner => new(At.X,At.Y,At.Z);
         internal bool Valid(Site centre) => Guid.TryParseExact(Id,"N",out _) && Guid.TryParseExact(Person,"N",out _) && !string.IsNullOrEmpty(Plan) &&
-            At!=null && Turn is >=0 and <4 && Used!=null && SettlementLogic.InBounds(centre,At.Dimension,At.X,At.Y,At.Z);
+            At!=null && Turn is >=0 and <4 && Used!=null && (!Room || From!=null && Places!=null && Furnishing.For(Plan)!=null &&
+                Things.All(t=>t?.Role!=null && Material.Known(t.Role))) && SettlementLogic.InBounds(centre,At.Dimension,At.X,At.Y,At.Z);
 
         // One that cannot be read is forgotten. What stands of it stays.
         internal static Building[] Usable(Building[] saved,Site centre)
@@ -43,11 +56,26 @@ namespace VillageSample
             "door" => Like(code,"door-solid-"),
             "bed" => Like(code,"bed-*-head-north"),
             "chest" => code=="chest-east",
+            "forge" => code=="forge",
+            "anvil" => Like(code,"anvil-"),
+            "mold" => Like(code,"ingotmold-*-fired"),
+            "oven" => Like(code,"clayoven-"),
+            "bloomery" => Like(code,"bloomerybase-"),
+            "chimney" => Like(code,"bloomerychimney"),
+            "firewood" => code=="firewood",
+            "grass" => code=="drygrass",
             _ => false
         };
 
         static readonly string[] roles={"wall","window","roof","ridge","door","bed","chest"};
         internal static bool Any(string code) => roles.Any(r=>Fits(r,code));
+        static readonly string[] things={"forge","anvil","mold","oven","bloomery","chimney","firepit"};
+        internal static bool Known(string role) => roles.Contains(role) || things.Contains(role);
+
+        // What has to be at hand for one part. As in the game, a firepit starts with dry grass and four pieces of
+        // firewood, and the wood can be used again.
+        internal static (string Role,int Count,bool Stays)[] Takes(string role) => role=="firepit" ?
+            new[] {("grass",1,true),("firewood",4,false)} : new[] {(role,1,true)};
 
         // How it stands in the house, with its foot for a bed.
         internal static string Placed(string role,string code,string side) => role switch
@@ -56,6 +84,9 @@ namespace VillageSample
             "ridge" => side is "north" or "south" ? code : code.Replace("-ns-free","-we-free"),
             "bed" => code.Replace("-head-north","-head-"+side),
             "chest" => "chest-"+side,
+            "oven" => "clayoven-"+side,
+            "bloomery" => "bloomerybase-"+side,
+            "firepit" => "firepit-cold",
             _ => code
         };
 
@@ -66,6 +97,7 @@ namespace VillageSample
             "window" => Fits("window",code) || Fits("wall",code),
             "roof" => Like(code,"slantedroofing-"),
             "ridge" => Like(code,"slantedroofingridge-"),
+            "forge" or "anvil" or "mold" or "oven" or "bloomery" or "chimney" => Fits(role,code),
             _ => Like(code,role+"-")
         };
 
@@ -74,7 +106,8 @@ namespace VillageSample
             ("wall",true) => "wall block", ("wall",false) => "wall blocks", ("window",true) => "window", ("window",false) => "windows",
             ("roof",true) => "roof block", ("roof",false) => "roof blocks", ("ridge",true) => "ridge block", ("ridge",false) => "ridge blocks",
             ("door",true) => "solid door", ("door",false) => "solid doors", ("bed",true) => "bed", ("bed",false) => "beds",
-            ("chest",true) => "chest", _ => "chests"
+            ("chest",true) => "chest", ("chest",false) => "chests", ("grass",_) => "dry grass", ("firewood",_) => "firewood",
+            ("mold",_) => "ingot mold", ("oven",_) => "clay oven", ("chimney",_) => "bloomery chimney", _ => role
         };
         // What the player can put in the chest for it.
         internal static string Example(string role) => role switch
@@ -107,12 +140,19 @@ namespace VillageSample
                 foreach (var piece in level)
                 {
                     // A wall closes the opening of a window as long as nobody makes glass.
-                    string role=piece.Role, code=Choose(role) ?? (role=="window" ? Choose(role="wall") : null);
-                    if (code==null || left.GetValueOrDefault(code)<1) { lacks[role]=lacks.GetValueOrDefault(role)+1; continue; }
-                    left[code]--;
-                    if (role!="window") made[role]=code;
+                    var takes=Material.Takes(piece.Role=="window" && Choose("window")==null ? "wall" : piece.Role)
+                        .Select(t=>(t.Role,t.Count,Code:Choose(t.Role))).ToArray();
+                    var missed=takes.Where(t=>t.Code==null || left.GetValueOrDefault(t.Code)<t.Count).ToArray();
+                    foreach (var (role,count,_) in missed) lacks[role]=lacks.GetValueOrDefault(role)+count;
+                    if (missed.Length>0) continue;
+                    var more=new Dictionary<string,int>(goods);
+                    foreach (var (role,count,code) in takes)
+                    {
+                        left[code]-=count;
+                        if (role!="window") made[role]=code;
+                        more[code]=more.GetValueOrDefault(code)+count;
+                    }
                     if (later || full) continue;
-                    var more=new Dictionary<string,int>(goods) {[code]=goods.GetValueOrDefault(code)+1};
                     if (Carried(more)) goods=more; else full=true;
                 }
             }

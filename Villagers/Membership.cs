@@ -406,7 +406,7 @@ namespace VillageSample
             Require(v.Owner == uid, "Only the village owner may manage this settlement.");
             if (words.Length>0 && words[0].StartsWith("day",StringComparison.Ordinal))
                 return DayCommand(who,v,words);
-            Require(!dayActive || words.Length==0 || words[0] is "roster" or "end" or "scan" or "life" ||
+            Require(!dayActive || words.Length==0 || words[0] is "roster" or "end" or "scan" or "life" or "map" or "room" or "building" ||
                 words is ["workplace"], "A shared day is active.");
             if (words.Length is 1 or 2 or 3 && words[0]=="workplace") return WorkplaceCommand(who,v,words);
             if (words.Length==2 && words[0]=="startat")
@@ -434,6 +434,7 @@ namespace VillageSample
             }
             if (words.Length is 1 or 2 && words[0] == "house") return HouseCommand(who,v,words);
             if (words.Length>0 && words[0] == "keep") return KeepCommand(v,words);
+            if (words.Length>0 && words[0] is "map" or "room" or "building") return MapCommand(who,v,words);
             if (words.SequenceEqual(new[] { "clear" }))
             {
                 Outline(who,null);

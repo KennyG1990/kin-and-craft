@@ -84,6 +84,15 @@ static class ErrandTests
         check(!Errand.Alone(baker,Own(dry)) && !Errand.Alone(baker,Own(dry,Bucket(1))) && Errand.Alone(baker,Own(dry,Bucket(500))) && !Errand.Alone(baker,new Dictionary<string,Stock[]>()) &&
             Errand.Alone(potter,Own()),"nobody in the village brings water");
 
+        // #202. Who moves into a room brings the bucket as well. Nobody takes one from a neighbour.
+        Parcel[] Water(string whose,int litres)
+        {
+            var own=new Dictionary<string,Stock[]> {["supply"]=Chest(dry,Lies("firewood",32),Lies("stick",9),Lies("firestarter",1,1,500))};
+            var places=new Dictionary<string,Site> {["supply"]=Yard,["store"]=Yard};
+            return Errand.Plan(baker,places,own,new[] {new Shelf(Near,whose,new[] {Lies("woodbucket",1),Bucket(litres)})},(_,_)=>0,6)?.Goods;
+        }
+        check(Water(Shelf.Moved,500) is [{Code:"game:woodbucket",Count:1,Holds:"waterportion"}] && Water("Ivo",500)==null && Water(Shelf.Moved,50)==null,"their own bucket with enough water comes along");
+
         // Firewood has to go back into the chest where the logs were.
         Same(Errand.Splits(new[] {20},8,1,0,4,32),8,"eight logs fill one empty slot");
         Same(Errand.Splits(new[] {20},8,0,12,4,32),3,"or what fits on the firewood that is there");

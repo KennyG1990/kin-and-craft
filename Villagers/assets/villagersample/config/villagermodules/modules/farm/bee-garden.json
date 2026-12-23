@@ -1,0 +1,40 @@
+{
+  "name": "bee-garden",
+  "category": "farm",
+  "title": "Bee garden",
+  "good": "Honey for the kitchen and wax for candles.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "yard",
+  "holds": {"soil": 6},
+  "signs": {"*": "skep south"},
+  "ports": {"1": "gate south"},
+  "floor": [
+    ".......",
+    ".......",
+    "...p...",
+    ".s.p.s.",
+    ".sspss.",
+    "......."
+  ],
+  "levels": [
+    ["fffffff",
+     "f*.*.*f",
+     "f.....f",
+     "fl...lf",
+     "fll.llf",
+     "fff1fff"],
+    [".......",
+     ".......",
+     ".......",
+     ".......",
+     ".......",
+     "......."],
+    [".......",
+     ".......",
+     ".......",
+     ".......",
+     ".......",
+     "......."]
+  ]
+}

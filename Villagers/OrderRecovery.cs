@@ -88,8 +88,9 @@ namespace VillageSample
         void ForgetOrder()
         {
             // A side job is part of the work that comes next, so there is no break after it.
-            if (OpenOrder?.Carries==null) WatchedAttributes.SetDouble(Key+"finished",World.Calendar.TotalHours);
+            if (OpenOrder?.Aside!=true) WatchedAttributes.SetDouble(Key+"finished",World.Calendar.TotalHours);
             aside=null;
+            builderBatch=null;
             Remember(null);
             recovery=null;
             stopReason=null;
@@ -231,7 +232,7 @@ namespace VillageSample
             if (!known || !permitted || !wanted || gone!=null || r.Patience.Exhausted)
             {
                 if (!permitted) r.Why="The work agreement ended";
-                else if (!wanted) r.Why="Nobody wants this building any more";
+                else if (!wanted) r.Why=note.Furnishes && r.Why!="" ? r.Why : "Nobody wants this building any more";
                 else if (!known) r.Why="The order was changed elsewhere";
                 else if (gone!=null) r.Why=gone;
                 r.Ending=true;
@@ -254,7 +255,7 @@ namespace VillageSample
             {
                 Write(note.Duty+"Problem",recovery.Why);
                 // They may have broken the bloomery already. The next order may then build a new one there.
-                if (note.Duty=="glass" && note.Carries==null) Write("glassSite",GlassLocation(Block(note.Places["bloomery"]),note.Ticket));
+                if (note.Duty=="glass" && !note.Aside) Write("glassSite",GlassLocation(Block(note.Places["bloomery"]),note.Ticket));
             }
             Write("job","done");
             Write("result",result);
@@ -338,7 +339,7 @@ namespace VillageSample
             var own=new[] {note.Home(carried,SmithCode(goods))?.Site,"store"}.Where(s=>s!=null).Select(s=>Block(note.Places[s]));
             var others=SettlementScan.Stations(api,Spot(Pos.AsBlockPos)).Where(s=>s.Entity is BlockEntityGenericTypedContainer)
                 .Select(s=>s.At.Copy()).Where(p=>!taken.Contains(p)).OrderBy(p=>Pos.SquareDistanceTo(p.X+.5,p.Y,p.Z+.5));
-            return own.Concat(others).FirstOrDefault(p=>!r.Skipped.Contains(p) &&
+            return own.Concat(others).FirstOrDefault(p=>!r.Skipped.Contains(p) && Membership.For(api)?.KeptOut(Spot(p))!=true &&
                 Shelf(note,p,owner,carried,goods)!=null);
         }
     }

@@ -22,7 +22,8 @@ namespace VillageSample
         // Every place that this villager's running order needs. Nobody else may use them until it ends.
         IEnumerable<BlockPos> HeldPlaces() =>
             // Somebody who fetches things from a store is in nobody's way there.
-            OpenOrder is { } note ? note.Places.Where(p=>note.Carries==null || p.Key!="from").Select(p=>Block(p.Value)) :
+            // Many can furnish their rooms out of one chest.
+            OpenOrder is { } note ? note.Places.Where(p=>!note.Aside || p.Key!="from" && !(note.Furnishes && p.Key!="site")).Select(p=>Block(p.Value)) :
             Read("job")=="mill" && shipment is { } d ? new[] {d.Source,d.Mill,d.Store} : Enumerable.Empty<BlockPos>();
 
         static string StationKind(BlockEntity be) => be switch { BlockEntityAnvil=>"anvil", BlockEntityForge=>"forge",
@@ -65,7 +66,12 @@ namespace VillageSample
                 .SelectMany(r=>r.HeldPlaces()).Select(Spot).ToHashSet();
             var others=Membership.For(api)?.Others(Read("identity")) ?? new();
             var floor=SurveyFloor(owner,centre);
-            string Shut(BlockPos p) => running.Contains(Spot(p)) ? "in use by another villager" :
+            // #219. The player says which rooms are for what, and which are for nobody.
+            var village=Membership.For(api);
+            string duty=trade.Kind switch { "anvil"=>"smith","pit"=>"potter","bloomery" or "spent"=>"glass","firepit"=>"cook","oven"=>"baker","tree"=>"arborist",_=>"" };
+            Membership.Wish Said(BlockPos p,bool chest=false) => village?.Wanted(new(p.X,p.Y,p.Z),duty,chest) ?? default;
+            int Rank(BlockPos p,bool chest=false) => Said(p,chest) switch { Membership.Wish.Better=>-1,Membership.Wish.Closed=>1,_=>0 };
+            string Shut(BlockPos p) => running.Contains(Spot(p)) ? "in use by another villager" : Said(p)==Membership.Wish.Kept ? "in a room that nobody may use" :
                 !MayHandle(World,p,owner) || ReservedMill(p) ? "locked or not yours to use" : null;
             bool Inside(BlockPos p) => SettlementLogic.InBounds(centre,p.dimension,p.X,p.Y,p.Z);
             // Asking about locks is slow, so ask only for the best ones. The player's choice is always among them.
@@ -87,7 +93,7 @@ namespace VillageSample
             // #159. Someone else works there, or this villager could never use it.
             Part Main(BlockPos p,string busy,Trade order=null) =>
                 others.TryGetValue(Spot(p),out var who) ? new(trade.Kind,Spot(p),"the workplace of "+who.Name,Barred:true,Theirs:who.Waits) :
-                Shut(p) is { } shut ? new(trade.Kind,Spot(p),shut,Barred:true) : new(trade.Kind,Spot(p),busy,Order:order,Roof:Roof(p));
+                Shut(p) is { } shut ? new(trade.Kind,Spot(p),shut,Barred:true) : new(trade.Kind,Spot(p),busy,Rank:Rank(p),Order:order,Roof:Roof(p));
 
             var seen=SettlementScan.Stations(api,centre).Select(s=>(At:Spot(s.At),s.Entity,Kind:StationKind(s.Entity)))
                 .Where(s=>s.Kind=="chest" || s.Kind==trade.Kind || trade.Stations.Any(t=>t.Kind==s.Kind)).ToArray();
@@ -119,7 +125,7 @@ namespace VillageSample
                     Shut(p) ?? (!open && s.Kind=="chest" && Storehouse(World,p,owner)==null ? "a kind that villagers cannot use yet" :
                     Reached(p) ? null : "out of reach. Something may stand in the way, or it is too high to climb");
                 return new Part(s.Kind,s.At,never ?? (open ? "open" : StationBusy(World,s.Entity)),
-                    s.Kind=="chest" ? box.Select(Stocked).ToArray() : null,Barred:never!=null,Theirs:taken && who.Waits,Roof:Roof(p));
+                    s.Kind=="chest" ? box.Select(Stocked).ToArray() : null,Rank:Rank(p,s.Kind=="chest"),Barred:never!=null,Theirs:taken && who.Waits,Roof:Roof(p));
             }));
             // Stations of other trades matter too, because chests stand around them.
             parts.AddRange(others.Where(o=>o.Value.Kind!="chest" && !parts.Any(p=>p.At==o.Key))

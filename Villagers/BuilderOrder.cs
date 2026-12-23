@@ -11,13 +11,6 @@ namespace VillageSample
             static readonly (string verb,string result,string site)[] BuilderOps = {
                 ("gather","build","supply"), ("build","deposit","site")
             };
-
-            internal static string BuilderOutput(string stage) =>
-                stage=="deposit" ? stage : BuilderOps.Single(o=>o.verb==stage).result;
-
-            internal Task<Step> NextBuilder(string order,string stage) => NextSpecialist(JobOf("builder",order),stage);
-
-            internal static string[] BuilderSitesForOrder() => BuilderOps.Select(o=>o.site).Append("store").ToArray();
         }
     }
 }

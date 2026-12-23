@@ -23,8 +23,8 @@ namespace VillageSample
             var p=w.Sign().At;
             return new(p.X,w.Duty=="potter" ? p.Y-1 : p.Y,p.Z,p.Dimension); // Players know a pit by its floor.
         }
-        string Spot((string Name,Site At) p) => $"{p.Name} at {Location(new(p.At.X,p.At.Y,p.At.Z,p.At.Dimension))}";
-        string Sign(Workshop w) => $"{w.Sign().Name} at {Location(At(w))}";
+        string Spot((string Name,Site At) p) => $"{p.Name} at {Location(new(p.At.X,p.At.Y,p.At.Z,p.At.Dimension))}{Called(p.At)}";
+        string Sign(Workshop w) => $"{w.Sign().Name} at {Location(At(w))}{Called(w.Sign().At)}";
 
         // Someone keeps the places that they just worked at, or that the player gave them. Says what is new, or null.
         string Settle(Resident who,string duty,IReadOnlyDictionary<string,Site> places)
@@ -149,8 +149,8 @@ namespace VillageSample
                 string id=resident.Read("identity");
                 string Place(Site at)=>Location(new BlockPos(at.X,at.Y,at.Z,at.Dimension));
                 var lodging=v?.Active(id,Hour)?.Terms;
-                resident.Settled(lodging?.Owner,lodging?.Bed is { } bed ? Place(bed) : "",
-                    v?.Home(id)?.Sign() is { } sign ? $"{sign.Name} at {Place(sign.At)}" : "");
+                resident.Settled(lodging?.Owner,lodging?.Bed is { } bed ? Place(bed)+Called(bed) : "",
+                    v?.Home(id)?.Sign() is { } sign ? $"{sign.Name} at {Place(sign.At)}{Called(sign.At)}" : "");
                 if (v?.Home(id) is not { } home || !Current(resident) || v.Active(id,Hour)?.Terms is not { } terms ||
                     terms.Duty!=home.Duty || api.World.PlayerByUid(v.Owner) is not IServerPlayer owner ||
                     owner.Entity?.Alive!=true || resident.Pos.Dimension!=owner.Entity.Pos.Dimension ||

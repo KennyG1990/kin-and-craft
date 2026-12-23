@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The module library of #200: reads every module and style, puts buildings together and checks them. No game is started.
+       GameDir is where Vintage Story is installed. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>modules</AssemblyName>
+    <LangVersion>latest</LangVersion>
+    <NuGetAudit>false</NuGetAudit>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <NoWarn>CS0436;MSB3277</NoWarn>
+    <GameDir Condition="'$(GameDir)'=='' and '$(VINTAGE_STORY)'!=''">$(VINTAGE_STORY)</GameDir>
+    <GameDir Condition="'$(GameDir)'==''">$(AppData)/Vintagestory</GameDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs;../../Villagers/**/*.cs" />
+    <Compile Remove="../../Villagers/bin/**;../../Villagers/obj/**" />
+    <Reference Include="$(GameDir)/VintagestoryAPI.dll;$(GameDir)/VintagestoryLib.dll;$(GameDir)/Mods/VSSurvivalMod.dll;$(GameDir)/Mods/VSEssentials.dll;$(GameDir)/Mods/VSCreativeMod.dll;$(GameDir)/Lib/Newtonsoft.Json.dll;$(GameDir)/Lib/cairo-sharp.dll;$(GameDir)/Lib/protobuf-net.dll;$(GameDir)/Lib/0Harmony.dll;$(GameDir)/Lib/OpenTK*.dll" Private="false" />
+    <Reference Update="$(GameDir)/Lib/Newtonsoft.Json.dll" Private="true" />
+  </ItemGroup>
+</Project>

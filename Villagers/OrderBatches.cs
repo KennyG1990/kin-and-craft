@@ -11,7 +11,7 @@ namespace VillageSample
     // The names of the places are those that the simulation knows. Others only belong to the order.
     public partial class Resident
     {
-        TradeBatch Batch(string duty) => aside!=null ? aside : duty switch
+        TradeBatch Batch(string duty) => aside!=null ? aside : builderBatch?.Trade!=null ? builderBatch : duty switch
         {
             "smith"=>smithBatch, "arborist"=>arboristBatch, "potter"=>potterBatch,
             "glass"=>glassBatch, "cook"=>cookBatch, "baker"=>bakerBatch, "builder"=>builderBatch, _=>null
@@ -52,6 +52,12 @@ namespace VillageSample
             aside=n.Carries==null ? null : new SideJob {Job=n.Job,Ticket=n.Ticket,Stage=n.Stage,Slots=n.Slots,Pack=pack,
                 Places=n.Places.Keys.ToDictionary(p=>p,At),Goods=n.Carries,Whose=n.Whose};
             if (aside!=null) return;
+            if (n.House!=null)
+            {
+                builderBatch=new BuilderBatch {Trade=n.Furnishes ? n.Duty : null,Ticket=n.Ticket,Stage=n.Stage,Slots=n.Slots,Pack=pack,SupplyPos=At("supply"),SitePos=At("site"),
+                    Supply=Chest("supply"),House=n.House,Left=n.Count("part")};
+                return;
+            }
             switch (n.Duty)
             {
                 case "smith":
@@ -95,10 +101,6 @@ namespace VillageSample
                 case "cook":
                     cookBatch=new CookBatch {Ticket=n.Ticket,Stage=n.Stage,Slots=n.Slots,Pack=pack,SupplyPos=At("supply"),FirepitPos=At("firepit"),
                         StorePos=At("store"),Supply=Chest("supply"),Store=Chest("store"),StartFirestarter=n.Count("firestarter")};
-                    break;
-                case "builder":
-                    builderBatch=new BuilderBatch {Ticket=n.Ticket,Stage=n.Stage,Slots=n.Slots,Pack=pack,SupplyPos=At("supply"),SitePos=At("site"),
-                        Supply=Chest("supply"),House=n.House,Left=n.Count("part")};
                     break;
                 case "baker":
                     var supply=Chest("supply");

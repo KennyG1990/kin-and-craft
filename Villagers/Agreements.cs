@@ -68,10 +68,13 @@ namespace VillageSample
             var rest = (Workplaces ?? Array.Empty<Workshop>()).Where(w=>w.Person!=home.Person).ToArray();
             if (!home.Valid(Centre) || rest.Any(w=>w.Shares(home)))
                 throw new InvalidOperationException("That place cannot be the workplace of "+home.Name+".");
-            return this with { Workplaces = rest.Append(home).ToArray() };
+            return this with { Workplaces = rest.Append(home).ToArray(), Buildings = Furnished(home.Person) };
         }
-        internal Register Vacate(string person) => Home(person)==null ? this :
-            this with { Workplaces = Workshop.Usable(Workplaces.Where(w=>w.Person!=person).ToArray(),Centre) };
+        internal Register Vacate(string person) => Home(person)==null && Furnished(person)==Buildings ? this :
+            this with { Workplaces = Workshop.Usable(Workplaces?.Where(w=>w.Person!=person).ToArray(),Centre), Buildings = Furnished(person) };
+        // Without the room that somebody has not finished yet.
+        Building[] Furnished(string person) => Buildings?.Any(b=>b.Room && !b.Done && b.Person==person)!=true ? Buildings :
+            Building.Usable(Buildings.Where(b=>!(b.Room && !b.Done && b.Person==person)).ToArray(),Centre);
 
         internal static Register Decode(byte[] bytes, string world)
         {

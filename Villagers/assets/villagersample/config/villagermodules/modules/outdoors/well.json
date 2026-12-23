@@ -1,0 +1,34 @@
+{
+  "name": "well",
+  "category": "outdoors",
+  "title": "Well",
+  "good": "Everybody comes here once a day, so it belongs to the middle of the village.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "open",
+  "roof": {"shape": "hip", "width": 5},
+  "floor": [
+    ".....",
+    ".%%%.",
+    ".%w%.",
+    ".%%%.",
+    "....."
+  ],
+  "levels": [
+    ["I...I",
+     ".%%%.",
+     ".%.%.",
+     ".%%%.",
+     "I...I"],
+    ["I...I",
+     ".....",
+     ".....",
+     ".....",
+     "I...I"],
+    ["I...I",
+     ".....",
+     ".....",
+     ".....",
+     "I...I"]
+  ]
+}

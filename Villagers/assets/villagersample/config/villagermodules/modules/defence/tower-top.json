@@ -1,0 +1,36 @@
+{
+  "name": "tower-top",
+  "category": "defence",
+  "title": "Battlements",
+  "good": "From here a guard sees strangers first. The fire basket calls the village together.",
+  "styles": ["all"],
+  "storey": "upper",
+  "sides": "yard",
+  "holds": {"firepit": 1},
+  "ports": {"1": "stairs down west must"},
+  "floor": [
+    ".......",
+    "..1111.",
+    ".......",
+    ".......",
+    ".......",
+    ".......",
+    "......."
+  ],
+  "levels": [
+    ["%%%%%%%",
+     "%.....%",
+     "%.fff.%",
+     "%.....%",
+     "%..F..%",
+     "%.....%",
+     "%%%%%%%"],
+    ["%.%.%.%",
+     ".......",
+     "%.....%",
+     ".......",
+     "%.....%",
+     ".......",
+     "%.%.%.%"]
+  ]
+}

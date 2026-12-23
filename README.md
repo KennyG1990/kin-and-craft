@@ -83,6 +83,7 @@ python -B tests/live/village.py ./run/local-01/engine  # seven villagers with si
 python -B tests/live/country.py ./run/local-01/engine  # the same on natural ground, in a world that the game made
 python -B tests/live/share.py ./run/local-01/engine    # four villagers who need firewood, sticks and quartz from each other
 python -B tests/live/walk.py ./run/local-01/engine     # one arborist, a long way to work with stairs and a door
+python -B tests/live/furnish.py ./run/local-01/engine smith  # an empty room becomes a smithy; also cook, baker and glass
 python -B tests/live/people.py ./run/local-01/engine   # traits, bedtimes and the windows of villagers
 python -B tests/live/house.py ./run/local-01/engine    # a builder puts up a whole house
 python -B tests/live/recovery.py ./run/local-01/engine forest   # orders interrupted by closing the game, or smithy

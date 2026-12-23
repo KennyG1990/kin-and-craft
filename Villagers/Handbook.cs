@@ -1,0 +1,45 @@
+using System.Collections.Generic;
+using Vintagestory.API.Client;
+using Vintagestory.API.Common;
+using Vintagestory.API.Config;
+using Vintagestory.GameContent;
+
+namespace VillageSample
+{
+    // #221. Pages in the handbook of the game, among its guides.
+    internal sealed class Handbook
+    {
+        internal const string Rooms="villagersample-rooms", Needs="villagersample-roomneeds";
+        readonly ICoreClientAPI api; readonly ModSystemSurvivalHandbook book;
+
+        internal Handbook(ICoreClientAPI api)
+        {
+            this.api=api;
+            book=api.ModLoader.GetModSystem<ModSystemSurvivalHandbook>();
+            if (book!=null) book.OnInitCustomPages+=Add;
+        }
+
+        void Add(List<GuiHandbookPage> pages)
+        {
+            var kinds=new RoomKinds(api.Assets.Get("villagersample:config/villagerrooms.json").ToText());
+            Page(Rooms,Lang.Get("villagersample:guide-rooms"));
+            Page(Needs,RoomGuide.Text(kinds,(key,with)=>Lang.Get("villagersample:"+key,with)));
+            void Page(string code,string text)
+            {
+                var page=new GuiHandbookTextPage {pageCode=code,Title=Lang.Get("villagersample:"+code+"-title"),Text=text};
+                page.Init(api);
+                pages.Add(page);
+            }
+        }
+
+        // What a click on a link in the handbook does.
+        internal static bool Open(ICoreClientAPI api,string page)
+        {
+            if (!api.LinkProtocols.TryGetValue("handbook",out var open)) return false;
+            open(new LinkTextComponent("handbook://"+page));
+            return true;
+        }
+
+        internal void Leave() { if (book!=null) book.OnInitCustomPages-=Add; }
+    }
+}

@@ -6,7 +6,7 @@
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Remove="host/**;live/**" />
+    <Compile Remove="host/**;live/**;modules/**" />
     <Compile Include="../Villagers/Player2.cs" />
     <Compile Include="../Villagers/Society.cs" />
     <Compile Include="../Villagers/Actions.cs" />
@@ -34,6 +34,7 @@
     <Compile Include="../Villagers/SmithShop.cs" />
     <Compile Include="../Villagers/StockLevel.cs" />
     <Compile Include="../Villagers/Errands.cs" />
+    <Compile Include="../Villagers/Furnishing.cs" />
     <Compile Include="../Villagers/SideOrders.cs" />
     <Compile Include="../Villagers/TradePlaces.cs" />
     <Compile Include="../Villagers/Workshops.cs" />

@@ -1,0 +1,28 @@
+{
+  "name": "porch",
+  "category": "outdoors",
+  "title": "Porch",
+  "good": "A dry place before the door, and a seat for the evening.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "open",
+  "holds": {"chair": 1},
+  "roof": {"shape": "gable", "ridge": "north", "width": 5},
+  "ports": {"1": "door north must"},
+  "floor": [
+    "=====",
+    "=====",
+    "====="
+  ],
+  "levels": [
+    ["##1##",
+     "a...j",
+     "I...I"],
+    ["#####",
+     ".....",
+     "I...I"],
+    ["#####",
+     ".....",
+     "I...I"]
+  ]
+}

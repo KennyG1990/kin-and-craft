@@ -23,7 +23,7 @@ namespace VillageSample
                 string id=who.Read("identity");
                 if (v?.Active(id,Hour)?.Terms is not { } terms || terms.Duty!=duty || !Current(who) ||
                     api.World.PlayerByUid(v.Owner) is not { } owner || owner.Entity?.Alive!=true || owner.Entity.Pos.Dimension!=who.Pos.Dimension) return;
-                var house=duty=="builder" ? v.Buildings?.FirstOrDefault(b=>!b.Done && b.Person==id) : null;
+                var house=duty=="builder" ? v.Buildings?.FirstOrDefault(b=>!b.Done && !b.Room && b.Person==id) : null;
                 if (duty=="builder" ? house==null : !terms.Stays && who.Asked==0) return;
                 if (!who.MayWork(duty,house!=null || who.Asked>0)) return;
                 var home=v.Home(id) is { } own && own.Duty==duty ? own : null;
@@ -33,6 +33,7 @@ namespace VillageSample
                 bool plenty=false;
                 try
                 {
+                    if (home==null && house==null && Furnish(v,who,duty,owner)) return;
                     if (house!=null)
                     {
                         if (!StillToBuild(who,house,home,owner)) return;
@@ -114,10 +115,11 @@ namespace VillageSample
             api.World.AllOnlinePlayers.Any(p=>box.Inventory.HasOpened(p));
 
         int InStore(Trade trade,Workshop home,IPlayer owner) =>
-            home?.Places.TryGetValue("store",out var at)==true && Resident.Storehouse(api.World,new BlockPos(at.X,at.Y,at.Z,at.Dimension),owner) is { } store ?
+            home?.Places.TryGetValue("store",out var at)==true && ChestAt(at,owner) is { } store ?
                 StockLevel.Count(trade,store.Where(s=>!s.Empty).Select(s=>(s.Itemstack.Collectible.Code.ToString(),s.StackSize))) : 0;
 
-        IInventory ChestAt(Site at,IPlayer owner) => Resident.Storehouse(api.World,new BlockPos(at.X,at.Y,at.Z,at.Dimension),owner);
+        // Null when nobody may use it.
+        IInventory ChestAt(Site at,IPlayer owner) => KeptOut(at) ? null : Resident.Storehouse(api.World,new BlockPos(at.X,at.Y,at.Z,at.Dimension),owner);
 
         // What lies in the chests that somebody works from. One that they do not know yet, or that is open now, is left out.
         Dictionary<string,Stock[]> Supplies(Trade trade,Workshop home,IPlayer owner)
@@ -144,11 +146,15 @@ namespace VillageSample
         {
             var trade=who.Needs(duty);
             var own=Supplies(trade,home,owner);
-            if (Errand.Missing(trade,own).Length==0) return null;
+            if (Errand.Missing(trade,own,true).Length==0) return null;
             var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive).ToArray();
             // Somebody else is working from the same chest.
             foreach (string place in own.Keys.Where(p=>people.Any(r=>r.Uses(home.Places[p]))).ToArray()) own.Remove(place);
             var stores=Stores(v,owner).ToList();
+            // #202. What else lies in the chest that their furniture came from is for them, too.
+            if (v.Buildings?.LastOrDefault(b=>b.Room && b.Done && b.Person==home.Person && b.Plan==duty)?.From is { } from && stores.All(s=>s.At!=from) &&
+                v.Workplaces?.Any(w=>w.Places.ContainsValue(from))!=true && ChestAt(from,owner) is { } moved)
+                stores.Add(new(from,Shelf.Moved,Resident.Contents(moved)));
             var ways=new List<Errand>(); // The best one first, then what is left without that store.
             // Whoever is fetching something already is counted as that.
             var fetching=people.Where(r=>r.OpenOrder?.Carries!=null).Select(r=>r.Read("identity")).ToHashSet();

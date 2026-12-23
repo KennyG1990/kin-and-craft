@@ -9,7 +9,7 @@ namespace VillageSample
     // Side is where a roof rises to, where the foot of a bed lies, and where a door or a chest faces.
     internal sealed record Piece(Cell At,string Role,string Side="")
     {
-        internal bool Last => Role is "door" or "bed" or "chest"; // Put in when the house stands.
+        internal bool Last => Role is not ("wall" or "window" or "roof" or "ridge"); // Put in when the house stands.
         internal IEnumerable<Cell> Takes() => Role switch
         {
             "door" => new[] {At,At with {Y=At.Y+1}},
@@ -28,6 +28,16 @@ namespace VillageSample
         internal int Deep {get;private init;}
         internal int High {get;private init;}
         internal Cell Corner {get;private init;}
+
+        // #202. Only what goes into a room that stands already. Whoever does it starts and ends at the entrance.
+        internal static Plan Of(string name,Piece[] things,Cell entrance)
+        {
+            var all=things.SelectMany(t=>t.Takes()).Append(entrance).ToArray();
+            var corner=new Cell(all.Min(c=>c.X),all.Min(c=>c.Y),all.Min(c=>c.Z));
+            return new() {Name=name, Pieces=things, Corner=corner, Wide=all.Max(c=>c.X)-corner.X+1, High=all.Max(c=>c.Y)-corner.Y+1, Deep=all.Max(c=>c.Z)-corner.Z+1,
+                floor=things.SelectMany(t=>t.Takes()).ToArray()};
+        }
+        Cell[] floor;
 
         internal static Cell Beside(Cell c,string side) => Ways.Sides(c).ElementAt(Array.IndexOf(sides,side));
 
@@ -74,6 +84,7 @@ namespace VillageSample
         {
             get
             {
+                if (floor!=null) return floor;
                 int low=Pieces.Where(p=>!p.Last).Min(p=>p.At.Y);
                 var walls=Pieces.Where(p=>!p.Last && p.At.Y==low).Select(p=>p.At).ToArray();
                 var (west,north)=(walls.Min(c=>c.X),walls.Min(c=>c.Z));

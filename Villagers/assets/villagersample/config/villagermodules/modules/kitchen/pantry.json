@@ -1,0 +1,29 @@
+{
+  "name": "pantry",
+  "category": "kitchen",
+  "title": "Pantry",
+  "good": "Keeps food apart from the fire: shelves over vessels and barrels.",
+  "styles": ["all"],
+  "storey": "any",
+  "holds": {"vessel": 2, "barrel": 1, "shelf": 3},
+  "roof": {"shape": "gable", "ridge": "north", "width": 5},
+  "signs": {"W": "shelf west"},
+  "ports": {"1": "door north shut", "2": "door south shut", "3": "door south shut"},
+  "levels": [
+    ["#1###",
+     "#..v#",
+     "#..v#",
+     "#..B#",
+     "#23##"],
+    ["#####",
+     "#..W#",
+     "o..W#",
+     "#..W#",
+     "#####"],
+    ["#####",
+     "#...#",
+     "#...#",
+     "#...#",
+     "#####"]
+  ]
+}

@@ -92,10 +92,13 @@ def arrive(s, code, x=512066.5, z=512019.5, y=3):
     return code, person
 
 
-def join(s, who, duty, agreed, bed, stand=STAND):
-    """They take this bed and agree to work."""
+def join(s, who, duty, agreed, bed, stand=STAND, talk=None):
+    """They take this bed and agree to work. Talk is where to ask them, if they are not near the bed."""
     person = who[1]
     s.choose(bed, stand, "villagepact bed", "Selected bed")
+    if talk:
+        s.api("teleport", dict(zip("xyz", talk)))
+        time.sleep(1.5)
     ticket = re.search(r"[0-9a-f]{32}", s.command(f"villagepact offer {person} {duty}", "Considering"))[0]
 
     def answered():
@@ -105,7 +108,7 @@ def join(s, who, duty, agreed, bed, stand=STAND):
         assert not text or "Decision pending" in text or agreed + " in exchange for lodging." in text, text
         return agreed in text
     wait(answered, 30, "an answer to the offer")
-    members = lambda: s.command("villagepact roster", "Trial").count(duty.split()[0])
+    members = lambda: s.command("villagepact roster", "population").count(duty.split()[0])
     before = members()
     s.command("villagepact confirm " + ticket, "")
     wait(lambda: members() > before, 30, "the new villager to join")

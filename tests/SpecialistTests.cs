@@ -7,7 +7,7 @@ internal static class SpecialistTests
         "smith"=>Society.Actions.SmithSitesForOrder(), "arborist"=>Society.Actions.ArboristSitesForOrder(),
         "potter"=>Society.Actions.PotterSitesForOrder(), "glass"=>Society.Actions.GlassSitesForOrder(),
         "cook"=>Society.Actions.CookSitesForOrder(), "baker"=>Society.Actions.BakerSitesForOrder(),
-        "builder"=>Society.Actions.BuilderSitesForOrder(), _=>throw new Exception(duty)
+        "builder"=>Society.Actions.SitesOf(Society.Actions.JobOf("builder","")), _=>throw new Exception(duty)
     };
     internal static async Task<Society.Actions> Hire(string duty,string order,int energy=90,string world=null,Site bed=null)
     {
@@ -338,7 +338,7 @@ internal static class SpecialistTests
                 var s=await (duty switch {
                     "smith"=>sim.NextSmith(order,stage),"arborist"=>sim.NextArborist(order,stage),
                     "potter"=>sim.NextPotter(order,stage),"glass"=>sim.NextGlass(order,stage),
-                    "cook"=>sim.NextCook(order,stage),"builder"=>sim.NextBuilder(order,stage),_=>sim.NextBaker(order,stage)});
+                    "cook"=>sim.NextCook(order,stage),"builder"=>sim.NextOf(Society.Actions.JobOf("builder",order),stage),_=>sim.NextBaker(order,stage)});
                 string verb=s.Offer.Verb;
                 Console.WriteLine($"{duty} {iteration} {stage} {s.Target} {verb}");
                 if(verb=="rest")
@@ -355,7 +355,7 @@ internal static class SpecialistTests
                     stage=duty switch {
                         "smith"=>Society.Actions.SmithOutput(stage),"arborist"=>Society.Actions.ArboristOutput(stage),
                         "potter"=>Society.Actions.PotterOutput(stage),"glass"=>Society.Actions.GlassOutput(stage),
-                        "cook"=>Society.Actions.CookOutput(stage),"builder"=>Society.Actions.BuilderOutput(stage),_=>Society.Actions.BakerOutput(stage)};
+                        "cook"=>Society.Actions.CookOutput(stage),"builder"=>Society.Actions.OutputOf(Society.Actions.JobOf("builder",""),stage),_=>Society.Actions.BakerOutput(stage)};
                 }
                 int elapsed=hired==null ? 4 : duty switch {
                     "smith"=>120, "glass"=>48, "baker"=>17, "potter"=>30, "cook"=>7, _=>2 };

@@ -1,0 +1,21 @@
+{
+  "name": "attic-store",
+  "category": "attic",
+  "title": "Attic store",
+  "good": "Things that a family needs once a year, next to an attic bedroom.",
+  "styles": ["all"],
+  "storey": "upper",
+  "holds": {"crate": 3, "barrel": 1, "vessel": 2, "chest": 1},
+  "roof": {"shape": "gable", "ridge": "north", "width": 7},
+  "signs": {"c": "chest east"},
+  "ports": {"1": "door north", "2": "door south"},
+  "levels": [
+    ["###1###",
+     "#K...B#",
+     "#v....#",
+     "#v...K#",
+     "#....K#",
+     "#c....#",
+     "###2###"]
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "name": "empty-small",
+  "category": "empty",
+  "title": "Small empty room",
+  "good": "A first workplace: small enough for one evening's work, and it joins a cottage in one line.",
+  "styles": ["all"],
+  "storey": "any",
+  "empty": 9,
+  "trades": ["builder", "arborist"],
+  "roof": {"shape": "gable", "ridge": "north", "width": 5},
+  "ports": {"1": "door north", "2": "door south"},
+  "levels": [
+    ["##1##",
+     "#...#",
+     "#...#",
+     "#...#",
+     "##2##"],
+    ["#####",
+     "#...#",
+     "o...o",
+     "#...#",
+     "#####"],
+    ["#####",
+     "#...#",
+     "#...#",
+     "#...#",
+     "#####"]
+  ]
+}

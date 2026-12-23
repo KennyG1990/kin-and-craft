@@ -1,0 +1,29 @@
+{
+  "name": "twin-bedroom",
+  "category": "bedroom",
+  "title": "Bedroom for two",
+  "good": "A couple, or two children. The smallest room that adds two beds to a cottage.",
+  "styles": ["all"],
+  "storey": "any",
+  "holds": {"bed": 2},
+  "roof": {"shape": "gable", "ridge": "north", "width": 5},
+  "signs": {"b": "bed south"},
+  "ports": {"1": "door north", "2": "door south shut", "3": "door south shut", "4": "door south shut"},
+  "levels": [
+    ["#1###",
+     "#.bb#",
+     "#.\"\"#",
+     "#...#",
+     "#243#"],
+    ["#####",
+     "#...#",
+     "o...o",
+     "#...#",
+     "#####"],
+    ["#####",
+     "#...#",
+     "#...#",
+     "#...#",
+     "#####"]
+  ]
+}

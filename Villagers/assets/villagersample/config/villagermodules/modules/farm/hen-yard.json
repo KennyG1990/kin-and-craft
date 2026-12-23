@@ -1,0 +1,32 @@
+{
+  "name": "hen-yard",
+  "category": "farm",
+  "title": "Hen yard",
+  "good": "Eggs and feathers for the kitchen and the arrow maker.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "yard",
+  "holds": {"henbox": 3, "trough": 1},
+  "signs": {"~": "trough east"},
+  "ports": {"1": "gate south", "2": "door east"},
+  "levels": [
+    ["fffffff",
+     "fHHH..f",
+     "f.....f",
+     "f.....2",
+     "f~...lf",
+     "ff1ffff"],
+    [".......",
+     ".......",
+     ".......",
+     ".......",
+     ".......",
+     "......."],
+    [".......",
+     ".......",
+     ".......",
+     ".......",
+     ".......",
+     "......."]
+  ]
+}

@@ -7,7 +7,7 @@ static class RecoveryTests
     static readonly Site Here=new(77,4,33,0);
     static Task<Step> Next(Society.Actions sim,Job job,string stage) => job.Duty switch {
         "smith"=>sim.NextSmith(job.Id,stage), "arborist"=>sim.NextArborist(job.Id,stage), "potter"=>sim.NextPotter(job.Id,stage),
-        "glass"=>sim.NextGlass(job.Id,stage,job.First=="take_bricks"), "cook"=>sim.NextCook(job.Id,stage), "builder"=>sim.NextBuilder(job.Id,stage),
+        "glass"=>sim.NextGlass(job.Id,stage,job.First=="take_bricks"), "cook"=>sim.NextCook(job.Id,stage), "builder"=>sim.NextOf(job,stage),
         _=>sim.NextBaker(job.Id,stage,job.First=="refill") };
 
     internal static async Task Run(Action<bool,string> check,string duty,bool more,string part)

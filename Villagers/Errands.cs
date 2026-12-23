@@ -4,15 +4,18 @@ using System.Linq;
 
 namespace VillageSample
 {
-    // One kind of thing that somebody carries.
-    internal sealed record Parcel(string Code,int Count,string Name)
+    // One kind of thing that somebody carries. Holds is what has to be in it.
+    internal sealed record Parcel(string Code,int Count,string Name,string Holds=null)
     {
         static readonly string[] Uncounted={"firewood","charcoal","clay","grass","quartz","grain","flour","bricks","nuggets","sticks","logs"};
         public override string ToString() => $"{Count} {Name}{(Count==1 || Uncounted.Any(Name.EndsWith) ? "" : "s")}";
     }
 
-    // The store chest of one workplace.
-    internal sealed record Shelf(Site At,string Owner,Stock[] Goods);
+    // The store chest of one workplace, or the chest that somebody's furniture was in.
+    internal sealed record Shelf(Site At,string Owner,Stock[] Goods)
+    {
+        internal const string Moved=""; // The owner of that chest.
+    }
 
     // #187. Something that is missing at a workplace lies in a store of the same village.
     internal sealed record Errand(Site From,Site To,string Owner,Parcel[] Goods)
@@ -20,9 +23,10 @@ namespace VillageSample
         internal const int Orders=4; // They bring enough for some orders at once, because they walk far for it.
         internal string List => string.Join(" and ",Goods.Select(g=>g.ToString()));
 
-        // What one order needs that is not there. A place with nothing known about it needs nothing yet.
-        internal static (string Place,Good What,int Short)[] Missing(Trade trade,IReadOnlyDictionary<string,Stock[]> own) => trade.Goods
-            .Where(g=>g.Count>0 && g.Holds==null && g.Fits==null && own.ContainsKey(g.Place) &&
+        // What one order needs that is not there. A place with nothing known about it needs nothing yet. Vessels are buckets
+        // with something in them. Those are only for somebody who moves their own things into a room.
+        internal static (string Place,Good What,int Short)[] Missing(Trade trade,IReadOnlyDictionary<string,Stock[]> own,bool vessels=false) => trade.Goods
+            .Where(g=>g.Count>0 && (g.Holds==null || vessels) && g.Fits==null && own.ContainsKey(g.Place) &&
                 !own[g.Place].Any(s=>TradePlaces.Is(s,g) && s.Count>=g.Count && s.Left>g.Uses))
             // What they bring goes on the biggest stack.
             .Select(g=>(g.Place,g,g.Count-(g.Uses>0 ? 0 : own[g.Place].Where(s=>TradePlaces.Is(s,g)).Select(s=>s.Count).DefaultIfEmpty().Max()))).ToArray();
@@ -36,9 +40,9 @@ namespace VillageSample
             IEnumerable<Shelf> stores,Func<Site,string,int> promised,int pockets,Func<string,int> others=null)
         {
             var shelves=stores.ToArray();
-            int Free(Shelf shelf,Good g) => Math.Max(0,Of(shelf.Goods,g).Sum(s=>s.Count)-promised(shelf.At,"game:"+g.Code));
+            int Free(Shelf shelf,Good g) => g.Holds!=null && shelf.Owner!=Shelf.Moved ? 0 : Math.Max(0,Of(shelf.Goods,g).Sum(s=>s.Count)-promised(shelf.At,"game:"+g.Code));
             var found=new List<(Errand Way,int Kinds,int Far)>();
-            foreach (var need in Missing(trade,own).GroupBy(m=>m.Place))
+            foreach (var need in Missing(trade,own,true).GroupBy(m=>m.Place))
             {
                 var (to,chest)=(places[need.Key],own[need.Key]);
                 // Half of what an order needs is no use, unless the rest lies somewhere else.
@@ -59,7 +63,7 @@ namespace VillageSample
                         int count=(int)Math.Min(Math.Min(g.Uses>0 ? g.Count : g.Count*Orders,fair),
                             Math.Min((long)hands*stack,beside+(long)empty*stack));
                         if (count<=0) continue;
-                        load.Add(new("game:"+g.Code,count,g.Name));
+                        load.Add(new("game:"+g.Code,count,g.Name,g.Holds));
                         hands-=(count+stack-1)/stack;
                         empty-=Math.Max(0,count-beside+stack-1)/stack;
                     }

@@ -1,0 +1,29 @@
+{
+  "name": "small-store",
+  "category": "storage",
+  "title": "Small store",
+  "good": "Goods of one family in six chests. The builder of today can put it up.",
+  "styles": ["all"],
+  "storey": "any",
+  "holds": {"chest": 6},
+  "roof": {"shape": "gable", "ridge": "north", "width": 5},
+  "signs": {"c": "chest east", "d": "chest west"},
+  "ports": {"1": "door north", "2": "door south"},
+  "levels": [
+    ["##1##",
+     "#c.d#",
+     "#c.d#",
+     "#c.d#",
+     "##2##"],
+    ["#####",
+     "#...#",
+     "#...#",
+     "#...#",
+     "#####"],
+    ["#####",
+     "#...#",
+     "#...#",
+     "#...#",
+     "#####"]
+  ]
+}

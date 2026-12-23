@@ -58,17 +58,22 @@ namespace VillageSample
             // Their own chest. Somebody else goes on working at the one that they fetch from.
             AssignDuty(places["store"],owner,duty);
             aside=batch;
+            Begin(batch,duty,owner,Going(batch));
+        }
+
+        void Begin(TradeBatch batch,string duty,IPlayer owner,string activity)
+        {
             // It is no order of the trade. A glassmaker still knows where they broke the last bloomery.
             if (LastBloomery() is { } spent && Read("glassSite")==GlassLocation(spent,Read("glassOrder"))) Write("glassSite",GlassLocation(spent,batch.Ticket));
             Write(duty+"Order",batch.Ticket);
             Write("result","");
             Write(duty+"Problem","");
-            Write("activity",Going(batch));
+            Write("activity",activity);
             BeginExecution(duty,batch.Ticket,owner.PlayerUID);
             KeepOrder(duty);
         }
 
-        string Shop(SideJob b) => b.Whose==null || b.Whose==GetName() ? "my store" : b.Whose+"'s store";
+        string Shop(SideJob b) => b.Whose==VillageSample.Shelf.Moved ? "the chest with my things" : b.Whose==null || b.Whose==GetName() ? "my store" : b.Whose+"'s store";
         string Going(SideJob b) => b.Stage switch
         {
             "fetch" or "take_logs" => $"Getting {b.List} from {Shop(b)}",
@@ -155,11 +160,11 @@ namespace VillageSample
             var at=a.Site;
             var chest=Storehouse(World,at,owner) ?? throw new InvalidOperationException($"I cannot open the chest at {Membership.DisplayLocation(World,at)}");
             var pockets=Pockets(b.Pack,duty).ToArray();
-            bool Has(ItemSlot s,string code) => !s.Empty && SmithCode(s)==code;
+            bool Has(ItemSlot s,Parcel g) => !s.Empty && SmithCode(s)==g.Code && Stocked(s).Holds==g.Holds;
             if (take)
             {
                 VerifyCook(pockets.All(s=>s.Empty),"Empty the pack first");
-                VerifyCook(b.Goods.Any(g=>chest.Any(s=>Has(s,g.Code))),$"There is no {b.Goods[0].Name} left in {Shop(b)}");
+                VerifyCook(b.Goods.Any(g=>chest.Any(s=>Has(s,g))),$"There is no {b.Goods[0].Name} left in {Shop(b)}");
             }
             Write("unsettled",a.Intent.Token);
             if (take)
@@ -168,11 +173,11 @@ namespace VillageSample
                 {
                     int left=good.Count;
                     // The least worn tool, and otherwise the small rests first.
-                    foreach (var from in chest.Where(s=>Has(s,good.Code)).OrderByDescending(s=>Stocked(s).Left).ThenBy(s=>s.StackSize).ToArray())
-                        foreach (var to in pockets.Where(s=>Has(s,good.Code)).Concat(pockets.Where(s=>s.Empty)).ToArray())
+                    foreach (var from in chest.Where(s=>Has(s,good)).OrderByDescending(s=>Stocked(s).Left).ThenBy(s=>s.StackSize).ToArray())
+                        foreach (var to in pockets.Where(s=>Has(s,good)).Concat(pockets.Where(s=>s.Empty)).ToArray())
                             if (left>0 && !from.Empty) left-=from.TryPutInto(World,to,Math.Min(left,from.StackSize));
                 }
-                b.Goods=b.Goods.Select(g=>g with {Count=pockets.Where(s=>Has(s,g.Code)).Sum(s=>s.StackSize)}).Where(g=>g.Count>0).ToArray();
+                b.Goods=b.Goods.Select(g=>g with {Count=pockets.Where(s=>Has(s,g)).Sum(s=>s.StackSize)}).Where(g=>g.Count>0).ToArray();
             }
             else
                 foreach (var from in pockets.Where(s=>!s.Empty))

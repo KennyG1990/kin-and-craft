@@ -1,0 +1,30 @@
+{
+  "name": "empty-attic",
+  "category": "empty",
+  "title": "Empty attic",
+  "good": "The cheapest new room of all: only a knee wall, and the roof that is needed anyway.",
+  "styles": ["all"],
+  "storey": "upper",
+  "empty": 22,
+  "trades": ["builder", "arborist", "weaver", "carpenter", "miller"],
+  "roof": {"shape": "gable", "ridge": "north", "width": 7},
+  "ports": {"1": "door north", "2": "stairs down south must"},
+  "floor": [
+    ".......",
+    ".2.....",
+    ".2.....",
+    ".2.....",
+    ".2.....",
+    ".......",
+    "......."
+  ],
+  "levels": [
+    ["###1###",
+     "#.....#",
+     "#.f...#",
+     "#.f...#",
+     "#.f...#",
+     "#.....#",
+     "#######"]
+  ]
+}

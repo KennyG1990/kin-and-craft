@@ -1,0 +1,30 @@
+{
+  "name": "attic-bedroom",
+  "category": "attic",
+  "title": "Attic bedroom",
+  "good": "Two older children or an apprentice under the roof. Costs few walls.",
+  "styles": ["all"],
+  "storey": "upper",
+  "holds": {"bed": 2, "chest": 1, "table": 1, "chair": 1},
+  "roof": {"shape": "gable", "ridge": "north", "width": 7},
+  "signs": {"b": "bed south", "d": "chest west"},
+  "ports": {"1": "door north", "2": "stairs down south must"},
+  "floor": [
+    ".......",
+    ".2.....",
+    ".2.....",
+    ".2.....",
+    ".2.....",
+    ".......",
+    "......."
+  ],
+  "levels": [
+    ["###1###",
+     "#....b#",
+     "#.f..\"#",
+     "#.f..d#",
+     "#.f.rb#",
+     "#ta..\"#",
+     "#######"]
+  ]
+}

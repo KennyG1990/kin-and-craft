@@ -20,7 +20,7 @@ namespace VillageSample
         Dictionary<string,Plan> Plans => plans ??= api.Assets.GetMany("config/villagerplans/","villagersample")
             .ToDictionary(a=>a.Name.Replace(".json",""),a=>Plan.Read(a.ToText()));
 
-        Plan Standing(Building house) => Plans.TryGetValue(house.Plan,out var plan) ? plan.Turned(house.Turn).Moved(house.Corner) :
+        Plan Standing(Building house) => house.Room ? Plan.Of(Furnishing.Rooms[house.Plan],house.Things,house.Corner) : Plans.TryGetValue(house.Plan,out var plan) ? plan.Turned(house.Turn).Moved(house.Corner) :
             throw new InvalidOperationException($"The plan {house.Plan} is not here any more.");
 
         internal bool Planned(string id) => Read()?.Buildings?.Any(b=>b.Id==id)==true;
@@ -34,7 +34,7 @@ namespace VillageSample
         internal (Building,Plan) HouseFor(Resident who)
         {
             string id=who.Read("identity");
-            var house=chosenHouse ?? Read()?.Buildings?.Where(b=>!b.Done && (b.Person==id || Loaded(b.Person)?.OpenOrder==null))
+            var house=chosenHouse ?? Read()?.Buildings?.Where(b=>!b.Done && !b.Room && (b.Person==id || Loaded(b.Person)?.OpenOrder==null))
                 .OrderBy(b=>b.Person!=id).ThenBy(b=>who.Pos.SquareDistanceTo(b.At.X,b.At.Y,b.At.Z)).FirstOrDefault() ??
                 throw new InvalidOperationException("Look at the ground where the door should be, and enter /villagepact house first.");
             var plan=Standing(house);
@@ -71,11 +71,16 @@ namespace VillageSample
         {
             if (words.Length==2 && words[1]=="cancel")
             {
-                double Away(Building b) => who.Entity.Pos.SquareDistanceTo(b.At.X+3.5,b.At.Y,b.At.Z+3.5);
-                var given=(v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Done).OrderBy(Away).FirstOrDefault();
+                double Away(Building b) => who.Entity.Pos.SquareDistanceTo(b.At.X+(b.Room ? .5 : 3.5),b.At.Y,b.At.Z+(b.Room ? .5 : 3.5));
+                var given=(v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Done || b.Kept(v.Id)).OrderBy(Away).FirstOrDefault();
                 Require(given!=null && Away(given)<=24*24,"There is no unfinished building near you.");
-                Store(v,v with {Buildings=Building.Usable(v.Buildings.Where(b=>b.Id!=given.Id).ToArray(),v.Centre)});
+                var others=v.Buildings.Where(b=>b.Id!=given.Id);
+                // Otherwise they would come back to the same room.
+                if (given.Room && !given.Done) others=others.Append(new(Guid.NewGuid().ToString("N"),given.Plan,v.Id,given.At,0,new()) {Things=Array.Empty<Piece>(),Places=new(),From=given.From,Done=true});
+                Store(v,v with {Buildings=Building.Usable(others.ToArray(),v.Centre)});
                 Outline(who,null);
+                if (given.Room) return given.Done ? $"The room at {Location(Block(given.At))} may become a workplace again." :
+                    $"The room at {Location(Block(given.At))} will not be a workplace. Enter this again to allow it. What stands already is yours.";
                 return "Nobody builds here any more. What stands already is yours.";
             }
             string name=words.Length==2 ? words[1] : "small-house";
