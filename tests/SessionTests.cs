@@ -22,6 +22,35 @@ static class SessionTests
         p.WaitForExit();
     }
 
+    // Swap the engine under a villager who is halfway through a job, as an update or a rollback does.
+    internal static async Task Upgrade(Action<bool,string> check,string replacement)
+    {
+        string home=Environment.GetEnvironmentVariable("VILLAGE_SOCIETY_HOME"), order=Id();
+        using var sim=await SpecialistTests.Hire("smith",order);
+        await sim.Settle(await sim.NextSmith(order,"gather"),true,4);
+        var gather=await sim.NextSmith(order,"gather");
+        int engine=Society.ResidentClock.Engine.Value;
+        await Society.ResidentClock.Release();
+        check(!Alive(engine),"engine stopped before the swap");
+        // Windows can hold a program file for a moment after it exits.
+        for (int i=0;;i++)
+            try { Directory.Move(Path.Combine(home,"engine"),Path.Combine(home,"engine-before")); break; }
+            catch (IOException) when (i<50) { await Task.Delay(100); }
+        Directory.CreateDirectory(Path.Combine(home,"engine"));
+        foreach (var file in Directory.EnumerateFiles(replacement,"*",SearchOption.AllDirectories))
+        {
+            var to=Path.Combine(home,"engine",Path.GetRelativePath(replacement,file));
+            Directory.CreateDirectory(Path.GetDirectoryName(to));
+            File.Copy(file,to);
+        }
+        check(await sim.Settle(gather,true,4)=="completed" && sim.ConfirmedEnergy==80,"job in progress continues on the other engine");
+        var walk=await sim.NextSmith(order,"smelt");
+        check(walk.Offer.Verb=="walk" && await sim.Settle(walk,true,4)=="completed","next journey");
+        var smelt=await sim.NextSmith(order,"smelt");
+        check(smelt.Offer.Verb=="smelt" && await sim.Settle(smelt,true,4)=="completed" && sim.ConfirmedEnergy==78,"next step of the same job");
+        await Society.ResidentClock.Release();
+    }
+
     internal static async Task Run(Action<bool,string> check)
     {
         string order=Id();
