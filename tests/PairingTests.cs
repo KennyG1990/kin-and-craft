@@ -79,7 +79,7 @@ static class PairingTests
         async Task Broken(string name,byte[] mark,string says)
         {
             var held=Files(folder);
-            string why=await Refused(()=>Society.ResidentClock.Pair(t.World,mark,true));
+            string why=await Society.ResidentClock.Pair(t.World,mark,true);
             check(why?.Contains(says)==true && Same(held,Files(folder)),name+" refused, files unchanged");
             using var blocked=Again(smith);
             check(await Refused(()=>blocked.NextSmith(order,"smelt"))==why && Society.ResidentClock.Engine==null,name+" stops decisions");
@@ -117,6 +117,64 @@ static class PairingTests
         using (var fresh=await SpecialistTests.Hire("cook",Id(),90,empty)) check(fresh!=null,"hiring works again");
         await Society.ResidentClock.Pair(empty,full,true);
         check(Digest(Society.ResidentClock.Mark(empty))==Digest(full),"the newer save still opens");
+
+        // The engine cannot start in the world saved before the hire. The newer save must survive that.
+        string program=Path.Combine(Environment.GetEnvironmentVariable("VILLAGE_SOCIETY_HOME"),"engine","SocietySim.Cli.exe"), away=program+".away";
+        await Society.ResidentClock.Pair(empty,nobody,true);
+        await Society.ResidentClock.Release();
+        File.Move(program,away);
+        File.WriteAllText(program,"not a program");
+        bool failed=false;
+        try { await SpecialistTests.Hire("cook",Id(),90,empty); }
+        catch (Exception e) when (e is not InvalidDataException) { failed=true; }
+        File.Delete(program);
+        File.Move(away,program);
+        check(failed && await Society.ResidentClock.Pair(empty,full,true)==null,"newer save opens after a failed start");
+        using (var kept=Again(hired)) check(await Refused(()=>kept.NextSmith(first,"smelt"))!=null,"newer save still knows its villager's job");
+        File.Delete(Path.Combine(emptyFolder,"host.json"));
+        await Society.ResidentClock.Release();
+        using (var more=await SpecialistTests.Hire("cook",Id(),90,empty)) check(more!=null,"a lost settings file is written again");
+
+        // The engine is missing when the world opens and comes back later. Nobody acts on the later state.
+        await Society.ResidentClock.Pair(t.World,after,true);
+        await Society.ResidentClock.Release();
+        File.Move(program,away);
+        check((await Society.ResidentClock.Pair(t.World,before,true))?.Contains("not installed")==true,"missing engine is reported");
+        File.Move(away,program);
+        check(Society.ResidentClock.Mark(t.World)==null,"missing engine keeps the save's own record");
+        using (var late=Again(smith)) check((await late.NextSmith(order,"gather")).Offer.Verb=="gather","restored once the engine is back");
+        check(Society.ResidentClock.Problem(t.World)==null,"problem cleared");
+
+        // Another program holds the save folder for a moment. The next decision restores it.
+        await Society.ResidentClock.Pair(t.World,after,true);
+        await Society.ResidentClock.Release();
+        var untouched=Files(folder);
+        using (new FileStream(Path.Combine(folder,"writer.lock"),FileMode.OpenOrCreate,FileAccess.Write,FileShare.None))
+            check(await Society.ResidentClock.Pair(t.World,before,true)!=null && Same(untouched,Files(folder)),"busy folder waits, files unchanged");
+        using (var soon=Again(smith)) check((await soon.NextSmith(order,"gather")).Offer.Verb=="gather","restored once the folder is free");
+
+        // A result is still landing when another moment is opened. It must not overwrite that moment.
+        await Society.ResidentClock.Pair(t.World,before,true);
+        using (var busy=Again(smith))
+        {
+            var step=await busy.NextSmith(order,"gather");
+            var landing=busy.Settle(step,true,4);
+            await Society.ResidentClock.Pair(t.World,before,true);
+            await landing;
+            check(File.ReadAllBytes(pointer).AsSpan().SequenceEqual(before),"a late result cannot overwrite the opened save");
+        }
+
+        // The current record is briefly in use, or gone. A good record is never replaced with an empty one.
+        var hold=new FileStream(pointer,FileMode.Open,FileAccess.Read,FileShare.None);
+        _=Task.Run(async () => { await Task.Delay(60); hold.Dispose(); });
+        check(Society.ResidentClock.Mark(t.World).AsSpan().SequenceEqual(before),"record read once it is free");
+        await Society.ResidentClock.Release();
+        File.Move(pointer,pointer+".away");
+        string lost=null;
+        try { Society.ResidentClock.Mark(t.World); }
+        catch (InvalidDataException e) { lost=e.Message; }
+        check(lost!=null,"a lost record is not saved as an empty world");
+        check(await Society.ResidentClock.Pair(t.World,before,true)==null && File.ReadAllBytes(pointer).AsSpan().SequenceEqual(before),"the save's record repairs a lost one");
         await Society.ResidentClock.Release();
     }
 }

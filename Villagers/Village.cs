@@ -32,6 +32,7 @@ namespace VillageSample
 
         Conversation conversation;
         ICoreServerAPI server;
+        bool ended;
         public override void StartClientSide(ICoreClientAPI api)
         {
             api.ChatCommands.Create("villageenergy").WithDescription("Show client energy settings for new residents.")
@@ -41,14 +42,25 @@ namespace VillageSample
 
         public override void Dispose()
         {
-            if (server != null)
+            if (server != null && !ended)
             {
+                ended = true;
                 Membership.RetireDay(server);
-                server.Event.SaveGameLoaded -= Opened;
-                server.Event.GameWorldSave -= Saving;
-                server.Event.PlayerNowPlaying -= Explain;
-                _ = System.Threading.Tasks.Task.Run(Society.ResidentClock.Release);
-                server = null;
+                // On quit the game disposes mods before its final save. Let work in flight finish, record
+                // it now, and stay subscribed so that save has it whichever comes first.
+                var ending = System.Threading.Tasks.Task.Run(Society.ResidentClock.Release);
+                if (server.Server.IsShuttingDown || server.Server.CurrentRunPhase >= EnumServerRunPhase.Shutdown)
+                {
+                    try { ending.Wait(5000); }
+                    catch (System.AggregateException e) { server.Logger.Error("Closing the villagers' simulation. {0}", e.InnerException?.Message); }
+                    Saving();
+                }
+                else
+                {
+                    server.Event.SaveGameLoaded -= Opened;
+                    server.Event.GameWorldSave -= Saving;
+                    server.Event.PlayerNowPlaying -= Explain;
+                }
             }
             conversation?.Dispose();
             base.Dispose();
@@ -74,7 +86,6 @@ namespace VillageSample
         }
 
         const string RecordKey = "villagersample:simulation";
-        string unpaired;
         void Opened() => Pair(true);
 
         // Before any villager acts, put the simulation back to the moment this world was saved.
@@ -82,24 +93,20 @@ namespace VillageSample
         {
             var save = server.WorldManager.SaveGame;
             if (!Membership.Allowed(save)) return;
-            try
-            {
-                Society.ResidentClock.Pair(save.SavegameIdentifier, save.GetData(RecordKey), reopened).GetAwaiter().GetResult();
-                unpaired = null;
-            }
-            catch (System.IO.InvalidDataException e)
-            {
-                unpaired = e.Message + " Villagers will not make decisions in this world. Nothing was changed.";
-                server.Logger.Error("{0} {1}", unpaired, e.InnerException?.Message);
-            }
+            if (Society.ResidentClock.Pair(save.SavegameIdentifier, save.GetData(RecordKey), reopened).GetAwaiter().GetResult() == null) return;
+            server.Logger.Error(Waiting(save));
+            if (!reopened) server.BroadcastMessageToAllGroups(Waiting(save), EnumChatType.Notification);
         }
+
+        static string Waiting(ISaveGame save) => Society.ResidentClock.Problem(save.SavegameIdentifier) is { } why
+            ? why + " Villagers will wait and make no decisions until it opens. The save keeps its own record." : null;
 
         void Saving()
         {
             var save = server.WorldManager.SaveGame;
             if (!Membership.Allowed(save)) return;
             try { if (Society.ResidentClock.Mark(save.SavegameIdentifier) is { } mark) save.StoreData(RecordKey, mark); }
-            catch (System.Exception e) when (e is System.IO.IOException or System.UnauthorizedAccessException)
+            catch (System.Exception e) when (e is System.IO.IOException or System.IO.InvalidDataException or System.UnauthorizedAccessException)
             {
                 server.Logger.Error("Could not record the villagers' state with this save. {0}", e.Message);
             }
@@ -107,7 +114,9 @@ namespace VillageSample
 
         void Explain(IServerPlayer player)
         {
-            if (unpaired != null) player.SendMessage(GlobalConstants.GeneralChatGroup, unpaired, EnumChatType.Notification);
+            var save = server.WorldManager.SaveGame;
+            if (Membership.Allowed(save) && Waiting(save) is { } text)
+                server.SendMessage(player, GlobalConstants.GeneralChatGroup, text, EnumChatType.Notification);
         }
 
         static TextCommandResult Shift(ICoreServerAPI api, IPlayer player, string action, long? id)

@@ -58,7 +58,8 @@ namespace VillageSample
                         Require(left.Length<2,"Missing paired checkpoint.");
                         foreach (var path in left) File.Move(path,path+".unconfirmed",true);
                     }
-                    if (fresh) File.WriteAllText(manifest,settings);
+                    // Its content follows from the world's name, so a lost one can be written again.
+                    if (fresh || !File.Exists(manifest)) File.WriteAllText(manifest,settings);
                     Society engine=null;
                     try
                     {
@@ -80,7 +81,7 @@ namespace VillageSample
                     {
                         if (engine!=null) await engine.Retire(true).ConfigureAwait(false);
                         Discard(slot);
-                        if (fresh) Remove(manifest);
+                        if (seen==null) Remove(manifest);
                         throw;
                     }
                 }

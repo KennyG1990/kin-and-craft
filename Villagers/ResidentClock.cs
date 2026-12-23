@@ -79,11 +79,11 @@ namespace VillageSample
             static async Task<T> Run<T>(string save,string identity,Func<ResidentClock,Task<T>> action)
             {
                 Require(Installed && Guid.TryParseExact(identity,"N",out _) && !string.IsNullOrWhiteSpace(save),"Missing identity or engine.");
-                Require(!unpaired.TryGetValue(save,out var reason),reason);
                 using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(20));
                 await Gate.WaitAsync(timeout.Token).ConfigureAwait(false);
                 try
                 {
+                    await Restore(save,timeout.Token).ConfigureAwait(false);
                     var world=Alias(save);
                     var root=Path.Combine(Home,"residents",world);
                     Directory.CreateDirectory(root);
