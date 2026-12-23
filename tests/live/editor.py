@@ -1,0 +1,331 @@
+"""Drives the published stable editor through one disposable world.
+
+Set VS_EDITOR_HOME to an unpacked release. Everything is checked before anything starts.
+Run this file alone to check without starting: python -B tests/live/editor.py
+"""
+import base64
+import ctypes
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import time
+from urllib.request import ProxyHandler, Request, build_opener
+from uuid import uuid4
+
+ROOT = Path(__file__).resolve().parents[2]
+GAME, EDITOR = 47800, 47801
+NEEDED_GB = 4.0
+PROGRAMS = ("VsLive.Editor.exe", "VsLive.Engine.exe", "VsLive.Mcp.exe", "LiveCore.dll")
+WEB = build_opener(ProxyHandler({}))
+
+
+class Refused(Exception):
+    """Nothing was started."""
+
+
+def release():
+    """The stable editor's folder. Development builds have no clean release marker."""
+    setting = os.environ.get("VS_EDITOR_HOME", "").strip()
+    if not setting:
+        raise Refused("Set VS_EDITOR_HOME to the folder of the published stable editor.")
+    home = Path(setting).resolve()
+    marker = home / "RELEASE.json"
+    if not marker.is_file() or (home / ".git").exists():
+        raise Refused(f"{home} is not a published release of the editor.")
+    facts = json.loads(marker.read_text("utf-8-sig"))
+    if facts.get("dirty") is not False or not re.fullmatch(r"v\d+\.\d+\.\d+", str(facts.get("version"))):
+        raise Refused(f"{home} is a development build. Use a published release.")
+    if (facts.get("defaultGamePort"), facts.get("defaultEditorPort")) != (GAME, EDITOR):
+        raise Refused(f"{home} does not use the stable ports {GAME} and {EDITOR}.")
+    for name in PROGRAMS:
+        if not (home / "bin" / name).is_file():
+            raise Refused(f"The editor in {home} is incomplete. {name} is missing.")
+    return home, facts
+
+
+def powershell(text):
+    done = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", text],
+                          capture_output=True, text=True, timeout=60)
+    if done.returncode:
+        raise RuntimeError(done.stderr.strip()[:300])
+    return done.stdout.split()
+
+
+def running(home):
+    """Process ids of programs started from this folder."""
+    prefix = (str(home) + "\\").replace("'", "''")
+    return [int(n) for n in powershell(
+        "Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith('" + prefix +
+        "', [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object Id; exit 0")]
+
+
+def busy(port):
+    with socket.socket() as probe:
+        probe.settimeout(1)
+        if probe.connect_ex(("127.0.0.1", port)) == 0:
+            return True
+    with socket.socket() as probe:
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        try:
+            probe.bind(("127.0.0.1", port))
+        except OSError:
+            return True
+    return False
+
+
+def free_gb():
+    class Memory(ctypes.Structure):
+        _fields_ = [("length", ctypes.c_ulong), ("load", ctypes.c_ulong)] + [
+            (name, ctypes.c_ulonglong) for name in ("total", "free", "a", "b", "c", "d", "e")]
+    memory = Memory(length=ctypes.sizeof(Memory))
+    if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(memory)):
+        raise ctypes.WinError()
+    return memory.free / 2**30
+
+
+def lock(action, why=None):
+    """The shared game lock on KennyG1990/vs-live. Every agent takes it before starting a game."""
+    board = Path(os.environ.get("GHBOARD", "G:/DEV_ENV/tools/ghboard/ghboard.py"))
+    command = [sys.executable, str(board), "--owner", "KennyG1990", "--project", "13",
+               "--repo", "KennyG1990/vs-live", "lock", action, "game"]
+    if action != "status":
+        command += ["--as", "Claude"] + (["--why", why] if why else [])
+    done = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", timeout=90)
+    if done.returncode:
+        raise Refused("Game lock: " + (done.stderr or done.stdout).strip()[:300])
+    return done.stdout.strip()
+
+
+def holder(status):
+    """Who holds the lock, or None when it is free. An unclear answer counts as held."""
+    if re.search(r": FREE(\s|$)", status):
+        return None
+    found = re.search(r"HELD by ([^:]+):", status)
+    return found[1].strip() if found else "someone"
+
+
+def preflight():
+    home, facts = release()
+    here = running(home)
+    if here:
+        raise Refused(f"The stable editor is already running (process {here[0]}).")
+    for port in (GAME, EDITOR):
+        if busy(port):
+            raise Refused(f"Port {port} is in use by another program.")
+    free = free_gb()
+    if free < NEEDED_GB:
+        raise Refused(f"Only {free:.1f} GB of memory is free. A game needs at least {NEEDED_GB:g} GB.")
+    who = holder(lock("status"))
+    if who:
+        raise Refused(f"{who} holds the game lock.")
+    return home, facts
+
+
+def personal():
+    """Sizes and times of personal worlds, mods and settings, to show that a run left them alone."""
+    base = Path(os.environ["APPDATA"]) / "VintagestoryData"
+    files = [p for name in ("Saves", "Mods", "ModConfig") for p in (base / name).rglob("*") if p.is_file()]
+    files += [p for p in [base / "clientsettings.json"] if p.is_file()]
+    return {str(p.relative_to(base)): (p.stat().st_size, p.stat().st_mtime_ns) for p in files}
+
+
+def wait(check, seconds, what):
+    limit = time.monotonic() + seconds
+    while time.monotonic() < limit:
+        try:
+            value = check()
+            if value:
+                return value
+        except OSError:
+            pass  # The program is not answering yet.
+        time.sleep(.5)
+    raise TimeoutError(f"Waited {seconds} seconds for {what}.")
+
+
+def alive(pid):
+    handle = ctypes.windll.kernel32.OpenProcess(0x1000, False, pid)
+    if not handle:
+        return False
+    code = ctypes.c_ulong()
+    ctypes.windll.kernel32.GetExitCodeProcess(handle, ctypes.byref(code))
+    ctypes.windll.kernel32.CloseHandle(handle)
+    return code.value == 259
+
+
+class Session:
+    """One editor, one game and one disposable world. Use it in a with block."""
+
+    def __init__(self, simulation, mods, why):
+        self.simulation, self.sources, self.why = Path(simulation).resolve(), [Path(m).resolve() for m in mods], why
+        if not (self.simulation / "SocietySim.Cli.exe").is_file():
+            raise Refused(f"No Society Sim program in {self.simulation}. Build it with scripts/village-sim.ps1.")
+        self.home, self.facts = preflight()
+        self.world = "vs-live-test-" + uuid4().hex[:10]
+        self.out = ROOT / "run/live" / self.world
+        # The editor accepts a test world only when its mods and save are inside its own run folder.
+        self.mods = self.home / "run/villagers" / self.world
+        self.save = self.home / "run/editor/test-saves" / self.world / (self.world + ".vcdbs")
+        self.society = self.out / "society"
+        self.process = self.engine = None
+
+    def launch(self):
+        return [str(self.home / "bin/VsLive.Editor.exe"), "--play", "--api-port", str(GAME),
+                "--world", self.world, "--mod", str(self.mods / self.sources[0].name)]
+
+    def __enter__(self):
+        lock("take", self.why)
+        try:
+            self.before = personal()
+            shutil.copytree(self.simulation, self.society / "engine")
+            for source in self.sources:
+                shutil.copytree(source, self.mods / source.name, ignore=shutil.ignore_patterns("bin", "obj", "__pycache__"))
+            environment = {k: v for k, v in os.environ.items() if not k.upper().startswith(("VSLIVE_", "VILLAGE_"))}
+            environment.update(VSLIVE_API_PORT=str(GAME), VSLIVE_TEST_WORLD=self.world, VSLIVE_MUTE="1",
+                               VSLIVE_DATA_PATH=str(self.out / "data"), VSLIVE_LAYOUT_PROFILE="villagers",
+                               VILLAGE_SOCIETY_HOME=str(self.society), VILLAGE_SEMANTIC="0")
+            self.process = subprocess.Popen(self.launch(), cwd=self.home, env=environment)
+            print("Editor", self.facts["version"], "process", self.process.pid, "world", self.world, flush=True)
+            self.ready()
+            for source in self.sources[1:]:
+                self.open(self.mods / source.name)
+            return self
+        except BaseException:
+            self.close()
+            raise
+
+    def __exit__(self, *problem):
+        self.close()
+
+    # Talking to the editor and the game
+
+    def api(self, path, body=None, port=None):
+        request = Request(f"http://127.0.0.1:{port or GAME}/{path}", None if body is None else json.dumps(body).encode(),
+                          {"Content-Type": "application/json"})
+        with WEB.open(request, timeout=180) as reply:
+            return json.load(reply)
+
+    def editor(self, path="state", body=None):
+        return self.api(path, body, EDITOR)
+
+    def ready(self):
+        def inside():
+            if self.process.poll() is not None:
+                raise RuntimeError("The editor closed while starting.")
+            state = self.editor()
+            if state.get("entryError"):
+                raise RuntimeError(state["entryError"])
+            if state["gameInViewport"]:
+                status = self.api("status")
+                return status if status["phase"] == "in world" else None
+        status = wait(inside, 300, "the world to open")
+        self.engine = status["process"]
+        if status["world"] != self.world:
+            raise RuntimeError(f"The editor opened {status['world']} instead of the test world.")
+        time.sleep(2)  # The first character screen can pause the game just after entry.
+        self.api("dialogs/close", {})
+        wait(lambda: self.api("status")["paused"] is False, 20, "the game to run")
+        self.healthy()
+
+    def open(self, folder):
+        reply = self.editor("open", {"mod": str(folder)})
+        if not reply.get("joined"):
+            raise RuntimeError(f"{folder.name} did not join the world. {reply}")
+        self.healthy()
+
+    def healthy(self):
+        failures = self.api("failures")
+        if failures["last"]:
+            raise RuntimeError(f"The mod failed in the game. {json.dumps(failures['failures'])[:600]}")
+
+    def command(self, text, expected, refused=False):
+        replies = self.api("command", {"text": "/" + text, "wait_ms": 750})["replies"]
+        print("/" + text, "->", [r["text"] for r in replies], flush=True)
+        kind = "CommandError" if refused else "CommandSuccess"
+        for reply in replies:
+            if reply["type"] == kind and expected in reply["text"]:
+                return reply["text"]
+        raise AssertionError(f"/{text} did not answer {expected!r}: {replies}")
+
+    def aim(self, point, stand):
+        self.api("teleport", dict(zip("xyz", stand)))
+        time.sleep(.8)
+        self.api("look", dict(zip("xyz", point)))
+        time.sleep(.7)
+
+    def photo(self, name):
+        call = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                "params": {"name": "vs_screenshot", "arguments": {"target": "game", "max_width": 1280}}}
+        done = subprocess.run([str(self.home / "bin/VsLive.Mcp.exe")], input=json.dumps(call) + "\n", capture_output=True,
+                              text=True, encoding="utf-8", timeout=90, check=True,
+                              env={**os.environ, "VSLIVE_API_PORT": str(GAME)})
+        result = json.loads(done.stdout)["result"]
+        if result.get("isError"):
+            raise RuntimeError(str(result)[:300])
+        (self.out / (name + ".png")).write_bytes(base64.b64decode(result["content"][-1]["data"]))
+
+    # Saving, reopening and closing
+
+    def stop(self):
+        """Saves the world and ends the game. The editor stays open."""
+        self.healthy()
+        reply = self.editor("stop", {})
+        if not reply["stopped"]:
+            raise RuntimeError(f"The game did not stop. {reply['reason']}")
+        wait(lambda: not alive(self.engine), 90, "the game to end")
+        self.engine = None
+        files = list(self.save.parent.iterdir())
+        if files != [self.save] or not self.save.stat().st_size:
+            raise RuntimeError(f"The world was not saved cleanly. {[f.name for f in files]}")
+
+    def play(self):
+        reply = self.editor("play", {"world": self.world})
+        if not reply["started"]:
+            raise RuntimeError(f"The world did not start. {reply['reason']}")
+        self.ready()
+
+    def close(self):
+        """Ends only what this run started, then gives the lock back."""
+        try:
+            if self.process and self.process.poll() is None:
+                try:
+                    if self.editor()["gameRunning"]:
+                        self.editor("stop", {})
+                except (OSError, ValueError) as error:
+                    print("The game did not save on the way out.", error, flush=True)
+                closed = powershell(f"(Get-Process -Id {self.process.pid}).CloseMainWindow(); exit 0") == ["True"]
+                try:
+                    self.process.wait(30 if closed else 0)
+                except subprocess.TimeoutExpired:
+                    self.process.terminate()
+                    self.process.wait(30)
+            if self.process:
+                for pid in running(self.home / "run/editor"):  # This run's own game, if the editor could not end it.
+                    subprocess.run(["taskkill", "/PID", str(pid), "/F"], capture_output=True)
+        finally:
+            # The game copies the player's sign-in here at start. Do not keep it.
+            for copy in (self.out / "data").glob("clientsettings*"):
+                copy.unlink()
+            left = running(self.home)
+            if left:
+                print("Still running, so the game lock stays taken:", left, flush=True)
+            else:
+                lock("release")
+
+    def untouched(self):
+        after = personal()
+        changed = [name for name in {**self.before, **after} if self.before.get(name) != after.get(name)]
+        if changed:
+            raise AssertionError(f"Personal game files changed during the run: {changed[:5]}")
+
+
+if __name__ == "__main__":
+    try:
+        folder, facts = preflight()
+    except Refused as reason:
+        raise SystemExit(f"Not ready. {reason}")
+    print("Ready.", folder, facts["version"])

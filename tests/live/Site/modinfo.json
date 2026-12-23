@@ -1,0 +1,8 @@
+{
+  "type": "code",
+  "modid": "villagetestsite",
+  "name": "Village test site",
+  "version": "0.1.0",
+  "side": "Universal",
+  "dependencies": { "game": "1.22.0" }
+}

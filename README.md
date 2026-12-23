@@ -57,6 +57,7 @@ dotnet run --no-build --project ./tests/Transport.csproj -- simulation
 dotnet run --no-build --project ./tests/Transport.csproj -- day
 python -B tests/host_autonomy.py
 python -B tests/day_capabilities.py
+python -B tests/live/check.py
 ```
 
 These contract checks use a test HTTP handler and disposable simulation data. The memory
@@ -65,10 +66,21 @@ simulation directory. The full mod compiles inside the game through vs-live.
 
 ### In the editor
 
-Use the [vs-live harness](https://github.com/KennyG1990/vs-live/blob/codex/editor-integration-278/docs/howto/use-the-harness.md)
-from the same shell so the game inherits `VILLAGE_SOCIETY_HOME`. Reserve the editor's game lock.
-Use a disposable world whose name exactly matches `VSLIVE_TEST_WORLD` and begins with
-`vs-live-test-`. Open a scratch copy of [Villagers](Villagers) containing `modinfo.json`.
+Use the published stable editor, never a development build. One trial checks everything first,
+then opens a disposable world, runs, saves, reopens and closes. It takes the shared game lock.
+
+```powershell
+$env:VS_EDITOR_HOME = '../../../../apps/VintageStoryEditor-v1.0.0'   # your unpacked release
+python -B tests/live/editor.py                         # only checks, starts nothing
+python -B tests/live/boards.py ./run/local-01/engine   # one carpenter, two orders, an older save
+```
+
+Reports and screenshots go to `run/live`. The editor accepts test worlds only inside its own `run`
+folder, so the worlds stay there. The older `tests/in_game_*.py` trials still use the editor's source
+checkout. Move each one to `tests/live` when its trade is next worked on.
+
+To try things by hand, use a disposable world whose name exactly matches `VSLIVE_TEST_WORLD` and begins
+with `vs-live-test-`. Open a scratch copy of [Villagers](Villagers) containing `modinfo.json`.
 Keep the repository itself outside the game's Mods directory.
 
 Spawn `villagersample:resident-orin` and `villagersample:resident-nell` from the Outliner.
