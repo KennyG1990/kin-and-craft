@@ -4,19 +4,16 @@
 an accessible clay oven and two separate closed chests. An order makes one spelt loaf.
 The second order must name the previous ticket. It keeps the original agreement and fatigue.
 
-| Supply slot | Contents |
-| --- | --- |
-| 1 | One spelt flour per loaf |
-| 2 | One wooden working bucket |
-| 3 | Four firewood per loaf |
-| 4 | A firestarter with more than one use left at the start of each bake |
-| 5 | Optional single wooden reserve bucket holding at least one litre of fresh water |
+The supply chest holds, in any slots, one spelt flour and four firewood per loaf, a
+firestarter with more than one use left, and one or two wooden buckets. The first bucket
+is the working bucket. An empty one needs a second bucket after it, the reserve, with
+at least one litre of fresh water.
 
-If slot 2 holds enough water, baking proceeds normally. When it is empty, the mod
+If the working bucket holds enough water, baking proceeds normally. When it is empty, the mod
 reports the refill requirement and supply location to Society Sim. The game executes
 the refill only on a matching decision at the chest. It checks the agreement, bucket
 identities, contents and other supplies again. It measures one litre using the game's
-liquid operations before changing the two slots. The dough recipe then consumes
+liquid operations before changing the two buckets. The dough recipe then consumes
 that litre. A partly filled working bucket below one litre is refused.
 
 This tests stored water. Finding a well and replenishing the village reserve remain separate.

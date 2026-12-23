@@ -15,54 +15,6 @@ namespace VillageSample
             ("yard",null), ("fire",typeof(BlockEntityFirepit)), ("mold",typeof(BlockEntityIngotMold)),
             ("forge",typeof(BlockEntityForge)), ("anvil",typeof(BlockEntityAnvil)), ("bench",null), ("store",null)
         };
-        static BlockPos Block(Site p) => new(p.X,p.Y,p.Z,p.Dimension);
-        static Site Spot(BlockPos p) => new(p.X,p.Y,p.Z,p.dimension);
-
-        // Every place that this villager's running order needs. Nobody else may use them until it ends.
-        IEnumerable<BlockPos> HeldPlaces() =>
-            OpenOrder is { } note ? note.Places.Values.Select(Block) :
-            Read("job")=="mill" && shipment is { } d ? new[] {d.Source,d.Mill,d.Store} : Enumerable.Empty<BlockPos>();
-
-        static string SmithKind(BlockEntity be) => be switch { BlockEntityAnvil=>"anvil", BlockEntityForge=>"forge",
-            BlockEntityFirepit=>"firepit", BlockEntityIngotMold=>"mold", BlockEntityGenericTypedContainer=>"chest", _=>null };
-
-        // Why a station cannot take a new order now, or null.
-        static string SmithBusy(BlockEntity be) => be switch
-        {
-            BlockEntityFirepit f => f.IsBurning ? "still burning" : f.IsSmoldering ? "still warm" : f.Inventory.All(s=>s.Empty) ? null : "not empty",
-            BlockEntityIngotMold m => m.ShatteredLeft ? "broken" : m.FillLevelLeft==0 && m.ContentsLeft==null ? null : "not empty",
-            BlockEntityForge f => f.IsBurning ? "still burning" : f.Inventory.All(s=>s.Empty) ? null : "not empty",
-            BlockEntityAnvil a => a.WorkItemStack==null ? null : "not empty",
-            _ => null
-        };
-
-        // The stations of this village as the smith's search sees them.
-        ShopPart[] SmithParts(Site centre,IPlayer owner)
-        {
-            var seen=SettlementScan.Stations((ICoreServerAPI)Api,centre).Select(s=>(s.At,s.Entity,Kind:SmithKind(s.Entity)))
-                .Where(s=>s.Kind!=null).ToArray();
-            var anvils=seen.Where(s=>s.Kind=="anvil").Select(s=>Spot(s.At)).ToArray();
-            if (anvils.Length==0) return Array.Empty<ShopPart>();
-            var taken=((ICoreServerAPI)Api).World.LoadedEntities.Values.OfType<Resident>()
-                .Where(r=>!ReferenceEquals(r,this) && r.Alive).SelectMany(r=>r.HeldPlaces()).Select(Spot).ToHashSet();
-            var floor=SurveyFloor(owner);
-            // Asking about locks is slow, so ask only where a workshop could be.
-            return seen.Where(s=>anvils.Any(a=>SmithShop.Near(Spot(s.At),a))).Select(s=>
-            {
-                var (p,be,kind)=s;
-                var box=(be as IBlockEntityContainer)?.Inventory;
-                string busy=taken.Contains(Spot(p)) ? "in use by another villager" :
-                    !MayHandle(World,p,owner) || ReservedMill(p) ? "locked or not yours to use" :
-                    box!=null && World.AllOnlinePlayers.Any(box.HasOpened) ? "open" :
-                    kind=="chest" && Storehouse(World,p,owner)==null ? "a kind that villagers cannot use yet" :
-                    BlockFacing.HORIZONTALS.Any(d=>floor.ContainsKey(p.AddCopy(d))) ? SmithBusy(be) :
-                    "out of reach. It may be too far away, or behind a wall or a step";
-                return kind!="chest" ? new ShopPart(kind,Spot(p),busy) : new ShopPart(kind,Spot(p),busy,
-                    box.Take(3).Select(i=>(SmithCode(i),i.StackSize)).ToArray(),box.Any(i=>i.Empty),
-                    box.All(i=>i.Empty || SmithCode(i)=="game:hammer-copper"));
-            }).ToArray();
-        }
-
         static void VerifySmith(bool ok,string reason)
         {
             if (!ok) throw new InvalidOperationException(reason);
@@ -113,20 +65,14 @@ namespace VillageSample
             var yard=Storehouse(World,b.At("yard"),owner);
             var bench=Storehouse(World,b.At("bench"),owner);
             var store=Storehouse(World,b.At("store"),owner);
-            VerifySmith(yard.Count>=6 && bench.Count>=2,"Check workshop chests");
-            RequireGoods(yard[0],"firewood");
-            RequireGoods(yard[1],"charcoal",10);
-            RequireGoods(yard[2],"nugget-nativecopper",20);
-            var tools=pack==null || pack[3].Empty ? yard : pack;
-            SmithTool(tools[3],"firestarter",2);
-            SmithTool(tools[4],"tongs",2);
-            RequireGoods(tools[5],"crucible-blue-fired");
-            SmithTool(bench[0],"hammer-copper",HammerBlows.Length);
-            RequireGoods(bench[1],"stick");
-            VerifySmith(bench[1].StackSize==1,"Place one handle at the bench");
-            VerifySmith(store.Any(s=>s.Empty && s.CanTakeFrom(bench[0])),"Need a free hammer slot");
+            // They carry their own tools from one order to the next.
+            var tools=pack==null || pack[3].Empty ? Enumerable.Range(3,3).Select(i=>yard[b.Slots[i]]).ToArray() : pack.Skip(3).ToArray();
+            SmithTool(tools[0],"firestarter",2);
+            SmithTool(tools[1],"tongs",2);
+            RequireGoods(tools[2],"crucible-blue-fired");
+            VerifySmith(store.Any(s=>s.Empty && s.CanTakeFrom(bench[b.Slots[6]])),"Need a free hammer slot");
             foreach (var site in new[] {"fire","mold","forge","anvil"})
-                VerifySmith(SmithBusy(World.BlockAccessor.GetBlockEntity(b.At(site)))==null,"Check the "+site);
+                VerifySmith(StationBusy(World,World.BlockAccessor.GetBlockEntity(b.At(site)))==null,"Check the "+site);
             VerifySmith(ForgeStand(b,owner).Face!=null,"Clear a place to stand at the forge");
         }
 
@@ -136,36 +82,19 @@ namespace VillageSample
             return SmithShop.Stand(b.Places["forge"],b.Places["anvil"],c=>floor.ContainsKey(Block(c)));
         }
 
-        internal string StartSmith(IPlayer owner,Site centre)
+        (TradeBatch,BlockPos,string) PlanSmith(Trade trade,IPlayer owner,Site centre,IReadOnlyDictionary<string,Site> chosen,IInventory pack)
         {
-            string busy=CannotStart("smith");
-            VerifySmith(busy==null,busy);
-            var pack=GetBehavior<EntityBehaviorVillagerInv>()?.Inventory;
             CheckSmithPack(pack);
+            if (pack!=null && !pack[3].Empty) trade=trade.With(-1,"firestarter","tongs","crucible-blue-fired");
             SmithBatch batch=null;
-            var (places,problem)=SmithShop.Find(Spot(Pos.AsBlockPos),SmithParts(centre,owner),
-                at=>Membership.DisplayLocation(World,Block(at)),found=>
-                {
-                    batch=new SmithBatch { Ticket=Guid.NewGuid().ToString("N"),Stage="gather",Places=found };
-                    try
-                    {
-                        batch.Stations=InspectSmith(batch,owner);
-                        CheckSmithBatch(batch,owner,pack);
-                        return null;
-                    }
-                    catch (InvalidOperationException e) { return e.Message; }
-                });
-            VerifySmith(places!=null,problem);
-            batch.Pack=Carrier().Inventory;
-            AssignDuty(batch.At("anvil"),owner,"smith");
-            smithBatch=batch;
-            Write("smithOrder",batch.Ticket);
-            Write("result","");
-            Write("smithProblem","");
-            Stat("blows",0);
-            BeginExecution("smith",batch.Ticket,owner.PlayerUID);
-            KeepOrder("smith");
-            return "Copper hammer ordered. "+batch.Ticket;
+            Search(trade,owner,centre,chosen,at=>
+            {
+                var b=new SmithBatch { Stage="gather",Places=at.Places,Slots=at.Slots };
+                b.Stations=InspectSmith(b,owner);
+                CheckSmithBatch(b,owner,pack);
+                batch=b;
+            });
+            return (batch,batch.At("anvil"),"Copper hammer ordered.");
         }
 
         // Before the forge, when its working face touches the anvil. After the anvil, when leaving it.

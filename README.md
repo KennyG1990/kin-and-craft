@@ -18,7 +18,7 @@ internal ID `villagersample` intact when testing a previous fixture.
 | Conversation | Address a nearby resident by name or through a chat panel | Sustained dialogue across changing world conditions |
 | Membership | A resident can refuse or counter an offer. In [two-worker trials](docs/howto/simulation-boundary.md#check-withdrawal-and-expiry), one agreement expired or ended during sleep while the other worker finished their shift. | [New offers during a shared day](https://github.com/KennyG1990/vs-villagers/issues/68), long-term contracts and management across villages |
 | Work | Orin carried grain, milled it and delivered flour. Two millers [shared a workshop door](docs/howto/shared-entrance.md). After one lost work access, the other returned and made another flour. | Autonomous planning across trades, changing terrain and recovery at every stage |
-| Smith | [Bera in Oak](docs/howto/smith.md) collected supplies, smelted copper, cast an ingot, worked the hot metal on the anvil, fitted a handle and stored a usable hammer. | Discovering workshops outside the fixed test village, sourcing raw inputs and resuming interrupted work |
+| Smith | [Bera in Oak](docs/howto/smith.md) collected supplies, smelted copper, cast an ingot, worked the hot metal on the anvil, fitted a handle and stored a usable hammer. | Sourcing raw inputs, and work in normal worlds |
 | Trades | [Populated trial](docs/howto/trade-village.md) with two flour deliveries, an oak planted from seed, one linen from flax and 12 boards from an oak log with one point of saw wear | Tree survival, complete workshop equipment and [remaining orders](https://github.com/KennyG1990/vs-villagers/issues/38) |
 
 These are development observations from the [editor trials](https://github.com/KennyG1990/vs-live/issues/270).
@@ -75,6 +75,7 @@ $env:VS_EDITOR_HOME = '../../../../apps/VintageStoryEditor-v1.0.0'   # your unpa
 python -B tests/live/editor.py                         # only checks, starts nothing
 python -B tests/live/editor.py open ./run/local-01/engine   # opens the editor for all trials
 python -B tests/live/timber.py ./run/local-01/engine   # one arborist, two trees, an older save
+python -B tests/live/trades.py ./run/local-01/engine cook   # one order, the villager finds everything alone
 python -B tests/live/recovery.py ./run/local-01/engine forest   # orders interrupted by closing the game, or smithy
 ```
 

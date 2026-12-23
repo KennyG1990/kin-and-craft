@@ -91,7 +91,7 @@ if (args.SequenceEqual(new[]{"nights"})) await SpecialistTests.Nights(Require);
 if (args.SequenceEqual(new[]{"session"})) await SessionTests.Run(Require);
 if (args.SequenceEqual(new[]{"pairing"})) await PairingTests.Run(Require);
 if (args.SequenceEqual(new[]{"checkpoints"})) await CheckpointTests.Run(Require);
-if (args.SequenceEqual(new[]{"smithshop"})) await SmithShopTests.Run(Require);
+if (args.SequenceEqual(new[]{"places"})) await TradePlacesTests.Run(Require);
 if (args.SequenceEqual(new[]{"ordernote"})) OrderNoteTests.Run(Require);
 if (args.Length==3 && args[0]=="recovery") await RecoveryTests.Run(Require,args[1].TrimEnd('+'),args[1].EndsWith('+'),args[2]);
 if (args.Length==2 && args[0]=="first") using (await SpecialistTests.Hire("cook",Guid.NewGuid().ToString("N"),90,args[1])) Require(true,"first call");

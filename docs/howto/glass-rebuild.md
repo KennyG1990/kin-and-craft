@@ -2,15 +2,15 @@
 
 This [isolated trial](https://github.com/KennyG1990/vs-villagers/issues/123) starts with
 one assembled bloomery. Enno has a day agreement, a bed and two separate chests.
-Stock supply slots 1–5 with quartz, charcoal, a firestarter, a copper pickaxe and fired
-firebricks. Leave room for recovered bricks. Each firing uses four quartz and one
+Stock the supply chest with quartz, charcoal, a firestarter, a copper pickaxe and fired
+firebricks, in any slots. Leave room for recovered bricks. Each firing uses four quartz and one
 charcoal, wears both tools once, and delivers two plain glass blocks.
 
-Select supply and storage with `/villagepact supply` and `/villagepact store`.
-Look at the empty bloomery and use `/villagepact glass <id>`. After delivery, repeating
-that command prints the last order number without starting work. Select both chests
-again, look at the top face of the floor that supported the spent bloomery and use
-`/villagepact glass <id> <last-order>`. This is an explicit second request.
+Use `/villagepact glass <id>`. Enno [finds the bloomery and both chests](workplaces.md).
+After delivery, repeating that command prints the last order number without starting work.
+Use `/villagepact glass <id> <last-order>` for an explicit second request. Without another
+bloomery in the village, Enno builds a new one where the last one stood. To choose that
+place, look at the top face of the floor under it.
 
 The game determines the recipe, physical access, inventory and tool costs. Society Sim
 receives the operation prerequisites and issues the next action, including travel and

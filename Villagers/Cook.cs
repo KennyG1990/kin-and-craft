@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Vintagestory.API.Common;
@@ -18,7 +19,7 @@ namespace VillageSample
         sealed class CookBatch : TradeBatch
         {
             internal BlockPos SupplyPos, FirepitPos, StorePos;
-            internal IInventory Supply, Store;
+            internal IInventory Store;
             internal int StartFirestarter;
         }
         CookBatch cookBatch;
@@ -59,61 +60,28 @@ namespace VillageSample
             to.MarkDirty();
         }
 
-        internal string StartCook(IPlayer owner, BlockPos supplyPos, IInventory supply, BlockPos firepitPos, BlockPos storePos, IInventory store)
+        (TradeBatch, BlockPos, string) PlanCook(Trade trade, IPlayer owner, Site centre, IReadOnlyDictionary<string, Site> chosen)
         {
-            string busy = CannotStart("cook");
-            VerifyCook(busy == null, busy);
-            VerifyCook(supplyPos != null && firepitPos != null && storePos != null &&
-                !supplyPos.Equals(storePos), "Cook unavailable");
-            VerifyCook(ReferenceEquals(Storehouse(World, supplyPos, owner), supply) && supply.Count >= 5 &&
-                ReferenceEquals(Storehouse(World, storePos, owner), store) && !ReservedMill(firepitPos),
-                "Check supply and store chests");
-            var existingPack = GetBehavior<EntityBehaviorVillagerInv>()?.Inventory;
-            VerifyCook(existingPack == null || (existingPack.Count == 6 && existingPack.All(s => s.Empty)),
-                "Need six free pack slots");
-
-            RequireCookStack(supply[0], "claypot-blue-fired", 1, "Need a fired clay pot in slot 1 of supply chest");
-            VerifyCook(supply[0].Itemstack.Block is BlockCookingContainer, "Slot 1 must be a cooking pot");
-            RequireCookStack(supply[1], "bowl-blue-fired", 1, "Need a fired bowl in slot 2 of supply chest");
-            VerifyCook(supply[1].Itemstack.Block?.Attributes?["mealBlockCode"].AsString() == "bowl-blue-meal",
-                "Slot 2 must be a serving bowl");
-            VerifyCook(IsEmptyBowl(supply[1].Itemstack), "Slot 2 must hold an empty serving bowl");
-            RequireCookStack(supply[2], "grain-spelt", 4, "Need at least 4 spelt grain in slot 3 of supply chest");
-            RequireCookStack(supply[3], "firewood", 3, "Need at least 3 firewood in slot 4 of supply chest");
-            var fuelCombust = supply[3].Itemstack.Collectible.GetCombustibleProperties(World, supply[3].Itemstack, null);
-            VerifyCook(fuelCombust != null && fuelCombust.BurnTemperature >= 600 && fuelCombust.BurnDuration >= 20f,
-                "Invalid firepit fuel specification");
-            RequireCookStack(supply[4], "firestarter", 1, "Place one firestarter in slot 5 of supply chest");
-            var starter = supply[4].Itemstack;
-            int starterDur = starter.Collectible.GetRemainingDurability(starter);
-            VerifyCook(supply[4].StackSize == 1 && starterDur > 1, "Replace worn firestarter");
-
-            VerifyCook(ValidFirepit(World, firepitPos, owner),
-                "Choose an empty, cold firepit with standing room");
-            VerifyCook(store.Count(s => s.Empty) >= 2 && !store.PutLocked,
-                "Store needs at least two free slots for cooked meal vessels");
-
-            var pack = Carrier().Inventory;
-            var batch = new CookBatch
+            CookBatch batch = null;
+            Search(trade, owner, centre, chosen, at =>
             {
-                Ticket = Guid.NewGuid().ToString("N"),
-                Stage = "gather",
-                SupplyPos = supplyPos.Copy(),
-                FirepitPos = firepitPos.Copy(),
-                StorePos = storePos.Copy(),
-                Supply = supply,
-                Store = store,
-                Pack = pack,
-                StartFirestarter = starterDur
-            };
-            AssignDuty(firepitPos, owner, "cook");
-            cookBatch = batch;
-            Write("cookOrder", batch.Ticket);
-            Write("result", "");
-            Write("cookProblem", "");
-            BeginExecution("cook",batch.Ticket,owner.PlayerUID);
-            KeepOrder("cook");
-            return "Cooking ordered. " + batch.Ticket;
+                var b = new CookBatch { Stage = "gather", Slots = at.Slots, SupplyPos = Block(at.Places["supply"]),
+                    FirepitPos = Block(at.Places["firepit"]), StorePos = Block(at.Places["store"]) };
+                b.Supply = Storehouse(World, b.SupplyPos, owner);
+                b.Store = Storehouse(World, b.StorePos, owner);
+                ItemSlot pot = b.From(0), bowl = b.From(1), fuel = b.From(3), starter = b.From(4);
+                VerifyCook(pot.Itemstack.Block is BlockCookingContainer, "The clay pot is not a cooking pot");
+                VerifyCook(IsEmptyBowl(bowl.Itemstack) &&
+                    bowl.Itemstack.Block.Attributes?["mealBlockCode"].AsString() == "bowl-blue-meal", "The bowl is not an empty serving bowl");
+                var fuelCombust = fuel.Itemstack.Collectible.GetCombustibleProperties(World, fuel.Itemstack, null);
+                VerifyCook(fuelCombust != null && fuelCombust.BurnTemperature >= 600 && fuelCombust.BurnDuration >= 20f,
+                    "Invalid firepit fuel specification");
+                VerifyCook(starter.StackSize == 1, "Place a single firestarter");
+                VerifyCook(ValidFirepit(World, b.FirepitPos, owner), "Choose an empty, cold firepit with standing room");
+                b.StartFirestarter = starter.Itemstack.Collectible.GetRemainingDurability(starter.Itemstack);
+                batch = b;
+            });
+            return (batch, batch.FirepitPos, "Cooking ordered.");
         }
 
         BlockPos CookSite(CookBatch b, string target) => target switch
@@ -223,24 +191,24 @@ namespace VillageSample
                     if (a.Time < 1f) return false;
                     var supply = Storehouse(World, b.SupplyPos, owner);
                     VerifyCook(ReferenceEquals(supply, b.Supply) && pack.All(s => s.Empty), "Check supply chest and pack");
-                    RequireCookStack(supply[0], "claypot-blue-fired", 1, "Missing clay pot");
-                    RequireCookStack(supply[1], "bowl-blue-fired", 1, "Missing bowl");
-                    VerifyCook(IsEmptyBowl(supply[1].Itemstack), "Bowl in slot 2 is not empty");
-                    RequireCookStack(supply[2], "grain-spelt", 4, "Missing spelt grain");
-                    RequireCookStack(supply[3], "firewood", 3, "Missing firewood");
-                    RequireCookStack(supply[4], "firestarter", 1, "Missing firestarter");
-                    VerifyCook(supply[4].StackSize == 1 &&
-                        supply[4].Itemstack.Collectible.GetRemainingDurability(supply[4].Itemstack) == b.StartFirestarter,
+                    RequireCookStack(b.From(0), "claypot-blue-fired", 1, "Missing clay pot");
+                    RequireCookStack(b.From(1), "bowl-blue-fired", 1, "Missing bowl");
+                    VerifyCook(IsEmptyBowl(b.From(1).Itemstack), "The serving bowl is not empty");
+                    RequireCookStack(b.From(2), "grain-spelt", 4, "Missing spelt grain");
+                    RequireCookStack(b.From(3), "firewood", 3, "Missing firewood");
+                    RequireCookStack(b.From(4), "firestarter", 1, "Missing firestarter");
+                    VerifyCook(b.From(4).StackSize == 1 &&
+                        b.From(4).Itemstack.Collectible.GetRemainingDurability(b.From(4).Itemstack) == b.StartFirestarter,
                         "Firestarter changed before gather");
                     Write("unsettled", a.Intent.Token);
-                    TransferCook(World, supply[0], pack[0], 1, "claypot-blue-fired", "Cannot take clay pot");
-                    TransferCook(World, supply[1], pack[1], 1, "bowl-blue-fired", "Cannot take bowl");
-                    TransferCook(World, supply[2], pack[2], 4, "grain-spelt", "Cannot take spelt grain");
-                    TransferCook(World, supply[3], pack[3], 3, "firewood", "Cannot take firewood");
-                    TransferCook(World, supply[4], pack[4], 1, "firestarter", "Cannot take firestarter");
+                    TransferCook(World, b.From(0), pack[0], 1, "claypot-blue-fired", "Cannot take clay pot");
+                    TransferCook(World, b.From(1), pack[1], 1, "bowl-blue-fired", "Cannot take bowl");
+                    TransferCook(World, b.From(2), pack[2], 4, "grain-spelt", "Cannot take spelt grain");
+                    TransferCook(World, b.From(3), pack[3], 3, "firewood", "Cannot take firewood");
+                    TransferCook(World, b.From(4), pack[4], 1, "firestarter", "Cannot take firestarter");
                     VerifyCook(!pack[4].Empty && pack[4].StackSize == 1 &&
                         pack[4].Itemstack.Collectible.GetRemainingDurability(pack[4].Itemstack) == b.StartFirestarter &&
-                        supply[4].Empty, "Cannot verify gathered firestarter");
+                        b.From(4).Empty, "Cannot verify gathered firestarter");
                     Carrier().storeInv();
                     map.GetBlockEntity(b.SupplyPos).MarkDirty(true);
                     return true;
@@ -323,13 +291,13 @@ namespace VillageSample
                     Write("activity", "Returning firestarter to supply chest");
                     if (a.Time < 1f) return false;
                     var destSupply = Storehouse(World, b.SupplyPos, owner);
-                    VerifyCook(ReferenceEquals(destSupply, b.Supply) && destSupply[4].Empty,
+                    VerifyCook(ReferenceEquals(destSupply, b.Supply) && b.From(4).Empty,
                         "Supply firestarter slot occupied");
                     RequireCookStack(pack[4], "firestarter", 1, "Missing carried firestarter");
                     Write("unsettled", a.Intent.Token);
-                    TransferCook(World, pack[4], destSupply[4], 1, "firestarter", "Cannot return firestarter");
+                    TransferCook(World, pack[4], b.From(4), 1, "firestarter", "Cannot return firestarter");
                     VerifyCook(pack[4].Empty &&
-                        destSupply[4].Itemstack.Collectible.GetRemainingDurability(destSupply[4].Itemstack) == b.StartFirestarter - 1,
+                        b.From(4).Itemstack.Collectible.GetRemainingDurability(b.From(4).Itemstack) == b.StartFirestarter - 1,
                         "Unconfirmed firestarter wear on return");
                     Carrier().storeInv();
                     map.GetBlockEntity(b.SupplyPos).MarkDirty(true);

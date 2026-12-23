@@ -6,13 +6,6 @@ internal static class ArboristTests
     {
         string Id() => Guid.NewGuid().ToString("N");
         string ticket = Id();
-        string next = Id();
-        check(ArboristRequest.Matches("", null), "first arborist order");
-        check(!ArboristRequest.Matches("", ticket), "no predecessor on a new arborist");
-        check(!ArboristRequest.Matches(ticket, null), "initial arborist command replay");
-        check(ArboristRequest.Matches(ticket, ticket), "explicit next arborist batch");
-        check(!ArboristRequest.Matches(next, ticket), "stale second arborist request after settlement");
-        check(!ArboristRequest.Matches("bad", "bad"), "broken saved arborist ticket");
 
         using var sim = await SpecialistTests.Hire("arborist",ticket);
         foreach (var pair in new[] { "equip/tools", "fell/tree", "collect/tree", "stow_tool/tools", "deposit/store" })

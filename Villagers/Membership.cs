@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
@@ -298,6 +299,9 @@ namespace VillageSample
                 Clear(p.UpCopy()) && Clear(foot.UpCopy()) && (Approach(p) || Approach(foot));
         }
 
+        static string OrderOf(string word) => word switch { "hammer"=>"smith", "timber"=>"arborist",
+            "potter" or "glass" or "cook" or "baker"=>word, _=>null };
+
         TextCommandResult Command(IPlayer who, string text)
         {
             try
@@ -418,6 +422,12 @@ namespace VillageSample
                 else { store = p.Copy(); storeSlots = slots; }
                 return $"Selected {words[0]} at {Location(p)}.";
             }
+            if (words.SequenceEqual(new[] { "clear" }))
+            {
+                supply=store=selectedMill=selectedKiln=null;
+                supplySlots=storeSlots=selectedSlots=null;
+                return "Nothing is selected now.";
+            }
             if (words.SequenceEqual(new[] { "quern" }))
             {
                 var p = who.CurrentBlockSelection?.Position;
@@ -441,36 +451,36 @@ namespace VillageSample
                 storeSlots = selectedSlots = null;
                 return result;
             }
-            if (words.Length is 2 or 3 && words[0]=="hammer")
+            if (words.Length is 2 or 3 && OrderOf(words[0]) is { } trade)
             {
-                Require(long.TryParse(words[1], out long smithId), "Specify a smith.");
-                var smith = api.World.GetEntityById(smithId) as Resident;
-                Require(Near(who,smith) && Permit(smith,uid,"smith")!=null, "Need a nearby contracted smith.");
-                string current=smith.Read("smithOrder");
-                Require(SmithRequest.Matches(current,words.Length==3 ? words[2] : null),
-                    current=="" ? "No prior hammer order." :
-                    $"Order already recorded. To request another, use /villagepact hammer {smithId} {current}");
-                return smith.StartSmith(who,v.Centre);
-            }
-            if (words.Length is 2 or 3 && words[0]=="timber")
-            {
-                Require(long.TryParse(words[1], out long arboristId), "Specify an arborist.");
-                var arborist = api.World.GetEntityById(arboristId) as Resident;
-                Require(Near(who,arborist) && Permit(arborist,uid,"arborist")!=null, "Need a nearby contracted arborist.");
-                string current=arborist.Read("arboristOrder");
-                Require(ArboristRequest.Matches(current,words.Length==3 ? words[2] : null),
-                    current=="" ? "No prior timber order." :
-                    $"Order already recorded. To request another, use /villagepact timber {arboristId} {current}");
-                Require(supply != null && store != null && !supply.Equals(store) &&
-                    supplySlots != null && storeSlots != null &&
-                    ReferenceEquals(supplySlots,Resident.Storehouse(api.World,supply,who)) &&
-                    ReferenceEquals(storeSlots,Resident.Storehouse(api.World,store,who)),
-                    "Select separate tool and store chests first.");
-                var tree = who.CurrentBlockSelection?.Position;
-                Require(InBounds(who,v,tree), "Look at the marked tree base within five blocks.");
-                string result = arborist.StartArborist(who,supply,supplySlots,tree.Copy(),store,storeSlots);
-                supply = store = null;
-                supplySlots = storeSlots = null;
+                string role=trade=="glass" ? "glassmaker" : trade;
+                Require(long.TryParse(words[1], out long id), $"Specify the {role}.");
+                var worker=api.World.GetEntityById(id) as Resident;
+                Require(Near(who,worker) && Permit(worker,uid,trade)!=null, $"Need a nearby contracted {role}.");
+                string current=worker.Read(trade+"Order");
+                Require(OrderRequest.Matches(current,words.Length==3 ? words[2] : null),
+                    current=="" ? $"No prior {words[0]} order." :
+                    $"Order already recorded. To request another, use /villagepact {words[0]} {id} {current}");
+                // Whatever the player selected or looks at goes first. The villager finds the rest.
+                var chosen=new Dictionary<string,Site>();
+                if (supply!=null) chosen[Trade.All[trade].Supply]=new(supply.X,supply.Y,supply.Z,supply.dimension);
+                if (store!=null) chosen["store"]=new(store.X,store.Y,store.Z,store.dimension);
+                worker.Point(trade,who,selectedKiln,chosen);
+                string result;
+                try { result=worker.StartOrder(trade,who,v.Centre,chosen); }
+                catch (InvalidOperationException e)
+                {
+                    // The next order may then use another chest.
+                    bool Gone(BlockPos p) => p!=null && api.World.BlockAccessor.GetBlockEntity(p) is not IBlockEntityContainer;
+                    bool supplies=Gone(supply), storage=Gone(store);
+                    if (supplies) { supply=null; supplySlots=null; }
+                    if (storage) { store=null; storeSlots=null; }
+                    if (supplies || storage) throw new InvalidOperationException(e.Message+" A chest you selected is gone. It is not selected any more.");
+                    throw;
+                }
+                supply=store=null;
+                if (trade=="potter") selectedKiln=null;
+                supplySlots=storeSlots=null;
                 return result;
             }
             if (words.SequenceEqual(new[] { "kiln" }))
@@ -481,101 +491,6 @@ namespace VillageSample
                     "Look at the floor of a valid 1x1x1 pit kiln. Clear fuel within two blocks of the flame.");
                 selectedKiln = pit.Copy();
                 return $"Selected kiln at {Location(selectedKiln)}.";
-            }
-            if (words.Length is 2 or 3 && words[0]=="potter")
-            {
-                Require(long.TryParse(words[1], out long potterId), "Specify a potter.");
-                var potter = api.World.GetEntityById(potterId) as Resident;
-                Require(Near(who,potter) && Permit(potter,uid,"potter")!=null, "Need a nearby contracted potter.");
-                string current=potter.Read("potterOrder");
-                Require(PotterRequest.Matches(current,words.Length==3 ? words[2] : null),
-                    current=="" ? "No prior potter order." :
-                    $"Order already recorded. To request another, use /villagepact potter {potterId} {current}");
-                Require(supply != null && store != null && !supply.Equals(store) &&
-                    supplySlots != null && storeSlots != null &&
-                    ReferenceEquals(supplySlots,Resident.Storehouse(api.World,supply,who)) &&
-                    ReferenceEquals(storeSlots,Resident.Storehouse(api.World,store,who)),
-                    "Select separate supply and store chests first.");
-                Require(selectedKiln != null && Resident.ValidKilnPit(api.World, selectedKiln, who),
-                    "Select a valid 1x1x1 pit kiln site first.");
-                Require(Resident.KilnCoveredForShift(api.World, selectedKiln, v.Active(potter.Read("identity"), Hour)),
-                    Resident.KilnCoverRequired);
-                var benchFloor = who.CurrentBlockSelection?.Position;
-                Require(InBounds(who, v, benchFloor), "Look at a clear clayforming floor within five blocks.");
-                string result = potter.StartPotter(who, supply, supplySlots, benchFloor.UpCopy(), selectedKiln, store, storeSlots);
-                supply = store = selectedKiln = null;
-                supplySlots = storeSlots = null;
-                return result;
-            }
-            if (words.Length is 2 or 3 && words[0]=="glass")
-            {
-                Require(long.TryParse(words[1], out long glassId), "Specify a glassmaker.");
-                var glassmaker = api.World.GetEntityById(glassId) as Resident;
-                Require(Near(who,glassmaker) && Permit(glassmaker,uid,"glass")!=null, "Need a nearby contracted glassmaker.");
-                string current=glassmaker.Read("glassOrder");
-                Require(GlassRequest.Matches(current,words.Length==3 ? words[2] : null),
-                    current=="" ? "No prior glass order." :
-                    $"Order already recorded. To request another, use /villagepact glass {glassId} {current}");
-                Require(supply != null && store != null && !supply.Equals(store) &&
-                    supplySlots != null && storeSlots != null &&
-                    ReferenceEquals(supplySlots,Resident.Storehouse(api.World,supply,who)) &&
-                    ReferenceEquals(storeSlots,Resident.Storehouse(api.World,store,who)),
-                    "Select separate supply and store chests first.");
-                var bloomery = who.CurrentBlockSelection?.Position;
-                if (current!="" && who.CurrentBlockSelection?.Face==BlockFacing.UP && InBounds(who,v,bloomery) &&
-                    glassmaker.SpentSite(bloomery.UpCopy(),who))
-                    bloomery=bloomery.UpCopy();
-                Require(InBounds(who, v, bloomery) && InBounds(who,v,bloomery.UpCopy()) &&
-                    (Resident.ValidBloomery(api.World,bloomery,who) || glassmaker.SpentSite(bloomery,who)),
-                    "Look at an empty, unlit bloomery with chimney within five blocks.");
-                string result = glassmaker.StartGlass(who, supply, supplySlots, bloomery.Copy(), store, storeSlots);
-                supply = store = null;
-                supplySlots = storeSlots = null;
-                return result;
-            }
-            if (words.Length is 2 or 3 && words[0] == "cook")
-            {
-                Require(long.TryParse(words[1], out long cookId), "Specify a cook.");
-                var cook = api.World.GetEntityById(cookId) as Resident;
-                Require(Near(who, cook) && Permit(cook, uid, "cook") != null, "Need a nearby contracted cook.");
-                string current = cook.Read("cookOrder");
-                Require(CookRequest.Matches(current, words.Length == 3 ? words[2] : null),
-                    current == "" ? "No prior cook order." :
-                    $"Order already recorded. To request another, use /villagepact cook {cookId} {current}");
-                Require(supply != null && store != null && !supply.Equals(store) &&
-                    supplySlots != null && storeSlots != null &&
-                    ReferenceEquals(supplySlots, Resident.Storehouse(api.World, supply, who)) &&
-                    ReferenceEquals(storeSlots, Resident.Storehouse(api.World, store, who)),
-                    "Select separate supply and store chests first.");
-                var firepit = who.CurrentBlockSelection?.Position;
-                Require(InBounds(who, v, firepit) && Resident.ValidFirepit(api.World, firepit, who),
-                    "Look at an empty, cold firepit within five blocks.");
-                string result = cook.StartCook(who, supply, supplySlots, firepit.Copy(), store, storeSlots);
-                supply = store = null;
-                supplySlots = storeSlots = null;
-                return result;
-            }
-            if (words.Length is 2 or 3 && words[0] == "baker")
-            {
-                Require(long.TryParse(words[1], out long bakerId), "Specify a baker.");
-                var baker = api.World.GetEntityById(bakerId) as Resident;
-                Require(Near(who, baker) && Permit(baker, uid, "baker") != null, "Need a nearby contracted baker.");
-                string current = baker.Read("bakerOrder");
-                Require(BakerRequest.Matches(current, words.Length == 3 ? words[2] : null),
-                    current == "" ? "No prior baker order." :
-                    $"Order already recorded. To request another, use /villagepact baker {bakerId} {current}");
-                Require(supply != null && store != null && !supply.Equals(store) &&
-                    supplySlots != null && storeSlots != null &&
-                    ReferenceEquals(supplySlots, Resident.Storehouse(api.World, supply, who)) &&
-                    ReferenceEquals(storeSlots, Resident.Storehouse(api.World, store, who)),
-                    "Select separate supply and store chests first.");
-                var oven = who.CurrentBlockSelection?.Position;
-                Require(InBounds(who, v, oven) && Resident.ValidOven(api.World, oven, who),
-                    "Look at an empty, unlit clay oven within five blocks.");
-                string result = baker.StartBaker(who, supply, supplySlots, oven.Copy(), store, storeSlots);
-                supply = store = null;
-                supplySlots = storeSlots = null;
-                return result;
             }
             if (words.Length == 2 && words[0] is "linen" or "boards")
             {

@@ -20,13 +20,14 @@ namespace VillageSample
         {
             internal string BaseCode;
             internal BlockPos ToolsPos, TreePos, StorePos;
-            internal IInventory Tools, Store;
+            internal IInventory Store;
             internal ItemStack Axe;
             internal int StartDurability, WoodBlocks, CollectedLogs;
             internal BlockPos[] TreeBlocks;
             internal HashSet<long> SpawnedDropIds = new();
         }
         ArboristBatch arboristBatch;
+        const int MaxTrunk = 32;
 
         static bool IsMarkedWood(Block block) =>
             block?.Code?.Domain == "game" &&
@@ -66,7 +67,7 @@ namespace VillageSample
                 if (IsMarkedWood(block)) woodBlocks++;
                 else VerifyArborist(IsMarkedLeaf(block), "Unexpected non-tree block inside tree boundary");
             }
-            VerifyArborist(woodBlocks is >= 1 and <= 32, "Unexpected trunk block count");
+            VerifyArborist(woodBlocks is >= 1 and <= MaxTrunk, "Unexpected trunk block count");
             VerifyArborist(axe.GetRemainingDurability(axeStack) > woodBlocks, "Replace worn axe-felling-copper");
             VerifyArborist(BlockFacing.HORIZONTALS.Any(face => Footing(basePos.AddCopy(face))), "No standing space at tree base");
             return (blocks, woodBlocks, baseBlock.Code.ToString());
@@ -79,52 +80,63 @@ namespace VillageSample
             return actual.All(set.Contains);
         }
 
-        internal string StartArborist(IPlayer owner, BlockPos toolsPos, IInventory tools, BlockPos treePos, BlockPos storePos, IInventory store)
+        (TradeBatch, BlockPos, string) PlanArborist(Trade trade, IPlayer owner, Site centre, IReadOnlyDictionary<string, Site> chosen)
         {
-            string busy = CannotStart("arborist");
-            VerifyArborist(busy == null, busy);
-            VerifyArborist(toolsPos != null && treePos != null && storePos != null && !toolsPos.Equals(storePos),
-                "Arborist unavailable");
-            VerifyArborist(ReferenceEquals(Storehouse(World, toolsPos, owner), tools) && tools.Count >= 1 &&
-                ReferenceEquals(Storehouse(World, storePos, owner), store) && !ReservedMill(treePos),
-                "Check tool chest and store chest");
-            var existingPack = GetBehavior<EntityBehaviorVillagerInv>()?.Inventory;
-            VerifyArborist(existingPack == null || (existingPack.Count == 6 && existingPack.All(s => s.Empty)),
-                "Need six free pack slots");
-            var axeSlot = tools[0];
-            VerifyArborist(!axeSlot.Empty && axeSlot.StackSize == 1 &&
-                axeSlot.Itemstack.Collectible.Code.ToString() == "game:axe-felling-copper",
-                "Place one copper felling axe in slot 1 of the tool chest");
-            var (blocks, woodBlocks, baseCode) = InspectMarkedTree(owner, treePos, axeSlot.Itemstack);
-            int neededStoreSlots = Math.Max(3, (woodBlocks + 15) / 16 + 2);
-            VerifyArborist(store.Count(s => s.Empty && !store.PutLocked) >= neededStoreSlots,
-                "Store needs free slots for harvested timber");
-
-            var pack = Carrier().Inventory;
-            var batch = new ArboristBatch
+            ArboristBatch batch = null;
+            var floor = SurveyFloor(owner);
+            var around = new Dictionary<BlockPos, Dictionary<BlockPos, int>>(); // What is in sight of each tool chest.
+            Search(trade, owner, centre, chosen, at =>
             {
-                Ticket = Guid.NewGuid().ToString("N"),
-                Stage = "equip",
-                ToolsPos = toolsPos.Copy(),
-                TreePos = treePos.Copy(),
-                StorePos = storePos.Copy(),
-                Tools = tools,
-                Store = store,
-                Pack = pack,
-                Axe = axeSlot.Itemstack,
-                StartDurability = axeSlot.Itemstack.Collectible.GetRemainingDurability(axeSlot.Itemstack),
-                TreeBlocks = blocks,
-                WoodBlocks = woodBlocks,
-                BaseCode = baseCode
-            };
-            AssignDuty(treePos, owner, "arborist");
-            arboristBatch = batch;
-            Write("arboristOrder", batch.Ticket);
-            Write("result", "");
-            Write("arboristProblem", "");
-            BeginExecution("arborist",batch.Ticket,owner.PlayerUID);
-            KeepOrder("arborist");
-            return "Timber harvest ordered. " + batch.Ticket;
+                var b = new ArboristBatch { Stage = "equip", Slots = at.Slots, ToolsPos = Block(at.Places["tools"]),
+                    TreePos = Block(at.Places["tree"]), StorePos = Block(at.Places["store"]) };
+                b.Supply = Storehouse(World, b.ToolsPos, owner);
+                b.Store = Storehouse(World, b.StorePos, owner);
+                b.Axe = b.From(0).Itemstack;
+                b.StartDurability = b.Axe.Collectible.GetRemainingDurability(b.Axe);
+                (b.TreeBlocks, b.WoodBlocks, b.BaseCode) = InspectMarkedTree(owner, b.TreePos, b.Axe);
+                VerifyArborist(at.Places["tree"] == chosen.GetValueOrDefault("tree") || !b.TreeBlocks.Any(TouchesBuilding),
+                    "It is part of a building");
+                VerifyArborist(b.Store.Count(s => s.Empty) >= trade.Fell(b.WoodBlocks).Free,
+                    "Store needs free slots for harvested timber");
+                // They look around again at every stop, so each one must be in sight of the next.
+                if (!around.TryGetValue(b.ToolsPos, out var seen)) around[b.ToolsPos] = seen = SurveyFrom(owner, floor, b.ToolsPos);
+                VerifyArborist(Beside(seen, b.TreePos) && Beside(seen, b.StorePos) &&
+                    Beside(SurveyFrom(owner, floor, b.TreePos, b.ToolsPos), b.ToolsPos),
+                    "It is too far to walk from the chests");
+                batch = b;
+            });
+            return (batch, batch.TreePos, "Timber harvest ordered.");
+        }
+
+        static bool Beside(Dictionary<BlockPos, int> floor, BlockPos at) => BlockFacing.HORIZONTALS.Any(f => floor.ContainsKey(at.AddCopy(f)));
+
+        // What someone who works at this place can walk to.
+        Dictionary<BlockPos, int> SurveyFrom(IPlayer owner, Dictionary<BlockPos, int> floor, BlockPos at, params BlockPos[] targets) =>
+            BlockFacing.HORIZONTALS.Select(f => at.AddCopy(f)).FirstOrDefault(floor.ContainsKey) is { } stand ?
+                SurveyFloor(owner, targets.Length > 0 ? targets : null, stand) : new();
+
+        // How many trunk blocks fall with the one at this place.
+        int TrunkSize(BlockPos at) => World.GetItem(new AssetLocation("game:axe-felling-copper")) is ItemAxe axe ?
+            axe.FindTree(World, at, out _, out _).Distinct().Count(p => IsMarkedWood(World.BlockAccessor.GetBlock(p))) : 0;
+
+        // The lowest trunk block of every grown tree beside a place where the villager can stand.
+        IEnumerable<BlockPos> Trunks(IEnumerable<BlockPos> floor)
+        {
+            var map = World.BlockAccessor;
+            return floor.SelectMany(stand => BlockFacing.HORIZONTALS.Select(f => stand.AddCopy(f))).Distinct()
+                .Where(p => IsMarkedWood(map.GetBlock(p)) &&
+                    map.GetBlock(p.DownCopy()).BlockMaterial is EnumBlockMaterial.Soil or EnumBlockMaterial.Sand or EnumBlockMaterial.Gravel).ToArray();
+        }
+
+        // Trees only touch what grows or lies there by itself. Anything else may be held up by the tree, or hold it.
+        bool TouchesBuilding(BlockPos at)
+        {
+            var map = World.BlockAccessor;
+            return IsMarkedWood(map.GetBlock(at)) && BlockFacing.ALLFACES.Select(f => map.GetBlock(at.AddCopy(f))).Any(n =>
+                n.Id != 0 && !n.IsLiquid() && !IsMarkedWood(n) && !(n.BlockMaterial is EnumBlockMaterial.Leaves or EnumBlockMaterial.Plant or
+                    EnumBlockMaterial.Soil or EnumBlockMaterial.Sand or EnumBlockMaterial.Gravel or EnumBlockMaterial.Snow or
+                    EnumBlockMaterial.Ice || (n.BlockMaterial == EnumBlockMaterial.Stone &&
+                    (n.Code.Path.StartsWith("rock-", StringComparison.Ordinal) || n.Code.Path.StartsWith("loose", StringComparison.Ordinal)))));
         }
 
         BlockPos ArboristSite(ArboristBatch b, string target) => target switch
@@ -152,7 +164,7 @@ namespace VillageSample
                 {
                     if (a.Choice == null)
                     {
-                        VerifyArborist(ReferenceEquals(Storehouse(World, b.ToolsPos, owner), b.Tools) &&
+                        VerifyArborist(ReferenceEquals(Storehouse(World, b.ToolsPos, owner), b.Supply) &&
                             ReferenceEquals(Storehouse(World, b.StorePos, owner), b.Store), "Chests changed");
                         SurveyTrade(a,owner,Society.Actions.ArboristSitesForOrder(),name => ArboristSite(b, name));
                         a.Choice = Task.Run(() => a.Engine.NextArborist(b.Ticket, b.Stage));
@@ -226,18 +238,18 @@ namespace VillageSample
                     Write("activity", "Taking copper felling axe");
                     if (a.Time < 1f) return false;
                     var tools = Storehouse(World, b.ToolsPos, owner);
-                    VerifyArborist(ReferenceEquals(tools, b.Tools) && ReferenceEquals(tools[0].Itemstack, b.Axe) &&
+                    VerifyArborist(ReferenceEquals(tools, b.Supply) && ReferenceEquals(b.From(0).Itemstack, b.Axe) &&
                         pack.All(s => s.Empty), "Check felling axe and pack");
-                    var treeCheck = InspectMarkedTree(owner, b.TreePos, tools[0].Itemstack);
+                    var treeCheck = InspectMarkedTree(owner, b.TreePos, b.From(0).Itemstack);
                     VerifyArborist(SameTreeSet(b.TreeBlocks, treeCheck.Blocks) && treeCheck.WoodBlocks == b.WoodBlocks &&
                         treeCheck.BaseCode == b.BaseCode, "Marked tree changed");
                     Write("unsettled", a.Intent.Token);
-                    VerifyArborist(tools[0].TryPutInto(World, pack[0], 1) == 1 && !pack[0].Empty &&
+                    VerifyArborist(b.From(0).TryPutInto(World, pack[0], 1) == 1 && !pack[0].Empty &&
                         pack[0].StackSize == 1 && pack[0].Itemstack.Collectible.Code.ToString() == "game:axe-felling-copper" &&
                         pack[0].Itemstack.Collectible.GetRemainingDurability(pack[0].Itemstack) == b.StartDurability &&
-                        tools[0].Empty, "Cannot equip copper felling axe");
+                        b.From(0).Empty, "Cannot equip copper felling axe");
                     b.Axe = pack[0].Itemstack;
-                    tools[0].MarkDirty();
+                    b.From(0).MarkDirty();
                     pack[0].MarkDirty();
                     Carrier().storeInv();
                     World.BlockAccessor.GetBlockEntity(b.ToolsPos).MarkDirty(true);
@@ -315,18 +327,18 @@ namespace VillageSample
                     Write("activity", "Returning copper felling axe");
                     if (a.Time < 1f) return false;
                     var destTools = Storehouse(World, b.ToolsPos, owner);
-                    VerifyArborist(ReferenceEquals(destTools, b.Tools) && destTools[0].Empty &&
+                    VerifyArborist(ReferenceEquals(destTools, b.Supply) && b.From(0).Empty &&
                         ReferenceEquals(pack[0].Itemstack, b.Axe), "Tool slot unavailable for return");
                     Write("unsettled", a.Intent.Token);
-                    VerifyArborist(pack[0].TryPutInto(World, destTools[0], 1) == 1 &&
-                        !destTools[0].Empty && destTools[0].StackSize == 1 &&
-                        destTools[0].Itemstack.Collectible.Code.ToString() == "game:axe-felling-copper" &&
+                    VerifyArborist(pack[0].TryPutInto(World, b.From(0), 1) == 1 &&
+                        !b.From(0).Empty && b.From(0).StackSize == 1 &&
+                        b.From(0).Itemstack.Collectible.Code.ToString() == "game:axe-felling-copper" &&
                         pack[0].Empty &&
-                        destTools[0].Itemstack.Collectible.GetRemainingDurability(destTools[0].Itemstack) == b.StartDurability - b.WoodBlocks,
+                        b.From(0).Itemstack.Collectible.GetRemainingDurability(b.From(0).Itemstack) == b.StartDurability - b.WoodBlocks,
                         "Unconfirmed axe return");
-                    b.Axe = destTools[0].Itemstack;
+                    b.Axe = b.From(0).Itemstack;
                     pack[0].MarkDirty();
-                    destTools[0].MarkDirty();
+                    b.From(0).MarkDirty();
                     Carrier().storeInv();
                     World.BlockAccessor.GetBlockEntity(b.ToolsPos).MarkDirty(true);
                     return true;

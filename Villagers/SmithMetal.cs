@@ -43,25 +43,26 @@ namespace VillageSample
                     string[] codes={"firewood","charcoal","nugget-nativecopper","firestarter","tongs","crucible-blue-fired"};
                     int[] counts={1,10,20,1,1,1};
                     int needed=pack[3].Empty ? 6 : 3;
-                    for(int i=0;i<needed;i++) RequireGoods(box[i],codes[i],counts[i]);
-                    for(int i=0;i<needed;i++) TransferGoods(box[i],pack[i],counts[i]);
+                    for(int i=0;i<needed;i++) RequireGoods(box[b.Slots[i]],codes[i],counts[i]);
+                    for(int i=0;i<needed;i++) TransferGoods(box[b.Slots[i]],pack[i],counts[i]);
                     break;
                 case "smelt": return SmeltCopper(a,b);
                 case "cast": return CastCopper(b);
                 case "equip":
                     Write("activity","Taking the workshop hammer");
                     if (a.Time<1) return false;
-                    RequireGoods(box[0],"hammer-copper");
-                    VerifySmith(box[0].Itemstack.Collectible.GetRemainingDurability(box[0].Itemstack)>38,
+                    var hammer=box[b.Slots[6]];
+                    RequireGoods(hammer,"hammer-copper");
+                    VerifySmith(hammer.Itemstack.Collectible.GetRemainingDurability(hammer.Itemstack)>38,
                         "Need a serviceable smith hammer");
-                    TransferGoods(box[0],pack[0]);
+                    TransferGoods(hammer,pack[0]);
                     break;
                 case "heat": return HeatCopper(a,b);
                 case "shape": return StrikeCopper(b);
                 case "haft":
                     Write("activity","Fitting the copper head to a handle");
                     if (a.Time<2) return false;
-                    HaftHammer(pack,box,who);
+                    HaftHammer(pack,box[b.Slots[6]],box[b.Slots[7]],who);
                     break;
                 case "deposit":
                     Write("activity","Storing the new hammer");

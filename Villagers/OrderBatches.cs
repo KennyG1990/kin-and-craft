@@ -20,11 +20,11 @@ namespace VillageSample
         OrderNote Describe(string duty)
         {
             OrderNote Note(TradeBatch b,(string,BlockPos)[] places,params (string,int)[] counts) => new(duty,b.Ticket,b.Stage,
-                places.ToDictionary(p=>p.Item1,p=>Spot(p.Item2)),counts.ToDictionary(c=>c.Item1,c=>c.Item2));
+                places.ToDictionary(p=>p.Item1,p=>Spot(p.Item2)),counts.ToDictionary(c=>c.Item1,c=>c.Item2)) {Slots=b.Slots};
             return Batch(duty) switch
             {
                 SmithBatch b => new OrderNote(duty,b.Ticket,b.Stage,b.Places.ToDictionary(p=>p.Key,p=>p.Value),
-                    new() {["part"]=b.Part,["strokes"]=b.Blows}),
+                    new() {["part"]=b.Part,["strokes"]=b.Blows}) {Slots=b.Slots},
                 ArboristBatch b => Note(b,new[] {("tools",b.ToolsPos),("tree",b.TreePos),("store",b.StorePos)},
                     ("axe",b.StartDurability),("wood",b.WoodBlocks)) with
                     { Wood=b.BaseCode,Tree=b.TreeBlocks.Select(Spot).ToArray(),Drops=b.SpawnedDropIds.Select(id=>new Fallen(id,"",0)).ToArray() },
@@ -50,7 +50,7 @@ namespace VillageSample
             switch (n.Duty)
             {
                 case "smith":
-                    var smith=new SmithBatch {Ticket=n.Ticket,Stage=n.Stage,Places=n.Places,Pack=pack,
+                    var smith=new SmithBatch {Ticket=n.Ticket,Stage=n.Stage,Slots=n.Slots,Places=n.Places,Pack=pack,
                         Part=n.Count("part"),Blows=n.Count("strokes")};
                     smith.Stations=InspectSmith(smith,owner);
                     smith.Metal=(n.Stage,smith.Part) switch
@@ -65,20 +65,20 @@ namespace VillageSample
                     break;
                 case "arborist":
                     var tools=Chest("tools");
-                    arboristBatch=new ArboristBatch {Ticket=n.Ticket,Stage=n.Stage,Pack=pack,ToolsPos=At("tools"),TreePos=At("tree"),
-                        StorePos=At("store"),Tools=tools,Store=Chest("store"),
-                        Axe=n.Stage is "equip" or "deposit" ? tools[0].Itemstack : pack[0].Itemstack,
+                    arboristBatch=new ArboristBatch {Ticket=n.Ticket,Stage=n.Stage,Slots=n.Slots,Pack=pack,ToolsPos=At("tools"),TreePos=At("tree"),
+                        StorePos=At("store"),Supply=tools,Store=Chest("store"),
+                        Axe=n.Stage is "equip" or "deposit" ? tools[n.Slots[0]].Itemstack : pack[0].Itemstack,
                         StartDurability=n.Count("axe"),WoodBlocks=n.Count("wood"),BaseCode=n.Wood,
                         TreeBlocks=n.Tree.Select(Block).ToArray(),SpawnedDropIds=n.Drops.Select(d=>d.Id).ToHashSet()};
                     break;
                 case "potter":
-                    potterBatch=new PotterBatch {Ticket=n.Ticket,Stage=n.Stage,Pack=pack,SupplyPos=At("supply"),BenchPos=At("bench"),
+                    potterBatch=new PotterBatch {Ticket=n.Ticket,Stage=n.Stage,Slots=n.Slots,Pack=pack,SupplyPos=At("supply"),BenchPos=At("bench"),
                         KilnPos=At("pit"),KilnRimPos=At("kiln"),KilnStandPos=At("stand"),StorePos=At("store"),
                         Supply=Chest("supply"),Store=Chest("store"),StartDurability=n.Count("firestarter"),RecipeId=n.Count("recipe"),
                         ClaySteps=n.Count("strokes")};
                     break;
                 case "glass":
-                    var glass=new GlassBatch {Ticket=n.Ticket,Stage=n.Stage,Pack=pack,SupplyPos=At("supply"),BloomeryPos=At("bloomery"),
+                    var glass=new GlassBatch {Ticket=n.Ticket,Stage=n.Stage,Slots=n.Slots,Pack=pack,SupplyPos=At("supply"),BloomeryPos=At("bloomery"),
                         StorePos=At("store"),Supply=Chest("supply"),Store=Chest("store"),Replacement=n.More,
                         StartFirestarter=n.Count("firestarter"),StartPickaxe=n.Count("pickaxe"),
                         BuiltBase=World.BlockAccessor.GetBlockEntity(At("bloomery")) as BlockEntityBloomery};
@@ -88,15 +88,15 @@ namespace VillageSample
                     glassBatch=glass;
                     break;
                 case "cook":
-                    cookBatch=new CookBatch {Ticket=n.Ticket,Stage=n.Stage,Pack=pack,SupplyPos=At("supply"),FirepitPos=At("firepit"),
+                    cookBatch=new CookBatch {Ticket=n.Ticket,Stage=n.Stage,Slots=n.Slots,Pack=pack,SupplyPos=At("supply"),FirepitPos=At("firepit"),
                         StorePos=At("store"),Supply=Chest("supply"),Store=Chest("store"),StartFirestarter=n.Count("firestarter")};
                     break;
                 case "baker":
                     var supply=Chest("supply");
-                    bakerBatch=new BakerBatch {Ticket=n.Ticket,Stage=n.Stage,Pack=pack,SupplyPos=At("supply"),OvenPos=At("oven"),
+                    bakerBatch=new BakerBatch {Ticket=n.Ticket,Stage=n.Stage,Slots=n.Slots,Pack=pack,SupplyPos=At("supply"),OvenPos=At("oven"),
                         StorePos=At("store"),Supply=supply,Store=Chest("store"),StartFirestarter=n.Count("firestarter"),
-                        StartWaterCount=n.Count("water"),ReserveCount=n.Count("reserve"),Working=supply[1].Itemstack,
-                        Reserve=n.More ? supply[4].Itemstack : null};
+                        StartWaterCount=n.Count("water"),ReserveCount=n.Count("reserve"),Working=supply[n.Slots[1]].Itemstack,
+                        Reserve=n.More ? supply[n.Slots[4]].Itemstack : null};
                     break;
             }
         }

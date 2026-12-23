@@ -27,7 +27,9 @@ namespace VillageSample
         abstract class TradeBatch
         {
             internal string Ticket,Stage;
-            internal IInventory Pack;
+            internal IInventory Pack,Supply;
+            internal int[] Slots; // Where the goods of the trade lie, in its order.
+            internal ItemSlot From(int good) => Supply[Slots[good]];
             internal float Last;
             internal virtual string Step => OrderNote.StepOf(Stage,0,0);
         }
@@ -311,13 +313,13 @@ namespace VillageSample
             World.BlockAccessor.GetBlockEntity(r.Chest).MarkDirty(true);
         }
 
-        // The trades expect their goods in the first slots of a chest, so anything else goes to the last free one.
+        // Back to its own slot if that is free. Anything else goes on a stack of the same, or to the last free slot.
         ItemSlot Shelf(OrderNote note,BlockPos chest,IPlayer owner,int carried,ItemSlot goods)
         {
             if (Storehouse(World,chest,owner) is not { } box) return null;
             bool Fits(ItemSlot s) => s.CanTakeFrom(goods) && (s.Empty || s.GetRemainingSlotSpace(goods.Itemstack)>0);
             if (note.Home(carried,SmithCode(goods)) is { } home && Block(note.Places[home.Site]).Equals(chest) &&
-                home.Slot<box.Count && Fits(box[home.Slot])) return box[home.Slot];
+                home.Slot>=0 && home.Slot<box.Count && Fits(box[home.Slot])) return box[home.Slot];
             return box.FirstOrDefault(s=>!s.Empty && Fits(s)) ?? box.LastOrDefault(Fits);
         }
 

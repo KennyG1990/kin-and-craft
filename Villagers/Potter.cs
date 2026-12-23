@@ -31,7 +31,7 @@ namespace VillageSample
         sealed class PotterBatch : TradeBatch
         {
             internal BlockPos SupplyPos, BenchPos, KilnPos, KilnRimPos, KilnStandPos, StorePos;
-            internal IInventory Supply, Store;
+            internal IInventory Store;
             internal int StartDurability, RecipeId, ClaySteps;
             internal override string Step => OrderNote.StepOf(Stage, 0, ClaySteps);
         }
@@ -53,8 +53,15 @@ namespace VillageSample
                 world.Claims.TestAccess(owner, pos, EnumBlockAccessFlags.BuildOrBreak) != EnumWorldAccessResponse.Granted ||
                 world.Claims.TestAccess(owner, pos.UpCopy(), EnumBlockAccessFlags.BuildOrBreak) != EnumWorldAccessResponse.Granted)
                 return false;
+            return KilnShape(world, pos) && FindKilnStand(world, pos) != null && ClearKilnSurround(world,pos);
+        }
+
+        // An empty pit of one block that a pit kiln can be built in.
+        static bool KilnShape(IWorldAccessor world, BlockPos pos)
+        {
+            var map = world.BlockAccessor;
             var pitKiln = world.GetBlock(new AssetLocation("game:pitkiln"));
-            if (pitKiln == null || map.GetBlock(pos).Id != 0 || map.GetBlockEntity(pos) != null ||
+            if (pitKiln == null || map.GetChunkAtBlockPos(pos) == null || map.GetBlock(pos).Id != 0 || map.GetBlockEntity(pos) != null ||
                 map.GetBlock(pos, 2).BlockId != 0 || map.GetBlock(pos.UpCopy()).Replaceable < 6000)
                 return false;
             foreach (var face in BlockFacing.HORIZONTALS.Append(BlockFacing.DOWN))
@@ -66,7 +73,7 @@ namespace VillageSample
                     block.GetCombustibleProperties(world, null, wall) != null)
                     return false;
             }
-            return FindKilnStand(world, pos) != null && ClearKilnSurround(world,pos);
+            return true;
         }
 
         // The flame is one cell above the pit. Native spread can enter a
@@ -93,7 +100,7 @@ namespace VillageSample
             return true;
         }
 
-        static (BlockPos Rim, BlockPos Stand)? FindKilnStand(IWorldAccessor world, BlockPos pos)
+        static (BlockPos Rim, BlockPos Stand)? FindKilnStand(IWorldAccessor world, BlockPos pos, System.Func<BlockPos, bool> reached = null)
         {
             var map = world.BlockAccessor;
             bool Walkable(BlockPos cell) =>
@@ -103,7 +110,7 @@ namespace VillageSample
             {
                 var rim = pos.UpCopy().AddCopy(face);
                 var stand = rim.AddCopy(face);
-                if (Walkable(rim) && Walkable(stand)) return (rim, stand);
+                if (Walkable(rim) && Walkable(stand) && reached?.Invoke(stand) != false) return (rim, stand);
             }
             return null;
         }
@@ -132,71 +139,46 @@ namespace VillageSample
             to.MarkDirty();
         }
 
-        internal string StartPotter(IPlayer owner, BlockPos supplyPos, IInventory supply, BlockPos benchPos, BlockPos kilnPos, BlockPos storePos, IInventory store)
+        (TradeBatch, BlockPos, string) PlanPotter(Trade trade, IPlayer owner, Site centre, IReadOnlyDictionary<string, Site> chosen)
         {
-            string busy = CannotStart("potter");
-            VerifyPotter(busy == null, busy);
-            VerifyPotter(supplyPos != null && benchPos != null && kilnPos != null && storePos != null &&
-                !supplyPos.Equals(storePos), "Potter unavailable");
             VerifyPotter(ClayNextLayerMethod != null && ClayRemoveMethod != null && ClayAddMethod != null && KilnStageField != null,
                 "Clayforming or pit kiln API changed");
-            VerifyPotter(ReferenceEquals(Storehouse(World, supplyPos, owner), supply) && supply.Count >= 5 &&
-                ReferenceEquals(Storehouse(World, storePos, owner), store) && !ReservedMill(kilnPos),
-                "Check supply and store chests");
-            var existingPack = GetBehavior<EntityBehaviorVillagerInv>()?.Inventory;
-            VerifyPotter(existingPack == null || (existingPack.Count == 6 && existingPack.All(s => s.Empty)),
-                "Need six free pack slots");
-
-            RequireStack(supply[0], "clay-blue", 1, "Need blue clay in slot 1 of supply chest");
-            var recipe = FindBowlRecipe(supply[0].Itemstack);
-            VerifyPotter(recipe != null, "Missing clayforming bowl recipe");
-            RequireStack(supply[1], "drygrass", 10, "Need at least 10 dry grass in slot 2 of supply chest");
-            RequireStack(supply[2], "stick", 8, "Need at least 8 sticks in slot 3 of supply chest");
-            RequireStack(supply[3], "firewood", 4, "Need at least 4 firewood in slot 4 of supply chest");
-            RequireStack(supply[4], "firestarter", 1, "Place one firestarter in slot 5 of supply chest");
-            var starter = supply[4].Itemstack;
-            int starterDur = starter.Collectible.GetRemainingDurability(starter);
-            VerifyPotter(supply[4].StackSize == 1 && starterDur > 1, "Replace worn firestarter");
-
-            var map = World.BlockAccessor;
-            VerifyPotter(benchPos.dimension == 0 && map.GetChunkAtBlockPos(benchPos) != null &&
-                MayHandle(World, benchPos, owner) &&
-                World.Claims.TestAccess(owner, benchPos, EnumBlockAccessFlags.BuildOrBreak) == EnumWorldAccessResponse.Granted &&
-                map.GetBlock(benchPos).Id == 0 && map.GetBlockEntity(benchPos) == null &&
-                map.GetBlock(benchPos.DownCopy()).SideSolid[BlockFacing.UP.Index] &&
-                BlockFacing.HORIZONTALS.Any(f => Footing(benchPos.AddCopy(f))),
-                "Choose a clear clayforming surface with standing room");
-            VerifyPotter(ValidKilnPit(World, kilnPos, owner), "Invalid pit kiln site");
-            var standInfo = FindKilnStand(World, kilnPos) ?? throw new InvalidOperationException("No standing space near pit kiln");
-            VerifyPotter(store.Any(s => s.Empty && !store.PutLocked), "Store needs a free slot for fired pottery");
-
-            var pack = Carrier().Inventory;
-            var batch = new PotterBatch
+            PotterBatch batch = null;
+            var floor = SurveyFloor(owner);
+            Search(trade, owner, centre, chosen, at =>
             {
-                Ticket = Guid.NewGuid().ToString("N"),
-                Stage = "gather",
-                SupplyPos = supplyPos.Copy(),
-                BenchPos = benchPos.Copy(),
-                KilnPos = kilnPos.Copy(),
-                KilnRimPos = standInfo.Rim.Copy(),
-                KilnStandPos = standInfo.Stand.Copy(),
-                StorePos = storePos.Copy(),
-                Supply = supply,
-                Store = store,
-                Pack = pack,
-                StartDurability = starterDur,
-                RecipeId = recipe.RecipeId
-            };
-            AssignDuty(kilnPos, owner, "potter");
-            potterBatch = batch;
-            Write("potterOrder", batch.Ticket);
-            Write("result", "");
-            Write("potterProblem", "");
-            Stat("claySteps", 0);
-            BeginExecution("potter",batch.Ticket,owner.PlayerUID);
-            KeepOrder("potter");
-            return "Pottery ordered. " + batch.Ticket;
+                var b = new PotterBatch { Stage = "gather", Slots = at.Slots, SupplyPos = Block(at.Places["supply"]),
+                    BenchPos = Block(at.Places["bench"]), KilnPos = Block(at.Places["kiln"]).DownCopy(), StorePos = Block(at.Places["store"]) };
+                b.Supply = Storehouse(World, b.SupplyPos, owner);
+                b.Store = Storehouse(World, b.StorePos, owner);
+                var recipe = FindBowlRecipe(b.From(0).Itemstack);
+                VerifyPotter(recipe != null, "Missing clayforming bowl recipe");
+                b.RecipeId = recipe.RecipeId;
+                var starter = b.From(4);
+                VerifyPotter(starter.StackSize == 1, "Place a single firestarter");
+                b.StartDurability = starter.Itemstack.Collectible.GetRemainingDurability(starter.Itemstack);
+                VerifyPotter(World.Claims.TestAccess(owner, b.BenchPos, EnumBlockAccessFlags.BuildOrBreak) == EnumWorldAccessResponse.Granted &&
+                    Footing(b.BenchPos) && World.BlockAccessor.GetBlockEntity(b.BenchPos) == null,
+                    "Choose a clear clayforming surface with standing room");
+                VerifyPotter(ValidKilnPit(World, b.KilnPos, owner), "Invalid pit kiln site");
+                (b.KilnRimPos, b.KilnStandPos) = FindKilnStand(World, b.KilnPos, floor.ContainsKey) ??
+                    throw new InvalidOperationException("No standing space near pit kiln");
+                batch = b;
+            });
+            return (batch, batch.KilnPos, "Pottery ordered.");
         }
+
+        // The flame cells above every empty one block pit that can be reached. They are level with the floor.
+        IEnumerable<BlockPos> KilnPits(IEnumerable<BlockPos> floor) => floor.SelectMany(stand =>
+            BlockFacing.HORIZONTALS.Where(f => Footing(stand.AddCopy(f))).Select(f => stand.AddCopy(f, 2)))
+            .Distinct().Where(flame => KilnShape(World, flame.DownCopy())).ToArray();
+
+        // Why a pit cannot be fired now, or null.
+        string KilnBusy(BlockPos pit, IPlayer owner) =>
+            !ClearKilnSurround(World, pit) ? "too close to something that burns" :
+            !KilnCoveredForShift(World, pit, Membership.For((ICoreServerAPI)Api)?.Agreement(this)) ?
+                "open to the rain. A fire that burns overnight needs shelter" :
+            !ValidKilnPit(World, pit, owner) ? "locked or not yours to use" : null;
 
         BlockPos PotterSite(PotterBatch b, string target) => target switch
         {
@@ -311,23 +293,23 @@ namespace VillageSample
                     VerifyPotter(KilnCoveredForShift(World, b.KilnPos, a.Engine.Survey.Grant), KilnCoverRequired);
                     var supply = Storehouse(World, b.SupplyPos, owner);
                     VerifyPotter(ReferenceEquals(supply, b.Supply) && pack.All(s => s.Empty), "Check supply chest and pack");
-                    RequireStack(supply[0], "clay-blue", 1, "Missing clay-blue");
-                    RequireStack(supply[1], "drygrass", 10, "Missing drygrass");
-                    RequireStack(supply[2], "stick", 8, "Missing stick");
-                    RequireStack(supply[3], "firewood", 4, "Missing firewood");
-                    RequireStack(supply[4], "firestarter", 1, "Missing firestarter");
-                    VerifyPotter(supply[4].StackSize == 1 &&
-                        supply[4].Itemstack.Collectible.GetRemainingDurability(supply[4].Itemstack) == b.StartDurability,
+                    RequireStack(b.From(0), "clay-blue", 1, "Missing clay-blue");
+                    RequireStack(b.From(1), "drygrass", 10, "Missing drygrass");
+                    RequireStack(b.From(2), "stick", 8, "Missing stick");
+                    RequireStack(b.From(3), "firewood", 4, "Missing firewood");
+                    RequireStack(b.From(4), "firestarter", 1, "Missing firestarter");
+                    VerifyPotter(b.From(4).StackSize == 1 &&
+                        b.From(4).Itemstack.Collectible.GetRemainingDurability(b.From(4).Itemstack) == b.StartDurability,
                         "Firestarter changed before gather");
                     Write("unsettled", a.Intent.Token);
-                    TransferPotter(World, supply[0], pack[0], 1, "clay-blue", "Cannot take blue clay");
-                    TransferPotter(World, supply[1], pack[1], 10, "drygrass", "Cannot take dry grass");
-                    TransferPotter(World, supply[2], pack[2], 8, "stick", "Cannot take sticks");
-                    TransferPotter(World, supply[3], pack[3], 4, "firewood", "Cannot take firewood");
-                    TransferPotter(World, supply[4], pack[4], 1, "firestarter", "Cannot take firestarter");
+                    TransferPotter(World, b.From(0), pack[0], 1, "clay-blue", "Cannot take blue clay");
+                    TransferPotter(World, b.From(1), pack[1], 10, "drygrass", "Cannot take dry grass");
+                    TransferPotter(World, b.From(2), pack[2], 8, "stick", "Cannot take sticks");
+                    TransferPotter(World, b.From(3), pack[3], 4, "firewood", "Cannot take firewood");
+                    TransferPotter(World, b.From(4), pack[4], 1, "firestarter", "Cannot take firestarter");
                     VerifyPotter(!pack[4].Empty && pack[4].StackSize == 1 &&
                         pack[4].Itemstack.Collectible.GetRemainingDurability(pack[4].Itemstack) == b.StartDurability &&
-                        supply[4].Empty, "Cannot verify gathered firestarter");
+                        b.From(4).Empty, "Cannot verify gathered firestarter");
                     Carrier().storeInv();
                     World.BlockAccessor.GetBlockEntity(b.SupplyPos).MarkDirty(true);
                     return true;
@@ -517,12 +499,12 @@ namespace VillageSample
                     Write("activity", "Returning firestarter to supply chest");
                     if (a.Time < 1f) return false;
                     var destSupply = Storehouse(World, b.SupplyPos, owner);
-                    VerifyPotter(ReferenceEquals(destSupply, b.Supply) && destSupply[4].Empty, "Supply firestarter slot occupied");
+                    VerifyPotter(ReferenceEquals(destSupply, b.Supply) && b.From(4).Empty, "Supply firestarter slot occupied");
                     RequireStack(pack[4], "firestarter", 1, "Missing carried firestarter");
                     Write("unsettled", a.Intent.Token);
-                    TransferPotter(World, pack[4], destSupply[4], 1, "firestarter", "Cannot return firestarter");
+                    TransferPotter(World, pack[4], b.From(4), 1, "firestarter", "Cannot return firestarter");
                     VerifyPotter(pack[4].Empty &&
-                        destSupply[4].Itemstack.Collectible.GetRemainingDurability(destSupply[4].Itemstack) == b.StartDurability - 1,
+                        b.From(4).Itemstack.Collectible.GetRemainingDurability(b.From(4).Itemstack) == b.StartDurability - 1,
                         "Unconfirmed firestarter return wear");
                     Carrier().storeInv();
                     World.BlockAccessor.GetBlockEntity(b.SupplyPos).MarkDirty(true);

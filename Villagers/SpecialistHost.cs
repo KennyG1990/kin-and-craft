@@ -26,9 +26,9 @@ namespace VillageSample
         // Observable floor distances only. A threshold that this resident cannot operate is
         // not an exit. The native traverser and door checks validate each physical journey.
         // It ends once every target is found. Without targets it covers all it can.
-        Dictionary<BlockPos,int> SurveyFloor(IPlayer owner,IEnumerable<BlockPos> targets=null)
+        Dictionary<BlockPos,int> SurveyFloor(IPlayer owner,IEnumerable<BlockPos> targets=null,BlockPos from=null)
         {
-            var start=Pos.AsBlockPos;
+            var start=from ?? Pos.AsBlockPos;
             var distance=new Dictionary<BlockPos,int>();
             var queue=new PriorityQueue<(BlockPos Cell,int Cost),int>();
             var missing=targets?.ToHashSet();

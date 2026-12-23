@@ -4,10 +4,8 @@ This is an isolated Villagers trial for [#23](https://github.com/KennyG1990/vs-v
 It requires the approved test world. A player save cannot start this order.
 
 Bera works at the nearest anvil in the village that has a forge, a firepit, an ingot mold and
-three chests within 12 blocks on the same floor. She knows a chest by its first slots: 1 firewood,
-10 charcoal and 20 native copper nuggets are the supplies, and a copper hammer and one stick are
-the tool chest. The store is another chest with a free slot. An empty one comes first, and a chest
-that stands closer to another anvil is left alone.
+her chests within 12 blocks on the same floor. She [finds them herself](workplaces.md) by what
+is in them. A chest that stands closer to another anvil is left alone.
 
 Bera skips anything that is warm, full, locked, open, needed by another villager's running order or
 out of reach on foot. If no workshop can be used, the order is refused and says why for the two

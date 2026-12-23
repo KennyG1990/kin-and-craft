@@ -6,13 +6,6 @@ internal static class SmithTests
     {
         string Id()=>Guid.NewGuid().ToString("N");
         string ticket=Id();
-        string next=Id();
-        check(SmithRequest.Matches("",null),"first smith order");
-        check(!SmithRequest.Matches("",ticket),"no predecessor on a new smith");
-        check(!SmithRequest.Matches(ticket,null),"initial command replay");
-        check(SmithRequest.Matches(ticket,ticket),"explicit next smith batch");
-        check(!SmithRequest.Matches(next,ticket),"stale second request after settlement");
-        check(!SmithRequest.Matches("bad","bad"),"broken saved ticket");
         using var sim=await SpecialistTests.Hire("smith",ticket);
         foreach(var pair in new[]{"gather/yard","smelt/fire","cast/mold","equip/bench","heat/forge","shape/anvil","haft/bench","deposit/store"})
         {

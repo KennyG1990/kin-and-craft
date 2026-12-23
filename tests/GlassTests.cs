@@ -7,12 +7,6 @@ internal static class GlassTests
         string Id() => Guid.NewGuid().ToString("N");
         string ticket = Id();
         string next = Id();
-        check(GlassRequest.Matches("", null), "first glass order");
-        check(!GlassRequest.Matches("", ticket), "no predecessor on a new glassmaker");
-        check(!GlassRequest.Matches(ticket, null), "initial glass command replay");
-        check(GlassRequest.Matches(ticket, ticket), "explicit next glass batch");
-        check(!GlassRequest.Matches(next, ticket), "stale second glass request after settlement");
-        check(!GlassRequest.Matches("bad", "bad"), "broken saved glass ticket");
 
         using var sim = await SpecialistTests.Hire("glass",ticket);
         foreach (var pair in new[] { "gather/supply", "load/bloomery", "fire/bloomery", "break_bloomery/bloomery", "collect/bloomery", "stow_tool/supply", "deposit/store" })

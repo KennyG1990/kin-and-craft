@@ -6,15 +6,8 @@ internal static class CookBakerTests
     {
         string Id() => Guid.NewGuid().ToString("N");
 
-        // Cook request matching and full Society Sim cooking timeline
+        // Full Society Sim cooking timeline
         string cookTicket = Id();
-        string cookNext = Id();
-        check(CookRequest.Matches("", null), "first cook order");
-        check(!CookRequest.Matches("", cookTicket), "no predecessor on a new cook");
-        check(!CookRequest.Matches(cookTicket, null), "initial cook command replay");
-        check(CookRequest.Matches(cookTicket, cookTicket), "explicit next cook batch");
-        check(!CookRequest.Matches(cookNext, cookTicket), "stale second cook request after settlement");
-        check(!CookRequest.Matches("bad", "bad"), "broken saved cook ticket");
 
         using (var sim = await SpecialistTests.Hire("cook",cookTicket))
         {
@@ -52,15 +45,9 @@ internal static class CookBakerTests
             check(await fullCook.Settle(deposit, false, 2) == "declined", "cook full store declined");
         }
 
-        // Baker request matching and full Society Sim baking timeline
+        // Full Society Sim baking timeline
         string bakerTicket = Id();
         string bakerNext = Id();
-        check(BakerRequest.Matches("", null), "first baker order");
-        check(!BakerRequest.Matches("", bakerTicket), "no predecessor on a new baker");
-        check(!BakerRequest.Matches(bakerTicket, null), "initial baker command replay");
-        check(BakerRequest.Matches(bakerTicket, bakerTicket), "explicit next baker batch");
-        check(!BakerRequest.Matches(bakerNext, bakerTicket), "stale second baker request after settlement");
-        check(!BakerRequest.Matches("bad", "bad"), "broken saved baker ticket");
 
         using (var sim = await SpecialistTests.Hire("baker",bakerTicket))
         {

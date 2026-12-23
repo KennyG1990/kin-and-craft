@@ -82,22 +82,24 @@ namespace VillageSample
             return true;
         }
 
-        void HaftHammer(IInventory pack,IInventory bench,IPlayer who)
+        void HaftHammer(IInventory pack,ItemSlot place,ItemSlot handles,IPlayer who)
         {
             RequireGoods(pack[2],"hammerhead-copper");
-            RequireGoods(bench[1],"stick");
+            RequireGoods(handles,"stick");
             RequireGoods(pack[0],"hammer-copper");
-            VerifySmith(bench[0].Empty && bench[1].StackSize==1,"Check the tool bench");
-            ItemSlot[] grid={new DummySlot(pack[2].Itemstack.Clone()),new DummySlot(bench[1].Itemstack.Clone())};
+            VerifySmith(place.Empty,"Check the tool bench");
+            var handle=handles.Itemstack.Clone();
+            handle.StackSize=1;
+            ItemSlot[] grid={new DummySlot(pack[2].Itemstack.Clone()),new DummySlot(handle)};
             var recipe=World.GridRecipes.Single(r=>r.Enabled && r.Width==1 && r.Height==2 &&
                 r.Output?.Code?.ToString()=="game:hammer-copper" && r.Output.Quantity==1 &&
                 r.RequiresTrait==null && r.Matches(who,World,grid,1));
             var output=recipe.Output.ResolvedItemStack.Clone();
             VerifySmith(output.StackSize==1 && output.Collectible.Code.ToString()=="game:hammer-copper" &&
                 recipe.ConsumeInput(who,grid,1) && grid.All(s=>s.Empty),"Handle recipe changed");
-            TransferGoods(pack[0],bench[0]);
-            bench[1].TakeOut(1);
-            bench[1].MarkDirty();
+            TransferGoods(pack[0],place);
+            handles.TakeOut(1);
+            handles.MarkDirty();
             pack[2].Itemstack=output;
             pack[2].MarkDirty();
         }

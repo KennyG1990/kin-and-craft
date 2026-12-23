@@ -4,10 +4,11 @@ using System.Linq;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
+using Vintagestory.GameContent;
 
 namespace VillageTestSite
 {
-    // Builds what the live trials need: a bed, and a small pine with two chests or a smith's workshop.
+    // Builds what the live trials need: a bed, and the workplace of one trade.
     // It works only in the disposable world of this run.
     public sealed class Site : ModSystem
     {
@@ -34,10 +35,11 @@ namespace VillageTestSite
                 "clear" => Clear(api.World),
                 "smithy" => Bed(api.World) ?? Smithy(api.World, new BlockPos(512076, 3, 512021, 0), (x, z) => (x, z), true),
                 // The same workshop somewhere else and turned a quarter. The smith already carries the tools.
-                "second" => Smithy(api.World, new BlockPos(512052, 3, 512030, 0), (x, z) => (-z, x), false),
+                "second" => Smithy(api.World, new BlockPos(512064, 3, 512028, 0), (x, z) => (-z, x), false),
+                "cook" or "baker" or "potter" or "glass" => Bed(api.World) ?? Workplace(api.World, op),
                 "wall" => Wall(api.World, true),
                 "open" => Wall(api.World, false),
-                _ => TextCommandResult.Error("Use build, plant, clear, smithy, second, wall or open.")
+                _ => TextCommandResult.Error("Use build, plant, clear, smithy, second, cook, baker, potter, glass, wall or open.")
             };
         }
 
@@ -65,6 +67,32 @@ namespace VillageTestSite
                 Stock(world, bench, "hammer-copper:1 stick:1") ?? TextCommandResult.Success("Site ready.");
         }
 
+        // One station with its supplies in any order, an empty chest, and a nearer chest with other things in it.
+        static TextCommandResult Workplace(IWorldAccessor world, string trade)
+        {
+            var main = new BlockPos(512074, 3, 512014, 0);
+            BlockPos supply = main.AddCopy(3, 0, -2), other = main.AddCopy(1, 0, -3), store = main.AddCopy(-3, 0, -3);
+            var plan = new List<(BlockPos, string)> { (supply, "chest-south"), (other, "chest-south"), (store, "chest-south") };
+            var (stations, goods) = trade switch
+            {
+                "cook" => ("firepit-cold", "- firestarter:1 grain-spelt:6 - firewood:5 bowl-blue-fired:1 claypot-blue-fired:1"),
+                "baker" => ("clayoven-south", "firewood:6 - firestarter:1 woodbucket:1:500 stick:3 flour-spelt:2"),
+                "glass" => ("bloomerybase-north bloomerychimney", "pickaxe-copper:1 charcoal:3 - firestarter:1 ore-quartz:5"),
+                _ => ("", "firestarter:1 - stick:12 firewood:6 drygrass:16 clay-blue:4")
+            };
+            foreach (var (code, up) in stations.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select((c, i) => (c, i)))
+                plan.Add((main.UpCopy(up), code));
+            if (trade == "potter")
+            {
+                // A pit in the ground, and a stone roof that keeps the rain off the fire.
+                world.BlockAccessor.SetBlock(0, main.DownCopy());
+                for (int x = -1; x <= 1; x++)
+                    for (int z = -1; z <= 1; z++) plan.Add((main.AddCopy(x, 4, z), "rock-granite"));
+            }
+            return Place(world, plan, false) ?? Stock(world, supply, goods) ?? Stock(world, other, "stone-granite:1 stick:1") ??
+                TextCommandResult.Success("Site ready.");
+        }
+
         // Stones on all sides of the first workshop's store chest, or none.
         static TextCommandResult Wall(IWorldAccessor world, bool closed)
         {
@@ -75,18 +103,23 @@ namespace VillageTestSite
             return TextCommandResult.Success("Site ready.");
         }
 
-        // One stack in each slot, in order.
+        // One stack in each slot, in order. A dash leaves a slot empty, and a third part fills a bucket with water.
         static TextCommandResult Stock(IWorldAccessor world, BlockPos at, string goods)
         {
             if (world.BlockAccessor.GetBlockEntity(at) is not IBlockEntityContainer box) return TextCommandResult.Error("No chest at " + at);
-            int slot = 0;
-            foreach (var (code, count) in goods.Split(' ').Select(g => (g.Split(':')[0], int.Parse(g.Split(':')[1]))))
+            int slot = -1;
+            foreach (var parts in goods.Split(' ').Select(g => g.Split(':')))
             {
-                var name = new AssetLocation("game", code);
+                slot++;
+                if (parts[0] == "-") continue;
+                var name = new AssetLocation("game", parts[0]);
                 CollectibleObject item = (CollectibleObject)world.GetItem(name) ?? world.GetBlock(name);
-                if (item == null || item.Id == 0) return TextCommandResult.Error("Unknown item " + code);
-                box.Inventory[slot].Itemstack = new ItemStack(item, count);
-                box.Inventory[slot++].MarkDirty();
+                if (item == null || item.Id == 0) return TextCommandResult.Error("Unknown item " + parts[0]);
+                var stack = new ItemStack(item, int.Parse(parts[1]));
+                if (parts.Length > 2) ((BlockLiquidContainerBase)stack.Block).SetContent(stack,
+                    new ItemStack(world.GetItem(new AssetLocation("game", "waterportion")), int.Parse(parts[2])));
+                box.Inventory[slot].Itemstack = stack;
+                box.Inventory[slot].MarkDirty();
             }
             world.BlockAccessor.GetBlockEntity(at).MarkDirty(true);
             return null;

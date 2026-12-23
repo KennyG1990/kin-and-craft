@@ -25,7 +25,7 @@ namespace VillageSample
         sealed class GlassBatch : TradeBatch
         {
             internal BlockPos SupplyPos, BloomeryPos, StorePos;
-            internal IInventory Supply, Store;
+            internal IInventory Store;
             internal int StartFirestarter, StartPickaxe;
             internal bool Replacement;
             internal BlockEntityBloomery BuiltBase;
@@ -74,80 +74,60 @@ namespace VillageSample
             to.MarkDirty();
         }
 
-        internal string StartGlass(IPlayer owner, BlockPos supplyPos, IInventory supply, BlockPos bloomeryPos, BlockPos storePos, IInventory store)
+        (TradeBatch, BlockPos, string) PlanGlass(Trade trade, IPlayer owner, Site centre, IReadOnlyDictionary<string, Site> chosen)
         {
-            string busy = CannotStart("glass");
-            VerifyGlass(busy == null, busy);
-            VerifyGlass(supplyPos != null && bloomeryPos != null && storePos != null &&
-                !supplyPos.Equals(storePos), "Glassmaker unavailable");
             VerifyGlass(BloomeryInvField != null && BloomeryUntilField != null, "Bloomery API changed");
-            VerifyGlass(ReferenceEquals(Storehouse(World, supplyPos, owner), supply) && supply.Count >= 4 &&
-                ReferenceEquals(Storehouse(World, storePos, owner), store) && !ReservedMill(bloomeryPos),
-                "Check supply and store chests");
-            var existingPack = GetBehavior<EntityBehaviorVillagerInv>()?.Inventory;
-            VerifyGlass(existingPack == null || (existingPack.Count == 6 && existingPack.All(s => s.Empty)),
-                "Need six free pack slots");
-
-            RequireGlassStack(supply[0], "ore-quartz", 4, "Need at least 4 quartz in slot 1 of supply chest");
-            var quartzCombust = supply[0].Itemstack.Collectible.GetCombustibleProperties(World, supply[0].Itemstack, null);
-            VerifyGlass(quartzCombust != null &&
-                quartzCombust.MeltingPoint >= BlockEntityBloomery.MinTemp &&
-                quartzCombust.MeltingPoint < BlockEntityBloomery.MaxTemp &&
-                quartzCombust.SmeltedRatio == 4 &&
-                quartzCombust.SmeltedStack?.ResolvedItemstack?.Collectible?.Code?.ToString() == "game:glass-plain" &&
-                quartzCombust.SmeltedStack.ResolvedItemstack.StackSize == 2,
-                "Invalid quartz bloomery smelting specification");
-
-            RequireGlassStack(supply[1], "charcoal", 1, "Need charcoal in slot 2 of supply chest");
-            var fuelCombust = supply[1].Itemstack.Collectible.GetCombustibleProperties(World, supply[1].Itemstack, null);
-            VerifyGlass(fuelCombust != null && fuelCombust.BurnTemperature >= 1200 && fuelCombust.BurnDuration > 30f,
-                "Invalid charcoal bloomery fuel specification");
-
-            RequireGlassStack(supply[2], "firestarter", 1, "Place one firestarter in slot 3 of supply chest");
-            var starter = supply[2].Itemstack;
-            int starterDur = starter.Collectible.GetRemainingDurability(starter);
-            VerifyGlass(supply[2].StackSize == 1 && starterDur > 1, "Replace worn firestarter");
-
-            RequireGlassStack(supply[3], "pickaxe-copper", 1, "Place one copper pickaxe in slot 4 of supply chest");
-            var pick = supply[3].Itemstack;
-            int pickDur = pick.Collectible.GetRemainingDurability(pick);
-            VerifyGlass(supply[3].StackSize == 1 && pickDur > 1, "Replace worn copper pickaxe");
-
-            bool rebuild = !ValidBloomery(World,bloomeryPos,owner);
-            if (rebuild)
+            GlassBatch batch = null;
+            void Check(Found at, bool rebuild)
             {
-                VerifyGlass(SpentSite(bloomeryPos,owner),"Choose the clear floor of the last spent bloomery");
-                CheckBrickSupply(supply);
+                var b = new GlassBatch { Replacement = rebuild, Stage = rebuild ? "take_bricks" : "gather", Slots = at.Slots,
+                    SupplyPos = Block(at.Places["supply"]), BloomeryPos = Block(at.Places["bloomery"]), StorePos = Block(at.Places["store"]) };
+                b.Supply = Storehouse(World, b.SupplyPos, owner);
+                b.Store = Storehouse(World, b.StorePos, owner);
+                ItemSlot quartz = b.From(0), fuel = b.From(1), starter = b.From(2), pick = b.From(3), bricks = b.From(4);
+                var quartzCombust = quartz.Itemstack.Collectible.GetCombustibleProperties(World, quartz.Itemstack, null);
+                VerifyGlass(quartzCombust != null &&
+                    quartzCombust.MeltingPoint >= BlockEntityBloomery.MinTemp &&
+                    quartzCombust.MeltingPoint < BlockEntityBloomery.MaxTemp &&
+                    quartzCombust.SmeltedRatio == 4 &&
+                    quartzCombust.SmeltedStack?.ResolvedItemstack?.Collectible?.Code?.ToString() == "game:glass-plain" &&
+                    quartzCombust.SmeltedStack.ResolvedItemstack.StackSize == 2,
+                    "Invalid quartz bloomery smelting specification");
+                var fuelCombust = fuel.Itemstack.Collectible.GetCombustibleProperties(World, fuel.Itemstack, null);
+                VerifyGlass(fuelCombust != null && fuelCombust.BurnTemperature >= 1200 && fuelCombust.BurnDuration > 30f,
+                    "Invalid charcoal bloomery fuel specification");
+                VerifyGlass(starter.StackSize == 1 && pick.StackSize == 1, "Place a single firestarter and copper pickaxe");
+                VerifyGlass(bricks.Empty || bricks.StackSize - (rebuild ? 12 : 0) + 12 <= bricks.Itemstack.Collectible.MaxStackSize,
+                    "Leave room for twelve recovered firebricks");
+                VerifyGlass(rebuild ? SpentSite(b.BloomeryPos, owner) : ValidBloomery(World, b.BloomeryPos, owner),
+                    "Choose an empty, unlit bloomery with a chimney and standing room");
+                b.StartFirestarter = starter.Itemstack.Collectible.GetRemainingDurability(starter.Itemstack);
+                b.StartPickaxe = pick.Itemstack.Collectible.GetRemainingDurability(pick.Itemstack);
+                batch = b;
             }
-            VerifyGlass(supply.Count>=5 && (supply[4].Empty ||
-                supply[4].Itemstack.Collectible.Code.ToString()=="game:burnedbrick-fire" &&
-                supply[4].StackSize-(rebuild?12:0)+12<=supply[4].Itemstack.Collectible.MaxStackSize),
-                "Leave room for recovered firebricks in supply slot 5");
-            VerifyGlass(store.Any(s => s.Empty) && !store.PutLocked, "Store needs a free slot for glass");
-
-            var pack = Carrier().Inventory;
-            var batch = new GlassBatch
+            // Breaking the bloomery is part of the work. When there is no other, they build a new one in its place.
+            var last = LastBloomery();
+            var pick = chosen.GetValueOrDefault("bloomery");
+            bool spent = last != null && (pick == null || pick == Spot(last)) && SpentSite(last, owner);
+            string problem = null;
+            if (!spent || pick == null)
             {
-                Ticket = Guid.NewGuid().ToString("N"),
-                Replacement = rebuild,
-                Stage = rebuild ? "take_bricks" : "gather",
-                SupplyPos = supplyPos.Copy(),
-                BloomeryPos = bloomeryPos.Copy(),
-                StorePos = storePos.Copy(),
-                Supply = supply,
-                Store = store,
-                Pack = pack,
-                StartFirestarter = starterDur,
-                StartPickaxe = pickDur
-            };
-            AssignDuty(bloomeryPos, owner, "glass");
-            glassBatch = batch;
-            Write("glassOrder", batch.Ticket);
-            Write("result", "");
-            Write("glassProblem", "");
-            BeginExecution("glass",batch.Ticket,owner.PlayerUID);
-            KeepOrder("glass");
-            return "Glassmaking ordered. " + batch.Ticket;
+                try { Search(trade, owner, centre, chosen, at => Check(at, false)); }
+                catch (InvalidOperationException e) when (spent) { problem = e.Message; }
+            }
+            if (batch == null)
+            {
+                try
+                {
+                    Search(trade.With(12, "burnedbrick-fire") with { Kind = "spent", Name = "place of the last bloomery" },
+                        owner, centre, chosen, at => Check(at, true));
+                }
+                catch (InvalidOperationException e) when (problem != null && problem != $"This village has no {trade.Name}.")
+                {
+                    throw new InvalidOperationException(problem + " " + e.Message);
+                }
+            }
+            return (batch, batch.BloomeryPos, "Glassmaking ordered.");
         }
 
         BlockPos GlassSite(GlassBatch b, string target) => target switch
@@ -264,27 +244,27 @@ namespace VillageSample
                     if (a.Time < 1f) return false;
                     var supply = Storehouse(World, b.SupplyPos, owner);
                     VerifyGlass(ReferenceEquals(supply, b.Supply) && pack.All(s => s.Empty), "Check supply chest and pack");
-                    RequireGlassStack(supply[0], "ore-quartz", 4, "Missing quartz");
-                    RequireGlassStack(supply[1], "charcoal", 1, "Missing charcoal");
-                    RequireGlassStack(supply[2], "firestarter", 1, "Missing firestarter");
-                    RequireGlassStack(supply[3], "pickaxe-copper", 1, "Missing copper pickaxe");
-                    VerifyGlass(supply[2].StackSize == 1 &&
-                        supply[2].Itemstack.Collectible.GetRemainingDurability(supply[2].Itemstack) == b.StartFirestarter,
+                    RequireGlassStack(b.From(0), "ore-quartz", 4, "Missing quartz");
+                    RequireGlassStack(b.From(1), "charcoal", 1, "Missing charcoal");
+                    RequireGlassStack(b.From(2), "firestarter", 1, "Missing firestarter");
+                    RequireGlassStack(b.From(3), "pickaxe-copper", 1, "Missing copper pickaxe");
+                    VerifyGlass(b.From(2).StackSize == 1 &&
+                        b.From(2).Itemstack.Collectible.GetRemainingDurability(b.From(2).Itemstack) == b.StartFirestarter,
                         "Firestarter changed before gather");
-                    VerifyGlass(supply[3].StackSize == 1 &&
-                        supply[3].Itemstack.Collectible.GetRemainingDurability(supply[3].Itemstack) == b.StartPickaxe,
+                    VerifyGlass(b.From(3).StackSize == 1 &&
+                        b.From(3).Itemstack.Collectible.GetRemainingDurability(b.From(3).Itemstack) == b.StartPickaxe,
                         "Copper pickaxe changed before gather");
                     Write("unsettled", a.Intent.Token);
-                    TransferGlass(World, supply[0], pack[0], 4, "ore-quartz", "Cannot take quartz");
-                    TransferGlass(World, supply[1], pack[1], 1, "charcoal", "Cannot take charcoal");
-                    TransferGlass(World, supply[2], pack[2], 1, "firestarter", "Cannot take firestarter");
-                    TransferGlass(World, supply[3], pack[3], 1, "pickaxe-copper", "Cannot take copper pickaxe");
+                    TransferGlass(World, b.From(0), pack[0], 4, "ore-quartz", "Cannot take quartz");
+                    TransferGlass(World, b.From(1), pack[1], 1, "charcoal", "Cannot take charcoal");
+                    TransferGlass(World, b.From(2), pack[2], 1, "firestarter", "Cannot take firestarter");
+                    TransferGlass(World, b.From(3), pack[3], 1, "pickaxe-copper", "Cannot take copper pickaxe");
                     VerifyGlass(!pack[2].Empty && pack[2].StackSize == 1 &&
                         pack[2].Itemstack.Collectible.GetRemainingDurability(pack[2].Itemstack) == b.StartFirestarter &&
-                        supply[2].Empty, "Cannot verify gathered firestarter");
+                        b.From(2).Empty, "Cannot verify gathered firestarter");
                     VerifyGlass(!pack[3].Empty && pack[3].StackSize == 1 &&
                         pack[3].Itemstack.Collectible.GetRemainingDurability(pack[3].Itemstack) == b.StartPickaxe &&
-                        supply[3].Empty, "Cannot verify gathered copper pickaxe");
+                        b.From(3).Empty, "Cannot verify gathered copper pickaxe");
                     Carrier().storeInv();
                     map.GetBlockEntity(b.SupplyPos).MarkDirty(true);
                     return true;
@@ -389,27 +369,27 @@ namespace VillageSample
                     Write("activity", "Returning firestarter and copper pickaxe");
                     if (a.Time < 1f) return false;
                     var destSupply = Storehouse(World, b.SupplyPos, owner);
-                    VerifyGlass(ReferenceEquals(destSupply, b.Supply) && destSupply[2].Empty && destSupply[3].Empty,
+                    VerifyGlass(ReferenceEquals(destSupply, b.Supply) && b.From(2).Empty && b.From(3).Empty,
                         "Supply tool slots occupied");
                     RequireGlassStack(pack[2], "firestarter", 1, "Missing carried firestarter");
                     RequireGlassStack(pack[3], "pickaxe-copper", 1, "Missing carried copper pickaxe");
                     var bricks = pack[5].StackSize;
                     RequireGlassStack(pack[5],"burnedbrick-fire",1,"Missing recovered firebricks");
-                    int priorBricks=destSupply[4].StackSize;
-                    VerifyGlass(destSupply[4].CanTakeFrom(pack[5]) &&
-                        destSupply[4].GetRemainingSlotSpace(pack[5].Itemstack)>=bricks,
-                        "No room to return firebricks in slot 5");
+                    int priorBricks=b.From(4).StackSize;
+                    VerifyGlass(b.From(4).CanTakeFrom(pack[5]) &&
+                        b.From(4).GetRemainingSlotSpace(pack[5].Itemstack)>=bricks,
+                        "No room to return the firebricks");
                     Write("unsettled", a.Intent.Token);
-                    VerifyGlass(pack[5].TryPutInto(World,destSupply[4],bricks)==bricks && pack[5].Empty &&
-                        destSupply[4].StackSize==priorBricks+bricks,"Check recovered brick transfer");
+                    VerifyGlass(pack[5].TryPutInto(World,b.From(4),bricks)==bricks && pack[5].Empty &&
+                        b.From(4).StackSize==priorBricks+bricks,"Check recovered brick transfer");
                     pack[5].MarkDirty();
-                    destSupply[4].MarkDirty();
+                    b.From(4).MarkDirty();
                     Stat("glassBricks",bricks);
-                    TransferGlass(World, pack[2], destSupply[2], 1, "firestarter", "Cannot return firestarter");
-                    TransferGlass(World, pack[3], destSupply[3], 1, "pickaxe-copper", "Cannot return copper pickaxe");
+                    TransferGlass(World, pack[2], b.From(2), 1, "firestarter", "Cannot return firestarter");
+                    TransferGlass(World, pack[3], b.From(3), 1, "pickaxe-copper", "Cannot return copper pickaxe");
                     VerifyGlass(pack[2].Empty && pack[3].Empty &&
-                        destSupply[2].Itemstack.Collectible.GetRemainingDurability(destSupply[2].Itemstack) == b.StartFirestarter - 1 &&
-                        destSupply[3].Itemstack.Collectible.GetRemainingDurability(destSupply[3].Itemstack) == b.StartPickaxe - 1,
+                        b.From(2).Itemstack.Collectible.GetRemainingDurability(b.From(2).Itemstack) == b.StartFirestarter - 1 &&
+                        b.From(3).Itemstack.Collectible.GetRemainingDurability(b.From(3).Itemstack) == b.StartPickaxe - 1,
                         "Unconfirmed tool return durability");
                     Carrier().storeInv();
                     map.GetBlockEntity(b.SupplyPos).MarkDirty(true);

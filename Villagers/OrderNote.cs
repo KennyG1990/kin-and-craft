@@ -4,6 +4,14 @@ using System.Text.Json;
 
 namespace VillageSample
 {
+    // Compare with the last accepted order, even after it settles. A delayed retry must never use up another
+    // batch. Permission remains a separate check.
+    internal static class OrderRequest
+    {
+        internal static bool Matches(string current,string previous) =>
+            current=="" ? previous==null : Guid.TryParseExact(current,"N",out _) && current==previous;
+    }
+
     internal sealed record Fallen(long Id,string Code,int Count);
 
     // #155. What a villager remembers of a running trade order. It is saved with them and changes in the same
@@ -12,6 +20,7 @@ namespace VillageSample
     {
         public bool Done {get;init;} // Delivered. Only the simulation may not know yet.
         public bool More {get;init;} // A new bloomery or fresh water comes first.
+        public int[] Slots {get;init;} // Where the goods lay in their chests, in the order of the trade.
         public string Wood {get;init;}
         public Site[] Tree {get;init;}
         public Fallen[] Drops {get;init;}
@@ -27,37 +36,30 @@ namespace VillageSample
             try
             {
                 var note=JsonSerializer.Deserialize<OrderNote>(saved);
-                return note is {Stage:not null,Places:not null,Counts:not null} && Supplies.ContainsKey(note.Duty??"") &&
-                    Guid.TryParseExact(note.Ticket,"N",out _) ? note : null;
+                if (note is not {Stage:not null,Places:not null,Counts:not null} || !Trade.All.TryGetValue(note.Duty??"",out var trade) ||
+                    !Guid.TryParseExact(note.Ticket,"N",out _)) return null;
+                // Before #158 the goods lay in the first slots, in the order of the trade. The fifth slot held bricks or water.
+                note=note.Slots!=null ? note : note with {Slots=note.Duty=="smith" ? new[] {0,1,2,3,4,5,0,1} : new[] {0,1,2,3,4}};
+                return note.Slots.Length>=trade.Goods.Length ? note : null;
             }
             catch (JsonException) { return null; }
         }
 
-        // The chest each trade takes its goods from, and what lies in which slot.
-        static readonly Dictionary<string,(string Site,string[] Goods)> Supplies=new()
-        {
-            ["smith"]=("yard",new[]{"firewood","charcoal","nugget-nativecopper","firestarter","tongs","crucible-blue-fired"}),
-            ["arborist"]=("tools",new[]{"axe-felling-copper"}),
-            ["potter"]=("supply",new[]{"clay-blue","drygrass","stick","firewood","firestarter"}),
-            ["glass"]=("supply",new[]{"ore-quartz","charcoal","firestarter","pickaxe-copper","burnedbrick-fire"}),
-            ["cook"]=("supply",new[]{"claypot-blue-fired","bowl-blue-fired","grain-spelt","firewood","firestarter"}),
-            ["baker"]=("supply",new[]{"flour-spelt","woodbucket","firewood","firestarter"})
-        };
-
-        // Where the goods in one slot of the pack came from. Null for something they made.
+        // Where the goods in one slot of the pack belong. Null for something they made. The slot is -1 when they
+        // brought it along, and then any slot of that chest will do.
         internal (string Site,int Slot)? Home(int carried,string code)
         {
-            if (Duty=="smith" && carried==0 && code=="game:hammer-copper") return ("bench",0);
-            var (site,goods)=Supplies[Duty];
-            int slot=Array.FindIndex(goods,g=>"game:"+g==code);
-            return slot<0 ? null : (site,slot);
+            var goods=Trade.All[Duty].Goods;
+            int i=Array.FindIndex(goods,g=>"game:"+g.Code==code);
+            // The smith makes the same kind of hammer that they borrowed.
+            return i<0 || (Duty=="smith" && code=="game:hammer-copper" && carried!=0) ? null : (goods[i].Place,Slots[i]);
         }
 
         // The next slot of the pack to empty, or -1. A smith keeps a complete set of tools for the next order.
         internal int NextToPutAway(IReadOnlyList<string> pack)
         {
             bool keeps=Duty=="smith" && pack.Count==6;
-            for (int i=3;keeps && i<6;i++) keeps=pack[i]=="game:"+Supplies["smith"].Goods[i];
+            for (int i=3;keeps && i<6;i++) keeps=pack[i]=="game:"+Trade.All["smith"].Goods[i].Code;
             for (int i=0;i<(keeps ? 3 : pack.Count);i++) if (pack[i]!=null) return i;
             return -1;
         }

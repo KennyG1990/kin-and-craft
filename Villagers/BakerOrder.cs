@@ -5,14 +5,6 @@ using System.Threading.Tasks;
 
 namespace VillageSample
 {
-    // Compare with the last accepted order so a delayed replay cannot start another batch.
-    internal static class BakerRequest
-    {
-        internal static bool Matches(string current, string previous) =>
-            current == "" ? previous == null :
-                Guid.TryParseExact(current, "N", out _) && current == previous;
-    }
-
     internal sealed partial class Society
     {
         internal sealed partial class Actions

@@ -6,13 +6,6 @@ internal static class PotterTests
     {
         string Id() => Guid.NewGuid().ToString("N");
         string ticket = Id();
-        string next = Id();
-        check(PotterRequest.Matches("", null), "first potter order");
-        check(!PotterRequest.Matches("", ticket), "no predecessor on a new potter");
-        check(!PotterRequest.Matches(ticket, null), "initial potter command replay");
-        check(PotterRequest.Matches(ticket, ticket), "explicit next potter batch");
-        check(!PotterRequest.Matches(next, ticket), "stale second potter request after settlement");
-        check(!PotterRequest.Matches("bad", "bad"), "broken saved potter ticket");
 
         using var sim = await SpecialistTests.Hire("potter",ticket);
         foreach (var pair in new[] { "gather/supply", "form/bench", "build_kiln/kiln", "fire/kiln", "retrieve/kiln", "stow_tool/supply", "deposit/store" })

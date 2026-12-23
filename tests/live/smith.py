@@ -15,10 +15,10 @@ from editor import ROOT, Refused, Session, wait
 from timber import beside, hire, picture, receipts, resident
 
 PERSON = "villagersample:resident-bera"
-# Site.cs builds the workshops at these places.
-STORES = (512078, 3, 512017), (512056, 3, 512032)
-STANDS = (512072.5, 3, 512024.5), (512057.5, 3, 512027.5)
-LOOKS = (512076.5, 4, 512021.5), (512052.5, 4, 512030.5)
+# Site.cs builds the workshops at these places. The second is near enough to be seen from the first (#156).
+STORES = (512078, 3, 512017), (512068, 3, 512030)
+STANDS = (512072.5, 3, 512024.5), (512069.5, 3, 512025.5)
+LOOKS = (512076.5, 4, 512021.5), (512064.5, 4, 512028.5)
 WORK = ["gather", "smelt", "cast", "equip", "heat", "shape", "haft", "deposit"]
 
 

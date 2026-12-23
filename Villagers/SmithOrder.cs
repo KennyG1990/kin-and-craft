@@ -5,15 +5,6 @@ using System.Threading.Tasks;
 
 namespace VillageSample
 {
-    // Compare with the last accepted command, even after it settles. A delayed
-    // retry must never consume another batch. Permission remains a separate check.
-    internal static class SmithRequest
-    {
-        internal static bool Matches(string current,string previous) =>
-            current=="" ? previous==null :
-                Guid.TryParseExact(current,"N",out _) && current==previous;
-    }
-
     internal sealed partial class Society
     {
         internal sealed partial class Actions

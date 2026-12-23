@@ -12,6 +12,14 @@ namespace VillageSample
         static string GlassLocation(BlockPos p,string ticket) =>
             $"{ticket}/{p.dimension}/{p.X}/{p.Y}/{p.Z}";
 
+        // Where this villager broke their last bloomery, or null.
+        BlockPos LastBloomery()
+        {
+            var at=Read("glassSite").Split('/');
+            return at.Length==5 && int.TryParse(at[1],out int d) && int.TryParse(at[2],out int x) && int.TryParse(at[3],out int y) &&
+                int.TryParse(at[4],out int z) ? new BlockPos(x,y,z,d) : null;
+        }
+
         internal bool SpentSite(BlockPos p,IPlayer owner) =>
             p!=null && Read("glassOrder")!="" && Read("job")=="done" &&
             Read("glassSite")==GlassLocation(p,Read("glassOrder")) && BuildableGlass(p,owner,false);
@@ -38,12 +46,6 @@ namespace VillageSample
             return !World.GetEntitiesAround(p.ToVec3d().Add(.5,1,.5),2,3,
                 e=>e is EntityAgent && e.Alive && e.Pos.Dimension==p.dimension &&
                 e.CollisionBox!=null && volume.Intersects(e.CollisionBox,e.Pos.X-p.X,e.Pos.Y-p.Y,e.Pos.Z-p.Z)).Any();
-        }
-
-        static void CheckBrickSupply(IInventory store)
-        {
-            VerifyGlass(store.Count>=5,"Need a firebrick supply slot");
-            RequireGlassStack(store[4],"burnedbrick-fire",12,"Need 12 firebricks in supply slot 5 to rebuild");
         }
 
         void MakeGlassPart(Execution a,GlassBatch b,IPlayer owner,bool chimney)
@@ -115,9 +117,9 @@ namespace VillageSample
             {
                 VerifyGlass(ReferenceEquals(Storehouse(World,b.SupplyPos,owner),b.Supply) &&
                     b.Pack.All(s=>s.Empty),"Supply or pack changed");
-                CheckBrickSupply(b.Supply);
+                RequireGlassStack(b.From(4),"burnedbrick-fire",12,"Need 12 firebricks to rebuild");
                 Write("unsettled",a.Intent.Token);
-                TransferGlass(World,b.Supply[4],b.Pack[5],12,"burnedbrick-fire","Check brick withdrawal");
+                TransferGlass(World,b.From(4),b.Pack[5],12,"burnedbrick-fire","Check brick withdrawal");
                 World.BlockAccessor.GetBlockEntity(b.SupplyPos).MarkDirty(true);
             }
             else if(b.Stage is "craft_base" or "craft_chimney") MakeGlassPart(a,b,owner,chimney);

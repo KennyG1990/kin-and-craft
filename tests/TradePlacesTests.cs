@@ -1,0 +1,323 @@
+using VillageSample;
+
+// #144, #158. A villager works at any workplace in the village, and finds the goods in any slot.
+static class TradePlacesTests
+{
+    static string Id() => Guid.NewGuid().ToString("N");
+    static Stock[] Box(string goods,int slots=16) => goods.Split(' ',StringSplitOptions.RemoveEmptyEntries).Select(g=>g.Split(':'))
+        .Select(g=>g[0]=="" ? default : new Stock("game:"+g[0],int.Parse(g[1]),g.Length>2 ? int.Parse(g[2]) : int.MaxValue,g.Length>3 ? g[3] : null))
+        .Concat(Enumerable.Repeat(default(Stock),slots)).Take(slots).ToArray();
+    static readonly Stock[] Supplies=Box("firewood:1 charcoal:10 nugget-nativecopper:20 firestarter:1:9 tongs:1:9 crucible-blue-fired:1"),
+        Tools=Box("hammer-copper:1:99 stick:1"), Empty=Box(""), Axe=Box(":0 axe-felling-copper:1");
+    // The workshop every earlier trial used, measured from its anvil.
+    static readonly (string Place,string Kind,int X,int Z,Stock[] Goods)[] Oak={
+        ("anvil","anvil",0,0,null),("forge","forge",-2,0,null),("mold","mold",-2,-1,null),("fire","firepit",-2,-2,null),
+        ("yard","chest",-1,-8,Supplies),("bench","chest",1,0,Tools),("store","chest",2,-4,Empty)};
+    static readonly Site OakAnvil=new(512049,4,512032,0);
+
+    static Part[] Shop(Site anvil,Func<int,int,(int X,int Z)> turn=null,params string[] without) =>
+        Oak.Where(p=>!without.Contains(p.Place)).Select(p=>
+        {
+            var (x,z)=turn?.Invoke(p.X,p.Z) ?? (p.X,p.Z);
+            return new Part(p.Kind,anvil with {X=anvil.X+x,Z=anvil.Z+z},null,p.Goods);
+        }).ToArray();
+    static string Where(Site at) => $"{at.X}/{at.Z}";
+    static (IReadOnlyDictionary<string,Site> Places,string Problem) Find(Site from,IEnumerable<Part> parts,
+        Func<IReadOnlyDictionary<string,Site>,string> look=null)
+    {
+        var (found,problem)=TradePlaces.Find(from,Trade.All["smith"],parts,Where,null,look==null ? null : f=>look(f.Places));
+        return (found?.Places,problem);
+    }
+    static Part[] Change(Part[] shop,string place,Func<Part,Part> with) =>
+        shop.Select((p,i)=>Oak[i].Place==place ? with(p) : p).ToArray();
+    static bool Is(IReadOnlyDictionary<string,Site> found,Part[] shop) => found!=null && found.Count==7 &&
+        Oak.Select((p,i)=>found[p.Place]==shop[i].At).All(x=>x);
+
+    internal static async Task Run(Action<bool,string> check)
+    {
+        var door=new Site(512040,4,512020,0);
+        var oak=Shop(OakAnvil);
+        var found=Find(door,oak.Reverse()).Places;
+        check(Is(found,oak) && found["yard"]==new Site(512048,4,512024,0) && found["store"]==new Site(512051,4,512028,0) &&
+            found["fire"]==new Site(512047,4,512030,0) && found["bench"]==new Site(512050,4,512032,0),"the first workshop is found where it always was");
+
+        // The two cells that were written into the code before.
+        var walls=oak.Select(p=>p.At).ToHashSet();
+        bool Floor(Site c) => !walls.Contains(c);
+        var stand=SmithShop.Stand(found["forge"],found["anvil"],Floor);
+        check(stand==(new Site(512048,4,512032,0),new Site(512048,4,512031,0)),"same way around the anvil");
+
+        var turns=new (string Name,Func<int,int,(int,int)> Turn)[] {("moved",(x,z)=>(x,z)),("turned",(x,z)=>(-z,x)),("turned round",(x,z)=>(-x,-z)),("mirrored",(x,z)=>(-x,z))};
+        foreach (var (name,turn) in turns)
+        {
+            var shop=Shop(new Site(-730,112,9004,0),turn);
+            var at=Find(new Site(-700,112,9000,0),shop).Places;
+            var solid=shop.Select(p=>p.At).ToHashSet();
+            check(Is(at,shop),name+" workshop");
+            var (face,aisle)=SmithShop.Stand(at["forge"],at["anvil"],c=>!solid.Contains(c));
+            check(SmithShop.Beside(face,at["anvil"]) && aisle!=null && SmithShop.Beside(aisle,face) &&
+                !SmithShop.Beside(aisle,at["anvil"]) && !solid.Contains(aisle),"a way around the anvil, "+name);
+        }
+
+        // Each missing part is named.
+        foreach (var (place,says) in new[]{("anvil","has no anvil"),("forge","no forge"),("mold","no ingot mold"),("fire","no firepit"),
+            ("yard","1 firewood, 10 charcoal, 20 copper nuggets, 1 firestarter, 1 pair of tongs and 1 crucible"),
+            ("bench","1 copper hammer and 1 stick"),("store","no other chest with a free slot")})
+        {
+            var (none,problem)=Find(door,Shop(OakAnvil,null,place));
+            check(none==null && problem.Contains(says) && (place=="anvil" || problem.Contains("512049/512032")),"without "+place+": "+problem);
+        }
+        check(Find(door,Array.Empty<Part>()).Problem=="This village has no anvil.","an empty village");
+        check(Find(door,oak.Select(p=>p.Kind=="chest" ? p with {Goods=Empty} : p)).Problem.Contains("firewood"),"empty chests are not guessed at");
+        check(Find(door,oak.Select(p=>p.Kind!="chest" ? p : p with {Goods=p.Goods.Select(g=>g.Code==null ? new Stock("game:dirt",1) : g).ToArray()})).Problem.Contains("no other chest with a free slot"),"a full store is refused");
+
+        // The nearest complete one, wherever its parts are listed.
+        var far=Shop(OakAnvil with {X=OakAnvil.X+40});
+        check(Is(Find(door,far.Concat(oak)).Places,oak) && Is(Find(far[0].At,far.Concat(oak)).Places,far),"the nearest of two");
+        check(Is(Find(door,far.Concat(Shop(OakAnvil,null,"forge"))).Places,far),"a complete one before a nearer unfinished one");
+        check(Is(Find(door,far.Concat(Change(oak,"anvil",p=>p with {Busy="in use by another villager"}))).Places,far),"another smith's anvil is left alone");
+        // Not from another floor, too far away or another dimension.
+        foreach (var (name,move) in new (string,Func<Site,Site>)[]{("upstairs",s=>s with {Y=s.Y+4}),("far away",s=>s with {X=s.X-30}),("elsewhere",s=>s with {Dimension=1})})
+            check(Find(door,oak.Select(p=>p.Kind=="forge" ? p with {At=move(p.At)} : p)).Problem?.Contains("no forge")==true,"a forge "+name+" is not used");
+        check(Find(door with {Dimension=1},oak).Problem=="This village has no anvil." && Find(door,oak.Select(p=>p with {At=p.At with {Dimension=1}})).Places==null,"nor an anvil in another dimension");
+        check(Is(Find(new Site(512049,9,512032,0),oak.Concat(Shop(OakAnvil with {X=OakAnvil.X+4,Y=9}))).Places,Shop(OakAnvil with {X=OakAnvil.X+4,Y=9})),"height counts when looking for the nearest");
+        // Exactly twelve blocks belongs to the workshop. One more does not.
+        Site North(int z) => OakAnvil with {Z=OakAnvil.Z-z};
+        check(Is(Find(door,Change(oak,"yard",p=>p with {At=North(12)})).Places,Change(oak,"yard",p=>p with {At=North(12)})) &&
+            Find(door,Change(oak,"yard",p=>p with {At=North(13)})).Problem.Contains("within 12 blocks"),"a workshop reaches twelve blocks");
+
+        // Whatever cannot be used now is passed over, and named when there is nothing else.
+        foreach (var (place,name) in new[]{("forge","forge"),("mold","ingot mold"),("fire","firepit"),("yard","supply chest"),("bench","tool chest"),("store","store chest")})
+        {
+            var held=Change(oak,place,p=>p with {Busy="out of reach"});
+            check(Find(door,held).Problem==$"The {name} near the anvil at 512049/512032 is out of reach.","says what is wrong with the "+name);
+            var spare=held.First(p=>p.Busy!=null) with {Busy=null,At=OakAnvil with {X=OakAnvil.X+5,Z=OakAnvil.Z+5}};
+            check(Find(door,held.Append(spare)).Places?[place]==spare.At,"uses the "+name+" further away instead");
+        }
+        check(Find(door,Change(oak,"anvil",p=>p with {Busy="not empty"})).Problem=="The anvil at 512049/512032 is not empty.","says what is wrong with the anvil");
+        foreach (var (i,says) in new[]{(1,"10 charcoal"),(2,"20 copper nuggets")})
+        {
+            var little=Change(oak,"yard",p=>p with {Goods=Supplies.Select((g,n)=>n==i ? g with {Count=g.Count-1} : g).ToArray()});
+            check(Find(door,little).Problem=="The anvil at 512049/512032 has no complete supply chest. The chest at 512048/512024 still needs "+says+".",
+                "too little: "+says);
+        }
+
+        // The hammer goes into an empty chest, not among another trade's goods or into another workshop.
+        var axes=new Part("chest",OakAnvil with {Z=OakAnvil.Z+1},null,Axe);
+        check(Find(door,oak.Append(axes)).Places["store"]==new Site(512051,4,512028,0),"an empty chest before a nearer one that is used");
+        check(Find(door,Change(oak,"store",p=>p with {Busy="open"}).Append(axes)).Places["store"]==axes.At,"a used one if there is no other");
+        var made=axes with {Goods=Box("hammer-copper:1:99")};
+        check(Find(door,oak.Append(made)).Places["store"]==made.At,"hammers made earlier do not count as used");
+        var next=new Part("anvil",new Site(512053,4,512028,0),"not empty");
+        check(Find(door,oak.Append(next)).Problem.Contains("no other chest"),"a chest that stands closer to another anvil belongs there");
+        check(Is(Find(door,oak.Append(next with {At=next.At with {Y=5}})).Places,oak),"but not to an anvil upstairs");
+
+        // A closer look can refuse a workshop. Then the next one is tried, and both reasons are given.
+        var asked=new List<Site>();
+        string Look(IReadOnlyDictionary<string,Site> at) { asked.Add(at["anvil"]); return at["anvil"]==OakAnvil ? "Replace worn tongs" : null; }
+        check(Is(Find(door,far.Concat(oak),Look).Places,far) && asked.SequenceEqual(new[]{OakAnvil,far[0].At}),"the next workshop when the nearest cannot be used");
+        check(Find(door,oak.Concat(Change(far,"forge",p=>p with {Busy="still burning"})).Concat(Shop(OakAnvil with {X=OakAnvil.X+90},null,"mold")),Look).Problem==
+            "The anvil at 512049/512032 cannot be used yet. Replace worn tongs. The forge near the anvil at 512089/512032 is still burning.","the two nearest are explained");
+
+        Every(check);
+
+        // Where to stand at the forge.
+        Site forge=found["forge"], anvil=found["anvil"], gap=new(512048,4,512032,0);
+        var blocked=new[]{gap with {Z=gap.Z-1},gap with {Z=gap.Z+1}};
+        var other=SmithShop.Stand(forge,anvil,c=>Floor(c) && !blocked.Contains(c));
+        check(other.Face!=null && other.Face!=gap && SmithShop.Beside(other.Face,forge) && other.Aisle==null,"another side of the forge when there is no way around the anvil");
+        check(SmithShop.Stand(forge,anvil,_=>false)==(null,null) && SmithShop.Aisle(gap,anvil,_=>false)==null,"no place to stand is noticed");
+
+        // One smith finishes an order at each of three workshops. In the last one, the tools lie among the supplies.
+        string ticket=Id();
+        using var smith=await SpecialistTests.Hire("smith",ticket);
+        var one=Shop(OakAnvil with {X=OakAnvil.X+70},null,"bench").Select(p=>p.Goods==Supplies ? p with {Goods=Supplies.Take(6).Concat(Tools).ToArray()} : p).ToArray();
+        foreach (var shop in new[]{oak,Shop(new Site(511700,9,511800,0),(x,z)=>(-z,x)),one})
+        {
+            var places=Find(shop[0].At,shop).Places;
+            var terms=smith.Survey.Grant.Terms;
+            using var sim=new Society.Actions(terms.World,terms.Person,ticket) { Survey=smith.Survey with { Sites=
+                smith.Survey.Sites.Select(s=>places.TryGetValue(s.Name,out var at) ? s with {Position=at} : s).ToArray() } };
+            string stage="gather";
+            int steps=0;
+            while (stage!="done" && steps++<40)
+            {
+                var step=await sim.NextSmith(ticket,stage);
+                if (await sim.Settle(step,true,4)!="completed") throw new Exception("Not completed");
+                if (step.Offer.Verb!="walk") stage=stage=="deposit" ? "done" : Society.Actions.SmithOutput(stage);
+            }
+            check(stage=="done",$"order finished at {shop[0].At.X}, {shop[0].At.Z}");
+            ticket=Id();
+        }
+    }
+
+    // The same rules for every trade: a main place, its stations, and its chests a few steps apart.
+    static Part[] Place(Trade trade,Site main,Func<Good,Stock> goods=null)
+    {
+        var parts=new List<Part> {new(trade.Kind,main)};
+        foreach (var (_,kind,_) in trade.Stations) parts.Add(new(kind,main with {X=main.X-parts.Count-1}));
+        foreach (var box in trade.Goods.GroupBy(g=>g.Place))
+            parts.Add(new("chest",main with {X=main.X+parts.Count,Z=main.Z+2},null,
+                box.Select(goods ?? (g=>g.Count<=0 ? default : new("game:"+g.Code,g.Count,g.Uses+1,g.Holds))).Concat(Empty).ToArray()));
+        parts.Add(new("chest",main with {Z=main.Z+6},null,Empty));
+        return parts.ToArray();
+    }
+
+    static void Every(Action<bool,string> check)
+    {
+        Site home=new(40,70,-300,0), main=new(44,70,-296,0), other=main with {X=main.X+60};
+        foreach (var (duty,trade) in Trade.All)
+        {
+            (Found Found,string Problem) Look(IEnumerable<Part> parts,IReadOnlyDictionary<string,Site> chosen=null,Trade with=null) =>
+                TradePlaces.Find(home,with ?? trade,parts,Where,chosen);
+            var shop=Place(trade,main);
+            var stores=shop[^1];
+            var found=Look(shop).Found;
+            check(found!=null && found.Places[trade.Place]==main && found.Places["store"]==stores.At && found.Slots.Length==trade.Goods.Length,duty+" finds a workplace");
+            // Society Sim gets a place for every step of the order.
+            check(Society.Actions.JobOf(duty,Id()).Operations.Select(o=>o.site).Append("store").All(found.Places.ContainsKey),duty+" knows every place of the order");
+
+            // Any slot will do, also behind other things, and each slot is the right one.
+            int first=shop.Length-1-trade.Goods.Select(g=>g.Place).Distinct().Count();
+            var mixed=shop.Select((p,i)=>i<first || i==shop.Length-1 ? p :
+                p with {Goods=new Stock[]{new("game:dirt",64),default}.Concat(p.Goods.Where(g=>g.Code!=null).Reverse()).Concat(Empty).ToArray()}).ToArray();
+            var at=Look(mixed).Found;
+            check(at!=null && trade.Goods.Select((g,i)=>
+            {
+                var slot=mixed.Single(p=>p.At==at.Places[g.Place]).Goods[at.Slots[i]];
+                return g.Count==0 ? slot.Code==null : slot.Code=="game:"+g.Code && slot.Count>=g.Count && slot.Holds==g.Holds;
+            }).All(x=>x) && at.Slots.Distinct().Count()>=trade.Goods.GroupBy(g=>g.Place).Max(g=>g.Count()),duty+" finds the goods in any slot");
+
+            foreach (var gone in trade.Goods.Where(g=>g.Count>0))
+            {
+                Stock All(Good g) => g.Count<=0 ? default : new("game:"+g.Code,g.Count,g.Uses+1,g.Holds);
+                string still=$"still needs {gone.Count} {gone.Name}.";
+                bool alone=trade.Goods.Count(g=>g.Place==gone.Place && g.Count>0)==1;
+                var problem=Look(Place(trade,main,g=>g==gone ? default : All(g))).Problem;
+                check(problem.Contains(alone ? $"has no chest with {gone.Count} {gone.Name}" : still) && problem.Contains(Where(main)),$"{duty} without {gone.Code}: {problem}");
+                if (gone.Uses>0)
+                {
+                    problem=Look(Place(trade,main,g=>g==gone ? All(g) with {Left=gone.Uses} : All(g))).Problem;
+                    check(problem.Contains(gone.Holds!=null ? gone.Name : "a less worn "+gone.Name),$"{duty} with a worn {gone.Code}: {problem}");
+                }
+                check(Look(Place(trade,main,g=>g==gone ? All(g) with {Holds="saltwaterportion"} : All(g))).Found==null,$"{duty} does not use {gone.Code} with something else in it");
+                if (gone.Count>1) check(Look(Place(trade,main,g=>g==gone ? All(g) with {Count=gone.Count-1} : All(g))).Found==null,$"{duty} with too little {gone.Code}");
+            }
+
+            // Two workplaces, and one that cannot be used.
+            var far=Place(trade,other);
+            check(Look(far.Concat(shop)).Found.Places[trade.Place]==main,duty+" takes the nearest of two");
+            for (int i=0;i<shop.Length;i++)
+            {
+                var busy=shop.Select((p,n)=>n==i ? p with {Busy="locked"} : p).ToArray();
+                check(Look(busy).Problem.EndsWith("is locked.") && Look(far.Concat(busy)).Found.Places.Values.All(p=>far.Any(f=>f.At==p)),duty+" passes over a locked "+shop[i].Kind);
+                if (i==0) continue;
+                var up=shop.Select((p,n)=>n==i ? p with {At=p.At with {Y=p.At.Y+1}} : p).ToArray();
+                check(Look(up).Found==null,duty+" stays on the same floor as the "+shop[i].Kind);
+            }
+            check(Look(shop.Select(p=>p==stores ? p with {Goods=Empty.Skip(17-trade.Free).ToArray()} : p)).Problem.Contains("no other chest"),duty+" needs room in the store");
+            check(Look(shop.Select(p=>p==stores ? p with {Goods=Empty.Take(trade.Free).ToArray()} : p)).Found!=null,duty+" needs no more room than that");
+            var usable=stores with {At=stores.At with {Z=stores.At.Z-3},Goods=Box("dirt:1")};
+            check(Look(shop.Append(usable)).Found.Places["store"]==stores.At && Look(shop.Append(usable with {Goods=Box(trade.Makes[0]+"x:1")})).Found.Places["store"]==usable.At,
+                duty+" keeps the store apart from other goods");
+            check(Look(Array.Empty<Part>()).Problem==$"This village has no {trade.Name}.",duty+" without any workplace");
+
+            // The player's own choice is used and nothing else, even when it is further away.
+            var names=new[]{trade.Place,trade.Supply,"store"};
+            var ends=new[]{far[0].At,far[first].At,far[^1].At};
+            Dictionary<string,Site> Chosen(params int[] which) => which.ToDictionary(i=>names[i],i=>ends[i]);
+            check(Look(shop.Concat(far),Chosen(0)).Found.Places[trade.Place]==ends[0],duty+" works where the player points");
+            // Two more chests one step further from this workplace.
+            Part Next(Part p) => p with {At=p.At with {Z=p.At.Z+1}};
+            Part goods=Next(shop[first]), stock=Next(stores);
+            var picked=Look(shop.Append(goods).Append(stock),new Dictionary<string,Site> {[trade.Supply]=goods.At,["store"]=stock.At}).Found;
+            check(picked!=null && picked.Places[trade.Place]==main && picked.Places[trade.Supply]==goods.At && picked.Places["store"]==stock.At,duty+" uses the selected chests");
+            check(Look(shop.Concat(far),Chosen(1,2)).Found.Places[trade.Place]==ends[0],duty+" works where the selected chests are");
+            check(Look(shop.Append(far[first]),new Dictionary<string,Site> {[trade.Supply]=far[first].At}).Problem.Contains($"you chose at {Where(far[first].At)} is not within"),duty+" says that a selected chest is too far away");
+            check(Look(shop.Concat(far.Where(p=>p.At!=ends[2])),Chosen(2)).Problem.Contains($"The store chest you chose at {Where(ends[2])} is gone"),duty+" says that a selected chest is gone");
+            check(Look(shop,Chosen(0)).Problem==$"The {trade.Name} you chose at {Where(ends[0])} is gone or out of reach.",duty+" says that the chosen place is gone");
+            check(Look(shop.Append(Next(stores)),new Dictionary<string,Site> {[trade.Supply]=stock.At}).Problem.Contains($"The chest at {Where(stock.At)} still needs"),duty+" says what a selected chest lacks");
+        }
+
+        // Bricks need room for all twelve that may come back.
+        var glass=Trade.All["glass"];
+        Part[] Bricks(params Stock[] slots) => Place(glass,main).Select(p=>p.Goods==null || p.Goods[0].Code==null ? p :
+            p with {Goods=p.Goods.Where(g=>g.Code!=null && g.Code!="game:burnedbrick-fire").Concat(slots).ToArray()}).ToArray();
+        Stock Pile(int count) => new("game:burnedbrick-fire",count,Room:64-count);
+        check(TradePlaces.Find(home,glass,Bricks(Pile(52),default),Where).Found.Slots[4]==4,"bricks fit on the stack");
+        check(TradePlaces.Find(home,glass,Bricks(Pile(53),default),Where).Found.Slots[4]==5,"bricks go to a free slot when the stack is nearly full");
+        check(TradePlaces.Find(home,glass,Bricks(Pile(53)),Where).Problem.Contains("still needs room for 12 firebricks"),"no room for all bricks");
+
+        // A bigger tree needs a better axe and more room.
+        var arborist=Trade.All["arborist"];
+        var wood=Place(arborist,main);
+        Part Axes(params int[] left) => wood[1] with {Goods=left.Select(l=>new Stock("game:axe-felling-copper",1,l)).Concat(Empty).ToArray()};
+        (Found Found,string Problem) Big(int logs,Part tools,params Part[] stores) =>
+            TradePlaces.Find(home,arborist,new[] {wood[0] with {Order=arborist.Fell(logs)},tools}.Concat(stores),Where);
+        Part Shelf(int free,int z) => wood[2] with {At=main with {Z=main.Z+z},Goods=Empty.Take(free).ToArray()};
+        check(Big(5,Axes(5,99),wood[2]).Found.Slots[0]==1,"a good axe behind a worn one");
+        check(Big(5,Axes(5),wood[2]).Problem.Contains("still needs a less worn copper felling axe"),"an axe that lasts for the whole tree");
+        check(Big(16,Axes(99),Shelf(3,3),Shelf(4,6)).Found.Places["store"].Z==main.Z+3 &&
+            Big(17,Axes(99),Shelf(3,3),Shelf(4,6)).Found.Places["store"].Z==main.Z+6,"a store with room for the whole tree");
+
+        // Goods must lie in one stack.
+        var clay=Place(Trade.All["potter"],main);
+        var split=clay.Select(p=>p.Goods==null || p.Goods[0].Code==null ? p :
+            p with {Goods=p.Goods.Select(g=>g.Code=="game:stick" ? g with {Count=4} : g).Take(5).Append(new Stock("game:stick",4)).ToArray()}).ToArray();
+        check(TradePlaces.Find(home,Trade.All["potter"],split,Where).Problem.Contains("still needs 8 sticks in one stack"),"says that one stack is needed");
+
+        // What is wrong with the store that the player chose.
+        var kitchen=Place(Trade.All["cook"],main);
+        Site supplies=kitchen[1].At, shelf=kitchen[2].At;
+        (Found Found,string Problem) Store(Site at,IEnumerable<Part> parts,bool both=false) => TradePlaces.Find(home,Trade.All["cook"],parts,Where,
+            both ? new Dictionary<string,Site> {["store"]=at,["supply"]=at} : new Dictionary<string,Site> {["store"]=at});
+        check(Store(shelf,kitchen.Select(p=>p.At==shelf ? p with {Goods=Empty.Take(1).ToArray()} : p).Append(kitchen[2] with {At=shelf with {Z=shelf.Z-1}})).Problem==
+            $"The store chest you chose at {Where(shelf)} needs 2 free slots.","says that the chosen store is full");
+        check(Store(supplies,kitchen,true).Problem==$"The store chest you chose at {Where(supplies)} is also the supply chest. Choose another one.","one chest cannot be both");
+        check(Store(supplies,kitchen).Problem==$"The firepit at {Where(main)} has no other supply chest than the store chest you chose at {Where(supplies)}.",
+            "says that the only supplies are in the chosen store");
+        var away=kitchen[2] with {At=shelf with {X=shelf.X+20}};
+        check(Store(away.At,kitchen.Append(away)).Problem==
+            $"The store chest you chose at {Where(away.At)} is not within 12 blocks on the same floor of the firepit at {Where(main)}.","says that a chosen chest is too far away");
+        var twin=kitchen[1] with {At=supplies with {Z=supplies.Z+1}};
+        var kept=Store(supplies,kitchen.Append(twin)).Found;
+        check(kept.Places["store"]==supplies && kept.Places["supply"]==twin.At,"supplies come from another chest than the chosen store");
+        var forge=Shop(OakAnvil);
+        var closer=new Part("anvil",forge[6].At with {X=forge[6].At.X+1});
+        (Found Found,string Problem) At(params (string,Site)[] chosen) =>
+            TradePlaces.Find(OakAnvil,Trade.All["smith"],forge.Append(closer),Where,chosen.ToDictionary(p=>p.Item1,p=>p.Item2));
+        check(At(("anvil",OakAnvil)).Problem.Contains("no other chest") && At(("anvil",OakAnvil),("store",forge[6].At)).Found.Places["store"]==forge[6].At,
+            "a chosen store may stand near another anvil");
+
+        // A locked chest in front of the one that is used. The slots are those of the chest that is used.
+        var cook=Trade.All["cook"];
+        var behind=new Part("chest",kitchen[1].At with {Z=kitchen[1].At.Z+1},null,Box("",3).Concat(kitchen[1].Goods).ToArray());
+        var second=TradePlaces.Find(home,cook,kitchen.Select((p,i)=>i==1 ? p with {Busy="locked"} : p).Append(behind),Where).Found;
+        check(second.Places["supply"]==behind.At && second.Slots.SequenceEqual(new[]{3,4,5,6,7}),"the slots of the chest that is used");
+
+        // A smith who carries the tools needs no others. The slot numbers stay in the order of the trade.
+        var smith=Trade.All["smith"].With(-1,"firestarter","tongs","crucible-blue-fired");
+        var carried=TradePlaces.Find(home,smith,Place(smith,main),Where).Found;
+        check(carried.Slots.SequenceEqual(new[]{0,1,2,-1,-1,-1,0,1}),"a smith brings their own tools");
+        var both=Shop(OakAnvil,null,"yard","bench").Append(new Part("chest",OakAnvil with {X=OakAnvil.X+1},null,Supplies.Take(6).Concat(Tools).ToArray()));
+        var one=TradePlaces.Find(home,Trade.All["smith"],both,Where).Found;
+        check(one.Places["yard"]==one.Places["bench"] && one.Slots.SequenceEqual(new[]{0,1,2,3,4,5,6,7}),"supplies and tools can share a chest");
+
+        // The glassmaker keeps room for the bricks of the bloomery, or needs twelve to build it again.
+        Part[] Kiln(Trade t,string bricks) => Place(t,main).Select(p=>p.Goods==null || p.Goods[0].Code==null ? p :
+            p with {Goods=p.Goods.Where(g=>g.Code!=null && g.Code!="game:burnedbrick-fire").Concat(Box(bricks,1)).ToArray()}).ToArray();
+        check(TradePlaces.Find(home,glass,Kiln(glass,"burnedbrick-fire:3"),Where).Found.Slots[4]==4,"bricks go to the other bricks");
+        check(TradePlaces.Find(home,glass,Kiln(glass,"dirt:3"),Where).Problem.Contains("still needs room for 12 firebricks"),"and need room");
+        var rebuild=glass.With(12,"burnedbrick-fire") with {Kind="spent",Name="place of the last bloomery"};
+        check(TradePlaces.Find(home,rebuild,Kiln(rebuild,"burnedbrick-fire:12"),Where).Found.Slots[4]==4 &&
+            TradePlaces.Find(home,rebuild,Kiln(rebuild,"burnedbrick-fire:11"),Where).Problem.Contains("still needs 12 firebricks"),"twelve bricks for a new bloomery");
+        check(TradePlaces.Find(home,rebuild,Bricks(Pile(64)).Select(p=>p.Kind=="bloomery" ? p with {Kind="spent"} : p),Where).Found!=null,"a full stack of bricks for a new bloomery");
+
+        // Work on the floor goes where there is most space, even if that is further away.
+        var potter=Trade.All["potter"];
+        var pots=Place(potter,main);
+        var tight=new Part("floor",main with {Z=main.Z-1},null,null,2);
+        check(TradePlaces.Find(home,potter,pots.Append(tight),Where).Found.Places["bench"]==pots[1].At,"an open floor before a tight corner");
+        check(TradePlaces.Find(home,potter,pots.Where(p=>p.Kind!="floor").Append(tight),Where).Found.Places["bench"]==tight.At,"a tight corner if there is nothing else");
+    }
+}
