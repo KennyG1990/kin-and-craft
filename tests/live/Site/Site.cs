@@ -7,7 +7,8 @@ using Vintagestory.API.Server;
 
 namespace VillageTestSite
 {
-    // Places a bed, two chests and a small pine for the live trials. It works only in the disposable world of this run.
+    // Builds what the live trials need: a bed, and a small pine with two chests or a smith's workshop.
+    // It works only in the disposable world of this run.
     public sealed class Site : ModSystem
     {
         static readonly BlockPos tools = new(512061, 3, 512017, 0), store = new(512068, 3, 512017, 0),
@@ -30,24 +31,52 @@ namespace VillageTestSite
             {
                 "build" => Build(api.World),
                 "plant" => Plant(api.World),
-                _ => TextCommandResult.Error("Use build or plant.")
+                "smithy" => Bed(api.World) ?? Smithy(api.World, new BlockPos(512076, 3, 512021, 0), (x, z) => (x, z), true),
+                // The same workshop somewhere else and turned a quarter. The smith already carries the tools.
+                "second" => Smithy(api.World, new BlockPos(512052, 3, 512030, 0), (x, z) => (-z, x), false),
+                _ => TextCommandResult.Error("Use build, plant, smithy or second.")
             };
         }
 
         static TextCommandResult Build(IWorldAccessor world)
         {
+            var plan = new List<(BlockPos, string)> { (tools, "chest-south"), (store, "chest-south") };
+            return Bed(world) ?? Place(world, plan, true) ?? Stock(world, tools, "axe-felling-copper:1") ?? Plant(world);
+        }
+
+        static TextCommandResult Bed(IWorldAccessor world) => Place(world, new()
+            { (head, "bed-wood-head-south"), (head.SouthCopy(), "bed-wood-feet-south") }, true);
+
+        // Everything is measured from the anvil.
+        static TextCommandResult Smithy(IWorldAccessor world, BlockPos anvil, System.Func<int, int, (int X, int Z)> turn, bool withTools)
+        {
+            BlockPos At(int x, int z) { var (tx, tz) = turn(x, z); return anvil.AddCopy(tx, 0, tz); }
+            BlockPos yard = At(-1, -8), bench = At(1, 0);
             var plan = new List<(BlockPos, string)>
             {
-                (tools, "chest-south"), (store, "chest-south"), (head, "bed-wood-head-south"), (head.SouthCopy(), "bed-wood-feet-south")
+                (anvil, "anvil-copper"), (At(-2, 0), "forge"), (At(-2, -1), "ingotmold-blue-fired"), (At(-2, -2), "firepit-cold"),
+                (yard, "chest-south"), (bench, "chest-south"), (At(2, -4), "chest-south")
             };
-            if (Place(world, plan, true) is { } problem) return problem;
-            var axe = world.GetItem(new AssetLocation("game:axe-felling-copper"));
-            if (axe == null || world.BlockAccessor.GetBlockEntity(tools) is not IBlockEntityContainer box)
-                return TextCommandResult.Error("Missing axe or chest.");
-            box.Inventory[0].Itemstack = new ItemStack(axe);
-            box.Inventory[0].MarkDirty();
-            world.BlockAccessor.GetBlockEntity(tools).MarkDirty(true);
-            return Plant(world);
+            return Place(world, plan, true) ??
+                Stock(world, yard, "firewood:1 charcoal:10 nugget-nativecopper:20" + (withTools ? " firestarter:1 tongs:1 crucible-blue-fired:1" : "")) ??
+                Stock(world, bench, "hammer-copper:1 stick:1") ?? TextCommandResult.Success("Site ready.");
+        }
+
+        // One stack in each slot, in order.
+        static TextCommandResult Stock(IWorldAccessor world, BlockPos at, string goods)
+        {
+            if (world.BlockAccessor.GetBlockEntity(at) is not IBlockEntityContainer box) return TextCommandResult.Error("No chest at " + at);
+            int slot = 0;
+            foreach (var (code, count) in goods.Split(' ').Select(g => (g.Split(':')[0], int.Parse(g.Split(':')[1]))))
+            {
+                var name = new AssetLocation("game", code);
+                CollectibleObject item = (CollectibleObject)world.GetItem(name) ?? world.GetBlock(name);
+                if (item == null || item.Id == 0) return TextCommandResult.Error("Unknown item " + code);
+                box.Inventory[slot].Itemstack = new ItemStack(item, count);
+                box.Inventory[slot++].MarkDirty();
+            }
+            world.BlockAccessor.GetBlockEntity(at).MarkDirty(true);
+            return null;
         }
 
         // Four logs with leaves around the top two.

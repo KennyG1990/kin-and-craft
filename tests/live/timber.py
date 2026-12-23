@@ -23,10 +23,14 @@ STEPS = ["walk", "equip", "walk", "fell", "collect", "walk", "stow_tool", "walk"
 RECEIPT = re.compile(r"Village Society Sim receipt (\w+) (\w+) (\w+)")
 
 
-def ivo(s):
-    found = s.api("entities?code=" + PERSON)["server"]
+def resident(s, code):
+    found = s.api("entities?code=" + code)["server"]
     assert len(found) == 1 and found[0]["alive"], found
     return found[0]["id"], {k.removeprefix("village:"): v for k, v in found[0]["watched"].items()}
+
+
+def ivo(s):
+    return resident(s, PERSON)
 
 
 def logs(s):
@@ -50,26 +54,26 @@ def receipts(s):
     return RECEIPT.findall(log.read_text("utf-8-sig", errors="replace")) if log.is_file() else []
 
 
-def hire(s):
-    s.command("time set 10", "")
+def hire(s, site="build", code=PERSON, duty="arborist", agreed="Forestry", hour=10):
+    s.command(f"time set {hour}", "")
     s.command("time calendarspeedmul 0.1", "")
     s.aim((TREE[0] + .5, TREE[1] + 1, TREE[2] + .5), STAND)
-    s.command("testsite build", "Site ready.")
-    s.api("entity/spawn", dict(code=PERSON, x=512066.5, y=3.1, z=512019.5))
+    s.command("testsite " + site, "Site ready.")
+    s.api("entity/spawn", dict(code=code, x=512066.5, y=3.1, z=512019.5))
     time.sleep(1.5)
-    person, _ = ivo(s)
+    person, _ = resident(s, code)
     s.command("villagepact found Trial", "Founded Trial.")
     s.choose(BED, STAND, "villagepact bed", "Selected bed")
-    ticket = re.search(r"[0-9a-f]{32}", s.command(f"villagepact offer {person} arborist", "Considering"))[0]
+    ticket = re.search(r"[0-9a-f]{32}", s.command(f"villagepact offer {person} {duty}", "Considering"))[0]
 
     def answered():
         replies = s.api("command", {"text": "/villagepact review " + ticket, "wait_ms": 750})["replies"]
         text = " ".join(r["text"] for r in replies)
-        assert "Decision pending" in text or "Forestry in exchange for lodging." in text, text
-        return "Forestry" in text
-    wait(answered, 30, "Ivo to answer")
+        assert "Decision pending" in text or agreed + " in exchange for lodging." in text, text
+        return agreed in text
+    wait(answered, 30, "an answer to the offer")
     s.command("villagepact confirm " + ticket, "")
-    wait(lambda: "arborist" in s.command("villagepact roster", "Trial"), 30, "Ivo to join")
+    wait(lambda: duty.split()[0] in s.command("villagepact roster", "Trial"), 30, "the new villager to join")
 
 
 def fell(s, done):

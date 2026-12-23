@@ -316,7 +316,7 @@ def main(temp):
     finally:
         neighbour.kill()
     here = Path(__file__).parent
-    for name in ("editor.py", "timber.py"):
+    for name in ("editor.py", "timber.py", "smith.py"):
         text = (here / name).read_text("utf-8")
         check("scripts/harness" not in text and '"vs-live"' not in text and "47810" not in text, f"{name} uses nothing from the development editor")
 
