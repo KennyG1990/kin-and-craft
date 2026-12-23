@@ -48,7 +48,11 @@ namespace VillageSample
                     bool fresh=!File.Exists(pointer);
                     if (fresh)
                     {
-                        Require(!File.Exists(manifest) && !Directory.EnumerateFiles(root,"*.sim").Any(),"Missing paired checkpoint.");
+                        // The game can die during a save's first call. Without a pointer that call never
+                        // counted, so set its one generation aside. More than one means the pointer was lost.
+                        var left=Directory.GetFiles(root,"*.sim");
+                        Require(left.Length<2,"Missing paired checkpoint.");
+                        foreach (var path in left) File.Move(path,path+".unconfirmed",true);
                         File.WriteAllText(manifest,settings);
                     }
                     Society engine=null;
@@ -74,7 +78,7 @@ namespace VillageSample
                     {
                         if (engine!=null) await engine.Retire(true).ConfigureAwait(false);
                         Discard(slot);
-                        if (fresh) File.Delete(manifest);
+                        if (fresh) Remove(manifest);
                         throw;
                     }
                 }
@@ -98,11 +102,11 @@ namespace VillageSample
                     // The engine closes each finished save. Taking the file leaves its next save a clean slot.
                     Map.Digest=HashFile(slot);
                     var final=Path.Combine(root,Map.Digest+".sim");
-                    if (File.Exists(final)) Require(HashFile(final)==Map.Digest,"Checkpoint collision.");
-                    else
+                    // The name is the content's hash. A file that does not match it was cut short, so replace it.
+                    if (!File.Exists(final) || HashFile(final)!=Map.Digest)
                     {
                         if (Published==null) first=final;
-                        File.Move(slot,final);
+                        File.Move(slot,final,true);
                     }
                     var next=JsonSerializer.SerializeToUtf8Bytes(Map);
                     var temp=Path.Combine(root,Path.GetFileName(slot)+".json");
@@ -122,7 +126,7 @@ namespace VillageSample
                     finally
                     {
                         Discard(slot);
-                        // A save that never published must look untouched, or the next call refuses it forever.
+                        // A save that never published should look untouched.
                         if (Published==null && !File.Exists(Pointer))
                         {
                             if (first!=null) Remove(first);

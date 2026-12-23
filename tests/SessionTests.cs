@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using VillageSample;
 
 // The open session may never change an outcome. Each case ends it at an awkward moment and
@@ -134,6 +135,42 @@ static class SessionTests
         Directory.Delete(wall);
         check(Directory.EnumerateFiles(newFolder).All(f=>Path.GetFileName(f)=="writer.lock"),"failed first publish leaves the save untouched");
         using (var retry=await SpecialistTests.Hire("cook",Id(),90,newWorld)) check(retry!=null,"first call works afterwards");
+
+        // The game died during the very first call. The next one starts clean and keeps what was left.
+        string diedWorld=Id(), diedFolder=Folder(diedWorld), part=Path.Combine(diedFolder,new string('a',64)+".sim");
+        Directory.CreateDirectory(diedFolder);
+        File.WriteAllText(Path.Combine(diedFolder,"host.json"),"{\"vers");
+        File.WriteAllText(part,"part");
+        using (var again=await SpecialistTests.Hire("cook",Id(),90,diedWorld)) check(again!=null,"works after dying in the first call");
+        check(!File.Exists(part) && File.ReadAllText(part+".unconfirmed")=="part","unconfirmed work set aside");
+
+        // Several generations and no pointer means the pointer was lost. Refuse, and touch nothing.
+        string lostWorld=Id(), lostFolder=Folder(lostWorld);
+        Directory.CreateDirectory(lostFolder);
+        foreach (char c in "ab") File.WriteAllText(Path.Combine(lostFolder,new string(c,64)+".sim"),"kept");
+        try { await SpecialistTests.Hire("cook",Id(),90,lostWorld); throw new Exception("Lost pointer accepted"); }
+        catch (InvalidDataException) { }
+        check(Directory.GetFiles(lostFolder,"*.sim").Length==2 && !File.Exists(Path.Combine(lostFolder,"host.json")),"lost pointer refused, files kept");
+
+        // A checkpoint cut short under its final name is replaced when the same result is confirmed again.
+        string cutOrder=Id();
+        using (var cutter=await SpecialistTests.Hire("smith",cutOrder))
+        {
+            var t=cutter.Survey.Grant.Terms;
+            string at=Path.Combine(Folder(t.World),"latest.json");
+            string Digest() => JsonDocument.Parse(File.ReadAllBytes(at)).RootElement.GetProperty("Digest").GetString();
+            var step=await cutter.NextSmith(cutOrder,"gather");
+            await Society.ResidentClock.Release();
+            var asked=File.ReadAllBytes(at);
+            check(await cutter.Settle(step,true,4)=="completed","result before the cut");
+            await Society.ResidentClock.Release();
+            string result=Digest(), half=Path.Combine(Folder(t.World),result+".sim");
+            long whole=new FileInfo(half).Length;
+            File.WriteAllBytes(at,asked);
+            using (var f=new FileStream(half,FileMode.Open)) f.SetLength(whole/2);
+            check((await Society.ResidentClock.Settle(t.World,t.Person,cutter.Assigned,step,true,4,false)).State=="completed" &&
+                Digest()==result && new FileInfo(half).Length==whole,"cut checkpoint repaired");
+        }
 
         // Two saves share nothing.
         check(terms.World!=world2 && !File.ReadAllBytes(Path.Combine(folder,"latest.json")).AsSpan()
