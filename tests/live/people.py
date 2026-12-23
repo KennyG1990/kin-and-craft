@@ -93,7 +93,8 @@ def by_day(s, report):
 def main(simulation, evening=False):
     report = {}
     with Session(simulation, [ROOT / "Villagers", ROOT / "tests/live/Site"]) as s:
-        hire(s, duty="arborist day")
+        hire(s, duty="arborist stay")
+        s.command("villagepact keep 0", "The village keeps: arborist 0")  # Only what the trial asks for.
         own = resident(s, IVO)[1]["traits"]
         assert 2 <= len(own.split(",")) <= 4 and set(own.split(",")) <= TRAITS, own
         print("PASS a new villager has traits:", own, flush=True)
@@ -139,6 +140,42 @@ def main(simulation, evening=False):
         report["early riser"] = dict(to=to, up=up)
         print(f"PASS someone who needs six hours went to bed at {to:.1f}, as told by the player, and got up at {up:.1f}", flush=True)
         wait(lambda: resident(s, IVO)[1].get("result") == "deposit completed" and resident(s, IVO)[1].get("job") == "done", 240, "the timber")
+        # Two days later. Someone who only came for a day would have left by now.
+        s.command("time set 12", "")
+        s.command("time add 48", "")
+        s.command("villagepact roster", "population 1")
+        if not standing(s):
+            s.command("testsite plant", "Site ready.")
+        harvest(s)
+        beside(s, IVO)
+        click(s, "", "Opened.")
+        click(s, "1", "Turned.")
+        s.photo("stays")
+        s.api("dialogs/close", {})
+        print("PASS two days later they still live and work here", flush=True)
+        wait(lambda: resident(s, IVO)[1].get("job") == "done", 240, "the timber")
+        energy = int(resident(s, IVO)[1]["energy"])
+        s.command("time set " + clock(bedtime - .5), "")
+        s.command("time calendarspeedmul 2", "")
+        wait(asleep, 180, "them to go to bed without work")
+        s.command("time calendarspeedmul 8", "")
+        wait(lambda: not asleep(), 240, "the next morning")
+        s.command("time calendarspeedmul 1", "")
+        rested = min(100, energy + 60)
+        wait(lambda: int(resident(s, IVO)[1]["energy"]) == rested, 60, "new energy")
+        report["energy"] = dict(evening=energy, morning=rested)
+        print(f"PASS a night without work gives new energy, from {energy} to {rested}", flush=True)
+        # As fast as when the player sleeps. The way to bed takes longer than half the night.
+        nights = lambda: int(resident(s, IVO)[1].get("rests", 0))
+        before = nights()
+        s.command("time set " + clock(bedtime - .5), "")
+        s.command("time calendarspeedmul 40", "")
+        time.sleep(14)
+        s.command("time calendarspeedmul 1", "")
+        wait(lambda: nights() == before + 1, 60, "the short night to count")
+        time.sleep(10)
+        assert nights() == before + 1, (before, nights())
+        print("PASS a night that the player sleeps through counts once, too", flush=True)
         s.healthy()
         s.stop()
     (s.out / "report.json").write_text(json.dumps(dict(editor=s.facts, world=s.world, drawn=own, **report), indent=2), "utf-8")

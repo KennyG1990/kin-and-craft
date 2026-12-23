@@ -199,13 +199,17 @@ namespace VillageSample
             return walk.Active;
         }
 
+        // In words that a player knows.
+        static string Toward(string target) => "Walking to the "+target switch { "supply" or "yard"=>"supply chest", "store"=>"store chest",
+            "tools"=>"tool chest", "fire"=>"firepit", "mold"=>"ingot mold", "pit"=>"kiln", _=>target };
+
         // Work is attached to the station. A path is temporary and must be replanned on load.
         void Approach(BlockPos station, float dt, BlockPos requiredFace = null)
         {
             if (path != null)
             {
                 elapsed += dt;
-                if (action != null && path.Ready && Read("job")!="smith")
+                if (action != null && path.Ready && !Duties.Specialist(Read("job"))) // They say themselves where they go.
                     Write("activity", Read("job") == "mill" ? "Walking to the quern" : "Walking to the workshop");
                 if (elapsed > 20 + ((action ?? dayRoute)?.Length ?? 0)) Blocked();
                 else path.OnGameTick(dt);
@@ -336,9 +340,10 @@ namespace VillageSample
                 reportClock = 0;
                 authority.Report(this);
                 authority.ReportWorkplace(this);
-                authority.GoOnBuilding(this);
+                authority.LookForWork(this);
             }
             if (action != null && !PollResult()) return;
+            TellNight(dt, authority);
             if (RecoverOrder(dt))
             {
                 StopAmbient();

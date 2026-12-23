@@ -3,9 +3,10 @@
     $env:VS_EDITOR_HOME = 'the published stable editor'
     python -B tests/live/village.py run/local-01/engine
 
-Everyone gets a bed and a workplace of their own. All orders are given one right after the other. Every product
-must lie in the store of the villager who made it, and every workplace must be the same afterwards. The potter
-sleeps while the kiln burns. The report says who had to wait, and how often the server could not keep up.
+Everyone gets a bed and a workplace of their own, and lives here for good. Nobody gives an order. The village wants one
+of each thing, so everybody must see for themselves what there is to do, do it once, and stop. Every product must lie
+in the store of the villager who made it, and every workplace must be the same afterwards. The potter sleeps while the
+kiln burns. The report says who had to wait, and how often the server could not keep up.
 """
 import json
 from pathlib import Path
@@ -45,7 +46,8 @@ def main(simulation):
             who = arrive(s, code, bed[0] + .5, 512016.5)  # Behind the player.
             if not n:
                 s.command("villagepact found Trial", "Founded Trial.")
-            join(s, who, agreement.split()[0] + " day", label, bed, (bed[0] + .5, 3, 512018.5))
+                s.command("villagepact keep 0", "The village keeps: arborist 0, baker 0")
+            join(s, who, agreement.split()[0] + " stay", label, bed, (bed[0] + .5, 3, 512018.5))
             crowd.append(dict(trade=trade, who=who, label=label, word=word, said=said, products=products, steps=[], waits=0))
         wait(lambda: len(places(s)) == len(CROWD), 20, "everyone to get a workplace")
         home = places(s)
@@ -55,9 +57,8 @@ def main(simulation):
 
         untouched = [chest(s, at) for at in OTHERS]
         s.command("time calendarspeedmul 1", "")
-        for one in crowd:
-            beside(s, one["who"])
-            s.command(f"villagepact {one['word']} {one['who'][1]}", one["said"])
+        assert not any(resident(s, one["who"])[1].get("orders") for one in crowd)
+        s.command("villagepact keep 1", "The village keeps: arborist 1, baker 1")
         busy, most, fast = list(crowd), 0, False
         s.aim((512064.5, 3, 512021), (512068.5, 3, 512019))
 
@@ -103,6 +104,20 @@ def main(simulation):
         assert untouched == [chest(s, at) for at in OTHERS]
         assert places(s) == home, (places(s), home)
         print("PASS everyone delivered to their own store and kept their workplace", flush=True)
+
+        done = {f"{one['trade']} {one['who'][1]}": int(resident(s, one["who"])[1]["orders"]) for one in crowd}
+        assert set(done.values()) == {1}, done
+        print("PASS everyone found their own work and stopped when there was enough", flush=True)
+
+        s.command("time set 12", "")
+        s.command("villagepact keep baker 3", "baker 3")
+        otto = next(one["who"] for one in crowd if one["trade"] == "baker")
+        wait(lambda: "needs" in resident(s, otto)[1].get("activity", ""), 90, "the baker to say what is missing")
+        lacks = resident(s, otto)[1]["activity"]
+        time.sleep(40)
+        said = (s.out / "data/Logs/client-chat.log").read_text("utf-8-sig", errors="replace").count(": " + lacks.rstrip("."))
+        assert said == 1, (said, lacks)
+        print("PASS the baker wants to make more, and says once what is missing:", lacks, flush=True)
 
         for one in crowd:
             if one["trade"] in STATIONS:

@@ -132,7 +132,7 @@ namespace VillageSample
                 string verb = a.Intent.Offer.Verb;
                 if (verb == "walk" || a.Returning)
                 {
-                    Write("activity", "Walking to " + a.Intent.Target);
+                    Write("activity",Toward(a.Intent.Target));
                     if (PassageStep(a, owner, dt)) return;
                     if (AtCookSite(b, a.Intent.Target))
                     {

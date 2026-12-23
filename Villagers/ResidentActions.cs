@@ -27,7 +27,7 @@ namespace VillageSample
         }
 
         Execution action;
-        internal bool Settling => action != null || Read("unsettled") != "" || (Alive && OpenOrder != null);
+        internal bool Settling => action != null || nightCall != null || Read("unsettled") != "" || (Alive && OpenOrder != null);
 
         internal bool InTestWorld()
         {

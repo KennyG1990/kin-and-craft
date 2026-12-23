@@ -96,7 +96,7 @@ namespace VillageSample
             Require(problem==null,problem);
             chosenHouse=house;
             var needs=plan.Needs.Select(n=>$"{n.Value} {Material.Name(n.Key,n.Value)}").ToArray();
-            return $"The {plan.Name} can stand here. It needs {string.Join(", ",needs[..^1])} and {needs[^1]}. Order it with /villagepact build <entity-id>.";
+            return $"The {plan.Name} can stand here. It needs {string.Join(", ",needs[..^1])} and {needs[^1]}. Order it with /villagepact build.";
         }
 
         // Why this building cannot stand there, or null.
@@ -150,72 +150,19 @@ namespace VillageSample
             api.Event.RegisterCallback(_=>{ if (outlineEnds==ends) Outline(who,null); },OutlineTime);
         }
 
-        // A builder goes on by themself until the house stands. What is missing they say once.
-        internal void GoOnBuilding(Resident who)
+        // False when it stands already. Otherwise what the builder lacks is a problem.
+        bool StillToBuild(Resident who,Building house,Workshop home,IPlayer owner)
         {
-            if (who.Read("trade")!="Builder") return;
-            try
+            var plan=Standing(house);
+            // Somebody else may have put in the last part.
+            if (Resident.Missing(api.World,house,plan).Length==0)
             {
-                var v=Read();
-                string id=who.Read("identity");
-                if (v?.Buildings?.FirstOrDefault(b=>!b.Done && b.Person==id) is not { } house || !Current(who) || v.Active(id,Hour)?.Terms.Duty!="builder" ||
-                    api.World.PlayerByUid(v.Owner) is not { } owner || owner.Entity?.Alive!=true || owner.Entity.Pos.Dimension!=who.Pos.Dimension || !who.MayGoOn()) return;
-                var home=v.Home(id);
-                try
-                {
-                    var plan=Standing(house);
-                    // Somebody else may have put in the last part.
-                    if (Resident.Missing(api.World,house,plan).Length==0)
-                    {
-                        Finished(who,house,plan);
-                        return;
-                    }
-                    if (who.GaveUp() is { } reason) throw new InvalidOperationException(reason);
-                    // A look into their own chest is enough most of the time.
-                    if (home?.Duty=="builder" && home.Places.TryGetValue("supply",out var own) && new BlockPos(own.X,own.Y,own.Z,own.Dimension) is var chest &&
-                        Resident.Storehouse(api.World,chest,owner)!=null && who.Short(house,plan,chest,owner) is { } problem) throw new InvalidOperationException(problem);
-                    var waiting=chosenHouse; // For somebody else.
-                    chosenHouse=null;
-                    try { who.StartOrder("builder",owner,v.Centre,new Chosen(who.GetName(),home?.Duty=="builder" ? home : null),out _); }
-                    finally { chosenHouse=waiting; }
-                }
-                catch (InvalidOperationException e) { if (who.Lacking(e.Message)) Say(owner,$"{who.GetName()}: {e.Message.TrimEnd('.')}."); }
+                Finished(who,house,plan);
+                return false;
             }
-            catch (Exception ex) { api.Logger.Warning("Village building does not go on: {0}",ex.GetType().Name); }
-        }
-    }
-
-    public partial class Resident
-    {
-        const int Again=15000, Later=300000;
-        long nextLoad;
-        string lacking;
-
-        // Free for the next load, awake, and not asked about it all the time.
-        internal bool MayGoOn()
-        {
-            if (MountedOn!=null || Read("result") is not ("deposit completed" or "order returned") || CannotStart("builder")!=null || World.ElapsedMilliseconds<nextLoad ||
-                Rest.Night(World.Calendar.TotalHours,World.Calendar.HoursPerDay,out _)>=0) return false;
-            nextLoad=World.ElapsedMilliseconds+Again;
-            return true;
-        }
-
-        // Why they brought everything back. They try again after a while.
-        internal string GaveUp()
-        {
-            if (Read("result")!="order returned" || gaveUp==Read("builderOrder")) return null;
-            gaveUp=Read("builderOrder");
-            nextLoad=World.ElapsedMilliseconds+Later;
-            return Read("builderProblem") is {Length: >0} why ? why : "I had to stop building";
-        }
-        string gaveUp;
-
-        // True when this is news.
-        internal bool Lacking(string what)
-        {
-            Write("activity",what);
-            if (lacking==what) return false;
-            lacking=what;
+            // A look into their own chest is enough most of the time.
+            if (home?.Places.TryGetValue("supply",out var own)==true && new BlockPos(own.X,own.Y,own.Z,own.Dimension) is var chest &&
+                Resident.Storehouse(api.World,chest,owner)!=null && who.Short(house,plan,chest,owner) is { } problem) throw new InvalidOperationException(problem);
             return true;
         }
     }

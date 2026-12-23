@@ -40,6 +40,7 @@ namespace VillageSample
             if (!Trade.All.ContainsKey(duty) || Read().Home(who.Read("identity"))?.Duty==duty) return;
             var (places,problem)=who.Settle(duty,owner,Read().Centre,new Chosen());
             string said=$"{who.GetName()} has no workplace yet. {problem}";
+            if (places==null && duty=="builder") said=$"{who.GetName()} needs a place to build. Look at the ground where the door should be and enter /villagepact house.";
             if (places!=null) said=$"{Settle(who,duty,places)} {problem}";
             Say(owner,said.TrimEnd());
         }

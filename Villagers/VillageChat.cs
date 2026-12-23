@@ -296,28 +296,32 @@ namespace VillageSample
                 int half = (width-48)/2;
                 var work = Duties.Training(person.Read("trade"));
                 SingleComposer = Frame("Village terms   ·   "+person.GetName(), 355)
-                    .AddDynamicText("Choose housing, an 8-hour shift, or an available full day with a bed. " +
-                        "No food or pay is included. Review the response before confirming.",
+                    .AddDynamicText("Someone can live here for good, or only try it out. You can end it at any time. " +
+                        "They get the bed that you selected, and no food or pay. Read the answer before you confirm.",
                         CairoFont.WhiteSmallText().WithFontSize(18), At(20,50,width-40,130),"termsText")
-                    .AddButton("Housing only", () => Request("home"), At(20,185,half,38),key:"home")
-                    .AddButton(work==null ? "No available trade" : "Offer " + Duties.Label(work), () => Request(work),
-                        At(28+half,185,half,38),key:"work")
-                    .AddButton(Duties.Day(work) ? "Offer 24 hours of "+Duties.Label(work)+" with rest" : "No full-day agreement",
-                        () => Request(work+"-day"), At(20,233,width-40,38),key:"day")
+                    .AddButton("Live here without work", () => Request("home-stay"), At(20,185,half,38),key:"home")
+                    .AddButton(!CanStay ? "No work with a home yet" : "Live and work here: " + Duties.Label(work), () => Request(work+"-stay"),
+                        At(28+half,185,half,38),key:"stay")
+                    .AddButton("One shift of 8 hours", () => Request(work), At(20,233,half,38),key:"work")
+                    .AddButton("One day with rest", () => Request(work+"-day"), At(28+half,233,half,38),key:"day")
                     .AddButton("Confirm", () => Request("confirm"), At(20,293,half,38),key:"confirm")
                     .AddButton("Close", () => { TryClose(); return true; }, At(28+half,293,half,38),key:"leave")
                     .Compose();
                 SingleComposer.GetButton("work").Enabled = work!=null;
+                SingleComposer.GetButton("stay").Enabled = CanStay;
                 SingleComposer.GetButton("day").Enabled = Duties.Day(work);
                 SingleComposer.GetButton("confirm").Enabled = false;
                 TryOpen();
             }
+
+            bool CanStay => Duties.Training(person.Read("trade")) is { } trade && Duties.Stay(trade);
 
             void TermState(string message, bool choose, bool confirm)
             {
                 SingleComposer.GetDynamicText("termsText").SetNewText(message);
                 SingleComposer.GetButton("home").Enabled = choose;
                 SingleComposer.GetButton("work").Enabled = choose && Duties.Training(person.Read("trade"))!=null;
+                SingleComposer.GetButton("stay").Enabled = choose && CanStay;
                 SingleComposer.GetButton("day").Enabled = choose && Duties.Day(Duties.Training(person.Read("trade")));
                 SingleComposer.GetButton("confirm").Enabled = confirm;
             }

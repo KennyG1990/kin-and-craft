@@ -344,12 +344,12 @@ namespace VillageSample
                 var v = Read();
                 Require(v != null, "Found a village first. Use /villagepact found and a name.");
                 Require(who.PlayerUID == v.Owner, "Only the village owner can invite residents.");
-                string duty=Duties.Offered(person.Read("trade"),request.Action,person.InTestWorld(),out bool day);
+                string duty=Duties.Offered(person.Read("trade"),request.Action,person.InTestWorld(),out string length);
                 if (duty!=null)
                 {
                     Require(string.IsNullOrEmpty(request.Ticket),"Unexpected receipt.");
                     var id=person.EntityId.ToString();
-                    Handle(who,day ? new[] {"offer",id,duty,"day"} : new[] {"offer",id,duty});
+                    Handle(who,length!="" ? new[] {"offer",id,duty,length} : new[] {"offer",id,duty});
                     return Result("waiting","Considering your offer…",pending.Offer.Ticket);
                 }
                 Require(request.Action is "confirm" or "review" && Guid.TryParseExact(request.Ticket,"N",out _),
@@ -433,6 +433,7 @@ namespace VillageSample
                 return $"Selected {words[0]} at {Location(p)}.";
             }
             if (words.Length is 1 or 2 && words[0] == "house") return HouseCommand(who,v,words);
+            if (words.Length>0 && words[0] == "keep") return KeepCommand(v,words);
             if (words.SequenceEqual(new[] { "clear" }))
             {
                 Outline(who,null);
@@ -462,6 +463,21 @@ namespace VillageSample
                 store = selectedMill = null;
                 storeSlots = selectedSlots = null;
                 return result;
+            }
+            // Without a number, whoever is closest and has nothing to do.
+            if (words.Length==1 && OrderOf(words[0]) is { } wanted)
+            {
+                var near=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>Near(who,r) && Permit(r,uid,wanted)!=null)
+                    .OrderBy(r=>r.Pos.SquareDistanceTo(who.Entity.Pos)).ToArray();
+                // Someone who is awake and has the strength for it. Otherwise the first one says what is in the way.
+                var free=near.Where(r=>r.CannotStart(wanted)==null).OrderBy(r=>r.Tired(wanted)).ThenBy(r=>r.MountedOn!=null).FirstOrDefault();
+                if ((free==null || free.Tired(wanted)) && wanted!="builder" && near.Where(r=>r.OpenOrder!=null).OrderBy(r=>r.Asked).FirstOrDefault() is { } busy)
+                {
+                    busy.Ask();
+                    return $"{busy.GetName()} does that after the work they have now.";
+                }
+                Require(free!=null,$"Nobody near you can do that now. It takes a {(wanted=="glass" ? "glassmaker" : wanted)} who lives in {v.Name} and is free.");
+                words=new[] {words[0],free.EntityId.ToString(),free.Read(wanted+"Order")}.Where(w=>w!="").ToArray();
             }
             if (words.Length is 2 or 3 && OrderOf(words[0]) is { } trade)
             {
@@ -595,8 +611,8 @@ namespace VillageSample
                 bed = Place(p);
                 return $"Selected bed {Location(p)}.";
             }
-            bool fullDay = words.Length==4 && Duties.Day(words[2]) && words[3]=="day";
-            if ((words.Length == 3 || fullDay) && words[0] == "offer")
+            string until = words.Length==4 ? words[3] : "";
+            if (words.Length is 3 or 4 && words[0] == "offer" && (words.Length==3 || until is "day" or "stay") && Duties.Lasts(words[2],until))
             {
                 Require(long.TryParse(words[1], out long id) && words[2] is "home" or "mill" or "garden" or "workshop" or "weave" or "carpentry" or "smith" or "arborist" or "potter" or "glass" or "cook" or "baker" or "builder",
                     "Choose a nearby resident and home, mill, garden, workshop, weave, carpentry, smith, arborist, potter, glass, cook, baker or builder.");
@@ -628,7 +644,7 @@ namespace VillageSample
                 Require(pending == null || pending.Decision.IsCompleted, "A decision is still pending.");
                 var start = Hour;
                 var offer = new Proposal(v.World,v.Id,v.Revision,uid,r.Read("identity"),words[2],bed,
-                    Guid.NewGuid().ToString("N"), Environment.TickCount64 + 120000, start, start + (fullDay ? 24 : 8));
+                    Guid.NewGuid().ToString("N"), Environment.TickCount64 + 120000, start, until switch { "stay"=>Proposal.Never, "day"=>start+24, _=>start+8 });
                 string training = Duties.Training(r.Read("trade"));
                 int energy = r.WatchedAttributes.GetInt("village:energy");
                 pending = new Pending(r, who, offer, Task.Run(() => offer.Consider(training,energy)));
@@ -683,16 +699,20 @@ namespace VillageSample
                     "builder" => "Building in exchange for lodging.",
                     _ => "Workshop duty in exchange for lodging."
                 };
+                string bedAt = Location(new BlockPos(t.Bed.X,t.Bed.Y,t.Bed.Z,t.Bed.Dimension));
+                if (t.Stays) return $"{pnd.Person.GetName()} accepts your offer in {v.Name}.\n{duty} No pay or meals.\n" +
+                    $"From now on, until you end it   ·   Bed {bedAt}";
                 string nextDay = Math.Floor(t.Ends / api.World.Calendar.HoursPerDay) > Math.Floor(t.Starts / api.World.Calendar.HoursPerDay)
                     ? " next day" : "";
-                if (t.Ends-t.Starts>8.01) duty += " Full 24-hour agreement with a sleep window.";
+                if (t.Nights) duty += " Full 24-hour agreement with a sleep window.";
                 return $"{pnd.Person.GetName()} accepts your offer in {v.Name}.\n{duty} No pay or meals.\n" +
-                    $"{Clock(t.Starts)} to {Clock(t.Ends)}{nextDay}   ·   Bed {Location(new BlockPos(t.Bed.X,t.Bed.Y,t.Bed.Z,t.Bed.Dimension))}";
+                    $"{Clock(t.Starts)} to {Clock(t.Ends)}{nextDay}   ·   Bed {bedAt}";
             }
             Require(reviewed == ticket, "Review accepted terms before confirming.");
             Require(!pnd.Person.Assigned && !pnd.Person.Settling, "Resident is busy.");
             var next = v.Confirm(answer, uid, pnd.Person.Read("identity"),ticket,Environment.TickCount64,Hour,Available(v,who,t.Bed));
             Store(v,next.Admission(t.Ticket,true));
+            pnd.Person.Forget();
             _=Task.Run(()=>CompleteAdmission(answer,pnd.Person));
             bed = null;
             pending = null;

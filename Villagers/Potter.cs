@@ -42,7 +42,7 @@ namespace VillageSample
         // A full-day agreement allows the potter to leave the fire unattended.
         // Use the same rain map and flame cell as BEBehaviorBurning.
         internal static bool KilnCoveredForShift(IWorldAccessor world, BlockPos pit, Grant grant) =>
-            grant != null && (grant.Terms.Ends-grant.Terms.Starts <= 8.01 ||
+            grant != null && (!grant.Terms.Nights ||
                 world.BlockAccessor.GetRainMapHeightAt(pit.X,pit.Z) > pit.Y+1);
 
         internal static bool ValidKilnPit(IWorldAccessor world, BlockPos pos, IPlayer owner)
@@ -234,7 +234,7 @@ namespace VillageSample
                 string verb = a.Intent.Offer.Verb;
                 if (verb == "walk" || a.Returning)
                 {
-                    Write("activity", "Walking to " + a.Intent.Target);
+                    Write("activity",Toward(a.Intent.Target));
                     if (PassageStep(a, owner, dt)) return;
                     if (AtPotterSite(b, a.Intent.Target))
                     {

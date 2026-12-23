@@ -87,6 +87,7 @@ namespace VillageSample
 
         void ForgetOrder()
         {
+            WatchedAttributes.SetDouble(Key+"finished",World.Calendar.TotalHours);
             Remember(null);
             recovery=null;
             stopReason=null;
@@ -94,7 +95,7 @@ namespace VillageSample
         }
 
         // Why this villager cannot start an order in their trade now, or null.
-        string CannotStart(string duty) =>
+        internal string CannotStart(string duty) =>
             OpenOrder!=null ? $"{GetName()} is still busy with an earlier order. {Read("activity")}" :
             InTestWorld() && Duties.Training(Read("trade"))==duty && !Assigned && !Settling && !HasDelivery && Society.Installed &&
             (Read(duty+"Order")=="" || (Read("job")=="done" && Read("result") is "deposit completed" or "order returned"))

@@ -9,7 +9,7 @@ what stands in the end is always a proper house. The first plan is a small house
    somebody else, the answer says where. Nothing is dug away or filled in. The builder also has to get around the
    house, so a place right at a drop, a bank or a ditch of two blocks is refused.
 3. Look at the chest with the materials and enter `/villagepact supply`.
-4. Enter `/villagepact build <entity-id>`.
+4. Stand near the builder and enter `/villagepact build`.
 
 The builder takes as much as fits into their pack, builds from the ground up, brings back what is left and goes on
 until the house stands. If something is missing they finish what they can, say what they need, and go on when it lies

@@ -28,6 +28,9 @@ namespace VillageSample
                 ("baker",true) => new(order,duty,"baking-refill","refill",RefillOps),
                 _ => throw new System.ArgumentException("Unknown trade "+duty)
             };
+            // The energy that a whole order takes. With less they would stop in the middle of it.
+            internal static int Effort(string duty) =>
+                2*System.Math.Max(JobOf(duty,"").Operations.Length,duty is "glass" or "baker" ? JobOf(duty,"",true).Operations.Length : 0);
             internal static string OutputOf(Job job,string stage) =>
                 stage=="deposit" ? stage : job.Operations.Single(o=>o.verb==stage).result;
         }
@@ -73,6 +76,7 @@ namespace VillageSample
                 Run(save,identity,async c =>
                 {
                     if (!c.map.People.TryGetValue(c.actor,out var p)) return false;
+                    await c.Wakeful();
                     if (p.Order==null) { p.Last=job.Id; return false; }
                     string place=(await c.Mind()).GetProperty("place").GetString();
                     long assignment=(await c.cli.Call("orderStatus",new {orderId=p.Order})).GetProperty("assignment").GetInt64();

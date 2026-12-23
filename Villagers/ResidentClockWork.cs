@@ -132,7 +132,6 @@ namespace VillageSample
                 Require(bed.Position==view.Grant.Terms.Bed && view.WakeAt>view.Hour &&
                     view.Grant.Terms.Ends>view.WakeAt && bed.Access && bed.Steps>=0,"Bed or overnight rights unavailable.");
                 string site=Node(Address(bed));
-                string key="night/"+Alias(actor+"/"+view.Night);
                 // One target for each bed. A place has room for a limited number, and a bed is used for years.
                 string target="rest/"+Alias(site);
                 await EndRest();
@@ -141,23 +140,66 @@ namespace VillageSample
                 // physical watchdogs (300 seconds at four ticks per second) plus travel.
                 // The actual right to mount still ends at the calendar wake boundary.
                 long until=tick+6*300*4+96;
-                await cli.Call("setCommitment",new {actorId=actor,authority="agreement",goalId=key,revision=1,
-                    actionId="sleep",targetId=target,start=tick,end=until,importance=80,urgency=20});
-                await cli.Call("reportDirection",new {actorId=actor,goalId=key,goalRevision=1,revision=1,
+                // The simulation keeps 32 commitments for each person, and an ended one still counts. So every night in
+                // this bed is the same one.
+                var rest=person.Nights.Remove(target,out var before) ? before with {Revision=before.Revision+1} :
+                    new Rest("night/"+Alias(actor+"/"+target),target,tick,Forever);
+                await cli.Call("setCommitment",new {actorId=actor,authority="agreement",goalId=rest.Goal,revision=rest.Revision,
+                    actionId="sleep",targetId=target,start=rest.Start,end=rest.End,importance=80,urgency=20});
+                await cli.Call("reportDirection",new {actorId=actor,goalId=rest.Goal,goalRevision=rest.Revision,revision=1,
                     tick,until,siteId=site,targetId=target,source="agreement",basis="reported"});
-                person.Rest=new Rest(key,target,tick,until);
+                person.Rest=rest;
                 person.Sleep=target;
                 person.LastNight=view.Night;
             }
 
-            // A night is over once it was slept through or the next one begins. The simulation keeps a limited
-            // number of commitments for each person and only makes room by dropping those that ended.
+            // #186. A night that somebody slept through without an order. They went to bed and got up in the game already,
+            // and now it counts here too. Every night counts once. Returns their energy.
+            internal static Task<int> Slept(string save,string identity,WorkSurvey view) =>
+                Run(save,identity,async c =>
+                {
+                    var p=c.person;
+                    var terms=view.Grant.Terms;
+                    Require(terms.World==save && terms.Person==identity && terms.Ticket==p.Grant && view.Grant.Current(view.Hour) &&
+                        view.Night>=0 && p.Pending==null,"No bed, or an unresolved operation.");
+                    // With an order the simulation sent them to bed itself.
+                    if (p.Order!=null || p.LastNight==view.Night && p.Rest==null) return await c.Energy();
+                    await c.Wakeful();
+                    await c.Observe(view,(await c.Mind()).GetProperty("place").GetString());
+                    await c.Night(view);
+                    var idle=new Job(null,terms.Duty,null,null,null);
+                    for (int i=0;i<16;i++)
+                    {
+                        if (!(await c.Mind()).TryGetProperty("step",out var step)) { await c.Advance(c.tick+1); continue; }
+                        bool rest=step.GetProperty("purpose").GetString()=="act";
+                        Require(!step.TryGetProperty("work",out _) && (!rest || step.GetProperty("targetId").GetString()==p.Sleep),"Something else than sleep.");
+                        p.Pending=step.GetProperty("token").GetString();
+                        var done=await c.Settled(idle,new Step(c.actor,null,0,p.Pending,"bed",new Offer(rest ? "rest" : "walk","bed",rest ? 2 : 0,0),0,0),true,0,false);
+                        if (rest) return done.Energy;
+                        // Every receipt takes back what was reported about the place.
+                        await c.Observe(view,(await c.Mind()).GetProperty("place").GetString());
+                    }
+                    throw new InvalidDataException("The night did not count.");
+                });
+
+            // Somebody who did not sleep as planned is no longer expected in bed. Otherwise they would go there all day,
+            // and take no other offer. That night can still count.
+            async Task Wakeful()
+            {
+                if (person.Rest==null) return;
+                await EndRest();
+                person.LastNight=-1;
+            }
+
+            // A night is over once it was slept through or the next one begins.
             async Task EndRest()
             {
                 person.Sleep=null;
                 if (person.Rest is not {} rest) return;
-                await cli.Call("setCommitment",new {actorId=actor,authority="agreement",goalId=rest.Goal,revision=2,active=false,
+                rest=rest with {Revision=rest.Revision+1};
+                await cli.Call("setCommitment",new {actorId=actor,authority="agreement",goalId=rest.Goal,revision=rest.Revision,active=false,
                     actionId="sleep",targetId=rest.Target,start=rest.Start,end=rest.End,importance=80,urgency=20});
+                if (rest.End==Forever) person.Nights[rest.Target]=rest;
                 person.Rest=null;
             }
 
@@ -190,6 +232,7 @@ namespace VillageSample
                     }
                     Require(p.Order==job.Id && p.Condition==stage && p.Locations==locations,"Changed subject, location or stage.");
                     await c.Observe(view,place);
+                    if (view.Night<0) await c.Wakeful();
                     await c.Night(view);
                     JsonElement step=default;
                     for(int i=0;i<12;i++)
@@ -307,6 +350,12 @@ namespace VillageSample
                     data=new {actorId=c.actor,token=p.Pending,success,work};
                     p.Condition=condition;
                 }
+                if (success && verb=="rest")
+                {
+                    // Switched off first. A commitment that was kept once is never due again.
+                    if (p.Rest!=null) c.map.Used.Add(p.Rest.Target);
+                    await c.EndRest();
+                }
                 var result=await c.cli.Call("respondAutonomy",data);
                 string kind=result.GetProperty("kind").GetString();
                 Require(result.GetProperty("actorId").GetString()==c.actor &&
@@ -315,11 +364,6 @@ namespace VillageSample
                        : kind is "refused" or "declined" or "blocked"),"Unexpected settlement.");
                 await c.ReleaseStations();
                 p.Pending=null;
-                if (success && verb=="rest")
-                {
-                    if (p.Rest!=null) c.map.Used.Add(p.Rest.Target);
-                    await c.EndRest();
-                }
                 if (success && verb=="deposit")
                 {
                     p.Last=job.Id;

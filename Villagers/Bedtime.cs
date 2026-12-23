@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Linq;
+using System.Threading.Tasks;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
@@ -58,6 +59,75 @@ namespace VillageSample
             Write("bedLeft", World.Calendar.TotalHours.ToString("R", CultureInfo.InvariantCulture));
         }
 
+        const long Hurried = 90000;
+        (long Number, double Hour, long Since) evening = (-1, 0, 0);
+
+        // Time runs fast while the player sleeps. Then a night can pass before they get to their bed.
+        void Evening(long night)
+        {
+            if (evening.Number != night) evening = (night, World.Calendar.TotalHours, World.ElapsedMilliseconds);
+        }
+
+        // #186. In the morning the simulation hears about the night, and they have new energy. Half a night is enough.
+        void Rested(Membership authority, Site bed)
+        {
+            var (number, hour, since) = evening;
+            evening.Number = -1;
+            if (Attributes.GetDouble(Key + "slept", -1) >= 0) return;
+            double half = Rest.Length * World.Calendar.HoursPerDay / 48;
+            if (Attributes.GetString(Key + "sleep") == Idle &&
+                double.TryParse(Read("bedEntered"), NumberStyles.Float, CultureInfo.InvariantCulture, out double entered) &&
+                World.Calendar.TotalHours - entered >= half)
+                Attributes.SetDouble(Key + "slept", entered);
+            else if (number >= 0 && World.Calendar.TotalHours - hour >= half && World.ElapsedMilliseconds - since < Hurried && authority.ResolveOwner() is { } owner &&
+                authority.BedAvailable(owner, bed, MountedOn == null ? null : this))
+                Attributes.SetDouble(Key + "slept", hour);
+        }
+
+        Task<int> nightCall;
+        float nightPause;
+        int nightFailures;
+
+        // Nothing else begins until the answer is there. True as long as that takes.
+        bool TellNight(float dt, Membership authority)
+        {
+            double entered = Attributes.GetDouble(Key + "slept", -1);
+            if (nightCall == null)
+            {
+                if (entered < 0 || (nightPause -= dt) > 0 || action != null || OpenOrder != null || Read("unsettled") != "" || Assigned || !Society.Installed) return false;
+                long night = Rest.Night(entered, World.Calendar.HoursPerDay, out double wake);
+                if (night < 0 || authority?.Lodging(this) is not { } grant || !grant.Terms.Nights || !grant.Current(entered))
+                {
+                    Attributes.RemoveAttribute(Key + "slept");
+                    return false;
+                }
+                string save = World.SavegameIdentifier, person = Read("identity");
+                var view = new WorkSurvey(grant, new[] { new WorkSite("bed", grant.Terms.Bed, 1, true, false) }, entered, night, wake);
+                nightCall = Task.Run(() => Society.ResidentClock.Slept(save, person, view));
+            }
+            if (!nightCall.IsCompleted) return true;
+            if (nightCall.IsCompletedSuccessfully)
+            {
+                Stat("energy", nightCall.Result);
+                Stat("rests", Stat("rests") + 1);
+                Attributes.RemoveAttribute(Key + "slept");
+                nightFailures = 0;
+            }
+            else
+            {
+                // It must not keep them from their work for ever.
+                if (++nightFailures >= 5)
+                {
+                    Attributes.RemoveAttribute(Key + "slept");
+                    nightFailures = 0;
+                }
+                World.Logger.Warning("A night of {0} does not count yet: {1}", GetName(), nightCall.Exception?.GetBaseException().Message);
+                nightPause = 60;
+            }
+            nightCall = null;
+            return false;
+        }
+
         // True while they sleep.
         bool BedTime(float dt, Membership authority)
         {
@@ -68,11 +138,14 @@ namespace VillageSample
                 Write("activity", "Sleeping");
             }
             var grant = authority?.Lodging(this);
-            if (grant == null || Rest.Night(World.Calendar.TotalHours, World.Calendar.HoursPerDay, out _) < 0)
+            long night = Rest.Night(World.Calendar.TotalHours, World.Calendar.HoursPerDay, out _);
+            if (grant == null || night < 0)
             {
+                if (grant != null) Rested(authority, grant.Terms.Bed);
                 GetUp();
                 return false;
             }
+            Evening(night);
             if (MountedOn is BlockEntityBed)
             {
                 if (Read("ambient") != Lying) Write("ambient", Lying);

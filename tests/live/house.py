@@ -90,8 +90,7 @@ def give_up(s, parts, used):
         s.choose((DOOR[0] - 5, DOOR[1] - .45, DOOR[2] + 1), (DOOR[0] - 4.5, 3, DOOR[2] + 4.5), "villagepact house", "too close to the small house", refused=True)
     s.choose((DOOR[0] - 10, DOOR[1] - .45, DOOR[2]), (DOOR[0] - 9.5, 3, DOOR[2] + 3.5), "villagepact house", "The small house can stand here.")
     s.choose(YARD, (YARD[0] + 2.5, 3, YARD[2] - 3), "villagepact supply", "Selected supply")
-    who, now = resident(s, THEA)
-    s.command(f"villagepact build {who} {now.get('builderOrder', '')}".strip(), "Building the small house.")
+    s.command("villagepact build", "Building the small house.")
     second = [(x - 10, *more) for x, *more in parts]
     follow(s, lambda now: count(s, second) >= 2, 120, "the first walls of another house")
     s.aim((DOOR[0] - 9.5, 4, DOOR[2] - 3), (DOOR[0] - 9.5, 3, DOOR[2] + 4.5))
@@ -106,7 +105,7 @@ def give_up(s, parts, used):
 def main(simulation, only=None):
     parts, report = plan(), {}
     with Session(simulation, [ROOT / "Villagers", ROOT / "tests/live/Site"]) as s:
-        who = hire(s, "yard", THEA, "builder day", "Building")
+        who = hire(s, "yard", THEA, "builder stay", "Building")
         if only:
             s.command("testsite door", "Site ready.")
             give_up(s, parts, Counter())

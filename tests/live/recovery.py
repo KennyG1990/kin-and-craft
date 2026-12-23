@@ -54,7 +54,7 @@ def forest(s):
     axe = "game:axe-felling-copper"
     order(s)
     ticket = ivo(s)[1]["arboristOrder"]
-    until(ivo, s, "Ivo", 120, "Walking to store")
+    until(ivo, s, "Ivo", 120, "Walking to the store chest")
     assert not standing(s) and logs(s) == 0
     reopen(s)
     now = until(ivo, s, "Ivo", 120, "", "deposit completed", "order returned")
@@ -68,7 +68,7 @@ def forest(s):
     s.aim((TREE[0] + .5, TREE[1] + 1, TREE[2] + .5), STAND)
     s.command("testsite plant", "Site ready.")
     order(s)
-    until(ivo, s, "Ivo", 60, "Walking to tree")
+    until(ivo, s, "Ivo", 60, "Walking to the tree")
     s.command("testsite clear", "Site ready.")
     now = until(ivo, s, "Ivo", 260, "", "deposit completed", "order returned")
     assert now["result"] == "order returned" and now["orders"] == "1" and now["activity"].startswith("I could not finish"), now

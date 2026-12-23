@@ -223,6 +223,7 @@ namespace VillageSample
         internal string StartOrder(string duty,IPlayer owner,Site centre,Chosen chosen,out IReadOnlyDictionary<string,Site> places)
         {
             if (CannotStart(duty) is { } busy) throw new InvalidOperationException(busy);
+            if (Tired(duty)) throw new InvalidOperationException($"{GetName()} is too tired for more work today, and needs a night in bed first");
             GetUp();
             var pack=GetBehavior<EntityBehaviorVillagerInv>()?.Inventory;
             if (duty!="smith" && pack!=null && (pack.Count!=6 || pack.Any(s=>!s.Empty)))

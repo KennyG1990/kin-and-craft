@@ -18,12 +18,18 @@ namespace VillageSample
         internal static bool Specialist(string duty) =>
             duty is "smith" or "arborist" or "glass" or "potter" or "cook" or "baker" or "builder";
         internal static bool Day(string duty) => duty=="mill" || Specialist(duty);
-        internal static string Offered(string trade,string request,bool test,out bool day)
+        // Who can live here for good. Without work, or in a trade that knows when to rest.
+        internal static bool Stay(string duty) => duty=="home" || Day(duty);
+        // A duty, and for how long: nothing for a shift, "day", or "stay".
+        internal static string Offered(string trade,string request,bool test,out string length)
         {
-            day=request?.EndsWith("-day",System.StringComparison.Ordinal)==true;
-            string duty=day ? request[..^4] : request;
-            return CanOffer(trade,duty,test) && (!day || Day(duty)) ? duty : null;
+            string duty=request;
+            length="";
+            foreach (string word in new[] {"day","stay"})
+                if (request?.EndsWith("-"+word,System.StringComparison.Ordinal)==true) (duty,length)=(request[..^(word.Length+1)],word);
+            return CanOffer(trade,duty,test) && Lasts(duty,length) ? duty : null;
         }
+        internal static bool Lasts(string duty,string length) => length switch { ""=>true, "day"=>Day(duty), "stay"=>Stay(duty), _=>false };
         internal static bool CanOffer(string trade,string duty,bool test) =>
             duty=="home" || (duty!=null && Training(trade)==duty && (test || duty is "mill" or "garden"));
     }

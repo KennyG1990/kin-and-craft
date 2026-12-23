@@ -10,12 +10,17 @@ namespace VillageSample
     {
         internal sealed partial class ResidentClock
         {
+            // What the first shift costs. Somebody who has less than that agrees only if a night comes with the work, and rests first.
+            const int Joining=8;
+            static string Join(string duty,bool tired) => "join/"+duty+(tired ? "/tired" : "");
             static string Admission(Proposal t) => "offer/"+Alias(JsonSerializer.Serialize(t));
 
             internal static Task<Endorsement> Consider(Proposal terms,string training,int energy) =>
                 Run(terms.World,terms.Person,async c =>
                 {
                     await c.Register(terms.Person,training,energy);
+                    await c.Wakeful();
+                    bool tired=terms.Nights && await c.Energy()<Joining;
                     var other="owner/"+Alias(terms.Owner);
                     await c.cli.Call("bindActor",new {actorId=other,hostKey=other,kind="operator"});
                     var id=Admission(terms);
@@ -30,9 +35,9 @@ namespace VillageSample
                     {
                         // Admission reserves one shift of effort. An actual operation pays its own
                         // costs. Refusal and deferral spend nothing and do not restore energy.
-                        var effects=duty=="home" ? new[]{new Effect("lodging",100)} :
-                            new[]{new Effect("lodging",100),new Effect("energy",-8)};
-                        await c.cli.Call("defineAction",new {actionId="join/"+duty,version=1,
+                        var effects=duty=="home" || tired ? new[]{new Effect("lodging",100)} :
+                            new[]{new Effect("lodging",100),new Effect("energy",-Joining)};
+                        await c.cli.Call("defineAction",new {actionId=Join(duty,tired),version=1,
                             agreementOnly=true,resourceId="offer",duration=1,units=1,
                             requiredTag=duty is "home" or "workshop" ? null : "qualified/"+duty,
                             effects=effects.Select(e=>new {needId=e.NeedId,delta=e.Delta})});
@@ -40,7 +45,7 @@ namespace VillageSample
                     long now=c.tick;
                     var proposal=new {proposalId=id,revision=1,actorId=c.actor,other,identityRevision=1,
                         authority="roster",expires=now+2,terms=choices.Select(duty=>new {
-                            termId=duty,actionId="join/"+duty,version=1,targetId=id,start=now,end=now+2}).ToArray()};
+                            termId=duty,actionId=Join(duty,tired),version=1,targetId=id,start=now,end=now+2}).ToArray()};
                     await c.cli.Call("permitOffer",new {world=c.map.World,proposal,revision=1,tick=now,until=now+2,permitted=true});
                     await c.cli.Call("submitOffer",proposal);
                     var reply=await c.cli.Call("considerOffer",new {proposalId=id,revision=1,actorId=c.actor,authority="roster"});
@@ -72,7 +77,8 @@ namespace VillageSample
                 await c.Advance(c.tick+1);
                 var actorState=await c.Mind();
                 var step=actorState.GetProperty("step");
-                Require(step.GetProperty("actionId").GetString()=="join/"+t.Duty &&
+                string joined=step.GetProperty("actionId").GetString();
+                Require((joined==Join(t.Duty,false) || joined==Join(t.Duty,true)) &&
                     step.GetProperty("targetId").GetString()==id,"Different admission step.");
                 await c.Advance(step.GetProperty("dueTick").GetInt64());
                 var receipt=await c.cli.Call("respondAutonomy",new {actorId=c.actor,token=step.GetProperty("token").GetString(),success=true});

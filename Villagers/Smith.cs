@@ -164,7 +164,7 @@ namespace VillageSample
                 string verb=a.Intent.Offer.Verb;
                 if (verb=="walk" || a.Returning)
                 {
-                    Write("activity","Walking to "+a.Intent.Target);
+                    Write("activity",Toward(a.Intent.Target));
                     if (PassageStep(a,owner,dt)) return;
                     if (!b.Planned) PlanAisle(b,a.Intent.Target,owner);
                     if (!b.Passed && b.Aisle!=null)

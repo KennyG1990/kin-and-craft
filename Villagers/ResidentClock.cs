@@ -33,7 +33,9 @@ namespace VillageSample
                 public HashSet<string> Used { get; set; } = new();
                 public Dictionary<string,long> Reports { get; set; } = new();
             }
-            sealed record Rest(string Goal,string Target,long Start,long End);
+            // The last tick that the simulation knows.
+            const long Forever=1_000_000_000_000;
+            sealed record Rest(string Goal,string Target,long Start,long End,long Revision=1);
             sealed class Profile
             {
                 public string Training { get; set; }
@@ -42,6 +44,8 @@ namespace VillageSample
                 public string Last { get; set; }
                 public string Sleep { get; set; }
                 public Rest Rest { get; set; }
+                // #153. One commitment for each bed they ever had. It is switched on in the evening and off again in the morning.
+                public Dictionary<string,Rest> Nights { get; set; } = new();
                 public string Pending { get; set; }
                 public string Condition { get; set; }
                 public string StopSite { get; set; }

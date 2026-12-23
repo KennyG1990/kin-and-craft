@@ -75,7 +75,7 @@ namespace VillageSample
                     new DayWindow("mill",4+offset,20+offset),new DayWindow("rest",24+offset,56+offset),
                     new DayWindow("mill",60+offset,84+offset) };
                 // The reviewed eight-hour agreement covers only the first shift.
-                if (grant.Terms.Ends-grant.Terms.Starts<=8.01) windows=windows.Take(1).ToArray();
+                if (!grant.Terms.Nights) windows=windows.Take(1).ToArray();
                 return new DayResident(grant,r.WatchedAttributes.GetInt("village:energy"),at,at,24,windows);
             }
             Require(words[1]!=words[2],"Specify two different millers.");

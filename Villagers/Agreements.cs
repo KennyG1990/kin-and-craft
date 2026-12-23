@@ -11,9 +11,15 @@ namespace VillageSample
     internal sealed record Proposal(string World, string VillageId, int Revision, string Owner,
         string Person, string Duty, Site Bed, string Ticket, long Deadline, double Starts, double Ends)
     {
+        // #183. The end of an agreement that lasts until the player ends it or the villager dies.
+        internal const double Never = 1e12;
+        internal bool Stays => Ends == Never;
+        // Long enough to sleep in the bed.
+        internal bool Nights => Ends - Starts > 8.01;
+
         internal bool Valid => Duty is "home" or "mill" or "workshop" or "garden" or "weave" or "carpentry" or "smith" or "arborist" or "potter" or "glass" or "cook" or "baker" or "builder" &&
             Guid.TryParseExact(Person, "N", out _) && Guid.TryParseExact(Ticket, "N", out _) &&
-            Bed != null && double.IsFinite(Starts) && double.IsFinite(Ends) && Ends > Starts && Ends - Starts <= 24;
+            Bed != null && double.IsFinite(Starts) && double.IsFinite(Ends) && Ends > Starts && (Ends - Starts <= 24 || Stays);
 
         internal Task<Endorsement> Consider(string training, int energy)
         {
@@ -50,6 +56,9 @@ namespace VillageSample
         // #163. The houses that villagers built or still build.
         [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
         public Building[] Buildings { get; init; }
+        // #184. How much of each good the player wants the village to have.
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+        public System.Collections.Generic.Dictionary<string,int> Wanted { get; init; }
         internal Register Build(Building house) => this with { Buildings = Building.Usable(
             (Buildings ?? Array.Empty<Building>()).Where(b=>b.Id!=house.Id).Append(house).ToArray(),Centre) };
 

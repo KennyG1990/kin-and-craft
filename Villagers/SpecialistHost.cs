@@ -58,7 +58,7 @@ namespace VillageSample
         {
             // An hour is enough to finish what is ready in the morning.
             long night=Rest.Night(hour,World.Calendar.HoursPerDay,grant.Terms.Ends-1,out wake);
-            return grant.Terms.Ends-grant.Terms.Starts<=8.01 ? -1 : night;
+            return grant.Terms.Nights ? night : -1;
         }
 
         // A lit kiln or bloomery runs independently. At a calendar boundary, or after some

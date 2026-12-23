@@ -10,12 +10,14 @@ internal static class AgreementTests
         var v = Register.Found(Key(), "owner", "Oak", bed);
         foreach (var (title,duty,day) in new[]{("Smith","smith",true),("Miller","mill",true),("Botanist","garden",false)})
         {
-            check(Duties.Offered(title,duty,true,out var full)==duty && !full,"eight-hour invitation");
-            check((Duties.Offered(title,duty+"-day",true,out full)!=null)==day && full,"full day eligibility");
+            check(Duties.Offered(title,duty,true,out var length)==duty && length=="","eight-hour invitation");
+            check((Duties.Offered(title,duty+"-day",true,out length)!=null)==day && length=="day","full day eligibility");
+            check((Duties.Offered(title,duty+"-stay",true,out length)!=null)==day && length=="stay",$"{duty} {(day ? "can" : "cannot")} stay for good");
         }
         check(Duties.Offered("Smith","mill",true,out _)==null && Duties.Offered("Smith","smith-day",false,out _)==null &&
             Duties.Offered("Visitor","mill",true,out _)==null && Duties.Offered("Visitor","home",true,out _)=="home" &&
-            Duties.Offered("Smith","home-day",true,out _)==null,"unknown, forged and restricted duties");
+            Duties.Offered("Smith","home-day",true,out _)==null && Duties.Offered("Smith","home-stay",true,out _)=="home" &&
+            Duties.Offered("Smith","smith-for-ever",true,out _)==null,"unknown, forged and restricted duties");
         var t = new Proposal(v.World,v.Id,v.Revision,v.Owner,Key(),"mill",bed,Key(),100,12,20);
         var yes = await t.Consider("mill",80);
         var counter = await (t with { Person=Key(), Ticket=Key() }).Consider("garden",90);
@@ -34,6 +36,20 @@ internal static class AgreementTests
         var waiting=Confirm(v,yes).Admission(t.Ticket,true);
         check(Register.Decode(JsonSerializer.SerializeToUtf8Bytes(waiting),v.World).Active(t.Person,13)==null &&
             waiting.Admission(t.Ticket,false).Allows("owner",t.Person,"mill",13,t.Ticket),"admission pending across save");
+        // #183. Someone who stays.
+        const double years = 24*9*12*40;
+        var staying = await (t with { Person=Key(), Ticket=Key(), Ends=Proposal.Never }).Consider("mill",80);
+        check(staying.Answer=="endorse" && staying.Terms.Stays && staying.Terms.Nights && !t.Stays,"someone accepts to stay for good");
+        check(!(t with { Ends=t.Starts+25 }).Valid && !(t with { Ends=Proposal.Never*2 }).Valid,"nothing between a day and for good");
+        var settled = Confirm(v,staying);
+        settled = Register.Decode(JsonSerializer.SerializeToUtf8Bytes(settled),v.World);
+        check(settled.Allows("owner",staying.Terms.Person,"mill",years,staying.Terms.Ticket),"after forty years they still live there, also in a saved game");
+        var lodger = await (t with { Person=Key(), Ticket=Key(), Revision=settled.Revision }).Consider("mill",80);
+        Reject(()=>Confirm(settled,lodger),"nobody else gets their bed");
+        var gone = settled.Release("owner",staying.Terms.Ticket);
+        check(gone.Active(staying.Terms.Person,years)==null,"the player can still end it");
+        var next = await (t with { Person=Key(), Ticket=Key(), Revision=gone.Revision }).Consider("mill",80);
+        check(Confirm(gone,next).Active(next.Terms.Person,13)!=null,"then the bed is free again");
         var weaving = await (t with { Person=Key(), Ticket=Key(), Duty="weave" }).Consider("weave",90);
         var textile = Confirm(v,weaving);
         var carpenter = await (t with { Person=Key(), Ticket=Key(), Duty="carpentry" }).Consider("carpentry",90);
