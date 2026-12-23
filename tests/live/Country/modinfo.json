@@ -1,0 +1,8 @@
+{
+  "type": "code",
+  "modid": "villagetestcountry",
+  "name": "Village test country",
+  "version": "0.1.0",
+  "side": "Universal",
+  "dependencies": { "game": "1.22.0", "survival": "1.22.0" }
+}

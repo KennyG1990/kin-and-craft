@@ -115,7 +115,9 @@ static class TradePlacesTests
         // The hammer goes into an empty chest, not among another trade's goods or into another workshop.
         var axes=new Part("chest",OakAnvil with {Z=OakAnvil.Z+1},null,Axe);
         check(Find(door,oak.Append(axes)).Places["store"]==new Site(512051,4,512028,0),"an empty chest before a nearer one that is used");
-        check(Find(door,Change(oak,"store",p=>p with {Busy="open"}).Append(axes)).Places["store"]==axes.At,"a used one if there is no other");
+        var full=Change(oak,"store",p=>p with {Busy="open"});
+        check(Find(door,full.Append(axes with {Goods=Box("flint:3:99")})).Places["store"]==axes.At,"a used one if there is no other");
+        check(Find(door,full.Append(axes)).Places==null,"but not the one with the axe, which is for a wood cutter");
         var made=axes with {Goods=Box("hammer-copper:1:99")};
         check(Find(door,oak.Append(made)).Places["store"]==made.At,"hammers made earlier do not count as used");
         var next=new Part("anvil",new Site(512053,4,512028,0),"not empty");

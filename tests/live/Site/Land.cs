@@ -27,8 +27,23 @@ namespace VillageTestSite
             return at;
         }
 
-        // A bed or a workplace: where its blocks go when it stands here, and what puts them there.
-        internal sealed record Wanted(string Name, System.Func<BlockPos, List<(BlockPos At, string Code)>> Plan, System.Func<BlockPos, TextCommandResult> Build);
+        // A bed or a workplace: where its blocks go when it stands here, what puts them there, and what else it needs.
+        internal sealed record Wanted(string Name, System.Func<BlockPos, List<(BlockPos At, string Code)>> Plan, System.Func<BlockPos, TextCommandResult> Build,
+            System.Func<BlockPos, bool> Good = null);
+
+        // A pit needs a wall on every side.
+        internal static bool Level(IBlockAccessor map, BlockPos at) => Enumerable.Range(-1, 3).All(x => Enumerable.Range(-1, 3).All(z => Top(map, at.X + x, at.Z + z).Y == at.Y));
+
+        // Nobody would live as a wood cutter where no tree is near.
+        internal static System.Func<BlockPos, bool> Wooded(ICoreServerAPI api, IPlayer player)
+        {
+            var map = api.World.BlockAccessor;
+            var here = player.Entity.Pos.AsBlockPos;
+            var axe = api.World.GetItem(new AssetLocation("game:axe-felling-copper")) as ItemAxe;
+            var trees = Enumerable.Range(-Reach, 2 * Reach + 1).SelectMany(x => Enumerable.Range(-Reach, 2 * Reach + 1).Select(z => Top(map, here.X + x, here.Z + z)))
+                .Where(p => Grown(map.GetBlock(p)) && axe.FindTree(api.World, p, out _, out _).Distinct().Count(q => Grown(map.GetBlock(q))) is > 0 and <= 32).ToList();
+            return at => trees.Any(t => Math.Abs(t.X - at.X) + Math.Abs(t.Z - at.Z) <= 40 && Math.Abs(t.Y - at.Y) <= 16);
+        }
 
         static bool Free(Block b) => b.Id == 0 || b.Replaceable >= 6000 && !b.IsLiquid();
 
@@ -45,7 +60,7 @@ namespace VillageTestSite
             BlockPos Near(int x, int z) => Top(map, centre.X + x, centre.Z + z);
             foreach (var one in wanted)
             {
-                var at = spots.Select(p => Near(p.X, p.Z)).FirstOrDefault(p => Fits(map, one.Plan(p), taken));
+                var at = spots.Select(p => Near(p.X, p.Z)).FirstOrDefault(p => Fits(map, one.Plan(p), taken) && one.Good?.Invoke(p) != false);
                 if (at == null) return TextCommandResult.Error($"No natural place for the {one.Name} after {string.Join("; ", done)}.");
                 var plan = one.Plan(at);
                 foreach (var (cell, _) in plan)

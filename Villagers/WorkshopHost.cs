@@ -12,7 +12,11 @@ namespace VillageSample
     internal sealed partial class Membership
     {
         // Several villages may stand close together one day. Each of them then counts here.
-        internal Dictionary<Site,(string Name,string Kind)> Others(string person) => Workshop.Others(new[] {Read()},person);
+        internal Dictionary<Site,Workshop.Holder> Others(string person) => Workshop.Others(new[] {Read()},person,at=>
+        {
+            var p=new BlockPos(at.X,at.Y,at.Z,at.Dimension);
+            return api.World.BlockAccessor.GetChunkAtBlockPos(p)!=null && api.World.BlockAccessor.GetBlockEntity(p) is not IBlockEntityContainer;
+        });
 
         static BlockPos At(Workshop w)
         {

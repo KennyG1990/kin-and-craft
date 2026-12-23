@@ -86,7 +86,7 @@ namespace VillageSample
 
             // #159. Someone else works there, or this villager could never use it.
             Part Main(BlockPos p,string busy,Trade order=null) =>
-                others.TryGetValue(Spot(p),out var who) ? new(trade.Kind,Spot(p),"the workplace of "+who.Name,Barred:true,Theirs:true) :
+                others.TryGetValue(Spot(p),out var who) ? new(trade.Kind,Spot(p),"the workplace of "+who.Name,Barred:true,Theirs:who.Waits) :
                 Shut(p) is { } shut ? new(trade.Kind,Spot(p),shut,Barred:true) : new(trade.Kind,Spot(p),busy,Order:order,Roof:Roof(p));
 
             var seen=SettlementScan.Stations(api,centre).Select(s=>(At:Spot(s.At),s.Entity,Kind:StationKind(s.Entity)))
@@ -119,11 +119,11 @@ namespace VillageSample
                     Shut(p) ?? (!open && s.Kind=="chest" && Storehouse(World,p,owner)==null ? "a kind that villagers cannot use yet" :
                     Reached(p) ? null : "out of reach. Something may stand in the way, or it is too high to climb");
                 return new Part(s.Kind,s.At,never ?? (open ? "open" : StationBusy(World,s.Entity)),
-                    s.Kind=="chest" ? box.Select(Stocked).ToArray() : null,Barred:never!=null,Theirs:taken && s.Kind!="chest",Roof:Roof(p));
+                    s.Kind=="chest" ? box.Select(Stocked).ToArray() : null,Barred:never!=null,Theirs:taken && who.Waits,Roof:Roof(p));
             }));
             // Stations of other trades matter too, because chests stand around them.
             parts.AddRange(others.Where(o=>o.Value.Kind!="chest" && !parts.Any(p=>p.At==o.Key))
-                .Select(o=>new Part(o.Value.Kind,o.Key,"part of the workplace of "+o.Value.Name,Barred:true,Theirs:true,Roof:Roof(Block(o.Key)))).ToArray());
+                .Select(o=>new Part(o.Value.Kind,o.Key,"part of the workplace of "+o.Value.Name,Barred:true,Theirs:o.Value.Waits,Roof:Roof(Block(o.Key)))).ToArray());
             return parts.ToArray();
         }
 

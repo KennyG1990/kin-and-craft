@@ -17,8 +17,8 @@ static class WorkshopTests
     static Part[] Without(Part[] row,string code) => row.Select(p=>p.Goods==null ? p :
         p with {Goods=p.Goods.Select(s=>s.Code=="game:"+code ? default : s).ToArray()}).ToArray();
     // The village as this villager sees it, when others already have their places.
-    static Part[] Seen(IEnumerable<Part> parts,Trade trade,Dictionary<Site,(string Name,string Kind)> others) => parts.Select(p=>others.TryGetValue(p.At,out var who) ?
-        p with {Busy=(p.Kind==trade.Kind ? "the workplace of " : "part of the workplace of ")+who.Name,Barred=true,Theirs=who.Kind!="chest"} : p).ToArray();
+    static Part[] Seen(IEnumerable<Part> parts,Trade trade,Dictionary<Site,Workshop.Holder> others) => parts.Select(p=>others.TryGetValue(p.At,out var who) ?
+        p with {Busy=(p.Kind==trade.Kind ? "the workplace of " : "part of the workplace of ")+who.Name,Barred=true,Theirs=who.Waits} : p).ToArray();
 
     internal static void Run(Action<bool,string> check)
     {
@@ -198,7 +198,7 @@ static class WorkshopTests
             !begun.Places.ContainsKey("store"),"a potter knows the chest where only sticks and firewood are missing: "+begun.Problem);
         var bare2=Without(Without(sparse,"drygrass"),"firestarter");
         check(!TradePlaces.Home(centre,Trade.All["potter"],bare2,Where,new()).Places.ContainsKey("supply"),"a chest with nothing but clay may belong to anybody");
-        var claimed=Seen(sparse,Trade.All["potter"],new() {[begun.Places["supply"]]=("Otto","chest")});
+        var claimed=Seen(sparse,Trade.All["potter"],new() {[begun.Places["supply"]]=new("Otto","chest",false)});
         check(!TradePlaces.Home(centre,Trade.All["potter"],claimed,Where,new()).Places.ContainsKey("supply"),"nor do they take the chest of somebody else");
 
         // More becomes known later. What the player chose stays, also while it cannot be used.
@@ -219,6 +219,36 @@ static class WorkshopTests
         check(close.Problem?.Contains("stands closer to another workplace")==true,"but does not take the chest beside the firepit: "+close.Problem);
         check(TradePlaces.Home(centre,cutter,new[] {woods[0],tools,logs with {At=new(5,4,16,0)},stove with {At=new(5,4,29,0)}},Where,new()).Problem==null,
             "a chest that is far from every station belongs to nobody");
+
+        // On a real map everything stands close together. The empty chest of the wood cutter is closer to a glassmaker,
+        // and the next best one holds the tools of a smith who has not come yet.
+        var panes=Trade.All["glass"];
+        var glassworks=Row(panes,new(8,4,1,0));
+        Part axes=woods[1] with {At=new(1,4,0,0)}, empty3=woods[2] with {At=new(8,4,0,0)};
+        var bench=new Part("chest",new(-1,4,0,0),null,Box(("hammer-copper",1),("stick",5)));
+        Part[] Crowded(Workshop glassmaker) => Seen(glassworks.Append(woods[0]).Append(axes).Append(empty3).Append(bench).ToArray(),cutter,
+            Workshop.Others(new[] {village.Settle(glassmaker)},otto));
+        var whole=Workshop.Of(bera,"Bera","glass",TradePlaces.Home(centre,panes,glassworks,Where,new()).Places);
+        var lumber=TradePlaces.Home(centre,cutter,Crowded(whole),Where,new());
+        check(lumber.Problem==null && lumber.Places["store"]==empty3.At,"a wood cutter takes the spare chest beside a glassmaker who has all of theirs: "+lumber.Problem);
+        var bareGlass=TradePlaces.Home(centre,cutter,Crowded(Workshop.Of(bera,"Bera","glass",new Dictionary<string,Site> {["bloomery"]=glassworks[0].At})),Where,new());
+        check(bareGlass.Problem?.Contains("no other chest")==true && bareGlass.Places?.ContainsKey("store")!=true,
+            "but not while the glassmaker has none, and never the tools of a smith: "+bareGlass.Problem);
+        var broken=TradePlaces.Home(centre,cutter,Seen(glassworks.Append(woods[0]).Append(axes).Append(empty3).Append(bench).ToArray(),cutter,
+            Workshop.Others(new[] {village.Settle(whole)},otto,at=>at==whole.Places["store"])),Where,new());
+        check(broken.Problem!=null && broken.Places?.ContainsKey("store")!=true,"nor when a chest of theirs is gone, because they need another one: "+broken.Problem);
+        // The only spare chest stands closer to the anvil of a smith who has everything.
+        var forger=Trade.All["smith"];
+        Part[] first1=Row(forger,new(0,4,0,0)), second1=Row(forger,new(12,4,0,0))[..^1];
+        var midway=new Part("chest",new(5,4,1,0),null,Box());
+        var hers1=Workshop.Of(bera,"Bera","smith",TradePlaces.Home(centre,forger,first1,Where,new()).Places);
+        var dags=TradePlaces.Home(new(12,4,2,0),forger,Seen(first1.Concat(second1).Append(midway).ToArray(),forger,Workshop.Others(new[] {village.Settle(hers1)},dag)),Where,new());
+        check(dags.Problem==null && dags.Places["store"]==midway.At,"a second smith takes a spare chest that stands closer to the first: "+dags.Problem);
+        var alone=new[] {woods[0],axes,bench};
+        check(TradePlaces.Home(centre,cutter,alone,Where,new()).Problem?.Contains("things for another trade")==true,"says why a chest full of tools will not do");
+        check(TradePlaces.Home(centre,cutter,alone,Where,new Chosen {["store"]=bench.At}).Places["store"]==bench.At,"the player may still pick it for them");
+        check(TradePlaces.Home(centre,cutter,new[] {woods[0],axes,bench with {Goods=Box(("stick",5),("firewood",3),("flint",2))}},Where,new()).Problem==null,
+            "a chest with this and that is still good enough");
 
         // The firepit of the kitchen may be meant for a cook.
         Part[] Kitchen(int away) => smithy.Where(p=>p.Kind!="firepit").Append(new Part("firepit",new(2,4,2-away,0))).ToArray();

@@ -54,13 +54,23 @@ namespace VillageSample
             return kept.Count>0 ? kept.ToArray() : null;
         }
 
-        // Everything that somebody else works with, in any of these villages: whose it is, and what.
-        internal static Dictionary<Site,(string Name,string Kind)> Others(IEnumerable<Register> villages,string person)
+        // What somebody else works with, and whether they have all their chests. As long as they do not, the chests
+        // around their stations are for them.
+        internal sealed record Holder(string Name,string Kind,bool Whole)
         {
-            var taken=new Dictionary<Site,(string,string)>();
+            internal bool Waits => Kind!="chest" && !Whole;
+        }
+
+        // Everything that somebody else works with, in any of these villages. Gone says that a place has no chest any more.
+        internal static Dictionary<Site,Holder> Others(IEnumerable<Register> villages,string person,Func<Site,bool> gone=null)
+        {
+            var taken=new Dictionary<Site,Holder>();
             foreach (var w in villages.Where(v=>v!=null).SelectMany(v=>v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>w.Person!=person))
+            {
+                bool whole=Trade.All[w.Duty].Keeps.All(k=>w.Places.TryGetValue(k.Place,out var at) && !(k.Kind=="chest" && gone?.Invoke(at)==true));
                 foreach (var (place,kind,_) in Trade.All[w.Duty].Keeps)
-                    if (w.Places.TryGetValue(place,out var at)) taken.TryAdd(at,(w.Name,kind));
+                    if (w.Places.TryGetValue(place,out var at)) taken.TryAdd(at,new(w.Name,kind,whole));
+            }
             return taken;
         }
     }

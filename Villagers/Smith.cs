@@ -185,7 +185,8 @@ namespace VillageSample
                         Halt();
                         if (a.Time>=.25f) Arrive(a,b);
                     }
-                    else Approach(a.Site,dt,face);
+                    // Something low beside this place, such as a bed, can still carry a foot. Then they go on to the middle.
+                    else Approach(a.Site,dt,face ?? (Adjacent(a.Site) && Footing(Pos.AsBlockPos) ? Pos.AsBlockPos : null));
                     return;
                 }
                 VerifySmith(verb==b.Stage,"Changed smith operation");

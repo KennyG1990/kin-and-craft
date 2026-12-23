@@ -80,6 +80,7 @@ python -B tests/live/timber.py ./run/local-01/engine   # one arborist, two trees
 python -B tests/live/trades.py ./run/local-01/engine cook   # one order, the villager finds everything alone
 python -B tests/live/smith.py ./run/local-01/engine    # two smiths, each with their own workshop
 python -B tests/live/village.py ./run/local-01/engine  # seven villagers with six trades, all at work at once
+python -B tests/live/country.py ./run/local-01/engine  # the same on natural ground, in a world that the game made
 python -B tests/live/share.py ./run/local-01/engine    # four villagers who need firewood, sticks and quartz from each other
 python -B tests/live/walk.py ./run/local-01/engine     # one arborist, a long way to work with stairs and a door
 python -B tests/live/people.py ./run/local-01/engine   # traits, bedtimes and the windows of villagers

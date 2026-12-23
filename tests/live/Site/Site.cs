@@ -146,9 +146,10 @@ namespace VillageTestSite
                     {
                         new("smith", at => SmithyPlan(at, (x, z) => (x, z)), at => Smithy(api.World, at, (x, z) => (x, z), true)),
                         new("smith", at => SmithyPlan(at, (x, z) => (-z, x)), at => Smithy(api.World, at, (x, z) => (-z, x), true)),
-                        new("arborist", at => WoodsPlan(at), at => Place(api.World, WoodsPlan(at), true) ?? Stock(api.World, at, "axe-felling-copper:1"))
+                        new("arborist", at => WoodsPlan(at), at => Place(api.World, WoodsPlan(at), true) ?? Stock(api.World, at, "axe-felling-copper:1"), Land.Wooded(api, player))
                     }.Concat(new[] { "cook", "baker", "glass", "potter" }.Select(kind =>
-                        new Land.Wanted(kind, at => WorkplacePlan(kind, at), at => Workplace(api.World, kind, at))))
+                        new Land.Wanted(kind, at => WorkplacePlan(kind, at), at => Workplace(api.World, kind, at),
+                            at => kind != "potter" || Land.Level(api.World.BlockAccessor, at))))
                     .Concat(Enumerable.Range(0, 7).Select(n => new Land.Wanted("bed", BedPlan, at => Bed(api.World, at))))),
                 "yard" => Yard(api.World),
                 "door" => Stock(api.World, yard, "- - - - - - door-solid-oak:1") ?? TextCommandResult.Success("Site ready."),
