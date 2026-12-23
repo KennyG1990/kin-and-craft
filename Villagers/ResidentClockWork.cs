@@ -73,8 +73,7 @@ namespace VillageSample
                         int estimate=Math.Max(1,(site.Steps+3)/4);
                         // A confirmed stop closes the previous segment. Require a new
                         // physical observation before reopening its forward passage.
-                        if (reachable && map.Closed.Remove(edge))
-                            await cli.Call("setPassage",new {from=here,to=id,open=true,revision=2});
+                        if (reachable && map.Closed.Remove(edge)) await Passage(here,id,true);
                         if (reachable && cost!=estimate)
                         {
                             await Change("connect",here,id,estimate);
@@ -91,6 +90,24 @@ namespace VillageSample
                         access=reachable,accepting=reachable && site.Accepting,
                         tools=reachable && site.Name is not ("store" or "bed") ? new[]{site.Name}:Array.Empty<string>()});
                     map.Reports[id]=revision;
+                }
+            }
+
+            // Places used before revisions were recorded were closed once.
+            async Task Passage(string from,string to,bool open)
+            {
+                string edge=from+">"+to;
+                int revision=map.Passages.GetValueOrDefault(edge,open?1:0)+1;
+                await cli.Call("setPassage",new {from,to,open,revision});
+                map.Passages[edge]=revision;
+            }
+
+            async Task Disconnect(string from)
+            {
+                foreach(var edge in map.Connections.Keys.Where(x=>x.StartsWith(from+">",StringComparison.Ordinal)).ToArray())
+                {
+                    await Change("disconnect",from,edge.Substring(from.Length+1));
+                    map.Connections.Remove(edge);
                 }
             }
 
@@ -213,14 +230,19 @@ namespace VillageSample
                         "Wrong journey.");
                     string origin=mind.GetProperty("place").GetString();
                     string destination=step.GetProperty("destination").GetString();
-                    string siteId=c.Node("stop/"+Alias(s.Token));
+                    // The simulation holds a limited number of places, so a villager's last stop is moved here.
+                    // Interrupted again on the way out of one, they stop at the other.
+                    string siteId=c.Node("stop/a");
+                    if (origin==siteId) siteId=c.Node("stop/b");
                     await c.Site(siteId);
+                    // Routes seen from its last position do not hold here.
+                    await c.Disconnect(siteId);
                     // The measured threshold lies on this segment. No future traversal
                     // is authorized by that fact. Keep these links closed to planning.
                     foreach(var (from,to) in new[]{(origin,siteId),(siteId,destination)})
                     {
                         await c.Change("connect",from,to);
-                        await c.cli.Call("setPassage",new {from,to,open=false,revision=1});
+                        await c.Passage(from,to,false);
                         c.map.Closed.Add(from+">"+to);
                     }
                     var result=await c.cli.Call("stopJourney",new {world=c.map.World,eventId="stop/"+s.Token,
@@ -276,11 +298,7 @@ namespace VillageSample
                         p.Order=null;
                         p.Completed++;
                         // No host executor remains after delivery. Do not promise an unobserved journey.
-                        foreach(var edge in c.map.Connections.Keys.Where(x=>x.StartsWith(site+">",StringComparison.Ordinal)).ToArray())
-                        {
-                            await c.Change("disconnect",site,edge.Substring(site.Length+1));
-                            c.map.Connections.Remove(edge);
-                        }
+                        await c.Disconnect(site);
                         await c.Advance(c.tick+1);
                     }
                     int trips=(await c.cli.Call("routeStatus",new {actorId=c.actor,siteId=site})).GetProperty("history").GetArrayLength();

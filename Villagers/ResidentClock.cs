@@ -25,6 +25,7 @@ namespace VillageSample
                 public HashSet<string> Closed { get; set; } = new();
                 public HashSet<string> Targets { get; set; } = new();
                 public Dictionary<string,int> Connections { get; set; } = new();
+                public Dictionary<string,int> Passages { get; set; } = new();
                 public Dictionary<string,long> Reports { get; set; } = new();
             }
             sealed class Profile

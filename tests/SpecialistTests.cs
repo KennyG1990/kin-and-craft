@@ -123,6 +123,13 @@ internal static class SpecialistTests
                 check(closed.Contains(stopNode+">"+yardNode),"closed interrupted segment");
             }
 
+            // #148. A save made while a villager stood at a stop, before the number of changes to a link was kept.
+            var alias=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(terms.World)))[..24];
+            var pointer=Path.Combine(Environment.GetEnvironmentVariable("VILLAGE_SOCIETY_HOME"),"residents",alias,"latest.json");
+            var saved=System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(pointer)).AsObject();
+            check(saved.Remove("Passages"),"an earlier save has no such record");
+            File.WriteAllText(pointer,saved.ToJsonString());
+
             using var replanHost=new Society.Actions(terms.World,terms.Person,order){Survey=Scale(baseView,"yard",17)};
             var altWalk=await replanHost.NextSmith(order,"gather");
             check(altWalk.Offer.Verb=="walk" && altWalk.Target=="yard" && altWalk.Token!=firstWalk.Token,"replanned walk from StopSite");
@@ -170,6 +177,57 @@ internal static class SpecialistTests
                 check(p.GetProperty("Completed").GetInt32()==0 && p.GetProperty("Pending").ValueKind==System.Text.Json.JsonValueKind.Null,"no phantom arrival or pending step");
             }
         }
+    }
+
+    // #148. A village runs for years. One villager is interrupted on the way out of the same chest on every
+    // order, and sometimes again right after. A place in the simulation has room for 64 exits.
+    internal static async Task Interrupted(Action<bool,string> check)
+    {
+        const int orders=70;
+        string order=Id();
+        using var hired=await Hire("arborist",order,90);
+        var view=hired.Survey;
+        var terms=view.Grant.Terms;
+        var alias=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(terms.World)))[..24];
+        var pointer=Path.Combine(Environment.GetEnvironmentVariable("VILLAGE_SOCIETY_HOME"),"residents",alias,"latest.json");
+        (int Sites,int Stops,int Closed,int Passages) Count()
+        {
+            using var doc=System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(pointer));
+            var sites=doc.RootElement.GetProperty("Sites").EnumerateArray().Select(x=>x.GetString()).ToArray();
+            return (sites.Length,sites.Count(x=>x.Contains("/stop/")),doc.RootElement.GetProperty("Closed").GetArrayLength(),
+                doc.RootElement.TryGetProperty("Passages",out var known) ? known.EnumerateObject().Count() : 0);
+        }
+        (int Sites,int Stops,int Closed,int Passages) early=default;
+        for (int done=1;done<=orders;done++)
+        {
+            string stage="equip";
+            int stops=done%10==0?3:1; // Interrupted again before getting anywhere.
+            for (;;)
+            {
+                // Each session starts over, as it does after a real interruption. A night every five orders keeps them fit.
+                using var sim=new Society.Actions(terms.World,terms.Person,order) {Survey=view with {Hour=21,Night=done/5,WakeAt=30}};
+                var s=await sim.NextArborist(order,stage);
+                if (s.Offer.Verb=="walk" && stops-->0)
+                {
+                    if (await sim.StopWalk(s,new Site(30+stops,4,done,0))!="stopped") throw new Exception("Not stopped");
+                    using var now=System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(pointer));
+                    var here=now.RootElement.GetProperty("People").EnumerateObject().Single().Value.GetProperty("StopSite").GetString();
+                    if (now.RootElement.GetProperty("Connections").EnumerateObject().Any(x=>x.Name.StartsWith(here+">",StringComparison.Ordinal)))
+                        throw new Exception("Routes from the last stop were kept");
+                    continue;
+                }
+                if (await sim.Settle(s,true,3)!="completed") throw new Exception("Not completed");
+                if (s.Offer.Verb=="deposit") break;
+                if (s.Offer.Verb!="walk" && s.Offer.Verb!="rest") stage=Society.Actions.ArboristOutput(stage);
+            }
+            if (done==20) early=Count();
+            order=Id();
+        }
+        var late=Count();
+        Console.WriteLine($"after 20 orders {early}, after {orders} {late}");
+        check(late.Stops is 1 or 2,"interrupted on "+orders+" orders, one villager uses at most two stop places");
+        check(late.Sites==early.Sites && late.Closed<=2*2*late.Sites && late.Passages<=2*2*late.Sites,
+            "later interruptions add no places, and links only between those there are");
     }
 
     internal static async Task Shared(Action<bool,string> check)
