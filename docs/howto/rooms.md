@@ -29,6 +29,7 @@ whole village, and takes the colours away again. They fade after two minutes.
   counts while you rebuild the room. What somebody has begun, they finish first.
 - They look for work in a room that is meant for their trade first. If you say that an empty room is a smithy, a
   smith who [sets up a workplace](furnishing.md) takes that one, and nobody else does.
+- Whoever moves in after a talk takes a free bed in a closed room first, and never one in a room that nobody may use.
 - They use your names when they say where they work.
 
 ## What makes a room
@@ -74,7 +75,7 @@ Everything also works without the window. Stand in the room.
 ## Limits
 
 - The village sees 48 blocks in every direction and 24 up and down from its middle, and only while its owner is there.
-- Beds are not chosen by the map yet, and nobody builds what is missing in a room yet.
+- Nobody builds what is missing in a room yet.
 - Villagers cannot open fence gates.
 
 ## Checks

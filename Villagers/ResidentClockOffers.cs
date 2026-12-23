@@ -20,6 +20,13 @@ namespace VillageSample
                 {
                     await c.Register(terms.Person,training,energy);
                     await c.Wakeful();
+                    // Nobody is asked while they still live here. Whoever did before has lost that bed.
+                    if (c.person.Grant!=null)
+                    {
+                        await c.cli.Call("reconcileNeedLevel",new {world=c.map.World,actorId=c.actor,needId="lodging",level=0,
+                            revision=++c.person.Farewells,tick=c.tick,source="village",reason="They live here no longer.",wake=false});
+                        c.person.Grant=null;
+                    }
                     bool tired=terms.Nights && await c.Energy()<Joining;
                     var other="owner/"+Alias(terms.Owner);
                     await c.cli.Call("bindActor",new {actorId=other,hostKey=other,kind="operator"});

@@ -1,0 +1,175 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using VillageSample.Library;
+using Vintagestory.API.Common;
+using Vintagestory.API.MathTools;
+using Vintagestory.API.Server;
+
+namespace VillageSample
+{
+    // #197. A house that a villager thinks of. They choose the rooms, join them at their doorways, work out where the
+    // furniture goes, and look for a place. Then it is built like a house from a plan. All thinking happens beside the game.
+    internal sealed partial class Membership
+    {
+        sealed record Books(Shared Shared,Dictionary<string,Module> Modules,Style[] Styles);
+        // A house that fits, with the places where somebody can build it.
+        sealed record Thought(string Drawing,string Told,(Plots.Plot Plot,int[] Order)[] Plots);
+        sealed record Thinking(string Person,int People,Task<Thought[]> Work);
+
+        const int Ideas=4, HomeReach=40;
+        internal const int MostPeople=6;
+        static readonly ConcurrentDictionary<string,ConcurrentDictionary<string,bool>> homePairs=new(); // What they learned about rooms side by side.
+        Task<Books> moduleBooks;
+        Thinking homeThinking;
+
+        // The files are read here, and understood beside the game.
+        Task<Books> ModuleBooks()
+        {
+            if (moduleBooks!=null) return moduleBooks;
+            const string root="config/villagermodules/";
+            string shared=api.Assets.Get("villagersample:"+root+"shared.json").ToText();
+            (string Name,string Category,string Text)[] Files(string folder) => api.Assets.GetMany(root+folder,"villagersample")
+                .Select(a=>(Path.GetFileNameWithoutExtension(a.Name),Path.GetFileName(Path.GetDirectoryName(a.Location.Path)),a.ToText())).OrderBy(f=>f.Item1,StringComparer.Ordinal).ToArray();
+            var modules=Files("modules/"); var styles=Files("styles/");
+            return moduleBooks=Task.Run(()=>
+            {
+                var s=Shared.Read(shared);
+                return new Books(s,modules.Select(m=>Module.Read(m.Name,m.Category,m.Text,s)).ToDictionary(m=>m.Name),styles.Select(f=>Style.Read(f.Name,f.Text,s)).ToArray());
+            });
+        }
+
+        // home <people>: a builder thinks of a house for so many.
+        string HomeCommand(IPlayer who,Register v,string[] words)
+        {
+            int people=0;
+            Require(words.Length==2 && int.TryParse(words[1],out people) && people is >=1 and <=MostPeople,"Say for how many people, from 1 to 6: /villagepact home 2");
+            var builder=BuilderFor(v,who) ?? throw new InvalidOperationException("No builder lives here who has time for a house.");
+            ThinkOfHome(v,builder,people);
+            return $"{builder.GetName()} is thinking about a house for {Count(people)}.";
+        }
+
+        static string Count(int people) => people==1 ? "one person" : people+" people";
+
+        // The closest one who lives here and has no other house to build.
+        Resident BuilderFor(Register v,IPlayer who) => api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r.Alive && r.Read("identity") is var id &&
+            v.Active(id,Hour)?.Terms.Duty=="builder" && v.Buildings?.Any(b=>b.Person==id && !b.Done && !b.Room)!=true)
+            .OrderBy(r=>r.Pos.SquareDistanceTo(who.Entity.Pos)).FirstOrDefault();
+
+        void ThinkOfHome(Register v,Resident builder,int people)
+        {
+            Require(homeThinking==null,"Somebody is thinking about a house already.");
+            string person=builder.Read("identity");
+            int taste=(int)(Convert.ToUInt32(person[..8],16)%1000), dimension=v.Centre.Dimension;
+            var centre=(v.Centre.X,v.Centre.Z);
+            var taken=Map.Standing.SelectMany(s=>s.Room.Shape.Floor).Select(c=>(c.X,c.Z))
+                .Concat((v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Room).SelectMany(b=>Standing(b).Space).Select(c=>(c.X,c.Z))).Distinct().ToArray();
+            var map=api.World.GetLockFreeBlockAccessor();
+            KeepLandOpen(v.Centre);
+            var library=ModuleBooks();
+            int height=v.Centre.Y;
+            builder.Lacking("Thinking about a house for "+Count(people));
+            homeThinking=new(person,people,Task.Run(async ()=>
+            {
+                var books=await library;
+                var style=books.Styles[taste%books.Styles.Length];
+                var ground=new Plain(map,dimension);
+                int? Level(int x,int z) => ground.At(x,z) is { } y && Math.Abs(y-height)<=8 ? y : null;
+                // Nobody thinks on when the world closes.
+                bool Works(Plan plan) => api.Server.IsShuttingDown ? throw new OperationCanceledException() : Buildable(plan);
+                var mind=new Architect(books.Shared,books.Modules,style,Material.Known,taste,Works,homePairs.GetOrAdd(style.Name,_=>new()));
+                var thoughts=new List<Thought>();
+                foreach (var idea in mind.Think(Library.Wish.Home(people)))
+                {
+                    // Somebody has to be able to build it on that ground too, not only on a flat one.
+                    var fill=Resident.FillOf(map,dimension);
+                    var plots=Plots.Find(idea.Plan,centre,HomeReach,Level,taken).Select(p=>
+                    {
+                        var there=idea.Plan.Turned(p.Turn).Moved(p.Corner);
+                        var order=new Rehearsal(fill,(f,more,from)=>Resident.SiteWays(there,f,more,from));
+                        return (Plot:p,Order:order.Build(there,there.Front[1],out _)==null ? order.Order : null);
+                    }).Where(p=>p.Order!=null).Take(4).ToArray();
+                    if (plots.Length>0) thoughts.Add(new(idea.Drawing,idea.Told,plots));
+                    if (thoughts.Count>=1 || --ground.Tries<=0) break;
+                }
+                return thoughts.ToArray();
+            }));
+        }
+
+        static bool Buildable(Plan plan) => new Rehearsal(c=>c.Y<0 ? new(false,1) : new(true,float.NaN),(f,more,from)=>Resident.SiteWays(plan,f,more,from)).Build(plan,plan.Front[1],out _)==null;
+
+        // Where somebody would stand under the open sky. Tall grass and snow are not in the way.
+        sealed class Plain
+        {
+            readonly IBlockAccessor map; readonly BlockPos here;
+            internal int Tries=Ideas;
+            // Not what the player paved.
+            static readonly HashSet<string> natural=new() {"soil","forestfloor","gravel","dirtygravel","muddygravel","sludgygravel","sand","sandwavy","peat","rawclay","rock","crackedrock","regolith","creativegrass"};
+            internal Plain(IBlockAccessor map,int dimension) { this.map=map; here=new(dimension); }
+            internal int? At(int x,int z)
+            {
+                here.Set(x,0,z);
+                if (map.GetChunkAtBlockPos(here)==null) return null;
+                int y=map.GetRainMapHeightAt(x,z); // With a BlockPos it would be the ground of the untouched world.
+                for (int n=0;n<3;n++,y--)
+                {
+                    here.Set(x,y,z);
+                    var block=map.GetBlock(here);
+                    if (map.GetBlock(here,BlockLayersAccess.Fluid).Id!=0) return null;
+                    if (block.Id==0 || block.Replaceable>=6000) continue;
+                    // Saplings, torches and signs do not count as ground for the rain, and are in the way.
+                    for (int up=1;up<3;up++) if (map.GetBlock(here.Set(x,y+up,z)) is {Id: >0,Replaceable: <6000}) return null;
+                    return block.SideSolid[BlockFacing.UP.Index] && block.Code.Domain=="game" && natural.Contains(block.Code.FirstCodePart()) ? y+1 : null;
+                }
+                return null;
+            }
+        }
+
+        // Beside the game a packed chunk reads as air, and the game packs what nobody used for a while.
+        void KeepLandOpen(Site centre)
+        {
+            var steps=new[] {-HomeReach,0,HomeReach};
+            InSight(centre.Dimension,steps.SelectMany(x=>steps.Select(z=>new Cell(centre.X+x,centre.Y,centre.Z+z))));
+        }
+
+        // Each second. A place is only taken when it is still free.
+        internal void WatchHomes()
+        {
+            if (homeThinking is not { } done) return;
+            if (!done.Work.IsCompleted) { if (Read() is { } village) KeepLandOpen(village.Centre); return; }
+            // They tell it when both are there.
+            if (Read() is not { } v || api.World.PlayerByUid(v.Owner) is not IServerPlayer owner) return;
+            bool lives=v.Active(done.Person,Hour)?.Terms.Duty=="builder";
+            if (lives && Loaded(done.Person)==null) return;
+            homeThinking=null;
+            if (!lives) { Say(owner,"The builder who thought about a house does not work here any more. Ask somebody else for it."); return; }
+            var builder=Loaded(done.Person);
+            try
+            {
+                var thoughts=done.Work.GetAwaiter().GetResult();
+                if (v.Buildings?.Any(b=>b.Person==done.Person && !b.Done && !b.Room)==true) { Say(owner,$"{builder.GetName()}: I have another house to build now. Ask me again when it stands."); return; }
+                foreach (var t in thoughts)
+                    foreach (var (p,known) in t.Plots)
+                    {
+                        var order=known;
+                        var house=new Building(Guid.NewGuid().ToString("N"),"home",done.Person,new(p.Corner.X,p.Corner.Y,p.Corner.Z,v.Centre.Dimension),p.Turn,new()) {Drawing=t.Drawing,Order=known};
+                        if (Hindrance(v,owner,Standing(house),ref order) is { } problem) { api.Logger.VerboseDebug("A house cannot stand at {0}: {1}",Location(Block(house.At)),problem); continue; }
+                        Store(v,v.Build(house));
+                        Say(owner,$"{builder.GetName()}: I will build a house for {Count(done.People)} with {t.Told}, at {Location(Front(house,Standing(house)))}.");
+                        return;
+                    }
+                builder.Lacking("There is no good place for a house for "+Count(done.People));
+                Say(owner,$"{builder.GetName()}: I found no good place for a house for {Count(done.People)}. I need level ground with room around it.");
+            }
+            catch (Exception e)
+            {
+                moduleBooks=null;
+                api.Logger.Warning("Nobody could think of a house: {0}",e);
+                Say(owner,$"{builder.GetName()}: I cannot think of a house now. Ask me again.");
+            }
+        }
+    }
+}

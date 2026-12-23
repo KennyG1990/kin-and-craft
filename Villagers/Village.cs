@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Newtonsoft.Json.Linq;
 using Vintagestory.API.Client;
@@ -106,10 +107,18 @@ namespace VillageSample
         Membership village; // Blocks also change while a world opens or closes, so this only knows one that is open.
         void Look()
         {
-            village = Membership.For(server);
-            if (village == null) return;
-            village.LookAtBuildings();
-            foreach (var player in server.World.AllOnlinePlayers) if (player.Entity is { } entity) MapChannel.On(entity);
+            // The game asks again at once after an error, and ends after too many of them.
+            try
+            {
+                village = Membership.For(server);
+                if (village == null) return;
+                village.LookAtBuildings();
+                village.WatchHomes();
+                // Whoever is still on their way into the world has no more than a name.
+                foreach (var player in server.World.AllOnlinePlayers.OfType<IServerPlayer>())
+                    if (player.ConnectionState == EnumClientState.Playing && player.Entity is { } entity) MapChannel.On(entity);
+            }
+            catch (Exception e) { server.Logger.Warning("The village could not look at its buildings: {0}", e.ToString()); }
         }
 
         const string RecordKey = "villagersample:simulation";

@@ -59,9 +59,12 @@ namespace VillageTestSite
                     window.GetType().GetMethod("Turn", inside).Invoke(window, new object[] { (int)args[0] });
                     if ((int)args[0] == 1 && args[1] is string hours)
                         window.GetType().GetMethod("Shift", inside).Invoke(window, new object[] { double.Parse(hours, System.Globalization.CultureInfo.InvariantCulture) });
-                    else if (args[1] is string topic) window.GetType().GetMethod("Ask", inside).Invoke(window, new object[] { topic, topic });
                     return TextCommandResult.Success("Turned.");
                 });
+            api.ChatCommands.Create("testsay").WithDescription("Read the talk, or click on a reply that contains these words.")
+                .WithArgs(api.ChatCommands.Parsers.OptionalAll("words")).HandleWith(args => Clicks.Say(api, (string)args[0] ?? ""));
+            api.ChatCommands.Create("testplace").WithDescription("Read what is said while a house is placed, or press right or escape.")
+                .WithArgs(api.ChatCommands.Parsers.OptionalWord("press")).HandleWith(args => Clicks.Place(api, (string)args[0] ?? ""));
         }
 
         // Opens or closes the list of villagers, as its key does. With a number it clicks on that row.
@@ -71,6 +74,14 @@ namespace VillageTestSite
             var window = api.Gui.OpenedGuis.First(g => g.GetType().Name == "VillageWindow");
             ((GuiElementFlatList)window.SingleComposer.GetElement("people")).onLeftClick(row);
             return TextCommandResult.Success("Turned.");
+        }
+
+        // How tired everybody is, for a villager who says no.
+        static TextCommandResult Energy(ICoreServerAPI api, int left)
+        {
+            foreach (var who in api.World.LoadedEntities.Values.Where(e => e.Alive && e.GetType().Name == "Resident"))
+                who.WatchedAttributes.SetInt("village:energy", left);
+            return TextCommandResult.Success("Site ready.");
         }
 
         // Gives everyone these traits, so that a trial can compare them.
@@ -125,6 +136,7 @@ namespace VillageTestSite
                 return TextCommandResult.Error("Only for a disposable test world.");
             var player = api.World.AllOnlinePlayers[0];
             if (op.StartsWith("traits:", StringComparison.Ordinal)) return Traits(api, op[7..]);
+            if (op.StartsWith("energy:", StringComparison.Ordinal)) return Energy(api, int.Parse(op[7..]));
             if (op.StartsWith("village:", StringComparison.Ordinal)) return Village(api.World, int.Parse(op[8..]));
             if (op == "times") return Times();
             if (op.StartsWith("room:", StringComparison.Ordinal)) return Room(api.World, player, op[5..]);
@@ -148,6 +160,7 @@ namespace VillageTestSite
                 "village" => Village(api.World, 1),
                 "share" => Share(api.World),
                 "quartz" => Stock(api.World, store, "- - - - - - - - ore-quartz:4") ?? TextCommandResult.Success("Site ready."),
+                "talk" => Bed(api.World) ?? Bed(api.World, bed) ?? Woods(api.World),
                 "hills" => Hills(api.World, player),
                 "floors" => Floors(api.World),
                 "hole" => Hole(api.World),
@@ -163,11 +176,13 @@ namespace VillageTestSite
                             at => kind != "potter" || Land.Level(api.World.BlockAccessor, at))))
                     .Concat(Enumerable.Range(0, 7).Select(n => new Land.Wanted("bed", BedPlan, at => Bed(api.World, at))))),
                 "yard" => Yard(api.World),
+                "home" => Materials(api.World),
+                "more" => More(api.World),
                 "hamlet" => Hamlet.Build(api.World, player),
                 "door" => Stock(api.World, yard, "- - - - - - door-solid-oak:1") ?? TextCommandResult.Success("Site ready."),
                 "wall" => Wall(api.World, true),
                 "open" => Wall(api.World, false),
-                _ => TextCommandResult.Error("Use build, plant, clear, smithy, second, restock, cook, baker, potter, glass, village, hills, floors, hole, time, yard, door, wall or open.")
+                _ => TextCommandResult.Error("Use build, plant, clear, smithy, second, restock, cook, baker, potter, glass, village, hills, floors, hole, time, yard, home, more, door, wall or open.")
             };
         }
 
@@ -178,6 +193,32 @@ namespace VillageTestSite
         static TextCommandResult Yard(IWorldAccessor world) => Bed(world) ?? Place(world, new() { (yard, "chest-south") }, true) ??
             Stock(world, yard, "slantedroofing-thatch-east-free:60 cobblestone-granite:64 glass-plain:3 bed-wood-head-north:1 " +
                 "slantedroofingridge-thatch-ns-free:10 chest-east:1") ?? TextCommandResult.Success("Site ready.");
+
+        // #197. A bed, and a chest with enough of everything for a house that somebody thinks up.
+        static TextCommandResult Materials(IWorldAccessor world) => Bed(world) ?? Place(world, new() { (yard, "chest-south") }, true) ??
+            Stock(world, yard, "cobblestone-granite:64 cobblestone-granite:64 cobblestone-granite:64 slantedroofing-thatch-east-free:64 " +
+                "slantedroofing-thatch-east-free:64 slantedroofingridge-thatch-ns-free:24 slantedroofingcornerinner-thatch-east-free:16 " +
+                "slantedroofingcornerouter-thatch-east-free:16 glass-plain:16 door-solid-oak:2 bed-wood-head-north:1 bed-wood-head-north:1 " +
+                "chest-east:1 chest-east:1 drygrass:4 firewood:16") ?? TextCommandResult.Success("Site ready.");
+
+        // What runs low there goes into the empty places, as a player would do who keeps an eye on it.
+        static TextCommandResult More(IWorldAccessor world)
+        {
+            if (world.BlockAccessor.GetBlockEntity(yard) is not IBlockEntityContainer box) return TextCommandResult.Error("No chest at " + yard);
+            var added = new List<string>();
+            foreach (var (code, least, stack) in new[] { ("bed-wood-head-north", 2, 1), ("bed-wood-head-north", 2, 1), ("chest-east", 1, 1), ("door-solid-oak", 1, 2), ("cobblestone-granite", 64, 64),
+                ("slantedroofing-thatch-east-free", 64, 64), ("slantedroofingridge-thatch-ns-free", 8, 24), ("glass-plain", 6, 16), ("slantedroofingcornerinner-thatch-east-free", 4, 16),
+                ("slantedroofingcornerouter-thatch-east-free", 4, 16), ("drygrass", 1, 4), ("firewood", 4, 16) })
+            {
+                if (box.Inventory.Where(s => s.Itemstack?.Collectible.Code.Path == code).Sum(s => s.StackSize) >= least || box.Inventory.FirstOrDefault(s => s.Empty) is not { } slot) continue;
+                var name = new AssetLocation("game", code);
+                slot.Itemstack = new ItemStack((CollectibleObject)world.GetItem(name) ?? world.GetBlock(name), stack);
+                slot.MarkDirty();
+                added.Add(code);
+            }
+            world.BlockAccessor.GetBlockEntity(yard).MarkDirty(true);
+            return TextCommandResult.Success("Added " + (added.Count == 0 ? "nothing" : string.Join(" ", added)) + ".");
+        }
 
         // #202. A bed, an empty room with a door to the south, and outside a chest with everything for this trade. The roof is
         // glass, so that a picture from above shows the whole room.

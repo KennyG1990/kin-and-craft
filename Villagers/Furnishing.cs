@@ -116,11 +116,13 @@ namespace VillageSample
             Placed[] best = null;
             double least = double.MaxValue;
             // From a few different beginnings, because the first thing that goes into a corner decides a lot.
-            for (int start = 0; start < 4; start++)
+            var couples = Couples();
+            for (int start = 0; start < 4 + couples.Length; start++)
             {
-                var layout = new List<Placed>();
-                foreach (var thing in start % 2 == 0 ? things : things.Reverse()) if (!Put(layout, thing, start / 2)) break;
-                if (layout.Count < things.Length && !Squeeze(layout, start)) continue;
+                var layout = start < 4 ? new List<Placed>() : couples[start - 4].ToList();
+                foreach (var thing in start % 2 == 0 || start >= 4 ? things : things.Reverse())
+                    if (!layout.Any(p => p.What == thing) && !Put(layout, thing, start < 4 ? start / 2 : 0)) break;
+                if (layout.Count < things.Length && (start >= 4 || !Squeeze(layout, start))) continue;
                 double cost = Cost(layout).Value;
                 for (bool better = true; better;)
                 {
@@ -137,6 +139,17 @@ namespace VillageSample
                 if (cost < least) (best, least) = (layout.ToArray(), cost);
             }
             return best == null ? null : things.Select(t => best.First(p => p.What == t)).Select(p => Turned(best, p)).ToArray();
+        }
+
+        // The best places for a double bed. One bed after the other would never get there.
+        Placed[][] Couples()
+        {
+            var beds = things.Where(t => t.Place is "bed1" or "bed2").ToArray();
+            if (beds.Length < 2) return Array.Empty<Placed[]>();
+            var none = new List<Placed>();
+            return Spots(none, beds[0]).SelectMany(a => Beside(a.At).Select(at => new Placed(beds[1], at, a.Side))
+                    .Where(b => !a.Cells.Intersect(b.Cells).Any() && b.Cells.All(free.Contains)).Select(b => new[] { a, b }))
+                .Select(p => (Pair: p, Cost: Cost(p.ToList()))).Where(p => p.Cost != null).OrderBy(p => p.Cost).Take(4).Select(p => p.Pair).ToArray();
         }
 
         // One after the other does not work in a small room. Then every combination is tried, the tightest places first.
@@ -215,8 +228,13 @@ namespace VillageSample
             if (Walk(new[] { first }, used) != open - taken || doors.Any(d => !Beside(d).Any(c => far[c] >= 0))) return null;
             var stands = cells.Select(own => own.SelectMany(Beside).Where(c => floor[c] && !used[c]).Distinct().ToArray()).ToArray();
             if (stands.Any(s => s.Length == 0)) return null;
+            // Nobody gets into a bed without a place to stand at its head.
+            if (layout.Where((p, n) => p.What.Bed && !Beside(cells[n][0]).Any(c => floor[c] && !used[c])).Any()) return null;
 
-            double cost = -1.5 * Open(used);
+            // The first two who live there share a double bed. It stands with its head to the wall, and not along it.
+            int one = layout.FindIndex(p => p.What.Place == "bed1"), two = layout.FindIndex(p => p.What.Place == "bed2");
+            bool couple = one >= 0 && two >= 0 && layout[one].Side == layout[two].Side && Beside(cells[one][0]).Contains(cells[two][0]);
+            double cost = -1.5 * Open(used) - (couple ? 6 : 0);
             for (int n = 0; n < layout.Count; n++)
             {
                 var what = layout[n].What;
@@ -225,7 +243,7 @@ namespace VillageSample
                 cost += what.Kind switch
                 {
                     "chest" => walls == 0 ? 8 : walls > 1 ? -1 : 0,
-                    "bed" => walls < 2 ? 8 : 0,
+                    "bed" => walls < (couple && (n == one || n == two) ? 1 : 2) ? 8 : 0,
                     "anvil" => Math.Max(0, 5 - around.Count(c => floor[c] && !used[c])) * .8, // Somebody swings a hammer here.
                     "mold" => walls == 0 ? 3 : 0,
                     _ => walls == 0 ? 4 : 0

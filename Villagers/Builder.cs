@@ -20,7 +20,8 @@ namespace VillageSample
             internal Cell? Exit; // Where they started. They can always get back to it.
             internal Construction.Move? Move;
             internal float Since, Spent; // On this piece, and on all before it.
-            internal int Missed, Left; // Tries for this piece, and pieces that do not stand yet.
+            internal int Missed, Left, Put; // Tries for this piece, pieces that do not stand yet, and what they put down of this load.
+            internal Task<int[]> Rethought; // Another order for the rest, when they cannot go on with this one.
             internal bool Tired;
             internal string Trade; // #202. They furnish a room for this trade of theirs. Null when a builder builds.
             internal Task<(Placed[] Layout,string Problem)> Thought;
@@ -43,7 +44,7 @@ namespace VillageSample
         internal static Piece[] Missing(IWorldAccessor world,Building house,Plan plan)
         {
             var at=new BlockPos(house.At.Dimension);
-            return plan.Pieces.Where(p=>!Stands(world.BlockAccessor.GetBlock(at.Set(p.At.X,p.At.Y,p.At.Z)),p.Role)).ToArray();
+            return house.InOrder(plan).Where(p=>!Stands(world.BlockAccessor.GetBlock(at.Set(p.At.X,p.At.Y,p.At.Z)),p.Role)).ToArray();
         }
         // A wall may be of any firm block that somebody builds with.
         static bool Stands(Block block,string role) => block.Id!=0 && (Material.Stands(role,Plain(block.Code) ?? "") ||
@@ -242,10 +243,8 @@ namespace VillageSample
         // What of their load they can use for this piece, or null.
         ItemSlot MaterialFor(BuilderBatch b,Building house,Piece piece)
         {
-            ItemSlot Of(string role) => b.Pack.FirstOrDefault(s=>!s.Empty && (house.Used.TryGetValue(role,out string code) ? Plain(s)==code : Material.Fits(role,Plain(s) ?? "")));
-            var takes=Material.Takes(piece.Role);
-            if (takes.Any(t=>Of(t.Role) is not { } s || b.Pack.Where(o=>Plain(o)==Plain(s)).Sum(o=>o.StackSize)<t.Count)) return piece.Role=="window" ? Of("wall") : null;
-            return Of(takes[0].Role);
+            var pack=b.Pack.Where(s=>Plain(s)!=null).GroupBy(Plain).ToDictionary(g=>g.Key,g=>g.Sum(s=>s.StackSize));
+            return Load.For(piece,pack,house.Used) is { } code ? b.Pack.First(s=>Plain(s)==code) : null;
         }
 
         // At the site. True when they can put down nothing more and are back where they started.
@@ -261,13 +260,19 @@ namespace VillageSample
                 var work=new Construction(FillOf(World.BlockAccessor,house.At.Dimension),(fill,more,from)=>SiteWays(plan,fill,more,from,(float)Pos.Y,
                     (ground,c,level,dir)=>Gate(ground,c,level,dir,owner) is { } gate ? (At(gate.At),At(gate.Exit)) : null));
                 b.Left=missing.Length;
-                var usable=work.Ready(missing).Where(p=>MaterialFor(b,house,p)!=null && !p.Takes().Any(c=>Built(World.BlockAccessor,At(c)))).ToArray();
+                var able=Load.Usable(missing,p=>MaterialFor(b,house,p)!=null && !p.Takes().Any(c=>Built(World.BlockAccessor,At(c))));
+                // One after the other. Only when somebody stands in the way for a while another one comes first.
+                var usable=(house.Order==null ? able : able.Take(b.Since<Patient ? 1 : 12)).ToArray();
                 var view=a.Engine.Survey;
                 b.Tired=view.Night<0 && WorkNight(view.Grant,World.Calendar.TotalHours,out _)>=0;
                 if (b.Tired) usable=Array.Empty<Piece>();
                 if (usable.Length==0)
                 {
-                    if (At(Pos.AsBlockPos)==b.Exit) return true;
+                    if (At(Pos.AsBlockPos)==b.Exit)
+                    {
+                        VerifyCook(b.Put>0 || b.Tired || missing.Length==0,$"I cannot get any further with the {plan.Name}");
+                        return true;
+                    }
                     b.Move=new(null,b.Exit.Value);
                 }
                 else
@@ -277,6 +282,7 @@ namespace VillageSample
                     b.Move=work.Next(At(Pos.AsBlockPos),free,b.Exit.Value);
                     if (b.Move==null)
                     {
+                        if (free.Length>0 && house.Order!=null) Rethink(b,house,plan,missing,service);
                         Write("activity","Waiting for room to build");
                         VerifyCook(b.Since<30,$"I cannot get to the next part of the {plan.Name}");
                         return false;
@@ -314,8 +320,31 @@ namespace VillageSample
             }
             Place(owner,move.What,slot);
             b.Missed=0;
+            b.Put++;
             return false;
         }
+
+        // Somebody else changed something there, so the order that they had in mind does not work any more.
+        void Rethink(BuilderBatch b,Building house,Plan plan,Piece[] missing,Membership service)
+        {
+            if (b.Rethought==null)
+            {
+                var fill=FillOf(World.GetLockFreeBlockAccessor(),house.At.Dimension);
+                var standing=plan.Pieces.Except(missing).ToArray();
+                var exit=b.Exit.Value;
+                b.Rethought=Task.Run(()=>
+                {
+                    var mind=new Rehearsal(fill,(f,more,from)=>SiteWays(plan,f,more,from));
+                    return mind.Build(plan,exit,out _,standing)==null ? mind.Order : null;
+                });
+            }
+            else if (b.Rethought.IsCompletedSuccessfully && b.Rethought.Result is { } order && !order.SequenceEqual(house.Order))
+            {
+                service.Keep(house with {Order=order});
+                b.Rethought=null;
+            }
+        }
+        const float Patient=8;
 
         static string Doing(BuilderBatch b,Plan plan) => b.Trade==null ? $"Building the {plan.Name}" : $"Setting up my {plan.Name}";
 

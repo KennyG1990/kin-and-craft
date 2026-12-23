@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Vintagestory.API.Common;
+using Vintagestory.API.Common.Entities;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
 using Vintagestory.API.Util;
@@ -20,7 +21,7 @@ namespace VillageSample
         Dictionary<string,Plan> Plans => plans ??= api.Assets.GetMany("config/villagerplans/","villagersample")
             .ToDictionary(a=>a.Name.Replace(".json",""),a=>Plan.Read(a.ToText()));
 
-        Plan Standing(Building house) => house.Room ? Plan.Of(Furnishing.Rooms[house.Plan],house.Things,house.Corner) : Plans.TryGetValue(house.Plan,out var plan) ? plan.Turned(house.Turn).Moved(house.Corner) :
+        Plan Standing(Building house) => house.Room ? Plan.Of(Furnishing.Rooms[house.Plan],house.Things,house.Corner) : (house.Drawing==null ? Plans.GetValueOrDefault(house.Plan) : Building.Drawn(house.Drawing)) is { } plan ? plan.Turned(house.Turn).Moved(house.Corner) :
             throw new InvalidOperationException($"The plan {house.Plan} is not here any more.");
 
         internal bool Planned(string id) => Read()?.Buildings?.Any(b=>b.Id==id)==true;
@@ -39,8 +40,10 @@ namespace VillageSample
                 throw new InvalidOperationException("Look at the ground where the door should be, and enter /villagepact house first.");
             var plan=Standing(house);
             // Something may have changed there since the player chose the place.
-            if (house==chosenHouse && Hindrance(Read(),api.World.PlayerByUid(Read().Owner),plan) is { } problem) throw new InvalidOperationException(problem);
-            return (house,plan);
+            if (house!=chosenHouse) return (house,plan);
+            var order=house.Order;
+            if (Hindrance(Read(),api.World.PlayerByUid(Read().Owner),plan,ref order) is { } problem) throw new InvalidOperationException(problem);
+            return (house with {Order=order},plan);
         }
 
         internal void Keep(Building house)
@@ -62,8 +65,14 @@ namespace VillageSample
         {
             Keep(house with {Done=true});
             if (api.World.PlayerByUid(Read().Owner) is { } owner)
-                Say(owner,$"{who.GetName()} finished the {plan.Name} at {Location(Front(house,plan))}."+
-                    (plan.Pieces.FirstOrDefault(p=>p.Role=="bed") is { } bed ? $" There is a free bed at {Location(new(bed.At.X,bed.At.Y,bed.At.Z,house.At.Dimension))}." : ""));
+            {
+                var v=Read();
+                var free=plan.Pieces.Where(p=>p.Role=="bed").Select(p=>new Site(p.At.X,p.At.Y,p.At.Z,house.At.Dimension)).Where(s=>Available(v,owner,s)).ToArray();
+                Say(owner,$"{who.GetName()} finished the {plan.Name} at {Location(Front(house,plan))}."+(free.Length switch
+                {
+                    0 => "", 1 => $" There is a free bed at {Location(Block(free[0]))}.", _ => $" There are {free.Length} free beds. The first one is at {Location(Block(free[0]))}."
+                }));
+            }
         }
 
         // house, house <plan>, house cancel
@@ -71,41 +80,66 @@ namespace VillageSample
         {
             if (words.Length==2 && words[1]=="cancel")
             {
-                double Away(Building b) => who.Entity.Pos.SquareDistanceTo(b.At.X+(b.Room ? .5 : 3.5),b.At.Y,b.At.Z+(b.Room ? .5 : 3.5));
+                double Away(Building b)
+                {
+                    var plan=b.Room || b.Drawing==null && !Plans.ContainsKey(b.Plan) ? null : Standing(b);
+                    return who.Entity.Pos.SquareDistanceTo(b.At.X+(plan?.Wide ?? 1)/2.0,b.At.Y,b.At.Z+(plan?.Deep ?? 1)/2.0);
+                }
                 var given=(v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Done || b.Kept(v.Id)).OrderBy(Away).FirstOrDefault();
                 Require(given!=null && Away(given)<=24*24,"There is no unfinished building near you.");
-                var others=v.Buildings.Where(b=>b.Id!=given.Id);
-                // Otherwise they would come back to the same room.
-                if (given.Room && !given.Done) others=others.Append(new(Guid.NewGuid().ToString("N"),given.Plan,v.Id,given.At,0,new()) {Things=Array.Empty<Piece>(),Places=new(),From=given.From,Done=true});
-                Store(v,v with {Buildings=Building.Usable(others.ToArray(),v.Centre)});
                 Outline(who,null);
-                if (given.Room) return given.Done ? $"The room at {Location(Block(given.At))} may become a workplace again." :
-                    $"The room at {Location(Block(given.At))} will not be a workplace. Enter this again to allow it. What stands already is yours.";
+                if (given.Room)
+                {
+                    var others=v.Buildings.Where(b=>b.Id!=given.Id);
+                    // Otherwise they would come back to the same room.
+                    if (!given.Done) others=others.Append(new(Guid.NewGuid().ToString("N"),given.Plan,v.Id,given.At,0,new()) {Things=Array.Empty<Piece>(),Places=new(),From=given.From,Done=true});
+                    Store(v,v with {Buildings=Building.Usable(others.ToArray(),v.Centre)});
+                    return given.Done ? $"The room at {Location(Block(given.At))} may become a workplace again." :
+                        $"The room at {Location(Block(given.At))} will not be a workplace. Enter this again to allow it. What stands already is yours.";
+                }
+                GiveUp(v,given);
                 return "Nobody builds here any more. What stands already is yours.";
             }
             string name=words.Length==2 ? words[1] : "small-house";
-            Require(Plans.TryGetValue(name,out var drawn),"There are plans for: "+string.Join(", ",Plans.Keys.OrderBy(k=>k))+".");
+            Require(Plans.ContainsKey(name),"There are plans for: "+string.Join(", ",Plans.Keys.OrderBy(k=>k))+".");
             var look=who.CurrentBlockSelection;
             Require(look!=null && InBounds(who,v,look.Position),"Look at the ground where the door should be, within five blocks.");
-            var at=api.World.BlockAccessor.GetBlock(look.Position).Replaceable>=6000 ? look.Position : look.Position.UpCopy();
-            // The door faces the player.
-            var (dx,dz)=(who.Entity.Pos.X-at.X-.5,who.Entity.Pos.Z-at.Z-.5);
-            string side=Math.Abs(dx)>Math.Abs(dz) ? dx>0 ? "east" : "west" : dz>0 ? "south" : "north";
-            int turn=Enumerable.Range(0,4).First(n=>drawn.Turned(n).Pieces.First(p=>p.Role=="door").Side==side);
-            var door=drawn.Turned(turn).Pieces.First(p=>p.Role=="door").At;
-            var house=new Building(Guid.NewGuid().ToString("N"),name,v.Id,new(at.X-door.X,at.Y-door.Y,at.Z-door.Z,at.dimension),turn,new());
+            var at=DoorAt(api.World.BlockAccessor,look.Position);
+            var house=HouseAt(v,name,at,Facing(who.Entity.Pos,at));
             var plan=Standing(house);
             Outline(who,null);
-            string problem=Hindrance(v,who,plan);
+            int[] order=null;
+            string problem=Hindrance(v,who,plan,ref order);
             Outline(who,plan,problem==null);
             Require(problem==null,problem);
-            chosenHouse=house;
+            chosenHouse=house with {Order=order};
             var needs=plan.Needs.Select(n=>$"{n.Value} {Material.Name(n.Key,n.Value)}").ToArray();
             return $"The {plan.Name} can stand here. It needs {string.Join(", ",needs[..^1])} and {needs[^1]}. Order it with /villagepact build.";
         }
 
-        // Why this building cannot stand there, or null.
-        string Hindrance(Register v,IPlayer owner,Plan plan)
+        // The door stands on what the player looks at.
+        internal static BlockPos DoorAt(IBlockAccessor map,BlockPos seen) => map.GetBlock(seen).Replaceable>=6000 ? seen : seen.UpCopy();
+
+        // The side of a place that somebody looks at. The door faces them.
+        internal static string Facing(EntityPos who,BlockPos at)
+        {
+            var (dx,dz)=(who.X-at.X-.5,who.Z-at.Z-.5);
+            return Math.Abs(dx)>Math.Abs(dz) ? dx>0 ? "east" : "west" : dz>0 ? "south" : "north";
+        }
+
+        Building HouseAt(Register v,string name,BlockPos at,string side)
+        {
+            var drawn=Plans[name];
+            Piece Door(int turn) => drawn.Turned(turn).Pieces.First(p=>p.Role=="door");
+            int turn=Enumerable.Range(0,4).First(n=>Door(n).Side==side);
+            var door=Door(turn).At;
+            return new(Guid.NewGuid().ToString("N"),name,v.Id,new(at.X-door.X,at.Y-door.Y,at.Z-door.Z,at.dimension),turn,new());
+        }
+
+        void GiveUp(Register v,Building given) => Store(v,v with {Buildings=Building.Usable(v.Buildings.Where(b=>b.Id!=given.Id).ToArray(),v.Centre)});
+
+        // Why this building cannot stand there, or null. Without an order they think through how to build it, which takes a while.
+        string Hindrance(Register v,IPlayer owner,Plan plan,ref int[] order)
         {
             var map=api.World.BlockAccessor;
             int dimension=v.Centre.Dimension;
@@ -113,7 +147,7 @@ namespace VillageSample
             var cells=plan.Space.ToArray();
             if (cells.Select(At).FirstOrDefault(p=>!SettlementLogic.InBounds(v.Centre,dimension,p.X,p.Y,p.Z)) is { } far) return $"{Location(far)} is outside the village.";
             if (cells.Select(At).FirstOrDefault(p=>map.GetChunkAtBlockPos(p)==null) is { } unseen) return $"{Location(unseen)} is too far away to see.";
-            foreach (var other in (v.Buildings ?? Array.Empty<Building>()).Where(b=>Plans.ContainsKey(b.Plan)))
+            foreach (var other in (v.Buildings ?? Array.Empty<Building>()).Where(b=>b.Drawing!=null || Plans.ContainsKey(b.Plan)))
             {
                 var there=Standing(other);
                 if (!there.Space.Intersect(cells).Any()) continue;
@@ -130,8 +164,11 @@ namespace VillageSample
                 if (api.World.Claims.TestAccess(owner,p,EnumBlockAccessFlags.BuildOrBreak)!=EnumWorldAccessResponse.Granted) return $"{Location(p)} is not yours to build on.";
             }
             // They have to get around the house too.
-            var stuck=new Rehearsal(Resident.FillOf(map,dimension),(fill,more,from)=>Resident.SiteWays(plan,fill,more,from)).Build(plan,plan.Front[1],out _);
-            return stuck==null ? null : $"The ground around the {plan.Name} is too steep or not free. Nobody could build the part at {Location(At(stuck.At))}.";
+            if (order!=null) return null;
+            var mind=new Rehearsal(Resident.FillOf(map,dimension),(fill,more,from)=>Resident.SiteWays(plan,fill,more,from));
+            if (mind.Build(plan,plan.Front[1],out _) is { } stuck) return $"The ground around the {plan.Name} is too steep or not free. Nobody could build the part at {Location(At(stuck.At))}.";
+            order=mind.Order;
+            return null;
         }
 
         // Shows where a building would stand, for two minutes. Without a plan it takes the outline away.
@@ -146,7 +183,7 @@ namespace VillageSample
             }
             int Shade(Piece p) => !good ? ColorUtil.ToRgba(90,60,60,220) : p.Role switch
             {
-                "roof" or "ridge" => ColorUtil.ToRgba(50,80,140,220), "door" => ColorUtil.ToRgba(130,80,200,255),
+                "roof" or "ridge" or "valley" or "hip" => ColorUtil.ToRgba(50,80,140,220), "door" => ColorUtil.ToRgba(130,80,200,255),
                 "window" => ColorUtil.ToRgba(90,255,220,160), "wall" => ColorUtil.ToRgba(70,200,200,200), _ => ColorUtil.ToRgba(110,120,220,120)
             };
             var cells=plan.Pieces.SelectMany(p=>p.Takes().Select(c=>(At:new BlockPos(c.X,c.Y,c.Z,who.Entity.Pos.Dimension),Color:Shade(p)))).ToArray();

@@ -9,7 +9,7 @@ namespace VillageSample
     // Side is where a roof rises to, where the foot of a bed lies, and where a door or a chest faces.
     internal sealed record Piece(Cell At,string Role,string Side="")
     {
-        internal bool Last => Role is not ("wall" or "window" or "roof" or "ridge"); // Put in when the house stands.
+        internal bool Last => Role is not ("wall" or "window" or "roof" or "ridge" or "valley" or "hip"); // Put in when the house stands.
         internal IEnumerable<Cell> Takes() => Role switch
         {
             "door" => new[] {At,At with {Y=At.Y+1}},
@@ -38,6 +38,30 @@ namespace VillageSample
                 floor=things.SelectMany(t=>t.Takes()).ToArray()};
         }
         Cell[] floor;
+        (Cell At,string Side)? exit; // The door that leads outside, when it is not the only one.
+
+        // #197. A house that a villager thought of, as text. Ground marks the cells inside its walls and under them.
+        internal static string Draw(string name,Piece[] pieces,IEnumerable<Cell> ground,Cell exit)
+        {
+            var all=pieces.SelectMany(p=>p.Takes().Select(c=>(At:c,What:p))).ToArray();
+            var inside=ground.ToArray();
+            var cells=all.Select(a=>a.At).Concat(inside).ToArray();
+            var (x0,z0,x1,z1,y1)=(cells.Min(c=>c.X),cells.Min(c=>c.Z),cells.Max(c=>c.X),cells.Max(c=>c.Z),cells.Max(c=>c.Y));
+            const string letters="#oDbc><|ABCEFGHIJKLMNOPQRSTUVWXYZadefghijklmnpqrstuvwxyz0123456789+-*=%&@!?;:,()[]{}^~";
+            var signs=new Dictionary<string,char>();
+            char[][] Map(char c) => Enumerable.Range(z0,z1-z0+1).Select(_=>Enumerable.Repeat(c,x1-x0+1).ToArray()).ToArray();
+            var levels=Enumerable.Range(0,y1+1).Select(_=>Map('.')).ToArray();
+            var map=Map('.');
+            foreach (var c in inside) map[c.Z-z0][c.X-x0]='#';
+            foreach (var (at,p) in all)
+            {
+                string what=p.Side=="" ? p.Role : p.Role+" "+p.Side;
+                if (!signs.TryGetValue(what,out char sign)) signs[what]=sign=letters[signs.Count];
+                levels[at.Y][at.Z-z0][at.X-x0]=at==p.At ? sign : '"';
+            }
+            string[] Rows(char[][] m) => m.Select(r=>new string(r)).ToArray();
+            return JsonSerializer.Serialize(new {name,signs=signs.ToDictionary(s=>s.Value.ToString(),s=>s.Key),levels=levels.Select(Rows),ground=Rows(map),exit=new[] {exit.X-x0,exit.Y,exit.Z-z0}});
+        }
 
         internal static Cell Beside(Cell c,string side) => Ways.Sides(c).ElementAt(Array.IndexOf(sides,side));
 
@@ -64,19 +88,34 @@ namespace VillageSample
             Fair(taken.Distinct().Count()==taken.Length,"has two things in one place");
             Fair(taken.All(c=>c.X>=0 && c.X<wide && c.Y>=0 && c.Y<levels.Length && c.Z>=0 && c.Z<deep),"has something outside its edges");
             Fair(taken.Except(pieces.Select(p=>p.At)).All(c=>levels[c.Y][c.Z][c.X]=='"'),"does not mark the other half of a bed or door");
-            return new() {Name=name,Pieces=pieces.ToArray(),Wide=wide,Deep=deep,High=levels.Length};
+            var plan=new Plan {Name=name,Pieces=pieces.ToArray(),Wide=wide,Deep=deep,High=levels.Length};
+            if (file.TryGetProperty("ground",out var ground))
+            {
+                var rows=ground.EnumerateArray().Select(r=>r.GetString()).ToArray();
+                plan.floor=(from z in Enumerable.Range(0,deep) from x in Enumerable.Range(0,wide) where rows[z][x]!='.' select new Cell(x,0,z)).ToArray();
+            }
+            if (file.TryGetProperty("exit",out var way) && way.EnumerateArray().Select(n=>n.GetInt32()).ToArray() is var e)
+            {
+                var door=pieces.FirstOrDefault(p=>p.Role=="door" && p.At==new Cell(e[0],e[1],e[2]));
+                Fair(door!=null,"has no door at its exit");
+                plan.exit=(door.At,door.Side);
+            }
+            return plan;
         }
 
         // A quarter turn clockwise, seen from above.
         internal Plan Turned() => new()
         {
             Name=Name, Wide=Deep, Deep=Wide, High=High,
-            Pieces=Pieces.Select(p=>new Piece(new(Deep-1-p.At.Z,p.At.Y,p.At.X),p.Role,
-                p.Side=="" ? "" : sides[(Array.IndexOf(sides,p.Side)+1)%4])).ToArray()
+            Pieces=Pieces.Select(p=>new Piece(Turn(p.At),p.Role,Turn(p.Side))).ToArray(),
+            floor=floor?.Select(Turn).ToArray(), exit=exit is { } e ? (Turn(e.At),Turn(e.Side)) : null
         };
+        Cell Turn(Cell c) => new(Deep-1-c.Z,c.Y,c.X);
+        static string Turn(string side) => side=="" ? "" : sides[(Array.IndexOf(sides,side)+1)%4];
         // The same building with its corner here.
         internal Plan Moved(Cell to) => new() {Name=Name, Wide=Wide, Deep=Deep, High=High, Corner=to,
-            Pieces=Pieces.Select(p=>p with {At=new(p.At.X+to.X,p.At.Y+to.Y,p.At.Z+to.Z)}).ToArray()};
+            Pieces=Pieces.Select(p=>p with {At=Move(p.At,to)}).ToArray(), floor=floor?.Select(c=>Move(c,to)).ToArray(), exit=exit is { } e ? (Move(e.At,to),e.Side) : null};
+        static Cell Move(Cell c,Cell by) => new(c.X+by.X,c.Y+by.Y,c.Z+by.Z);
         internal Plan Turned(int quarters) => quarters==0 ? this : Turned().Turned(quarters-1);
 
         // The ground that the walls enclose, with the walls.
@@ -97,9 +136,9 @@ namespace VillageSample
         {
             get
             {
-                var door=Pieces.First(p=>p.Role=="door");
-                var step=Beside(door.At,door.Side);
-                return new[] {step,Beside(step,door.Side)};
+                var (at,side)=exit ?? Pieces.Where(p=>p.Role=="door").Select(p=>(p.At,p.Side)).First();
+                var step=Beside(at,side);
+                return new[] {step,Beside(step,side)};
             }
         }
         // Everything the house needs for itself.
@@ -116,6 +155,8 @@ namespace VillageSample
         readonly Dictionary<Cell,Fill> seen=new(), built=new();
         readonly List<Piece> doors=new();
         internal int Walks {get;private set;}
+        // The parts that were built, as their numbers in the plan.
+        internal int[] Order {get;private set;}
 
         internal Rehearsal(System.Func<Cell,Fill> ground,System.Func<System.Func<Cell,Fill>,IEnumerable<Piece>,Cell,Ways> ways)
         {
@@ -130,12 +171,16 @@ namespace VillageSample
         }
         internal Ways From(Cell start) => ways(In,doors,start);
 
-        // Null when it can be built, or else what nobody gets to. How many are left then.
-        internal Piece Build(Plan plan,Cell exit,out int left)
+        // Null when it can be built, or else what nobody gets to. How many are left then. Some parts may stand already.
+        internal Piece Build(Plan plan,Cell exit,out int left,IEnumerable<Piece> standing=null)
         {
+            var number=plan.Pieces.Select((p,n)=>(p.At,n)).ToDictionary(p=>p.At,p=>p.n);
+            var order=(standing ?? Array.Empty<Piece>()).Select(p=>number[p.At]).ToList();
+            var done=order.ToHashSet();
+            doors.AddRange((standing ?? Array.Empty<Piece>()).Where(p=>p.Role=="door"));
             var work=new Construction(In,(fill,more,from)=>ways(fill,doors.Concat(more),from));
             var me=exit;
-            var missing=plan.Pieces.ToList();
+            var missing=plan.Pieces.Where((_,n)=>!done.Contains(n)).ToList();
             while ((left=missing.Count)>0)
             {
                 if (work.Next(me,missing,exit) is not { } move) return work.Ready(missing).FirstOrDefault() ?? missing[0];
@@ -145,7 +190,9 @@ namespace VillageSample
                 foreach (var cell in move.What.Takes()) built[cell]=put;
                 if (move.What.Role=="door") doors.Add(move.What);
                 missing.Remove(move.What);
+                order.Add(number[move.What.At]);
             }
+            Order=order.ToArray();
             return null;
         }
     }

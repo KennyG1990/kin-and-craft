@@ -57,8 +57,8 @@ def by_day(s, report):
     beside(s, IVO)
     click(s, "", "Opened.")
     s.photo("talk")
-    for topic in ("doing", "work", "self", "sleep"):
-        click(s, "0 " + topic, "Turned.")
+    for topic in ("are you doing", "work going", "about yourself", "you sleep"):
+        client(s, ".testsay " + topic, "Clicked.")
     s.photo("answers")
     click(s, "1 -0.5", "Turned.")
     wait(lambda: resident(s, IVO)[1].get("bedtime"), 10, "the other bedtime")
@@ -93,8 +93,7 @@ def by_day(s, report):
 def main(simulation, evening=False):
     report = {}
     with Session(simulation, [ROOT / "Villagers", ROOT / "tests/live/Site"]) as s:
-        hire(s, duty="arborist stay")
-        s.command("villagepact keep 0", "The village keeps: arborist 0")  # Only what the trial asks for.
+        hire(s, duty="arborist stay", keep=0)  # Only what the trial asks for.
         own = resident(s, IVO)[1]["traits"]
         assert 2 <= len(own.split(",")) <= 4 and set(own.split(",")) <= TRAITS, own
         print("PASS a new villager has traits:", own, flush=True)

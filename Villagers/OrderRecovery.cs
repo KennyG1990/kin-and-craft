@@ -232,7 +232,11 @@ namespace VillageSample
             if (!known || !permitted || !wanted || gone!=null || r.Patience.Exhausted)
             {
                 if (!permitted) r.Why="The work agreement ended";
-                else if (!wanted) r.Why=note.Furnishes && r.Why!="" ? r.Why : "Nobody wants this building any more";
+                else if (!wanted)
+                {
+                    r.Why=note.Furnishes && r.Why!="" ? r.Why : "Nobody wants this building any more";
+                    if (!note.Furnishes) Write("gaveUp",note.Ticket); // Whoever stopped it knows.
+                }
                 else if (!known) r.Why="The order was changed elsewhere";
                 else if (gone!=null) r.Why=gone;
                 r.Ending=true;

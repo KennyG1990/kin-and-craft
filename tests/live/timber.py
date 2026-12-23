@@ -72,7 +72,7 @@ def receipts(s):
     return RECEIPT.findall(log.read_text("utf-8-sig", errors="replace")) if log.is_file() else []
 
 
-def hire(s, site="build", code=PERSON, duty="arborist", agreed="Forestry", hour=12):
+def hire(s, site="build", code=PERSON, duty="arborist", agreed="Forestry", hour=12, keep=None):
     # Some sleep until half past eleven, and the first go to bed at half past seven.
     s.command(f"time set {hour}", "")
     s.command("time calendarspeedmul 0.1", "")
@@ -80,6 +80,8 @@ def hire(s, site="build", code=PERSON, duty="arborist", agreed="Forestry", hour=
     s.command("testsite " + site, "Site ready.")
     who = arrive(s, code)
     s.command("villagepact found Trial", "Founded Trial.")  # The command exists once there is a villager.
+    if keep is not None:  # What the village wants before anybody can begin by themselves.
+        s.command(f"villagepact keep {keep}", "The village keeps")
     return join(s, who, duty, agreed, BED)
 
 

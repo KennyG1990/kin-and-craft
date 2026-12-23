@@ -154,6 +154,12 @@ namespace VillageSample
         {
             if (BedTime(dt, authority)) return;
             if (ambientGreetCooldown > 0) ambientGreetCooldown = Math.Max(0, ambientGreetCooldown - dt);
+            if (InTalk && !ambientToBed)
+            {
+                if (ambientMoving) StopAmbient();
+                if (NearestVisitor(36) is { } speaker) FacePoint(speaker.Entity.Pos.XYZ, dt);
+                return;
+            }
 
             if (ambientMoving)
             {

@@ -9,7 +9,7 @@ using Vintagestory.API.MathTools;
 namespace VillageSample
 {
     // #172. Opens with a right click. Made of the same parts, sizes and fonts as the game's windows for traders and characters.
-    internal sealed class VillagerWindow : GuiDialog
+    internal sealed partial class VillagerWindow : GuiDialog
     {
         const int Wide = 600, High = 440, Portrait = 180;
         static readonly string[] TabNames = { "Talk", "Person", "Memories" };
@@ -33,6 +33,9 @@ namespace VillageSample
             this.terms = terms;
             this.freely = freely;
             said.Add((person.GetName(), person.Greeting()));
+            // Agreements are made in single player only, for now.
+            if (!far && terms != null) channel = person.GetBehavior<PactChannel>();
+            Send("replies");
         }
 
         internal static void Show(ICoreClientAPI api, Resident person, Action<Resident> terms, Action<Resident> freely, bool far = false)
@@ -123,15 +126,17 @@ namespace VillageSample
             var parts = new List<RichTextComponentBase>();
             foreach (var (who, line) in said)
                 parts.AddRange(VtmlUtil.Richtextify(capi, $"<strong>{Plain(who)}:</strong> {Plain(line)}\n\n", font));
+            if (request != null && doing != "replies")
+                parts.AddRange(VtmlUtil.Richtextify(capi, "<i>" + Plain(Lang.Get("villagersample:say-thinking", person.GetName())) + "</i>\n\n", font));
             int number = 1;
-            foreach (var topic in VillagerPage.Topics)
+            var choices = Choices().ToArray();
+            string now = string.Join("\n", choices.Select(c => c.Text));
+            if (now != listed) (listed, changed) = (now, Environment.TickCount64);
+            foreach (var (text, act) in choices)
             {
-                string question = Lang.Get("villagersample:ask-" + topic.Code);
-                parts.Add(new LinkTextComponent(capi, number++ + ". " + question, font, _ => Ask(topic.Code, question)));
+                parts.Add(new LinkTextComponent(capi, number++ + ". " + text, font, _ => Choose(act)));
                 parts.Add(new RichTextComponent(capi, "\n", font));
             }
-            if (freely != null)
-                parts.Add(new LinkTextComponent(capi, number + ". " + Lang.Get("villagersample:ask-freely"), font, _ => Leave(freely)));
             return parts.ToArray();
         }
 
@@ -140,16 +145,6 @@ namespace VillageSample
         {
             capi.Event.EnqueueMainThreadTask(() => { TryClose(); to(person); }, "villager-next");
             return true;
-        }
-
-        void Ask(string topic, string question)
-        {
-            capi.Gui.PlaySound("menubutton_press");
-            said.Add((Lang.Get("villagersample:talk-you"), question));
-            said.Add((person.GetName(), person.Page().Answer(topic, Now, Day)));
-            while (said.Count > 40) said.RemoveAt(0);
-            // The link that was clicked is part of the window that is replaced here.
-            capi.Event.EnqueueMainThreadTask(() => { if (IsOpened() && tab == 0) Compose(); }, "villager-answer");
         }
 
         string About(VillagerPage page)
@@ -194,16 +189,9 @@ namespace VillageSample
         public override void OnKeyDown(KeyEvent args)
         {
             int number = args.KeyCode - (int)GlKeys.Number1;
-            if (tab == 0 && number >= 0 && number < VillagerPage.Topics.Length)
+            if (tab == 0 && number is >= 0 and < 9 && Press(number))
             {
-                var topic = VillagerPage.Topics[number];
-                Ask(topic.Code, Lang.Get("villagersample:ask-" + topic.Code));
                 args.Handled = true;
-                return;
-            }
-            if (tab == 0 && freely != null && number == VillagerPage.Topics.Length)
-            {
-                args.Handled = Leave(freely);
                 return;
             }
             base.OnKeyDown(args);
@@ -235,11 +223,12 @@ namespace VillageSample
             if (!IsOpened()) return;
             var self = capi.World.Player.Entity;
             if (!person.Alive || !ReferenceEquals(capi.World.GetEntityById(person.EntityId), person) ||
-                !far && (self.Pos.Dimension != person.Pos.Dimension || self.Pos.SquareDistanceTo(person.Pos) > 36))
+                !far && (self.Pos.Dimension != person.Pos.Dimension || self.Pos.SquareDistanceTo(person.Pos) > 36 && Environment.TickCount64 > stays))
             {
                 capi.Event.EnqueueMainThreadTask(() => TryClose(), "villager-away");
                 return;
             }
+            Listen();
             // New work or another bed shows up without opening the window again.
             if ((check += dt) < 1 || tab == 0) return;
             check = 0;

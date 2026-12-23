@@ -1,0 +1,222 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace VillageSample.Library
+{
+    // What one room of a house is for, and what has to be in it.
+    internal sealed record Use(string Name,params (string Kind,int Count)[] Needs)
+    {
+        internal int Of(string kind) => Needs.Where(n=>n.Kind==kind).Sum(n=>n.Count);
+        // The things to put into an empty room. Whoever sleeps there wants the chest near the bed.
+        internal Furniture[] Things => Needs.SelectMany(n=>Enumerable.Range(1,n.Count).Select(i=>new Furniture(n.Kind+i,n.Kind,n.Kind))).ToArray();
+        internal int Cells => Needs.Sum(n=>n.Kind=="bed" ? 2*n.Count : n.Count);
+    }
+
+    // #197. What a household needs. There are several ways to live, from one room for everything to a room for each pair.
+    internal sealed record Wish(int People,Use[][] Ways)
+    {
+        internal static Wish Home(int people)
+        {
+            Use Sleep(int beds) => new("bedroom",("bed",beds),("chest",1));
+            var live=new Use("living room",("firepit",1),("chest",1));
+            var ways=new List<Use[]>();
+            if (people<=2) ways.Add(new[] {new Use("room",("bed",people),("firepit",1),("chest",1))});
+            // Two people share a bedroom, and children sleep by twos and threes.
+            foreach (int most in new[] {2,3})
+            {
+                var rooms=new List<Use> {live};
+                for (int left=people;left>0;) { int beds=left==people ? Math.Min(left,2) : Math.Min(left,most); rooms.Add(Sleep(beds)); left-=beds; }
+                if (!ways.Any(w=>w.Select(u=>u.Of("bed")).SequenceEqual(rooms.Select(u=>u.Of("bed"))))) ways.Add(rooms.ToArray());
+            }
+            return new(people,ways.ToArray());
+        }
+    }
+
+    // A house that somebody thought of: which modules, what each room is for, and where everything stands.
+    internal sealed record Idea(Building House,Use[] Uses,Put[] Things,int Entrance,double Cost)
+    {
+        internal IEnumerable<Put> Parts => House.Parts.Values.Concat(Things);
+        internal Dictionary<string,int> Needs => Parts.GroupBy(p=>p.Role).ToDictionary(g=>g.Key,g=>g.Count());
+        internal Join Door => House.Joins.First(j=>j.B<0);
+        // The same house for the builder.
+        string drawing;
+        internal string Drawing => drawing ??= VillageSample.Plan.Draw(House.Name,Parts.Select(p=>new Piece(p.At,p.Role,p.Side)).ToArray(),
+            House.Modules.SelectMany(m=>m.M.Ground.Select(g=>new Cell(g.X+m.X,m.Y,g.Z+m.Z))).Distinct(),Door.From.Cells[0]);
+        internal VillageSample.Plan Plan => VillageSample.Plan.Read(Drawing);
+        // For the player: "one room", or "a living room and 2 bedrooms".
+        internal string Told => Uses.Length==1 ? "one room" : string.Join(" and ",Uses.GroupBy(u=>u.Name).Select(g=>g.Count()==1 ? "a "+g.Key : $"{g.Count()} {g.Key}s"));
+    }
+
+    // Thinks of houses. It joins modules at their doorways, one room after the other, and works out where the furniture
+    // goes in the empty ones. Taste is a number of the villager, so not everybody builds the same house.
+    internal sealed class Architect
+    {
+        const int Wide=48, Alike=8, Rounds=6; // How many half-finished ideas they keep in mind.
+        readonly Shared shared; readonly Module[] modules; readonly Assembler assembler; readonly Style style; readonly Predicate<string> can; readonly int taste;
+        readonly Predicate<VillageSample.Plan> built; // They build it once in their head. Without a ladder nobody gets to every roof.
+
+        internal Architect(Shared shared,IReadOnlyDictionary<string,Module> all,Style style,Predicate<string> can,int taste,Predicate<VillageSample.Plan> built,System.Collections.Concurrent.ConcurrentDictionary<string,bool> pairs=null)
+        {
+            this.pairs=pairs ?? new();
+            this.built=built; this.shared=shared; this.style=style; this.can=can; this.taste=taste;
+            assembler=new(shared,all);
+            modules=all.Values.Where(m=>(m.Styles.Contains("all") || m.Styles.Contains(style.Name)) && m.Closed && m.Storey is "ground" or "any" && m.Roofs.Length>0 &&
+                !m.Ports.Any(p=>p.Must) && m.Parts.Concat(m.Below).All(p=>can(p.Role))).OrderBy(m=>m.Name,StringComparer.Ordinal).ToArray();
+        }
+
+        // In an empty room they need space to walk. In a furnished one everything is there, and little that nobody asked for.
+        static bool Serves(Module m,Use use) => m.Bare ? m.Free>=use.Cells+3 && m.Free<=use.Cells*6+12 :
+            use.Needs.All(n=>m.Holds.GetValueOrDefault(n.Kind)>=n.Count) && m.Holds.GetValueOrDefault("bed")==use.Of("bed");
+
+        sealed record Half(Building B,double Cost);
+
+        // A liking for this or that, the same every time that this villager thinks about it. From 0 to 1.
+        double Like(string what)
+        {
+            uint h=2166136261;
+            foreach (char c in taste+what) h=(h^c)*16777619;
+            return (h%1000)/1000.0;
+        }
+
+        // Blocks of wall and roof, more or less. A long outline costs heat and material.
+        double Estimate(Building b)
+        {
+            var ground=b.Modules.SelectMany(m=>m.M.Ground.Select(g=>(g.X+m.X,g.Z+m.Z))).Distinct().Count();
+            var rim=b.Modules.SelectMany(m=>m.M.Rim.Select(g=>(g.X+m.X,g.Z+m.Z))).Distinct().Count();
+            return rim*3+ground*1.2;
+        }
+        // Everybody would like more than what they need, and some want much more. The first free cells count most.
+        double Comfort(Building b,Use[] uses) => b.Modules.Select((m,i)=>
+        {
+            double free=m.M.Bare ? m.M.Free-uses[i].Cells : 10, people=Math.Max(2,uses[i].Of("bed"));
+            return (6+16*Like("space"))*people*Math.Sqrt(Math.Min(free,30)/people);
+        }).Sum();
+        // What they think of a set of rooms and of the way that these are joined.
+        double Cost(Building b,Use[] uses) => Estimate(b)-Comfort(b,uses)+b.Modules.Select((m,i)=>40*Like(uses[i].Name+m.M.Name)).Sum()+
+            15*Like(string.Join(' ',b.Modules.Select(m=>$"{m.M.Name}{m.X},{m.Z}")));
+
+        static Building Copy(Building b) => new() {Name=b.Name,Style=b.Style,People=b.People,Modules=new(b.Modules),Joins=new(b.Joins)};
+        static IEnumerable<Port> Free(Building b,int at) => b.Modules[at].M.Ports.Where(p=>p.Kind is "door" or "wide" && !b.Joins.Any(j=>j.A==at && j.From.Mark==p.Mark || j.B==at && j.To?.Mark==p.Mark));
+
+        // The best houses first. When nothing comes of all their ideas, they think again with what they learned from them.
+        internal IEnumerable<Idea> Think(Wish wish)
+        {
+            for (int n=0,learned=-1;n<Rounds && pairs.Count(p=>!p.Value) is var bad && bad>learned;n++)
+            {
+                learned=bad; bool any=false;
+                foreach (var idea in Round(wish)) { any=true; yield return idea; }
+                if (any) yield break;
+            }
+        }
+
+        IEnumerable<Idea> Round(Wish wish)
+        {
+            var halves=new List<(Half H,Use[] Uses)>();
+            foreach (var uses in wish.Ways)
+            {
+                var now=modules.Where(m=>Serves(m,uses[0])).Select(m=>new Building {Name="house",Style=style,People=wish.People,Modules={new Placed(m,0,0,0)}}).ToList();
+                foreach (var use in uses.Skip(1))
+                {
+                    var next=new Dictionary<string,Half>();
+                    foreach (var b in now)
+                        for (int at=0;at<b.Modules.Count;at++)
+                            foreach (var port in Free(b,at))
+                                foreach (var m in modules.Where(m=>Serves(m,use)))
+                                    foreach (var own in m.Ports.Where(p=>p.Kind==port.Kind))
+                                        foreach (var (place,_) in assembler.Places(b,at,port.Mark,m,own.Mark))
+                                        {
+                                            if (Assembler.Clash(b,place)!=null) continue;
+                                            // Two ways to join that end in the same house are one.
+                                            string key=string.Join(' ',b.Modules.Append(place).Select(p=>$"{p.M.Name}{p.X},{p.Z},{p.M.Wide}"))+at+port.Mark+place.Port(own).Cells[0];
+                                            if (next.ContainsKey(key)) continue;
+                                            var more=Copy(b);
+                                            assembler.Add(more,place,at,port.Mark,own.Mark);
+                                            if (Hopeless(more)) continue;
+                                            next[key]=new(more,Cost(more,uses));
+                                        }
+                    // Some of every kind, or all that is left are the same rooms in other corners. What cannot stand is no idea.
+                    var kinds=new Dictionary<string,int>();
+                    now.Clear();
+                    foreach (var h in next.Values.OrderBy(h=>h.Cost))
+                    {
+                        string kind=string.Join(' ',h.B.Modules.Select(p=>p.M.Name));
+                        if (kinds.GetValueOrDefault(kind)>=Alike || !Stands(h.B,uses)) continue;
+                        kinds[kind]=kinds.GetValueOrDefault(kind)+1;
+                        now.Add(h.B);
+                        if (now.Count==Wide) break;
+                    }
+                }
+                halves.AddRange(now.Select(b=>(new Half(b,Cost(b,uses)-(uses.Length-1)*70*Like("rooms")),uses)));
+            }
+            foreach (var (h,uses) in halves.OrderBy(h=>h.H.Cost))
+            {
+                if (Hopeless(h.B)) continue;
+                if (Outs(h.B,uses).OrderBy(o=>Like("out"+o.P.Side)).Select(o=>Finish(h,uses,o.At,o.P.Mark)).FirstOrDefault(i=>i!=null) is not { } idea) continue;
+                if (built(idea.Plan)) { yield return idea; continue; }
+                // Which two rooms are to blame? They remember that, and do not try them side by side again.
+                foreach (var (key,two) in Pairs(h.B)) if (!pairs.ContainsKey(key)) pairs[key]=Possible(two);
+            }
+        }
+
+        // Every two rooms that are joined, by themselves.
+        readonly System.Collections.Concurrent.ConcurrentDictionary<string,bool> pairs;
+        bool Hopeless(Building b) => Pairs(b).Any(p=>pairs.TryGetValue(p.Key,out bool good) && !good);
+        static IEnumerable<(string Key,Building Two)> Pairs(Building b)
+        {
+            foreach (var j in b.Joins.Where(j=>j.B>=0))
+            {
+                var (p,q)=(b.Modules[j.A],b.Modules[j.B]);
+                Port At(Port port) => port with {Cells=port.Cells.Select(c=>new Cell(c.X-p.X,c.Y-p.Y,c.Z-p.Z)).ToArray()};
+                yield return ($"{Turn(p.M)} {Turn(q.M)} {q.X-p.X},{q.Z-p.Z} {j.From.Cells[0].X-p.X},{j.From.Cells[0].Z-p.Z}",new Building {Name="pair",Style=b.Style,Modules={p with {X=0,Y=0,Z=0},q with {X=q.X-p.X,Y=q.Y-p.Y,Z=q.Z-p.Z}},Joins={new(0,At(j.From),1,At(j.To))}});
+            }
+            static string Turn(Module m) => m.Name+m.Wide+"x"+m.Deep+string.Concat(m.Ports.Select(p=>p.Side[0]));
+        }
+        // Whether somebody could build these two, with a door anywhere.
+        bool Possible(Building two)
+        {
+            foreach (var (at,port) in Enumerable.Range(0,2).SelectMany(i=>Free(two,i).Where(p=>p.Kind=="door").Select(p=>(i,p))))
+                if (Whole(two,at,port.Mark) is { } b) return built(new Idea(b,Array.Empty<Use>(),Array.Empty<Put>(),at,0).Plan);
+            return false;
+        }
+
+        // People come in where they live, and not through a bedroom.
+        static IEnumerable<(int At,Port P)> Outs(Building b,Use[] uses) => Enumerable.Range(0,b.Modules.Count).Where(i=>uses[i].Of("bed")==0 || uses.Length==1)
+            .SelectMany(i=>Free(b,i).Where(p=>p.Kind=="door").Select(p=>(i,p)));
+
+        Building Whole(Building half,int at,char mark)
+        {
+            var b=Copy(half);
+            try { assembler.Outside(b,at,mark); assembler.Finish(b); } catch (Misfit) { return null; }
+            return b.Parts.Values.All(p=>can(p.Role)) ? b : null;
+        }
+        bool Stands(Building half,Use[] uses) => Outs(half,uses).Any(o=>Whole(half,o.At,o.P.Mark)!=null);
+
+        // With walls, roof, doors and furniture. Null when something is in the way.
+        Idea Finish(Half h,Use[] uses,int at,char mark)
+        {
+            if (Whole(h.B,at,mark) is not { } b) return null;
+            var things=new List<Put>();
+            for (int i=0;i<b.Modules.Count;i++)
+            {
+                if (!b.Modules[i].M.Bare) continue;
+                if (Furnishing.Plan(Room(b,i),uses[i].Things).Layout is not { } layout) return null;
+                things.AddRange(Furnishing.Pieces(layout,b.Modules[i].Y).Select(p=>new Put(p.At,p.Role,Faces(p.Role) ? p.Side : "")));
+            }
+            // Where two and more live there is a double bed. A room that has no place for one is too small for a couple.
+            var beds=b.Parts.Values.Concat(things).Where(p=>p.Role=="bed").ToArray();
+            if (beds.Length>1 && !beds.Any(p=>beds.Any(o=>o.Side==p.Side && Ways.Sides(p.At).Contains(o.At)))) return null;
+            return new(b,uses,things.ToArray(),at,h.Cost);
+        }
+        static bool Faces(string role) => role is "bed" or "chest" or "oven" or "bloomery";
+
+        // Where somebody can stand in this room, and where its doorways are.
+        internal static Chamber Room(Building b,int i)
+        {
+            var m=b.Modules[i];
+            bool Free(int x,int z) => !b.Taken.ContainsKey(new(x,m.Y,z)) && !b.Taken.ContainsKey(new(x,m.Y+1,z));
+            var doors=b.Joins.Where(j=>j.From.Upright && (j.A==i || j.B==i)).SelectMany(j=>j.From.Cells).Select(c=>(c.X,c.Z)).ToHashSet();
+            return new(m.M.Ground.Where(g=>!m.M.Rim.Contains(g)).Select(g=>(X:g.X+m.X,Z:g.Z+m.Z)).Where(g=>Free(g.X,g.Z)).ToHashSet(),doors);
+        }
+    }
+}

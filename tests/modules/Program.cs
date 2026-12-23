@@ -94,6 +94,14 @@ if (Option("--build",null) is { } wish)
     return failed;
 }
 
+// ---- Houses that villagers think of
+if (args.Contains("--homes"))
+{
+    var homes=Homes.Try(shared,modules,styles,blocks,Say,Option("--homes","10"),four);
+    if (Option("--pictures",null) is { } file) Export.Pictures(file,shared,blocks,styles,modules,new Assembler(shared,modules),homes.ToArray());
+    return failed;
+}
+
 // ---- Buildings
 var assembler=new Assembler(shared,modules);
 var recipes=JsonSerializer.Deserialize<Recipe[]>(File.ReadAllText(Path.Combine(here,"tests","modules","recipes.json")),new JsonSerializerOptions {PropertyNameCaseInsensitive=true,ReadCommentHandling=JsonCommentHandling.Skip})
@@ -227,7 +235,7 @@ if (only=="")
                             cases.Add((new(m.Name,new[] {$"a={m.Name}"},new[] {$"a.{front.Mark}"}),new($"{m.Name} and {n.Name}",new[] {$"a={m.Name}",$"b={n.Name}{flip} {q.Mark} to a.{p.Mark}"},new[] {$"a.{front.Mark}"})));
     var dice=new Random(seed);
     bad.Clear(); int grown=0,highs=0,none=0; var odd=new ConcurrentBag<string>();
-    Parallel.ForEach(cases.OrderBy(_=>dice.Next()).Take(400),four,c=>
+    Parallel.ForEach(cases.OrderBy(_=>dice.Next()).Take(random),four,c=>
     {
         Building was,now;
         try { (was,now)=(assembler.Make(c.Before,s),assembler.Make(c.After,s)); } catch (Misfit) { System.Threading.Interlocked.Increment(ref none); return; }

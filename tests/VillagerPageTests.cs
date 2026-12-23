@@ -9,6 +9,30 @@ static class VillagerPageTests
         var page=new VillagerPage("Ivo","Forestry","Resting","I grew up near the woods.","","3, 4, 5","",
             new[] {("Quick","Walks faster than most.","I walk faster than most.")},new Rest(25,8),
             new (string,double?)[] {("I felled a pine",null),("I felled an oak.",30),("I felled a birch",49.5)});
+        // #193. What can be said about living and working here.
+        string Says(string trade,bool village,bool mine,string duty=null,bool joining=false,bool test=true,bool building=false) =>
+            string.Join(" ",TalkReplies.For(trade,test,village,mine,duty,joining,building));
+        Same(Says("Baker",false,false),"begin","without a village they can found one");
+        Same(Says("Weaver",false,false),"beginhome","somebody whose trade cannot stay may still live there");
+        Same(Says("Baker",true,true),"work home","a stranger can be asked for work or only to live here");
+        Same(Says("Baker",true,true,test:false),"home","no work that is still being tried out");
+        Same(Says("Baker",true,true,"baker"),"order leave","somebody who works here");
+        Same(Says("Builder",true,true,"builder"),"house leave","a builder is asked for a house");
+        Same(Says("Builder",true,true,"builder",building:true),"progress stophouse leave","one house at a time");
+        Same(Says("Baker",true,true,"baker",building:true),"order leave","a baker knows nothing about houses");
+        Same(Says("Builder",true,false,"builder",building:true),"","nobody else stops the house");
+        Same(Says("Baker",true,true,"home"),"leave","somebody who only lives here");
+        Same(Says("Baker",true,false)+Says("Baker",true,false,"baker"),"","the village of somebody else");
+        Same(Says("Baker",true,true,null,true),"","while they move in");
+        Same(TalkReplies.Offered("begin","Baker")+TalkReplies.Offered("home","Baker")+TalkReplies.Offered("order","Baker"),"bakerhome","what is offered");
+        foreach (string duty in new[] {"mill","garden","smith","carpentry","weave","arborist","potter","glass","cook","baker","builder"})
+            check(Duties.Role(duty)!=null && TalkReplies.Terms(duty,"right here").Contains("your "+Duties.Role(duty)+"."),"the terms name the work of a "+Duties.Role(duty));
+        check(!TalkReplies.Terms("home","right here").Contains("work"),"a home without work");
+        Same(TalkReplies.Side(.5,1),"right here","a bed beside the player");
+        Same(TalkReplies.Side(-4,1)+", "+TalkReplies.Side(0,-3)+", "+TalkReplies.Side(2,6),"4 blocks west of you, 3 blocks north of you, 6 blocks south of you","where a bed is");
+        var names=Enumerable.Range(0,300).Select(n=>TalkReplies.Name("world "+n)).ToArray();
+        check(names.All(n=>n.Length<=30 && n.All(char.IsLetter)) && names.Distinct().Count()>60 && TalkReplies.Name("a")==TalkReplies.Name("a"),"names of villages");
+
         Same(page.Answer("doing",50,24),"Resting.","they say what they are doing");
         Same(page.Answer("work",50,24),"I have finished 3 jobs here. The last one: I felled a birch. That was today at 01:30.","they tell about their last work and when it was");
         Same((page with {Work=page.Work[..1]}).Answer("work",50,24),"I have finished one job here. I felled a pine.","without a time when none is known");

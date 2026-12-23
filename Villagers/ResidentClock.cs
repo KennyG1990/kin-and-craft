@@ -40,6 +40,7 @@ namespace VillageSample
             {
                 public string Training { get; set; }
                 public string Grant { get; set; }
+                public long Farewells { get; set; } // How often they had to leave.
                 public string Order { get; set; }
                 public string Last { get; set; }
                 public string Sleep { get; set; }

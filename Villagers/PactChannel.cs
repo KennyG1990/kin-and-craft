@@ -8,7 +8,9 @@ using Vintagestory.API.Server;
 namespace VillageSample
 {
     internal sealed record PactRequest(string Request, string Person, string Action, string Ticket);
-    internal sealed record PactReply(string Request, string Person, string State, string Message, string Ticket = "");
+    // Said is the same as Message, in the words of the villager. Spot is the bed they mean.
+    internal sealed record PactReply(string Request, string Person, string State, string Message, string Ticket = "",
+        string Said = "", string Spot = "");
 
     // Entity packets go to the server and back to the requesting player only.
     // No transcript text, AI response or client-supplied owner is part of the protocol.
@@ -43,6 +45,7 @@ namespace VillageSample
             catch (JsonException) { return; }
             if (request == null || request.Person != resident.Read("identity") ||
                 !Guid.TryParseExact(request.Request,"N",out _)) return;
+            if (request.Action == "bye") { resident.TalkEnds(); return; }
             var service = Membership.For(api);
             if (service == null) return;
             var reply = service.Discuss(player,resident,request);

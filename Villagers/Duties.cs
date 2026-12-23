@@ -15,6 +15,10 @@ namespace VillageSample
             "potter" => "pottery", "glass" => "glassmaking", "cook" => "cooking",
             "baker" => "baking", "builder" => "building", _ => null
         };
+        internal static string Role(string duty) => duty switch {
+            "mill" => "miller", "garden" => "gardener", "carpentry" => "carpenter", "weave" => "weaver",
+            "arborist" => "wood cutter", "glass" => "glassmaker", "smith" or "potter" or "cook" or "baker" or "builder" => duty, _ => null
+        };
         internal static bool Specialist(string duty) =>
             duty is "smith" or "arborist" or "glass" or "potter" or "cook" or "baker" or "builder";
         internal static bool Day(string duty) => duty=="mill" || Specialist(duty);

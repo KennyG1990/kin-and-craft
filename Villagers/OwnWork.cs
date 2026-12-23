@@ -255,6 +255,13 @@ namespace VillageSample
         readonly Dictionary<long,long> failed=new(); // What did not work, and until when they leave it alone.
         internal (string Ticket,long Goods)? Fetched; // The last thing they left for, and what the chests held then.
 
+        // The window asks every two seconds while it is open, and says when it closes. A slow computer can miss a few.
+        // Until then they do not walk away, unless they are asked for work.
+        long talking;
+        internal bool InTalk => World.ElapsedMilliseconds<talking;
+        internal void Listen() => talking=World.ElapsedMilliseconds+15000;
+        internal void TalkEnds() => talking=0;
+
         // Orders of the player that came while they were busy.
         internal int Asked => Stat("asked");
         internal void Ask() => Stat("asked",Math.Min(Asked+1,9));
@@ -263,7 +270,7 @@ namespace VillageSample
         // Free, awake, and not asked about it all the time. Their own work leaves them a break and the evening.
         internal bool MayWork(string duty,bool ordered)
         {
-            if (World.ElapsedMilliseconds<nextLook) return false;
+            if (World.ElapsedMilliseconds<nextLook || InTalk && !ordered) return false;
             nextLook=World.ElapsedMilliseconds+Again;
             double hour=World.Calendar.TotalHours, day=World.Calendar.HoursPerDay;
             if (MountedOn!=null || CannotStart(duty)!=null || Tired(duty) || Attributes.HasAttribute(Key+"slept") || Rest.Night(hour,day,out _)>=0) return false;

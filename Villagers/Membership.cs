@@ -56,8 +56,9 @@ namespace VillageSample
             scanAtMs = Environment.TickCount64;
             return scanSnapshot;
         }
-        sealed record Pending(Resident Person, IPlayer Issuer, Proposal Offer, Task<Endorsement> Decision);
-        Pending pending;
+        sealed record Pending(Resident Person, IPlayer Issuer, Proposal Offer, Task<Endorsement> Decision, Register Draft = null);
+        Pending pending; // Draft: the village that only begins if they agree on this.
+        readonly HashSet<string> admitting=new(); // Tickets that the simulation is working on.
         // A local receipt reserves the bed. No physical authority until the matching
         // engine admission completes. A save taken in between stays pending on reopen.
         async Task CompleteAdmission(Endorsement answer,Resident resident)
@@ -69,6 +70,7 @@ namespace VillageSample
             api.Event.EnqueueMainThreadTask(() =>
             {
                 if (!ReferenceEquals(api.WorldManager.SaveGame,save)) return;
+                admitting.Remove(terms.Ticket);
                 var v=Read();
                 var g=v?.History.SingleOrDefault(x=>x.Terms==terms && x.Evidence==answer.Evidence);
                 if (g==null || g.Released || !g.AwaitingReceipt) return;
@@ -273,15 +275,15 @@ namespace VillageSample
 
         string Location(BlockPos p) => DisplayLocation(api.World,p);
 
-        bool Near(IPlayer who, Resident r) => Current(r) && r.Pos.Dimension == who.Entity.Pos.Dimension &&
-            r.Pos.SquareDistanceTo(who.Entity.Pos) <= 144 && api.World.LoadedEntities.Values.OfType<Resident>()
+        bool Near(IPlayer who, Resident r) => Around(who, r) && r.Pos.SquareDistanceTo(who.Entity.Pos) <= 144;
+        bool Around(IPlayer who, Resident r) => Current(r) && r.Pos.Dimension == who.Entity.Pos.Dimension && api.World.LoadedEntities.Values.OfType<Resident>()
                 .Count(x => x.Alive && x.Read("identity") == r.Read("identity")) == 1;
 
         bool Available(Register v, IPlayer owner, Site site)
         {
             if (site == null || site.Dimension != v.Centre.Dimension || site.Dimension != owner.Entity.Pos.Dimension ||
                 Math.Abs(site.X-v.Centre.X)>48 || Math.Abs(site.Z-v.Centre.Z)>48 || Math.Abs(site.Y-v.Centre.Y)>24 ||
-                v.History.Any(g => g.Current(Hour) && g.Terms.Bed == site)) return false;
+                v.History.Any(g => (g.Current(Hour) || g.AwaitingReceipt && !g.Released) && g.Terms.Bed == site)) return false;
             return UsableBed(owner,site);
         }
 
@@ -332,16 +334,59 @@ namespace VillageSample
             if (!ok) throw new InvalidOperationException(message);
         }
 
+        // One order for this villager. What happens now, for the player and in their own words.
+        (string Text,string Said) TakeOrder(IPlayer who,Register v,Resident worker,string trade)
+        {
+            // They work at their own workplace. The first order finds what they do not have yet.
+            var home=v.Home(worker.Read("identity"));
+            var chosen=Pointed(who,worker,trade,home?.Duty==trade ? home : null);
+            string result;
+            IReadOnlyDictionary<string,Site> places;
+            try { result=worker.StartOrder(trade,who,v.Centre,chosen,out places); }
+            catch (InvalidOperationException) when (Fetches(v,worker,trade,home,chosen,who) is { } errand)
+            {
+                worker.StartErrand(trade,who,errand);
+                worker.Fetched=(worker.Read(trade+"Order"),0);
+                worker.Ask();
+                string from=$"{errand.List} from {(errand.Owner==worker.GetName() ? "the store" : errand.Owner)}";
+                return ($"{worker.GetName()} gets {from} first, and begins after that.",$"I will get {from} first, and begin after that.");
+            }
+            catch (InvalidOperationException) when (WaitsFor(v,worker,trade,home,chosen,who) is { } others)
+            {
+                // Asking again changes nothing.
+                if (worker.Asked>0) return ($"{worker.GetName()} still waits for {others}.",$"I am still waiting for {others}.");
+                worker.Ask();
+                return ($"{worker.GetName()} waits for {others}, and begins after that.",$"I have to wait for {others}. I will begin after that.");
+            }
+            catch (InvalidOperationException e)
+            {
+                // The next order may then use another chest.
+                bool Gone(BlockPos p) => p!=null && api.World.BlockAccessor.GetBlockEntity(p) is not IBlockEntityContainer;
+                bool supplies=Gone(supply), storage=Gone(store);
+                if (supplies) { supply=null; supplySlots=null; }
+                if (storage) { store=null; storeSlots=null; }
+                if (supplies || storage) throw new InvalidOperationException(e.Message+" A chest you selected is gone. It is not selected any more.");
+                throw;
+            }
+            if (Settle(worker,trade,places) is { } news) Say(who,news);
+            Deselect(worker);
+            return (result,"I will begin right away.");
+        }
+
         internal PactReply Discuss(IServerPlayer who, Resident person, PactRequest request)
         {
-            PactReply Result(string state, string message, string ticket = "") =>
-                new PactReply(request.Request,request.Person,state,message,ticket);
+            PactReply Result(string state, string message, string ticket = "", string said = "", string spot = "") =>
+                new PactReply(request.Request,request.Person,state,message,ticket,said,spot);
             try
             {
                 Require(ReferenceEquals(api.World.PlayerByUid(who.PlayerUID),who) && who.Entity.Alive &&
-                    Near(who,person) && person.Read("identity")==request.Person && who.HasPrivilege(Privilege.controlserver),
+                    (Shows(request) ? Around(who,person) : Near(who,person)) && person.Read("identity")==request.Person && who.HasPrivilege(Privilege.controlserver),
                     "This conversation is no longer available.");
                 var v = Read();
+                if (Talk(who,person,request,v) is { } talked) return talked;
+                var draft = v==null && pending is { Draft: { } planned } && ReferenceEquals(pending.Person,person) &&
+                    pending.Offer.Ticket==request.Ticket ? planned : null;
+                v ??= draft;
                 Require(v != null, "Found a village first. Use /villagepact found and a name.");
                 Require(who.PlayerUID == v.Owner, "Only the village owner can invite residents.");
                 string duty=Duties.Offered(person.Read("trade"),request.Action,person.InTestWorld(),out string length);
@@ -359,16 +404,17 @@ namespace VillageSample
                 {
                     Require(existing.Terms.Person==request.Person,"Different resident.");
                     if (existing.AwaitingReceipt && !existing.Released) return Result("waiting","Checking the receipt…",request.Ticket);
-                    return existing.Current(Hour) ? Result("joined",person.GetName()+" already joined "+v.Name+".")
+                    return existing.Current(Hour) ? Result("joined",person.GetName()+" already joined "+v.Name+".",said:$"Then {v.Name} is my home now.")
                         : Result("closed","That agreement has ended.");
                 }
                 Require(pending != null && ReferenceEquals(pending.Person,person) && pending.Offer.Ticket==request.Ticket,
                     "Offer changed. Please start again.");
                 if (request.Action=="review" && !pending.Decision.IsCompleted)
                     return Result("waiting","Considering your offer…",request.Ticket);
-                string answer = Handle(who,new[] {request.Action,request.Ticket});
+                string answer = Handle(who,new[] {request.Action,request.Ticket},draft);
                 if (request.Action=="confirm") return Result("waiting","Checking the receipt…",request.Ticket);
-                return reviewed==request.Ticket ? Result("review",answer,request.Ticket) : Result("closed",answer);
+                var (said,spot)=pending is { Decision.IsCompletedSuccessfully:true } p ? Spoken(p.Offer,p.Decision.Result,who) : ("","");
+                return reviewed==request.Ticket ? Result("review",answer,request.Ticket,said,spot) : Result("closed",answer,said:said);
             }
             catch (InvalidOperationException ex) { return Result("closed",ex.Message); }
             catch (Exception ex)
@@ -383,25 +429,32 @@ namespace VillageSample
             Math.Abs(p.X-v.Centre.X) <= 48 && Math.Abs(p.Z-v.Centre.Z) <= 48 && Math.Abs(p.Y-v.Centre.Y) <= 24 &&
             owner.Entity.Pos.SquareDistanceTo(p.X+.5, p.Y, p.Z+.5) <= 25;
 
-        string Handle(IPlayer who, string[] words)
+        // A village begins where the player stands.
+        Register Founding(IPlayer who, string name)
+        {
+            var p = who.Entity.Pos.AsBlockPos;
+            Require(api.World.BlockAccessor.GetChunkAtBlockPos(p) != null &&
+                api.World.BlockAccessor.GetBlock(p.DownCopy()).SideSolid[BlockFacing.UP.Index] &&
+                // WorldMap.Get returns null for a region with no registered claims.
+                api.World.Claims.Get(p) is not { Length: > 0 } &&
+                api.World.Claims.Get(p.DownCopy()) is not { Length: > 0 } &&
+                api.World.Claims.TestAccess(who,p,EnumBlockAccessFlags.BuildOrBreak)==EnumWorldAccessResponse.Granted,
+                "Choose unclaimed solid ground.");
+            Require(name.Length <= 30 && name.All(char.IsLetterOrDigit), "Use a short village name.");
+            return Register.Found(save.SavegameIdentifier, who.PlayerUID, name, Place(p));
+        }
+
+        string Handle(IPlayer who, string[] words, Register draft = null)
         {
             var v = Read();
             var uid = who.PlayerUID;
             if (words.Length == 2 && words[0] == "found")
             {
                 Require(v == null, "This world already has a village.");
-                var p = who.Entity.Pos.AsBlockPos;
-                Require(api.World.BlockAccessor.GetChunkAtBlockPos(p) != null &&
-                    api.World.BlockAccessor.GetBlock(p.DownCopy()).SideSolid[BlockFacing.UP.Index] &&
-                    // WorldMap.Get returns null for a region with no registered claims.
-                    api.World.Claims.Get(p) is not { Length: > 0 } &&
-                    api.World.Claims.Get(p.DownCopy()) is not { Length: > 0 } &&
-                    api.World.Claims.TestAccess(who,p,EnumBlockAccessFlags.BuildOrBreak)==EnumWorldAccessResponse.Granted,
-                    "Choose unclaimed solid ground.");
-                Require(words[1].Length <= 30 && words[1].All(char.IsLetterOrDigit), "Use a short village name.");
-                Store(null, Register.Found(save.SavegameIdentifier, uid, words[1], Place(p)));
+                Store(null, Founding(who, words[1]));
                 return "Founded " + words[1] + ".";
             }
+            v ??= draft;
             Require(v != null, "Found a village first.");
             Require(v.Owner == uid, "Only the village owner may manage this settlement.");
             if (words.Length>0 && words[0].StartsWith("day",StringComparison.Ordinal))
@@ -434,6 +487,7 @@ namespace VillageSample
             }
             if (words.Length is 1 or 2 && words[0] == "house") return HouseCommand(who,v,words);
             if (words.Length>0 && words[0] == "keep") return KeepCommand(v,words);
+            if (words.Length>0 && words[0] == "home") return HomeCommand(who,v,words);
             if (words.Length>0 && words[0] is "map" or "room" or "building") return MapCommand(who,v,words);
             if (words.SequenceEqual(new[] { "clear" }))
             {
@@ -490,39 +544,7 @@ namespace VillageSample
                 Require(OrderRequest.Matches(current,words.Length==3 ? words[2] : null),
                     current=="" ? $"No prior {words[0]} order." :
                     $"Order already recorded. To request another, use /villagepact {words[0]} {id} {current}");
-                // They work at their own workplace. The first order finds what they do not have yet.
-                var home=v.Home(worker.Read("identity"));
-                var chosen=Pointed(who,worker,trade,home?.Duty==trade ? home : null);
-                string result;
-                IReadOnlyDictionary<string,Site> places;
-                try { result=worker.StartOrder(trade,who,v.Centre,chosen,out places); }
-                catch (InvalidOperationException) when (Fetches(v,worker,trade,home,chosen,who) is { } errand)
-                {
-                    worker.StartErrand(trade,who,errand);
-                    worker.Fetched=(worker.Read(trade+"Order"),0);
-                    worker.Ask();
-                    return $"{worker.GetName()} gets {errand.List} from {(errand.Owner==worker.GetName() ? "the store" : errand.Owner)} first, and begins after that.";
-                }
-                catch (InvalidOperationException) when (WaitsFor(v,worker,trade,home,chosen,who) is { } others)
-                {
-                    // Asking again changes nothing.
-                    if (worker.Asked>0) return $"{worker.GetName()} still waits for {others}.";
-                    worker.Ask();
-                    return $"{worker.GetName()} waits for {others}, and begins after that.";
-                }
-                catch (InvalidOperationException e)
-                {
-                    // The next order may then use another chest.
-                    bool Gone(BlockPos p) => p!=null && api.World.BlockAccessor.GetBlockEntity(p) is not IBlockEntityContainer;
-                    bool supplies=Gone(supply), storage=Gone(store);
-                    if (supplies) { supply=null; supplySlots=null; }
-                    if (storage) { store=null; storeSlots=null; }
-                    if (supplies || storage) throw new InvalidOperationException(e.Message+" A chest you selected is gone. It is not selected any more.");
-                    throw;
-                }
-                if (Settle(worker,trade,places) is { } news) Say(who,news);
-                Deselect(worker);
-                return result;
+                return TakeOrder(who,v,worker,trade).Text;
             }
             if (words.SequenceEqual(new[] { "kiln" }))
             {
@@ -662,7 +684,7 @@ namespace VillageSample
                     Guid.NewGuid().ToString("N"), Environment.TickCount64 + 120000, start, until switch { "stay"=>Proposal.Never, "day"=>start+24, _=>start+8 });
                 string training = Duties.Training(r.Read("trade"));
                 int energy = r.WatchedAttributes.GetInt("village:energy");
-                pending = new Pending(r, who, offer, Task.Run(() => offer.Consider(training,energy)));
+                pending = new Pending(r, who, offer, Task.Run(() => offer.Consider(training,energy)), ReferenceEquals(v,draft) ? draft : null);
                 return $"Considering {offer.Ticket}. Review before confirming.";
             }
             Require(words.Length==2 && Guid.TryParseExact(words[1],"N",out _), "Review, confirm or end with the exact ticket.");
@@ -726,8 +748,14 @@ namespace VillageSample
             Require(reviewed == ticket, "Review accepted terms before confirming.");
             Require(!pnd.Person.Assigned && !pnd.Person.Settling, "Resident is busy.");
             var next = v.Confirm(answer, uid, pnd.Person.Read("identity"),ticket,Environment.TickCount64,Hour,Available(v,who,t.Bed));
+            if (draft!=null && ReferenceEquals(v,draft))
+            {
+                Store(null,draft);
+                v=Read();
+            }
             Store(v,next.Admission(t.Ticket,true));
             pnd.Person.Forget();
+            admitting.Add(ticket);
             _=Task.Run(()=>CompleteAdmission(answer,pnd.Person));
             bed = null;
             pending = null;

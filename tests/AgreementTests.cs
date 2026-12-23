@@ -36,6 +36,14 @@ internal static class AgreementTests
         var waiting=Confirm(v,yes).Admission(t.Ticket,true);
         check(Register.Decode(JsonSerializer.SerializeToUtf8Bytes(waiting),v.World).Active(t.Person,13)==null &&
             waiting.Admission(t.Ticket,false).Allows("owner",t.Person,"mill",13,t.Ticket),"admission pending across save");
+        // Somebody who had to go has no bed any more, so they agree again at once.
+        var again = t with { Person=Key(), Ends=Proposal.Never };
+        for (int turn=1;turn<4;turn++)
+        {
+            var asked = await (again with { Ticket=Key() }).Consider("mill",80);
+            check(asked.Answer=="endorse",$"asked for the {turn}. time to live here: {asked.Answer}");
+            check(await Society.ResidentClock.Confirm(asked)==80-8*turn,"moving in costs the same every time");
+        }
         // #183. Someone who stays.
         const double years = 24*9*12*40;
         var staying = await (t with { Person=Key(), Ticket=Key(), Ends=Proposal.Never }).Consider("mill",80);
