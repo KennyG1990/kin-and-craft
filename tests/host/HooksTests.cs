@@ -97,6 +97,31 @@ foreach (bool modsFirst in new[]{true,false})
     again.Quit(third,true);
 }
 
+foreach (string harm in new[]{"damaged","deleted","folder"})
+{
+    // The checkpoint is lost while the world is open. The save keeps the good one it has.
+    string world=Id(), order=Id();
+    var game=new Game(world);
+    var mod=game.Open();
+    using var smith=await SpecialistTests.Hire("smith",order,90,world);
+    await smith.Settle(await smith.NextSmith(order,"gather"),true,4);
+    game.Save();
+    var good=new Dictionary<string,byte[]>(game.Data);
+    await Society.ResidentClock.Release();
+    string file=Generation(world,good[Record]);
+    if (harm=="damaged") File.WriteAllText(file,"damaged");
+    else if (harm=="deleted") File.Delete(file);
+    else Directory.Delete(Folder(world),true);
+    game.Save();
+    game.Quit(mod,true);
+    Check(Is(game.Data[Record],good[Record]) && Is(game.Data[Content],good[Content]),"a save keeps its good checkpoint, "+harm);
+    var next=new Game(world) { Data=game.Data };
+    var reopened=next.Open();
+    using var back=new Society.Actions(world,smith.Survey.Grant.Terms.Person,order) { Survey=smith.Survey };
+    Check(next.Told.Count==0 && (await back.NextSmith(order,"gather")).Offer.Verb=="gather","and opens from it, "+harm);
+    next.Quit(reopened,true);
+}
+
 {
     // The village code stays out of ordinary worlds.
     var game=new Game(Id(),"My survival world");

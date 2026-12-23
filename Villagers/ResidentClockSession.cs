@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -28,7 +29,7 @@ namespace VillageSample
                 // The exact pointer bytes this session last wrote or opened. Null before the first publish.
                 internal byte[] Published { get; private set; }
                 internal DateTime Used { get; private set; }=DateTime.UtcNow;
-                string root, slot, settings, first;
+                string root, slot, settings, first, aside;
                 internal string Slot => slot;
                 string Manifest => Path.Combine(root,"host.json");
                 string Pointer => Path.Combine(root,"latest.json");
@@ -58,6 +59,7 @@ namespace VillageSample
                         Require(left.Length<2 && !File.Exists(Path.Combine(root,Confirmed)),"Missing paired checkpoint.");
                         foreach (var path in left) File.Move(path,path+".unconfirmed",true);
                     }
+                    if (map?.Carried!=true) File.Delete(Path.Combine(root,Own));
                     // Its content follows from the world's name, so a lost one can be written again.
                     if (fresh || !File.Exists(manifest)) File.WriteAllText(manifest,settings);
                     Society engine=null;
@@ -66,7 +68,7 @@ namespace VillageSample
                         Require(map!=null && map.World==world && File.ReadAllText(manifest)==settings,"Wrong simulation owner.");
                         if (!fresh)
                         {
-                            Require(map.Digest?.Length==64 && map.Digest.All(Uri.IsHexDigit),"Invalid generation.");
+                            Require(Name(map.Digest),"Invalid generation.");
                             File.Copy(Path.Combine(root,map.Digest+".sim"),slot);
                             Require(HashFile(slot)==map.Digest,"Corrupt simulation generation.");
                         }
@@ -75,7 +77,8 @@ namespace VillageSample
                         var hello=await engine.Read().ConfigureAwait(false);
                         Require(hello.GetProperty("ready").GetBoolean() && hello.GetProperty("world").GetString()==world &&
                             hello.GetProperty("version").GetInt32()==1,"Wrong engine world.");
-                        return new Session { Engine=engine,Map=map,Published=fresh ? null : seen,root=root,slot=slot,settings=settings };
+                        return new Session { Engine=engine,Map=map,Published=fresh ? null : seen,root=root,slot=slot,settings=settings,
+                            aside=Named(Path.Combine(root,Aside))?.Digest };
                     }
                     catch
                     {
@@ -102,13 +105,13 @@ namespace VillageSample
                 internal async Task Publish(CancellationToken cancel)
                 {
                     await Engine.Call("save",new {}).ConfigureAwait(false);
-                    string before=Map.Digest;
-                    bool carried=Map.Carried;
                     // The engine closes each finished save. Taking the file leaves its next save a clean slot.
                     Map.Digest=HashFile(slot);
                     var final=Path.Combine(root,Map.Digest+".sim");
-                    // An older save, or the moment set aside, may already know a file with this name. Then it stays.
-                    if (Map.Digest!=before) Map.Carried=!File.Exists(final);
+                    Map.Carried=true;
+                    // A file that is already here may belong to an older save. Otherwise it is ours to remove later.
+                    var ours=OwnFiles(root);
+                    if (!File.Exists(final)) Claim(root,ours,Map.Digest);
                     // The name is the content's hash. A file that does not match it was cut short, so replace it.
                     if (!File.Exists(final) || HashFile(final)!=Map.Digest)
                     {
@@ -126,7 +129,7 @@ namespace VillageSample
                     Published=next;
                     Used=DateTime.UtcNow;
                     Confirm(root);
-                    if (carried && before!=null && before!=Map.Digest) Remove(Path.Combine(root,before+".sim"));
+                    ClearOwn(root,ours,Map.Digest,aside);
                 }
 
                 internal async Task Close(bool failed)
@@ -139,6 +142,7 @@ namespace VillageSample
                         if (Published==null && !File.Exists(Pointer))
                         {
                             if (first!=null) Remove(first);
+                            Remove(Path.Combine(root,Own));
                             Remove(Manifest);
                         }
                     }
@@ -173,6 +177,37 @@ namespace VillageSample
             const string Aside="replaced.json";
             // This world has had a pointer. If there is none now, it was lost.
             const string Confirmed="confirmed";
+            // Checkpoints this version made, one in each line. Every save that needs one of them carries a copy,
+            // so these files may go. All others stay. The list is dropped once an older version has been here,
+            // because its saves may need any of them. Use it only with the folder claimed.
+            const string Own="own.txt";
+            static HashSet<string> OwnFiles(string root)
+            {
+                var path=Path.Combine(root,Own);
+                try
+                {
+                    if (File.Exists(path)) return File.ReadAllLines(path)
+                        .Where(d=>Name(d) && File.Exists(Path.Combine(root,d+".sim"))).ToHashSet();
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+                return new();
+            }
+            static bool Name(string digest) => digest?.Length==64 && digest.All(Uri.IsHexDigit);
+            // Written before the file itself, so a crash leaves nothing that nobody remembers.
+            static void Claim(string root,HashSet<string> ours,string digest)
+            {
+                try
+                {
+                    ours.Add(digest);
+                    File.WriteAllLines(Path.Combine(root,Own),ours);
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { ours.Remove(digest); }
+            }
+            static void ClearOwn(string root,HashSet<string> ours,string current,string aside)
+            {
+                // One that is in use now goes next time.
+                foreach (var digest in ours.Where(d=>d!=current && d!=aside)) Remove(Path.Combine(root,digest+".sim"));
+            }
             static void Confirm(string root)
             {
                 var path=Path.Combine(root,Confirmed);

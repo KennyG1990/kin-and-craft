@@ -26,6 +26,8 @@ namespace VillageSample
             static readonly StrongBox<int> openings=Shared<StrongBox<int>>("villagersample:openings");
             // The checkpoint that came with a record, found by that exact record.
             static readonly ConditionalWeakTable<byte[],byte[]> contents=Shared<ConditionalWeakTable<byte[],byte[]>>("villagersample:contents");
+            // Checkpoints that a save was seen to know only by name. An older version of the mod wrote it.
+            static readonly ConcurrentDictionary<string,string> named=Shared<ConcurrentDictionary<string,string>>("villagersample:named");
             static T Shared<T>(string key) where T:class,new()
             {
                 lock (AppDomain.CurrentDomain)
@@ -55,6 +57,7 @@ namespace VillageSample
                             try { digest=JsonSerializer.Deserialize<Map>(mark)?.Digest; }
                             catch (JsonException e) { throw new InvalidDataException("The villagers' current record is unreadable.",e); }
                             if (digest==null) return mark;
+                            Require(Name(digest),"The villagers' current record is unreadable.");
                             var file=Path.Combine(root,digest+".sim");
                             // One that is lost or damaged is reported when the world opens, as it is on the next decision now.
                             if (attempt<20 || File.Exists(file)) content=Pack(file,digest);
@@ -62,7 +65,7 @@ namespace VillageSample
                         }
                         // That is not a world with nobody in it.
                         if (Lost(root)) throw new InvalidDataException("The villagers' current record is missing.");
-                        return JsonSerializer.SerializeToUtf8Bytes(new Map {World=world});
+                        return JsonSerializer.SerializeToUtf8Bytes(new Map {World=world,Carried=true});
                     }
                     // A newer pair is being published at this instant. Read both again.
                     catch (Exception e) when (e is IOException or UnauthorizedAccessException && attempt<20) { Thread.Sleep(10); }
@@ -84,9 +87,10 @@ namespace VillageSample
             }
 
             // The checkpoint a save brought along, or null if it has none that fits its record.
-            static byte[] Unpack(byte[] mark,string digest)
+            static byte[] Brought(byte[] mark,string digest) => contents.TryGetValue(mark,out var packed) ? Unpack(packed,digest) : null;
+            static byte[] Unpack(byte[] packed,string digest)
             {
-                if (!contents.TryGetValue(mark,out var packed) || packed.Length==0) return null;
+                if (packed.Length==0) return null;
                 try
                 {
                     using var data=new MemoryStream();
@@ -97,11 +101,29 @@ namespace VillageSample
                 catch (InvalidDataException) { return null; }
             }
 
+            // Call with the folder claimed. Such a file has to stay for good.
+            static void KeepNamed(string save,string root)
+            {
+                if (!named.TryGetValue(save,out var digest)) return;
+                var ours=OwnFiles(root);
+                if (ours.Remove(digest)) File.WriteAllLines(Path.Combine(root,Own),ours);
+                named.TryRemove(new(save,digest));
+            }
+
             // Put the simulation where this save left it. Returns why it could not, or null. A rebuilt mod
             // in a running world never rewinds, it only finishes a restore that is still waiting.
             internal static async Task<string> Pair(string save,byte[] mark,byte[] content,bool reopened)
             {
-                if (reopened && mark!=null && content!=null) contents.AddOrUpdate(mark,content);
+                if (mark!=null)
+                {
+                    // A live update can bring the checkpoint for a restore that is still waiting.
+                    if (content!=null)
+                        contents.AddOrUpdate(!reopened && waiting.TryGetValue(save,out var held) && held.Mark.AsSpan().SequenceEqual(mark) ? held.Mark : mark,content);
+                    string known=null;
+                    try { known=JsonSerializer.Deserialize<Map>(mark)?.Digest; }
+                    catch (JsonException) { } // Restore reports it.
+                    if (known!=null && (content==null || Unpack(content,known)==null)) named[save]=known;
+                }
                 if (reopened)
                 {
                     Interlocked.Increment(ref openings.Value);
@@ -125,12 +147,10 @@ namespace VillageSample
             static void SetAside(string root,byte[] later,string opened)
             {
                 var path=Path.Combine(root,Aside);
-                var old=Named(path);
                 try
                 {
                     File.WriteAllBytes(path,later);
-                    if (old is {Carried:true,Digest:not null} && old.Digest!=opened && old.Digest!=Named(path)?.Digest)
-                        Remove(Path.Combine(root,old.Digest+".sim"));
+                    ClearOwn(root,OwnFiles(root),opened,Named(path)?.Digest);
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
             }
@@ -149,33 +169,39 @@ namespace VillageSample
                     string world=Alias(save), root=Path.Combine(Home,"residents",world), pointer=Path.Combine(root,"latest.json");
                     var map=JsonSerializer.Deserialize<Map>(wanted.Mark);
                     Require(map?.World==world,"This save's villager records belong to another world.");
-                    Require(map.Digest==null || map.Digest.Length==64 && map.Digest.All(Uri.IsHexDigit),"This save's villager records are unreadable.");
+                    Require(map.Digest==null || Name(map.Digest),"This save's villager records are unreadable.");
                     if (map.Digest!=null && !Directory.Exists(root))
                     {
-                        Require(Unpack(wanted.Mark,map.Digest)!=null,"The villager records for this save are missing.");
+                        Require(Brought(wanted.Mark,map.Digest)!=null,"The villager records for this save are missing.");
                         Directory.CreateDirectory(root);
                     }
                     // A call from an older build of the mod may still be finishing. Read only once nobody can write.
                     using var claim=Directory.Exists(root)
                         ? new FileStream(Path.Combine(root,"writer.lock"),FileMode.OpenOrCreate,FileAccess.Write,FileShare.None) : null;
+                    var now=File.Exists(pointer) ? File.ReadAllBytes(pointer) : null;
+                    if (claim!=null)
+                    {
+                        if (Named(pointer)?.Carried!=true) File.Delete(Path.Combine(root,Own));
+                        KeepNamed(save,root);
+                    }
                     if (map.Digest!=null)
                     {
                         var generation=Path.Combine(root,map.Digest+".sim");
                         bool found=File.Exists(generation);
                         if (!found || HashFile(generation)!=map.Digest)
                         {
-                            var content=Unpack(wanted.Mark,map.Digest);
+                            var content=Brought(wanted.Mark,map.Digest);
                             Require(content!=null,"The villager records for this save are "+(found ? "damaged." : "missing."));
                             var part=Path.Combine(root,Guid.NewGuid().ToString("N")+".part");
                             try
                             {
+                                if (!found) Claim(root,OwnFiles(root),map.Digest);
                                 File.WriteAllBytes(part,content);
                                 File.Move(part,generation,true);
                             }
                             finally { Remove(part); }
                         }
                     }
-                    var now=File.Exists(pointer) ? File.ReadAllBytes(pointer) : null;
                     bool lost=now==null && Lost(root);
                     if (now==null ? map.Digest!=null || lost : !now.AsSpan().SequenceEqual(wanted.Mark))
                     {

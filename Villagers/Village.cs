@@ -109,6 +109,9 @@ namespace VillageSample
             try
             {
                 if (Society.ResidentClock.Mark(save.SavegameIdentifier, out var content) is not { } mark) return;
+                // The save may still hold a good one. It stays, and the villagers go back to it.
+                if (content.Length == 0 && save.GetData(ContentKey) is { Length: > 0 })
+                    throw new System.IO.InvalidDataException("Their current checkpoint is missing or damaged. The save keeps the last good one.");
                 save.StoreData(RecordKey, mark);
                 save.StoreData(ContentKey, content);
             }

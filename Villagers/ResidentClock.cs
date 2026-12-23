@@ -19,8 +19,8 @@ namespace VillageSample
             {
                 public string World { get; set; }
                 public string Digest { get; set; }
-                // Written by a version that puts the checkpoint itself into the world save. Without this, a
-                // save may know the checkpoint only by name, so its file must stay.
+                // Written by a version that puts the checkpoint itself into the world save. Without this an
+                // older version was here, and its saves know their checkpoints only by name.
                 public bool Carried { get; set; }
                 public long Revision { get; set; }
                 public Dictionary<string,Profile> People { get; set; } = new();
@@ -98,6 +98,7 @@ namespace VillageSample
                     var root=Path.Combine(Home,"residents",world);
                     Directory.CreateDirectory(root);
                     using var claim=new FileStream(Path.Combine(root,"writer.lock"),FileMode.OpenOrCreate,FileAccess.Write,FileShare.None);
+                    KeepNamed(save,root);
                     if (open?.Current(root)==false) await Drop().ConfigureAwait(false);
                     bool published=false;
                     try

@@ -89,6 +89,130 @@ static class CheckpointTests
             check(Only(folder,Digest(before),Digest(again),Digest(Keep(world))) && Digest(newer)!=Digest(again),"only this version's own files go");
         }
 
+        // The same work after opening an earlier save. The moment set aside is now the current one as well.
+        {
+            string o=Id();
+            using var s=await SpecialistTests.Hire("smith",o);
+            string w=s.Survey.Grant.Terms.World, f=Folder(w);
+            await s.Settle(await s.NextSmith(o,"gather"),true,4);
+            var s0=Keep(w);
+            await Work(s,o);
+            var s1=Keep(w);
+            await Open(w,s0,true);
+            await Work(s,o);
+            check(Digest(Keep(w))==Digest(s1),"the same moment again");
+            await Open(w,s1,true);
+            using (var next=Again(s)) await next.NextSmith(o,"smelt");
+            check(File.Exists(Path.Combine(f,Digest(s1)+".sim")),"the moment set aside outlives one more step");
+            await Society.ResidentClock.Release();
+        }
+
+        // An older version of the mod was here in between. It saves a checkpoint by name only and forgets the mark.
+        {
+            string o=Id();
+            using var s=await SpecialistTests.Hire("smith",o);
+            string w=s.Survey.Grant.Terms.World, f=Folder(w), p=Path.Combine(f,"latest.json");
+            await s.Settle(await s.NextSmith(o,"gather"),true,4);
+            byte[] Older(byte[] mark)
+            {
+                var map=JsonNode.Parse(mark).AsObject();
+                map.Remove("Carried");
+                return System.Text.Encoding.UTF8.GetBytes(map.ToJsonString());
+            }
+            var s0=Keep(w);
+            await Work(s,o);
+            var k=Older(Keep(w));
+            await Society.ResidentClock.Release();
+            File.WriteAllBytes(p,k);
+            await Open(w,k,true);
+            using (var next=Again(s)) await next.NextSmith(o,"smelt");
+            await Open(w,s0,true);
+            await Work(s,o);
+            using (var next=Again(s)) await next.NextSmith(o,"smelt");
+            check(await Open(w,k,true)==null,"an older version's save still opens after many steps");
+            await Society.ResidentClock.Release();
+        }
+
+        // The same, but an earlier save is opened next, so nobody ever plays on from the older version's moment.
+        {
+            string o=Id();
+            using var s=await SpecialistTests.Hire("smith",o);
+            string w=s.Survey.Grant.Terms.World, f=Folder(w), p=Path.Combine(f,"latest.json");
+            await s.Settle(await s.NextSmith(o,"gather"),true,4);
+            var s0=Keep(w);
+            await Work(s,o);
+            var older=JsonNode.Parse(Keep(w)).AsObject();
+            older.Remove("Carried");
+            var k=System.Text.Encoding.UTF8.GetBytes(older.ToJsonString());
+            await Society.ResidentClock.Release();
+            File.WriteAllBytes(p,k);
+            for (int opened=0; opened<2; opened++)
+            {
+                await Open(w,s0,true);
+                using var next=Again(s);
+                await next.NextSmith(o,"gather");
+            }
+            check(File.Exists(Path.Combine(f,Digest(k)+".sim")) && await Open(w,k,true)==null,"an older version's save opens after two earlier ones");
+            await Society.ResidentClock.Release();
+        }
+
+        // A live rebuild to older code saves the current name beside an earlier checkpoint.
+        {
+            string o=Id();
+            using var s=await SpecialistTests.Hire("smith",o);
+            string w=s.Survey.Grant.Terms.World, f=Folder(w);
+            await s.Settle(await s.NextSmith(o,"gather"),true,4);
+            var s0=Keep(w);
+            await Work(s,o);
+            byte[] mixed;
+            using (var next=Again(s))
+            {
+                var step=await next.NextSmith(o,"smelt");
+                mixed=Keep(w).ToArray();
+                await Society.ResidentClock.Pair(w,mixed,Content(s0),false);
+                await next.Settle(step,true,4);
+            }
+            check(File.Exists(Path.Combine(f,Digest(mixed)+".sim")) && await Society.ResidentClock.Pair(w,mixed,Content(s0),true)==null,"a mixed save still opens");
+            await Society.ResidentClock.Release();
+        }
+
+        // Left over from a crash, or in use when it should have gone.
+        {
+            string o=Id();
+            using var s=await SpecialistTests.Hire("smith",o);
+            string w=s.Survey.Grant.Terms.World, f=Folder(w);
+            await s.Settle(await s.NextSmith(o,"gather"),true,4);
+            await Work(s,o);
+            string stuck=Path.Combine(f,Digest(Keep(w))+".sim");
+            bool stayed;
+            using (var next=Again(s))
+            {
+                Step step;
+                using (new FileStream(stuck,FileMode.Open,FileAccess.Read,FileShare.Read)) step=await next.NextSmith(o,"smelt");
+                stayed=File.Exists(stuck);
+                await next.Settle(step,true,4);
+            }
+            check(stayed && !File.Exists(stuck),"a file in use goes later");
+        }
+
+        // A live update brings the checkpoint for a world that is still refused.
+        {
+            string o=Id();
+            using var s=await SpecialistTests.Hire("smith",o);
+            string w=s.Survey.Grant.Terms.World;
+            await s.Settle(await s.NextSmith(o,"gather"),true,4);
+            var s0=Keep(w);
+            await Work(s,o);
+            var refused=await Open(w,s0.ToArray(),true);
+            check(refused?.Contains("missing")==true && await Society.ResidentClock.Pair(w,s0.ToArray(),Content(s0),false)==null,"a live update finishes a refused world");
+            using (var next=Again(s)) check((await next.NextSmith(o,"gather")).Offer.Verb=="gather","at the moment of that save");
+            await Society.ResidentClock.Release();
+            var bad=JsonNode.Parse(File.ReadAllBytes(Path.Combine(Folder(w),"latest.json"))).AsObject();
+            bad["Digest"]="a\0b";
+            File.WriteAllText(Path.Combine(Folder(w),"latest.json"),bad.ToJsonString());
+            check(await Refused(()=>{ Keep(w); return Task.CompletedTask; })=="The villagers' current record is unreadable.","an unreadable name is reported");
+        }
+
         // Lost with one file left. That is not an unfinished first call.
         await Society.ResidentClock.Release();
         string single=Id(), alone=Folder(single);
@@ -108,7 +232,11 @@ static class CheckpointTests
         {
             await Task.Delay(60);
             File.WriteAllBytes(At(Digest(after)),Unpacked(after));
-            File.WriteAllBytes(pointer,after);
+            // Swapped in like the real one, which waits for a reader.
+            File.WriteAllBytes(pointer+".next",after);
+            for (;;)
+                try { File.Move(pointer+".next",pointer,true); break; }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { await Task.Delay(5); }
         });
         var caught=Keep(world);
         await publishing;

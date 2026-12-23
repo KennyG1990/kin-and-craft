@@ -9,7 +9,7 @@ static class PairingTests
     internal static string Id() => Guid.NewGuid().ToString("N");
     static string Name(string world) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(world)))[..24];
     internal static string Folder(string world) => Path.Combine(Environment.GetEnvironmentVariable("VILLAGE_SOCIETY_HOME"),"residents",Name(world));
-    internal static Dictionary<string,string> Files(string folder) => Directory.GetFiles(folder).Where(f=>Path.GetFileName(f)!="writer.lock")
+    internal static Dictionary<string,string> Files(string folder) => Directory.GetFiles(folder).Where(f=>Path.GetFileName(f) is not ("writer.lock" or "own.txt"))
         .ToDictionary(f=>f,f=>Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(f))));
     internal static bool Same(Dictionary<string,string> a,Dictionary<string,string> b) => a.Count==b.Count && a.All(x=>b.GetValueOrDefault(x.Key)==x.Value);
     // A world save holds the record and the packed checkpoint. A copy of the record alone is an older save.
