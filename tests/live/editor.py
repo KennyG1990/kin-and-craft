@@ -27,7 +27,7 @@ from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[2]
 GAME, EDITOR = 47800, 47801
-NEEDED_GB = 4.0
+NEEDED_GB = 3.0  # A game with a small test world takes 2.8 GB.
 PROGRAMS = ("VsLive.Editor.exe", "VsLive.Engine.exe", "VsLive.Mcp.exe", "LiveCore.dll")
 WEB = build_opener(ProxyHandler({}))
 WINDOWS = ctypes.WinDLL("kernel32", use_last_error=True)
