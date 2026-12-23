@@ -1,0 +1,187 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Vintagestory.API.Common;
+using Vintagestory.API.MathTools;
+using Vintagestory.API.Server;
+
+namespace VillageSample
+{
+    // #187, #189. Short work beside the orders of a trade: a villager brings what they need from the store of somebody
+    // else, or splits logs. They always carry something from one chest to another.
+    public partial class Resident
+    {
+        sealed class SideJob : TradeBatch
+        {
+            internal Job Job;
+            internal Dictionary<string,BlockPos> Places;
+            internal Parcel[] Goods; // What they carry, or came for.
+            internal string Whose; // Null when they split logs.
+            internal string List => string.Join(" and ",Goods.Select(g=>g.ToString()));
+        }
+        SideJob aside;
+
+        // A smith has their tools in the other pockets.
+        static IEnumerable<ItemSlot> Pockets(IInventory pack,string duty) => duty=="smith" ? pack.Take(3) : pack;
+        internal int FreePockets(string duty) => Carrier()?.Inventory is { } pack && Pockets(pack,duty).All(s=>s.Empty) ? Pockets(pack,duty).Count() : 0;
+
+        // What one order of this trade needs from its chests now.
+        internal Trade Needs(string duty) => duty=="smith" ? Equipped(Carrier()?.Inventory) : Trade.All[duty];
+        internal static Stock[] Contents(IEnumerable<ItemSlot> chest) => chest.Select(Stocked).ToArray();
+
+        // Places that nobody who works in this village can walk to are of no use.
+        internal System.Func<Site,bool> Walkable(IPlayer owner,Site centre)
+        {
+            var floor=SurveyFloor(owner,centre);
+            return at=>BlockFacing.HORIZONTALS.Any(d=>floor.ContainsKey(Block(at).AddCopy(d)));
+        }
+
+        // How much of this somebody is on their way for.
+        internal int Promised(Site from,string code) => OpenOrder is {Carries: { } goods,Stage: "fetch"} note && note.Places["from"]==from ?
+            goods.Where(g=>g.Code==code).Sum(g=>g.Count) : 0;
+        internal bool Uses(Site at) => HeldPlaces().Contains(Block(at));
+
+        internal void StartErrand(string duty,IPlayer owner,Errand errand) =>
+            StartAside(Society.Actions.FetchJob(duty,NewTicket()),owner,new() {["from"]=Block(errand.From),["store"]=Block(errand.To)},errand.Goods,errand.Owner);
+
+        static string NewTicket() => Guid.NewGuid().ToString("N");
+
+        void StartAside(Job job,IPlayer owner,Dictionary<string,BlockPos> places,Parcel[] goods,string whose)
+        {
+            string duty=job.Duty;
+            if (CannotStart(duty) is { } busy) throw new InvalidOperationException(busy);
+            if (FreePockets(duty)==0) throw new InvalidOperationException("Need free pack slots");
+            GetUp();
+            var batch=new SideJob {Job=job,Ticket=job.Id,Stage=job.First,Slots=Array.Empty<int>(),Pack=Carrier().Inventory,
+                Places=places,Goods=goods,Whose=whose};
+            // Their own chest. Somebody else goes on working at the one that they fetch from.
+            AssignDuty(places["store"],owner,duty);
+            aside=batch;
+            // It is no order of the trade. A glassmaker still knows where they broke the last bloomery.
+            if (LastBloomery() is { } spent && Read("glassSite")==GlassLocation(spent,Read("glassOrder"))) Write("glassSite",GlassLocation(spent,batch.Ticket));
+            Write(duty+"Order",batch.Ticket);
+            Write("result","");
+            Write(duty+"Problem","");
+            Write("activity",Going(batch));
+            BeginExecution(duty,batch.Ticket,owner.PlayerUID);
+            KeepOrder(duty);
+        }
+
+        string Shop(SideJob b) => b.Whose==null || b.Whose==GetName() ? "my store" : b.Whose+"'s store";
+        string Going(SideJob b) => b.Stage switch
+        {
+            "fetch" or "take_logs" => $"Getting {b.List} from {Shop(b)}",
+            "split" => "Splitting logs",
+            _ => b.Whose==null ? $"Storing {b.List}" : $"Bringing {b.List} from {Shop(b)}"
+        };
+
+        // Why there is nothing to carry any more, or null. Nobody can tell while the chest is open or out of sight.
+        string NothingLeft(OrderNote note,IPlayer owner) =>
+            Storehouse(World,Block(note.Places[note.Job.Operations[0].site]),owner) is { } chest &&
+            !chest.Any(s=>!s.Empty && note.Carries.Any(g=>g.Code==SmithCode(s))) ? $"Somebody else took the {note.Carries[0].Name}" : null;
+
+        void SideTick(float dt)
+        {
+            string duty=Read("job");
+            try
+            {
+                var a=action;
+                var b=aside;
+                VerifyCook(InTestWorld() && a!=null && b!=null && b.Ticket==Read(duty+"Order") && a.Identity==Read("identity") &&
+                    a.WorldId==World.SavegameIdentifier && ReferenceEquals(World.GetEntityById(EntityId),this) && ReferenceEquals(b.Pack,Carrier().Inventory),
+                    "Inspect interrupted side job");
+                var owner=World.PlayerByUid(a.Owner);
+                VerifyCook(HasPermit(Membership.For((ICoreServerAPI)Api)?.Permit(this,a.Owner,duty)),"Work agreement ended");
+                if (a.Intent==null)
+                {
+                    if (a.Choice==null)
+                    {
+                        SurveyTrade(a,owner,Society.Actions.SitesOf(b.Job),name=>b.Places[name]);
+                        a.Choice=Task.Run(()=>a.Engine.NextOf(b.Job,b.Stage));
+                        return;
+                    }
+                    if (!AcceptChoice(a)) return;
+                    a.Site=a.Intent.Target=="bed" ? AssignedBed(a) : b.Places[a.Intent.Target];
+                    a.Gate=null;
+                    a.Surveyed=false;
+                    a.Crossings=0;
+                    a.Face=null;
+                    a.Returning=a.Intent.Offer.Verb!="walk" && !(Footing(Pos.AsBlockPos) && Adjacent(a.Site));
+                    b.Last=0;
+                }
+                string verb=a.Intent.Offer.Verb;
+                a.Time+=dt*Pace(a);
+                if (BedStep(a,owner,dt)) return;
+                VerifyCook(a.Time<300 && MayHandle(World,a.Site,owner),"Check "+a.Intent.Target);
+                Write("activity",Going(b));
+                if (verb=="walk" || a.Returning)
+                {
+                    if (PassageStep(a,owner,dt)) return;
+                    if (!Footing(Pos.AsBlockPos) || !Adjacent(a.Site)) { b.Last=0; Approach(a.Site,dt); return; }
+                    Halt();
+                    if (b.Last==0) b.Last=a.Time;
+                    if (a.Time-b.Last>=.25f) Arrive(a,b);
+                    return;
+                }
+                VerifyCook(verb==b.Stage && Footing(Pos.AsBlockPos) && Adjacent(a.Site),"Check standing position at "+a.Intent.Target);
+                Pos.Yaw=(float)Math.Atan2(a.Site.X+.5-Pos.X,a.Site.Z+.5-Pos.Z);
+                if (a.Time<1.5f+(verb=="split" ? .5f*b.Goods.Sum(g=>g.Count) : 0)) return;
+                bool done=verb=="deposit";
+                if (verb=="split") Split(a,b,owner);
+                else Carry(a,b,owner,duty,!done);
+                a.Ticks=Math.Max(1,(int)(a.Time*4));
+                if (done)
+                {
+                    aside=null;
+                    Write("job","done");
+                    Write("activity",b.Whose==null ? $"Stored {b.List}" : $"Fetched {b.List} from {Shop(b)}");
+                    Write("memory",b.Whose==null ? $"I split logs and stored {b.List}." : $"I fetched {b.List} from {Shop(b)}.");
+                }
+                else b.Stage=Society.Actions.OutputOf(b.Job,verb);
+                Acknowledge(true,done);
+            }
+            catch (Exception ex)
+            {
+                World.Logger.Warning("Side job stopped: {0}",ex.ToString());
+                StopForReview(ex.Message);
+                Write(duty+"Problem",ex.Message);
+            }
+        }
+
+        // Between one chest and the pack. They take what is there, up to what they came for.
+        void Carry(Execution a,SideJob b,IPlayer owner,string duty,bool take)
+        {
+            var at=a.Site;
+            var chest=Storehouse(World,at,owner) ?? throw new InvalidOperationException($"I cannot open the chest at {Membership.DisplayLocation(World,at)}");
+            var pockets=Pockets(b.Pack,duty).ToArray();
+            bool Has(ItemSlot s,string code) => !s.Empty && SmithCode(s)==code;
+            if (take)
+            {
+                VerifyCook(pockets.All(s=>s.Empty),"Empty the pack first");
+                VerifyCook(b.Goods.Any(g=>chest.Any(s=>Has(s,g.Code))),$"There is no {b.Goods[0].Name} left in {Shop(b)}");
+            }
+            Write("unsettled",a.Intent.Token);
+            if (take)
+            {
+                foreach (var good in b.Goods)
+                {
+                    int left=good.Count;
+                    // The least worn tool, and otherwise the small rests first.
+                    foreach (var from in chest.Where(s=>Has(s,good.Code)).OrderByDescending(s=>Stocked(s).Left).ThenBy(s=>s.StackSize).ToArray())
+                        foreach (var to in pockets.Where(s=>Has(s,good.Code)).Concat(pockets.Where(s=>s.Empty)).ToArray())
+                            if (left>0 && !from.Empty) left-=from.TryPutInto(World,to,Math.Min(left,from.StackSize));
+                }
+                b.Goods=b.Goods.Select(g=>g with {Count=pockets.Where(s=>Has(s,g.Code)).Sum(s=>s.StackSize)}).Where(g=>g.Count>0).ToArray();
+            }
+            else
+                foreach (var from in pockets.Where(s=>!s.Empty))
+                    foreach (var to in chest.Where(s=>!s.Empty && s.CanTakeFrom(from)).OrderByDescending(s=>s.StackSize).Concat(chest.Where(s=>s.Empty)).ToArray())
+                        if (!from.Empty) from.TryPutInto(World,to,from.StackSize);
+            foreach (var slot in b.Pack.Concat(chest)) slot.MarkDirty();
+            Carrier().storeInv();
+            World.BlockAccessor.GetBlockEntity(at).MarkDirty(true);
+            VerifyCook(take || pockets.All(s=>s.Empty),$"The chest at {Membership.DisplayLocation(World,at)} is full");
+        }
+    }
+}

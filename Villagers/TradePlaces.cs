@@ -57,7 +57,7 @@ namespace VillageSample
                 new("bench","hammer-copper",1,"copper hammer",38), new("bench","stick",1,"stick")},"hammer-copper")
                 { Stations=new[] {("fire","firepit","firepit"),("mold","mold","ingot mold"),("forge","forge","forge")}, Owns=true },
             ["arborist"]=new("tree","tree","grown tree",new Good[] {
-                new("tools","axe-felling-copper",1,"copper felling axe",1)},"log-placed-","stick","treeseed-")
+                new("tools","axe-felling-copper",1,"copper felling axe",1)},"log-placed-","stick","treeseed-","firewood")
                 { Free=3, Reach=48, Climb=24 },
             ["potter"]=new("kiln","pit","kiln pit",new Good[] {
                 new("supply","clay-blue",1,"blue clay"), new("supply","drygrass",10,"dry grass"), new("supply","stick",8,"sticks"),
@@ -94,7 +94,7 @@ namespace VillageSample
         static bool SameFloor(Part a,Part b) => a.At.Y<b.At.Y ? b.At.Y<=a.Roof : a.At.Y<=b.Roof;
         static bool Near(Trade trade,Part a,Part main) => Near(trade,a.At,main.At) && SameFloor(a,main);
 
-        static bool Is(Stock s,Good g) => (g.Fits==null ? s.Code=="game:"+g.Code :
+        internal static bool Is(Stock s,Good g) => (g.Fits==null ? s.Code=="game:"+g.Code :
             s.Code?.StartsWith("game:",StringComparison.Ordinal)==true && g.Fits(s.Code["game:".Length..])) && s.Holds==g.Holds;
 
         static int[] Slots(Stock[] chest,Good[] wanted) => wanted.Select(g=>
@@ -128,7 +128,7 @@ namespace VillageSample
         }
 
         // That is the complete workplace that was found, or else the nearest station that nobody has, with the
-        // smaller stations beside it. The chests are still unknown then, because nothing is in them.
+        // smaller stations beside it. A chest is known then if more than half of the goods are in it.
         static Dictionary<string,Site> Settle(Site from,Trade trade,IEnumerable<Part> seen,Chosen chosen,Found found)
         {
             var own=trade.Keeps.ToDictionary(o=>o.Place,o=>o.Kind);
@@ -145,6 +145,12 @@ namespace VillageSample
                 foreach (var (place,kind,_) in trade.Stations.Where(o=>own.ContainsKey(o.Place) && !home.ContainsKey(o.Place)))
                     if (free.Where(p=>p.Kind==kind && Near(trade,p,main) && Away(p.At,main.At)<=Beside).OrderBy(p=>Away(p.At,main.At)).ThenBy(p=>p.At.X).ThenBy(p=>p.At.Z)
                         .FirstOrDefault() is { } beside) home[place]=beside.At;
+                foreach (var group in trade.Goods.Where(g=>g.Count>0).GroupBy(g=>g.Place).Where(g=>!home.ContainsKey(g.Key)))
+                {
+                    int Some(Part p) => group.Count(g=>p.Goods.Any(s=>Is(s,g)));
+                    if (free.Where(p=>p.Kind=="chest" && !home.ContainsValue(p.At) && Near(trade,p,main) && 2*Some(p)>group.Count()).OrderByDescending(Some)
+                        .ThenBy(p=>Away(p.At,main.At)).ThenBy(p=>p.At.X).ThenBy(p=>p.At.Z).FirstOrDefault() is { } meant) home[group.Key]=meant.At;
+                }
             }
             if (home.TryGetValue("store",out var store) && home.Any(h=>h.Key!="store" && h.Value==store)) home.Remove("store");
             return home.Count>0 ? home : null;

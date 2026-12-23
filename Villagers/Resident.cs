@@ -392,7 +392,8 @@ namespace VillageSample
                 dispatchAt=0;
             }
             string duty = Read("job");
-            if (duty=="smith") SmithTick(dt);
+            if (aside!=null) SideTick(dt);
+            else if (duty=="smith") SmithTick(dt);
             else if (duty=="arborist") ArboristTick(dt);
             else if (duty=="potter") PotterTick(dt);
             else if (duty=="glass") GlassTick(dt);

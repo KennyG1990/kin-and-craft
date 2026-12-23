@@ -21,7 +21,7 @@ internal ID `villagersample` intact when testing a previous fixture.
 | Smith | [Bera in Oak](docs/howto/smith.md) collected supplies, smelted copper, cast an ingot, worked the hot metal on the anvil, fitted a handle and stored a usable hammer. | Sourcing raw inputs, and work in normal worlds |
 | Trades | [Populated trial](docs/howto/trade-village.md) with two flour deliveries, an oak planted from seed, one linen from flax and 12 boards from an oak log with one point of saw wear | Tree survival, complete workshop equipment and [remaining orders](https://github.com/KennyG1990/vs-villagers/issues/38) |
 | Builder | [Thea](docs/howto/houses.md) put up a small stone house with a thatched roof from a plan, went on after the game was closed, and asked for the door that was missing. | Other plans, uneven ground in normal worlds, and houses that the village needs by itself |
-| Living here | A villager can [stay for good](docs/howto/village-agreement.md) and [choose their own work](docs/howto/own-work.md). Seven of them found work without an order, and stopped when there was enough. | Goods that go from one trade to the next, and a village that nobody looks after |
+| Living here | A villager can [stay for good](docs/howto/village-agreement.md) and [choose their own work](docs/howto/own-work.md). Seven of them found work without an order, and stopped when there was enough. They [fetch what they need](docs/howto/shared-goods.md) from each other, and the wood cutter splits firewood for the village. | Clay, grain and ore that they find themselves, and a village that nobody looks after |
 
 These are development observations from the [editor trials](https://github.com/KennyG1990/vs-live/issues/270).
 The [trade plan](docs/specs/village-trades.md) defines what each profession needs to demonstrate.
@@ -80,6 +80,7 @@ python -B tests/live/timber.py ./run/local-01/engine   # one arborist, two trees
 python -B tests/live/trades.py ./run/local-01/engine cook   # one order, the villager finds everything alone
 python -B tests/live/smith.py ./run/local-01/engine    # two smiths, each with their own workshop
 python -B tests/live/village.py ./run/local-01/engine  # seven villagers with six trades, all at work at once
+python -B tests/live/share.py ./run/local-01/engine    # four villagers who need firewood, sticks and quartz from each other
 python -B tests/live/walk.py ./run/local-01/engine     # one arborist, a long way to work with stairs and a door
 python -B tests/live/people.py ./run/local-01/engine   # traits, bedtimes and the windows of villagers
 python -B tests/live/house.py ./run/local-01/engine    # a builder puts up a whole house

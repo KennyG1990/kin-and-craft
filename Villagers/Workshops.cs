@@ -32,6 +32,13 @@ namespace VillageSample
         internal IEnumerable<(string Name,Site At)> Moved(Workshop before) => Trade.All[Duty].Keeps
             .Where(o=>Places.TryGetValue(o.Place,out var at) && before.Places.TryGetValue(o.Place,out var old) && old!=at).Select(o=>(o.Name,Places[o.Place]));
 
+        // With places that were not known yet. Nothing that is known changes.
+        internal Workshop Grown(IReadOnlyDictionary<string,Site> more) => this with {Places=Trade.All[Duty].Keeps.Aggregate(new Dictionary<string,Site>(Places),(all,o)=>
+        {
+            if (!all.ContainsKey(o.Place) && more.TryGetValue(o.Place,out var at) && !all.ContainsValue(at)) all[o.Place]=at;
+            return all;
+        })};
+
         internal bool Valid(Site centre) => Guid.TryParseExact(Person,"N",out _) && !string.IsNullOrWhiteSpace(Name) &&
             Trade.All.TryGetValue(Duty??"",out var trade) && Places?.Count>0 &&
             Places.All(p=>trade.Keeps.Any(o=>o.Place==p.Key) && p.Value is { } at && SettlementLogic.InBounds(centre,at.Dimension,at.X,at.Y,at.Z)) &&

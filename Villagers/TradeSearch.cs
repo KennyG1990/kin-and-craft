@@ -21,7 +21,8 @@ namespace VillageSample
 
         // Every place that this villager's running order needs. Nobody else may use them until it ends.
         IEnumerable<BlockPos> HeldPlaces() =>
-            OpenOrder is { } note ? note.Places.Values.Select(Block) :
+            // Somebody who fetches things from a store is in nobody's way there.
+            OpenOrder is { } note ? note.Places.Where(p=>note.Carries==null || p.Key!="from").Select(p=>Block(p.Value)) :
             Read("job")=="mill" && shipment is { } d ? new[] {d.Source,d.Mill,d.Store} : Enumerable.Empty<BlockPos>();
 
         static string StationKind(BlockEntity be) => be switch { BlockEntityAnvil=>"anvil", BlockEntityForge=>"forge",
@@ -255,6 +256,7 @@ namespace VillageSample
 
         void TakeOn(TradeBatch batch)
         {
+            aside=null;
             switch (batch)
             {
                 case SmithBatch b: smithBatch=b; Stat("blows",0); break;

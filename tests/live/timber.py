@@ -83,10 +83,10 @@ def hire(s, site="build", code=PERSON, duty="arborist", agreed="Forestry", hour=
     return join(s, who, duty, agreed, BED)
 
 
-def arrive(s, code, x=512066.5, z=512019.5):
+def arrive(s, code, x=512066.5, z=512019.5, y=3):
     """Someone new comes to the village. Returns who it is."""
     before = {e["id"] for e in s.api("entities?code=" + code)["server"]}
-    s.api("entity/spawn", dict(code=code, x=x, y=3.1, z=z))
+    s.api("entity/spawn", dict(code=code, x=x, y=y + .1, z=z))
     time.sleep(1.5)
     person, = {e["id"] for e in s.api("entities?code=" + code)["server"]} - before
     return code, person
@@ -101,7 +101,8 @@ def join(s, who, duty, agreed, bed, stand=STAND):
     def answered():
         replies = s.api("command", {"text": "/villagepact review " + ticket, "wait_ms": 750})["replies"]
         text = " ".join(r["text"] for r in replies)
-        assert "Decision pending" in text or agreed + " in exchange for lodging." in text, text
+        # A busy computer may not have an answer yet. The next question gets it.
+        assert not text or "Decision pending" in text or agreed + " in exchange for lodging." in text, text
         return agreed in text
     wait(answered, 30, "an answer to the offer")
     members = lambda: s.command("villagepact roster", "Trial").count(duty.split()[0])

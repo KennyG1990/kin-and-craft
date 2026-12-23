@@ -28,21 +28,49 @@ namespace VillageSample
                 if (!who.MayWork(duty,house!=null || who.Asked>0)) return;
                 var home=v.Home(id) is { } own && own.Duty==duty ? own : null;
                 long goods=Goods(home);
+                Parcel logs=null; // To split.
+                string stuck=null;
+                bool plenty=false;
                 try
                 {
                     if (house!=null)
                     {
                         if (!StillToBuild(who,house,home,owner)) return;
                     }
-                    else if (who.Asked==0)
+                    // What the player asked for comes first, unless it does not work now.
+                    else if (who.Asked==0 || duty=="arborist" && who.Tried(goods))
                     {
                         // Somebody has the chest open. It may be full.
                         if (Looking(home)) return;
-                        if (InStore(trade,home,owner)>=StockLevel.Wanted(v.Wanted,Usual,duty)) return;
+                        int wanted=StockLevel.Wanted(v.Wanted,Usual,duty), there=InStore(trade,home,owner);
+                        if (wanted==0) return; // They only work when the player asks.
+                        // As much as the village wants. If somebody is waiting for something, they make some more.
+                        var awaited=duty=="arborist" || there>=wanted ? Awaited(v,trade,home,owner) : new();
+                        if (awaited.Contains("firewood")) logs=who.ToSplit(home,owner,out stuck);
+                        plenty=logs==null && there>=wanted && (awaited.Count==0 || there>=StockLevel.Spare*wanted);
+                        if (plenty && stuck==null) return;
                     }
+                    if (logs!=null || plenty) goods=~goods;
+                    var errand=house==null && logs==null && !plenty ? ErrandFor(v,who,duty,home,owner,ways=>
+                    {
+                        foreach (var way in ways) goods=goods*31+way.From.GetHashCode()+way.Goods.Sum(g=>g.Count);
+                        return !who.Tried(goods); // Looking for a way costs a lot more than all of this.
+                    }) : null;
                     // Nothing changed since the last time it did not work, so it will not work now.
                     if (who.Tried(goods)) return;
-                    if (who.GaveUp(duty) is { } reason) throw new InvalidOperationException(reason);
+                    if (plenty) throw new InvalidOperationException(stuck);
+                    if (who.GaveUp(duty) is { } reason)
+                    {
+                        if (who.Fetched is { } last && last.Ticket==who.Read(duty+"Order")) goods=last.Goods; // Another errand may still work.
+                        throw new InvalidOperationException(reason);
+                    }
+                    if (errand!=null || logs!=null)
+                    {
+                        if (errand!=null) who.StartErrand(duty,owner,errand);
+                        else who.Split(home,owner,logs);
+                        who.Fetched=(who.Read(duty+"Order"),goods);
+                        return;
+                    }
                     var waiting=chosenHouse; // For somebody else.
                     chosenHouse=null;
                     IReadOnlyDictionary<string,Site> places;
@@ -54,6 +82,15 @@ namespace VillageSample
                 catch (InvalidOperationException e)
                 {
                     who.Failed(goods);
+                    // There may be a chest now that is meant for them. They see at the next look what that changes.
+                    if (home!=null && trade.Stores && trade.Goods.Any(g=>!home.Places.ContainsKey(g.Place)) &&
+                        who.Settle(duty,owner,v.Centre,new Chosen(who.GetName(),home)).Places is { } more && home.Grown(more) is var grown && !grown.Same(home))
+                    {
+                        Settle(who,duty,grown.Places);
+                        Say(owner,$"{who.GetName()} uses {string.Join(" and ",trade.Keeps.Where(o=>grown.Places.ContainsKey(o.Place) && !home.Places.ContainsKey(o.Place))
+                            .Select(o=>"the "+Spot((o.Name,grown.Places[o.Place]))))} from now on.");
+                        return;
+                    }
                     if (who.Lacking(e.Message)) Say(owner,$"{who.GetName()}: {e.Message.TrimEnd('.')}.");
                 }
             }
@@ -80,6 +117,109 @@ namespace VillageSample
             home?.Places.TryGetValue("store",out var at)==true && Resident.Storehouse(api.World,new BlockPos(at.X,at.Y,at.Z,at.Dimension),owner) is { } store ?
                 StockLevel.Count(trade,store.Where(s=>!s.Empty).Select(s=>(s.Itemstack.Collectible.Code.ToString(),s.StackSize))) : 0;
 
+        IInventory ChestAt(Site at,IPlayer owner) => Resident.Storehouse(api.World,new BlockPos(at.X,at.Y,at.Z,at.Dimension),owner);
+
+        // What lies in the chests that somebody works from. One that they do not know yet, or that is open now, is left out.
+        Dictionary<string,Stock[]> Supplies(Trade trade,Workshop home,IPlayer owner)
+        {
+            var found=new Dictionary<string,Stock[]>();
+            foreach (string place in trade.Goods.Select(g=>g.Place).Distinct())
+                if (home?.Places.TryGetValue(place,out var at)==true && ChestAt(at,owner) is { } chest) found[place]=Resident.Contents(chest);
+            return found;
+        }
+
+        // The stores of everybody who works in this village. A chest that somebody works from is none.
+        Shelf[] Stores(Register v,IPlayer owner)
+        {
+            var all=v.Workplaces ?? Array.Empty<Workshop>();
+            var used=all.SelectMany(w=>w.Places.Where(p=>p.Key!="store").Select(p=>p.Value)).ToHashSet();
+            return all.Where(w=>w.Places.TryGetValue("store",out var at) && !used.Contains(at)).GroupBy(w=>w.Places["store"]).Select(g=>g.First())
+                .Select(w=>(Of:w,Chest:ChestAt(w.Places["store"],owner))).Where(s=>s.Chest!=null)
+                .Select(s=>new Shelf(s.Of.Places["store"],s.Of.Name,Resident.Contents(s.Chest))).ToArray();
+        }
+
+        // #187. What this villager could bring from somewhere in the village before they begin, or null.
+        // Worth is asked once, before anybody looks for a way.
+        Errand ErrandFor(Register v,Resident who,string duty,Workshop home,IPlayer owner,System.Func<List<Errand>,bool> worth=null)
+        {
+            var trade=who.Needs(duty);
+            var own=Supplies(trade,home,owner);
+            if (Errand.Missing(trade,own).Length==0) return null;
+            var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive).ToArray();
+            // Somebody else is working from the same chest.
+            foreach (string place in own.Keys.Where(p=>people.Any(r=>r.Uses(home.Places[p]))).ToArray()) own.Remove(place);
+            var stores=Stores(v,owner).ToList();
+            var ways=new List<Errand>(); // The best one first, then what is left without that store.
+            // Whoever is fetching something already is counted as that.
+            var fetching=people.Where(r=>r.OpenOrder?.Carries!=null).Select(r=>r.Read("identity")).ToHashSet();
+            var others=new System.Lazy<(string Code,int Short)[]>(()=>Short(v,Working(v,home),owner).Where(w=>!fetching.Contains(w.Person))
+                .SelectMany(w=>Errand.Missing(Trade.All[w.Duty],Supplies(Trade.All[w.Duty],w,owner))).Select(m=>(m.What.Code,m.Short)).ToArray());
+            while (Errand.Plan(trade,home.Places,own,stores,(at,code)=>people.Sum(r=>r.Promised(at,code)),who.FreePockets(duty),
+                code=>others.Value.Where(o=>o.Code==code).Sum(o=>o.Short)) is { } way)
+            {
+                ways.Add(way);
+                if (stores.RemoveAll(s=>s.At==way.From)==0) break;
+            }
+            if (ways.Count==0 || worth?.Invoke(ways)==false) return null;
+            var walkable=who.Walkable(owner,v.Centre);
+            return ways.FirstOrDefault(w=>walkable(w.From) && walkable(w.To));
+        }
+
+        // The same after an order of the player, if they did not choose other places for it.
+        bool Willing(Resident who,string duty,Workshop home,Chosen chosen) =>
+            duty!="builder" && home?.Duty==duty && who.CannotStart(duty)==null && !who.Tired(duty) && chosen.All(c=>chosen.Owns(c.Key));
+        Errand Fetches(Register v,Resident who,string duty,Workshop home,Chosen chosen,IPlayer owner) =>
+            Willing(who,duty,home,chosen) ? ErrandFor(v,who,duty,home,owner) : null;
+
+        IEnumerable<Workshop> Working(Register v,Workshop home) =>
+            (v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>w.Person!=home.Person && v.Active(w.Person,Hour)?.Terms.Duty==w.Duty);
+
+        // Those who want to begin an order: the player asked for it, or the village has too little of what they make.
+        IEnumerable<Workshop> Short(Register v,IEnumerable<Workshop> users,IPlayer owner)
+        {
+            var asked=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r.Alive && r.Asked>0).Select(r=>r.Read("identity")).ToHashSet();
+            return users.Where(w=>asked.Contains(w.Person) || InStore(Trade.All[w.Duty],w,owner)<StockLevel.Wanted(v.Wanted,Usual,w.Duty));
+        }
+
+        // What one of them needs and the other one makes, and nobody has. It has to get there: the others can fetch it, or
+        // they already work from the chest where it is stored.
+        static IEnumerable<string> Between(Workshop maker,Workshop user,Trade needs,Dictionary<string,Stock[]> own,Shelf[] stores) =>
+            maker.Places.TryGetValue("store",out var at) ? Errand.Wanted(Trade.All[maker.Duty],needs,own,stores,
+                place=>stores.Any(s=>s.At==at) || user.Places.GetValueOrDefault(place)==at) : Enumerable.Empty<string>();
+
+        // Whether somebody will make this without being told.
+        bool Makes(Register v,Workshop maker,string code,IPlayer owner)
+        {
+            int wanted=StockLevel.Wanted(v.Wanted,Usual,maker.Duty);
+            return wanted>0 && v.Active(maker.Person,Hour)?.Terms.Stays==true && Loaded(maker.Person) is { } who &&
+                (InStore(Trade.All[maker.Duty],maker,owner)<StockLevel.Spare*wanted || code=="firewood" && who.ToSplit(maker,owner,out _)!=null);
+        }
+
+        // What this trade makes and somebody else is waiting for: they would work with it, and find it nowhere.
+        HashSet<string> Awaited(Register v,Trade maker,Workshop home,IPlayer owner)
+        {
+            var users=home==null ? Array.Empty<Workshop>() : Working(v,home).Where(w=>Errand.Feeds(maker,Trade.All[w.Duty])).ToArray();
+            if (users.Length==0) return new();
+            var stores=Stores(v,owner);
+            return Short(v,users,owner).SelectMany(w=>Between(home,w,Trade.All[w.Duty],Supplies(Trade.All[w.Duty],w,owner),stores)).ToHashSet();
+        }
+
+        // What the player asked for has to wait for others in the village: what is missing, and who makes it. Null when
+        // something is missing that nobody here makes.
+        string WaitsFor(Register v,Resident who,string duty,Workshop home,Chosen chosen,IPlayer owner)
+        {
+            if (!Willing(who,duty,home,chosen)) return null;
+            var trade=who.Needs(duty);
+            var own=Supplies(trade,home,owner);
+            var stores=Stores(v,owner);
+            if (!Errand.Alone(trade,own)) return null;
+            var makers=Working(v,home).ToArray();
+            var from=Errand.Missing(trade,own).Select(m=>(What:m.What,Who:makers.FirstOrDefault(w=>
+                Between(w,home,trade,own,stores).Contains(m.What.Code) && Makes(v,w,m.What.Code,owner)))).ToArray();
+            return from.Length==0 || from.Any(f=>f.Who==null) ? null :
+                string.Join(" and ",from.Select(f=>$"{f.What.Name} from {f.Who.Name}"));
+        }
+
         // keep, keep <number>, keep <trade> <number>
         string KeepCommand(Register v,string[] words)
         {
@@ -105,8 +245,9 @@ namespace VillageSample
     {
         const int Again=15000, Later=300000;
         const double Break=1, Quiet=2; // Hours between two orders of their own, and before they go to bed.
-        long nextLook, retryAt;
-        long? failedWith;
+        long nextLook;
+        readonly Dictionary<long,long> failed=new(); // What did not work, and until when they leave it alone.
+        internal (string Ticket,long Goods)? Fetched; // The last thing they left for, and what the chests held then.
 
         // Orders of the player that came while they were busy.
         internal int Asked => Stat("asked");
@@ -128,15 +269,15 @@ namespace VillageSample
         internal void Started()
         {
             if (Asked>0) Stat("asked",Asked-1);
-            failedWith=null;
+            failed.Clear();
             Write("lacking","");
         }
         internal void Failed(long goods)
         {
-            failedWith=goods;
-            retryAt=World.ElapsedMilliseconds+Later;
+            foreach (long old in failed.Where(f=>f.Value<=World.ElapsedMilliseconds).Select(f=>f.Key).ToArray()) failed.Remove(old);
+            failed[goods]=World.ElapsedMilliseconds+Later;
         }
-        internal bool Tried(long goods) => failedWith==goods && World.ElapsedMilliseconds<retryAt;
+        internal bool Tried(long goods) => failed.TryGetValue(goods,out long until) && World.ElapsedMilliseconds<until;
 
         // Why they brought everything back. They try again after a while.
         internal string GaveUp(string duty)

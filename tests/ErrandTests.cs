@@ -1,0 +1,229 @@
+using VillageSample;
+
+// #187. Who brings what, from where, and how much of it.
+static class ErrandTests
+{
+    static readonly Site Kiln=new(0,3,0,0), Yard=new(2,3,0,0), Near=new(10,3,0,0), Far=new(40,3,0,0);
+    static Stock Lies(string code,int count,int most=64,int left=int.MaxValue) => new("game:"+code,count,left,null,most-count);
+    static Stock[] Chest(params Stock[] goods) => goods.Concat(new Stock[Math.Max(0,16-goods.Length)]).ToArray();
+
+    internal static void Run(Action<bool,string> check)
+    {
+        void Same<T>(T found,T wanted,string message) => check(Equals(found,wanted),Equals(found,wanted) ? message : $"{message}. Expected {wanted}, found {found}");
+        var potter=Trade.All["potter"];
+        var clay=new[] {Lies("clay-blue",10),Lies("drygrass",20),Lies("firestarter",1,1,30)};
+        string Way(Trade trade,Stock[] own,Shelf[] stores,Func<Site,string,int> promised=null,int pockets=6,string place="supply",Func<string,int> others=null) =>
+            Errand.Plan(trade,new Dictionary<string,Site> {[place]=Yard},new Dictionary<string,Stock[]> {[place]=own},stores,promised ?? ((_,_)=>0),pockets,others) is { } e ?
+                $"{e.List} from {e.Owner} at {e.From.X} to {e.To.X}" : null;
+        Shelf Wood(Site at,params Stock[] goods) => new(at,at==Near ? "Ivo" : "Ada",Chest(goods));
+
+        Same(Way(potter,Chest(clay),new[] {Wood(Near,Lies("stick",50),Lies("firewood",40))}),"32 sticks and 16 firewood from Ivo at 10 to 2","enough for four orders");
+        Same(Way(potter,Chest(clay),new[] {Wood(Near,Lies("stick",9),Lies("firewood",5))}),"9 sticks and 5 firewood from Ivo at 10 to 2","or as much as there is");
+        Same(Way(potter,Chest(clay),new[] {Wood(Near,Lies("stick",7))}),null,"too little for one order is left where it is");
+        Same(Way(potter,Chest(clay.Append(Lies("stick",5)).ToArray()),new[] {Wood(Near,Lies("stick",3))}),"3 sticks from Ivo at 10 to 2","with what they have it is enough");
+        Same(Way(potter,Chest(clay.Append(Lies("stick",4)).Append(Lies("stick",4)).ToArray()),new[] {Wood(Near,Lies("stick",3))}),null,"two small stacks are not one");
+        Same(Way(potter,Chest(clay),new[] {Wood(Near,Lies("stick",5)),Wood(Far,Lies("stick",6))}),"5 sticks from Ivo at 10 to 2","two stores together have enough");
+        Same(Way(potter,Chest(clay),new[] {Wood(Near,Lies("stick",50)),Wood(Far,Lies("stick",50),Lies("firewood",50))}),"32 sticks and 16 firewood from Ada at 40 to 2","one way is better than two");
+        Same(Way(potter,Chest(clay),new[] {Wood(Far,Lies("stick",50)),Wood(Near,Lies("stick",50))}),"32 sticks from Ivo at 10 to 2","otherwise the nearest");
+        Same(Way(potter,Chest(clay.Concat(new[] {Lies("stick",8),Lies("firewood",4)}).ToArray()),new[] {Wood(Near,Lies("stick",50))}),null,"nobody walks for what they have");
+        Same(Way(potter,Chest(clay),Array.Empty<Shelf>()),null,"no stores");
+        Same(Way(potter,Chest(clay),new[] {Wood(Near,Lies("log-placed-oak-ud",64))}),null,"logs are no sticks");
+
+        // Two people and one stack.
+        var stack=new[] {Wood(Near,Lies("stick",40))};
+        Same(Way(potter,Chest(clay),stack,(at,code)=>at==Near && code=="game:stick" ? 32 : 0),"8 sticks from Ivo at 10 to 2","what somebody else comes for is theirs");
+        Same(Way(potter,Chest(clay),stack,(_,_)=>33),null,"then too little is left");
+        Same(Way(potter,Chest(clay),new[] {Wood(Near,Lies("stick",40)),Wood(Far,Lies("stick",40))},(at,_)=>at==Near ? 40 : 0),"32 sticks from Ada at 40 to 2","so they go to the next store");
+
+        // A neighbour lacks firewood for one order, too.
+        int Next(string code) => code=="firewood" ? 4 : 0;
+        Same(Way(potter,Chest(clay),new[] {Wood(Near,Lies("stick",40),Lies("firewood",16))},others:Next),"32 sticks and 12 firewood from Ivo at 10 to 2","they leave some for the neighbour");
+        Same(Way(potter,Chest(clay),new[] {Wood(Near,Lies("firewood",40))},others:Next),"16 firewood from Ivo at 10 to 2","with plenty there is no need to");
+        Same(Way(potter,Chest(clay),new[] {Wood(Near,Lies("firewood",6))},others:Next),"4 firewood from Ivo at 10 to 2","one order comes first");
+        Same(Way(potter,Chest(clay),new[] {Wood(Near,Lies("firewood",4))},others:Next),"4 firewood from Ivo at 10 to 2","nobody waits for the other one");
+
+        // Room.
+        var full=clay.Concat(Enumerable.Repeat(Lies("stone",64),12)).ToArray();
+        Same(Way(potter,full.Append(Lies("stick",6)).ToArray(),new[] {Wood(Near,Lies("stick",64),Lies("firewood",64))}),"32 sticks from Ivo at 10 to 2","a full chest still takes more of the same");
+        Same(Way(potter,full.Append(Lies("stone",64)).ToArray(),new[] {Wood(Near,Lies("stick",64))}),null,"and nothing else");
+        Same(Way(potter,Chest(clay),new[] {Wood(Near,Lies("stick",16,16),Lies("stick",16,16),Lies("firewood",40))},pockets:2),"32 sticks from Ivo at 10 to 2","they carry what fits in their pockets");
+        Same(Way(potter,Chest(clay),new[] {Wood(Near,Lies("stick",50))},pockets:0),null,"and nothing with full ones");
+
+        // Tools and bowls.
+        var smith=Trade.All["smith"];
+        var worn=Chest(Lies("hammer-copper",1,1,20),Lies("stick",9));
+        Same(Way(smith,worn,new[] {Wood(Near,Lies("hammer-copper",1,1,500),Lies("hammer-copper",1,1,500))},place:"bench"),"1 copper hammer from Ivo at 10 to 2","one new hammer for a worn one");
+        Same(Way(smith,worn,new[] {Wood(Near,Lies("hammer-copper",1,1,30))},place:"bench"),null,"another worn one is no help");
+        var cook=Trade.All["cook"];
+        var pantry=Chest(Lies("claypot-blue-fired",4),Lies("grain-spelt",30),Lies("firewood",30),Lies("firestarter",1,1,9));
+        Same(Way(cook,pantry,new[] {Wood(Near,Lies("bowl-blue-fired",3))}),"3 empty fired bowls from Ivo at 10 to 2","bowls of the potter");
+        var baker=Trade.All["baker"];
+        check(!Errand.Missing(baker,new Dictionary<string,Stock[]> {["supply"]=Chest()}).Any(m=>m.What.Code=="woodbucket"),"nobody carries water around");
+        Same(Errand.Missing(potter,new Dictionary<string,Stock[]>()).Length,0,"a chest that nobody knows needs nothing");
+        Same(Way(Trade.All["builder"],Chest(),new[] {Wood(Near,Lies("log-placed-oak-ud",64))}),null,"a builder looks after their own materials");
+
+        // More of it.
+        var arborist=Trade.All["arborist"];
+        IReadOnlyDictionary<string,Stock[]> Own(params Stock[] goods) => new Dictionary<string,Stock[]> {["supply"]=Chest(goods)};
+        string Asked(Trade maker,Trade user,IReadOnlyDictionary<string,Stock[]> own,params Shelf[] stores) => string.Join(" ",Errand.Wanted(maker,user,own,stores));
+        Same(Asked(arborist,potter,Own(clay),Wood(Near,Lies("stick",2))),"stick firewood","the wood cutter is asked for sticks and firewood");
+        Same(Asked(arborist,potter,Own(clay),stack),"firewood","but not for what lies in a store");
+        Same(Asked(cook,potter,Own(clay)),"","nor is anybody who does not make them");
+        Same(Asked(potter,cook,Own()),"bowl-blue-fired","the potter is asked for bowls");
+
+        check(Errand.Feeds(arborist,baker) && Errand.Feeds(potter,cook) && Errand.Feeds(smith,smith) && !Errand.Feeds(baker,cook) && !Errand.Feeds(arborist,Trade.All["builder"]),
+            "only some trades make things for others");
+
+        // It only counts where it is needed. Firewood beside the anvil does not light the forge.
+        var bench=new Dictionary<string,Stock[]> {["yard"]=Chest(Lies("nugget-nativecopper",20)),["bench"]=Chest(Lies("hammer-copper",1,1,500),Lies("stick",5))};
+        var fuel=Errand.Missing(smith,bench).Where(m=>m.What.Code=="firewood").ToArray();
+        check(fuel.Length==1 && Errand.Wanted(arborist,smith,bench,Array.Empty<Shelf>(),place=>place==fuel[0].Place).Contains("firewood") &&
+            !Errand.Wanted(arborist,smith,bench,Array.Empty<Shelf>(),place=>place!=fuel[0].Place).Contains("firewood"),"a chest that is used for something else does not help");
+        Stock Bucket(int litres) => new("game:woodbucket",1,litres,"waterportion",0);
+        var dry=Lies("flour-spelt",9);
+        check(!Errand.Alone(baker,Own(dry)) && !Errand.Alone(baker,Own(dry,Bucket(1))) && Errand.Alone(baker,Own(dry,Bucket(500))) && !Errand.Alone(baker,new Dictionary<string,Stock[]>()) &&
+            Errand.Alone(potter,Own()),"nobody in the village brings water");
+
+        // Firewood has to go back into the chest where the logs were.
+        Same(Errand.Splits(new[] {20},8,1,0,4,32),8,"eight logs fill one empty slot");
+        Same(Errand.Splits(new[] {20},8,0,12,4,32),3,"or what fits on the firewood that is there");
+        Same(Errand.Splits(new[] {20},8,0,3,4,32),0,"none when the store is full");
+        Same(Errand.Splits(new[] {20,5},8,0,0,4,32),8,"five logs less make room, and they take three more");
+        Same(Errand.Splits(new[] {20,5},4,0,0,4,32),0,"four of five make none");
+        Same(Errand.Splits(new[] {2},2,0,0,4,32),2,"the last logs make room for themselves");
+
+        // What they remember of it.
+        var note=new OrderNote("potter",Guid.NewGuid().ToString("N"),"fetch",new() {["from"]=Near,["store"]=Yard},new())
+            {Slots=Array.Empty<int>(),Carries=new[] {new Parcel("game:stick",32,"sticks")},Whose="Ivo"};
+        var read=OrderNote.Load(note.Save());
+        check(read?.Save()==note.Save() && read.Carries.Single()==note.Carries[0] && read.Whose=="Ivo","an errand survives a closed game");
+        check(OrderNote.Load((note with {Places=new() {["store"]=Yard}}).Save())==null && OrderNote.Load((note with {Carries=Array.Empty<Parcel>()}).Save())==null,"a broken one does not");
+        check(read.Home(2,"game:stick")==("from",-1) && read.Home(2,"game:clay-blue")==null,"the sticks go back to where they came from");
+        Same(read.NextToPutAway(new[] {null,"game:stick",null,null,null,null}),1,"they put away what they carry");
+        var split=new OrderNote("arborist",note.Ticket,"split",new() {["logs"]=Near,["tools"]=Yard,["store"]=Near},new())
+            {Slots=Array.Empty<int>(),Carries=new[] {new Parcel("game:log-placed-oak-ud",8,"logs")}};
+        check(OrderNote.Load(split.Save()) is { } again && again.Job.Procedure=="splitting" && again.Home(0,"game:log-placed-oak-ud")==("logs",-1) &&
+            read.Job.Procedure=="fetching" && OrderNote.Load((split with {Places=note.Places}).Save()).Job.Procedure=="fetching","both kinds of side jobs are told apart");
+        check(!new OrderNote("potter",note.Ticket,"gather",new(),new()).Save().Contains("\"Carries\":["),"an ordinary order has none");
+        Same(new Parcel("",1,"stick").ToString()+", "+new Parcel("",2,"stick")+", "+new Parcel("",3,"spelt grain"),"1 stick, 2 sticks, 3 spelt grain","words");
+    }
+
+    // Splitting logs, with a pause in the middle.
+    internal static async Task Split(Action<bool,string> check)
+    {
+        string order=Guid.NewGuid().ToString("N");
+        using var sim=await SpecialistTests.Hire("arborist",order);
+        var terms=sim.Survey.Grant.Terms;
+        var store=new Site(7,4,1,0);
+        var view=sim.Survey with {Sites=new[] {new WorkSite("logs",store,1,true,false),new WorkSite("tools",new Site(4,4,1,0),3,true,false),
+            new WorkSite("store",store,1,true,true),sim.Survey.Sites.Single(s=>s.Name=="bed")}};
+        var job=Society.Actions.SplitJob(order);
+        string stage=job.First;
+        var seen=new List<string>();
+        for (int part=0;part<2;part++)
+        {
+            using var work=new Society.Actions(terms.World,terms.Person,"arborist-"+order) {Survey=view};
+            while (true)
+            {
+                var s=await work.NextOf(job,stage);
+                if (part==0 && s.Offer.Verb=="split") break; // The game is closed while they split.
+                check(await work.Settle(s,true,4)=="completed",s.Offer.Verb+" at "+s.Target);
+                seen.Add(s.Offer.Verb+"/"+s.Target);
+                if (s.Offer.Verb=="deposit") break;
+                if (s.Offer.Verb!="walk") stage=Society.Actions.OutputOf(job,stage);
+            }
+            if (part==0) check(await Society.ResidentClock.Reconcile(terms.World,terms.Person,job,stage,false,new Site(5,4,1,0))==Reconciled.Open,"the logs are still whole");
+        }
+        check(string.Join(" ",seen) is var way && way.StartsWith("walk/logs take_logs/logs walk/tools ") && way.EndsWith("split/tools walk/store deposit/store"),way);
+
+        // The store was called something else while they split. The next timber goes there all the same, also when that
+        // seems to be the shorter way.
+        for (int round=0;round<2;round++)
+        {
+            string timber=Guid.NewGuid().ToString("N");
+            var next=Society.Actions.JobOf("arborist",timber);
+            using var work=new Society.Actions(terms.World,terms.Person,"arborist-"+timber) {Survey=view with {Sites=new[] {new WorkSite("tools",new Site(4,4,1,0),1,true,false),
+                new WorkSite("tree",new Site(4,4,9,0),1,true,false),new WorkSite("store",store,40,true,true),sim.Survey.Sites.Single(s=>s.Name=="bed")}}};
+            stage=next.First;
+            seen.Clear();
+            while (true)
+            {
+                var s=await work.NextOf(next,stage);
+                if (await work.Settle(s,true,4)!="completed") throw new Exception("Not felled.");
+                seen.Add(s.Offer.Verb+"/"+s.Target);
+                if (s.Offer.Verb=="deposit") break;
+                if (s.Offer.Verb!="walk") stage=Society.Actions.OutputOf(next,stage);
+            }
+            check(seen[^2..].SequenceEqual(new[] {"walk/store","deposit/store"}),"timber after splitting: "+string.Join(" ",seen));
+        }
+    }
+
+    // The same in Society Sim: an errand between two orders, one that is interrupted, and one that comes to nothing.
+    internal static async Task Simulated(Action<bool,string> check)
+    {
+        void Same<T>(T found,T wanted,string message) => check(Equals(found,wanted),Equals(found,wanted) ? message : $"{message}. Expected {wanted}, found {found}");
+        static string Id() => Guid.NewGuid().ToString("N");
+        string order=Id();
+        using var sim=await SpecialistTests.Hire("baker",order);
+        var terms=sim.Survey.Grant.Terms;
+        var bed=sim.Survey.Sites.Single(s=>s.Name=="bed");
+        int energy=82;
+        var here=new Site(1,4,1,0);
+        // Their supply chest is where the errand ends.
+        WorkSurvey View(int from) => sim.Survey with {Sites=new[] {new WorkSite("from",new Site(from,4,30,0),24,true,false),
+            new WorkSite("store",sim.Survey.Sites.First(s=>s.Name=="supply").Position,1,true,true),bed}};
+        async Task<string> Errand(string id,int from,string stage="fetch",string until=null)
+        {
+            using var work=new Society.Actions(terms.World,terms.Person,"baker-"+id) {Survey=View(from)};
+            var seen=new List<string>();
+            while (true)
+            {
+                var s=await work.NextOf(Society.Actions.FetchJob("baker",id),stage);
+                if (s.Offer.Verb==until) return string.Join(" ",seen);
+                check(await work.Settle(s,true,4)=="completed",s.Offer.Verb+" at "+s.Target);
+                energy=work.ConfirmedEnergy ?? energy;
+                seen.Add(s.Offer.Verb+"/"+s.Target);
+                if (s.Offer.Verb=="deposit") return string.Join(" ",seen);
+                if (s.Offer.Verb!="walk") stage="deposit";
+            }
+        }
+        async Task Bake(string id)
+        {
+            string stage="gather";
+            using var work=new Society.Actions(terms.World,terms.Person,"baker-"+id) {Survey=sim.Survey};
+            while (true)
+            {
+                var s=await work.NextBaker(id,stage);
+                if (await work.Settle(s,true,4)!="completed") throw new Exception("Not baked.");
+                energy=work.ConfirmedEnergy ?? energy;
+                if (s.Offer.Verb=="deposit") return;
+                if (s.Offer.Verb!="walk") stage=Society.Actions.BakerOutput(stage);
+            }
+        }
+
+        Same(await Errand(Id(),40),"walk/from fetch/from walk/store deposit/store","they walk there, take it, walk back and put it away");
+        int cost=82-energy;
+        check(cost is >0 and <=4,$"that takes {cost} energy");
+        await Bake(order);
+        check(true,"then they bake");
+        for (int i=0;i<12;i++) await Errand(Id(),41+i%4);
+        check(true,"twelve more from four stores");
+
+        // Closed on the way back, with everything in the pack.
+        string late=Id();
+        var job=Society.Actions.FetchJob("baker",late);
+        Same(await Errand(late,40,until:"deposit"),"walk/from fetch/from walk/store","interrupted with their hands full");
+        Same(await Society.ResidentClock.Reconcile(terms.World,terms.Person,job,"deposit",false,here),Reconciled.Open,"the errand goes on");
+        check((await Errand(late,40,"deposit")).EndsWith("deposit/store"),"and is finished");
+        Same(await Society.ResidentClock.Reconcile(terms.World,terms.Person,job,"deposit",true,here),Reconciled.Delivered,"once");
+
+        // Somebody else was faster.
+        string vain=Id();
+        await Errand(vain,40,until:"fetch");
+        job=Society.Actions.FetchJob("baker",vain);
+        Same(await Society.ResidentClock.Reconcile(terms.World,terms.Person,job,"fetch",false,here),Reconciled.Open,"they stand before an empty chest");
+        check(await Society.ResidentClock.Return(terms.World,terms.Person,job),"and give up");
+        await Errand(Id(),41);
+        check(true,"the next errand is no problem");
+    }
+}

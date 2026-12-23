@@ -87,7 +87,9 @@ namespace VillageSample
 
         void ForgetOrder()
         {
-            WatchedAttributes.SetDouble(Key+"finished",World.Calendar.TotalHours);
+            // A side job is part of the work that comes next, so there is no break after it.
+            if (OpenOrder?.Carries==null) WatchedAttributes.SetDouble(Key+"finished",World.Calendar.TotalHours);
+            aside=null;
             Remember(null);
             recovery=null;
             stopReason=null;
@@ -174,14 +176,14 @@ namespace VillageSample
         void Recover(Recovery r,OrderNote note,float dt)
         {
             string save=World.SavegameIdentifier, person=Read("identity");
-            var job=Society.Actions.JobOf(note.Duty,note.Ticket,note.More);
+            var job=note.Job;
             if (r.Close!=null)
             {
                 if (!r.Close.IsCompleted) return;
                 var closed=r.Close;
                 r.Close=null;
                 closed.GetAwaiter().GetResult();
-                EndOrder(note,"order returned",$"I could not finish the order. {Sentence(r.Why)}".TrimEnd());
+                EndOrder(note,"order returned",$"I could not {(note.Whose!=null ? "fetch it" : "finish the order")}. {Sentence(r.Why)}".TrimEnd());
                 return;
             }
             var service=Membership.For((ICoreServerAPI)Api);
@@ -225,11 +227,13 @@ namespace VillageSample
                 return;
             }
             bool wanted=note.House==null || service.Planned(note.House);
-            if (!known || !permitted || !wanted || r.Patience.Exhausted)
+            string gone=note.Carries!=null && note.Stage==job.First ? NothingLeft(note,owner) : null;
+            if (!known || !permitted || !wanted || gone!=null || r.Patience.Exhausted)
             {
                 if (!permitted) r.Why="The work agreement ended";
                 else if (!wanted) r.Why="Nobody wants this building any more";
                 else if (!known) r.Why="The order was changed elsewhere";
+                else if (gone!=null) r.Why=gone;
                 r.Ending=true;
                 r.Chest=null;
                 r.Skipped.Clear();
@@ -250,7 +254,7 @@ namespace VillageSample
             {
                 Write(note.Duty+"Problem",recovery.Why);
                 // They may have broken the bloomery already. The next order may then build a new one there.
-                if (note.Duty=="glass") Write("glassSite",GlassLocation(Block(note.Places["bloomery"]),note.Ticket));
+                if (note.Duty=="glass" && note.Carries==null) Write("glassSite",GlassLocation(Block(note.Places["bloomery"]),note.Ticket));
             }
             Write("job","done");
             Write("result",result);

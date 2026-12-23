@@ -118,6 +118,7 @@ namespace VillageTestSite
                 return TextCommandResult.Error("Only for a disposable test world.");
             var player = api.World.AllOnlinePlayers[0];
             if (op.StartsWith("traits:", StringComparison.Ordinal)) return Traits(api, op[7..]);
+            if (op.StartsWith("village:", StringComparison.Ordinal)) return Village(api.World, int.Parse(op[8..]));
             if (op == "times") return Times();
             if (op.StartsWith("count:", StringComparison.Ordinal)) return Count(api.World, op[6..].Split(',').Select(int.Parse).ToArray());
             if (op.StartsWith("angle:", StringComparison.Ordinal)) return Angle(api.World, op[6..].Split(',').Select(int.Parse).ToArray());
@@ -133,11 +134,22 @@ namespace VillageTestSite
                 "restock" => Stock(api.World, new BlockPos(512075, 3, 512013, 0), "firewood:1 charcoal:10 nugget-nativecopper:20") ??
                     Stock(api.World, new BlockPos(512077, 3, 512021, 0), "hammer-copper:1 stick:1") ?? TextCommandResult.Success("Site ready."),
                 "cook" or "baker" or "potter" or "glass" => Bed(api.World) ?? Workplace(api.World, op),
-                "village" => Village(api.World),
+                "village" => Village(api.World, 1),
+                "share" => Share(api.World),
+                "quartz" => Stock(api.World, store, "- - - - - - - - ore-quartz:4") ?? TextCommandResult.Success("Site ready."),
                 "hills" => Hills(api.World, player),
                 "floors" => Floors(api.World),
                 "hole" => Hole(api.World),
                 "time" => Time(api.World, player),
+                "survey" => Land.Survey(api, player),
+                "settle" => Land.Settle(api, player, new Land.Wanted[]
+                    {
+                        new("smith", at => SmithyPlan(at, (x, z) => (x, z)), at => Smithy(api.World, at, (x, z) => (x, z), true)),
+                        new("smith", at => SmithyPlan(at, (x, z) => (-z, x)), at => Smithy(api.World, at, (x, z) => (-z, x), true)),
+                        new("arborist", at => WoodsPlan(at), at => Place(api.World, WoodsPlan(at), true) ?? Stock(api.World, at, "axe-felling-copper:1"))
+                    }.Concat(new[] { "cook", "baker", "glass", "potter" }.Select(kind =>
+                        new Land.Wanted(kind, at => WorkplacePlan(kind, at), at => Workplace(api.World, kind, at))))
+                    .Concat(Enumerable.Range(0, 7).Select(n => new Land.Wanted("bed", BedPlan, at => Bed(api.World, at))))),
                 "yard" => Yard(api.World),
                 "door" => Stock(api.World, yard, "- - - - - - door-solid-oak:1") ?? TextCommandResult.Success("Site ready."),
                 "wall" => Wall(api.World, true),
@@ -154,10 +166,13 @@ namespace VillageTestSite
             Stock(world, yard, "slantedroofing-thatch-east-free:60 cobblestone-granite:64 glass-plain:3 bed-wood-head-north:1 " +
                 "slantedroofingridge-thatch-ns-free:10 chest-east:1") ?? TextCommandResult.Success("Site ready.");
 
-        static TextCommandResult Woods(IWorldAccessor world)
+        // The chest for the axe, and the store seven blocks further.
+        static List<(BlockPos, string)> WoodsPlan(BlockPos tools) => new() { (tools, "chest-south"), (tools.AddCopy(7, 0, 0), "chest-south") };
+
+        static TextCommandResult Woods(IWorldAccessor world, int east = 0, int south = 0)
         {
-            var plan = new List<(BlockPos, string)> { (tools, "chest-south"), (store, "chest-south") };
-            return Place(world, plan, true) ?? Stock(world, tools, "axe-felling-copper:1") ?? Plant(world, tree);
+            var (tools, tree) = (Site.tools.AddCopy(east, 0, south), Site.tree.AddCopy(east, 0, south));
+            return Place(world, WoodsPlan(tools), true) ?? Stock(world, tools, "axe-felling-copper:1") ?? Plant(world, tree);
         }
 
         // #156. The bed of a wood cutter is 80 blocks from work. The tools are on a mound with stairs, the tree grows
@@ -241,61 +256,94 @@ namespace VillageTestSite
                 Measure("village", "village", centre, 3)) + ".");
         }
 
+        // How far each quarter of a big village is from the first one.
+        static readonly (int East, int South)[] quarters = { (0, 0), (-34, 0), (34, 0), (0, 32), (-34, 32), (34, 32), (0, -32), (-34, -32), (34, -32) };
+
         // Seven beds in a row, with two smithies, the four other workshops and the wood cutter's chests around them.
-        static TextCommandResult Village(IWorldAccessor world)
+        // A bigger village has more of the same.
+        static TextCommandResult Village(IWorldAccessor world, int count)
         {
-            var steps = Enumerable.Range(0, 7).Select(n => (System.Func<TextCommandResult>)(() => Bed(world, new BlockPos(512060 + 2 * n, 3, 512021, 0))))
-                .Append(() => Smithy(world, new BlockPos(512076, 3, 512021, 0), (x, z) => (x, z), true))
-                .Append(() => Smithy(world, new BlockPos(512064, 3, 512028, 0), (x, z) => (-z, x), true))
-                .Append(() => Workplace(world, "cook", new BlockPos(512056, 3, 512014, 0)))
-                .Append(() => Workplace(world, "baker", new BlockPos(512056, 3, 512022, 0)))
-                .Append(() => Workplace(world, "glass", new BlockPos(512056, 3, 512030, 0)))
-                .Append(() => Workplace(world, "potter", new BlockPos(512066, 3, 512008, 0)))
-                .Append(() => Woods(world));
-            return steps.Select(step => step()).FirstOrDefault(r => r?.Status == EnumCommandStatus.Error) ?? TextCommandResult.Success("Site ready.");
+            TextCommandResult problem = null;
+            foreach (var (east, south) in quarters.Take(count))
+            {
+                BlockPos At(int x, int z) => new(512000 + x + east, 3, 512000 + z + south, 0);
+                for (int n = 0; n < 7; n++) problem ??= Bed(world, At(60 + 2 * n, 21));
+                foreach (var result in new System.Func<TextCommandResult>[] {
+                    () => Smithy(world, At(76, 21), (x, z) => (x, z), true), () => Smithy(world, At(64, 28), (x, z) => (-z, x), true),
+                    () => Workplace(world, "cook", At(56, 14)), () => Workplace(world, "baker", At(56, 22)),
+                    () => Workplace(world, "glass", At(56, 30)), () => Workplace(world, "potter", At(66, 8)), () => Woods(world, east, south) })
+                    if (problem == null && result() is { Status: EnumCommandStatus.Error } wrong) problem = wrong;
+            }
+            return problem ?? TextCommandResult.Success("Site ready.");
         }
 
-        static TextCommandResult Bed(IWorldAccessor world, BlockPos at = null) => Place(world, new()
-            { (at ?? head, "bed-wood-head-south"), ((at ?? head).SouthCopy(), "bed-wood-feet-south") }, true);
+        // #187, #189. The baker and the potter have no firewood, and the potter has no sticks. The wood cutter has some
+        // sticks from earlier, no logs, and three trees. The quartz for a second pane of glass lies in their store, too.
+        static TextCommandResult Share(IWorldAccessor world)
+        {
+            var problem = Village(world, 1);
+            if (problem.Status == EnumCommandStatus.Error) return problem;
+            foreach (var chest in new[] { new BlockPos(512059, 3, 512020, 0), new BlockPos(512069, 3, 512006, 0) })
+            {
+                foreach (var slot in ((IBlockEntityContainer)world.BlockAccessor.GetBlockEntity(chest)).Inventory)
+                    if (slot.Itemstack?.Collectible.Code.Path is "firewood" or "stick") { slot.Itemstack = null; slot.MarkDirty(); }
+                world.BlockAccessor.GetBlockEntity(chest).MarkDirty(true);
+            }
+            foreach (var more in new[] { tree.AddCopy(6, 0, 0), tree.AddCopy(8, 0, -4) })
+                if (Plant(world, more) is { Status: EnumCommandStatus.Error } full) return full;
+            // A broken bloomery gives back too few bricks for the next one.
+            return Stock(world, store, "stick:20") ?? Stock(world, new BlockPos(512059, 3, 512028, 0), "- - - - - burnedbrick-fire:12") ??
+                TextCommandResult.Success("Site ready.");
+        }
+
+        static List<(BlockPos, string)> BedPlan(BlockPos at) => new() { (at, "bed-wood-head-south"), (at.SouthCopy(), "bed-wood-feet-south") };
+
+        static TextCommandResult Bed(IWorldAccessor world, BlockPos at = null) => Place(world, BedPlan(at ?? head), true);
 
         // Everything is measured from the anvil.
+        static List<(BlockPos At, string Code)> SmithyPlan(BlockPos anvil, System.Func<int, int, (int X, int Z)> turn) => new (int X, int Z, string Code)[]
+            {
+                (-1, -8, "chest-south"), (1, 0, "chest-south"), (0, 0, "anvil-copper"), (-2, 0, "forge"), (-2, -1, "ingotmold-blue-fired"),
+                (-2, -2, "firepit-cold"), (2, -4, "chest-south")
+            }.Select(p => { var (x, z) = turn(p.X, p.Z); return (anvil.AddCopy(x, 0, z), p.Code); }).ToList();
+
         static TextCommandResult Smithy(IWorldAccessor world, BlockPos anvil, System.Func<int, int, (int X, int Z)> turn, bool withTools)
         {
-            BlockPos At(int x, int z) { var (tx, tz) = turn(x, z); return anvil.AddCopy(tx, 0, tz); }
-            BlockPos yard = At(-1, -8), bench = At(1, 0);
-            var plan = new List<(BlockPos, string)>
-            {
-                (anvil, "anvil-copper"), (At(-2, 0), "forge"), (At(-2, -1), "ingotmold-blue-fired"), (At(-2, -2), "firepit-cold"),
-                (yard, "chest-south"), (bench, "chest-south"), (At(2, -4), "chest-south")
-            };
+            var plan = SmithyPlan(anvil, turn);
+            BlockPos yard = plan[0].At, bench = plan[1].At;
             return Place(world, plan, true) ??
                 Stock(world, yard, "firewood:1 charcoal:10 nugget-nativecopper:20" + (withTools ? " firestarter:1 tongs:1 crucible-blue-fired:1" : "")) ??
                 Stock(world, bench, "hammer-copper:1 stick:1") ?? TextCommandResult.Success("Site ready.");
         }
 
         // One station with its supplies in any order, an empty chest, and a nearer chest with other things in it.
+        static List<(BlockPos At, string Code)> WorkplacePlan(string trade, BlockPos main)
+        {
+            var plan = new List<(BlockPos At, string Code)>
+                { (main.AddCopy(3, 0, -2), "chest-south"), (main.AddCopy(1, 0, -3), "chest-south"), (main.AddCopy(-3, 0, -3), "chest-south") };
+            var stations = trade switch { "cook" => "firepit-cold", "baker" => "clayoven-south", "glass" => "bloomerybase-north bloomerychimney", _ => "" };
+            foreach (var (code, up) in stations.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select((c, i) => (c, i)))
+                plan.Add((main.UpCopy(up), code));
+            // A stone roof keeps the rain off the fire in the pit.
+            if (trade == "potter")
+                for (int x = -1; x <= 1; x++)
+                    for (int z = -1; z <= 1; z++) plan.Add((main.AddCopy(x, 4, z), "rock-granite"));
+            return plan;
+        }
+
         static TextCommandResult Workplace(IWorldAccessor world, string trade, BlockPos main = null)
         {
             main ??= new BlockPos(512074, 3, 512014, 0);
-            BlockPos supply = main.AddCopy(3, 0, -2), other = main.AddCopy(1, 0, -3), store = main.AddCopy(-3, 0, -3);
-            var plan = new List<(BlockPos, string)> { (supply, "chest-south"), (other, "chest-south"), (store, "chest-south") };
-            var (stations, goods) = trade switch
+            var plan = WorkplacePlan(trade, main);
+            string goods = trade switch
             {
-                "cook" => ("firepit-cold", "- firestarter:1 grain-spelt:6 - firewood:5 bowl-blue-fired:1 claypot-blue-fired:1"),
-                "baker" => ("clayoven-south", "firewood:6 - firestarter:1 woodbucket:1:500 stick:3 flour-spelt:2"),
-                "glass" => ("bloomerybase-north bloomerychimney", "pickaxe-copper:1 charcoal:3 - firestarter:1 ore-quartz:5"),
-                _ => ("", "firestarter:1 - stick:12 firewood:6 drygrass:16 clay-blue:4")
+                "cook" => "- firestarter:1 grain-spelt:6 - firewood:5 bowl-blue-fired:1 claypot-blue-fired:1",
+                "baker" => "firewood:6 - firestarter:1 woodbucket:1:500 stick:3 flour-spelt:2",
+                "glass" => "pickaxe-copper:1 charcoal:3 - firestarter:1 ore-quartz:5",
+                _ => "firestarter:1 - stick:12 firewood:6 drygrass:16 clay-blue:4"
             };
-            foreach (var (code, up) in stations.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select((c, i) => (c, i)))
-                plan.Add((main.UpCopy(up), code));
-            if (trade == "potter")
-            {
-                // A pit in the ground, and a stone roof that keeps the rain off the fire.
-                world.BlockAccessor.SetBlock(0, main.DownCopy());
-                for (int x = -1; x <= 1; x++)
-                    for (int z = -1; z <= 1; z++) plan.Add((main.AddCopy(x, 4, z), "rock-granite"));
-            }
-            return Place(world, plan, false) ?? Stock(world, supply, goods) ?? Stock(world, other, "stone-granite:1 stick:1") ??
+            if (trade == "potter") world.BlockAccessor.SetBlock(0, main.DownCopy());  // A pit in the ground.
+            return Place(world, plan, false) ?? Stock(world, plan[0].At, goods) ?? Stock(world, plan[1].At, "stone-granite:1 stick:1") ??
                 TextCommandResult.Success("Site ready.");
         }
 

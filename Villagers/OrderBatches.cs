@@ -11,7 +11,7 @@ namespace VillageSample
     // The names of the places are those that the simulation knows. Others only belong to the order.
     public partial class Resident
     {
-        TradeBatch Batch(string duty) => duty switch
+        TradeBatch Batch(string duty) => aside!=null ? aside : duty switch
         {
             "smith"=>smithBatch, "arborist"=>arboristBatch, "potter"=>potterBatch,
             "glass"=>glassBatch, "cook"=>cookBatch, "baker"=>bakerBatch, "builder"=>builderBatch, _=>null
@@ -38,6 +38,7 @@ namespace VillageSample
                 BakerBatch b => Note(b,new[] {("supply",b.SupplyPos),("oven",b.OvenPos),("store",b.StorePos)},
                     ("firestarter",b.StartFirestarter),("water",b.StartWaterCount),("reserve",b.ReserveCount)) with { More=b.ReserveCount>0 },
                 BuilderBatch b => Note(b,new[] {("supply",b.SupplyPos),("site",b.SitePos),("store",b.SupplyPos)},("part",b.Left)) with { House=b.House },
+                SideJob b => Note(b,b.Places.Select(p=>(p.Key,p.Value)).ToArray()) with { Carries=b.Goods,Whose=b.Whose },
                 _ => throw new InvalidOperationException("No running order.")
             };
         }
@@ -48,6 +49,9 @@ namespace VillageSample
             IInventory Chest(string place) => Storehouse(World,At(place),owner) ??
                 throw new InvalidOperationException($"Check the {place} chest at {Membership.DisplayLocation(World,At(place))}");
             var pack=Carrier().Inventory;
+            aside=n.Carries==null ? null : new SideJob {Job=n.Job,Ticket=n.Ticket,Stage=n.Stage,Slots=n.Slots,Pack=pack,
+                Places=n.Places.Keys.ToDictionary(p=>p,At),Goods=n.Carries,Whose=n.Whose};
+            if (aside!=null) return;
             switch (n.Duty)
             {
                 case "smith":

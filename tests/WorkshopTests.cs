@@ -191,6 +191,23 @@ static class WorkshopTests
         check(TradePlaces.Find(centre,cook,next.Where(p=>p.At!=pots[^1].At),Where,new Chosen {["store"]=smithy[^1].At}).Found?.Places["store"]==smithy[^1].At,
             "the player may still pick it");
 
+        // #187. A chest with more than half of the goods is meant for them, so somebody can bring the rest there.
+        var sparse=Without(Without(Row(Trade.All["potter"],new(2,4,8,0)),"stick"),"firewood");
+        var begun=TradePlaces.Home(centre,Trade.All["potter"],sparse,Where,new());
+        check(begun.Problem?.Contains("still needs 8 sticks and 4 firewood")==true && begun.Places["supply"]==sparse.Single(p=>p.Goods?.Any(s=>s.Code=="game:clay-blue")==true).At &&
+            !begun.Places.ContainsKey("store"),"a potter knows the chest where only sticks and firewood are missing: "+begun.Problem);
+        var bare2=Without(Without(sparse,"drygrass"),"firestarter");
+        check(!TradePlaces.Home(centre,Trade.All["potter"],bare2,Where,new()).Places.ContainsKey("supply"),"a chest with nothing but clay may belong to anybody");
+        var claimed=Seen(sparse,Trade.All["potter"],new() {[begun.Places["supply"]]=("Otto","chest")});
+        check(!TradePlaces.Home(centre,Trade.All["potter"],claimed,Where,new()).Places.ContainsKey("supply"),"nor do they take the chest of somebody else");
+
+        // More becomes known later. What the player chose stays, also while it cannot be used.
+        var knows=Workshop.Of(bera,"Bera","potter",new Dictionary<string,Site> {["kiln"]=new(2,4,8,0),["store"]=new(9,4,9,0)});
+        var grown=knows.Grown(new Dictionary<string,Site> {["kiln"]=new(5,4,5,0),["supply"]=new(3,4,8,0)});
+        check(grown.Places.Count==3 && grown.Places["kiln"]==new Site(2,4,8,0) && grown.Places["store"]==new Site(9,4,9,0) && grown.Places["supply"]==new Site(3,4,8,0) &&
+            knows.Places.Count==2,"a new chest is added and nothing else changes");
+        check(knows.Grown(new Dictionary<string,Site> {["supply"]=new(9,4,9,0)}).Same(knows) && knows.Grown(new Dictionary<string,Site>()).Same(knows),"their store is not their supply chest, too");
+
         // A wood cutter keeps their things in the village, far from the trees. A cook nearby changes nothing.
         var cutter=Trade.All["arborist"];
         var woods=Row(cutter,new(30,4,0,0));

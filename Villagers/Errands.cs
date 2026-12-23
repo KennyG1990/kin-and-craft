@@ -1,0 +1,99 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace VillageSample
+{
+    // One kind of thing that somebody carries.
+    internal sealed record Parcel(string Code,int Count,string Name)
+    {
+        static readonly string[] Uncounted={"firewood","charcoal","clay","grass","quartz","grain","flour","bricks","nuggets","sticks","logs"};
+        public override string ToString() => $"{Count} {Name}{(Count==1 || Uncounted.Any(Name.EndsWith) ? "" : "s")}";
+    }
+
+    // The store chest of one workplace.
+    internal sealed record Shelf(Site At,string Owner,Stock[] Goods);
+
+    // #187. Something that is missing at a workplace lies in a store of the same village.
+    internal sealed record Errand(Site From,Site To,string Owner,Parcel[] Goods)
+    {
+        internal const int Orders=4; // They bring enough for some orders at once, because they walk far for it.
+        internal string List => string.Join(" and ",Goods.Select(g=>g.ToString()));
+
+        // What one order needs that is not there. A place with nothing known about it needs nothing yet.
+        internal static (string Place,Good What,int Short)[] Missing(Trade trade,IReadOnlyDictionary<string,Stock[]> own) => trade.Goods
+            .Where(g=>g.Count>0 && g.Holds==null && g.Fits==null && own.ContainsKey(g.Place) &&
+                !own[g.Place].Any(s=>TradePlaces.Is(s,g) && s.Count>=g.Count && s.Left>g.Uses))
+            // What they bring goes on the biggest stack.
+            .Select(g=>(g.Place,g,g.Count-(g.Uses>0 ? 0 : own[g.Place].Where(s=>TradePlaces.Is(s,g)).Select(s=>s.Count).DefaultIfEmpty().Max()))).ToArray();
+
+        static IEnumerable<Stock> Of(Stock[] goods,Good g) => goods.Where(s=>TradePlaces.Is(s,g) && s.Left>g.Uses);
+
+        // The best way for one villager. Promised is what others are already on their way for. Pockets is how many
+        // stacks they can carry. Others is what their neighbours lack for one order, which they leave there if there is
+        // enough. Null when nothing that they need lies in any store, or there is no room for it.
+        internal static Errand Plan(Trade trade,IReadOnlyDictionary<string,Site> places,IReadOnlyDictionary<string,Stock[]> own,
+            IEnumerable<Shelf> stores,Func<Site,string,int> promised,int pockets,Func<string,int> others=null)
+        {
+            var shelves=stores.ToArray();
+            int Free(Shelf shelf,Good g) => Math.Max(0,Of(shelf.Goods,g).Sum(s=>s.Count)-promised(shelf.At,"game:"+g.Code));
+            var found=new List<(Errand Way,int Kinds,int Far)>();
+            foreach (var need in Missing(trade,own).GroupBy(m=>m.Place))
+            {
+                var (to,chest)=(places[need.Key],own[need.Key]);
+                // Half of what an order needs is no use, unless the rest lies somewhere else.
+                var wanted=need.Where(n=>shelves.Where(s=>s.At!=to).Sum(s=>Free(s,n.What))>=n.Short).ToArray();
+                foreach (var shelf in shelves.Where(s=>s.At!=to))
+                {
+                    int hands=pockets, empty=chest.Count(s=>s.Code==null);
+                    var load=new List<Parcel>();
+                    foreach (var (_,g,lack) in wanted)
+                    {
+                        int free=Free(shelf,g);
+                        if (free==0 || hands==0) continue;
+                        var one=Of(shelf.Goods,g).First();
+                        int stack=Math.Max(1,(int)Math.Min(int.MaxValue,(long)one.Count+one.Room));
+                        int beside=chest.Where(s=>TradePlaces.Is(s,g) && s.Left==one.Left).Sum(s=>s.Room);
+                        // One good tool is enough.
+                        int fair=others==null ? free : Math.Min(free,Math.Max(lack,free-others(g.Code)));
+                        int count=(int)Math.Min(Math.Min(g.Uses>0 ? g.Count : g.Count*Orders,fair),
+                            Math.Min((long)hands*stack,beside+(long)empty*stack));
+                        if (count<=0) continue;
+                        load.Add(new("game:"+g.Code,count,g.Name));
+                        hands-=(count+stack-1)/stack;
+                        empty-=Math.Max(0,count-beside+stack-1)/stack;
+                    }
+                    if (load.Count>0) found.Add((new(shelf.At,to,shelf.Owner,load.ToArray()),load.Count,
+                        Math.Abs(shelf.At.X-to.X)+Math.Abs(shelf.At.Y-to.Y)+Math.Abs(shelf.At.Z-to.Z)));
+                }
+            }
+            return found.OrderByDescending(f=>f.Kinds).ThenBy(f=>f.Far).ThenByDescending(f=>f.Way.Goods.Sum(g=>g.Count)).FirstOrDefault().Way;
+        }
+
+        // How many logs to take, so that all their firewood goes back into the same chest. The smallest stacks go first.
+        internal static int Splits(IEnumerable<int> stacks,int most,int empty,int beside,int each,int stack)
+        {
+            var piles=stacks.OrderBy(n=>n).ToArray();
+            for (int count=most;count>0;count--)
+            {
+                int left=count, freed=0;
+                foreach (int pile in piles) if (left>=pile) { left-=pile; freed++; } else break;
+                if ((long)count*each<=beside+(long)(empty+freed)*stack) return count;
+            }
+            return 0;
+        }
+
+        // Whether one trade can use anything that another one makes.
+        internal static bool Feeds(Trade maker,Trade user) =>
+            user.Goods.Any(g=>g.Count>0 && g.Fits==null && g.Holds==null && maker.Makes.Any(k=>g.Code.StartsWith(k,StringComparison.Ordinal)));
+
+        // Whether everything is there that nobody can bring, such as water.
+        internal static bool Alone(Trade trade,IReadOnlyDictionary<string,Stock[]> own) => trade.Goods.All(g=>g.Count<=0 ||
+            own.TryGetValue(g.Place,out var chest) && (g.Holds==null && g.Fits==null || chest.Any(s=>TradePlaces.Is(s,g) && s.Count>=g.Count && s.Left>g.Uses)));
+
+        // What somebody needs that this trade makes, if it lies in no store. Reaches says to which of their chests it can get.
+        internal static IEnumerable<string> Wanted(Trade maker,Trade user,IReadOnlyDictionary<string,Stock[]> own,IEnumerable<Shelf> stores,Func<string,bool> reaches=null) =>
+            Missing(user,own).Where(m=>reaches?.Invoke(m.Place)!=false && maker.Makes.Any(k=>m.What.Code.StartsWith(k,StringComparison.Ordinal)) &&
+                stores.Sum(s=>Of(s.Goods,m.What).Sum(g=>g.Count))<m.Short).Select(m=>m.What.Code);
+    }
+}

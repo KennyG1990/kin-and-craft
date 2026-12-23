@@ -14,7 +14,8 @@ see what is missing. See [how to agree on that](village-agreement.md).
 | Builder | They finish every house that was begun |
 
 With less than that they make more, one order after another, with an hour of rest in between. The last two hours before
-bed are their own. If something is missing they say so once, and look again when the chests change or after five minutes.
+bed are their own. If something is missing they [fetch it from somebody else](shared-goods.md). If nobody has it they say
+so once, and look again when the chests change or after five minutes.
 
 ## How much the village keeps
 

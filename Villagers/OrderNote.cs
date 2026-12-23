@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
 
 namespace VillageSample
@@ -16,7 +17,7 @@ namespace VillageSample
 
     // #155. What a villager remembers of a running trade order. It is saved with them and changes in the same
     // moment as the goods, so that they can go on after the game was closed or something went wrong.
-    internal sealed record OrderNote(string Duty,string Ticket,string Stage,Dictionary<string,Site> Places,Dictionary<string,int> Counts)
+    internal sealed partial record OrderNote(string Duty,string Ticket,string Stage,Dictionary<string,Site> Places,Dictionary<string,int> Counts)
     {
         public bool Done {get;init;} // Delivered. Only the simulation may not know yet.
         public bool More {get;init;} // A new bloomery or fresh water comes first.
@@ -25,6 +26,8 @@ namespace VillageSample
         public Site[] Tree {get;init;}
         public Fallen[] Drops {get;init;}
         public string House {get;init;}
+        public Parcel[] Carries {get;init;} // #187. Only a side job, with this to carry. It comes from the store of Whose.
+        public string Whose {get;init;}
 
         internal int Count(string name) => Counts.GetValueOrDefault(name);
         internal string Step => StepOf(Stage,Count("part"),Count("strokes"));
@@ -39,6 +42,7 @@ namespace VillageSample
                 var note=JsonSerializer.Deserialize<OrderNote>(saved);
                 if (note is not {Stage:not null,Places:not null,Counts:not null} || !Trade.All.TryGetValue(note.Duty??"",out var trade) ||
                     !Guid.TryParseExact(note.Ticket,"N",out _)) return null;
+                if (note.Carries!=null) return note.Carries.Length>0 && Society.Actions.SitesOf(note.Job).All(note.Places.ContainsKey) ? note : null;
                 // Before #158 the goods lay in the first slots, in the order of the trade. The fifth slot held bricks or water.
                 note=note.Slots!=null ? note : note with {Slots=note.Duty=="smith" ? new[] {0,1,2,3,4,5,0,1} : new[] {0,1,2,3,4}};
                 return note.Slots.Length>=trade.Goods.Length ? note : null;
@@ -50,6 +54,7 @@ namespace VillageSample
         // brought it along, and then any slot of that chest will do.
         internal (string Site,int Slot)? Home(int carried,string code)
         {
+            if (Carries!=null) return Carries.Any(g=>g.Code==code) ? (Job.Operations[0].site,-1) : null;
             var goods=Trade.All[Duty].Goods;
             int i=Array.FindIndex(goods,g=>"game:"+g.Code==code);
             // The smith makes the same kind of hammer that they borrowed.

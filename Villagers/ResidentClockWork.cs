@@ -59,6 +59,14 @@ namespace VillageSample
 
             async Task Observe(WorkSurvey view,string here)
             {
+                // Earlier work may have gone to other places. A way through one of them could look shorter, but nobody
+                // knows now whether it is still there. The next work that needs it measures it again.
+                var used=view.Sites.Select(s=>here+">"+Node(Address(s))).ToHashSet();
+                foreach (var old in map.Connections.Keys.Where(e=>e.StartsWith(here+">",StringComparison.Ordinal) && !used.Contains(e) && !map.Closed.Contains(e)).ToArray())
+                {
+                    await Change("disconnect",here,old[(here.Length+1)..]);
+                    map.Connections.Remove(old);
+                }
                 foreach (var site in view.Sites)
                 {
                     string id=Node(Address(site));

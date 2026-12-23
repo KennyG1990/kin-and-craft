@@ -495,6 +495,20 @@ namespace VillageSample
                 string result;
                 IReadOnlyDictionary<string,Site> places;
                 try { result=worker.StartOrder(trade,who,v.Centre,chosen,out places); }
+                catch (InvalidOperationException) when (Fetches(v,worker,trade,home,chosen,who) is { } errand)
+                {
+                    worker.StartErrand(trade,who,errand);
+                    worker.Fetched=(worker.Read(trade+"Order"),0);
+                    worker.Ask();
+                    return $"{worker.GetName()} gets {errand.List} from {(errand.Owner==worker.GetName() ? "the store" : errand.Owner)} first, and begins after that.";
+                }
+                catch (InvalidOperationException) when (WaitsFor(v,worker,trade,home,chosen,who) is { } others)
+                {
+                    // Asking again changes nothing.
+                    if (worker.Asked>0) return $"{worker.GetName()} still waits for {others}.";
+                    worker.Ask();
+                    return $"{worker.GetName()} waits for {others}, and begins after that.";
+                }
                 catch (InvalidOperationException e)
                 {
                     // The next order may then use another chest.

@@ -327,8 +327,14 @@ class Session:
     def api(self, path, body=None, port=None):
         request = Request(f"http://127.0.0.1:{port or GAME}/{path}", None if body is None else json.dumps(body).encode(),
                           {"Content-Type": "application/json"})
-        with WEB.open(request, timeout=180) as reply:
-            return json.load(reply)
+        try:
+            with WEB.open(request, timeout=180) as reply:
+                return json.load(reply)
+        except OSError:
+            # Nobody will answer any more, so there is nothing to wait for.
+            if (port or GAME) == GAME and self.engine and not alive(self.engine):
+                raise RuntimeError("The game has ended.") from None
+            raise
 
     def editor(self, path="state", body=None):
         return self.api(path, body, EDITOR)

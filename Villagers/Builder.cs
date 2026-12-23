@@ -53,7 +53,7 @@ namespace VillageSample
         static bool Ordinary(ItemSlot slot) => Plain(slot) is { } code && (slot.Itemstack.Attributes is null or {Count: 0} || Material.Fits("chest",code));
         static Dictionary<string,int> Contents(IInventory box) => box.Where(Ordinary).GroupBy(Plain).ToDictionary(g=>g.Key,g=>g.Sum(s=>s.StackSize));
         // Whether the rest of their load goes back into a chest that has no empty slot.
-        bool TakesBack(IInventory box) => Carrier().Inventory.Where(s=>!s.Empty).GroupBy(Plain).All(g=>
+        bool TakesBack(IInventory box,IEnumerable<ItemSlot> load) => load.Where(s=>!s.Empty).GroupBy(Plain).All(g=>
             box.Where(s=>!s.Empty && s.CanTakeFrom(g.First())).Sum(s=>s.Itemstack.Collectible.MaxStackSize-s.StackSize)>=g.Sum(s=>s.StackSize));
         string NameOf(string code) => World.GetBlock(new AssetLocation("game",code)) is { } block ? new ItemStack(block).GetName() : code;
         int StackOf(string code) => World.GetBlock(new AssetLocation("game",code))?.MaxStackSize ?? 1;
