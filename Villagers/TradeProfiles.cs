@@ -17,7 +17,7 @@ namespace VillageSample
                 "joss" => ("Joss", "Preserver", "I stocked the cellar through two harsh winters."),
                 "fenn" => ("Fenn", "Herdsman", "I raised a lost lamb in the yard behind the inn."),
                 "una" => ("Una", "Panner", "I sift gravel for copper and collect unusual stones."),
-                "rolf" => ("Rolf", "Smelter", "I learned to pour copper in my grandfatherâ€™s foundry."),
+                "rolf" => ("Rolf", "Smelter", "I learned to pour copper in my grandfather’s foundry."),
                 "ada" => ("Ada", "Prospector", "I chart the seams I find in the hills."),
                 "kurt" => ("Kurt", "Millwright", "I spent my apprenticeship replacing broken wooden gear teeth."),
                 "hana" => ("Hana", "Steelmaker", "I learned to tend the cementation furnace on the far side of the valley."),
