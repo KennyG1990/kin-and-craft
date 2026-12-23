@@ -249,6 +249,10 @@ class Session:
             raise
 
     def __exit__(self, kind, *_):
+        if kind and self.engine:
+            self.attempt("No picture of the failure.", lambda: self.photo("failure"))
+            self.attempt("No details of the failure.", lambda: (self.out / "failure.json").write_text(
+                json.dumps({name: self.api(name) for name in ("status", "player", "chat")}, indent=2), "utf-8"))
         self.close()
         changed = self.changed()
         if changed and kind is None:
@@ -318,13 +322,27 @@ class Session:
         for reply in replies:
             if reply["type"] == kind and expected in reply["text"]:
                 return reply["text"]
-        raise AssertionError(f"/{text} did not answer {expected!r}: {replies}")
+        problem = AssertionError(f"/{text} did not answer {expected!r}: {replies}")
+        problem.refused = any(reply["type"] == "CommandError" for reply in replies)
+        raise problem
 
     def aim(self, point, stand):
         self.api("teleport", dict(zip("xyz", stand)))
         time.sleep(.8)
         self.api("look", dict(zip("xyz", point)))
         time.sleep(.7)
+
+    def choose(self, block, stand, text, expected):
+        """Looks at a block and gives a command about it. On a slow computer the look can arrive after the
+        command, so a clear refusal is tried again. No answer at all is a failure, because it may have worked."""
+        for tries in range(5, -1, -1):
+            self.aim((block[0] + .5, block[1] + .4, block[2] + .5), stand)
+            try:
+                return self.command(text, expected)
+            except AssertionError as problem:
+                if not problem.refused or not tries:
+                    raise
+                print("  Looking again. The player saw", json.dumps(self.api("player"))[:400], flush=True)
 
     def photo(self, name):
         call = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",

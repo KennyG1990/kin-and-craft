@@ -42,6 +42,8 @@ def stand_in(world, save, game, port, mode):
         state["engine"].wait()
         state["engine"] = None
 
+    asked = {}
+
     class Reply(http.server.BaseHTTPRequestHandler):
         def log_message(self, *_):
             pass
@@ -69,7 +71,11 @@ def stand_in(world, save, game, port, mode):
             elif path == "failures":
                 self.send(dict(last=len(state["joined"]) if mode == "fails" else 0, failures=["broken mod"]))
             elif path == "command":
-                self.send(dict(replies=[dict(text="Done " + body["text"], type="CommandSuccess")]))
+                text = body["text"]
+                asked[text] = asked.get(text, 0) + 1
+                early = text == "/late" and asked[text] < 3 or text == "/never"
+                self.send(dict(replies=[] if text == "/silent" else
+                               [dict(text="Done " + text, type="CommandError" if early else "CommandSuccess")]))
             else:
                 self.send(dict(phase="in world", world=world, process=up and state["engine"].pid, paused=False))
 
@@ -225,6 +231,14 @@ def main(temp):
             (s.out / "data").mkdir()
             (s.out / "data/clientsettings.json").write_text("sign-in")
             check(s.engine and s.command("hello", "Done"), "the game opens and answers")
+            s.aim = lambda *_: None
+            check(s.choose((0, 0, 0), (0, 0, 0), "late", "Done"), "a choice made before the look arrived is tried again")
+            for text, why in (("never", "a choice that is always refused fails"), ("silent", "a choice without an answer is not repeated")):
+                try:
+                    s.choose((0, 0, 0), (0, 0, 0), text, "Done")
+                    check(False, why)
+                except AssertionError as problem:
+                    check(problem.refused == (text == "never"), why)
             check(not leftover.exists(), "a sign-in left by a killed run is removed")
             taken = editor.Session.__new__(Trial)
             taken.home = s.home

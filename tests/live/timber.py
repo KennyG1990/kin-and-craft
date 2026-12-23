@@ -50,10 +50,6 @@ def receipts(s):
     return RECEIPT.findall(log.read_text("utf-8-sig", errors="replace")) if log.is_file() else []
 
 
-def look(s, block):
-    s.aim((block[0] + .5, block[1] + .4, block[2] + .5), STAND)
-
-
 def hire(s):
     s.command("time set 10", "")
     s.command("time calendarspeedmul 0.1", "")
@@ -63,8 +59,7 @@ def hire(s):
     time.sleep(1.5)
     person, _ = ivo(s)
     s.command("villagepact found Trial", "Founded Trial.")
-    look(s, BED)
-    s.command("villagepact bed", "Selected bed")
+    s.choose(BED, STAND, "villagepact bed", "Selected bed")
     ticket = re.search(r"[0-9a-f]{32}", s.command(f"villagepact offer {person} arborist", "Considering"))[0]
 
     def answered():
@@ -82,12 +77,9 @@ def fell(s, done):
     assert standing(s) and logs(s) == 4 * (done - 1), (standing(s), logs(s))
     person, before = ivo(s)
     earlier, start = before.get("arboristOrder", ""), len(receipts(s))
-    look(s, TOOLS)
-    s.command("villagepact supply", "Selected supply")
-    look(s, STORE)
-    s.command("villagepact store", "Selected store")
-    look(s, TREE)
-    s.command(f"villagepact timber {person} {earlier}".strip(), "Timber harvest ordered.")
+    s.choose(TOOLS, STAND, "villagepact supply", "Selected supply")
+    s.choose(STORE, STAND, "villagepact store", "Selected store")
+    s.choose(TREE, STAND, f"villagepact timber {person} {earlier}".strip(), "Timber harvest ordered.")
     seen = []
 
     def finished():
@@ -113,7 +105,7 @@ def back(s, done, order):
     now = ivo(s)[1]
     assert now["orders"] == str(done) and now["arboristOrder"] == order and logs(s) == 4 * done, now
     assert "arborist" in s.command("villagepact roster", "Trial")
-    look(s, TREE)
+    s.aim((TREE[0] + .5, TREE[1] + 1, TREE[2] + .5), STAND)  # Nobody may stand where the new tree goes.
 
 
 def main(simulation):
