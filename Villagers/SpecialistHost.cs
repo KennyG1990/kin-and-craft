@@ -101,7 +101,8 @@ namespace VillageSample
             double now=hour-day*length;
             long night=now>=length*21/24 ? day : now<length/4 ? day-1 : -1;
             wake=(night+1)*length+length/4;
-            if (grant.Terms.Ends-grant.Terms.Starts<=8.01 || wake>=grant.Terms.Ends) night=-1;
+            // An hour is enough to finish what is ready in the morning. With less than that they stay up.
+            if (grant.Terms.Ends-grant.Terms.Starts<=8.01 || wake+1>grant.Terms.Ends) night=-1;
             return night;
         }
 
