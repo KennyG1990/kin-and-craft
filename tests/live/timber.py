@@ -1,0 +1,164 @@
+"""Live trial: found a village, hire an arborist, fell a tree, save, reopen, and go back to an older save.
+
+    $env:VS_EDITOR_HOME = 'the published stable editor'
+    python -B tests/live/timber.py run/local-01/engine
+
+Every step of this order goes through the shared simulation record, so the record shows whether the
+simulation went back with the world.
+"""
+import json
+from pathlib import Path
+import re
+import shutil
+import sys
+import time
+
+from editor import ROOT, Refused, Session, wait
+
+TOOLS, STORE, BED, TREE = (512061, 4, 512017), (512068, 4, 512017), (512064, 4, 512021), (512064, 4, 512014)
+STAND = (512064.5, 4, 512018.5)
+PERSON = "villagersample:resident-ivo"
+STEPS = ["walk", "equip", "walk", "fell", "collect", "walk", "stow_tool", "walk", "deposit"]
+RECEIPT = re.compile(r"Village Society Sim receipt (\w+) (\w+) (\w+)")
+
+
+def ivo(s):
+    found = s.api("entities?code=" + PERSON)["server"]
+    assert len(found) == 1 and found[0]["alive"], found
+    return found[0]["id"], {k.removeprefix("village:"): v for k, v in found[0]["watched"].items()}
+
+
+def logs(s):
+    view = s.api("block?x={}&y={}&z={}".format(*STORE))
+    return sum(slot["count"] for slot in view["server"]["inventory"]["slots"] if slot["code"] == "game:log-placed-pine-ud")
+
+
+def standing(s):
+    return s.api("block?x={}&y={}&z={}".format(*TREE))["server"]["block"] == "game:log-grown-pine-ud"
+
+
+def record(s):
+    """The simulation's current record of this world."""
+    pointers = list((s.society / "residents").glob("*/latest.json"))
+    assert len(pointers) == 1, pointers
+    return pointers[0].read_bytes()
+
+
+def receipts(s):
+    log = s.out / "data/Logs/server-main.log"
+    return RECEIPT.findall(log.read_text("utf-8-sig", errors="replace")) if log.is_file() else []
+
+
+def look(s, block):
+    s.aim((block[0] + .5, block[1] + .4, block[2] + .5), STAND)
+
+
+def hire(s):
+    s.command("time set 10", "")
+    s.command("time calendarspeedmul 0.1", "")
+    s.aim((TREE[0] + .5, 5, TREE[2] + .5), STAND)
+    s.command("testsite build", "Site ready.")
+    s.api("entity/spawn", dict(code=PERSON, x=512066.5, y=4.1, z=512019.5))
+    time.sleep(1.5)
+    person, _ = ivo(s)
+    s.command("villagepact found Trial", "Founded Trial.")
+    look(s, BED)
+    s.command("villagepact bed", "Selected bed")
+    ticket = re.search(r"[0-9a-f]{32}", s.command(f"villagepact offer {person} arborist", "Considering"))[0]
+
+    def answered():
+        replies = s.api("command", {"text": "/villagepact review " + ticket, "wait_ms": 750})["replies"]
+        text = " ".join(r["text"] for r in replies)
+        assert "Decision pending" in text or "Forestry in exchange for lodging." in text, text
+        return "Forestry" in text
+    wait(answered, 30, "Ivo to answer")
+    s.command("villagepact confirm " + ticket, "")
+    wait(lambda: "arborist" in s.command("villagepact roster", "Trial"), 30, "Ivo to join")
+
+
+def fell(s, done):
+    """One order, which must be order number done. Returns its receipts from the simulation."""
+    assert standing(s) and logs(s) == 4 * (done - 1), (standing(s), logs(s))
+    person, before = ivo(s)
+    earlier, start = before.get("arboristOrder", ""), len(receipts(s))
+    look(s, TOOLS)
+    s.command("villagepact supply", "Selected supply")
+    look(s, STORE)
+    s.command("villagepact store", "Selected store")
+    look(s, TREE)
+    s.command(f"villagepact timber {person} {earlier}".strip(), "Timber harvest ordered.")
+    seen = []
+
+    def finished():
+        now = ivo(s)[1]
+        step = [now.get(k) for k in ("activity", "job", "result")]
+        if not seen or seen[-1] != step:
+            seen.append(step)
+            print("  Ivo:", step, flush=True)
+        assert step[1] != "blocked", (step, now.get("arboristProblem"))
+        return step[1:] == ["done", "deposit completed"] and not now.get("unsettled")
+    wait(finished, 150, "Ivo to bring in the timber")
+    after, new = ivo(s)[1], receipts(s)[start:]
+    assert after["orders"] == str(done) and after["arboristOrder"] != earlier, after
+    assert not standing(s) and logs(s) == 4 * done, (standing(s), logs(s))
+    assert [verb for _, verb, _ in new] == STEPS and all(result == "completed" for *_, result in new), new
+    s.healthy()
+    return new
+
+
+def back(s, done, order):
+    """Ivo as this save left them, still hired."""
+    s.command("time calendarspeedmul 0.1", "")
+    now = ivo(s)[1]
+    assert now["orders"] == str(done) and now["arboristOrder"] == order and logs(s) == 4 * done, now
+    assert "arborist" in s.command("villagepact roster", "Trial")
+    look(s, TREE)
+
+
+def main(simulation):
+    report, records = {}, {}
+    with Session(simulation, [ROOT / "Villagers", ROOT / "tests/live/Site"], "Live forestry trial on the stable editor") as s:
+        hire(s)
+        records["hired"] = record(s)
+        report["first order"] = fell(s, 1)
+        order = ivo(s)[1]["arboristOrder"]
+        s.photo("first-order")
+        s.stop()
+        older, records["first save"] = s.out / "older.vcdbs", record(s)
+        assert records["first save"] != records["hired"], "The order left no trace in the simulation record"
+        shutil.copy2(s.save, older)
+        print("PASS hired, felled a tree and saved", flush=True)
+
+        s.play()
+        assert record(s) == records["first save"], "Reopening changed the simulation record"
+        back(s, 1, order)
+        s.command("testsite plant", "Site ready.")
+        report["second order"] = fell(s, 2)
+        s.stop()
+        records["second save"] = record(s)
+        assert records["second save"] != records["first save"]
+        print("PASS reopened, remembered the first order and finished a second", flush=True)
+
+        shutil.copy2(older, s.save)
+        s.play()
+        assert record(s) == records["first save"], "The simulation did not go back with the older save"
+        back(s, 1, order)
+        s.command("testsite plant", "Site ready.")
+        report["again from the older save"] = fell(s, 2)
+        s.photo("older-save")
+        s.stop()
+        assert record(s) not in (records["first save"], records["second save"])
+        print("PASS went back with the older save and carried on from there", flush=True)
+    digests = {name: json.loads(data)["Digest"] for name, data in records.items()}
+    (s.out / "report.json").write_text(
+        json.dumps(dict(editor=s.facts, world=s.world, records=digests, receipts=report), indent=2), "utf-8")
+    print("PASS personal worlds and mods unchanged. Report in", s.out.relative_to(ROOT), flush=True)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        raise SystemExit("Give the folder that holds SocietySim.Cli.exe.")
+    try:
+        main(Path(sys.argv[1]))
+    except Refused as reason:
+        raise SystemExit(f"Not started. {reason}")

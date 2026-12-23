@@ -6,6 +6,7 @@ Run this file alone to check without starting: python -B tests/live/editor.py
 import base64
 import ctypes
 import json
+import msvcrt
 import os
 from pathlib import Path
 import re
@@ -22,6 +23,8 @@ GAME, EDITOR = 47800, 47801
 NEEDED_GB = 4.0
 PROGRAMS = ("VsLive.Editor.exe", "VsLive.Engine.exe", "VsLive.Mcp.exe", "LiveCore.dll")
 WEB = build_opener(ProxyHandler({}))
+WINDOWS = ctypes.WinDLL("kernel32", use_last_error=True)
+WINDOWS.OpenProcess.restype = WINDOWS.CreateJobObjectW.restype = ctypes.c_void_p
 
 
 class Refused(Exception):
@@ -48,20 +51,20 @@ def release():
     return home, facts
 
 
-def powershell(text):
-    done = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", text],
-                          capture_output=True, text=True, timeout=60)
-    if done.returncode:
-        raise RuntimeError(done.stderr.strip()[:300])
-    return done.stdout.split()
-
-
-def running(home):
+def running(folder):
     """Process ids of programs started from this folder."""
-    prefix = (str(home) + "\\").replace("'", "''")
-    return [int(n) for n in powershell(
-        "Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith('" + prefix +
-        "', [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object Id; exit 0")]
+    ids, size, found = (ctypes.c_ulong * 8192)(), ctypes.c_ulong(), []
+    if not WINDOWS.K32EnumProcesses(ids, ctypes.sizeof(ids), ctypes.byref(size)):
+        raise ctypes.WinError(ctypes.get_last_error())
+    prefix = str(folder).lower() + "\\"
+    for pid in ids[:size.value // 4]:
+        handle = ctypes.c_void_p(WINDOWS.OpenProcess(0x1000, False, pid))
+        if handle:
+            path, length = ctypes.create_unicode_buffer(32768), ctypes.c_ulong(32768)
+            if WINDOWS.QueryFullProcessImageNameW(handle, 0, path, ctypes.byref(length)) and path.value.lower().startswith(prefix):
+                found.append(pid)
+            WINDOWS.CloseHandle(handle)
+    return found
 
 
 def busy(port):
@@ -88,6 +91,24 @@ def free_gb():
     return memory.free / 2**30
 
 
+class Family:
+    """The editor and everything it starts. They end together, even if this script is killed."""
+
+    def __init__(self, process):
+        class Limits(ctypes.Structure):
+            _fields_ = [("a", ctypes.c_int64), ("b", ctypes.c_int64), ("flags", ctypes.c_uint32), ("c", ctypes.c_size_t),
+                        ("d", ctypes.c_size_t), ("e", ctypes.c_uint32), ("f", ctypes.c_size_t), ("g", ctypes.c_uint32),
+                        ("h", ctypes.c_uint32), ("io", ctypes.c_uint64 * 6), ("sizes", ctypes.c_size_t * 4)]
+        self.group = ctypes.c_void_p(WINDOWS.CreateJobObjectW(None, None))
+        limits = Limits(flags=0x2000)  # End every member when the last handle closes.
+        if not (self.group and WINDOWS.SetInformationJobObject(self.group, 9, ctypes.byref(limits), ctypes.sizeof(limits)) and
+                WINDOWS.AssignProcessToJobObject(self.group, ctypes.c_void_p(int(process._handle)))):
+            raise ctypes.WinError(ctypes.get_last_error())
+
+    def end(self):
+        WINDOWS.TerminateJobObject(self.group, 1)
+
+
 def lock(action, why=None):
     """The shared game lock on KennyG1990/vs-live. Every agent takes it before starting a game."""
     board = Path(os.environ.get("GHBOARD", "G:/DEV_ENV/tools/ghboard/ghboard.py"))
@@ -95,7 +116,10 @@ def lock(action, why=None):
                "--repo", "KennyG1990/vs-live", "lock", action, "game"]
     if action != "status":
         command += ["--as", "Claude"] + (["--why", why] if why else [])
-    done = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", timeout=90)
+    try:
+        done = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", timeout=90)
+    except subprocess.TimeoutExpired:
+        raise Refused("Game lock: the board did not answer.") from None
     if done.returncode:
         raise Refused("Game lock: " + (done.stderr or done.stdout).strip()[:300])
     return done.stdout.strip()
@@ -103,20 +127,24 @@ def lock(action, why=None):
 
 def holder(status):
     """Who holds the lock, or None when it is free. An unclear answer counts as held."""
-    if re.search(r": FREE(\s|$)", status):
+    if re.match(r"#\d+ \[LOCK\] game: FREE\b", status):
         return None
-    found = re.search(r"HELD by ([^:]+):", status)
+    found = re.match(r"#\d+ \[LOCK\] game: HELD\s+HELD by ([^:]+):", status)
     return found[1].strip() if found else "someone"
 
 
-def preflight():
-    home, facts = release()
+def vacant(home):
     here = running(home)
     if here:
         raise Refused(f"The stable editor is already running (process {here[0]}).")
     for port in (GAME, EDITOR):
         if busy(port):
             raise Refused(f"Port {port} is in use by another program.")
+
+
+def preflight():
+    home, facts = release()
+    vacant(home)
     free = free_gb()
     if free < NEEDED_GB:
         raise Refused(f"Only {free:.1f} GB of memory is free. A game needs at least {NEEDED_GB:g} GB.")
@@ -148,13 +176,29 @@ def wait(check, seconds, what):
 
 
 def alive(pid):
-    handle = ctypes.windll.kernel32.OpenProcess(0x1000, False, pid)
+    handle = ctypes.c_void_p(WINDOWS.OpenProcess(0x1000, False, pid))
     if not handle:
         return False
     code = ctypes.c_ulong()
-    ctypes.windll.kernel32.GetExitCodeProcess(handle, ctypes.byref(code))
-    ctypes.windll.kernel32.CloseHandle(handle)
+    WINDOWS.GetExitCodeProcess(handle, ctypes.byref(code))
+    WINDOWS.CloseHandle(handle)
     return code.value == 259
+
+
+def close_windows(pid):
+    """Asks a program to close, like clicking the X. Returns whether it had a window."""
+    desktop, asked = ctypes.WinDLL("user32"), []
+
+    @ctypes.WINFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p)
+    def visit(window, _):
+        owner = ctypes.c_ulong()
+        desktop.GetWindowThreadProcessId(ctypes.c_void_p(window), ctypes.byref(owner))
+        if owner.value == pid and desktop.IsWindowVisible(ctypes.c_void_p(window)):
+            desktop.PostMessageW(ctypes.c_void_p(window), 0x10, None, None)
+            asked.append(window)
+        return True
+    desktop.EnumWindows(visit, None)
+    return bool(asked)
 
 
 class Session:
@@ -171,15 +215,15 @@ class Session:
         self.mods = self.home / "run/villagers" / self.world
         self.save = self.home / "run/editor/test-saves" / self.world / (self.world + ".vcdbs")
         self.society = self.out / "society"
-        self.process = self.engine = None
+        self.process = self.engine = self.family = self.turn = None
 
     def launch(self):
         return [str(self.home / "bin/VsLive.Editor.exe"), "--play", "--api-port", str(GAME),
                 "--world", self.world, "--mod", str(self.mods / self.sources[0].name)]
 
     def __enter__(self):
-        lock("take", self.why)
         try:
+            self.alone()
             self.before = personal()
             shutil.copytree(self.simulation, self.society / "engine")
             for source in self.sources:
@@ -188,7 +232,13 @@ class Session:
             environment.update(VSLIVE_API_PORT=str(GAME), VSLIVE_TEST_WORLD=self.world, VSLIVE_MUTE="1",
                                VSLIVE_DATA_PATH=str(self.out / "data"), VSLIVE_LAYOUT_PROFILE="villagers",
                                VILLAGE_SOCIETY_HOME=str(self.society), VILLAGE_SEMANTIC="0")
+            lock("take", f"{self.why} ({self.world})")
+            # The board lets one agent take a lock twice, so make sure that it names this run.
+            if self.world not in lock("status"):
+                raise Refused("Another run took the game lock at the same moment.")
+            vacant(self.home)
             self.process = subprocess.Popen(self.launch(), cwd=self.home, env=environment)
+            self.family = Family(self.process)
             print("Editor", self.facts["version"], "process", self.process.pid, "world", self.world, flush=True)
             self.ready()
             for source in self.sources[1:]:
@@ -198,8 +248,27 @@ class Session:
             self.close()
             raise
 
-    def __exit__(self, *problem):
+    def __exit__(self, kind, *_):
         self.close()
+        changed = self.changed()
+        if changed and kind is None:
+            raise AssertionError(f"Personal game files changed during the run: {changed}")
+        if changed:
+            print("Personal game files changed during the run:", changed, flush=True)
+
+    def alone(self):
+        """One run at a time on this computer. Windows gives this back even if the script is killed."""
+        path = self.home / "run/villagers.lock"
+        path.parent.mkdir(exist_ok=True)
+        self.turn = open(path, "a+b")
+        try:
+            self.turn.seek(0)
+            msvcrt.locking(self.turn.fileno(), msvcrt.LK_NBLCK, 1)
+        except OSError:
+            self.turn.close()
+            self.turn = None
+            raise Refused("Another live trial is running.") from None
+        forget(ROOT / "run/live")  # A killed run cannot clean up after itself.
 
     # Talking to the editor and the game
 
@@ -289,38 +358,58 @@ class Session:
         self.ready()
 
     def close(self):
-        """Ends only what this run started, then gives the lock back."""
-        try:
-            if self.process and self.process.poll() is None:
-                try:
-                    if self.editor()["gameRunning"]:
-                        self.editor("stop", {})
-                except (OSError, ValueError) as error:
-                    print("The game did not save on the way out.", error, flush=True)
-                closed = powershell(f"(Get-Process -Id {self.process.pid}).CloseMainWindow(); exit 0") == ["True"]
-                try:
-                    self.process.wait(30 if closed else 0)
-                except subprocess.TimeoutExpired:
-                    self.process.terminate()
-                    self.process.wait(30)
-            if self.process:
-                for pid in running(self.home / "run/editor"):  # This run's own game, if the editor could not end it.
-                    subprocess.run(["taskkill", "/PID", str(pid), "/F"], capture_output=True)
-        finally:
-            # The game copies the player's sign-in here at start. Do not keep it.
-            for copy in (self.out / "data").glob("clientsettings*"):
-                copy.unlink()
-            left = running(self.home)
-            if left:
-                print("Still running, so the game lock stays taken:", left, flush=True)
-            else:
-                lock("release")
+        """Ends only what this run started, then gives the lock back. One failed step never stops the next."""
+        if not self.turn:
+            return
+        if self.process and self.process.poll() is None:
+            self.attempt("The game did not save on the way out.",
+                         lambda: self.editor()["gameRunning"] and self.editor("stop", {}))
+            self.attempt("The editor did not close by itself.", self.leave)
+        if self.family:
+            self.family.end()
+        elif self.process:
+            self.process.kill()
+        ended = not self.process or self.attempt("The editor is still running.", lambda: self.process.wait(30) is not None)
+        if self.engine and ended:
+            ended = self.attempt("The game is still running.", lambda: wait(lambda: not alive(self.engine), 30, "it to end"))
+        self.attempt("The copied sign-in is still in the run folder.", lambda: forget(self.out))
+        if ended:
+            self.attempt("The game lock may still be taken. Check it on the board.",
+                         lambda: self.world not in lock("status") or lock("release"))
+        else:
+            print("The game lock stays taken, because this run's programs have not ended.", flush=True)
+        self.turn.close()
+        self.turn = None
 
-    def untouched(self):
+    def leave(self):
+        if close_windows(self.process.pid):
+            self.process.wait(30)
+
+    @staticmethod
+    def attempt(problem, action):
+        try:
+            action()
+            return True
+        except Exception as error:
+            print(problem, type(error).__name__, error, flush=True)
+            return False
+
+    def changed(self):
         after = personal()
-        changed = [name for name in {**self.before, **after} if self.before.get(name) != after.get(name)]
-        if changed:
-            raise AssertionError(f"Personal game files changed during the run: {changed[:5]}")
+        return [name for name in {**self.before, **after} if self.before.get(name) != after.get(name)][:5]
+
+
+def forget(folder):
+    """The game copies the player's sign-in into its data folder. Never keep it."""
+    for copy in folder.rglob("clientsettings*"):
+        for again in range(20):
+            try:
+                copy.unlink(missing_ok=True)
+                break
+            except OSError:
+                if again == 19:
+                    raise
+                time.sleep(.25)
 
 
 if __name__ == "__main__":
