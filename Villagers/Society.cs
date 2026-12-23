@@ -54,6 +54,10 @@ namespace VillageSample
             return doc.RootElement.Clone();
         }
 
+        // The simulation answered and said no. A stopped or unreadable simulation is a different failure.
+        const string Refused = "Society Sim refused ";
+        static bool HistoryRefused(Exception e) => e.Message == Refused + "observe";
+
         async Task<JsonElement> Call(string op, object data)
         {
             token.ThrowIfCancellationRequested();
@@ -61,7 +65,7 @@ namespace VillageSample
             await child.StandardInput.WriteLineAsync(line.AsMemory(), token).ConfigureAwait(false);
             var result = await Read().ConfigureAwait(false);
             if (result.GetProperty("id").GetInt32() != requestId || !result.GetProperty("ok").GetBoolean())
-                throw new InvalidDataException("Society Sim refused " + op, result.TryGetProperty("error",out var error) ? new InvalidDataException(error.GetString()) : null);
+                throw new InvalidDataException(Refused + op, result.TryGetProperty("error",out var error) ? new InvalidDataException(error.GetString()) : null);
             return result.GetProperty("result");
         }
 
@@ -113,23 +117,51 @@ namespace VillageSample
                 version = 1, world, provides = new[] { "actorIds", "witnesses" },
                 enable = new[] { "identity", "memory", "retrieval" }
             });
-            bool fresh = !File.Exists(manifest) && !File.Exists(slot);
-            if (fresh)
-            {
-                using var file = new FileStream(manifest, FileMode.CreateNew, FileAccess.Write);
-                file.Write(Encoding.UTF8.GetBytes(settings));
-            }
-            else if (!File.Exists(slot) || File.ReadAllText(manifest) != settings)
+            // Without a memory file there is nothing to mix up, so an interrupted first talk starts over.
+            if (!File.Exists(slot)) File.WriteAllText(manifest, settings);
+            else if (!File.Exists(manifest) || File.ReadAllText(manifest) != settings)
                 throw new InvalidDataException("Wrong simulation database.");
 
             // The pinned desktop provider targets port 4315. Never send a batch to a
             // stale default port if Player2 has chosen another one.
             bool semantic = port == 4315 && Environment.GetEnvironmentVariable("VILLAGE_SEMANTIC") == "1";
-            using var host = new Society(manifest, slot, semantic, deadline.Token);
-            var hello = await host.Read();
-            if (!hello.GetProperty("ready").GetBoolean() || hello.GetProperty("world").GetString() != world ||
-                hello.GetProperty("version").GetInt32() != 1) throw new InvalidDataException("World mismatch.");
-            return await host.Retrieve(w, "npc/" + Alias(world + "/" + w.Identity), question, semantic, complete);
+            async Task<Packet> Talk()
+            {
+                var host = new Society(manifest, slot, semantic, deadline.Token);
+                bool refused = false;
+                try
+                {
+                    var hello = await host.Read();
+                    if (!hello.GetProperty("ready").GetBoolean() || hello.GetProperty("world").GetString() != world ||
+                        hello.GetProperty("version").GetInt32() != 1) throw new InvalidDataException("World mismatch.");
+                    return await host.Retrieve(w, "npc/" + Alias(world + "/" + w.Identity), question, semantic, complete);
+                }
+                catch (InvalidDataException e) when (HistoryRefused(e)) { refused = true; throw; }
+                finally
+                {
+                    // The memory file is about to be moved, so wait until the simulation has let go of it.
+                    if (refused) await host.Retire(false);
+                    else host.Dispose();
+                }
+            }
+            try { return await Talk(); }
+            catch (InvalidDataException e) when (HistoryRefused(e) && File.Exists(slot)) { }
+            // An older save was opened and this villager has done different work since. Every talk tells the
+            // simulation the villager's whole history again, so an account that no longer fits can start over.
+            var earlier = slot + ".earlier";
+            File.Move(slot, earlier, true);
+            try
+            {
+                var reply = await Talk();
+                try { File.Delete(earlier); }
+                catch (IOException) { } // The next change replaces it.
+                return reply;
+            }
+            catch (InvalidDataException e) when (HistoryRefused(e))
+            {
+                File.Move(earlier, slot, true); // Starting over did not help. Nothing was wrong with the file.
+                throw;
+            }
         }
 
         async Task<Packet> Retrieve(Witness w, string actor, string question, bool semantic,

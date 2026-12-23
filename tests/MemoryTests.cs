@@ -75,7 +75,11 @@ internal static class MemoryTests
             Text(await Compile(botanist, "Who saved seeds?")).Contains("I saved seeds"), "Nell has no access to Orin's memories");
         var rewind = await Compile(miller with { Work = [], Activity = "Arriving" });
         require(!Text(rewind).Contains("I ground") && !Text(rewind).Contains("Resting"), "no future memory or obsolete activity");
-        await Reject(miller with { Work = ["I ground flax."] }, "conflicting order ID");
+        // #151. The opened world's own history replaces the other account. The two are never mixed.
+        // Only what the villager may use. The question repeats the words that are being looked for.
+        static string Said(Packet p) => JsonDocument.Parse(p.Messages[1].GetProperty("content").GetString()).RootElement.GetProperty("accounts").GetRawText();
+        string flax = Said(await Compile(miller with { Work = ["I ground flax."] }, "Who ground flax, rye or spelt?"));
+        require(flax.Contains("I ground flax") && !flax.Contains("rye") && !flax.Contains("spelt"), "a different history replaces the old account");
         var replay = await Compile(miller);
         require(Text(replay) == Text(first), "idempotent reopen after conflict");
         var smith=new Witness(save,Guid.NewGuid().ToString("N"),"Bera","Smith",
@@ -163,5 +167,41 @@ internal static class MemoryTests
         }
         finally { File.WriteAllBytes(db, original); }
         require(Text(await Compile(miller)) == Text(first), "checkpoint restored");
+
+        // #151. An older save is opened and the same villager does a different second job there.
+        const string day = "Who ground rye, spelt or oats?";
+        var older = miller with { Work = ["I ground rye into flour.", "I ground oats for the horses."] };
+        string there = Said(await Compile(older, day));
+        require(there.Contains("oats") && there.Contains("rye") && !there.Contains("spelt"), "an older save talks about its own work");
+        require(Said(await Compile(older, day)) == there, "and keeps doing so");
+        string newer = Said(await Compile(miller, day));
+        require(newer.Contains("spelt") && !newer.Contains("oats"), "the newer save has its own memories back");
+        require(!File.Exists(db + ".earlier"), "the replaced account is removed");
+        require(Said(await Compile(older with { Work = ["I ground rye into flour."] }, day)) is var early &&
+            early.Contains("rye") && !early.Contains("spelt") && !early.Contains("oats"), "nothing from a later moment is mentioned");
+        // The same product, made for a different order at another place.
+        WorkFact Fact(string site, string ticket) => new("mill", "flour-rye", "mill/0/" + site, ticket, 9);
+        var facts = miller with { Work = ["I ground rye into flour."], Facts = [Fact("1/4/1", "one")] };
+        await Compile(facts);
+        require(Said(await Compile(facts with { Facts = [Fact("9/4/9", "two")] }, question)).Contains("rye"), "a different place for the same job is accepted");
+        // Another villager in this world is unaffected, whichever save was open last.
+        var saver = botanist with { Work = ["I saved the last oak seeds."] };
+        string seeds = Said(await Compile(saver, "Who saved seeds?"));
+        await Compile(older, day);
+        await Compile(miller, day);
+        require(Said(await Compile(saver, "Who saved seeds?")) == seeds && seeds.Contains("oak seeds"), "another villager keeps their memories");
+        // The game ended after the settings were written and before the first memory was saved.
+        File.Delete(db);
+        require(Text(await Compile(miller)) == Text(first), "a missing memory file is written again");
+        // Memories that belong with other settings are never used, and never written over.
+        string manifest = Path.Combine(Path.GetDirectoryName(db), "manifest.json"), settings = File.ReadAllText(manifest);
+        File.WriteAllText(manifest, settings.Replace(world, second));
+        await Reject(miller, "memories with other settings");
+        File.WriteAllText(manifest, settings);
+        // A refusal that starting again cannot fix is still an error, and the stored memories stay.
+        var kept = File.ReadAllBytes(db);
+        await Reject(miller with { Work = ["I ground rye into flour.", new string('x', 1 << 20)] }, "an impossible memory");
+        require(File.ReadAllBytes(db).AsSpan().SequenceEqual(kept) && !File.Exists(db + ".earlier"),
+            "a refused memory changes nothing");
     }
 }
