@@ -4,7 +4,7 @@ This is an isolated Villagers trial for [#23](https://github.com/KennyG1990/vs-v
 It requires the approved test world. A player save cannot start this order.
 
 Bera has [her own workshop](workplaces.md): an anvil with a forge, a firepit, an ingot mold and
-her chests within 12 blocks on the same floor. She gets it when she is hired and works nowhere else.
+her chests within 12 blocks. She gets it when she is hired and works nowhere else.
 She knows her chests by what is in them. A chest that stands closer to another anvil is left alone.
 
 If something there is warm, full, locked, open, out of reach on foot or missing, the order is refused

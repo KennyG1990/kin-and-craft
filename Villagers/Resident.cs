@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
@@ -145,6 +146,12 @@ namespace VillageSample
         void Blocked()
         {
             Halt();
+            if (dayRoute != null)
+            {
+                dayRoute.Pause = 1;
+                dayRoute.Gate = null;
+                dayRoute.Surveyed = false;
+            }
             if (action != null && ++action.Replans < BlockFacing.HORIZONTALS.Length)
             {
                 Write("activity", "Checking another route");
@@ -180,29 +187,10 @@ namespace VillageSample
             return true;
         }
 
-        // The native search may repeatedly aim through a corner where two solid
-        // blocks meet. After a miss, walk cell centres on a measured clear floor.
-        // Keep doors, elevation changes and long trips with their usual handlers.
-        BlockPos ClearApproach(BlockPos station, BlockPos requiredFace)
+        bool Follow(WaypointsTraverser walk, List<Vec3d> way, Action fail)
         {
-            var start = Pos.AsBlockPos;
-            if (start.Y != station.Y || !StandingFloor(start)) return null;
-            var queue = new System.Collections.Generic.Queue<(BlockPos Cell, BlockPos First)>();
-            var seen = new System.Collections.Generic.HashSet<BlockPos> { start, station };
-            queue.Enqueue((start,null));
-            while (queue.Count>0 && seen.Count<1536)
-            {
-                var (cell,first) = queue.Dequeue();
-                if (requiredFace != null ? cell.Equals(requiredFace) :
-                    Math.Abs(cell.X-station.X)+Math.Abs(cell.Z-station.Z)==1)
-                    return first ?? start;
-                foreach (var side in BlockFacing.HORIZONTALS)
-                {
-                    var next=cell.AddCopy(side);
-                    if (seen.Add(next) && Footing(next)) queue.Enqueue((next,first ?? next));
-                }
-            }
-            return null;
+            walk.FollowRoute(way, .035f, .10f, Halt, fail);
+            return walk.Active;
         }
 
         // Work is attached to the station. A path is temporary and must be replanned on load.
@@ -213,20 +201,33 @@ namespace VillageSample
                 elapsed += dt;
                 if (action != null && path.Ready && Read("job")!="smith")
                     Write("activity", Read("job") == "mill" ? "Walking to the quern" : "Walking to the workshop");
-                if (elapsed > 20) Blocked();
+                if (elapsed > 20 + ((action ?? dayRoute)?.Length ?? 0)) Blocked();
                 else path.OnGameTick(dt);
                 return;
             }
-            if (action?.Replans>0 && (Duties.Specialist(Read("job")) || recovery?.Ending==true) &&
-                ClearApproach(station,requiredFace) is { } cell)
+            var route=action ?? dayRoute;
+            if (route?.Pause>0) { route.Pause-=dt; return; }
+            if (dayRoute?.Lost==true && action==null)
             {
-                var walk=path=new WaypointsTraverser(this);
-                var next=new Vec3d(cell.X+.5,cell.InternalY,cell.Z+.5);
-                World.Logger.Notification("Village clear approach {0} to {1} via {2}",EntityId,station,cell);
-                if (!walk.WalkTowards(next,.035f,.10f,Halt,Blocked) && path==walk) Blocked();
+                dayRoute.Pause=5;
+                dayRoute.Surveyed=false;
                 return;
             }
-            var access = World.BlockAccessor;
+            // The way to the nearest side can be free while the side that they need is behind a door.
+            if (requiredFace!=null && action!=null && action.Face!=(action.Site,requiredFace))
+            {
+                action.Face=(action.Site,requiredFace.Copy());
+                action.Surveyed=false;
+                return;
+            }
+            if ((action?.Replans>0 && (Duties.Specialist(Read("job")) || recovery?.Ending==true) || dayRoute!=null && action==null) &&
+                ClearApproach(station,requiredFace,route.Rights ?? World.PlayerByUid(Attributes.GetString(Key+"owner"))) is { } way)
+            {
+                var walk=path=new WaypointsTraverser(this);
+                World.Logger.Notification("Village clear approach {0} to {1} via {2}",EntityId,station,way[0]);
+                if (!Follow(walk,way,Blocked) && path==walk) Blocked();
+                return;
+            }
             var faces = BlockFacing.HORIZONTALS.OrderBy(f => Pos.SquareDistanceTo(
                 station.X + f.Normali.X + .5, station.Y, station.Z + f.Normali.Z + .5)).ToArray();
             for (int i = 0; i < faces.Length; i++)
@@ -234,8 +235,7 @@ namespace VillageSample
                 var face = faces[(i + (action?.Replans ?? 0)) % faces.Length];
                 var next = station.AddCopy(face);
                 if (requiredFace != null && !next.Equals(requiredFace)) continue;
-                if (access.GetChunkAtBlockPos(next) == null || access.GetBlock(next).Id != 0
-                    || access.GetBlock(next.UpCopy()).Id != 0 || !access.GetBlock(next.DownCopy()).SideSolid[BlockFacing.UP.Index])
+                if (!Footing(next))
                     continue;
                 var candidate = new WaypointsTraverser(this);
                 var destination = new Vec3d(next.X + .5, next.InternalY, next.Z + .5);

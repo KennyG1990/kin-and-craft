@@ -12,8 +12,9 @@ namespace VillageSample
     // Busy says why it cannot be used right now, and is null when it can. Goods are all slots of a chest.
     // Something with a higher Rank is taken only if there is nothing better. Order is what an order at this
     // main place needs, when that depends on the place. Barred means that it will not be free later either.
-    // Theirs is a station where someone else works. The chests around it are theirs too.
-    internal sealed record Part(string Kind,Site At,string Busy=null,Stock[] Goods=null,int Rank=0,Trade Order=null,bool Barred=false,bool Theirs=false);
+    // Theirs is a station where someone else works. The chests around it are theirs too. Roof is how high the first
+    // ceiling above it is.
+    internal sealed record Part(string Kind,Site At,string Busy=null,Stock[] Goods=null,int Rank=0,Trade Order=null,bool Barred=false,bool Theirs=false,int Roof=int.MaxValue);
 
     // Goods that must lie in the chest at Place, in one stack. A tool needs more than Uses left. A Count of 0
     // asks only for Room for that many, and a negative one for nothing.
@@ -29,6 +30,7 @@ namespace VillageSample
         public int Free {get;init;}=1; // Empty slots in the store.
         internal const int Around=12; // How far the things of one workplace stand from its station.
         public int Reach {get;init;}=Around;
+        public int Climb {get;init;}=3;
         public bool Owns {get;init;} // A chest near another place of this kind belongs to that one.
         internal string Supply => Goods[0].Place;
         static string ChestName(string place) => place switch { "bench" or "tools"=>"tool chest", "store"=>"store chest", _=>"supply chest" };
@@ -54,7 +56,7 @@ namespace VillageSample
                 { Stations=new[] {("fire","firepit","firepit"),("mold","mold","ingot mold"),("forge","forge","forge")}, Owns=true },
             ["arborist"]=new("tree","tree","grown tree",new Good[] {
                 new("tools","axe-felling-copper",1,"copper felling axe",1)},"log-placed-","stick","treeseed-")
-                { Free=3, Reach=48 },
+                { Free=3, Reach=48, Climb=24 },
             ["potter"]=new("kiln","pit","kiln pit",new Good[] {
                 new("supply","clay-blue",1,"blue clay"), new("supply","drygrass",10,"dry grass"), new("supply","stick",8,"sticks"),
                 new("supply","firewood",4,"firewood"), new("supply","firestarter",1,"firestarter",1)},"bowl-blue-fired")
@@ -78,11 +80,14 @@ namespace VillageSample
     internal static class TradePlaces
     {
         const int Beside=6; // One that stands further away may be meant for something else.
-        static int Away(Site a,Site b) => Math.Abs(a.X-b.X)+Math.Abs(a.Z-b.Z);
+        static int Beyond(Site a,Site b) => Math.Abs(a.X-b.X)+Math.Abs(a.Z-b.Z);
+        static int Away(Site a,Site b) => Beyond(a,b)+Math.Abs(a.Y-b.Y);
 
-        // Close enough to belong to one workplace, on the same floor. Villagers do not climb yet.
+        // Close enough to belong to one workplace. It may stand on a slope, but not on several floors of a house.
         internal static bool Near(Trade trade,Site a,Site main) =>
-            a.Dimension==main.Dimension && a.Y==main.Y && Away(a,main)<=trade.Reach;
+            a.Dimension==main.Dimension && Math.Abs(a.Y-main.Y)<=trade.Climb && Beyond(a,main)<=trade.Reach;
+        static bool SameFloor(Part a,Part b) => a.At.Y<b.At.Y ? b.At.Y<=a.Roof : a.At.Y<=b.Roof;
+        static bool Near(Trade trade,Part a,Part main) => Near(trade,a.At,main.At) && SameFloor(a,main);
 
         static bool Is(Stock s,Good g) => s.Code=="game:"+g.Code && s.Holds==g.Holds;
 
@@ -104,7 +109,7 @@ namespace VillageSample
         }
 
         static Part[] Mains(Trade trade,IEnumerable<Part> parts,Site from) => parts.Where(p=>p.Kind==trade.Kind && p.At.Dimension==from.Dimension)
-            .OrderBy(p=>Away(p.At,from)+Math.Abs(p.At.Y-from.Y)).ThenBy(p=>p.At.X).ThenBy(p=>p.At.Z).ThenBy(p=>p.At.Y).ToArray();
+            .OrderBy(p=>Away(p.At,from)).ThenBy(p=>p.At.X).ThenBy(p=>p.At.Z).ThenBy(p=>p.At.Y).ToArray();
 
         // Where someone will work from now on, or null, and what is still missing there. Other workplaces do not matter then.
         internal static (Dictionary<string,Site> Places,string Problem) Home(Site from,Trade trade,IEnumerable<Part> seen,
@@ -128,11 +133,11 @@ namespace VillageSample
             if (own.ContainsKey(trade.Place))
             {
                 if (!home.ContainsKey(trade.Place) && (chosen.ContainsKey(trade.Place) || Mains(trade,free,from).Length==0)) return null;
-                var main=home.TryGetValue(trade.Place,out var picked) ? picked : Mains(trade,free,from)[0].At;
-                home=home.Where(h=>Near(trade,h.Value,main)).ToDictionary(h=>h.Key,h=>h.Value);
-                home[trade.Place]=main;
+                var main=home.TryGetValue(trade.Place,out var picked) ? free.First(p=>p.Kind==trade.Kind && p.At==picked) : Mains(trade,free,from)[0];
+                home=home.Where(h=>Near(trade,free.First(p=>p.Kind==own[h.Key] && p.At==h.Value),main)).ToDictionary(h=>h.Key,h=>h.Value);
+                home[trade.Place]=main.At;
                 foreach (var (place,kind,_) in trade.Stations.Where(o=>own.ContainsKey(o.Place) && !home.ContainsKey(o.Place)))
-                    if (free.Where(p=>p.Kind==kind && Near(trade,p.At,main) && Away(p.At,main)<=Beside).OrderBy(p=>Away(p.At,main)).ThenBy(p=>p.At.X).ThenBy(p=>p.At.Z)
+                    if (free.Where(p=>p.Kind==kind && Near(trade,p,main) && Away(p.At,main.At)<=Beside).OrderBy(p=>Away(p.At,main.At)).ThenBy(p=>p.At.X).ThenBy(p=>p.At.Z)
                         .FirstOrDefault() is { } beside) home[place]=beside.At;
             }
             if (home.TryGetValue("store",out var store) && home.Any(h=>h.Key!="store" && h.Value==store)) home.Remove("store");
@@ -171,10 +176,10 @@ namespace VillageSample
         {
             problem=main.Busy==null ? null : $"The {where} is {main.Busy}.";
             if (problem!=null) return null;
-            var near=parts.Where(p=>Near(trade,p.At,main.At)).OrderBy(p=>p.Rank).ThenBy(p=>Away(p.At,main.At))
+            var near=parts.Where(p=>Near(trade,p,main)).OrderBy(p=>p.Rank).ThenBy(p=>Away(p.At,main.At))
                 .ThenBy(p=>p.At.X).ThenBy(p=>p.At.Z).ToArray();
             var places=new Dictionary<string,Site> {[trade.Place]=main.At};
-            string around=$"within {trade.Reach} blocks on the same floor";
+            string around=$"within {trade.Reach} blocks and {trade.Climb} up or down";
 
             var kept=chosen.GetValueOrDefault("store");
             Part[] For(string place,string kind,string name,out string gone)
@@ -184,6 +189,7 @@ namespace VillageSample
                 var only=parts.Where(p=>p.Kind==kind && p.At==at).ToArray();
                 if (only.Length==0) gone=Gone(chosen,place,name,location(at));
                 else if (!Near(trade,at,main.At)) gone=$"{Start(chosen.Name(place,name))} at {location(at)} is not {around} of the {where}.";
+                else if (!SameFloor(only[0],main)) gone=$"{Start(chosen.Name(place,name))} at {location(at)} is on another floor than the {where}.";
                 return only;
             }
             string Pick(string place,Part[] fitting,string name,string none)
@@ -237,7 +243,7 @@ namespace VillageSample
             // An empty chest belongs to the station that it is closest to. A wood cutter has only their tool chest.
             var home=trade.Keeps.Any(o=>o.Place==trade.Place) ? main.At : places[trade.Supply];
             bool Elsewhere(Part p) => (trade.Owns ? mains : Array.Empty<Part>()).Concat(parts.Where(m=>m.Theirs))
-                .Any(m=>Near(trade,p.At,m.At) && Away(p.At,m.At)<=Trade.Around && Away(p.At,m.At)<Away(p.At,home));
+                .Any(m=>Near(trade,p,m) && Away(p.At,m.At)<=Trade.Around && Away(p.At,m.At)<Away(p.At,home));
             var roomy=stores.Where(p=>kept!=null || (Space(p)>=trade.Free && !used.Contains(p.At))).ToArray();
             problem??=Pick("store",roomy.Where(p=>kept!=null || p.Barred || !Elsewhere(p)).OrderBy(p=>!Clear(p)).ToArray(),"store chest",
                 $"The {where} has no other chest with {room} {around}."+

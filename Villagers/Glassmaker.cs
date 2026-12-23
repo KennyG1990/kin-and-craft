@@ -33,12 +33,7 @@ namespace VillageSample
         }
         GlassBatch glassBatch;
 
-        static bool FootingCell(IWorldAccessor world, BlockPos cell)
-        {
-            var map = world.BlockAccessor;
-            return map.GetChunkAtBlockPos(cell) != null && map.GetBlock(cell).Id == 0 &&
-                map.GetBlock(cell.UpCopy()).Id == 0 && map.GetBlock(cell.DownCopy()).SideSolid[BlockFacing.UP.Index];
-        }
+        static bool FootingCell(IWorldAccessor world, BlockPos cell) => Footing(world.BlockAccessor, cell);
 
         internal static bool ValidBloomery(IWorldAccessor world, BlockPos pos, IPlayer owner)
         {
@@ -180,6 +175,7 @@ namespace VillageSample
                     a.Gate = null;
                     a.Surveyed = false;
                     a.Crossings = 0;
+                    a.Face = null;
                     a.Returning = a.Intent.Offer.Verb != "walk" && !(a.Intent.Target=="bed" ? Adjacent(a.Site) : AtGlassSite(b, a.Intent.Target));
                     b.Last = 0;
                 }

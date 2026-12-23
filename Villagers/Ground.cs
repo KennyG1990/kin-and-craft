@@ -1,0 +1,155 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Vintagestory.API.Common;
+using Vintagestory.API.MathTools;
+using Vintagestory.API.Server;
+using Vintagestory.GameContent;
+
+namespace VillageSample
+{
+    public partial class Resident
+    {
+        // #167. Nothing to bump into, such as air, grass or flowers.
+        static bool Open(IBlockAccessor map,BlockPos p)
+        {
+            var block=map.GetBlock(p);
+            return block.Id==0 || block.EntityClass==null && !block.IsLiquid() && !map.GetBlock(p,BlockLayersAccess.Fluid).IsLiquid() &&
+                block.GetCollisionBoxes(map,p) is not {Length: >0};
+        }
+
+        // A clear cell with a floor. Someone can work there on what stands beside it.
+        internal static bool Footing(IBlockAccessor map,BlockPos p) => map.GetChunkAtBlockPos(p)!=null && Open(map,p) &&
+            Open(map,p.UpCopy()) && map.GetBlock(p.DownCopy()).SideSolid[BlockFacing.UP.Index];
+        bool Footing(BlockPos p) => Footing(World.BlockAccessor,p);
+
+        // An empty cell with a floor, to put something in.
+        bool Vacant(BlockPos p) => Footing(p) && World.BlockAccessor.GetBlock(p).Id==0;
+
+        // Reads the blocks for Ground. The same for everyone, and valid for as long as nothing changes.
+        static Ground GroundOf(IBlockAccessor map,int dimension)
+        {
+            var at=new BlockPos(dimension);
+            return new(c=>
+            {
+                at.Set(c.X,c.Y,c.Z);
+                var block=map.GetBlock(at);
+                if (block.Id==0) return new(true,float.NaN);
+                // Furniture. The game's own search gives chests, tables, chairs and roofs this cost.
+                if (block is BlockBed || block.GetTraversalCost(at,EnumAICreatureType.Humanoid)>=100) return new(false,float.NaN);
+                if (block.SideSolid[BlockFacing.UP.Index]) return new(false,1);
+                if (Open(map,at)) return new(true,float.NaN);
+                // Slabs, stairs and snow fill the cell from side to side. A chest or a fence doesn't.
+                bool stand=block.CanStep && (block.EntityClass==null || block is BlockMicroBlock or BlockFarmland);
+                var boxes=stand ? block.GetCollisionBoxes(map,at) : null;
+                return new(false,boxes is {Length: >0} && boxes.Any(b=>b.X1<=.01f && b.Z1<=.01f && b.X2>=.99f && b.Z2>=.99f && b.Y1<=.01f) ?
+                    boxes.Max(b=>b.Y2) : float.NaN);
+            });
+        }
+
+        static Cell At(BlockPos p) => new(p.X,p.Y,p.Z);
+        BlockPos At(Cell c) => new(c.X,c.Y,c.Z,Pos.Dimension);
+
+        // All ways from here. They stay in the village, or around these places if one of them is somewhere else.
+        (Ways Ways,Ground Ground) Look(IPlayer owner,BlockPos from,IEnumerable<BlockPos> places)
+        {
+            const int margin=48, limit=20000; // A village has 97 x 97 cells on one level.
+            var ground=GroundOf(World.BlockAccessor,from.dimension);
+            var start=At(from);
+            float level=ground.Feet(start);
+            if (float.IsNaN(level)) level=(float)Pos.Y; // In a doorway, for example.
+            var ends=places.Append(from).ToArray();
+            var centre=Membership.For((ICoreServerAPI)Api)?.Centre;
+            if (!ends.All(p=>SettlementLogic.InBounds(centre,p.dimension,p.X,p.Y,p.Z))) centre=null;
+            var (west,east,north,south)=(ends.Min(p=>p.X)-margin,ends.Max(p=>p.X)+margin,ends.Min(p=>p.Z)-margin,ends.Max(p=>p.Z)+margin);
+            bool Inside(Cell c) => centre!=null ? SettlementLogic.InBounds(centre,from.dimension,c.X,c.Y,c.Z) :
+                c.X>=west && c.X<=east && c.Z>=north && c.Z<=south;
+            IEnumerable<Ways.Link> Links(Cell c)
+            {
+                foreach (var dir in BlockFacing.HORIZONTALS)
+                {
+                    var side=new Cell(c.X+dir.Normali.X,c.Y,c.Z+dir.Normali.Z);
+                    if (!Inside(side)) continue;
+                    float here=c==start ? level : ground.Feet(c);
+                    if (ground.Step(c,here,dir.Normali.X,dir.Normali.Z) is { } next) yield return new(next);
+                    else if (Gate(ground,c,here,dir,owner) is { } gate) yield return new(At(gate.Exit),2,At(gate.At));
+                }
+            }
+            return (new(start,Links,limit),ground);
+        }
+
+        // The door on this side, if this villager may use it. It can be a step higher or lower, and so can its far side.
+        Passage Gate(Ground ground,Cell entry,float level,BlockFacing dir,IPlayer owner)
+        {
+            for (int up=-1;up<=1;up++)
+            {
+                var sill=new Cell(entry.X+dir.Normali.X,entry.Y+up,entry.Z+dir.Normali.Z);
+                var at=At(sill);
+                var door=World.BlockAccessor.GetBlockEntity(at)?.GetBehavior<BEBehaviorDoor>();
+                if (door==null || door.facingWhenClosed.Axis!=dir.Axis || !at.Equals(door.Pos)) continue;
+                float floor=ground.Sill(sill);
+                if (!(Math.Abs(floor-level)<=1) || ground.Step(sill,floor,-dir.Normali.X,-dir.Normali.Z)!=entry ||
+                    ground.Step(sill,floor,dir.Normali.X,dir.Normali.Z) is not { } exit) return null;
+                var gate=new Passage {Entry=At(entry),At=at,Exit=At(exit),Door=door,Direction=dir,
+                    Facing=door.facingWhenClosed,InitiallyOpen=door.Opened};
+                return AuthorizedDoor(gate,owner) ? gate : null;
+            }
+            return null;
+        }
+
+        // The level of someone who stands in this cell, or NaN.
+        float Level(BlockPos p) => GroundOf(World.BlockAccessor,p.dimension).Feet(At(p));
+
+        // The clear cells beside a station, where someone can work at it.
+        Cell[] Faces(BlockPos place) => BlockFacing.HORIZONTALS.Select(d=>place.AddCopy(d)).Where(Footing).Select(At).ToArray();
+
+        // How far it is to the nearest working face of each of these places. The others are left out.
+        Dictionary<BlockPos,int> SurveyFloor(IPlayer owner,IEnumerable<BlockPos> places)
+        {
+            var targets=places.ToArray();
+            var ways=Look(owner,Pos.AsBlockPos,targets).Ways;
+            var distance=new Dictionary<BlockPos,int>();
+            foreach (var place in targets)
+                if (ways.To(Faces(place)) is { } way) distance[At(way[^1].At)]=way[^1].Cost;
+            return distance;
+        }
+
+        // Every clear cell of the village that can be reached, and how far it is.
+        Dictionary<BlockPos,int> SurveyFloor(IPlayer owner,Site centre)
+        {
+            // A corner of the village keeps the search inside, also for somebody who stands just outside.
+            return Look(owner,Pos.AsBlockPos,new[] {new BlockPos(centre.X,centre.Y,centre.Z,centre.Dimension)}).Ways.Everywhere()
+                .Select(c=>(At:At(c.Key),c.Value)).Where(c=>Footing(c.At)).ToDictionary(c=>c.At,c=>c.Value);
+        }
+
+        // The first door on the way to a place, or to one side of it, and how far the whole way is. Null without a way.
+        (Passage Gate,int Length)? Survey(BlockPos site,BlockPos face,IPlayer owner)
+        {
+            var (ways,ground)=Look(owner,Pos.AsBlockPos,new[] {site});
+            var way=ways.To(face!=null ? new[] {At(face)} : Faces(site));
+            if (way==null) return null;
+            int n=way.ToList().FindIndex(stop=>stop.Door!=null);
+            if (n<1) return (null,way[^1].Cost);
+            var (entry,door)=(way[n-1].At,way[n].Door.Value);
+            float level=ground.Feet(entry);
+            return (Gate(ground,entry,float.IsNaN(level) ? (float)Pos.Y : level,
+                BlockFacing.FromNormal(new Vec3i(door.X-entry.X,0,door.Z-entry.Z)),owner),way[^1].Cost);
+        }
+
+        // The game's search may repeatedly aim through a corner where two solid blocks meet, and gives up on
+        // long ways. After a miss, walk from corner to corner of a way that was found here.
+        List<Vec3d> ClearApproach(BlockPos station,BlockPos face,IPlayer owner)
+        {
+            var (ways,ground)=Look(owner,Pos.AsBlockPos,new[] {station});
+            var way=ways.To(face!=null ? new[] {At(face)} : Faces(station));
+            if (way==null) return null;
+            var cells=Ways.Corners(way,ground.Feet);
+            // Someone close to the middle of their cell would only circle around it. On an edge there may be no
+            // floor in the middle at all.
+            if (cells.Count>1 && (float.IsNaN(ground.Feet(cells[0])) ||
+                Math.Pow(cells[0].X+.5-Pos.X,2)+Math.Pow(cells[0].Z+.5-Pos.Z,2)<.09)) cells.RemoveAt(0);
+            return cells.Select(c=>
+                new Vec3d(c.X+.5,At(c).InternalY+(float.IsNaN(ground.Feet(c)) ? 0 : ground.Feet(c)-c.Y),c.Z+.5)).ToList();
+        }
+    }
+}

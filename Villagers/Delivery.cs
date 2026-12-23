@@ -262,6 +262,7 @@ namespace VillageSample
                 a.Surveyed = false;
                 a.Replans = 0;
                 a.Crossings = 0;
+                a.Face = null;
             }
             bool near = Adjacent(target);
             var grind = d.Stage == "grind";

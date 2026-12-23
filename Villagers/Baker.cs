@@ -193,6 +193,7 @@ namespace VillageSample
                     a.Gate = null;
                     a.Surveyed = false;
                     a.Crossings = 0;
+                    a.Face = null;
                     a.Returning = a.Intent.Offer.Verb != "walk" && !(a.Intent.Target=="bed" ? Adjacent(a.Site) : AtBakerSite(b, a.Intent.Target));
                     b.Last = 0;
                 }

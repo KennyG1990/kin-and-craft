@@ -81,6 +81,16 @@ static class TradePlacesTests
             check(Find(door,oak.Select(p=>p.Kind=="forge" ? p with {At=move(p.At)} : p)).Problem?.Contains("no forge")==true,"a forge "+name+" is not used");
         check(Find(door with {Dimension=1},oak).Problem=="This village has no anvil." && Find(door,oak.Select(p=>p with {At=p.At with {Dimension=1}})).Places==null,"nor an anvil in another dimension");
         check(Is(Find(new Site(512049,9,512032,0),oak.Concat(Shop(OakAnvil with {X=OakAnvil.X+4,Y=9}))).Places,Shop(OakAnvil with {X=OakAnvil.X+4,Y=9})),"height counts when looking for the nearest");
+        // A slope is one workplace. Two floors are not, also in a house with low rooms or with a station on a step.
+        Part[] Up(int height,int roof) => oak.Select(p=>p.Kind=="chest" ? p with {At=p.At with {Y=p.At.Y+height}} : p.Kind=="anvil" ? p with {Roof=p.At.Y+roof} : p).ToArray();
+        foreach (var (height,roof,fits) in new[]{(3,int.MaxValue-9,true),(-3,2,true),(3,3,true),(3,2,false),(2,1,false),(4,int.MaxValue-9,false),(-4,9,false)})
+            check(Is(Find(door,Up(height,roof)).Places,Up(height,roof))==fits,$"chests {height} higher with a ceiling at {roof}: "+(fits ? "one workplace" : "another floor"));
+        var cellar=oak.Select(p=>p.Kind=="chest" ? p with {At=p.At with {Y=p.At.Y-3},Roof=p.At.Y-1} : p).ToArray();
+        check(Find(door,cellar).Problem.Contains("no chest"),"chests in the cellar belong to another floor");
+        Site high=OakAnvil with {X=OakAnvil.X+12,Y=OakAnvil.Y+3};
+        (Found,string Problem) Chose(int roof) => TradePlaces.Find(door,Trade.All["smith"],Up(0,roof).Append(new Part("chest",high,null,Supplies)),Where,new Chosen {["yard"]=high});
+        check(Chose(3).Problem==null && Chose(2).Problem=="The supply chest you chose at 512061/512032 is on another floor than the anvil at 512049/512032.","twelve blocks away and three up, if no ceiling is between them");
+        check(Is(Find(door,Up(3,2).Concat(Shop(OakAnvil with {X=OakAnvil.X+40}))).Places,far),"a whole workplace further away before one on two floors");
         // Exactly twelve blocks belongs to the workshop. One more does not.
         Site North(int z) => OakAnvil with {Z=OakAnvil.Z-z};
         check(Is(Find(door,Change(oak,"yard",p=>p with {At=North(12)})).Places,Change(oak,"yard",p=>p with {At=North(12)})) &&
@@ -110,7 +120,8 @@ static class TradePlacesTests
         check(Find(door,oak.Append(made)).Places["store"]==made.At,"hammers made earlier do not count as used");
         var next=new Part("anvil",new Site(512053,4,512028,0),"not empty");
         check(Find(door,oak.Append(next)).Problem.Contains("no other chest"),"a chest that stands closer to another anvil belongs there");
-        check(Is(Find(door,oak.Append(next with {At=next.At with {Y=5}})).Places,oak),"but not to an anvil upstairs");
+        check(Find(door,oak.Append(next with {At=next.At with {Y=7}})).Problem.Contains("no other chest"),"also when that anvil stands on a slope");
+        check(Is(Find(door,oak.Append(next with {At=next.At with {Y=8}})).Places,oak),"but not to an anvil upstairs");
 
         // A closer look can refuse a workshop. Then the next one is tried, and both reasons are given.
         var asked=new List<Site>();
@@ -212,8 +223,14 @@ static class TradePlacesTests
                 var busy=shop.Select((p,n)=>n==i ? p with {Busy="locked"} : p).ToArray();
                 check(Look(busy).Problem.EndsWith("is locked.") && Look(far.Concat(busy)).Found.Places.Values.All(p=>far.Any(f=>f.At==p)),duty+" passes over a locked "+shop[i].Kind);
                 if (i==0) continue;
-                var up=shop.Select((p,n)=>n==i ? p with {At=p.At with {Y=p.At.Y+1}} : p).ToArray();
-                check(Look(up).Found==null,duty+" stays on the same floor as the "+shop[i].Kind);
+                Part[] Moved(int climb)=>shop.Select((p,n)=>n==i ? p with {At=p.At with {Y=p.At.Y+climb}} : p).ToArray();
+                foreach (int climb in new[] {trade.Climb,-trade.Climb})
+                {
+                    // It is not further away than the reach in all.
+                    if (Math.Abs(shop[i].At.X-main.X)+Math.Abs(shop[i].At.Z-main.Z)+trade.Climb<=trade.Reach)
+                        check(Look(Moved(climb)).Found!=null,$"{duty} uses the {shop[i].Kind} {climb} up");
+                    check(Look(Moved(climb+Math.Sign(climb))).Found==null,$"{duty} does not go further up or down to the {shop[i].Kind}");
+                }
             }
             check(Look(shop.Select(p=>p==stores ? p with {Goods=Empty.Skip(17-trade.Free).ToArray()} : p)).Problem.Contains("no other chest"),duty+" needs room in the store");
             check(Look(shop.Select(p=>p==stores ? p with {Goods=Empty.Take(trade.Free).ToArray()} : p)).Found!=null,duty+" needs no more room than that");
@@ -283,7 +300,7 @@ static class TradePlacesTests
             "says that the only supplies are in the chosen store");
         var away=kitchen[2] with {At=shelf with {X=shelf.X+20}};
         check(Store(away.At,kitchen.Append(away)).Problem==
-            $"The store chest you chose at {Where(away.At)} is not within 12 blocks on the same floor of the firepit at {Where(main)}.","says that a chosen chest is too far away");
+            $"The store chest you chose at {Where(away.At)} is not within 12 blocks and 3 up or down of the firepit at {Where(main)}.","says that a chosen chest is too far away");
         var twin=kitchen[1] with {At=supplies with {Z=supplies.Z+1}};
         var kept=Store(supplies,kitchen.Append(twin)).Found;
         check(kept.Places["store"]==supplies && kept.Places["supply"]==twin.At,"supplies come from another chest than the chosen store");

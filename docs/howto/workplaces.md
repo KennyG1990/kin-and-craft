@@ -21,11 +21,15 @@ of the chest. Each one must be a single stack.
 | `cook` | Firepit | Fired clay pot, empty fired bowl, 4 spelt grain, 3 firewood, firestarter | 2 |
 | `baker` | Clay oven | 1 spelt flour, 4 firewood, firestarter, bucket with a litre of water ([or a reserve](bakery.md)) | 1 |
 
-Everything except a tree must be within 12 blocks on the same floor. The store is a different chest. One
+Everything except a tree must be within 12 blocks, and at most 3 higher or lower. Chests on another floor of a house do
+not count. The store is a different chest. One
 that holds nothing, or only earlier products of the trade, comes first. One that stands closer to someone
-else's station is left alone. Villagers see about 27 blocks of
-open ground around them, and do not see a way over steps yet
-([#156](https://github.com/KennyG1990/vs-villagers/issues/156)).
+else's station is left alone.
+
+Villagers find every place in their village that they can walk to. The village reaches 48 blocks from its
+centre. They go up and down stairs, slabs and single blocks, and through doors that you may use. They need
+two free blocks of height, and one more where they step up. They do not climb ladders or two blocks at once,
+and do not walk over fences, furniture, beds or water. Tall grass and flowers are never in their way.
 
 An order is refused while something there is locked, open, burning, not empty, out of reach on foot, or
 part of another villager's running order. Nothing is moved and the previous order stays as it was.
@@ -63,6 +67,7 @@ select for each order.
 anything, checks the delivery, and then checks that the next order is refused with what has run out.
 `tests/live/smith.py` has two smiths and two workshops, and checks that neither uses the other's.
 `tests/live/village.py` puts seven villagers with six trades to work in one village at the same time.
+`tests/live/walk.py` lets a wood cutter live 80 blocks from work, with stairs, a slab and a door on the way.
 
 ```powershell
 $env:VS_EDITOR_HOME = 'the published stable editor'

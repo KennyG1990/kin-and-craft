@@ -328,12 +328,13 @@ namespace VillageSample
                 Read("unsettled") != "" || Adjacent(a.Site))
                 return false;
             var p = Pos.AsBlockPos;
-            if (Math.Abs(Pos.Y - p.Y) >= .05) return false;
-            bool clear = Footing(p);
-            bool doorway = gate is { Crossing: true } && p.Equals(gate.At) &&
+            bool clear = Math.Abs(Pos.Y - Level(p)) < .05;
+            bool doorway = gate is { Crossing: true } && InDoorway(gate) &&
+                Math.Abs(Pos.Y - GroundOf(World.BlockAccessor, p.dimension).Sill(At(gate.At))) < .05 &&
                 ReferenceEquals(Vintagestory.GameContent.BlockBehaviorDoor.getDoorAt(World, gate.At), gate.Door) &&
-                gate.Door.Opened && World.BlockAccessor.GetBlock(gate.At.DownCopy()).SideSolid[BlockFacing.UP.Index];
+                gate.Door.Opened;
             if (!clear && !doorway) return false;
+            if (doorway) p = gate.At;
             position = new Site(p.X, p.Y, p.Z, p.dimension);
             return true;
         }
@@ -349,6 +350,7 @@ namespace VillageSample
             a.Gate = null;
             a.Surveyed = false;
             a.Crossings = 0;
+            a.Face = null;
             a.Replans = 0;
             if (a.RouteStops < 3 && MeasuredStopPosition(a, gate, out var position))
             {
@@ -383,7 +385,7 @@ namespace VillageSample
             {
                 Halt();
                 var p=Pos.AsBlockPos;
-                if ((p.Equals(gate.Entry) || (gate.Crossing && p.Equals(gate.Exit)) || p.Equals(gate.At)))
+                if ((p.Equals(gate.Entry) || (gate.Crossing && p.Equals(gate.Exit)) || InDoorway(gate)))
                 {
                     var step=a.Intent;
                     a.Terminal=true;

@@ -116,6 +116,9 @@ namespace VillageSample
         }
         static Site Place(BlockPos p) => new Site(p.X, p.Y, p.Z, p.dimension);
 
+        // The middle of the village, once there is one.
+        internal Site Centre { get { try { return Read()?.Centre; } catch (Exception) { return null; } } }
+
         Register Read()
         {
             var raw = save.GetData(Key);
@@ -297,8 +300,7 @@ namespace VillageSample
             bool Clear(BlockPos cell) => map.GetChunkAtBlockPos(cell) != null && map.GetBlock(cell).Id==0;
             bool Approach(BlockPos cell) => BlockFacing.HORIZONTALS.Any(side => {
                 var next = cell.AddCopy(side);
-                return Clear(next) && Clear(next.UpCopy()) && Allowed(next) &&
-                    map.GetBlock(next.DownCopy()).SideSolid[BlockFacing.UP.Index];
+                return Resident.Footing(map,next) && Allowed(next);
             });
             return Allowed(foot) && map.GetBlock(foot).Code.ToString() == code.Replace("-head-", "-feet-") &&
                 Clear(p.UpCopy()) && Clear(foot.UpCopy()) && (Approach(p) || Approach(foot));

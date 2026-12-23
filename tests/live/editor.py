@@ -393,7 +393,8 @@ class Session:
             except AssertionError as problem:
                 if not problem.refused or not tries:
                     raise
-                print("  Looking again. The player saw", json.dumps(self.api("player"))[:400], flush=True)
+                at = self.api("player")  # Its lookingAt stays empty as long as nobody plays in the view of the editor.
+                print("  Looking again. The player stands and looks", at["shown"], at["yaw"], at["pitch"], flush=True)
 
     def photo(self, name):
         call = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",

@@ -23,46 +23,6 @@ namespace VillageSample
 
     public partial class Resident
     {
-        // Observable floor distances only. A threshold that this resident cannot operate is
-        // not an exit. The native traverser and door checks validate each physical journey.
-        // It ends once every target is found. Without targets it covers all it can.
-        Dictionary<BlockPos,int> SurveyFloor(IPlayer owner,IEnumerable<BlockPos> targets=null,BlockPos from=null)
-        {
-            var start=from ?? Pos.AsBlockPos;
-            var distance=new Dictionary<BlockPos,int>();
-            var queue=new PriorityQueue<(BlockPos Cell,int Cost),int>();
-            var missing=targets?.ToHashSet();
-            distance[start]=0;
-            queue.Enqueue((start,0),0);
-            while (queue.Count>0 && distance.Count<1536 && missing?.Count!=0)
-            {
-                var (cell,cost)=queue.Dequeue();
-                if (cost>distance[cell]) continue;
-                foreach (var dir in BlockFacing.HORIZONTALS)
-                {
-                    var next=cell.AddCopy(dir);
-                    missing?.Remove(next);
-                    int steps=1;
-                    if (!Footing(next))
-                    {
-                        var door=World.BlockAccessor.GetBlockEntity(next)?.GetBehavior<BEBehaviorDoor>();
-                        if (door==null || door.facingWhenClosed.Axis!=dir.Axis) continue;
-                        var exit=next.AddCopy(dir);
-                        var crossing=new Passage {Entry=cell,At=next,Exit=exit,Door=door,Direction=dir,
-                            Facing=door.facingWhenClosed,InitiallyOpen=door.Opened};
-                        if (!AuthorizedDoor(crossing,owner)) continue;
-                        steps=2;
-                        next=exit;
-                    }
-                    int nextCost=cost+steps;
-                    if (distance.TryGetValue(next,out int old) && old<=nextCost) continue;
-                    distance[next]=nextCost;
-                    queue.Enqueue((next,nextCost),nextCost);
-                }
-            }
-            return distance;
-        }
-
         void SurveyTrade(Execution a,IPlayer owner,string[] sites,System.Func<string,BlockPos> resolve)
         {
             var service=Membership.For((ICoreServerAPI)Api);
@@ -137,7 +97,7 @@ namespace VillageSample
                 throw new InvalidOperationException("Bed or agreement changed.");
             if (a.Intent.Offer.Verb=="walk" || a.Returning)
             {
-                if (MountedOn!=null || a.Time>70) throw new InvalidOperationException("Cannot reach assigned bed.");
+                if (MountedOn!=null || a.Time>70+a.Length) throw new InvalidOperationException("Cannot reach assigned bed.");
                 Write("activity","Walking to bed");
                 if (PassageStep(a,owner,dt)) return true;
                 if (!Adjacent(a.Site)) { Approach(a.Site,dt); return true; }

@@ -83,8 +83,6 @@ namespace VillageSample
         (TradeBatch, BlockPos, string) PlanArborist(Trade trade, IPlayer owner, Site centre, Chosen chosen)
         {
             ArboristBatch batch = null;
-            var floor = SurveyFloor(owner);
-            var around = new Dictionary<BlockPos, Dictionary<BlockPos, int>>(); // What is in sight of each tool chest.
             Search(trade, owner, centre, chosen, at =>
             {
                 var b = new ArboristBatch { Stage = "equip", Slots = at.Slots, ToolsPos = Block(at.Places["tools"]),
@@ -98,22 +96,10 @@ namespace VillageSample
                     "It is part of a building");
                 VerifyArborist(b.Store.Count(s => s.Empty) >= trade.Fell(b.WoodBlocks).Free,
                     "Store needs free slots for harvested timber");
-                // They look around again at every stop, so each one must be in sight of the next.
-                if (!around.TryGetValue(b.ToolsPos, out var seen)) around[b.ToolsPos] = seen = SurveyFrom(owner, floor, b.ToolsPos);
-                VerifyArborist(Beside(seen, b.TreePos) && Beside(seen, b.StorePos) &&
-                    Beside(SurveyFrom(owner, floor, b.TreePos, b.ToolsPos), b.ToolsPos),
-                    "It is too far to walk from the chests");
                 batch = b;
             });
             return (batch, batch.TreePos, "Timber harvest ordered.");
         }
-
-        static bool Beside(Dictionary<BlockPos, int> floor, BlockPos at) => BlockFacing.HORIZONTALS.Any(f => floor.ContainsKey(at.AddCopy(f)));
-
-        // What someone who works at this place can walk to.
-        Dictionary<BlockPos, int> SurveyFrom(IPlayer owner, Dictionary<BlockPos, int> floor, BlockPos at, params BlockPos[] targets) =>
-            BlockFacing.HORIZONTALS.Select(f => at.AddCopy(f)).FirstOrDefault(floor.ContainsKey) is { } stand ?
-                SurveyFloor(owner, targets.Length > 0 ? targets : null, stand) : new();
 
         // How many trunk blocks fall with the one at this place.
         int TrunkSize(BlockPos at) => World.GetItem(new AssetLocation("game:axe-felling-copper")) is ItemAxe axe ?
@@ -175,6 +161,7 @@ namespace VillageSample
                     a.Gate = null;
                     a.Surveyed = false;
                     a.Crossings = 0;
+                    a.Face = null;
                     a.Returning = a.Intent.Offer.Verb != "walk" && !(a.Intent.Target=="bed" ? Adjacent(a.Site) : Adjacent(a.Site) && Footing(Pos.AsBlockPos));
                     b.Last = 0;
                 }

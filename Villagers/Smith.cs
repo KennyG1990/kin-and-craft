@@ -78,8 +78,9 @@ namespace VillageSample
 
         (Site Face,Site Aisle) ForgeStand(SmithBatch b,IPlayer owner)
         {
-            var floor=SurveyFloor(owner);
-            return SmithShop.Stand(b.Places["forge"],b.Places["anvil"],c=>floor.ContainsKey(Block(c)));
+            var forge=Block(b.Places["forge"]);
+            var ways=Look(owner,Pos.AsBlockPos,new[] {forge}).Ways;
+            return SmithShop.Stand(b.Places["forge"],b.Places["anvil"],c=>Footing(Block(c)) && ways.To(At(Block(c)))!=null);
         }
 
         // They carry their own tools from one order to the next, and need no others then.
@@ -151,6 +152,7 @@ namespace VillageSample
                     a.Gate=null;
                     a.Surveyed=false;
                     a.Crossings=0;
+                    a.Face=null;
                     a.Returning=a.Intent.Offer.Verb!="walk" && !(Adjacent(a.Site) && (a.Intent.Target=="bed" || SmithFooting(Pos.AsBlockPos)));
                     b.Last=0;
                     b.Aisle=b.Face=null;

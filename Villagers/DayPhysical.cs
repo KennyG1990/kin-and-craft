@@ -93,8 +93,8 @@ namespace VillageSample
             if (step.Verb=="walk")
             {
                 if (MountedOn!=null) return Refuse("Still mounted");
-                if (dayTime>24) return Refuse("No route to destination");
                 dayRoute ??= new PassageRoute { Site=at.Copy() };
+                if (dayTime>24+dayRoute.Length) return Refuse("No route to destination");
                 dayRoute.Time=dayTime;
                 // Finish the crossing before accepting adjacency on the far side.
                 if (PassageStep(dayRoute,owner,dt,step.Token,reason=>Refuse(reason),peers,

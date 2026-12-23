@@ -103,9 +103,7 @@ namespace VillageSample
         static (BlockPos Rim, BlockPos Stand)? FindKilnStand(IWorldAccessor world, BlockPos pos, System.Func<BlockPos, bool> reached = null)
         {
             var map = world.BlockAccessor;
-            bool Walkable(BlockPos cell) =>
-                map.GetChunkAtBlockPos(cell) != null && map.GetBlock(cell).Id == 0 &&
-                map.GetBlock(cell.UpCopy()).Id == 0 && map.GetBlock(cell.DownCopy()).SideSolid[BlockFacing.UP.Index];
+            bool Walkable(BlockPos cell) => Footing(map, cell);
             foreach (var face in BlockFacing.HORIZONTALS)
             {
                 var rim = pos.UpCopy().AddCopy(face);
@@ -144,7 +142,7 @@ namespace VillageSample
             VerifyPotter(ClayNextLayerMethod != null && ClayRemoveMethod != null && ClayAddMethod != null && KilnStageField != null,
                 "Clayforming or pit kiln API changed");
             PotterBatch batch = null;
-            var floor = SurveyFloor(owner);
+            var floor = SurveyFloor(owner, centre);
             Search(trade, owner, centre, chosen, at =>
             {
                 var b = new PotterBatch { Stage = "gather", Slots = at.Slots, SupplyPos = Block(at.Places["supply"]),
@@ -158,7 +156,7 @@ namespace VillageSample
                 VerifyPotter(starter.StackSize == 1, "Place a single firestarter");
                 b.StartDurability = starter.Itemstack.Collectible.GetRemainingDurability(starter.Itemstack);
                 VerifyPotter(World.Claims.TestAccess(owner, b.BenchPos, EnumBlockAccessFlags.BuildOrBreak) == EnumWorldAccessResponse.Granted &&
-                    Footing(b.BenchPos) && World.BlockAccessor.GetBlockEntity(b.BenchPos) == null,
+                    Vacant(b.BenchPos) && World.BlockAccessor.GetBlockEntity(b.BenchPos) == null,
                     "Choose a clear clayforming surface with standing room");
                 VerifyPotter(ValidKilnPit(World, b.KilnPos, owner), "Invalid pit kiln site");
                 (b.KilnRimPos, b.KilnStandPos) = FindKilnStand(World, b.KilnPos, floor.ContainsKey) ??
@@ -226,6 +224,7 @@ namespace VillageSample
                     a.Gate = null;
                     a.Surveyed = false;
                     a.Crossings = 0;
+                    a.Face = null;
                     a.Returning = a.Intent.Offer.Verb != "walk" && !(a.Intent.Target=="bed" ? Adjacent(a.Site) : AtPotterSite(b, a.Intent.Target));
                     b.Last = 0;
                 }

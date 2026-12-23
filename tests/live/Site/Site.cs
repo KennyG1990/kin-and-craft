@@ -28,10 +28,11 @@ namespace VillageTestSite
             if (!name.StartsWith("vs-live-test-", StringComparison.Ordinal) ||
                 name != Environment.GetEnvironmentVariable("VSLIVE_TEST_WORLD") || api.World.AllOnlinePlayers.Length != 1)
                 return TextCommandResult.Error("Only for a disposable test world.");
+            var player = api.World.AllOnlinePlayers[0];
             return op switch
             {
                 "build" => Build(api.World),
-                "plant" => Plant(api.World),
+                "plant" => Plant(api.World, tree),
                 "clear" => Clear(api.World),
                 "smithy" => Bed(api.World) ?? Smithy(api.World, new BlockPos(512076, 3, 512021, 0), (x, z) => (x, z), true),
                 // The same workshop somewhere else and turned a quarter, and a bed for someone else.
@@ -41,9 +42,13 @@ namespace VillageTestSite
                     Stock(api.World, new BlockPos(512077, 3, 512021, 0), "hammer-copper:1 stick:1") ?? TextCommandResult.Success("Site ready."),
                 "cook" or "baker" or "potter" or "glass" => Bed(api.World) ?? Workplace(api.World, op),
                 "village" => Village(api.World),
+                "hills" => Hills(api.World, player),
+                "floors" => Floors(api.World),
+                "hole" => Hole(api.World),
+                "time" => Time(api.World, player),
                 "wall" => Wall(api.World, true),
                 "open" => Wall(api.World, false),
-                _ => TextCommandResult.Error("Use build, plant, clear, smithy, second, restock, cook, baker, potter, glass, village, wall or open.")
+                _ => TextCommandResult.Error("Use build, plant, clear, smithy, second, restock, cook, baker, potter, glass, village, hills, floors, hole, time, wall or open.")
             };
         }
 
@@ -52,7 +57,88 @@ namespace VillageTestSite
         static TextCommandResult Woods(IWorldAccessor world)
         {
             var plan = new List<(BlockPos, string)> { (tools, "chest-south"), (store, "chest-south") };
-            return Place(world, plan, true) ?? Stock(world, tools, "axe-felling-copper:1") ?? Plant(world);
+            return Place(world, plan, true) ?? Stock(world, tools, "axe-felling-copper:1") ?? Plant(world, tree);
+        }
+
+        // #156. The bed of a wood cutter is 80 blocks from work. The tools are on a mound with stairs, the tree grows
+        // behind a wall with a door, and the store stands on a platform behind a slab. There is another axe on a
+        // pillar, too high to climb. The player stands south of the door.
+        static TextCommandResult Hills(IWorldAccessor world, IPlayer player)
+        {
+            static IEnumerable<(BlockPos, string)> Fill(int x1, int x2, int y1, int y2, int z1, int z2) =>
+                from x in Enumerable.Range(x1, x2 - x1 + 1) from y in Enumerable.Range(y1, y2 - y1 + 1) from z in Enumerable.Range(z1, z2 - z1 + 1)
+                select (new BlockPos(512000 + x, y, 512000 + z, 0), "cobblestone-granite");
+            BlockPos At(int x, int y, int z) => new(512000 + x, y, 512000 + z, 0);
+            var door = At(95, 3, 16);
+            var plan = Fill(100, 104, 3, 4, 19, 23).Concat(Fill(90, 110, 3, 5, 16, 16).Where(p => p.Item1.X != door.X || p.Item1.Y == 5))
+                .Concat(Fill(107, 109, 3, 3, 25, 27)).Concat(Fill(94, 94, 3, 4, 24, 24)).ToList();
+            plan.Add((At(99, 3, 21), "cobblestonestairs-granite-up-east-free"));
+            plan.Add((At(106, 3, 26), "cobblestoneslab-granite-down-free"));
+            plan.Add((At(102, 5, 21), "chest-south"));
+            plan.Add((At(108, 4, 26), "chest-south"));
+            plan.Add((At(94, 5, 24), "chest-south"));
+            var problem = Bed(world, At(24, 3, 21)) ?? Place(world, plan, false) ?? Stock(world, At(102, 5, 21), "axe-felling-copper:1") ??
+                Stock(world, At(94, 5, 24), "axe-felling-copper:1");
+            if (problem != null) return problem;
+            var block = world.GetBlock(new AssetLocation("game", "door-solid-oak"));
+            string failure = "";
+            if (block == null || !block.TryPlaceBlock(world, player, new ItemStack(block), new BlockSelection
+                    { Position = door, Face = BlockFacing.UP, HitPosition = new Vec3d(.5, 0, .5) }, ref failure))
+                return TextCommandResult.Error("No door. " + failure);
+            var placed = world.BlockAccessor.GetBlockEntity(door)?.GetBehavior<BEBehaviorDoor>();
+            if (placed?.facingWhenClosed.Axis != EnumAxis.Z) return TextCommandResult.Error("The door faces " + placed?.facingWhenClosed);
+            // #167. Tall grass and flowers all around the tools, the store and the bed.
+            foreach (var place in new[] { At(102, 5, 21), At(108, 4, 26), At(24, 3, 21), At(24, 3, 22) })
+                foreach (var face in BlockFacing.HORIZONTALS)
+                    if (world.BlockAccessor.GetBlock(place.AddCopy(face)).Id == 0)
+                        world.BlockAccessor.SetBlock(world.GetBlock(new AssetLocation("game", face.Axis == EnumAxis.X ?
+                            "tallgrass-tall-free" : "flower-cornflower-free")).Id, place.AddCopy(face));
+            return Plant(world, At(102, 3, 12));
+        }
+
+        // #156. A firepit under a floor with low rooms, 2 blocks high. Stairs lead up. The chests upstairs are closer
+        // to the firepit than the ones outside.
+        static TextCommandResult Floors(IWorldAccessor world)
+        {
+            BlockPos At(int x, int y, int z) => new(512000 + x, y, 512000 + z, 0);
+            var plan = (from x in Enumerable.Range(80, 5) from z in Enumerable.Range(38, 5) select (At(x, 5, z), "cobblestone-granite"))
+                .Concat(new[] { At(78, 3, 40), At(79, 3, 40), At(79, 4, 40) }.Select(p => (p, "cobblestone-granite")))
+                .Append((At(82, 3, 40), "firepit-cold")).ToList();
+            var chests = new[] { At(82, 6, 41), At(83, 6, 41), At(82, 3, 45), At(84, 3, 45) };
+            plan.AddRange(chests.Select(p => (p, "chest-south")));
+            const string goods = "firestarter:1 grain-spelt:6 firewood:5 bowl-blue-fired:1 claypot-blue-fired:1";
+            return Bed(world, At(72, 3, 40)) ?? Place(world, plan, false) ?? Stock(world, chests[0], goods) ?? Stock(world, chests[2], goods) ??
+                TextCommandResult.Success("Site ready.");
+        }
+
+        // No ceiling above the firepit any more.
+        static TextCommandResult Hole(IWorldAccessor world)
+        {
+            world.BlockAccessor.SetBlock(0, new BlockPos(512082, 5, 512040, 0));
+            return TextCommandResult.Success("Site ready.");
+        }
+
+        // How long one villager needs to find the ways to work, and to see the whole village.
+        static TextCommandResult Time(IWorldAccessor world, IPlayer player)
+        {
+            var who = ((ICoreServerAPI)world.Api).World.LoadedEntities.Values.First(e => e.Alive && e.GetType().Name == "Resident");
+            var surveys = who.GetType().GetMethods(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .Where(m => m.Name == "SurveyFloor").ToDictionary(m => m.GetParameters()[1].ParameterType.Name == "Site" ? "village" : "work");
+            var here = who.Pos.AsBlockPos;
+            var centre = surveys["village"].GetParameters()[1].ParameterType.GetConstructors().First(c => c.GetParameters().Length == 4)
+                .Invoke(new object[] { 512064, 3, 512018, 0 });
+            BlockPos At(int x, int y, int z) => new(512000 + x, y, 512000 + z, 0);
+            string Measure(string name, string kind, object target, int times)
+            {
+                object found = null;
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                for (int n = 0; n < times; n++) found = surveys[kind].Invoke(who, new[] { player, target });
+                return $"{name} {clock.Elapsed.TotalMilliseconds / times:0.00} ms, {((System.Collections.ICollection)found).Count} found";
+            }
+            var work = new[] { At(102, 5, 21), At(102, 3, 12), At(108, 4, 26), At(24, 3, 21) };
+            return TextCommandResult.Success($"From {here.X - 512000}, {here.Y}, {here.Z - 512000}: " + string.Join(". ",
+                Measure("work", "work", work, 10), Measure("one place that is too high", "work", new[] { At(94, 5, 24) }, 10),
+                Measure("village", "village", centre, 3)) + ".");
         }
 
         // Seven beds in a row, with two smithies, the four other workshops and the wood cutter's chests around them.
@@ -155,7 +241,7 @@ namespace VillageTestSite
         }
 
         // Four logs with leaves around the top two.
-        static TextCommandResult Plant(IWorldAccessor world)
+        static TextCommandResult Plant(IWorldAccessor world, BlockPos tree)
         {
             var plan = new List<(BlockPos, string)>();
             for (int y = 0; y < 5; y++)

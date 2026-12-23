@@ -63,7 +63,7 @@ namespace VillageSample
             var running=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>!ReferenceEquals(r,this) && r.Alive)
                 .SelectMany(r=>r.HeldPlaces()).Select(Spot).ToHashSet();
             var others=Membership.For(api)?.Others(Read("identity")) ?? new();
-            var floor=SurveyFloor(owner);
+            var floor=SurveyFloor(owner,centre);
             string Shut(BlockPos p) => running.Contains(Spot(p)) ? "in use by another villager" :
                 !MayHandle(World,p,owner) || ReservedMill(p) ? "locked or not yours to use" : null;
             bool Inside(BlockPos p) => SettlementLogic.InBounds(centre,p.dimension,p.X,p.Y,p.Z);
@@ -73,10 +73,20 @@ namespace VillageSample
             double Walk(BlockPos p) => BlockFacing.HORIZONTALS.Min(d=>floor.GetValueOrDefault(p.AddCopy(d),int.MaxValue));
             bool Reached(BlockPos p) => BlockFacing.HORIZONTALS.Any(d=>floor.ContainsKey(p.AddCopy(d)));
 
+            // The first ceiling above something. A roof over the tools says nothing about a tree further up the hill.
+            int Roof(BlockPos p)
+            {
+                if (trade.Kind!="tree")
+                    for (var up=p.UpCopy();up.Y<=p.Y+trade.Climb;up.Up())
+                        if (World.BlockAccessor.GetBlock(up) is var b && (b.SideSolid[BlockFacing.UP.Index] || b.SideSolid[BlockFacing.DOWN.Index]) &&
+                            b.BlockMaterial!=EnumBlockMaterial.Leaves) return up.Y;
+                return int.MaxValue;
+            }
+
             // #159. Someone else works there, or this villager could never use it.
             Part Main(BlockPos p,string busy,Trade order=null) =>
                 others.TryGetValue(Spot(p),out var who) ? new(trade.Kind,Spot(p),"the workplace of "+who.Name,Barred:true,Theirs:true) :
-                Shut(p) is { } shut ? new(trade.Kind,Spot(p),shut,Barred:true) : new(trade.Kind,Spot(p),busy,Order:order);
+                Shut(p) is { } shut ? new(trade.Kind,Spot(p),shut,Barred:true) : new(trade.Kind,Spot(p),busy,Order:order,Roof:Roof(p));
 
             var seen=SettlementScan.Stations(api,centre).Select(s=>(At:Spot(s.At),s.Entity,Kind:StationKind(s.Entity)))
                 .Where(s=>s.Kind=="chest" || s.Kind==trade.Kind || trade.Stations.Any(t=>t.Kind==s.Kind)).ToArray();
@@ -93,7 +103,7 @@ namespace VillageSample
                 foreach (var pit in mains)
                     parts.AddRange(Best(floor.Keys.Where(c=>IsBench(c,pit)),8,
                             c=>Crowd(c)*1000+Math.Abs(c.X-pit.X)+Math.Abs(c.Z-pit.Z))
-                        .Where(c=>!parts.Any(p=>p.At==Spot(c))).Select(c=>new Part("floor",Spot(c),Shut(c),null,Crowd(c))).ToArray());
+                        .Where(c=>!parts.Any(p=>p.At==Spot(c))).Select(c=>new Part("floor",Spot(c),Shut(c),null,Crowd(c),Roof:Roof(c))).ToArray());
 
             parts.AddRange(seen.Where(s=>chosen.Contains(s.At) || mains.Any(m=>TradePlaces.Near(trade,s.At,m))).Select(s=>
             {
@@ -104,13 +114,13 @@ namespace VillageSample
                 bool taken=others.TryGetValue(s.At,out var who) && !(s.Kind=="chest" && chosen.Contains(s.At));
                 string never=taken ? (s.Kind==trade.Kind ? "the workplace of " : "part of the workplace of ")+who.Name :
                     Shut(p) ?? (!open && s.Kind=="chest" && Storehouse(World,p,owner)==null ? "a kind that villagers cannot use yet" :
-                    Reached(p) ? null : "out of reach. It may be too far away, or behind a wall or a step");
+                    Reached(p) ? null : "out of reach. Something may stand in the way, or it is too high to climb");
                 return new Part(s.Kind,s.At,never ?? (open ? "open" : StationBusy(World,s.Entity)),
-                    s.Kind=="chest" ? box.Select(Stocked).ToArray() : null,Barred:never!=null,Theirs:taken && s.Kind!="chest");
+                    s.Kind=="chest" ? box.Select(Stocked).ToArray() : null,Barred:never!=null,Theirs:taken && s.Kind!="chest",Roof:Roof(p));
             }));
             // Stations of other trades matter too, because chests stand around them.
             parts.AddRange(others.Where(o=>o.Value.Kind!="chest" && !parts.Any(p=>p.At==o.Key))
-                .Select(o=>new Part(o.Value.Kind,o.Key,"part of the workplace of "+o.Value.Name,Barred:true,Theirs:true)).ToArray());
+                .Select(o=>new Part(o.Value.Kind,o.Key,"part of the workplace of "+o.Value.Name,Barred:true,Theirs:true,Roof:Roof(Block(o.Key)))).ToArray());
             return parts.ToArray();
         }
 
@@ -119,7 +129,7 @@ namespace VillageSample
 
         // Clear floor to form clay on, away from the fire. The pit is given by the cell above it.
         bool IsBench(BlockPos cell,Site pit) => TradePlaces.Near(Trade.All["potter"],Spot(cell),pit) &&
-            Math.Abs(cell.X-pit.X)+Math.Abs(cell.Z-pit.Z)>2 && Footing(cell) && Crowd(cell)<4;
+            Math.Abs(cell.X-pit.X)+Math.Abs(cell.Z-pit.Z)>2 && Vacant(cell) && Crowd(cell)<4;
 
         // The places of the last order. Its note may call them something else.
         IReadOnlyDictionary<string,Site> searched;
@@ -202,7 +212,7 @@ namespace VillageSample
             }
             // They look at the pit to choose it, or anywhere. So a floor counts only if the villager can work there.
             else if (duty=="potter" && pit!=null && look.Face==BlockFacing.UP && IsBench(above,chosen["kiln"]) &&
-                SurveyFloor(who).ContainsKey(above)) chosen["bench"]=Spot(above);
+                Look(who,Pos.AsBlockPos,new[] {above}).Ways.To(At(above))!=null) chosen["bench"]=Spot(above);
             else if (duty=="glass" && look.Face==BlockFacing.UP && above.Equals(LastBloomery())) Pick(above);
             else if (duty=="glass" && StationKind(map.GetBlockEntity(p.DownCopy()))=="bloomery") Pick(p.DownCopy());
             else if (StationKind(map.GetBlockEntity(p))==trade.Kind) Pick(p);

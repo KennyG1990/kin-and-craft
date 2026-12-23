@@ -158,7 +158,7 @@ namespace VillageSample
                     return;
                 }
                 ambientTravelTime += dt;
-                if (ambientTravelTime > 30f || ambientRoute == null)
+                if (ambientTravelTime > 30f + (ambientRoute?.Length ?? 0) || ambientRoute == null)
                 {
                     CancelAmbientMove();
                     return;
