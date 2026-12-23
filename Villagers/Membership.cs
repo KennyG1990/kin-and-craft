@@ -86,10 +86,12 @@ namespace VillageSample
         internal static Membership For(ICoreServerAPI api)
         {
             var game = api.WorldManager.SaveGame;
-            if (game == null || game.WorldName != Environment.GetEnvironmentVariable("VSLIVE_TEST_WORLD") ||
-                !game.WorldName.StartsWith("vs-live-test-", StringComparison.Ordinal)) return null;
-            return open.GetValue(game, key => new Membership(api, key));
+            return Allowed(game) ? open.GetValue(game, key => new Membership(api, key)) : null;
         }
+
+        internal static bool Allowed(ISaveGame game) => game != null &&
+            game.WorldName == Environment.GetEnvironmentVariable("VSLIVE_TEST_WORLD") &&
+            game.WorldName.StartsWith("vs-live-test-", StringComparison.Ordinal);
 
         Membership(ICoreServerAPI api, ISaveGame game)
         {

@@ -1,0 +1,122 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using VillageSample;
+
+// #147. Reopening a world save brings back the simulation from that same moment.
+static class PairingTests
+{
+    static string Id() => Guid.NewGuid().ToString("N");
+    static string Name(string world) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(world)))[..24];
+    static string Folder(string world) => Path.Combine(Environment.GetEnvironmentVariable("VILLAGE_SOCIETY_HOME"),"residents",Name(world));
+    static Dictionary<string,string> Files(string folder) => Directory.GetFiles(folder).Where(f=>Path.GetFileName(f)!="writer.lock")
+        .ToDictionary(f=>f,f=>Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(f))));
+    static bool Same(Dictionary<string,string> a,Dictionary<string,string> b) => a.Count==b.Count && a.All(x=>b.GetValueOrDefault(x.Key)==x.Value);
+    static string Digest(byte[] mark) => JsonDocument.Parse(mark).RootElement.GetProperty("Digest").GetString();
+    static Society.Actions Again(Society.Actions a)
+    {
+        var t=a.Survey.Grant.Terms;
+        return new Society.Actions(t.World,t.Person,a.Assigned.Id) { Survey=a.Survey };
+    }
+    static async Task<string> Refused(Func<Task> action)
+    {
+        try { await action(); return null; }
+        catch (Exception e) when (e is InvalidDataException or KeyNotFoundException) { return e.Message; }
+    }
+
+    internal static async Task Run(Action<bool,string> check)
+    {
+        string order=Id();
+        using var smith=await SpecialistTests.Hire("smith",order);
+        var t=smith.Survey.Grant.Terms;
+        string folder=Folder(t.World), pointer=Path.Combine(folder,"latest.json");
+        await smith.Settle(await smith.NextSmith(order,"gather"),true,4);
+
+        // Save the world here. The gathering that follows is not in that save.
+        var before=Society.ResidentClock.Mark(t.World);
+        var gather=await smith.NextSmith(order,"gather");
+        check(await smith.Settle(gather,true,4)=="completed" && smith.ConfirmedEnergy==80,"job done after the save");
+        var after=Society.ResidentClock.Mark(t.World);
+        check(!before.AsSpan().SequenceEqual(after),"each save has its own record");
+
+        // Reopen the earlier save while the engine still holds the later state.
+        await Society.ResidentClock.Pair(t.World,before,true);
+        check(File.ReadAllBytes(pointer).AsSpan().SequenceEqual(before),"simulation back at the save");
+        check(File.ReadAllBytes(Path.Combine(folder,"replaced.json")).AsSpan().SequenceEqual(after),"later record kept aside");
+        using (var back=Again(smith))
+        {
+            var redo=await back.NextSmith(order,"gather");
+            check(redo.Offer.Verb=="gather","job is undone again");
+            check(await back.Settle(redo,true,4)=="completed" && back.ConfirmedEnergy==80,"job done once, charged once");
+            check(await Refused(()=>Society.ResidentClock.Settle(t.World,t.Person,back.Assigned,redo,true,4,false))!=null,"no second charge");
+        }
+
+        // Go back once more, then forward to the newer save.
+        await Society.ResidentClock.Release();
+        await Society.ResidentClock.Pair(t.World,before,true);
+        await Society.ResidentClock.Pair(t.World,after,true);
+        using (var forward=Again(smith)) check(await Refused(()=>forward.NextSmith(order,"gather"))!=null,"newer save remembers the finished job");
+        using (var next=Again(smith)) check((await next.NextSmith(order,"smelt")).Offer.Verb=="walk","newer save carries on");
+
+        // Opening the save that is already current changes nothing.
+        var current=Society.ResidentClock.Mark(t.World);
+        var files=Files(folder);
+        await Society.ResidentClock.Pair(t.World,current,true);
+        check(Same(files,Files(folder)),"current save untouched");
+
+        // A save from before this feature has no record. It opens as it always did.
+        await Society.ResidentClock.Pair(t.World,null,true);
+        check(Same(files,Files(folder)),"save without a record untouched");
+
+        // Rebuilding the mod in an open world never rewinds it.
+        await Society.ResidentClock.Pair(t.World,before,false);
+        check(Same(files,Files(folder)),"live rebuild keeps the present");
+
+        // Missing and damaged checkpoints, a foreign record and unreadable data. Refuse and touch nothing.
+        string generation=Path.Combine(folder,Digest(before)+".sim");
+        var good=File.ReadAllBytes(generation);
+        await Society.ResidentClock.Release();
+        async Task Broken(string name,byte[] mark,string says)
+        {
+            var held=Files(folder);
+            string why=await Refused(()=>Society.ResidentClock.Pair(t.World,mark,true));
+            check(why?.Contains(says)==true && Same(held,Files(folder)),name+" refused, files unchanged");
+            using var blocked=Again(smith);
+            check(await Refused(()=>blocked.NextSmith(order,"smelt"))==why && Society.ResidentClock.Engine==null,name+" stops decisions");
+            check(Society.ResidentClock.Mark(t.World)==null,name+" keeps the save's own record");
+        }
+        File.Delete(generation);
+        await Broken("missing checkpoint",before,"missing");
+        File.WriteAllBytes(generation,good[..^1]);
+        await Broken("damaged checkpoint",before,"damaged");
+        File.WriteAllBytes(generation,good);
+        using (var foreign=await SpecialistTests.Hire("cook",Id()))
+        {
+            var record=Society.ResidentClock.Mark(foreign.Survey.Grant.Terms.World);
+            await Society.ResidentClock.Release();
+            await Broken("another world's record",record,"another world");
+        }
+        await Broken("unreadable record",new byte[]{1,2,3},"could not be opened");
+        await Broken("unsafe name",JsonSerializer.SerializeToUtf8Bytes(new { World=Name(t.World),Digest="../../x" }),"unreadable");
+
+        // Putting the checkpoint back repairs the save.
+        await Society.ResidentClock.Pair(t.World,before,true);
+        using (var repaired=Again(smith)) check((await repaired.NextSmith(order,"gather")).Offer.Verb=="gather","restored checkpoint opens");
+
+        // A world saved before anyone was hired opens with nobody in the simulation.
+        string empty=Id(), emptyFolder=Folder(empty);
+        var nobody=Society.ResidentClock.Mark(empty);
+        await Society.ResidentClock.Pair(empty,nobody,true);
+        check(Digest(nobody)==null && !Directory.Exists(emptyFolder),"a world with no villagers creates no files");
+        string first=Id();
+        using var hired=await SpecialistTests.Hire("smith",first,90,empty);
+        await hired.NextSmith(first,"gather");
+        var full=Society.ResidentClock.Mark(empty);
+        await Society.ResidentClock.Pair(empty,nobody,true);
+        using (var ghost=Again(hired)) check(await Refused(()=>ghost.NextSmith(first,"gather"))!=null,"nobody remembers a hire that never happened");
+        using (var fresh=await SpecialistTests.Hire("cook",Id(),90,empty)) check(fresh!=null,"hiring works again");
+        await Society.ResidentClock.Pair(empty,full,true);
+        check(Digest(Society.ResidentClock.Mark(empty))==Digest(full),"the newer save still opens");
+        await Society.ResidentClock.Release();
+    }
+}

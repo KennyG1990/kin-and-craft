@@ -45,21 +45,23 @@ namespace VillageSample
                     Directory.CreateDirectory(working);
                     Tidy(working);
                     string slot=Path.Combine(working,Guid.NewGuid().ToString("N")+".sim");
-                    bool fresh=!File.Exists(pointer);
-                    if (fresh)
+                    var seen=File.Exists(pointer) ? File.ReadAllBytes(pointer) : null;
+                    var map=seen==null ? new Map {World=world} : JsonSerializer.Deserialize<Map>(seen);
+                    // A pointer without a generation is a world saved before anyone was hired. Other
+                    // generations beside it belong to newer saves of the same world.
+                    bool fresh=seen==null || map is {Digest:null};
+                    if (seen==null)
                     {
                         // The game can die during a save's first call. Without a pointer that call never
                         // counted, so set its one generation aside. More than one means the pointer was lost.
                         var left=Directory.GetFiles(root,"*.sim");
                         Require(left.Length<2,"Missing paired checkpoint.");
                         foreach (var path in left) File.Move(path,path+".unconfirmed",true);
-                        File.WriteAllText(manifest,settings);
                     }
+                    if (fresh) File.WriteAllText(manifest,settings);
                     Society engine=null;
                     try
                     {
-                        var seen=fresh ? null : File.ReadAllBytes(pointer);
-                        var map=fresh ? new Map {World=world} : JsonSerializer.Deserialize<Map>(seen);
                         Require(map!=null && map.World==world && File.ReadAllText(manifest)==settings,"Wrong simulation owner.");
                         if (!fresh)
                         {
@@ -72,7 +74,7 @@ namespace VillageSample
                         var hello=await engine.Read().ConfigureAwait(false);
                         Require(hello.GetProperty("ready").GetBoolean() && hello.GetProperty("world").GetString()==world &&
                             hello.GetProperty("version").GetInt32()==1,"Wrong engine world.");
-                        return new Session { Engine=engine,Map=map,Published=seen,root=root,slot=slot,settings=settings };
+                        return new Session { Engine=engine,Map=map,Published=fresh ? null : seen,root=root,slot=slot,settings=settings };
                     }
                     catch
                     {

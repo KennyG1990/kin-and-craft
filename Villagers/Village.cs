@@ -2,6 +2,7 @@ using System.Linq;
 using Newtonsoft.Json.Linq;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
+using Vintagestory.API.Config;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
 
@@ -43,6 +44,9 @@ namespace VillageSample
             if (server != null)
             {
                 Membership.RetireDay(server);
+                server.Event.SaveGameLoaded -= Opened;
+                server.Event.GameWorldSave -= Saving;
+                server.Event.PlayerNowPlaying -= Explain;
                 _ = System.Threading.Tasks.Task.Run(Society.ResidentClock.Release);
                 server = null;
             }
@@ -53,6 +57,11 @@ namespace VillageSample
         public override void StartServerSide(ICoreServerAPI api)
         {
             server = api;
+            api.Event.SaveGameLoaded += Opened;
+            api.Event.GameWorldSave += Saving;
+            api.Event.PlayerNowPlaying += Explain;
+            // A live rebuild starts in a world that is already open.
+            if (api.Server.CurrentRunPhase == EnumServerRunPhase.RunGame) Pair(false);
             api.ChatCommands.Create("villageenergy").RequiresPrivilege(Privilege.chat)
                 .WithDescription("Show server energy settings for new residents.").HandleWith(_ => Preview(api));
             var command = api.ChatCommands.Create("village").RequiresPlayer().RequiresPrivilege(Privilege.controlserver)
@@ -62,6 +71,43 @@ namespace VillageSample
                     .WithArgs(api.ChatCommands.Parsers.OptionalLong("resident ID"))
                     .HandleWith(args => Shift(api, args.Caller.Player, action,
                         args.Parsers[0].IsMissing ? null : (long)args[0])).EndSubCommand();
+        }
+
+        const string RecordKey = "villagersample:simulation";
+        string unpaired;
+        void Opened() => Pair(true);
+
+        // Before any villager acts, put the simulation back to the moment this world was saved.
+        void Pair(bool reopened)
+        {
+            var save = server.WorldManager.SaveGame;
+            if (!Membership.Allowed(save)) return;
+            try
+            {
+                Society.ResidentClock.Pair(save.SavegameIdentifier, save.GetData(RecordKey), reopened).GetAwaiter().GetResult();
+                unpaired = null;
+            }
+            catch (System.IO.InvalidDataException e)
+            {
+                unpaired = e.Message + " Villagers will not make decisions in this world. Nothing was changed.";
+                server.Logger.Error("{0} {1}", unpaired, e.InnerException?.Message);
+            }
+        }
+
+        void Saving()
+        {
+            var save = server.WorldManager.SaveGame;
+            if (!Membership.Allowed(save)) return;
+            try { if (Society.ResidentClock.Mark(save.SavegameIdentifier) is { } mark) save.StoreData(RecordKey, mark); }
+            catch (System.Exception e) when (e is System.IO.IOException or System.UnauthorizedAccessException)
+            {
+                server.Logger.Error("Could not record the villagers' state with this save. {0}", e.Message);
+            }
+        }
+
+        void Explain(IServerPlayer player)
+        {
+            if (unpaired != null) player.SendMessage(GlobalConstants.GeneralChatGroup, unpaired, EnumChatType.Notification);
         }
 
         static TextCommandResult Shift(ICoreServerAPI api, IPlayer player, string action, long? id)
