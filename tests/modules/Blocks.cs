@@ -15,6 +15,7 @@ namespace VillageSample.Library
         readonly string assets;
         readonly Dictionary<string,Info> known=new();
         internal int Count => all.Count;
+        internal string[] Names => all.Keys.ToArray();
 
         internal Blocks(string game)
         {

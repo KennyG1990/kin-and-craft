@@ -95,7 +95,7 @@ namespace VillageTestSite
         // How many blocks there are between two corners, without the air.
         static TextCommandResult Count(IWorldAccessor world, int[] c) => TextCommandResult.Success("Count " +
             (from x in Enumerable.Range(c[0], c[3] - c[0] + 1) from y in Enumerable.Range(c[1], c[4] - c[1] + 1) from z in Enumerable.Range(c[2], c[5] - c[2] + 1)
-             select world.BlockAccessor.GetBlock(new BlockPos(x, y, z, 0)).Id).Count(id => id != 0));
+             select world.BlockAccessor.GetBlock(new BlockPos(x, y, z, 0))).Count(b => b.Id != 0 && b.FirstCodePart() != "tallgrass")); // It grows by itself.
 
         // Where a chest looks, in degrees from the south. The game draws it that way, whatever its block says.
         static TextCommandResult Angle(IWorldAccessor world, int[] c) => TextCommandResult.Success("Angle " +
@@ -139,10 +139,13 @@ namespace VillageTestSite
             if (op.StartsWith("energy:", StringComparison.Ordinal)) return Energy(api, int.Parse(op[7..]));
             if (op.StartsWith("village:", StringComparison.Ordinal)) return Village(api.World, int.Parse(op[8..]));
             if (op == "times") return Times();
+            if (op == "forms") return Forms.Run(api, tree);
+            if (op == "steps") return Forms.Steps(api);
             if (op.StartsWith("room:", StringComparison.Ordinal)) return Room(api.World, player, op[5..]);
             if (op.StartsWith("again:", StringComparison.Ordinal)) return Again(api.World, op[6..]);
             if (op.StartsWith("block:", StringComparison.Ordinal)) return Hamlet.Change(api.World, op[6..].Split(','));
             if (op is "table" or "notable") return Table(api.World, op == "table");
+            if (op.StartsWith("add:", StringComparison.Ordinal)) return Add(api.World, op[4..].Split(',').Select(a => a.Split(':')).Select(a => (a[0], 0, int.Parse(a[1]))));
             if (op.StartsWith("count:", StringComparison.Ordinal)) return Count(api.World, op[6..].Split(',').Select(int.Parse).ToArray());
             if (op.StartsWith("angle:", StringComparison.Ordinal)) return Angle(api.World, op[6..].Split(',').Select(int.Parse).ToArray());
             return op switch
@@ -178,8 +181,9 @@ namespace VillageTestSite
                 "yard" => Yard(api.World),
                 "home" => Materials(api.World),
                 "more" => More(api.World),
+                "chest" => Bed(api.World) ?? Place(api.World, new() { (yard, "chest-south") }, true) ?? TextCommandResult.Success("Site ready."),
                 "hamlet" => Hamlet.Build(api.World, player),
-                "door" => Stock(api.World, yard, "- - - - - - door-solid-oak:1") ?? TextCommandResult.Success("Site ready."),
+                "door" => Add(api.World, new[] { ("door-solid-oak", 0, 1) }), // In a free slot. There may be something in any other.
                 "wall" => Wall(api.World, true),
                 "open" => Wall(api.World, false),
                 _ => TextCommandResult.Error("Use build, plant, clear, smithy, second, restock, cook, baker, potter, glass, village, hills, floors, hole, time, yard, home, more, door, wall or open.")
@@ -192,27 +196,31 @@ namespace VillageTestSite
         static readonly BlockPos yard = new(512060, 3, 512026, 0);
         static TextCommandResult Yard(IWorldAccessor world) => Bed(world) ?? Place(world, new() { (yard, "chest-south") }, true) ??
             Stock(world, yard, "slantedroofing-thatch-east-free:60 cobblestone-granite:64 glass-plain:3 bed-wood-head-north:1 " +
-                "slantedroofingridge-thatch-ns-free:10 chest-east:1") ?? TextCommandResult.Success("Site ready.");
+                "slantedroofingridge-thatch-ns-free:10 chest-east:1 planks-oak-ud:20") ?? TextCommandResult.Success("Site ready.");
 
         // #197. A bed, and a chest with enough of everything for a house that somebody thinks up.
         static TextCommandResult Materials(IWorldAccessor world) => Bed(world) ?? Place(world, new() { (yard, "chest-south") }, true) ??
-            Stock(world, yard, "cobblestone-granite:64 cobblestone-granite:64 cobblestone-granite:64 slantedroofing-thatch-east-free:64 " +
-                "slantedroofing-thatch-east-free:64 slantedroofingridge-thatch-ns-free:24 slantedroofingcornerinner-thatch-east-free:16 " +
+            Stock(world, yard, "cobblestone-granite:64 cobblestone-granite:64 planks-oak-ud:64 slantedroofing-thatch-east-free:64 " +
+                "slantedroofingridge-thatch-ns-free:24 slantedroofingcornerinner-thatch-east-free:16 " +
                 "slantedroofingcornerouter-thatch-east-free:16 glass-plain:16 door-solid-oak:2 bed-wood-head-north:1 bed-wood-head-north:1 " +
                 "chest-east:1 chest-east:1 drygrass:4 firewood:16") ?? TextCommandResult.Success("Site ready.");
 
         // What runs low there goes into the empty places, as a player would do who keeps an eye on it.
-        static TextCommandResult More(IWorldAccessor world)
+        static TextCommandResult More(IWorldAccessor world) => Add(world, new[] { ("bed-wood-head-north", 2, 1), ("bed-wood-head-north", 2, 1), ("chest-east", 1, 1), ("door-solid-oak", 1, 2), ("cobblestone-granite", 64, 64), ("planks-oak-ud", 32, 64),
+            ("slantedroofing-thatch-east-free", 64, 64), ("slantedroofingridge-thatch-ns-free", 8, 24), ("glass-plain", 6, 16), ("slantedroofingcornerinner-thatch-east-free", 4, 16),
+            ("slantedroofingcornerouter-thatch-east-free", 4, 16), ("drygrass", 1, 4), ("firewood", 4, 16) });
+
+        // Without a number for what is enough, everything goes in as long as there is room.
+        static TextCommandResult Add(IWorldAccessor world, IEnumerable<(string, int, int)> goods)
         {
             if (world.BlockAccessor.GetBlockEntity(yard) is not IBlockEntityContainer box) return TextCommandResult.Error("No chest at " + yard);
             var added = new List<string>();
-            foreach (var (code, least, stack) in new[] { ("bed-wood-head-north", 2, 1), ("bed-wood-head-north", 2, 1), ("chest-east", 1, 1), ("door-solid-oak", 1, 2), ("cobblestone-granite", 64, 64),
-                ("slantedroofing-thatch-east-free", 64, 64), ("slantedroofingridge-thatch-ns-free", 8, 24), ("glass-plain", 6, 16), ("slantedroofingcornerinner-thatch-east-free", 4, 16),
-                ("slantedroofingcornerouter-thatch-east-free", 4, 16), ("drygrass", 1, 4), ("firewood", 4, 16) })
+            foreach (var (code, least, stack) in goods)
             {
-                if (box.Inventory.Where(s => s.Itemstack?.Collectible.Code.Path == code).Sum(s => s.StackSize) >= least || box.Inventory.FirstOrDefault(s => s.Empty) is not { } slot) continue;
+                if (least > 0 && box.Inventory.Where(s => s.Itemstack?.Collectible.Code.Path == code).Sum(s => s.StackSize) >= least || box.Inventory.FirstOrDefault(s => s.Empty) is not { } slot) continue;
                 var name = new AssetLocation("game", code);
-                slot.Itemstack = new ItemStack((CollectibleObject)world.GetItem(name) ?? world.GetBlock(name), stack);
+                if (((CollectibleObject)world.GetItem(name) ?? world.GetBlock(name)) is not { } what) return TextCommandResult.Error("The game has no " + code);
+                slot.Itemstack = new ItemStack(what, stack);
                 slot.MarkDirty();
                 added.Add(code);
             }

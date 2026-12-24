@@ -56,6 +56,11 @@ namespace VillageSample
                     Learn(found,sight);
                 }
                 long now=api.World.ElapsedMilliseconds;
+                if (looking!=null && now-lastMapLook>LookAnyway)
+                {
+                    looking=null;
+                    api.Logger.Warning("The village got no answer for a minute after it looked at its buildings. It looks again.");
+                }
                 if (looking!=null || now<nextMapLook || !blocksChanged && now-lastMapLook<LookAnyway) return;
                 if (Read() is not { } v || api.World.PlayerByUid(v.Owner)?.Entity is not { } owner || owner.Pos.Dimension!=v.Centre.Dimension) return;
                 blocksChanged=false; nextMapLook=now+LookEvery; lastMapLook=now;
@@ -94,6 +99,7 @@ namespace VillageSample
                 var watch=System.Diagnostics.Stopwatch.StartNew();
                 var found=new RoomFinder(new MapSurvey(map,kinds,dimension,swing).View).Find(doors,things);
                 lookTime=watch.Elapsed.TotalMilliseconds;
+                if (found.Count==0 && doors.Count>0) api.Logger.VerboseDebug("The village sees no building behind {0} doors, with {1} things around.",doors.Count,things.Count);
                 return (found,sight);
             });
         }

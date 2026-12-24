@@ -7,15 +7,14 @@ namespace VillageSample.Library
     // Whether the builder of the mod can put up a building, with the mod's own Rehearsal. Nothing is copied from it.
     internal static class Builder
     {
-        internal static readonly HashSet<string> Today=new() {"wall","window","roof","ridge","valley","hip","door","bed","chest"};
-
-        internal static string[] Learn(Building b) => b.Parts.Values.Select(p=>p.Role).Where(r=>!Today.Contains(r)).Distinct().ToArray();
+        internal static string[] Learn(Building b) => b.Parts.Values.Select(p=>p.Role).Where(r=>!Material.Known(r) && !Material.Spare(r)).Distinct().ToArray();
 
         // The nearest thing that the builder knows, or null for what nobody walks into. It shows whether the order of
         // work and the reach of an arm would do, once the builder can place everything.
         static Put Like(Put p,Shared shared)
         {
-            if (Today.Contains(p.Role)) return p;
+            if (Material.Known(p.Role)) return p;
+            if (Material.Spare(p.Role)) return null;
             string kind=shared.Roles[p.Role].Fill switch
             {
                 "solid" or "low" or "stairs" => "wall", _ when p.Role=="fence" => "window", "slope" or "valley" => "roof", "cap" => "ridge", "door" or "gate" => "door", "open" or "water" => null, _ => "chest"
@@ -45,27 +44,27 @@ namespace VillageSample.Library
         // #197. The work of a builder from the first load to the last, with the mod's own rules for what they take along and what
         // comes next. Only walking and putting down are done here. Fetch says how much of a material comes into the chest when they
         // ask for it, and other(n) that somebody stands in the way at the n-th part, so that another one comes first.
-        internal static string Work(Plan plan,System.Func<string,int> fetch,System.Func<int,bool> other=null)
+        internal static string Work(Plan plan,System.Func<string,int> fetch,System.Func<int,bool> other=null,Cell? start=null)
         {
             Ways Around(System.Func<Cell,Fill> f,IEnumerable<Piece> d,Cell s) => From(f,d,s,(-6,-6,plan.Wide+5,plan.Deep+5));
-            var exit=plan.Front[1];
+            var exit=start ?? plan.Front[1];
             var mind=new Rehearsal(Flat,Around);
             if (mind.Build(plan,exit,out _)!=null) return "cannot be built at all";
             var house=new VillageSample.Building(Guid.NewGuid().ToString("N"),"home",Guid.NewGuid().ToString("N"),new(0,0,0,0),0,new()) {Order=mind.Order};
-            var built=new Dictionary<Cell,Fill>(); var stands=new HashSet<Piece>();
+            var built=new Dictionary<Cell,Fill>(); var stands=new HashSet<Piece>(); var steps=new Dictionary<Cell,string>();
             Fill Now(Cell c) => built.TryGetValue(c,out var h) ? h : Flat(c);
-            var chest=new Dictionary<string,int>(); int asked=0,parts=0,thought=0;
+            var chest=new Dictionary<string,int>(); int asked=0,parts=0,thought=0,lifted=0;
             while (true)
             {
                 var missing=house.InOrder(plan).Where(p=>!stands.Contains(p)).ToArray();
-                if (missing.Length==0) return null;
-                var load=Load.Of(missing,house.Used,chest,_=>64);
+                if (missing.Length==0) return steps.Count==0 ? null : $"leaves {steps.Count} blocks behind that they stood on";
+                var load=Load.Of(Footholds.With(house.Order,plan,missing,steps.Count),house.Used,chest,_=>64,plan.Style);
                 if (load.Goods.Count==0)
                 {
                     if (load.Lacks.Count==0) return $"does not say what is missing, with {missing.Length} parts left";
-                    if (++asked>400) return $"asks for ever for {load.Wanting(c=>c)}";
+                    if (++asked>400) return $"asks for ever for {load.Wanting(c=>c)}, that is {string.Join(" ",load.Lacks.Keys.Select(k=>k+"="+(load.Kinds.GetValueOrDefault(k) ?? Goods(k.Split('.')[0]))))} and it uses {string.Join(" ",house.Used.Select(u=>u.Key+"="+u.Value))}";
                     foreach (string role in load.Lacks.Keys)
-                        if (goods.FirstOrDefault(g=>Material.Fits(role,g)) is { } code) chest[code]=chest.GetValueOrDefault(code)+Math.Max(1,fetch(code));
+                        if ((load.Kinds.GetValueOrDefault(role) ?? Goods(role.Split('.')[0])) is { } code) chest[code]=chest.GetValueOrDefault(code)+Math.Max(1,fetch(code));
                     continue;
                 }
                 house=house with {Used=load.Used};
@@ -75,19 +74,31 @@ namespace VillageSample.Library
                 {
                     missing=house.InOrder(plan).Where(p=>!stands.Contains(p)).ToArray();
                     var usable=Load.Usable(missing,p=>Load.For(p,pack,house.Used)!=null).Take(12).ToArray();
-                    if (usable.Length==0) break;
                     var work=new Construction(Now,(f,more,from)=>Around(f,stands.Where(p=>p.Role=="door").Concat(more),from));
+                    // The blocks to stand on, as in Resident.Raise.
+                    var due=Footholds.Due(house.Order,plan,missing);
+                    if (steps.Keys.Except(due).ToArray() is {Length: >0} away && work.Take(me,away,exit) is { } off)
+                    {
+                        me=off.From; built[off.What.At]=new(true,float.NaN);
+                        steps.Remove(off.What.At,out string back); pack[back]=pack.GetValueOrDefault(back)+1;
+                        if (++lifted>5000) return "carries blocks to stand on up and down for ever";
+                        continue;
+                    }
+                    if (due.Where(c=>!steps.ContainsKey(c)).Select(Footholds.Piece).ToArray() is {Length: >0} up)
+                        usable=Load.For(up[0],pack,house.Used)!=null ? up[..1] : usable[..0];
+                    if (usable.Length==0) break;
                     if (work.Next(me,other?.Invoke(parts)==true ? usable.Skip(1).Take(11) : usable.Take(1),exit) is not { } move)
                     {
                         if (other?.Invoke(parts)==true) { parts++; continue; }
                         // They think again, as in Resident.Rethink.
                         var again=new Rehearsal(Now,Around);
-                        if (++thought>40 || again.Build(plan,exit,out int left,stands)!=null || again.Order.SequenceEqual(house.Order)) return $"is stuck with {missing.Length} parts left";
+                        if (++thought>40 || again.Build(plan,exit,out int left,stands,steps.Keys)!=null || again.Order.SequenceEqual(house.Order)) return $"is stuck with {missing.Length} parts left";
                         house=house with {Order=again.Order};
                         continue;
                     }
                     me=move.From; put++; parts++;
-                    pack[Load.For(move.What,pack,house.Used)]--;
+                    string took=Load.For(move.What,pack,house.Used); pack[took]--;
+                    if (move.What.Role==Footholds.Role) { steps[move.What.At]=took; built[move.What.At]=Construction.Put(move.What); continue; }
                     foreach (var c in move.What.Takes()) built[c]=Construction.Put(move.What);
                     stands.Add(move.What);
                 }
@@ -96,12 +107,41 @@ namespace VillageSample.Library
             }
         }
         static readonly string[] goods={"cobblestone-granite","glass-plain","slantedroofing-thatch-east-free","slantedroofingridge-thatch-ns-free","slantedroofingcornerinner-thatch-east-free",
-            "slantedroofingcornerouter-thatch-east-free","door-solid-oak","bed-wood-head-north","chest-east","drygrass","firewood"};
+            "slantedroofingcornerouter-thatch-east-free","door-solid-oak","bed-wood-head-north","chest-east","drygrass","firewood","planks-oak-ud"};
+        // Something of the game that will do for a part.
+        static readonly System.Collections.Concurrent.ConcurrentDictionary<string,string> found=new();
+        static string Goods(string role) => goods.FirstOrDefault(g=>Material.Fits(role,g)) ?? found.GetOrAdd(role,_=>game.Where(g=>Material.Fits(role,g))
+            .OrderByDescending(g=>g.Split('-').Contains("thatch")).ThenByDescending(g=>g.Split('-').Any(w=>w is "oak" or "granite")).ThenBy(g=>g,StringComparer.Ordinal).FirstOrDefault());
+        internal static string[] game=Array.Empty<string>();
+
+        // How much of what a drawing needs, and how many blocks to stand on at the same time.
+        internal static string Told(Plan plan)
+        {
+            var mind=new Rehearsal(Flat,(f,d,s)=>From(f,d,s,(-6,-6,plan.Wide+5,plan.Deep+5)));
+            if (mind.Build(plan,plan.Front[1],out int left) is { } stuck) return $"{left} of {plan.Pieces.Length} parts are left, such as {stuck}";
+            int now=0,most=0; var there=new HashSet<int>();
+            foreach (int n in mind.Order.Where(n=>n<0)) most=Math.Max(most,now+=there.Add(n) ? 1 : there.Remove(n) ? -1 : 0);
+            return $"{plan.Pieces.Length} parts, {most} blocks to stand on. "+string.Join(", ",plan.Pieces.GroupBy(p=>p.Kind).OrderByDescending(g=>g.Count()).Select(g=>$"{g.Key} {g.Count()} ({Goods(g.First().Role)})"));
+        }
+
+        // The same for a building of the library. Null too when nobody can build it.
+        internal static string Finish(Building b,Shared shared,System.Func<string,int> fetch,System.Func<int,bool> other,out int most)
+        {
+            most=0;
+            var plan=Plan.Read(Export.Plan(b,shared,b.Parts.Values.Where(p=>!Material.Spare(p.Role) && p.At.Y>=0).ToArray()));
+            int west=b.Taken.Keys.Min(c=>c.X), north=b.Taken.Keys.Min(c=>c.Z);
+            var exit=Exit(b); exit=new(exit.X-west,0,exit.Z-north);
+            var mind=new Rehearsal(Flat,(f,d,s)=>From(f,d,s,(-6,-6,plan.Wide+5,plan.Deep+5)));
+            if (mind.Build(plan,exit,out _)!=null) return null;
+            int now=0; var there=new HashSet<int>();
+            foreach (int n in mind.Order.Where(n=>n<0)) { now+=there.Add(n) ? 1 : there.Remove(n) ? -1 : 0; most=Math.Max(most,now); }
+            return most==0 ? null : Work(plan,fetch,other,exit);
+        }
 
         // Null when it can be built, or else what is left. With everything the builder only has to know new parts.
         internal static string Build(Building b,Shared shared,bool everything)
         {
-            var parts=b.Parts.Values.Select(p=>everything ? Like(p,shared) : p).Where(p=>p!=null && p.At.Y>=0).ToArray();
+            var parts=b.Parts.Values.Select(p=>everything ? Like(p,shared) : Material.Spare(p.Role) ? null : p).Where(p=>p!=null && p.At.Y>=0).ToArray();
             var plan=Plan.Read(Export.Plan(b,shared,parts));
             var edge=Check.Edge(b,5);
             int west=b.Taken.Keys.Min(c=>c.X), north=b.Taken.Keys.Min(c=>c.Z);

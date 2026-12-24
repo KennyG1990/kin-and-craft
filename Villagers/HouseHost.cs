@@ -61,6 +61,38 @@ namespace VillageSample
             return new(at.X,at.Y,at.Z,house.At.Dimension);
         }
 
+        // #237. Everything but the floor is there. Wanting says what is not in the chest for the rest.
+        internal void Stands(Resident who,Building house,Plan plan,Piece[] rest,string wanting)
+        {
+            if (api.World.PlayerByUid(Read().Owner) is { } owner)
+                Say(owner,$"{who.GetName()}: The {plan.Name} at {Location(Front(house,plan))} can be lived in. I will {(rest.All(p=>p.Floor) ? "lay the floor" : "finish the inside")} "+
+                    (wanting=="" ? "next." : $"when I have {wanting}."));
+        }
+
+        // Blocks that they stood on and cannot get at any more. They are the player's then.
+        internal void Leave(Resident who,Building house,Plan plan,Cell[] steps)
+        {
+            Keep(house with {Steps=Kept(house,plan,steps)});
+            if (api.World.PlayerByUid(Read().Owner) is { } owner)
+                Say(owner,$"{who.GetName()}: I cannot take away what I stood on at {Location(new BlockPos(steps[0].X,steps[0].Y,steps[0].Z,house.At.Dimension))}"+(steps.Length>1 ? $" and {steps.Length-1} more." : "."));
+        }
+        static int[] Kept(Building house,Plan plan,IEnumerable<Cell> gone) => house.Steps?.Except(gone.Select(c=>Footholds.Number(plan,c))).ToArray() is {Length: >0} left ? left : null;
+        // One of these blocks is put down, or taken away.
+        internal void Stepped(Building house,Plan plan,Cell at,bool put) =>
+            Keep(house with {Steps=put ? (house.Steps ?? Array.Empty<int>()).Append(Footholds.Number(plan,at)).Distinct().ToArray() : Kept(house,plan,new[] {at})});
+        internal void Forget(Building house)
+        {
+            var v=Read();
+            Store(v,v with {Buildings=Building.Usable(v.Buildings.Where(b=>b.Id!=house.Id).ToArray(),v.Centre)});
+        }
+
+        // Stone where there should be wood, or the other way round.
+        static string Instead(Building house,Plan plan)
+        {
+            bool Other(string role) => plan.Pieces.Any(p=>p.Role==role) && house.Used.TryGetValue(role,out string code) && !Material.Fits(role,code);
+            return Other("woodfloor") ? " I had no wood for the floor, so it is of stone." : Other("stonefloor") ? " I had no stone to put around the fire, so the floor there is of wood." : "";
+        }
+
         internal void Finished(Resident who,Building house,Plan plan)
         {
             Keep(house with {Done=true});
@@ -71,7 +103,7 @@ namespace VillageSample
                 Say(owner,$"{who.GetName()} finished the {plan.Name} at {Location(Front(house,plan))}."+(free.Length switch
                 {
                     0 => "", 1 => $" There is a free bed at {Location(Block(free[0]))}.", _ => $" There are {free.Length} free beds. The first one is at {Location(Block(free[0]))}."
-                }));
+                })+(Instead(house,plan) is {Length: >0} other ? $" {who.GetName()}:{other}" : ""));
             }
         }
 
@@ -85,7 +117,7 @@ namespace VillageSample
                     var plan=b.Room || b.Drawing==null && !Plans.ContainsKey(b.Plan) ? null : Standing(b);
                     return who.Entity.Pos.SquareDistanceTo(b.At.X+(plan?.Wide ?? 1)/2.0,b.At.Y,b.At.Z+(plan?.Deep ?? 1)/2.0);
                 }
-                var given=(v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Done || b.Kept(v.Id)).OrderBy(Away).FirstOrDefault();
+                var given=(v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Done && !b.Quit || b.Kept(v.Id)).OrderBy(Away).FirstOrDefault();
                 Require(given!=null && Away(given)<=24*24,"There is no unfinished building near you.");
                 Outline(who,null);
                 if (given.Room)
@@ -97,8 +129,7 @@ namespace VillageSample
                     return given.Done ? $"The room at {Location(Block(given.At))} may become a workplace again." :
                         $"The room at {Location(Block(given.At))} will not be a workplace. Enter this again to allow it. What stands already is yours.";
                 }
-                GiveUp(v,given);
-                return "Nobody builds here any more. What stands already is yours.";
+                return "Nobody builds here any more. What stands already is yours."+(GiveUp(v,given) ? " Only what they stood on comes away." : "");
             }
             string name=words.Length==2 ? words[1] : "small-house";
             Require(Plans.ContainsKey(name),"There are plans for: "+string.Join(", ",Plans.Keys.OrderBy(k=>k))+".");
@@ -136,7 +167,13 @@ namespace VillageSample
             return new(Guid.NewGuid().ToString("N"),name,v.Id,new(at.X-door.X,at.Y-door.Y,at.Z-door.Z,at.dimension),turn,new());
         }
 
-        void GiveUp(Register v,Building given) => Store(v,v with {Buildings=Building.Usable(v.Buildings.Where(b=>b.Id!=given.Id).ToArray(),v.Centre)});
+        // True when there are blocks left that a builder stood on. Somebody takes them away before the village forgets the house.
+        bool GiveUp(Register v,Building given)
+        {
+            bool rest=!given.Room && given.Steps!=null && (given.Drawing!=null || Plans.ContainsKey(given.Plan)) && Resident.Steps(api.World,given,Standing(given)).Length>0;
+            if (rest) Store(v,v.Build(given with {Quit=true})); else Forget(given);
+            return rest;
+        }
 
         // Why this building cannot stand there, or null. Without an order they think through how to build it, which takes a while.
         string Hindrance(Register v,IPlayer owner,Plan plan,ref int[] order)
@@ -147,7 +184,7 @@ namespace VillageSample
             var cells=plan.Space.ToArray();
             if (cells.Select(At).FirstOrDefault(p=>!SettlementLogic.InBounds(v.Centre,dimension,p.X,p.Y,p.Z)) is { } far) return $"{Location(far)} is outside the village.";
             if (cells.Select(At).FirstOrDefault(p=>map.GetChunkAtBlockPos(p)==null) is { } unseen) return $"{Location(unseen)} is too far away to see.";
-            foreach (var other in (v.Buildings ?? Array.Empty<Building>()).Where(b=>b.Drawing!=null || Plans.ContainsKey(b.Plan)))
+            foreach (var other in (v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Quit && (b.Drawing!=null || Plans.ContainsKey(b.Plan))))
             {
                 var there=Standing(other);
                 if (!there.Space.Intersect(cells).Any()) continue;
@@ -165,7 +202,7 @@ namespace VillageSample
             }
             // They have to get around the house too.
             if (order!=null) return null;
-            var mind=new Rehearsal(Resident.FillOf(map,dimension),(fill,more,from)=>Resident.SiteWays(plan,fill,more,from));
+            var mind=new Rehearsal(Resident.FillOf(map,dimension),(fill,more,from)=>Resident.SiteWays(plan,fill,more,from),Resident.Clear(api.World,map,v.Centre,owner));
             if (mind.Build(plan,plan.Front[1],out _) is { } stuck) return $"The ground around the {plan.Name} is too steep or not free. Nobody could build the part at {Location(At(stuck.At))}.";
             order=mind.Order;
             return null;
@@ -186,7 +223,7 @@ namespace VillageSample
                 "roof" or "ridge" or "valley" or "hip" => ColorUtil.ToRgba(50,80,140,220), "door" => ColorUtil.ToRgba(130,80,200,255),
                 "window" => ColorUtil.ToRgba(90,255,220,160), "wall" => ColorUtil.ToRgba(70,200,200,200), _ => ColorUtil.ToRgba(110,120,220,120)
             };
-            var cells=plan.Pieces.SelectMany(p=>p.Takes().Select(c=>(At:new BlockPos(c.X,c.Y,c.Z,who.Entity.Pos.Dimension),Color:Shade(p)))).ToArray();
+            var cells=plan.Pieces.Where(p=>!p.Floor).SelectMany(p=>p.Takes().Select(c=>(At:new BlockPos(c.X,c.Y,c.Z,who.Entity.Pos.Dimension),Color:Shade(p)))).ToArray();
             api.World.HighlightBlocks(who,OutlineSlot,cells.Select(c=>c.At).ToList(),cells.Select(c=>c.Color).ToList());
             long ends=outlineEnds=Environment.TickCount64+OutlineTime;
             api.Event.RegisterCallback(_=>{ if (outlineEnds==ends) Outline(who,null); },OutlineTime);
@@ -197,9 +234,9 @@ namespace VillageSample
         {
             var plan=Standing(house);
             // Somebody else may have put in the last part.
-            if (Resident.Missing(api.World,house,plan).Length==0)
+            if (Resident.Missing(api.World,house,plan).Length==0 && Resident.Steps(api.World,house,plan).Length==0)
             {
-                Finished(who,house,plan);
+                if (house.Quit) Forget(house); else Finished(who,house,plan);
                 return false;
             }
             // A look into their own chest is enough most of the time.

@@ -301,6 +301,8 @@ class Session:
             self.attempt("No picture of the failure.", lambda: self.photo("failure"))
             self.attempt("No details of the failure.", lambda: (self.out / "failure.json").write_text(
                 json.dumps({name: self.api(name) for name in ("status", "player", "chat")}, indent=2), "utf-8"))
+            for log in ("server-main", "server-debug"):  # The game keeps only the last few of them.
+                self.attempt(f"No {log} log of the failure.", lambda: shutil.copyfile(self.out / f"data/Logs/{log}.log", self.out / f"failure-{log}.log"))
         self.close()
         changed = self.changed()
         if changed and kind is None:
@@ -354,6 +356,8 @@ class Session:
                 raise RuntimeError("The world could not start. " + "\n".join(re.findall(r"\[Error\].*(?:\n +at .*)*", client.read_text("utf-8-sig", errors="replace"))[:2]))
             if state["gameInViewport"]:
                 status = self.api("status")
+                if status.get("screen") == "GuiScreenDisconnected":
+                    raise RuntimeError("The game closed the world by itself. " + "\n".join(re.findall(r"\[Error\].*", server.read_text("utf-8-sig", errors="replace"))[-1:]))
                 return status if status["phase"] == "in world" else None
         status = wait(inside, 300, "the world to open")
         self.engine = status["process"]

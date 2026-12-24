@@ -14,7 +14,7 @@ namespace VillageSample
         static bool Shows(PactRequest request) => request.Action is "place" or "noplace" or "build";
 
         // What this builder has to finish, their own house first. They take over from somebody who does not live here any more.
-        Building Unfinished(Register v, string person) => v.Buildings?.Where(b => !b.Done && !b.Room && (b.Person == person || v.Active(b.Person, Hour) == null))
+        Building Unfinished(Register v, string person) => v.Buildings?.Where(b => !b.Done && !b.Quit && !b.Room && (b.Person == person || v.Active(b.Person, Hour) == null))
             .OrderBy(b => b.Person != person).FirstOrDefault();
 
         // Null if it is not about a house.
@@ -54,8 +54,7 @@ namespace VillageSample
             var given = Unfinished(v, request.Person);
             if (request.Action == "stophouse")
             {
-                GiveUp(v, given);
-                return ("done", "All right. What stands already is yours.");
+                return ("done", "All right. What stands already is yours." + (GiveUp(v, given) ? " I only take away what I stood on." : ""));
             }
             var drawn = Standing(given);
             int all = drawn.Pieces.Length, stand = all - Resident.Missing(api.World, given, drawn).Length;

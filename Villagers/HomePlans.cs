@@ -62,7 +62,7 @@ namespace VillageSample
         void ThinkOfHome(Register v,Resident builder,int people)
         {
             Require(homeThinking==null,"Somebody is thinking about a house already.");
-            string person=builder.Read("identity");
+            string person=builder.Read("identity"); var owner=api.World.PlayerByUid(v.Owner);
             int taste=(int)(Convert.ToUInt32(person[..8],16)%1000), dimension=v.Centre.Dimension;
             var centre=(v.Centre.X,v.Centre.Z);
             var taken=Map.Standing.SelectMany(s=>s.Room.Shape.Floor).Select(c=>(c.X,c.Z))
@@ -86,10 +86,11 @@ namespace VillageSample
                 {
                     // Somebody has to be able to build it on that ground too, not only on a flat one.
                     var fill=Resident.FillOf(map,dimension);
+                    var free=Resident.Clear(api.World,map,v.Centre,owner);
                     var plots=Plots.Find(idea.Plan,centre,HomeReach,Level,taken).Select(p=>
                     {
                         var there=idea.Plan.Turned(p.Turn).Moved(p.Corner);
-                        var order=new Rehearsal(fill,(f,more,from)=>Resident.SiteWays(there,f,more,from));
+                        var order=new Rehearsal(fill,(f,more,from)=>Resident.SiteWays(there,f,more,from),free);
                         return (Plot:p,Order:order.Build(there,there.Front[1],out _)==null ? order.Order : null);
                     }).Where(p=>p.Order!=null).Take(4).ToArray();
                     if (plots.Length>0) thoughts.Add(new(idea.Drawing,idea.Told,plots));

@@ -121,12 +121,29 @@ namespace VillageSample
                 to.AddStaticText(Lang.Get("villagersample:map-keep"),small,ElementBounds.Fixed(x+34,y+3,Side-34,22).FixedUnder(under)); y+=34;
             }
             var lines=r!=null ? MapText.About(r).Where(l=>l!=Lang.Get("villagersample:map-kept")).ToList() : About(chosen);
+            if (r!=null && Underfoot(r) is { } ground) lines.Insert(lines.FindIndex(l=>l=="") is >=0 and var gap ? gap : lines.Count,ground);
             // Why the last label was not taken.
             if (Reply.Problem is { } no) lines.InsertRange(0,new[] {Lang.Get("villagersample:map-no-"+no),""});
             to.AddStaticText(string.Join("\n",lines),small,ElementBounds.Fixed(x,y,Side,12+PlanHigh+36-y).FixedUnder(under),"about");
         }
         (int Id,string Name) typing;
         MapReply renamed; // What was known when the last name was given.
+
+        // #237. What the floor is made of. Animals and plants need no better one than earth, and a yard neither.
+        string Underfoot(MapRoom r)
+        {
+            var map=api.World.BlockAccessor;
+            var floor=FloorPlan.Cells(r).Select(c=>map.GetBlock(new BlockPos(c.X,c.Y-1,c.Z,0))).ToArray();
+            int earth=floor.Count(Resident.Earth), of=floor.Length;
+            if (of==0 || floor.All(b=>b.Id==0)) return null; // Too far away to see.
+            if (earth>0)
+            {
+                string text=earth==of ? Lang.Get("villagersample:map-earth") : Lang.Get("villagersample:map-earth-part",earth,of);
+                return kinds.Group(MapText.What(r))=="farm" || r.Cover!="closed" ? text : text+" "+Lang.Get("villagersample:map-earth-better");
+            }
+            int wood=floor.Count(b=>b.BlockMaterial==EnumBlockMaterial.Wood), stone=floor.Count(b=>b.BlockMaterial is EnumBlockMaterial.Stone or EnumBlockMaterial.Brick or EnumBlockMaterial.Ceramic);
+            return wood+stone<of ? null : Lang.Get("villagersample:map-ground-"+(stone==0 ? "wood" : wood==0 ? "stone" : "both"));
+        }
 
         // Values can only be put in when everything has its place.
         internal void Composed(GuiComposer composer)

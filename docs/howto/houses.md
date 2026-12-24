@@ -3,6 +3,8 @@
 A builder builds block by block, on foot and with real materials. They can think of a house themselves, or build one
 after a plan that you choose.
 
+The handbook of the game has the short version: *Villages: Houses that villagers build*.
+
 ## They think of the house
 
 Ask "Could you build a house?", choose "Think of one yourself, and find a good place for it", and say for how many
@@ -18,7 +20,7 @@ Before they say yes, they build the whole house once in their head, step by step
 live in is dropped. Every builder has their own taste, so two of them seldom have the same idea. It takes some seconds,
 and then they say which rooms they have in mind and where the front door will be.
 
-They do not dig, fill in ground or build upper floors yet. The floor is the ground as it was.
+They do not level the ground yet, and what they think of has no upper floor yet. They can build one from a plan.
 
 ## You choose the plan and the place
 
@@ -31,17 +33,29 @@ The plans are drawn by hand. The first one is a small house with a bed, a chest 
 4. Right click to build it. Escape stops, and so does talking to somebody.
 
 If something is in the way, the ground is not level or the place belongs to somebody else, the text says where. Nothing
-is dug away or filled in. The builder also has to get around the house, so a place right at a drop, a bank or a ditch
-of two blocks is refused.
+is levelled or filled in. The builder also has to get around the house, or at least to where they can put down blocks to
+stand on. Where neither works the place is refused.
 
 ## While they build
 
-You can ask "How is the house coming along?", or tell them to stop. What stands already stays.
+You can ask "How is the house coming along?", or tell them to stop. What stands already stays. Only the blocks that they
+stood on come away first.
 
-Before the first stone they think through the order of all parts, and keep to it. The builder takes as much as fits into their pack, builds from the ground up, brings back what is left and goes on
-until the house stands. If something is missing they finish what they can, say what they need, and go on when it lies
-in the chest. They stop in the evening and go on the next morning, also after the game was closed. When their
-agreement ends, the house waits for the next one.
+Before the first stone they think through the order of all parts, and keep to it. The builder takes as much as fits into
+their pack, builds from the ground up, brings back what is left and goes on until the house stands. If something is
+missing they finish what they can, say what they need, and go on when it lies in the chest. They stop in the evening and
+go on the next morning, also after the game was closed. When their agreement ends, the house waits for the next one.
+
+Where they cannot reach, they put down blocks to stand on, up to seven high, and take them away again when that part is
+done. They use what walls are made of, so a few blocks more than the house needs should lie in the chest. They only take
+away what they put there themselves. When something of yours is in that place they stand on it, or think of another way.
+Flowers and bushes stay. A block that they cannot get at any more is yours, and they tell you where it is.
+
+The floor comes when the walls and the roof stand. Block by block they dig out the earth inside and put the floor in
+its place, so that there is never a hole. The earth goes into the chest. It is wood where people live and stone around a
+fire. Without the right one they take the other. Without any, the door, the beds, the chests and the fireplace come
+first and stand on the earth, and the rest of the furniture waits until you put something for the floor into the chest.
+They only dig out soil, sand, gravel, clay and peat, and leave rock and everything that somebody has put there.
 
 You may help and put in parts yourself. A builder who does not get any further brings the materials back, tells you
 why, and tries again after five minutes.
@@ -56,17 +70,30 @@ stops it.
 | Windows | glass blocks, or a wall block when there is no glass |
 | Roof | any sloped roof block, with ridge blocks and inner and outer roof corners of the same kind |
 | Door | a solid door |
-| Furniture | beds and chests |
+| Floor | planks, or cobblestone, stone bricks, polished rock or dry stone |
+| Stairs | stairs of planks, cobblestone or stone bricks |
+| Upper floors | planks |
+| Chimney | clay bricks, stone bricks or cobblestone |
+| Posts, fences | logs with or without bark, any wooden or rough fence |
+| Furniture | beds, chests, tables, chairs, shelves, bookshelves, barrels, crates, storage vessels, tool racks, planters, lamps and more |
 | Fireplace | dry grass and four pieces of firewood. The wood goes back into the chest |
 
-Everything in a wall is of one kind. The builder takes the kind of which there is most, and the house keeps it.
+A house has a style. It says what the foot, the corners and the gables are made of, for example stone below, timber at
+the corners and plaster between. The builder follows it as far as the chest allows. Whatever is missing is made of what
+the rest of the wall is made of, so a chest with nothing but cobblestone gives a house of cobblestone. What a part
+is made of never changes while the house is built, only windows are closed with wall blocks while there is not enough glass.
+
+Somebody can move in as soon as the walls, the roof, the door, the beds, the chests and the fireplace stand. The builder
+says so, and finishes the inside when the rest lies in the chest.
 
 ## Drawing another plan
 
-A plan is a JSON file in `assets/villagersample/config/villagerplans`. `levels` are the floors from the bottom to
-the top, each with one line of signs per row from north to south. `signs` says what each sign means: a part from the
-table, and the side it faces. A dot is empty, and `"` is the other half of a bed or a door. The offline test `places`
-builds every plan in all four directions and says which piece nobody could reach.
+A plan is a JSON file in `assets/villagersample/config/villagerplans`. `levels` are the floors from the bottom to the
+top, each with one line of signs per row from north to south. `signs` says what each sign means: a part from the table,
+how it looks (`wall.base`, `wall.corner`), and the side it faces. `style` lists the blocks for each of these, the best
+first. A dot is empty, and `"` is the other half of a bed or a door. `ground` is a map of what lies under their feet:
+`=` is a floor of wood, `o` one of stone, `#` stays as it is, and a dot is outside. The offline test `places` builds
+every plan in all four directions and says which piece nobody could reach.
 
 ## Trying it in the game
 
@@ -75,10 +102,13 @@ $env:VS_EDITOR_HOME = 'the published stable editor'
 python -B tests/live/house.py run/local-01/engine
 python -B tests/live/housetalk.py run/local-01/engine
 python -B tests/live/home.py run/local-01/engine 4
+python -B tests/live/storeys.py run/local-01/engine
 ```
 
-The first trial builds the small house, closes the game in the middle of it, and leaves out the door at first. Then it gives
-up a second house while the builder works on it. In the second one the player asks for the house, shows the place, and
-stops the builder. In the third one the builder thinks of a house for four and builds it. Without the game,
-`dotnet run --project tests/modules -c Release -- Villagers/assets/villagersample/config/villagermodules --homes 3` lets three villagers of every
-style think of houses for one to six people, and checks each of them.
+The first trial builds the small house, closes the game in the middle of it, and leaves out the door at first. Then it
+gives up a second house while the builder works on it. In the second one the player asks for the house, shows the place,
+and stops the builder. In the third one the builder thinks of a house for four and builds it. In the last one the
+builder puts up a house from the library with rooms under the roof. Its drawing comes from `--drawings <folder>` instead
+of `--homes 3` below. Without the game, `dotnet run --project tests/modules -c Release --
+Villagers/assets/villagersample/config/villagermodules --homes 3` lets three villagers of every style think of houses
+for one to six people, and checks each of them.

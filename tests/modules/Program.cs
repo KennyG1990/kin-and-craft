@@ -33,6 +33,7 @@ var four=new ParallelOptions {MaxDegreeOfParallelism=4};
 // ---- The library itself
 var shared=Shared.Read(File.ReadAllText(Path.Combine(folder,"shared.json")));
 var blocks=new Blocks(game);
+Builder.game=blocks.Names;
 var problems=new List<string>();
 var modules=new Dictionary<string,Module>();
 foreach (string file in Directory.GetFiles(Path.Combine(folder,"modules"),"*.json",SearchOption.AllDirectories).OrderBy(f=>f))
@@ -50,6 +51,13 @@ if (args.Contains("--rooms"))
     if (Option("--hamlet",null) is { } hamlet) { Hamlet.Write(hamlet,made,new(shared,modules),styles,shared,blocks,new(File.ReadAllText(Path.Combine(folder,"..","villagerrooms.json")))); return failed; }
     Labels.Check(Say,File.ReadAllText(Path.Combine(folder,"..","villagerrooms.json")));
     if (!args.Contains("labels")) Rooms.Check(Say,File.ReadAllText(Path.Combine(folder,"..","villagerrooms.json")),File.ReadAllText(Path.Combine(folder,"..","..","lang","en.json")),made,new(shared,modules),styles,shared,blocks);
+    return failed;
+}
+
+// The village looks at a house while somebody builds it.
+if (args.Contains("--stages"))
+{
+    foreach (string file in Option("--stages","").Split(',')) Stages.Check(Say,Plan.Read(File.ReadAllText(file)));
     return failed;
 }
 
@@ -122,6 +130,20 @@ Parallel.ForEach(jobs,four,job=>
     catch (Exception e) when (e is Misfit or KeyNotFoundException or FormatException or InvalidOperationException) { bad.Add($"{what}: cannot be put together, {e.Message}"); }
 });
 Say(bad.IsEmpty,$"{jobs.Length} buildings from {recipes.Length} recipes, in {styles.Length} styles and four directions, pass the check",bad.OrderBy(b=>!b.Contains("turned 0")).ThenBy(b=>b));
+// The same buildings as drawings that a builder in the game can use: --only "Watchtower" --drawings run/drawings
+if (Option("--drawings",null) is { } drawings)
+{
+    Directory.CreateDirectory(drawings);
+    foreach (var (b,_,_,_) in good.Where(g=>g.Turn==0 && g.B.Digs==0 && g.B.Joins.Any(j=>j.B<0)).OrderBy(g=>g.B.Parts.Count))
+    {
+        if (Builder.Learn(b) is {Length: >0} learn) { Console.WriteLine($"     {b.Name}, {b.Style.Name}: nobody can build {string.Join(", ",learn)}"); continue; }
+        var idea=new Idea(b,Array.Empty<Use>(),Array.Empty<Put>(),0,0);
+        string file=Path.Combine(drawings,$"{b.Name.ToLowerInvariant().Replace(' ','-').Replace("'","")}-{b.Style.Name}.json");
+        File.WriteAllText(file,idea.Drawing);
+        Console.WriteLine($"     {Path.GetFileName(file)}: {Builder.Told(idea.Plan)}");
+    }
+    return failed;
+}
 
 foreach (string n in notes.Concat(good.SelectMany(g=>g.C.Notes)).GroupBy(n=>n).Select(g=>$"NOTE {g.Count()} times: {g.Key}")) Console.WriteLine(n);
 
@@ -177,7 +199,7 @@ if (only=="")
     HashSet<(Cell,string,string)> Same(Plan p)
     {
         int x=p.Pieces.Min(q=>q.At.X), z=p.Pieces.Min(q=>q.At.Z);
-        return p.Pieces.Select(q=>(q.At with {X=q.At.X-x,Z=q.At.Z-z},q.Role,q.Role is "wall" or "window" or "ridge" ? "" : q.Side)).ToHashSet();
+        return p.Pieces.Where(q=>!q.Floor).Select(q=>(q.At with {X=q.At.X-x,Z=q.At.Z-z},q.Role,q.Role is "wall" or "window" or "ridge" ? "" : q.Side)).ToHashSet();
     }
     var cottages=Enumerable.Range(0,4).Select(t=>assembler.Make(new("Cottage",new[] {"a=cottage"},new[] {"a.1"}),styles[0],t)).Select(b=>Same(Plan.Read(Export.Plan(b,shared,b.Parts.Values)))).ToArray();
     Say(cottages.Any(c=>c.SetEquals(Same(small))),"the module cottage makes the small house of today, piece for piece",
@@ -185,7 +207,19 @@ if (only=="")
 
     var whole=good.Where(g=>!g.Random).ToArray();
     bad.Clear(); int today=0,later=0,homes=0,ladder=0; var stuck=new ConcurrentBag<string>(); var tall=new ConcurrentBag<string>(); var other=new ConcurrentBag<string>(); var high=new ConcurrentDictionary<string,bool>();
-    // The mod builds without a ladder, and an arm ends about six blocks above the feet.
+    // Blocks to stand on have to be brought, put down, taken away and brought back, also when something is missing.
+    var wrong=new ConcurrentBag<string>(); var tried=new ConcurrentBag<(string Name,int Most)>();
+    var several=whole.Where(g=>g.Turn==0 && Builder.Learn(g.B).Length==0 && g.B.Digs==0).DistinctBy(g=>g.B.Name).ToArray();
+    var rounds=new (string Name,System.Func<string,int> Fetch,System.Func<int,bool> Other)[] {("everything there",_=>999,null),("ten at a time",_=>10,null),("somebody in the way now and then",_=>64,p=>p%9==8)};
+    Parallel.For(0,several.Length*rounds.Length,four,n=>
+    {
+        var (g,way)=(several[n/rounds.Length],rounds[n%rounds.Length]);
+        if (Builder.Finish(g.B,shared,way.Fetch,way.Other,out int most) is { } why) wrong.Add($"{g.B.Name}, {way.Name}: {why}");
+        if (most>0 && n%rounds.Length==0) tried.Add((g.B.Name,most));
+    });
+    Say(wrong.IsEmpty,$"{tried.Count} buildings that nobody reaches from the ground are finished, and no block to stand on is left behind. {(tried.IsEmpty ? 0 : tried.Max(t=>t.Most))} such blocks at once are the most",wrong.OrderBy(w=>w));
+
+    // An arm ends about six blocks above the feet.
     bool High(string why) => int.Parse(why.Split(',')[^2])>=5;
     Parallel.ForEach(good.Where(g=>Builder.Learn(g.B).Length==0 && g.B.Digs==0),four,g=>
     {

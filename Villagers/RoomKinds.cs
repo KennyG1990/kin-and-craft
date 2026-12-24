@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -36,7 +37,7 @@ namespace VillageSample
             [JsonProperty("named")] internal string[] Named=Array.Empty<string>();
         }
         static readonly string[] measures={"floor","doors","side","narrow","high","sun","cool","pairs","childbeds","grownbeds","children","wood","material","arms","casks","rooms","stairs","furniture","walls","roof"};
-        readonly File file; readonly Dictionary<string,string> known=new();
+        readonly File file; readonly ConcurrentDictionary<string,string> known=new(); // The village also asks beside the game.
 
         internal RoomKinds(string json)
         {

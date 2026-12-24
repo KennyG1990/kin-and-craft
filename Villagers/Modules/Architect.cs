@@ -36,13 +36,24 @@ namespace VillageSample.Library
     // A house that somebody thought of: which modules, what each room is for, and where everything stands.
     internal sealed record Idea(Building House,Use[] Uses,Put[] Things,int Entrance,double Cost)
     {
-        internal IEnumerable<Put> Parts => House.Parts.Values.Concat(Things);
+        internal IEnumerable<Put> Parts => House.Parts.Values.Concat(Things).Concat(Floors);
+        // #237. Wood where they live, and stone around a fire. Under walls and all else that comes before the floor the ground stays.
+        Put[] floors;
+        Put[] Floors => floors ??= MakeFloors();
+        Put[] MakeFloors()
+        {
+            var walls=House.Parts.Values.Where(p=>p.At.Y==0 && Material.Frame(p.Role)).Select(p=>p.At).ToHashSet();
+            var fires=House.Parts.Values.Concat(Things).Where(p=>p.At.Y==0 && p.Role is "firepit" or "oven" or "forge" or "bloomery").Select(p=>p.At).ToArray();
+            return Ground.Where(c=>!walls.Contains(c) && !House.Parts.ContainsKey(c with {Y=-1}))
+                .Select(c=>new Put(c with {Y=c.Y-1},fires.Any(f=>Math.Max(Math.Abs(f.X-c.X),Math.Abs(f.Z-c.Z))<2) ? "stonefloor" : "woodfloor")).ToArray();
+        }
+        IEnumerable<Cell> Ground => House.Modules.Where(m=>m.Y==0).SelectMany(m=>m.M.Ground.Select(g=>new Cell(g.X+m.X,0,g.Z+m.Z))).Distinct();
         internal Dictionary<string,int> Needs => Parts.GroupBy(p=>p.Role).ToDictionary(g=>g.Key,g=>g.Count());
         internal Join Door => House.Joins.First(j=>j.B<0);
         // The same house for the builder.
         string drawing;
-        internal string Drawing => drawing ??= VillageSample.Plan.Draw(House.Name,Parts.Select(p=>new Piece(p.At,p.Role,p.Side)).ToArray(),
-            House.Modules.SelectMany(m=>m.M.Ground.Select(g=>new Cell(g.X+m.X,m.Y,g.Z+m.Z))).Distinct(),Door.From.Cells[0]);
+        internal string Drawing => drawing ??= VillageSample.Plan.Draw(House.Name,Parts.Where(p=>!Material.Spare(p.Role)).Select(p=>new Piece(p.At,p.Role,p.Side,p.Look)).ToArray(),
+            Ground,Door.From.Cells[0],House.Style.Lying);
         internal VillageSample.Plan Plan => VillageSample.Plan.Read(Drawing);
         // For the player: "one room", or "a living room and 2 bedrooms".
         internal string Told => Uses.Length==1 ? "one room" : string.Join(" and ",Uses.GroupBy(u=>u.Name).Select(g=>g.Count()==1 ? "a "+g.Key : $"{g.Count()} {g.Key}s"));
@@ -120,7 +131,8 @@ namespace VillageSample.Library
                 {
                     var next=new Dictionary<string,Half>();
                     foreach (var b in now)
-                        for (int at=0;at<b.Modules.Count;at++)
+                        // #236. Nobody walks through a bedroom to get anywhere, so every room opens off one without a bed.
+                        foreach (int at in Enumerable.Range(0,b.Modules.Count).Where(i=>uses[i].Of("bed")==0))
                             foreach (var port in Free(b,at))
                                 foreach (var m in modules.Where(m=>Serves(m,use)))
                                     foreach (var own in m.Ports.Where(p=>p.Kind==port.Kind))

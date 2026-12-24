@@ -19,7 +19,7 @@ from timber import entity, hire, resident
 THEA = "villagersample:resident-thea"
 YARD, DOOR = (512060, 3, 512026), (512044, 3, 512030)
 GIVEN = {"cobblestone-granite": 64, "slantedroofing-thatch-east-free": 60, "slantedroofingridge-thatch-ns-free": 10, "glass-plain": 3,
-         "bed-wood-head-north": 1, "chest-east": 1, "door-solid-oak": 1}
+         "bed-wood-head-north": 1, "chest-east": 1, "door-solid-oak": 1, "planks-oak-ud": 20}
 MADE_OF = {"wall": "cobblestone-granite", "window": "glass-plain", "roof": "slantedroofing-thatch-east-free",
            "ridge": "slantedroofingridge-thatch-ns-free", "door": "door-solid-oak", "bed": "bed-wood-head-north", "chest": "chest-east"}
 SIDES = ["north", "east", "south", "west"]
@@ -36,6 +36,14 @@ def plan(turns=0):
         deep, wide = wide, deep
     door = next(p for p in parts if p[3] == "door")
     return [(DOOR[0] + x - door[0], DOOR[1] + y, DOOR[2] + z - door[2], role, side) for x, y, z, role, side in parts]
+
+
+def flooring(turns=0):
+    """Every cell of its floor, one block below the feet. Only for a door that looks south."""
+    assert turns == 0, turns
+    drawn = json.loads((ROOT / "Villagers/assets/villagersample/config/villagerplans/small-house.json").read_text("utf-8"))
+    door = next((x, z) for z, row in enumerate(drawn["levels"][0]) for x, sign in enumerate(row) if drawn["signs"].get(sign, "").startswith("door"))
+    return [(DOOR[0] + x - door[0], DOOR[1] - 1, DOOR[2] + z - door[1]) for z, row in enumerate(drawn["ground"]) for x, sign in enumerate(row) if sign == "="]
 
 
 def code(role, side):
@@ -97,7 +105,8 @@ def give_up(s, parts, used):
     s.command("villagepact house cancel", "Nobody builds here any more.")
     wait(lambda: resident(s, THEA)[1].get("result") == "order returned", 120, "the builder to bring everything back")
     left = +(Counter(GIVEN) - used)
-    left["cobblestone-granite"] -= count(s, second)
+    # The walls are made of what there is most of.
+    left[max(("cobblestone-granite", "planks-oak-ud"), key=left.__getitem__)] -= count(s, second)
     assert goods(s) == +left, (goods(s), left)
     print("PASS a house that nobody wants any more is left as it is, and the materials are back", flush=True)
 
@@ -107,7 +116,7 @@ def main(simulation, only=None):
     with Session(simulation, [ROOT / "Villagers", ROOT / "tests/live/Site"]) as s:
         who = hire(s, "yard", THEA, "builder stay", "Building")
         if only:
-            s.command("testsite door", "Site ready.")
+            s.command("testsite door", "Added door")
             give_up(s, parts, Counter())
             s.healthy()
             s.stop()
@@ -134,14 +143,18 @@ def main(simulation, only=None):
         there = standing(s, parts)
         assert [p[3] for p in parts if p not in there] == ["door"], [p for p in parts if p not in there]
         print("PASS everything stands but the door, and the builder says so", flush=True)
-        s.command("testsite door", "Site ready.")
+        s.command("testsite door", "Added door")
         follow(s, lambda now: now.get("activity") == "Finished the small house", 120, "the house")
         report["seconds"] = time.monotonic() - began
         wrong = [(p, found) for p in parts if (found := block(s, *p[:3])["block"]) != "game:" + code(*p[3:])]
         assert not wrong, wrong[:5]
-        used = Counter(MADE_OF[p[3]] for p in parts)
+        floor = flooring()
+        wrong = [(c, found) for c in floor if (found := block(s, *c)["block"]) != "game:planks-oak-ns"]
+        assert not wrong, wrong[:5]
+        used = Counter(MADE_OF[p[3]] for p in parts) + Counter({"planks-oak-ud": len(floor)})
+        GIVEN["soil-medium-none"] = len(floor)  # What was dug out for it.
         assert goods(s) == +(Counter(GIVEN) - used), (goods(s), Counter(GIVEN) - used)
-        print(f"PASS all {len(parts)} parts stand as planned, and the chest has exactly the rest", flush=True)
+        print(f"PASS all {len(parts)} parts and {len(floor)} floor blocks are where they should be, and the chest has exactly the rest", flush=True)
         view(s, "house")
         view(s, "behind", -8, -14)
         bed = next(p for p in parts if p[3] == "bed")

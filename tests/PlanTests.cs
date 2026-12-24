@@ -8,7 +8,8 @@ static class PlanTests
     {
         readonly Rehearsal work;
         internal int Steps => work.Walks;
-        internal Field(System.Func<int,int,int> ground=null) => work=new(c=>c.Y<(ground?.Invoke(c.X,c.Z) ?? 0) ? new(false,1) : new(true,float.NaN),From);
+        internal int[] Order => work.Order;
+        internal Field(System.Func<int,int,int> ground=null,System.Predicate<Cell> free=null) => work=new(c=>c.Y<(ground?.Invoke(c.X,c.Z) ?? 0) ? new(false,1) : new(true,float.NaN),From,free);
         // Up to 6 cells around the plan, and through its doors.
         static Ways From(System.Func<Cell,Fill> fill,IEnumerable<Piece> more,Cell start)
         {
@@ -63,7 +64,7 @@ static class PlanTests
         // What the builder takes along
         Dictionary<string,int> Chest(string goods) => goods.Split(' ',StringSplitOptions.RemoveEmptyEntries).Select(g=>g.Split(':')).ToDictionary(g=>g[0],g=>int.Parse(g[1]));
         string Goods(Load load) => string.Join(" ",load.Goods.OrderBy(g=>g.Key,StringComparer.Ordinal).Select(g=>g.Key+":"+g.Value));
-        Load Take(Plan plan,string chest,Dictionary<string,string> used=null) => Load.Of(plan.Pieces,used ?? new(),Chest(chest),code=>code.StartsWith("cobble") ? 4 : 64);
+        Load Take(Plan plan,string chest,Dictionary<string,string> used=null) => Load.Of(plan.Pieces,used ?? new(),Chest(chest),code=>code.StartsWith("cobble") ? 4 : 64,plan.Style);
         var hut=Of("#D#",">\"|","|>|");
         var all=Take(hut,"cobblestone-granite:9 planks-oak-ud:3 door-solid-oak:1 slantedroofing-thatch-east-free:9 slantedroofingridge-thatch-ns-free:9");
         Same(Goods(all),"cobblestone-granite:2 door-solid-oak:1 slantedroofing-thatch-east-free:2 slantedroofingridge-thatch-ns-free:3","the builder takes what the whole hut needs");
@@ -77,6 +78,27 @@ static class PlanTests
         Same(Goods(Take(dark,"glass-plain:1 cobblestone-granite:3")),"cobblestone-granite:1 glass-plain:1","windows are made of glass as long as there is some");
         Same(Goods(Take(dark,"cobblestone-granite:3")),"cobblestone-granite:2","without glass a wall takes its place");
 
+        // What is left over because the player helped does not become something else.
+        string Of1(string pack,string kind,Dictionary<string,string> used) => Load.For(new(new(0,0,0),kind.Split('.')[0],"",kind.Contains('.') ? kind.Split('.')[1] : ""),Chest(pack),used);
+        Same(Of1("stonebricks-granite:1","wall.gable",new() {["wall.base"]="stonebricks-granite"}),null,"a stone that is left over does not go into the gable");
+        Same(Of1("stonebricks-granite:1","wall.base",new() {["wall.base"]="stonebricks-granite"}),"stonebricks-granite","but into the foot of the wall");
+        Same(Of1("stonebricks-granite:1","step",new()),"stonebricks-granite","and they can stand on it");
+        var lit=Take(Plan.Read("""{"name":"lit","signs":{"#":"wall","o":"window"},"levels":[["#o"]]}"""),"glass-plain:1 cobblestone-granite:3");
+        Same(Of1("cobblestone-granite:1","window",lit.Used),null,"nobody closes a window while there is glass in the chest");
+        Same(Of1("glass-quartz:1","window",lit.Used),"glass-quartz","any glass will do");
+        Same(Of1("cobblestone-granite:1","window",Take(dark,"glass-plain:1 cobblestone-granite:3").Used),"cobblestone-granite","a window is closed when there is not enough");
+        Same(Take(dark,"glass-plain:2",Take(dark,"cobblestone-granite:3").Used).Used.ContainsKey("pane"),false,"and no more once there is");
+
+        // What stands on a floor waits for the floor.
+        var parlour=Plan.Read("""{"name":"parlour","signs":{"t":"table","B":"bed south"},"levels":[["tB",".\""]],"ground":["==","=="]}""");
+        Same(Goods(Take(parlour,"table-normal:1 bed-wood-head-north:1")),"bed-wood-head-north:1","without a floor a bed comes first, and a table waits");
+        Same(Take(parlour,"table-normal:1").Goods.Count+" "+Take(parlour,"table-normal:1").Wanting(c=>c),"0 4 floor blocks of wood such as planks and 1 bed","then they ask for the floor and not for the table");
+        Same(Goods(Take(parlour,"table-normal:1 bed-wood-head-north:1 planks-oak-ud:9")),"bed-wood-head-north:1 planks-oak-ud:4 table-normal:1","with one they bring everything");
+        string Next(System.Func<Piece,bool> can,System.Func<Piece,bool> has) => string.Join(" ",Load.Usable(parlour.Pieces,can,has).Select(p=>p.Role));
+        Same(Next(p=>!p.Floor,p=>true),"","nothing goes onto earth that they only cannot carry yet");
+        Same(Next(p=>!p.Floor,p=>!p.Floor),"bed","without anything for the floor the bed can stand on the earth");
+        Same(Next(p=>!p.Floor || p.At.X==0,p=>true),"woodfloor woodfloor table","and what stands on a floor that is there need not wait");
+
         // What was not taken along is not settled yet.
         var early=Take(hut,"cobblestone-granite:1 slantedroofing-sod-east-free:1");
         Same(string.Join(" ",early.Used.Select(u=>u.Key+"="+u.Value)),"wall=cobblestone-granite","only what goes along is settled");
@@ -88,16 +110,64 @@ static class PlanTests
             ("bed","bed-wood-head-north",true),("bed","planks-oak-ud",false),("roof","slantedroofing-thatch-east-snow",true),("roof","slantedroofingridge-thatch-ns-free",false),
             ("ridge","slantedroofingridge-thatch-ns-free",true),("chest","chest-east",true)})
             Same(Material.Stands(role,code),stands,$"{code} {(stands ? "does" : "does not")} stand for a {role}");
+        // Whatever they put down counts as there, on every side. Otherwise they would look for it for ever.
+        foreach (string role in Material.All)
+            foreach (string kind in Material.Kinds(role).Select(k=>k.Replace("*","oak")+(k.EndsWith('-') ? "oak" : "")))
+                foreach (string side in new[] {"north","east","south","west"})
+                    if (!Material.Stands(role,Material.Placed(role,kind,side))) throw new Exception($"{role}: {Material.Placed(role,kind,side)} does not count as one");
+        check(true,$"{Material.All.Count()} parts count as there when they were put down on any side");
+        Same(Material.Plainly("crate",new[] {"type","lidState"}),true,"a crate is a crate, whatever wood it is of");
+        Same(Material.Plainly("crate",new[] {"type","label"}),false,"a crate that somebody has labelled stays in the chest");
+        Same(Material.Plainly("planks-oak-ud",new[] {"type"}),false,"and so do planks with something special about them");
 
         // What can come next
         var field=new Field();
         string Left(int count,int x,int y) => $"{count} pieces, such as {new Piece(new(x,y,0),"wall")}";
-        Same(field.Build(Of("#","#","#","#","#","#","#","#","#")),Left(2,0,7),"nobody reaches higher than their arm");
+        Same(field.Build(Of(Enumerable.Repeat("#",40).ToArray()))?.Contains("pieces"),true,"nobody builds as high as they like");
         Same(new Field().Build(Of("...","...",".#.")),Left(1,1,2),"nothing floats");
         Same(new Field().Build(Of("###/#.#/###","###/#.#/###")),null,"someone who builds a wall around a place stays outside");
         var room=new Field();
         Same(room.Build(Of("#####/#b..#/#\"..#/##D##","#####/#...#/#...#/##\"##","#####/#####/#####/#####")),null,"a room is furnished before anyone leaves it");
         check(room.Reach(new(-3,0,-3),new(2,0,1)),"the door leads into the room");
+
+        // #225. Blocks to stand on
+        var pole=Of(Enumerable.Repeat("#",9).ToArray());
+        var climb=new Field();
+        Same(climb.Build(pole),null,"with blocks to stand on they get higher than their arm reaches");
+        var stood=climb.Order.Where(n=>n<0).GroupBy(n=>n).ToArray();
+        check(stood.Length>0 && stood.All(g=>g.Count()%2==0),$"{stood.Length} blocks to stand on, and all come away again");
+        check(stood.All(g=>Footholds.Number(pole,Footholds.Place(pole,g.Key))==g.Key) && !stood.Any(g=>pole.Pieces.Any(p=>p.At==Footholds.Place(pole,g.Key))),"they never stand where the house will be");
+        var there=pole.Moved(new(7,3,-5));
+        check(stood.All(g=>Footholds.Place(pole,g.Key) is var c && Footholds.Place(there,g.Key)==new Cell(c.X+7,c.Y+3,c.Z-5)),"and move with the plan");
+        int first=Array.FindIndex(climb.Order,n=>n<0);
+        var rest=climb.Order.Skip(first).Where(n=>n>=0).Select(n=>pole.Pieces[n]).ToArray();
+        var due=Footholds.Due(climb.Order,pole,rest);
+        check(due.Length>0 && due[0].Y==0 && Footholds.Due(climb.Order,pole,pole.Pieces).Length==0 && Footholds.Due(climb.Order,pole,Array.Empty<Piece>()).Length==0,
+            $"{due.Length} blocks have to stand before the part that is too high, and none at the beginning and the end");
+        int most=0,now=0; var up=new HashSet<int>();
+        foreach (int n in climb.Order.Where(n=>n<0)) most=Math.Max(most,now+=up.Add(n) ? 1 : up.Remove(n) ? -1 : 0);
+        Same(Footholds.With(climb.Order,pole,pole.Pieces,0).Count(p=>p.Role=="step"),most,"they bring as many as stand at the same time");
+        Same(Footholds.With(climb.Order,pole,rest,most).Count(p=>p.Role=="step"),0,"and none that stand already");
+        Same(Footholds.With(null,pole,pole.Pieces,0).Count(),9,"a house without an order needs none");
+        var flowers=new Field(null,c=>c.X>1);
+        check(flowers.Build(pole)==null && flowers.Order.Where(n=>n<0).Select(n=>Footholds.Place(pole,n)).All(c=>c.X>1),"they keep off the places where they may not put anything");
+        check(new Field(null,_=>false).Build(pole)!=null,"and say so when there is no other place");
+        string home=Guid.NewGuid().ToString("N"); var here=new Site(0,0,0,0);
+        var kept=System.Text.Json.JsonSerializer.Deserialize<Building>(System.Text.Json.JsonSerializer.Serialize(new Building(home,"small-house",home,here,0,new()) {Order=climb.Order,Steps=new[] {stood[0].Key},Quit=true}));
+        check(kept.Quit && kept.Steps.Single()==stood[0].Key && kept.Order.SequenceEqual(climb.Order),"a saved house knows what they put there to stand on");
+        check(!System.Text.Json.JsonSerializer.Serialize(new Building(home,"small-house",home,here,0,new())).Contains("Quit"),"and nothing is saved where there is nothing");
+        var glass=new Building(home,"glass",home,here,0,new()) {Things=new Piece[] {new(new(0,0,0),"bloomery"),new(new(0,1,0),"chimney")},Places=new(),From=here};
+        Same(string.Join(" ",Building.Usable(new[] {glass},here)?.Single().Things.Select(t=>t.Role) ?? Array.Empty<string>()),"bloomery flue","the pipe of an old bloomery is still a pipe");
+
+        // #238. What the style of a house asks for
+        var styled=Plan.Read("""{"name":"styled","signs":{"a":"wall.base","#":"wall"},"style":{"wall.base":["cobblestone-"],"wall":["planks-*-ud"]},"levels":[["aa"],["##"]]}""");
+        Same(Goods(Take(styled,"cobblestone-granite:3 planks-oak-ud:9")),"cobblestone-granite:2 planks-oak-ud:2","the foot of a wall is made of what the style asks for");
+        Same(Goods(Take(styled,"cobblestone-granite:9 planks-oak-ud:1")),"cobblestone-granite:4","what there is not enough of is not begun");
+        Same(Goods(Take(styled,"planks-oak-ud:9")),"planks-oak-ud:4","without it the foot is made of the same as the wall");
+        Same(styled.Turned(1).Pieces.Count(p=>p.Kind=="wall.base"),2,"a plan that is turned keeps what its parts look like");
+        foreach (var (role,block,lies) in new[] {("stairs","plankstairs-oak-up-{side}-free","plankstairs-oak-up-north-free"),("roof","slantedroofing-thatch-{side}-free","slantedroofing-thatch-east-free"),
+            ("fence","roughhewnfence-oak-{n}-free","roughhewnfence-oak-ew-free"),("wall","cobblestone-granite","cobblestone-granite"),("bed","cobblestone-granite",null)})
+            Same(Material.Lying(role,block),lies,$"{block} lies in a chest as {lies??"nothing for a "+role}");
 
         // The plans of the mod
         foreach (var file in Directory.GetFiles(folder,"*.json"))
@@ -118,8 +188,9 @@ static class PlanTests
             string On(System.Func<int,int> beside) => new Field((x,_)=>x<wall ? beside(wall-x) : 0).Build(plan,door);
             Same(On(_=>-1),null,$"{plan.Name} can stand beside a step");
             Same(On(away=>away>1 ? -9 : 0),null,$"{plan.Name} can stand near a cliff with one cell to walk on");
-            foreach (var (what,ground) in new (string,System.Func<int,int>)[] {("a drop",_=>-2),("a bank",_=>2),("a ditch",away=>away==1 ? -2 : 0)})
-                check(On(ground) is { } left,$"{plan.Name} cannot stand right at {what}: {On(ground)}");
+            // With blocks to stand on nothing beside the wall is any trouble.
+            foreach (var (what,ground) in new (string,System.Func<int,int>)[] {("a drop",_=>-2),("a cliff",_=>-20),("a ditch",away=>away==1 ? -2 : 0),("a bank",_=>2)})
+                Same(On(ground),null,$"{plan.Name} can stand right at {what}");
         }
     }
 }

@@ -283,6 +283,10 @@ namespace VillageSample.Library
             foreach (string key in s.Blocks.Keys) if (!shared.Roles.ContainsKey(key.Split('.')[0])) throw new FormatException($"The style {s.Name} has blocks for the unknown part {key}.");
             return s;
         }
+        // #238. The same for the builder: how the blocks of this style lie in a chest. Any rock and any wood will do.
+        Dictionary<string,string[]> lying;
+        internal IReadOnlyDictionary<string,string[]> Lying => lying ??= Blocks.ToDictionary(b=>b.Key,b=>b.Value.Select(c=>Material.Lying(b.Key.Split('.')[0],
+            c.Replace("{rock}","*").Replace("{wood}","*"))).Where(c=>c!=null).Distinct().ToArray()).Where(b=>b.Value.Length>0).ToDictionary(b=>b.Key,b=>b.Value);
         // All choices for this part, the best one first.
         internal string[] Choices(Role role,string side,string look)
         {

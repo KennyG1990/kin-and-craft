@@ -135,8 +135,8 @@ static class FurnishingTests
         load = Load.Of(pieces, new Dictionary<string, string>(), chest, Stack);
         check(load.Lacks.Count == 2 && load.Lacks["firewood"] == 4 && load.Lacks["anvil"] == 1, "and says what is missing: " + load.Wanting(c => c));
         var glass = Furnishing.Pieces(Furnishing.Plan(Read("#####", "#...#", "#...#", "#...#", "##D##"), Furnishing.For("glass")).Layout, 4);
-        var tower = glass.Where(p => p.Role is "bloomery" or "chimney").OrderBy(p => p.At.Y).ToArray();
-        check(tower.Length == 2 && tower[1].Role == "chimney" && tower[1].At == tower[0].At with { Y = 5 }, "the chimney stands on the bloomery");
+        var tower = glass.Where(p => p.Role is "bloomery" or "flue").OrderBy(p => p.At.Y).ToArray();
+        check(tower.Length == 2 && tower[1].Role == "flue" && tower[1].At == tower[0].At with { Y = 5 }, "the chimney stands on the bloomery");
         check(Material.Placed("oven", "clayoven-north", "west") == "clayoven-west" && Material.Placed("firepit", "drygrass", "west") == "firepit-cold" &&
             Material.Stands("firepit", "firepit-lit") && Material.Stands("anvil", "anvil-iron") && !Material.Stands("anvil", "forge"), "how things stand in the room");
 

@@ -52,7 +52,7 @@ namespace VillageSample
         {
             var at = new Cell(p.At.X, level, p.At.Z);
             var piece = new Piece(at, p.What.Kind, p.Side);
-            return p.What.Kind == "bloomery" ? new[] { piece, new Piece(at with { Y = level + 1 }, "chimney") } : new[] { piece };
+            return p.What.Kind == "bloomery" ? new[] { piece, new Piece(at with { Y = level + 1 }, "flue") } : new[] { piece };
         }).ToArray();
 
         // Null for a trade whose place is made in the ground outside.

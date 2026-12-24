@@ -68,7 +68,7 @@ namespace VillageSample.Library
             foreach (var (c,p) in taken)
             {
                 string what=p.Side=="" ? p.Role : p.Role+" "+p.Side;
-                if (!signs.TryGetValue(what,out char sign)) signs[what]=sign=letters.First(l=>!signs.ContainsValue(l));
+                if (!signs.TryGetValue(what,out char sign)) signs[what]=sign=signs.Count<letters.Length ? letters[signs.Count] : (char)(0x100+signs.Count-letters.Length);
                 maps[c.Y][c.Z-z0][c.X-x0]=c==p.At ? sign : '"';
             }
             return JsonConvert.SerializeObject(new {name=b.Name,signs=signs.ToDictionary(s=>s.Value.ToString(),s=>s.Key),levels=maps.Select(m=>m.Select(r=>new string(r)))});

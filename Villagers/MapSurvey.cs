@@ -14,6 +14,8 @@ namespace VillageSample
         readonly Dictionary<Cell,(Stuff What,string Name,bool Cool)> seen=new(); readonly Dictionary<(int,int),int> tops=new();
         internal View View {get;}
 
+        internal const int Longest=20000;
+        readonly long until=Environment.TickCount64+Longest; // Whatever goes wrong, a look comes to an end.
         internal MapSurvey(IBlockAccessor map,RoomKinds kinds,int dimension,HashSet<Cell> swing)
         {
             this.map=map; this.kinds=kinds; this.dimension=dimension; this.swing=swing; here=new(dimension);
@@ -31,6 +33,7 @@ namespace VillageSample
         bool Sunny(Cell c) => Enumerable.Range(c.Y+1,Math.Max(0,Top(c.X,c.Z)-c.Y)).All(y=>map.GetBlock(Pos(c with {Y=y}),BlockLayersAccess.Default).LightAbsorption==0);
         (Stuff What,string Name,bool Cool) Look(Cell c)
         {
+            if (Environment.TickCount64>until) throw new TimeoutException($"It took longer than {Longest/1000} seconds. The last place was {c}.");
             // A large gate also takes the room that it needs to swing open.
             if (!seen.TryGetValue(c,out var known)) seen[c]=known=swing.Contains(c) ? (Stuff.Air,null,false) : Of(map.GetBlock(Pos(c),BlockLayersAccess.Default),Pos(c).Copy());
             return known;

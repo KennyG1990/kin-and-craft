@@ -34,7 +34,19 @@ namespace VillageSample.Library
                     foreach (string w in c.Wrong) bad.Add($"{which}: {w}");
                     int beds=b.Parts.Values.Count(p=>p.Role=="bed");
                     var plan=Plan.Read(idea.Drawing);
-                    if (plan.Pieces.Length!=b.Parts.Count) bad.Add($"{which}: {plan.Pieces.Length} of {b.Parts.Count} parts are on the drawing");
+                    if (plan.Pieces.Count(p=>!p.Floor)!=b.Parts.Count) bad.Add($"{which}: {plan.Pieces.Length} of {b.Parts.Count} parts are on the drawing");
+                    // #236. From the front door to every room without going through one where somebody sleeps.
+                    bool Sleeps(int m) => b.Modules[m].M.Ground.Any(g=>b.Parts.TryGetValue(b.Modules[m].To(new(g.X,0,g.Z)),out var p) && p.Role=="bed");
+                    var seen=new HashSet<int> {b.Joins.First(j=>j.B<0).A}; var open=new Queue<int>(seen);
+                    while (open.TryDequeue(out int m))
+                        if (b.Modules.Count==1 || !Sleeps(m)) foreach (int to in b.Joins.Where(j=>j.B>=0 && (j.A==m || j.B==m)).Select(j=>j.A==m ? j.B : j.A)) if (seen.Add(to)) open.Enqueue(to);
+                    if (seen.Count<b.Modules.Count) bad.Add($"{which}: {b.Modules.Count-seen.Count} rooms are only reached through a bedroom");
+                    // #237. A floor in every room and under every door, and of stone around the fire.
+                    var laid=plan.Pieces.Where(p=>p.Floor).Select(p=>p.At).ToHashSet();
+                    int bare=plan.Floor.Count(c=>!laid.Contains(c with {Y=-1}) && !plan.Pieces.Any(p=>p.At==c && p.Role is "wall" or "window"));
+                    if (bare>0) bad.Add($"{which}: {bare} cells have no floor");
+                    foreach (var fire in plan.Pieces.Where(p=>p.Role=="firepit"))
+                        if (plan.Pieces.Any(p=>p.Role=="woodfloor" && Math.Max(Math.Abs(p.At.X-fire.At.X),Math.Abs(p.At.Z-fire.At.Z))<2)) bad.Add($"{which}: boards beside the fire");
                     if (beds!=job.people) bad.Add($"{which}: {beds} beds");
                     if (beds>1)
                     {
