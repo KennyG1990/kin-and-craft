@@ -376,6 +376,11 @@ namespace VillageSample
                 SyncAnimation(false);
                 return;
             }
+            if (ClimbOut(dt, authority))
+            {
+                SyncAnimation(false);
+                return;
+            }
             if (RecoverOrder(dt))
             {
                 StopAmbient();

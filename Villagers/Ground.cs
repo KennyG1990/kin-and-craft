@@ -77,9 +77,9 @@ namespace VillageSample
         BlockPos At(Cell c) => new(c.X,c.Y,c.Z,Pos.Dimension);
 
         // All ways from here. They stay in the village, or around these places if one of them is somewhere else.
-        (Ways Ways,Ground Ground) Look(IPlayer owner,BlockPos from,IEnumerable<BlockPos> places)
+        (Ways Ways,Ground Ground) Look(IPlayer owner,BlockPos from,IEnumerable<BlockPos> places,int limit=20000)
         {
-            const int margin=48, limit=20000; // A village has 97 x 97 cells on one level.
+            const int margin=48; // A village has 97 x 97 cells on one level.
             var ground=GroundOf(World.BlockAccessor,from.dimension);
             var start=At(from);
             float level=ground.Feet(start);

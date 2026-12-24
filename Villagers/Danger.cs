@@ -118,6 +118,10 @@ namespace VillageSample
                 if (news) Tell(v,$"{v.Name}: {person.GetName()} runs from {Danger.Named(near)} at {DisplayLocation(api.World,near.Pos.AsBlockPos)}.");
             }
         }
+        internal void Call(Resident person,string text)
+        {
+            if (Read() is { } v) Tell(v,$"{v.Name}: {person.GetName()} at {DisplayLocation(api.World,person.Pos.AsBlockPos)} {text}");
+        }
         internal void Mourn(Resident person,Entity by)
         {
             if (Read() is { } v) Tell(v,$"{v.Name}: {person.GetName()} died at {DisplayLocation(api.World,person.Pos.AsBlockPos)}{(by!=null ? ", killed by "+Danger.Named(by) : "")}.");

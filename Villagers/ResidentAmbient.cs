@@ -142,7 +142,7 @@ namespace VillageSample
                 if (Read("animAdd") != "") Write("animAdd", "");
                 return;
             }
-            bool walking = path != null || dayRoute?.Gate != null || ambientMoving;
+            bool walking = path != null || climb != null || dayRoute?.Gate != null || ambientMoving;
             var (code, additive) = SettlementLogic.ResolveAnimation(
                 Read("job"), Read("decision"), Read("activity"), Read("ambient"), sleeping, walking);
             if (flight && walking && threat != null) (code, additive) = ("balanced-run", false);

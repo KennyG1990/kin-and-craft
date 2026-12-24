@@ -42,6 +42,15 @@ Nobody begins to melt or to forge copper or lights the oven when a storm is clos
 for a storm that is still an hour away. When they have to leave after all, bread burns and copper goes cold. What happens
 then is in [Interrupted orders](interrupted-orders.md).
 
+## When somebody cannot get out
+
+Somebody who falls into a pit or a pond, or stands on a wall, notices it after about half a minute, and in water after 8
+seconds. Then they climb: up or down along a wall, up to 12 blocks high and 8 to the side, or out of the water. Nothing is
+dug or built for that. In the middle of a job they first end what they can.
+
+Nobody climbs through a roof or a closed door. When they find no way out three times, the founder and the helpers read where
+they are.
+
 ## When somebody dies
 
 What they carried lies on the ground. The body stays for a day. The founder and the helpers read where it happened and who did
@@ -62,9 +71,11 @@ python -B tests/live/danger.py <folder with SocietySim.Cli.dll> baker
 python -B tests/live/danger.py <folder with SocietySim.Cli.dll> smith
 python -B tests/live/storm.py <folder with SocietySim.Cli.dll>
 python -B tests/live/storm.py <folder with SocietySim.Cli.dll> late
+python -B tests/live/stuck.py <folder with SocietySim.Cli.dll>
 ```
 
 Each starts a server on this computer. The first one sends a drifter and a wolf to a cook at work. In the second one a
 drifter hunts the cook by itself. In the third one a drifter is shut in between them, and another one stands in the hut where
 they hide. With `baker` and `smith` a wolf keeps them away until the bread has burned, or the copper on the anvil is cold.
-The others bring a storm to four villagers at work, once so late that the smith has to leave the copper.
+The next two bring a storm to four villagers at work, once so late that the smith has to leave the copper. The last one puts
+a cook into two pits, into a pond and on top of a pillar.

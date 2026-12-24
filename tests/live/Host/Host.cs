@@ -180,6 +180,19 @@ namespace VillageTestHost
                     map.WalkBlocks(At(words[1]), At(words[2]), (block, bx, by, bz) => { if (block.Id != 0 && block.Code.Path.StartsWith(words[3])) spots.Add($"{bx},{by},{bz}"); });
                     tell(spots);
                     return;
+                case "set": // code x,y,z x,y,z. This block everywhere there, or air. Water goes where water belongs.
+                    var filling = api.World.GetBlock(new AssetLocation(words[1]));
+                    var (fillFrom, fillTo) = (At(words[2]), At(words[3]));
+                    for (int sx = fillFrom.X; sx <= fillTo.X; sx++)
+                        for (int sy = fillFrom.Y; sy <= fillTo.Y; sy++)
+                            for (int sz = fillFrom.Z; sz <= fillTo.Z; sz++)
+                            {
+                                var cell = new BlockPos(sx, sy, sz, 0);
+                                map.SetBlock(filling.IsLiquid() ? 0 : filling.Id, cell);
+                                map.SetBlock(filling.IsLiquid() ? filling.Id : 0, cell, BlockLayersAccess.Fluid);
+                            }
+                    tell(filling.Id);
+                    return;
                 case "doorway": // x,y,z. A door on the ground there, if there is room for one.
                     var sill = At(words[1]);
                     bool room = map.GetBlock(sill.DownCopy()).SideSolid.All && map.GetBlock(sill).Replaceable >= 6000 && map.GetBlock(sill.UpCopy()).Replaceable >= 6000;
