@@ -172,6 +172,20 @@ namespace VillageTestHost
                     map.WalkBlocks(from, to, (block, _, _, _) => { if (block.Id != 0) found[block.Code.Path] = found.GetValueOrDefault(block.Code.Path) + 1; });
                     tell(found);
                     return;
+                case "find": // x,y,z x,y,z code. Where the blocks are that start with this code.
+                    var spots = new System.Collections.Generic.List<string>();
+                    map.WalkBlocks(At(words[1]), At(words[2]), (block, bx, by, bz) => { if (block.Id != 0 && block.Code.Path.StartsWith(words[3])) spots.Add($"{bx},{by},{bz}"); });
+                    tell(spots);
+                    return;
+                case "doorway": // x,y,z. A door on the ground there, if there is room for one.
+                    var sill = At(words[1]);
+                    bool room = map.GetBlock(sill.DownCopy()).SideSolid.All && map.GetBlock(sill).Replaceable >= 6000 && map.GetBlock(sill.UpCopy()).Replaceable >= 6000;
+                    if (room) map.SetBlock(api.World.GetBlock(new AssetLocation("door-solid-oak")).Id, sill, new ItemStack(api.World.GetBlock(new AssetLocation("door-solid-oak"))));
+                    tell(room);
+                    return;
+                case "claims":
+                    tell(api.World.Claims.All.Select(c => $"{c.LastKnownOwnerName}: {string.Join("; ", c.Areas.Select(a => $"{a.X1},{a.Y1},{a.Z1} {a.X2},{a.Y2},{a.Z2}"))}").ToArray());
+                    return;
                 case "chest": // x,y,z
                     tell(((IBlockEntityContainer)map.GetBlockEntity(At(words[1]))).Inventory.Where(s => !s.Empty).GroupBy(s => s.Itemstack.Collectible.Code.Path).ToDictionary(g => g.Key, g => g.Sum(s => s.StackSize)));
                     return;
@@ -221,9 +235,9 @@ namespace VillageTestHost
                     if (words.Length > 1) storms.nextStormTotalDays = api.World.Calendar.TotalDays + double.Parse(words[1], System.Globalization.CultureInfo.InvariantCulture) / 24;
                     tell(new { Now = storms.nowStormActive, In = (storms.nextStormTotalDays - api.World.Calendar.TotalDays) * 24 });
                     return;
-                case "may": // name x,y,z. Whether they can use a block there, as the game asks before a right click.
+                case "may": // name x,y,z [build]. Whether they can use a block there, as the game asks before a right click, or break it.
                     int[] use = Numbers(words[2]);
-                    tell(api.World.Claims.TestAccess(guests[words[1]].Player, new BlockPos(use[0], use[1], use[2], 0), EnumBlockAccessFlags.Use) == EnumWorldAccessResponse.Granted);
+                    tell(api.World.Claims.TestAccess(guests[words[1]].Player, new BlockPos(use[0], use[1], use[2], 0), words.Length > 3 ? EnumBlockAccessFlags.BuildOrBreak : EnumBlockAccessFlags.Use) == EnumWorldAccessResponse.Granted);
                     return;
                 case "peace": // No creature attacks anybody. A bowtorn killed the player of a trial while they waited (#286).
                     api.World.Config.SetString("creatureHostility", "off");

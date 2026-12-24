@@ -1,0 +1,61 @@
+using System;
+using System.Linq;
+using Vintagestory.API.Common;
+using Vintagestory.API.MathTools;
+using Vintagestory.GameContent;
+
+namespace VillageSample
+{
+    // The game counts a bed as a way through, like a door, so somebody could lie down in the bed of a villager. Both sides ask
+    // this, because a player sees at once what they do.
+    internal static class CampBeds
+    {
+        internal static void Keep(ICoreAPI api) => api.Event.OnTestBlockAccess+=(IPlayer who,BlockSelection at,EnumBlockAccessFlags what,ref string claimant,EnumWorldAccessResponse said)=>
+        {
+            if (said!=EnumWorldAccessResponse.Granted || what!=EnumBlockAccessFlags.Use || who==null || api.World.BlockAccessor.GetBlock(at.Position) is not BlockBed ||
+                api.World.Claims.Get(at.Position)?.FirstOrDefault(c=>c.OwnedByPlayerUid?.StartsWith(Founder.Itself,StringComparison.Ordinal)==true) is not { } land ||
+                land.TestPlayerAccess(who,what)!=EnumPlayerAccessResult.Denied) return said;
+            claimant=land.LastKnownOwnerName;
+            return EnumWorldAccessResponse.LandClaimed;
+        };
+    }
+
+    // #295. The chests, beds and houses of a village that belongs to nobody are safe from strangers, as land is that a player
+    // has claimed. The game keeps to it by itself, also for what other mods do. Everybody may walk through the doors, and
+    // what lies around the houses is free. The village itself acts with the rights of the one it is claimed for.
+    internal sealed partial class Membership
+    {
+        const int FromFire=10; // Blocks from the fire to the farthest bed of a camp.
+        string guarded; // What was claimed when somebody last looked.
+
+        // Each second. It is only written down again when there is something new.
+        internal void KeepSafe()
+        {
+            if (Read() is not { } v || !v.Owner.StartsWith(Founder.Itself,StringComparison.Ordinal)) return;
+            var land=Settings.Now.CampsAreSafe && Folk>0 ? Guarded(v) : Array.Empty<Cuboidi>();
+            string now=v.Name+string.Concat(land.Select(a=>$"|{a.X1},{a.Y1},{a.Z1},{a.X2},{a.Y2},{a.Z2}"));
+            if (now==guarded) return;
+            var before=api.World.Claims.All.Where(c=>c.OwnedByPlayerUid==v.Owner).ToArray();
+            // After a start of the server it is still there.
+            if (!(land.Length==0 ? before.Length==0 : before.Length==1 && before[0].LastKnownOwnerName==v.Name && before[0].AllowTraverseEveryone &&
+                before[0].Areas.Count==land.Length && before[0].Areas.Zip(land).All(a=>a.First.Equals(a.Second))))
+            {
+                foreach (var old in before) api.World.Claims.Remove(old);
+                if (land.Length>0) api.World.Claims.Add(new() {OwnedByPlayerUid=v.Owner, LastKnownOwnerName=v.Name, Description=v.Name, ProtectionLevel=1, AllowTraverseEveryone=true, Areas=land.ToList()});
+            }
+            guarded=now;
+        }
+
+        // The camp around the fire, and each house with one block around it, from the moment somebody plans it.
+        Cuboidi[] Guarded(Register v)
+        {
+            var c=v.Centre;
+            var camp=new Cuboidi(c.X-FromFire,c.Y-3,c.Z-FromFire,c.X+FromFire+1,c.Y+5,c.Z+FromFire+1);
+            return (v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Room).Select(b=>
+            {
+                try { var plan=Standing(b); return new Cuboidi(plan.Corner.X-1,plan.Corner.Y-2,plan.Corner.Z-1,plan.Corner.X+plan.Wide+1,plan.Corner.Y+plan.High+1,plan.Corner.Z+plan.Deep+1); }
+                catch (InvalidOperationException) { return null; } // Its plan is not here any more.
+            }).Where(a=>a!=null).Prepend(camp).ToArray();
+        }
+    }
+}

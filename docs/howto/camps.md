@@ -13,7 +13,16 @@ They want a roof first. The builder thinks of a house for all of them, finds a p
 brought along. When it stands, they move from the hay into its beds. Somebody new comes to
 them when there is a free bed in a house.
 
-You can talk to them and look into their chests. The camp belongs to nobody, so you cannot hire them away or give them work.
+You can talk to them. The camp belongs to nobody, so you cannot hire them away or give them work.
+
+## What is safe from you
+
+The ground around the fire, 10 blocks to each side, and every house of theirs from the moment the builder plans it. You can
+walk through their doors. You cannot open their chests, sleep in their beds, or break or build anything there. The land around
+that is free. The game does this as it does for land that a player has claimed, so an admin in creative mode can still
+change everything. The server admin can set `CampsAreSafe` to `false`, and then the camps are open to everybody.
+
+A village that you found is yours to protect, with `/land claim`.
 
 ## Where they are
 

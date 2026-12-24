@@ -13,6 +13,7 @@ namespace VillageSample
     {
         public override void Start(ICoreAPI api)
         {
+            CampBeds.Keep(api);
             api.RegisterEntity("villagersample.Resident", typeof(Resident));
             api.RegisterBlockClass("villagersample.HiringBoard", typeof(BlockHiringBoard));
             api.Event.OnTestBlockAccess += (IPlayer who, BlockSelection at, EnumBlockAccessFlags what, ref string claimant, EnumWorldAccessResponse said) => BlockHiringBoard.Reads(api, at, what, said);
@@ -142,7 +143,7 @@ namespace VillageSample
                     village.LookForLost();
                 }
                 catch (Exception e) { server.Logger.Warning("The village could not look at its buildings: {0}", e.ToString()); }
-                try { village.WatchOwn(); }
+                try { village.WatchOwn(); village.KeepSafe(); }
                 catch (Exception e) { server.Logger.Warning("A camp could not look after itself: {0}", e.ToString()); }
                 try { village.WatchDanger(); }
                 catch (Exception e) { server.Logger.Warning("Nobody could look out for danger: {0}", e.ToString()); }
