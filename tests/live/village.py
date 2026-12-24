@@ -45,6 +45,7 @@ def hire(s, beds):
         who = arrive(s, code, spot[0], spot[2], spot[1])
         if not crowd:
             s.command("villagepact found Trial", "Founded Trial.")
+            s.command("villagepact newcomer off", "Nobody new comes to Trial.")  # Everybody here is part of the trial.
             s.command("villagepact keep 0", "The village keeps: arborist 0, baker 0")
         join(s, who, agreement.split()[0] + " stay", label, bed, stand)
         crowd.append(dict(trade=trade, who=who, label=label, word=word, said=said, products=products, steps=[], waits=0))

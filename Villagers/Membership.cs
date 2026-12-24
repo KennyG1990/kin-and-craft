@@ -168,6 +168,7 @@ namespace VillageSample
             var next = g == null ? v : v.Release(v.Owner, g.Terms.Ticket);
             next = next?.Vacate(person.Read("identity"));
             if (!ReferenceEquals(next, v)) Store(v, next);
+            if (v!=null) Coming=Coming.Without(person.Read("identity"),Hour,Day,Members(Read()).Length);
         }
 
         internal void Report(Resident resident, string order = null, BlockPos destination = null)
@@ -435,19 +436,22 @@ namespace VillageSample
             owner.Entity.Pos.SquareDistanceTo(p.X+.5, p.Y, p.Z+.5) <= 25;
 
         // A village begins where the player stands.
+        // Nobody has claimed it, or only this player and those who let them build there. An admin in creative mode is no exception.
+        // The game answers null where it knows of no claims.
+        bool Free(BlockPos p, IPlayer who) => api.World.Claims.Get(p)?.All(c => who != null && c.TestPlayerAccess(who, EnumBlockAccessFlags.BuildOrBreak)
+            is EnumPlayerAccessResult.OkOwner or EnumPlayerAccessResult.OkGroup or EnumPlayerAccessResult.OkGrantedPlayer or EnumPlayerAccessResult.OkGrantedGroup) != false;
+
         Register Founding(IPlayer who, string name)
         {
             var p = who.Entity.Pos.AsBlockPos;
             Require(api.World.BlockAccessor.GetChunkAtBlockPos(p) != null &&
                 api.World.BlockAccessor.GetBlock(p.DownCopy()).SideSolid[BlockFacing.UP.Index] &&
-                // WorldMap.Get returns null for a region with no registered claims.
-                api.World.Claims.Get(p) is not { Length: > 0 } &&
-                api.World.Claims.Get(p.DownCopy()) is not { Length: > 0 } &&
+                Free(p,who) && Free(p.DownCopy(),who) &&
                 api.World.Claims.TestAccess(who,p,EnumBlockAccessFlags.BuildOrBreak)==EnumWorldAccessResponse.Granted,
-                "Choose unclaimed solid ground.");
+                "Choose solid ground that nobody else has claimed.");
             Require(name.Length <= 30 && name.All(char.IsLetterOrDigit), "Use a short village name.");
             Require(Settings.MayFound(who), "Only an admin of this server can found a village.");
-            return Register.Found(save.SavegameIdentifier, who.PlayerUID, name, Place(p));
+            return Register.Found(save.SavegameIdentifier, who.PlayerUID, name, Place(p)).SetLiving(true); // Nobody has to switch village life on.
         }
 
         string Handle(IPlayer who, string[] words, Register draft = null)
@@ -466,6 +470,7 @@ namespace VillageSample
             uid = v.Owner; // Every agreement is one with the founder.
             var founder = As(who,v);
             if (words.Length>0 && words[0]=="helper") return HelperCommand(who,v,words);
+            if (words.Length>0 && words[0]=="newcomer") return NewcomerCommand(who,v,words);
             if (words.Length>0 && words[0].StartsWith("day",StringComparison.Ordinal))
                 return DayCommand(who,v,words);
             Require(!dayActive || words.Length==0 || words[0] is "roster" or "end" or "scan" or "life" or "map" or "room" or "building" ||
@@ -693,7 +698,11 @@ namespace VillageSample
                     Guid.NewGuid().ToString("N"), Environment.TickCount64 + 120000, start, until switch { "stay"=>Proposal.Never, "day"=>start+24, _=>start+8 });
                 string training = Duties.Training(r.Read("trade"));
                 int energy = r.WatchedAttributes.GetInt("village:energy");
-                pending = new Pending(r, who, offer, Task.Run(() => offer.Consider(training,energy)), ReferenceEquals(v,draft) ? draft : null);
+                var decision = Task.Run(() => offer.Consider(training,energy));
+                string name = r.GetName();
+                _ = decision.ContinueWith(d => api.Logger.Warning("Village: {0} could not decide about an offer: {1}", name, d.Exception?.GetBaseException().ToString() ?? "it took too long"),
+                    TaskContinuationOptions.NotOnRanToCompletion);
+                pending = new Pending(r, who, offer, decision, ReferenceEquals(v,draft) ? draft : null);
                 return $"Considering {offer.Ticket}. Review before confirming.";
             }
             Require(words.Length==2 && Guid.TryParseExact(words[1],"N",out _), "Review, confirm or end with the exact ticket.");
@@ -718,7 +727,6 @@ namespace VillageSample
             Require(pnd.Decision.IsCompleted, "Decision pending.");
             if (!pnd.Decision.IsCompletedSuccessfully)
             {
-                _ = pnd.Decision.Exception;
                 throw new InvalidOperationException("Society Sim unavailable. No agreement.");
             }
             var answer = pnd.Decision.Result;

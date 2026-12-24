@@ -59,6 +59,7 @@ def main(simulation, ready=None):
         time.sleep(3)
         smith = arrive(s, SMITH, HEART[0] + 2.5, HEART[2] + .5)
         s.command("villagepact found Hamlet", "Founded Hamlet.")
+        s.command("villagepact newcomer off", "Nobody new comes to Hamlet.")  # Everybody here is part of the trial.
         s.command("testsite hamlet", " 0 did not stay")
         s.command("testsite lawn", "Lawn of ")
         began = time.monotonic()

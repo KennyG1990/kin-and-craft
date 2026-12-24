@@ -28,6 +28,7 @@ def hire(s, trade, bed):
     person = s.host(f"spawn {code} {spot((bed[0], 3, bed[2] - 5))}")
     if trade == CROWD[0] and "Founded" not in s.text():
         s.do("villagepact found Trial", "Founded Trial.")
+        s.do("villagepact newcomer off", "Nobody new comes to Trial.")
         s.do("villagepact keep 0", "The village keeps")
     seen = s.host(f"look {FOUNDER} {spot(bed)}")
     assert seen == spot(bed), seen

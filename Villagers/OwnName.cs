@@ -27,6 +27,13 @@ namespace VillageSample
             if (!given.Contains(name) || save.GetData(NamesGiven) == null) save.StoreData(NamesGiven, JsonSerializer.SerializeToUtf8Bytes(given.Append(name).Distinct()));
         }
 
+        // Whoever goes away for good leaves the name to somebody else.
+        internal void Unname()
+        {
+            var save = ((ICoreServerAPI)Api).WorldManager.SaveGame;
+            if (Given(save) is { } given) save.StoreData(NamesGiven, JsonSerializer.SerializeToUtf8Bytes(given.Where(n => n != Read("name"))));
+        }
+
         // In a save from before #164 everybody has the name of their kind. Not all of them are loaded, so nobody new gets one.
         string[] FirstNames() => Api.World.EntityTypes.Where(t => t.Code.Domain == Code.Domain && t.Code.Path.StartsWith("resident-", StringComparison.Ordinal))
             .Select(t => t.Code.Path.Substring("resident-".Length)).Select(n => char.ToUpperInvariant(n[0]) + n.Substring(1)).ToArray();

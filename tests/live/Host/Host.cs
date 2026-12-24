@@ -171,12 +171,13 @@ namespace VillageTestHost
                     guests[words[1]].Player.WorldData.CurrentGameMode = Enum.Parse<EnumGameMode>(words[2]);
                     tell(guests[words[1]].Player.WorldData.CurrentGameMode.ToString());
                     return;
-                case "claim": // x,y,z x,y,z. Land of somebody who is not here. Without places it is given up again.
+                case "claim": // x,y,z x,y,z [name]. Land of somebody who is not here, or of that player. Without places it is given up again.
                     foreach (var lot in api.World.Claims.All.Where(c => c.LastKnownOwnerName == "Neighbour").ToArray()) api.World.Claims.Remove(lot);
                     if (words.Length > 1)
                     {
-                        var theirs = LandClaim.CreateClaim("Neighbour", 1);
-                        theirs.OwnedByPlayerUid = "trial-neighbour";
+                        bool own = words.Length > 3;
+                        var theirs = LandClaim.CreateClaim(own ? words[3] : "Neighbour", 1);
+                        theirs.OwnedByPlayerUid = own ? guests[words[3]].Player.PlayerUID : "trial-neighbour";
                         theirs.AddArea(new Cuboidi(At(words[1]), At(words[2])));
                         api.World.Claims.Add(theirs);
                     }
@@ -188,6 +189,27 @@ namespace VillageTestHost
                     int rain = free.GetRainMapHeightAt(g[0], g[1]);
                     tell(new { rain, Chunk = free.GetChunkAtBlockPos(new BlockPos(g[0], 0, g[1], 0)) != null, Packed = map.GetChunkAtBlockPos(new BlockPos(g[0], 0, g[1], 0)) is Vintagestory.API.Server.IServerChunk c && (bool)c.GetType().GetMethod("IsPacked").Invoke(c, null),
                         Blocks = Enumerable.Range(0, 5).Select(y => free.GetBlock(new BlockPos(g[0], y, g[1], 0)).Code.Path + " " + free.GetBlock(new BlockPos(g[0], y, g[1], 0), BlockLayersAccess.Fluid).Id + " " + map.GetBlock(new BlockPos(g[0], y, g[1], 0)).Code.Path).ToArray() });
+                    return;
+                case "lay": // x,z how far, how close. The height of the land there, row by row. Nothing where there is water or no land yet.
+                    int[] mid = Numbers(words[1]);
+                    int far = int.Parse(words[2]), each = int.Parse(words[3]);
+                    int? High(int x, int z)
+                    {
+                        var p = new BlockPos(x, 0, z, 0);
+                        if (map.GetChunkAtBlockPos(p) == null) return null;
+                        p.Y = map.GetRainMapHeightAt(p);
+                        if (!map.GetBlock(p).SideSolid[BlockFacing.UP.Index]) p.Y--; // Snow, or grass with snow on it.
+                        return map.GetBlock(p, BlockLayersAccess.Fluid).Id != 0 || !map.GetBlock(p).SideSolid[BlockFacing.UP.Index] ? null : p.Y;
+                    }
+                    tell(Enumerable.Range(0, 2 * far / each + 1).Select(z => Enumerable.Range(0, 2 * far / each + 1).Select(x => High(mid[0] - far + x * each, mid[1] - far + z * each)).ToArray()).ToArray());
+                    return;
+                case "bed": // x,y,z. A bed of wood with its head there and its foot to the south. What grows there goes.
+                    var pillow = At(words[1]);
+                    foreach (var p in new[] { pillow, pillow.SouthCopy(), pillow.EastCopy(), pillow.WestCopy(), pillow.NorthCopy() })
+                        for (int up = 0; up < 3; up++) map.SetBlock(0, p.UpCopy(up));
+                    map.SetBlock(api.World.GetBlock(new AssetLocation("bed-wood-head-south")).Id, pillow);
+                    map.SetBlock(api.World.GetBlock(new AssetLocation("bed-wood-feet-south")).Id, pillow.SouthCopy());
+                    tell(map.GetBlockEntity(pillow)?.GetType().Name);
                     return;
                 case "pace": // start, or how many ms each step of the server took since then. It has 33 for one.
                     if (words[1] == "start")

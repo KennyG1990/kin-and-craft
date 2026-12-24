@@ -130,6 +130,7 @@ def trial(s, plan, report):
     time.sleep(3)
     smith = arrive(s, SMITH, HEART[0] + 2.5, HEART[2] + .5)
     s.command("villagepact found Hamlet", "Founded Hamlet.")
+    s.command("villagepact newcomer off", "Nobody new comes to Hamlet.")  # Everybody here is part of the trial.
     print(s.command("testsite hamlet", " 0 did not stay"))
     s.api("teleport", dict(x=HEART[0] + .5, y=HEART[1] + 30, z=HEART[2] + 42))
     rooms(s, "open")

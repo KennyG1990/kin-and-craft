@@ -31,6 +31,7 @@ def main(simulation):
         who = arrive(s, IVO, BED[0] + 4.5, BED[2] - 3.5)
         s.aim((512064.5, 3, 512021), (512064.5, 3, 512018.5))
         s.command("villagepact found Trial", "Founded Trial.")
+        s.command("villagepact newcomer off", "Nobody new comes to Trial.")  # Everybody here is part of the trial.
         join(s, who, "arborist day", "Forestry", BED, (BED[0] + .5, 3, BED[2] - 2.5))
         wait(lambda: "(forestry)" in s.command("villagepact workplace", ""), 20, "the wood cutter to get a workplace")
         home = s.command("villagepact workplace", "tool chest at 102, 5, 21, store chest at 108, 4, 26")

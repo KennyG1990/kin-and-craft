@@ -184,9 +184,9 @@ def run():
     save("life105-scan", scan_line)
     m = re.search(r"beds (\d+), storage (\d+), stations (\d+), shelter cells (\d+) \(life (on|off)\)", scan_line)
     assert m, scan_line
-    assert int(m[1]) >= 2 and int(m[2]) >= 2 and int(m[3]) >= 1 and int(m[4]) >= 4 and m[5] == "off", m.groups()
+    assert int(m[1]) >= 2 and int(m[2]) >= 2 and int(m[3]) >= 1 and int(m[4]) >= 4 and m[5] == "on", m.groups()
 
-    command("villagepact life", "Village life off for Oak.")
+    command("villagepact life off", "Village life off for Oak.")
 
     # 1. Greet: approach Nell in daylight right as life turns on.
     aim_near((nell_s["x"], nell_s["y"] + 1.2, nell_s["z"]), (512052.5, 4.0, 512014.5))

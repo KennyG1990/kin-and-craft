@@ -34,7 +34,7 @@ namespace VillageSample
             ambientVisitingPeer = false;
             ambientToBed = false;
             ambientLabel = null;
-            ambientClock = 0;
+            ambientClock = -4; // What they have just finished can be read for a moment before they go for a stroll.
             ambientTravelTime = 0;
             ambientPause = 0;
             if (hadMove && path != null) Halt();
@@ -163,7 +163,7 @@ namespace VillageSample
 
             if (ambientMoving)
             {
-                if (authority == null || !authority.LivingEnabled && !ambientToBed)
+                if (authority == null || !authority.LivingEnabled && !ambientToBed && !Guest)
                 {
                     StopAmbient();
                     return;
@@ -227,7 +227,7 @@ namespace VillageSample
                 return;
             }
 
-            bool living = authority?.LivingEnabled == true;
+            bool living = authority?.LivingEnabled == true || authority != null && Guest;
             var cal = World.Calendar;
             double tod = cal.HourOfDay;
             double dayLen = Math.Max(1.0, cal.HoursPerDay);
@@ -243,10 +243,11 @@ namespace VillageSample
                 return;
             }
 
-            if (visitor != null && !(preferShelter && !IsUnderRoof()))
+            bool coming = Guest && Read("coming") != ""; // They walk on to the middle, also in the rain.
+            if (visitor != null && !(preferShelter && !IsUnderRoof() || coming))
             {
                 FacePoint(visitor.Entity.Pos.XYZ, dt);
-                if (ambientGreetCooldown <= 0)
+                if (ambientGreetCooldown <= 0 && ambientClock >= 0)
                 {
                     Write("ambient", "balanced-greet");
                     Write("activity", "Greeting a visitor");
@@ -261,7 +262,7 @@ namespace VillageSample
             {
                 ambientPause -= dt;
                 if (ambientPause <= 0 && Read("ambient") != "") Write("ambient", "");
-                if (!(preferShelter && !IsUnderRoof())) return;
+                if (!(preferShelter && !IsUnderRoof()) || coming) return;
                 ambientPause = 0;
             }
 
@@ -270,7 +271,7 @@ namespace VillageSample
             ambientClock = 0;
             ambientPhase++;
 
-            if (preferShelter && IsUnderRoof())
+            if (preferShelter && IsUnderRoof() && !coming)
             {
                 Write("activity", night ? "Resting indoors" : "Waiting out the rain");
                 Write("ambient", (ambientPhase & 1) == 0 ? "balanced-watching" : "");
@@ -287,8 +288,21 @@ namespace VillageSample
                 .Select(r => (r.Pos.AsBlockPos.X, r.Pos.AsBlockPos.Y, r.Pos.AsBlockPos.Z))
                 .ToArray();
             int seed = (Read("identity")?.GetHashCode() ?? (int)EntityId) ^ (ambientPhase * 7919);
-            var chosen = SettlementLogic.ChooseAmbientDestination(
+            var chosen = coming ? null : SettlementLogic.ChooseAmbientDestination(
                 snap, preferShelter, selfPos.X, selfPos.Y, selfPos.Z, seed, peerCoords);
+            // A young village has nothing to look at yet.
+            if (chosen == null && Guest && owner != null && Toward(coming, preferShelter) is { } about && !AmbientAtTarget(about))
+            {
+                ambientOwner = owner;
+                ambientVisitingPeer = false;
+                ambientLabel = coming ? "Coming to the village" : "Strolling the village";
+                ambientRoute = new PassageRoute { Site = about };
+                ambientMoving = true;
+                ambientTravelTime = 0;
+                Write("ambient", "");
+                Write("activity", ambientLabel);
+                return;
+            }
 
             if (chosen is { } destCell)
             {

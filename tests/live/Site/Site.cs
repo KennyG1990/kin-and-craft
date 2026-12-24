@@ -236,7 +236,7 @@ namespace VillageTestSite
                 // On top of what is left of it. The earth from under the floor makes room, and then what can be spared.
                 ItemSlot Has(params string[] codes) => box.Inventory.FirstOrDefault(s => least > 0 && s.Itemstack is { } there && codes.Any(c => there.Collectible.Code.Path.StartsWith(c)));
                 if ((box.Inventory.FirstOrDefault(s => least > 0 && s.Itemstack?.Collectible.Code.Path == code && s.StackSize < stack) ?? box.Inventory.FirstOrDefault(s => s.Empty) ??
-                    Has("soil") ?? (code.StartsWith("slantedroofing") ? Has("firewood", "drygrass") : null)) is not { } slot) continue;
+                    Has("soil") ?? (code is "firewood" or "drygrass" ? null : Has("firewood", "drygrass"))) is not { } slot) continue;
                 var name = new AssetLocation("game", code);
                 if (((CollectibleObject)world.GetItem(name) ?? world.GetBlock(name)) is not { } what) return TextCommandResult.Error("The game has no " + code);
                 slot.Itemstack = new ItemStack(what, stack);

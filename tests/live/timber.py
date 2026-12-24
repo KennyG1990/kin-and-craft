@@ -80,6 +80,7 @@ def hire(s, site="build", code=PERSON, duty="arborist", agreed="Forestry", hour=
     s.command("testsite " + site, "Site ready.")
     who = arrive(s, code)
     s.command("villagepact found Trial", "Founded Trial.")  # The command exists once there is a villager.
+    s.command("villagepact newcomer off", "Nobody new comes to Trial.")  # Everybody here is part of the trial.
     if keep is not None:  # What the village wants before anybody can begin by themselves.
         s.command(f"villagepact keep {keep}", "The village keeps")
     return join(s, who, duty, agreed, BED)

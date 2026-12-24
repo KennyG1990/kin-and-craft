@@ -8,7 +8,7 @@ Somebody who is talking with you does not walk away to begin their own work. The
 
 Put down a bed. Leave room to stand beside its head. Then talk to a villager and choose "I am founding a village here."
 The village begins as soon as you both agree. Its middle is where you stood when you asked, on solid ground that nobody
-has claimed. Its name comes from the world, so the same world always gives the same one.
+else has claimed. Its name comes from the world, so the same world always gives the same one.
 
 A world has one village, and it cannot be moved. So ask in the place where you want it.
 

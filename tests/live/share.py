@@ -45,6 +45,7 @@ def main(simulation):
             who = arrive(s, code, bed[0] + .5, 512016.5)
             if not n:
                 s.command("villagepact found Trial", "Founded Trial.")
+                s.command("villagepact newcomer off", "Nobody new comes to Trial.")  # Everybody here is part of the trial.
                 s.command("villagepact keep 0", "The village keeps: arborist 0, baker 0")
             crowd[trade] = join(s, who, agreement.split()[0] + " stay", label, bed, (bed[0] + .5, 3, 512018.5))
         # Bread only when the player asks, and glass for two orders.

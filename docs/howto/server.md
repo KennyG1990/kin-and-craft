@@ -21,8 +21,12 @@ Several players can use one village. This guide is for whoever runs the server o
    | --- | --- |
    | `Enabled` | `false`: villagers stand still, and nobody can found a village. What is there stays. |
    | `Founders` | Who can found the village: `admins` (everybody with the privilege `controlserver`), or `everyone`. |
+   | `Newcomers` | `true`: people come to the village on foot and look for a home. `false`: nobody comes by themselves. |
+   | `MostVillagers` | How many villagers there can be, with those who wait to be hired. `20` at first. Fewer cost the server less. |
 
    The settings count from the next start.
+
+Then go on with [your first evening](first-evening.md).
 
 The simulation is a second program that the server starts beside itself. It ends with the server. A hosting company
 that allows only the server itself will not run it. Villagers then make no decisions. The players are told so when they
@@ -81,6 +85,9 @@ Each starts a server of its own that only this computer can reach, with a world 
 house built while the founder is gone, and stops and kills the server on the way. The second one has two players
 use the same village, and opens the world once without the mod. The third one measures what 1, 7 and 21 villagers cost the
 server. Run it while the computer has nothing else to do.
+
+`tests/live/newcomers.py` plays [the first evening](first-evening.md) in a world that the game generates: people come on foot, one is hired, and one
+waits, is not hired and goes on.
 
 `tests/live/weather.py` lets seven villagers work in the rain without their founder. `tests/live/update.py` takes two folders, an
 older simulation and a newer one, and replaces one with the other in the middle of the work.

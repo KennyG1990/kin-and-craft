@@ -13,6 +13,11 @@ namespace VillageSample
 
         // Who can found the village: "admins", who have the privilege controlserver, or "everyone".
         public string Founders { get; set; }="admins";
+        // Whether people come to a village by themselves and look for a home.
+        public bool Newcomers { get; set; }=true;
+        // How many villagers a village can have, with those who wait to be hired. Nobody more comes by themselves.
+        public int MostVillagers { get; set; }=20;
+
         internal static bool MayFound(IPlayer who) => string.Equals(Now.Founders,"everyone",StringComparison.OrdinalIgnoreCase) || who.HasPrivilege(Privilege.controlserver);
 
         internal static Settings Now { get; private set; }=new();

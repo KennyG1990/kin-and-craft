@@ -1,0 +1,216 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
+using Vintagestory.API.Common;
+using Vintagestory.API.Common.Entities;
+using Vintagestory.API.MathTools;
+using Vintagestory.API.Server;
+
+namespace VillageSample
+{
+    // #276. People walk up to a village and look for a home. They stroll about until somebody hires them, or go on after some days.
+    internal sealed partial class Membership
+    {
+        const string ArrivalsKey="villagersample:arrivals";
+        const int InSightOf=128; // A player has to be this close to the middle.
+        Arrivals arrivals;
+        bool noWay; // The last one found no way to the middle.
+
+        Arrivals Coming
+        {
+            get
+            {
+                if (arrivals!=null) return arrivals;
+                try { if (save.GetData(ArrivalsKey) is { } raw) arrivals=JsonSerializer.Deserialize<Arrivals>(raw); }
+                catch (Exception e) { api.Logger.Warning("Who came to the village cannot be read, so it begins anew: {0}",e.Message); }
+                if (arrivals?.Waiting==null || arrivals.Waiting.Any(g=>string.IsNullOrEmpty(g?.Person)) || !double.IsFinite(arrivals.Next)) arrivals=Arrivals.Begin(Hour);
+                return arrivals;
+            }
+            set
+            {
+                if (ReferenceEquals(value,arrivals)) return;
+                save.StoreData(ArrivalsKey,JsonSerializer.SerializeToUtf8Bytes(value));
+                arrivals=value;
+            }
+        }
+
+        double Day => Math.Max(1.0,api.World.Calendar.HoursPerDay);
+        Grant[] Members(Register v) => v.History.Where(g=>!g.Released && (g.AwaitingReceipt || Hour<g.Terms.Ends)).DistinctBy(g=>g.Terms.Person).ToArray();
+
+        // Each second.
+        internal void WatchArrivals()
+        {
+            if (Read() is not { } v || dayActive) return;
+            var members=Members(v);
+            var now=Coming;
+            foreach (var guest in now.Waiting)
+                if (members.Any(g=>g.Terms.Person==guest.Person)) now=now.Without(guest.Person,Hour,Day,members.Length);
+            var here=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r.Alive && r.Read("came")!="").ToArray();
+            // Whoever came by themselves and was sent away again waits as before, but not for long.
+            foreach (var who in here)
+                if (who.Read("identity") is var id && members.All(g=>g.Terms.Person!=id) && now.Waiting.All(g=>g.Person!=id))
+                    // An agreement that only ran out, or that never began, sends nobody away. They wait like somebody who has just come.
+                    now=now.Come(new(id,who.GetName(),Duties.Training(who.Read("trade")) ?? "",Hour,v.History.LastOrDefault(g=>g.Terms.Person==id) is { Released:true, AwaitingReceipt:false } last && Hour<last.Terms.Ends));
+            Coming=now;
+            foreach (var guest in now.Waiting.Where(g=>Arrivals.Leaves(g,Hour,Day)))
+            {
+                var who=here.FirstOrDefault(r=>r.Read("identity")==guest.Person);
+                // Where their land is not loaded nobody can see them go. A day later they are gone all the same: that world was open without this mod.
+                if (who==null) { if (Arrivals.Leaves(guest,Hour-Day,Day)) Coming=Coming.Without(guest.Person,Hour,Day,members.Length); }
+                else if (MayGo(who)) GoOn(v,who);
+            }
+            if (Settings.Now.Newcomers && Coming.Due(Hour,Day,members.Length+Coming.Waiting.Length,Settings.Now.MostVillagers) && Somebody(v))
+            {
+                Coming=Coming with {Next=Hour+1}; // Whatever goes wrong is not tried again each second.
+                Arrive(v,Arrivals.Lacks(members.Select(g=>g.Terms.Duty)));
+            }
+        }
+
+        // Somebody plays close enough to keep the land there.
+        bool Somebody(Register v) => api.World.BlockAccessor.GetChunkAtBlockPos(new BlockPos(v.Centre.X,v.Centre.Y,v.Centre.Z,v.Centre.Dimension))!=null &&
+            api.World.AllOnlinePlayers.Any(p=>Founder.Here(p) && p.Entity is { Alive: true } e && e.Pos.Dimension==v.Centre.Dimension &&
+                Math.Abs(e.Pos.X-v.Centre.X)<=InSightOf && Math.Abs(e.Pos.Z-v.Centre.Z)<=InSightOf);
+
+        // Not out of a talk, an offer or a bed, and not before somebody's eyes.
+        bool MayGo(Resident who) => !who.InTalk && who.MountedOn==null && !who.Assigned && !who.Settling && !who.HasDelivery &&
+            !(pending is { } offer && ReferenceEquals(offer.Person,who) && Environment.TickCount64<offer.Offer.Deadline) &&
+            api.World.AllOnlinePlayers.All(p=>p.Entity==null || p.Entity.Pos.Dimension!=who.Pos.Dimension || p.Entity.Pos.SquareDistanceTo(who.Pos)>24*24);
+
+        void GoOn(Register v,Resident who)
+        {
+            string name=who.GetName();
+            who.StopAmbient();
+            who.Unname();
+            api.World.DespawnEntity(who,new EntityDespawnData {Reason=EnumDespawnReason.Removed}); // Died() takes them off the list.
+            api.Logger.Notification("Village: {0} found no home and went on.",name);
+            Tell(v,$"{name} found no home in {v.Name} and went on.");
+        }
+
+        // Everybody who can hire, and plays now.
+        void Tell(Register v,string text)
+        {
+            foreach (var player in api.World.AllOnlinePlayers) if (Manages(v,player)) Say(player,text);
+        }
+
+        Resident Arrive(Register v,string duty)
+        {
+            var map=api.World.BlockAccessor;
+            var middle=new Cell(v.Centre.X,v.Centre.Y,v.Centre.Z);
+            int dimension=v.Centre.Dimension;
+            var (meet,ways)=Resident.Around(map,middle,dimension);
+            var at=new BlockPos(dimension); var rights=Rights(v); noWay=false;
+            bool Fits(Cell c) => map.GetRainMapHeightAt(c.X,c.Z)<=c.Y && Free(at.Set(c.X,c.Y,c.Z),rights); // Snow lies where the feet are.
+            var players=api.World.AllOnlinePlayers.Where(p=>p.Entity?.Pos.Dimension==dimension).Select(p=>((int)p.Entity.Pos.X,(int)p.Entity.Pos.Z)).ToArray();
+            if (Arrivals.Edge(ways,Fits,players,(int)(Hour*60)) is not { } edge)
+            {
+                api.Logger.Notification("Nobody can come to {0}: there is no way to its middle at {1}.",v.Name,Location(new BlockPos(middle.X,middle.Y,middle.Z,dimension)));
+                Coming=Coming with {Next=Hour+Day/4}; noWay=true;
+                return null;
+            }
+            var type=api.World.GetEntityType(new AssetLocation("villagersample","resident-"+Arrivals.Kind(duty)));
+            if (type==null || api.World.ClassRegistry.CreateEntity(type) is not Resident who) throw new InvalidOperationException("There is nobody of this kind.");
+            who.Pos.SetPos(edge.X+.5,edge.Y,edge.Z+.5);
+            who.Pos.Dimension=dimension;
+            who.Pos.Yaw=(float)Math.Atan2(meet.X-edge.X,meet.Z-edge.Z);
+            api.World.SpawnEntity(who);
+            if (who.Read("identity")=="") throw new InvalidOperationException("The game did not take them.");
+            who.Write("came",$"{meet.X},{meet.Y},{meet.Z}");
+            who.Write("coming","1");
+            Coming=Coming.Come(new(who.Read("identity"),who.GetName(),duty,Hour));
+            string from=Arrivals.From(edge.X-meet.X,edge.Z-meet.Z);
+            api.Logger.Notification("Village: {0} ({1}) comes to {2} from the {3}, {4} steps away.",who.GetName(),duty,v.Name,from,ways[edge]);
+            Tell(v,$"{who.GetName()}, a {Duties.Role(duty)}, comes to {v.Name} from the {from} and looks for a home. Talk to them to hire them. They need a bed.");
+            return who;
+        }
+
+        static string Later(double hours) => hours<=1.5 ? "in about an hour" : $"in about {Math.Ceiling(hours-.5)} hours";
+
+        // newcomer: who waits. newcomer on, newcomer off: whether anybody comes. newcomer call [trade]: an admin does not want to wait.
+        string NewcomerCommand(IPlayer who,Register v,string[] words)
+        {
+            int people=Members(v).Length+Coming.Waiting.Length;
+            var waiting=Coming.Waiting.Where(g=>!LivesHere(g.Person)).ToArray(); // Whoever was hired a moment ago is still on the list.
+            if (words.Length==1)
+                return waiting.Length>0 ? "Looking for a home in "+v.Name+": "+string.Join(", ",waiting.Select(g=>$"{g.Name} ({Duties.Role(g.Duty) ?? "no trade"})"))+"." :
+                    !Settings.Now.Newcomers ? "Nobody comes by themselves on this server." :
+                    Coming.Closed ? $"Nobody comes, because {v.Name} does not take anybody. Use /villagepact newcomer on to change that." :
+                    people>=Settings.Now.MostVillagers ? $"Nobody comes, because this server allows no more than {(Settings.Now.MostVillagers==1 ? "one villager" : Settings.Now.MostVillagers+" villagers")}." :
+                    "Nobody waits now. "+(noWay ? "Nobody found a way on foot to the middle of "+v.Name+". " : "")+"Somebody will come "+(Hour<Coming.Next ? Later(Coming.Next-Hour) :
+                    !Arrivals.Light(Hour,Day) ? "in the morning" : !Somebody(v) ? $"when a player is within {InSightOf} blocks of the middle" : "soon")+".";
+            if (words.Length==2 && words[1] is "on" or "off")
+            {
+                bool closed=words[1]=="off";
+                Coming=Coming with {Closed=closed};
+                return closed ? "Nobody new comes to "+v.Name+"." : "People can come to "+v.Name+" again.";
+            }
+            Require(words.Length is 2 or 3 && words[1]=="call","Use newcomer, newcomer on or newcomer off.");
+            Require(who.HasPrivilege(Privilege.controlserver),"Only an admin of this server can call somebody.");
+            Require(people<Settings.Now.MostVillagers,$"This server allows no more than {(Settings.Now.MostVillagers==1 ? "one villager" : Settings.Now.MostVillagers+" villagers")}.");
+            string duty=words.Length==3 ? words[2] : Arrivals.Lacks(Members(v).Select(g=>g.Terms.Duty).Concat(Coming.Waiting.Select(g=>g.Duty)));
+            Require(Arrivals.Kind(duty)!=null,"Choose builder, arborist, cook, potter, smith, baker or glass.");
+            var guest=Arrive(v,duty);
+            Require(guest!=null,"There is no way to the middle of "+v.Name+".");
+            return $"{guest.GetName()} is on the way.";
+        }
+    }
+
+    public partial class Resident
+    {
+        // The middle of the village where somebody can stand, and how far every place around it is on foot. Doors are not on the way.
+        internal static (Cell Middle,Dictionary<Cell,int> Ways) Around(IBlockAccessor map,Cell middle,int dimension)
+        {
+            const int reach=44, aside=8, room=150;
+            var ground=GroundOf(map,dimension);
+            var links=new List<Ways.Link>(4);
+            IEnumerable<Ways.Link> Links(Cell c)
+            {
+                links.Clear();
+                float level=ground.Feet(c);
+                foreach (var side in BlockFacing.HORIZONTALS)
+                    if (Math.Abs(c.X+side.Normali.X-middle.X)<=reach && Math.Abs(c.Z+side.Normali.Z-middle.Z)<=reach &&
+                        ground.Step(c,level,side.Normali.X,side.Normali.Z) is { } next && Math.Abs(next.Y-middle.Y)<=20) links.Add(new(next));
+                return links;
+            }
+            // Somebody may have built there since. The roof of a house and a closed yard are not where people meet.
+            var best=(Middle:middle,Ways:new Dictionary<Cell,int>());
+            var seen=new HashSet<Cell>();
+            foreach (var c in from x in Enumerable.Range(-aside,2*aside+1) from z in Enumerable.Range(-aside,2*aside+1) from y in Enumerable.Range(-6,13)
+                              orderby x*x+z*z+4*y*y,y,x,z select new Cell(middle.X+x,middle.Y+y,middle.Z+z))
+            {
+                if (seen.Contains(c) || !ground.Clear(c)) continue;
+                var ways=new Ways(c,Links,20000).Everywhere();
+                seen.UnionWith(ways.Keys);
+                if (ways.Count>best.Ways.Count) best=(c,ways);
+                if (ways.Count>=room) break;
+            }
+            return (best.Middle,best.Ways.Where(w=>ground.Clear(w.Key)).ToDictionary(w=>w.Key,w=>w.Value));
+        }
+
+        // Whether they came by themselves and do not live here yet.
+        bool Guest => Read("came")!="" && Read("job") is "" or "done" && Membership.For((ICoreServerAPI)Api)?.Lodging(this)==null;
+        BlockPos Meeting => Read("came").Split(',') is { Length: 3 } at && int.TryParse(at[0],out int x) && int.TryParse(at[1],out int y) && int.TryParse(at[2],out int z) ? new BlockPos(x,y,z,Pos.Dimension) : null;
+
+        // Where somebody goes who has just come, or who finds nothing to look at.
+        BlockPos Toward(bool coming,bool stay)
+        {
+            if (Meeting is not { } meet) return null;
+            if (coming && Pos.SquareDistanceTo(meet.X+.5,meet.Y,meet.Z+.5)>16) return Beside(meet,3);
+            Write("coming","");
+            return stay || World.Rand.Next(3)>0 ? null : Beside(meet,8);
+        }
+
+        // Somewhere within so many blocks.
+        BlockPos Beside(BlockPos place,int most)
+        {
+            for (int n=0;n<8;n++)
+            {
+                var spot=place.AddCopy(World.Rand.Next(-most,most+1),0,World.Rand.Next(-most,most+1));
+                for (int up=0;up<=4;up++)
+                    foreach (int y in up==0 ? new[] {0} : new[] {up,-up})
+                        if (Footing(spot.AddCopy(0,y,0))) return spot.AddCopy(0,y,0);
+            }
+            return null;
+        }
+    }
+}

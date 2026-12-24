@@ -124,6 +124,8 @@ namespace VillageSample
                     if (player.ConnectionState == EnumClientState.Playing && player.Entity is { } entity) MapChannel.On(entity);
             }
             catch (Exception e) { server.Logger.Warning("The village could not look at its buildings: {0}", e.ToString()); }
+            try { village?.WatchArrivals(); }
+            catch (Exception e) { server.Logger.Warning("Nobody could come to the village: {0}", e.ToString()); }
         }
 
         const string RecordKey = "villagersample:simulation";

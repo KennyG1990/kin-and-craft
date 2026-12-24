@@ -17,7 +17,7 @@ import time
 from editor import ROOT, Refused, Session, wait
 from people import client, click
 from recovery import reopen
-from timber import PERSON as IVO, STAND, STORE, TREE, arrive, beside, logs, resident
+from timber import PERSON as IVO, STAND, STORE, TREE, arrive, beside, logs, resident, standing
 
 
 def heard(s):
@@ -86,6 +86,7 @@ def main(simulation):
         say(s, "founding a village", "I would sleep in the bed", 60)
         say(s, "Agreed", f"Then {name} is my home now.", 60)
         s.command("villagepact roster", "population 1")
+        s.command("villagepact newcomer off", "Nobody new comes to")
         wait(lambda: any("fell a tree" in line for line in offered(s)), 15, "what a wood cutter can be asked")
         assert not any("Would you live" in line for line in offered(s)), offered(s)
         s.photo("member")
@@ -101,9 +102,11 @@ def main(simulation):
         assert "I will begin right away." in heard(s), heard(s)
         s.command("time calendarspeedmul 1", "")
         done = lambda: resident(s, who)[1].get("result") == "deposit completed"
-        wait(lambda: logs(s) == 4 and done(), 240, "the first timber")
+        # The second tree stands before they are back. Without one they would say so, and try again after five minutes.
+        wait(lambda: not standing(s) and resident(s, who)[1].get("result") in ("collect completed", "stow_tool completed", "deposit completed"), 240, "the first tree to fall")
         s.command("testsite plant", "Site ready.")
-        wait(lambda: logs(s) == 8 and done(), 240, "the second timber")
+        wait(lambda: logs(s) >= 4, 240, "the first timber")
+        wait(lambda: logs(s) == 8 and done(), 300, "the second timber")
         print("PASS both orders were done, one after the other", flush=True)
 
         # Whoever is working can still be asked to leave.

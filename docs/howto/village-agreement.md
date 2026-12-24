@@ -4,7 +4,7 @@ This is the isolated development sample for [membership](../specs/village-member
 Use a world that you can lose, with this mod, a resident and an available two-block bed. Player2 can stay off.
 No invitation sends anything to a cloud model.
 
-1. Stand on unclaimed ground and enter `/villagepact found Oak`. The current trial allows one village per save.
+1. Stand on ground that nobody else has claimed and enter `/villagepact found Oak`. The current trial allows one village per save.
 2. Look at the head of the bed from within five blocks and use `/villagepact bed`. Selection creates no reservation.
 3. Stand within twelve blocks of Orin. Enter `.villagechat Orin` and choose **Discuss village terms**.
    With Player2 already enabled, use **Village** in the conversation window.
