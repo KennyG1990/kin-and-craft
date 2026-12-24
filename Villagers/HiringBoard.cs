@@ -11,6 +11,10 @@ namespace VillageSample
         internal const int Most=6, People=5, AtOnce=2; // How many notices a village can have, how many people one of them can ask for, and how many wait to be hired because of them.
         internal static readonly string[] Sexes={"woman","man"};
 
+        // Everything that somebody can be asked for: their traits, and what stands on their character sheet (#280).
+        internal static string[] All(TraitList list) => list.All.Select(t=>t.Code).Concat(Sheet.Marks).ToArray();
+        internal static string[] Of(TraitList list,string identity) => list.Choose(identity).Split(',').Concat(Sheet.Shows(identity)).ToArray();
+
         internal bool Fits(ICollection<string> traits) => Must.All(traits.Contains) && !Never.Any(traits.Contains);
 
         // What a window sent, in the order of the list. Null if it makes no sense, whoever sent it.
@@ -18,7 +22,7 @@ namespace VillageSample
         {
             if (asked is not { Must: { } must, Never: { } never } || asked.Count is < 1 or > People || asked.Sex is not ("" or "woman" or "man") ||
                 asked.Duty is not { } duty || duty!="" && !Arrivals.Works(duty)) return null;
-            var all=list.All.Select(t=>t.Code).ToArray();
+            var all=All(list);
             if (must.Length>TraitList.Most || never.Length>TraitList.Most) return null;
             if (must.Concat(never).Any(t=>!all.Contains(t)) || must.Concat(never).Distinct().Count()!=must.Length+never.Length) return null;
             return new(Guid.NewGuid().ToString("N"),duty,asked.Sex,all.Where(must.Contains).ToArray(),all.Where(never.Contains).ToArray(),asked.Count);
@@ -34,7 +38,7 @@ namespace VillageSample
         internal Crowd(TraitList list)
         {
             this.list=list;
-            people=Enumerable.Range(0,Size).Select(n=>list.Choose("crowd-"+n).Split(',')).ToArray();
+            people=Enumerable.Range(0,Size).Select(n=>Posting.Of(list,"crowd-"+n)).ToArray();
         }
 
         // The part of all people who would do. A man or a woman is every second one.
@@ -51,7 +55,7 @@ namespace VillageSample
         internal string Somebody(Posting p,System.Func<string> draw)
         {
             for (int n=0;n<200000;n++)
-                if (draw() is var id && p.Fits(list.Choose(id).Split(','))) return id;
+                if (draw() is var id && p.Fits(Posting.Of(list,id))) return id;
             return null;
         }
     }

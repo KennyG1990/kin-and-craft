@@ -17,7 +17,7 @@ Right click it to read it. Everybody can, also on claimed land. The founder and 
 | --- | --- |
 | Trade | Builder, wood cutter, cook, potter, smith, baker, glassmaker, or any |
 | Man or woman | Either one, or it does not matter |
-| What they are like | The [traits](villagers.md) that people have, up to four |
+| What they are like | The [traits](villagers.md) that people have, how much they know of their trade, how they learn and what they believe in. Up to four |
 | What they are not | The same list, up to four |
 | How many | One to five |
 

@@ -31,7 +31,21 @@ namespace VillageSample
             var known = Capture();
             return new VillagerPage(GetName(), Read("trade"), Read("activity"), Read("story"), Read("opinion"), Read("home"), Read("workplace"),
                 Nature.Traits.Select(t => (Lang.Get("villagersample:trait-" + t.Code), Lang.Get("villagersample:trait-" + t.Code + "-text"), Lang.Get("villagersample:trait-" + t.Code + "-me"))).ToArray(),
-                Rest, (known?.Work ?? Array.Empty<string>()).Select((text, i) => (text, known.Facts?[i]?.Hour)).ToArray());
+                Rest, (known?.Work ?? Array.Empty<string>()).Select((text, i) => (text, known.Facts?[i]?.Hour)).ToArray(), Able(), Lang.Get("villagersample:trait-faith-" + Sheet.Faith + "-me"));
+        }
+
+        // #280. What they say about their character sheet. They name the best and the worst of it, and not a whole list.
+        string Able()
+        {
+            static string Say(string key, params object[] with) => Lang.Get("villagersample:able-" + key, with);
+            var sheet = Sheet;
+            string Names(int gift) => string.Join(Say("and"), sheet.Gifts.Where(g => g.Value == gift).Select(g => Lang.Get("villagersample:field-" + g.Key).ToLowerInvariant()));
+            int best = sheet.Gifts.Values.DefaultIfEmpty(VillageSample.Sheet.Average).Max(), worst = VillageSample.Sheet.Never;
+            var lines = new System.Collections.Generic.List<string> { Lang.Get("villagersample:trait-hand-" + VillageSample.Sheet.Hands[sheet.Hand] + "-me") };
+            if (best >= VillageSample.Sheet.Good) lines.Add(Say(best == VillageSample.Sheet.Born ? "born" : "good", Names(best)));
+            if (Names(worst) is { Length: > 0 } never) lines.Add(Say("never", never));
+            if (sheet.Likes != null && sheet.Hates != null) lines.Add(Say("likes", Lang.Get("villagersample:field-" + sheet.Likes).ToLowerInvariant(), Lang.Get("villagersample:field-" + sheet.Hates).ToLowerInvariant()));
+            return string.Join(" ", lines);
         }
 
         // Every player gets to see what a villager carries along, so it never holds the id of a player. A player can

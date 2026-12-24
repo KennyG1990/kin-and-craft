@@ -41,6 +41,7 @@ namespace VillageSample
             DrawTraits();
             if (SetTradeProfile(Code.Path.Substring("resident-".Length)))
             {
+                DrawSheet();
                 OwnName();
                 return;
             }
@@ -55,6 +56,7 @@ namespace VillageSample
             Stat("growing", nell ? 8 : 3);
             Stat("energy", Village.ArrivalEnergy(Api, nell ? "nell" : "orin"));
             Write("activity","Available for discussion");
+            DrawSheet();
             OwnName();
         }
 

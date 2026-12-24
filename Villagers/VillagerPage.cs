@@ -6,13 +6,15 @@ namespace VillageSample
 {
     // #172. What the window of a villager says, without the window. Only things that they know themselves.
     internal sealed record VillagerPage(string Name, string Trade, string Doing, string Story, string Opinion,
-        string Home, string Workplace, (string Name, string Text, string Me)[] Traits, Rest Rest, (string Text, double? Hour)[] Work)
+        string Home, string Workplace, (string Name, string Text, string Me)[] Traits, Rest Rest, (string Text, double? Hour)[] Work,
+        string Able = "", string Faith = "")
     {
         internal sealed record Topic(string Code, string Question);
 
         internal static readonly Topic[] Topics =
         {
             new("doing", "What are you doing?"), new("work", "How is work going?"), new("self", "Tell me about yourself."),
+            new("able", "What are you good at?"),
             new("others", "Who do you get along with?"), new("sleep", "When do you sleep?")
         };
 
@@ -22,8 +24,9 @@ namespace VillageSample
             "work" => Work.Length == 0 ? "I have not finished anything here yet." :
                 (Work.Length == 1 ? "I have finished one job here. " : $"I have finished {Work.Length} jobs here. The last one: ") + End(Work[^1].Text) +
                 (Work[^1].Hour is { } h ? $" That was {Ago(h, now, day)}." : ""),
-            "self" => string.Join(" ", new[] { Story }.Concat(Traits.Select(t => End(t.Me))).Where(t => t != "")) is { Length: > 0 } me ? me :
+            "self" => string.Join(" ", new[] { Story }.Concat(Traits.Select(t => End(t.Me))).Append(Faith).Where(t => t != "")) is { Length: > 0 } me ? me :
                 "There is not much to tell.",
+            "able" => Able,
             "others" => Opinion == "" ? "I do not know anybody here well yet." : End(Opinion),
             "sleep" => $"I go to bed at about {Clock(Rest.Bedtime)} and get up at about {Clock(Rest.Bedtime + Rest.Length)}.",
             _ => ""

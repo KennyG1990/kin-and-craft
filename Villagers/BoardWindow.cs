@@ -103,7 +103,7 @@ namespace VillageSample
                     Pick("trade",trades,trades.Select(t=>t=="" ? Say("any") : Capital(Duties.Role(t))).ToArray(),Array.IndexOf(trades,trade),v=>trade=v);
                     var sexes=Posting.Sexes.Prepend("").ToArray();
                     Pick("sex",sexes,sexes.Select(s=>s=="" ? Say("either") : Capital(Say(s))).ToArray(),Array.IndexOf(sexes,sex),v=>sex=v);
-                    var all=traits.All.Select(t=>t.Code).ToArray();
+                    var all=Posting.All(traits);
                     Pick("must",all,all.Select(Trait).ToArray(),-1,null);
                     Pick("never",all,all.Select(Trait).ToArray(),-1,null);
                     var many=Enumerable.Range(1,Posting.People).Select(n=>n.ToString()).ToArray();

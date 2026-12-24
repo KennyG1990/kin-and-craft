@@ -13,17 +13,39 @@ Every villager has two to four traits, at least one good and one bad. They get t
 The others sleep 8 hours from about 22:00. Everybody's bedtime is up to half an hour earlier or later than that,
 so they do not all go to bed at once. Hot metal waits for nobody, so a smith hammers at the same speed as any other.
 
+## Their character sheet
+
+Everybody also brings these along. They are drawn once from who somebody is, and never change by themselves.
+
+| | |
+| --- | --- |
+| **Experience** | Beginner, trained, skilled or master in the trade that they came with |
+| **How they learn** | Quick, like most people, or slow |
+| **A gift for each field of work** | Building, forestry, farming, cooking and baking, pottery, smithing, glassmaking, weaving, keeping animals, hunting, fighting. From "can never learn it" to "born for it" |
+| **What they like and hate** | One field each. About one in eleven hates their own trade, and works in it all the same |
+| **What they believe in** | One of six beliefs of this world, or nothing of the kind |
+
+Everybody is good at something and bad at something. Nobody came with a trade that they have no gift for. Nearly half of them
+have one or two fields that they can never learn.
+
+Experience and gift show in how fast somebody works. A beginner takes about a sixth longer than somebody trained, and a master
+who was born for the trade is a quarter faster. Whoever helps with something else, such as cutting grass or making boards,
+goes by their gift for that.
+
+> Not yet: nobody gets [better with practice](https://github.com/KennyG1990/vs-villagers/issues/174), nobody learns another trade, and likes and beliefs only show in what people say.
+
 ## Talking to them
 
-Right-click a villager. The window has three tabs.
+Right-click a villager. The window has four tabs.
 
 - **Talk:** choose a question with a click or with the number keys. The answers come from what the villager
   did and knows. In single player you can also ask in your own words, or talk about an agreement.
 - **Person:** their traits, what they are doing, their bed, their workplace and their hours of sleep.
+- **Abilities:** their character sheet.
 - **Memories:** what they did, the latest first.
 
 Press **K** for a list of the villagers nearby who live in the village. If another mod uses that key, choose one in the
-controls. A click on a row shows the Person and Memories tabs of that villager.
+controls. A click on a row shows the tabs of that villager, without the talk.
 
 ## Bedtime
 

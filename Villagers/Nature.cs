@@ -42,10 +42,33 @@ namespace VillageSample
             Write("traits", KnownTraits().Choose(Read("identity")));
         }
 
+        // #280. The same for the character sheet, as soon as they have a trade.
+        Sheet sheet;
+        string sheetOf;
+        internal Sheet Sheet
+        {
+            get
+            {
+                var saved = Read("sheet");
+                if (sheet == null || sheetOf != saved) sheet = Sheet.Of(sheetOf = saved) ?? Sheet.Draw(Read("identity"), Duties.Training(Read("trade")));
+                return sheet;
+            }
+        }
+        void DrawSheet()
+        {
+            if (Api.Side != EnumAppSide.Server || Read("identity") == "" || Read("trade") == "" || Sheet.Of(Read("sheet")) != null) return;
+            Write("sheet", Sheet.Draw(Read("identity"), Duties.Training(Read("trade"))).Save());
+        }
+
+        // Their own trade, or what they help with on the side.
+        double Skill() => OpenOrder is { Aside: true } side ? Sheet.Help(side.Gathers ? "farming" : side.Makes != null || side.Stage == "split" ? "wood" : null) :
+            Sheet.Trade(Sheet.Field(Read("job")));
+
         public override void OnEntityLoaded()
         {
             base.OnEntityLoaded();
             DrawTraits();
+            DrawSheet();
             if (Api is Vintagestory.API.Server.ICoreServerAPI server) server.Event.EnqueueMainThreadTask(() => { if (Alive && Villages.Of(server) is { } villages) foreach (var village in villages.Founded.ToArray()) village.OnlyOne(this); },"village-only-one");
             if (Api.Side != EnumAppSide.Server || Read("name") == "") return;
             Attributes.SetBool(Key + "named", true); // They keep the name from before #164.
@@ -62,7 +85,7 @@ namespace VillageSample
             if (a.Returning || a.Intent.Target == "bed" || a.Intent.Offer.Verb is "walk" or "rest" or "shape") return 1;
             double awake = double.TryParse(Read("bedLeft"), NumberStyles.Float, CultureInfo.InvariantCulture, out var left) ?
                 World.Calendar.TotalHours - left : -1;
-            return (float)Nature.Work(awake);
+            return (float)(Nature.Work(awake) * Skill());
         }
 
         internal string TraitNames() => string.Join(" · ", Nature.Traits.Select(t => Lang.Get("villagersample:trait-" + t.Code)));

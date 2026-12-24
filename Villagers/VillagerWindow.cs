@@ -12,7 +12,8 @@ namespace VillageSample
     internal sealed partial class VillagerWindow : GuiDialog
     {
         const int Wide = 600, High = 440, Portrait = 180;
-        static readonly string[] TabNames = { "Talk", "Person", "Memories" };
+        static readonly string[] TabNames = { "Talk", "Person", "Abilities", "Memories" };
+        const int Self = 1, Abilities = 2;
         static VillagerWindow open;
 
         readonly Resident person;
@@ -83,11 +84,12 @@ namespace VillageSample
                 .BeginChildElements(background);
             c.GetHorizontalTabs("tabs").activeElement = Array.FindIndex(tabs, t => t.DataInt == tab);
             picture = null;
-            if (tab == 1)
+            if (tab is Self or Abilities)
             {
                 picture = ElementBounds.Fixed(0, 30, Portrait, High);
                 c.AddInset(picture, 0);
-                c.AddRichtext(VtmlUtil.Richtextify(capi, About(page), font), ElementBounds.Fixed(Portrait + 20, 34, Wide - Portrait + 10, High), "text");
+                if (tab == Self) c.AddRichtext(VtmlUtil.Richtextify(capi, About(page), font), ElementBounds.Fixed(Portrait + 20, 34, Wide - Portrait + 10, High), "text");
+                else Able(c, font);
                 clip = null;
             }
             else
@@ -101,7 +103,7 @@ namespace VillageSample
             c.AddSmallButton(Lang.Get("Goodbye!"), () => { TryClose(); return true; }, left.FixedUnder(under, 20));
             if (tab == 0 && terms != null && person.GetBehavior<PactChannel>() != null)
                 c.AddSmallButton(Lang.Get("villagersample:talk-terms"), () => Leave(terms), right.FixedUnder(under, 20));
-            if (tab == 1 && person.Read("patron") == Resident.Mark(capi.World.Player.PlayerUID, person.Read("identity")))
+            if (tab == Self && person.Read("patron") == Resident.Mark(capi.World.Player.PlayerUID, person.Read("identity")))
             {
                 var later = right.FixedUnder(under, 20);
                 c.AddSmallButton(Lang.Get("villagersample:bed-later"), () => Shift(.5), later);
@@ -160,6 +162,25 @@ namespace VillageSample
             return string.Join("\n", lines);
         }
 
+        // #280. The character sheet: how far they got, how they learn, every gift, and what they like and believe in.
+        void Able(GuiComposer c, CairoFont font)
+        {
+            var sheet = person.Sheet;
+            double y = 34; const int from = Portrait + 20, wide = Wide - Portrait + 10, half = 150;
+            void Lines(string text, double x, double width) => c.AddRichtext(VtmlUtil.Richtextify(capi, text, font), ElementBounds.Fixed(x, y, width, High));
+            static string Say(string key) => Plain(Lang.Get("villagersample:" + key));
+            static string Trait(string code) => $"<strong>{Say("trait-" + code)}</strong>\n{Say("trait-" + code + "-text")}\n";
+            Lines(Trait("hand-" + Sheet.Hands[sheet.Hand]) + "\n" + Trait("wits-" + Sheet.Heads[sheet.Wits]), from, wide);
+            y += 100;
+            // Two columns, so that the eye finds the best and the worst at once.
+            Lines(string.Join("\n", Sheet.Fields.Select(f => Say("field-" + f))), from, half);
+            Lines(string.Join("\n", Sheet.Fields.Select(f => $"<font color=\"{Shades[sheet.Gift(f)]}\">{Say("gift-" + sheet.Gift(f))}</font>" +
+                (f == sheet.Likes ? ", " + Say("gift-likes") : f == sheet.Hates ? ", " + Say("gift-hates") : ""))), from + half, wide - half);
+            y += 18.5 * Sheet.Fields.Length + 16;
+            Lines(Trait("faith-" + sheet.Faith), from, wide);
+        }
+        static readonly string[] Shades = { "#B0564A", "#C09070", "#CFC8BC", "#A9C08A", "#7FCF6B" };
+
         string Remembered(VillagerPage page)
         {
             var all = page.Memories(Now, Day).ToArray();
@@ -186,11 +207,11 @@ namespace VillageSample
             bounds.CalcWorldBounds();
         }
 
-        // Replies can be chosen with 1 to 9, as in the game's own talks.
+        // Replies can be chosen with 1 to 9, as in the game's own talks, and the tenth with 0.
         public override void OnKeyDown(KeyEvent args)
         {
-            int number = args.KeyCode - (int)GlKeys.Number1;
-            if (tab == 0 && number is >= 0 and < 9 && Press(number))
+            int number = args.KeyCode == (int)GlKeys.Number0 ? 9 : args.KeyCode - (int)GlKeys.Number1;
+            if (tab == 0 && number is >= 0 and < 10 && Press(number))
             {
                 args.Handled = true;
                 return;
@@ -236,6 +257,6 @@ namespace VillageSample
             if (Shown(person.Page()) != shown) capi.Event.EnqueueMainThreadTask(() => { if (IsOpened()) Compose(); }, "villager-changed");
         }
 
-        string Shown(VillagerPage page) => tab == 1 ? About(page) : page.Work.Length.ToString();
+        string Shown(VillagerPage page) => tab == Self ? About(page) : tab == Abilities ? person.Read("sheet") : page.Work.Length.ToString();
     }
 }

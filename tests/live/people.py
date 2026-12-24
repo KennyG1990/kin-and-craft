@@ -57,7 +57,7 @@ def by_day(s, report):
     beside(s, IVO)
     click(s, "", "Opened.")
     s.photo("talk")
-    for topic in ("are you doing", "work going", "about yourself", "you sleep"):
+    for topic in ("are you doing", "work going", "about yourself", "you good at", "you sleep"):
         client(s, ".testsay " + topic, "Clicked.")
     s.photo("answers")
     click(s, "1 -0.5", "Turned.")
@@ -66,6 +66,8 @@ def by_day(s, report):
     time.sleep(1.5)
     s.photo("person")
     click(s, "2", "Turned.")
+    s.photo("abilities")
+    click(s, "3", "Turned.")
     s.photo("memories")
     s.aim((TREE[0] + .5, TREE[1] + 1, TREE[2] + .5), (STAND[0], STAND[1], STAND[2] + 12))
     wait(lambda: "VillagerWindow" not in str(s.api("dialogs")), 10, "the window to close")
