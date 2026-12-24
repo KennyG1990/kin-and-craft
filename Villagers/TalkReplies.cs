@@ -13,7 +13,7 @@ namespace VillageSample
         {
             string training = Duties.Training(trade);
             bool works = training != null && Duties.CanOffer(trade, training, test) && Duties.Stay(training);
-            if (joining || village && !mine) yield break;
+            if (joining || village && !mine || trade == "Child") yield break; // #285. A child has its home, and no work.
             if (!village) yield return works ? "begin" : "beginhome";
             else if (duty == null)
             {

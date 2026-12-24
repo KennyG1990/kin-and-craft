@@ -70,8 +70,9 @@ namespace VillageSample
         {
             var terms=answer.Terms;
             int energy;
+            string wrong=null;
             try { energy=await Society.ResidentClock.Confirm(answer).ConfigureAwait(false); }
-            catch(Exception) { energy=-1; }
+            catch(Exception e) { energy=-1; wrong=e.Message; }
             api.Event.EnqueueMainThreadTask(() =>
             {
                 if (!ReferenceEquals(api.WorldManager.SaveGame,save)) return;
@@ -84,7 +85,9 @@ namespace VillageSample
                     owner==null || Hour>=terms.Ends || Hour<terms.Starts || !UsableBed(owner,terms.Bed))
                 {
                     Store(v,v.Release(terms.Owner,terms.Ticket));
-                    api.Logger.Warning("Village admission failed or expired. No work rights granted.");
+                    wrong ??= energy<0 ? "the simulation refused" : !Current(resident) || resident.Read("identity")!=terms.Person ? "they are not here any more" :
+                        owner==null ? "the founder is not here" : Hour>=terms.Ends || Hour<terms.Starts ? "it was for another time" : "the bed cannot be used";
+                    api.Logger.Warning("Village admission failed or expired. No work rights granted. {0}: {1}.",resident.GetName(),wrong);
                     return;
                 }
                 Store(v,v.Admission(terms.Ticket,false));

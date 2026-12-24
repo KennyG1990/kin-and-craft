@@ -68,7 +68,7 @@ namespace VillageSample
             }
             // A camp that has lost its only builder does not wait for days.
             if (Alone && Coming.Next>Hour+Day/2 && members.Length>0 && members.All(g=>g.Terms.Duty!="builder") && now.Waiting.All(g=>g.Duty!="builder")) Coming=Coming with {Next=Hour+Day/2};
-            if (Settings.Now.Newcomers && Coming.Due(Hour,Day,Everybody,Settings.Now.MostVillagers) && Somebody(v) && (!Alone || Rights(v) is { } self && FreeBed(v,self,false) is { } bed && (Indoors(bed) || members.All(g=>g.Terms.Duty!="builder"))))
+            if (Settings.Now.Newcomers && Coming.Due(Hour,Day,Everybody,Settings.Now.MostVillagers) && Somebody(v) && (!Alone || Rights(v) is { } self && FreeBed(v,self,false) is { } bed && (Expected==0 || FreeBeds(v,self)>Expected) && (Indoors(bed) || members.All(g=>g.Terms.Duty!="builder"))))
             {
                 Coming=Coming with {Next=Hour+1}; // Whatever goes wrong is not tried again each second.
                 // Whom a notice asks for comes because of it.

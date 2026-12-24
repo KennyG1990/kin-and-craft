@@ -21,6 +21,11 @@ namespace VillageSample
         public int MostVillages { get; set; }=8;
         // How many villagers there can be in all villages together, with those who wait to be hired. Nobody more comes by themselves.
         public int MostVillagers { get; set; }=20;
+        // Whether villagers who live together become couples and have children.
+        public bool Children { get; set; }=true;
+        // How many days of the world it takes until a child is born, and until it has grown up. With 0 each takes a season.
+        public double DaysToBirth { get; set; }
+        public double DaysToGrowUp { get; set; }
         // Whether the chests, beds and houses of villages that began by themselves are safe from players.
         public bool CampsAreSafe { get; set; }=true;
         // Whether the monsters and wild animals that attack players also hunt villagers. Otherwise villagers only run from them.

@@ -283,6 +283,9 @@ namespace VillageSample
 
         float clock, reportClock;
         BlockPos trodden; // Their last step.
+        // #284. A baby does nothing by itself.
+        internal virtual bool Helpless => false;
+
         public override void OnGameTick(float dt)
         {
             base.OnGameTick(dt);
@@ -310,7 +313,7 @@ namespace VillageSample
                         MarkShapeModified();
                     }
                 }
-                string targetAnim = Alive ? Read("animCode") : "";
+                string targetAnim = Alive ? Movement(Read("animCode")) : "";
                 bool targetAdd = Read("animAdd") == "1";
                 if (activeManagedAnim != null && activeManagedAnim != targetAnim)
                 {
@@ -334,6 +337,12 @@ namespace VillageSample
             }
             if (GetBehavior<PactChannel>() == null) AddBehavior(new PactChannel(this));
             if (Api.Side != EnumAppSide.Server) return;
+            if (Helpless)
+            {
+                if (!Alive && !buried) { buried = true; OurVillage?.Died(this); }
+                if (Alive && (reportClock += dt) >= 2) { reportClock = 0; OurVillage?.ReportWorkplace(this); }
+                return;
+            }
             if (WatchedAttributes.HasAttribute("villagerinv") &&
                 GetBehavior<EntityBehaviorVillagerInv>() == null) Carrier();
             if (!InVillageWorld()) { SyncAnimation(false); return; } // #254. Switched off. They stand where they are and keep what they hold.

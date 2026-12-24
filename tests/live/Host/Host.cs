@@ -162,10 +162,10 @@ namespace VillageTestHost
                         .GroupBy(e => e.Itemstack.Collectible.Code.Path).ToDictionary(g => g.Key, g => g.Sum(e => e.Itemstack.StackSize)));
                     return;
                 case "people":
-                    tell(api.World.LoadedEntities.Values.Where(e => e.Alive && e.GetType().Name == "Resident").Select(e => new
+                    tell(api.World.LoadedEntities.Values.Where(e => e.Alive && e.WatchedAttributes.HasAttribute("village:identity")).Select(e => new
                     {
                         Id = e.EntityId.ToString(), Kind = e.Code.Path, Name = e.GetName(), Notice = e.WatchedAttributes.GetString("village:notice"), Village = e.WatchedAttributes.GetString("village:village"), Home = e.WatchedAttributes.GetString("village:home"), Who = e.WatchedAttributes.GetString("village:identity") + " " + e.WatchedAttributes.GetString("village:traits"), X = e.Pos.X, Y = e.Pos.Y, Z = e.Pos.Z,
-                        Now = new[] { "activity", "job", "result", "lacking", "builderProblem", "energy", "goal", "sheet" }.ToDictionary(k => k, k => e.WatchedAttributes["village:" + k]?.GetValue()?.ToString()),
+                        Now = new[] { "activity", "job", "result", "lacking", "builderProblem", "energy", "goal", "sheet", "trade", "story", "watched" }.ToDictionary(k => k, k => e.WatchedAttributes["village:" + k]?.GetValue()?.ToString()),
                         Pack = Pack(e)
                     }).ToArray());
                     return;
@@ -237,6 +237,20 @@ namespace VillageTestHost
                     var known = (IPlayer)AppDomain.CurrentDomain.GetAssemblies().Select(l => l.GetType("VillageSample.Founder")).First(f => f != null).GetMethod("Of", All).Invoke(null, new object[] { api.World, "trial-" + words[1].ToLowerInvariant(), 0 });
                     tell(new { Plays = api.World.AllOnlinePlayers.Contains(known), Mode = known.WorldData.CurrentGameMode.ToString(), Alive = known.Entity.Alive, Role = known.Role?.Code,
                         Use = api.World.Claims.TestAccess(known, At(words[2]), EnumBlockAccessFlags.Use).ToString(), Build = api.World.Claims.TestAccess(known, At(words[2]), EnumBlockAccessFlags.BuildOrBreak).ToString() });
+                    return;
+                case "arrivals": // Who waits in each village, when the next one comes, and what the village thinks of it.
+                    var kind = AppDomain.CurrentDomain.GetAssemblies().Select(l => l.GetType("VillageSample.Villages")).First(f => f != null);
+                    var here = (System.Collections.IEnumerable)kind.GetField("all", All).GetValue(kind.GetMethods(All).First(m => m.Name == "Of" && m.GetParameters()[0].ParameterType.Name == "ICoreServerAPI").Invoke(null, new object[] { api }));
+                    tell(here.Cast<object>().Select(v =>
+                    {
+                        object Of(string name, params object[] with) => v.GetType().GetMembers(All).First(m => m.Name == name) switch
+                        {
+                            System.Reflection.PropertyInfo p => p.GetValue(v), System.Reflection.FieldInfo f => f.GetValue(v), System.Reflection.MethodInfo m => m.Invoke(v, with), _ => null
+                        };
+                        var read = Of("Read");
+                        return new { Now = api.World.Calendar.TotalHours, Coming = Of("Coming").ToString(), Waiting = ((System.Collections.IEnumerable)Of("Coming").GetType().GetProperty("Waiting", All).GetValue(Of("Coming"))).Cast<object>().Select(g => g.ToString()).ToArray(),
+                            Everybody = Of("Everybody"), Expected = Of("Expected"), Near = read == null ? null : Of("Somebody", read), Goal = read == null ? null : Of("Goal", read) };
+                    }).ToArray());
                     return;
                 case "rain": // how much, from 0 to 1, everywhere and until somebody says otherwise.
                     api.ModLoader.GetModSystem<Vintagestory.GameContent.WeatherSystemServer>().OverridePrecipitation = float.Parse(words[1], System.Globalization.CultureInfo.InvariantCulture);

@@ -15,7 +15,7 @@ import sys
 import time
 
 from editor import ROOT, Refused, Session, wait
-from people import client, click
+from people import client, click, meet
 from recovery import reopen
 from timber import PERSON as IVO, STAND, STORE, TREE, arrive, beside, logs, resident, standing
 
@@ -36,18 +36,8 @@ def say(s, words, answer, seconds=30):
     return text
 
 
-def meet(s, who):
-    """Goes to somebody who may be on their way, and opens the window."""
-    def opened():
-        if "VillagerWindow" in str(s.api("dialogs")):
-            return True
-        beside(s, who)
-        s.api("command", {"text": ".testclick", "wait_ms": 750})
-    wait(opened, 30, "the window")
-
-
 def offered(s):
-    return re.findall(r"\[\d\. (.*?)\]", heard(s))
+    return re.findall(r"\[\d+\. (.*?)\]", heard(s))
 
 
 def main(simulation):

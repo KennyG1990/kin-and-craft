@@ -24,7 +24,7 @@ namespace VillageSample
         internal Task<Endorsement> Consider(string training, int energy)
         {
             if (!Valid || energy < 0 || energy > 100) throw new InvalidDataException();
-            return Society.ResidentClock.Consider(this,training ?? "unassigned",energy);
+            return Society.ResidentClock.Consider(this,training ?? Society.ResidentClock.Untrained,energy);
         }
     }
 

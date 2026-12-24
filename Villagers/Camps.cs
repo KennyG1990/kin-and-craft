@@ -265,22 +265,24 @@ namespace VillageSample
             if (Read() is not { } v || !Alone || dayActive || Rights(v) is not IServerPlayer) return;
             v=Tidy(v); // The server ended while somebody was moving in.
             Unpack(v);
-            if (TakeIn(v) || MoveIn(v)) return;
+            if (TakeIn(v,Coming.Waiting) || MoveIn(v)) return;
             WantRoofs(v);
         }
 
         // Whoever is here without a home gets the best free bed. True while somebody thinks about it.
-        bool TakeIn(Register v)
+        bool TakeIn(Register v,IEnumerable<Guest> guests)
         {
-            if (pending is { } asked && asked.Offer.Owner==v.Owner)
+            if (!Alone && pending is { } other && Founder.Here(other.Issuer)) { if (!other.Decision.IsCompleted || Environment.TickCount64<other.Offer.Deadline) return true; } // The founder is about to hire somebody.
+            else if (pending is { } asked && asked.Offer.Owner==v.Owner)
             {
                 if (!asked.Decision.IsCompleted && Environment.TickCount64<asked.Offer.Deadline) return true;
                 var said=asked; string ticket=said.Offer.Ticket;
                 try
                 {
                     if (Founder.Beside(said.Person,v.Owner) is not { } self) return false;
-                    Handle(self,new[] {"review",ticket});
+                    string answer=Handle(self,new[] {"review",ticket});
                     if (reviewed==ticket) { Handle(self,new[] {"confirm",ticket}); return true; }
+                    api.Logger.VerboseDebug("Village: {0} does not live in {1} yet: {2}",said.Person.GetName(),v.Name,answer);
                 }
                 catch (InvalidOperationException e) { api.Logger.VerboseDebug("Village: {0} does not live in {1} yet: {2}",said.Person.GetName(),v.Name,e.Message); }
                 pending=null; nextAsked=Hour+.25;
@@ -288,13 +290,15 @@ namespace VillageSample
             }
             if (admitting.Count>0) return true;
             if (Hour<nextAsked) return false;
-            foreach (var guest in Coming.Waiting.Where(g=>v.Active(g.Person,Hour)==null))
+            foreach (var guest in guests.Where(g=>v.Active(g.Person,Hour)==null))
             {
                 if (Loaded(guest.Person) is not { } who || who.Assigned || who.Settling || who.MountedOn!=null) continue;
-                if (Founder.Beside(who,v.Owner) is not { } self || FreeBed(v,self,false) is not { } best) return false;
+                if (Founder.Beside(who,v.Owner) is not { } self || FreeBed(v,self,false) is not { } best) { nextAsked=Hour+.25; api.Logger.VerboseDebug("Village: there is no bed for {0} in {1}.",who.GetName(),v.Name); return false; }
+                var picked=bed; // The one that the founder looked at last.
                 bed=best;
                 try { Handle(self,new[] {"offer",who.EntityId.ToString(),guest.Duty,"stay"}); return true; }
                 catch (InvalidOperationException e) { nextAsked=Hour+.25; api.Logger.VerboseDebug("Village: {0} cannot live in {1}: {2}",who.GetName(),v.Name,e.Message); return false; }
+                finally { bed=picked; }
             }
             return false;
         }
@@ -336,7 +340,7 @@ namespace VillageSample
             int without=members.Count(g=>!Indoors(g.Terms.Bed));
             if (Coming.Waiting.Any(g=>v.Active(g.Person,Hour)==null)) return;
             if (members.FirstOrDefault(g=>g.Terms.Duty=="builder") is not { } builds || Loaded(builds.Terms.Person) is not { } builder || Founder.Beside(builder,v.Owner) is not { } self || BuilderFor(v,self) is not { } ready) return;
-            if (FreeBed(v,self,false) is { } empty && Indoors(empty)) return; // Somebody has only not moved in yet.
+            if (FreeBeds(v,self)>Expected) return; // Somebody has only not moved in yet, or somebody new can come. The bed of a child to come is not free.
             bool more=without==0; // #302. They gather for this one, because nobody brought anything along for it.
             if (more && !RoomForMore(v,members,self)) return;
             nextHouse=Hour+Day/4; // Whatever comes of it, not at once again.

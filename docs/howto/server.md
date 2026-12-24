@@ -25,6 +25,8 @@ Several players can use one village. This guide is for whoever runs the server o
    | `MostVillages` | How many villages there can be, with the camps. `8` at first. Everybody but an admin can found one. |
    | `Newcomers` | `true`: people come to the village on foot and look for a home. `false`: nobody comes by themselves. |
    | `MostVillagers` | How many villagers there can be in all villages together, with those who wait to be hired. `20` at first. Fewer cost the server less. |
+   | `Children` | `true`: villagers become couples and have [children](families.md). `false`: nobody is born. |
+   | `DaysToBirth`, `DaysToGrowUp` | How many days of the world each takes. `0` at first: a season. |
    | `CampsAreSafe` | `true`: nobody can open chests, sleep in beds, or break or build anything in a camp or its houses. `false`: camps are open to everybody. |
    | `MonstersHunt` | `true`: monsters and wild animals that villagers [run from](danger.md) also hunt them. `false` at first: they leave villagers alone. |
 

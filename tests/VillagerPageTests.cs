@@ -40,6 +40,9 @@ static class VillagerPageTests
         // #279 and #280.
         var known=page with {Able="I know my trade. I like pottery best.",Faith="Trees remember everything.",Goal="There is a free bed."};
         Same(known.Answer("able",50,24)+" "+known.Answer("goal",50,24),"I know my trade. I like pottery best. There is a free bed.","what they are good at, and what the village needs");
+        var parent=page with {Family="Bram and I are a couple. My child is Linden.",Worn="I am worn out for today."};
+        Same(parent.Answer("others",50,24)+" / "+(parent with {Opinion="I like Pia"}).Answer("others",50,24),"Bram and I are a couple. My child is Linden. / Bram and I are a couple. My child is Linden. I like Pia.","their family comes first when they speak about others");
+        Same(parent.Answer("doing",50,24),"Resting. I am worn out for today.","somebody without strength says so");
         Same(known.Answer("self",50,24),"I grew up near the woods. I walk faster than most. Trees remember everything.","what they believe in belongs to them");
         check(VillagerPage.Topics.All(t=>known.Answer(t.Code,50,24)!=""),"they have an answer to every question");
         Same(page.Answer("self",50,24),"I grew up near the woods. I walk faster than most.","they tell about themselves");

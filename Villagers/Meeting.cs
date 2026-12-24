@@ -17,7 +17,10 @@ namespace VillageSample
             base.OnInteract(byEntity, slot, hitPosition, mode);
             if (mode == EnumInteractMode.Interact && Alive && Api is Vintagestory.API.Client.ICoreClientAPI client &&
                 ReferenceEquals(byEntity, client.World.Player?.Entity))
-                client.ModLoader.GetModSystem<Village>()?.Open(this);
+            {
+                if (Helpless) client.TriggerIngameError(this, "baby", Lang.Get("villagersample:baby", GetName()));
+                else client.ModLoader.GetModSystem<Village>()?.Open(this);
+            }
         }
 
         // #286. What somebody says who has read the hiring board, until they live here.
@@ -31,7 +34,8 @@ namespace VillageSample
             var known = Capture();
             return new VillagerPage(GetName(), Read("trade"), Read("activity"), Read("story"), Read("opinion"), Read("home"), Read("workplace"),
                 Nature.Traits.Select(t => (Lang.Get("villagersample:trait-" + t.Code), Lang.Get("villagersample:trait-" + t.Code + "-text"), Lang.Get("villagersample:trait-" + t.Code + "-me"))).ToArray(),
-                Rest, (known?.Work ?? Array.Empty<string>()).Select((text, i) => (text, known.Facts?[i]?.Hour)).ToArray(), Able(), Lang.Get("villagersample:trait-faith-" + Sheet.Faith + "-me"), Membership.Say(Read("goal")));
+                Rest, (known?.Work ?? Array.Empty<string>()).Select((text, i) => (text, known.Facts?[i]?.Hour)).ToArray(), Able(), Lang.Get("villagersample:trait-faith-" + Sheet.Faith + "-me"), Membership.Say(Read("goal")), Read("family"),
+                Duties.Training(Read("trade")) is { } duty && Read("job") is "" or "done" && Tired(duty) ? Lang.Get("villagersample:worn") : "");
         }
 
         // #280. What they say about their character sheet. They name the best and the worst of it, and not a whole list.

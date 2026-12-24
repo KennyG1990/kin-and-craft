@@ -15,6 +15,7 @@ namespace VillageSample
         {
             CampBeds.Keep(api);
             api.RegisterEntity("villagersample.Resident", typeof(Resident));
+            api.RegisterEntity("villagersample.Child", typeof(Child));
             api.RegisterBlockClass("villagersample.HiringBoard", typeof(BlockHiringBoard));
             api.Event.OnTestBlockAccess += (IPlayer who, BlockSelection at, EnumBlockAccessFlags what, ref string claimant, EnumWorldAccessResponse said) => BlockHiringBoard.Reads(api, at, what, said);
         }
@@ -149,6 +150,8 @@ namespace VillageSample
                 catch (Exception e) { server.Logger.Warning("Nobody could look out for danger: {0}", e.ToString()); }
                 try { village.WatchArrivals(); }
                 catch (Exception e) { server.Logger.Warning("Nobody could come to the village: {0}", e.ToString()); }
+                try { village.WatchFamilies(); }
+                catch (Exception e) { server.Logger.Warning("Nobody could look after the families: {0}", e.ToString()); }
             }
         }
 

@@ -19,8 +19,8 @@ with, and gathers with the others when there is not. A house for two takes about
 grows around, the roof is of boards, and then it takes about 80 logs. It has no windows and no chests, because nobody there
 makes glass or nails.
 
-Somebody new comes to them when there is a free bed in a house. That goes on until twelve people live there, or as many as the
-server allows.
+Somebody new comes to them when there is a free bed in a house, or a couple there has a [child](families.md). That goes on until
+twelve people live there, or as many as the server allows.
 
 You can talk to them. The camp belongs to nobody, so you cannot hire them away or give them work.
 

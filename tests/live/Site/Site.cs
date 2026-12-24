@@ -149,6 +149,7 @@ namespace VillageTestSite
             if (op.StartsWith("again:", StringComparison.Ordinal)) return Again(api.World, op[6..]);
             if (op == "lawn") return Trodden.Lawn(api.World, player);
             if (op == "paths") return Trodden.Tell(api);
+            if (op.StartsWith("cradle:", StringComparison.Ordinal)) return Cradle.Lay(api.World, int.Parse(op[7..].Split(',')[0]), int.Parse(op[7..].Split(',')[1]));
             if (op.StartsWith("path:", StringComparison.Ordinal)) return Trodden.Lay(api, op[5..].Split(',').Select(int.Parse).ToArray());
             if (op.StartsWith("tread:", StringComparison.Ordinal)) return Trodden.Walk(api, player, int.Parse(op[6..]));
             if (op.StartsWith("snow:", StringComparison.Ordinal)) return Hamlet.Snow(api.World, op[5..].Split(',').Select(int.Parse).ToArray());

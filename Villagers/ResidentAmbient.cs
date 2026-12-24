@@ -75,6 +75,7 @@ namespace VillageSample
             ambientLabel = null;
             ambientTravelTime = 0;
             ambientPause = 2.5f;
+            if (ambientVisitingPeer && World.GetNearestEntity(Pos.XYZ, 4, 3, e => e is Resident { Alive: true } && e != this) is Resident peer) Beside(peer);
             Write("ambient", ambientVisitingPeer ? "balanced-nod" : "balanced-idlelook");
             ambientVisitingPeer = false;
         }
@@ -310,6 +311,20 @@ namespace VillageSample
                 return;
             }
 
+            // #285. Every other walk goes to the baby.
+            if (!coming && (ambientPhase & 1) == 0 && authority.Baby(this) is { } baby && ResolveWalkableTarget(baby.Pos.AsBlockPos) is { } cradle && !AmbientAtTarget(cradle))
+            {
+                ambientOwner = owner;
+                ambientVisitingPeer = false;
+                ambientLabel = "Looking after " + baby.GetName();
+                ambientRoute = new PassageRoute { Site = cradle };
+                ambientMoving = true;
+                ambientTravelTime = 0;
+                Write("ambient", "");
+                Write("activity", ambientLabel);
+                return;
+            }
+
             if (chosen is { } destCell)
             {
                 var raw = new BlockPos(destCell.X, destCell.Y, destCell.Z, snap.Dimension);
@@ -319,7 +334,7 @@ namespace VillageSample
                     bool visiting = !preferShelter && peerCoords.Any(p => p.X == destCell.X && p.Y == destCell.Y && p.Z == destCell.Z);
                     ambientOwner = owner;
                     ambientVisitingPeer = visiting;
-                    ambientLabel = preferShelter ? "Seeking shelter" : visiting ? "Visiting a villager" : "Strolling the village";
+                    ambientLabel = Doing(preferShelter ? "Seeking shelter" : visiting ? "Visiting a villager" : "Strolling the village");
                     ambientRoute = new PassageRoute { Site = walkPos };
                     ambientMoving = true;
                     ambientTravelTime = 0;

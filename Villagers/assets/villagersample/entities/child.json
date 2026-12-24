@@ -1,0 +1,68 @@
+{
+  "code": "child",
+  "class": "villagersample.Child",
+  "variantgroups": [
+    { "code": "age", "states": ["small", "older"] },
+    { "code": "kind", "states": ["girl", "boy"] }
+  ],
+  "weight": 25,
+  "hitboxSizeByType": { "*-small-*": { "x": 0.4, "y": 0.95 }, "*-older-*": { "x": 0.5, "y": 1.35 } },
+  "deadHitboxSize": { "x": 0.5, "y": 0.3 },
+  "eyeHeightByType": { "*-small-*": 0.78, "*-older-*": 1.15 },
+  "drops": [],
+  "attributes": {
+    "outfitConfigFileName": "game:villageraccessories-male",
+    "partialRandomOutfitsByType": {
+      "*-girl": {
+        "skin-face": [{ "Code": "skin-face-normal1" }, { "Code": "skin-face-normal2" }, { "Code": "skin-face-normal5" }, { "Code": "skin-face-young1" }],
+        "eyebrows": [{ "Code": "eyebrows-normal1" }, { "Code": "eyebrows-normal3" }],
+        "faceextra": [{ "Code": "nothing", "Weight": 3 }, { "Code": "faceextra-freckles1" }, { "Code": "faceextra-freckles2" }, { "Code": "faceextra-freckles3" }],
+        "scar": [], "tatoo": [], "hair-base2": [], "hair-base3": [], "beard": [], "mustache": [],
+        "hair-base": [{ "Code": "hair-medium-pigtails" }, { "Code": "hair-19" }, { "Code": "hair-20" }, { "Code": "hair-long-braid1" }, { "Code": "hair-long-braid2" }, { "Code": "hair-medium-ponytail" }, { "Code": "hair-short-bangs" }],
+        "haircolor": [{ "Code": "ecru" }, { "Code": "cordovan" }, { "Code": "eerieblack" }, { "Code": "harvestgold" }, { "Code": "russet" }, { "Code": "sanddune" }, { "Code": "wheat" }],
+        "arm": [], "face": [], "hand": [], "neck": [{ "Code": "nothing", "Weight": 4 }, { "Code": "neck-necklace-seashells" }, { "Code": "neck-feather-amulet" }],
+        "head": [{ "Code": "nothing", "Weight": 5 }, { "Code": "head-straw" }, { "Code": "head-winter1" }],
+        "foot": [{ "Code": "foot-peasant1" }, { "Code": "foot-peasant2" }, { "Code": "foot-shepherd" }],
+        "lowerbody": [{ "Code": "lowerbody-pants-peasant1" }, { "Code": "lowerbody-pants-peasant2" }, { "Code": "lowerbody-pants-peasant3" }],
+        "upperbody": [{ "Code": "upperbody-male-shortsleeve-peasant1" }, { "Code": "upperbody-male-shortsleeve-peasant2" }, { "Code": "upperbody-male-shortsleeve-peasant3" }, { "Code": "upperbody-male-shortsleeve-peasant4" }, { "Code": "upperbody-male-longsleeve-shepherd" }],
+        "shoulder": [], "upperbodyover": [], "waist": [], "heldl": [], "heldr": [], "instrument": []
+      },
+      "*-boy": {
+        "skin-face": [{ "Code": "skin-face-young1" }, { "Code": "skin-face-young2" }, { "Code": "skin-face-young3" }, { "Code": "skin-face-young4" }],
+        "eyebrows": [{ "Code": "eyebrows-normal1" }, { "Code": "eyebrows-normal2" }, { "Code": "eyebrows-normal4" }],
+        "faceextra": [{ "Code": "nothing", "Weight": 3 }, { "Code": "faceextra-freckles1" }, { "Code": "faceextra-freckles2" }, { "Code": "faceextra-freckles3" }],
+        "scar": [], "tatoo": [], "hair-base2": [], "hair-base3": [], "beard": [], "mustache": [],
+        "hair-base": [{ "Code": "hair-02" }, { "Code": "hair-05" }, { "Code": "hair-08" }, { "Code": "hair-medium-basic" }, { "Code": "hair-medium-spiky" }, { "Code": "hair-medium-layered" }, { "Code": "hair-short-trimmed" }],
+        "haircolor": [{ "Code": "ecru" }, { "Code": "cordovan" }, { "Code": "eerieblack" }, { "Code": "harvestgold" }, { "Code": "russet" }, { "Code": "sanddune" }, { "Code": "wheat" }],
+        "arm": [], "face": [], "hand": [], "neck": [],
+        "head": [{ "Code": "nothing", "Weight": 5 }, { "Code": "head-straw" }, { "Code": "head-winter2" }, { "Code": "head-peasant1" }],
+        "foot": [{ "Code": "foot-peasant1" }, { "Code": "foot-peasant2" }, { "Code": "foot-shepherd" }],
+        "lowerbody": [{ "Code": "lowerbody-pants-peasant1" }, { "Code": "lowerbody-pants-peasant2" }, { "Code": "lowerbody-pants-peasant3" }],
+        "upperbody": [{ "Code": "upperbody-male-shortsleeve-peasant1" }, { "Code": "upperbody-male-shortsleeve-peasant2" }, { "Code": "upperbody-male-shortsleeve-peasant3" }, { "Code": "upperbody-male-shortsleeve-peasant4" }, { "Code": "upperbody-male-longsleeve-fisher" }],
+        "shoulder": [], "upperbodyover": [], "waist": [], "heldl": [], "heldr": [], "instrument": []
+      }
+    }
+  },
+  "client": {
+    "renderer": "Shape",
+    "sizeByType": { "*-small-*": 0.7, "*-older-*": 1 },
+    "shape": { "base": "game:entity/humanoid/villager-child" },
+    "animations": [
+      { "code": "idle", "animation": "balanced-idle", "blendMode": "Average", "triggeredBy": { "defaultAnim": true } },
+      { "code": "hurt", "animation": "balanced-hurt", "animationSpeed": 2, "blendMode": "AddAverage" },
+      { "code": "die", "animation": "balanced-die", "animationSpeed": 1.75, "weight": 10, "blendMode": "AddAverage" }
+    ],
+    "behaviors": [
+      { "code": "repulseagents" },
+      { "code": "controlledphysics", "stepHeight": 1.01 },
+      { "code": "interpolateposition" }
+    ]
+  },
+  "server": {
+    "behaviors": [
+      { "code": "repulseagents" },
+      { "code": "controlledphysics", "stepHeight": 1.01 },
+      { "code": "health", "currenthealth": 10, "maxhealth": 10 }
+    ]
+  }
+}

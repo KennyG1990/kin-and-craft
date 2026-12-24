@@ -13,7 +13,7 @@ import sys
 import time
 
 from editor import ROOT, Refused, Session, wait
-from timber import PERSON as IVO, STAND, TREE, beside, hire, order, resident, standing
+from timber import PERSON as IVO, STAND, TREE, beside, entity, hire, order, resident, standing
 
 TRAITS = {"quick", "hardworking", "shortsleeper", "friendly", "slow", "easygoing", "longsleeper", "slowstarter", "gruff", "nightowl",
           "earlyriser"}
@@ -30,6 +30,27 @@ def client(s, text, answer):
 def click(s, what, answer):
     """The test site does what a right click of the player, or a click on a tab, does."""
     client(s, ".testclick " + what, answer)
+
+
+def meet(s, who):
+    """Goes to somebody who may be on their way, and opens the window."""
+    answers = []
+
+    def opened():
+        if "VillagerWindow" in str(s.api("dialogs")):
+            return True
+        beside(s, who)
+        for _ in range(3):  # They walk on. The player looks after them.
+            at = entity(s, who)
+            s.api("look", {axis: n - .5 for axis, n in zip("xyz", (at["x"], at["y"] + 1, at["z"]))})
+            time.sleep(.25)
+            answers.append((round(at["x"], 1), round(at["z"], 1), resident(s, who)[1].get("activity"), [r["text"] for r in s.api("command", {"text": ".testclick", "wait_ms": 400})["replies"]]))
+            if "Opened." in answers[-1][3]:
+                return True
+    try:
+        wait(opened, 40, "the window")
+    except TimeoutError:
+        raise TimeoutError(f"The window did not open: {answers[-12:]}")
 
 
 def harvest(s):
@@ -54,8 +75,7 @@ def by_day(s, report):
     """Two harvests, and the windows in between."""
     s.command("testsite traits:quick,hardworking", "Site ready.")
     report["quick and hardworking"] = fast = harvest(s)
-    beside(s, IVO)
-    click(s, "", "Opened.")
+    meet(s, IVO)
     s.photo("talk")
     for topic in ("are you doing", "work going", "about yourself", "you good at", "you sleep"):
         client(s, ".testsay " + topic, "Clicked.")
@@ -103,8 +123,7 @@ def main(simulation, evening=False):
         if not evening:
             by_day(s, report)
         s.command("testsite traits:earlyriser,shortsleeper", "Site ready.")  # The bedtime of the player goes first.
-        beside(s, IVO)
-        click(s, "", "Opened.")
+        meet(s, IVO)
         before = resident(s, IVO)[1].get("bedtime")
         click(s, "1 -0.5", "Turned.")
         wait(lambda: resident(s, IVO)[1].get("bedtime") not in (None, before), 10, "the earlier bedtime")
@@ -148,8 +167,7 @@ def main(simulation, evening=False):
         if not standing(s):
             s.command("testsite plant", "Site ready.")
         harvest(s)
-        beside(s, IVO)
-        click(s, "", "Opened.")
+        meet(s, IVO)
         click(s, "1", "Turned.")
         s.photo("stays")
         s.api("dialogs/close", {})

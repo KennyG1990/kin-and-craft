@@ -1,0 +1,37 @@
+{
+  "code": "baby",
+  "class": "villagersample.Child",
+  "variantgroups": [
+    { "code": "kind", "states": ["girl", "boy"] }
+  ],
+  "weight": 4,
+  "hitboxSize": { "x": 0.45, "y": 0.3 },
+  "deadHitboxSize": { "x": 0.45, "y": 0.3 },
+  "eyeHeight": 0.2,
+  "drops": [],
+  "attributes": {
+    "outfitConfigFileName": "game:villageraccessories-male",
+    "partialRandomOutfits": {
+      "skin-face": [{ "Code": "skin-face-young1" }, { "Code": "skin-face-young2" }],
+      "eyebrows": [{ "Code": "eyebrows-normal1" }],
+      "haircolor": [{ "Code": "ecru" }, { "Code": "cordovan" }, { "Code": "eerieblack" }, { "Code": "harvestgold" }, { "Code": "russet" }, { "Code": "sanddune" }, { "Code": "wheat" }],
+      "eyelashes": [], "faceextra": [], "scar": [], "tatoo": [], "hair-base": [], "hair-base2": [], "hair-base3": [], "beard": [], "mustache": [],
+      "arm": [], "face": [], "hand": [], "neck": [], "head": [], "foot": [], "lowerbody": [], "upperbody": [], "shoulder": [], "upperbodyover": [], "waist": [], "heldl": [], "heldr": [], "instrument": []
+    }
+  },
+  "client": {
+    "renderer": "Shape",
+    "shape": { "base": "villagersample:entity/baby" },
+    "animations": [
+      { "code": "idle", "animation": "baby-rest", "blendMode": "Average", "triggeredBy": { "defaultAnim": true } }
+    ],
+    "behaviors": [
+      { "code": "interpolateposition" }
+    ]
+  },
+  "server": {
+    "behaviors": [
+      { "code": "health", "currenthealth": 5, "maxhealth": 5 }
+    ]
+  }
+}

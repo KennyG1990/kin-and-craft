@@ -29,7 +29,7 @@ namespace VillageSample
             if (members.Any(g=>Unsure(g.Terms.Bed))) return goal ?? "content"; // They have only just looked around.
             if (members.Any(g=>!Indoors(g.Terms.Bed))) return "wantroof";
             if (Rights(v) is not { } self) return "content";
-            return FreeBed(v,self,false) is { } bed && Indoors(bed) ? "guest" : RoomForMore(v,members,self) ? "more" : "content";
+            return FreeBeds(v,self)>Expected ? "guest" : RoomForMore(v,members,self) ? "more" : "content";
         }
 
         // As somebody who lives there says it.

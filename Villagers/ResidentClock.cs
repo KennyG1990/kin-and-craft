@@ -41,10 +41,12 @@ namespace VillageSample
             // The last tick that the simulation knows.
             const long Forever=1_000_000_000_000;
             const int Refreshed=90;
+            internal const string Untrained="unassigned";
             sealed record Rest(string Goal,string Target,long Start,long End,long Revision=1);
             sealed class Profile
             {
                 public string Training { get; set; }
+                public long Bound { get; set; }=1; // How often it was said who they are.
                 public string Grant { get; set; }
                 public long Farewells { get; set; } // How often they had to leave.
                 public string Order { get; set; }
@@ -206,7 +208,12 @@ namespace VillageSample
             {
                 if (map.People.TryGetValue(actor,out var current))
                 {
-                    Require(current.Training==training,"Changed enrollment.");
+                    if (current.Training==training) return;
+                    // #285. A child has no trade. Once it is grown up it has one, and keeps it.
+                    Require(current.Training==Untrained,"Changed enrollment.");
+                    await cli.Call("bindActor",new {actorId=actor,hostKey="resident/"+identity,kind="villager",
+                        tags=new[]{"qualified/"+training},capabilities=new[]{"witness"},expectedRevision=current.Bound});
+                    (current.Training,current.Bound)=(training,current.Bound+1);
                     return;
                 }
                 await cli.Call("bindActor",new {actorId=actor,hostKey="resident/"+identity,kind="villager",

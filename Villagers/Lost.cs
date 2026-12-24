@@ -82,9 +82,9 @@ namespace VillageSample
 
         void BringBack(string id,Kept copy)
         {
-            using var reader=new BinaryReader(new MemoryStream(copy.Body));
-            var back=new Resident();
-            back.FromBytes(reader,false);
+            Resident Filled(Resident who) { using var reader=new BinaryReader(new MemoryStream(copy.Body)); who.FromBytes(reader,false); return who; }
+            var back=Filled(new Resident());
+            if (back.Code.Path.StartsWith("child-",StringComparison.Ordinal) || back.Code.Path.StartsWith("baby-",StringComparison.Ordinal)) back=Filled(new Child()); // #285
             if (back.Read("identity")!=id) throw new InvalidDataException("This is somebody else.");
             api.World.SpawnEntity(back);
             if (back.EntityId==0 || !ReferenceEquals(api.World.GetEntityById(back.EntityId),back)) throw new InvalidOperationException("The game did not take them.");
