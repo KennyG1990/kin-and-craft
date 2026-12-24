@@ -160,6 +160,7 @@ namespace VillageSample
             var (ways,ground)=Look(owner,Pos.AsBlockPos,new[] {site});
             var way=ways.To(face!=null ? new[] {At(face)} : Faces(site));
             if (way==null) return null;
+            if (way.Count>1 && way[1].Door==null && OutOfDoorway(At(way[1].At),owner) is { } own) return (own,way[^1].Cost);
             int n=way.ToList().FindIndex(stop=>stop.Door!=null);
             if (n<1) return (null,way[^1].Cost);
             var (entry,door)=(way[n-1].At,way[n].Door.Value);

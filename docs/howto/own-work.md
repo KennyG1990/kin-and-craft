@@ -36,7 +36,7 @@ order in mind and try again.
 ## Tired people
 
 Every step of an order takes strength. After about five orders a baker has none left for another, says so when asked, and
-goes on after a night in bed. Every night counts, with or without work, if they slept at least half of it. It also counts
+goes on after a night in bed. A night gives back nearly all of it, enough for the next day. Every night counts, with or without work, if they slept at least half of it. It also counts
 when you sleep yourself and the night passes before they reach their bed. A shift of eight hours has no night.
 Somebody who is exhausted declines such a shift. They do agree to stay, and rest before they begin.
 

@@ -48,9 +48,10 @@ static class LongTests
             if (s.Offer.Verb=="deposit") break;
             if (s.Offer.Verb!="walk") stage=Society.Actions.OutputOf(job,stage);
         }
-        if (work.ConfirmedEnergy<40) await Society.ResidentClock.Slept(t.World,t.Person,view with {Sites=view.Sites.Where(s=>s.Name=="bed").ToArray(),Night=++nights,WakeAt=39,Hour=34});
+        if (work.ConfirmedEnergy<40) rested=await Society.ResidentClock.Slept(t.World,t.Person,view with {Sites=view.Sites.Where(s=>s.Name=="bed").ToArray(),Night=++nights,WakeAt=39,Hour=34});
     }
     static long nights=1000;
+    static int rested;
 
     // A village of an older version, stopped in the middle of an order. tests/records/plain was written with this by the
     // version before #273, which kept everything for good.
@@ -111,6 +112,8 @@ static class LongTests
         for (int n=0;n<30;n++) await Fell(t,grant,n%9);
         var later=Record(t.World);
         check(later.Places==now.Places && later.Bytes<before.Values.Max(b=>b.Length)/2,$"the record stays small: {now} and after 30 more orders {later}");
+        await BusyTests.Disturbed(check,90,t.World);
+        check(rested==100,$"from now on a night gives enough for a day of work: {rested}");
         await Society.ResidentClock.Release();
         check(File.ReadAllText(Path.Combine(root,"host.json")).Contains("retainHabitatChanges"),"old changes may be folded from now on");
     }

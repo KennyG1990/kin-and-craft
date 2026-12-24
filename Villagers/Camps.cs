@@ -326,6 +326,7 @@ namespace VillageSample
             var members=Members(v);
             if (v.Buildings?.FirstOrDefault(b=>!b.Done && !b.Room && !b.Quit) is { } begun)
             {
+                nextHouse=Math.Max(nextHouse,Hour+1); // Once it stands, somebody has to find the free beds in it first.
                 // Whoever began it is gone. The next builder goes on with it.
                 if (v.Active(begun.Person,Hour)==null && members.FirstOrDefault(g=>g.Terms.Duty=="builder" && g.Current(Hour)) is { } next) Keep(begun with {Person=next.Terms.Person});
                 return;
@@ -333,14 +334,16 @@ namespace VillageSample
             if (Hour<nextHouse && !smaller || homeThinking!=null) return;
             if (members.Any(g=>Unsure(g.Terms.Bed))) return;
             int without=members.Count(g=>!Indoors(g.Terms.Bed));
-            if (without==0 || Coming.Waiting.Any(g=>v.Active(g.Person,Hour)==null)) return;
+            if (Coming.Waiting.Any(g=>v.Active(g.Person,Hour)==null)) return;
             if (members.FirstOrDefault(g=>g.Terms.Duty=="builder") is not { } builds || Loaded(builds.Terms.Person) is not { } builder || Founder.Beside(builder,v.Owner) is not { } self || BuilderFor(v,self) is not { } ready) return;
             if (FreeBed(v,self,false) is { } empty && Indoors(empty)) return; // Somebody has only not moved in yet.
+            bool more=without==0; // #302. They gather for this one, because nobody brought anything along for it.
+            if (more && !RoomForMore(v,members,self)) return;
             nextHouse=Hour+Day/4; // Whatever comes of it, not at once again.
-            int people=Math.Min(smaller ? (noPlace+1)/2 : MostPeople,without);
+            int people=more ? smaller ? 1 : 2 : Math.Min(smaller ? (noPlace+1)/2 : MostPeople,without);
             noPlace=0;
-            api.Logger.Notification("Village: {0} wants a roof for {1}.",v.Name,Count(people));
-            ThinkOfHome(v,ready,people);
+            api.Logger.Notification(more ? "Village: {0} wants a house for {1} more." : "Village: {0} wants a roof for {1}.",v.Name,Count(people));
+            ThinkOfHome(v,ready,people,more);
         }
 
         // Whether a house for the largest camp could stand there, as a builder sees the land.
@@ -358,7 +361,7 @@ namespace VillageSample
         {
             if (Villages.Of(api) is not { } all || all.CampOf(v.Id) is not { Trunk: { } trunk } camp) return;
             // Where a house for all of them has no room there are two, and they brought enough for both.
-            if (camp.Beds<camp.People && v.Buildings?.FirstOrDefault(b=>!b.Done && !b.Room && b.Drawing!=null) is { } house && house.Id!=camp.House)
+            if (camp.Beds<camp.People && v.Buildings?.FirstOrDefault(b=>!b.Done && !b.Room && !b.Land && b.Drawing!=null) is { } house && house.Id!=camp.House)
             {
                 var plan=Standing(house);
                 var (first,then)=Brought(house,plan);
@@ -413,34 +416,13 @@ namespace VillageSample
         // Not under the hands of a player.
         bool Looked(Site chest) => api.World.BlockAccessor.GetBlockEntity(Block(chest)) is IBlockEntityContainer box && api.World.AllOnlinePlayers.Any(p=>box.Inventory.HasOpened(p));
 
-        // For each part something that it can be made of: what the style asks for first, or else what the game has. In the order
-        // in which the house needs it, after some earth to stand on. First what it takes until the walls and the roof stand:
-        // beds and shelves in the way of the last roof blocks would hold up the whole house.
         (Dictionary<string,int> First,Dictionary<string,int> Then) Brought(Building house,Plan plan)
         {
-            var goods=new Dictionary<string,int> {["packeddirt"]=24}; var after=new Dictionary<string,int>(); var made=new Dictionary<string,string>();
             var sold=api.World.Blocks.Where(b=>b?.Code?.Domain=="game" && b.Id!=0 && (b.CreativeInventoryTabs?.Length>0 || b.CreativeInventoryStacks?.Length>0)).OrderBy(b=>b.CreativeInventoryTabs?.Length>0 ? 0 : 1).Select(b=>b.Code.Path)
                 .Concat(new[] {"firewood","drygrass"}).ToArray();
-            string One(string kind)
-            {
-                if (made.TryGetValue(kind,out string known)) return known;
-                string role=kind.Split('.')[0];
-                string roof=role is "ridge" or "valley" or "hip" or "tip" or "lowroof" ? One("roof")?.Split('-')[1] : null;
-                bool Goes(string code) => Material.Fits(role,code) && (roof==null || code.Split('-')[1]==roof);
-                foreach (string like in plan.Style?.GetValueOrDefault(kind) ?? plan.Style?.GetValueOrDefault(role) ?? Array.Empty<string>())
-                    if (sold.FirstOrDefault(c=>Material.Like(c,like) && Goes(c)) is { } liked) return made[kind]=liked;
-                return made[kind]=kind!=role ? One(role) : sold.FirstOrDefault(Goes);
-            }
             int spoil=plan.Pieces.Count(p=>p.Digs && Resident.Soil(api.World.BlockAccessor.GetBlock(new BlockPos(p.At.X,p.At.Y,p.At.Z,house.At.Dimension))));
-            var order=house.InOrder(plan); int stands=Array.FindLastIndex(order,p=>Material.Frame(p.Role) || p.Floor);
-            for (int i=0;i<order.Length;i++)
-            {
-                if (order[i].Role=="earth" && spoil-->0) continue; // They dig some of it out themselves.
-                var pile=i<=stands ? goods : after;
-                foreach (var t in Material.Takes(order[i].Kind))
-                    if (One(t.Role) is { } code) pile[code]=pile.GetValueOrDefault(code)+t.Count;
-            }
-            if (made.Where(m=>m.Value==null).Select(m=>m.Key).ToArray() is { Length: >0 } none) api.Logger.Warning("The game has nothing for these parts of a house: {0}",string.Join(", ",none));
+            var (goods,after)=Load.Brought(plan,house.InOrder(plan),spoil,sold,out var none);
+            if (none.Length>0) api.Logger.Warning("The game has nothing for these parts of a house: {0}",string.Join(", ",none));
             api.Logger.Notification("Village: for their first house they brought {0}.",string.Join(", ",goods.Concat(after).Select(g=>g.Value+" "+g.Key)));
             return (goods,after);
         }

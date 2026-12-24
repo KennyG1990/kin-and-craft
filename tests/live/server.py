@@ -150,9 +150,10 @@ class Server:
             return [line for line in found.splitlines() if str(self.home / "x")[:-1] in line]  # Not one whose folder only begins like this one.
         wait(lambda: not left(), 20, "the engine to end", 1)
 
-    def healthy(self):
+    def healthy(self, but=None):
+        """But: what a trial has caused itself."""
         # The game itself warns about other things. These are about the village.
-        bad = [line for line in self.text().splitlines() if "HOST|" not in line and re.search(r"\[(Error|Fatal)\]|Village .*(suspended|unavailable)|villagers? cannot|could not", line)]
+        bad = [line for line in self.text().splitlines() if "HOST|" not in line and re.search(r"\[(Error|Fatal)\]|Village .*(suspended|unavailable)|villagers? cannot|could not", line) and not (but and but in line)]
         assert not bad, bad[:5]
 
 

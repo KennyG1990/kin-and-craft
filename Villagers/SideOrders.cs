@@ -17,6 +17,12 @@ namespace VillageSample
                 ("look","gather","site"), ("gather","furnish","supply"), ("furnish","deposit","site")
             };
 
+            // #302. Dry grass from the land around, and whatever is made of something at a chest.
+            static readonly (string verb,string result,string site)[] GatherOps = { ("gather","deposit","patch") };
+            static readonly (string verb,string result,string site)[] MakeOps = { ("take_goods","make","goods"), ("make","deposit","tools") };
+            internal static Job GatherJob(string duty,string order) => new(order,duty,"gathering","gather",GatherOps);
+            internal static Job MakeJob(string duty,string order) => new(order,duty,"making","take_goods",MakeOps);
+
             internal static Job FurnishJob(string duty,string order) => new(order,duty,"furnishing","look",FurnishOps);
             internal static Job FetchJob(string duty,string order) => new(order,duty,"fetching","fetch",FetchOps);
             internal static Job SplitJob(string order) => new(order,"arborist","splitting","take_logs",SplitOps);
@@ -30,7 +36,8 @@ namespace VillageSample
         // What the simulation knows this order as.
         internal bool Furnishes => House!=null && Duty!="builder";
         internal bool Aside => Carries!=null || Furnishes; // No order of the trade itself.
-        internal Job Job => Furnishes ? Society.Actions.FurnishJob(Duty,Ticket) : Carries==null ? Society.Actions.JobOf(Duty,Ticket,More) :
+        internal bool Gathers => Carries!=null && Places.ContainsKey("patch");
+        internal Job Job => Furnishes ? Society.Actions.FurnishJob(Duty,Ticket) : Gathers ? Society.Actions.GatherJob(Duty,Ticket) : Makes!=null ? Society.Actions.MakeJob(Duty,Ticket) : Carries==null ? Society.Actions.JobOf(Duty,Ticket,More) :
             Places.ContainsKey("from") ? Society.Actions.FetchJob(Duty,Ticket) : Society.Actions.SplitJob(Ticket);
     }
 }

@@ -39,8 +39,9 @@ var modules=new Dictionary<string,Module>();
 foreach (string file in Directory.GetFiles(Path.Combine(folder,"modules"),"*.json",SearchOption.AllDirectories).OrderBy(f=>f))
     try { var m=Module.Read(file,shared); if (!modules.TryAdd(m.Name,m)) problems.Add($"two modules are called {m.Name}"); }
     catch (Exception e) { problems.Add($"{Path.GetFileName(file)}: {e.Message}"); }
-var styles=Directory.GetFiles(Path.Combine(folder,"styles"),"*.json").OrderBy(f=>f).Select(f=>Style.Read(f,shared)).ToArray();
-foreach (var m in modules.Values) foreach (string s in m.Styles) if (s!="all" && styles.All(t=>t.Name!=s)) problems.Add($"{m.Name} suits the unknown style {s}");
+var every=Directory.GetFiles(Path.Combine(folder,"styles"),"*.json").OrderBy(f=>f).Select(f=>Style.Read(f,shared)).ToArray();
+var styles=every.Where(s=>!s.Land).ToArray(); // The others are only for a village that has nothing but the land. (#302)
+foreach (var m in modules.Values) foreach (string s in m.Styles) if (s!="all" && every.All(t=>t.Name!=s)) problems.Add($"{m.Name} suits the unknown style {s}");
 Say(problems.Count==0,$"{modules.Count} modules in {modules.Values.Select(m=>m.Category).Distinct().Count()} categories and {styles.Length} styles can be read",problems);
 bool Suits(Module m,Style s) => m.Styles.Contains("all") || m.Styles.Contains(s.Name);
 
@@ -64,7 +65,7 @@ if (args.Contains("--stages"))
 // Every block that a style can use is a block of the game, and its faces close a room in the way that the check believes.
 problems.Clear(); int codes=0;
 var looks=new[] {"","corner","base","band","gable","upper","cellar","top"};
-foreach (var s in styles)
+foreach (var s in every)
     foreach (var role in shared.Roles.Values.Where(r=>r.Fill!="open" || r.Blocks.Length>0))
     {
         var choices=Dir.All.SelectMany(side=>looks.SelectMany(look=>s.Choices(role,side,look).Select(code=>(side,look,code)))).DistinctBy(c=>c.code).ToArray();
@@ -108,9 +109,14 @@ if (args.Contains("--thinking"))
     Homes.Time(shared,modules,styles,Say,int.Parse(Option("--thinking","40")),four);
     return failed;
 }
+if (args.Contains("--making"))
+{
+    foreach (var s in every.Where(s=>s.Land)) Making.Check(game,shared,modules,s,Say);
+    return failed;
+}
 if (args.Contains("--homes"))
 {
-    var homes=Homes.Try(shared,modules,styles,blocks,Say,Option("--homes","10"),four,File.ReadAllText(Path.Combine(folder,"..","villagerrooms.json")));
+    var homes=Homes.Try(shared,modules,every,blocks,Say,Option("--homes","10"),four,File.ReadAllText(Path.Combine(folder,"..","villagerrooms.json")));
     if (Option("--pictures",null) is { } file) Export.Pictures(file,shared,blocks,styles,modules,new Assembler(shared,modules),homes.ToArray());
     return failed;
 }

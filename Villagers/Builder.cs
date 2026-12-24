@@ -86,11 +86,16 @@ namespace VillageSample
         // Crates of different wood do not go into one slot.
         int StackOf(string code) => Material.Adorned(code) ? 1 : (World.GetBlock(new AssetLocation("game",code)) as CollectibleObject ?? World.GetItem(new AssetLocation("game",code)))?.MaxStackSize ?? 1;
 
+        // #302. What people can make of what grows. There are boards of old oak, and no such trees.
+        internal bool Makes(string code) => Handwork.Of(code)!=null && (Handwork.Wood(code) is not { Length: >0 } wood || Grows(wood));
+        internal bool Grows(string wood) => World.GetBlock(new AssetLocation("game",Handwork.Logs.Replace("*",wood)))!=null;
+
         Load LoadFor(Building house,Plan plan,IInventory chest)
         {
             var missing=Missing(World,house,plan);
-            return Load.Of(Footholds.With(house.Order,plan,missing,Steps(World,house,plan).Length),house.Used,Contents(chest),StackOf,plan.Style,
-                missing.Count(p=>p.Digs && Soil(World.BlockAccessor.GetBlock(At(p.At)))));
+            return Load.OrSwap(Contents(chest),Steps(World,house,plan).Select(c=>Plain(World.BlockAccessor.GetBlock(At(c)).Code)).ToArray(),missing,
+                (goods,standing)=>Load.Of(Footholds.With(house.Order,plan,missing,standing),house.Used,goods,StackOf,plan.Style,
+                    missing.Count(p=>p.Digs && Soil(World.BlockAccessor.GetBlock(At(p.At)))),house.Land ? Makes : null));
         }
 
         // #225. The blocks that they stand on, as long as they are there. What somebody else put there is not theirs.
@@ -290,10 +295,10 @@ namespace VillageSample
         }
 
         // What of their load they can use for this piece, or null.
-        ItemSlot MaterialFor(BuilderBatch b,Building house,Piece piece)
+        static Dictionary<string,int> Packed(BuilderBatch b) => b.Pack.Where(s=>Plain(s)!=null).GroupBy(Plain).ToDictionary(g=>g.Key,g=>g.Sum(s=>s.StackSize));
+        ItemSlot MaterialFor(BuilderBatch b,Building house,Piece piece,Piece[] missing=null)
         {
-            var pack=b.Pack.Where(s=>Plain(s)!=null).GroupBy(Plain).ToDictionary(g=>g.Key,g=>g.Sum(s=>s.StackSize));
-            return Load.For(piece,pack,house.Used) is { } code ? b.Pack.First(s=>Plain(s)==code) : null;
+            return (piece.Role==Footholds.Role ? Load.Stand(missing,Packed(b),house.Used) : Load.For(piece,Packed(b),house.Used)) is { } code ? b.Pack.First(s=>Plain(s)==code) : null;
         }
 
         // At the site. True when they can put down nothing more and are back where they started.
@@ -322,7 +327,9 @@ namespace VillageSample
                 var holds=FillOf(World.BlockAccessor,house.At.Dimension);
                 var up=due.Except(stand).Where(c=>holds(c) is not {Open: false,Top: 1}).Select(Footholds.Piece).ToArray();
                 bool blocked=up.Length>0 && Built(World.BlockAccessor,At(up[0].At));
-                if (up.Length>0) usable=!blocked && MaterialFor(b,house,up[0])!=null ? up[..1] : Array.Empty<Piece>();
+                if (up.Length>0) usable=!blocked && MaterialFor(b,house,up[0],missing)!=null ? up[..1] : Array.Empty<Piece>();
+                if (away.Length+up.Length+usable.Length==0 && Load.Swap(stand.Select(c=>(c,Plain(World.BlockAccessor.GetBlock(At(c)).Code))),missing,Packed(b),house.Used) is { } lent &&
+                    work.Take(At(Pos.AsBlockPos),new[] {lent},b.Exit.Value)!=null) away=new[] {lent};
                 var view=a.Engine.Survey;
                 b.Tired=view.Night<0 && WorkNight(view.Grant,World.Calendar.TotalHours,out _)>=0;
                 if (b.Tired) (usable,blocked)=(Array.Empty<Piece>(),false);
@@ -332,7 +339,7 @@ namespace VillageSample
                     if (At(Pos.AsBlockPos)==b.Exit)
                     {
                         if (!b.Tired && away.Length>0) { service.Leave(this,house,plan,away); b.Taken++; }
-                        VerifyCook(b.Put>0 || b.Taken>0 || b.Tired || missing.Length==0,$"I cannot get any further with the {plan.Name}");
+                        if (b.Put+b.Taken==0 && !b.Tired && missing.Length>0) VerifyCook(false,$"I cannot get any further with the {plan.Name}. {Hindrance(b,house,missing,up)}");
                         return true;
                     }
                     b.Move=new(null,b.Exit.Value);
@@ -388,7 +395,7 @@ namespace VillageSample
                 else VerifyCook(++b.Missed<20,$"I cannot level the ground for the {plan.Name} at {Membership.DisplayLocation(World,at)}");
                 return false;
             }
-            if (Room(move.What).Any(c=>Built(World.BlockAccessor,At(c))) || move.What.Floor && !Bare(World.BlockAccessor,at) || Taken(move.What) || MaterialFor(b,house,move.What) is not { } slot)
+            if (Room(move.What).Any(c=>Built(World.BlockAccessor,At(c))) || move.What.Floor && !Bare(World.BlockAccessor,at) || Taken(move.What) || MaterialFor(b,house,move.What,move.What.Role==Footholds.Role ? Missing(World,house,plan) : null) is not { } slot)
             {
                 VerifyCook(++b.Missed<20,$"Something is in the way of the {plan.Name}");
                 return false;
@@ -399,6 +406,17 @@ namespace VillageSample
             if (move.What.Role==Footholds.Role) service.Stepped(house,plan,move.What.At,true);
             else b.Raised|=!move.What.Comfort && !move.What.Ground;
             return false;
+        }
+
+        // Why there is nothing that they can put down next, for whoever has to help them.
+        string Hindrance(BuilderBatch b,Building house,Piece[] missing,Piece[] up)
+        {
+            string Place(Cell c) => Membership.DisplayLocation(World,At(c));
+            if (missing.OrderBy(p=>p.Stage).FirstOrDefault(p=>!p.Floor) is not { } next) next=missing[0];
+            if (up.Length>0) next=up[0];
+            string part=Material.Name(next.Role,1);
+            return Room(next).Where(c=>Built(World.BlockAccessor,At(c))).Take(1).Select(c=>$"{new ItemStack(World.BlockAccessor.GetBlock(At(c))).GetName()} at {Place(c)} is in the way of the next {part}.").FirstOrDefault() ??
+                $"I have nothing with me for the next {part}, at {Place(next.At)}.";
         }
 
         // Somebody else changed something there, so the order that they had in mind does not work any more.

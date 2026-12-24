@@ -25,7 +25,9 @@ namespace VillageSample
                     Rights(v) is not { } owner || who.Pos.Dimension!=v.Centre.Dimension) return;
                 var house=duty=="builder" ? v.Buildings?.FirstOrDefault(b=>!b.Done && !b.Room && b.Person==id) : null;
                 if (duty=="builder" ? house==null : !terms.Stays && who.Asked==0) return;
-                if (!who.MayWork(duty,house!=null || who.Asked>0)) return;
+                // #302. While a camp gathers for a house, nobody takes a break between two jobs.
+                bool rising=Rising(v)!=null;
+                if (!who.MayWork(duty,house!=null || who.Asked>0,rising)) return;
                 var home=v.Home(id) is { } own && own.Duty==duty ? own : null;
                 long goods=Goods(home,owner);
                 Parcel logs=null; // To split.
@@ -33,6 +35,8 @@ namespace VillageSample
                 bool plenty=false;
                 try
                 {
+                    if (Provide(v,who,duty,home,owner)) { who.Write("lacking",""); return; } // What their own trade has no place for does not matter now.
+                    if (rising && house==null && duty!="arborist" && who.OnBreak) return; // From their own trade they do.
                     if (home==null && house==null && Furnish(v,who,duty,owner)) return;
                     if (house!=null)
                     {
@@ -271,16 +275,19 @@ namespace VillageSample
         internal void Forget() { if (Asked>0) Stat("asked",0); }
 
         // Free, awake, and not asked about it all the time. Their own work leaves them a break and the evening.
-        internal bool MayWork(string duty,bool ordered)
+        internal bool OnBreak => World.Calendar.TotalHours-WatchedAttributes.GetDouble(Key+"finished",double.MinValue) is >=0 and <Break;
+        internal bool MayWork(string duty,bool ordered,bool urgent=false)
         {
             if (World.ElapsedMilliseconds<nextLook || InTalk && !ordered) return false;
             nextLook=World.ElapsedMilliseconds+Again;
             double hour=World.Calendar.TotalHours, day=World.Calendar.HoursPerDay;
             if (MountedOn!=null || CannotStart(duty)!=null || Tired(duty) || Attributes.HasAttribute(Key+"slept") || Rest.Night(hour,day,out _)>=0) return false;
-            return ordered || Rest.Night(hour+Quiet,day,out _)<0 && !(hour-WatchedAttributes.GetDouble(Key+"finished",double.MinValue) is >=0 and <Break);
+            return ordered || Rest.Night(hour+Quiet,day,out _)<0 && (urgent || !OnBreak);
         }
 
-        internal bool Tired(string duty) => Stat("energy")<Society.Actions.Effort(duty);
+        internal bool Tired(string duty) => Spent(duty,1);
+        // Too tired for so many more orders of this kind today.
+        internal bool Spent(string duty,int orders) => Stat("energy")<orders*Society.Actions.Effort(duty);
 
         internal void Started()
         {

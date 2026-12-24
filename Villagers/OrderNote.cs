@@ -28,6 +28,7 @@ namespace VillageSample
         public string House {get;init;}
         public Parcel[] Carries {get;init;} // #187. Only a side job, with this to carry. It comes from the store of Whose.
         public string Whose {get;init;}
+        public string Makes {get;init;} // #302. What they make of it.
 
         internal int Count(string name) => Counts.GetValueOrDefault(name);
         internal string Step => StepOf(Stage,Count("part"),Count("strokes"));
@@ -55,9 +56,10 @@ namespace VillageSample
         internal (string Site,int Slot)? Home(int carried,string code)
         {
             if (Furnishes) return ("supply",-1);
+            if (Gathers) return ("store",-1);
             if (Carries!=null) return Carries.Any(g=>g.Code==code) ? (Job.Operations[0].site,-1) : null;
             var goods=Trade.All[Duty].Goods;
-            int i=Array.FindIndex(goods,g=>"game:"+g.Code==code);
+            int i=Array.FindIndex(goods,g=>"game:"+g.Code==code || g.Or!=null && "game:"+g.Or==code); // #303
             // The smith makes the same kind of hammer that they borrowed.
             return i<0 || (Duty=="smith" && code=="game:hammer-copper" && carried!=0) ? null : (goods[i].Place,Slots[i]);
         }

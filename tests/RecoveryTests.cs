@@ -164,7 +164,7 @@ static class RecoveryTests
                     using var later=Fresh(view with {Hour=21,Night=stop,WakeAt=30});
                     var sleep=await Next(later,job,stages[0]);
                     check(sleep.Offer.Verb=="rest" && await later.Settle(sleep,true,4)=="completed","back to bed after that");
-                    energy=Math.Min(100,energy+60);
+                    energy=Math.Min(100,energy+90);
                     check(later.ConfirmedEnergy==energy,"one night counts once");
                     await Society.ResidentClock.Return(terms.World,terms.Person,job);
                 }

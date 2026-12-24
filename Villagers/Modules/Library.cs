@@ -271,13 +271,14 @@ namespace VillageSample.Library
         internal Dictionary<string,string[]> Blocks;
         internal Dictionary<string,string> Roofs;
         internal int Overhang;
+        internal bool Land; // #302. For a village that has nothing but the land around it.
         internal static Style Read(string file,Shared shared) => Read(Path.GetFileNameWithoutExtension(file),File.ReadAllText(file),shared);
         internal static Style Read(string name,string text,Shared shared)
         {
             var json=JsonDocument.Parse(text).RootElement;
             Dictionary<string,string> D(string key) => json.TryGetProperty(key,out var v) ? v.EnumerateObject().ToDictionary(p=>p.Name,p=>p.Value.GetString()) : new();
             var s=new Style {Name=json.GetProperty("name").GetString(),Title=json.GetProperty("title").GetString(),Any=D("any"),Roofs=D("roofs"),
-                Overhang=json.TryGetProperty("overhang",out var o) ? o.GetInt32() : 1,
+                Overhang=json.TryGetProperty("overhang",out var o) ? o.GetInt32() : 1,Land=json.TryGetProperty("land",out var l) && l.GetBoolean(),
                 Blocks=json.GetProperty("blocks").EnumerateObject().ToDictionary(p=>p.Name,p=>p.Value.EnumerateArray().Select(e=>e.GetString()).ToArray())};
             if (s.Name!=name) throw new FormatException($"The style {s.Name} has another name than its file.");
             foreach (string key in s.Blocks.Keys) if (!shared.Roles.ContainsKey(key.Split('.')[0])) throw new FormatException($"The style {s.Name} has blocks for the unknown part {key}.");

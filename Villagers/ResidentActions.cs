@@ -222,7 +222,7 @@ namespace VillageSample
         void Acknowledge(bool success, bool terminal)
         {
             var a = action;
-            if (a.Receipt != null) return;
+            if (a == null || a.Receipt != null) return;  // Already set aside in this very step, or already told.
             a.Terminal = terminal;
             int elapsedTicks = a.Intent.Offer.Verb == "walk" ? (int)(a.Time * 4) : a.Ticks;
             a.Receipt = Task.Run(() => a.Engine.Settle(a.Intent, success, elapsedTicks));

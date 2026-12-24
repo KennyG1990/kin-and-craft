@@ -18,7 +18,7 @@ namespace VillageSample
         sealed record Books(Shared Shared,Dictionary<string,Module> Modules,Style[] Styles);
         // A house that fits, with the places where somebody can build it.
         sealed record Thought(string Drawing,string Told,(Plots.Plot Plot,int[] Order,int[] Ground)[] Plots);
-        sealed record Thinking(string Person,int People,Task<Thought[]> Work);
+        sealed record Thinking(string Person,int People,Task<Thought[]> Work,bool Land=false);
 
         const int Ideas=4, HomeReach=40;
         internal const int MostPeople=6;
@@ -60,7 +60,7 @@ namespace VillageSample
             v.Active(id,Hour)?.Terms.Duty=="builder" && v.Buildings?.Any(b=>b.Person==id && !b.Done && !b.Room)!=true)
             .OrderBy(r=>r.Pos.SquareDistanceTo(who.Entity.Pos)).FirstOrDefault();
 
-        void ThinkOfHome(Register v,Resident builder,int people)
+        void ThinkOfHome(Register v,Resident builder,int people,bool land=false)
         {
             Require(homeThinking==null,"Somebody is thinking about a house already.");
             string person=builder.Read("identity"); var owner=Rights(v);
@@ -76,16 +76,17 @@ namespace VillageSample
             homeThinking=new(person,people,Task.Run(async ()=>
             {
                 var books=await library;
-                var style=books.Styles[taste%books.Styles.Length];
+                var styles=books.Styles.Where(s=>s.Land==land).ToArray();
+                var style=styles[taste%styles.Length];
                 var ground=new Plain(map,dimension);
                 int? Level(int x,int z) => ground.At(x,z) is { } y && Math.Abs(y-height)<=8 ? y : null;
                 // Nobody thinks on when the world closes.
                 bool Works(Plan plan) => api.Server.IsShuttingDown ? throw new OperationCanceledException() : Buildable(plan);
-                var mind=new Architect(books.Shared,books.Modules,style,Material.Known,taste,Works,homePairs.GetOrAdd(style.Name,_=>new()));
+                var mind=new Architect(books.Shared,books.Modules,style,land ? Handwork.Can : Material.Known,taste,Works,homePairs.GetOrAdd(style.Name,_=>new()));
                 var thoughts=new List<Thought>(); int houses=0, places=0;
                 var paths=(from x in Enumerable.Range(centre.X-HomeReach,2*HomeReach+1) from z in Enumerable.Range(centre.Z-HomeReach,2*HomeReach+1) where ground.Paved(x,z) select (x,z)).ToArray();
                 var ways=Resident.Around(map,new(v.Centre.X,v.Centre.Y,v.Centre.Z),dimension,HomeReach+16).Ways;
-                foreach (var idea in mind.Think(Library.Wish.Home(people)))
+                foreach (var idea in mind.Think(Library.Wish.Home(people,land)))
                 {
                     // Somebody has to be able to build it on that ground too, not only on a flat one.
                     var fill=Resident.FillOf(map,dimension);
@@ -109,7 +110,7 @@ namespace VillageSample
                     api.Logger.Notification("No place for a house for {0}. {1} houses came to mind with {2} modules in the style {3}, on {4} open blocks of land there were {5} places, and none could be built on.",Count(people),houses,books.Modules.Count,style.Name,open,places);
                 }
                 return thoughts.ToArray();
-            }));
+            }),land);
         }
 
         static bool Buildable(Plan plan) => new Rehearsal(c=>c.Y<0 ? new(false,1) : new(true,float.NaN),(f,more,from)=>Resident.SiteWays(plan,f,more,from)).Build(plan,plan.Front[1],out _)==null;
@@ -189,7 +190,7 @@ namespace VillageSample
                     foreach (var (p,known,level) in t.Plots)
                     {
                         var order=known;
-                        var house=new Building(Guid.NewGuid().ToString("N"),"home",done.Person,new(p.Corner.X,p.Corner.Y,p.Corner.Z,v.Centre.Dimension),p.Turn,new()) {Drawing=t.Drawing,Order=known,Ground=level};
+                        var house=new Building(Guid.NewGuid().ToString("N"),"home",done.Person,new(p.Corner.X,p.Corner.Y,p.Corner.Z,v.Centre.Dimension),p.Turn,new()) {Drawing=t.Drawing,Order=known,Ground=level,Land=done.Land};
                         if (Hindrance(v,owner,Standing(house),ref order) is { } problem) { api.Logger.VerboseDebug("A house cannot stand at {0}: {1}",Location(Block(house.At)),problem); continue; }
                         Store(v,v.Build(house));
                         Say(owner,$"{builder.GetName()}: I will build a house for {Count(done.People)} with {t.Told}, at {Location(Front(house,Standing(house)))}.");

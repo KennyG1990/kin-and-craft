@@ -1,0 +1,75 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Newtonsoft.Json.Linq;
+using VillageSample;
+using VillageSample.Library;
+
+// #302. What people make by hand has to agree with the recipes of the game, and logs and grass have to be enough for a house.
+internal static class Making
+{
+    internal static void Check(string game,Shared shared,IReadOnlyDictionary<string,Module> modules,Style style,Action<bool,string,IEnumerable<string>> say)
+    {
+        var known=new List<(string Out,int Count,string Tool,Dictionary<string,int> In)>();
+        foreach (string file in Directory.GetFiles(Path.Combine(game,"assets","survival","recipes","grid"),"*.json"))
+            foreach (var r in JToken.Parse(File.ReadAllText(file)) is JArray many ? many : new JArray(JToken.Parse(File.ReadAllText(file))))
+            {
+                if ((bool?)r["enabled"]==false || r["output"]?["code"] is not { } made) continue;
+                string pattern=((string)r["ingredientPattern"]).Replace(",","").Replace("\t","").Replace("\n","").Replace("\r","");
+                var takes=new Dictionary<string,int>(); string tool=null;
+                foreach (var p in ((JObject)r["ingredients"]).Properties())
+                {
+                    int times=pattern.Count(c=>c.ToString()==p.Name);
+                    if ((bool?)p.Value["isTool"]==true) { tool=string.Join(' ',(p.Value["tags"] as JArray ?? new()).Select(t=>(string)t)); continue; }
+                    string code=(string)p.Value["code"];
+                    if (code!=null) takes[code]=takes.GetValueOrDefault(code)+times*((int?)p.Value["quantity"] ?? 1);
+                }
+                known.Add((((string)made).Replace("{wood}","*"),(int?)r["output"]["quantity"] ?? 1,tool,takes));
+            }
+        var wrong=Handwork.All.Where(w=>!known.Any(k=>k.Out==w.Makes && k.Count==w.Count && (w.Tool==null) == (k.Tool==null) && (w.Tool==null || k.Tool=="tool-"+w.Tool) &&
+            k.In.Count==w.From.Length && w.From.All(f=>k.In.GetValueOrDefault(f.Code)==f.Count || w.Makes=="firewood" && k.In.GetValueOrDefault("log-*")==f.Count))).Select(w=>$"{w.Count} {w.Makes} of {string.Join(" and ",w.From.Select(f=>f.Count+" "+f.Code))}").ToArray();
+        say(wrong.Length==0,$"{Handwork.All.Count()} things that people make by hand are recipes of the game",wrong);
+
+        // From an empty chest: gather what is missing, make what can be made, until the builder has everything.
+        var bad=new List<string>(); var told=new List<string>();
+        foreach (int people in new[] {1,2,3,4}) foreach (int taste in new[] {3,58,411}) foreach (bool thatch in new[] {true,false}) foreach (bool ruin in new[] {false,true})
+        {
+            string what=$"{people} people, taste {taste}{(thatch ? "" : ", little grass")}{(ruin ? ", with things from a ruin" : "")}";
+            var idea=new Architect(shared,modules,style,Handwork.Can,taste,Builder.Can,new()).Think(Wish.Home(people,true)).FirstOrDefault();
+            if (idea==null) { bad.Add($"{what}: no idea"); continue; }
+            var plan=idea.Plan; var chest=ruin ? new Dictionary<string,int> { ["packeddirt"]=24, ["planks-aged-ud"]=8, ["cobblestone-granite"]=5 } : new(); var gathered=new Dictionary<string,int>(); int made=0,rounds=0;
+            for (;rounds<400;rounds++)
+            {
+                var load=Load.Of(plan.Pieces,new Dictionary<string,string>(),chest,_=>64,plan.Style,grows:c=>Handwork.Of(c)!=null && !c.Contains("-aged"));
+                if (load.Lacks.Count==0) break;
+                var needs=new Dictionary<string,int>();
+                foreach (var (kind,count) in load.Lacks)
+                {
+                    if (Handwork.For(kind,load.Kinds,plan.Style,"birch",thatch) is not { } code) { bad.Add($"{what}: nobody can make {kind}"); rounds=1000; break; }
+                    needs[code]=(needs.TryGetValue(code,out int some) ? some : chest.GetValueOrDefault(code))+count;
+                }
+                var (raw,now,little)=Handwork.Plan(needs,chest,null,"birch");
+                if ((now ?? (raw.Count==0 ? little : null)) is { } step)
+                {
+                    foreach (var (code,each) in step.Work.From) chest[code]-=each*step.Times;
+                    chest[step.Work.Makes]=chest.GetValueOrDefault(step.Work.Makes)+step.Times*step.Work.Count;
+                    if (chest.Values.Any(n=>n<0)) { bad.Add($"{what}: {step.Work.Makes} came out of nothing"); break; }
+                    made++;
+                    continue;
+                }
+                foreach (var (code,count) in raw)
+                {
+                    if (code is not ("drygrass" or "log-placed-birch-ud")) { bad.Add($"{what}: the land gives no {code}"); rounds=1000; }
+                    int some=Math.Min(count,code=="drygrass" ? 12 : 16); // As much as comes at once.
+                    chest[code]=chest.GetValueOrDefault(code)+some; gathered[code]=gathered.GetValueOrDefault(code)+some;
+                }
+            }
+            if (rounds==400) bad.Add($"{what}: after 400 rounds it is still missing something");
+            if (thatch && !ruin) told.Add($"  parts: {string.Join(", ",plan.Pieces.GroupBy(p=>p.Kind).OrderByDescending(g=>g.Count()).Select(g=>g.Count()+" "+g.Key))}");
+            told.Add($"{what}: {string.Join(" and ",gathered.OrderBy(g=>g.Key).Select(g=>g.Value+" "+g.Key))}, made in {made} rounds, {plan.Pieces.Length} parts");
+        }
+        say(bad.Count==0,"logs and dry grass are enough for a house for one to four people",bad);
+        foreach (string t in told) Console.WriteLine("     "+t);
+    }
+}

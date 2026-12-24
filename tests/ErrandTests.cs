@@ -113,6 +113,18 @@ static class ErrandTests
             {Slots=Array.Empty<int>(),Carries=new[] {new Parcel("game:log-placed-oak-ud",8,"logs")}};
         check(OrderNote.Load(split.Save()) is { } again && again.Job.Procedure=="splitting" && again.Home(0,"game:log-placed-oak-ud")==("logs",-1) &&
             read.Job.Procedure=="fetching" && OrderNote.Load((split with {Places=note.Places}).Save()).Job.Procedure=="fetching","both kinds of side jobs are told apart");
+        // #302.
+        var cut=OrderNote.Load(new OrderNote("glass",note.Ticket,"gather",new() {["patch"]=Near,["store"]=Yard},new()) {Slots=Array.Empty<int>(),Carries=new[] {new Parcel("game:drygrass",12,"dry grass")}}.Save());
+        var make=OrderNote.Load(new OrderNote("cook",note.Ticket,"make",new() {["goods"]=Yard,["tools"]=Near,["store"]=Yard},new())
+            {Slots=Array.Empty<int>(),Carries=new[] {new Parcel("game:log-placed-oak-ud",4,"logs")},Makes="plank-oak"}.Save());
+        check(cut?.Job.Procedure=="gathering" && cut.Home(0,"game:drygrass")==("store",-1) && cut.Makes==null && !cut.Furnishes,"grass that they cut goes into the chest");
+        check(make?.Job.Procedure=="making" && make.Makes=="plank-oak" && make.Home(0,"game:log-placed-oak-ud")==("goods",-1) && !make.Gathers,"the logs for boards go back where they were");
+        Same(Handwork.Of("plank-oak").From.Single(),("log-placed-oak-ud",1),"boards come from logs of the same tree");
+        Same(Handwork.With("firewood",new[] {"log-placed-pine-ud"}).From.Single(),("log-placed-pine-ud",1),"firewood comes from the logs that they carry");
+        Same(Handwork.With("hay-normal-ud",new[] {"drygrass"}).From.Single(),("drygrass",8),"hay needs no wood");
+        check(Handwork.Of("glass-plain")==null && Handwork.Of("plank-")==null && Handwork.Wood("hay-normal-ud")==null && Handwork.Wood("slantedroofing-thatch-east-free")==null && Handwork.Wood("door-solid-pine")=="pine","not everything can be made");
+        var (raw,first,little)=Handwork.Plan(new Dictionary<string,int> {["planks-oak-ud"]=4,["door-solid-oak"]=1},new Dictionary<string,int> {["log-placed-oak-ud"]=1});
+        check(raw.Single() is {Key:"log-placed-oak-ud",Value:1} && first==null && little is {Times:1,Work.Makes:"plank-oak"},"four walls and a door take two logs. One is there, and nobody walks for that as long as there is something else to do");
         check(!new OrderNote("potter",note.Ticket,"gather",new(),new()).Save().Contains("\"Carries\":["),"an ordinary order has none");
         Same(new Parcel("",1,"stick").ToString()+", "+new Parcel("",2,"stick")+", "+new Parcel("",3,"spelt grain"),"1 stick, 2 sticks, 3 spelt grain","words");
     }

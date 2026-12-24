@@ -160,7 +160,7 @@ def main(simulation, evening=False):
         s.command("time calendarspeedmul 8", "")
         wait(lambda: not asleep(), 240, "the next morning")
         s.command("time calendarspeedmul 1", "")
-        rested = min(100, energy + 60)
+        rested = min(100, energy + 90)
         wait(lambda: int(resident(s, IVO)[1]["energy"]) == rested, 60, "new energy")
         report["energy"] = dict(evening=energy, morning=rested)
         print(f"PASS a night without work gives new energy, from {energy} to {rested}", flush=True)

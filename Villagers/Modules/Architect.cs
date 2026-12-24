@@ -16,12 +16,14 @@ namespace VillageSample.Library
     // #197. What a household needs. There are several ways to live, from one room for everything to a room for each pair.
     internal sealed record Wish(int People,Use[][] Ways)
     {
-        internal static Wish Home(int people)
+        // Plain: without chests, because these take nails. (#302)
+        internal static Wish Home(int people,bool plain=false)
         {
-            Use Sleep(int beds) => new("bedroom",("bed",beds),("chest",1));
-            var live=new Use("living room",("firepit",1),("chest",1));
+            Use Of(string name,params (string Kind,int Count)[] needs) => new(name,needs.Where(n=>!plain || n.Kind!="chest").ToArray());
+            Use Sleep(int beds) => Of("bedroom",("bed",beds),("chest",1));
+            var live=Of("living room",("firepit",1),("chest",1));
             var ways=new List<Use[]>();
-            if (people<=2) ways.Add(new[] {new Use("room",("bed",people),("firepit",1),("chest",1))});
+            if (people<=(plain ? 4 : 2)) ways.Add(new[] {Of("room",("bed",people),("firepit",1),("chest",1))});
             // Two people share a bedroom, and children sleep by twos and threes.
             foreach (int most in new[] {2,3})
             {

@@ -18,6 +18,7 @@ namespace VillageSample
             internal Dictionary<string,BlockPos> Places;
             internal Parcel[] Goods; // What they carry, or came for.
             internal string Whose; // Null when they split logs.
+            internal string Makes; // #302. What they make of the goods.
             internal string List => string.Join(" and ",Goods.Select(g=>g.ToString()));
         }
         SideJob aside;
@@ -47,14 +48,14 @@ namespace VillageSample
 
         static string NewTicket() => Guid.NewGuid().ToString("N");
 
-        void StartAside(Job job,IPlayer owner,Dictionary<string,BlockPos> places,Parcel[] goods,string whose)
+        void StartAside(Job job,IPlayer owner,Dictionary<string,BlockPos> places,Parcel[] goods,string whose,string makes=null)
         {
             string duty=job.Duty;
             if (CannotStart(duty) is { } busy) throw new InvalidOperationException(busy);
             if (FreePockets(duty)==0) throw new InvalidOperationException("Need free pack slots");
             GetUp();
             var batch=new SideJob {Job=job,Ticket=job.Id,Stage=job.First,Slots=Array.Empty<int>(),Pack=Carrier().Inventory,
-                Places=places,Goods=goods,Whose=whose};
+                Places=places,Goods=goods,Whose=whose,Makes=makes};
             // Their own chest. Somebody else goes on working at the one that they fetch from.
             AssignDuty(places["store"],owner,duty);
             aside=batch;
@@ -78,6 +79,9 @@ namespace VillageSample
         {
             "fetch" or "take_logs" => $"Getting {b.List} from {Shop(b)}",
             "split" => "Splitting logs",
+            "gather" => "Cutting dry grass",
+            "take_goods" => $"Getting {b.List}",
+            "make" => "Making "+Thing(NameOf(b.Makes)),
             _ => b.Whose==null ? $"Storing {b.List}" : $"Bringing {b.List} from {Shop(b)}"
         };
 
@@ -132,9 +136,18 @@ namespace VillageSample
                 VerifyCook(verb==b.Stage,"Unexpected step at "+a.Intent.Target);
                 if (Pushed(a,Footing(Pos.AsBlockPos) && Adjacent(a.Site),b)) return;
                 Pos.Yaw=(float)Math.Atan2(a.Site.X+.5-Pos.X,a.Site.Z+.5-Pos.Z);
-                if (a.Time<1.5f+(verb=="split" ? .5f*b.Goods.Sum(g=>g.Count) : 0)) return;
+                if (a.Time<1.5f+(verb=="split" ? .5f*b.Goods.Sum(g=>g.Count) : verb=="make" ? Math.Min(20,.25f*b.Goods.Sum(g=>g.Count)) : 0)) return;
                 bool done=verb=="deposit";
-                if (verb=="split") Split(a,b,owner);
+                if (verb=="gather")
+                {
+                    if (a.Time-b.Last<1.5f) return;
+                    b.Last=a.Time;
+                    bool enough=Cut(a,b,owner);
+                    KeepOrder(duty);
+                    if (!enough) return;
+                }
+                else if (verb=="split") Split(a,b,owner);
+                else if (verb=="make") Produce(a,b,owner);
                 else Carry(a,b,owner,duty,!done);
                 a.Ticks=Math.Max(1,(int)(a.Time*4));
                 if (done)
@@ -142,7 +155,7 @@ namespace VillageSample
                     aside=null;
                     Write("job","done");
                     Write("activity",b.Whose==null ? $"Stored {b.List}" : $"Fetched {b.List} from {Shop(b)}");
-                    Write("memory",b.Whose==null ? $"I split logs and stored {b.List}." : $"I fetched {b.List} from {Shop(b)}.");
+                    Write("memory",b.Job.Id==b.Ticket && b.Places.ContainsKey("patch") ? $"I cut {b.List} for our next house." : b.Makes!=null ? $"I made {b.List} for our next house." : b.Whose==null ? $"I split logs and stored {b.List}." : $"I fetched {b.List} from {Shop(b)}.");
                 }
                 else b.Stage=Society.Actions.OutputOf(b.Job,verb);
                 Acknowledge(true,done);

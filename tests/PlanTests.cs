@@ -149,6 +149,14 @@ static class PlanTests
         Same(Footholds.With(climb.Order,pole,pole.Pieces,0).Count(p=>p.Role=="step"),most,"they bring as many as stand at the same time");
         Same(Footholds.With(climb.Order,pole,rest,most).Count(p=>p.Role=="step"),0,"and none that stand already");
         Same(Footholds.With(null,pole,pole.Pieces,0).Count(),9,"a house without an order needs none");
+        // #308. A camp brings exactly what the house takes, and some earth.
+        Load Round(string chest) => Load.Of(Footholds.With(climb.Order,pole,pole.Pieces,0),new Dictionary<string,string>(),Chest(chest),_=>64);
+        var exact=Round("daub-tan-normal:9 packeddirt:"+most);
+        check(exact.Lacks.Count==0 && exact.Goods.GetValueOrDefault("daub-tan-normal")==9 && exact.Goods.GetValueOrDefault("packeddirt")==most,$"they stand on what the house does not need: {Goods(exact)}");
+        string Under(string pack,int left=3) => Load.Stand(pole.Pieces[^left..],Chest(pack),exact.Used);
+        Same(Under("daub-tan-normal:1 packeddirt:1"),"packeddirt","also at the site, where both are in their pack");
+        Same(Under("daub-tan-normal:2"),"daub-tan-normal","and on a part of the wall when there is nothing else");
+        Same(Round("daub-tan-normal:9").Lacks.Values.Sum(),most,"with nothing else they say how many blocks more it takes");
         var flowers=new Field(null,c=>c.X>1);
         check(flowers.Build(pole)==null && flowers.Order.Where(n=>n<0).Select(n=>Footholds.Place(pole,n)).All(c=>c.X>1),"they keep off the places where they may not put anything");
         check(new Field(null,_=>false).Build(pole)!=null,"and say so when there is no other place");

@@ -92,9 +92,31 @@ namespace VillageSample
         const int Doors = 12; // On one way. More of them look like walking in circles.
 
         // On the ground or in an open doorway, and not halfway up a step.
-        bool Standing => BlockBehaviorDoor.getDoorAt(World, Pos.AsBlockPos)?.Opened == true ||
+        bool Standing => Doorway() != null || BlockBehaviorDoor.getDoorAt(World, Pos.AsBlockPos)?.Opened == true ||
             BlockBehaviorDoor.getDoorAt(World, Pos.AsBlockPos.UpCopy())?.Opened == true ||
             Math.Abs(Level(Pos.AsBlockPos) - Pos.Y) < .1;
+
+        // #309. The door or gate that has been shut while they stand in its doorway, or null.
+        (Leaf Door, BlockPos At)? Doorway()
+        {
+            foreach (var at in new[] { Pos.AsBlockPos, Pos.AsBlockPos.UpCopy() })
+                if (Leaf.At(World, at) is { Opened: false } door) return (door, at);
+            return null;
+        }
+
+        // The same as something to pass, when it is between them and the next cell. Whoever ran inside does not open it to go further in.
+        Passage OutOfDoorway(BlockPos next, IPlayer owner)
+        {
+            if (Doorway() is not { } own) return null;
+            var here = Pos.AsBlockPos;
+            var dir = BlockFacing.FromNormal(new Vec3i(next.X - here.X, 0, next.Z - here.Z));
+            if (dir == null || own.Door.Facing.Axis != dir.Axis) return null;
+            double Along(double x, double z) => x * dir.Normali.X + z * dir.Normali.Z;
+            var shut = World.BlockAccessor.GetBlock(own.At).GetCollisionBoxes(World.BlockAccessor, own.At) ?? Array.Empty<Cuboidf>();
+            if (!shut.Any(b => Along(own.At.X + (b.X1 + b.X2) / 2, own.At.Z + (b.Z1 + b.Z2) / 2) > Along(Pos.X, Pos.Z))) return null;
+            var gate = new Passage { Entry = here, At = own.At, Exit = next, Door = own.Door, Direction = dir, Facing = own.Door.Facing };
+            return AuthorizedDoor(gate, owner) ? gate : null;
+        }
 
         // The threshold can be lower than the door, on a slab or a path.
         bool InDoorway(Passage gate) => Pos.AsBlockPos is var p && (p.Equals(gate.At) || p.Equals(gate.At.DownCopy()));
@@ -106,7 +128,7 @@ namespace VillageSample
                 EnumWorldAccessResponse.Granted && locks != null && locks.GetReinforcment(p)?.Locked != true &&
                 !locks.IsLockedForInteract(p, owner);
             return g.Door.Usable(Allowed) && g.Door.Facing == g.Facing && g.Door.Opened == (g.InitiallyOpen || g.OpenedHere)
-                && !float.IsNaN(Level(g.Entry)) && !float.IsNaN(Level(g.Exit));
+                && (g.Entry.X == g.At.X && g.Entry.Z == g.At.Z || !float.IsNaN(Level(g.Entry))) && !float.IsNaN(Level(g.Exit));
         }
 
         bool InteractDoor(Passage g, IPlayer owner, bool open) => g.Door.Turn(owner, open ? g.Direction.Opposite : g.Direction, open);
@@ -186,9 +208,10 @@ namespace VillageSample
             // #71. Reserve the approach as well as the opening. A closed door
             // stops two native paths at the same spot. Only the server tick
             // owns these transient routes, and only within this shared day.
+            bool inside = !g.Crossing && InDoorway(g); // Nobody else gets through before they are out of it.
             if (peers != null && !g.Reserved)
             {
-                foreach (var peer in peers)
+                if (!inside) foreach (var peer in peers)
                     if (peer != this && peer.Alive && peer.HoldsDoor(g.At))
                     {
                         g.Queued = true;
@@ -230,7 +253,7 @@ namespace VillageSample
             var target = g.Crossing ? g.Exit : g.Entry;
             var point = new Vec3d(target.X + .5, target.InternalY + Level(target) - target.Y, target.Z + .5);
             // The worker's own selection box can still overlap the threshold at .29.
-            if (Pos.SquareDistanceTo(point.X, point.Y, point.Z) > .0256)
+            if (!inside && Pos.SquareDistanceTo(point.X, point.Y, point.Z) > .0256)
             {
                 if (path != null) path.OnGameTick(dt);
                 else

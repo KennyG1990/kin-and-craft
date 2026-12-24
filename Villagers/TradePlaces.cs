@@ -31,6 +31,8 @@ namespace VillageSample
         public (string Place,string Kind,string Name)[] Stations {get;init;}=Array.Empty<(string,string,string)>();
         public int Free {get;init;}=1; // Empty slots in the store.
         internal const int Around=12; // How far the things of one workplace stand from its station.
+        // #305. A house stands up to 40 blocks from the middle of a village in each direction, and a chest up to 48. Both are counted in steps.
+        internal const int Anywhere=2*(40+48);
         public int Reach {get;init;}=Around;
         public int Climb {get;init;}=3;
         public bool Stores {get;init;}=true; // What they make goes to another chest.
@@ -76,7 +78,7 @@ namespace VillageSample
                 new("supply","firewood",4,"firewood"), new("supply","firestarter",1,"firestarter",1)},"bread-spelt-"),
             // Which materials and how many depends on the building.
             ["builder"]=new("site","site","building site",new Good[] {
-                new("supply","",1,"building materials") {Fits=Material.Any}}) { Reach=48, Climb=24, Stores=false }
+                new("supply","",1,"building materials") {Fits=Material.Any}}) { Reach=Anywhere, Climb=48, Stores=false }
         };
     }
 
@@ -192,7 +194,7 @@ namespace VillageSample
             var near=parts.Where(p=>Near(trade,p,main)).OrderBy(p=>p.Rank).ThenBy(p=>Away(p.At,main.At))
                 .ThenBy(p=>p.At.X).ThenBy(p=>p.At.Z).ToArray();
             var places=new Dictionary<string,Site> {[trade.Place]=main.At};
-            string around=$"within {trade.Reach} blocks and {trade.Climb} up or down";
+            string around=trade.Reach>=Trade.Anywhere ? "in this village" : $"within {trade.Reach} blocks and {trade.Climb} up or down";
 
             var kept=chosen.GetValueOrDefault("store");
             Part[] For(string place,string kind,string name,out string gone)

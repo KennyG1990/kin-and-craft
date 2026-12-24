@@ -57,7 +57,7 @@ namespace VillageSample
         }
 
         bool ReservedMill(BlockPos at) => ((ICoreServerAPI)Api).World.LoadedEntities.Values.OfType<Resident>().Any(r =>
-            !ReferenceEquals(r,this) && r.Alive && (r.Assigned || r.HasDelivery || r.OpenOrder!=null) && r.Station.Equals(at));
+            !ReferenceEquals(r,this) && r.Alive && (r.Assigned || r.HasDelivery || r.OpenOrder!=null) && r.OpenOrder?.Aside!=true && r.Station.Equals(at));
 
         internal string StartDelivery(IPlayer owner, BlockPos source, BlockPos mill, BlockPos store)
         {

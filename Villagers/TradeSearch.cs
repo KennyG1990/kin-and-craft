@@ -23,7 +23,7 @@ namespace VillageSample
         IEnumerable<BlockPos> HeldPlaces() =>
             // Somebody who fetches things from a store is in nobody's way there.
             // Many can furnish their rooms out of one chest.
-            OpenOrder is { } note ? note.Places.Where(p=>!note.Aside || p.Key!="from" && !(note.Furnishes && p.Key!="site")).Select(p=>Block(p.Value)) :
+            OpenOrder is { } note ? note.Places.Where(p=>!note.Aside || p.Key!="from" && !(note.Furnishes && p.Key!="site") && !(note.Gathers && p.Key!="patch") && note.Makes==null).Select(p=>Block(p.Value)) :
             Read("job")=="mill" && shipment is { } d ? new[] {d.Source,d.Mill,d.Store} : Enumerable.Empty<BlockPos>();
 
         static string StationKind(BlockEntity be) => be switch { BlockEntityAnvil=>"anvil", BlockEntityForge=>"forge",

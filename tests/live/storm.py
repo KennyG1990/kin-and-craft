@@ -39,6 +39,7 @@ def main(engine, what=""):
         who = {hire(s, trade, (512060 + 2 * n, 3, 512021)): trade for n, trade in enumerate(("cook", "baker", "potter", "smith"))}
         s.do("time set 10", "time set")
         s.host("storm 200")
+        s.host("rain 0")  # A smith waits for dry weather.
         s.host("speed 1")
         s.host(f"move {FOUNDER} 512050,3,512040")
         s.do("villagepact keep 1", "The village keeps")

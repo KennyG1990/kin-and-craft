@@ -4,14 +4,23 @@ A world with this mod has a couple of small camps somewhere. Nobody founds them,
 
 ## What you find
 
-Two to five people around a fire. Each has a bed of hay, and there are three chests: one with an axe and bread, one with what
+Two to five people around a fire. Each has a bed of hay, and there are three chests: one with their tools and bread, one with what
 they brought along for their first house, and an empty one. One of them can build and one knows wood. The others have trades of
 their own, so no two camps are alike. The camp has a name that
 suits the land, such as Heronford by the water, and there is no house yet.
 
 They want a roof first. The builder thinks of a house for all of them, finds a place for it and builds it with what they
-brought along. When it stands, they move from the hay into its beds. Somebody new comes to
-them when there is a free bed in a house.
+brought along. When it stands, they move from the hay into its beds.
+
+Then they want a house for two more, and nobody brought anything along for that one. The wood cutter fells trees. The others
+carry the logs over, cut the dry grass around, and make boards, hay, roofing, a door and beds of it, by the recipes that you
+know. Everybody does some of it, also those who do not like it. The builder builds as long as there is something to build
+with, and gathers with the others when there is not. A house for two takes about 40 logs and 400 dry grass. Where less grass
+grows around, the roof is of boards, and then it takes about 80 logs. It has no windows and no chests, because nobody there
+makes glass or nails.
+
+Somebody new comes to them when there is a free bed in a house. That goes on until twelve people live there, or as many as the
+server allows.
 
 You can talk to them. The camp belongs to nobody, so you cannot hire them away or give them work.
 
@@ -35,8 +44,8 @@ stay. Their people count for `MostVillagers`.
 
 ## What they cannot do yet
 
-- They build with what they brought along. [They do not gather it themselves](https://github.com/KennyG1990/vs-villagers/issues/282).
-- After the roof they have [no next goal](https://github.com/KennyG1990/vs-villagers/issues/279).
+- They gather only for houses. [Food, clay, stone and metal](https://github.com/KennyG1990/vs-villagers/issues/249) come later.
+- After the houses they have [no next goal](https://github.com/KennyG1990/vs-villagers/issues/279).
 - They rest while nobody is near, as [every villager does](server.md#who-has-to-be-there).
 
 ## Check it
@@ -46,8 +55,9 @@ python -B tests/live/camps.py <folder with SocietySim.Cli.dll>
 python -B tests/live/camps.py <folder with SocietySim.Cli.dll> house
 python -B tests/live/camps.py <folder with SocietySim.Cli.dll> none
 python -B tests/live/camps.py <folder with SocietySim.Cli.dll> heir
+python -B tests/live/camps.py <folder with SocietySim.Cli.dll> next run/camps-heir/data
 ```
 
 It starts a server with a world that the game generates, and nobody gives an order. The second one stays until the first camp
-has moved into its house. In the third one the admin wants no camps at first. In the last one the only builder dies, and the
-next one goes on with the house.
+has moved into its house. In the third one the admin wants no camps at first. In the fourth one the only builder dies, and the
+next one goes on with the house. The last one goes on from the world of the fourth: they build a second house from the land.

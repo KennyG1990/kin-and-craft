@@ -43,7 +43,7 @@ static class BusyTests
         check(energy<effort,$"after {orders} orders they are too tired for another");
         int tired=energy;
         energy=await Slept(3,22);
-        Same(energy,tired+60,"a night without an order gives new energy");
+        Same(energy,Math.Min(100,tired+90),"a night without an order gives new energy");
         Same(await Slept(3,22.5),energy,"the same night counts once");
         Same(await Work(Id(),32),null,"the next morning they work again");
 
@@ -59,16 +59,16 @@ static class BusyTests
             s=await late.NextBaker(open,"mix_dough");
             Same(s.Offer.Verb,"rest","they sleep there");
             await late.Settle(s,true,8);
-            Same(late.ConfirmedEnergy,Math.Min(100,during+60),"that night gives energy too");
+            Same(late.ConfirmedEnergy,Math.Min(100,during+90),"that night gives energy too");
         }
     }
 
     // A night that is interrupted, and what comes after it.
-    internal static async Task Disturbed(Action<bool,string> check)
+    internal static async Task Disturbed(Action<bool,string> check,int energy,string world=null)
     {
         void Same<T>(T found,T wanted,string message) => check(Equals(found,wanted),Equals(found,wanted) ? message : $"{message}. Expected {wanted}, found {found}");
         string order=Id();
-        var sim=await SpecialistTests.Hire("baker",order);
+        var sim=await SpecialistTests.Hire("baker",order,energy,world,world==null ? null : new Site(20,4,20,0));
         var terms=sim.Survey.Grant.Terms with {Ends=Proposal.Never};
         var bed=sim.Survey.Sites.Where(s=>s.Name=="bed").ToArray();
         WorkSurvey At(double h,int night=-1) => sim.Survey with {Grant=sim.Survey.Grant with {Terms=terms},Hour=h,Night=night,WakeAt=night<0 ? 0 : 24*night+30};
@@ -80,9 +80,24 @@ static class BusyTests
             Same(s.Target,"bed","at night they go to bed");
             if (s.Offer.Verb=="walk") { await work.Settle(s,true,4); s=await work.NextBaker(order,"gather"); }
             Same(s.Offer.Verb,"rest","and lie down");
-            await work.Settle(s,false,4);
+            // The server ends while they sleep, and after that they do not.
+            Same(await Society.ResidentClock.Reconcile(terms.World,terms.Person,Society.Actions.JobOf("baker",order),"gather",false,terms.Bed),Reconciled.Open,"their order is still open");
+        }
+        // Everybody shares one timeline. What somebody else does lets the simulation plan another sleep meanwhile (#307).
+        int guests=0;
+        async Task Neighbour()
+        {
+            string job=Id(), stage="gather";
+            using var work=await SpecialistTests.Hire("baker",job,world:terms.World,bed:new Site(30+3*guests++,4,9,0));
+            while (stage!=null)
+            {
+                var s=await work.NextBaker(job,stage);
+                await work.Settle(s,true,40);
+                if (s.Offer.Verb!="walk") stage=s.Offer.Verb=="deposit" ? null : Society.Actions.BakerOutput(stage);
+            }
         }
         await Disturb(0);
+        await Neighbour();
         using (var work=new Society.Actions(terms.World,terms.Person,"baker-"+order) {Survey=At(31)})
         {
             var s=await work.NextBaker(order,"gather");
@@ -90,12 +105,14 @@ static class BusyTests
             await work.Settle(s,true,4);
         }
         await Disturb(1);
+        await Neighbour();
         await Society.ResidentClock.Return(terms.World,terms.Person,Society.Actions.JobOf("baker","baker-"+order));
         int rested=await Society.ResidentClock.Slept(terms.World,terms.Person,At(46.5,1) with {Sites=bed});
-        Same(rested,100,"when the order is brought back they can still sleep that night");
+        Same(rested,Math.Min(100,energy-8+90),"when the order is brought back they can still sleep that night");
 
         order=Id();
         await Disturb(2);
+        await Neighbour();
         await Society.ResidentClock.Return(terms.World,terms.Person,Society.Actions.JobOf("baker","baker-"+order));
         var again=terms with {Ticket=Id(),Bed=new Site(20,4,9,0),Ends=Proposal.Never};
         var offer=await again.Consider("baker",80);

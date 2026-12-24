@@ -51,6 +51,7 @@ static class OrderNoteTests
         string[] tools={"firestarter","tongs","crucible-blue-fired"};
         var smith=Note("smith");
         check(smith.NextToPutAway(Pack(new[]{"","","ingot-copper"}.Concat(tools).ToArray()))==2,"a smith puts the copper away");
+        check(smith.Home(2,"game:metalbit-copper")==smith.Home(2,"game:nugget-nativecopper") && smith.Home(2,"game:metalbit-copper")!=null,"copper bits go back to where the nuggets were"); // #303
         check(smith.NextToPutAway(Pack(new[]{"","",""}.Concat(tools).ToArray()))==-1,"a smith keeps a complete set of tools");
         check(smith.NextToPutAway(Pack("","","","firestarter","tongs",""))==3,"a smith puts an incomplete set away");
         check(smith.NextToPutAway(Pack("","","","firestarter","tongs","crucible-blue-smelted"))==3,"a full crucible is not a tool");

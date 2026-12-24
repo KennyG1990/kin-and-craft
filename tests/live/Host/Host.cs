@@ -62,6 +62,9 @@ namespace VillageTestHost
                         api.Event.UnregisterGameTickListener(watch);
                         if (guest.Left != null) { tell("refused: " + guest.Left); return; }
                         if (role != null) api.Permissions.SetRole(guest.Player, role);
+                        if (!guest.Player.Entity.Alive) guest.Player.Entity.Revive(); // They may have died in this world before.
+                        // Nobody comes to a village without a living player, and in a long trial they would starve (#309).
+                        api.Event.RegisterGameTickListener(_ => { if (guest.Left == null && guest.Player.Entity.WatchedAttributes.GetTreeAttribute("hunger") is { } food) food.SetFloat("currentsaturation", food.GetFloat("maxsaturation", 1500)); }, 5000);
                         guest.Player.Entity.TeleportToDouble(stand.X + .5, stand.Y, stand.Z + .5, () => tell(guest.Player.PlayerName + " " + guest.Player.Role.Code + " " + api.World.AllOnlinePlayers.Length));
                     }, 50);
                     return;

@@ -38,7 +38,7 @@ namespace VillageSample
                 BakerBatch b => Note(b,new[] {("supply",b.SupplyPos),("oven",b.OvenPos),("store",b.StorePos)},
                     ("firestarter",b.StartFirestarter),("water",b.StartWaterCount),("reserve",b.ReserveCount)) with { More=b.ReserveCount>0 },
                 BuilderBatch b => Note(b,new[] {("supply",b.SupplyPos),("site",b.SitePos),("store",b.SupplyPos)},("part",b.Left)) with { House=b.House },
-                SideJob b => Note(b,b.Places.Select(p=>(p.Key,p.Value)).ToArray()) with { Carries=b.Goods,Whose=b.Whose },
+                SideJob b => Note(b,b.Places.Select(p=>(p.Key,p.Value)).ToArray()) with { Carries=b.Goods,Whose=b.Whose,Makes=b.Makes },
                 _ => throw new InvalidOperationException("No running order.")
             };
         }
@@ -50,7 +50,7 @@ namespace VillageSample
                 throw new InvalidOperationException($"Check the {place} chest at {Membership.DisplayLocation(World,At(place))}");
             var pack=Carrier().Inventory;
             aside=n.Carries==null ? null : new SideJob {Job=n.Job,Ticket=n.Ticket,Stage=n.Stage,Slots=n.Slots,Pack=pack,
-                Places=n.Places.Keys.ToDictionary(p=>p,At),Goods=n.Carries,Whose=n.Whose};
+                Places=n.Places.Keys.ToDictionary(p=>p,At),Goods=n.Carries,Whose=n.Whose,Makes=n.Makes};
             if (aside!=null) return;
             if (n.House!=null)
             {

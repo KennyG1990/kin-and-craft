@@ -78,6 +78,7 @@ namespace VillageSample
                     if (!c.map.People.TryGetValue(c.actor,out var p)) return false;
                     await c.Wakeful();
                     if (p.Order==null) { p.Last=job.Id; return false; }
+                    if (p.Pending==null) await c.Unasked();
                     string place=(await c.Mind()).GetProperty("place").GetString();
                     long assignment=(await c.cli.Call("orderStatus",new {orderId=p.Order})).GetProperty("assignment").GetInt64();
                     var closed=await c.cli.Call("returnOrder",new {orderId=p.Order,actorId=c.actor,authority="agreement",assignment,

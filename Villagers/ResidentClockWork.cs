@@ -175,6 +175,13 @@ namespace VillageSample
                 }
             }
 
+            async Task Sleep(int version)
+            {
+                await cli.Call("defineAction",new {actionId="sleep",version,resourceId="bed",units=1,duration=2,
+                    effects=new[]{new Effect("energy",Refreshed)}.Select(e=>new {needId=e.NeedId,delta=e.Delta})});
+                map.Refreshes=Refreshed;
+            }
+
             async Task Night(WorkSurvey view)
             {
                 if (view.Night<0 || person.LastNight==view.Night) return;
@@ -185,6 +192,11 @@ namespace VillageSample
                 // One target for each bed. A place has room for a limited number, and a bed is used for years.
                 string target="rest/"+Alias(site);
                 await EndRest();
+                // #306. Sixty was too little for a day of work. The simulation changes that only while nobody sleeps, so
+                // the first one who goes to bed does it.
+                if (map.Refreshes!=Refreshed)
+                    try { await Sleep(2); }
+                    catch (InvalidDataException e) when (e.Message==Refused+"defineAction") { }
                 await Supply(site,target,"bed");
                 // Solver ticks are shared, not game hours. Allow the six outstanding
                 // physical watchdogs (300 seconds at four ticks per second) plus travel.
@@ -236,21 +248,42 @@ namespace VillageSample
             // and take no other offer. That night can still count.
             async Task Wakeful()
             {
-                if (person.Rest==null) return;
+                bool planned=person.Rest!=null;
                 await EndRest();
-                person.LastNight=-1;
+                if (planned) person.LastNight=-1;
             }
 
             // A night is over once it was slept through or the next one begins.
             async Task EndRest()
             {
                 person.Sleep=null;
-                if (person.Rest is not {} rest) return;
-                rest=rest with {Revision=rest.Revision+1};
-                await cli.Call("setCommitment",new {actorId=actor,authority="agreement",goalId=rest.Goal,revision=rest.Revision,active=false,
-                    actionId="sleep",targetId=rest.Target,start=rest.Start,end=rest.End,importance=80,urgency=20});
-                if (rest.End==Forever) person.Nights[rest.Target]=rest;
-                person.Rest=null;
+                if (person.Rest is {} rest)
+                {
+                    rest=rest with {Revision=rest.Revision+1};
+                    await cli.Call("setCommitment",new {actorId=actor,authority="agreement",goalId=rest.Goal,revision=rest.Revision,active=false,
+                        actionId="sleep",targetId=rest.Target,start=rest.Start,end=rest.End,importance=80,urgency=20});
+                    if (rest.End==Forever) person.Nights[rest.Target]=rest;
+                    person.Rest=null;
+                }
+                await Unasked("act");
+            }
+
+            // #307. Everybody shares one timeline. While somebody else works, the simulation can plan a step that nobody here
+            // asked for yet. Sleep that is over, and the work of an order that ends, must not stay behind.
+            async Task Unasked(string purpose=null)
+            {
+                if (person.Pending!=null || !(await Mind()).TryGetProperty("step",out var step) ||
+                    purpose!=null && step.GetProperty("purpose").GetString()!=purpose) return;
+                (person.Pending,person.Since)=(step.GetProperty("token").GetString(),map.Revision);
+                await Declined(step);
+            }
+
+            // It did not happen in the game.
+            async Task Declined(JsonElement step)
+            {
+                var p=person;
+                var (verb,duration)=step.GetProperty("purpose").GetString() switch { "seek" or "explore" or "return" => ("walk",0), "act" => ("rest",2), _ => (p.Condition,1) };
+                await Settled(new(p.Order,p.Training,null,null,null),new(actor,p.Order,0,p.Pending,"",new Offer(verb,"",duration,0),0,0),false,0,false);
             }
 
             internal static Task<Step> Choose(string save,string identity,Job job,string stage,WorkSurvey view) =>

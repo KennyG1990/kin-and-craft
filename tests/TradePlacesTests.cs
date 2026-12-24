@@ -196,6 +196,9 @@ static class TradePlacesTests
         check(Look(At("far"),Chest(near,"planks-oak-ud:9"),Chest(far,"stick:1")).Problem is { } why && why.Contains("building materials"),"a chosen chest without materials: "+Look(At("far"),Chest(far,"stick:1")).Problem);
         check(Look(At(),Chest(near,"planks-oak-hor:9 bed-wood-feet-north:1")).Problem?.Contains("building materials")==true,"nothing to build with: "+Look(At()).Problem);
         check(TradePlaces.Find(home,trade.With(0,""),new[] {new Part("site",site),Chest(far,"")},Where,At("far")).Found?.Places["supply"]==far,"an empty chest is still theirs, so they can say what the house needs");
+        Site corner=new(site.X-88,site.Y+44,site.Z+88,0);
+        check(Look(new Chosen {["site"]=site,["supply"]=corner},Chest(corner,"door-solid-oak:1")).Found?.Places["supply"]==corner && Look(At(),Chest(corner,"door-solid-oak:1")).Found?.Places["supply"]==corner,"the house can stand at one end of the village and the chest at the other (#305)");
+        check(Look(At(),Chest(near,"door-solid-oak:1"),Chest(corner,"door-solid-oak:1")).Found.Places["supply"]==near,"the nearest chest comes first all the same");
         check(trade.Keeps.Select(k=>k.Place).SequenceEqual(new[]{"supply"}),"a builder keeps the chest and not the site");
         check(Society.Actions.JobOf("builder",Id()).Operations.Select(o=>o.site).Append("store").All(found.Places.ContainsKey),"builder knows every place of the order");
     }

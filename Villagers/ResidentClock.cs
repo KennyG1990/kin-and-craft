@@ -36,9 +36,11 @@ namespace VillageSample
                 // stands for now, and Seen when somebody last looked at it.
                 public Dictionary<string,string> Moved { get; set; } = new();
                 public Dictionary<string,long> Seen { get; set; } = new();
+                public int Refreshes { get; set; } // What a night's sleep gives back here. Zero in an older world, where that is 60.
             }
             // The last tick that the simulation knows.
             const long Forever=1_000_000_000_000;
+            const int Refreshed=90;
             sealed record Rest(string Goal,string Target,long Start,long End,long Revision=1);
             sealed class Profile
             {
@@ -136,8 +138,7 @@ namespace VillageSample
                 await cli.Call("defineNeed",new {needId="lodging",capacity=100,weight=1,decay=1});
                 await cli.Call("defineResource",new {resourceId="offer",capacity=1});
                 await cli.Call("defineResource",new {resourceId="bed",capacity=1});
-                await cli.Call("defineAction",new {actionId="sleep",version=1,resourceId="bed",units=1,duration=2,
-                    effects=new[]{new Effect("energy",60)}.Select(e=>new {needId=e.NeedId,delta=e.Delta})});
+                await Sleep(1);
                 await cli.Call("setupAutonomy",new {execution="host",retention=10000,
                     sites=new[]{new {siteId="village",neighbors=Array.Empty<string>(),targets=Array.Empty<string>()}}});
             }
@@ -162,8 +163,7 @@ namespace VillageSample
                         var one=new ResidentClock {cli=cli,map=map,actor=who,tick=tick,batch=batch};
                         var step=(await one.Mind()).GetProperty("step");
                         Require(step.GetProperty("token").GetString()==p.Pending,"Unknown step.");
-                        var (verb,duration)=step.GetProperty("purpose").GetString() switch { "seek" or "explore" or "return" => ("walk",0), "act" => ("rest",2), _ => (p.Condition,1) };
-                        await one.Settled(new(p.Order,p.Training,null,null,null),new(who,p.Order,0,p.Pending,"",new Offer(verb,"",duration,0),0,0),false,0,false);
+                        await one.Declined(step);
                     }
                     // Somebody who is lost must not keep everybody else from their work. Tried again after as many changes.
                     catch (Exception e) when (e is InvalidDataException or System.Collections.Generic.KeyNotFoundException) { p.Since=map.Revision; }

@@ -345,7 +345,7 @@ internal static class SpecialistTests
                 {
                     check(s.Target=="bed" && observed>0 && iteration==0,"rest at assigned bed after starting work");
                     sleeps++;
-                    energy=Math.Min(100,energy+60);
+                    energy=Math.Min(100,energy+90);
                 }
                 else if(verb!="walk" && verb!="deposit")
                 {

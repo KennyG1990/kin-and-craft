@@ -44,7 +44,7 @@ namespace VillageSample.Library
         // #197. The work of a builder from the first load to the last, with the mod's own rules for what they take along and what
         // comes next. Only walking and putting down are done here. Fetch says how much of a material comes into the chest when they
         // ask for it, and other(n) that somebody stands in the way at the n-th part, so that another one comes first.
-        internal static string Work(Plan plan,System.Func<string,int> fetch,System.Func<int,bool> other=null,Cell? start=null)
+        internal static string Work(Plan plan,System.Func<string,int> fetch,System.Func<int,bool> other=null,Cell? start=null,bool exact=false,bool late=false)
         {
             Ways Around(System.Func<Cell,Fill> f,IEnumerable<Piece> d,Cell s) => From(f,d,s,(-6,-6,plan.Wide+5,plan.Deep+5));
             var exit=start ?? plan.Front[1];
@@ -54,14 +54,21 @@ namespace VillageSample.Library
             var built=new Dictionary<Cell,Fill>(); var stands=new HashSet<Piece>(); var steps=new Dictionary<Cell,string>();
             Fill Now(Cell c) => built.TryGetValue(c,out var h) ? h : Flat(c);
             var chest=new Dictionary<string,int>(); int asked=0,parts=0,thought=0,lifted=0;
+            // #308. A camp brings what its first house takes and some earth, and nothing comes after it.
+            var later=new Dictionary<string,int>();
+            if (exact) (chest,later)=Load.Brought(plan,house.InOrder(plan),0,game.Append("firewood").Append("drygrass").ToArray(),out _);
+            // They began before there was any earth, and stand on parts of the wall.
+            if (exact && late && chest.Remove("packeddirt",out int earth)) later["packeddirt"]=earth;
             while (true)
             {
                 var missing=house.InOrder(plan).Where(p=>!stands.Contains(p)).ToArray();
                 if (missing.Length==0) return steps.Count==0 ? null : $"leaves {steps.Count} blocks behind that they stood on";
-                var load=Load.Of(Footholds.With(house.Order,plan,missing,steps.Count),house.Used,chest,_=>64,plan.Style);
+                var load=Load.OrSwap(chest,steps.Values.ToArray(),missing,(goods,standing)=>Load.Of(Footholds.With(house.Order,plan,missing,standing),house.Used,goods,_=>64,plan.Style));
                 if (load.Goods.Count==0)
                 {
                     if (load.Lacks.Count==0) return $"does not say what is missing, with {missing.Length} parts left";
+                    if (later.Count>0) { foreach (var (code,count) in later) chest[code]=chest.GetValueOrDefault(code)+count; later.Clear(); continue; }
+                    if (exact) return $"has not enough: {load.Wanting(c=>c)}, with {missing.Length} parts left and {string.Join(" ",steps.Values)} to stand on";
                     if (++asked>400) return $"asks for ever for {load.Wanting(c=>c)}, that is {string.Join(" ",load.Lacks.Keys.Select(k=>k+"="+(load.Kinds.GetValueOrDefault(k) ?? Goods(k.Split('.')[0]))))} and it uses {string.Join(" ",house.Used.Select(u=>u.Key+"="+u.Value))}";
                     foreach (string role in load.Lacks.Keys)
                         if ((load.Kinds.GetValueOrDefault(role) ?? Goods(role.Split('.')[0])) is { } code) chest[code]=chest.GetValueOrDefault(code)+Math.Max(1,fetch(code));
@@ -77,7 +84,9 @@ namespace VillageSample.Library
                     var work=new Construction(Now,(f,more,from)=>Around(f,stands.Where(p=>p.Opens).Concat(more),from));
                     // The blocks to stand on, as in Resident.Raise.
                     var due=Footholds.Due(house.Order,plan,missing);
-                    if (steps.Keys.Except(due).ToArray() is {Length: >0} away && work.Take(me,away,exit) is { } off)
+                    var away=steps.Keys.Except(due).ToArray();
+                    if (away.Length+usable.Length==0 && due.All(steps.ContainsKey) && Load.Swap(steps.Select(s=>(s.Key,s.Value)),missing,pack,house.Used) is { } lent) away=new[] {lent};
+                    if (away.Length>0 && work.Take(me,away,exit) is { } off)
                     {
                         me=off.From; built[off.What.At]=new(true,float.NaN);
                         steps.Remove(off.What.At,out string back); pack[back]=pack.GetValueOrDefault(back)+1;
@@ -85,7 +94,7 @@ namespace VillageSample.Library
                         continue;
                     }
                     if (due.Where(c=>!steps.ContainsKey(c)).Select(Footholds.Piece).ToArray() is {Length: >0} up)
-                        usable=Load.For(up[0],pack,house.Used)!=null ? up[..1] : usable[..0];
+                        usable=Load.Stand(missing,pack,house.Used)!=null ? up[..1] : usable[..0];
                     if (usable.Length==0) break;
                     if (work.Next(me,other?.Invoke(parts)==true ? usable.Skip(1).Take(11) : usable.Take(1),exit) is not { } move)
                     {
@@ -97,7 +106,7 @@ namespace VillageSample.Library
                         continue;
                     }
                     me=move.From; put++; parts++;
-                    string took=Load.For(move.What,pack,house.Used); pack[took]--;
+                    string took=move.What.Role==Footholds.Role ? Load.Stand(missing,pack,house.Used) : Load.For(move.What,pack,house.Used); pack[took]--;
                     if (move.What.Role==Footholds.Role) { steps[move.What.At]=took; built[move.What.At]=Construction.Put(move.What); continue; }
                     foreach (var c in move.What.Takes()) built[c]=Construction.Put(move.What);
                     stands.Add(move.What);

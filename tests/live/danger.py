@@ -97,6 +97,16 @@ def pen(engine):
         s.host(f"move {FOUNDER} 512050,3,512040")
         s.do("villagepact keep 1", "The village keeps")
         now = lambda: {p["Name"]: p for p in s.host("people") if p["Id"] in people}
+        # #309. Whoever runs inside can still be in the doorway when the door is shut. They open it, and shut it behind them.
+        sill = (HUT[0] + 2, HUT[1] + 4)
+        for who in people:
+            s.host(f"bring {who} {sill[0]},3,{sill[1]}")
+            stands = lambda: next((int(p["X"]), int(p["Z"])) for p in s.host("people") if p["Id"] == who)
+            assert stands() == sill, stands()
+            began = time.monotonic()
+            wait(lambda: stands() != sill, 45, "them to leave the doorway", .5)
+            time.sleep(3)
+        print(f"PASS three people came out of a doorway that was shut, the last one after {time.monotonic() - began - 3:.0f} s", flush=True)
         afraid = lambda p: (p["Now"]["activity"] or "").startswith(("Running from", "Hiding from", "Looking out", "Nowhere to"))
         within = lambda p, hut: hut[0] < p["X"] < hut[0] + 5 and hut[1] < p["Z"] < hut[1] + 5
         wait(lambda: not any(within(p, PEN) for p in now().values()), 60, "the shed to be empty")
@@ -139,7 +149,7 @@ def pen(engine):
         wait(lambda: not within(smith(), hut), 25, hidden + " to leave the hut", .3)
         print(f"PASS {hidden} hid in the hut, and left it {time.monotonic() - began:.0f} s after a drifter was in there too", flush=True)
         s.host("gone " + foe)
-        s.healthy()
+        s.healthy(but="interrupted specialist custody or position")  # They were put into the doorway in the middle of a step.
         s.stop()
     finally:
         if s.process and s.process.poll() is None:
@@ -191,6 +201,7 @@ def away(engine, trade):
         if trade == "baker":  # What is lost is lost, and the chest had enough for one more only without the fire.
             s.host("fill 512059,3,512020 firewood:12 flour-spelt:4")
         else:  # The nuggets are copper bits now, and the next piece is made of those.
+            assert s.host("chests 512072,3,512027 512072,3,512027").get(left) == 20, "The copper bits are not where the nuggets were."
             s.host("fill 512072,3,512027 firewood:4 charcoal:20")
         wait(lambda: doing(begun), 1600, "the next order to get as far")  # An empty firepit burns on for up to eight minutes, and cools for some more.
         wait(lambda: now()["Now"]["result"] == "deposit completed", 240, "the next order to be done")

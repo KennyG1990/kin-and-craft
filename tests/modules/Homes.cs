@@ -17,14 +17,14 @@ namespace VillageSample.Library
             var bad=new ConcurrentBag<string>(); var shown=new ConcurrentBag<(int People,int Taste,Building B,Check C,Idea I,double Ms)>();
             // So many villagers, or the ones from one number to another, such as 20-25.
             var span=tastes.Split('-').Select(int.Parse).ToArray(); var (first,count)=span.Length==1 ? (0,span[0]) : (span[0],span[1]-span[0]+1);
-            var jobs=(from people in Enumerable.Range(1,6) from taste in Enumerable.Range(first,count) from s in styles select (people,taste,s)).ToArray();
+            var jobs=(from people in Enumerable.Range(1,6) from taste in Enumerable.Range(first,count) from s in styles where !s.Land || people<=4 select (people,taste,s)).ToArray();
             int couples=0,together=0; var kinds=new ThreadLocal<RoomKinds>(()=>new(rooms));
             var pairs=styles.ToDictionary(s=>s,_=>new ConcurrentDictionary<string,bool>());
             Parallel.ForEach(jobs,four,job=>
             {
                 string what=$"{job.people} people, taste {job.taste}, {job.s.Name}";
                 var watch=Stopwatch.StartNew();
-                var ideas=new Architect(shared,modules,job.s,Material.Known,job.taste,Builder.Can,pairs[job.s]).Think(Wish.Home(job.people)).Take(job.taste<3 ? 3 : 1).ToArray();
+                var ideas=new Architect(shared,modules,job.s,job.s.Land ? Handwork.Can : Material.Known,job.taste,Builder.Can,pairs[job.s]).Think(Wish.Home(job.people,job.s.Land)).Take(job.taste<3 ? 3 : 1).ToArray();
                 double ms=watch.Elapsed.TotalMilliseconds;
                 if (ideas.Length==0) { bad.Add($"{what}: no idea"); return; }
                 foreach (var idea in ideas)
@@ -111,6 +111,12 @@ namespace VillageSample.Library
                 if (Builder.Work(home.Plan,way.Fetch,way.Other==0 ? null : p=>p%way.Other==way.Other-1) is { } problem) bad.Add($"{home.Name}, {way.Name}: {problem}");
             });
             say(bad.IsEmpty,$"{homes.Length} houses are finished in {ways.Length} ways to run out of material or to be disturbed",bad.OrderBy(b=>b));
+            bad=new();
+            Parallel.ForEach(homes,four,home => { if (Builder.Work(home.Plan,null,exact:true) is { } problem) bad.Add($"{home.Name}: {problem}"); });
+            say(bad.IsEmpty,$"{homes.Length} houses are finished with exactly what a camp brings for them",bad.OrderBy(b=>b));
+            bad=new();
+            Parallel.ForEach(homes,four,home => { if (Builder.Work(home.Plan,null,exact:true,late:true) is { } problem) bad.Add($"{home.Name}: {problem}"); });
+            say(bad.IsEmpty,$"{homes.Length} houses are finished by somebody who already stands on a part of the wall",bad.OrderBy(b=>b));
         }
 
         // Ground with hills, a pond and other houses. They have to find a place where somebody can really build.
