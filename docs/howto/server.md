@@ -21,7 +21,8 @@ Several players can use one village. This guide is for whoever runs the server o
    | --- | --- |
    | `Enabled` | `false`: villagers stand still, and nobody can found a village. What is there stays. |
    | `Founders` | Who can found the village: `admins` (everybody with the privilege `controlserver`), or `everyone`. |
-   | `MostVillages` | How many villages there can be. `8` at first. Everybody but an admin can found one. |
+   | `Villages` | How many small [camps](camps.md) the world gets by itself. `2` at first. `0`: none, and people only come to be hired. |
+   | `MostVillages` | How many villages there can be, with the camps. `8` at first. Everybody but an admin can found one. |
    | `Newcomers` | `true`: people come to the village on foot and look for a home. `false`: nobody comes by themselves. |
    | `MostVillagers` | How many villagers there can be in all villages together, with those who wait to be hired. `20` at first. Fewer cost the server less. |
 

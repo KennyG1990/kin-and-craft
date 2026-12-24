@@ -44,7 +44,13 @@ namespace VillageSample
             api.ChatCommands.Create("villagepact").RequiresPlayer().RequiresPrivilege(Privilege.chat)
                 .WithDescription("Found a settlement, select a bed, offer terms, review or confirm.")
                 .WithArgs(api.ChatCommands.Parsers.OptionalAll("action"))
-                .HandleWith(args=>For(args.Caller.Player,((string)args[0] ?? "").StartsWith("found ",StringComparison.Ordinal)).Command(args.Caller.Player,(string)args[0] ?? ""));
+                .HandleWith(args=>(string)args[0]=="camps" ? Told(args.Caller.Player) : For(args.Caller.Player,((string)args[0] ?? "").Trim() is "found" || ((string)args[0] ?? "").StartsWith("found ",StringComparison.Ordinal)).Command(args.Caller.Player,(string)args[0] ?? ""));
+        }
+
+        TextCommandResult Told(IPlayer who)
+        {
+            try { return TextCommandResult.Success(CampList(who)); }
+            catch (InvalidOperationException e) { return TextCommandResult.Error(e.Message); }
         }
 
         internal IEnumerable<Membership> Founded => all.Where(v=>v.Centre!=null);
@@ -91,8 +97,16 @@ namespace VillageSample
         }
 
         bool Named(string name) => Founded.Any(v=>string.Equals(v.Title,name,StringComparison.OrdinalIgnoreCase));
-        // One that no other village has. The same one again as long as nothing changes, because the player has seen it.
-        internal string Name(string seed) => Enumerable.Range(0,200).Select(n=>TalkReplies.Name(n==0 ? seed : seed+"/"+n)).FirstOrDefault(name=>!Named(name)) ?? TalkReplies.Name(seed);
+        VillageTitles titles;
+        // #281. One that no other village has and that suits the land. The same one again as long as nothing changes, because the player has seen it.
+        internal string Name(string seed,Site at)
+        {
+            try { titles??=api.Assets.TryGet(new AssetLocation("villagersample:config/villagertowns.json"))?.ToObject<VillageTitles>() ?? new(); }
+            catch (Newtonsoft.Json.JsonException e) { api.Logger.Warning("Village: config/villagertowns.json cannot be read. {0}",e.Message); titles=new(); }
+            const int about=32; // A few steps further it is still the same land.
+            var land=at?.Dimension==0 ? Wilds.Land(Looks(),at.X/about*about+about/2,at.Z/about*about+about/2) : null;
+            return Enumerable.Range(0,200).Select(n=>titles.Name(n==0 ? seed : seed+"/"+n,land)).FirstOrDefault(name=>!Named(name)) ?? TalkReplies.Name(seed);
+        }
 
         // Why no village can begin here, or null.
         internal string Refuses(IPlayer who,Site middle,string name)

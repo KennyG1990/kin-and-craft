@@ -1,0 +1,66 @@
+using VillageSample;
+
+// #277. Where people begin a village by themselves, how a camp is laid out, and who lives there.
+static class WildsTests
+{
+    internal static void Run(Action<bool,string> check)
+    {
+        // Every world looks somewhere else, all around the place where players begin.
+        foreach (int seed in new[] {1,-7,1234567,int.MinValue})
+        {
+            var spots=Enumerable.Range(0,Wilds.Most).Select(n=>Wilds.Spot(seed,n)).ToArray();
+            check(spots.All(p=>Math.Sqrt((double)p.X*p.X+(double)p.Z*p.Z) is >=Wilds.Near-1 and <=1100),"not at the door of the players, and not at the end of the world");
+            check(spots.Take(12).Select(p=>(p.X>0,p.Z>0)).Distinct().Count()==4,"in every direction");
+            check(Wilds.Spot(seed,3)==Wilds.Spot(seed,3) && Wilds.Spot(seed,0)!=Wilds.Spot(seed+1,0),"the same world always looks at the same places");
+        }
+
+        // A meadow with a brook in the west and a wood in the east.
+        Look Meadow(int x,int z) => x is <-30 and >-36 ? new(null,Water:true) : x>30 && (x*7+z*13)%5==0 ? new(100,Tree:true) : new(100);
+        check(Wilds.Middle(Meadow,0,0,0) is { Y: 100 } found && Math.Abs(found.X)<=12 && Math.Abs(found.Z)<=12,"people live on a meadow by a brook");
+        check(Wilds.Middle((x,z)=>new(null,Water:true),0,0,59)==null,"nobody lives on a lake");
+        check(Wilds.Middle((x,z)=>Meadow(x,z) is var l && l.Ground!=null ? l with {Ground=100+x+z} : l,0,0,59)==null,"nobody lives on a steep slope");
+        check(Wilds.Middle((x,z)=>x is >-20 and <0 && z is >-20 and <0 ? new(null,Built:true) : Meadow(x,z),0,0,0)==null,"nobody moves in where somebody has built");
+        check(Wilds.Middle((x,z)=>x==3 && z==3 ? new(null,Built:true) : Meadow(x,z),0,0,0)!=null,"a ruin is no reason to go on");
+        Look Dry(int x,int z) => Meadow(x,z) is { Water: true } ? new(100) : Meadow(x,z);
+        check(Wilds.Middle(Dry,0,0,0)==null && Wilds.Middle(Dry,0,0,30)!=null,"without water only when there is nothing better");
+        check(Wilds.Middle((x,z)=>new(100),0,0,30)==null && Wilds.Middle((x,z)=>new(100),0,0,50)!=null,"without trees only at the very end");
+        check(Wilds.Middle(Meadow,0,0,0,at=>at.Y!=100,out string why)==null && why=="no room for a house","nobody lives where no house can stand");
+        int? Bumps(int x,int z) => 100+((x+z)%2==0 ? 1 : 0);
+        check(Wilds.Room((x,z)=>100,(x,z)=>3,(0,100,0)) && !Wilds.Room(Bumps,(x,z)=>3,(0,100,0)),"a house needs room, and more than they can level is too much");
+        check(Wilds.Room((x,z)=>x is >15 and <35 && z is >-12 and <12 ? 100+(x%9==0 ? 1 : 0) : x*x+z*z<100 ? 100 : null,(x,z)=>3,(0,100,0)),"a small field near the fire is enough");
+        check(!Wilds.Room((x,z)=>x*x+z*z<150 ? 100 : null,(x,z)=>3,(0,100,0)),"nobody builds on the fire and the beds");
+        // Two halves, and only one of them is level.
+        check(Wilds.Middle((x,z)=>Meadow(x,z) is { Ground: not null } l && x<0 ? l with {Ground=100-2*x} : Meadow(x,z),0,0,30) is { X: >=0 },"the camp stands on the level side");
+
+        // The camp itself.
+        foreach (int people in new[] {1,2,5,6})
+        {
+            var fire=new Cell(10,50,20);
+            check(Wilds.Lay((x,z)=>50,fire,people,2) is { } plan,"there is room on a meadow");
+            plan=Wilds.Lay((x,z)=>50,fire,people,2).Value;
+            var feet=plan.Heads.Zip(plan.Feet,(h,f)=>f switch {"north"=>h with {Z=h.Z-1},"south"=>h with {Z=h.Z+1},"east"=>h with {X=h.X+1},_=>h with {X=h.X-1}}).ToArray();
+            var all=plan.Heads.Concat(feet).Concat(plan.Chests).Append(fire).ToArray();
+            check(plan.Heads.Length==people && plan.Chests.Length==2 && all.Distinct().Count()==2*people+3 && all.All(c=>c.Y==50),"a place for everything");
+            double Far(Cell c) => Math.Sqrt(Math.Pow(c.X-fire.X,2)+Math.Pow(c.Z-fire.Z,2));
+            check(all.All(c=>Far(c)<=10) && plan.Heads.Zip(feet).All(b=>Far(b.Second)<Far(b.First)+.8),"around the fire");
+            // Nobody has to climb over anything.
+            for (int n=0;n<people;n++)
+                for (int m=0;m<people;m++)
+                    if (n!=m) check(new[] {plan.Heads[n],feet[n]}.All(a=>new[] {plan.Heads[m],feet[m]}.All(b=>Math.Max(Math.Abs(a.X-b.X),Math.Abs(a.Z-b.Z))>=2)),"there is a way between two beds");
+        }
+        check(Wilds.Lay((x,z)=>50+(x+z)%2*2,new(0,50,0),2,2)==null && Wilds.Lay((x,z)=>null,new(0,50,0),1,1)==null,"no camp on rough ground or in the water");
+        check(Wilds.Lay((x,z)=>x>0 ? 50 : 51,new(0,51,0),4,2) is { } step && step.Heads.All(h=>h.Y==(h.X>0 ? 50 : 51)),"beds lie flat, also where the ground has a step");
+
+        // Who lives there.
+        var draw=new Random(3);
+        for (int n=0;n<200;n++)
+        {
+            int count=2+n%4;
+            var people=Wilds.People(count,Arrivals.Trades,draw.Next);
+            check(people.Length==count && people[0].Duty=="builder" && people[1].Duty=="arborist" && people.Select(p=>p.Duty).Distinct().Count()==count &&
+                people.All(p=>Arrivals.Works(p.Duty) && p.Sex is "woman" or "man"),"somebody who builds, somebody who knows wood, and nobody twice");
+        }
+        check(Enumerable.Range(0,60).SelectMany(_=>Wilds.People(3,Arrivals.Trades,draw.Next).Skip(2)).Select(p=>p.Duty).Distinct().Count()>=4,"no two camps are alike");
+        check(Wilds.People(1,Arrivals.Trades,draw.Next).Length==1,"one is enough when there is room for no more");
+    }
+}

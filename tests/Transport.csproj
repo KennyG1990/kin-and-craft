@@ -44,6 +44,8 @@
     <Compile Include="../Villagers/Names.cs" />
     <Compile Include="../Villagers/Arrivals.cs" />
     <Compile Include="../Villagers/HiringBoard.cs" />
+    <Compile Include="../Villagers/Wilds.cs" />
+    <Compile Include="../Villagers/VillageTitles.cs" />
     <Compile Include="../Villagers/VillagerPage.cs" />
     <Compile Include="../Villagers/TalkReplies.cs" />
     <Compile Include="../Villagers/Ways.cs" />

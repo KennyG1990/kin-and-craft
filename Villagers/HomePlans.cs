@@ -25,6 +25,7 @@ namespace VillageSample
         static readonly ConcurrentDictionary<string,ConcurrentDictionary<string,bool>> homePairs=new(); // What they learned about rooms side by side.
         Task<Books> moduleBooks;
         Thinking homeThinking;
+        int noPlace; // For how many people somebody just found no place.
 
         // The files are read here, and understood beside the game.
         Task<Books> ModuleBooks()
@@ -194,6 +195,7 @@ namespace VillageSample
                         Say(owner,$"{builder.GetName()}: I will build a house for {Count(done.People)} with {t.Told}, at {Location(Front(house,Standing(house)))}.");
                         return;
                     }
+                noPlace=done.People;
                 builder.Lacking("There is no good place for a house for "+Count(done.People));
                 Say(owner,$"{builder.GetName()}: I found no good place for a house for {Count(done.People)}. I need room for it that is not too steep, without trees or water.");
             }

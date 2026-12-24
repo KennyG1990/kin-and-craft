@@ -58,7 +58,7 @@ namespace VillageSample
 
             passed.Clear();
             // The village begins when they agree, and not before.
-            var draft = v == null ? Founding(who, Villages.Of(api).Name(Kept(save.SavegameIdentifier,""))) : null;
+            var draft = v == null ? Founding(who, Villages.Of(api).Name(Kept(save.SavegameIdentifier,""),Place(who.Entity.Pos.AsBlockPos))) : null;
             var free = FreeBed(v ?? draft, who, true);
             Require(free != null, "I would need a free bed. Put one down near here, with room to stand beside its head, and ask me again.");
             return Offer(TalkReplies.Offered(request.Action, trade), free, draft == null ? "" : $"A village! We could call it {draft.Name}.", draft);
@@ -91,9 +91,8 @@ namespace VillageSample
         {
             if (selected && Available(v, owner, bed)) return bed;
             double Far(Site p) => owner.Entity.Pos.SquareDistanceTo(p.X + .5, p.Y, p.Z + .5);
-            bool Indoors(Site p) => Map.At(new(p.X, p.Y, p.Z)) is { } here && here.Room.Shape?.Cover == Cover.Closed;
             return SettlementScan.Stations(api, v.Centre).Where(s => s.Entity is BlockEntityBed).Select(s => Place(s.At)).Where(p => !KeptOut(p))
-                .OrderBy(p => Far(p) <= 9 ? 0 : Indoors(p) ? 1 : 2).ThenBy(Far)
+                .OrderBy(p => Far(p) <= 9 && !Alone ? 0 : Indoors(p) ? 1 : 2).ThenBy(Far)
                 .FirstOrDefault(p => !passed.Contains(p) && Available(v, owner, p));
         }
 

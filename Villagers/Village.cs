@@ -124,6 +124,7 @@ namespace VillageSample
             try
             {
                 if (Villages.Of(server) is not { } all) { villages = Array.Empty<Membership>(); return; }
+                all.WatchCamps();
                 villages = all.Founded.ToArray();
                 // Whoever is still on their way into the world has no more than a name.
                 foreach (var player in server.World.AllOnlinePlayers.OfType<IServerPlayer>())
@@ -141,6 +142,8 @@ namespace VillageSample
                     village.LookForLost();
                 }
                 catch (Exception e) { server.Logger.Warning("The village could not look at its buildings: {0}", e.ToString()); }
+                try { village.WatchOwn(); }
+                catch (Exception e) { server.Logger.Warning("A camp could not look after itself: {0}", e.ToString()); }
                 try { village.WatchArrivals(); }
                 catch (Exception e) { server.Logger.Warning("Nobody could come to the village: {0}", e.ToString()); }
             }

@@ -1,0 +1,127 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace VillageSample
+{
+    // One look at a column of the land. Ground: the height of the first free cell, or null where nobody could walk or build.
+    internal readonly record struct Look(int? Ground,bool Water=false,bool Tree=false,bool Built=false);
+
+    // #277. Where people would begin a village by themselves. It knows nothing of the game, only what the land looks like.
+    internal static class Wilds
+    {
+        internal const int Near=300, Reach=48, Apart=320, Most=60; // Blocks from where players begin, how far they look, between two camps, and how often it is tried.
+
+        // Where to look next. Each world looks somewhere else, and always in another direction than before.
+        internal static (int X,int Z) Spot(int seed,int tried)
+        {
+            var draw=new Random(unchecked(seed*486187739+tried*16777619));
+            double angle=new Random(seed).NextDouble()*2*Math.PI+tried*2.39996+(draw.NextDouble()-.5)*.8, far=Near+draw.Next(0,220)+8*tried;
+            return ((int)Math.Round(Math.Cos(angle)*far),(int)Math.Round(Math.Sin(angle)*far));
+        }
+
+        // The best middle for a camp close to a place, or null when nobody would live there. Look is asked for columns within Reach
+        // of it. The longer nobody found anything, the less they ask for.
+        internal static (int X,int Y,int Z)? Middle(System.Func<int,int,Look> look,int x,int z,int tried) => Middle(look,x,z,tried,_=>true,out _);
+        internal static (int X,int Y,int Z)? Middle(System.Func<int,int,Look> look,int x,int z,int tried,System.Predicate<(int X,int Y,int Z)> room,out string why)
+        {
+            why=null;
+            const int step=3, aside=12, camp=6;
+            var seen=new Dictionary<(int X,int Z),Look>();
+            Look At(int a,int b) => seen.TryGetValue((a,b),out var known) ? known : seen[(a,b)]=look(a,b);
+            var land=(from a in Enumerable.Range(-Reach/step,2*(Reach/step)+1) from b in Enumerable.Range(-Reach/step,2*(Reach/step)+1) select (X:x+a*step,Z:z+b*step)).ToArray();
+            // Somebody lives there already. A ruin that the world came with is no reason.
+            if (land.Count(c=>At(c.X,c.Z).Built)>land.Length/40) { why="somebody has built there"; return null; }
+            int water=land.Count(c=>At(c.X,c.Z).Water), trees=land.Count(c=>At(c.X,c.Z).Tree);
+            if (water>land.Length/3) { why="too much water"; return null; }
+            if (tried<Most/3 && water<4) { why="no water"; return null; }
+            if (tried<Most/3 && trees<4 || tried<2*Most/3 && trees<2) { why="no trees"; return null; }
+            (int X,int Y,int Z)? best=null; double most=0;
+            for (int a=-aside;a<=aside;a+=step)
+                for (int b=-aside;b<=aside;b+=step)
+                {
+                    if (At(x+a,z+b).Ground is not { } y) continue;
+                    // Level enough for beds around a fire.
+                    int firm=0, all=0;
+                    for (int i=-camp;i<=camp;i+=2) for (int j=-camp;j<=camp;j+=2) { all++; if (At(x+a+i,z+b+j) is { Ground: { } g, Tree: false } && Math.Abs(g-y)<=1) firm++; }
+                    if (firm<all*4/5) continue;
+                    // And land for houses.
+                    double open=land.Count(c=>At(c.X,c.Z).Ground is { } g && Math.Abs(g-y)<=3)/(double)land.Length;
+                    if (open>most) (best,most)=((x+a,y,z+b),open);
+                }
+            why=best==null ? "no level ground" : most<(tried<Most/2 ? .4 : .25) ? "too steep" : !room(best.Value) ? "no room for a house" : null;
+            return why==null ? best : null;
+        }
+
+        // #281. What a village there can be named after: water, wood or a hill.
+        internal static string[] Land(System.Func<int,int,Look> look,int x,int z)
+        {
+            const int step=3; // A brook is not much wider.
+            var land=(from a in Enumerable.Range(-Reach/step,2*(Reach/step)+1) from b in Enumerable.Range(-Reach/step,2*(Reach/step)+1) select look(x+a*step,z+b*step)).ToArray();
+            var high=land.Where(l=>l.Ground!=null).Select(l=>l.Ground.Value).OrderBy(y=>y).ToArray();
+            var all=new List<string>();
+            if (land.Count(l=>l.Water)>=land.Length/50) all.Add("water");
+            if (land.Count(l=>l.Tree)>=land.Length/20) all.Add("wood");
+            if (high.Length>=10 && high[high.Length*9/10]-high[high.Length/10]>=8) all.Add("hill");
+            return all.ToArray();
+        }
+
+        // A house for the largest camp, as large as most of those that they think of. Only its outline matters.
+        static readonly Plan box=Box(8,13);
+        static Plan Box(int wide,int deep)
+        {
+            var all=(from x in Enumerable.Range(0,wide) from z in Enumerable.Range(0,deep) select new Cell(x,0,z)).ToArray();
+            var exit=new Cell(wide/2,0,deep-1);
+            return Plan.Read(Plan.Draw("box",all.Where(c=>c.X==0 || c.Z==0 || c.X==wide-1 || c.Z==deep-1).Select(c=>c==exit ? new Piece(c,"door","south") : new Piece(c,"wall")).ToArray(),
+                all.Where(c=>c.X>0 && c.Z>0 && c.X<wide-1 && c.Z<deep-1).Append(exit),exit));
+        }
+        // Whether such a house can stand near the camp, when they level the ground a little. Level and soft are the land as their
+        // builder will see it.
+        internal static bool Room(System.Func<int,int,int?> level,System.Func<int,int,Plots.Digging> soft,(int X,int Y,int Z) middle)
+        {
+            var fire=from x in Enumerable.Range(-9,19) from z in Enumerable.Range(-9,19) select (middle.X+x,middle.Z+z); // And their beds.
+            return Plots.Find(box,(middle.X,middle.Z),SettlementLogic.HorizontalRadius-12,(x,z)=>level(x,z) is { } y && Math.Abs(y-middle.Y)<=8 ? y : null,fire,1,soft: soft).Count>0;
+        }
+
+        // Where the things of a camp go: everything lies on ground of one height, with room to walk around it. Null when there is no room.
+        // Ground says where the first free cell is, or null where nothing can stand.
+        internal static (Cell[] Heads,string[] Feet,Cell[] Chests)? Lay(System.Func<int,int,int?> ground,Cell fire,int beds,int chests)
+        {
+            var taken=new HashSet<(int,int)>();
+            void Take(Cell c) { for (int i=-1;i<=1;i++) for (int j=-1;j<=1;j++) taken.Add((c.X+i,c.Z+j)); }
+            bool Good(Cell c) => ground(c.X,c.Z)==c.Y && !taken.Contains((c.X,c.Z)) && Enumerable.Range(-1,3).All(i=>Enumerable.Range(-1,3).All(j=>ground(c.X+i,c.Z+j) is { } y && Math.Abs(y-c.Y)<=1));
+            Take(fire);
+            var round=(from i in Enumerable.Range(-9,19) from j in Enumerable.Range(-9,19) let far=Math.Sqrt(i*i+j*j) where far is >=2.5 and <=9 orderby far,i,j
+                       let y=ground(fire.X+i,fire.Z+j) where y!=null select new Cell(fire.X+i,y.Value,fire.Z+j)).ToArray();
+            var heads=new List<Cell>(); var feet=new List<string>();
+            foreach (var c in round)
+            {
+                if (heads.Count==beds) break;
+                if (!Good(c)) continue;
+                // Their feet are at the fire.
+                foreach (var (side,x,z) in new[] {("north",0,-1),("east",1,0),("south",0,1),("west",-1,0)}.OrderBy(s=>Math.Abs(c.X+s.Item2-fire.X)+Math.Abs(c.Z+s.Item3-fire.Z)))
+                {
+                    var foot=c with {X=c.X+x,Z=c.Z+z};
+                    if (!Good(foot)) continue;
+                    heads.Add(c); feet.Add(side); Take(c); Take(foot);
+                    break;
+                }
+            }
+            var boxes=new List<Cell>();
+            foreach (var c in round) if (boxes.Count<chests && Good(c)) { boxes.Add(c); Take(c); }
+            return heads.Count==beds && boxes.Count==chests ? (heads.ToArray(),feet.ToArray(),boxes.ToArray()) : null;
+        }
+
+        // Who lives in a camp: somebody who can build, somebody who knows wood, and others with trades of their own.
+        internal static (string Duty,string Sex)[] People(int count,IEnumerable<string> trades,System.Func<int,int> draw)
+        {
+            var rest=trades.Skip(2).ToList();
+            return Enumerable.Range(0,count).Select(n=>
+            {
+                string duty=n<2 ? trades.ElementAt(n) : rest[draw(rest.Count)];
+                rest.Remove(duty);
+                return (duty,draw(2)==0 ? "woman" : "man");
+            }).ToArray();
+        }
+    }
+}

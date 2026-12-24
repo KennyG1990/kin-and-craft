@@ -46,6 +46,7 @@ def wait(ready, seconds, what, every=.5):
 
 class Server:
     flags = 0  # Of the process, such as its priority on Windows.
+    villages = 0  # That begin by themselves. None is what the mod does when nobody decides.
 
     def __init__(self, engine, home=HOME, port=PORT):
         self.home, self.data, self.process, self.asked, self.starts = home, home / "data", None, 0, 0
@@ -58,6 +59,9 @@ class Server:
         for source, name in (ROOT / "tests/live/Site", "villagetestsite"), (ROOT / "tests/live/Host", "villagetesthost"):
             shutil.copytree(source, mods / name, ignore=shutil.ignore_patterns("*.cs"))
             shutil.copy(compiled(GAME, home / "build" / name, source, name, ("VintagestoryLib.dll",)), mods / name)
+        if self.villages is not None:
+            (self.data / "ModConfig").mkdir()
+            (self.data / "ModConfig/villagers.json").write_text(json.dumps(dict(Villages=self.villages)), "utf-8")
         self.run("--genconfig").wait(60)
         file = self.data / "serverconfig.json"
         config = json.loads(file.read_text("utf-8-sig"))
@@ -142,12 +146,12 @@ class Server:
             found = subprocess.run(["powershell", "-NoProfile", "-Command",
                                     "Get-CimInstance Win32_Process -Filter \"Name='dotnet.exe'\" | ForEach-Object { $_.CommandLine }"],
                                    capture_output=True, text=True).stdout
-            return [line for line in found.splitlines() if str(self.home) in line]
+            return [line for line in found.splitlines() if str(self.home / "x")[:-1] in line]  # Not one whose folder only begins like this one.
         wait(lambda: not left(), 20, "the engine to end", 1)
 
     def healthy(self):
         # The game itself warns about other things. These are about the village.
-        bad = [line for line in self.text().splitlines() if re.search(r"\[(Error|Fatal)\]|Village .*(suspended|unavailable)|villagers? cannot|could not", line)]
+        bad = [line for line in self.text().splitlines() if "HOST|" not in line and re.search(r"\[(Error|Fatal)\]|Village .*(suspended|unavailable)|villagers? cannot|could not", line)]
         assert not bad, bad[:5]
 
 

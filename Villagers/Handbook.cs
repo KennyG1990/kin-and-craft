@@ -9,7 +9,7 @@ namespace VillageSample
     // #221. Pages in the handbook of the game, among its guides.
     internal sealed class Handbook
     {
-        internal const string First="villagersample-first", Board="villagersample-board", Rooms="villagersample-rooms", Houses="villagersample-houses", Ways="villagersample-paths", Others="villagersample-server", Needs="villagersample-roomneeds";
+        internal const string First="villagersample-first", Board="villagersample-board", Camps="villagersample-camps", Rooms="villagersample-rooms", Houses="villagersample-houses", Ways="villagersample-paths", Others="villagersample-server", Needs="villagersample-roomneeds";
         readonly ICoreClientAPI api; readonly ModSystemSurvivalHandbook book;
 
         internal Handbook(ICoreClientAPI api)
@@ -24,6 +24,7 @@ namespace VillageSample
             var kinds=new RoomKinds(api.Assets.Get("villagersample:config/villagerrooms.json").ToText());
             Page(First,Lang.Get("villagersample:guide-first"));
             Page(Board,Lang.Get("villagersample:guide-board"));
+            Page(Camps,Lang.Get("villagersample:guide-camps"));
             Page(Rooms,Lang.Get("villagersample:guide-rooms"));
             Page(Houses,Lang.Get("villagersample:guide-houses"));
             Page(Ways,Lang.Get("villagersample:guide-paths"));

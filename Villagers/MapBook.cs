@@ -137,6 +137,8 @@ namespace VillageSample
 
         internal IEnumerable<(KnownBuilding Building,KnownRoom Room)> Standing => Buildings.Where(b=>b.Shape!=null).SelectMany(b=>b.Rooms.Where(r=>r.Shape!=null).Select(r=>(b,r)));
 
+        // There was a room here, and nobody has looked at it since the world was opened.
+        internal bool Unsure(Cell c) => Around(c,Buildings.SelectMany(b=>b.Rooms.Where(r=>r.Shape==null && r.Gone==null).Select(r=>(b,r))).ToArray())!=null;
         // The room that somebody is in, or that a thing stands in.
         internal (KnownBuilding Building,KnownRoom Room)? At(Cell c) => Around(c,Standing.ToArray());
         static (KnownBuilding Building,KnownRoom Room)? Around(Cell c,(KnownBuilding Building,KnownRoom Room)[] rooms)

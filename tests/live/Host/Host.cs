@@ -141,10 +141,15 @@ namespace VillageTestHost
                     api.World.SpawnEntity(other);
                     tell(other.EntityId.ToString());
                     return;
+                case "hurt": // entity, how much, [entity who does it]
+                    var by = words.Length > 3 ? api.World.GetEntityById(long.Parse(words[3])) : null;
+                    tell(api.World.GetEntityById(long.Parse(words[1])).ReceiveDamage(new DamageSource { Source = by == null ? EnumDamageSource.Unknown : EnumDamageSource.Entity, SourceEntity = by, Type = EnumDamageType.BluntAttack },
+                        float.Parse(words[2], System.Globalization.CultureInfo.InvariantCulture)));
+                    return;
                 case "people":
                     tell(api.World.LoadedEntities.Values.Where(e => e.Alive && e.GetType().Name == "Resident").Select(e => new
                     {
-                        Id = e.EntityId.ToString(), Kind = e.Code.Path, Name = e.GetName(), Notice = e.WatchedAttributes.GetString("village:notice"), Who = e.WatchedAttributes.GetString("village:identity") + " " + e.WatchedAttributes.GetString("village:traits"), X = e.Pos.X, Y = e.Pos.Y, Z = e.Pos.Z,
+                        Id = e.EntityId.ToString(), Kind = e.Code.Path, Name = e.GetName(), Notice = e.WatchedAttributes.GetString("village:notice"), Village = e.WatchedAttributes.GetString("village:village"), Home = e.WatchedAttributes.GetString("village:home"), Who = e.WatchedAttributes.GetString("village:identity") + " " + e.WatchedAttributes.GetString("village:traits"), X = e.Pos.X, Y = e.Pos.Y, Z = e.Pos.Z,
                         Now = new[] { "activity", "job", "result", "lacking", "builderProblem", "energy" }.ToDictionary(k => k, k => e.WatchedAttributes["village:" + k]?.GetValue()?.ToString()),
                         Pack = Pack(e)
                     }).ToArray());
@@ -157,6 +162,14 @@ namespace VillageTestHost
                     return;
                 case "chest": // x,y,z
                     tell(((IBlockEntityContainer)map.GetBlockEntity(At(words[1]))).Inventory.Where(s => !s.Empty).GroupBy(s => s.Itemstack.Collectible.Code.Path).ToDictionary(g => g.Key, g => g.Sum(s => s.StackSize)));
+                    return;
+                case "chests": // x,y,z x,y,z. What lies in all of them there.
+                    var (low, high) = (At(words[1]), At(words[2]));
+                    var lies = new SortedDictionary<string, int>();
+                    for (int cx = low.X / 32; cx <= high.X / 32; cx++) for (int cy = low.Y / 32; cy <= high.Y / 32; cy++) for (int cz = low.Z / 32; cz <= high.Z / 32; cz++)
+                        foreach (var box in api.World.BlockAccessor.GetChunk(cx, cy, cz)?.BlockEntities.Values.OfType<IBlockEntityContainer>() ?? Array.Empty<IBlockEntityContainer>())
+                            foreach (var full in box.Inventory.Where(s => !s.Empty)) lies[full.Itemstack.Collectible.Code.Path] = lies.GetValueOrDefault(full.Itemstack.Collectible.Code.Path) + full.StackSize;
+                    tell(lies);
                     return;
                 case "take": // x,y,z code. All that starts with this code, out of a chest.
                     var taken = 0;
@@ -227,6 +240,14 @@ namespace VillageTestHost
                     }
                     tell(Enumerable.Range(0, 2 * far / each + 1).Select(z => Enumerable.Range(0, 2 * far / each + 1).Select(x => High(mid[0] - far + x * each, mid[1] - far + z * each)).ToArray()).ToArray());
                     return;
+                case "tops": // x,z how far. The first four blocks from the sky in each column, with the height of the first.
+                    int[] top = Numbers(words[1]); int wide = int.Parse(words[2]);
+                    tell(Enumerable.Range(-wide, 2 * wide + 1).Select(z => Enumerable.Range(-wide, 2 * wide + 1).Select(x =>
+                    {
+                        int y = map.GetRainMapHeightAt(top[0] + x, top[1] + z);
+                        return y + " " + string.Join(" ", Enumerable.Range(0, 4).Select(n => new BlockPos(top[0] + x, y - n, top[1] + z, 0)).Select(b => map.GetBlock(b).Code.Path + (map.GetBlock(b, BlockLayersAccess.Fluid).Id != 0 ? "~" : "") + (map.GetBlock(b).Replaceable >= 6000 ? "+" : "")));
+                    }).ToArray()).ToArray());
+                    return;
                 case "bed": // x,y,z. A bed of wood with its head there and its foot to the south. What grows there goes.
                     var pillow = At(words[1]);
                     foreach (var p in new[] { pillow, pillow.SouthCopy(), pillow.EastCopy(), pillow.WestCopy(), pillow.NorthCopy() })
@@ -256,6 +277,8 @@ namespace VillageTestHost
         }
 
         // What somebody carries.
-        static object Pack(Entity e) => e.WatchedAttributes.GetTreeAttribute("villagerinv")?.ToJsonToken();
+        static Dictionary<string, int> Pack(Entity e) => (e.WatchedAttributes.GetTreeAttribute("villagerinv")?.GetTreeAttribute("slots")?.Values ?? Array.Empty<Vintagestory.API.Datastructures.IAttribute>())
+            .Select(a => a.GetValue()).OfType<ItemStack>().Where(s => s.Collectible != null || s.ResolveBlockOrItem(e.World))
+            .GroupBy(s => s.Collectible.Code.Path).ToDictionary(g => g.Key, g => g.Sum(s => s.StackSize));
     }
 }

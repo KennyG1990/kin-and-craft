@@ -50,7 +50,7 @@ namespace VillageSample
         internal static Register Found(string world, string owner, string name, Site centre)
         {
             if (string.IsNullOrWhiteSpace(world) || string.IsNullOrWhiteSpace(owner) || centre == null ||
-                string.IsNullOrWhiteSpace(name) || name.Length > 30 || !name.All(char.IsLetterOrDigit))
+                !VillageTitles.Allowed(name))
                 throw new InvalidDataException("Invalid founding details.");
             return new Register(1, world, Guid.NewGuid().ToString("N"), name, owner, centre, 1, Array.Empty<Grant>(), false);
         }

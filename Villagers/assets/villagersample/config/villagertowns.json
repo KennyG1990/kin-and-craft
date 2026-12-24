@@ -1,0 +1,28 @@
+{
+  "land": {
+    "any": {
+      "starts": ["Fern", "Fox", "Moss", "Thorn", "Hare", "Badger", "Raven", "Barley", "Rye", "Honey", "Clover", "Heather", "Wren", "Finch", "Hawk", "Plum", "Goose", "Bramble", "Nettle", "Sorrel", "Amber", "Copper", "Frost", "Summer", "Winter", "Harvest", "Lark", "Mallow", "Tansy", "Bell"],
+      "ends": ["stead", "wick", "field", "dale", "gate", "hollow", "ton", "ham", "croft", "worth", "garth", "bury"],
+      "nouns": ["Meadow", "Acre", "Corner", "Hearth", "Field", "Rest", "Green", "Common", "Crossing", "Orchard"]
+    },
+    "water": {
+      "starts": ["Heron", "Otter", "Reed", "Trout", "Willow", "Swan", "Rush", "Pike", "Beaver", "Ripple", "Duck", "Mist"],
+      "ends": ["ford", "mere", "brook", "bridge", "well", "pool", "beck", "wade", "bank", "haven"],
+      "nouns": ["Spring", "Water", "Landing", "Ferry", "Pond", "Shallows", "Shore", "Well"]
+    },
+    "wood": {
+      "starts": ["Oak", "Elm", "Ash", "Hazel", "Alder", "Linden", "Maple", "Birch", "Pine", "Larch", "Acorn", "Stag", "Owl", "Juniper"],
+      "ends": ["wood", "grove", "holt", "shaw", "hurst", "ley", "weald"],
+      "nouns": ["Pines", "Oaks", "Birches", "Clearing", "Grove", "Glade", "Timbers"]
+    },
+    "hill": {
+      "starts": ["Stone", "Flint", "Slate", "Crag", "Eagle", "Granite", "Wind", "Goat", "Falcon", "Cloud"],
+      "ends": ["cliff", "crest", "down", "ridge", "combe", "fell", "pass"],
+      "nouns": ["Ridge", "Rise", "Terrace", "Lookout", "Heights", "Slope", "Hill"]
+    }
+  },
+  "before": ["Cold", "Long", "High", "Still", "Green", "Bright", "Quiet", "Far", "White", "Golden", "Broad", "Seven", "Lone", "Silver", "Windy", "Old", "Hidden", "Merry", "Grey", "Fair"],
+  "kinds": ["Old", "New", "Upper", "Lower", "Little", "Great", "Far"],
+  "people": ["Osric", "Edith", "Magnus", "Wilma", "Alaric", "Hedda", "Conrad", "Sigrid", "Emmeric", "Gerda", "Ludwin", "Astrid", "Roland", "Matilda", "Torben", "Ingrid", "Anselm", "Judith", "Bernard", "Helga", "Ulric", "Agnes", "Leofric", "Clara", "Osmund", "Freya", "Baldwin", "Gudrun", "Edmund", "Rosalind", "Oswin", "Winfrid", "Radulf", "Isolde", "Hartwin", "Mildred", "Godric", "Elfrid", "Wendel", "Orsolya"],
+  "homes": ["burg", "by", "ton", "stead", "holm", "dorf", "ville", "gard"]
+}

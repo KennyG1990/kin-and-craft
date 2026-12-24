@@ -53,19 +53,19 @@ def main(engine, before=None):
         assert max(abs(elm[0] - oak[0]), abs(elm[2] - oak[2])) >= 128, (oak, elm)
         s.join(GUEST, (oak[0] + 5, oak[1] + 5, oak[2]))
         s.host(f"mode {GUEST} Survival")
-        s.do("villagepact found Elm", "This is too close to Oak.", GUEST)
+        s.do("villagepact found Old Elm", "This is too close to Oak.", GUEST)
         s.do("villagepact roster", "Only the founder of the village", GUEST)
         one = s.people()[first]["Id"]
         s.do(f"villagepact offer {one} home", "Only the founder of the village", GUEST)
         s.host(f"move {GUEST} {spot(elm)}", 90)
         s.do("villagepact found oak", "There is a village with the name oak already.", GUEST)
-        s.do("villagepact found Elm", "Founded Elm.", GUEST)
+        s.do("villagepact found Old Elm", "Founded Old Elm.", GUEST)
         # Whoever lives in Oak stays there, wherever they walk.
         s.host(f"bring {one} {spot(elm)}")
         s.do(f"villagepact offer {one} home", "This resident lives in another village.", GUEST)
         s.host(f"load {oak[0] - 32},{oak[2] - 32} {oak[0] + 32},{oak[2] + 32}", 60)
         s.host(f"bring {one} {spot(oak)}")
-        assert s.roster(FOUNDER) == old, "Somebody of Oak is in Elm."
+        assert s.roster(FOUNDER) == old, "Somebody of Oak is in Old Elm."
         assert "population 0" in s.roster(GUEST) and s.roster(FOUNDER) == old
         far = elm[0] + 200, elm[1] + 10, elm[2]
         s.host(f"load {far[0] - 32},{far[2] - 32} {far[0] + 32},{far[2] + 32}", 120)
@@ -78,21 +78,21 @@ def main(engine, before=None):
         # People come to both.
         s.do("time calendarspeedmul 2", "2")
         second, said, _ = arrival(s, elm, [first], 120, GUEST)
-        assert "a builder, comes to Elm" in said, said
+        assert "a builder, comes to Old Elm" in said, said
         third, said, _ = arrival(s, oak, [first, second], 150)
         assert "a wood cutter, comes to Oak" in said, said
         s.do("time calendarspeedmul 0.2", "0.2")
         s.do("villagepact newcomer", f"Looking for a home in Oak: {third} (wood cutter).")
-        s.do("villagepact newcomer", f"Looking for a home in Elm: {second} (builder).", GUEST)
+        s.do("villagepact newcomer", f"Looking for a home in Old Elm: {second} (builder).", GUEST)
         s.hire(second, elm, "builder", GUEST)
-        assert s.roster(FOUNDER) == old, "Somebody of Elm is in Oak."
+        assert s.roster(FOUNDER) == old, "Somebody of Old Elm is in Oak."
         new = s.roster(GUEST)
         assert "population 1" in new and new.split("builder")[0] != old.split("builder")[0], (old, new)
         print(f"PASS each village has its own people: {old} / {new}", flush=True)
 
         # What the windows show, and who may change it.
         maps = {who: s.map(who) for who in (FOUNDER, GUEST)}
-        assert [m["Village"] for m in maps.values()] == ["Oak", "Elm"] and all(m["Mine"] for m in maps.values()), maps
+        assert [m["Village"] for m in maps.values()] == ["Oak", "Old Elm"] and all(m["Mine"] for m in maps.values()), maps
         s.host(f"move {GUEST} {oak[0]},{oak[1]},{oak[2] + 3}", 90)
         there = s.map(GUEST)
         assert there["Village"] == "Oak" and not there["Mine"], there

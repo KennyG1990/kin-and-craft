@@ -15,6 +15,8 @@ namespace VillageSample
         public string Founders { get; set; }="admins";
         // Whether people come to a village by themselves and look for a home.
         public bool Newcomers { get; set; }=true;
+        // How many small camps the world gets by itself, which grow into villages. With 0 people only come to be hired.
+        public int Villages { get; set; }=2;
         // How many villages this world can have.
         public int MostVillages { get; set; }=8;
         // How many villagers there can be in all villages together, with those who wait to be hired. Nobody more comes by themselves.

@@ -67,7 +67,7 @@ def main(simulation):
 
         s.command("testsite talk", "Site ready.")
         text = say(s, "founding a village", "I would sleep in the bed", 60)
-        name = re.search(r"We could call it (\w+)\.", text)[1]
+        name = re.search(r"We could call it ([^.]+)\.", text)[1]
         assert offered(s) == ["Agreed. Welcome!", "I would rather give you another bed.", "I have changed my mind."], offered(s)
         s.photo("offer")
         first = re.findall(r"in the bed (.*?)\.", text)[-1]

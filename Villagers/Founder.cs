@@ -17,13 +17,24 @@ namespace VillageSample
         static readonly ConcurrentDictionary<(IWorldAccessor,string,int),IServerPlayer> known=new();
         static bool told;
 
+        // #277. A village that nobody founded acts for itself. What follows is its own.
+        internal const string Itself="village-";
+
         // Null for somebody whom the server never saw.
         internal static IPlayer Of(IWorldAccessor world,string uid,int dimension)
         {
             if (string.IsNullOrEmpty(uid)) return null;
             if (known.TryGetValue((world,uid,dimension),out var stand)) return stand;
-            if (world.Api is not ICoreServerAPI api || api.PlayerData?.GetPlayerDataByUid(uid) is not { } data) return null;
-            try { return known.GetOrAdd((world,uid,dimension),Make(world,uid,data.LastKnownPlayername,dimension)); }
+            if (world.Api is not ICoreServerAPI api) return null;
+            bool itself=uid.StartsWith(Itself,StringComparison.Ordinal);
+            var data=api.PlayerData?.GetPlayerDataByUid(uid);
+            if (data==null && !itself) return null;
+            try
+            {
+                stand=Make(world,uid,itself ? "the village" : data.LastKnownPlayername,dimension);
+                if (itself && data==null) Unlist(api,uid);
+                return known.GetOrAdd((world,uid,dimension),stand);
+            }
             catch (Exception e)
             {
                 // Another version of the game. The village then rests while its founder does not play like everybody else.
@@ -44,6 +55,12 @@ namespace VillageSample
 
         // Somebody who is playing, and can hear something.
         internal static bool Here(IPlayer who) => who is IServerPlayer { ConnectionState: EnumClientState.Playing };
+
+        // The game writes down everybody it makes. Nobody should find a village in the list of players.
+        static void Unlist(ICoreServerAPI api,string uid)
+        {
+            if (api.PlayerData.GetType().GetField("PlayerDataByUid")?.GetValue(api.PlayerData) is System.Collections.IDictionary all) all.Remove(uid);
+        }
 
         internal static void Forget(IWorldAccessor world) { foreach (var key in known.Keys.Where(k=>ReferenceEquals(k.Item1,world))) known.TryRemove(key,out _); }
 

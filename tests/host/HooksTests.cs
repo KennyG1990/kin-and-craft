@@ -186,7 +186,7 @@ Environment.SetEnvironmentVariable("VSLIVE_TEST_WORLD",null);
     var mod=game.Open();
     game.Join();
     game.Save();
-    Check(!Settings.Here(null) && Membership.For(game.Api)==null,"nobody lives in a world where they are switched off");
+    Check(!Settings.Here(null) && Villages.Of(game.Api)?.Founded.Any()!=true,"nobody lives in a world where they are switched off");
     game.Quit(mod,true);
     Check(game.Data.Count==0,"and nothing is written there");
 }

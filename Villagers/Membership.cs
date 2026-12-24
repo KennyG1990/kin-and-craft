@@ -395,7 +395,7 @@ namespace VillageSample
                 var draft = v==null && pending is { Draft: { } planned } && ReferenceEquals(pending.Person,person) &&
                     pending.Offer.Ticket==request.Ticket ? planned : null;
                 v ??= draft;
-                Require(v != null, "Found a village first. Use /villagepact found and a name.");
+                Require(v != null, "Found a village first. Use /villagepact found, with or without a name.");
                 Require(Manages(v,who), "Only the founder of the village and their helpers can invite residents.");
                 string duty=Duties.Offered(person.Read("trade"),request.Action,person.InVillageWorld(),out string length);
                 if (duty!=null)
@@ -453,7 +453,7 @@ namespace VillageSample
                 Free(p,who) && Free(p.DownCopy(),who) &&
                 api.World.Claims.TestAccess(who,p,EnumBlockAccessFlags.BuildOrBreak)==EnumWorldAccessResponse.Granted,
                 "Choose solid ground that nobody else has claimed.");
-            Require(name.Length <= 30 && name.All(char.IsLetterOrDigit), "Use a short village name.");
+            Require(VillageTitles.Allowed(name), "Use a short name for the village: letters, digits and spaces, 30 at most.");
             return Register.Found(save.SavegameIdentifier, who.PlayerUID, name, Place(p)).SetLiving(true); // Nobody has to switch village life on.
         }
 
@@ -461,11 +461,13 @@ namespace VillageSample
         {
             var v = Read();
             var uid = who.PlayerUID;
-            if (words.Length == 2 && words[0] == "found")
+            if (words.Length > 0 && words[0] == "found")
             {
                 Require(v == null, "This world already has a village.");
-                Store(null, Founding(who, words[1]));
-                return "Founded " + words[1] + ".";
+                string name = VillageTitles.Tidy(string.Join(' ', words.Skip(1)));
+                if (name == "") name = Villages.Of(api).Name(save.SavegameIdentifier, Place(who.Entity.Pos.AsBlockPos));
+                Store(null, Founding(who, name));
+                return "Founded " + name + ".";
             }
             v ??= draft;
             Require(v != null, "Found a village first.");

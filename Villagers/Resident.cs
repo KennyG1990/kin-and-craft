@@ -397,6 +397,8 @@ namespace VillageSample
                 SyncAnimation(sleeping);
                 return;
             }
+            // Whoever walks away takes the land with them, the far end of it first. Nobody works towards a place that is not there.
+            if (action?.Site is { } goal && World.BlockAccessor.GetChunkAtBlockPos(goal)==null) { Halt(); SyncAnimation(false); return; }
             GetUp();
             if (dispatchAt>0)
             {

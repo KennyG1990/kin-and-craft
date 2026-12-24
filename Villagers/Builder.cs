@@ -196,6 +196,7 @@ namespace VillageSample
                     return;
                 }
                 VerifyCook(verb==b.Stage,"Unexpected building step");
+                if (verb is "gather" or "deposit" && Pushed(a,Footing(Pos.AsBlockPos) && Adjacent(a.Site),b)) return; // #304
                 if (verb switch { "build" or "furnish" => !Raise(a,b,service,owner,dt), "look" => !LookAround(a,b,service,owner,dt), _ => !Handle(a,b,service,owner) }) return;
                 a.Time+=b.Spent;
                 a.Ticks=Math.Max(1,(int)(a.Time*4));

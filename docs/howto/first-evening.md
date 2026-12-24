@@ -11,8 +11,9 @@ server to found a village, or set `Founders` to `everyone`.
 ## 1. Found the village
 
 Go to open ground that is not steep, with trees not far away. It does not have to be level. Land that you have claimed is fine, and so is a claim where you may build.
-Stand where the middle of the village should be and enter `/villagepact found Dale`, with a name of one word. The village
-reaches 48 blocks from there in every direction.
+Stand where the middle of the village should be and enter `/villagepact found Dale`. The name can have several words, up to
+30 letters. Without a name the village gets one that suits the land, such as Heronford or Upper Oakshaw. It reaches 48
+blocks from there in every direction.
 
 It cannot be moved. The next village can begin anywhere else, with its middle at least 128 blocks away from this one.
 
@@ -55,6 +56,8 @@ From then on they [find work themselves](own-work.md) and sleep in their bed at 
 | `/villagepact newcomer call cook` | Have somebody come now. Only for admins. Without a trade it is the next one that the hiring board looks for, or else the one that the village lacks |
 
 You can also say whom you want, down to what they are like, with a [hiring board](hiring-board.md).
+
+Somewhere there are [camps](camps.md) of people who live by themselves already. They do not come to be hired.
 
 `Newcomers`, `MostVillagers` and `MostVillages` in [`ModConfig/villagers.json`](server.md#put-it-on) say the same for the whole server.
 
