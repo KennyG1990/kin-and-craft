@@ -39,8 +39,9 @@ namespace VillageSample
         internal bool Drawable => Alive && Properties?.Client?.Renderer != null;
 
         // The village keeps these. The window of a player only sees what the villager carries along.
-        internal void Settled(string patron, string home, string workplace)
+        internal void Settled(string village, string patron, string home, string workplace)
         {
+            Write("village", village);
             Write("patron", patron == null ? "" : Mark(patron, Read("identity")));
             Write("home", home);
             Write("workplace", workplace);

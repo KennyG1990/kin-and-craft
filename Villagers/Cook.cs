@@ -105,7 +105,7 @@ namespace VillageSample
                     ReferenceEquals(World.GetEntityById(EntityId), this) && ReferenceEquals(b.Pack, Carrier().Inventory),
                     "Inspect interrupted cook order");
                 var owner = Founder.Beside(this,a.Owner);
-                VerifyCook(HasPermit(Membership.For((ICoreServerAPI)Api)?.Permit(this, a.Owner, "cook")),
+                VerifyCook(HasPermit(OurVillage?.Permit(this, a.Owner, "cook")),
                     "Cooking agreement ended");
                 if (a.Intent == null)
                 {

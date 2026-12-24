@@ -25,7 +25,7 @@ namespace VillageSample
     {
         void SurveyTrade(Execution a,IPlayer owner,string[] sites,System.Func<string,BlockPos> resolve)
         {
-            var service=Membership.For((ICoreServerAPI)Api);
+            var service=OurVillage;
             var grant=service.WorkGrant(this,owner);
             var head=grant.Terms.Bed;
             var locations=sites.ToDictionary(s=>s,resolve);
@@ -96,7 +96,7 @@ namespace VillageSample
         bool BedStep(Execution a,IPlayer owner,float dt)
         {
             if (a.Intent.Target!="bed") return false;
-            var service=Membership.For((ICoreServerAPI)Api);
+            var service=OurVillage;
             var grant=service.WorkGrant(this,owner);
             var survey=a.Engine.Survey;
             var head=grant.Terms.Bed;

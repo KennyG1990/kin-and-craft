@@ -21,8 +21,9 @@ Several players can use one village. This guide is for whoever runs the server o
    | --- | --- |
    | `Enabled` | `false`: villagers stand still, and nobody can found a village. What is there stays. |
    | `Founders` | Who can found the village: `admins` (everybody with the privilege `controlserver`), or `everyone`. |
+   | `MostVillages` | How many villages there can be. `8` at first. Everybody but an admin can found one. |
    | `Newcomers` | `true`: people come to the village on foot and look for a home. `false`: nobody comes by themselves. |
-   | `MostVillagers` | How many villagers there can be, with those who wait to be hired. `20` at first. Fewer cost the server less. |
+   | `MostVillagers` | How many villagers there can be in all villages together, with those who wait to be hired. `20` at first. Fewer cost the server less. |
 
    The settings count from the next start.
 
@@ -39,6 +40,8 @@ join, and `server-main.log` says why.
 | Talk with villagers, see the village window and the buildings | yes | yes | yes |
 | Hire, send away, give work, ask for houses, name rooms | | yes | yes |
 | Choose helpers | | | yes |
+
+What a player types or opens is about the village where they stand. Further away it is the closest one that is theirs.
 
 The founder types `/villagepact helper add <name>` and `/villagepact helper remove <name>`. `/villagepact helper` shows who
 helps. The other player must have been on this server before.

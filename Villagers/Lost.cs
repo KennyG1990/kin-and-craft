@@ -16,7 +16,7 @@ namespace VillageSample
     // The village keeps a copy of everybody who lives there, and brings them back.
     internal sealed partial class Membership
     {
-        const string PeopleKey="villagersample:people";
+        string PeopleKey => Kept("people");
         const int Settled=5; // How often the village looks, about once a second, before it takes somebody for lost.
         Dictionary<string,Kept> people;
         readonly Dictionary<string,int> missing=new(); // Who has not been seen since the world opened, and how often the village looked.
@@ -35,7 +35,7 @@ namespace VillageSample
             }
         }
 
-        bool LivesHere(string id) => id!="" && Read()?.History.Any(g=>g.Terms.Person==id && !g.Released && (g.AwaitingReceipt || Hour<g.Terms.Ends))==true;
+        internal bool LivesHere(string id) => id!="" && Known()?.History.Any(g=>g.Terms.Person==id && !g.Released && (g.AwaitingReceipt || Hour<g.Terms.Ends))==true;
 
         // Just before the game saves, and when the land that they are on is put away.
         internal void KeepCopy(Resident person)
@@ -122,7 +122,7 @@ namespace VillageSample
             if (Api is Vintagestory.API.Server.ICoreServerAPI server && Read("identity")!="")
                 try
                 {
-                    var village=Membership.For(server);
+                    var village=OurVillage;
                     if (despawn?.Reason is EnumDespawnReason.Unload or EnumDespawnReason.Disconnect) village?.KeepCopy(this);
                     else village?.Died(this); // Whoever is taken out of the world by a command is gone, and nobody counts them any more.
                 }

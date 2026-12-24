@@ -139,7 +139,7 @@ namespace VillageSample
             var r=recovery??=new Recovery();
             // Nobody can end the break of someone whose agreement is over.
             if (WatchedAttributes.GetBool(Key+"paused") &&
-                Membership.For((ICoreServerAPI)Api)?.Ended(this,Attributes.GetString(Key+"ticket"))==true)
+                OurVillage?.Ended(this,Attributes.GetString(Key+"ticket"))==true)
                 WatchedAttributes.SetBool(Key+"paused",false);
             bool paused=WatchedAttributes.GetBool(Key+"paused");
             if (!r.Active)
@@ -199,7 +199,7 @@ namespace VillageSample
                 EndOrder(note,"order returned",$"I could not {(note.Whose!=null ? "fetch it" : "finish the order")}. {Sentence(r.Why)}".TrimEnd());
                 return;
             }
-            var service=Membership.For((ICoreServerAPI)Api);
+            var service=OurVillage;
             var owner=Founder.Beside(this,Attributes.GetString(Key+"owner"));
             if (service==null || owner==null || !InVillageWorld() || !Society.Installed ||
                 note.Places.Values.Any(p=>World.BlockAccessor.GetChunkAtBlockPos(Block(p))==null))
@@ -351,11 +351,11 @@ namespace VillageSample
         {
             var api=(ICoreServerAPI)Api;
             var taken=api.World.LoadedEntities.Values.OfType<Resident>().Where(o=>!ReferenceEquals(o,this) && o.Alive)
-                .SelectMany(o=>o.HeldPlaces()).Concat((Membership.For(api)?.Others(Read("identity")) ?? new()).Keys.Select(Block)).ToHashSet();
+                .SelectMany(o=>o.HeldPlaces()).Concat((OurVillage?.Others(Read("identity")) ?? new()).Keys.Select(Block)).ToHashSet();
             var own=new[] {note.Home(carried,SmithCode(goods))?.Site,"store"}.Where(s=>s!=null).Select(s=>Block(note.Places[s]));
             var others=SettlementScan.Stations(api,Spot(Pos.AsBlockPos)).Where(s=>s.Entity is BlockEntityGenericTypedContainer)
                 .Select(s=>s.At.Copy()).Where(p=>!taken.Contains(p)).OrderBy(p=>Pos.SquareDistanceTo(p.X+.5,p.Y,p.Z+.5));
-            return own.Concat(others).FirstOrDefault(p=>!r.Skipped.Contains(p) && Membership.For(api)?.KeptOut(Spot(p))!=true &&
+            return own.Concat(others).FirstOrDefault(p=>!r.Skipped.Contains(p) && OurVillage?.KeptOut(Spot(p))!=true &&
                 Shelf(note,p,owner,carried,goods)!=null);
         }
     }

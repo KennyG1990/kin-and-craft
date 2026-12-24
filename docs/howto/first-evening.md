@@ -14,7 +14,7 @@ Go to open, level ground with trees not far away. Land that you have claimed is 
 Stand where the middle of the village should be and enter `/villagepact found Dale`, with a name of one word. The village
 reaches 48 blocks from there in every direction.
 
-A world has one village so far, and it cannot be moved.
+It cannot be moved. The next village can begin anywhere else, with its middle at least 128 blocks away from this one.
 
 ## 2. Wait for the first visitor
 
@@ -54,7 +54,7 @@ From then on they [find work themselves](own-work.md) and sleep in their bed at 
 | `/villagepact newcomer off` | Take nobody new. `on` changes it back |
 | `/villagepact newcomer call cook` | Have somebody come now. Only for admins. Without a trade it is the one that the village lacks |
 
-`Newcomers` and `MostVillagers` in [`ModConfig/villagers.json`](server.md#put-it-on) say the same for the whole server.
+`Newcomers`, `MostVillagers` and `MostVillages` in [`ModConfig/villagers.json`](server.md#put-it-on) say the same for the whole server.
 
 Nobody comes at night, while no player is within 128 blocks, or where there is no way on foot to the middle.
 

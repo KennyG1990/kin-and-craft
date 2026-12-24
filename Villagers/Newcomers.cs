@@ -12,7 +12,7 @@ namespace VillageSample
     // #276. People walk up to a village and look for a home. They stroll about until somebody hires them, or go on after some days.
     internal sealed partial class Membership
     {
-        const string ArrivalsKey="villagersample:arrivals";
+        string ArrivalsKey => Kept("arrivals");
         const int InSightOf=128; // A player has to be this close to the middle.
         Arrivals arrivals;
         bool noWay; // The last one found no way to the middle.
@@ -38,6 +38,11 @@ namespace VillageSample
         double Day => Math.Max(1.0,api.World.Calendar.HoursPerDay);
         Grant[] Members(Register v) => v.History.Where(g=>!g.Released && (g.AwaitingReceipt || Hour<g.Terms.Ends)).DistinctBy(g=>g.Terms.Person).ToArray();
 
+        // Who lives here and who waits, and the same for the whole world.
+        internal int Folk => Read() is { } v ? Members(v).Length+Coming.Waiting.Length : 0;
+        int Everybody => Villages.Of(api)?.People ?? Folk;
+        internal bool Awaits(string id) => id!="" && Known()!=null && Coming.Waiting.Any(g=>g.Person==id);
+
         // Each second.
         internal void WatchArrivals()
         {
@@ -46,7 +51,7 @@ namespace VillageSample
             var now=Coming;
             foreach (var guest in now.Waiting)
                 if (members.Any(g=>g.Terms.Person==guest.Person)) now=now.Without(guest.Person,Hour,Day,members.Length);
-            var here=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r.Alive && r.Read("came")!="").ToArray();
+            var here=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r.Alive && r.Read("came")!="" && Ours(r)).ToArray();
             // Whoever came by themselves and was sent away again waits as before, but not for long.
             foreach (var who in here)
                 if (who.Read("identity") is var id && members.All(g=>g.Terms.Person!=id) && now.Waiting.All(g=>g.Person!=id))
@@ -60,7 +65,7 @@ namespace VillageSample
                 if (who==null) { if (Arrivals.Leaves(guest,Hour-Day,Day)) Coming=Coming.Without(guest.Person,Hour,Day,members.Length); }
                 else if (MayGo(who)) GoOn(v,who);
             }
-            if (Settings.Now.Newcomers && Coming.Due(Hour,Day,members.Length+Coming.Waiting.Length,Settings.Now.MostVillagers) && Somebody(v))
+            if (Settings.Now.Newcomers && Coming.Due(Hour,Day,Everybody,Settings.Now.MostVillagers) && Somebody(v))
             {
                 Coming=Coming with {Next=Hour+1}; // Whatever goes wrong is not tried again each second.
                 Arrive(v,Arrivals.Lacks(members.Select(g=>g.Terms.Duty)));
@@ -129,7 +134,7 @@ namespace VillageSample
         // newcomer: who waits. newcomer on, newcomer off: whether anybody comes. newcomer call [trade]: an admin does not want to wait.
         string NewcomerCommand(IPlayer who,Register v,string[] words)
         {
-            int people=Members(v).Length+Coming.Waiting.Length;
+            int people=Everybody;
             var waiting=Coming.Waiting.Where(g=>!LivesHere(g.Person)).ToArray(); // Whoever was hired a moment ago is still on the list.
             if (words.Length==1)
                 return waiting.Length>0 ? "Looking for a home in "+v.Name+": "+string.Join(", ",waiting.Select(g=>$"{g.Name} ({Duties.Role(g.Duty) ?? "no trade"})"))+"." :
@@ -188,7 +193,7 @@ namespace VillageSample
         }
 
         // Whether they came by themselves and do not live here yet.
-        bool Guest => Read("came")!="" && Read("job") is "" or "done" && Membership.For((ICoreServerAPI)Api)?.Lodging(this)==null;
+        bool Guest => Read("came")!="" && Read("job") is "" or "done" && OurVillage?.Lodging(this)==null;
         BlockPos Meeting => Read("came").Split(',') is { Length: 3 } at && int.TryParse(at[0],out int x) && int.TryParse(at[1],out int y) && int.TryParse(at[2],out int z) ? new BlockPos(x,y,z,Pos.Dimension) : null;
 
         // Where somebody goes who has just come, or who finds nothing to look at.

@@ -16,7 +16,7 @@ namespace VillageTestSite
         const BindingFlags any = BindingFlags.Static | BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
 
         static object Village(ICoreServerAPI api) =>
-            AppDomain.CurrentDomain.GetAssemblies().SelectMany(a => a.GetTypes()).Last(t => t.FullName == "VillageSample.Membership").GetMethod("For", any).Invoke(null, new object[] { api });
+            Forms.Village(api);
 
         // The world of the trials has bare soil. Grass grows on it around the player, and on it some tall grass.
         internal static TextCommandResult Lawn(IWorldAccessor world, IPlayer player)

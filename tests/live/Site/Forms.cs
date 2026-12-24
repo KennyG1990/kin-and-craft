@@ -56,12 +56,19 @@ namespace VillageTestSite
         }
 
         // The furniture that a house still needs, as a player finds it in the creative inventory.
+        // #278. The village that these trials are about: the first one of the world.
+        internal static object Village(ICoreServerAPI api)
+        {
+            var villages = AppDomain.CurrentDomain.GetAssemblies().SelectMany(a => a.GetTypes()).Last(t => t.FullName == "VillageSample.Villages");
+            return ((IEnumerable)villages.GetProperty("Founded", any).GetValue(villages.GetMethod("Of", any, new[] { typeof(ICoreServerAPI) }).Invoke(null, new object[] { api }))).Cast<object>().First();
+        }
+
         internal static (string Code, int Count)[] Lacking(ICoreServerAPI api)
         {
             var mod = AppDomain.CurrentDomain.GetAssemblies().SelectMany(a => a.GetTypes()).Last(t => t.FullName == "VillageSample.Membership");
             Type Of(string name) => mod.Assembly.GetType("VillageSample." + name);
             object Get(object of, string name) => of.GetType().GetProperty(name, any).GetValue(of);
-            var village = mod.GetMethod("For", any).Invoke(null, new object[] { api });
+            var village = Village(api);
             var houses = (Array)Get(mod.GetMethod("Read", any, Type.EmptyTypes).Invoke(village, null), "Buildings");
             var fits = Of("Material").GetMethod("Fits", any);
             bool Fits(string role, string code) => (bool)fits.Invoke(null, new object[] { role, code });
@@ -81,7 +88,7 @@ namespace VillageTestSite
         internal static TextCommandResult Steps(ICoreServerAPI api)
         {
             var mod = AppDomain.CurrentDomain.GetAssemblies().SelectMany(a => a.GetTypes()).Last(t => t.FullName == "VillageSample.Membership");
-            var village = mod.GetMethod("For", any).Invoke(null, new object[] { api });
+            var village = Village(api);
             Type Of(string name) => mod.Assembly.GetType("VillageSample." + name);
             var register = mod.GetMethod("Read", any, Type.EmptyTypes).Invoke(village, null);
             var houses = (Array)Of("Register").GetProperty("Buildings").GetValue(register) ?? Array.CreateInstance(Of("Building"), 0);

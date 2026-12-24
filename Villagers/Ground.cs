@@ -76,11 +76,11 @@ namespace VillageSample
             float level=ground.Feet(start);
             if (float.IsNaN(level)) level=(float)Pos.Y; // In a doorway, for example.
             var ends=places.Append(from).ToArray();
-            var centre=Membership.For((ICoreServerAPI)Api)?.Centre;
+            var centre=OurVillage?.Centre;
             if (!ends.All(p=>SettlementLogic.InBounds(centre,p.dimension,p.X,p.Y,p.Z))) centre=null;
             var (west,east,north,south)=(ends.Min(p=>p.X)-margin,ends.Max(p=>p.X)+margin,ends.Min(p=>p.Z)-margin,ends.Max(p=>p.Z)+margin);
             // A path is worth a way that is a little longer.
-            var paths=Membership.For((ICoreServerAPI)Api)?.Paths; int rough=paths?.Count>0 ? 3 : 0;
+            var paths=OurVillage?.Paths; int rough=paths?.Count>0 ? 3 : 0;
             int Rough(Cell c) => rough==0 || paths.ContainsKey((c.X,c.Z)) ? 0 : rough;
             bool Inside(Cell c) => centre!=null ? SettlementLogic.InBounds(centre,from.dimension,c.X,c.Y,c.Z) :
                 c.X>=west && c.X<=east && c.Z>=north && c.Z<=south;
@@ -161,7 +161,7 @@ namespace VillageSample
 
         // The game's search knows nothing of the paths of a village. Where there are some, the way that was found here comes
         // first, then that search, and after another miss this way again.
-        bool OwnWay(int missed) => Membership.For((ICoreServerAPI)Api)?.Paths.Count>0 ? missed!=1 : missed>0;
+        bool OwnWay(int missed) => OurVillage?.Paths.Count>0 ? missed!=1 : missed>0;
 
         // The game's search may repeatedly aim through a corner where two solid blocks meet, and gives up on
         // long ways. After a miss, walk from corner to corner of a way that was found here.

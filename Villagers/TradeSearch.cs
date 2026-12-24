@@ -64,10 +64,10 @@ namespace VillageSample
             var api=(ICoreServerAPI)Api;
             var running=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>!ReferenceEquals(r,this) && r.Alive)
                 .SelectMany(r=>r.HeldPlaces()).Select(Spot).ToHashSet();
-            var others=Membership.For(api)?.Others(Read("identity")) ?? new();
+            var others=OurVillage?.Others(Read("identity")) ?? new();
             var floor=SurveyFloor(owner,centre);
             // #219. The player says which rooms are for what, and which are for nobody.
-            var village=Membership.For(api);
+            var village=OurVillage;
             string duty=trade.Kind switch { "anvil"=>"smith","pit"=>"potter","bloomery" or "spent"=>"glass","firepit"=>"cook","oven"=>"baker","tree"=>"arborist",_=>"" };
             Membership.Wish Said(BlockPos p,bool chest=false) => village?.Wanted(new(p.X,p.Y,p.Z),duty,chest) ?? default;
             int Rank(BlockPos p,bool chest=false) => Said(p,chest) switch { Membership.Wish.Better=>-1,Membership.Wish.Closed=>1,_=>0 };

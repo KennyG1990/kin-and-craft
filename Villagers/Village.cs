@@ -51,7 +51,7 @@ namespace VillageSample
             if (server != null && !ended)
             {
                 ended = true;
-                Membership.RetireDay(server);
+                Villages.Retire(server);
                 // On quit the game disposes mods before its final save. Let work in flight finish, record
                 // it now, and stay subscribed so that save has it whichever comes first.
                 var ending = System.Threading.Tasks.Task.Run(Society.ResidentClock.Release);
@@ -106,26 +106,34 @@ namespace VillageSample
 
         // #214. The village looks at its buildings when a block changes.
         long mapTick;
-        void Changed(Vec3i chunk, IWorldChunk _, EnumChunkDirtyReason reason) => village?.BlocksChanged(chunk, reason);
-        Membership village; // Blocks also change while a world opens or closes, so this only knows one that is open.
+        void Changed(Vec3i chunk, IWorldChunk _, EnumChunkDirtyReason reason) { foreach (var village in villages) village.BlocksChanged(chunk, reason); }
+        Membership[] villages = Array.Empty<Membership>(); // Blocks also change while a world opens or closes, so this only knows those of one that is open.
         void Look()
         {
             // The game asks again at once after an error, and ends after too many of them.
             try
             {
-                village = Membership.For(server);
-                if (village == null) return;
-                village.LookAtBuildings();
-                village.WatchHomes();
-                village.WatchPaths();
-                village.LookForLost();
+                if (Villages.Of(server) is not { } all) { villages = Array.Empty<Membership>(); return; }
+                villages = all.Founded.ToArray();
                 // Whoever is still on their way into the world has no more than a name.
                 foreach (var player in server.World.AllOnlinePlayers.OfType<IServerPlayer>())
                     if (player.ConnectionState == EnumClientState.Playing && player.Entity is { } entity) MapChannel.On(entity);
             }
-            catch (Exception e) { server.Logger.Warning("The village could not look at its buildings: {0}", e.ToString()); }
-            try { village?.WatchArrivals(); }
-            catch (Exception e) { server.Logger.Warning("Nobody could come to the village: {0}", e.ToString()); }
+            catch (Exception e) { server.Logger.Warning("The villages cannot be looked at: {0}", e.ToString()); }
+            // What goes wrong in one of them does not hold up the others.
+            foreach (var village in villages)
+            {
+                try
+                {
+                    village.LookAtBuildings();
+                    village.WatchHomes();
+                    village.WatchPaths();
+                    village.LookForLost();
+                }
+                catch (Exception e) { server.Logger.Warning("The village could not look at its buildings: {0}", e.ToString()); }
+                try { village.WatchArrivals(); }
+                catch (Exception e) { server.Logger.Warning("Nobody could come to the village: {0}", e.ToString()); }
+            }
         }
 
         const string RecordKey = "villagersample:simulation";
@@ -162,8 +170,9 @@ namespace VillageSample
         {
             var save = server.WorldManager.SaveGame;
             if (!Membership.Allowed(save)) return;
-            try { Membership.For(server)?.KeepCopies(); }
-            catch (Exception e) { server.Logger.Error("Could not keep copies of the villagers with this save. {0}", e); }
+            foreach (var village in Villages.Of(server).Founded)
+                try { village.KeepCopies(); }
+                catch (Exception e) { server.Logger.Error("Could not keep copies of the villagers with this save. {0}", e); }
             try
             {
                 if (Society.ResidentClock.Mark(save.SavegameIdentifier, out var content) is not { } mark) return;
@@ -201,7 +210,7 @@ namespace VillageSample
                 ? $"No resident with ID {id} within twelve blocks."
                 : "Stand within twelve blocks of exactly one willing miller or add the resident ID from the Outliner.");
             var worker = workers.Single();
-            var authority = Membership.For(api);
+            var authority = worker.OurVillage;
             string duty = action == "send" && player.CurrentBlockSelection?.Position is BlockPos site &&
                 Resident.Basket(world,site,player)!=null ? "workshop" :
                 action is "assign" or "send" ? "mill" : worker.Read("assignedDuty");

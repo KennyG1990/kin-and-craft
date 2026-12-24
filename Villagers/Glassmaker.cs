@@ -158,7 +158,7 @@ namespace VillageSample
                     ReferenceEquals(World.GetEntityById(EntityId), this) && ReferenceEquals(b.Pack, Carrier().Inventory),
                     "Inspect interrupted glassmaker order");
                 var owner = Founder.Beside(this,a.Owner);
-                VerifyGlass(HasPermit(Membership.For((ICoreServerAPI)Api)?.Permit(this, a.Owner, "glass")),
+                VerifyGlass(HasPermit(OurVillage?.Permit(this, a.Owner, "glass")),
                     "Glassmaking agreement ended");
                 if (a.Intent == null)
                 {

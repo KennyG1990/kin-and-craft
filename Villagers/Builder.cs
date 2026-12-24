@@ -105,7 +105,7 @@ namespace VillageSample
 
         (TradeBatch,BlockPos,string) PlanBuilder(Trade trade,IPlayer owner,Site centre,Chosen chosen)
         {
-            var service=Membership.For((ICoreServerAPI)Api);
+            var service=OurVillage;
             var (house,plan)=service.HouseFor(this);
             var front=service.Front(house,plan);
             chosen["site"]=Spot(front);
@@ -147,7 +147,7 @@ namespace VillageSample
                 VerifyCook(InVillageWorld() && a!=null && b!=null && b.Ticket==Read(b.Duty+"Order") && a.Identity==Read("identity") &&
                     a.WorldId==World.SavegameIdentifier && ReferenceEquals(World.GetEntityById(EntityId),this) && ReferenceEquals(b.Pack,Carrier().Inventory),
                     "Inspect interrupted building order");
-                var service=Membership.For((ICoreServerAPI)Api);
+                var service=OurVillage;
                 var owner=Founder.Beside(this,a.Owner);
                 VerifyCook(HasPermit(service?.Permit(this,a.Owner,b.Duty)),"Building agreement ended");
                 if (a.Intent==null)

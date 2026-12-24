@@ -16,8 +16,9 @@ namespace VillageSample
     // or watched attributes. Pending decisions retain the exact live entity and player.
     internal sealed partial class Membership
     {
-        const string Key = "villagersample:membership";
-        static readonly ConditionalWeakTable<ISaveGame, Membership> open = new();
+        readonly int number; // Of this village, from nought.
+        string Kept(string what, string mod = "villagersample:") => number == 0 ? mod + what : $"{mod}{what}:{number}";
+        string Key => Kept("membership");
         readonly ICoreServerAPI api;
         readonly ISaveGame save;
         byte[] observed;
@@ -93,23 +94,14 @@ namespace VillageSample
             },"village-admission");
         }
 
-        internal static Membership For(ICoreServerAPI api)
-        {
-            var game = api.WorldManager.SaveGame;
-            return Allowed(game) ? open.GetValue(game, key => new Membership(api, key)) : null;
-        }
-
         internal static bool Allowed(ISaveGame game) => Settings.Here(game);
 
-        Membership(ICoreServerAPI api, ISaveGame game)
+        internal Membership(ICoreServerAPI api, ISaveGame game, int number)
         {
             this.api = api;
             save = game;
-            api.ChatCommands.Create("villagepact").RequiresPlayer().RequiresPrivilege(Privilege.chat)
-                .WithDescription("Found a settlement, select a bed, offer terms, review or confirm.")
-                .WithArgs(api.ChatCommands.Parsers.OptionalAll("action"))
-                .HandleWith(args => Command(args.Caller.Player, (string)args[0] ?? ""));
-            RestoreDay();
+            this.number = number;
+            MapRevision = number * 1000000 + 1; // No answer about one village is mistaken for one about another.
         }
 
         double Hour => api.World.Calendar.TotalHours;
@@ -121,7 +113,14 @@ namespace VillageSample
         static Site Place(BlockPos p) => new Site(p.X, p.Y, p.Z, p.dimension);
 
         // The middle of the village, once there is one.
-        internal Site Centre { get { try { return Read()?.Centre; } catch (Exception) { return null; } } }
+        internal Site Centre => Known()?.Centre;
+        internal string Title => Known()?.Name;
+        internal string Mark => Known()?.Id;
+        bool Ours(Resident who) => ReferenceEquals(who.OurVillage, this);
+        internal string Begun => Known()?.Owner; // By whom.
+        // A record that cannot be read is no free place for another village.
+        internal bool Unfounded => save.GetData(Key) == null;
+        Register Known() { try { return Read(); } catch (Exception) { return null; } }
 
         Register Read()
         {
@@ -139,6 +138,7 @@ namespace VillageSample
             var bytes = JsonSerializer.SerializeToUtf8Bytes(next);
             Register.Decode(bytes, save.SavegameIdentifier);
             if (!ReferenceEquals(Read(), before)) throw new InvalidOperationException("Village changed. Review again.");
+            if (before==null) Villages.Of(api)?.Begins(this);
             save.StoreData(Key, bytes);
             // #254. Said once in the life of a world, before there is anything to lose.
             if (before==null) Listener(next)?.SendLocalisedMessage(GlobalConstants.GeneralChatGroup,"villagersample:keep-a-copy");
@@ -317,11 +317,11 @@ namespace VillageSample
         static string OrderOf(string word) => word switch { "hammer"=>"smith", "timber"=>"arborist", "build"=>"builder",
             "potter" or "glass" or "cook" or "baker"=>word, _=>null };
 
-        TextCommandResult Command(IPlayer who, string text)
+        internal TextCommandResult Command(IPlayer who, string text)
         {
             try
             {
-                if (!ReferenceEquals(For(api), this) || who?.Entity?.Alive != true ||
+                if (Villages.Of(api)?.Has(this) != true || who?.Entity?.Alive != true ||
                     string.IsNullOrWhiteSpace(who.PlayerUID) || !ReferenceEquals(api.World.PlayerByUid(who.PlayerUID), who))
                     return TextCommandResult.Error("Village session unavailable.");
                 return TextCommandResult.Success(Handle(who, text.Split(' ', StringSplitOptions.RemoveEmptyEntries)));
@@ -330,9 +330,11 @@ namespace VillageSample
             catch (Exception ex)
             {
                 api.Logger.Warning("Village agreement suspended: {0}", ex.GetType().Name);
-                return TextCommandResult.Error("Village data unavailable. Review the save before continuing.");
+                return TextCommandResult.Error(Unread);
             }
         }
+
+        internal const string Unread = "Village data unavailable. Review the save before continuing.";
 
         static void Require(bool ok, string message)
         {
@@ -435,22 +437,23 @@ namespace VillageSample
             Math.Abs(p.X-v.Centre.X) <= 48 && Math.Abs(p.Z-v.Centre.Z) <= 48 && Math.Abs(p.Y-v.Centre.Y) <= 24 &&
             owner.Entity.Pos.SquareDistanceTo(p.X+.5, p.Y, p.Z+.5) <= 25;
 
-        // A village begins where the player stands.
         // Nobody has claimed it, or only this player and those who let them build there. An admin in creative mode is no exception.
         // The game answers null where it knows of no claims.
         bool Free(BlockPos p, IPlayer who) => api.World.Claims.Get(p)?.All(c => who != null && c.TestPlayerAccess(who, EnumBlockAccessFlags.BuildOrBreak)
             is EnumPlayerAccessResult.OkOwner or EnumPlayerAccessResult.OkGroup or EnumPlayerAccessResult.OkGrantedPlayer or EnumPlayerAccessResult.OkGrantedGroup) != false;
 
+        // A village begins where the player stands.
         Register Founding(IPlayer who, string name)
         {
             var p = who.Entity.Pos.AsBlockPos;
+            Require(Settings.MayFound(who), "Only an admin of this server can found a village.");
+            if (Villages.Of(api)?.Refuses(who, Place(p), name) is { } why) throw new InvalidOperationException(why);
             Require(api.World.BlockAccessor.GetChunkAtBlockPos(p) != null &&
                 api.World.BlockAccessor.GetBlock(p.DownCopy()).SideSolid[BlockFacing.UP.Index] &&
                 Free(p,who) && Free(p.DownCopy(),who) &&
                 api.World.Claims.TestAccess(who,p,EnumBlockAccessFlags.BuildOrBreak)==EnumWorldAccessResponse.Granted,
                 "Choose solid ground that nobody else has claimed.");
             Require(name.Length <= 30 && name.All(char.IsLetterOrDigit), "Use a short village name.");
-            Require(Settings.MayFound(who), "Only an admin of this server can found a village.");
             return Register.Found(save.SavegameIdentifier, who.PlayerUID, name, Place(p)).SetLiving(true); // Nobody has to switch village life on.
         }
 
@@ -647,7 +650,7 @@ namespace VillageSample
                 if (!on)
                 {
                     foreach (var r in api.World.LoadedEntities.Values.OfType<Resident>())
-                        if (r.Alive && !r.Assigned && !r.HasDelivery) r.StopAmbient();
+                        if (r.Alive && !r.Assigned && !r.HasDelivery && Ours(r)) r.StopAmbient();
                 }
                 return $"Village life {(on ? "on" : "off")} for {v.Name}.";
             }
@@ -670,6 +673,7 @@ namespace VillageSample
                 var r = api.World.GetEntityById(id) as Resident;
                 Require(Near(who,r) && !r.Assigned && !r.Settling && v.Active(r.Read("identity"),Hour)==null,
                     "Resident unavailable or already a member.");
+                Require(Villages.Of(api)?.Elsewhere(r.Read("identity"),this) != true, "This resident lives in another village.");
                 Require(Duties.CanOffer(r.Read("trade"),words[2],r.InVillageWorld()) ||
                     (r.Read("trade") is "Miller" or "Botanist" && words[2] is "mill" or "garden" or "workshop"),
                     "This resident cannot take that duty.");
@@ -721,9 +725,11 @@ namespace VillageSample
             if (previous != null)
                 return previous.Current(Hour) ? "Joined previously. Receipt " + ticket : "Closed receipt " + ticket;
             var pnd = pending;
-            Require(pnd != null && pnd.Offer.Ticket == ticket && ReferenceEquals(pnd.Issuer,who) &&
-                pnd.Offer.Revision==v.Revision && Environment.TickCount64 < pnd.Offer.Deadline &&
-                Near(who,pnd.Person) && pnd.Person.Read("identity")==pnd.Offer.Person, "No current matching offer.");
+            Require(pnd != null && pnd.Offer.Ticket == ticket && ReferenceEquals(pnd.Issuer,who), "No current matching offer.");
+            Require(pnd.Offer.Revision==v.Revision, "Somebody joined or left the village since. Make the offer again.");
+            Require(Environment.TickCount64 < pnd.Offer.Deadline, "The offer has run out. Make it again.");
+            Require(Current(pnd.Person) && pnd.Person.Read("identity")==pnd.Offer.Person, "They are not here any more.");
+            Require(Near(who,pnd.Person), $"{pnd.Person.GetName()} is too far away. Go closer.");
             Require(pnd.Decision.IsCompleted, "Decision pending.");
             if (!pnd.Decision.IsCompletedSuccessfully)
             {
@@ -764,6 +770,7 @@ namespace VillageSample
             }
             Require(reviewed == ticket, "Review accepted terms before confirming.");
             Require(!pnd.Person.Assigned && !pnd.Person.Settling, "Resident is busy.");
+            Require(Villages.Of(api)?.Elsewhere(pnd.Person.Read("identity"),this) != true, "This resident lives in another village.");
             var next = v.Confirm(answer, uid, pnd.Person.Read("identity"),ticket,Environment.TickCount64,Hour,Available(v,who,t.Bed));
             if (draft!=null && ReferenceEquals(v,draft))
             {

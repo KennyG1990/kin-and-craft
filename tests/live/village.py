@@ -71,6 +71,7 @@ def overgrow(s, home):
 
 def begin(s, crowd):
     """From now on the village wants one of everything. Nobody is told to make it."""
+    s.command("weather setprecip 0", "")  # In the rain the smiths wait, as weather.py shows.
     s.command("time calendarspeedmul 1", "")
     assert not any(resident(s, one["who"])[1].get("orders") for one in crowd)
     s.command("villagepact keep 1", "The village keeps: arborist 1, baker 1")

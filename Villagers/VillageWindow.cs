@@ -46,9 +46,14 @@ namespace VillageSample
 
         public override string ToggleKeyCombinationCode => Key;
 
-        // The villagers in view who have a home here. The game sends the others only when the player comes closer.
-        IEnumerable<Resident> People() => capi.World.LoadedEntities.Values.OfType<Resident>()
-            .Where(r => r.Alive && r.Read("home") != "").OrderBy(r => r.GetName(), StringComparer.CurrentCulture).ThenBy(r => r.EntityId);
+        // The villagers in view who have a home here. The game sends the others only when the player comes closer. Of two
+        // villages in view it is the one whose people are closer.
+        IEnumerable<Resident> People()
+        {
+            var all = capi.World.LoadedEntities.Values.OfType<Resident>().Where(r => r.Alive && r.Read("home") != "").ToArray();
+            string village = all.MinBy(r => r.Pos.SquareDistanceTo(capi.World.Player.Entity.Pos))?.Read("village");
+            return all.Where(r => r.Read("village") == village).OrderBy(r => r.GetName(), StringComparer.CurrentCulture).ThenBy(r => r.EntityId);
+        }
 
         public override void OnGuiOpened()
         {

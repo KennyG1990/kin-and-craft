@@ -144,7 +144,7 @@ namespace VillageSample
                     ReferenceEquals(World.GetEntityById(EntityId), this) && ReferenceEquals(b.Pack, Carrier().Inventory),
                     "Inspect interrupted arborist order");
                 var owner = Founder.Beside(this,a.Owner);
-                VerifyArborist(HasPermit(Membership.For((ICoreServerAPI)Api)?.Permit(this, a.Owner, "arborist")),
+                VerifyArborist(HasPermit(OurVillage?.Permit(this, a.Owner, "arborist")),
                     "Arborist agreement ended");
                 if (a.Intent == null)
                 {

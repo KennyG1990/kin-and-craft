@@ -153,7 +153,7 @@ namespace VillageSample
                 string id=resident.Read("identity");
                 string Place(Site at)=>Location(new BlockPos(at.X,at.Y,at.Z,at.Dimension));
                 var lodging=v?.Active(id,Hour)?.Terms;
-                resident.Settled(lodging?.Owner,lodging?.Bed is { } bed ? Place(bed)+Called(bed) : "",
+                resident.Settled(lodging==null ? "" : v.Id,lodging?.Owner,lodging?.Bed is { } bed ? Place(bed)+Called(bed) : "",
                     v?.Home(id)?.Sign() is { } sign ? $"{sign.Name} at {Place(sign.At)}{Called(sign.At)}" : "");
                 if (v?.Home(id) is not { } home || !Current(resident) || v.Active(id,Hour)?.Terms is not { } terms ||
                     terms.Duty!=home.Duty || Listener(v) is not { } owner ||

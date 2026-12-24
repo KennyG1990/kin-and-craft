@@ -96,10 +96,10 @@ namespace VillageSample
         internal void AssignDuty(BlockPos pos, IPlayer owner, string duty)
         {
             if (HasDelivery) throw new InvalidOperationException("Finish the current delivery first.");
-            var permit = Membership.For((ICoreServerAPI)Api)?.Permit(this,owner.PlayerUID,duty);
+            var permit = OurVillage?.Permit(this,owner.PlayerUID,duty);
             if (permit == null) throw new InvalidOperationException("Missing work agreement.");
             if (action != null || Read("unsettled") != "") throw new InvalidOperationException("Previous action not settled.");
-            dispatchAt=Duties.Specialist(duty) ? Membership.For((ICoreServerAPI)Api).DispatchAt : 0;
+            dispatchAt=Duties.Specialist(duty) ? OurVillage.DispatchAt : 0;
             StopAmbient();
             Halt();
             Stat("progress", 0);
@@ -118,7 +118,7 @@ namespace VillageSample
         public void Pause(bool pause)
         {
             string duty = OpenOrder?.Duty ?? (Assigned ? Read("job") : null);
-            if (duty == null || !HasPermit(Membership.For((ICoreServerAPI)Api)?.Permit(this,
+            if (duty == null || !HasPermit(OurVillage?.Permit(this,
                     Attributes.GetString(Key+"owner"),duty))) return;
             WatchedAttributes.SetBool(Key + "paused", pause);
             if (pause)
@@ -343,7 +343,7 @@ namespace VillageSample
                 Write("job", "blocked");
                 Write("activity", "Delivery interrupted. Review " + Read("freight") + " before resuming.");
             }
-            var authority = Membership.For((ICoreServerAPI)Api);
+            var authority = OurVillage;
             if (!Alive && authority != null) authority.Died(this);
             // #230. Where they walk, a path grows.
             if (Alive && authority != null && OnGround && Pos.AsBlockPos is var step && !step.Equals(trodden))

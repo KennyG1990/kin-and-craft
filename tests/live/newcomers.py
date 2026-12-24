@@ -20,17 +20,21 @@ MIDDLE = 512000
 
 
 class World(Server):
-    def __init__(self, engine):
-        super().__init__(engine, HOME, PORT)
+    def __init__(self, engine, home=HOME, port=PORT):
+        super().__init__(engine, home, port)
         file = self.data / "serverconfig.json"
         config = json.loads(file.read_text("utf-8-sig"))
         config["WorldConfig"].update(WorldName="A new world", Seed=SEED, PlayStyle="surviveandbuild", PlayStyleLangCode="surviveandbuild-bands", WorldType="standard")
         file.write_text(json.dumps(config, indent=2), "utf-8")
 
-    def meadow(self):
-        """The most level land without water that is close, as a player would choose it."""
+    def start(self):
+        super().start()
+        self.host("peace")
+
+    def meadow(self, east=0):
+        """The most level land without water that is close, or so far to the east, as a player would choose it."""
         best = None
-        for x in range(MIDDLE - 192, MIDDLE + 193, 128):
+        for x in range(MIDDLE + east - 192, MIDDLE + east + 193, 128):
             for z in range(MIDDLE - 192, MIDDLE + 193, 128):
                 self.host(f"load {x - 64},{z - 64} {x + 64},{z + 64}", 180)
                 rows, step = self.host(f"lay {x},{z} 64 4"), 4
@@ -50,8 +54,30 @@ class World(Server):
     def people(self):
         return {p["Name"]: p for p in self.host("people")}
 
-    def told(self, words):
-        return next((h["Say"] for h in self.host("heard " + FOUNDER) if words in (h.get("Say") or "")), None)
+    def told(self, words, who=FOUNDER):
+        return next((h["Say"] for h in self.host("heard " + who) if words in (h.get("Say") or "")), None)
+
+    def hire(self, first, middle, duty, who=FOUNDER):
+        """A bed, and the offer, as the window does it."""
+        bed = (middle[0] + 2, self.host(f"lay {middle[0] + 2},{middle[2] + 2} 0 1")[0][0] + 1, middle[2] + 2)
+        assert self.host("bed " + spot(bed)) == "BlockEntityBed"
+        person = self.people()[first]
+        self.host(f"move {who} {bed[0]},{bed[1]},{bed[2] - 2}", 60)
+        assert self.host(f"look {who} {spot(bed)}") == spot(bed), "The bed is not in sight."
+        self.do("villagepact bed", "Selected bed", who)
+
+        def offered():
+            now = self.people()[first]
+            self.host(f"move {who} {int(now['X'])},{math.ceil(now['Y'])},{int(now['Z']) + 1}", 60)
+            try:
+                return self.do(f"villagepact offer {person['Id']} {duty} stay", "Considering", who)
+            except AssertionError:
+                return None
+        ticket = re.search(r"[0-9a-f]{32}", wait(offered, 60, "an offer"))[0]
+        wait(lambda: "in exchange for" in self.do("villagepact review " + ticket, "", who), 30, "an answer to the offer", 1)
+        self.do("villagepact confirm " + ticket, "Joined", who)
+        wait(lambda: duty in self.do("villagepact roster", "population", who), 30, "them to join", 1)
+        print(f"PASS {first} was hired", flush=True)
 
     def settings(self, **new):
         file = self.data / "ModConfig/villagers.json"
@@ -64,9 +90,9 @@ def far(person, at):
     return math.hypot(person["X"] - at[0] - .5, person["Z"] - at[2] - .5)
 
 
-def arrival(s, middle, known, seconds):
+def arrival(s, middle, known, seconds, who=FOUNDER):
     """Somebody new comes into sight at the edge and walks to the middle."""
-    said = wait(lambda: s.told("looks for a home"), seconds, "somebody to come", 1)
+    said = wait(lambda: s.told("looks for a home", who), seconds, "somebody to come", 1)
     name = said.split(",")[0]
     person = s.people()[name]
     assert name not in known and far(person, middle) >= 8, (said, person)
@@ -113,28 +139,9 @@ def main(engine):
         print("PASS they come through the snow, too", flush=True)
         assert ", a builder, comes to Dale from the " in said, said
 
-        # A bed, and the offer, as the window does it.
-        bed = (middle[0] + 2, s.host(f"lay {middle[0] + 2},{middle[2] + 2} 0 1")[0][0] + 1, middle[2] + 2)
-        assert s.host("bed " + spot(bed)) == "BlockEntityBed"
-        person = s.people()[first]
-        s.host(f"move {FOUNDER} {bed[0]},{bed[1]},{bed[2] - 2}", 60)
         s.do("time calendarspeedmul 0.2", "0.2")
-        assert s.host(f"look {FOUNDER} {spot(bed)}") == spot(bed), "The bed is not in sight."
-        s.do("villagepact bed", "Selected bed")
-
-        def offered():
-            now = s.people()[first]
-            s.host(f"move {FOUNDER} {int(now['X'])},{math.ceil(now['Y'])},{int(now['Z']) + 1}", 60)
-            try:
-                return s.do(f"villagepact offer {person['Id']} builder stay", "Considering")
-            except AssertionError:
-                return None
-        ticket = re.search(r"[0-9a-f]{32}", wait(offered, 60, "an offer"))[0]
-        wait(lambda: "Building" in s.do("villagepact review " + ticket), 30, "an answer to the offer", 1)
-        s.do("villagepact confirm " + ticket, "Joined")
-        wait(lambda: "builder" in s.do("villagepact roster", "population"), 30, "the builder to join", 1)
+        s.hire(first, middle, "builder")
         s.do("villagepact newcomer", "Nobody waits now. Somebody will come in about ")
-        print(f"PASS {first} was hired", flush=True)
 
         s.do("time calendarspeedmul 2", "2")
         second, said, _ = arrival(s, middle, [first], 120)

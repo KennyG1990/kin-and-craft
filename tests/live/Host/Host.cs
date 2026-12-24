@@ -79,6 +79,10 @@ namespace VillageTestHost
                     var target = At(words[2]);
                     guests[words[1]].Player.Entity.TeleportToDouble(target.X + .5, target.Y, target.Z + .5, () => tell("there"));
                     return;
+                case "bring": // id x,y,z. A villager, to land that is loaded.
+                    var place = At(words[2]);
+                    api.World.GetEntityById(long.Parse(words[1])).TeleportToDouble(place.X + .5, place.Y, place.Z + .5, () => tell("there"));
+                    return;
                 case "look": // name x,y,z. They turn their head, and the server finds out what is in front of them.
                     var body = guests[words[1]].Player.Entity;
                     var at = At(words[2]);
@@ -166,6 +170,11 @@ namespace VillageTestHost
                 case "speed": // of the calendar. 1 makes a day of 24 minutes.
                     api.World.Calendar.CalendarSpeedMul = float.Parse(words[1], System.Globalization.CultureInfo.InvariantCulture);
                     tell(api.World.Calendar.CalendarSpeedMul);
+                    return;
+                case "peace": // No creature attacks anybody. A bowtorn killed the player of a trial while they waited (#286).
+                    api.World.Config.SetString("creatureHostility", "off");
+                    foreach (var foe in api.World.LoadedEntities.Values.Where(e => e is not EntityPlayer && e.Properties.Server.SpawnConditions?.Runtime?.Group == "hostile").ToArray()) foe.Die(EnumDespawnReason.Removed);
+                    tell("so be it");
                     return;
                 case "mode": // name mode. Creative or Survival.
                     guests[words[1]].Player.WorldData.CurrentGameMode = Enum.Parse<EnumGameMode>(words[2]);

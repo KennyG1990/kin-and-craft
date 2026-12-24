@@ -274,10 +274,10 @@ namespace VillageSample
             try
             {
                 if (outcome=="completed" && shipment==null && Read("job")=="done")
-                    Membership.For((ICoreServerAPI)Api)?.Report(this,Read("delivery"));
+                    OurVillage?.Report(this,Read("delivery"));
                 else if (outcome=="declined" && full && shipment is { Stage:"deposit" } d &&
                     ValidateShipment(Founder.Beside(this,d.Owner))==null && !d.Destination.Any(s=>s.CanTakeFrom(d.Hand)))
-                    Membership.For((ICoreServerAPI)Api)?.Report(this,d.Order,d.Store);
+                    OurVillage?.Report(this,d.Order,d.Store);
             }
             catch (Exception ex) { World.Logger.Warning("Village delivery report unavailable: {0}",ex.GetType().Name); }
         }
@@ -304,7 +304,7 @@ namespace VillageSample
             var step = a.Intent;
             var owner = Founder.Beside(this,d.Owner);
             if (Read("unsettled")!="" || !Adjacent(d.Mill) || !d.Mill.Equals(a.Site) ||
-                Membership.For((ICoreServerAPI)Api)?.Permit(this,d.Owner,"mill")!=d.Ticket ||
+                OurVillage?.Permit(this,d.Owner,"mill")!=d.Ticket ||
                 ValidateShipment(owner)!=null)
             {
                 Write("unsettled",step.Token);

@@ -165,7 +165,7 @@ namespace VillageSample
         // Why a pit cannot be fired now, or null.
         string KilnBusy(BlockPos pit, IPlayer owner) =>
             !ClearKilnSurround(World, pit, owner) ? "too close to something that burns" :
-            !KilnCoveredForShift(World, pit, Membership.For((ICoreServerAPI)Api)?.Agreement(this)) ?
+            !KilnCoveredForShift(World, pit, OurVillage?.Agreement(this)) ?
                 "open to the rain. A fire that burns overnight needs shelter" :
             !ValidKilnPit(World, pit, owner) ? "locked or not yours to use" : null;
 
@@ -198,7 +198,7 @@ namespace VillageSample
                     ReferenceEquals(World.GetEntityById(EntityId), this) && ReferenceEquals(b.Pack, Carrier().Inventory),
                     "Inspect interrupted potter order");
                 var owner = Founder.Beside(this,a.Owner);
-                VerifyPotter(HasPermit(Membership.For((ICoreServerAPI)Api)?.Permit(this, a.Owner, "potter")),
+                VerifyPotter(HasPermit(OurVillage?.Permit(this, a.Owner, "potter")),
                     "Potter agreement ended");
                 if (a.Intent == null)
                 {

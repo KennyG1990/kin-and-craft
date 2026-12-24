@@ -1,0 +1,117 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using Vintagestory.API.Common;
+using Vintagestory.API.Common.Entities;
+using Vintagestory.API.Server;
+
+namespace VillageSample
+{
+    // #278. The villages of one open world, in the order in which they began. The first keeps its records under the names from
+    // when a world could only have one. At the end there is always one that nobody has founded yet.
+    internal sealed class Villages
+    {
+        const string CountKey="villagersample:villages";
+        // Between two middles. The land of a village reaches 48 blocks, so no two of them ever touch.
+        internal const int Apart=128, Reach=64;
+        static readonly ConditionalWeakTable<ISaveGame,Villages> open=new();
+        readonly ICoreServerAPI api; readonly ISaveGame save;
+        readonly List<Membership> all=new();
+
+        // Null while the mod rests in this world.
+        internal static Villages Of(ICoreServerAPI api)
+        {
+            var game=api.WorldManager.SaveGame;
+            if (!Settings.Here(game)) return null;
+            if (open.TryGetValue(game,out var here)) return here;
+            open.Add(game,here=new(api,game));
+            // A shared day looks at the villagers, and they ask for their village.
+            foreach (var village in here.all) village.RestoreDay();
+            return here;
+        }
+        internal static void Retire(ICoreServerAPI api)
+        {
+            if (api.WorldManager?.SaveGame is { } game && open.TryGetValue(game,out var here) && ReferenceEquals(here.api.World,api.World))
+                foreach (var village in here.all) village.RetireDay();
+        }
+
+        Villages(ICoreServerAPI api,ISaveGame game)
+        {
+            this.api=api; save=game;
+            int count=Math.Max(1,game.GetData<int>(CountKey));
+            for (int n=0;n<count;n++) all.Add(new(api,game,n));
+            api.ChatCommands.Create("villagepact").RequiresPlayer().RequiresPrivilege(Privilege.chat)
+                .WithDescription("Found a settlement, select a bed, offer terms, review or confirm.")
+                .WithArgs(api.ChatCommands.Parsers.OptionalAll("action"))
+                .HandleWith(args=>For(args.Caller.Player,((string)args[0] ?? "").StartsWith("found ",StringComparison.Ordinal)).Command(args.Caller.Player,(string)args[0] ?? ""));
+        }
+
+        internal IEnumerable<Membership> Founded => all.Where(v=>v.Centre!=null);
+        internal bool Has(Membership village) => all.Contains(village);
+        internal Membership With(string id) => string.IsNullOrEmpty(id) ? null : Founded.FirstOrDefault(v=>v.Mark==id);
+        // It has a record that nobody can read. Until somebody looks into that, no other village takes its place.
+        Membership Broken => all.FirstOrDefault(v=>!v.Unfounded && v.Centre==null);
+        // Nobody lives in two villages.
+        internal bool Elsewhere(string id,Membership here) => all.Any(v=>!ReferenceEquals(v,here) && v.LivesHere(id));
+        // The one that begins next.
+        internal Membership Next
+        {
+            get
+            {
+                if (all.FirstOrDefault(v=>v.Unfounded) is { } free) return free;
+                all.Add(new(api,save,all.Count));
+                return all[^1];
+            }
+        }
+        // Before the record of a new one is kept, so that nobody forgets to read it.
+        internal void Begins(Membership village)
+        {
+            int count=all.IndexOf(village)+1;
+            if (count>Math.Max(1,save.GetData<int>(CountKey))) save.StoreData(CountKey,count);
+        }
+
+        static double Far(Site middle,double x,double z) => Math.Max(Math.Abs(middle.X+.5-x),Math.Abs(middle.Z+.5-z));
+        // The village whose land this is, or is close to.
+        internal Membership At(EntityPos at,int reach=Reach) => Founded.Where(v=>v.Centre.Dimension==at.Dimension && Far(v.Centre,at.X,at.Z)<=reach).MinBy(v=>Far(v.Centre,at.X,at.Z));
+
+        // Where somebody lives, or where they came to look for a home. A stranger far from every village could begin the next one.
+        internal Membership Of(Resident who)
+        {
+            string id=who.Read("identity");
+            return all.FirstOrDefault(v=>v.LivesHere(id)) ?? all.FirstOrDefault(v=>v.Awaits(id)) ?? At(who.Pos,Apart) ?? Next;
+        }
+
+        // Whom a player means who is not talking to anybody: the village where they stand, or else the closest one that is theirs.
+        internal Membership For(IPlayer who,bool founding=false)
+        {
+            if (founding || who?.Entity is not { } here) return Next;
+            Membership Close(IEnumerable<Membership> some) => some.OrderBy(v=>v.Centre.Dimension!=here.Pos.Dimension).ThenBy(v=>Far(v.Centre,here.Pos.X,here.Pos.Z)).FirstOrDefault();
+            return At(here.Pos) ?? Close(Founded.Where(v=>v.Manages(who))) ?? Broken ?? Close(Founded) ?? Next;
+        }
+
+        bool Named(string name) => Founded.Any(v=>string.Equals(v.Title,name,StringComparison.OrdinalIgnoreCase));
+        // One that no other village has. The same one again as long as nothing changes, because the player has seen it.
+        internal string Name(string seed) => Enumerable.Range(0,200).Select(n=>TalkReplies.Name(n==0 ? seed : seed+"/"+n)).FirstOrDefault(name=>!Named(name)) ?? TalkReplies.Name(seed);
+
+        // Why no village can begin here, or null.
+        internal string Refuses(IPlayer who,Site middle,string name)
+        {
+            if (Broken!=null) return Membership.Unread;
+            if (Named(name)) return $"There is a village with the name {name} already.";
+            var close=Founded.Where(v=>v.Centre.Dimension==middle.Dimension && Far(v.Centre,middle.X+.5,middle.Z+.5)<Apart).Select(v=>v.Title).FirstOrDefault();
+            if (close!=null) return $"This is too close to {close}. The middles of two villages are at least {Apart} blocks apart.";
+            if (Founded.Count()>=Settings.Now.MostVillages) return Settings.Now.MostVillages==1 ? "This server allows only one village." : $"This server allows no more than {Settings.Now.MostVillages} villages.";
+            return !who.HasPrivilege(Privilege.controlserver) && Founded.Any(v=>v.Begun==who.PlayerUID) ? "You have a village already." : null;
+        }
+
+        // Everybody who lives in some village, and who waits to be hired.
+        internal int People => Founded.Sum(v=>v.Folk);
+    }
+
+    public partial class Resident
+    {
+        // The village that this is about for them. Null while the mod rests in this world.
+        internal Membership OurVillage => Api is ICoreServerAPI server ? Villages.Of(server)?.Of(this) : null;
+    }
+}

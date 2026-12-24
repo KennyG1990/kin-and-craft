@@ -97,7 +97,7 @@ namespace VillageSample
                     a.WorldId==World.SavegameIdentifier && ReferenceEquals(World.GetEntityById(EntityId),this) && ReferenceEquals(b.Pack,Carrier().Inventory),
                     "Inspect interrupted side job");
                 var owner=Founder.Beside(this,a.Owner);
-                VerifyCook(HasPermit(Membership.For((ICoreServerAPI)Api)?.Permit(this,a.Owner,duty)),"Work agreement ended");
+                VerifyCook(HasPermit(OurVillage?.Permit(this,a.Owner,duty)),"Work agreement ended");
                 if (a.Intent==null)
                 {
                     if (a.Choice==null)

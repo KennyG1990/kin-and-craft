@@ -10,7 +10,8 @@ Put down a bed. Leave room to stand beside its head. Then talk to a villager and
 The village begins as soon as you both agree. Its middle is where you stood when you asked, on solid ground that nobody
 else has claimed. Its name comes from the world, so the same world always gives the same one.
 
-A world has one village, and it cannot be moved. So ask in the place where you want it.
+A village cannot be moved, so ask in the place where you want it. The middles of two villages are at least 128 blocks
+apart. Somebody whom you meet that far from every village can begin the next one with you.
 
 ## Hire somebody
 

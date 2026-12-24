@@ -24,7 +24,7 @@ namespace VillageSample.Library
         }
 
         static Ways From(System.Func<Cell,Fill> fill,IEnumerable<Piece> doors,Cell start,(int,int,int,int) edge) =>
-            Check.Walk(fill,doors.Where(d=>d.Role=="door").Select(d=>(d.At,d.Side)),start,edge);
+            Check.Walk(fill,doors.Where(d=>d.Opens).Select(d=>(d.At,d.Side)),start,edge);
         static Fill Flat(Cell c) => c.Y<0 ? new(false,1) : new(true,float.NaN);
 
         // Two steps before a door to the outside. A plan of today takes the first door that it finds.
@@ -74,7 +74,7 @@ namespace VillageSample.Library
                 {
                     missing=house.InOrder(plan).Where(p=>!stands.Contains(p)).ToArray();
                     var usable=Load.Usable(missing,p=>Load.For(p,pack,house.Used)!=null).Take(12).ToArray();
-                    var work=new Construction(Now,(f,more,from)=>Around(f,stands.Where(p=>p.Role=="door").Concat(more),from));
+                    var work=new Construction(Now,(f,more,from)=>Around(f,stands.Where(p=>p.Opens).Concat(more),from));
                     // The blocks to stand on, as in Resident.Raise.
                     var due=Footholds.Due(house.Order,plan,missing);
                     if (steps.Keys.Except(due).ToArray() is {Length: >0} away && work.Take(me,away,exit) is { } off)
@@ -173,7 +173,7 @@ namespace VillageSample.Library
                 var cells=new Dictionary<Cell,Fill>();
                 foreach (var p in old) foreach (var c in P(p).Takes()) cells[c]=Construction.Put(P(p));
                 Fill Now(Cell c) => cells.TryGetValue(c,out var f) ? f : Flat(c);
-                var doors=old.Where(p=>p.Role=="door").Select(P).ToArray();
+                var doors=old.Where(p=>p.Role is "door" or "gate").Select(P).ToArray();
                 Ways Through(System.Func<Cell,Fill> f,IEnumerable<Piece> also,Cell s) => From(f,doors.Concat(also),s,edge);
                 // The edge of the old roof that is in the way goes first. What closes the doorway stays.
                 var shut=gone.Where(p=>way.Contains(p.At) || p.Role=="window").ToArray();

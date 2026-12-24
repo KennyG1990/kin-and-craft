@@ -13,7 +13,7 @@ namespace VillageSample
     // Isolated two-miller trial. Only this server callback touches the world.
     internal sealed partial class Membership
     {
-        const string DayKey = "villagersample:day1";
+        string DayKey => Kept("day1");
         sealed record SavedDay(DayPlan Plan, DayMark Mark);
         DayPlan schedule;
         Society.Day day;
@@ -85,7 +85,7 @@ namespace VillageSample
             return "Opening shared day.";
         }
 
-        void RestoreDay()
+        internal void RestoreDay()
         {
             var bytes=save.GetData(DayKey);
             if (bytes==null) return;
@@ -106,24 +106,18 @@ namespace VillageSample
             schedule=plan;
             dayActive=true;
             foreach (var r in api.World.LoadedEntities.Values.OfType<Resident>())
-                if (r.Alive) r.StopAmbient();
+                if (r.Alive && Ours(r)) r.StopAmbient();
             awaitingWorld=mark!=null;
             dayStatus="Opening shared day.";
             opening=Task.Run(()=>Society.Day.Open(plan,roster,hour,mark));
             api.Event.RegisterGameTickListener(DayTick,100);
-            api.Event.ServerRunPhase(EnumServerRunPhase.Shutdown,Retire);
+            api.Event.ServerRunPhase(EnumServerRunPhase.Shutdown,RetireDay);
         }
 
         // #83. A live rebuild disposes the server system without shutting down the
         // world. Look up only this build's existing owner. For() could start a day.
-        internal static void RetireDay(ICoreServerAPI server)
-        {
-            if (server.WorldManager?.SaveGame is { } game && open.TryGetValue(game,out var owner) &&
-                ReferenceEquals(owner.api.World,server.World)) owner.Retire();
-        }
-
         bool retired;
-        void Retire()
+        internal void RetireDay()
         {
             if (retired) return;
             retired=true;
@@ -166,7 +160,7 @@ namespace VillageSample
                     advancing=null;
                 }
                 if (api.Server.CurrentRunPhase!=EnumServerRunPhase.RunGame) return;
-                Require(ReferenceEquals(api.WorldManager.SaveGame,save) && ReferenceEquals(For(api),this),
+                Require(ReferenceEquals(api.WorldManager.SaveGame,save) && Villages.Of(api)?.Has(this)==true,
                     "World changed.");
                 var roster=Read();
                 double hour=Hour;

@@ -32,18 +32,20 @@ namespace VillageSample
         {
             if (what==null && Waiting && api.ElapsedMilliseconds-asked<5000) return;
             Waiting=true; asked=api.ElapsedMilliseconds;
-            api.Network.SendEntityPacket(entity.EntityId,PacketId,JsonSerializer.SerializeToUtf8Bytes(new MapRequest(Reply?.Revision ?? 0,id,what,value)));
+            api.Network.SendEntityPacket(entity.EntityId,PacketId,JsonSerializer.SerializeToUtf8Bytes(new MapRequest(Reply?.Revision ?? 0,id,what,value,Reply?.Id)));
         }
 
         public override void OnReceivedClientPacket(IServerPlayer player,int packetid,byte[] data,ref EnumHandling handled)
         {
             if (packetid!=PacketId) return;
             handled=EnumHandling.PreventSubsequent;
-            if (data==null || data.Length>MostAsked || player.Entity!=entity || entity.Api is not ICoreServerAPI api || Membership.For(api) is not { } village) return;
+            if (data==null || data.Length>MostAsked || player.Entity!=entity || entity.Api is not ICoreServerAPI api || Villages.Of(api)?.For(player) is not { } village) return;
             MapRequest ask;
             try { ask=JsonSerializer.Deserialize<MapRequest>(data); }
             catch (JsonException) { return; }
             if (ask==null) return;
+            // Somebody who types a name and walks into another village still means the one that they saw.
+            if (ask.What!=null && Villages.Of(api).With(ask.Of) is { } seen) village=seen;
             // #270. An answer looks into every known chest. Whoever asks more often hears that nothing is new, and asks again.
             long now=api.World.ElapsedMilliseconds;
             bool soon=answered>0 && now-answered<Often && (ask.What==null || !village.Manages(player));

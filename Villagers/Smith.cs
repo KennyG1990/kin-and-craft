@@ -137,7 +137,7 @@ namespace VillageSample
                     ReferenceEquals(World.GetEntityById(EntityId),this) && ReferenceEquals(b.Pack,Carrier().Inventory),
                     "Inspect interrupted smith order");
                 var owner=Founder.Beside(this,a.Owner);
-                VerifySmith(HasPermit(Membership.For((ICoreServerAPI)Api)?.Permit(this,a.Owner,"smith")),
+                VerifySmith(HasPermit(OurVillage?.Permit(this,a.Owner,"smith")),
                     "Smith agreement ended");
                 if (a.Intent==null)
                 {

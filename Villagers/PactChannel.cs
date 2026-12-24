@@ -46,7 +46,7 @@ namespace VillageSample
             if (request == null || request.Person != resident.Read("identity") ||
                 !Guid.TryParseExact(request.Request,"N",out _)) return;
             if (request.Action == "bye") { resident.TalkEnds(player.PlayerUID); return; }
-            var service = Membership.For(api);
+            var service = resident.OurVillage;
             if (service == null) return;
             var reply = service.Discuss(player,resident,request);
             api.Network.SendEntityPacket(player,resident.EntityId,PacketId,JsonSerializer.SerializeToUtf8Bytes(reply));

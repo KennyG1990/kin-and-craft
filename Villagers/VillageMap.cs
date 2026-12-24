@@ -13,7 +13,7 @@ namespace VillageSample
 {
     // What the window asks for, and what it gets. The server only says what stands there and who uses it. Names of rooms and
     // of what is missing are put into words where the player reads them.
-    internal sealed record MapRequest(int Revision,int Id=0,string What=null,string Value=null);
+    internal sealed record MapRequest(int Revision,int Id=0,string What=null,string Value=null,string Of=null);
     internal sealed record MapLack(string What,int Have,int Need,bool Over);
     internal sealed record MapSpot(string What,int X,int Y,int Z);
     internal sealed record MapWish(string Kind,MapLack[] Lacks);
@@ -22,7 +22,7 @@ namespace VillageSample
     internal sealed record MapDoor(int X,int Y,int Z,int Room,string Side,int OutX,int OutZ);
     // The first one of the doors is the front door. Picked says that the player chose it.
     internal sealed record MapBuilding(int Id,string Name,MapRoom[] Rooms,MapSpot[] Ways,MapSpot[] Gaps,MapDoor[] Doors,bool Picked);
-    internal sealed record MapReply(int Revision,string Village,MapBuilding[] Buildings,string[] Uses,string Problem=null,bool Mine=true)
+    internal sealed record MapReply(int Revision,string Village,MapBuilding[] Buildings,string[] Uses,string Problem=null,bool Mine=true,string Id=null)
     {
         internal const string Same="same";
     }
@@ -30,13 +30,13 @@ namespace VillageSample
     // #214. The village knows its buildings. It looks at them again when a block changes, beside the game.
     internal sealed partial class Membership
     {
-        const string MapKey="villagersample:map";
+        string MapKey => Kept("map");
         const int LookEvery=4000, LookAnyway=60000;
         MapBook book; RoomKinds roomKinds;
         Task<(List<BuildingShape> Found,HashSet<(int,int)> Sight)> looking;
         volatile bool blocksChanged=true;
         long nextMapLook, lastMapLook=-LookAnyway; double lookTime;
-        internal int MapRevision {get; private set;}=1;
+        internal int MapRevision {get; private set;}
 
         internal RoomKinds RoomKinds => roomKinds ??= new(api.Assets.Get("villagersample:config/villagerrooms.json").ToText());
         internal MapBook Map => book ??= MapBook.Read(save.GetData(MapKey));
@@ -192,7 +192,7 @@ namespace VillageSample
             var (lives,works)=Users(v);
             int now=HashCode.Combine(MapRevision,mine,string.Join(";",lives.Concat(works).Select(u=>u.Key+string.Join(",",u.Value))));
             if (ask.What==null && ask.Revision==now) return new(now,null,null,null,MapReply.Same);
-            return new(now,v.Name,Map.Buildings.Where(b=>b.Shape!=null).Select(b=>Show(b,v,lives,works)).ToArray(),RoomKinds.Names.ToArray(),problem,mine);
+            return new(now,v.Name,Map.Buildings.Where(b=>b.Shape!=null).Select(b=>Show(b,v,lives,works)).ToArray(),RoomKinds.Names.ToArray(),problem,mine,v.Id);
         }
 
         MapBuilding Show(KnownBuilding b,Register v,Dictionary<int,List<string>> lives,Dictionary<int,List<string>> works)

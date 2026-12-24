@@ -45,8 +45,7 @@ def regain(s, trade, person, label, station=(512074, 512014)):
     s.command(f"villagepact workplace free {person}", "is free")
     assert not rows(), rows()
     if trade == "potter":
-        s.aim((x + .5, 2, z + .3), (x + .5, 3, z + 1.7))
-        s.command("villagepact kiln", "Selected kiln")
+        s.choose((x, 1.6, z - .2), (x + .5, 3, z + 1.7), "villagepact kiln", "Selected kiln")  # Somebody may push the player aside.
     else:
         s.aim((x + .5, 3, z + .5), (x + .5, 3, z + 2.5))
     s.command(f"villagepact workplace {person}", "from now on.")

@@ -12,7 +12,7 @@ namespace VillageSample
     // door. Nobody lays them at first: the grass goes away where villagers walk, until bare earth is left.
     internal sealed partial class Membership
     {
-        const string PathKey="villagersample:paths";
+        string PathKey => Kept("paths");
         const int PathReach=46, Deep=20;
         // So many steps on the same block, and what is left of its grass.
         static readonly (int Times,string Grass)[] wear={(3,"sparse"),(7,"verysparse"),(12,"none")};

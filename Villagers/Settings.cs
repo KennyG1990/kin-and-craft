@@ -15,7 +15,9 @@ namespace VillageSample
         public string Founders { get; set; }="admins";
         // Whether people come to a village by themselves and look for a home.
         public bool Newcomers { get; set; }=true;
-        // How many villagers a village can have, with those who wait to be hired. Nobody more comes by themselves.
+        // How many villages this world can have.
+        public int MostVillages { get; set; }=8;
+        // How many villagers there can be in all villages together, with those who wait to be hired. Nobody more comes by themselves.
         public int MostVillagers { get; set; }=20;
 
         internal static bool MayFound(IPlayer who) => string.Equals(Now.Founders,"everyone",StringComparison.OrdinalIgnoreCase) || who.HasPrivilege(Privilege.controlserver);

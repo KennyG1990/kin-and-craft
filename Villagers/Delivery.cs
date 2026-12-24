@@ -96,7 +96,7 @@ namespace VillageSample
         {
             if (shipment == null || Assigned || Settling || Read("job") != "blocked" ||
                 owner.PlayerUID != shipment.Owner || !HasPermit(shipment.Ticket) ||
-                Membership.For((ICoreServerAPI)Api)?.Permit(this,owner.PlayerUID,"mill") != shipment.Ticket ||
+                OurVillage?.Permit(this,owner.PlayerUID,"mill") != shipment.Ticket ||
                 ReservedMill(shipment.Mill) ||
                 ValidateShipment(owner) is string)
                 throw new InvalidOperationException("Cannot retry. Check the order, inventory and original grant.");
