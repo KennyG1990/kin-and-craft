@@ -169,7 +169,9 @@ def grow(engine, saved):
         x, y, z = MIDDLE + at[0], at[1], MIDDLE + at[2]
         area = f"{x - 48},{y - 24},{z - 48} {x + 48},{y + 24},{z + 48}"
         beds = lambda: sum(v for k, v in s.host("tally " + area).items() if k.startswith("bed-") and "-head-" in k)
-        stood, first, steps, began, shown = beds(), {p["Who"] for p in people}, {}, time.monotonic(), 0
+        stood, first, steps, began, shown, goals = beds(), {p["Who"] for p in people}, {}, time.monotonic(), 0, []
+        assert all(len((p["Now"]["sheet"] or "").split(";")) == 6 for p in people), [p["Now"]["sheet"] for p in people]
+        print("PASS people from before there were character sheets have one:", {p["Name"]: p["Now"]["sheet"] for p in people}, flush=True)
         print(f"{len(people)} people and {stood} beds. In the chests: {s.host('chests ' + area)}", flush=True)
 
         def look(done):
@@ -180,6 +182,9 @@ def grow(engine, saved):
                 if steps.get(p["Name"]) != now:
                     steps[p["Name"]] = now
                     print(f"  {at:5.0f} s  {p['Name']}: {now} {p['Pack'] or ''}", flush=True)
+            if (goal := next((p["Now"]["goal"] for p in here if p["Now"]["goal"]), None)) and goal not in goals[-1:]:
+                goals.append(goal)
+                print(f"  {at:5.0f} s  What the camp wants: {goal}", flush=True)
             if at - shown > 60:
                 shown = at
                 print(f"  {at:5.0f} s  In the chests: {s.host('chests ' + area)}", flush=True)
@@ -193,6 +198,8 @@ def grow(engine, saved):
         s.do("time calendarspeedmul 4", "4")
         new = wait(lambda: look(lambda here: [p for p in here if p["Who"] not in first and p["Home"]]), 900, "somebody to move in", 3)
         print(f"PASS {new[0]['Name']} came and lives there: {new[0]['Home']}", flush=True)
+        assert "gather:2" in goals, goals
+        print("PASS on the way they could say what they were working toward:", goals, flush=True)
         s.healthy()
     finally:
         s.stop()

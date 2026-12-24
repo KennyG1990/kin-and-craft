@@ -155,6 +155,7 @@ namespace VillageSample
                 var lodging=v?.Active(id,Hour)?.Terms;
                 resident.Settled(lodging==null ? "" : v.Id,lodging?.Owner,lodging?.Bed is { } bed ? Place(bed)+Called(bed) : "",
                     v?.Home(id)?.Sign() is { } sign ? $"{sign.Name} at {Place(sign.At)}{Called(sign.At)}" : "");
+                resident.Write("goal",lodging==null ? "" : Goal(v));
                 if (v?.Home(id) is not { } home || !Current(resident) || v.Active(id,Hour)?.Terms is not { } terms ||
                     terms.Duty!=home.Duty || Listener(v) is not { } owner ||
                     owner.Entity?.Alive!=true || resident.Pos.Dimension!=owner.Entity.Pos.Dimension ||

@@ -37,6 +37,11 @@ static class VillagerPageTests
         Same(page.Answer("work",50,24),"I have finished 3 jobs here. The last one: I felled a birch. That was today at 01:30.","they tell about their last work and when it was");
         Same((page with {Work=page.Work[..1]}).Answer("work",50,24),"I have finished one job here. I felled a pine.","without a time when none is known");
         Same((page with {Work=page.Work[..0]}).Answer("work",50,24),"I have not finished anything here yet.","a newcomer has not finished anything");
+        // #279 and #280.
+        var known=page with {Able="I know my trade. I like pottery best.",Faith="Trees remember everything.",Goal="There is a free bed."};
+        Same(known.Answer("able",50,24)+" "+known.Answer("goal",50,24),"I know my trade. I like pottery best. There is a free bed.","what they are good at, and what the village needs");
+        Same(known.Answer("self",50,24),"I grew up near the woods. I walk faster than most. Trees remember everything.","what they believe in belongs to them");
+        check(VillagerPage.Topics.All(t=>known.Answer(t.Code,50,24)!=""),"they have an answer to every question");
         Same(page.Answer("self",50,24),"I grew up near the woods. I walk faster than most.","they tell about themselves");
         Same(page.Answer("others",50,24),"I do not know anybody here well yet.","they do not make up an opinion");
         Same(page.Answer("sleep",50,24),"I go to bed at about 01:00 and get up at about 09:00.","they know their bedtime");

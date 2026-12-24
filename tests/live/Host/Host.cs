@@ -165,7 +165,7 @@ namespace VillageTestHost
                     tell(api.World.LoadedEntities.Values.Where(e => e.Alive && e.GetType().Name == "Resident").Select(e => new
                     {
                         Id = e.EntityId.ToString(), Kind = e.Code.Path, Name = e.GetName(), Notice = e.WatchedAttributes.GetString("village:notice"), Village = e.WatchedAttributes.GetString("village:village"), Home = e.WatchedAttributes.GetString("village:home"), Who = e.WatchedAttributes.GetString("village:identity") + " " + e.WatchedAttributes.GetString("village:traits"), X = e.Pos.X, Y = e.Pos.Y, Z = e.Pos.Z,
-                        Now = new[] { "activity", "job", "result", "lacking", "builderProblem", "energy" }.ToDictionary(k => k, k => e.WatchedAttributes["village:" + k]?.GetValue()?.ToString()),
+                        Now = new[] { "activity", "job", "result", "lacking", "builderProblem", "energy", "goal", "sheet" }.ToDictionary(k => k, k => e.WatchedAttributes["village:" + k]?.GetValue()?.ToString()),
                         Pack = Pack(e)
                     }).ToArray());
                     return;

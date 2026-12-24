@@ -116,15 +116,18 @@ namespace VillageSample
         void ComposePeople()
         {
             var rows = People().Select(r => (IFlatListItem)new Row(r)).ToList();
+            string goal = wants = Goal();
+            int top = goal == "" ? 64 : 100;
             var background = ElementBounds.Fill.WithFixedPadding(GuiStyle.ElementToDialogPadding);
             var tabs = ElementBounds.Fixed(0, 26, Wide, 28);
-            var list = ElementBounds.Fixed(0, 64, Wide, High);
+            var list = ElementBounds.Fixed(0, top, Wide, High);
             clip = list.ForkBoundingParent();
             var inset = list.FlatCopy().FixedGrow(6).WithFixedOffset(-3, -3);
             var scroll = inset.CopyOffsetedSibling(3 + Wide + 7).WithFixedWidth(20);
             var close = ElementBounds.Fixed(EnumDialogArea.RightFixed, 0, 0, 0, 0).WithFixedPadding(20, 4).FixedUnder(clip, 18);
             var count = ElementBounds.Fixed(0, 0, 400, 25).FixedUnder(clip, 21);
             SingleComposer = Begin(background, tabs)
+                .AddDynamicText(goal, CairoFont.WhiteSmallText(), ElementBounds.Fixed(2, 66, Wide, 25), "goal")
                 .BeginClip(clip).AddInset(inset, 3)
                 .AddInteractiveElement(new GuiElementFlatList(capi, list, n => about(((Row)rows[n]).Person), rows) { unscaledCellHeight = Cell }, "people")
                 .EndClip().AddVerticalScrollbar(Scroll, scroll, "scrollbar")
@@ -134,6 +137,10 @@ namespace VillageSample
                 .EndChildElements().Compose();
             SingleComposer.GetScrollbar("scrollbar").SetHeights(High, (float)List.insideBounds.fixedHeight);
         }
+
+        // #279. What the village works toward, as its people say it.
+        string wants;
+        string Goal() => People().Select(r => Membership.Say(r.Read("goal"))).FirstOrDefault(g => g != "") ?? "";
 
         GuiElementFlatList List => (GuiElementFlatList)SingleComposer.GetElement("people");
 
@@ -154,7 +161,7 @@ namespace VillageSample
                 if (buildings.Changed(SingleComposer)) capi.Event.EnqueueMainThreadTask(() => { if (IsOpened()) Compose(); }, "village-changed");
                 return;
             }
-            if (!List.Elements.Cast<Row>().Select(r => r.Person).SequenceEqual(People()))
+            if (wants != Goal() || !List.Elements.Cast<Row>().Select(r => r.Person).SequenceEqual(People()))
                 capi.Event.EnqueueMainThreadTask(() => { if (IsOpened()) Compose(); }, "village-changed");
         }
 

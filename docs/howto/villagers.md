@@ -39,12 +39,13 @@ goes by their gift for that.
 Right-click a villager. The window has four tabs.
 
 - **Talk:** choose a question with a click or with the number keys. The answers come from what the villager
-  did and knows. In single player you can also ask in your own words, or talk about an agreement.
+  did and knows. "What does this village need?" gives you the goal of the village. In single player you can also ask in your
+  own words, or talk about an agreement.
 - **Person:** their traits, what they are doing, their bed, their workplace and their hours of sleep.
 - **Abilities:** their character sheet.
 - **Memories:** what they did, the latest first.
 
-Press **K** for a list of the villagers nearby who live in the village. If another mod uses that key, choose one in the
+Press **K** for the goal of the village and a list of the villagers nearby who live in it. If another mod uses that key, choose one in the
 controls. A click on a row shows the tabs of that villager, without the talk.
 
 ## Bedtime

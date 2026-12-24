@@ -42,10 +42,13 @@ blocks. Nobody announces them. An admin can enter `/villagepact camps` to see wh
 In `ModConfig/villagers.json`, `Villages` says how many there are. The server admin can set it to `0`. Camps that are there
 stay. Their people count for `MostVillagers`.
 
+Ask anybody "What does this village need?", or press **K**: they say what they are working toward. For example: "We are building
+a house for two more. We need logs and dry grass for it."
+
 ## What they cannot do yet
 
 - They gather only for houses. [Food, clay, stone and metal](https://github.com/KennyG1990/vs-villagers/issues/249) come later.
-- After the houses they have [no next goal](https://github.com/KennyG1990/vs-villagers/issues/279).
+- Their only goal is a roof for everybody and a bed for the next one. [Food and stores](https://github.com/KennyG1990/vs-villagers/issues/279) come later.
 - They rest while nobody is near, as [every villager does](server.md#who-has-to-be-there).
 
 ## Check it

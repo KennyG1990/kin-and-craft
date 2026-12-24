@@ -58,7 +58,7 @@ namespace VillageSample
                 yield return (Line("say-changed"), () => { plans = Array.Empty<(string, string)>(); Told(Line("say-changed"), Line("say-understood")); });
                 yield break;
             }
-            foreach (var topic in VillagerPage.Topics)
+            foreach (var topic in VillagerPage.Topics.Where(t => t.Code != "goal" || person.Read("goal") != ""))
             {
                 string question = Line("ask-" + topic.Code);
                 yield return (question, () => Told(question, person.Page().Answer(topic.Code, Now, Day)));
