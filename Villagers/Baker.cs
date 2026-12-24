@@ -19,6 +19,10 @@ namespace VillageSample
         static readonly FieldInfo OvenBakingData = typeof(BlockEntityOven)
             .GetField("bakingData", BindingFlags.Instance | BindingFlags.NonPublic);
 
+        const string OvenCold = "The oven went cold before I could bake", Charred = "game:bread-spelt-charred";
+        static string Lost(string code) => code == Charred ? "The bread burned while I was away" :
+            code is "game:dough-spelt" or "game:bread-spelt-partbaked" ? "The oven went cold before the bread was done" : null;
+
         static void VerifyBaker(bool ok, string reason)
         {
             if (!ok) throw new InvalidOperationException(reason);
@@ -337,6 +341,7 @@ namespace VillageSample
                     return true;
 
                 case "preheat":
+                    if (StormNear(a, 180, "light the oven")) return false;
                     Write("activity", "Loading firewood and lighting clay oven");
                     if (a.Time < 4f) return false;
                     VerifyBaker(ValidOven(World, b.OvenPos, owner), "Clay oven unavailable for preheating");
@@ -371,8 +376,8 @@ namespace VillageSample
                         Write("activity", $"Preheating clay oven · {waitOven.ovenTemperature:0} C");
                         return false;
                     }
-                    VerifyBaker(!waitOven.HasFuel && waitOven.ovenTemperature >= 170f,
-                        $"Clay oven finished burning at {waitOven.ovenTemperature:0} C (too cool)");
+                    if (!waitOven.HasFuel && waitOven.ovenTemperature < 170f) { Spoil(OvenCold); return false; }
+                    VerifyBaker(!waitOven.HasFuel, "Clay oven went out before the firewood was used up");
                     Write("activity", $"Clay oven heated to {waitOven.ovenTemperature:0} C");
                     return true;
 
@@ -381,6 +386,7 @@ namespace VillageSample
                     if (a.Time < 0.5f) return false;
                     var putOven = map.GetBlockEntity(b.OvenPos) as BlockEntityOven
                         ?? throw new InvalidOperationException("Clay oven destroyed before loading dough");
+                    if (!putOven.IsBurning && putOven.ovenTemperature < 165f) { Spoil(OvenCold); return false; }
                     VerifyBaker(!putOven.IsBurning && !putOven.HasFuel && !putOven.HasBakeables && putOven.ovenTemperature >= 165f,
                         "Clay oven not ready for dough");
                     RequireBakerStack(pack[0], "dough-spelt", 1, "Missing carried spelt dough");
@@ -395,8 +401,19 @@ namespace VillageSample
                 case "bake":
                     var bakeOven = map.GetBlockEntity(b.OvenPos) as BlockEntityOven
                         ?? throw new InvalidOperationException("Clay oven destroyed while baking");
+                    // #301. Whoever had to leave may come back too late. They take out what is there, and the oven is free again.
+                    if (bakeOven.Inventory[0].Empty && Lost(SmithCode(pack[0])) is { } before) { Spoil(before); return false; }
                     VerifyBaker(!bakeOven.Inventory[0].Empty, "Dough vanished from clay oven");
                     string loafCode = bakeOven.Inventory[0].Itemstack.Collectible.Code.ToString();
+                    if (Lost(loafCode) is { } lost && (loafCode == Charred || !bakeOven.IsBurning && bakeOven.ovenTemperature < 155f) && pack[0].Empty)
+                    {
+                        TransferBaker(World, bakeOven.Inventory[0], pack[0], 1, loafCode["game:".Length..], "Cannot take what is left in the oven");
+                        if (OvenBakingData.GetValue(bakeOven) is OvenItemData[] { Length: > 0 } old && old[0] != null) old[0].CurHeightMul = 1f;
+                        bakeOven.MarkDirty(true);
+                        Carrier().storeInv();
+                        Spoil(lost);
+                        return false;
+                    }
                     if (loafCode is "game:dough-spelt" or "game:bread-spelt-partbaked")
                     {
                         VerifyBaker(bakeOven.ovenTemperature >= 155f,

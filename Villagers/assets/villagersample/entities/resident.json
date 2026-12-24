@@ -92,7 +92,9 @@
       "*-astrid": { "base": "game:entity/humanoid/villager-female" }
     },
     "animations": [
-      { "code": "idle", "animation": "idle", "blendMode": "Average", "triggeredBy": { "defaultAnim": true } }
+      { "code": "idle", "animation": "idle", "blendMode": "Average", "triggeredBy": { "defaultAnim": true } },
+      { "code": "hurt", "animation": "balanced-hurt", "animationSpeed": 2, "blendMode": "AddAverage" },
+      { "code": "die", "animation": "balanced-die", "animationSpeed": 1.75, "weight": 10, "blendMode": "AddAverage" }
     ],
     "behaviors": [
       { "code": "repulseagents" },

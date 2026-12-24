@@ -31,7 +31,7 @@ namespace VillageSample
             // What they bring goes on the biggest stack.
             .Select(g=>(g.Place,g,g.Count-(g.Uses>0 ? 0 : own[g.Place].Where(s=>TradePlaces.Is(s,g)).Select(s=>s.Count).DefaultIfEmpty().Max()))).ToArray();
 
-        static IEnumerable<Stock> Of(Stock[] goods,Good g) => goods.Where(s=>TradePlaces.Is(s,g) && s.Left>g.Uses);
+        static IEnumerable<Stock> Of(Stock[] goods,Good g) => goods.Where(s=>TradePlaces.Is(s,g with {Or=null}) && s.Left>g.Uses);
 
         // The best way for one villager. Promised is what others are already on their way for. Pockets is how many
         // stacks they can carry. Others is what their neighbours lack for one order, which they leave there if there is
@@ -57,7 +57,7 @@ namespace VillageSample
                         if (free==0 || hands==0) continue;
                         var one=Of(shelf.Goods,g).First();
                         int stack=Math.Max(1,(int)Math.Min(int.MaxValue,(long)one.Count+one.Room));
-                        int beside=chest.Where(s=>TradePlaces.Is(s,g) && s.Left==one.Left).Sum(s=>s.Room);
+                        int beside=chest.Where(s=>TradePlaces.Is(s,g with {Or=null}) && s.Left==one.Left).Sum(s=>s.Room);
                         // One good tool is enough.
                         int fair=others==null ? free : Math.Min(free,Math.Max(lack,free-others(g.Code)));
                         int count=(int)Math.Min(Math.Min(g.Uses>0 ? g.Count : g.Count*Orders,fair),

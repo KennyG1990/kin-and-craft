@@ -21,6 +21,8 @@ namespace VillageSample
         public int MostVillages { get; set; }=8;
         // How many villagers there can be in all villages together, with those who wait to be hired. Nobody more comes by themselves.
         public int MostVillagers { get; set; }=20;
+        // Whether the monsters and wild animals that attack players also hunt villagers. Otherwise villagers only run from them.
+        public bool MonstersHunt { get; set; }
 
         internal static bool MayFound(IPlayer who) => string.Equals(Now.Founders,"everyone",StringComparison.OrdinalIgnoreCase) || who.HasPrivilege(Privilege.controlserver);
 

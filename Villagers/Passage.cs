@@ -235,7 +235,7 @@ namespace VillageSample
                 if (path != null) path.OnGameTick(dt);
                 else
                 {
-                    Write("activity", g.Crossing ? "Crossing the doorway" : "Approaching the door");
+                    Write("activity", flight ? ambientLabel : g.Crossing ? "Crossing the doorway" : "Approaching the door");
                     var walk = path = new WaypointsTraverser(this);
                     void Fail()
                     {

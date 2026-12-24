@@ -146,6 +146,18 @@ namespace VillageTestHost
                     tell(api.World.GetEntityById(long.Parse(words[1])).ReceiveDamage(new DamageSource { Source = by == null ? EnumDamageSource.Unknown : EnumDamageSource.Entity, SourceEntity = by, Type = EnumDamageType.BluntAttack },
                         float.Parse(words[2], System.Globalization.CultureInfo.InvariantCulture)));
                     return;
+                case "there": // entity. Whether it is in the world, and where.
+                    tell(api.World.GetEntityById(long.Parse(words[1])) is { } thing ? new { thing.Alive, thing.Pos.X, thing.Pos.Y, thing.Pos.Z, Health = thing.WatchedAttributes.GetTreeAttribute("health")?.GetFloat("currenthealth"), Pack = Pack(thing) } : null);
+                    return;
+                case "gone": // entity. It leaves the world.
+                    api.World.GetEntityById(long.Parse(words[1]))?.Die(EnumDespawnReason.Removed);
+                    tell("gone");
+                    return;
+                case "fallen": // x,y,z x,y,z. What lies on the ground there.
+                    var (least, most) = (At(words[1]), At(words[2]));
+                    tell(api.World.LoadedEntities.Values.OfType<EntityItem>().Where(e => e.Alive && e.Itemstack != null && e.Pos.X >= least.X && e.Pos.X <= most.X && e.Pos.Z >= least.Z && e.Pos.Z <= most.Z)
+                        .GroupBy(e => e.Itemstack.Collectible.Code.Path).ToDictionary(g => g.Key, g => g.Sum(e => e.Itemstack.StackSize)));
+                    return;
                 case "people":
                     tell(api.World.LoadedEntities.Values.Where(e => e.Alive && e.GetType().Name == "Resident").Select(e => new
                     {
@@ -162,6 +174,15 @@ namespace VillageTestHost
                     return;
                 case "chest": // x,y,z
                     tell(((IBlockEntityContainer)map.GetBlockEntity(At(words[1]))).Inventory.Where(s => !s.Empty).GroupBy(s => s.Itemstack.Collectible.Code.Path).ToDictionary(g => g.Key, g => g.Sum(s => s.StackSize)));
+                    return;
+                case "fill": // x,y,z code:count ... Things for the free places of a chest.
+                    foreach (var (stuffCode, howMany) in words.Skip(2).Select(w => w.Split(':')).Select(w => (new AssetLocation(w[0]), int.Parse(w[1]))))
+                    {
+                        var freeSlot = ((IBlockEntityContainer)map.GetBlockEntity(At(words[1]))).Inventory.First(s => s.Empty);
+                        freeSlot.Itemstack = api.World.GetItem(stuffCode) is { } stuff ? new ItemStack(stuff, howMany) : new ItemStack(api.World.GetBlock(stuffCode), howMany);
+                        freeSlot.MarkDirty();
+                    }
+                    tell("filled");
                     return;
                 case "chests": // x,y,z x,y,z. What lies in all of them there.
                     var (low, high) = (At(words[1]), At(words[2]));
@@ -194,6 +215,11 @@ namespace VillageTestHost
                 case "speed": // of the calendar. 1 makes a day of 24 minutes.
                     api.World.Calendar.CalendarSpeedMul = float.Parse(words[1], System.Globalization.CultureInfo.InvariantCulture);
                     tell(api.World.Calendar.CalendarSpeedMul);
+                    return;
+                case "storm": // In how many hours the next one begins, where the world has them. Without a number, whether one is here.
+                    var storms = api.ModLoader.GetModSystem<Vintagestory.GameContent.SystemTemporalStability>().StormData;
+                    if (words.Length > 1) storms.nextStormTotalDays = api.World.Calendar.TotalDays + double.Parse(words[1], System.Globalization.CultureInfo.InvariantCulture) / 24;
+                    tell(new { Now = storms.nowStormActive, In = (storms.nextStormTotalDays - api.World.Calendar.TotalDays) * 24 });
                     return;
                 case "may": // name x,y,z. Whether they can use a block there, as the game asks before a right click.
                     int[] use = Numbers(words[2]);

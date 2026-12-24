@@ -382,6 +382,34 @@ namespace VillageSample
             var left=all.Fill(trunk,camp.Packs,Math.Max(1,3-earth)); // They also put back what is left over.
             if (left.Count!=camp.Packs.Count || left.Any(l=>camp.Packs[l.Key]!=l.Value)) all.Keep(camp with {Packs=left});
         }
+        // A builder has up to six stacks for their house with them. When they die, the others of a camp take that back to what
+        // they brought along. On the ground it would be gone after ten minutes, and nobody could finish the house.
+        internal void BringBack(IInventory pack)
+        {
+            if (Read() is not { } v || !Alone || Villages.Of(api) is not { } all || all.CampOf(v.Id) is not { } camp || v.Buildings?.Any(b=>!b.Done && !b.Room && !b.Quit)!=true) return;
+            var packs=new Dictionary<string,int>(camp.Packs ?? new());
+            foreach (var slot in pack.Where(s=>s.Itemstack is { Collectible: { Tool: null } what } && what.Code.Domain=="game" && Material.All.Concat(new[] {"firewood","grass","earth"}).Any(r=>Material.Fits(r,what.Code.Path))).ToArray())
+            {
+                packs[slot.Itemstack.Collectible.Code.Path]=packs.GetValueOrDefault(slot.Itemstack.Collectible.Code.Path)+slot.StackSize;
+                slot.Itemstack=null;
+                slot.MarkDirty();
+            }
+            if (packs.Count==0) return;
+            // Beds and chests are for later, and in the way of the walls now. They go back as well.
+            var later=new Dictionary<string,int>(camp.Later ?? new());
+            if (camp.Trunk!=null && api.World.BlockAccessor.GetBlockEntity(Block(camp.Trunk)) is BlockEntityContainer box && !Looked(camp.Trunk))
+            {
+                foreach (var slot in box.Inventory.Where(s=>s.Itemstack?.Collectible.Code is { Domain: "game" } code && Material.All.Where(r=>Material.Fits(r,code.Path)).ToArray() is { Length: >0 } roles &&
+                    !roles.Any(r=>Material.Frame(r) || r is "woodfloor" or "stonefloor")).ToArray())
+                {
+                    later[slot.Itemstack.Collectible.Code.Path]=later.GetValueOrDefault(slot.Itemstack.Collectible.Code.Path)+slot.StackSize;
+                    slot.Itemstack=null;
+                    slot.MarkDirty();
+                }
+                box.MarkDirty(true);
+            }
+            all.Keep(camp with {Packs=packs,Later=later.Count>0 ? later : null});
+        }
         // Not under the hands of a player.
         bool Looked(Site chest) => api.World.BlockAccessor.GetBlockEntity(Block(chest)) is IBlockEntityContainer box && api.World.AllOnlinePlayers.Any(p=>box.Inventory.HasOpened(p));
 

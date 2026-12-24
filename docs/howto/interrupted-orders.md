@@ -21,8 +21,16 @@ A break is never counted as a failure, and it ends when the work agreement does.
 giving up while the player who gave the order is away and while Society Sim does not answer. When no chest has room they keep the goods and
 try again every minute.
 
+Some goods cannot wait. When a villager comes back too late, they clear their station, put everything back and end the
+order at once:
+
+| What happened | What is left |
+| --- | --- |
+| The bread burned, or the oven went cold | The burnt bread or the dough, in a chest |
+| The copper went cold in the crucible, in the forge or on the anvil | 20 copper bits, as from a chisel. The smith melts them in a later order |
+
 A smith keeps a complete set of tools for the next order. Goods that are inside a station when
-an order ends, such as copper on the anvil, stay there.
+an order ends, such as a crucible over a dead fire, stay there.
 
 ## Check it
 

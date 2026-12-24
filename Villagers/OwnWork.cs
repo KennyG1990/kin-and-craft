@@ -288,11 +288,13 @@ namespace VillageSample
             failed.Clear();
             Write("lacking","");
         }
+        bool mishap; // Their goods spoiled because they had to run. The workplace is as good as before.
         // Without a workplace nobody can see that something changed. Then they try again sooner.
         internal void Failed(long goods,bool blind=false)
         {
             foreach (long old in failed.Where(f=>f.Value<=World.ElapsedMilliseconds).Select(f=>f.Key).ToArray()) failed.Remove(old);
-            failed[goods]=World.ElapsedMilliseconds+(blind ? Blind : Later);
+            failed[goods]=World.ElapsedMilliseconds+(blind || mishap ? Blind : Later);
+            mishap=false;
         }
         internal bool Tried(long goods) => failed.TryGetValue(goods,out long until) && World.ElapsedMilliseconds<until;
 

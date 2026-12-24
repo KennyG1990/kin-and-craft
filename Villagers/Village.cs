@@ -144,6 +144,8 @@ namespace VillageSample
                 catch (Exception e) { server.Logger.Warning("The village could not look at its buildings: {0}", e.ToString()); }
                 try { village.WatchOwn(); }
                 catch (Exception e) { server.Logger.Warning("A camp could not look after itself: {0}", e.ToString()); }
+                try { village.WatchDanger(); }
+                catch (Exception e) { server.Logger.Warning("Nobody could look out for danger: {0}", e.ToString()); }
                 try { village.WatchArrivals(); }
                 catch (Exception e) { server.Logger.Warning("Nobody could come to the village: {0}", e.ToString()); }
             }
@@ -158,6 +160,7 @@ namespace VillageSample
         {
             var save = server.WorldManager.SaveGame;
             if (!Membership.Allowed(save)) return;
+            if (reopened && Settings.Now.MonstersHunt) server.Logger.Notification("Village: {0} kinds of creatures hunt villagers here.", Hunt.Begin(server));
             TrySimulation();
             if (Society.ResidentClock.Pair(save.SavegameIdentifier, save.GetData(RecordKey) ?? Society.ResidentClock.Before(save.SavegameIdentifier), save.GetData(ContentKey), reopened).GetAwaiter().GetResult() == null) return;
             server.Logger.Error(Waiting(save));

@@ -152,6 +152,7 @@ namespace VillageTestSite
             if (op.StartsWith("path:", StringComparison.Ordinal)) return Trodden.Lay(api, op[5..].Split(',').Select(int.Parse).ToArray());
             if (op.StartsWith("tread:", StringComparison.Ordinal)) return Trodden.Walk(api, player, int.Parse(op[6..]));
             if (op.StartsWith("snow:", StringComparison.Ordinal)) return Hamlet.Snow(api.World, op[5..].Split(',').Select(int.Parse).ToArray());
+            if (op.StartsWith("hut:", StringComparison.Ordinal)) return Hut(api.World, player, int.Parse(op[4..].Split(',')[0]), int.Parse(op[4..].Split(',')[1]));
             if (op.StartsWith("block:", StringComparison.Ordinal)) return Hamlet.Change(api.World, op[6..].Split(','));
             if (op.StartsWith("lock:", StringComparison.Ordinal) || op.StartsWith("unlock:", StringComparison.Ordinal))
             {
@@ -268,17 +269,31 @@ namespace VillageTestSite
         static TextCommandResult Room(IWorldAccessor world, IPlayer player, string trade)
         {
             var door = new BlockPos(512043, 3, south, 0);
-            var plan = new List<(BlockPos, string)> { (yard, "chest-south") };
-            for (int x = west; x <= east; x++)
-                for (int z = north; z <= south; z++)
+            var plan = Walls(west, east, north, south, door);
+            plan.Insert(0, (yard, "chest-south"));
+            return Bed(world) ?? Place(world, plan, false) ?? Hang(world, player, door) ?? Stock(world, yard, Things(trade)) ?? TextCommandResult.Success("Site ready.");
+        }
+
+        // #289. Nothing but such a room, five by five, with its corner there.
+        static TextCommandResult Hut(IWorldAccessor world, IPlayer player, int x, int z)
+        {
+            var door = new BlockPos(x + 2, 3, z + 4, 0);
+            return Place(world, Walls(x, x + 4, z, z + 4, door), false) ?? Hang(world, player, door) ?? TextCommandResult.Success("Site ready.");
+        }
+
+        static List<(BlockPos, string)> Walls(int left, int right, int back, int front, BlockPos door)
+        {
+            var plan = new List<(BlockPos, string)>();
+            for (int x = left; x <= right; x++)
+                for (int z = back; z <= front; z++)
                     for (int y = 3; y <= 6; y++)
                     {
                         var at = new BlockPos(x, y, z, 0);
-                        bool wall = x is west or east || z is north or south;
+                        bool wall = x == left || x == right || z == back || z == front;
                         if (y < 6 && !wall || at.Equals(door) || at.Equals(door.UpCopy())) continue;
                         plan.Add((at, y < 6 ? "cobblestone-granite" : "glass-plain"));
                     }
-            return Bed(world) ?? Place(world, plan, false) ?? Hang(world, player, door) ?? Stock(world, yard, Things(trade)) ?? TextCommandResult.Success("Site ready.");
+            return plan;
         }
 
         const int west = 512040, east = 512047, north = 512024, south = 512030; // The walls of that room.

@@ -28,11 +28,25 @@ namespace VillageSample
             (10,1,6,null),(10,0,6,null)
         };
 
+        static readonly MethodInfo AnvilClear=typeof(BlockEntityAnvil).GetMethod("clearWorkSpace",BindingFlags.Instance|BindingFlags.NonPublic);
+
         bool StrikeCopper(SmithBatch b)
         {
             var anvil=(BlockEntityAnvil)b.Stations[4];
             var pack=b.Pack;
             var headSite=anvil.Pos.ToVec3d().Add(.5,.626,.5);
+            if (InBits(pack) || b.Part==0 && ReferenceEquals(pack[2].Itemstack,b.Metal) && b.Metal?.Item is ItemIngot cold && !cold.CanWork(b.Metal))
+            {
+                ColdCopper(pack,"forge it");
+                return false;
+            }
+            if (b.Part>0 && pack[2].Empty && anvil.WorkItemStack!=null && ReferenceEquals(anvil.WorkItemStack,b.Metal) && !anvil.CanWorkCurrent)
+            {
+                AnvilClear.Invoke(anvil,null);
+                VerifySmith(anvil.WorkItemStack==null,"Anvil API changed");
+                ColdCopper(pack,"forge it");
+                return false;
+            }
             if (b.Part==0)
             {
                 var metal=pack[2].Itemstack;

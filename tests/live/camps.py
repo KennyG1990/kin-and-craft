@@ -117,11 +117,14 @@ def heir(engine):
         wait(lambda: builder(at)["Now"]["activity"] in ("Building the house", "Levelling the ground for the house"), 60, "them to go on")
         s.healthy()
         print(f"PASS {p['Name']} was pushed away from the chest, walked back and went on", flush=True)
-        wait(lambda: builder(at)["Now"]["activity"] == "Building the house", 400, "the house to be begun", 2)
-        time.sleep(45)
+        loaded = lambda: {k: v for k, v in (builder(at)["Pack"] or {}).items() if not k.startswith("soil-")}
+        had = wait(lambda: loaded() if builder(at)["Now"]["activity"] == "Building the house" and sum(loaded().values()) > 10 else None, 600, "the walls to be begun", 1)
         s.host(f"hurt {first['Id']} 100")
         wait(lambda: not builder(at), 30, "the builder to be gone")
-        print(f"PASS {first['Name']}, the only builder of {len(people)} people, has begun the house and died", flush=True)
+        x, y, z = MIDDLE + at[0], at[1], MIDDLE + at[2]
+        lost = {k: v for k, v in s.host(f"fallen {x - 48},{y - 24},{z - 48} {x + 48},{y + 24},{z + 48}").items() if k in had}
+        assert not lost, (had, lost)
+        print(f"PASS {first['Name']}, the only builder of {len(people)} people, died with {had} for the walls, and nothing of it lies about", flush=True)
         s.do("time calendarspeedmul 8", "8")  # Somebody comes after half a day, and nobody travels at night.
         second = wait(lambda: builder(at), 420, "another builder", 3)
         assert second["Who"] != first["Who"], second
@@ -139,6 +142,7 @@ def heir(engine):
             return homes if homes and not any(h in old for h in homes) else None
         homes = wait(housed, 2700, "everybody to live in the house", 5)
         print(f"PASS the house is done, and {len(homes)} people live in it", flush=True)
+        again(s, at)
         s.healthy()
     finally:
         s.stop()

@@ -25,6 +25,7 @@ Several players can use one village. This guide is for whoever runs the server o
    | `MostVillages` | How many villages there can be, with the camps. `8` at first. Everybody but an admin can found one. |
    | `Newcomers` | `true`: people come to the village on foot and look for a home. `false`: nobody comes by themselves. |
    | `MostVillagers` | How many villagers there can be in all villages together, with those who wait to be hired. `20` at first. Fewer cost the server less. |
+   | `MonstersHunt` | `true`: monsters and wild animals that villagers [run from](danger.md) also hunt them. `false` at first: they leave villagers alone. |
 
    The settings count from the next start.
 

@@ -47,6 +47,7 @@ def wait(ready, seconds, what, every=.5):
 class Server:
     flags = 0  # Of the process, such as its priority on Windows.
     villages = 0  # That begin by themselves. None is what the mod does when nobody decides.
+    rules = {}  # Of the world, such as whether it has storms.
 
     def __init__(self, engine, home=HOME, port=PORT):
         self.home, self.data, self.process, self.asked, self.starts = home, home / "data", None, 0, 0
@@ -68,7 +69,7 @@ class Server:
         # Nobody signs in. Those who play are part of the trial, and nobody else can reach it.
         config.update(Ip="127.0.0.1", Port=port, AdvertiseServer=False, Upnp=False, MaxClients=4, VerifyPlayerAuth=False)
         # Not the name of any trial, so that the mod runs as it does for everybody.
-        config["WorldConfig"].update(WorldName="A world to live in", PlayStyle="creativebuilding", PlayStyleLangCode="creativebuilding", WorldType="superflat")
+        config["WorldConfig"].update(WorldName="A world to live in", PlayStyle="creativebuilding", PlayStyleLangCode="creativebuilding", WorldType="superflat", WorldConfiguration=self.rules)
         file.write_text(json.dumps(config, indent=2), "utf-8")
 
     def run(self, *options):

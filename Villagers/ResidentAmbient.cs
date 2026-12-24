@@ -145,9 +145,79 @@ namespace VillageSample
             bool walking = path != null || dayRoute?.Gate != null || ambientMoving;
             var (code, additive) = SettlementLogic.ResolveAnimation(
                 Read("job"), Read("decision"), Read("activity"), Read("ambient"), sleeping, walking);
+            if (flight && walking && threat != null) (code, additive) = ("balanced-run", false);
             if (Read("animCode") != code) Write("animCode", code);
             string addFlag = additive ? "1" : "";
             if (Read("animAdd") != addFlag) Write("animAdd", addFlag);
+        }
+
+        float Hurry => !flight ? .8f : threat == null ? 1f : 1.7f;
+
+        // One step further on their way, when they walk about, to bed or away from something.
+        void AmbientWalk(float dt, Membership authority)
+        {
+            if (authority == null || !authority.LivingEnabled && !ambientToBed && !Guest && !flight)
+            {
+                StopAmbient();
+                return;
+            }
+            ambientTravelTime += dt;
+            if (ambientTravelTime > 30f + (ambientRoute?.Length ?? 0) || ambientRoute == null)
+            {
+                CancelAmbientMove();
+                return;
+            }
+            ambientOwner ??= authority.ResolveOwner();
+            if (ambientOwner == null)
+            {
+                CancelAmbientMove();
+                return;
+            }
+            var peers = ((ICoreServerAPI)Api).World.LoadedEntities.Values
+                .OfType<Resident>()
+                .Where(r => !ReferenceEquals(r, this) && r.Alive)
+                .ToArray();
+            ambientRoute.Time += dt;
+            if (PassageStep(ambientRoute, ambientOwner, dt, "ambient", _ => CancelAmbientMove(), peers))
+                return;
+            if (!string.IsNullOrEmpty(ambientLabel) && Read("activity") != ambientLabel)
+                Write("activity", ambientLabel);
+            if (ambientToBed ? Adjacent(ambientRoute.Site) : AmbientAtTarget(ambientRoute.Site))
+            {
+                ArriveAmbient();
+                return;
+            }
+            if (path != null)
+            {
+                path.OnGameTick(dt);
+                return;
+            }
+            if ((ambientToBed ? Bedside(ambientOwner, ambientRoute.Site) : ambientRoute.Site) is not { } spot)
+            {
+                CancelAmbientMove();
+                return;
+            }
+            var candidate = new WaypointsTraverser(this);
+            var dest = new Vec3d(spot.X + .5, spot.InternalY, spot.Z + .5);
+            path = candidate;
+            if (OwnWay(ambientRoute.Missed) && ClearApproach(spot, spot, ambientOwner) is { } way)
+            {
+                void Fail()
+                {
+                    if (path != candidate) return;
+                    Halt();
+                    ambientRoute.Missed++;
+                }
+                candidate.FollowRoute(way, Hurry * Stride, flight ? .2f : .10f, ArriveAmbient, Fail);
+                if (!candidate.Active && path == candidate) Fail();
+                return;
+            }
+            if (!candidate.NavigateTo_Async(dest, Hurry * Stride, .35f, ArriveAmbient, CancelAmbientMove, CancelAmbientMove,
+                    searchDepth: 1024) && path == candidate)
+            {
+                CancelAmbientMove();
+            }
+            return;
         }
 
         void AmbientTick(float dt, Membership authority)
@@ -161,71 +231,7 @@ namespace VillageSample
                 return;
             }
 
-            if (ambientMoving)
-            {
-                if (authority == null || !authority.LivingEnabled && !ambientToBed && !Guest)
-                {
-                    StopAmbient();
-                    return;
-                }
-                ambientTravelTime += dt;
-                if (ambientTravelTime > 30f + (ambientRoute?.Length ?? 0) || ambientRoute == null)
-                {
-                    CancelAmbientMove();
-                    return;
-                }
-                ambientOwner ??= authority.ResolveOwner();
-                if (ambientOwner == null)
-                {
-                    CancelAmbientMove();
-                    return;
-                }
-                var peers = ((ICoreServerAPI)Api).World.LoadedEntities.Values
-                    .OfType<Resident>()
-                    .Where(r => !ReferenceEquals(r, this) && r.Alive)
-                    .ToArray();
-                ambientRoute.Time += dt;
-                if (PassageStep(ambientRoute, ambientOwner, dt, "ambient", _ => CancelAmbientMove(), peers))
-                    return;
-                if (!string.IsNullOrEmpty(ambientLabel) && Read("activity") != ambientLabel)
-                    Write("activity", ambientLabel);
-                if (ambientToBed ? Adjacent(ambientRoute.Site) : AmbientAtTarget(ambientRoute.Site))
-                {
-                    ArriveAmbient();
-                    return;
-                }
-                if (path != null)
-                {
-                    path.OnGameTick(dt);
-                    return;
-                }
-                if ((ambientToBed ? Bedside(ambientOwner, ambientRoute.Site) : ambientRoute.Site) is not { } spot)
-                {
-                    CancelAmbientMove();
-                    return;
-                }
-                var candidate = new WaypointsTraverser(this);
-                var dest = new Vec3d(spot.X + .5, spot.InternalY, spot.Z + .5);
-                path = candidate;
-                if (OwnWay(ambientRoute.Missed) && ClearApproach(spot, spot, ambientOwner) is { } way)
-                {
-                    void Fail()
-                    {
-                        if (path != candidate) return;
-                        Halt();
-                        ambientRoute.Missed++;
-                    }
-                    candidate.FollowRoute(way, .8f * Stride, .10f, ArriveAmbient, Fail);
-                    if (!candidate.Active && path == candidate) Fail();
-                    return;
-                }
-                if (!candidate.NavigateTo_Async(dest, .8f * Stride, .35f, ArriveAmbient, CancelAmbientMove, CancelAmbientMove,
-                        searchDepth: 1024) && path == candidate)
-                {
-                    CancelAmbientMove();
-                }
-                return;
-            }
+            if (ambientMoving) { AmbientWalk(dt, authority); return; }
 
             bool living = authority?.LivingEnabled == true || authority != null && Guest;
             var cal = World.Calendar;

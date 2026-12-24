@@ -51,6 +51,13 @@ namespace VillageSample
         bool orderLoaded;
         Recovery recovery;
         string stopReason;
+        string spoiled; // Why nothing can come of what they have in hand.
+        void Spoil(string why)
+        {
+            spoiled=why;
+            mishap=true;
+            StopForReview(why);
+        }
         Task lastCall;
 
         // An order that is not finished. It lasts from the start of the order until the simulation confirms its end.
@@ -146,7 +153,8 @@ namespace VillageSample
             {
                 r.Active=true;
                 r.Why=stopReason??"";
-                if (!paused) r.Patience.Failed(note.Step); // A break is not a failure.
+                if (!paused && !ran) r.Patience.Failed(note.Step); // A break is not a failure, and neither is running away.
+                ran=false;
                 Halt();
                 if (Assigned) Write("job","blocked");
             }
@@ -210,7 +218,7 @@ namespace VillageSample
             if (r.Ending) { PutAway(r,note,job,owner,dt); return; }
             if (r.Look==null)
             {
-                Write("activity",Sentence(r.Why)+(note.Done ? "Checking my delivery" : "Trying again soon"));
+                Write("activity",(Sentence(r.Why)+(note.Done ? "Checking my delivery" : spoiled!=null ? "" : "Trying again soon")).TrimEnd());
                 if (!r.Patience.Ready(dt)) return;
                 var here=Spot(Pos.AsBlockPos);
                 r.Look=Task.Run(()=>Society.ResidentClock.Reconcile(save,person,job,note.Stage,note.Done,here));
@@ -241,7 +249,7 @@ namespace VillageSample
             }
             bool wanted=note.House==null || service.Planned(note.House);
             string gone=note.Carries!=null && note.Stage==job.First ? NothingLeft(note,owner) : null;
-            if (!known || !permitted || !wanted || gone!=null || r.Patience.Exhausted)
+            if (!known || !permitted || !wanted || gone!=null || spoiled!=null || r.Patience.Exhausted)
             {
                 if (!permitted) r.Why="The work agreement ended";
                 else if (!wanted)
@@ -251,6 +259,7 @@ namespace VillageSample
                 }
                 else if (!known) r.Why="The order was changed elsewhere";
                 else if (gone!=null) r.Why=gone;
+                else if (spoiled!=null) r.Why=spoiled;
                 r.Ending=true;
                 r.Chest=null;
                 r.Skipped.Clear();
@@ -267,6 +276,7 @@ namespace VillageSample
         void EndOrder(OrderNote note,string result,string activity)
         {
             ReleaseExecution();
+            spoiled=null;
             if (result=="order returned")
             {
                 Write(note.Duty+"Problem",recovery.Why);

@@ -8,6 +8,8 @@ namespace VillageSample
     public partial class Resident
     {
         static string SmithCode(ItemSlot slot)=>slot.Itemstack?.Collectible.Code.ToString();
+        const string Nuggets="nugget-nativecopper", Bits="metalbit-copper"; // Both melt to the same copper.
+        static string Copper(ItemSlot slot) => SmithCode(slot)=="game:"+Bits ? Bits : Nuggets;
         static void RequireGoods(ItemSlot slot,string code,int count=1)
         {
             VerifySmith(SmithCode(slot)=="game:"+code && slot.StackSize>=count,"Missing "+code);
@@ -40,7 +42,7 @@ namespace VillageSample
                 case "gather":
                     Write("activity","Collecting firewood, charcoal and copper");
                     if (a.Time<2) return false;
-                    string[] codes={"firewood","charcoal","nugget-nativecopper","firestarter","tongs","crucible-blue-fired"};
+                    string[] codes={"firewood","charcoal",Copper(box[b.Slots[2]]),"firestarter","tongs","crucible-blue-fired"};
                     int[] counts={1,10,20,1,1,1};
                     int needed=pack[3].Empty ? 6 : 3;
                     for(int i=0;i<needed;i++) RequireGoods(box[b.Slots[i]],codes[i],counts[i]);
@@ -82,12 +84,13 @@ namespace VillageSample
         {
             var pit=(BlockEntityFirepit)b.Stations[1];
             var pack=b.Pack;
+            if (b.Part==0 && StormNear(a,240,"melt copper")) return false;
             if (b.Part<2 && !Dry(a,pit.Pos,HoursOf(120))) return false;
             if (b.Part==0)
             {
                 VerifySmith(!pit.IsBurning && !pit.IsSmoldering && pit.Inventory.All(s=>s.Empty),"Need a cold empty hearth");
                 RequireGoods(pack[5],"crucible-blue-fired");
-                RequireGoods(pack[2],"nugget-nativecopper",20);
+                RequireGoods(pack[2],Copper(pack[2]),20);
                 RequireGoods(pack[0],"firewood");
                 RequireGoods(pack[1],"charcoal",10);
                 TransferGoods(pack[5],pit.inputSlot);
@@ -124,6 +127,17 @@ namespace VillageSample
             return true;
         }
 
+        // #300. Whoever had to leave comes back to cold copper. Nothing is lost, but this order is over. As with a chisel
+        // in the game an ingot gives twenty bits, whether anybody has begun to forge it or not.
+        void ColdCopper(IInventory pack,string when)
+        {
+            if (pack[2].Empty || SmithCode(pack[2])!="game:"+Bits) pack[2].Itemstack=new ItemStack(World.GetItem(new AssetLocation("game",Bits)),20);
+            pack[2].MarkDirty();
+            Carrier().storeInv();
+            Spoil($"The copper went cold before I could {when}, so I made copper bits of it");
+        }
+        static bool InBits(IInventory pack) => SmithCode(pack[2])=="game:"+Bits; // Since before the server was closed.
+
         bool CastCopper(SmithBatch b)
         {
             var mold=(BlockEntityIngotMold)b.Stations[2];
@@ -131,13 +145,22 @@ namespace VillageSample
             if (b.Part==0)
             {
                 var pot=pack[5].Itemstack;
+                if (InBits(pack)) { ColdCopper(pack,"pour it"); return false; }
                 var container=(BlockSmeltedContainer)pot.Block;
                 var contents=container.GetContents(World,pot);
                 int units=contents.Value;
                 float temp=container.GetTemperature(World,pot);
                 var empty=World.GetBlock(AssetLocation.Create(container.Attributes["emptiedBlockCode"].AsString(),container.Code.Domain));
+                if (empty?.Code.ToString()=="game:crucible-blue-fired" && units==100 && contents.Key?.Collectible.Code.ToString()=="game:ingot-copper" &&
+                    container.HasSolidifed(pot,contents.Key,World) && pack[2].Empty)
+                {
+                    pack[5].Itemstack=new ItemStack(empty);
+                    pack[5].MarkDirty();
+                    ColdCopper(pack,"pour it");
+                    return false;
+                }
                 VerifySmith(empty?.Code.ToString()=="game:crucible-blue-fired" && units==100 &&
-                    contents.Key?.Collectible.Code.ToString()=="game:ingot-copper" && temp>=1084 &&
+                    contents.Key?.Collectible.Code.ToString()=="game:ingot-copper" && !container.HasSolidifed(pot,contents.Key,World) &&
                     mold.FillLevelLeft==0 && mold.ContentsLeft==null && mold.CanReceive(contents.Key),
                     $"Cannot cast {units} units of {contents.Key?.Collectible.Code} at {temp:0} C");
                 mold.BeginFill(new Vintagestory.API.MathTools.Vec3d(.25,.5,.5));
@@ -170,6 +193,8 @@ namespace VillageSample
             var forge=(BlockEntityForge)b.Stations[3];
             var pack=b.Pack;
             var anvil=b.Stations[4].Pos;
+            if (InBits(pack)) { ColdCopper(pack,"forge it"); return false; }
+            if (b.Part==0 && StormNear(a,200,"heat the copper")) return false;
             if (b.Part<2 && !(Dry(a,forge.Pos,HoursOf(150)) && Dry(a,anvil,HoursOf(150)))) return false; // Until the last blow, or the metal gets cold.
             if (b.Part==0)
             {
@@ -190,7 +215,14 @@ namespace VillageSample
                 forge.TryIgnite();
                 b.Part++;
             }
-            VerifySmith((forge.IsBurning || forge.FuelLevel>0) && ReferenceEquals(b.Metal,forge.WorkItemStack),"Check forge heat and stock");
+            VerifySmith(ReferenceEquals(b.Metal,forge.WorkItemStack),"Check forge heat and stock");
+            if (!forge.IsBurning && forge.FuelLevel<=0 && b.Metal!=null)
+            {
+                forge.WorkItemSlot.Itemstack=null; // All the charcoal is gone.
+                forge.MarkDirty(true);
+                ColdCopper(pack,"forge it");
+                return false;
+            }
             if (!Burns(a,forge.Pos,forge.IsBurning,HoursOf(150),()=>
             {
                 UseTool(pack[3],"firestarter");

@@ -315,7 +315,7 @@ namespace VillageSample
                     if (AnimManager.IsAnimationActive(activeManagedAnim)) AnimManager.StopAnimation(activeManagedAnim);
                     activeManagedAnim = null;
                 }
-                bool continuous = targetAdd || targetAnim is "balanced-walk" or "balanced-lie";
+                bool continuous = targetAdd || targetAnim is "balanced-walk" or "balanced-run" or "balanced-lie";
                 if (!string.IsNullOrEmpty(targetAnim) &&
                     (activeManagedAnim != targetAnim || (continuous && !AnimManager.IsAnimationActive(targetAnim))))
                 {
@@ -344,7 +344,6 @@ namespace VillageSample
                 Write("activity", "Delivery interrupted. Review " + Read("freight") + " before resuming.");
             }
             var authority = OurVillage;
-            if (!Alive && authority != null) authority.Died(this);
             // #230. Where they walk, a path grows.
             if (Alive && authority != null && OnGround && Pos.AsBlockPos is var step && !step.Equals(trodden))
             {
@@ -356,10 +355,25 @@ namespace VillageSample
                 reportClock = 0;
                 authority.Report(this);
                 authority.ReportWorkplace(this);
-                authority.LookForWork(this);
+                if (!Afraid) authority.LookForWork(this);
             }
             if (action != null && !PollResult()) return;
+            if (!Alive)
+            {
+                if (action != null && !HoldGrind()) SuspendAction();
+                GetUp();
+                StopAmbient();
+                SyncAnimation(false);
+                if (authority != null && !buried) authority.Died(this);
+                buried = true;
+                return;
+            }
             TellNight(dt, authority);
+            if (Flee(dt, authority))
+            {
+                SyncAnimation(false);
+                return;
+            }
             if (RecoverOrder(dt))
             {
                 StopAmbient();

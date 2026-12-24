@@ -22,6 +22,7 @@ namespace VillageSample
     {
         public int Room {get;init;}
         public System.Func<string,bool> Fits {get;init;} // Anything that will do, instead of one Code.
+        public string Or {get;init;} // Does as well when it lies there already.
     }
 
     // What one order of a trade needs around its main place. The names of the places are those of Society Sim.
@@ -52,7 +53,7 @@ namespace VillageSample
         {
             ["smith"]=new("anvil","anvil","anvil",new Good[] {
                 new("yard","firewood",1,"firewood"), new("yard","charcoal",10,"charcoal"),
-                new("yard","nugget-nativecopper",20,"copper nuggets"), new("yard","firestarter",1,"firestarter",2),
+                new("yard","nugget-nativecopper",20,"copper nuggets") {Or="metalbit-copper"}, new("yard","firestarter",1,"firestarter",2),
                 new("yard","tongs",1,"pair of tongs",2), new("yard","crucible-blue-fired",1,"crucible"),
                 new("bench","hammer-copper",1,"copper hammer",38), new("bench","stick",1,"stick")},"hammer-copper")
                 { Stations=new[] {("fire","firepit","firepit"),("mold","mold","ingot mold"),("forge","forge","forge")}, Owns=true },
@@ -94,7 +95,7 @@ namespace VillageSample
         static bool SameFloor(Part a,Part b) => a.At.Y<b.At.Y ? b.At.Y<=a.Roof : a.At.Y<=b.Roof;
         static bool Near(Trade trade,Part a,Part main) => Near(trade,a.At,main.At) && SameFloor(a,main);
 
-        internal static bool Is(Stock s,Good g) => (g.Fits==null ? s.Code=="game:"+g.Code :
+        internal static bool Is(Stock s,Good g) => (g.Fits==null ? s.Code=="game:"+g.Code || g.Or!=null && s.Code=="game:"+g.Or :
             s.Code?.StartsWith("game:",StringComparison.Ordinal)==true && g.Fits(s.Code["game:".Length..])) && s.Holds==g.Holds;
 
         static int[] Slots(Stock[] chest,Good[] wanted) => wanted.Select(g=>

@@ -420,7 +420,7 @@ namespace VillageSample
             if (Assigned) Write("job", "blocked");
             Write("activity", "Action suspended. Review required.");
             // A full chest is nothing that the owner of a server has to repair.
-            if (reason.StartsWith("The chest at ", StringComparison.Ordinal) && reason.Contains(" is full")) World.Logger.Notification("{0} waits: {1}", GetName(), reason);
+            if (reason.StartsWith("The chest at ", StringComparison.Ordinal) && reason.Contains(" is full") || Afraid || spoiled!=null) World.Logger.Notification("{0} waits: {1}", GetName(), reason);
             else World.Logger.Warning("Village Society Sim suspended: {0}", reason);
             ReleaseExecution();
         }

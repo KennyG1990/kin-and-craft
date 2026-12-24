@@ -128,7 +128,7 @@ namespace VillageSample
             return false;
         }
 
-        bool InBed => MountedOn is BlockEntityBed;
+        internal bool InBed => MountedOn is BlockEntityBed;
 
         // True while they sleep.
         bool BedTime(float dt, Membership authority)

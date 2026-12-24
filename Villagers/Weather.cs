@@ -41,6 +41,16 @@ namespace VillageSample
             RecheckFiring(a);
             return false;
         }
+        // True while they wait until a storm is over, before they begin what cannot be left alone for so long.
+        bool StormNear(Execution a,float seconds,string what)
+        {
+            bool near=Danger.Due(Api,HoursOf(seconds));
+            if (near) Write("activity","Waiting until the storm is over before I "+what);
+            if (near) RecheckFiring(a);
+            else if (a.Rained && a.Time>60) CloseStep(a);
+            else return a.Rained=false;
+            return a.Rained=true;
+        }
         internal const string Waiting="Waiting for dry weather. A roof would keep the rain off my fire";
 
         // False while the fire is out. Taking the firestarter to it needs four seconds, as the first time.
