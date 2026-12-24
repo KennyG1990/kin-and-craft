@@ -61,6 +61,7 @@ static class WildsTests
                 people.All(p=>Arrivals.Works(p.Duty) && p.Sex is "woman" or "man"),"somebody who builds, somebody who knows wood, and nobody twice");
         }
         check(Enumerable.Range(0,60).SelectMany(_=>Wilds.People(3,Arrivals.Trades,draw.Next).Skip(2)).Select(p=>p.Duty).Distinct().Count()>=4,"no two camps are alike");
+        check(Enumerable.Range(0,40).All(_=>Wilds.People(4,Arrivals.Trades,draw.Next).Any(p=>p.Duty=="guard")),"four people are enough for a guard");
         check(Wilds.People(1,Arrivals.Trades,draw.Next).Length==1,"one is enough when there is room for no more");
     }
 }

@@ -174,7 +174,7 @@ namespace VillageSample
             Require(who.HasPrivilege(Privilege.controlserver),"Only an admin of this server can call somebody.");
             Require(people<Settings.Now.MostVillagers,$"This server allows no more than {(Settings.Now.MostVillagers==1 ? "one villager" : Settings.Now.MostVillagers+" villagers")}.");
             string duty=words.Length==3 ? words[2] : Arrivals.Lacks(Members(v).Select(g=>g.Terms.Duty).Concat(Coming.Waiting.Select(g=>g.Duty)));
-            Require(Arrivals.Works(duty),"Choose builder, arborist, cook, potter, smith, baker or glass.");
+            Require(Arrivals.Works(duty),"Choose builder, arborist, cook, guard, potter, smith, baker or glass.");
             // Whoever does not say a trade means the next one that the board looks for.
             var guest=words.Length==2 && Hanging!=null && Postings.FirstOrDefault(p=>p.Applicant==null) is { } notice ? Answers(v,notice) : Arrive(v,duty);
             Require(guest!=null,"There is no way to the middle of "+v.Name+".");

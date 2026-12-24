@@ -28,7 +28,6 @@ Several players can use one village. This guide is for whoever runs the server o
    | `Children` | `true`: villagers become couples and have [children](families.md). `false`: nobody is born. |
    | `DaysToBirth`, `DaysToGrowUp` | How many days of the world each takes. `0` at first: a season. |
    | `CampsAreSafe` | `true`: nobody can open chests, sleep in beds, or break or build anything in a camp or its houses. `false`: camps are open to everybody. |
-   | `MonstersHunt` | `true`: monsters and wild animals that villagers [run from](danger.md) also hunt them. `false` at first: they leave villagers alone. |
 
    The settings count from the next start.
 

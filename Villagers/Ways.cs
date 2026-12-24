@@ -212,6 +212,18 @@ namespace VillageSample
             return rise<1 && In(c.X,c.Y+1,c.Z).Open && (rise+Body<=2 || In(c.X,c.Y+2,c.Z).Open) ? c.Y+rise : float.NaN;
         }
 
+        // #314. Where someone lands who is in the air in this cell, up to three cells down. In a doorway nobody is in the air.
+        internal Cell? Landing(Cell c)
+        {
+            for (int n=1;n<=3;n++)
+            {
+                var below=new Cell(c.X,c.Y-n,c.Z);
+                if (!float.IsNaN(Feet(below))) return below;
+                if (!In(below.X,below.Y,below.Z).Open) return null;
+            }
+            return null;
+        }
+
         // Two empty cells above a whole block, or one with snow. Someone can work there on what stands beside it.
         internal bool Clear(Cell c) => In(c.X,c.Y,c.Z).Free && In(c.X,c.Y+1,c.Z).Open && In(c.X,c.Y-1,c.Z).Top==1;
 

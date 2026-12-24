@@ -17,7 +17,7 @@ namespace VillageSample
         // Long enough to sleep in the bed.
         internal bool Nights => Ends - Starts > 8.01;
 
-        internal bool Valid => Duty is "home" or "mill" or "workshop" or "garden" or "weave" or "carpentry" or "smith" or "arborist" or "potter" or "glass" or "cook" or "baker" or "builder" &&
+        internal bool Valid => Duty is "home" or "mill" or "workshop" or "garden" or "weave" or "carpentry" or "smith" or "arborist" or "potter" or "glass" or "cook" or "baker" or "builder" or "guard" &&
             Guid.TryParseExact(Person, "N", out _) && Guid.TryParseExact(Ticket, "N", out _) &&
             Bed != null && double.IsFinite(Starts) && double.IsFinite(Ends) && Ends > Starts && (Ends - Starts <= 24 || Stays);
 

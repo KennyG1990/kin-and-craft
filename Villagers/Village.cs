@@ -82,6 +82,7 @@ namespace VillageSample
             {
                 Founder.Forget(server.World);
                 server.Event.UnregisterGameTickListener(mapTick);
+                server.Event.UnregisterGameTickListener(dangerTick);
                 server.Event.ChunkDirty -= Changed;
             }
             conversation?.Dispose();
@@ -103,6 +104,7 @@ namespace VillageSample
             api.Event.PlayerNowPlaying += Explain;
             api.Event.ChunkDirty += Changed;
             mapTick = api.Event.RegisterGameTickListener(_ => Look(), 1000);
+            dangerTick = api.Event.RegisterGameTickListener(_ => LookOut(), 250);
             // A live rebuild starts in a world that is already open.
             if (api.Server.CurrentRunPhase == EnumServerRunPhase.RunGame) Pair(false);
             api.ChatCommands.Create("villageenergy").RequiresPrivilege(Privilege.chat)
@@ -117,7 +119,7 @@ namespace VillageSample
         }
 
         // #214. The village looks at its buildings when a block changes.
-        long mapTick;
+        long mapTick, dangerTick;
         void Changed(Vec3i chunk, IWorldChunk _, EnumChunkDirtyReason reason) { foreach (var village in villages) village.BlocksChanged(chunk, reason); }
         Membership[] villages = Array.Empty<Membership>(); // Blocks also change while a world opens or closes, so this only knows those of one that is open.
         void Look()
@@ -146,12 +148,20 @@ namespace VillageSample
                 catch (Exception e) { server.Logger.Warning("The village could not look at its buildings: {0}", e.ToString()); }
                 try { village.WatchOwn(); village.KeepSafe(); }
                 catch (Exception e) { server.Logger.Warning("A camp could not look after itself: {0}", e.ToString()); }
-                try { village.WatchDanger(); }
-                catch (Exception e) { server.Logger.Warning("Nobody could look out for danger: {0}", e.ToString()); }
                 try { village.WatchArrivals(); }
                 catch (Exception e) { server.Logger.Warning("Nobody could come to the village: {0}", e.ToString()); }
                 try { village.WatchFamilies(); }
                 catch (Exception e) { server.Logger.Warning("Nobody could look after the families: {0}", e.ToString()); }
+            }
+        }
+
+        // A wolf does not wait for a second. Each village knows itself how often it has to look.
+        void LookOut()
+        {
+            foreach (var village in villages)
+            {
+                try { village.WatchDanger(); }
+                catch (Exception e) { server.Logger.Warning("Nobody could look out for danger: {0}", e.ToString()); }
             }
         }
 
@@ -164,7 +174,7 @@ namespace VillageSample
         {
             var save = server.WorldManager.SaveGame;
             if (!Membership.Allowed(save)) return;
-            if (reopened && Settings.Now.MonstersHunt) server.Logger.Notification("Village: {0} kinds of creatures hunt villagers here.", Hunt.Begin(server));
+            if (reopened) server.Logger.Notification("Village: {0} kinds of creatures hunt villagers here.", Hunt.Begin(server));
             TrySimulation();
             if (Society.ResidentClock.Pair(save.SavegameIdentifier, save.GetData(RecordKey) ?? Society.ResidentClock.Before(save.SavegameIdentifier), save.GetData(ContentKey), reopened).GetAwaiter().GetResult() == null) return;
             server.Logger.Error(Waiting(save));

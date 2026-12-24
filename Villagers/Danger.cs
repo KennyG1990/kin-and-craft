@@ -45,9 +45,9 @@ namespace VillageSample
             ? double.MaxValue : Math.Sqrt(Math.Pow(what.Pos.X-at.X,2)+Math.Pow(what.Pos.Z-at.Z,2));
     }
 
-    // #290. Whoever goes after players goes after villagers too, if the admin of the server wants that. The game keeps for each kind of
-    // creature whom it attacks, seeks and throws at. This adds villagers to it before the first creature is there, for the kinds that
-    // villagers run from. Traders, sheep and all others stay as they are.
+    // #290. Whoever goes after players goes after villagers too. The game keeps for each kind of creature whom it attacks, seeks and
+    // throws at. This adds villagers to it before the first creature is there, for the kinds that villagers run from. Traders, sheep
+    // and all others stay as they are.
     internal static class Hunt
     {
         static readonly string[] hunts={"meleeattack","seekentity","throwatentity","shootatentity","turretmode","stayinrange"};
@@ -80,7 +80,8 @@ namespace VillageSample
     internal sealed partial class Membership
     {
         const int Every=2000, Quiet=120000; // ms between two looks, and without anything before the next alarm is news.
-        long lookedOut, alarmed=long.MinValue/2;
+        const int Soon=500; // While something dangerous is about. A wolf runs ten blocks in two seconds.
+        long lookedOut, alarmed=long.MinValue/2; bool about;
         // Where each of them is, and since when. Something that stays in one place for a minute is penned in, in a pit or behind a
         // wall. People go on with their work then, and only keep away from it a little.
         const int Moves=6, Resting=60000, Beside=4;
@@ -94,15 +95,18 @@ namespace VillageSample
         internal void WatchDanger()
         {
             long now=api.World.ElapsedMilliseconds;
-            if (now-lookedOut<Every) return;
+            if (now-lookedOut<(about ? Soon : Every)) return;
             lookedOut=now;
+            about=false;
             var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r.Alive && r.State==EnumEntityState.Active && Ours(r)).ToArray();
             if (people.Length==0 || Read() is not { } v) return;
             if (Danger.Storm(api)) foreach (var person in people) if (!person.InBed && !(person.Pours && !Danger.Storms(api))) person.Shelter(3*Every);
+            ShareTheNight(people);
             var middle=new Vec3d(v.Centre.X+.5,v.Centre.Y,v.Centre.Z+.5);
             var foes=api.World.GetEntitiesAround(middle,SettlementLogic.HorizontalRadius+Danger.Calm,48,Danger.Of);
             foreach (long gone in stays.Keys.Except(foes.Select(f=>f.EntityId)).ToArray()) stays.Remove(gone);
             if (foes.Length==0) return;
+            about=true;
             var penned=foes.Where(f=>Penned(f,now)).ToHashSet();
             foreach (var person in people)
             {
@@ -110,6 +114,7 @@ namespace VillageSample
                 double Off(Entity f) => Math.Min(Danger.Off(f,at),person.Behind(f))+(penned.Contains(f) ? (person.Afraid ? Danger.Calm : Danger.Sight)-Beside : 0);
                 var near=foes.OrderBy(Off).First();
                 if (Off(near)>(person.Afraid ? Danger.Calm : Danger.Sight) || !person.Afraid && person.InBed) continue;
+                if (person.Guards && !person.Afraid && person.Undaunted && (person.Fights || Watch.Dares(Resident.Health(near),people.Count(p=>p.Guards && p.Fit && Danger.Off(near,p.Pos.XYZ)<=Watch.Leaves)))) continue;
                 if (!person.Afraid && person.StaysIn(near.Pos.XYZ)) { person.Outside(near,3*Every/2); continue; }
                 bool news=!person.Afraid && now-alarmed>Quiet;
                 person.Fear(near,3*Every);
@@ -117,6 +122,7 @@ namespace VillageSample
                 alarmed=now;
                 if (news) Tell(v,$"{v.Name}: {person.GetName()} runs from {Danger.Named(near)} at {DisplayLocation(api.World,near.Pos.AsBlockPos)}.");
             }
+            WatchGuards(v,people,foes);
         }
         internal void Call(Resident person,string text)
         {
@@ -135,6 +141,7 @@ namespace VillageSample
     {
         long afraid; // Until when.
         Vec3d threat; // Without one it is a storm.
+        Entity chaser;
         string what;
         bool flight; // They run or hide. Their work waits.
         float breath;
@@ -162,7 +169,7 @@ namespace VillageSample
 
         internal void Fear(Entity of,int ms)
         {
-            (threat,what)=(of.Pos.XYZ,Danger.Named(of));
+            (threat,chaser,what)=(of.Pos.XYZ,of,Danger.Named(of));
             afraid=Math.Max(afraid,World.ElapsedMilliseconds+ms);
         }
 
@@ -177,7 +184,7 @@ namespace VillageSample
                 if (now<looked) return;
                 if (OurVillage is not { } village || Refuge(village,null)==null) { looked=now+30000; return; }
             }
-            (threat,what)=(null,"the storm");
+            (threat,chaser,what)=(null,null,"the storm");
             afraid=Math.Max(afraid,now+ms);
         }
 
@@ -194,12 +201,17 @@ namespace VillageSample
             if (falls && InVillageWorld()) OurVillage?.Mourn(this,source?.GetCauseEntity() ?? source?.SourceEntity);
         }
 
-        // Whoever is hurt by somebody gets away from there, also out of bed.
+        // Whoever is hurt by somebody gets away from there, also out of bed. A guard turns on them.
         public override bool ReceiveDamage(DamageSource source,float damage)
         {
+            if (Guards && source.Type is EnumDamageType.SlashingAttack or EnumDamageType.PiercingAttack or EnumDamageType.BluntAttack) damage=Watch.Through(damage);
             bool hurt=base.ReceiveDamage(source,damage);
             if (hurt && damage>0 && Alive && source.Type!=EnumDamageType.Heal && Api is ICoreServerAPI && InVillageWorld() && (source.GetCauseEntity() ?? source.SourceEntity) is { } by && by!=this)
-                Fear(by,10000);
+            {
+                if (ReferenceEquals(by,foe)) taken+=damage;
+                if (Guards && Undaunted && Danger.Of(by) && (Fights || Watch.Dares(Health(by),1))) Engage(by);
+                else Fear(by,10000);
+            }
             return hurt;
         }
 
@@ -264,7 +276,13 @@ namespace VillageSample
             double off=threat==null ? double.MaxValue : Pos.DistanceTo(threat);
             var site=(threat!=null && World.ElapsedMilliseconds<crowded ? null : Refuge(authority,threat)) ?? (off<Danger.Sight ? Away(authority) : null);
             if (site==null && threat==null) { afraid=0; looked=World.ElapsedMilliseconds+30000; return true; }
-            if (site==null) { Write("activity",(off<Danger.Sight ? "Nowhere to run from " : "Looking out for ")+what); return true; }
+            if (site==null)
+            {
+                if (Struggle()) return true;
+                Write("ambient","");
+                Write("activity",(off<Danger.Sight ? "Nowhere to run from " : "Looking out for ")+what);
+                return true;
+            }
             ambientRoute=new PassageRoute {Site=site};
             ambientOwner=authority.ResolveOwner();
             ambientMoving=true;

@@ -118,7 +118,8 @@ namespace VillageSample
             var rest=trades.Skip(2).ToList();
             return Enumerable.Range(0,count).Select(n=>
             {
-                string duty=n<2 ? trades.ElementAt(n) : rest[draw(rest.Count)];
+                // Four people are enough to spare one who keeps watch.
+                string duty=n<2 ? trades.ElementAt(n) : n==3 && rest.Contains("guard") ? "guard" : rest[draw(rest.Count)];
                 rest.Remove(duty);
                 return (duty,draw(2)==0 ? "woman" : "man");
             }).ToArray();

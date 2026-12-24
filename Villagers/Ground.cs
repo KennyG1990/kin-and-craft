@@ -83,7 +83,8 @@ namespace VillageSample
             var ground=GroundOf(World.BlockAccessor,from.dimension);
             var start=At(from);
             float level=ground.Feet(start);
-            if (float.IsNaN(level)) level=(float)Pos.Y; // In a doorway, for example.
+            Cell? floor=null;
+            if (float.IsNaN(level)) (level,floor)=((float)Pos.Y,ground.Landing(start)); // In a doorway, on an edge, or in the middle of a jump.
             var ends=places.Append(from).ToArray();
             var centre=OurVillage?.Centre;
             if (!ends.All(p=>SettlementLogic.InBounds(centre,p.dimension,p.X,p.Y,p.Z))) centre=null;
@@ -98,6 +99,7 @@ namespace VillageSample
             IEnumerable<Ways.Link> Links(Cell c)
             {
                 links.Clear();
+                if (c==start && floor is { } landing) links.Add(new(landing));
                 float here=c==start ? level : ground.Feet(c);
                 foreach (var dir in BlockFacing.HORIZONTALS)
                 {
@@ -183,8 +185,9 @@ namespace VillageSample
             var cells=Ways.Corners(way,ground.Feet);
             // Someone close to the middle of their cell would only circle around it. On an edge there may be no
             // floor in the middle at all.
-            if (cells.Count>1 && (float.IsNaN(ground.Feet(cells[0])) ||
-                Math.Pow(cells[0].X+.5-Pos.X,2)+Math.Pow(cells[0].Z+.5-Pos.Z,2)<.09)) cells.RemoveAt(0);
+            var here=cells[0];
+            while (cells.Count>1 && (cells[0].X,cells[0].Z)==(here.X,here.Z) && (float.IsNaN(ground.Feet(cells[0])) ||
+                Math.Pow(here.X+.5-Pos.X,2)+Math.Pow(here.Z+.5-Pos.Z,2)<.09)) cells.RemoveAt(0);
             return cells.Select(c=>
                 new Vec3d(c.X+.5,At(c).InternalY+(float.IsNaN(ground.Feet(c)) ? 0 : ground.Feet(c)-c.Y),c.Z+.5)).ToList();
         }

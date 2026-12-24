@@ -1,6 +1,6 @@
 # When something dangerous comes
 
-Villagers do not fight. They run.
+Villagers run from it. [Guards](guards.md) fight it.
 
 ## What they run from
 
@@ -12,8 +12,8 @@ generation on, do not count. Whoever is hurt runs too, also from a player.
 Something that has stayed in one place for a minute is penned in, in a pit or behind a wall. People then go on with their
 work and only keep 4 blocks away from it, until it moves again.
 
-The monsters of the game look for players, not for villagers. The admin of a server can change that with `MonstersHunt` in
-[`ModConfig/villagers.json`](server.md#put-it-on). Then whatever attacks players goes after villagers too.
+Whatever attacks players goes after villagers too. In a world whose own setting for hostile creatures is passive or off,
+nothing does.
 
 ## What they do
 
@@ -22,6 +22,7 @@ The monsters of the game look for players, not for villagers. The admin of a ser
 | Outside | They run into the closest closed room, unless the way there leads past the danger. Without one they run over open ground, but not out of the village |
 | In a closed room | They go on with what they do in there, and do not go out |
 | In bed | They stay there until they are hurt |
+| Without any way out | They hit back, with the tool in their hand or with their fists |
 
 A room is closed when the game counts it as one: walls, a roof and doors, without a gap. A lean-to does not help. The game
 does not look whether a door stands open, so something can walk in. Then they leave that room and look for another one.
@@ -58,7 +59,6 @@ it. The bed and the workplace are free again.
 
 ## What does not work yet
 
-- Nobody defends the village. [Guards](https://github.com/KennyG1990/vs-villagers/issues/207) are planned.
 - Whoever works at a mill, in a garden, at a loom or as a carpenter does not run while they work.
 
 ## Check it

@@ -263,6 +263,7 @@ sealed class Game
         "get_Side" => EnumAppSide.Server,
         "LoadModConfig" when Off => new Settings { Enabled=false },
         "GetOrCreateDataPath" => Path.GetTempPath(),
+        "get_EntityTypes" => new List<EntityProperties>(), // Nobody hunts anybody here.
         var n when n.StartsWith("add_") => Hook(n[4..],h=>h.Add((Delegate)args[0])),
         var n when n.StartsWith("remove_") => Hook(n[7..],h=>h.Remove((Delegate)args[0])),
         _ => Stand.Unset

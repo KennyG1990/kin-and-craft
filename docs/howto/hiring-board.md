@@ -15,7 +15,7 @@ Right click it to read it. Everybody can, also on claimed land. The founder and 
 
 | Pick | From |
 | --- | --- |
-| Trade | Builder, wood cutter, cook, potter, smith, baker, glassmaker, or any |
+| Trade | Builder, wood cutter, cook, guard, potter, smith, baker, glassmaker, or any |
 | Man or woman | Either one, or it does not matter |
 | What they are like | The [traits](villagers.md) that people have, how much they know of their trade, how they learn and what they believe in. Up to four |
 | What they are not | The same list, up to four |
@@ -43,7 +43,7 @@ time because of notices. Others who look for a home still come by themselves.
 - They come by day, while a player is within 128 blocks of the middle, and as long as the server allows more villagers.
 - The traits come from `villagertraits.json`. A trait that you add there is on the board as well. When you take
   one off, the notices that asked for it come down.
-- Guards and soldiers are not on the list, because [there is no such work yet](https://github.com/KennyG1990/vs-villagers/issues/207).
+- A [guard](guards.md) who is a night owl is awake when the others sleep.
 
 ## Check it
 

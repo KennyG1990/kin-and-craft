@@ -7,7 +7,7 @@ there as long as it stands outside. The founder reads it once. When it is gone t
 Then the hut is locked away behind a second drifter, and they run over open land. In the end one is killed: what they
 carried lies on the ground, the body stays for a while, and the founder reads it once.
 
-With "hunt" the admin has set MonstersHunt. Then a drifter far away from the player goes after the villager by itself.
+With "hunt" a drifter far away from the player goes after the villager by itself, without any setting (#290).
 """
 import json
 import math
@@ -28,7 +28,6 @@ DRIFTER, WOLF = "game:drifter-normal", "game:wolf-eurasian-adult-male"
 
 def hunt(engine):
     s = Server(engine, HOME.with_name("danger-hunt"), PORT + 200)
-    (s.data / "ModConfig/villagers.json").write_text('{"Villages": 0, "MonstersHunt": true}', "utf-8")
     s.command = s.do
     try:
         s.start()

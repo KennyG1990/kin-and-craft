@@ -266,7 +266,7 @@ namespace VillageSample
         long talking;
         internal bool InTalk => World.ElapsedMilliseconds<talking;
         string talker; // #270. Nobody else ends their talk.
-        internal void Listen(string who) => (talking,talker)=(World.ElapsedMilliseconds+15000,who);
+        internal void Listen(string who,int ms=15000) => (talking,talker)=(World.ElapsedMilliseconds+ms,who);
         internal void TalkEnds(string who) { if (who==talker) talking=0; }
 
         // Orders of the player that came while they were busy.

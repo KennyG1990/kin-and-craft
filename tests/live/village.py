@@ -171,8 +171,7 @@ def main(simulation, quarters=1, snow=0):
         s.command("time set 12", "")
         s.command("villagepact keep baker 9", "baker 9")  # They fetch firewood from the others, and go on until the flour is gone.
         otto = next(one["who"] for one in crowd if one["trade"] == "baker")
-        wait(lambda: "needs" in resident(s, otto)[1].get("activity", ""), 600, "the baker to say what is missing")
-        lacks = resident(s, otto)[1]["activity"]
+        lacks = wait(lambda: text if "needs" in (text := resident(s, otto)[1].get("lacking") or "") else None, 600, "the baker to say what is missing")
         time.sleep(40)
         said = (s.out / "data/Logs/client-chat.log").read_text("utf-8-sig", errors="replace").count(": " + lacks.rstrip("."))
         assert said == 1, (said, lacks)

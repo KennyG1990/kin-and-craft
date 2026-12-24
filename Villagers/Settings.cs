@@ -28,8 +28,6 @@ namespace VillageSample
         public double DaysToGrowUp { get; set; }
         // Whether the chests, beds and houses of villages that began by themselves are safe from players.
         public bool CampsAreSafe { get; set; }=true;
-        // Whether the monsters and wild animals that attack players also hunt villagers. Otherwise villagers only run from them.
-        public bool MonstersHunt { get; set; }
 
         internal static bool MayFound(IPlayer who) => string.Equals(Now.Founders,"everyone",StringComparison.OrdinalIgnoreCase) || who.HasPrivilege(Privilege.controlserver);
 

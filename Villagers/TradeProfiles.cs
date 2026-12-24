@@ -43,6 +43,8 @@ namespace VillageSample
                 "viggo" => ("Viggo", "Smith", "I worked the bellows for six years before I was allowed to strike."),
                 "greta" => ("Greta", "Baker", "The whole street woke up to the smell of our oven. I miss that."),
                 "astrid" => ("Astrid", "Glassmaker", "I found a bead of melted sand under a hearth once. I have wanted to know how ever since."),
+                "sigrun" => ("Sigrun", Guard, "I kept the gate of a town by the sea for nine winters. Nothing got past me, and nobody ever thanked me."),
+                "halvar" => ("Halvar", Guard, "I walked beside the salt carts and kept the wolves off them. I still wake up at every sound."),
                 "ida" => ("Ida", "Beekeeper", "I moved my first colony from a hollow tree to a skep."),
                 _ => (null, null, null)
             };
@@ -52,6 +54,7 @@ namespace VillageSample
             Write("story", story);
             Write("activity", "Available for discussion");
             Stat("energy", Village.ArrivalEnergy(Api, person));
+            if (trade == Guard) TakeSpear();
             return true;
         }
     }

@@ -1,7 +1,7 @@
 {
   "code": "resident",
   "class": "villagersample.Resident",
-  "variantgroups": [{ "code": "person", "states": ["orin", "nell", "bera", "ivo", "tala", "enno", "pia", "aldo", "mira", "joss", "fenn", "una", "rolf", "ada", "kurt", "hana", "bo", "lise", "runa", "edric", "sela", "dain", "vela", "hugo", "wren", "edda", "otto", "elsa", "nico", "ida", "thea", "arne", "bram", "linus", "viggo", "frida", "greta", "astrid"] }],
+  "variantgroups": [{ "code": "person", "states": ["orin", "nell", "bera", "ivo", "tala", "enno", "pia", "aldo", "mira", "joss", "fenn", "una", "rolf", "ada", "kurt", "hana", "bo", "lise", "runa", "edric", "sela", "dain", "vela", "hugo", "wren", "edda", "otto", "elsa", "nico", "ida", "thea", "arne", "bram", "linus", "viggo", "frida", "greta", "astrid", "sigrun", "halvar"] }],
   "weight": 70,
   "hitboxSize": { "x": 0.58, "y": 1.8 },
   "deadHitboxSize": { "x": 0.58, "y": 0.45 },
@@ -46,7 +46,19 @@
       "*-viggo": "game:villageraccessories-male",
       "*-frida": "game:villageraccessories-female",
       "*-greta": "game:villageraccessories-female",
-      "*-astrid": "game:villageraccessories-female"
+      "*-astrid": "game:villageraccessories-female",
+      "*-sigrun": "game:villageraccessories-female",
+      "*-halvar": "game:villageraccessories-male"
+    },
+    "partialRandomOutfitsByType": {
+      "*-sigrun": {
+        "arm": [{ "code": "arm-guard-bracers" }], "foot": [{ "code": "foot-guard" }], "head": [{ "code": "head-guard" }], "waist": [{ "code": "waist-guard" }], "face": [], "hand": [], "neck": [], "upperbodyover": [],
+        "lowerbody": [{ "code": "lowerbody-pants-guard" }], "shoulder": [{ "code": "shoulder-female-shortsleeve-guard" }], "upperbody": [{ "code": "upperbody-female-shortsleeve-guard" }]
+      },
+      "*-halvar": {
+        "arm": [{ "code": "arm-guard-bracers" }], "foot": [{ "code": "foot-guard" }], "head": [{ "code": "head-guard" }], "waist": [{ "code": "waist-guard" }], "face": [], "hand": [], "neck": [], "upperbodyover": [],
+        "lowerbody": [{ "code": "lowerbody-pants-guard" }], "shoulder": [{ "code": "shoulder-male-shortsleeve-guard" }], "upperbody": [{ "code": "upperbody-male-shortsleeve-guard" }]
+      }
     }
   },
   "client": {
@@ -89,7 +101,9 @@
       "*-viggo": { "base": "game:entity/humanoid/villager-male" },
       "*-frida": { "base": "game:entity/humanoid/villager-female" },
       "*-greta": { "base": "game:entity/humanoid/villager-female" },
-      "*-astrid": { "base": "game:entity/humanoid/villager-female" }
+      "*-astrid": { "base": "game:entity/humanoid/villager-female" },
+      "*-sigrun": { "base": "game:entity/humanoid/villager-female" },
+      "*-halvar": { "base": "game:entity/humanoid/villager-male" }
     },
     "animations": [
       { "code": "idle", "animation": "idle", "blendMode": "Average", "triggeredBy": { "defaultAnim": true } },

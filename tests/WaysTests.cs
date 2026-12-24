@@ -107,6 +107,12 @@ static class WaysTests
             Same(!float.IsNaN(On(0)),ground,$"{roof} free cells above the ground {(ground ? "are" : "are not")} enough");
             Same(!float.IsNaN(On(.5f)),slab,$"and on a slab they {(slab ? "are" : "are not")}");
         }
+        // #314. Whoever is in the air looks from where they land.
+        foreach (var (up,lands) in new[] {(1,true),(2,true),(3,true),(4,false)})
+            Same(new Ground(c=>c.Y<0 ? new(false,1) : new(true,float.NaN)).Landing(new(0,up,0)),lands ? new Cell(0,0,0) : (Cell?)null,
+                $"{up} blocks above the ground they {(lands ? "land on it" : "do not count on it")}");
+        Same(new Ground(c=>c.Y<0 ? new(false,1) : c.Y==0 ? new(false,.5f) : new(true,float.NaN)).Landing(new(0,1,0)),new Cell(0,0,0),"or on a slab");
+        Same(new Ground(c=>c.Y<0 ? new(false,1) : c.Y==0 ? new(false,float.NaN) : new(true,float.NaN)).Landing(new(0,1,0)),null,"but not on a chest");
         // From a slab to a slab one higher they need more room above the head than from the ground.
         foreach (var (roof,free) in new[] {(3,false),(4,true)})
         {
@@ -122,6 +128,7 @@ static class WaysTests
             var porch=new Ground(c=>c.Y<0 ? new(false,1) : c.X==1 ? (c.Y is 1 or 2 ? new(false,float.NaN) : new(false,c.Y==0 ? floor : 1)) :
                 c.X==0 && c.Y==0 && !float.IsNaN(front) ? new(false,front) : c.X==2 && c.Y==0 ? new(false,1) : new(true,float.NaN));
             Same(porch.Sill(new(1,1,0)),floor,"a door has the level of the floor below it");
+            Same(porch.Landing(new(1,1,0)),null,"nobody is in the air in a doorway");
             Same(porch.Step(new(1,1,0),floor,-1,0),new Cell(0,feet,0),$"from a door they get onto {name}");
             Same(porch.Step(new(1,1,0),floor,1,0),new Cell(2,1,0),"and into the house");
         }

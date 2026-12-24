@@ -16,7 +16,7 @@ namespace VillageSample
 
         // Who can do what from the first day comes first. Each of them has work here.
         static readonly (string Duty,string Woman,string Man)[] trades=
-            {("builder","thea","arne"),("arborist","frida","ivo"),("cook","pia","bram"),("potter","tala","linus"),("smith","bera","viggo"),("baker","greta","otto"),("glass","astrid","enno")};
+            {("builder","thea","arne"),("arborist","frida","ivo"),("cook","pia","bram"),("guard","sigrun","halvar"),("potter","tala","linus"),("smith","bera","viggo"),("baker","greta","otto"),("glass","astrid","enno")};
 
         internal static Arrivals Begin(double hour) => new(hour+First,Array.Empty<Guest>());
         internal static IEnumerable<string> Trades => trades.Select(t=>t.Duty);

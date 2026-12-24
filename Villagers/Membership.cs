@@ -673,8 +673,8 @@ namespace VillageSample
             string until = words.Length==4 ? words[3] : "";
             if (words.Length is 3 or 4 && words[0] == "offer" && (words.Length==3 || until is "day" or "stay") && Duties.Lasts(words[2],until))
             {
-                Require(long.TryParse(words[1], out long id) && words[2] is "home" or "mill" or "garden" or "workshop" or "weave" or "carpentry" or "smith" or "arborist" or "potter" or "glass" or "cook" or "baker" or "builder",
-                    "Choose a nearby resident and home, mill, garden, workshop, weave, carpentry, smith, arborist, potter, glass, cook, baker or builder.");
+                Require(long.TryParse(words[1], out long id) && words[2] is "home" or "mill" or "garden" or "workshop" or "weave" or "carpentry" or "smith" or "arborist" or "potter" or "glass" or "cook" or "baker" or "builder" or "guard",
+                    "Choose a nearby resident and home, mill, garden, workshop, weave, carpentry, smith, arborist, potter, glass, cook, baker, builder or guard.");
                 var r = api.World.GetEntityById(id) as Resident;
                 Require(Near(who,r) && !r.Assigned && !r.Settling && v.Active(r.Read("identity"),Hour)==null,
                     "Resident unavailable or already a member.");
@@ -712,6 +712,7 @@ namespace VillageSample
                 _ = decision.ContinueWith(d => api.Logger.Warning("Village: {0} could not decide about an offer: {1}", name, d.Exception?.GetBaseException().ToString() ?? "it took too long"),
                     TaskContinuationOptions.NotOnRanToCompletion);
                 pending = new Pending(r, who, offer, decision, ReferenceEquals(v,draft) ? draft : null);
+                if (Founder.Here(who)) r.Listen(uid,60000); // #313. They do not walk off before it is settled.
                 return $"Considering {offer.Ticket}. Review before confirming.";
             }
             Require(words.Length==2 && Guid.TryParseExact(words[1],"N",out _), "Review, confirm or end with the exact ticket.");
@@ -762,6 +763,7 @@ namespace VillageSample
                     "cook" => "Cooking in exchange for lodging.",
                     "baker" => "Baking in exchange for lodging.",
                     "builder" => "Building in exchange for lodging.",
+                    "guard" => "Keeping watch in exchange for lodging.",
                     _ => "Workshop duty in exchange for lodging."
                 };
                 string bedAt = Location(new BlockPos(t.Bed.X,t.Bed.Y,t.Bed.Z,t.Bed.Dimension));
@@ -783,6 +785,7 @@ namespace VillageSample
                 v=Read();
             }
             Store(v,next.Admission(t.Ticket,true));
+            if (Founder.Here(who)) pnd.Person.Listen(uid); // They still answer before they go to work.
             pnd.Person.Forget();
             admitting.Add(ticket);
             _=Task.Run(()=>CompleteAdmission(answer,pnd.Person));

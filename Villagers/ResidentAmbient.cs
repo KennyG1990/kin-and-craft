@@ -146,18 +146,19 @@ namespace VillageSample
             bool walking = path != null || climb != null || dayRoute?.Gate != null || ambientMoving;
             var (code, additive) = SettlementLogic.ResolveAnimation(
                 Read("job"), Read("decision"), Read("activity"), Read("ambient"), sleeping, walking);
-            if (flight && walking && threat != null) (code, additive) = ("balanced-run", false);
+            if (walking && (foe != null || flight && threat != null)) (code, additive) = ("balanced-run", false);
+            else if (code.EndsWith("-attack", StringComparison.Ordinal)) additive = true; // Again and again, as long as it lasts.
             if (Read("animCode") != code) Write("animCode", code);
             string addFlag = additive ? "1" : "";
             if (Read("animAdd") != addFlag) Write("animAdd", addFlag);
         }
 
-        float Hurry => !flight ? .8f : threat == null ? 1f : 1.7f;
+        float Hurry => foe != null ? 1.7f : !flight ? .8f : threat == null ? 1f : 1.7f;
 
         // One step further on their way, when they walk about, to bed or away from something.
         void AmbientWalk(float dt, Membership authority)
         {
-            if (authority == null || !authority.LivingEnabled && !ambientToBed && !Guest && !flight)
+            if (authority == null || !authority.LivingEnabled && !ambientToBed && !Guest && !flight && foe == null)
             {
                 StopAmbient();
                 return;
@@ -241,7 +242,9 @@ namespace VillageSample
             bool night = tod >= dayLen * 0.79 || tod < dayLen * 0.25;
             var weather = Api.ModLoader.GetModSystem<WeatherSystemBase>();
             bool raining = (weather?.GetPrecipitation(ServerPos.XYZ) ?? 0f) > 0.1f;
-            bool preferShelter = night || raining;
+            bool coming = Guest && Read("coming") != ""; // They walk on to the middle, also in the rain.
+            bool rounds = Guards && !Guest && authority != null; // A guard is out by night and in the rain.
+            bool preferShelter = (night || raining) && !rounds;
 
             var visitor = NearestVisitor(30.25);
             if (!living)
@@ -250,7 +253,6 @@ namespace VillageSample
                 return;
             }
 
-            bool coming = Guest && Read("coming") != ""; // They walk on to the middle, also in the rain.
             if (visitor != null && !(preferShelter && !IsUnderRoof() || coming))
             {
                 FacePoint(visitor.Entity.Pos.XYZ, dt);
@@ -318,6 +320,19 @@ namespace VillageSample
                 ambientVisitingPeer = false;
                 ambientLabel = "Looking after " + baby.GetName();
                 ambientRoute = new PassageRoute { Site = cradle };
+                ambientMoving = true;
+                ambientTravelTime = 0;
+                Write("ambient", "");
+                Write("activity", ambientLabel);
+                return;
+            }
+
+            if (rounds && NextCorner(snap) is { } post)
+            {
+                ambientOwner = owner;
+                ambientVisitingPeer = false;
+                ambientLabel = "Keeping watch";
+                ambientRoute = new PassageRoute { Site = post };
                 ambientMoving = true;
                 ambientTravelTime = 0;
                 Write("ambient", "");

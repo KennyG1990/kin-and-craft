@@ -299,7 +299,7 @@ namespace VillageSample
                      (Read("trade") == "Glassmaker" && Read("glassOrder") != "") ||
                      (Read("trade") == "Cook" && Read("cookOrder") != "") ||
                      (Read("trade") == "Baker" && Read("bakerOrder") != "") ||
-                     (Read("trade") == "Builder" && Read("builderOrder") != ""));
+                     (Read("trade") == "Builder" && Read("builderOrder") != "")) || Read("trade") == Guard;
                 if (showHeld && WatchedAttributes.HasAttribute("villagerinv"))
                 {
                     var pack = Carrier();
@@ -381,6 +381,11 @@ namespace VillageSample
             }
             TellNight(dt, authority);
             if (Flee(dt, authority))
+            {
+                SyncAnimation(false);
+                return;
+            }
+            if (Fight(dt, authority))
             {
                 SyncAnimation(false);
                 return;

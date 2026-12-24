@@ -136,8 +136,11 @@ def main(simulation):
         s.api("command", {"text": ".testsay Agreed", "wait_ms": 50})
         reopen(s)
         s.command("time calendarspeedmul 0.1", "")
-        meet(s, who)
-        wait(lambda: any("wood cutter?" in line or "fell a tree" in line for line in offered(s)), 15, "a reply after the game was closed")
+        # Just after the world has opened the game may bring the villager once more, and that closes the window. A player clicks again.
+        def replies():
+            meet(s, who)
+            return any("wood cutter?" in line or "fell a tree" in line for line in offered(s))
+        wait(replies, 60, "a reply after the game was closed")
         moved = "population 1" in s.command("villagepact roster", name)
         if not moved:
             say(s, "work as a wood cutter", "I would sleep in the bed", 60)
