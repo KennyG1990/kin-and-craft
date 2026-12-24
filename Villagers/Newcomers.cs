@@ -176,9 +176,9 @@ namespace VillageSample
     public partial class Resident
     {
         // The middle of the village where somebody can stand, and how far every place around it is on foot. Doors are not on the way.
-        internal static (Cell Middle,Dictionary<Cell,int> Ways) Around(IBlockAccessor map,Cell middle,int dimension)
+        internal static (Cell Middle,Dictionary<Cell,int> Ways) Around(IBlockAccessor map,Cell middle,int dimension,int reach=44)
         {
-            const int reach=44, aside=8, room=150;
+            const int aside=8, room=150;
             var ground=GroundOf(map,dimension);
             var links=new List<Ways.Link>(4);
             IEnumerable<Ways.Link> Links(Cell c)

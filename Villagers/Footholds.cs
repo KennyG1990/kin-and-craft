@@ -33,8 +33,8 @@ namespace VillageSample
         }
         static (IEnumerable<int> Now,IEnumerable<int> Later) Before(int[] order,Plan plan,IEnumerable<Piece> missing)
         {
-            var gone=missing.Select(p=>p.At).ToHashSet();
-            int next=Array.FindIndex(order,n=>n>=0 && gone.Contains(plan.Pieces[n].At));
+            var gone=missing.ToHashSet();
+            int next=Array.FindIndex(order,n=>n>=0 && gone.Contains(plan.Pieces[n]));
             return next<0 ? (order,Array.Empty<int>()) : (order[..next],order[next..]);
         }
 
@@ -43,13 +43,13 @@ namespace VillageSample
         internal static IEnumerable<Piece> With(int[] order,Plan plan,IReadOnlyCollection<Piece> missing,int standing)
         {
             if (order==null || !order.Any(n=>n<0)) { foreach (var p in missing) yield return p; yield break; }
-            var gone=missing.ToDictionary(p=>p.At);
+            var gone=missing.ToHashSet();
             var (now,later)=Before(order,plan,missing);
             var up=Due(order,plan,missing).Select(c=>Number(plan,c)).ToHashSet();
             int most=standing;
             for (;most<up.Count;most++) yield return Piece(Place(plan,up.First()));
             foreach (int n in later)
-                if (n>=0) { if (gone.TryGetValue(plan.Pieces[n].At,out var part)) yield return part; }
+                if (n>=0) { if (gone.Contains(plan.Pieces[n])) yield return plan.Pieces[n]; }
                 else if (!up.Remove(n))
                 {
                     up.Add(n);

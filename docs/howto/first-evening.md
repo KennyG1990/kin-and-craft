@@ -10,7 +10,7 @@ server to found a village, or set `Founders` to `everyone`.
 
 ## 1. Found the village
 
-Go to open, level ground with trees not far away. Land that you have claimed is fine, and so is a claim where you may build.
+Go to open ground that is not steep, with trees not far away. It does not have to be level. Land that you have claimed is fine, and so is a claim where you may build.
 Stand where the middle of the village should be and enter `/villagepact found Dale`, with a name of one word. The village
 reaches 48 blocks from there in every direction.
 

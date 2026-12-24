@@ -26,13 +26,21 @@ def hire(s, trade, bed):
     code, agreement, label = SMITH[:3] if trade == "smith" else TRADES[trade][:3]
     s.host(f"move {FOUNDER} {spot((bed[0], 3, bed[2] - 3))}", 60)
     person = s.host(f"spawn {code} {spot((bed[0], 3, bed[2] - 5))}")
-    if trade == CROWD[0] and "Founded" not in s.text():
+    if "Founded Trial." not in s.text():
         s.do("villagepact found Trial", "Founded Trial.")
         s.do("villagepact newcomer off", "Nobody new comes to Trial.")
         s.do("villagepact keep 0", "The village keeps")
-    seen = s.host(f"look {FOUNDER} {spot(bed)}")
-    assert seen == spot(bed), seen
-    s.do("villagepact bed", "Selected bed")
+    for attempt in range(5):  # Somebody who walks past between them and the bed is in the way.
+        seen = s.host(f"look {FOUNDER} {spot(bed)}")
+        try:
+            assert seen == spot(bed), seen
+            s.do("villagepact bed", "Selected bed")
+            break
+        except AssertionError:
+            if attempt == 4:
+                raise
+            print("  In the way of the bed:", [p for p in s.host("people") if abs(p["X"] - bed[0]) < 6 and abs(p["Z"] - bed[2]) < 9], flush=True)
+            time.sleep(1.5)
     ticket = re.search(r"[0-9a-f]{32}", s.do(f"villagepact offer {person} {agreement.split()[0]} stay", "Considering"))[0]
     wait(lambda: label in s.do("villagepact review " + ticket), 30, "an answer to the offer", 1)
     s.do("villagepact confirm " + ticket, "Joined")

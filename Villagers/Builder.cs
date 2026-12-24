@@ -37,30 +37,33 @@ namespace VillageSample
         static string Plain(ItemSlot slot) => slot.Empty ? null : Plain(slot.Itemstack.Collectible.Code);
         static string Plain(AssetLocation code) => code?.Domain=="game" ? code.Path : null;
 
-        // Whether something stands in this cell of a building. Grass and snow give way to it.
-        static bool Built(IBlockAccessor map,BlockPos p)
+        // Whether something stands in this cell of a building. Grass, flowers and snow give way to it.
+        internal static bool Built(IBlockAccessor map,BlockPos p)
         {
             var block=map.GetBlock(p);
-            return block.Id!=0 && block.Replaceable<6000;
+            return block.Id!=0 && block.Replaceable<6000 && !Weed(block);
         }
         internal static Piece[] Missing(IWorldAccessor world,Building house,Plan plan)
         {
             if (house.Quit) return Array.Empty<Piece>();
             var at=new BlockPos(house.At.Dimension);
-            return house.InOrder(plan).Where(p=>p.Floor ? Bare(world.BlockAccessor,at.Set(p.At.X,p.At.Y,p.At.Z)) : !Stands(world.BlockAccessor.GetBlock(at.Set(p.At.X,p.At.Y,p.At.Z)),p.Role)).ToArray();
+            return house.InOrder(plan).Where(p=>p.Ground ? !house.Evened && p.Digs==Earth(world.BlockAccessor.GetBlock(at.Set(p.At.X,p.At.Y,p.At.Z))) && (p.Digs || !Built(world.BlockAccessor,at)) :
+                p.Floor ? Bare(world.BlockAccessor,at.Set(p.At.X,p.At.Y,p.At.Z)) : !Stands(world.BlockAccessor.GetBlock(at.Set(p.At.X,p.At.Y,p.At.Z)),p.Role)).ToArray();
         }
 
         // #237. Ground that nobody made and that somebody digs out with a shovel. Rock stays as it is.
         static readonly HashSet<string> earth=new() {"soil","forestfloor","gravel","dirtygravel","muddygravel","sludgygravel","sand","sandwavy","peat","rawclay","creativegrass"};
         internal static bool Earth(Block block) => block.Code?.Domain=="game" && earth.Contains(block.FirstCodePart());
+        // What comes out of this fills a hollow and stays there.
+        internal static bool Soil(Block block) => block.Code?.Domain=="game" && block.FirstCodePart() is "soil" or "forestfloor";
         // Whether a floor can still be laid here. Under furniture it stays as it is.
         static bool Bare(IBlockAccessor map,BlockPos p)
         {
             var block=map.GetBlock(p);
-            return (block.Id==0 || Earth(block)) && !Built(map,p.UpCopy());
+            return (!Built(map,p) || Earth(block)) && !Built(map,p.UpCopy());
         }
         // The cells of a part that have to be empty before it comes.
-        static IEnumerable<Cell> Room(Piece piece) => piece.Floor ? Array.Empty<Cell>() : piece.Takes();
+        static IEnumerable<Cell> Room(Piece piece) => piece.Floor || piece.Digs ? Array.Empty<Cell>() : piece.Takes();
         // What comes out of the ground there, and whether it still goes into their pack.
         ItemStack[] Earth(BlockPos p,IPlayer owner) => World.BlockAccessor.GetBlock(p) is {Id: >0} block ? block.GetDrops(World,p,owner) ?? Array.Empty<ItemStack>() : Array.Empty<ItemStack>();
         bool Holds(IInventory pack,ItemStack[] more) => more.All(m=>pack.Any(s=>s.Empty || s.Itemstack.Equals(World,m,GlobalConstants.IgnoredStackAttributes) && s.StackSize+m.StackSize<=m.Collectible.MaxStackSize));
@@ -69,7 +72,7 @@ namespace VillageSample
             role is "wall" or "window" && block.SideSolid.All && block.BlockMaterial is EnumBlockMaterial.Stone or EnumBlockMaterial.Wood or
                 EnumBlockMaterial.Brick or EnumBlockMaterial.Ceramic or EnumBlockMaterial.Glass or EnumBlockMaterial.Metal);
         // Something else in the place of a part.
-        static BlockPos InTheWay(IWorldAccessor world,Building house,IEnumerable<Piece> missing) => missing.SelectMany(Room)
+        static BlockPos InTheWay(IWorldAccessor world,Building house,IEnumerable<Piece> missing) => missing.SelectMany(Room).Except(missing.Where(p=>p.Digs).Select(p=>p.At))
             .Select(c=>new BlockPos(c.X,c.Y,c.Z,house.At.Dimension)).FirstOrDefault(p=>Built(world.BlockAccessor,p));
 
         // Not something with a life of its own, such as a painted or labelled block.
@@ -83,8 +86,12 @@ namespace VillageSample
         // Crates of different wood do not go into one slot.
         int StackOf(string code) => Material.Adorned(code) ? 1 : (World.GetBlock(new AssetLocation("game",code)) as CollectibleObject ?? World.GetItem(new AssetLocation("game",code)))?.MaxStackSize ?? 1;
 
-        Load LoadFor(Building house,Plan plan,IInventory chest) =>
-            Load.Of(Footholds.With(house.Order,plan,Missing(World,house,plan),Steps(World,house,plan).Length),house.Used,Contents(chest),StackOf,plan.Style);
+        Load LoadFor(Building house,Plan plan,IInventory chest)
+        {
+            var missing=Missing(World,house,plan);
+            return Load.Of(Footholds.With(house.Order,plan,missing,Steps(World,house,plan).Length),house.Used,Contents(chest),StackOf,plan.Style,
+                missing.Count(p=>p.Digs && Soil(World.BlockAccessor.GetBlock(At(p.At)))));
+        }
 
         // #225. The blocks that they stand on, as long as they are there. What somebody else put there is not theirs.
         internal static Cell[] Steps(IWorldAccessor world,Building house,Plan plan) => (house.Steps ?? Array.Empty<int>()).Select(n=>Footholds.Place(plan,n))
@@ -117,7 +124,7 @@ namespace VillageSample
                 if (Short(house,plan,chest,owner) is { } problem) throw new InvalidOperationException(problem);
                 batch=new BuilderBatch {Stage="gather",Slots=at.Slots,SupplyPos=chest,SitePos=front,House=house.Id,Supply=Storehouse(World,chest,owner)};
             });
-            service.Keep(house with {Person=Read("identity")});
+            service.Keep(house with {Person=Read("identity"),Evened=house.Evened || house.Ground!=null && !Missing(World,house,plan).Any(p=>p.Ground)});
             return (batch,front,$"Building the {plan.Name}.");
         }
 
@@ -127,7 +134,7 @@ namespace VillageSample
             var missing=Missing(World,house,plan);
             if (InTheWay(World,house,missing) is { } p) return $"{new ItemStack(World.BlockAccessor.GetBlock(p)).GetName()} at {Membership.DisplayLocation(World,p)} is in the way of the {plan.Name}";
             var load=LoadFor(house,plan,Storehouse(World,chest,owner));
-            return load.Goods.Count>0 || Spare(house,plan,missing).Length>0 ? null :
+            return load.Goods.Count>0 || Spare(house,plan,missing).Length>0 || missing.Any(p=>p.Digs) ? null :
                 $"The {plan.Name} still needs {load.Wanting(NameOf)}. Put it into the chest at {Membership.DisplayLocation(World,chest)}";
         }
 
@@ -263,7 +270,7 @@ namespace VillageSample
                 VerifyCook(pack.All(s=>s.Empty),"Empty the pack first");
                 var (house,plan)=service.House(b.House);
                 var load=LoadFor(house,plan,chest);
-                VerifyCook(load.Goods.Count>0 || Spare(house,plan,Missing(World,house,plan)).Length>0,$"The {plan.Name} still needs {load.Wanting(NameOf)}");
+                VerifyCook(load.Goods.Count>0 || Missing(World,house,plan) is var rest && (Spare(house,plan,rest).Length>0 || rest.Any(p=>p.Digs)),$"The {plan.Name} still needs {load.Wanting(NameOf)}");
                 foreach (var (code,count) in load.Goods)
                 {
                     int left=count;
@@ -302,8 +309,9 @@ namespace VillageSample
                     (ground,c,level,dir)=>Gate(ground,c,level,dir,owner) is { } gate ? (At(gate.At),At(gate.Exit)) : null));
                 b.Left=missing.Length;
                 b.Clearing=missing.Length==0;
-                var able=Load.Usable(missing,p=>MaterialFor(b,house,p)!=null && !Room(p).Any(c=>Built(World.BlockAccessor,At(c))) &&
-                    (!p.Floor || Holds(b.Pack,Earth(At(p.At),owner))),p=>MaterialFor(b,house,p)!=null);
+                bool Has(Piece p) => p.Digs || MaterialFor(b,house,p)!=null;
+                var able=Load.Usable(missing,p=>Has(p) && !Room(p).Any(c=>Built(World.BlockAccessor,At(c))) &&
+                    (!p.Floor && !p.Digs || Holds(b.Pack,Earth(At(p.At),owner))),Has);
                 // One after the other. Only when somebody stands in the way for a while another one comes first.
                 var usable=(house.Order==null ? able : able.Take(b.Since<Patient ? 1 : 12)).ToArray();
                 // Before the next part there may be blocks to put down to stand on, or to take away.
@@ -355,7 +363,7 @@ namespace VillageSample
             if (At(Pos.AsBlockPos)!=move.From || path!=null)
             {
                 VerifyCook(b.Since<60+a.Length,$"I cannot get to the next part of the {plan.Name}");
-                Write("activity",Doing(b,plan));
+                Write("activity",Doing(b,plan,move.What));
                 if (!PassageStep(a,owner,dt)) Approach(a.Site,dt,At(move.From));
                 if (At(Pos.AsBlockPos)==move.From && path==null) b.Since=0;
                 return false;
@@ -363,14 +371,20 @@ namespace VillageSample
             if (move.What==null) { b.Move=null; return false; }
             var at=At(move.What.At);
             Pos.Yaw=(float)Math.Atan2(at.X+.5-Pos.X,at.Z+.5-Pos.Z);
-            Write("activity",Doing(b,plan));
-            if (b.Since*Pace(a)<(move.What.Floor ? 2 : 1.2f)) return false; // Digging takes longer.
+            Write("activity",Doing(b,plan,move.What));
+            if (b.Since*Pace(a)<(move.What.Floor || move.What.Digs ? 2 : 1.2f)) return false; // Digging takes longer.
             b.Move=null;
             b.Since=0;
             if (move.Away)
             {
                 if (PickUp(owner,at)) { service.Stepped(house,plan,move.What.At,false); b.Missed=0; b.Taken++; }
                 else if (++b.Missed>=20) { service.Leave(this,house,plan,new[] {move.What.At}); b.Missed=0; }
+                return false;
+            }
+            if (move.What.Digs)
+            {
+                if (Excavate(owner,at)) { b.Missed=0; b.Put++; }
+                else VerifyCook(++b.Missed<20,$"I cannot level the ground for the {plan.Name} at {Membership.DisplayLocation(World,at)}");
                 return false;
             }
             if (Room(move.What).Any(c=>Built(World.BlockAccessor,At(c))) || move.What.Floor && !Bare(World.BlockAccessor,at) || Taken(move.What) || MaterialFor(b,house,move.What) is not { } slot)
@@ -382,7 +396,7 @@ namespace VillageSample
             b.Missed=0;
             b.Put++;
             if (move.What.Role==Footholds.Role) service.Stepped(house,plan,move.What.At,true);
-            else b.Raised|=!move.What.Comfort;
+            else b.Raised|=!move.What.Comfort && !move.What.Ground;
             return false;
         }
 
@@ -430,14 +444,42 @@ namespace VillageSample
             return true;
         }
 
-        static string Doing(BuilderBatch b,Plan plan) => b.Clearing && b.Trade==null ? $"Clearing up at the {plan.Name}" : b.Trade==null ? $"Building the {plan.Name}" : $"Setting up my {plan.Name}";
+        // #287. The earth that is in the way goes into their pack.
+        bool Excavate(IPlayer owner,BlockPos at)
+        {
+            var map=World.BlockAccessor;
+            var block=map.GetBlock(at);
+            var dug=Earth(at,owner);
+            if (!Earth(block) || !Holds(Carrier().Inventory,dug) || World.Claims.TestAccess(owner,at,EnumBlockAccessFlags.BuildOrBreak)!=EnumWorldAccessResponse.Granted) return false;
+            if (block.GetSounds(map,at)?.GetBreakSound(EnumTool.Shovel) is { } digging) World.PlaySoundAt(digging,at,0);
+            map.SetBlock(0,at);
+            map.TriggerNeighbourBlockUpdate(at);
+            map.MarkBlockDirty(at);
+            Pocket(dug,at);
+            Carrier().storeInv();
+            return true;
+        }
+        // Clay does not give the same amount each time. What they cannot carry stays there.
+        void Pocket(ItemStack[] dug,BlockPos at)
+        {
+            foreach (var more in dug)
+            {
+                var to=Carrier().Inventory.FirstOrDefault(s=>!s.Empty && s.Itemstack.Equals(World,more,GlobalConstants.IgnoredStackAttributes) && s.StackSize+more.StackSize<=more.Collectible.MaxStackSize) ??
+                    Carrier().Inventory.FirstOrDefault(s=>s.Empty);
+                if (to==null) { World.SpawnItemEntity(more.Clone(),at.ToVec3d().Add(.5,1.2,.5)); continue; }
+                if (to.Empty) to.Itemstack=more.Clone(); else to.Itemstack.StackSize+=more.StackSize;
+                to.MarkDirty();
+            }
+        }
 
-        // Grass and flowers do not grow on inside the house.
+        static string Doing(BuilderBatch b,Plan plan,Piece what=null) => what?.Ground==true ? $"Levelling the ground for the {plan.Name}" : b.Clearing && b.Trade==null ? $"Clearing up at the {plan.Name}" : b.Trade==null ? $"Building the {plan.Name}" : $"Setting up my {plan.Name}";
+
+        // Grass and flowers do not grow on inside the house, nor where its walls will be.
         void PullWeeds(Plan plan,int dimension)
         {
             var map=World.BlockAccessor;
-            foreach (var p in plan.Floor.SelectMany(c=>new[] {c,c with {Y=c.Y+1}}).Select(c=>new BlockPos(c.X,c.Y,c.Z,dimension)))
-                if (map.GetBlock(p) is var plant && Weed(plant)) map.SetBlock(0,p);
+            foreach (var p in plan.Floor.SelectMany(c=>new[] {c,c with {Y=c.Y+1}}).Concat(plan.Space).Concat(plan.Pieces.Where(q=>q.Ground || q.Floor).Select(q=>q.At)).Distinct().Select(c=>new BlockPos(c.X,c.Y,c.Z,dimension)))
+                Pull(map,p);
         }
 
         // A body in the way. Nobody is ever walled in.
@@ -454,18 +496,10 @@ namespace VillageSample
             Block Find(string name) => World.GetBlock(new AssetLocation("game",name)) ?? throw new InvalidOperationException("Unknown building part "+name);
             var (block,at)=(Find(code),cells[0]);
             var other=piece.Role=="bed" ? Find(code.Replace("-head-","-feet-")) : null;
-            var dug=piece.Floor ? Earth(at,owner) : Array.Empty<ItemStack>();
+            var dug=piece.Floor && Earth(map.GetBlock(at)) ? Earth(at,owner) : Array.Empty<ItemStack>();
             if (dug.Length>0 && map.GetBlock(at).GetSounds(map,at)?.GetBreakSound(EnumTool.Shovel) is { } digging) World.PlaySoundAt(digging,at,0);
             var stack=slot.TakeOut(1);
-            foreach (var more in dug)
-            {
-                var to=Carrier().Inventory.FirstOrDefault(s=>!s.Empty && s.Itemstack.Equals(World,more,GlobalConstants.IgnoredStackAttributes) && s.StackSize+more.StackSize<=more.Collectible.MaxStackSize) ??
-                    Carrier().Inventory.FirstOrDefault(s=>s.Empty);
-                // Clay does not give the same amount each time. What they cannot carry stays there.
-                if (to==null) { World.SpawnItemEntity(more.Clone(),at.ToVec3d().Add(.5,1.2,.5)); continue; }
-                if (to.Empty) to.Itemstack=more.Clone(); else to.Itemstack.StackSize+=more.StackSize;
-                to.MarkDirty();
-            }
+            Pocket(dug,at);
             if (piece.Role=="firepit") stack=null; // It is made of the grass and lit with the wood, which they keep.
             slot.MarkDirty();
             Carrier().storeInv();

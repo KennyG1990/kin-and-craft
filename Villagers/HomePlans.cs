@@ -17,7 +17,7 @@ namespace VillageSample
     {
         sealed record Books(Shared Shared,Dictionary<string,Module> Modules,Style[] Styles);
         // A house that fits, with the places where somebody can build it.
-        sealed record Thought(string Drawing,string Told,(Plots.Plot Plot,int[] Order)[] Plots);
+        sealed record Thought(string Drawing,string Told,(Plots.Plot Plot,int[] Order,int[] Ground)[] Plots);
         sealed record Thinking(string Person,int People,Task<Thought[]> Work);
 
         const int Ideas=4, HomeReach=40;
@@ -83,18 +83,21 @@ namespace VillageSample
                 var mind=new Architect(books.Shared,books.Modules,style,Material.Known,taste,Works,homePairs.GetOrAdd(style.Name,_=>new()));
                 var thoughts=new List<Thought>(); int houses=0, places=0;
                 var paths=(from x in Enumerable.Range(centre.X-HomeReach,2*HomeReach+1) from z in Enumerable.Range(centre.Z-HomeReach,2*HomeReach+1) where ground.Paved(x,z) select (x,z)).ToArray();
+                var ways=Resident.Around(map,new(v.Centre.X,v.Centre.Y,v.Centre.Z),dimension,HomeReach+16).Ways;
                 foreach (var idea in mind.Think(Library.Wish.Home(people)))
                 {
                     // Somebody has to be able to build it on that ground too, not only on a flat one.
                     var fill=Resident.FillOf(map,dimension);
                     var free=Resident.Clear(api.World,map,v.Centre,owner);
                     houses++;
-                    var plots=Plots.Find(idea.Plan,centre,HomeReach,Level,taken,paths:paths).Select(p=>
+                    var plots=Plots.Find(idea.Plan,centre,HomeReach,Level,taken,paths:paths,soft:ground.Soft,reached:ways.ContainsKey).Select(p=>
                     {
                         places++;
                         var there=idea.Plan.Turned(p.Turn).Moved(p.Corner);
+                        var level=Plots.Ground(there,Level);
+                        there=there.Levelled(level);
                         var order=new Rehearsal(fill,(f,more,from)=>Resident.SiteWays(there,f,more,from),free);
-                        return (Plot:p,Order:order.Build(there,there.Front[1],out _)==null ? order.Order : null);
+                        return (Plot:p,Order:order.Build(there,there.Front[1],out _)==null ? order.Order : null,Ground:level);
                     }).Where(p=>p.Order!=null).Take(4).ToArray();
                     if (plots.Length>0) thoughts.Add(new(idea.Drawing,idea.Told,plots));
                     if (thoughts.Count>=1 || --ground.Tries<=0) break;
@@ -110,7 +113,7 @@ namespace VillageSample
 
         static bool Buildable(Plan plan) => new Rehearsal(c=>c.Y<0 ? new(false,1) : new(true,float.NaN),(f,more,from)=>Resident.SiteWays(plan,f,more,from)).Build(plan,plan.Front[1],out _)==null;
 
-        // Where somebody would stand under the open sky. Tall grass and snow are not in the way.
+        // Where somebody would stand under the open sky. Grass, flowers and snow are not in the way.
         sealed class Plain
         {
             readonly IBlockAccessor map; readonly BlockPos here;
@@ -131,6 +134,14 @@ namespace VillageSample
                 }
                 return false;
             }
+            // How many blocks somebody can dig out there from the top.
+            internal Plots.Digging Soft(int x,int z)
+            {
+                if (At(x,z) is not { } y) return 0;
+                int deep=0; bool fills=Resident.Soil(map.GetBlock(here.Set(x,y-1,z)));
+                while (deep<=Plots.Deepest && Resident.Earth(map.GetBlock(here.Set(x,y-1-deep,z)))) deep++;
+                return new(deep,fills);
+            }
             internal int? At(int x,int z)
             {
                 here.Set(x,0,z);
@@ -141,9 +152,9 @@ namespace VillageSample
                     here.Set(x,y,z);
                     var block=map.GetBlock(here);
                     if (map.GetBlock(here,BlockLayersAccess.Fluid).Id!=0) return null;
-                    if (block.Id==0 || block.Replaceable>=6000) continue;
+                    if (block.Id==0 || block.Replaceable>=6000 || Resident.Weed(block)) continue;
                     // Saplings, torches and signs do not count as ground for the rain, and are in the way.
-                    for (int up=1;up<3;up++) if (map.GetBlock(here.Set(x,y+up,z)) is {Id: >0,Replaceable: <6000}) return null;
+                    for (int up=1;up<3;up++) if (Resident.Built(map,here.Set(x,y+up,z))) return null;
                     return block.SideSolid[BlockFacing.UP.Index] && block.Code.Domain=="game" && natural.Contains(block.Code.FirstCodePart()) ? y+1 : null;
                 }
                 return null;
@@ -174,17 +185,17 @@ namespace VillageSample
                 var thoughts=done.Work.GetAwaiter().GetResult();
                 if (v.Buildings?.Any(b=>b.Person==done.Person && !b.Done && !b.Room)==true) { Say(owner,$"{builder.GetName()}: I have another house to build now. Ask me again when it stands."); return; }
                 foreach (var t in thoughts)
-                    foreach (var (p,known) in t.Plots)
+                    foreach (var (p,known,level) in t.Plots)
                     {
                         var order=known;
-                        var house=new Building(Guid.NewGuid().ToString("N"),"home",done.Person,new(p.Corner.X,p.Corner.Y,p.Corner.Z,v.Centre.Dimension),p.Turn,new()) {Drawing=t.Drawing,Order=known};
+                        var house=new Building(Guid.NewGuid().ToString("N"),"home",done.Person,new(p.Corner.X,p.Corner.Y,p.Corner.Z,v.Centre.Dimension),p.Turn,new()) {Drawing=t.Drawing,Order=known,Ground=level};
                         if (Hindrance(v,owner,Standing(house),ref order) is { } problem) { api.Logger.VerboseDebug("A house cannot stand at {0}: {1}",Location(Block(house.At)),problem); continue; }
                         Store(v,v.Build(house));
                         Say(owner,$"{builder.GetName()}: I will build a house for {Count(done.People)} with {t.Told}, at {Location(Front(house,Standing(house)))}.");
                         return;
                     }
                 builder.Lacking("There is no good place for a house for "+Count(done.People));
-                Say(owner,$"{builder.GetName()}: I found no good place for a house for {Count(done.People)}. I need level ground with room around it.");
+                Say(owner,$"{builder.GetName()}: I found no good place for a house for {Count(done.People)}. I need room for it that is not too steep, without trees or water.");
             }
             catch (Exception e)
             {

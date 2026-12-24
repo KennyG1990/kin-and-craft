@@ -14,13 +14,27 @@ people. Or enter `/villagepact home 4`, for one to six people. The builder then 
 2. Which rooms from the [library](modules.md) these are, and how they join at their doorways.
 3. Where the beds, the chests and the fireplace go. The first two people get a double bed, and every place in the room
    can still be reached.
-4. Where the house stands. The ground there is level and free, and there is a way around it.
+4. Where the house stands. The ground there is free, there is a way around it, and it is level or can be [levelled](#the-ground).
 
 Before they say yes, they build the whole house once in their head, step by step. An idea that nobody could build or
 live in is dropped. Every builder has their own taste, so two of them seldom have the same idea. It takes some seconds,
 and then they say which rooms they have in mind and where the front door will be.
 
-They do not level the ground yet, and what they think of has no upper floor yet. They can build one from a plan.
+What they think of has no upper floor yet. They can build one from a plan.
+
+### The ground
+
+Before the walls go up, the builder makes the ground level (#287). They dig away earth, sand and gravel that sticks out up to
+two blocks high, and fill hollows up to two blocks deep with the earth that came out. The same goes for two blocks around the
+house. What is left over goes into the chest, so keep three slots free. When earth is missing, they say how much. Only soil
+and packed dirt fill a hollow. Sand, gravel, clay and peat go into the chest.
+
+Once the ground is level, it is yours again: a flower bed that you dig beside a half-built house stays.
+
+Grass, flowers, ferns and fallen leaves go, too. A flower lies on the ground then, for whoever wants it.
+
+They leave rock, trees, bushes, crops, mushrooms, water and everything that somebody built. They move at most 60 blocks
+for a house, and a level place close by comes first. They look for one that the others can walk to.
 
 ## You choose the plan and the place
 

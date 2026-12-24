@@ -33,13 +33,22 @@ namespace VillageSample
         bool Vacant(BlockPos p) => Footing(p) && Empty(World.BlockAccessor.GetBlock(p));
 
         // #264. Grass, flowers and snow grow or fall anywhere. Whoever works there pulls them out first, as a player would.
-        internal static bool Weed(Block block) => block is {Id: >0,EntityClass: null,BlockMaterial: EnumBlockMaterial.Plant or EnumBlockMaterial.Snow} && block.Replaceable>=6000;
+        // #287. Wild flowers, ferns and fallen leaves too, although the game puts nothing in their place by itself. Berries, mushrooms,
+        // herbs, crops and saplings are worth something, and stay.
+        internal static bool Weed(Block block) => block is {Id: >0,EntityClass: null} && (block.Replaceable>=6000 ? block.BlockMaterial is EnumBlockMaterial.Plant or EnumBlockMaterial.Snow :
+            block.Code.Domain=="game" && block.FirstCodePart() is "flower" or "fern" or "fallenleaves");
+        // What the game would not have replaced leaves its flower on the ground.
+        static void Pull(IBlockAccessor map,BlockPos p)
+        {
+            if (map.GetBlock(p) is not { } plant || !Weed(plant)) return;
+            if (plant.Replaceable>=6000) map.SetBlock(0,p); else map.BreakBlock(p,null);
+        }
         internal static bool Empty(Block block) => block.Id==0 || Weed(block);
         internal static bool MayWeed(IWorldAccessor world,BlockPos p,IPlayer owner) => world.Claims.TestAccess(owner,p,EnumBlockAccessFlags.BuildOrBreak)==EnumWorldAccessResponse.Granted;
         void PullWeeds(IEnumerable<BlockPos> cells,IPlayer owner)
         {
             foreach (var p in cells)
-                if (Weed(World.BlockAccessor.GetBlock(p)) && MayWeed(World,p,owner)) World.BlockAccessor.SetBlock(0,p);
+                if (MayWeed(World,p,owner)) Pull(World.BlockAccessor,p);
         }
 
         // Reads the blocks for Ground. The same for everyone, and valid for as long as nothing changes.

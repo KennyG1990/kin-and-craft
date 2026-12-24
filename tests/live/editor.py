@@ -300,7 +300,7 @@ class Session:
         if kind and self.engine:
             self.attempt("No picture of the failure.", lambda: self.photo("failure"))
             self.attempt("No details of the failure.", lambda: (self.out / "failure.json").write_text(
-                json.dumps({name: self.api(name) for name in ("status", "player", "chat")}, indent=2), "utf-8"))
+                json.dumps({name: self.api(name) for name in ("status", "player", "chat", "entities?code=villagersample:*")}, indent=2), "utf-8"))
             for log in ("server-main", "server-debug"):  # The game keeps only the last few of them.
                 self.attempt(f"No {log} log of the failure.", lambda: shutil.copyfile(self.out / f"data/Logs/{log}.log", self.out / f"failure-{log}.log"))
         self.close()

@@ -21,7 +21,7 @@ namespace VillageSample
         Dictionary<string,Plan> Plans => plans ??= api.Assets.GetMany("config/villagerplans/","villagersample")
             .ToDictionary(a=>a.Name.Replace(".json",""),a=>Plan.Read(a.ToText()));
 
-        Plan Standing(Building house) => house.Room ? Plan.Of(Furnishing.Rooms[house.Plan],house.Things,house.Corner) : (house.Drawing==null ? Plans.GetValueOrDefault(house.Plan) : Building.Drawn(house.Drawing)) is { } plan ? plan.Turned(house.Turn).Moved(house.Corner) :
+        Plan Standing(Building house) => house.Room ? Plan.Of(Furnishing.Rooms[house.Plan],house.Things,house.Corner) : (house.Drawing==null ? Plans.GetValueOrDefault(house.Plan) : Building.Drawn(house.Drawing)) is { } plan ? plan.Turned(house.Turn).Moved(house.Corner).Levelled(house.Ground) :
             throw new InvalidOperationException($"The plan {house.Plan} is not here any more.");
 
         internal bool Planned(string id) => Read()?.Buildings?.Any(b=>b.Id==id)==true;
@@ -192,12 +192,23 @@ namespace VillageSample
                 // One that somebody pulled down does not count.
                 if (Resident.Missing(api.World,other,there).Length<there.Pieces.Length/2) return $"That is too close to the {there.Name} at {Location(Front(other,there))}.";
             }
+            // #287. Where they level the ground first, it only has to be earth, and there has to be something below what they fill in.
+            var (dug,filled)=(plan.Pieces.Where(p=>p.Digs).Select(p=>p.At).ToHashSet(),plan.Pieces.Where(p=>p.Role=="earth").Select(p=>p.At).ToHashSet());
+            foreach (var c in dug.Concat(filled))
+            {
+                var p=At(c);
+                if (map.GetChunkAtBlockPos(p)==null) return $"{Location(p)} is too far away to see.";
+                if (dug.Contains(c) ? !Resident.Earth(map.GetBlock(p)) : Resident.Built(map,p)) return $"The ground at {Location(p)} has changed.";
+                if (filled.Contains(c) && !filled.Contains(c with {Y=c.Y-1}) && !map.GetBlock(p.DownCopy()).SideSolid[BlockFacing.UP.Index]) return $"The ground at {Location(p)} is not firm.";
+                if (map.GetBlock(p,BlockLayersAccess.Fluid).Id!=0) return $"There is water at {Location(p)}.";
+                if (api.World.Claims.TestAccess(owner,p,EnumBlockAccessFlags.BuildOrBreak)!=EnumWorldAccessResponse.Granted) return $"{Location(p)} is not yours to build on.";
+            }
             foreach (var c in plan.Floor.Concat(plan.Front))
-                if (!map.GetBlock(At(c with {Y=c.Y-1})).SideSolid[BlockFacing.UP.Index]) return $"The ground at {Location(At(c with {Y=c.Y-1}))} is not level or not firm.";
-            foreach (var p in cells.Select(At))
+                if (!filled.Contains(c with {Y=c.Y-1}) && !map.GetBlock(At(c with {Y=c.Y-1})).SideSolid[BlockFacing.UP.Index]) return $"The ground at {Location(At(c with {Y=c.Y-1}))} is not level or not firm.";
+            foreach (var p in cells.Where(c=>!dug.Contains(c)).Select(At))
             {
                 var block=map.GetBlock(p);
-                if (block.Id!=0 && block.Replaceable<6000 || map.GetBlock(p,BlockLayersAccess.Fluid).Id!=0) return $"{new ItemStack(block).GetName()} at {Location(p)} is in the way.";
+                if (Resident.Built(map,p) || map.GetBlock(p,BlockLayersAccess.Fluid).Id!=0) return $"{new ItemStack(block).GetName()} at {Location(p)} is in the way.";
                 if (api.World.Claims.TestAccess(owner,p,EnumBlockAccessFlags.BuildOrBreak)!=EnumWorldAccessResponse.Granted) return $"{Location(p)} is not yours to build on.";
             }
             // They have to get around the house too.
