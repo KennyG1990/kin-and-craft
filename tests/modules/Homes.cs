@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace VillageSample.Library
@@ -11,13 +12,13 @@ namespace VillageSample.Library
     // somebody has to be able to build it with the parts that the builder knows.
     internal static class Homes
     {
-        internal static List<(Building B,Check C)> Try(Shared shared,IReadOnlyDictionary<string,Module> modules,Style[] styles,Blocks blocks,Action<bool,string,IEnumerable<string>> say,string tastes,ParallelOptions four)
+        internal static List<(Building B,Check C)> Try(Shared shared,IReadOnlyDictionary<string,Module> modules,Style[] styles,Blocks blocks,Action<bool,string,IEnumerable<string>> say,string tastes,ParallelOptions four,string rooms)
         {
             var bad=new ConcurrentBag<string>(); var shown=new ConcurrentBag<(int People,int Taste,Building B,Check C,Idea I,double Ms)>();
             // So many villagers, or the ones from one number to another, such as 20-25.
             var span=tastes.Split('-').Select(int.Parse).ToArray(); var (first,count)=span.Length==1 ? (0,span[0]) : (span[0],span[1]-span[0]+1);
             var jobs=(from people in Enumerable.Range(1,6) from taste in Enumerable.Range(first,count) from s in styles select (people,taste,s)).ToArray();
-            int couples=0,together=0;
+            int couples=0,together=0; var kinds=new ThreadLocal<RoomKinds>(()=>new(rooms));
             var pairs=styles.ToDictionary(s=>s,_=>new ConcurrentDictionary<string,bool>());
             Parallel.ForEach(jobs,four,job=>
             {
@@ -32,6 +33,12 @@ namespace VillageSample.Library
                     string which=$"{what}: {string.Join(" + ",b.Modules.Select(m=>m.M.Name))}";
                     var c=Check.Of(b,shared,blocks);
                     foreach (string w in c.Wrong) bad.Add($"{which}: {w}");
+                    // The door that they thought of is the front door that the village sees later, wherever the village lies.
+                    var book=MapBook.Read(null); book.Update(Rooms.Find(b,Rooms.Look(b,shared,blocks,kinds.Value),kinds.Value),(f,n)=>kinds.Value.Of(f,n),0);
+                    var (west,north)=(b.Parts.Values.Min(p=>p.At.X)-idea.Plan.Pieces.Min(p=>p.At.X),b.Parts.Values.Min(p=>p.At.Z)-idea.Plan.Pieces.Min(p=>p.At.Z)); // The drawing begins at its own corner.
+                    var step=idea.Plan.Front[0] with {X=idea.Plan.Front[0].X+west,Z=idea.Plan.Front[0].Z+north};
+                    foreach (var side in new[] {(-90,0),(90,0),(0,-90),(0,90)})
+                        if (book.Buildings.Count!=1 || Fronts.Of(book.Buildings[0],kinds.Value.Group,side) is not {Count: >0} fronts || (fronts[0].Out.X,fronts[0].Out.Z)!=(step.X,step.Z)) bad.Add($"{which}: nobody comes in from {step}, but from {string.Join(" ",book.Buildings.SelectMany(k=>Fronts.Of(k,kinds.Value.Group,side)).Select(w=>w.Out))}");
                     int beds=b.Parts.Values.Count(p=>p.Role=="bed");
                     var plan=Plan.Read(idea.Drawing);
                     if (plan.Pieces.Count(p=>!p.Floor)!=b.Parts.Count) bad.Add($"{which}: {plan.Pieces.Length} of {b.Parts.Count} parts are on the drawing");
@@ -116,6 +123,20 @@ namespace VillageSample.Library
                 // Then they think of another house.
                 if (plots.Count>0 && good==0) System.Threading.Interlocked.Increment(ref none);
             });
+            // On open ground with a path through it, every house stands beside the path and its door looks there.
+            var road=Enumerable.Range(-36,73).Select(x=>(X:x,Z:12+x/6)).ToArray(); var on=road.ToHashSet();
+            double Way(double x,double z) => road.Min(p=>Math.Sqrt((p.X-x)*(p.X-x)+(p.Z-z)*(p.Z-z)));
+            var turned=new ConcurrentBag<string>();
+            Parallel.ForEach(ideas,four,idea=>
+            {
+                foreach (var p in Plots.Find(idea.Plan,(0,0),36,(x,z)=>on.Contains((x,z)) ? null : 0,Array.Empty<(int,int)>(),4,road))
+                {
+                    var there=idea.Plan.Turned(p.Turn).Moved(p.Corner); var door=there.Front[1];
+                    double far=Way(door.X,door.Z), middle=Way(p.Corner.X+there.Wide/2.0,p.Corner.Z+there.Deep/2.0);
+                    if (far>6 || far>=middle) turned.Add($"the door of a house at {p.Corner} is {far:0.0} from the path, and its middle {middle:0.0}");
+                }
+            });
+            say(turned.IsEmpty,$"{ideas.Length} houses stand beside a path with their door to it",turned.OrderBy(t=>t));
             say(bad.IsEmpty && none*5<=ideas.Length*3 && left*5<all,$"{all-left} of {all} places for {ideas.Length} houses on 3 kinds of ground each can really be built on. {none} times of {ideas.Length*3} there was none for this house",bad.OrderBy(b=>b));
         }
 

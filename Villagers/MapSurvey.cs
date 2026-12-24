@@ -48,8 +48,8 @@ namespace VillageSample
                 return whole.HasBehavior<BlockBehaviorDoor>() ? (Stuff.Door,null,false) : (Stuff.Thing,null,false);
             }
             string name=block.Code?.Domain is "game" or "villagersample" ? kinds.Name(block.Code.Path) : null;
-            if (block.HasBehavior<BlockBehaviorDoor>() || block is BlockBaseDoor && block is not BlockFenceGate) return (Stuff.Door,null,false);
-            if (block is BlockFenceGate) return (Stuff.Gate,null,false);
+            if (block.HasBehavior<BlockBehaviorDoor>() || block is BlockBaseDoor && !Resident.Leaf.IsGate(block)) return (Stuff.Door,null,false);
+            if (Resident.Leaf.IsGate(block)) return (Stuff.Gate,null,false);
             if (block.HasBehavior<BlockBehaviorLadder>()) return (Stuff.Ladder,null,false);
             if (block is BlockStairs) return (Stuff.Stairs,null,Cools(block,at));
             if (name=="soil") return (Stuff.Wall,name,true);

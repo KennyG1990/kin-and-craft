@@ -10,11 +10,11 @@ static class PlanTests
         internal int Steps => work.Walks;
         internal int[] Order => work.Order;
         internal Field(System.Func<int,int,int> ground=null,System.Predicate<Cell> free=null) => work=new(c=>c.Y<(ground?.Invoke(c.X,c.Z) ?? 0) ? new(false,1) : new(true,float.NaN),From,free);
-        // Up to 6 cells around the plan, and through its doors.
+        // Up to 6 cells around the plan, and through its doors and gates.
         static Ways From(System.Func<Cell,Fill> fill,IEnumerable<Piece> more,Cell start)
         {
             var ground=new Ground(fill);
-            var open=more.Where(p=>p.Role=="door").ToDictionary(p=>p.At,p=>p.Side is "north" or "south");
+            var open=more.Where(p=>p.Opens).ToDictionary(p=>p.At,p=>p.Side is "north" or "south");
             IEnumerable<Ways.Link> Links(Cell c)
             {
                 foreach (var side in Ways.Sides(c).Where(s=>s.X is >-7 and <16 && s.Z is >-7 and <16))
@@ -166,8 +166,27 @@ static class PlanTests
         Same(Goods(Take(styled,"planks-oak-ud:9")),"planks-oak-ud:4","without it the foot is made of the same as the wall");
         Same(styled.Turned(1).Pieces.Count(p=>p.Kind=="wall.base"),2,"a plan that is turned keeps what its parts look like");
         foreach (var (role,block,lies) in new[] {("stairs","plankstairs-oak-up-{side}-free","plankstairs-oak-up-north-free"),("roof","slantedroofing-thatch-{side}-free","slantedroofing-thatch-east-free"),
-            ("fence","roughhewnfence-oak-{n}-free","roughhewnfence-oak-ew-free"),("wall","cobblestone-granite","cobblestone-granite"),("bed","cobblestone-granite",null)})
+            ("fence","roughhewnfence-oak-{n}-free","roughhewnfence-oak-ew-free"),("gate","woodenfencegate-oak-n-closed-left-free","woodenfencegate-oak-n-closed-left-free"),("wall","cobblestone-granite","cobblestone-granite"),("bed","cobblestone-granite",null)})
             Same(Material.Lying(role,block),lies,$"{block} lies in a chest as {lies??"nothing for a "+role}");
+
+        // #242. Gates in a fence
+        foreach (var (block,side,stands) in new[] {("woodenfencegate-oak-n-closed-left-free","east","woodenfencegate-oak-w-closed-left-free"),("roughhewnfencegate-oak-n-closed-free","west","roughhewnfencegate-oak-w-closed-free"),
+            ("wattlegate-sticks-n-closed-left-free","south","wattlegate-sticks-n-closed-left-free"),("bamboogate-brown-n-closed-free","east","bamboogate-brown-w-closed-free")})
+        {
+            check(Material.Fits("gate",block) && !Material.Fits("fence",block),$"{block} is a gate and no fence");
+            Same(Material.Placed("gate",block,side),stands,$"{block} is put down across the way to the {side}");
+            check(Material.Stands("gate",stands) && Material.Stands("gate",stands.Replace("closed","opened")),$"{stands} counts as a gate, open or not");
+        }
+        // A bed in a yard that is fenced all around. Nobody can put it there once the fence stands, and there is no way in but the gate.
+        var yard=Plan.Read("""{"name":"yard","signs":{"f":"fence","G":"gate south","B":"bed north"},"levels":[["fffff","f.\".f","f.B.f","f...f","ffGff"]]}""");
+        for (int turn=0;turn<4;turn++)
+        {
+            var lawn=new Field(); var fenced=yard.Turned(turn);
+            string undone=lawn.Build(fenced);
+            check(undone==null,undone==null ? $"a fenced yard turned {turn} times can be built" : $"a fenced yard turned {turn} times leaves {undone}");
+            var gate=fenced.Pieces.First(p=>p.Role=="gate");
+            check(Ways.Sides(fenced.Pieces.First(p=>p.Role=="bed").At).Any(c=>lawn.Reach(new(-3,0,-3),c)),$"and one gets to its bed, through the gate to the {gate.Side}");
+        }
 
         // The plans of the mod
         foreach (var file in Directory.GetFiles(folder,"*.json"))

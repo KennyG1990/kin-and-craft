@@ -43,7 +43,8 @@ namespace VillageSample
     }
 
     // A way from one room into another, or outside when B is -1. Kind is door, doorway, stairs or ladder.
-    internal sealed record RoomLink(int A,int B,string Kind,Cell At);
+    // Out is where somebody stands who comes from outside.
+    internal sealed record RoomLink(int A,int B,string Kind,Cell At,Cell? Out=null);
 
     // Rooms that somebody gets to without going outside.
     internal sealed class BuildingShape
@@ -105,7 +106,9 @@ namespace VillageSample
                 foreach (var (door,(s,t)) in sides.Where(d=>d.Value.A>=0 && part.Contains(d.Value.A) || d.Value.B>=0 && part.Contains(d.Value.B)))
                 {
                     var rooms=View.Beside(door).Where(of.ContainsKey).Select(c=>of[c]).Distinct().OrderBy(r=>r).ToArray();
-                    if (rooms.Length>0) b.Links.Add(new(rooms[0],rooms.Length>1 ? rooms[1] : -1,"door",door));
+                    int f=Through(door).Value;
+                    Cell? free=s<0 ? View.To(door,f) : t<0 ? View.To(door,View.Back(f)) : null;
+                    if (rooms.Length>0) b.Links.Add(new(rooms[0],rooms.Length>1 ? rooms[1] : -1,"door",door,rooms.Length>1 ? null : free));
                 }
                 Prune(b);
                 if (b.Rooms.Count>0) found.Add(b);

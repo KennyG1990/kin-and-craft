@@ -190,6 +190,27 @@ def trial(s, plan, report):
     assert "Ada's kitchen (kitchen)" in text, text
     print("PASS the player names a house and a room, and keeps everybody out of another one", flush=True)
 
+    # The front door. It leads into the living room or into the smithy, whichever looks to the village, until the player says otherwise.
+    def front(known):
+        b = at(known, own_smithy)[0]
+        return b, next(r["Kinds"][0] for r in b["Rooms"] if r["Id"] == b["Doors"][0]["Room"])
+    b, kind = front(known)
+    report["doors"] = {k["Id"]: [[next(r["Kinds"][:1] for r in k["Rooms"] if r["Id"] == d["Room"]), d["Side"]] for d in k["Doors"]] for k in known}
+    assert kind in ("livingroom", "smithy") and len({d["Room"] for d in b["Doors"]}) > 1 and not b["Picked"], b["Doors"]
+    assert all(k["Doors"] for k in known), [k["Id"] for k in known if not k["Doors"]]
+    rooms(s, "open")
+    rooms(s, "building", b["Id"])
+    s.photo("front")
+    mine = next(n for n, d in enumerate(b["Doors"]) if d["Room"] != b["Doors"][0]["Room"])
+    rooms(s, "front", mine + 1)
+    chosen = wait(lambda: [f for f in [front(seen(s))] if f[0]["Picked"]], 15, "another front door")[0]
+    assert chosen[1] != kind and chosen[0]["Doors"][0] == b["Doors"][mine], chosen
+    s.photo("front-chosen")
+    rooms(s, "close")
+    text = s.command("villagepact building", "Old mill house")
+    assert "Front door: " in text, text
+    print("PASS every building has a front door, and the player chooses another one", flush=True)
+
     # A smith without a workplace.
     beds = [t for b, r in [at(known, own_smithy)] for k in b["Rooms"] for t in k["Things"] if t["What"] == "bed"]
     bed = (beds[0]["X"], beds[0]["Y"], beds[0]["Z"])
@@ -228,9 +249,18 @@ def trial(s, plan, report):
     s.play()
     s.api("teleport", dict(x=HEART[0] + .5, y=HEART[1], z=HEART[2] + .5))
     rooms(s, "open")
-    again = wait(lambda: [k for k in [seen(s)] if sum(len(b["Rooms"]) for b in k) >= much], 60, "the rooms after opening the world again")[0]
+
+    def reopened():
+        # The window is open at once, and what the village knows comes a moment later.
+        try:
+            known = seen(s)
+        except AssertionError:
+            return None
+        return known if sum(len(b["Rooms"]) for b in known) >= much else None
+    again = wait(reopened, 60, "the rooms after opening the world again")
     assert labelled(again) and not compare(plan, again)[0], compare(plan, again)[0]
     assert {b["Id"] for b in again} == {b["Id"] for b in known}, "the buildings have other numbers"
+    assert front(again)[0]["Picked"] and front(again)[1] == chosen[1], front(again)[0]["Doors"]
     print("PASS all names are still there after the game was closed", flush=True)
 
 

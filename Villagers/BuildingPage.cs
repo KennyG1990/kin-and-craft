@@ -52,7 +52,8 @@ namespace VillageSample
         {
             if (Reply==null || !Channel.Waiting) Channel.Ask(api);
             if (ReferenceEquals(Reply,shown)) return false;
-            if (composer?.GetElement("name") is GuiElementTextInput { HasFocus: true } || composer?.GetElement("use") is GuiElementDropDown { listMenu.IsOpened: true }) return false;
+            if (composer?.GetElement("name") is GuiElementTextInput { HasFocus: true } || composer?.GetElement("use") is GuiElementDropDown { listMenu.IsOpened: true } ||
+                composer?.GetElement("front") is GuiElementDropDown { listMenu.IsOpened: true }) return false;
             Here();
             if (overlay.On) Overlay(overlay.Shown);
             return true;
@@ -120,6 +121,14 @@ namespace VillageSample
                 to.AddSwitch(keep=>Say(r.Id,"keep",keep ? "yes" : null),ElementBounds.Fixed(x,y,24,24).FixedUnder(under),"keep",24);
                 to.AddStaticText(Lang.Get("villagersample:map-keep"),small,ElementBounds.Fixed(x+34,y+3,Side-34,22).FixedUnder(under)); y+=34;
             }
+            else if (chosen.Doors.Length>1)
+            {
+                // Without a choice of the player it is the door that guests would take.
+                var doors=chosen.Doors; string Place(MapDoor d) => $"{d.X} {d.Y} {d.Z}";
+                to.AddStaticText(Lang.Get("villagersample:map-front"),small,ElementBounds.Fixed(x,y,Side,20).FixedUnder(under)); y+=20;
+                to.AddDropDown(doors.Select(Place).Prepend("").ToArray(),doors.Select(d=>MapText.Door(chosen,d)).Prepend(Lang.Get("villagersample:map-front-auto")).ToArray(),chosen.Picked ? 1 : 0,
+                    (value,_)=>Say(chosen.Id,"front",value),ElementBounds.Fixed(x,y,Side,28).FixedUnder(under),small,"front"); y+=34;
+            }
             var lines=r!=null ? MapText.About(r).Where(l=>l!=Lang.Get("villagersample:map-kept")).ToList() : About(chosen);
             if (r!=null && Underfoot(r) is { } ground) lines.Insert(lines.FindIndex(l=>l=="") is >=0 and var gap ? gap : lines.Count,ground);
             // Why the last label was not taken.
@@ -162,6 +171,7 @@ namespace VillageSample
             var lives=b.Rooms.SelectMany(r=>r.Lives).Distinct().ToArray(); var works=b.Rooms.SelectMany(r=>r.Works).Distinct().ToArray();
             lines[0]+=".";
             lines.AddRange(MapText.Users(lives,works,b.Rooms.Sum(r=>r.Beds)));
+            if (b.Doors.Length>0) lines.Add(MapText.Front(b));
             lines.AddRange(Holes(b,api));
             lines.Add(""); lines.Add(Lang.Get("villagersample:map-hint"));
             return lines;

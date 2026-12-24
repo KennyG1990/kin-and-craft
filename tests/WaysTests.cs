@@ -113,6 +113,15 @@ static class WaysTests
         var corners=Ways.Corners(way,house.Ground.Feet);
         Same(corners[^1],new Cell(3,0,1),"a walk ends before the door");
 
+        // A path is worth a way that is up to a third longer
+        var lawn=new Map(Enumerable.Repeat(new string('0',31),12).ToArray());
+        Ways Along(int row,int from,int to) => new(new(from,0,0),c=>Ways.Sides(c).Where(s=>s.X>=0 && s.X<31 && s.Z>=0 && s.Z<12).Select(s=>new Ways.Link(s,1,null,s.Z==row ? 0 : 3)),12000);
+        var used=Along(2,0,30).To(new Cell(30,0,0));
+        check(used.Count(s=>s.At.Z==2)>25,"they walk along a path that lies beside their way");
+        Same(used[^1].Cost,34,"and the way is as long as it is");
+        Same(Along(9,0,30).To(new Cell(30,0,0))[^1].Cost,30,"a path that is far away is not worth it");
+        Same(Along(2,0,4).To(new Cell(4,0,0))[^1].Cost,4,"nor for a few steps");
+
         // Several goals
         Same(field.From(new(10,0,10)).To(new(30,0,10),new(10,0,13),new(0,0,0))?[^1].At,new Cell(10,0,13),"the nearest goal wins");
         Same(field.From(new(10,0,10)).To(),null,"no goal, no way");

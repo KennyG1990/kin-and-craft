@@ -105,8 +105,17 @@ if (Option("--build",null) is { } wish)
 // ---- Houses that villagers think of
 if (args.Contains("--homes"))
 {
-    var homes=Homes.Try(shared,modules,styles,blocks,Say,Option("--homes","10"),four);
+    var homes=Homes.Try(shared,modules,styles,blocks,Say,Option("--homes","10"),four,File.ReadAllText(Path.Combine(folder,"..","villagerrooms.json")));
     if (Option("--pictures",null) is { } file) Export.Pictures(file,shared,blocks,styles,modules,new Assembler(shared,modules),homes.ToArray());
+    return failed;
+}
+
+// ---- Paths between the front doors
+if (args.Contains("--paths"))
+{
+    var plans=new List<Plan>();
+    foreach (int people in new[] {1,2,3,4}) plans.AddRange(new Architect(shared,modules,styles[people%styles.Length],Material.Known,people,Builder.Can,new()).Think(Wish.Home(people)).Take(2).Select(i=>i.Plan));
+    PathNets.Try(plans.ToArray(),Say,four,int.Parse(Option("--paths","12")),Option("--pictures",null));
     return failed;
 }
 

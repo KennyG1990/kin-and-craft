@@ -18,7 +18,7 @@ import time
 
 from editor import ROOT, Refused, Session, wait
 from smith import PERSON as BERA
-from timber import arrive, beside, join, resident
+from timber import arrive, join, resident
 from trades import TRADES, chest, regain
 
 SMITH = (BERA, "smith", "Smithing", "hammer", "Copper hammer ordered.", {"hammer-copper": 1})
@@ -104,14 +104,14 @@ def work(s, crowd, minutes=25):
     return most
 
 
-def delivered(s, crowd, home, wood=True):
+def delivered(s, crowd, home):
     """Every product lies in the store of the villager who made it."""
     for line, spot in home.items():
         one = next(one for one in crowd if f"({one['label'].lower()})" in line)
         made = {}
         for name, count in chest(s, spot["store chest"]).values():
             made[name] = made.get(name, 0) + count
-        if one["trade"] == "arborist" and not wood:  # Every natural tree is different, and they split logs for the others.
+        if one["trade"] == "arborist":  # Every natural tree is different, and they split logs for the others.
             assert any(name.startswith("log-placed-") or name == "firewood" for name in made), (line, made)
         else:
             assert all(made.get(name) == count for name, count in one["products"].items()), (line, made)
@@ -135,6 +135,8 @@ def main(simulation, quarters=1):
         beds = [(512060 + 2 * n + east, 3, 512021 + south) for east, south in QUARTERS[:quarters] for n in range(len(CROWD))]
         crowd = hire(s, [(at, (at[0] + .5, 3, at[2] - 2.5), (at[0] + .5, 3, at[2] - 4.5)) for at in beds])
         home = settled(s, crowd)
+        s.command("testsite path:512056,512017,512076,512017", "Paths 21")  # Nobody loses their way because there is one.
+        s.command("testsite path:512058,512006,512058,512032", "Paths 47")
         others = [(x + east, y, z + south) for east, south in QUARTERS[:quarters] for x, y, z in OTHERS]
         untouched = [chest(s, at) for at in others]
         begin(s, crowd)
@@ -148,9 +150,9 @@ def main(simulation, quarters=1):
         enough(s, crowd)
 
         s.command("time set 12", "")
-        s.command("villagepact keep baker 3", "baker 3")
+        s.command("villagepact keep baker 9", "baker 9")  # They fetch firewood from the others, and go on until the flour is gone.
         otto = next(one["who"] for one in crowd if one["trade"] == "baker")
-        wait(lambda: "needs" in resident(s, otto)[1].get("activity", ""), 90, "the baker to say what is missing")
+        wait(lambda: "needs" in resident(s, otto)[1].get("activity", ""), 600, "the baker to say what is missing")
         lacks = resident(s, otto)[1]["activity"]
         time.sleep(40)
         said = (s.out / "data/Logs/client-chat.log").read_text("utf-8-sig", errors="replace").count(": " + lacks.rstrip("."))

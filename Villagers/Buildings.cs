@@ -119,6 +119,7 @@ namespace VillageSample
             ["lowroof"]=new("low roof block","low roof blocks","east>side","slantedroofingbottom-*-east-free"), ["tip"]=new("roof tip","roof tips","","slantedroofingtip-*-free"),
             ["stairs"]=new("stair block","stair blocks","north>side","plankstairs-*-up-north-free","cobblestonestairs-*-up-north-free","stonebrickstairs-*-up-north-free"),
             ["fence"]=new("fence","fences","ew>empty","roughhewnfence-*-ew-free","woodenfence-*-ew-free"), ["parapet"]=new("stone fence","stone fences","ew>empty","drystonefence-*-ew-free"),
+            ["gate"]=new("fence gate","fence gates","n>across","roughhewnfencegate-*-n-closed-free","woodenfencegate-*-n-closed-left-free","wattlegate-sticks-n-closed-left-free","bamboogate-brown-n-closed-free"),
             ["table"]=new("table","tables","","table-"), ["chair"]=new("chair","chairs","","chair-"), ["barrel"]=new("barrel","barrels","","barrel"), ["crate"]=new("crate","crates","","crate"),
             ["vessel"]=new("storage vessel","storage vessels","","storagevessel-*-fired"), ["books"]=new("bookshelf","bookshelves","","bookshelf"),
             ["shelf"]=new("shelf","shelves","east>back","shelf-normal-east"), ["rack"]=new("tool rack","tool racks","north>back","toolrack-north"),
@@ -138,7 +139,7 @@ namespace VillageSample
         internal static bool Spare(string role) => role is "rug" or "cloth" or "flower";
 
         // The walls, the roof and whatever else holds a house together, from the ground up. The rest comes when it stands.
-        static readonly HashSet<string> frame=new() {"wall","window","roof","ridge","valley","hip","stone","cobble","glass","post","palisade","logs","floor","deck","boards","chimney","lowroof","tip","stairs","fence","parapet"};
+        static readonly HashSet<string> frame=new() {"wall","window","roof","ridge","valley","hip","stone","cobble","glass","post","palisade","logs","floor","deck","boards","chimney","lowroof","tip","stairs","fence","parapet","gate"};
         internal static bool Frame(string role) => role==Footholds.Role || frame.Contains(role);
         internal static bool Roof(string role) => role is "roof" or "ridge" or "valley" or "hip" or "lowroof" or "tip";
         // Somebody can stand on it.
@@ -151,7 +152,7 @@ namespace VillageSample
             if (side=="") side="north";
             bool upright=side is "north" or "south";
             var word=faces.Split('>');
-            string to=word[1].Replace("side",side).Replace("back",side switch {"north"=>"south","south"=>"north","east"=>"west",_=>"east"}).Replace("along",upright ? "ns" : "we");
+            string to=word[1].Replace("side",side).Replace("back",side switch {"north"=>"south","south"=>"north","east"=>"west",_=>"east"}).Replace("along",upright ? "ns" : "we").Replace("across",upright ? "n" : "w");
             int at=("-"+code+"-").LastIndexOf("-"+word[0]+"-",StringComparison.Ordinal);
             return at<0 ? code : code[..at]+to+code[(at+word[0].Length)..];
         }

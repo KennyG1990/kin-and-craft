@@ -10,7 +10,8 @@ namespace VillageSample
     // can go from there, and every way can be walked in both directions. Valid for as long as nothing changes.
     internal sealed class Ways
     {
-        internal readonly record struct Link(Cell To,int Cost=1,Cell? Door=null);
+        // Rough makes a step longer for the choice of the way, in tenths, but not for how far it is.
+        internal readonly record struct Link(Cell To,int Cost=1,Cell? Door=null,int Rough=0);
         // A cell on the way, how far it is from the start, and the door just before it.
         internal readonly record struct Stop(Cell At,int Cost,Cell? Door);
 
@@ -37,11 +38,11 @@ namespace VillageSample
         {
             if (goals.Length==0 || all!=null && !goals.Any(all.Contains)) return null;
             int Left(Cell c) => goals.Min(g=>Math.Abs(g.X-c.X)+Math.Abs(g.Z-c.Z));
-            var best=new Dictionary<Cell,(int Cost,Cell From,Cell? Door)> { [start]=(0,start,null) };
+            var best=new Dictionary<Cell,(int Cost,Cell From,Cell? Door,int Whole)> { [start]=(0,start,null,0) };
             var done=new HashSet<Cell>();
             // Of equal ways it follows the one that is furthest along, or it would try them all.
             var queue=new PriorityQueue<Cell,(int Whole,int Left)>();
-            queue.Enqueue(start,(Left(start),Left(start)));
+            queue.Enqueue(start,(10*Left(start),Left(start)));
             while (queue.TryDequeue(out var cell,out _))
             {
                 if (!done.Add(cell)) continue;
@@ -59,10 +60,10 @@ namespace VillageSample
                 if (done.Count>=limit) return null;
                 foreach (var link in From(cell))
                 {
-                    int cost=best[cell].Cost+link.Cost;
-                    if (best.TryGetValue(link.To,out var old) && old.Cost<=cost) continue;
-                    best[link.To]=(cost,cell,link.Door);
-                    queue.Enqueue(link.To,(cost+Left(link.To),Left(link.To)));
+                    int whole=best[cell].Whole+10*link.Cost+link.Rough;
+                    if (best.TryGetValue(link.To,out var old) && old.Whole<=whole) continue;
+                    best[link.To]=(best[cell].Cost+link.Cost,cell,link.Door,whole);
+                    queue.Enqueue(link.To,(whole+10*Left(link.To),Left(link.To)));
                 }
             }
             all=done;

@@ -67,8 +67,12 @@ namespace VillageSample
 
         void Draw(Context ctx,int wide,int high)
         {
+            // The front door has an arrow outside.
+            var front=plan.Building.Doors.Take(1).FirstOrDefault(d=>plan.On(floor,d.Y) && d.Side!="open");
             west=cells.Keys.Min(c=>c.X)-1; north=cells.Keys.Min(c=>c.Z)-1;
-            int across=cells.Keys.Max(c=>c.X)-west+2, down=cells.Keys.Max(c=>c.Z)-north+2;
+            int east=cells.Keys.Max(c=>c.X)+1, south=cells.Keys.Max(c=>c.Z)+1;
+            if (front!=null) (west,north,east,south)=(Math.Min(west,front.OutX),Math.Min(north,front.OutZ),Math.Max(east,front.OutX),Math.Max(south,front.OutZ));
+            int across=east-west+1, down=south-north+1;
             unit=Math.Min(Math.Min((wide-scaled(16))/across,(high-scaled(16))/down),scaled(34));
             left=(wide-unit*across)/2; top=(high-unit*down)/2;
             double X(double x) => left+(x-west)*unit;
@@ -110,6 +114,12 @@ namespace VillageSample
                 ctx.SetSourceRGBA(.78,.68,.50,1); Box(way.X,way.Z,1,1); ctx.Fill();
                 if (way.What!="door") continue;
                 ctx.SetSourceRGBA(.40,.24,.12,1); if (along) Box(way.X+.36,way.Z,.28,1); else Box(way.X,way.Z+.36,1,.28); ctx.Fill();
+            }
+            if (front!=null)
+            {
+                double x=X(front.OutX+.5), z=Z(front.OutZ+.5), dx=(front.X-front.OutX)*unit*.38, dz=(front.Z-front.OutZ)*unit*.38;
+                ctx.MoveTo(x+dx,z+dz); ctx.LineTo(x-dx-dz,z-dz+dx); ctx.LineTo(x-dx+dz,z-dz-dx); ctx.ClosePath();
+                ctx.SetSourceRGBA(.96,.80,.36,1); ctx.FillPreserve(); ctx.SetSourceRGBA(.20,.15,.11,1); ctx.LineWidth=scaled(1.5); ctx.Stroke();
             }
             foreach (var r in plan.Floors[floor].Rooms) foreach (var t in r.Things) Thing(ctx,t.What,X(t.X),Z(t.Z));
 

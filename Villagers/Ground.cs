@@ -63,6 +63,9 @@ namespace VillageSample
             var centre=Membership.For((ICoreServerAPI)Api)?.Centre;
             if (!ends.All(p=>SettlementLogic.InBounds(centre,p.dimension,p.X,p.Y,p.Z))) centre=null;
             var (west,east,north,south)=(ends.Min(p=>p.X)-margin,ends.Max(p=>p.X)+margin,ends.Min(p=>p.Z)-margin,ends.Max(p=>p.Z)+margin);
+            // A path is worth a way that is a little longer.
+            var paths=Membership.For((ICoreServerAPI)Api)?.Paths; int rough=paths?.Count>0 ? 3 : 0;
+            int Rough(Cell c) => rough==0 || paths.ContainsKey((c.X,c.Z)) ? 0 : rough;
             bool Inside(Cell c) => centre!=null ? SettlementLogic.InBounds(centre,from.dimension,c.X,c.Y,c.Z) :
                 c.X>=west && c.X<=east && c.Z>=north && c.Z<=south;
             IEnumerable<Ways.Link> Links(Cell c)
@@ -72,7 +75,7 @@ namespace VillageSample
                     var side=new Cell(c.X+dir.Normali.X,c.Y,c.Z+dir.Normali.Z);
                     if (!Inside(side)) continue;
                     float here=c==start ? level : ground.Feet(c);
-                    if (ground.Step(c,here,dir.Normali.X,dir.Normali.Z) is { } next) yield return new(next);
+                    if (ground.Step(c,here,dir.Normali.X,dir.Normali.Z) is { } next) yield return new(next,1,null,Rough(next));
                     else if (Gate(ground,c,here,dir,owner) is { } gate) yield return new(At(gate.Exit),2,At(gate.At));
                 }
             }
@@ -86,13 +89,12 @@ namespace VillageSample
             {
                 var sill=new Cell(entry.X+dir.Normali.X,entry.Y+up,entry.Z+dir.Normali.Z);
                 var at=At(sill);
-                var door=World.BlockAccessor.GetBlockEntity(at)?.GetBehavior<BEBehaviorDoor>();
-                if (door==null || door.facingWhenClosed.Axis!=dir.Axis || !at.Equals(door.Pos)) continue;
+                if (Leaf.At(World,at) is not { } door || door.Facing.Axis!=dir.Axis) continue;
                 float floor=ground.Sill(sill);
                 if (!(Math.Abs(floor-level)<=1) || ground.Step(sill,floor,-dir.Normali.X,-dir.Normali.Z)!=entry ||
                     ground.Step(sill,floor,dir.Normali.X,dir.Normali.Z) is not { } exit) return null;
                 var gate=new Passage {Entry=At(entry),At=at,Exit=At(exit),Door=door,Direction=dir,
-                    Facing=door.facingWhenClosed,InitiallyOpen=door.Opened};
+                    Facing=door.Facing,InitiallyOpen=door.Opened};
                 return AuthorizedDoor(gate,owner) ? gate : null;
             }
             return null;
@@ -136,6 +138,10 @@ namespace VillageSample
             return (Gate(ground,entry,float.IsNaN(level) ? (float)Pos.Y : level,
                 BlockFacing.FromNormal(new Vec3i(door.X-entry.X,0,door.Z-entry.Z)),owner),way[^1].Cost);
         }
+
+        // The game's search knows nothing of the paths of a village. Where there are some, the way that was found here comes
+        // first, then that search, and after another miss this way again.
+        bool OwnWay(int missed) => Membership.For((ICoreServerAPI)Api)?.Paths.Count>0 ? missed!=1 : missed>0;
 
         // The game's search may repeatedly aim through a corner where two solid blocks meet, and gives up on
         // long ways. After a miss, walk from corner to corner of a way that was found here.

@@ -19,6 +19,9 @@ Press **K** for the village and choose **Buildings**.
   chests, fires and so on. **Up** and **Down** show the other floors. Red circles are holes in a wall or roof.
 - On the right is what you chose. Click a room to name it, to say what it is for, or to keep everybody out. Click it again
   for the whole building. You also see who sleeps and works there, which beds are free, and what is missing.
+- The yellow arrow points to the **front door**. The village takes the door that guests would take, into the living room or
+  the workshop, and not the one of a bedroom, a store or a garden. When a building has several doors that lead out, you can
+  choose another one. New houses are put beside a path when there is one, with their front door to it.
 
 **Show me** colours the floors of that building in the world, with the names over them. **Shift + K** does it for the
 whole village, and takes the colours away again. They fade after two minutes.
@@ -71,12 +74,13 @@ Everything also works without the window. Stand in the room.
 | `/villagepact room use smithy` | Says what it is for. Without a room it is what it looks like |
 | `/villagepact room keep` and `free` | Nobody may use it, or everybody may again |
 | `/villagepact building name Old mill` | Gives the whole building a name |
+| `/villagepact building front` | Makes the door beside you the front door. With `auto` the village chooses again |
 
 ## Limits
 
 - The village sees 48 blocks in every direction and 24 up and down from its middle, and only while its owner is there.
 - Nobody builds what is missing in a room yet.
-- Villagers cannot open fence gates.
+- Villagers open fence gates and close them behind them. A gate with a padlock is a wall to them, as a locked door is.
 
 ## Checks
 

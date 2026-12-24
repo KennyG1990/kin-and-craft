@@ -45,10 +45,11 @@ namespace VillageSample
     {
         public int Id {get;set;}
         public string Name {get;set;}
+        public int[] Front {get;set;} // The front door, when the player chose one.
         public double? Gone {get;set;}
         public List<KnownRoom> Rooms {get;set;}=new();
         [JsonIgnore] internal BuildingShape Shape;
-        [JsonIgnore] internal bool Labelled => Name!=null || Rooms.Any(r=>r.Labelled);
+        [JsonIgnore] internal bool Labelled => Name!=null || Front!=null || Rooms.Any(r=>r.Labelled);
     }
 
     // #216 and #218. All buildings of a village with the labels of the player. It keeps them when somebody builds.
@@ -131,7 +132,7 @@ namespace VillageSample
             }
         }
 
-        string Told() => string.Join(";",Buildings.Select(b=>$"{b.Id},{b.Name},{b.Gone!=null},{string.Join("+",b.Shape?.Gaps ?? new())}:"+string.Join(",",b.Rooms.Select(r=>
+        string Told() => string.Join(";",Buildings.Select(b=>$"{b.Id},{b.Name},{b.Gone!=null},{string.Join("+",b.Shape?.Gaps ?? new())},{string.Join("+",b.Shape?.Links.Where(l=>l.B<0).Select(l=>l.At) ?? Enumerable.Empty<Cell>())}:"+string.Join(",",b.Rooms.Select(r=>
             $"{r.Id} {r.Gone!=null} {string.Join("/",r.Kinds)} {string.Join(" ",r.Rows)} {string.Join(" ",r.Shape?.Things.OrderBy(t=>(t.At.X,t.At.Y,t.At.Z)) ?? Enumerable.Empty<(string,Cell)>())}"))));
 
         internal IEnumerable<(KnownBuilding Building,KnownRoom Room)> Standing => Buildings.Where(b=>b.Shape!=null).SelectMany(b=>b.Rooms.Where(r=>r.Shape!=null).Select(r=>(b,r)));
@@ -159,6 +160,14 @@ namespace VillageSample
             {
                 if (value?.Length>LongestName || value?.Any(c=>char.IsControl(c) || c is '<' or '>')==true) return "name";
                 if (building!=null) building.Name=value; else room.Name=value;
+                return null;
+            }
+            if (what=="front")
+            {
+                if (building==null) return "gone";
+                int[] place=value?.Split(' ').Select(n=>int.TryParse(n,out int at) ? at : int.MinValue).ToArray();
+                if (place!=null && !Fronts.Of(building,_=>null,(0,0)).Any(w=>Fronts.Is(w,place))) return "gone";
+                building.Front=place;
                 return null;
             }
             if (room==null) return "gone";

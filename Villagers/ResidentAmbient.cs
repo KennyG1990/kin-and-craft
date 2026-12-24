@@ -207,6 +207,18 @@ namespace VillageSample
                 var candidate = new WaypointsTraverser(this);
                 var dest = new Vec3d(spot.X + .5, spot.InternalY, spot.Z + .5);
                 path = candidate;
+                if (OwnWay(ambientRoute.Missed) && ClearApproach(spot, spot, ambientOwner) is { } way)
+                {
+                    void Fail()
+                    {
+                        if (path != candidate) return;
+                        Halt();
+                        ambientRoute.Missed++;
+                    }
+                    candidate.FollowRoute(way, .8f * Stride, .10f, ArriveAmbient, Fail);
+                    if (!candidate.Active && path == candidate) Fail();
+                    return;
+                }
                 if (!candidate.NavigateTo_Async(dest, .8f * Stride, .35f, ArriveAmbient, CancelAmbientMove, CancelAmbientMove,
                         searchDepth: 1024) && path == candidate)
                 {

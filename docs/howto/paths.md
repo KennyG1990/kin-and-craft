@@ -1,0 +1,48 @@
+# Paths between the houses
+
+As soon as a village has two buildings, it plans paths between their [front doors](rooms.md). A new house joins the nearest
+path that is already there, and not the middle of the village. Where the way around would be long, a second path is added.
+
+The same guide is in the handbook of the game: *Villages: Paths between the houses*.
+
+## How they come to be
+
+Nobody lays them. The village counts how often villagers step on each block of a planned path:
+
+| Steps | What is left of the grass |
+| --- | --- |
+| 3 | sparse |
+| 7 | very sparse |
+| 12 | none |
+| 20 | trampled earth |
+
+Tall grass on a path goes away with the second step. Everywhere else the ground stays as it is.
+
+Trampled earth makes nobody faster. Stone and wood do. When you lay a path of these, the village makes it part of its own
+paths, and leaves your blocks as they are.
+
+## Where they go
+
+- Around houses, yards, trees and water, and around places where a house is going to be built.
+- Rather a little longer than up and down.
+- At most 46 blocks from the middle of the village. A door that no path can reach is left out.
+- The ground only changes where the owner of the village may build.
+
+## What villagers do with them
+
+They keep to a path when it is not much longer than the straight way. A house that they [think of
+themselves](houses.md) stands beside a path, with its front door to it. They open the gate of a fence and close it
+behind them. Nobody gets through a gate with a padlock.
+
+Laying gravel and stone, steps on a slope and bridges are not there yet.
+
+## Trying it
+
+```powershell
+$env:VS_EDITOR_HOME = 'the published stable editor'
+python -B tests/live/paths.py run/local-01/engine
+```
+
+The trial puts up a hamlet on a lawn, waits for the paths, watches a smith walk home, and lets the grass wear off. Without the
+game, `dotnet run --project tests/modules -c Release -- Villagers/assets/villagersample/config/villagermodules --paths 24`
+plans paths for 24 villages on flat and hilly ground, and checks that every door is joined and nothing is in the way.

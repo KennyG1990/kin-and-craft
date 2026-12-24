@@ -104,7 +104,7 @@ namespace VillageSample.Library
             }
             say(bad.Count==0,$"{kinds.All.Select(k=>k.Name).Distinct().Count()} kinds of rooms are told apart by each thing that they need or must not have",bad); bad.Clear();
 
-            int buildings=0, rooms=0; double slowest=0;
+            int buildings=0, rooms=0; double slowest=0; var entrances=new List<string>();
             foreach (var r in recipes)
                 foreach (var style in styles.Where(s=>r.Style==null || r.Style==s.Name))
                 {
@@ -116,11 +116,17 @@ namespace VillageSample.Library
                         buildings++; rooms+=found.Sum(f=>f.Rooms.Count);
                         bad.AddRange(Compare(b,found,kinds).Select(w=>$"{r.Name}, {style.Name}, turned {turn}: {w}"));
                         if (r.Group!="defence" && found.Any(f=>f.Gaps.Count>0)) bad.Add($"{r.Name}, {style.Name}, turned {turn}: a hole in a closed building: {string.Join(" ",found.Select(f=>Told(f,kinds)))}");
+                        // #229. It is the same front door in every direction.
+                        var book=MapBook.Read(null); book.Update(found,(f,n)=>kinds.Of(f,n),0);
+                        string doors=string.Join(", ",book.Buildings.Select(k=>Fronts.Of(k,kinds.Group,((int)b.Taken.Keys.Average(c=>c.X),(int)b.Taken.Keys.Average(c=>c.Z))) is {Count: >0} ways ? $"{ways[0].Room.Kind ?? "nothing"} before {string.Join("/",ways.Skip(1).Select(w=>w.Room.Kind ?? "nothing"))}" : "none").OrderBy(d=>d,StringComparer.Ordinal));
+                        if (doors.Contains("none")) bad.Add($"{r.Name}, {style.Name}, turned {turn}: no front");
+                        if (turn==0 && style==styles[0]) entrances.Add($"{r.Name}: {doors}");
                         string sum=Sum(found,kinds); first??=sum;
                         if (sum!=first && r.Group!="defence") bad.Add($"{r.Name}, {style.Name}: turned {turn} it is {sum}, but not turned it is {first}");
                     }
                 }
             say(bad.Count==0,$"{rooms} rooms in {buildings} buildings are what they were made for, in every direction. The slowest building took {slowest:0} ms",bad); bad.Clear();
+            foreach (string e in entrances) Console.WriteLine("     Front door. "+e);
             Holes(say,kinds,recipes,maker,styles,shared,blocks);
 
             // Two houses that share a wall, or stand so close that nobody gets through.

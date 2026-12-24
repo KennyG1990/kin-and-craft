@@ -82,12 +82,13 @@ namespace VillageSample
                 bool Works(Plan plan) => api.Server.IsShuttingDown ? throw new OperationCanceledException() : Buildable(plan);
                 var mind=new Architect(books.Shared,books.Modules,style,Material.Known,taste,Works,homePairs.GetOrAdd(style.Name,_=>new()));
                 var thoughts=new List<Thought>();
+                var paths=(from x in Enumerable.Range(centre.X-HomeReach,2*HomeReach+1) from z in Enumerable.Range(centre.Z-HomeReach,2*HomeReach+1) where ground.Paved(x,z) select (x,z)).ToArray();
                 foreach (var idea in mind.Think(Library.Wish.Home(people)))
                 {
                     // Somebody has to be able to build it on that ground too, not only on a flat one.
                     var fill=Resident.FillOf(map,dimension);
                     var free=Resident.Clear(api.World,map,v.Centre,owner);
-                    var plots=Plots.Find(idea.Plan,centre,HomeReach,Level,taken).Select(p=>
+                    var plots=Plots.Find(idea.Plan,centre,HomeReach,Level,taken,paths:paths).Select(p=>
                     {
                         var there=idea.Plan.Turned(p.Turn).Moved(p.Corner);
                         var order=new Rehearsal(fill,(f,more,from)=>Resident.SiteWays(there,f,more,from),free);
@@ -109,7 +110,20 @@ namespace VillageSample
             internal int Tries=Ideas;
             // Not what the player paved.
             static readonly HashSet<string> natural=new() {"soil","forestfloor","gravel","dirtygravel","muddygravel","sludgygravel","sand","sandwavy","peat","rawclay","rock","crackedrock","regolith","creativegrass"};
+            internal static bool Natural(Block block) => natural.Contains(block.Code.FirstCodePart());
             internal Plain(IBlockAccessor map,int dimension) { this.map=map; here=new(dimension); }
+            // Whether a path lies there.
+            internal bool Paved(int x,int z)
+            {
+                here.Set(x,0,z);
+                if (map.GetChunkAtBlockPos(here)==null) return false;
+                for (int y=map.GetRainMapHeightAt(x,z),n=0;n<3;n++,y--)
+                {
+                    var block=map.GetBlock(here.Set(x,y,z));
+                    if (block.Id!=0 && (block.Replaceable<6000 || block.WalkSpeedMultiplier>1)) return block.WalkSpeedMultiplier>1 && block.Code.Path.Contains("path");
+                }
+                return false;
+            }
             internal int? At(int x,int z)
             {
                 here.Set(x,0,z);

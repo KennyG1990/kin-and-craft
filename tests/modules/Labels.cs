@@ -66,6 +66,44 @@ namespace VillageSample.Library
             bool Same((MapBook Book,Site Site,int House,int Bed,int Work) n,Cell? at=null) => n.Book.At(at ?? workroom) is { } w && w.Building.Id==n.House && w.Building.Name=="Old mill" && w.Room.Id==n.Work && w.Room.Name=="Bera's forge" && w.Room.Use=="smithy";
             bool Kept((MapBook Book,Site Site,int House,int Bed,int Work) n) => n.Book.At(bedroom) is { } r && r.Room.Id==n.Bed && r.Room.Keep;
 
+            // The front door is the one that guests take, until the player says otherwise.
+            var f=MapBook.Read(null); var inn=new Site().Draw(0,0,house); Look(f,inn);
+            string Front(params int[] middle) => Fronts.Of(f.Buildings[0],kinds.Group,(middle[0],middle[1])) is {Count: >0} ways ? $"{ways[0].At.X},{ways[0].At.Z} from {ways[0].Out.X},{ways[0].Out.Z}" : "none";
+            void Door(string wanted,string what,params int[] middle) => Expect(Front(middle)==wanted,$"{what}: the front door is {Front(middle)} instead of {wanted}",f);
+            Door("8,3 from 9,3","A bedroom in the west and a smithy in the east",-20,3);
+            string place="0 0 3";
+            Expect(Say(f,f.Buildings[0].Id,"front",place)==null,"The player takes the door of the bedroom",f);
+            Door("0,3 from -1,3","The player chose the west door",20,3);
+            f=MapBook.Read(f.Save()); Look(f,inn);
+            Door("0,3 from -1,3","It is still the west door after the village was closed",20,3);
+            Expect(Say(f,f.Buildings[0].Id,"front","4 0 3")=="gone","A door between two rooms is no front door",f);
+            Expect(Say(f,f.Buildings[0].Id,"front","no door")=="gone","Words are no front door",f);
+            inn.Draw(0,3,"#"); Look(f,inn);
+            Door("8,3 from 9,3","The west door is walled up",20,3);
+            inn.Draw(0,3,"D"); Expect(Look(f,inn),"The village notices a new door",f);
+            Door("0,3 from -1,3","The west door is there again",20,3);
+            Expect(Say(f,f.Buildings[0].Id,"front",null)==null,"The player leaves it to the village",f);
+            inn.Draw(5,5,"D"); // The smithy gets a second door in the south.
+            Expect(Look(f,inn),"The village notices a second door of the same room",f);
+            Door("5,5 from 5,6","Two doors of the smithy, and the village is in the south",4,30);
+            Door("8,3 from 9,3","Two doors of the smithy, and the village is in the east",30,2);
+
+            // The gate of a garden and the door to a balcony are no front doors, although somebody could come in there.
+            string First(params (Cover Cover,int Y,int X)[] doors)
+            {
+                var shape=new BuildingShape();
+                foreach (var (cover,y,x) in doors)
+                {
+                    shape.Rooms.Add(new() {Cover=cover,Floor={new(x,y,1)}});
+                    shape.Links.Add(new(shape.Rooms.Count-1,-1,"door",new(x,y,2),new(x,y,3)));
+                }
+                var book=MapBook.Read(null); book.Update(new[] {shape},(_,_)=>new[] {"sharedbedroom"},1);
+                return Fronts.Of(book.Buildings[0],kinds.Group,(0,3))[0].At.ToString();
+            }
+            Expect(First((Cover.Yard,0,1),(Cover.Closed,0,9))==new Cell(9,0,2).ToString(),"The gate of a garden is nearer than the door of the house",f);
+            Expect(First((Cover.Closed,4,1),(Cover.Closed,0,9))==new Cell(9,0,2).ToString(),"The door to a balcony is nearer than the one on the ground",f);
+            Expect(First((Cover.Closed,1,1),(Cover.Closed,0,9))==new Cell(1,1,2).ToString(),"A door behind one step is as good as one on the ground",f);
+
             var t=Named();
             Expect(t.Book.Buildings.Count==1 && t.Book.Buildings[0].Rooms.Count==2 && Same(t) && Kept(t),"A house with two rooms",t.Book);
             Expect(!Look(t.Book,t.Site,1),"Nothing is new when nothing changed",t.Book);

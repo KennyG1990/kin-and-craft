@@ -143,7 +143,19 @@ namespace VillageTestSite
             if (op == "steps") return Forms.Steps(api);
             if (op.StartsWith("room:", StringComparison.Ordinal)) return Room(api.World, player, op[5..]);
             if (op.StartsWith("again:", StringComparison.Ordinal)) return Again(api.World, op[6..]);
+            if (op == "lawn") return Trodden.Lawn(api.World, player);
+            if (op == "paths") return Trodden.Tell(api);
+            if (op.StartsWith("path:", StringComparison.Ordinal)) return Trodden.Lay(api, op[5..].Split(',').Select(int.Parse).ToArray());
+            if (op.StartsWith("tread:", StringComparison.Ordinal)) return Trodden.Walk(api, player, int.Parse(op[6..]));
             if (op.StartsWith("block:", StringComparison.Ordinal)) return Hamlet.Change(api.World, op[6..].Split(','));
+            if (op.StartsWith("lock:", StringComparison.Ordinal) || op.StartsWith("unlock:", StringComparison.Ordinal))
+            {
+                var n = op[(op.IndexOf(':') + 1)..].Split(',').Select(int.Parse).ToArray();
+                var (at, locks) = (new BlockPos(n[0], n[1], n[2], 0), api.ModLoader.GetModSystem<ModSystemBlockReinforcement>());
+                if (op[0] == 'l' && !locks.TryLock(at, player, "game:padlock-iron")) return TextCommandResult.Error("It cannot be locked.");
+                if (op[0] == 'u') locks.ClearReinforcement(at);
+                return TextCommandResult.Success("Locked " + (locks.GetReinforcment(at)?.Locked == true));
+            }
             if (op is "table" or "notable") return Table(api.World, op == "table");
             if (op.StartsWith("add:", StringComparison.Ordinal)) return Add(api.World, op[4..].Split(',').Select(a => a.Split(':')).Select(a => (a[0], 0, int.Parse(a[1]))));
             if (op.StartsWith("count:", StringComparison.Ordinal)) return Count(api.World, op[6..].Split(',').Select(int.Parse).ToArray());
@@ -180,7 +192,7 @@ namespace VillageTestSite
                     .Concat(Enumerable.Range(0, 7).Select(n => new Land.Wanted("bed", BedPlan, at => Bed(api.World, at))))),
                 "yard" => Yard(api.World),
                 "home" => Materials(api.World),
-                "more" => More(api.World),
+                "more" => More(api),
                 "chest" => Bed(api.World) ?? Place(api.World, new() { (yard, "chest-south") }, true) ?? TextCommandResult.Success("Site ready."),
                 "hamlet" => Hamlet.Build(api.World, player),
                 "door" => Add(api.World, new[] { ("door-solid-oak", 0, 1) }), // In a free slot. There may be something in any other.
@@ -206,9 +218,9 @@ namespace VillageTestSite
                 "chest-east:1 chest-east:1 drygrass:4 firewood:16") ?? TextCommandResult.Success("Site ready.");
 
         // What runs low there goes into the empty places, as a player would do who keeps an eye on it.
-        static TextCommandResult More(IWorldAccessor world) => Add(world, new[] { ("bed-wood-head-north", 2, 1), ("bed-wood-head-north", 2, 1), ("chest-east", 1, 1), ("door-solid-oak", 1, 2), ("cobblestone-granite", 64, 64), ("planks-oak-ud", 32, 64),
+        static TextCommandResult More(ICoreServerAPI api) => Add(api.World, Forms.Lacking(api).Select(l => (l.Code, 1, l.Count)).Concat(new[] { ("bed-wood-head-north", 2, 1), ("bed-wood-head-north", 2, 1), ("chest-east", 1, 1), ("door-solid-oak", 1, 2), ("cobblestone-granite", 64, 64), ("planks-oak-ud", 32, 64),
             ("slantedroofing-thatch-east-free", 64, 64), ("slantedroofingridge-thatch-ns-free", 8, 24), ("glass-plain", 6, 16), ("slantedroofingcornerinner-thatch-east-free", 4, 16),
-            ("slantedroofingcornerouter-thatch-east-free", 4, 16), ("drygrass", 1, 4), ("firewood", 4, 16) });
+            ("slantedroofingcornerouter-thatch-east-free", 4, 16), ("drygrass", 1, 4), ("firewood", 4, 16) }));
 
         // Without a number for what is enough, everything goes in as long as there is room.
         static TextCommandResult Add(IWorldAccessor world, IEnumerable<(string, int, int)> goods)
@@ -217,7 +229,9 @@ namespace VillageTestSite
             var added = new List<string>();
             foreach (var (code, least, stack) in goods)
             {
-                if (least > 0 && box.Inventory.Where(s => s.Itemstack?.Collectible.Code.Path == code).Sum(s => s.StackSize) >= least || box.Inventory.FirstOrDefault(s => s.Empty) is not { } slot) continue;
+                if (least > 0 && box.Inventory.Where(s => s.Itemstack?.Collectible.Code.Path == code).Sum(s => s.StackSize) >= least) continue;
+                // The earth from under the floor makes room for what they need.
+                if ((box.Inventory.FirstOrDefault(s => s.Empty) ?? box.Inventory.FirstOrDefault(s => least > 0 && s.Itemstack.Collectible.Code.Path.StartsWith("soil"))) is not { } slot) continue;
                 var name = new AssetLocation("game", code);
                 if (((CollectibleObject)world.GetItem(name) ?? world.GetBlock(name)) is not { } what) return TextCommandResult.Error("The game has no " + code);
                 slot.Itemstack = new ItemStack(what, stack);

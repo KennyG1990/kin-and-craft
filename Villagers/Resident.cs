@@ -230,11 +230,11 @@ namespace VillageSample
                 action.Surveyed=false;
                 return;
             }
-            if (((action?.Replans>0 || Read("job")=="builder") && action!=null && (Duties.Specialist(Read("job")) || recovery?.Ending==true) || dayRoute!=null && action==null) &&
+            if ((action!=null && (Read("job")=="builder" || OwnWay(action.Replans) && (action.Replans==0 || Duties.Specialist(Read("job")) || recovery?.Ending==true)) || dayRoute!=null && action==null) &&
                 ClearApproach(station,requiredFace,route.Rights ?? World.PlayerByUid(Attributes.GetString(Key+"owner"))) is { } way)
             {
                 var walk=path=new WaypointsTraverser(this);
-                World.Logger.Notification("Village clear approach {0} to {1} via {2}",EntityId,station,way[0]);
+                if (action?.Replans>0) World.Logger.Notification("Village clear approach {0} to {1} via {2}",EntityId,station,way[0]);
                 if (!Follow(walk,way,Blocked) && path==walk) Blocked();
                 return;
             }
@@ -272,6 +272,7 @@ namespace VillageSample
         }
 
         float clock, reportClock;
+        BlockPos trodden; // Their last step.
         public override void OnGameTick(float dt)
         {
             base.OnGameTick(dt);
@@ -335,6 +336,12 @@ namespace VillageSample
             }
             var authority = Membership.For((ICoreServerAPI)Api);
             if (!Alive && authority != null) authority.Died(this);
+            // #230. Where they walk, a path grows.
+            if (Alive && authority != null && OnGround && Pos.AsBlockPos is var step && !step.Equals(trodden))
+            {
+                trodden = step;
+                authority.Tread(step, World.PlayerByUid(Attributes.GetString(Key + "owner")));
+            }
             if (Alive && authority != null && (reportClock += dt) >= 2)
             {
                 reportClock = 0;

@@ -15,6 +15,7 @@ namespace VillageSample
         internal bool Floor => Role is "woodfloor" or "stonefloor";
         // The walls and the roof first, then the floor, and what stands on it at the end.
         internal int Stage => Material.Frame(Role) ? 0 : Floor ? 1 : 2;
+        internal bool Opens => Role is "door" or "gate"; // Villagers walk through it when it stands.
         internal bool Last => Stage>0; // Put in when the house stands.
         // #238. Somebody can live there without it.
         internal bool Comfort => Stage>0 && Role is not ("door" or "bed" or "chest" or "firepit");
@@ -204,7 +205,7 @@ namespace VillageSample
             var number=plan.Pieces.Select((p,n)=>(p.At,n)).ToDictionary(p=>p.At,p=>p.n);
             var order=(standing ?? Array.Empty<Piece>()).Select(p=>number[p.At]).ToList();
             var done=order.ToHashSet();
-            doors.AddRange((standing ?? Array.Empty<Piece>()).Where(p=>p.Role=="door"));
+            doors.AddRange((standing ?? Array.Empty<Piece>()).Where(p=>p.Opens));
             var work=new Construction(In,(fill,more,from)=>ways(fill,doors.Concat(more),from));
             var me=exit;
             var missing=plan.Pieces.Where((_,n)=>!done.Contains(n)).ToList();
@@ -249,7 +250,7 @@ namespace VillageSample
                 Go(move.From);
                 var put=Construction.Put(move.What);
                 foreach (var cell in move.What.Takes()) built[cell]=put;
-                if (move.What.Role=="door") doors.Add(move.What);
+                if (move.What.Opens) doors.Add(move.What);
                 missing.Remove(move.What);
                 order.Add(number[move.What.At]);
             }

@@ -97,6 +97,12 @@ namespace VillageTestSite
                     input.SetValue(value.Replace('_', ' '));
                     page.GetType().GetMethod("KeepName", Inside).Invoke(page, null);
                     break;
+                case "front": // One line of the list of doors. The first one leaves it to the village.
+                    var doors = (Vintagestory.API.Client.GuiElementDropDown)composer.GetElement("front");
+                    if (doors == null) return TextCommandResult.Error("There is only one door.");
+                    doors.SetSelectedIndex(int.Parse(value));
+                    ((Delegate)doors.GetType().GetField("onSelectionChanged", Inside).GetValue(doors)).DynamicInvoke(doors.SelectedValue, true);
+                    break;
                 case "use": page.GetType().GetMethod("Say", Inside).Invoke(page, new[] { ((dynamic)Field("room")), "use", value == "none" ? "" : value }); break;
                 case "keep": var knob = composer.GetElement("keep").Bounds; Mouse(knob.absX + 5, knob.absY + 5); break;
                 case "show": var button = composer.GetElement("show").Bounds; Mouse(button.absX + 5, button.absY + 5); break;

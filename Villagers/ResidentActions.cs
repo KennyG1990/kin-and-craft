@@ -331,7 +331,7 @@ namespace VillageSample
             bool clear = Math.Abs(Pos.Y - Level(p)) < .05;
             bool doorway = gate is { Crossing: true } && InDoorway(gate) &&
                 Math.Abs(Pos.Y - GroundOf(World.BlockAccessor, p.dimension).Sill(At(gate.At))) < .05 &&
-                ReferenceEquals(Vintagestory.GameContent.BlockBehaviorDoor.getDoorAt(World, gate.At), gate.Door) &&
+                gate.Door.Same &&
                 gate.Door.Opened;
             if (!clear && !doorway) return false;
             if (doorway) p = gate.At;

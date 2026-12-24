@@ -114,6 +114,7 @@ namespace VillageSample
                 if (village == null) return;
                 village.LookAtBuildings();
                 village.WatchHomes();
+                village.WatchPaths();
                 // Whoever is still on their way into the world has no more than a name.
                 foreach (var player in server.World.AllOnlinePlayers.OfType<IServerPlayer>())
                     if (player.ConnectionState == EnumClientState.Playing && player.Entity is { } entity) MapChannel.On(entity);

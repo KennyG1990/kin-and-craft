@@ -20,6 +20,7 @@ namespace VillageSample
             internal Passage Gate;
             internal bool Surveyed, Lost; // Lost: there is no way at the moment.
             internal int Crossings, Counted, Before;
+            internal int Missed; // How often they did not get there, when they only walk about.
             internal int Length; // Of the whole way, in steps. A long way takes longer.
             internal float Time;
         }
@@ -28,10 +29,62 @@ namespace VillageSample
         {
             internal BlockPos Entry, At, Exit;
             internal BlockFacing Direction, Facing;
-            internal BEBehaviorDoor Door;
+            internal Leaf Door;
             internal bool InitiallyOpen, Crossing, OpenedHere, Reserved, Queued;
             internal float Wait;
             internal int Missed;
+        }
+
+        // #242. What opens for them: a door, or a gate in a fence. A door is kept by the world. A gate is only a block, with its
+        // state in its name. Two gates that a player opens together are two of these, and one is enough to walk through.
+        internal sealed class Leaf
+        {
+            readonly IWorldAccessor world; readonly BlockPos at; readonly BEBehaviorDoor door; readonly string kind;
+            Leaf(IWorldAccessor world, BlockPos at, BEBehaviorDoor door, string kind) => (this.world, this.at, this.door, this.kind) = (world, at.Copy(), door, kind);
+
+            // The one at this place, or null.
+            internal static Leaf At(IWorldAccessor world, BlockPos at)
+            {
+                if (world.BlockAccessor.GetBlockEntity(at)?.GetBehavior<BEBehaviorDoor>() is { } door) return at.Equals(door.Pos) ? new(world, at, door, null) : null;
+                return world.BlockAccessor.GetBlock(at) is var block && IsGate(block) ? new(world, at, null, Kind(block)) : null;
+            }
+            internal static bool IsGate(Block block) => block is BlockFenceGate or BlockFenceGateRoughHewn;
+            // Its wood and the direction, whether it is open or not.
+            static string Kind(Block block) => block.CodeWithVariant("state", "closed")?.Path;
+
+            BlockBaseDoor Gate => world.BlockAccessor.GetBlock(at) as BlockBaseDoor;
+            internal BlockFacing Facing => door != null ? door.facingWhenClosed : Gate?.GetDirection();
+            internal bool Opened => door != null ? door.Opened : Gate?.IsOpened() == true;
+
+            // Still the same one, and nothing that belongs to a story, breaks or needs a lever.
+            internal bool Usable(System.Func<BlockPos, bool> allowed)
+            {
+                var block = world.BlockAccessor.GetBlock(at);
+                if (block.Code?.Domain != "game" || !allowed(at)) return false;
+                if (door == null) return IsGate(block) && Kind(block) == kind;
+                return block.Code.Path.StartsWith("door-solid-", StringComparison.Ordinal)
+                    && block.Attributes["breakOnTriggerChance"].AsFloat(0) == 0
+                    && Same && door.doorBh.handopenable && door.doorBh.width == 1 && door.doorBh.height == 2
+                    && door.LeftDoor == null && door.RightDoor == null && door.StoryLockedCode == null
+                    && world.BlockAccessor.GetBlockEntity(at)?.GetBehavior<BEBehaviorDoorBarLock>() == null
+                    && allowed(at.UpCopy());
+            }
+            internal bool Same => door == null ? Kind(world.BlockAccessor.GetBlock(at)) == kind :
+                ReferenceEquals(BlockBehaviorDoor.getDoorAt(world, at), door) && ReferenceEquals(BlockBehaviorDoor.getDoorAt(world, at.UpCopy()), door);
+
+            internal bool Turn(IPlayer owner, BlockFacing face, bool open)
+            {
+                var block = world.BlockAccessor.GetBlock(at);
+                if (door != null)
+                    block.OnBlockInteractStart(world, owner, new BlockSelection { Position = at.Copy(), Block = block, Face = face, HitPosition = new Vec3d(.5,.5,.5) });
+                else if (IsGate(block) && world.GetBlock(block.CodeWithVariant("state", open ? "opened" : "closed")) is { Id: > 0 } turned)
+                {
+                    // The game would turn the gate beside it as well, and somebody else can be standing there.
+                    world.BlockAccessor.ExchangeBlock(turned.Id, at);
+                    world.PlaySoundAt(AssetLocation.Create(block.Attributes?["triggerSound"].AsString("sounds/block/door") ?? "sounds/block/door", block.Code.Domain), at.X + .5, at.Y + .5, at.Z + .5);
+                }
+                return Same && Opened == open;
+            }
         }
 
         const int Doors = 12; // On one way. More of them look like walking in circles.
@@ -46,33 +99,15 @@ namespace VillageSample
 
         bool AuthorizedDoor(Passage g, IPlayer owner)
         {
-            var map = World.BlockAccessor;
-            var at = g.At;
-            var door = g.Door;
-            var block = map.GetBlock(at);
             var locks = Api.ModLoader.GetModSystem<ModSystemBlockReinforcement>();
             bool Allowed(BlockPos p) => World.Claims.TestAccess(owner, p, EnumBlockAccessFlags.Use) ==
                 EnumWorldAccessResponse.Granted && locks != null && locks.GetReinforcment(p)?.Locked != true &&
                 !locks.IsLockedForInteract(p, owner);
-            return block.Code.Domain == "game" && block.Code.Path.StartsWith("door-solid-", StringComparison.Ordinal)
-                && block.Attributes["breakOnTriggerChance"].AsFloat(0) == 0
-                && ReferenceEquals(BlockBehaviorDoor.getDoorAt(World, at), door)
-                && ReferenceEquals(BlockBehaviorDoor.getDoorAt(World, at.UpCopy()), door)
-                && door.doorBh.handopenable && door.doorBh.width == 1 && door.doorBh.height == 2
-                && door.LeftDoor == null && door.RightDoor == null && door.StoryLockedCode == null
-                && door.facingWhenClosed == g.Facing && door.Opened == (g.InitiallyOpen || g.OpenedHere)
-                && map.GetBlockEntity(at)?.GetBehavior<BEBehaviorDoorBarLock>() == null
-                && Allowed(at) && Allowed(at.UpCopy()) && !float.IsNaN(Level(g.Entry)) && !float.IsNaN(Level(g.Exit));
+            return g.Door.Usable(Allowed) && g.Door.Facing == g.Facing && g.Door.Opened == (g.InitiallyOpen || g.OpenedHere)
+                && !float.IsNaN(Level(g.Entry)) && !float.IsNaN(Level(g.Exit));
         }
 
-        bool InteractDoor(Passage g, IPlayer owner, bool open)
-        {
-            var block = World.BlockAccessor.GetBlock(g.At);
-            var selection = new BlockSelection { Position = g.At.Copy(), Block = block,
-                Face = open ? g.Direction.Opposite : g.Direction, HitPosition = new Vec3d(.5,.5,.5) };
-            block.OnBlockInteractStart(World, owner, selection);
-            return ReferenceEquals(BlockBehaviorDoor.getDoorAt(World, g.At), g.Door) && g.Door.Opened == open;
-        }
+        bool InteractDoor(Passage g, IPlayer owner, bool open) => g.Door.Turn(owner, open ? g.Direction.Opposite : g.Direction, open);
 
         bool HoldsDoor(BlockPos at) =>
             (dayRoute?.Gate is { Reserved: true } d && d.At.Equals(at)) ||
@@ -210,7 +245,7 @@ namespace VillageSample
                     bool moving;
                     if (g.Crossing)
                         moving = walk.WalkTowards(point, Stride, .09f, Halt, Fail);
-                    else if ((g.Missed > 0 || !Footing(Pos.AsBlockPos)) && ClearApproach(g.At, g.Entry, owner) is { } way)
+                    else if ((OwnWay(g.Missed) || !Footing(Pos.AsBlockPos)) && ClearApproach(g.At, g.Entry, owner) is { } way)
                         moving = Follow(walk, way, Fail);
                     else
                         moving = walk.NavigateTo_Async(point, Stride, .09f, Halt, Fail, Fail, searchDepth: 4096);

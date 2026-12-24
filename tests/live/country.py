@@ -65,7 +65,7 @@ def main(simulation, only=None):
         s.photo("settled")
         begin(s, crowd)
         most = work(s, crowd)
-        delivered(s, crowd, home, False)
+        delivered(s, crowd, home)
         assert places(s) == home, (places(s), home)
         print("PASS everyone delivered on natural ground and kept their workplace", flush=True)
         enough(s, crowd)

@@ -18,7 +18,10 @@ namespace VillageSample
     internal sealed record MapSpot(string What,int X,int Y,int Z);
     internal sealed record MapWish(string Kind,MapLack[] Lacks);
     internal sealed record MapRoom(int Id,string Name,string Use,bool Keep,string[] Kinds,string Cover,int[] Rows,MapSpot[] Things,string[] Lives,string[] Works,int Beds,MapLack[] Lacks,MapWish[] Nearly);
-    internal sealed record MapBuilding(int Id,string Name,MapRoom[] Rooms,MapSpot[] Ways,MapSpot[] Gaps);
+    // A door that leads outside, the side of the room that it is on, and what is in front of it.
+    internal sealed record MapDoor(int X,int Y,int Z,int Room,string Side,int OutX,int OutZ);
+    // The first one of the doors is the front door. Picked says that the player chose it.
+    internal sealed record MapBuilding(int Id,string Name,MapRoom[] Rooms,MapSpot[] Ways,MapSpot[] Gaps,MapDoor[] Doors,bool Picked);
     internal sealed record MapReply(int Revision,string Village,MapBuilding[] Buildings,string[] Uses,string Problem=null)
     {
         internal const string Same="same";
@@ -195,8 +198,13 @@ namespace VillageSample
                     Of(lives,r.Id),Of(works,r.Id),shape.Count("bed"),r.Use==null ? Array.Empty<MapLack>() : Told(RoomKinds.Missing(r.Use,b.Shape,n,life)),
                     RoomKinds.Nearly(b.Shape,n,life).Take(2).Select(k=>new MapWish(k.Kind,Told(k.Lacks))).ToArray());
             }).ToArray();
-            return new(b.Id,b.Name,rooms,b.Shape.Links.Select(l=>new MapSpot(l.Kind,l.At.X,l.At.Y,l.At.Z)).ToArray(),b.Shape.Gaps.Select(g=>new MapSpot(g.What,g.At.X,g.At.Y,g.At.Z)).ToArray());
+            var doors=WaysInto(b,v.Centre);
+            return new(b.Id,b.Name,rooms,b.Shape.Links.Select(l=>new MapSpot(l.Kind,l.At.X,l.At.Y,l.At.Z)).ToArray(),b.Shape.Gaps.Select(g=>new MapSpot(g.What,g.At.X,g.At.Y,g.At.Z)).ToArray(),
+                doors.Select(d=>new MapDoor(d.At.X,d.At.Y,d.At.Z,d.Room.Id,d.Out.Z<d.At.Z ? "north" : d.Out.X>d.At.X ? "east" : d.Out.Z>d.At.Z ? "south" : d.Out.X<d.At.X ? "west" : "open",d.Out.X,d.Out.Z)).ToArray(),
+                doors.Count>0 && Fronts.Is(doors[0],b.Front));
         }
+
+        internal IReadOnlyList<WayIn> WaysInto(KnownBuilding b,Site middle) => Fronts.Of(b,RoomKinds.Group,(middle.X,middle.Z));
 
         // #219. What the player calls the room at a place, for everything that villagers say. Empty when it has no name.
         string Called(Site at) => at==null || Map.At(new(at.X,at.Y,at.Z)) is not { } found ? "" : found.Room.Name is { } room ? " in "+room :
@@ -242,10 +250,18 @@ namespace VillageSample
             {
                 string rest=string.Join(' ',words.Skip(2));
                 bool house=words[0]=="building";
-                Require(!house || words[1]=="name","Enter /villagepact building name and what you want to call it.");
+                Require(!house || words[1] is "name" or "front","Enter /villagepact building name and what you want to call it, or /villagepact building front beside a door.");
+                if (words[1]=="front" && rest!="auto")
+                {
+                    double Off(WayIn w) => Math.Abs(w.At.X-at.X)+Math.Abs(w.At.Z-at.Z)+2*Math.Abs(w.At.Y-at.Y);
+                    var door=WaysInto(building,v.Centre).OrderBy(Off).FirstOrDefault();
+                    Require(door!=null && Off(door)<=3,"Stand inside, beside a door that leads out.");
+                    rest=$"{door.At.X} {door.At.Y} {door.At.Z}";
+                }
                 string problem=words[1] switch
                 {
                     "name" => Map.Label(house ? building.Id : room.Id,"name",rest,RoomKinds.Names.Contains),
+                    "front" when house => Map.Label(building.Id,"front",rest=="auto" ? null : rest,RoomKinds.Names.Contains),
                     "use" when !house => Map.Label(room.Id,"use",rest,RoomKinds.Names.Contains),
                     "keep" or "free" when !house => Map.Label(room.Id,"keep",words[1]=="keep" ? "yes" : null,RoomKinds.Names.Contains),
                     _ => "word"
@@ -256,7 +272,8 @@ namespace VillageSample
                 save.StoreData(MapKey,Map.Save()); MapRevision++;
             }
             var told=Show(building,v,lives,works); var here=told.Rooms.First(r=>r.Id==room.Id);
-            return $"{MapText.Title(told)}. {MapText.Room(here)}.{string.Concat(MapText.About(here).Select(l=>" "+l))}";
+            return $"{MapText.Title(told)}. {MapText.Room(here)}.{string.Concat(MapText.About(here).Select(l=>" "+l))}"+
+                (words[0]=="building" && told.Doors.Length>0 ? $" {MapText.Front(told)}" : "");
         }
     }
 
@@ -278,6 +295,9 @@ namespace VillageSample
             if (b.Rooms.Any(r=>r.Beds>0) && b.Rooms.Length>1) return Lang.Get("villagersample:map-house");
             return works.Length==1 && main?.Works.Length==1 ? Lang.Get("villagersample:map-place-of",works[0],Kind(What(main)).ToLowerInvariant()) : Kind(What(main));
         }
+        // A door, by the room behind it and the side that it is on.
+        internal static string Door(MapBuilding b,MapDoor d) => Lang.Get("villagersample:map-door",Room(b.Rooms.First(r=>r.Id==d.Room)),Lang.Get("villagersample:map-side-"+d.Side));
+        internal static string Front(MapBuilding b) => Lang.Get("villagersample:map-front-is",Door(b,b.Doors[0]));
         internal static string What(MapRoom r) => r==null ? null : r.Use ?? r.Kinds.FirstOrDefault();
         internal static string Room(MapRoom r) => r.Name!=null ? $"{r.Name} ({Kind(What(r)).ToLowerInvariant()})" : Kind(What(r));
 

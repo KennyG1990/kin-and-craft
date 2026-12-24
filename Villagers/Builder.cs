@@ -501,7 +501,7 @@ namespace VillageSample
         {
             const int margin=6;
             var ground=new Ground(fill);
-            var doors=more.Where(p=>p.Role=="door").ToDictionary(p=>p.At,p=>p.Side is "north" or "south");
+            var doors=more.Where(p=>p.Opens).ToDictionary(p=>p.At,p=>p.Side is "north" or "south");
             var (low,high)=(plan.Corner,new Cell(plan.Corner.X+plan.Wide,plan.Corner.Y+plan.High,plan.Corner.Z+plan.Deep));
             bool Inside(Cell c) => c.X>=low.X-margin && c.X<high.X+margin && c.Z>=low.Z-margin && c.Z<high.Z+margin && Math.Abs(c.Y-low.Y)<=plan.High+margin;
             IEnumerable<Ways.Link> Links(Cell c)
