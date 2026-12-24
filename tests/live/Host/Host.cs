@@ -83,6 +83,17 @@ namespace VillageTestHost
                     var place = At(words[2]);
                     api.World.GetEntityById(long.Parse(words[1])).TeleportToDouble(place.X + .5, place.Y, place.Z + .5, () => tell("there"));
                     return;
+                case "put": // name code x,y,z. They put a block down as with a click on the ground below.
+                    var put = api.World.GetBlock(new AssetLocation(words[2]));
+                    string refused = "";
+                    var on = new BlockSelection { Position = At(words[3]), Face = BlockFacing.UP, HitPosition = new Vec3d(.5, 0, .5), DidOffset = true };
+                    bool stands = put.TryPlaceBlock(api.World, guests[words[1]].Player, new ItemStack(put), on, ref refused);
+                    tell(stands ? map.GetBlock(on.Position).Code.ToString() + " " + map.GetBlock(on.Position.UpCopy()).Code : "no " + refused);
+                    return;
+                case "break": // name x,y,z
+                    map.BreakBlock(At(words[2]), guests[words[1]].Player);
+                    tell(map.GetBlock(At(words[2])).Code.ToString() + " " + map.GetBlock(At(words[2]).Up()).Code);
+                    return;
                 case "look": // name x,y,z. They turn their head, and the server finds out what is in front of them.
                     var body = guests[words[1]].Player.Entity;
                     var at = At(words[2]);
@@ -133,7 +144,7 @@ namespace VillageTestHost
                 case "people":
                     tell(api.World.LoadedEntities.Values.Where(e => e.Alive && e.GetType().Name == "Resident").Select(e => new
                     {
-                        Id = e.EntityId.ToString(), Name = e.GetName(), Who = e.WatchedAttributes.GetString("village:identity") + " " + e.WatchedAttributes.GetString("village:traits"), X = e.Pos.X, Y = e.Pos.Y, Z = e.Pos.Z,
+                        Id = e.EntityId.ToString(), Kind = e.Code.Path, Name = e.GetName(), Notice = e.WatchedAttributes.GetString("village:notice"), Who = e.WatchedAttributes.GetString("village:identity") + " " + e.WatchedAttributes.GetString("village:traits"), X = e.Pos.X, Y = e.Pos.Y, Z = e.Pos.Z,
                         Now = new[] { "activity", "job", "result", "lacking", "builderProblem", "energy" }.ToDictionary(k => k, k => e.WatchedAttributes["village:" + k]?.GetValue()?.ToString()),
                         Pack = Pack(e)
                     }).ToArray());
@@ -170,6 +181,10 @@ namespace VillageTestHost
                 case "speed": // of the calendar. 1 makes a day of 24 minutes.
                     api.World.Calendar.CalendarSpeedMul = float.Parse(words[1], System.Globalization.CultureInfo.InvariantCulture);
                     tell(api.World.Calendar.CalendarSpeedMul);
+                    return;
+                case "may": // name x,y,z. Whether they can use a block there, as the game asks before a right click.
+                    int[] use = Numbers(words[2]);
+                    tell(api.World.Claims.TestAccess(guests[words[1]].Player, new BlockPos(use[0], use[1], use[2], 0), EnumBlockAccessFlags.Use) == EnumWorldAccessResponse.Granted);
                     return;
                 case "peace": // No creature attacks anybody. A bowtorn killed the player of a trial while they waited (#286).
                     api.World.Config.SetString("creatureHostility", "off");

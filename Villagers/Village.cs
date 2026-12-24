@@ -11,7 +11,12 @@ namespace VillageSample
 {
     public class Village : ModSystem
     {
-        public override void Start(ICoreAPI api) => api.RegisterEntity("villagersample.Resident", typeof(Resident));
+        public override void Start(ICoreAPI api)
+        {
+            api.RegisterEntity("villagersample.Resident", typeof(Resident));
+            api.RegisterBlockClass("villagersample.HiringBoard", typeof(BlockHiringBoard));
+            api.Event.OnTestBlockAccess += (IPlayer who, BlockSelection at, EnumBlockAccessFlags what, ref string claimant, EnumWorldAccessResponse said) => BlockHiringBoard.Reads(api, at, what, said);
+        }
 
         // Read when an arrival is created. Reopening a world must not replace earned energy.
         internal static int ArrivalEnergy(ICoreAPI api, string person)
@@ -37,12 +42,15 @@ namespace VillageSample
         ICoreServerAPI server;
         bool ended;
         internal void Open(Resident person) => conversation?.Open(person);
+        internal BoardWindow board;
+        internal void Read(Site at) => board?.Open(at);
         public override void StartClientSide(ICoreClientAPI api)
         {
             api.ChatCommands.Create("villageenergy").WithDescription("Show client energy settings for new residents.")
                 .HandleWith(_ => Preview(api));
             conversation = new Conversation(api);
             window = new VillageWindow(api, conversation.About);
+            board = new BoardWindow(api);
             handbook = new Handbook(api);
         }
 
@@ -77,6 +85,8 @@ namespace VillageSample
             conversation?.Dispose();
             if (window?.IsOpened() == true) window.TryClose();
             window?.Dispose();
+            if (board?.IsOpened() == true) board.TryClose();
+            board?.Dispose();
             handbook?.Leave();
             base.Dispose();
         }

@@ -37,7 +37,7 @@ namespace VillageSample
             base.OnEntitySpawn();
             if (Api.Side != EnumAppSide.Server || Read("identity") != "") return;
             bool nell = Code.Path == "resident-nell";
-            Write("identity", Guid.NewGuid().ToString("N"));
+            Write("identity", Born ?? Guid.NewGuid().ToString("N"));
             DrawTraits();
             if (SetTradeProfile(Code.Path.Substring("resident-".Length)))
             {

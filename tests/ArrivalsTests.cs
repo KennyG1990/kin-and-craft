@@ -45,9 +45,12 @@ static class ArrivalsTests
 
         check(Arrivals.Begin(0).Come(new("a","Ada","cook",9,true)).Due(10,day,1,20) && !Arrivals.Begin(0).Come(new("a","Ada","cook",9)).Due(10,day,1,20),"whoever was sent away and cannot go yet keeps nobody else away");
         check(Arrivals.Lacks(new[] {"builder","cook","home","mill"})=="arborist" && Arrivals.Lacks(new[] {"builder","arborist","cook","potter","smith","baker","glass","builder"})=="arborist" && Arrivals.Lacks(Array.Empty<string>())=="builder","the trade that is missing comes first");
-        check(new[] {"builder","arborist","cook","potter","smith","baker","glass"}.All(d=>Arrivals.Kind(d)!=null && Duties.Role(d)!=null && Duties.Specialist(d)) && Arrivals.Kind("mill")==null,"everybody who comes has work here");
+        check(new[] {"builder","arborist","cook","potter","smith","baker","glass"}.All(d=>Posting.Sexes.All(sex=>Arrivals.Kind(d,sex)!=null) && Duties.Role(d)!=null && Duties.Specialist(d)) && Arrivals.Kind("mill","man")==null,"everybody who comes has work here");
         var waits=Arrivals.Begin(0).Come(new("a","Ada","cook",10));
         check(ReferenceEquals(waits.Without("b",20,day,3),waits) && waits.Without("a",20,day,3).Next==22 && waits.Without("a",20,day,4).Next==44,"a small village gets the next one sooner");
+        // #286. Whoever came because of a notice keeps nobody else away, and puts nobody off when they go.
+        var noticed=(Arrivals.Begin(0) with {Next=30}).Come(new("n","Nora","smith",10,Noticed:true));
+        check(noticed.Due(31,day,5,20) && noticed.Without("n",12,day,5).Next==30 && noticed.Without("n",40,day,5).Next==42,"a notice that nobody is hired for keeps nobody else away");
         check(!Arrivals.Leaves(new("a","Ada","cook",10),81,day) && Arrivals.Leaves(new("a","Ada","cook",10),82,day) && Arrivals.Leaves(new("a","Ada","cook",10,true),34,day),"whoever was sent away waits one day only");
         var again=JsonSerializer.Deserialize<Arrivals>(JsonSerializer.SerializeToUtf8Bytes(waits with {Closed=true}));
         check(again.Next==waits.Next && again.Closed && again.Waiting.SequenceEqual(waits.Waiting),"who waits is kept with the world");

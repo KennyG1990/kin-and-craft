@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.Json;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
+using Vintagestory.API.Config;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
 
@@ -68,8 +69,10 @@ namespace VillageSample
             if (Settings.Now.Newcomers && Coming.Due(Hour,Day,Everybody,Settings.Now.MostVillagers) && Somebody(v))
             {
                 Coming=Coming with {Next=Hour+1}; // Whatever goes wrong is not tried again each second.
-                Arrive(v,Arrivals.Lacks(members.Select(g=>g.Terms.Duty)));
+                // Whom a notice asks for comes because of it.
+                Arrive(v,Arrivals.Lacks(members.Select(g=>g.Terms.Duty).Concat(Postings.Select(p=>p.Duty))));
             }
+            WatchBoard(v);
         }
 
         // Somebody plays close enough to keep the land there.
@@ -98,12 +101,15 @@ namespace VillageSample
             foreach (var player in api.World.AllOnlinePlayers) if (Manages(v,player)) Say(player,text);
         }
 
-        Resident Arrive(Register v,string duty)
+        Resident Arrive(Register v,string duty,string sex="",string id=null,Posting read=null)
         {
             var map=api.World.BlockAccessor;
             var middle=new Cell(v.Centre.X,v.Centre.Y,v.Centre.Z);
             int dimension=v.Centre.Dimension;
             var (meet,ways)=Resident.Around(map,middle,dimension);
+            // Whoever comes because of a notice goes to the board.
+            if (read!=null && Hanging is { } board)
+                meet=ways.Keys.Where(c=>Math.Abs(c.X-board.X)<=4 && Math.Abs(c.Z-board.Z)<=4 && Math.Abs(c.Y-board.Y)<=2).OrderBy(c=>Math.Abs(c.X-board.X)+Math.Abs(c.Z-board.Z)+Math.Abs(c.Y-board.Y)).Append(meet).First();
             var at=new BlockPos(dimension); var rights=Rights(v); noWay=false;
             bool Fits(Cell c) => map.GetRainMapHeightAt(c.X,c.Z)<=c.Y && Free(at.Set(c.X,c.Y,c.Z),rights); // Snow lies where the feet are.
             var players=api.World.AllOnlinePlayers.Where(p=>p.Entity?.Pos.Dimension==dimension).Select(p=>((int)p.Entity.Pos.X,(int)p.Entity.Pos.Z)).ToArray();
@@ -113,8 +119,9 @@ namespace VillageSample
                 Coming=Coming with {Next=Hour+Day/4}; noWay=true;
                 return null;
             }
-            var type=api.World.GetEntityType(new AssetLocation("villagersample","resident-"+Arrivals.Kind(duty)));
+            var type=api.World.GetEntityType(new AssetLocation("villagersample","resident-"+Arrivals.Kind(duty,sex!="" ? sex : Posting.Sexes[api.World.Rand.Next(2)])));
             if (type==null || api.World.ClassRegistry.CreateEntity(type) is not Resident who) throw new InvalidOperationException("There is nobody of this kind.");
+            who.Born=id;
             who.Pos.SetPos(edge.X+.5,edge.Y,edge.Z+.5);
             who.Pos.Dimension=dimension;
             who.Pos.Yaw=(float)Math.Atan2(meet.X-edge.X,meet.Z-edge.Z);
@@ -122,10 +129,13 @@ namespace VillageSample
             if (who.Read("identity")=="") throw new InvalidOperationException("The game did not take them.");
             who.Write("came",$"{meet.X},{meet.Y},{meet.Z}");
             who.Write("coming","1");
-            Coming=Coming.Come(new(who.Read("identity"),who.GetName(),duty,Hour));
+            Coming=Coming.Come(new(who.Read("identity"),who.GetName(),duty,Hour,Noticed:read!=null));
             string from=Arrivals.From(edge.X-meet.X,edge.Z-meet.Z);
             api.Logger.Notification("Village: {0} ({1}) comes to {2} from the {3}, {4} steps away.",who.GetName(),duty,v.Name,from,ways[edge]);
-            Tell(v,$"{who.GetName()}, a {Duties.Role(duty)}, comes to {v.Name} from the {from} and looks for a home. Talk to them to hire them. They need a bed.");
+            if (read!=null) who.Write("notice",string.Join(",",read.Must.Prepend(read.Duty)) is { Length: >0 } text ? text : ",");
+            string like=read is { Must.Length: >0 } ? " "+string.Join(", ",read.Must.Select(t=>Lang.Get("villagersample:trait-"+t)))+"." : "";
+            Tell(v,read==null ? $"{who.GetName()}, a {Duties.Role(duty)}, comes to {v.Name} from the {from} and looks for a home. Talk to them to hire them. They need a bed." :
+                $"{who.GetName()}, a {Duties.Role(duty)}, has read the notice of {v.Name} and comes from the {from}.{like} Talk to them to hire them. They need a bed.");
             return who;
         }
 
@@ -136,13 +146,15 @@ namespace VillageSample
         {
             int people=Everybody;
             var waiting=Coming.Waiting.Where(g=>!LivesHere(g.Person)).ToArray(); // Whoever was hired a moment ago is still on the list.
+            int wanted=Settings.Now.Newcomers && people<Settings.Now.MostVillagers ? Postings.Sum(p=>p.Count-(waiting.Any(g=>g.Person==p.Applicant) ? 1 : 0)) : 0;
             if (words.Length==1)
-                return waiting.Length>0 ? "Looking for a home in "+v.Name+": "+string.Join(", ",waiting.Select(g=>$"{g.Name} ({Duties.Role(g.Duty) ?? "no trade"})"))+"." :
+                return (waiting.Length>0 ? "Looking for a home in "+v.Name+": "+string.Join(", ",waiting.Select(g=>$"{g.Name} ({Duties.Role(g.Duty) ?? "no trade"})"))+"." :
                     !Settings.Now.Newcomers ? "Nobody comes by themselves on this server." :
                     Coming.Closed ? $"Nobody comes, because {v.Name} does not take anybody. Use /villagepact newcomer on to change that." :
                     people>=Settings.Now.MostVillagers ? $"Nobody comes, because this server allows no more than {(Settings.Now.MostVillagers==1 ? "one villager" : Settings.Now.MostVillagers+" villagers")}." :
                     "Nobody waits now. "+(noWay ? "Nobody found a way on foot to the middle of "+v.Name+". " : "")+"Somebody will come "+(Hour<Coming.Next ? Later(Coming.Next-Hour) :
-                    !Arrivals.Light(Hour,Day) ? "in the morning" : !Somebody(v) ? $"when a player is within {InSightOf} blocks of the middle" : "soon")+".";
+                    !Arrivals.Light(Hour,Day) ? "in the morning" : !Somebody(v) ? $"when a player is within {InSightOf} blocks of the middle" : "soon")+".")+
+                    (wanted<1 ? "" : Hanging==null ? " No hiring board stands here, so nobody reads the notices." : $" The hiring board looks for {(wanted==1 ? "one more" : wanted+" more")}.");
             if (words.Length==2 && words[1] is "on" or "off")
             {
                 bool closed=words[1]=="off";
@@ -153,8 +165,9 @@ namespace VillageSample
             Require(who.HasPrivilege(Privilege.controlserver),"Only an admin of this server can call somebody.");
             Require(people<Settings.Now.MostVillagers,$"This server allows no more than {(Settings.Now.MostVillagers==1 ? "one villager" : Settings.Now.MostVillagers+" villagers")}.");
             string duty=words.Length==3 ? words[2] : Arrivals.Lacks(Members(v).Select(g=>g.Terms.Duty).Concat(Coming.Waiting.Select(g=>g.Duty)));
-            Require(Arrivals.Kind(duty)!=null,"Choose builder, arborist, cook, potter, smith, baker or glass.");
-            var guest=Arrive(v,duty);
+            Require(Arrivals.Works(duty),"Choose builder, arborist, cook, potter, smith, baker or glass.");
+            // Whoever does not say a trade means the next one that the board looks for.
+            var guest=words.Length==2 && Hanging!=null && Postings.FirstOrDefault(p=>p.Applicant==null) is { } notice ? Answers(v,notice) : Arrive(v,duty);
             Require(guest!=null,"There is no way to the middle of "+v.Name+".");
             return $"{guest.GetName()} is on the way.";
         }

@@ -1,0 +1,196 @@
+{
+ "code": "hiringboard",
+ "class": "villagersample.HiringBoard",
+ "behaviors": [
+  {
+   "name": "Multiblock",
+   "properties": {
+    "sizex": 1,
+    "sizey": 2,
+    "sizez": 1,
+    "cposition": {
+     "x": 0,
+     "y": 0,
+     "z": 0
+    }
+   }
+  },
+  {
+   "name": "HorizontalOrientable"
+  }
+ ],
+ "variantgroups": [
+  {
+   "code": "side",
+   "states": [
+    "north",
+    "east",
+    "south",
+    "west"
+   ]
+  }
+ ],
+ "creativeinventory": {
+  "general": [
+   "*-north"
+  ],
+  "decorative": [
+   "*-north"
+  ]
+ },
+ "shapebytype": {
+  "*-north": {
+   "base": "block/hiringboard",
+   "rotateY": 0
+  },
+  "*-east": {
+   "base": "block/hiringboard",
+   "rotateY": 270
+  },
+  "*-south": {
+   "base": "block/hiringboard",
+   "rotateY": 180
+  },
+  "*-west": {
+   "base": "block/hiringboard",
+   "rotateY": 90
+  }
+ },
+ "blockmaterial": "Wood",
+ "resistance": 2.5,
+ "lightAbsorption": 0,
+ "sidesolid": {
+  "all": false
+ },
+ "sideopaque": {
+  "all": false
+ },
+ "faceCullMode": "NeverCull",
+ "rainPermeable": true,
+ "materialDensity": 600,
+ "selectionboxbytype": {
+  "*-north": {
+   "x1": 0,
+   "y1": 0,
+   "z1": 0.4,
+   "x2": 1,
+   "y2": 1,
+   "z2": 0.6,
+   "rotateY": 0
+  },
+  "*-east": {
+   "x1": 0,
+   "y1": 0,
+   "z1": 0.4,
+   "x2": 1,
+   "y2": 1,
+   "z2": 0.6,
+   "rotateY": 270
+  },
+  "*-south": {
+   "x1": 0,
+   "y1": 0,
+   "z1": 0.4,
+   "x2": 1,
+   "y2": 1,
+   "z2": 0.6,
+   "rotateY": 180
+  },
+  "*-west": {
+   "x1": 0,
+   "y1": 0,
+   "z1": 0.4,
+   "x2": 1,
+   "y2": 1,
+   "z2": 0.6,
+   "rotateY": 90
+  }
+ },
+ "collisionboxbytype": {
+  "*-north": {
+   "x1": 0,
+   "y1": 0,
+   "z1": 0.4,
+   "x2": 1,
+   "y2": 1,
+   "z2": 0.6,
+   "rotateY": 0
+  },
+  "*-east": {
+   "x1": 0,
+   "y1": 0,
+   "z1": 0.4,
+   "x2": 1,
+   "y2": 1,
+   "z2": 0.6,
+   "rotateY": 270
+  },
+  "*-south": {
+   "x1": 0,
+   "y1": 0,
+   "z1": 0.4,
+   "x2": 1,
+   "y2": 1,
+   "z2": 0.6,
+   "rotateY": 180
+  },
+  "*-west": {
+   "x1": 0,
+   "y1": 0,
+   "z1": 0.4,
+   "x2": 1,
+   "y2": 1,
+   "z2": 0.6,
+   "rotateY": 90
+  }
+ },
+ "combustibleProps": {
+  "burnTemperature": 600,
+  "burnDuration": 20
+ },
+ "sounds": {
+  "place": "game:block/planks",
+  "hit": "game:block/planks",
+  "break": "game:block/planks",
+  "walk": "game:walk/wood"
+ },
+ "guiTransform": {
+  "translation": {
+   "x": 0,
+   "y": 0,
+   "z": 0
+  },
+  "rotation": {
+   "x": -22.6,
+   "y": -150,
+   "z": 0
+  },
+  "origin": {
+   "x": 0.5,
+   "y": 0.95,
+   "z": 0.5
+  },
+  "scale": 0.95
+ },
+ "groundTransform": {
+  "origin": {
+   "x": 0.5,
+   "y": 0,
+   "z": 0.5
+  },
+  "scale": 2.5
+ },
+ "tpHandTransform": {
+  "translation": {
+   "x": -1,
+   "y": -0.6,
+   "z": -1.1
+  },
+  "rotation": {
+   "x": 0,
+   "y": 0,
+   "z": -80
+  },
+  "scale": 0.4
+ }
+}

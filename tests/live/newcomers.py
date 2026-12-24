@@ -90,9 +90,9 @@ def far(person, at):
     return math.hypot(person["X"] - at[0] - .5, person["Z"] - at[2] - .5)
 
 
-def arrival(s, middle, known, seconds, who=FOUNDER):
+def arrival(s, middle, known, seconds, who=FOUNDER, words="looks for a home"):
     """Somebody new comes into sight at the edge and walks to the middle."""
-    said = wait(lambda: s.told("looks for a home", who), seconds, "somebody to come", 1)
+    said = wait(lambda: s.told(words, who), seconds, "somebody to come", 1)
     name = said.split(",")[0]
     person = s.people()[name]
     assert name not in known and far(person, middle) >= 8, (said, person)

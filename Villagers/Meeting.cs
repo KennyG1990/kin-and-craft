@@ -20,6 +20,10 @@ namespace VillageSample
                 client.ModLoader.GetModSystem<Village>()?.Open(this);
         }
 
+        // #286. What somebody says who has read the hiring board, until they live here.
+        internal string Applies() => Read("notice") is not { Length: > 0 } read || Read("home") != "" ? null : read.Split(',') is var wanted && string.Join(", ",
+            wanted.Take(1).Where(d => d != "").Select(Duties.Role).Concat(wanted.Skip(1).Where(t => t != "").Select(t => Lang.Get("villagersample:trait-" + t)).Select(t => char.ToLower(t[0]) + t[1..]))) is { Length: > 0 } like ?
+            Lang.Get("villagersample:board-applies", like) : Lang.Get("villagersample:board-applies-any");
         internal string Greeting() => Lang.Get("villagersample:greet-" + (Nature.Greet > 1 ? "friendly" : Nature.Greet < 1 ? "gruff" : "plain"));
 
         internal VillagerPage Page()

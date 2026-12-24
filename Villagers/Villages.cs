@@ -10,7 +10,7 @@ namespace VillageSample
 {
     // #278. The villages of one open world, in the order in which they began. The first keeps its records under the names from
     // when a world could only have one. At the end there is always one that nobody has founded yet.
-    internal sealed class Villages
+    internal sealed partial class Villages
     {
         const string CountKey="villagersample:villages";
         // Between two middles. The land of a village reaches 48 blocks, so no two of them ever touch.

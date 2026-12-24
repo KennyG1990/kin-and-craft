@@ -52,7 +52,9 @@ From then on they [find work themselves](own-work.md) and sleep in their bed at 
 | --- | --- |
 | `/villagepact newcomer` | See who waits to be hired |
 | `/villagepact newcomer off` | Take nobody new. `on` changes it back |
-| `/villagepact newcomer call cook` | Have somebody come now. Only for admins. Without a trade it is the one that the village lacks |
+| `/villagepact newcomer call cook` | Have somebody come now. Only for admins. Without a trade it is the next one that the hiring board looks for, or else the one that the village lacks |
+
+You can also say whom you want, down to what they are like, with a [hiring board](hiring-board.md).
 
 `Newcomers`, `MostVillagers` and `MostVillages` in [`ModConfig/villagers.json`](server.md#put-it-on) say the same for the whole server.
 

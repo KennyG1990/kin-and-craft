@@ -13,13 +13,14 @@ namespace VillageSample
         Character nature;
         string natureOf;
 
-        TraitList KnownTraits()
+        TraitList KnownTraits() => Traits(Api);
+        internal static TraitList Traits(ICoreAPI api)
         {
             if (traitList != null) return traitList;
-            try { return traitList = TraitList.Read(Api.Assets.TryGet(new AssetLocation("villagersample:config/villagertraits.json")).ToText()); }
+            try { return traitList = TraitList.Read(api.Assets.TryGet(new AssetLocation("villagersample:config/villagertraits.json")).ToText()); }
             catch (Exception ex)
             {
-                Api.Logger.Error("Villagers have no traits. Check villagertraits.json: {0}", ex.Message);
+                api.Logger.Error("Villagers have no traits. Check villagertraits.json: {0}", ex.Message);
                 return traitList = TraitList.Read("""{"traits":[]}""");
             }
         }

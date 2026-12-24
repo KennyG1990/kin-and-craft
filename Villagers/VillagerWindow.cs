@@ -33,6 +33,7 @@ namespace VillageSample
             this.terms = terms;
             this.freely = freely;
             said.Add((person.GetName(), person.Greeting()));
+            if (person.Applies() is { } applies) said.Add((person.GetName(), applies));
             // Agreements are made in single player only, for now.
             if (!far && terms != null) channel = person.GetBehavior<PactChannel>();
             Send("replies");

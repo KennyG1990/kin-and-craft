@@ -1,7 +1,7 @@
 {
   "code": "resident",
   "class": "villagersample.Resident",
-  "variantgroups": [{ "code": "person", "states": ["orin", "nell", "bera", "ivo", "tala", "enno", "pia", "aldo", "mira", "joss", "fenn", "una", "rolf", "ada", "kurt", "hana", "bo", "lise", "runa", "edric", "sela", "dain", "vela", "hugo", "wren", "edda", "otto", "elsa", "nico", "ida", "thea"] }],
+  "variantgroups": [{ "code": "person", "states": ["orin", "nell", "bera", "ivo", "tala", "enno", "pia", "aldo", "mira", "joss", "fenn", "una", "rolf", "ada", "kurt", "hana", "bo", "lise", "runa", "edric", "sela", "dain", "vela", "hugo", "wren", "edda", "otto", "elsa", "nico", "ida", "thea", "arne", "bram", "linus", "viggo", "frida", "greta", "astrid"] }],
   "weight": 70,
   "hitboxSize": { "x": 0.58, "y": 1.8 },
   "deadHitboxSize": { "x": 0.58, "y": 0.45 },
@@ -39,7 +39,14 @@
       "*-elsa": "game:villageraccessories-female",
       "*-nico": "game:villageraccessories-male",
       "*-ida": "game:villageraccessories-female",
-      "*-thea": "game:villageraccessories-female"
+      "*-thea": "game:villageraccessories-female",
+      "*-arne": "game:villageraccessories-male",
+      "*-bram": "game:villageraccessories-male",
+      "*-linus": "game:villageraccessories-male",
+      "*-viggo": "game:villageraccessories-male",
+      "*-frida": "game:villageraccessories-female",
+      "*-greta": "game:villageraccessories-female",
+      "*-astrid": "game:villageraccessories-female"
     }
   },
   "client": {
@@ -75,7 +82,14 @@
       "*-elsa": { "base": "game:entity/humanoid/villager-female" },
       "*-nico": { "base": "game:entity/humanoid/villager-male" },
       "*-ida": { "base": "game:entity/humanoid/villager-female" },
-      "*-thea": { "base": "game:entity/humanoid/villager-female" }
+      "*-thea": { "base": "game:entity/humanoid/villager-female" },
+      "*-arne": { "base": "game:entity/humanoid/villager-male" },
+      "*-bram": { "base": "game:entity/humanoid/villager-male" },
+      "*-linus": { "base": "game:entity/humanoid/villager-male" },
+      "*-viggo": { "base": "game:entity/humanoid/villager-male" },
+      "*-frida": { "base": "game:entity/humanoid/villager-female" },
+      "*-greta": { "base": "game:entity/humanoid/villager-female" },
+      "*-astrid": { "base": "game:entity/humanoid/villager-female" }
     },
     "animations": [
       { "code": "idle", "animation": "idle", "blendMode": "Average", "triggeredBy": { "defaultAnim": true } }

@@ -63,6 +63,8 @@ namespace VillageTestSite
                 });
             api.ChatCommands.Create("testsay").WithDescription("Read the talk, or click on a reply that contains these words.")
                 .WithArgs(api.ChatCommands.Parsers.OptionalAll("words")).HandleWith(args => Clicks.Say(api, (string)args[0] ?? ""));
+            api.ChatCommands.Create("testboard").WithDescription("Open the hiring board in view, read it, pick something from its lists, or press a button.")
+                .WithArgs(api.ChatCommands.Parsers.OptionalWord("what"), api.ChatCommands.Parsers.OptionalInt("row", -1)).HandleWith(args => Clicks.Board(api, (string)args[0] ?? "", (int)args[1]));
             api.ChatCommands.Create("testplace").WithDescription("Read what is said while a house is placed, or press right or escape.")
                 .WithArgs(api.ChatCommands.Parsers.OptionalWord("press")).HandleWith(args => Clicks.Place(api, (string)args[0] ?? ""));
         }
@@ -159,6 +161,7 @@ namespace VillageTestSite
                 if (op[0] == 'u') locks.ClearReinforcement(at);
                 return TextCommandResult.Success("Locked " + (locks.GetReinforcment(at)?.Locked == true));
             }
+            if (op.StartsWith("board:", StringComparison.Ordinal)) return Board(api, player, op[6..].Split(',').Select(int.Parse).ToArray());
             if (op is "table" or "notable") return Table(api.World, op == "table");
             if (op.StartsWith("add:", StringComparison.Ordinal)) return Add(api.World, op[4..].Split(',').Select(a => a.Split(':')).Select(a => (a[0], 0, int.Parse(a[1]))));
             if (op.StartsWith("count:", StringComparison.Ordinal)) return Count(api.World, op[6..].Split(',').Select(int.Parse).ToArray());
@@ -203,6 +206,19 @@ namespace VillageTestSite
                 "open" => Wall(api.World, false),
                 _ => TextCommandResult.Error("Use build, plant, clear, smithy, second, restock, cook, baker, potter, glass, village, hills, floors, hole, time, yard, home, more, door, wall or open.")
             };
+        }
+
+        // #286. The player puts down a hiring board, which then looks at them. It says what a board is made of, and whether it is two blocks high.
+        static TextCommandResult Board(ICoreServerAPI api, IPlayer player, int[] n)
+        {
+            var block = api.World.GetBlock(new AssetLocation("villagersample:hiringboard-north"));
+            var at = new BlockSelection { Position = new BlockPos(n[0], n[1], n[2], 0), Face = BlockFacing.UP, HitPosition = new Vec3d(.5, 0, .5), DidOffset = true };
+            string why = "";
+            if (!block.TryPlaceBlock(api.World, player, new ItemStack(block), at, ref why)) return TextCommandResult.Error("It cannot stand there: " + why);
+            var ways = api.World.GridRecipes.Where(r => r.Output.ResolvedItemStack?.Block == block).Select(r => string.Join(" and ", r.ResolvedIngredients.Where(i => i != null).GroupBy(i => i.Code.Path).Select(g => g.Sum(i => i.Quantity) + " " + g.Key))).Distinct();
+            var placed = api.World.BlockAccessor.GetBlock(at.Position);
+            return TextCommandResult.Success($"Board {placed.Code.Path} {at.Position.X},{at.Position.Y},{at.Position.Z}, {(api.World.BlockAccessor.GetBlock(at.Position.UpCopy()) is BlockMultiblock ? "two high" : "one high")}, gives back " +
+                string.Join(" ", placed.GetDrops(api.World, at.Position, player).Select(d => d.Collectible.Code.Path)) + ". Made of " + string.Join(", or ", ways));
         }
 
         static TextCommandResult Build(IWorldAccessor world) => Bed(world) ?? Woods(world);

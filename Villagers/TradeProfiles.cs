@@ -35,6 +35,14 @@ namespace VillageSample
                 "elsa" => ("Elsa", "Weaver", "I spun flax for the sailmakers before I had my own loom."),
                 "nico" => ("Nico", "Carpenter", "I helped build the timber roof over the old mill."),
                 "thea" => ("Thea", "Builder", "I laid the footings of the old mill with my father. It still stands straight."),
+                // The other half of the trades that somebody can be hired for.
+                "arne" => ("Arne", "Builder", "I carried stones for the bridge as a boy. I still count them when I cross it."),
+                "frida" => ("Frida", "Arborist", "My grandmother planted the oaks that I learned to fell. I plant one for each that I take."),
+                "bram" => ("Bram", "Cook", "I cooked on a river barge. There was one pot, and nobody ever left hungry."),
+                "linus" => ("Linus", "Potter", "I dug clay for my uncle until he let me near the wheel."),
+                "viggo" => ("Viggo", "Smith", "I worked the bellows for six years before I was allowed to strike."),
+                "greta" => ("Greta", "Baker", "The whole street woke up to the smell of our oven. I miss that."),
+                "astrid" => ("Astrid", "Glassmaker", "I found a bead of melted sand under a hearth once. I have wanted to know how ever since."),
                 "ida" => ("Ida", "Beekeeper", "I moved my first colony from a hollow tree to a skep."),
                 _ => (null, null, null)
             };

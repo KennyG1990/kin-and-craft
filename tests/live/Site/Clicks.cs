@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
@@ -24,6 +25,51 @@ namespace VillageTestSite
             var up = new MouseEvent(x, y, EnumMouseButton.Left, 0);
             window.OnMouseUp(up);
             return up.Handled ? TextCommandResult.Success("Clicked.") : TextCommandResult.Error("The click went nowhere.");
+        }
+
+        // #286. The hiring board. The mouse opens a list and clicks on a row of it, or presses a button.
+        internal static TextCommandResult Board(ICoreClientAPI api, string what, int row)
+        {
+            const System.Reflection.BindingFlags inside = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+            var window = api.Gui.OpenedGuis.FirstOrDefault(g => g.GetType().Name == "BoardWindow");
+            if (what == "open")
+            {
+                var self = api.World.Player;
+                BlockSelection view = null;
+                EntitySelection someone = null;
+                api.World.RayTraceForSelection(self.Entity.Pos.XYZ.Add(self.Entity.LocalEyePos), self.Entity.Pos.Pitch, self.Entity.Pos.Yaw, self.WorldData.PickingRange, ref view, ref someone);
+                if (view == null) return TextCommandResult.Error("Nothing in view.");
+                var block = api.World.BlockAccessor.GetBlock(view.Position);
+                block.OnBlockInteractStart(api.World, self, view);
+                return TextCommandResult.Success("Opened with " + block.Code + ", " + string.Join(" ", block.GetPlacedBlockInteractionHelp(api.World, view, self).Select(h => Vintagestory.API.Config.Lang.Get(h.ActionLangCode))) + ".");
+            }
+            if (window == null) return TextCommandResult.Error("The board is closed.");
+            var shown = window.SingleComposer;
+            string Lines() => string.Join(" / ", ((System.Collections.Generic.IEnumerable<GuiElement>)((System.Collections.IDictionary)typeof(GuiComposer).GetField("staticElements", inside).GetValue(shown)).Values.Cast<GuiElement>())
+                .OfType<GuiElementStaticText>().Select(t => t.Text));
+            if (what == "")
+                return TextCommandResult.Success("Shown: " + Lines() + " // " + shown.GetDynamicText("when")?.GetText() + " // " + string.Join(" ", new[] { "trade", "sex", "must", "never", "count" }
+                    .Select(k => shown.GetElement(k) as GuiElementDropDown).Where(d => d != null).Select(d => string.Join("+", d.SelectedValues))) + " // " + (shown.GetButton("up")?.Enabled == true ? "up" : ""));
+            if (what == "close") return window.TryClose() ? TextCommandResult.Success("Clicked.") : TextCommandResult.Error("It stays open.");
+            if (shown.GetElement(what) is not { } element) return TextCommandResult.Error("There is no " + what + ".");
+            var game = api.Input.GetType().GetField("game", inside).GetValue(api.Input);
+            void Click(double x, double y)
+            {
+                game.GetType().GetField("MouseCurrentX").SetValue(game, (int)x);
+                game.GetType().GetField("MouseCurrentY").SetValue(game, (int)y);
+                window.OnMouseDown(new MouseEvent((int)x, (int)y, EnumMouseButton.Left, 0));
+                window.OnMouseUp(new MouseEvent((int)x, (int)y, EnumMouseButton.Left, 0));
+            }
+            double middle = element.Bounds.renderX + element.Bounds.InnerWidth / 2, high = element.Bounds.renderY + element.Bounds.InnerHeight / 2;
+            Click(middle, high);
+            if (element is not GuiElementDropDown list || row < 0) return TextCommandResult.Success("Clicked.");
+            if (!list.listMenu.IsOpened) return TextCommandResult.Error("The list stays closed.");
+            // A long list scrolls. The mouse goes on a row that is in view.
+            typeof(GuiElementListMenu).GetMethod("EnsureItemVisible", inside).Invoke(list.listMenu, new object[] { row });
+            double line = GuiElement.scaled((double)typeof(GuiElementListMenu).GetField("unscaledLineHeight", inside).GetValue(list.listMenu));
+            double up = Convert.ToDouble(typeof(GuiElementListMenu).GetField("scrollOffY", inside).GetValue(list.listMenu));
+            Click(list.listMenu.Bounds.renderX + GuiElement.scaled(30), list.listMenu.Bounds.renderY + list.listMenu.Bounds.InnerHeight + (row + .5) * line - up);
+            return TextCommandResult.Success("Clicked. " + string.Join("+", list.SelectedValues));
         }
 
         // The events go to everybody who listens, as if the player had pressed the button.

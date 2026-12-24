@@ -5,7 +5,8 @@ using System.Linq;
 namespace VillageSample
 {
     // Somebody who came to be hired. Since: the hour in which they came. Sent: they lived here before, and were sent away.
-    internal sealed record Guest(string Person,string Name,string Duty,double Since,bool Sent=false);
+    // Noticed: they came because of a notice on the hiring board (#286).
+    internal sealed record Guest(string Person,string Name,string Duty,double Since,bool Sent=false,bool Noticed=false);
 
     // #276. When somebody comes to a village, and who. One waits at a time. Next: the hour from which the next one can come.
     internal sealed record Arrivals(double Next,Guest[] Waiting,bool Closed=false)
@@ -14,11 +15,13 @@ namespace VillageSample
         internal const double First=1, Soon=2, Days=3; // The hours until the first one and the next one, and how many days somebody waits.
 
         // Who can do what from the first day comes first. Each of them has work here.
-        static readonly (string Duty,string Kind)[] trades=
-            {("builder","thea"),("arborist","ivo"),("cook","pia"),("potter","tala"),("smith","bera"),("baker","otto"),("glass","enno")};
+        static readonly (string Duty,string Woman,string Man)[] trades=
+            {("builder","thea","arne"),("arborist","frida","ivo"),("cook","pia","bram"),("potter","tala","linus"),("smith","bera","viggo"),("baker","greta","otto"),("glass","astrid","enno")};
 
         internal static Arrivals Begin(double hour) => new(hour+First,Array.Empty<Guest>());
-        internal static string Kind(string duty) => trades.FirstOrDefault(t=>t.Duty==duty).Kind;
+        internal static IEnumerable<string> Trades => trades.Select(t=>t.Duty);
+        internal static bool Works(string duty) => trades.Any(t=>t.Duty==duty);
+        internal static string Kind(string duty,string sex) => trades.FirstOrDefault(t=>t.Duty==duty) is var trade && sex=="man" ? trade.Man : trade.Woman;
 
         // What the village has the fewest of. KennyG1990/society-sim#309 will decide this one day.
         internal static string Lacks(IEnumerable<string> duties)
@@ -30,15 +33,15 @@ namespace VillageSample
         // Nobody travels at night.
         internal static bool Light(double hour,double day) => hour%day/day is >=.25 and <.8;
 
-        // Who was sent away stays until they have put away what they hold. Nobody waits for that.
-        internal bool Room(int people,int most) => !Closed && Waiting.All(g=>g.Sent) && people<most;
+        // Who was sent away stays until they have put away what they hold. Nobody waits for that, nor for whoever read a notice.
+        internal bool Room(int people,int most) => !Closed && Waiting.All(g=>g.Sent || g.Noticed) && people<most;
         internal bool Due(double hour,double day,int people,int most) => Room(people,most) && hour>=Next && Light(hour,day);
 
         internal Arrivals Come(Guest guest) => this with {Waiting=Waiting.Append(guest).ToArray()};
 
         // Somebody does not wait any more: they were hired, went on or died.
-        internal Arrivals Without(string person,double hour,double day,int people) => Waiting.All(g=>g.Person!=person) ? this :
-            this with {Waiting=Waiting.Where(g=>g.Person!=person).ToArray(),Next=hour+(people<Few ? Soon : day)};
+        internal Arrivals Without(string person,double hour,double day,int people) => Waiting.FirstOrDefault(g=>g.Person==person) is not { } gone ? this :
+            this with {Waiting=Waiting.Where(g=>g.Person!=person).ToArray(),Next=gone.Noticed ? Math.Max(Next,hour+Soon) : hour+(people<Few ? Soon : day)};
 
         // Who was sent away gets one more day to change the founder's mind.
         internal static bool Leaves(Guest guest,double hour,double day) => hour-guest.Since>=(guest.Sent ? 1 : Days)*day;

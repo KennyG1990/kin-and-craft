@@ -1,0 +1,40 @@
+[
+ {
+  "ingredientPattern": "PPP,PPP,S_S",
+  "width": 3,
+  "height": 3,
+  "ingredients": {
+   "P": {
+    "type": "item",
+    "code": "game:plank-*"
+   },
+   "S": {
+    "type": "item",
+    "code": "game:stick"
+   }
+  },
+  "output": {
+   "type": "block",
+   "code": "villagersample:hiringboard-north"
+  }
+ },
+ {
+  "ingredientPattern": "FFF,FFF,S_S",
+  "width": 3,
+  "height": 3,
+  "ingredients": {
+   "F": {
+    "type": "item",
+    "code": "game:firewood"
+   },
+   "S": {
+    "type": "item",
+    "code": "game:stick"
+   }
+  },
+  "output": {
+   "type": "block",
+   "code": "villagersample:hiringboard-north"
+  }
+ }
+]
