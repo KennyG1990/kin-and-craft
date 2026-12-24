@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Vintagestory.API.Common;
+using Vintagestory.API.Common.Entities;
+using Vintagestory.API.Config;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
 using Vintagestory.Essentials;
@@ -14,12 +16,18 @@ namespace VillageSample
     {
         const string Key = "village:";
         public string Read(string key) => WatchedAttributes.GetString(Key + key, "");
-        void Write(string key, string value)
+        internal void Write(string key, string value)
         {
             if (Read(key) != value) WatchedAttributes.SetString(Key + key, value);
         }
         int Stat(string key) => WatchedAttributes.GetInt(Key + key);
         void Stat(string key, int n) => WatchedAttributes.SetInt(Key + key, n);
+        // #259. The game moves nobody who has no player near, by default within 128 blocks. They work wherever a player keeps their land loaded.
+        public override void Initialize(EntityProperties properties, ICoreAPI api, long inChunk)
+        {
+            if (api is ICoreServerAPI server) SimulationRange = Math.Max(SimulationRange, server.Server.Config.MaxChunkRadius * GlobalConstants.ChunkSize);
+            base.Initialize(properties, api, inChunk);
+        }
         public override string GetName() => Read("name") == "" ? base.GetName() : Read("name");
         public override string GetInfoText() =>
             $"{Read("trade")} · {Read("activity")}\n{TraitNames()}\n{Read("story")}\n{(Read("trade")=="Miller" ? $"Milling {Stat("milling")}/10 · " : "")}{Read("memory")}{Read("smithProblem")}{Read("arboristProblem")}{Read("potterProblem")}{Read("glassProblem")}{Read("cookProblem")}{Read("bakerProblem")}{Read("builderProblem")}";
@@ -231,7 +239,7 @@ namespace VillageSample
                 return;
             }
             if ((action!=null && (Read("job")=="builder" || OwnWay(action.Replans) && (action.Replans==0 || Duties.Specialist(Read("job")) || recovery?.Ending==true)) || dayRoute!=null && action==null) &&
-                ClearApproach(station,requiredFace,route.Rights ?? World.PlayerByUid(Attributes.GetString(Key+"owner"))) is { } way)
+                ClearApproach(station,requiredFace,route.Rights ?? Founder.Beside(this,Attributes.GetString(Key+"owner"))) is { } way)
             {
                 var walk=path=new WaypointsTraverser(this);
                 if (action?.Replans>0) World.Logger.Notification("Village clear approach {0} to {1} via {2}",EntityId,station,way[0]);
@@ -322,12 +330,13 @@ namespace VillageSample
                     activeManagedAnim = targetAnim;
                 }
             }
-            if (GetBehavior<PactChannel>() == null &&
-                Environment.GetEnvironmentVariable("VSLIVE_TEST_WORLD")?.StartsWith("vs-live-test-") == true)
-                AddBehavior(new PactChannel(this));
+            if (GetBehavior<PactChannel>() == null) AddBehavior(new PactChannel(this));
             if (Api.Side != EnumAppSide.Server) return;
-            if (InTestWorld() && WatchedAttributes.HasAttribute("villagerinv") &&
+            if (WatchedAttributes.HasAttribute("villagerinv") &&
                 GetBehavior<EntityBehaviorVillagerInv>() == null) Carrier();
+            if (!InVillageWorld()) { SyncAnimation(false); return; } // #254. Switched off. They stand where they are and keep what they hold.
+            // Without anybody near no way leads anywhere. They go on where they were when somebody comes.
+            if (State != EnumEntityState.Active) return;
             if (HasDelivery && shipment == null && Assigned)
             {
                 Halt();
@@ -340,7 +349,7 @@ namespace VillageSample
             if (Alive && authority != null && OnGround && Pos.AsBlockPos is var step && !step.Equals(trodden))
             {
                 trodden = step;
-                authority.Tread(step, World.PlayerByUid(Attributes.GetString(Key + "owner")));
+                authority.Tread(step, Founder.Beside(this,Attributes.GetString(Key + "owner")));
             }
             if (Alive && authority != null && (reportClock += dt) >= 2)
             {
@@ -408,55 +417,10 @@ namespace VillageSample
             else if (duty=="cook") CookTick(dt);
             else if (duty=="baker") BakerTick(dt);
             else if (duty=="builder") BuilderTick(dt);
-            else if (InTestWorld())
-            {
-                if (HasDelivery) DeliveryTick(dt);
-                else SimulateWork(dt);
-            }
-            else LegacyShift(dt);
+            else if (HasDelivery) DeliveryTick(dt);
+            else SimulateWork(dt);
             if (Duties.Specialist(duty)) KeepOrder(duty);
             SyncAnimation(sleeping);
-        }
-
-        void LegacyShift(float dt)
-        {
-            var p = Station;
-            if (!Adjacent(p))
-            {
-                if (Pos.Dimension != p.dimension || Pos.SquareDistanceTo(p.X + .5, p.Y, p.Z + .5) > 20 * 20
-                    || World.BlockAccessor.GetBlock(p).Code?.FirstCodePart() != "quern")
-                {
-                    Blocked();
-                    return;
-                }
-                Approach(p, dt);
-                return;
-            }
-            if (path != null) Halt();
-            clock += dt;
-            if (clock < .25f) return;
-            clock = 0;
-            if (RecoverEnergy()) return;
-            var owner = World.PlayerByUid(Attributes.GetString(Key + "owner"));
-            var slots = Adjacent(p) ? Quern(World, p, owner) : null;
-            if (slots == null) { WaitFor("Quern unavailable"); return; }
-            var input = slots[0].Itemstack;
-            if (input == null) { WaitFor("Waiting for grain"); return; }
-            if (!slots[1].Empty) { WaitFor("Collect the output first"); return; }
-            var product = input.Collectible.GetGrindingProperties(World, input)?.GroundStack?.ResolvedItemstack;
-            if (product == null || input.StackSize < 1 || input.Collectible.Code.Domain != "game"
-                || input.Collectible.Code.FirstCodePart() != "grain")
-            {
-                WaitFor("Need a grain with a milling recipe");
-                return;
-            }
-            var material = input.Collectible.Code.ToString();
-            if (Read("input") != material)
-            {
-                Write("input", material);
-                Stat("progress", 0);
-            }
-            MillTick(p, slots, material, product);
         }
 
         void MillTick(BlockPos p, IInventory slots, string material, ItemStack product)

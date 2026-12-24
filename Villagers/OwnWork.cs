@@ -22,12 +22,12 @@ namespace VillageSample
                 var v=Read();
                 string id=who.Read("identity");
                 if (v?.Active(id,Hour)?.Terms is not { } terms || terms.Duty!=duty || !Current(who) ||
-                    api.World.PlayerByUid(v.Owner) is not { } owner || owner.Entity?.Alive!=true || owner.Entity.Pos.Dimension!=who.Pos.Dimension) return;
+                    Rights(v) is not { } owner || who.Pos.Dimension!=v.Centre.Dimension) return;
                 var house=duty=="builder" ? v.Buildings?.FirstOrDefault(b=>!b.Done && !b.Room && b.Person==id) : null;
                 if (duty=="builder" ? house==null : !terms.Stays && who.Asked==0) return;
                 if (!who.MayWork(duty,house!=null || who.Asked>0)) return;
                 var home=v.Home(id) is { } own && own.Duty==duty ? own : null;
-                long goods=Goods(home);
+                long goods=Goods(home,owner);
                 Parcel logs=null; // To split.
                 string stuck=null;
                 bool plenty=false;
@@ -82,7 +82,7 @@ namespace VillageSample
                 }
                 catch (InvalidOperationException e)
                 {
-                    who.Failed(goods);
+                    who.Failed(goods,home==null);
                     // There may be a chest now that is meant for them. They see at the next look what that changes.
                     if (home!=null && trade.Stores && trade.Goods.Any(g=>!home.Places.ContainsKey(g.Place)) &&
                         who.Settle(duty,owner,v.Centre,new Chosen(who.GetName(),home)).Places is { } more && home.Grown(more) is var grown && !grown.Same(home))
@@ -102,10 +102,12 @@ namespace VillageSample
             .Select(p=>new BlockPos(p.X,p.Y,p.Z,p.Dimension)).Distinct()
             .Select(p=>(api.World.BlockAccessor.GetBlockEntity(p) as IBlockEntityContainer)?.Inventory).Where(i=>i!=null);
 
-        // Changes with everything that lies in the chests of a workplace.
-        long Goods(Workshop home)
+        // Changes with everything that lies in the chests of a workplace, and with who may use the place.
+        long Goods(Workshop home,IPlayer owner)
         {
             long all=17;
+            foreach (var p in home?.Places.Values ?? Enumerable.Empty<Site>())
+                all=all*31+(Resident.MayHandle(api.World,new BlockPos(p.X,p.Y,p.Z,p.Dimension),owner) ? 1 : 2);
             foreach (var slot in Chests(home).SelectMany(i=>i)) all=all*31+(slot.Empty ? 0 : slot.Itemstack.Collectible.Id*1000L+slot.StackSize);
             return all;
         }
@@ -249,7 +251,7 @@ namespace VillageSample
 
     public partial class Resident
     {
-        const int Again=15000, Later=300000;
+        const int Again=15000, Later=300000, Blind=60000;
         const double Break=1, Quiet=2; // Hours between two orders of their own, and before they go to bed.
         long nextLook;
         readonly Dictionary<long,long> failed=new(); // What did not work, and until when they leave it alone.
@@ -259,8 +261,9 @@ namespace VillageSample
         // Until then they do not walk away, unless they are asked for work.
         long talking;
         internal bool InTalk => World.ElapsedMilliseconds<talking;
-        internal void Listen() => talking=World.ElapsedMilliseconds+15000;
-        internal void TalkEnds() => talking=0;
+        string talker; // #270. Nobody else ends their talk.
+        internal void Listen(string who) => (talking,talker)=(World.ElapsedMilliseconds+15000,who);
+        internal void TalkEnds(string who) { if (who==talker) talking=0; }
 
         // Orders of the player that came while they were busy.
         internal int Asked => Stat("asked");
@@ -285,10 +288,11 @@ namespace VillageSample
             failed.Clear();
             Write("lacking","");
         }
-        internal void Failed(long goods)
+        // Without a workplace nobody can see that something changed. Then they try again sooner.
+        internal void Failed(long goods,bool blind=false)
         {
             foreach (long old in failed.Where(f=>f.Value<=World.ElapsedMilliseconds).Select(f=>f.Key).ToArray()) failed.Remove(old);
-            failed[goods]=World.ElapsedMilliseconds+Later;
+            failed[goods]=World.ElapsedMilliseconds+(blind ? Blind : Later);
         }
         internal bool Tried(long goods) => failed.TryGetValue(goods,out long until) && World.ElapsedMilliseconds<until;
 
@@ -303,7 +307,7 @@ namespace VillageSample
         // True when this is news.
         internal bool Lacking(string what)
         {
-            Write("activity",what);
+            if (!InBed) Write("activity",what);
             if (Read("lacking")==what) return false;
             Write("lacking",what);
             return true;

@@ -32,6 +32,10 @@ namespace VillageSample
                 public Dictionary<string,int> Supplies { get; set; } = new();
                 public HashSet<string> Used { get; set; } = new();
                 public Dictionary<string,long> Reports { get; set; } = new();
+                // #273. Places that somebody does not use any more are given to new ones. Moved says which place such a name
+                // stands for now, and Seen when somebody last looked at it.
+                public Dictionary<string,string> Moved { get; set; } = new();
+                public Dictionary<string,long> Seen { get; set; } = new();
             }
             // The last tick that the simulation knows.
             const long Forever=1_000_000_000_000;
@@ -48,6 +52,7 @@ namespace VillageSample
                 // #153. One commitment for each bed they ever had. It is switched on in the evening and off again in the morning.
                 public Dictionary<string,Rest> Nights { get; set; } = new();
                 public string Pending { get; set; }
+                public long Since { get; set; } // How often the map had changed when that step began.
                 public string Condition { get; set; }
                 public string StopSite { get; set; }
                 public Site StopPosition { get; set; }
@@ -114,6 +119,7 @@ namespace VillageSample
                         var clock=new ResidentClock { cli=session.Engine,map=session.Map,actor="npc/"+Alias(world+"/"+identity) };
                         if (session.Published==null) await clock.Create();
                         await clock.Refresh();
+                        await clock.LetGo();
                         var result=await action(clock);
                         Require(opening==Volatile.Read(ref openings.Value),"That world was closed.");
                         await session.Publish(timeout.Token).ConfigureAwait(false);
@@ -140,6 +146,29 @@ namespace VillageSample
                 var status=await cli.Call("autonomyStatus",new {});
                 tick=status.GetProperty("tick").GetInt64();
                 batch=status.GetProperty("batch").GetInt64();
+            }
+            // Nothing is folded that is newer than a step which waits for its answer. Whoever died in the middle of one, or lives
+            // where nobody comes any more, would hold everything. Their step is refused after a very long time. If they do
+            // come back, their order is still open.
+            internal static long Patience=16384;
+            async Task LetGo()
+            {
+                foreach (var (who,p) in map.People.Where(p=>p.Value.Pending!=null).ToArray())
+                {
+                    if (p.Since==0) p.Since=map.Revision;
+                    if (map.Revision-p.Since<Patience || who==actor || p.Order==null) continue;
+                    try
+                    {
+                        var one=new ResidentClock {cli=cli,map=map,actor=who,tick=tick,batch=batch};
+                        var step=(await one.Mind()).GetProperty("step");
+                        Require(step.GetProperty("token").GetString()==p.Pending,"Unknown step.");
+                        var (verb,duration)=step.GetProperty("purpose").GetString() switch { "seek" or "explore" or "return" => ("walk",0), "act" => ("rest",2), _ => (p.Condition,1) };
+                        await one.Settled(new(p.Order,p.Training,null,null,null),new(who,p.Order,0,p.Pending,"",new Offer(verb,"",duration,0),0,0),false,0,false);
+                    }
+                    // Somebody who is lost must not keep everybody else from their work. Tried again after as many changes.
+                    catch (Exception e) when (e is InvalidDataException or System.Collections.Generic.KeyNotFoundException) { p.Since=map.Revision; }
+                    await Refresh();
+                }
             }
             async Task<JsonElement> Mind() => (await cli.Call("autonomyStatus",new {actorId=actor})).GetProperty("actor");
             async Task<int> Energy()

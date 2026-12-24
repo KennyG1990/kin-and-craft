@@ -121,8 +121,9 @@ namespace VillageSample
 
         // The surveyed shop has a level floor. A foot on the low anvil can be
         // in an adjacent cell at the same integer Y while still above that floor.
+        // Snow on the floor lifts them a little, which is no harm (#265).
         bool SmithFooting(BlockPos cell) =>
-            Pos.AsBlockPos.Equals(cell) && Math.Abs(Pos.Y-cell.Y)<.05 &&
+            Pos.AsBlockPos.Equals(cell) && Math.Abs(Pos.Y-Level(cell))<.05 &&
             Math.Abs(Pos.X-cell.X-.5)<.30 && Math.Abs(Pos.Z-cell.Z-.5)<.30 && Footing(cell);
 
         void SmithTick(float dt)
@@ -131,11 +132,11 @@ namespace VillageSample
             {
                 var a=action;
                 var b=smithBatch;
-                VerifySmith(InTestWorld() && a!=null && b!=null && b.Ticket==Read("smithOrder") &&
+                VerifySmith(InVillageWorld() && a!=null && b!=null && b.Ticket==Read("smithOrder") &&
                     a.Identity==Read("identity") && a.WorldId==World.SavegameIdentifier && Pos.Dimension==0 &&
                     ReferenceEquals(World.GetEntityById(EntityId),this) && ReferenceEquals(b.Pack,Carrier().Inventory),
                     "Inspect interrupted smith order");
-                var owner=World.PlayerByUid(a.Owner);
+                var owner=Founder.Beside(this,a.Owner);
                 VerifySmith(HasPermit(Membership.For((ICoreServerAPI)Api)?.Permit(this,a.Owner,"smith")),
                     "Smith agreement ended");
                 if (a.Intent==null)
@@ -195,10 +196,9 @@ namespace VillageSample
                     // Movement can settle a fraction past the approach radius between receipts.
                     // Recenter on the same clear face only before touching any goods.
                     var face=Pos.AsBlockPos;
-                    VerifySmith(Adjacent(a.Site) && Footing(face) && Read("unsettled")=="" &&
-                        b.Part==0 && a.Time<5 && Math.Abs(Pos.Y-face.Y)<.05,
-                        "Check floor position at "+a.Intent.Target);
-                    Approach(a.Site,dt,face);
+                    if (Adjacent(a.Site) && Footing(face) && Read("unsettled")=="" &&
+                        b.Part==0 && a.Time<5 && Math.Abs(Pos.Y-Level(face))<.05) Approach(a.Site,dt,face);
+                    else Pushed(a,false,b);
                     return;
                 }
                 if (path!=null) Halt();

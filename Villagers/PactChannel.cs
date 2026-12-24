@@ -25,7 +25,7 @@ namespace VillageSample
 
         internal string Send(ICoreClientAPI api, string action, string ticket)
         {
-            if (!api.IsSinglePlayer || api.OpenedToLan || !resident.Alive ||
+            if (!resident.Alive ||
                 !ReferenceEquals(api.World.GetEntityById(resident.EntityId),resident)) return null;
             Reply = null;
             awaiting = Guid.NewGuid().ToString("N");
@@ -39,13 +39,13 @@ namespace VillageSample
             if (packetid != PacketId) return;
             handled = EnumHandling.PreventSubsequent;
             if (data == null || data.Length > 512 || resident.Api is not ICoreServerAPI api ||
-                !resident.InTestWorld() || !player.HasPrivilege(Privilege.controlserver)) return;
+                !resident.InVillageWorld()) return;
             PactRequest request;
             try { request = JsonSerializer.Deserialize<PactRequest>(data); }
             catch (JsonException) { return; }
             if (request == null || request.Person != resident.Read("identity") ||
                 !Guid.TryParseExact(request.Request,"N",out _)) return;
-            if (request.Action == "bye") { resident.TalkEnds(); return; }
+            if (request.Action == "bye") { resident.TalkEnds(player.PlayerUID); return; }
             var service = Membership.For(api);
             if (service == null) return;
             var reply = service.Discuss(player,resident,request);

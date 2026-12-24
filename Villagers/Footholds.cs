@@ -64,7 +64,7 @@ namespace VillageSample
         internal Move? Take(Cell me,IReadOnlyCollection<Cell> steps,Cell exit)
         {
             var ground=new Ground(fill);
-            var cells=ways(fill,Array.Empty<Piece>(),me).Everywhere().OrderBy(n=>n.Value).ThenBy(n=>n.Key.X).ThenBy(n=>n.Key.Z).Select(n=>n.Key).Where(c=>!float.IsNaN(ground.Feet(c))).ToArray();
+            var cells=ways(fill,Array.Empty<Piece>(),me).Nearest().Where(c=>!float.IsNaN(ground.Feet(c))).ToArray();
             foreach (var step in steps.OrderByDescending(s=>s.Y).ThenBy(s=>Math.Abs(s.X-me.X)+Math.Abs(s.Z-me.Z)))
             {
                 Fill Then(Cell c) => c==step ? new(true,float.NaN) : fill(c);
@@ -79,9 +79,9 @@ namespace VillageSample
         internal Cell[] Climb(IReadOnlyCollection<Piece> ready,Cell exit,System.Predicate<Cell> free)
         {
             var ground=new Ground(fill);
-            var all=ways(fill,Array.Empty<Piece>(),exit).Everywhere().Keys.Where(c=>ground.Feet(c)==c.Y).ToArray();
+            var all=ways(fill,Array.Empty<Piece>(),exit).Everywhere().Keys.Where(c=>ground.Feet(c)-c.Y<=.25f).ToArray();
             var at=all.ToLookup(c=>(c.X,c.Z));
-            bool Open(Cell c) => fill(c).Open;
+            bool Open(Cell c) => fill(c).Free;
             bool Room(Cell foot,int high) => foot!=exit && Enumerable.Range(0,high).All(h=>free(foot with {Y=foot.Y+h})) && Enumerable.Range(0,high+2).All(h=>Open(foot with {Y=foot.Y+h}));
             static IEnumerable<Cell> Column(Cell foot,int high) => Enumerable.Range(0,high).Select(h=>foot with {Y=foot.Y+h});
             // The columns beside this one that lead up to it, with as few blocks as possible.

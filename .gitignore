@@ -8,3 +8,5 @@ __pycache__/
 *.vcdbs*
 *.sim
 .env
+
+!tests/records/**

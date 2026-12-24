@@ -42,7 +42,7 @@ namespace VillageSample
             // Something may have changed there since the player chose the place.
             if (house!=chosenHouse) return (house,plan);
             var order=house.Order;
-            if (Hindrance(Read(),api.World.PlayerByUid(Read().Owner),plan,ref order) is { } problem) throw new InvalidOperationException(problem);
+            if (Hindrance(Read(),Rights(Read()),plan,ref order) is { } problem) throw new InvalidOperationException(problem);
             return (house with {Order=order},plan);
         }
 
@@ -51,7 +51,7 @@ namespace VillageSample
             var v=Read();
             Store(v,v.Build(house));
             if (chosenHouse?.Id!=house.Id) return;
-            if (api.World.PlayerByUid(v.Owner) is { } owner) Outline(owner,null);
+            if (Listener(v) is { } owner) Outline(owner,null);
         }
 
         // The builder reports from two steps in front of the door. That place stays free.
@@ -64,7 +64,7 @@ namespace VillageSample
         // #237. Everything but the floor is there. Wanting says what is not in the chest for the rest.
         internal void Stands(Resident who,Building house,Plan plan,Piece[] rest,string wanting)
         {
-            if (api.World.PlayerByUid(Read().Owner) is { } owner)
+            if (Listener(Read()) is { } owner)
                 Say(owner,$"{who.GetName()}: The {plan.Name} at {Location(Front(house,plan))} can be lived in. I will {(rest.All(p=>p.Floor) ? "lay the floor" : "finish the inside")} "+
                     (wanting=="" ? "next." : $"when I have {wanting}."));
         }
@@ -73,7 +73,7 @@ namespace VillageSample
         internal void Leave(Resident who,Building house,Plan plan,Cell[] steps)
         {
             Keep(house with {Steps=Kept(house,plan,steps)});
-            if (api.World.PlayerByUid(Read().Owner) is { } owner)
+            if (Listener(Read()) is { } owner)
                 Say(owner,$"{who.GetName()}: I cannot take away what I stood on at {Location(new BlockPos(steps[0].X,steps[0].Y,steps[0].Z,house.At.Dimension))}"+(steps.Length>1 ? $" and {steps.Length-1} more." : "."));
         }
         static int[] Kept(Building house,Plan plan,IEnumerable<Cell> gone) => house.Steps?.Except(gone.Select(c=>Footholds.Number(plan,c))).ToArray() is {Length: >0} left ? left : null;
@@ -96,7 +96,7 @@ namespace VillageSample
         internal void Finished(Resident who,Building house,Plan plan)
         {
             Keep(house with {Done=true});
-            if (api.World.PlayerByUid(Read().Owner) is { } owner)
+            if (Listener(Read()) is { } owner)
             {
                 var v=Read();
                 var free=plan.Pieces.Where(p=>p.Role=="bed").Select(p=>new Site(p.At.X,p.At.Y,p.At.Z,house.At.Dimension)).Where(s=>Available(v,owner,s)).ToArray();
@@ -140,7 +140,7 @@ namespace VillageSample
             var plan=Standing(house);
             Outline(who,null);
             int[] order=null;
-            string problem=Hindrance(v,who,plan,ref order);
+            string problem=Hindrance(v,As(who,v),plan,ref order);
             Outline(who,plan,problem==null);
             Require(problem==null,problem);
             chosenHouse=house with {Order=order};

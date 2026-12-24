@@ -159,7 +159,7 @@ namespace VillageSample
         {
             Keep(room with {Done=true});
             string news=Settle(who,room.Plan,room.Places);
-            if (api.World.PlayerByUid(Read().Owner) is { } owner)
+            if (Listener(Read()) is { } owner)
                 Say(owner,$"{who.GetName()} set up a {Furnishing.Rooms[room.Plan]} at {Location(new(room.At.X,room.At.Y,room.At.Z,room.At.Dimension))}. {news}".TrimEnd());
         }
     }

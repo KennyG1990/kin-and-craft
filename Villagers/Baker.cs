@@ -171,11 +171,11 @@ namespace VillageSample
             {
                 var a = action;
                 var b = bakerBatch;
-                VerifyBaker(InTestWorld() && a != null && b != null && b.Ticket == Read("bakerOrder") &&
+                VerifyBaker(InVillageWorld() && a != null && b != null && b.Ticket == Read("bakerOrder") &&
                     a.Identity == Read("identity") && a.WorldId == World.SavegameIdentifier && Pos.Dimension == 0 &&
                     ReferenceEquals(World.GetEntityById(EntityId), this) && ReferenceEquals(b.Pack, Carrier().Inventory),
                     "Inspect interrupted baker order");
-                var owner = World.PlayerByUid(a.Owner);
+                var owner = Founder.Beside(this,a.Owner);
                 VerifyBaker(HasPermit(Membership.For((ICoreServerAPI)Api)?.Permit(this, a.Owner, "baker")),
                     "Baking agreement ended");
                 if (a.Intent == null)
@@ -221,8 +221,8 @@ namespace VillageSample
                     }
                     return;
                 }
-                VerifyBaker(verb == b.Stage && AtBakerSite(b, a.Intent.Target),
-                    "Check standing position at " + a.Intent.Target);
+                VerifyBaker(verb == b.Stage, "Unexpected step at " + a.Intent.Target);
+                if (Pushed(a, AtBakerSite(b, a.Intent.Target), b)) return;
                 Pos.Yaw = (float)Math.Atan2(a.Site.X + .5 - Pos.X, a.Site.Z + .5 - Pos.Z);
                 // Sample quickly during active baking so the loaf is taken before charring.
                 float interval = b.Stage == "bake" ? 0.05f : 0.3f;

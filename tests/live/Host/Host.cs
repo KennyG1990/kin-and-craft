@@ -1,0 +1,215 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Text.Json;
+using Vintagestory.API.Common;
+using Vintagestory.API.Common.Entities;
+using Vintagestory.API.MathTools;
+using Vintagestory.API.Server;
+
+namespace VillageTestHost
+{
+    // #257. Lets people play on a server without a window, and reads what is there. Every answer is one line of the server log. It
+    // does nothing on a server that no trial started.
+    public sealed class Host : ModSystem
+    {
+        const string Asked = "VILLAGE_TRIAL_SERVER";
+        const BindingFlags All = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        ICoreServerAPI api;
+        readonly Dictionary<string, Guest> guests = new();
+        readonly List<long> steps = new();
+        long pace;
+
+        public override void StartServerSide(ICoreServerAPI server)
+        {
+            if (Environment.GetEnvironmentVariable(Asked) != "1") return;
+            api = server;
+            api.ChatCommands.Create("host").RequiresPrivilege(Privilege.controlserver).WithDescription("Used by the server trial.")
+                .WithArgs(api.ChatCommands.Parsers.Word("number"), api.ChatCommands.Parsers.All("line")).HandleWith(args =>
+                {
+                    string number = (string)args[0], line = (string)args[1];
+                    try { Run(line, answer => Tell(number, true, answer)); }
+                    catch (Exception e) { Tell(number, false, e.ToString()); }
+                    return TextCommandResult.Success();
+                });
+        }
+
+        void Tell(string number, bool ok, object answer) => api.Logger.Notification("HOST|" + number + "|" + JsonSerializer.Serialize(new { ok, answer }).Replace("{", "{{").Replace("}", "}}"));
+
+        static int[] Numbers(string text) => text.Split(',').Select(int.Parse).ToArray();
+        static BlockPos At(string text) { var n = Numbers(text); return new BlockPos(n[0], n[1], n[2], 0); }
+
+        void Run(string line, Action<object> tell)
+        {
+            string[] words = line.Split(' ');
+            var map = api.World.BlockAccessor;
+            switch (words[0])
+            {
+                case "load": // from x,z to x,z. The land stays loaded without anybody near.
+                    var (a, b) = (Numbers(words[1]), Numbers(words[2]));
+                    api.WorldManager.LoadChunkColumnPriority(a[0] / 32, a[1] / 32, b[0] / 32, b[1] / 32, new ChunkLoadOptions { KeepLoaded = true, OnLoaded = () => tell("loaded") });
+                    return;
+                case "join": // name x,y,z [role]. Somebody comes to play.
+                    if (guests.TryGetValue(words[1], out var old) && old.Left == null) throw new InvalidOperationException("They are here already.");
+                    var guest = guests[words[1]] = new Guest(api, words[1]);
+                    var stand = At(words[2]);
+                    string role = words.Length > 3 ? words[3] : null;
+                    long watch = 0;
+                    watch = api.Event.RegisterGameTickListener(_ =>
+                    {
+                        if (guest.Left == null && !guest.Playing) return;
+                        api.Event.UnregisterGameTickListener(watch);
+                        if (guest.Left != null) { tell("refused: " + guest.Left); return; }
+                        if (role != null) api.Permissions.SetRole(guest.Player, role);
+                        guest.Player.Entity.TeleportToDouble(stand.X + .5, stand.Y, stand.Z + .5, () => tell(guest.Player.PlayerName + " " + guest.Player.Role.Code + " " + api.World.AllOnlinePlayers.Length));
+                    }, 50);
+                    return;
+                case "leave": // name
+                    guests[words[1]].Leave();
+                    long gone = 0;
+                    gone = api.Event.RegisterGameTickListener(_ =>
+                    {
+                        if (api.World.AllOnlinePlayers.Any(p => p.PlayerName == words[1])) return;
+                        api.Event.UnregisterGameTickListener(gone);
+                        tell(api.World.AllOnlinePlayers.Length);
+                    }, 50);
+                    return;
+                case "move": // name x,y,z
+                    var target = At(words[2]);
+                    guests[words[1]].Player.Entity.TeleportToDouble(target.X + .5, target.Y, target.Z + .5, () => tell("there"));
+                    return;
+                case "look": // name x,y,z. They turn their head, and the server finds out what is in front of them.
+                    var body = guests[words[1]].Player.Entity;
+                    var at = At(words[2]);
+                    var way = at.ToVec3d().Add(.5, .3, .5).Sub(body.Pos.XYZ.Add(body.LocalEyePos)).Normalize();
+                    body.Pos.Yaw = (float)Math.Atan2(way.X, way.Z);
+                    body.Pos.Pitch = (float)(Math.PI - Math.Asin(way.Y));
+                    long sees = 0;
+                    int turns = 0;
+                    sees = api.Event.RegisterGameTickListener(_ =>
+                    {
+                        if (body.BlockSelection?.Position?.Equals(at) != true && ++turns < 100) return;
+                        api.Event.UnregisterGameTickListener(sees);
+                        tell(body.BlockSelection?.Position is { } seen ? $"{seen.X},{seen.Y},{seen.Z}" : "nothing");
+                    }, 50);
+                    return;
+                case "say": // name words. What they type into the chat.
+                    guests[words[1]].Heard.Clear();
+                    guests[words[1]].Say(line[(words[0].Length + words[1].Length + 2)..]);
+                    tell("said");
+                    return;
+                case "click": // name entity packet json. What a window sends: about a villager, or about "me".
+                    guests[words[1]].Heard.Clear();
+                    guests[words[1]].Click(words[2] == "me" ? guests[words[1]].Player.Entity.EntityId : long.Parse(words[2]), int.Parse(words[3]), words.Length == 5 && words[4] == "long" ? new byte[5000] : System.Text.Encoding.UTF8.GetBytes(line[Math.Min(line.Length, words.Take(4).Sum(w => w.Length) + 4)..]));
+                    tell("clicked");
+                    return;
+                case "heard": // name
+                    tell(guests[words[1]].Heard.ToArray());
+                    return;
+                case "spawn": // code x,y,z
+                    var who = api.World.ClassRegistry.CreateEntity(api.World.GetEntityType(new AssetLocation(words[1])));
+                    who.Pos.SetPos(At(words[2]).ToVec3d().Add(.5, .1, .5));
+                    api.World.SpawnEntity(who);
+                    tell(who.EntityId.ToString());
+                    return;
+                case "identity": // entity. Who they are.
+                    tell(api.World.GetEntityById(long.Parse(words[1]))?.WatchedAttributes["village:identity"]?.GetValue()?.ToString() ?? "");
+                    return;
+                case "twice": // entity. The same person once more, beside them, as after a sudden end of the server.
+                    var one = api.World.GetEntityById(long.Parse(words[1]));
+                    var written = new System.IO.MemoryStream();
+                    one.ToBytes(new System.IO.BinaryWriter(written), false);
+                    written.Position = 0;
+                    var other = api.World.ClassRegistry.CreateEntity(one.Properties);
+                    other.FromBytes(new System.IO.BinaryReader(written), false);
+                    api.World.SpawnEntity(other);
+                    tell(other.EntityId.ToString());
+                    return;
+                case "people":
+                    tell(api.World.LoadedEntities.Values.Where(e => e.Alive && e.GetType().Name == "Resident").Select(e => new
+                    {
+                        Id = e.EntityId.ToString(), Name = e.GetName(), Who = e.WatchedAttributes.GetString("village:identity") + " " + e.WatchedAttributes.GetString("village:traits"), X = e.Pos.X, Y = e.Pos.Y, Z = e.Pos.Z,
+                        Now = new[] { "activity", "job", "result", "lacking", "builderProblem", "energy" }.ToDictionary(k => k, k => e.WatchedAttributes["village:" + k]?.GetValue()?.ToString()),
+                        Pack = Pack(e)
+                    }).ToArray());
+                    return;
+                case "tally": // x,y,z x,y,z. How many there are of each block.
+                    var (from, to) = (At(words[1]), At(words[2]));
+                    var found = new SortedDictionary<string, int>();
+                    map.WalkBlocks(from, to, (block, _, _, _) => { if (block.Id != 0) found[block.Code.Path] = found.GetValueOrDefault(block.Code.Path) + 1; });
+                    tell(found);
+                    return;
+                case "chest": // x,y,z
+                    tell(((IBlockEntityContainer)map.GetBlockEntity(At(words[1]))).Inventory.Where(s => !s.Empty).GroupBy(s => s.Itemstack.Collectible.Code.Path).ToDictionary(g => g.Key, g => g.Sum(s => s.StackSize)));
+                    return;
+                case "take": // x,y,z code. All that starts with this code, out of a chest.
+                    var taken = 0;
+                    foreach (var slot in ((IBlockEntityContainer)map.GetBlockEntity(At(words[1]))).Inventory.Where(s => s.Itemstack?.Collectible.Code.Path.StartsWith(words[2]) == true))
+                    {
+                        taken += slot.StackSize;
+                        slot.Itemstack = null;
+                        slot.MarkDirty();
+                    }
+                    map.GetBlockEntity(At(words[1])).MarkDirty(true);
+                    tell(taken);
+                    return;
+                case "rights": // name x,y,z. What the founder may do there, as the village sees it.
+                    var known = (IPlayer)AppDomain.CurrentDomain.GetAssemblies().Select(l => l.GetType("VillageSample.Founder")).First(f => f != null).GetMethod("Of", All).Invoke(null, new object[] { api.World, "trial-" + words[1].ToLowerInvariant(), 0 });
+                    tell(new { Plays = api.World.AllOnlinePlayers.Contains(known), Mode = known.WorldData.CurrentGameMode.ToString(), Alive = known.Entity.Alive, Role = known.Role?.Code,
+                        Use = api.World.Claims.TestAccess(known, At(words[2]), EnumBlockAccessFlags.Use).ToString(), Build = api.World.Claims.TestAccess(known, At(words[2]), EnumBlockAccessFlags.BuildOrBreak).ToString() });
+                    return;
+                case "rain": // how much, from 0 to 1, everywhere and until somebody says otherwise.
+                    api.ModLoader.GetModSystem<Vintagestory.GameContent.WeatherSystemServer>().OverridePrecipitation = float.Parse(words[1], System.Globalization.CultureInfo.InvariantCulture);
+                    tell("so be it");
+                    return;
+                case "speed": // of the calendar. 1 makes a day of 24 minutes.
+                    api.World.Calendar.CalendarSpeedMul = float.Parse(words[1], System.Globalization.CultureInfo.InvariantCulture);
+                    tell(api.World.Calendar.CalendarSpeedMul);
+                    return;
+                case "mode": // name mode. Creative or Survival.
+                    guests[words[1]].Player.WorldData.CurrentGameMode = Enum.Parse<EnumGameMode>(words[2]);
+                    tell(guests[words[1]].Player.WorldData.CurrentGameMode.ToString());
+                    return;
+                case "claim": // x,y,z x,y,z. Land of somebody who is not here. Without places it is given up again.
+                    foreach (var lot in api.World.Claims.All.Where(c => c.LastKnownOwnerName == "Neighbour").ToArray()) api.World.Claims.Remove(lot);
+                    if (words.Length > 1)
+                    {
+                        var theirs = LandClaim.CreateClaim("Neighbour", 1);
+                        theirs.OwnedByPlayerUid = "trial-neighbour";
+                        theirs.AddArea(new Cuboidi(At(words[1]), At(words[2])));
+                        api.World.Claims.Add(theirs);
+                    }
+                    tell("claimed");
+                    return;
+                case "ground": // x,z. The land as it is read beside the game.
+                    int[] g = Numbers(words[1]);
+                    var free = api.World.GetLockFreeBlockAccessor();
+                    int rain = free.GetRainMapHeightAt(g[0], g[1]);
+                    tell(new { rain, Chunk = free.GetChunkAtBlockPos(new BlockPos(g[0], 0, g[1], 0)) != null, Packed = map.GetChunkAtBlockPos(new BlockPos(g[0], 0, g[1], 0)) is Vintagestory.API.Server.IServerChunk c && (bool)c.GetType().GetMethod("IsPacked").Invoke(c, null),
+                        Blocks = Enumerable.Range(0, 5).Select(y => free.GetBlock(new BlockPos(g[0], y, g[1], 0)).Code.Path + " " + free.GetBlock(new BlockPos(g[0], y, g[1], 0), BlockLayersAccess.Fluid).Id + " " + map.GetBlock(new BlockPos(g[0], y, g[1], 0)).Code.Path).ToArray() });
+                    return;
+                case "pace": // start, or how many ms each step of the server took since then. It has 33 for one.
+                    if (words[1] == "start")
+                    {
+                        steps.Clear();
+                        if (pace == 0) pace = api.Event.RegisterGameTickListener(_ =>
+                        {
+                            var stats = ((Vintagestory.Server.ServerMain)api.World).StatsCollector[((Vintagestory.Server.ServerMain)api.World).StatsCollectorIndex];
+                            steps.Add(stats.tickTimes[(stats.tickTimeIndex + stats.tickTimes.Length - 1) % stats.tickTimes.Length]);
+                        }, 1);
+                    }
+                    using (var me = System.Diagnostics.Process.GetCurrentProcess())
+                        tell(new { Steps = steps.GroupBy(s => s).ToDictionary(g => g.Key.ToString(), g => g.Count()), Memory = me.WorkingSet64 >> 20, Seconds = me.TotalProcessorTime.TotalSeconds });
+                    return;
+                case "hour":
+                    tell(api.World.Calendar.TotalHours);
+                    return;
+                default: throw new ArgumentException(line);
+            }
+        }
+
+        // What somebody carries.
+        static object Pack(Entity e) => e.WatchedAttributes.GetTreeAttribute("villagerinv")?.ToJsonToken();
+    }
+}

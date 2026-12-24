@@ -35,6 +35,13 @@ namespace VillageSample
         internal bool Current(double hour) => !Released && !AwaitingReceipt && hour >= Terms.Starts && hour < Terms.Ends;
     }
 
+    // Somebody whom the founder lets manage the village as well. The name is the last one that the server knew.
+    internal sealed record Helper(string Uid,string Name)
+    {
+        internal const int Most=32;
+        internal static Helper[] Usable(Helper[] all) => all?.Where(h=>!string.IsNullOrWhiteSpace(h?.Uid) && h.Name!=null).DistinctBy(h=>h.Uid).Take(Most).ToArray() is { Length: >0 } some ? some : null;
+    }
+
     // Immutable per-save snapshots. A single write records the membership, its bed and
     // its receipt. Pending invitations never survive a world change or grant permission.
     internal sealed record Register(int Schema, string World, string Id, string Name, string Owner,
@@ -56,6 +63,11 @@ namespace VillageSample
         // #163. The houses that villagers built or still build.
         [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
         public Building[] Buildings { get; init; }
+        // #256. Who else manages the village.
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+        public Helper[] Helpers { get; init; }
+        internal bool Managed(string uid) => uid==Owner || Helpers?.Any(h=>h.Uid==uid)==true;
+        internal Register Helped(Helper[] helpers) => this with { Helpers = Helper.Usable(helpers) };
         // #184. How much of each good the player wants the village to have.
         [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
         public System.Collections.Generic.Dictionary<string,int> Wanted { get; init; }
@@ -90,6 +102,7 @@ namespace VillageSample
                 v.History.Select(g => g.Evidence).Distinct().Count() != v.History.Length ||
                 Overlap(v.History,g=>g.Terms.Person) || Overlap(v.History,g=>g.Terms.Bed))
                 throw new InvalidDataException("Unrecognized village save.");
+            if (v.Helpers!=null) v=v.Helped(v.Helpers);
             return v.Workplaces==null && v.Buildings==null ? v :
                 v with { Workplaces = Workshop.Usable(v.Workplaces,v.Centre), Buildings = Building.Usable(v.Buildings,v.Centre) };
         }

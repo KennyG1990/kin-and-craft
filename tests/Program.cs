@@ -101,6 +101,10 @@ if (args.Length==3 && args[0]=="recovery") await RecoveryTests.Run(Require,args[
 if (args.Length==2 && args[0]=="first") using (await SpecialistTests.Hire("cook",Guid.NewGuid().ToString("N"),90,args[1])) Require(true,"first call");
 if (args.Length==2 && args[0]=="upgrade") await SessionTests.Upgrade(Require,args[1]);
 if (args.Length==2 && args[0]=="bench") await VillageBench.Run(int.Parse(args[1]));
+if (args.Length==2 && args[0]=="long") await LongTests.Grow(int.Parse(args[1]));
+if (args.Length==2 && args[0]=="leave") await LongTests.Leave(args[1]);
+if (args.SequenceEqual(new[]{"takeover"})) await LongTests.Takeover(Require);
+if (args.SequenceEqual(new[]{"forgotten"})) foreach (var working in new[]{false,true}) await LongTests.Forgotten(Require,working);
 if (args.SequenceEqual(new[]{"six"})) await SpecialistTests.Shared(Require);
 if (args.Length==2 && args[0]=="overnight") await SpecialistTests.Run(Require,args[1]);
 if (args.SequenceEqual(new[] { "simulation" })) await MemoryTests.Run(Require);

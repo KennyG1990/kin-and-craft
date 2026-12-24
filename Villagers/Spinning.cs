@@ -15,7 +15,7 @@ namespace VillageSample
 
         internal string Linen(IPlayer owner, BlockPos chest, IInventory slots)
         {
-            if (!InTestWorld() || !Alive || Assigned || HasDelivery || Settling || Read("trade")!="Weaver" ||
+            if (!InVillageWorld() || !Alive || Assigned || HasDelivery || Settling || Read("trade")!="Weaver" ||
                 slots == null || slots.Count < 3 || !ReferenceEquals(Storehouse(World,chest,owner),slots) ||
                 slots[0].Itemstack?.Collectible.Code.ToString()!="game:flaxfibers" ||
                 slots[0].StackSize != 16 || !slots[1].Empty || !slots[2].Empty)

@@ -65,7 +65,7 @@ namespace VillageSample
         {
             shown=Reply;
             var small=CairoFont.WhiteDetailText(); var normal=CairoFont.WhiteSmallText();
-            string problem=Reply?.Problem is "owner" or "village" ? Lang.Get("villagersample:map-"+Reply.Problem) : Reply==null ? Lang.Get("villagersample:map-look") : Buildings.Length==0 ? Lang.Get("villagersample:map-none") : null;
+            string problem=Reply?.Problem is "village" ? Lang.Get("villagersample:map-"+Reply.Problem) : Reply==null ? Lang.Get("villagersample:map-look") : Buildings.Length==0 ? Lang.Get("villagersample:map-none") : null;
             if (problem!=null) { to.AddStaticText(problem,normal,ElementBounds.Fixed(0,16,Wide,60).FixedUnder(under)); return; }
 
             var all=Sorted();
@@ -112,7 +112,8 @@ namespace VillageSample
             to.AddTextInput(ElementBounds.Fixed(x,y,Side,28).FixedUnder(under),text=>named=text,normal,"name"); y+=34;
             var input=to.GetTextInput("name"); input.SetMaxLength(MapBook.LongestName);
             typing=(id,name);
-            if (r!=null)
+            input.Enabled=Reply.Mine; // Everybody else can look, and that is all.
+            if (r!=null && Reply.Mine)
             {
                 var uses=Reply.Uses.OrderBy(MapText.Kind,StringComparer.CurrentCulture).ToArray();
                 string looks=Lang.Get("villagersample:map-auto",MapText.Kind(r.Kinds.FirstOrDefault()));
@@ -121,7 +122,7 @@ namespace VillageSample
                 to.AddSwitch(keep=>Say(r.Id,"keep",keep ? "yes" : null),ElementBounds.Fixed(x,y,24,24).FixedUnder(under),"keep",24);
                 to.AddStaticText(Lang.Get("villagersample:map-keep"),small,ElementBounds.Fixed(x+34,y+3,Side-34,22).FixedUnder(under)); y+=34;
             }
-            else if (chosen.Doors.Length>1)
+            else if (r==null && chosen.Doors.Length>1 && Reply.Mine)
             {
                 // Without a choice of the player it is the door that guests would take.
                 var doors=chosen.Doors; string Place(MapDoor d) => $"{d.X} {d.Y} {d.Z}";

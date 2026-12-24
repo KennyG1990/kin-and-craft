@@ -3,6 +3,7 @@
     $env:VS_EDITOR_HOME = 'the published stable editor'
     python -B tests/live/village.py run/local-01/engine
     python -B tests/live/village.py run/local-01/engine 3    # three times as many, up to 9
+    python -B tests/live/village.py run/local-01/engine 1 7  # in winter, with seven layers of snow
 
 Everyone gets a bed and a workplace of their own, and stays. Nobody gets an order. They see for themselves what is
 missing, make one thing each and stop. Every product must lie in the store of the villager who made it, and every
@@ -58,6 +59,13 @@ def settled(s, crowd):
     assert len(set(spots)) == len(spots), home
     print(f"PASS {len(crowd)} villagers have {len(home)} workplaces, and share nothing", flush=True)
     return home
+
+
+def overgrow(s, home):
+    """Grass grows in every kiln pit and beside it, where it could burn (#264)."""
+    for x, y, z in (spot["kiln pit"] for spot in home.values() if "kiln pit" in spot):
+        for at in (x, y, z), (x + 1, y + 1, z), (x, y + 1, z + 1):
+            s.command("testsite block:%d,%d,%d,tallgrass-medium-free" % at, "Was air")
 
 
 def begin(s, crowd):
@@ -125,7 +133,7 @@ def enough(s, crowd):
     print("PASS everyone found their own work and stopped when there was enough", flush=True)
 
 
-def main(simulation, quarters=1):
+def main(simulation, quarters=1, snow=0):
     began = time.monotonic()
     with Session(simulation, [ROOT / "Villagers", ROOT / "tests/live/Site"]) as s:
         s.command("time set 12", "")
@@ -137,11 +145,20 @@ def main(simulation, quarters=1):
         home = settled(s, crowd)
         s.command("testsite path:512056,512017,512076,512017", "Paths 21")  # Nobody loses their way because there is one.
         s.command("testsite path:512058,512006,512058,512032", "Paths 47")
+        overgrow(s, home)
+        if snow:  # #265. It falls again and again, also where they pulled it out.
+            s.command("time setmonth jan", "")
+            s.command("time set 12", "")
+            s.command(f"testsite snow:512050,512000,512084,512036,{snow}", "Snow ")
         others = [(x + east, y, z + south) for east, south in QUARTERS[:quarters] for x, y, z in OTHERS]
         untouched = [chest(s, at) for at in others]
         begin(s, crowd)
         s.aim((512064.5, 3, 512021), (512068.5, 3, 512019))
         most = work(s, crowd)
+        if snow:
+            left = int(re.search(r"Snow (\d+)", str(s.command("testsite snow:512050,512000,512084,512036", "Snow ")))[1])
+            assert left > 300, left  # Else it has melted, and this was no winter.
+            print(f"PASS all of this in {snow} layers of snow, and it still lies on {left} places", flush=True)
         delivered(s, crowd, home)
         assert untouched == [chest(s, at) for at in others]
         assert places(s) == home, (places(s), home)
@@ -174,8 +191,8 @@ def main(simulation, quarters=1):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) not in (2, 3) or not all(n in list("123456789") for n in sys.argv[2:]):
-        raise SystemExit("Give the folder that holds SocietySim.Cli.exe, and how many times seven villagers.")
+    if len(sys.argv) not in (2, 3, 4) or not all(n in list("123456789") for n in sys.argv[2:]):
+        raise SystemExit("Give the folder that holds SocietySim.Cli.exe, how many times seven villagers, and how many layers of snow.")
     try:
         main(Path(sys.argv[1]), *map(int, sys.argv[2:]))
     except Refused as reason:

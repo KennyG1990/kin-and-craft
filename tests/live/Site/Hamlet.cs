@@ -52,6 +52,28 @@ namespace VillageTestSite
             world.BlockAccessor.SetBlock(words[3] == "air" ? 0 : world.GetBlock(new AssetLocation("game", words[3])).Id, at);
             return TextCommandResult.Success("Was " + before);
         }
+
+        // #265. Snow of so many layers wherever it would fall, or how much lies there when no layers are given.
+        internal static TextCommandResult Snow(IWorldAccessor world, int[] n)
+        {
+            var map = world.BlockAccessor;
+            int lies = 0;
+            for (int x = n[0]; x <= n[2]; x++)
+                for (int z = n[1]; z <= n[3]; z++)
+                {
+                    var at = new BlockPos(x, 0, z, 0);
+                    at.Y = map.GetRainMapHeightAt(at);
+                    if (map.GetBlock(at).SideSolid[BlockFacing.UP.Index]) at.Y++; // Else grass or snow that lies there already.
+                    var here = map.GetBlock(at);
+                    if (n.Length > 4 && map.GetBlock(at.DownCopy()).SideSolid[BlockFacing.UP.Index])
+                    {
+                        string code = here.Id == 0 ? "snowlayer-" + n[4] : here.Code.Path.StartsWith("tallgrass-") ? here.Code.Path[..(here.Code.Path.LastIndexOf('-') + 1)] + "snow" + n[4] : null;
+                        if (code != null && world.GetBlock(new AssetLocation("game", code)) is { } snow) map.SetBlock(snow.Id, at);
+                    }
+                    if (map.GetBlock(at).Code.Path.Contains("snow")) lies++;
+                }
+            return TextCommandResult.Success("Snow " + lies);
+        }
     }
 
     // What a player does with the page of buildings in the village window.

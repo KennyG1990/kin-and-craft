@@ -49,8 +49,12 @@ namespace VillageSample
             Say(owner,said.TrimEnd());
         }
 
-        static void Say(IPlayer owner,string text) =>
-            (owner as IServerPlayer)?.SendMessage(GlobalConstants.GeneralChatGroup,text,EnumChatType.Notification);
+        static void Say(IPlayer owner,string text)
+        {
+            // Not to the one who stands in for them.
+            if (owner?.Entity?.World?.PlayerByUid(owner.PlayerUID) is IServerPlayer there && Founder.Here(there))
+                there.SendMessage(GlobalConstants.GeneralChatGroup,text,EnumChatType.Notification);
+        }
 
         Resident Loaded(string person) =>
             api.World.LoadedEntities.Values.OfType<Resident>().FirstOrDefault(r=>r.Alive && r.Read("identity")==person);
@@ -103,7 +107,7 @@ namespace VillageSample
                 _ => $"Look at the {name} where {r.GetName()} will work."
             });
             r.GetUp(); // They look for the way from where they stand.
-            var (places,problem)=r.Settle(duty,who,v.Centre,chosen);
+            var (places,problem)=r.Settle(duty,As(who,v),v.Centre,chosen);
             // They keep what they have if they cannot use everything that the player chose.
             Require(trade.Keeps.All(o=>!chosen.TryGetValue(o.Place,out var at) || places?.GetValueOrDefault(o.Place)==at),problem ?? "That place cannot be used.");
             string said=Settle(r,duty,places) ?? r.GetName()+" keeps this workplace.";
@@ -152,7 +156,7 @@ namespace VillageSample
                 resident.Settled(lodging?.Owner,lodging?.Bed is { } bed ? Place(bed)+Called(bed) : "",
                     v?.Home(id)?.Sign() is { } sign ? $"{sign.Name} at {Place(sign.At)}{Called(sign.At)}" : "");
                 if (v?.Home(id) is not { } home || !Current(resident) || v.Active(id,Hour)?.Terms is not { } terms ||
-                    terms.Duty!=home.Duty || api.World.PlayerByUid(v.Owner) is not IServerPlayer owner ||
+                    terms.Duty!=home.Duty || Listener(v) is not { } owner ||
                     owner.Entity?.Alive!=true || resident.Pos.Dimension!=owner.Entity.Pos.Dimension ||
                     resident.StationGone(home.Duty,home.Sign().At) is not { } gone) return;
                 const string key="village:workReport";

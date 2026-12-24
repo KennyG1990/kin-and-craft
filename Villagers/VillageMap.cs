@@ -22,7 +22,7 @@ namespace VillageSample
     internal sealed record MapDoor(int X,int Y,int Z,int Room,string Side,int OutX,int OutZ);
     // The first one of the doors is the front door. Picked says that the player chose it.
     internal sealed record MapBuilding(int Id,string Name,MapRoom[] Rooms,MapSpot[] Ways,MapSpot[] Gaps,MapDoor[] Doors,bool Picked);
-    internal sealed record MapReply(int Revision,string Village,MapBuilding[] Buildings,string[] Uses,string Problem=null)
+    internal sealed record MapReply(int Revision,string Village,MapBuilding[] Buildings,string[] Uses,string Problem=null,bool Mine=true)
     {
         internal const string Same="same";
     }
@@ -65,7 +65,7 @@ namespace VillageSample
                     api.Logger.Warning("The village got no answer for a minute after it looked at its buildings. It looks again.");
                 }
                 if (looking!=null || now<nextMapLook || !blocksChanged && now-lastMapLook<LookAnyway) return;
-                if (Read() is not { } v || api.World.PlayerByUid(v.Owner)?.Entity is not { } owner || owner.Pos.Dimension!=v.Centre.Dimension) return;
+                if (Read() is not { } v || Rights(v)==null || api.World.BlockAccessor.GetChunkAtBlockPos(Block(v.Centre))==null) return; // Nobody is near it.
                 blocksChanged=false; nextMapLook=now+LookEvery; lastMapLook=now;
                 looking=Survey(v);
             }
@@ -109,7 +109,7 @@ namespace VillageSample
 
         // The columns of chunks that can be looked at now. The game packs a chunk that nobody used for a while, and
         // beside the game a packed one reads as air. A house would be gone, and later its names too.
-        HashSet<(int,int)> InSight(int dimension,IEnumerable<Cell> cells)
+        internal HashSet<(int,int)> InSight(int dimension,IEnumerable<Cell> cells)
         {
             const int size=GlobalConstants.ChunkSize, wide=RoomFinder.Reach/size+1;
             var map=api.World.BlockAccessor; var near=cells.ToArray(); var sight=new HashSet<(int,int)>();
@@ -119,10 +119,17 @@ namespace VillageSample
             {
                 bool all=true;
                 for (int y=low;y<=high && all;y++)
-                    if (map.GetChunk(x,y+dimension*GlobalConstants.DimensionSizeInChunks,z) is { } chunk) chunk.Unpack_ReadOnly(); else all=false;
+                    if (map.GetChunk(x,y+dimension*GlobalConstants.DimensionSizeInChunks,z) is { } chunk) Open(chunk); else all=false;
                 if (all) sight.Add((x,z));
             }
             return sight;
+        }
+
+        // Beside the game new land reads as air too, until the game has packed it once. The land is there, only nobody told.
+        internal static void Open(IWorldChunk chunk)
+        {
+            chunk.Unpack_ReadOnly();
+            if (!ReferenceEquals(chunk.MaybeBlocks,chunk.Data)) chunk.GetType().GetProperty("MaybeBlocks")?.SetValue(chunk,chunk.Data);
         }
 
         void Learn(List<BuildingShape> found,HashSet<(int,int)> sight)
@@ -173,18 +180,19 @@ namespace VillageSample
         internal MapReply Answer(IPlayer player,MapRequest ask)
         {
             if (Read() is not { } v) return new(0,null,Array.Empty<MapBuilding>(),Array.Empty<string>(),"village");
-            if (v.Owner!=player.PlayerUID) return new(0,null,Array.Empty<MapBuilding>(),Array.Empty<string>(),"owner");
-            string problem=null;
-            if (ask.What!=null)
+            // Everybody can look. Those who do not manage the village change nothing.
+            bool mine=Manages(v,player);
+            string problem=ask.What!=null && !mine ? "owner" : null;
+            if (ask.What!=null && mine)
             {
                 problem=Map.Label(ask.Id,ask.What,ask.Value,RoomKinds.Names.Contains);
                 if (problem==null) { save.StoreData(MapKey,Map.Save()); MapRevision++; }
             }
             // Somebody can move in without a block changing. When nothing is new, a long answer is not needed.
             var (lives,works)=Users(v);
-            int now=HashCode.Combine(MapRevision,string.Join(";",lives.Concat(works).Select(u=>u.Key+string.Join(",",u.Value))));
+            int now=HashCode.Combine(MapRevision,mine,string.Join(";",lives.Concat(works).Select(u=>u.Key+string.Join(",",u.Value))));
             if (ask.What==null && ask.Revision==now) return new(now,null,null,null,MapReply.Same);
-            return new(now,v.Name,Map.Buildings.Where(b=>b.Shape!=null).Select(b=>Show(b,v,lives,works)).ToArray(),RoomKinds.Names.ToArray(),problem);
+            return new(now,v.Name,Map.Buildings.Where(b=>b.Shape!=null).Select(b=>Show(b,v,lives,works)).ToArray(),RoomKinds.Names.ToArray(),problem,mine);
         }
 
         MapBuilding Show(KnownBuilding b,Register v,Dictionary<int,List<string>> lives,Dictionary<int,List<string>> works)

@@ -23,7 +23,7 @@ namespace VillageSample
 
         internal string Boards(IPlayer owner, BlockPos chest, IInventory slots)
         {
-            if (!InTestWorld() || !Alive || Assigned || HasDelivery || Settling || Read("trade")!="Carpenter" ||
+            if (!InVillageWorld() || !Alive || Assigned || HasDelivery || Settling || Read("trade")!="Carpenter" ||
                 slots == null || slots.Count<5 || !ReferenceEquals(Storehouse(World,chest,owner),slots))
                 throw new InvalidOperationException("Carpenter or chest unavailable.");
             var saw = slots[0].Itemstack;

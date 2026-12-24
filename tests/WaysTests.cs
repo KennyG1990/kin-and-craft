@@ -4,13 +4,16 @@ using VillageSample;
 static class WaysTests
 {
     // A map from above. A digit is ground of that height, h a slab on the ground, H a slab one higher, f a fence,
-    // c a chest, # a high wall, D a door that opens to the east and west, _ ground below a low ceiling, ~ water.
+    // c a chest, # a high wall, D a door that opens to the east and west, _ ground below a low ceiling, ~ water, s some snow,
+    // S deep snow.
     sealed class Map
     {
         readonly string[] rows;
         internal readonly Ground Ground;
         internal int Looked;
         internal Map(params string[] rows) { this.rows=rows; Ground=new(In); }
+        internal Fill Raw(Cell c) => In(c);
+        internal bool Door(int x,int z) => Sign(x,z)=='D';
         char Sign(int x,int z) => z>=0 && z<rows.Length && x>=0 && x<rows[z].Length ? rows[z][x] : '#';
         Fill In(Cell c)
         {
@@ -26,6 +29,8 @@ static class WaysTests
                 'H' => c.Y==0 ? full : c.Y==1 ? new(false,.5f) : open,
                 'f' or 'c' or 'D' or '~' => c.Y==0 ? new(false,float.NaN) : open,
                 '_' => c.Y==2 ? full : open,
+                's' => c.Y==0 ? new(false,.125f) : open,
+                'S' => c.Y==0 ? new(false,.25f) : open,
                 _ => c.Y<9 ? full : open
             };
         }
@@ -37,6 +42,26 @@ static class WaysTests
                 else if (Sign(side.X,side.Z)=='D' && side.Z==c.Z) yield return new(new(2*side.X-c.X,c.Y,c.Z),2,side);
         }
         internal int? Far(Cell a,Cell b) => From(a).To(b) is { } way ? way[^1].Cost : null;
+    }
+
+    // As simple as it can be: again and again through everything until nothing gets nearer.
+    static Dictionary<Cell,int> Slow(Cell start,Func<Cell,IEnumerable<Ways.Link>> links,Func<Ways.Link,int> cost)
+    {
+        var far=new Dictionary<Cell,int> {[start]=0};
+        for (bool more=true;more;)
+        {
+            more=false;
+            foreach (var (cell,here) in far.ToArray())
+                foreach (var link in links(cell))
+                    if (!far.TryGetValue(link.To,out int old) || old>here+cost(link)) { far[link.To]=here+cost(link); more=true; }
+        }
+        return far;
+    }
+    // Cells above each other that are equally far away can come in any order.
+    sealed class ByPlace : IEqualityComparer<Cell>
+    {
+        public bool Equals(Cell a,Cell b) => a.X==b.X && a.Z==b.Z;
+        public int GetHashCode(Cell c) => c.X;
     }
 
     internal static void Run(Action<bool,string> check)
@@ -69,6 +94,12 @@ static class WaysTests
         Same(new Map("0_0").Far(new(0,0,0),new(2,0,0)),2,"they walk below a low ceiling");
         Same(new Map("0_1").Far(new(0,0,0),new(2,1,0)),null,"but cannot step up below it");
         Same(new Map("1_0").Far(new(0,1,0),new(2,0,0)),null,"nor step down into it");
+        // #265. Snow is no obstacle, and somebody can work from it. A slab is too high for that.
+        var winter=new Map("0sSS0","0f#c0","0S1sS");
+        Same(winter.Far(new(0,0,0),new(4,0,0)),4,"they walk over snow as over the ground");
+        Same(winter.Far(new(0,0,2),new(2,1,2)),2,"and step from it onto a block");
+        Same((winter.Ground.Clear(new(1,0,0)),winter.Ground.Clear(new(2,0,0)),winter.Ground.Clear(new(0,0,0))),(true,true,true),"they work on snow, however deep it is");
+        Same((winter.Ground.Clear(new(1,0,1)),winter.Ground.Clear(new(3,0,1)),new Map("h").Ground.Clear(new(0,0,0))),(false,false,false),"but not on a fence, a chest or a slab");
         // Standing takes two cells, and three on a slab.
         foreach (var (roof,ground,slab) in new[] {(1,false,false),(2,true,false),(3,true,true)})
         {
@@ -112,6 +143,51 @@ static class WaysTests
         Same((way[door-1].At,way[door].Door,way[door].At),(new Cell(3,0,1),(Cell?)new Cell(4,0,1),new Cell(5,0,1)),"they stop before the door and go on behind it");
         var corners=Ways.Corners(way,house.Ground.Feet);
         Same(corners[^1],new Cell(3,0,1),"a walk ends before the door");
+
+        // #262. The quick search against a slow and plain one, on wild ground far below and above zero, with doors and paths
+        var dice=new Random(262); int seen=0, ways=0, unlike=0, shuffled=0, longer=0, wrong=0, bare=0;
+        for (int n=0;n<60;n++)
+        {
+            int size=dice.Next(6,40), ox=dice.Next(-600,600), oz=dice.Next(-600,600), oy=dice.Next(-20,20);
+            var signs=string.Concat(Enumerable.Range(0,size*size).Select(_=>"00000001111112hH#D_fsS"[dice.Next(22)]));
+            var rows=Enumerable.Range(0,size).Select(z=>signs.Substring(z*size,size)).ToArray();
+            var plain=new Map(rows);
+            Fill Moved(Cell c) => plain.Raw(new(c.X-ox,c.Y-oy,c.Z-oz));
+            var quick=new Ground(Moved);
+            Cell Move(Cell c) => new(c.X+ox,c.Y+oy,c.Z+oz);
+            int Bare(Cell c) => (c.X*31+c.Z*17)%5==0 ? 0 : 3;
+            IEnumerable<Ways.Link> Links(Cell c)
+            {
+                foreach (var side in Ways.Sides(c))
+                    if (quick.Step(c,quick.Feet(c),side.X-c.X,side.Z-c.Z) is { } next) yield return new(next,1,null,Bare(next));
+                    else if (plain.Door(side.X-ox,side.Z-oz) && side.Z==c.Z) yield return new(new(2*side.X-c.X,c.Y,c.Z),2,side,1);
+            }
+            var start=Enumerable.Range(0,size*size).Select(i=>Move(new(i%size,0,i/size))).FirstOrDefault(c=>quick.Feet(c)==c.Y,Move(new(0,0,0)));
+            var slow=Slow(start,Links,l=>l.Cost); var hard=Slow(start,Links,l=>10*l.Cost+l.Rough);
+            var fast=new Ways(start,Links,100000).Everywhere();
+            seen+=slow.Count;
+            if (fast.Count!=slow.Count || slow.Any(s=>!fast.TryGetValue(s.Key,out int far) || far!=s.Value)) unlike++;
+            if (!new Ways(start,Links,100000).Nearest().SequenceEqual(slow.OrderBy(s=>s.Value).ThenBy(s=>s.Key.X).ThenBy(s=>s.Key.Z).Select(s=>s.Key),new ByPlace())) shuffled++;
+            foreach (var goal in slow.Keys.Where(_=>dice.Next(12)==0))
+            {
+                ways++;
+                var found=new Ways(start,Links,100000).To(goal); int whole=0;
+                for (int i=1;i<found.Count;i++) whole+=Links(found[i-1].At).Where(l=>l.To==found[i].At).Min(l=>10*l.Cost+l.Rough);
+                if (whole!=hard[goal]) longer++;
+            }
+            // Everywhere, also where it has been before and has forgotten nothing.
+            var fresh=new Ground(Moved);
+            foreach (var c in Enumerable.Range(0,4000).Select(_=>Move(new(dice.Next(-90,90),dice.Next(-12,12),dice.Next(-90,90)))))
+            {
+                float a=fresh.Feet(c), b=new Ground(Moved).Feet(c);
+                if (!a.Equals(b)) wrong++;
+                if (fresh.Clear(c)!=((Moved(c).Open || Moved(c).Top is .125f or .25f) && Moved(c with {Y=c.Y+1}).Open && Moved(c with {Y=c.Y-1}).Top==1)) bare++;
+            }
+        }
+        check(seen>4000 && unlike==0,$"the quick search finds the same {seen} cells as a slow one, just as far away. {unlike} times it did not");
+        Same(shuffled,0,"and goes through them from the nearest to the furthest");
+        check(ways>300 && longer==0,$"{ways} ways through doors and beside paths are the best ones. {longer} are not");
+        Same((wrong,bare),(0,0),"what was seen of the ground is remembered at the right place");
 
         // A path is worth a way that is up to a third longer
         var lawn=new Map(Enumerable.Repeat(new string('0',31),12).ToArray());

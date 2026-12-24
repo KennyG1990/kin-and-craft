@@ -22,22 +22,39 @@ namespace VillageSample
         readonly Process child;
         CancellationToken token;
         int requestId;
-        static string Home => Environment.GetEnvironmentVariable("VILLAGE_SOCIETY_HOME");
-        static string Program => Path.Combine(Home, "engine", "SocietySim.Cli.exe");
+        // #255. The simulation comes with the mod, and keeps its files beside those of the game. A trial has both in a folder of its own.
+        static string Trial => Environment.GetEnvironmentVariable("VILLAGE_SOCIETY_HOME");
+        static string files, engine;
+        // The server takes its folders as somebody typed them, and the simulation starts in another one.
+        internal static void Settle(string data, string mod) =>
+            (files, engine) = (Path.GetFullPath(data), Path.Combine(Path.GetFullPath(mod ?? "."), "native", "engine", "SocietySim.Cli.dll"));
+        static string Home => Trial ?? files;
+        static string Program => Trial == null ? engine : Path.Combine(Trial, "engine", "SocietySim.Cli.exe");
         internal static bool Installed => Path.IsPathFullyQualified(Home ?? "") && File.Exists(Program);
+        // On every system the one that the game itself runs on also runs the simulation. It lies three folders above its libraries.
+        static string Runner
+        {
+            get
+            {
+                var root = new DirectoryInfo(System.Runtime.InteropServices.RuntimeEnvironment.GetRuntimeDirectory()).Parent?.Parent?.Parent?.FullName ?? "";
+                return new[] { "dotnet.exe", "dotnet" }.Select(n => Path.Combine(root, n)).FirstOrDefault(File.Exists) ?? "dotnet";
+            }
+        }
         static string Alias(string s) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(s)))[..24];
 
         Society(string manifest, string slot, bool semantic, CancellationToken cancel)
         {
             token = cancel;
-            var start = new ProcessStartInfo(Program) {
+            bool itself = Program.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
+            var start = new ProcessStartInfo(itself ? Program : Runner) {
                 UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true,
                 RedirectStandardOutput = true, StandardInputEncoding = new UTF8Encoding(false),
                 StandardOutputEncoding = Encoding.UTF8, WorkingDirectory = Path.GetDirectoryName(Program)
             };
+            if (!itself) start.ArgumentList.Add(Program);
             start.ArgumentList.Add("connect");
             start.ArgumentList.Add(manifest);
-            start.ArgumentList.Add(slot);
+            if (slot != null) start.ArgumentList.Add(slot);
             // Never inherit a provider choice or give the engine another game's key.
             start.Environment.Remove("PLAYER2_API_KEY");
             start.Environment.Remove("OPENROUTER_API_KEY");
@@ -112,6 +129,29 @@ namespace VillageSample
                 }
             }
             finally { child.Dispose(); }
+        }
+
+        // #269. Why the simulation does not run on this computer, or null. A server tries it once when a world opens, because a
+        // villager who cannot decide anything looks like one who does not want to.
+        internal static string Trouble { get; private set; }
+        internal static async Task<string> Try()
+        {
+            Trouble = null;
+            if (!Installed) return Trouble = "Its files are missing: " + Program;
+            Society host = null;
+            try
+            {
+                Directory.CreateDirectory(Home);
+                string manifest = Path.Combine(Home, "try.json");
+                File.WriteAllText(manifest, JsonSerializer.Serialize(new { version = 1, world = "try", provides = new[] { "actorIds" }, enable = new[] { "identity" } }));
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+                host = new Society(manifest, null, false, timeout.Token);
+                var hello = await host.Read().ConfigureAwait(false);
+                if (!hello.GetProperty("ready").GetBoolean() || hello.GetProperty("version").GetInt32() != 1) throw new InvalidDataException("It is another version.");
+            }
+            catch (Exception e) { Trouble = e is OperationCanceledException ? "It did not answer within a minute." : e.GetBaseException().Message; }
+            finally { if (host != null) await host.Retire(Trouble != null).ConfigureAwait(false); }
+            return Trouble;
         }
 
         // Between the two tries at a file that did not open. A test can end the pause itself.

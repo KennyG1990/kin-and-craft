@@ -100,11 +100,11 @@ namespace VillageSample
             {
                 var a = action;
                 var b = cookBatch;
-                VerifyCook(InTestWorld() && a != null && b != null && b.Ticket == Read("cookOrder") &&
+                VerifyCook(InVillageWorld() && a != null && b != null && b.Ticket == Read("cookOrder") &&
                     a.Identity == Read("identity") && a.WorldId == World.SavegameIdentifier && Pos.Dimension == 0 &&
                     ReferenceEquals(World.GetEntityById(EntityId), this) && ReferenceEquals(b.Pack, Carrier().Inventory),
                     "Inspect interrupted cook order");
-                var owner = World.PlayerByUid(a.Owner);
+                var owner = Founder.Beside(this,a.Owner);
                 VerifyCook(HasPermit(Membership.For((ICoreServerAPI)Api)?.Permit(this, a.Owner, "cook")),
                     "Cooking agreement ended");
                 if (a.Intent == null)
@@ -150,8 +150,8 @@ namespace VillageSample
                     }
                     return;
                 }
-                VerifyCook(verb == b.Stage && AtCookSite(b, a.Intent.Target),
-                    "Check standing position at " + a.Intent.Target);
+                VerifyCook(verb == b.Stage, "Unexpected step at " + a.Intent.Target);
+                if (Pushed(a, AtCookSite(b, a.Intent.Target), b)) return;
                 Pos.Yaw = (float)Math.Atan2(a.Site.X + .5 - Pos.X, a.Site.Z + .5 - Pos.Z);
                 if (a.Time - b.Last < .3f) return;
                 b.Last = a.Time;
@@ -215,6 +215,7 @@ namespace VillageSample
                     return true;
 
                 case "load":
+                    if (!Dry(a, b.FirepitPos, HoursOf(60))) return false;
                     Write("activity", "Preparing porridge pot and lighting firepit");
                     if (a.Time < 4f) return false;
                     VerifyCook(ValidFirepit(World, b.FirepitPos, owner), "Firepit unavailable for loading");
@@ -260,8 +261,14 @@ namespace VillageSample
                         ?? throw new InvalidOperationException("Firepit destroyed before cooking finished");
                     if (cookPit.outputSlot.Empty)
                     {
-                        VerifyCook(cookPit.IsBurning || (cookPit.IsSmoldering && !cookPit.inputSlot.Empty && !cookPit.fuelSlot.Empty),
-                            "Firepit cooking interrupted before meal finished");
+                        VerifyCook(!cookPit.inputSlot.Empty, "Firepit cooking interrupted before meal finished");
+                        if (!FirepitBurns(a, cookPit, 60, () =>
+                        {
+                            RequireCookStack(pack[4], "firestarter", 1, "Missing carried firestarter");
+                            pack[4].Itemstack.Collectible.DamageItem(World, this, pack[4], 1);
+                            b.StartFirestarter--;
+                            pack[4].MarkDirty();
+                        })) return false;
                         Write("activity", $"Cooking spelt porridge · {cookPit.furnaceTemperature:0} C");
                         return false;
                     }

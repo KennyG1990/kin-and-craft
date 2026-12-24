@@ -32,6 +32,7 @@ namespace VillageSample
             var bed=new BlockPos(head.X,head.Y,head.Z,head.Dimension);
             locations.Add("bed",bed);
             var floor=SurveyFloor(owner,locations.Values);
+            string full=null;
             var observations=locations.Select(pair=>
             {
                 var p=pair.Value;
@@ -45,14 +46,19 @@ namespace VillageSample
                 {
                     var slots=Storehouse(World,p,owner);
                     access &= slots!=null;
-                    accepting=access && (slots.Any(s=>s.Empty) || (aside!=null || OpenOrder?.House!=null || grant.Terms.Duty=="builder") &&
-                        TakesBack(slots,Pockets(Carrier().Inventory,aside!=null ? grant.Terms.Duty : "")));
+                    IEnumerable<ItemSlot> Load()=>Pockets(Carrier().Inventory,aside!=null ? grant.Terms.Duty : "");
+                    accepting=access && (slots.Any(s=>s.Empty) || (aside!=null || OpenOrder?.House!=null || grant.Terms.Duty=="builder") && TakesBack(slots,Load()));
+                    if (access && !accepting)
+                    {
+                        var rest=string.Join(", ",Load().Where(s=>!s.Empty).GroupBy(s=>s.Itemstack.GetName()).Select(g=>$"{g.Sum(s=>s.StackSize)} {g.Key}"));
+                        full=$"The chest at {Membership.DisplayLocation(World,p)} is full"+(rest=="" ? "" : ". I still have "+rest);
+                    }
                 }
                 return new WorkSite(key,new Site(p.X,p.Y,p.Z,p.dimension),steps,access,accepting);
             }).ToArray();
             double hour=World.Calendar.TotalHours;
             long night=WorkNight(grant,hour,out double wake);
-            a.Engine.Survey=new WorkSurvey(grant,observations,hour,night,wake);
+            a.Engine.Survey=new WorkSurvey(grant,observations,hour,night,wake,full);
         }
 
         long WorkNight(Grant grant,double hour,out double wake)
@@ -70,9 +76,14 @@ namespace VillageSample
             var view=a.Engine.Survey;
             bool evening=view.Night<0 && WorkNight(view.Grant,World.Calendar.TotalHours,out _)>=0;
             if (!evening && a.Time<240) return false;
+            CloseStep(a);
+            return true;
+        }
+
+        void CloseStep(Execution a)
+        {
             a.Ticks=Math.Max(1,(int)(a.Time*4));
             Acknowledge(false,false);
-            return true;
         }
 
         // Only a Society Sim step naming this resident's assigned bed can mount it.

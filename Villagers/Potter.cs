@@ -53,7 +53,7 @@ namespace VillageSample
                 world.Claims.TestAccess(owner, pos, EnumBlockAccessFlags.BuildOrBreak) != EnumWorldAccessResponse.Granted ||
                 world.Claims.TestAccess(owner, pos.UpCopy(), EnumBlockAccessFlags.BuildOrBreak) != EnumWorldAccessResponse.Granted)
                 return false;
-            return KilnShape(world, pos) && FindKilnStand(world, pos) != null && ClearKilnSurround(world,pos);
+            return KilnShape(world, pos) && FindKilnStand(world, pos) != null && ClearKilnSurround(world,pos,owner);
         }
 
         // An empty pit of one block that a pit kiln can be built in.
@@ -61,7 +61,7 @@ namespace VillageSample
         {
             var map = world.BlockAccessor;
             var pitKiln = world.GetBlock(new AssetLocation("game:pitkiln"));
-            if (pitKiln == null || map.GetChunkAtBlockPos(pos) == null || map.GetBlock(pos).Id != 0 || map.GetBlockEntity(pos) != null ||
+            if (pitKiln == null || map.GetChunkAtBlockPos(pos) == null || !Empty(map.GetBlock(pos)) || map.GetBlockEntity(pos) != null ||
                 map.GetBlock(pos, 2).BlockId != 0 || map.GetBlock(pos.UpCopy()).Replaceable < 6000)
                 return false;
             foreach (var face in BlockFacing.HORIZONTALS.Append(BlockFacing.DOWN))
@@ -79,26 +79,17 @@ namespace VillageSample
         // The flame is one cell above the pit. Native spread can enter a
         // neighbouring cell and ignite fuel touching any face of that cell.
         // Check before accepting the site and again before consuming materials.
-        static bool ClearKilnSurround(IWorldAccessor world, BlockPos pit)
+        static bool ClearKilnSurround(IWorldAccessor world, BlockPos pit, IPlayer owner)
         {
             var map=world.BlockAccessor;
             var flame=pit.UpCopy();
-            foreach (var cell in BlockFacing.ALLFACES.Select(f=>flame.AddCopy(f)).Append(flame))
-            {
-                if (cell.Equals(pit)) continue;
-                if (map.GetChunkAtBlockPos(cell)==null) return false;
-                if (map.GetBlockEntity(cell) is BlockEntityGroundStorage) return false;
-                foreach (var face in BlockFacing.ALLFACES)
-                {
-                    var p=cell.AddCopy(face);
-                    if (p.Equals(pit)) continue;
-                    if (map.GetChunkAtBlockPos(p)==null ||
-                        map.GetBlock(p).GetCombustibleProperties(world,null,p)?.BurnDuration>0)
-                        return false;
-                }
-            }
-            return true;
+            if (AroundFlame(flame).Any(cell=>map.GetBlockEntity(cell) is BlockEntityGroundStorage)) return false;
+            return NearFlame(pit).All(p=>map.GetChunkAtBlockPos(p)!=null && (!(map.GetBlock(p) is var block &&
+                block.GetCombustibleProperties(world,null,p)?.BurnDuration>0) || Weed(block) && MayWeed(world,p,owner)));
         }
+        static IEnumerable<BlockPos> AroundFlame(BlockPos flame) => BlockFacing.ALLFACES.Where(f=>f!=BlockFacing.DOWN).Select(f=>flame.AddCopy(f)).Append(flame);
+        // Every cell that the fire could reach, without the pit itself.
+        static IEnumerable<BlockPos> NearFlame(BlockPos pit) => AroundFlame(pit.UpCopy()).SelectMany(cell=>BlockFacing.ALLFACES.Select(f=>cell.AddCopy(f)).Append(cell)).Where(p=>!p.Equals(pit)).Distinct();
 
         static (BlockPos Rim, BlockPos Stand)? FindKilnStand(IWorldAccessor world, BlockPos pos, System.Func<BlockPos, bool> reached = null)
         {
@@ -173,7 +164,7 @@ namespace VillageSample
 
         // Why a pit cannot be fired now, or null.
         string KilnBusy(BlockPos pit, IPlayer owner) =>
-            !ClearKilnSurround(World, pit) ? "too close to something that burns" :
+            !ClearKilnSurround(World, pit, owner) ? "too close to something that burns" :
             !KilnCoveredForShift(World, pit, Membership.For((ICoreServerAPI)Api)?.Agreement(this)) ?
                 "open to the rain. A fire that burns overnight needs shelter" :
             !ValidKilnPit(World, pit, owner) ? "locked or not yours to use" : null;
@@ -202,11 +193,11 @@ namespace VillageSample
             {
                 var a = action;
                 var b = potterBatch;
-                VerifyPotter(InTestWorld() && a != null && b != null && b.Ticket == Read("potterOrder") &&
+                VerifyPotter(InVillageWorld() && a != null && b != null && b.Ticket == Read("potterOrder") &&
                     a.Identity == Read("identity") && a.WorldId == World.SavegameIdentifier && Pos.Dimension == 0 &&
                     ReferenceEquals(World.GetEntityById(EntityId), this) && ReferenceEquals(b.Pack, Carrier().Inventory),
                     "Inspect interrupted potter order");
-                var owner = World.PlayerByUid(a.Owner);
+                var owner = Founder.Beside(this,a.Owner);
                 VerifyPotter(HasPermit(Membership.For((ICoreServerAPI)Api)?.Permit(this, a.Owner, "potter")),
                     "Potter agreement ended");
                 if (a.Intent == null)
@@ -248,8 +239,8 @@ namespace VillageSample
                     }
                     return;
                 }
-                VerifyPotter(verb == b.Stage && AtPotterSite(b, a.Intent.Target),
-                    "Check standing position at " + a.Intent.Target);
+                VerifyPotter(verb == b.Stage, "Unexpected step at " + a.Intent.Target);
+                if (Pushed(a, AtPotterSite(b, a.Intent.Target), b)) return;
                 var look = PotterLookPoint(b, a.Intent.Target);
                 Pos.Yaw = (float)Math.Atan2(look.X + .5 - Pos.X, look.Z + .5 - Pos.Z);
                 if (a.Time - b.Last < .3f) return;
@@ -320,6 +311,7 @@ namespace VillageSample
                     if (map.GetBlockEntity(b.BenchPos) is not BlockEntityClayForm cf)
                     {
                         Write("activity", "Placing blue clay on forming bench");
+                        PullWeeds(new[] {b.BenchPos}, owner);
                         VerifyPotter(map.GetBlock(b.BenchPos).Id == 0 && map.GetBlockEntity(b.BenchPos) == null,
                             "Clayforming surface is occupied");
                         RequireStack(pack[0], "clay-blue", 1, "Missing carried blue clay");
@@ -386,6 +378,7 @@ namespace VillageSample
                 case "build_kiln":
                     Write("activity", "Building and lighting pit kiln");
                     if (a.Time < 1f) return false;
+                    PullWeeds(NearFlame(b.KilnPos).Append(b.KilnPos), owner);
                     VerifyPotter(ValidKilnPit(World, b.KilnPos, owner), "Pit kiln site invalid");
                     VerifyPotter(KilnCoveredForShift(World, b.KilnPos, a.Engine.Survey.Grant), KilnCoverRequired);
                     RequireStack(pack[1], "drygrass", 10, "Missing carried drygrass");

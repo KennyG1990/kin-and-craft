@@ -70,6 +70,7 @@ namespace VillageSample
             }
             if (server != null)
             {
+                Founder.Forget(server.World);
                 server.Event.UnregisterGameTickListener(mapTick);
                 server.Event.ChunkDirty -= Changed;
             }
@@ -83,6 +84,8 @@ namespace VillageSample
         public override void StartServerSide(ICoreServerAPI api)
         {
             server = api;
+            Settings.Load(api);
+            Society.Settle(api.GetOrCreateDataPath("ModData/villagersample"), Mod?.GetType().GetProperty("FolderPath")?.GetValue(Mod) as string ?? Mod?.SourcePath);
             api.Event.SaveGameLoaded += Opened;
             api.Event.GameWorldSave += Saving;
             api.Event.PlayerNowPlaying += Explain;
@@ -115,6 +118,7 @@ namespace VillageSample
                 village.LookAtBuildings();
                 village.WatchHomes();
                 village.WatchPaths();
+                village.LookForLost();
                 // Whoever is still on their way into the world has no more than a name.
                 foreach (var player in server.World.AllOnlinePlayers.OfType<IServerPlayer>())
                     if (player.ConnectionState == EnumClientState.Playing && player.Entity is { } entity) MapChannel.On(entity);
@@ -131,9 +135,22 @@ namespace VillageSample
         {
             var save = server.WorldManager.SaveGame;
             if (!Membership.Allowed(save)) return;
-            if (Society.ResidentClock.Pair(save.SavegameIdentifier, save.GetData(RecordKey), save.GetData(ContentKey), reopened).GetAwaiter().GetResult() == null) return;
+            TrySimulation();
+            if (Society.ResidentClock.Pair(save.SavegameIdentifier, save.GetData(RecordKey) ?? Society.ResidentClock.Before(save.SavegameIdentifier), save.GetData(ContentKey), reopened).GetAwaiter().GetResult() == null) return;
             server.Logger.Error(Waiting(save));
             if (!reopened) server.BroadcastMessageToAllGroups(Waiting(save), EnumChatType.Notification);
+        }
+
+        // It starts beside the game, so that nobody waits for it.
+        async void TrySimulation()
+        {
+            try
+            {
+                if (await System.Threading.Tasks.Task.Run(Society.Try) is not { } why) return;
+                server.Logger.Error("The simulation of the villagers does not run, so they make no decisions. {0}", why);
+                server.Event.EnqueueMainThreadTask(() => { foreach (var player in server.World.AllOnlinePlayers.OfType<IServerPlayer>().Where(Founder.Here)) Explain(player); }, "villagersample:simulation");
+            }
+            catch (Exception e) { server.Logger.Error("The simulation of the villagers could not be tried. {0}", e); }
         }
 
         static string Waiting(ISaveGame save) => Society.ResidentClock.Problem(save.SavegameIdentifier) is { } why
@@ -143,9 +160,12 @@ namespace VillageSample
         {
             var save = server.WorldManager.SaveGame;
             if (!Membership.Allowed(save)) return;
+            try { Membership.For(server)?.KeepCopies(); }
+            catch (Exception e) { server.Logger.Error("Could not keep copies of the villagers with this save. {0}", e); }
             try
             {
                 if (Society.ResidentClock.Mark(save.SavegameIdentifier, out var content) is not { } mark) return;
+                if (save.GetData(RecordKey) == null && Society.ResidentClock.Empty(save.SavegameIdentifier, mark)) return; // Nobody lives here.
                 // The save may still hold a good one. It stays, and the villagers go back to it.
                 if (content.Length == 0 && save.GetData(ContentKey) is { Length: > 0 })
                     throw new System.IO.InvalidDataException("Their current checkpoint is missing or damaged. The save keeps the last good one.");
@@ -161,8 +181,11 @@ namespace VillageSample
         void Explain(IServerPlayer player)
         {
             var save = server.WorldManager.SaveGame;
-            if (Membership.Allowed(save) && Waiting(save) is { } text)
-                server.SendMessage(player, GlobalConstants.GeneralChatGroup, text, EnumChatType.Notification);
+            if (!Membership.Allowed(save)) return;
+            // Without a village this only matters to somebody who could found one.
+            string text = Waiting(save) ?? (Society.Trouble != null && (save.GetData(RecordKey) != null || Settings.MayFound(player))
+                ? "The simulation of the villagers does not run here, so they make no decisions. The file server-main.log says why." : null);
+            if (text != null) server.SendMessage(player, GlobalConstants.GeneralChatGroup, text, EnumChatType.Notification);
         }
 
         static TextCommandResult Shift(ICoreServerAPI api, IPlayer player, string action, long? id)
@@ -193,7 +216,7 @@ namespace VillageSample
             {
                 if (worker.Assigned) return TextCommandResult.Error("Already assigned.");
                 var target = player.CurrentBlockSelection?.Position;
-                if (target != null && worker.InTestWorld() && target.dimension == here.Dimension &&
+                if (target != null && worker.InVillageWorld() && target.dimension == here.Dimension &&
                     here.SquareDistanceTo(target.X + .5, target.Y, target.Z + .5) <= 25 &&
                     Resident.Basket(world, target, player) != null)
                 {
@@ -241,7 +264,7 @@ namespace VillageSample
                 world.BlockAccessor.GetBlockEntity(station).MarkDirty(true);
             }
             string Describe(ItemSlot s) => s.Empty ? "empty" : $"{s.Itemstack.StackSize} {s.Itemstack.Collectible.Code}";
-            string detail = action == "stock" && worker.InTestWorld()
+            string detail = action == "stock" && worker.InVillageWorld()
                 ? " " + Workplace.Survey(world.BlockAccessor, station) : "";
             return TextCommandResult.Success($"Quern input {Describe(slots[0])}, output {Describe(slots[1])}." + detail);
         }

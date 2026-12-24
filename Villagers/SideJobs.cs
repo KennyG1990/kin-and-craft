@@ -93,10 +93,10 @@ namespace VillageSample
             {
                 var a=action;
                 var b=aside;
-                VerifyCook(InTestWorld() && a!=null && b!=null && b.Ticket==Read(duty+"Order") && a.Identity==Read("identity") &&
+                VerifyCook(InVillageWorld() && a!=null && b!=null && b.Ticket==Read(duty+"Order") && a.Identity==Read("identity") &&
                     a.WorldId==World.SavegameIdentifier && ReferenceEquals(World.GetEntityById(EntityId),this) && ReferenceEquals(b.Pack,Carrier().Inventory),
                     "Inspect interrupted side job");
-                var owner=World.PlayerByUid(a.Owner);
+                var owner=Founder.Beside(this,a.Owner);
                 VerifyCook(HasPermit(Membership.For((ICoreServerAPI)Api)?.Permit(this,a.Owner,duty)),"Work agreement ended");
                 if (a.Intent==null)
                 {
@@ -129,7 +129,8 @@ namespace VillageSample
                     if (a.Time-b.Last>=.25f) Arrive(a,b);
                     return;
                 }
-                VerifyCook(verb==b.Stage && Footing(Pos.AsBlockPos) && Adjacent(a.Site),"Check standing position at "+a.Intent.Target);
+                VerifyCook(verb==b.Stage,"Unexpected step at "+a.Intent.Target);
+                if (Pushed(a,Footing(Pos.AsBlockPos) && Adjacent(a.Site),b)) return;
                 Pos.Yaw=(float)Math.Atan2(a.Site.X+.5-Pos.X,a.Site.Z+.5-Pos.Z);
                 if (a.Time<1.5f+(verb=="split" ? .5f*b.Goods.Sum(g=>g.Count) : 0)) return;
                 bool done=verb=="deposit";

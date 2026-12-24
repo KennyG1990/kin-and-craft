@@ -26,7 +26,7 @@ namespace VillageSample
         Shipment shipment;
         internal bool HasDelivery => Read("freight") != "";
 
-        static bool MayHandle(IWorldAccessor world, BlockPos p, IPlayer owner)
+        internal static bool MayHandle(IWorldAccessor world, BlockPos p, IPlayer owner)
         {
             var locks = world.Api.ModLoader.GetModSystem<ModSystemBlockReinforcement>();
             return owner?.Entity?.Alive == true && owner.Entity.Pos.Dimension == p.dimension &&
@@ -61,7 +61,7 @@ namespace VillageSample
 
         internal string StartDelivery(IPlayer owner, BlockPos source, BlockPos mill, BlockPos store)
         {
-            if (!InTestWorld() || Assigned || Settling || HasDelivery || !Society.Installed ||
+            if (!InVillageWorld() || Assigned || Settling || HasDelivery || !Society.Installed ||
                 !MayHandle(World,mill,owner) || ReservedMill(mill) || source.Equals(store))
                 throw new InvalidOperationException("Delivery unavailable.");
             var slots = Quern(World,mill,owner);
@@ -111,7 +111,7 @@ namespace VillageSample
 
         internal string RecoverDelivery(IPlayer owner, string order, BlockPos site, IInventory slots)
         {
-            if (!InTestWorld() || Assigned || Settling || shipment != null || !HasDelivery ||
+            if (!InVillageWorld() || Assigned || Settling || shipment != null || !HasDelivery ||
                 Read("job") != "blocked" || !Guid.TryParseExact(order,"N",out _) || order != Read("delivery") ||
                 owner.PlayerUID != Attributes.GetString(Key+"owner") || site == null || slots == null ||
                 !ReferenceEquals(Storehouse(World,site,owner),slots))
@@ -240,7 +240,7 @@ namespace VillageSample
         void DeliveryTick(float dt)
         {
             var d = shipment;
-            var owner = World.PlayerByUid(Attributes.GetString(Key+"owner"));
+            var owner = Founder.Beside(this,Attributes.GetString(Key+"owner"));
             var problem = ValidateShipment(owner);
             if (problem != null) { Decline(problem); return; }
             if (Read("unsettled") != "") { StopForReview("Unconfirmed transfer"); return; }

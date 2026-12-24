@@ -40,6 +40,14 @@ namespace VillageSample
             // Why villagers in this world cannot act, or null.
             internal static string Problem(string save) => waiting.TryGetValue(save,out var w) ? w.Reason : null;
 
+            // What a save says in which the villagers never decided anything.
+            static byte[] Nobody(string save) => JsonSerializer.SerializeToUtf8Bytes(new Map {World=Alias(save),Carried=true});
+            internal static bool Empty(string save,byte[] mark) => mark.AsSpan().SequenceEqual(Nobody(save));
+            // #254. Such a save has no record of its own, so that a world without a village stays as it is. When a later
+            // moment of the same world had villagers, they have to forget it.
+            internal static byte[] Before(string save) =>
+                Installed && File.Exists(Path.Combine(Home,"residents",Alias(save),"latest.json")) ? Nobody(save) : null;
+
             // What to store with the world now: the pointer, and the checkpoint it names in packed form.
             // Null means keep whatever the save already has. The two always belong together.
             internal static byte[] Mark(string save,out byte[] content)
@@ -65,7 +73,7 @@ namespace VillageSample
                         }
                         // That is not a world with nobody in it.
                         if (Lost(root)) throw new InvalidDataException("The villagers' current record is missing.");
-                        return JsonSerializer.SerializeToUtf8Bytes(new Map {World=world,Carried=true});
+                        return Nobody(save);
                     }
                     // A newer pair is being published at this instant. Read both again.
                     catch (Exception e) when (e is IOException or UnauthorizedAccessException && attempt<20) { Thread.Sleep(10); }

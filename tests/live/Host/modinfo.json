@@ -1,0 +1,8 @@
+{
+  "type": "code",
+  "modid": "villagetesthost",
+  "name": "Village test host",
+  "version": "0.1.0",
+  "side": "Server",
+  "dependencies": { "game": "1.22.0" }
+}

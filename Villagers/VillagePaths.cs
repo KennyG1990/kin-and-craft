@@ -49,7 +49,7 @@ namespace VillageSample
                 KeepPaths();
                 api.Logger.VerboseDebug("The paths of the village have {0} blocks. {1} doors have none.",paths.Count,net.Apart.Count);
             }
-            if (pathing!=null || lastMapLook<0 || looking!=null || Read() is not { } v || api.World.PlayerByUid(v.Owner) is not IServerPlayer) return;
+            if (pathing!=null || lastMapLook<0 || looking!=null || Read() is not { } v || Rights(v)==null) return;
             var planned=(v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Done && !b.Room).Select(Standing).ToArray();
             var ends=PathEnds(v,planned);
             string now=string.Join(" ",ends.Select(c=>$"{c.X},{c.Y},{c.Z}"));

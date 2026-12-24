@@ -286,8 +286,8 @@ namespace VillageSample
             if (left.Length==0) return left;
             int stage=left.Min(p=>p.Stage);
             var next=left.Where(p=>p.Stage==stage).ToArray();
-            left=next.Where(p=>Around(p.At).Any(c=>!fill(c).Open)).ToArray();
-            if (left.Length==0) left=next.Where(p=>Material.Roof(p.Role) && Slope(p.At).Any(c=>!fill(c).Open)).ToArray();
+            left=next.Where(p=>Around(p.At).Any(c=>!fill(c).Free)).ToArray();
+            if (left.Length==0) left=next.Where(p=>Material.Roof(p.Role) && Slope(p.At).Any(c=>!fill(c).Free)).ToArray();
             if (left.Length==0) return left;
             int low=left.Min(p=>p.At.Y); // What hangs down from something higher has to wait for it.
             return left.Where(p=>p.At.Y==low);
@@ -301,7 +301,7 @@ namespace VillageSample
         {
             var ready=Ready(missing).ToList();
             var ground=new Ground(fill);
-            foreach (var (cell,_) in ways(fill,Array.Empty<Piece>(),me).Everywhere().OrderBy(n=>n.Value).ThenBy(n=>n.Key.X).ThenBy(n=>n.Key.Z))
+            foreach (var cell in ways(fill,Array.Empty<Piece>(),me).Nearest())
             {
                 float feet=ground.Feet(cell);
                 if (float.IsNaN(feet)) continue;
@@ -339,7 +339,7 @@ namespace VillageSample
                 float t=n/(float)steps;
                 var at=new Cell((int)MathF.Floor(a.X+(b.X-a.X)*t),(int)MathF.Floor(a.Y+(b.Y-a.Y)*t),(int)MathF.Floor(a.Z+(b.Z-a.Z)*t));
                 if (at==goal) return true;
-                if (!fill(at).Open) return false;
+                if (!fill(at).Free) return false;
             }
             return true;
         }

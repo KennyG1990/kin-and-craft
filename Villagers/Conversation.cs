@@ -36,21 +36,22 @@ namespace VillageSample
             api.Event.LeaveWorld += Dispose;
         }
 
-        bool Local => !closed && api.IsSinglePlayer && !api.OpenedToLan;
+        // Only where nobody else plays. There a language model may answer, and it hears what the villagers know.
+        internal bool Alone => !closed && api.IsSinglePlayer && !api.OpenedToLan;
 
         void Start()
         {
-            if (chat != null || !Local) return;
+            if (chat != null || closed) return;
             listener = api.Event.RegisterGameTickListener(_ => Tick(), 250);
             Tick();
         }
 
-        internal bool Enabled => Local && player != null;
+        internal bool Enabled => Alone && player != null;
         internal bool Pending => speaker != null;
 
         internal void Enable(bool on)
         {
-            if (on && Local && player == null)
+            if (on && Alone && player == null)
             {
                 player = new Player2();
                 check = player.Heartbeat(Environment.TickCount64);
@@ -72,18 +73,18 @@ namespace VillageSample
 
         string Status()
         {
-            if (!Local) return "Player2 disabled outside private single-player worlds.";
+            if (!Alone) return "Player2 disabled outside private single-player worlds.";
             if (player == null) return "Player2 off. Use .villagechat for options. Enabling may send questions and character context to a cloud model.";
             if (check != null) return "Player2 connecting.";
             return $"Player2 {(player.Ready ? "ready" : "offline")}. Heartbeats {player.Heartbeats}. " +
-                (!Society.Installed ? "Society Sim unavailable. Set VILLAGE_SOCIETY_HOME before starting." :
+                (!Society.Installed ? "The simulation of the villagers is missing on this computer." :
                  speaker != null ? "Waiting for a reply." : $"Society Sim. {retrieval} Look at a resident and use .villagetalk @ followed by your question.");
         }
 
         internal bool Nearby(Resident r)
         {
             var here = api.World.Player?.Entity?.Pos;
-            return Local && here != null && api.World.Player.Entity.Alive && r.Alive && r.Pos.Dimension == here.Dimension &&
+            return !closed && here != null && api.World.Player.Entity.Alive && r.Alive && r.Pos.Dimension == here.Dimension &&
                 r.Pos.SquareDistanceTo(here) <= 144;
         }
 
@@ -94,8 +95,7 @@ namespace VillageSample
             return now != null && now.Work.SequenceEqual(facts.Work) && (now with { Work = facts.Work }) == facts;
         }
 
-        // Agreements are made in single player only, for now. The rest of the window works everywhere.
-        internal void Open(Resident person) => VillagerWindow.Show(api, person, chat == null ? null : who => chat.Terms(who), chat == null ? null : chat.OwnWords);
+        internal void Open(Resident person) => VillagerWindow.Show(api, person, chat == null ? null : who => chat.Terms(who), chat == null || !Alone ? null : chat.OwnWords);
 
         // From the list of the village.
         internal void About(Resident person) => VillagerWindow.Show(api, person, null, null, true);
@@ -113,7 +113,7 @@ namespace VillageSample
 
         TextCommandResult Talk(string name, string question)
         {
-            if (!Local || player == null || check != null || !player.Ready || speaker != null || !Society.Installed)
+            if (!Alone || player == null || check != null || !player.Ready || speaker != null || !Society.Installed)
                 return TextCommandResult.Error(Status());
             if (string.IsNullOrWhiteSpace(question) || question.Length > 240 || question.Any(char.IsControl))
                 return TextCommandResult.Error("Ask one short question of up to 240 characters.");
@@ -178,7 +178,7 @@ namespace VillageSample
         // feed model output back into TriggerChatMessage or the server command parser.
         void Tick()
         {
-            if (!Local) { Dispose(); return; }
+            if (!Alone && player != null) Enable(false); // Somebody else can join now.
             if (chat == null)
             {
                 Enable(false);

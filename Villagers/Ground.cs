@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
@@ -18,13 +19,28 @@ namespace VillageSample
                 block.GetCollisionBoxes(map,p) is not {Length: >0};
         }
 
-        // A clear cell with a floor. Someone can work there on what stands beside it.
-        internal static bool Footing(IBlockAccessor map,BlockPos p) => map.GetChunkAtBlockPos(p)!=null && Open(map,p) &&
-            Open(map,p.UpCopy()) && map.GetBlock(p.DownCopy()).SideSolid[BlockFacing.UP.Index];
+        // A clear cell with a floor. Someone can work there on what stands beside it. The same rule as Ground.Clear, so that
+        // whoever finds a place there can also use it.
+        internal static bool Footing(IBlockAccessor map,BlockPos p)
+        {
+            if (map.GetChunkAtBlockPos(p)==null) return false;
+            var fill=FillOf(map,p.dimension);
+            return fill(new(p.X,p.Y,p.Z)).Free && fill(new(p.X,p.Y+1,p.Z)).Open && fill(new(p.X,p.Y-1,p.Z)).Top==1;
+        }
         bool Footing(BlockPos p) => Footing(World.BlockAccessor,p);
 
         // An empty cell with a floor, to put something in.
-        bool Vacant(BlockPos p) => Footing(p) && World.BlockAccessor.GetBlock(p).Id==0;
+        bool Vacant(BlockPos p) => Footing(p) && Empty(World.BlockAccessor.GetBlock(p));
+
+        // #264. Grass, flowers and snow grow or fall anywhere. Whoever works there pulls them out first, as a player would.
+        internal static bool Weed(Block block) => block is {Id: >0,EntityClass: null,BlockMaterial: EnumBlockMaterial.Plant or EnumBlockMaterial.Snow} && block.Replaceable>=6000;
+        internal static bool Empty(Block block) => block.Id==0 || Weed(block);
+        internal static bool MayWeed(IWorldAccessor world,BlockPos p,IPlayer owner) => world.Claims.TestAccess(owner,p,EnumBlockAccessFlags.BuildOrBreak)==EnumWorldAccessResponse.Granted;
+        void PullWeeds(IEnumerable<BlockPos> cells,IPlayer owner)
+        {
+            foreach (var p in cells)
+                if (Weed(World.BlockAccessor.GetBlock(p)) && MayWeed(World,p,owner)) World.BlockAccessor.SetBlock(0,p);
+        }
 
         // Reads the blocks for Ground. The same for everyone, and valid for as long as nothing changes.
         static Ground GroundOf(IBlockAccessor map,int dimension) => new(FillOf(map,dimension));
@@ -68,16 +84,20 @@ namespace VillageSample
             int Rough(Cell c) => rough==0 || paths.ContainsKey((c.X,c.Z)) ? 0 : rough;
             bool Inside(Cell c) => centre!=null ? SettlementLogic.InBounds(centre,from.dimension,c.X,c.Y,c.Z) :
                 c.X>=west && c.X<=east && c.Z>=north && c.Z<=south;
+            var links=new List<Ways.Link>(4); // The same one for every cell.
+            [MethodImpl(MethodImplOptions.AggressiveOptimization)]
             IEnumerable<Ways.Link> Links(Cell c)
             {
+                links.Clear();
+                float here=c==start ? level : ground.Feet(c);
                 foreach (var dir in BlockFacing.HORIZONTALS)
                 {
                     var side=new Cell(c.X+dir.Normali.X,c.Y,c.Z+dir.Normali.Z);
                     if (!Inside(side)) continue;
-                    float here=c==start ? level : ground.Feet(c);
-                    if (ground.Step(c,here,dir.Normali.X,dir.Normali.Z) is { } next) yield return new(next,1,null,Rough(next));
-                    else if (Gate(ground,c,here,dir,owner) is { } gate) yield return new(At(gate.Exit),2,At(gate.At));
+                    if (ground.Step(c,here,dir.Normali.X,dir.Normali.Z) is { } next) links.Add(new(next,1,null,Rough(next)));
+                    else if (Gate(ground,c,here,dir,owner) is { } gate) links.Add(new(At(gate.Exit),2,At(gate.At)));
                 }
+                return links;
             }
             return (new(start,Links,limit),ground);
         }
@@ -121,8 +141,8 @@ namespace VillageSample
         Dictionary<BlockPos,int> SurveyFloor(IPlayer owner,Site centre)
         {
             // A corner of the village keeps the search inside, also for somebody who stands just outside.
-            return Look(owner,Pos.AsBlockPos,new[] {new BlockPos(centre.X,centre.Y,centre.Z,centre.Dimension)}).Ways.Everywhere()
-                .Select(c=>(At:At(c.Key),c.Value)).Where(c=>Footing(c.At)).ToDictionary(c=>c.At,c=>c.Value);
+            var (ways,ground)=Look(owner,Pos.AsBlockPos,new[] {new BlockPos(centre.X,centre.Y,centre.Z,centre.Dimension)});
+            return ways.Everywhere().Where(c=>ground.Clear(c.Key)).ToDictionary(c=>At(c.Key),c=>c.Value);
         }
 
         // The first door on the way to a place, or to one side of it, and how far the whole way is. Null without a way.

@@ -103,6 +103,11 @@ if (Option("--build",null) is { } wish)
 }
 
 // ---- Houses that villagers think of
+if (args.Contains("--thinking"))
+{
+    Homes.Time(shared,modules,styles,Say,int.Parse(Option("--thinking","40")),four);
+    return failed;
+}
 if (args.Contains("--homes"))
 {
     var homes=Homes.Try(shared,modules,styles,blocks,Say,Option("--homes","10"),four,File.ReadAllText(Path.Combine(folder,"..","villagerrooms.json")));

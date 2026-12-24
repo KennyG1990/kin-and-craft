@@ -18,7 +18,7 @@ namespace VillageSample
 
         bool CanPlant(Nursery n, IPlayer owner)
         {
-            if (n == null || !InTestWorld() || !Alive || (Assigned && !n.Source.Equals(Station)) ||
+            if (n == null || !InVillageWorld() || !Alive || (Assigned && !n.Source.Equals(Station)) ||
                 n.Source.dimension != n.Bed.dimension || n.Source.Y != n.Bed.Y ||
                 n.Source.Z != n.Bed.Z || n.Source.X != n.Bed.X + 2 ||
                 !ReferenceEquals(Storehouse(World,n.Source,owner),n.Slots) ||
@@ -53,7 +53,7 @@ namespace VillageSample
 
         internal string CheckSeedling(IPlayer owner, BlockPos target)
         {
-            if (!InTestWorld() || !Alive || Assigned || HasDelivery || Settling || target == null)
+            if (!InVillageWorld() || !Alive || Assigned || HasDelivery || Settling || target == null)
                 throw new InvalidOperationException("Worker or nursery target unavailable.");
             var map = World.BlockAccessor;
             if (map.GetChunkAtBlockPos(target) == null)
@@ -169,7 +169,7 @@ namespace VillageSample
         void SeedlingCheckTick(Execution a, IPlayer owner, float dt)
         {
             var c = seedlingCheck;
-            if (c == null || !InTestWorld() || !Alive || !c.Bed.Equals(Station) ||
+            if (c == null || !InVillageWorld() || !Alive || !c.Bed.Equals(Station) ||
                 !MayHandle(World, c.Bed, owner) || !MayHandle(World, c.Bed.DownCopy(), owner) ||
                 !MayHandle(World, c.Stand, owner) || !Footing(c.Stand) || !ClearSite(c.Stand, owner))
             {

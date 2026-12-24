@@ -131,10 +131,12 @@ namespace VillageTestSite
         static TextCommandResult Run(ICoreServerAPI api, string op)
         {
             string name = api.WorldManager.SaveGame.WorldName;
-            if (!name.StartsWith("vs-live-test-", StringComparison.Ordinal) ||
-                name != Environment.GetEnvironmentVariable("VSLIVE_TEST_WORLD") || api.World.AllOnlinePlayers.Length != 1)
+            // On a server that a trial started, whoever asks plays for the trial.
+            bool server = Environment.GetEnvironmentVariable("VILLAGE_TRIAL_SERVER") == "1";
+            if (!server && (!name.StartsWith("vs-live-test-", StringComparison.Ordinal) ||
+                name != Environment.GetEnvironmentVariable("VSLIVE_TEST_WORLD") || api.World.AllOnlinePlayers.Length != 1))
                 return TextCommandResult.Error("Only for a disposable test world.");
-            var player = api.World.AllOnlinePlayers[0];
+            var player = server ? api.World.AllOnlinePlayers.First(p => p.PlayerName == "Founder") : api.World.AllOnlinePlayers[0];
             if (op.StartsWith("traits:", StringComparison.Ordinal)) return Traits(api, op[7..]);
             if (op.StartsWith("energy:", StringComparison.Ordinal)) return Energy(api, int.Parse(op[7..]));
             if (op.StartsWith("village:", StringComparison.Ordinal)) return Village(api.World, int.Parse(op[8..]));
@@ -147,6 +149,7 @@ namespace VillageTestSite
             if (op == "paths") return Trodden.Tell(api);
             if (op.StartsWith("path:", StringComparison.Ordinal)) return Trodden.Lay(api, op[5..].Split(',').Select(int.Parse).ToArray());
             if (op.StartsWith("tread:", StringComparison.Ordinal)) return Trodden.Walk(api, player, int.Parse(op[6..]));
+            if (op.StartsWith("snow:", StringComparison.Ordinal)) return Hamlet.Snow(api.World, op[5..].Split(',').Select(int.Parse).ToArray());
             if (op.StartsWith("block:", StringComparison.Ordinal)) return Hamlet.Change(api.World, op[6..].Split(','));
             if (op.StartsWith("lock:", StringComparison.Ordinal) || op.StartsWith("unlock:", StringComparison.Ordinal))
             {
@@ -230,8 +233,10 @@ namespace VillageTestSite
             foreach (var (code, least, stack) in goods)
             {
                 if (least > 0 && box.Inventory.Where(s => s.Itemstack?.Collectible.Code.Path == code).Sum(s => s.StackSize) >= least) continue;
-                // The earth from under the floor makes room for what they need.
-                if ((box.Inventory.FirstOrDefault(s => s.Empty) ?? box.Inventory.FirstOrDefault(s => least > 0 && s.Itemstack.Collectible.Code.Path.StartsWith("soil"))) is not { } slot) continue;
+                // On top of what is left of it. The earth from under the floor makes room, and then what can be spared.
+                ItemSlot Has(params string[] codes) => box.Inventory.FirstOrDefault(s => least > 0 && s.Itemstack is { } there && codes.Any(c => there.Collectible.Code.Path.StartsWith(c)));
+                if ((box.Inventory.FirstOrDefault(s => least > 0 && s.Itemstack?.Collectible.Code.Path == code && s.StackSize < stack) ?? box.Inventory.FirstOrDefault(s => s.Empty) ??
+                    Has("soil") ?? (code.StartsWith("slantedroofing") ? Has("firewood", "drygrass") : null)) is not { } slot) continue;
                 var name = new AssetLocation("game", code);
                 if (((CollectibleObject)world.GetItem(name) ?? world.GetBlock(name)) is not { } what) return TextCommandResult.Error("The game has no " + code);
                 slot.Itemstack = new ItemStack(what, stack);

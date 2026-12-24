@@ -163,5 +163,12 @@ internal static class AgreementTests
         Reject(()=>saved.Release("other",t.Ticket),"unauthorized dismissal");
         var ended = saved.Release("owner",t.Ticket);
         check(!Allowed(ended) && !Allowed(Confirm(ended,yes)),"dismissal and stale replay");
+
+        // #256. A helper manages the village. The agreements stay with the founder.
+        var helped = Register.Decode(JsonSerializer.SerializeToUtf8Bytes(saved.Helped(new Helper[] {new("friend","Friend"),new("friend","Twice"),new("","Nobody"),null,new("other",null)})),v.World);
+        check(helped.Helpers.SequenceEqual(new[] {new Helper("friend","Friend")}) && helped.Managed("friend") && helped.Managed("owner") && !helped.Managed("other") && !helped.Managed(null),
+            "a helper is kept once, and unusable ones are left out");
+        check(Allowed(helped) && !helped.Allows("friend",t.Person,"mill",13,t.Ticket) && helped.Release("owner",t.Ticket).Managed("friend"),"a helper stays when an agreement ends");
+        check(helped.Helped(Array.Empty<Helper>()).Helpers==null && !JsonSerializer.Serialize(saved).Contains("Helpers") && !saved.Managed("friend"),"a village without helpers is saved as before");
     }
 }

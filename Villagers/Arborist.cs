@@ -139,11 +139,11 @@ namespace VillageSample
             {
                 var a = action;
                 var b = arboristBatch;
-                VerifyArborist(InTestWorld() && a != null && b != null && b.Ticket == Read("arboristOrder") &&
+                VerifyArborist(InVillageWorld() && a != null && b != null && b.Ticket == Read("arboristOrder") &&
                     a.Identity == Read("identity") && a.WorldId == World.SavegameIdentifier && Pos.Dimension == 0 &&
                     ReferenceEquals(World.GetEntityById(EntityId), this) && ReferenceEquals(b.Pack, Carrier().Inventory),
                     "Inspect interrupted arborist order");
-                var owner = World.PlayerByUid(a.Owner);
+                var owner = Founder.Beside(this,a.Owner);
                 VerifyArborist(HasPermit(Membership.For((ICoreServerAPI)Api)?.Permit(this, a.Owner, "arborist")),
                     "Arborist agreement ended");
                 if (a.Intent == null)
@@ -185,8 +185,8 @@ namespace VillageSample
                     }
                     return;
                 }
-                VerifyArborist(verb == b.Stage && Adjacent(a.Site) && Footing(Pos.AsBlockPos),
-                    "Check standing position at " + a.Intent.Target);
+                VerifyArborist(verb == b.Stage, "Unexpected step at " + a.Intent.Target);
+                if (Pushed(a, Adjacent(a.Site) && Footing(Pos.AsBlockPos), b)) return;
                 Pos.Yaw = (float)Math.Atan2(a.Site.X + .5 - Pos.X, a.Site.Z + .5 - Pos.Z);
                 if (a.Time - b.Last < .3f) return;
                 b.Last = a.Time;

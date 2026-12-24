@@ -8,7 +8,8 @@ using System.Threading.Tasks;
 namespace VillageSample
 {
     internal sealed record WorkSite(string Name,Site Position,int Steps,bool Access,bool Accepting);
-    internal sealed record WorkSurvey(Grant Grant,WorkSite[] Sites,double Hour,long Night,double WakeAt);
+    // Full says why the store takes nothing, for people to read.
+    internal sealed record WorkSurvey(Grant Grant,WorkSite[] Sites,double Hour,long Night,double WakeAt,string Full=null);
     internal sealed record Job(string Id,string Duty,string Procedure,string First,
         (string verb,string result,string site)[] Operations);
     internal sealed record Outcome(string State,int Energy,int Journeys);
@@ -57,11 +58,53 @@ namespace VillageSample
             static string Address(WorkSite place) => Address(place.Name,place.Position);
             static string Address(string name,Site at) => name+"/"+Alias(JsonSerializer.Serialize(at));
 
+            // The simulation takes 64 ways out of a place and 2048 places, and never forgets one. Somebody who fells trees
+            // comes to a new place every day. So everybody knows this many of each kind, and the next one takes the name of
+            // the one that they have not seen for the longest time.
+            const int Known=6;
+
+            // The name of a place in the simulation. Only for places that were arranged.
+            string Named(WorkSite place)
+            {
+                string own=Node(Address(place));
+                foreach (var (name,stands) in map.Moved) if (stands==own) return name;
+                return own;
+            }
+
+            async Task Arrange(WorkSurvey view,string here)
+            {
+                foreach (var place in view.Sites)
+                {
+                    string own=Node(Address(place)), name=Named(place);
+                    // Its own name can stand for another place by now.
+                    if (name==own && (!map.Sites.Contains(own) || map.Moved.ContainsKey(own)))
+                    {
+                        var alike=map.Sites.Where(s=>s.StartsWith(Node(place.Name+"/"),StringComparison.Ordinal)).ToArray();
+                        // A bed keeps what the simulation knows about its nights.
+                        if (place.Name!="bed" && alike.Length>=Known)
+                        {
+                            var used=view.Sites.Select(Named).Append(here).ToHashSet();
+                            name=alike.Where(s=>!used.Contains(s)).OrderBy(s=>map.Seen.GetValueOrDefault(s)).ThenBy(s=>s,StringComparer.Ordinal).First();
+                            foreach (var edge in map.Connections.Keys.Where(e=>e.StartsWith(name+">",StringComparison.Ordinal) || e.EndsWith(">"+name,StringComparison.Ordinal)).ToArray())
+                            {
+                                int to=edge.IndexOf('>');
+                                await Change("disconnect",edge[..to],edge[(to+1)..]);
+                                map.Connections.Remove(edge);
+                            }
+                            if (name==own) map.Moved.Remove(name); else map.Moved[name]=own;
+                        }
+                        else await Site(own);
+                    }
+                    map.Seen[name]=tick;
+                }
+            }
+
             async Task Observe(WorkSurvey view,string here)
             {
+                await Arrange(view,here);
                 // Earlier work may have gone to other places. A way through one of them could look shorter, but nobody
                 // knows now whether it is still there. The next work that needs it measures it again.
-                var used=view.Sites.Select(s=>here+">"+Node(Address(s))).ToHashSet();
+                var used=view.Sites.Select(s=>here+">"+Named(s)).ToHashSet();
                 foreach (var old in map.Connections.Keys.Where(e=>e.StartsWith(here+">",StringComparison.Ordinal) && !used.Contains(e) && !map.Closed.Contains(e)).ToArray())
                 {
                     await Change("disconnect",here,old[(here.Length+1)..]);
@@ -69,8 +112,7 @@ namespace VillageSample
                 }
                 foreach (var site in view.Sites)
                 {
-                    string id=Node(Address(site));
-                    await Site(id);
+                    string id=Named(site);
                     bool reachable=site.Access && site.Steps>=0;
                     if (id!=here)
                     {
@@ -139,7 +181,7 @@ namespace VillageSample
                 var bed=view.Sites.Single(s=>s.Name=="bed");
                 Require(bed.Position==view.Grant.Terms.Bed && view.WakeAt>view.Hour &&
                     view.Grant.Terms.Ends>view.WakeAt && bed.Access && bed.Steps>=0,"Bed or overnight rights unavailable.");
-                string site=Node(Address(bed));
+                string site=Named(bed);
                 // One target for each bed. A place has room for a limited number, and a bed is used for years.
                 string target="rest/"+Alias(site);
                 await EndRest();
@@ -181,7 +223,7 @@ namespace VillageSample
                         if (!(await c.Mind()).TryGetProperty("step",out var step)) { await c.Advance(c.tick+1); continue; }
                         bool rest=step.GetProperty("purpose").GetString()=="act";
                         Require(!step.TryGetProperty("work",out _) && (!rest || step.GetProperty("targetId").GetString()==p.Sleep),"Something else than sleep.");
-                        p.Pending=step.GetProperty("token").GetString();
+                        (p.Pending,p.Since)=(step.GetProperty("token").GetString(),c.map.Revision);
                         var done=await c.Settled(idle,new Step(c.actor,null,0,p.Pending,"bed",new Offer(rest ? "rest" : "walk","bed",rest ? 2 : 0,0),0,0),true,0,false);
                         if (rest) return done.Energy;
                         // Every receipt takes back what was reported about the place.
@@ -220,12 +262,12 @@ namespace VillageSample
                         p.Training==job.Duty && terms.Ticket==p.Grant && view.Grant.Current(view.Hour) &&
                         p.Pending==null,"No matching active grant or unresolved operation.");
                     var place=(await c.Mind()).GetProperty("place").GetString();
-                    string dest=c.Node(Address(view.Sites.Single(s=>s.Name=="store")));
+                    await c.Arrange(view,place);
+                    string dest=c.Named(view.Sites.Single(s=>s.Name=="store"));
                     string locations=Alias(string.Join("|",view.Sites.Select(Address).OrderBy(x=>x)));
                     if (p.Order==null)
                     {
                         Require(stage==job.First && p.Last!=job.Id,"Unexpected first stage or replay.");
-                        await c.Site(dest);
                         await c.cli.Call("defineProcedure",new {id=job.Procedure,version=1,
                             operations=job.Operations.Select(o=>new {id=o.verb,input=o.verb,output=o.result,
                                 duration=1,tool=o.site,effects=new[]{new {needId="energy",delta=-2}}})});
@@ -249,10 +291,10 @@ namespace VillageSample
                         if(m.TryGetProperty("step",out step)) break;
                         await c.Advance(c.tick+1);
                     }
-                    Require(step.ValueKind==JsonValueKind.Object,"No authorized action. Check route, needs and supplies.");
+                    Require(step.ValueKind==JsonValueKind.Object,stage=="deposit" && view.Full!=null ? view.Full : "No authorized action. Check route, needs and supplies.");
                     string purpose=step.GetProperty("purpose").GetString();
                     string targetId=step.GetProperty("destination").GetString();
-                    var target=view.Sites.Single(s=>c.Node(Address(s))==targetId);
+                    var target=view.Sites.Single(s=>c.Named(s)==targetId);
                     Require(target.Access && target.Steps>=0,"Stale route or closed station.");
                     string verb;
                     if (purpose is "seek" or "explore" or "return")
@@ -283,7 +325,7 @@ namespace VillageSample
                     }
                     string token=step.GetProperty("token").GetString();
                     Require(!string.IsNullOrWhiteSpace(token),"Missing operation token.");
-                    p.Pending=token;
+                    (p.Pending,p.Since)=(token,c.map.Revision);
                     return new Step(c.actor,job.Id,0,token,target.Name,new Offer(verb,target.Name,verb=="rest"?2:1,0),0,0);
                 });
 

@@ -45,6 +45,7 @@ namespace VillageSample
         {
             base.OnEntityLoaded();
             DrawTraits();
+            if (Api is Vintagestory.API.Server.ICoreServerAPI server) server.Event.EnqueueMainThreadTask(() => { if (Alive) Membership.For(server)?.OnlyOne(this); },"village-only-one");
             if (Api.Side != EnumAppSide.Server || Read("name") == "") return;
             Attributes.SetBool(Key + "named", true); // They keep the name from before #164.
             OwnName();

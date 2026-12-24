@@ -71,10 +71,9 @@ def schedule(root, guided, block=False):
     else:
         raise AssertionError("Did not reach end of day")
     print("reported" if guided else "unfamiliar", done, walks, flush=True)
-    expected = [("mill", 2), ("mill", 14), ("rest", 20 if guided else 21), ("mill", 26)]
-    if guided:
-        expected.insert(1, ("rest", 8))
-    assert not block and done == expected and walks[0][:2] == ("room", 6 if guided else 15)
+    # Somebody without directions looks for the place in time, and also rests in every window (society-sim #382).
+    assert not block and done == [("mill", 2), ("rest", 8 if guided else 9), ("mill", 14), ("rest", 20 if guided else 21), ("mill", 26)]
+    assert walks[0] == (("room", 6, "seek") if guided else ("room", 7, "explore"))
 
 
 def help_case(root, case):

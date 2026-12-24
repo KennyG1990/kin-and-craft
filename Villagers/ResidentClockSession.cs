@@ -34,12 +34,26 @@ namespace VillageSample
                 string Manifest => Path.Combine(root,"host.json");
                 string Pointer => Path.Combine(root,"latest.json");
 
+                // A computer that goes off in the middle leaves the old file or the new one, never half of one.
+                static void Replace(string path,string text)
+                {
+                    File.WriteAllText(path+".new",text);
+                    File.Move(path+".new",path,true);
+                }
+                static bool Whole(string path)
+                {
+                    try { using var _=JsonDocument.Parse(File.ReadAllBytes(path)); return true; }
+                    catch (Exception e) when (e is JsonException or FileNotFoundException) { return false; }
+                }
+
                 internal static async Task<Session> Start(string world,string root,CancellationToken cancel)
                 {
                     string manifest=Path.Combine(root,"host.json"), pointer=Path.Combine(root,"latest.json");
-                    var settings=JsonSerializer.Serialize(new { version=1,world,
-                        provides=new[]{"actorIds","opportunities","actionOutcomes","witnesses"},
-                        enable=new[]{"identity","behavior","memory"} });
+                    string[] provides={"actorIds","opportunities","actionOutcomes","witnesses"}, enable={"identity","behavior","memory"};
+                    // #273. The simulation takes 65536 changes of its map and 4096 orders, and keeps each of them for good
+                    // unless it may fold what is long over. So a village would come to an end after some weeks.
+                    var settings=JsonSerializer.Serialize(new { version=1,world,provides,enable,checkpointEncoding="br2",
+                        compaction=new {retainObservations=64,retainTransfers=64,retainUses=64,retainHabitatChanges=64,retainSettledOrders=64} });
                     // The engine locks its working file for as long as it is open. Keep that out of the save
                     // folder, which a player or tool may copy, move or replace between calls.
                     var working=Path.Combine(Home,"sessions");
@@ -61,7 +75,18 @@ namespace VillageSample
                     }
                     if (map?.Carried!=true) File.Delete(Path.Combine(root,Own));
                     // Its content follows from the world's name, so a lost one can be written again.
-                    if (fresh || !File.Exists(manifest)) File.WriteAllText(manifest,settings);
+                    if (fresh || !Whole(manifest)) Replace(manifest,settings);
+                    // From before #273. An older version of the mod cannot read what is written from now on, so keep the last
+                    // record that it could. Only the first one: whoever put it back can still have a newer save of the world.
+                    else if (map?.Digest is { } last && Name(last) && File.Exists(Path.Combine(root,last+".sim")) &&
+                        File.ReadAllText(manifest)==JsonSerializer.Serialize(new { version=1,world,provides,enable }))
+                    {
+                        var before=Path.Combine(root,"before-folding");
+                        Directory.CreateDirectory(before);
+                        if (!File.Exists(Path.Combine(before,"latest.json")))
+                            foreach (var file in new[] {last+".sim","host.json","latest.json"}) File.Copy(Path.Combine(root,file),Path.Combine(before,file),true);
+                        Replace(manifest,settings);
+                    }
                     Society engine=null;
                     try
                     {
@@ -74,9 +99,11 @@ namespace VillageSample
                         }
                         engine=new Society(manifest,slot,false,cancel);
                         Launches++;
-                        var hello=await engine.Read().ConfigureAwait(false);
+                        // It ends without a word when it cannot read a record. A newer version of it can write what an older one cannot read.
+                        var hello=await (fresh ? engine.Read() : engine.Read("The record of this village does not open. Perhaps a newer version of the mod wrote it. It stays as it is")).ConfigureAwait(false);
                         Require(hello.GetProperty("ready").GetBoolean() && hello.GetProperty("world").GetString()==world &&
                             hello.GetProperty("version").GetInt32()==1,"Wrong engine world.");
+                        Trouble=null;
                         return new Session { Engine=engine,Map=map,Published=fresh ? null : seen,root=root,slot=slot,settings=settings,
                             aside=Named(Path.Combine(root,Aside))?.Digest };
                     }

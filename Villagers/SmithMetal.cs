@@ -82,6 +82,7 @@ namespace VillageSample
         {
             var pit=(BlockEntityFirepit)b.Stations[1];
             var pack=b.Pack;
+            if (b.Part<2 && !Dry(a,pit.Pos,HoursOf(120))) return false;
             if (b.Part==0)
             {
                 VerifySmith(!pit.IsBurning && !pit.IsSmoldering && pit.Inventory.All(s=>s.Empty),"Need a cold empty hearth");
@@ -113,7 +114,7 @@ namespace VillageSample
             Write("activity",$"Smelting copper · {pit.InputStackTemp:0} C · hearth {pit.furnaceTemperature:0} C");
             if (pit.outputSlot.Empty)
             {
-                VerifySmith(pit.IsBurning || !pit.fuelSlot.Empty,"Hearth out of fuel");
+                FirepitBurns(a,pit,120,()=>UseTool(pack[3],"firestarter"));
                 return false;
             }
             VerifySmith(pit.outputSlot.Itemstack.Block is BlockSmeltedContainer,"Unexpected crucible output");
@@ -168,6 +169,8 @@ namespace VillageSample
         {
             var forge=(BlockEntityForge)b.Stations[3];
             var pack=b.Pack;
+            var anvil=b.Stations[4].Pos;
+            if (b.Part<2 && !(Dry(a,forge.Pos,HoursOf(150)) && Dry(a,anvil,HoursOf(150)))) return false; // Until the last blow, or the metal gets cold.
             if (b.Part==0)
             {
                 VerifySmith(!forge.IsBurning && forge.Inventory.All(s=>s.Empty) &&
@@ -187,7 +190,13 @@ namespace VillageSample
                 forge.TryIgnite();
                 b.Part++;
             }
-            VerifySmith(forge.IsBurning && ReferenceEquals(b.Metal,forge.WorkItemStack),"Check forge heat and stock");
+            VerifySmith((forge.IsBurning || forge.FuelLevel>0) && ReferenceEquals(b.Metal,forge.WorkItemStack),"Check forge heat and stock");
+            if (!Burns(a,forge.Pos,forge.IsBurning,HoursOf(150),()=>
+            {
+                UseTool(pack[3],"firestarter");
+                forge.TryIgnite();
+                Carrier().storeInv();
+            })) return false;
             float temp=b.Metal.Collectible.GetTemperature(World,b.Metal);
             Write("activity",$"Heating copper ingot · {temp:0} C");
             // Workability belongs to the metal. Leave heat for the walk without asking
@@ -200,6 +209,7 @@ namespace VillageSample
             // Copper cools below its working heat in half a game hour. Take it out at
             // nearly the full heat of the forge, so 38 blows fit in on a short day too.
             if (temp<Math.Min(740,forge.MaxTemperature-10)) return false;
+            if (!Dry(a,anvil,HoursOf(45))) return false; // It stays warm in the forge. On the anvil the rain would cool it.
             UseTool(pack[4],"tongs");
             TransferGoods(forge.WorkItemSlot,pack[2]);
             b.Metal=pack[2].Itemstack;

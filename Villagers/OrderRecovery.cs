@@ -100,7 +100,7 @@ namespace VillageSample
         // Why this villager cannot start an order in their trade now, or null.
         internal string CannotStart(string duty) =>
             OpenOrder!=null ? $"{GetName()} is still busy with an earlier order. {Read("activity")}" :
-            InTestWorld() && Duties.Training(Read("trade"))==duty && !Assigned && !Settling && !HasDelivery && Society.Installed &&
+            InVillageWorld() && Duties.Training(Read("trade"))==duty && !Assigned && !Settling && !HasDelivery && Society.Installed &&
             (Read(duty+"Order")=="" || (Read("job")=="done" && Read("result") is "deposit completed" or "order returned"))
                 ? null : Read("trade")+" unavailable";
 
@@ -118,6 +118,18 @@ namespace VillageSample
             a.Returning=false;
             a.Time=0;
             if (b!=null) b.Last=0;
+        }
+
+        // Somebody can push them away while they work. They go back and carry on with what is there.
+        bool Pushed(Execution a,bool there,TradeBatch b)
+        {
+            if (there) return false;
+            if (++a.Shoves>20) throw new InvalidOperationException("I cannot stand still at "+a.Intent.Target);
+            a.Returning=true;
+            a.Time=0;
+            a.Kindling=null;
+            b.Last=0;
+            return true;
         }
 
         // True while an unfinished order needs attention. Nothing else happens in that time.
@@ -188,8 +200,8 @@ namespace VillageSample
                 return;
             }
             var service=Membership.For((ICoreServerAPI)Api);
-            var owner=World.PlayerByUid(Attributes.GetString(Key+"owner"));
-            if (service==null || owner==null || !InTestWorld() || !Society.Installed ||
+            var owner=Founder.Beside(this,Attributes.GetString(Key+"owner"));
+            if (service==null || owner==null || !InVillageWorld() || !Society.Installed ||
                 note.Places.Values.Any(p=>World.BlockAccessor.GetChunkAtBlockPos(Block(p))==null))
             {
                 Write("activity","Waiting to go on with my order");

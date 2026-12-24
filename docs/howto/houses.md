@@ -111,4 +111,5 @@ and stops the builder. In the third one the builder thinks of a house for four a
 builder puts up a house from the library with rooms under the roof. Its drawing comes from `--drawings <folder>` instead
 of `--homes 3` below. Without the game, `dotnet run --project tests/modules -c Release --
 Villagers/assets/villagersample/config/villagermodules --homes 3` lets three villagers of every style think of houses
-for one to six people, and checks each of them.
+for one to six people, and checks each of them. With `--thinking 30`
+instead it measures how long they think: nobody may build more than 25 houses in their head before one works.

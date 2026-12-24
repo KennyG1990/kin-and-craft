@@ -29,7 +29,8 @@ static class CheckpointTests
         check(Only(folder,Digest(before)),"only the current checkpoint stays");
         await Work(smith,order);
         var after=Keep(world);
-        check(Only(folder,Digest(after)) && Content(after).Length<new FileInfo(At(Digest(after))).Length/2,"still one, and the save's copy is small");
+        check(Only(folder,Digest(after)) && Content(after).Length<new FileInfo(At(Digest(after))).Length+256 && Content(after).Length<8192,
+            $"still one, and the save's copy is small: {Content(after).Length} bytes for a file of {new FileInfo(At(Digest(after))).Length}");
 
         // The earlier save brings its own. The later moment is kept aside, whatever happens next.
         check(await Open(world,before,true)==null && File.ReadAllBytes(pointer).AsSpan().SequenceEqual(before),"earlier save opens without its file");

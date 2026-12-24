@@ -26,7 +26,7 @@ namespace VillageSample
         float? dawdle; // They do not all look for their way at once.
         bool ambientToBed;
 
-        // The owner of the village decides when somebody goes to bed. How long they sleep is up to them.
+        // Whoever manages the village decides when somebody goes to bed. How long they sleep is up to them.
         internal void AskBedtime(ICoreClientAPI api, double later) =>
             api.Network.SendEntityPacket(EntityId, BedtimePacket, BitConverter.GetBytes(later));
 
@@ -35,7 +35,7 @@ namespace VillageSample
             base.OnReceivedClientPacket(player, packetid, data);
             if (packetid != BedtimePacket || data?.Length != sizeof(double) || !Alive || Api is not ICoreServerAPI server) return;
             double later = BitConverter.ToDouble(data);
-            if (Math.Abs(later) is not (> 0 and <= 12) || Membership.For(server)?.Lodging(this)?.Terms.Owner != player.PlayerUID) return;
+            if (Math.Abs(later) is not (> 0 and <= 12) || Membership.For(server) is not { } village || village.Lodging(this) == null || !village.Manages(player)) return;
             Write("bedtime", Rest.At(Rest.Bedtime + later).Bedtime.ToString("R", CultureInfo.InvariantCulture));
             bedPause = 0;
             bedPatience = Soon;
@@ -127,6 +127,8 @@ namespace VillageSample
             nightCall = null;
             return false;
         }
+
+        bool InBed => MountedOn is BlockEntityBed;
 
         // True while they sleep.
         bool BedTime(float dt, Membership authority)

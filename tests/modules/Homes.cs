@@ -50,8 +50,8 @@ namespace VillageSample.Library
                     if (seen.Count<b.Modules.Count) bad.Add($"{which}: {b.Modules.Count-seen.Count} rooms are only reached through a bedroom");
                     // #237. A floor in every room and under every door, and of stone around the fire.
                     var laid=plan.Pieces.Where(p=>p.Floor).Select(p=>p.At).ToHashSet();
-                    int bare=plan.Floor.Count(c=>!laid.Contains(c with {Y=-1}) && !plan.Pieces.Any(p=>p.At==c && p.Role is "wall" or "window"));
-                    if (bare>0) bad.Add($"{which}: {bare} cells have no floor");
+                    var bare=plan.Floor.Where(c=>!laid.Contains(c with {Y=-1}) && !plan.Pieces.Any(p=>p.At==c && Material.Frame(p.Role))).ToArray();
+                    if (bare.Length>0) bad.Add($"{which}: no floor under {string.Join(", ",bare.Select(c=>$"{plan.Pieces.FirstOrDefault(p=>p.At==c)?.Role ?? "nothing"} at {c.X}, {c.Z}"))}");
                     foreach (var fire in plan.Pieces.Where(p=>p.Role=="firepit"))
                         if (plan.Pieces.Any(p=>p.Role=="woodfloor" && Math.Max(Math.Abs(p.At.X-fire.At.X),Math.Abs(p.At.Z-fire.At.Z))<2)) bad.Add($"{which}: boards beside the fire");
                     if (beds!=job.people) bad.Add($"{which}: {beds} beds");
@@ -74,6 +74,25 @@ namespace VillageSample.Library
             foreach (var g in shown.GroupBy(s=>s.People).OrderBy(g=>g.Key))
                 Console.WriteLine($"     {g.Key} people: {g.Select(s=>string.Join(' ',s.B.Modules.Select(m=>$"{m.M.Name}{m.X},{m.Z}"))).Distinct().Count()} different houses, {g.Min(s=>s.B.Parts.Count)} to {g.Max(s=>s.B.Parts.Count)} parts, half of them within {g.OrderBy(s=>s.Ms).ElementAt(g.Count()/2).Ms:0} ms, slowest {g.Max(s=>s.Ms):0} ms. Such as: {g.OrderBy(s=>s.Taste).First().I.Told}");
             return shown.OrderBy(s=>s.People).ThenBy(s=>s.Taste).GroupBy(s=>s.People).SelectMany(g=>g.DistinctBy(s=>string.Join(' ',s.B.Modules.Select(m=>m.M.Name))).Take(3)).Select(s=>{ s.B.Name=$"Home for {s.People}, villager {s.Taste}"; s.B.Group="thought"; return (s.B,s.C); }).ToList();
+        }
+
+        // How long somebody thinks who knows nothing yet about rooms side by side, as after each start of the game. Every villager
+        // builds a house in their head until one works. That takes nearly all the time, so it is what counts.
+        internal static void Time(Shared shared,IReadOnlyDictionary<string,Module> modules,Style[] styles,Action<bool,string,IEnumerable<string>> say,int count,ParallelOptions four)
+        {
+            var times=new ConcurrentBag<(double S,int Built,double In,string What)>();
+            Parallel.ForEach(from people in Enumerable.Range(1,6) from taste in Enumerable.Range(0,count) select (people,taste:taste*37%1000),four,job=>
+            {
+                var style=styles[job.taste%styles.Length]; int built=0; var inside=new Stopwatch(); var watch=Stopwatch.StartNew();
+                bool Can(Plan plan) { built++; inside.Start(); bool can=Builder.Can(plan); inside.Stop(); return can; }
+                var idea=new Architect(shared,modules,style,Material.Known,job.taste,Can,new()).Think(Wish.Home(job.people)).FirstOrDefault();
+                times.Add((watch.Elapsed.TotalSeconds,built,inside.Elapsed.TotalSeconds,$"{job.people} people, taste {job.taste}, {style.Name}{(idea==null ? ", no idea" : "")}"));
+            });
+            foreach (var t in times.OrderByDescending(t=>t.S).Take(12)) Console.WriteLine($"     {t.S:0.0} s, {t.Built} houses built in their head in {t.In:0.0} s: {t.What}");
+            var sorted=times.OrderBy(t=>t.S).ToArray();
+            // The time depends on the computer. The number of houses doesn't.
+            say(sorted.All(t=>t.Built<=25),$"{sorted.Length} villagers build {times.Max(t=>t.Built)} houses in their head at most. They think {sorted[sorted.Length/2].S:0.0} s in the middle and {sorted[^1].S:0.0} s at most",
+                sorted.Where(t=>t.Built>25).Select(t=>$"{t.What}: {t.Built} houses"));
         }
 
         // The chest never holds everything. They have to say what is missing, go on when it comes, and finish.
@@ -126,17 +145,23 @@ namespace VillageSample.Library
             // On open ground with a path through it, every house stands beside the path and its door looks there.
             var road=Enumerable.Range(-36,73).Select(x=>(X:x,Z:12+x/6)).ToArray(); var on=road.ToHashSet();
             double Way(double x,double z) => road.Min(p=>Math.Sqrt((p.X-x)*(p.X-x)+(p.Z-z)*(p.Z-z)));
-            var turned=new ConcurrentBag<string>();
+            var turned=new ConcurrentBag<string>(); var doors=new ConcurrentBag<(double Far,double Near)>();
             Parallel.ForEach(ideas,four,idea=>
             {
+                // The first place is right beside the path. Each other one is three blocks away from it, and can lie that much further back.
+                double most=4.5;
                 foreach (var p in Plots.Find(idea.Plan,(0,0),36,(x,z)=>on.Contains((x,z)) ? null : 0,Array.Empty<(int,int)>(),4,road))
                 {
                     var there=idea.Plan.Turned(p.Turn).Moved(p.Corner); var door=there.Front[1];
                     double far=Way(door.X,door.Z), middle=Way(p.Corner.X+there.Wide/2.0,p.Corner.Z+there.Deep/2.0);
-                    if (far>6 || far>=middle) turned.Add($"the door of a house at {p.Corner} is {far:0.0} from the path, and its middle {middle:0.0}");
+                    // A door in the corner between two wings is further away than they are.
+                    double near=there.Space.Min(c=>Way(c.X,c.Z));
+                    doors.Add((far,near));
+                    if (near>most || far>=middle) turned.Add($"the door of a house at {p.Corner} is {far:0.0} from the path, its middle {middle:0.0} and its nearest part {near:0.0}");
+                    most=7.5;
                 }
             });
-            say(turned.IsEmpty,$"{ideas.Length} houses stand beside a path with their door to it",turned.OrderBy(t=>t));
+            say(turned.IsEmpty,$"{ideas.Length} houses stand beside a path with their door to it. The furthest door is {doors.Max().Far:0.0} away, in a house that begins at {doors.Max().Near:0.0}",turned.OrderBy(t=>t));
             say(bad.IsEmpty && none*5<=ideas.Length*3 && left*5<all,$"{all-left} of {all} places for {ideas.Length} houses on 3 kinds of ground each can really be built on. {none} times of {ideas.Length*3} there was none for this house",bad.OrderBy(b=>b));
         }
 

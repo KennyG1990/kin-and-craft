@@ -73,7 +73,7 @@ namespace VillageSample.Library
             this.built=built; this.shared=shared; this.style=style; this.can=can; this.taste=taste;
             assembler=new(shared,all);
             modules=all.Values.Where(m=>(m.Styles.Contains("all") || m.Styles.Contains(style.Name)) && m.Closed && m.Storey is "ground" or "any" && m.Roofs.Length>0 &&
-                !m.Ports.Any(p=>p.Must) && m.Parts.Concat(m.Below).All(p=>can(p.Role))).OrderBy(m=>m.Name,StringComparer.Ordinal).ToArray();
+                !m.Ports.Any(p=>p.Must) && m.Below.Length==0 && m.Parts.All(p=>can(p.Role))).OrderBy(m=>m.Name,StringComparer.Ordinal).ToArray();
         }
 
         // In an empty room they need space to walk. In a furnished one everything is there, and little that nobody asked for.
@@ -161,15 +161,35 @@ namespace VillageSample.Library
                 }
                 halves.AddRange(now.Select(b=>(new Half(b,Cost(b,uses)-(uses.Length-1)*70*Like("rooms")),uses)));
             }
-            foreach (var (h,uses) in halves.OrderBy(h=>h.H.Cost))
+            // #261. What failed once mostly fails again. A room with a big one along its side and others at both ends has a roof
+            // that nobody gets to, wherever the others are. So the next idea is one with the least of what they got stuck with.
+            var failed=new Dictionary<string,int>();
+            IEnumerable<(Half H,Use[] Uses)> Varied()
+            {
+                var left=halves.OrderBy(h=>h.H.Cost).Select(h=>(One:h,Signs:Signs(h.H.B).ToArray())).ToList();
+                while (left.Count>0)
+                {
+                    var next=left.MinBy(h=>h.Signs.Sum(s=>failed.GetValueOrDefault(s)));
+                    left.Remove(next);
+                    yield return next.One;
+                }
+            }
+            foreach (var (h,uses) in Varied())
             {
                 if (Hopeless(h.B)) continue;
                 if (Outs(h.B,uses).OrderBy(o=>Like("out"+o.P.Side)).Select(o=>Finish(h,uses,o.At,o.P.Mark)).FirstOrDefault(i=>i!=null) is not { } idea) continue;
                 if (built(idea.Plan)) { yield return idea; continue; }
+                foreach (string sign in Signs(h.B)) failed[sign]=failed.GetValueOrDefault(sign)+1;
                 // Which two rooms are to blame? They remember that, and do not try them side by side again.
                 foreach (var (key,two) in Pairs(h.B)) if (!pairs.ContainsKey(key)) pairs[key]=Possible(two);
             }
         }
+
+        // Which rooms it has, and which ones are beside each room that joins two and more.
+        static IEnumerable<string> Signs(Building b) => Enumerable.Range(0,b.Modules.Count)
+            .Select(i=>(M:b.Modules[i].M.Name,At:b.Joins.Where(j=>j.B>=0 && (j.A==i || j.B==i)).Select(j=>j.A==i ? j.B : j.A).ToArray()))
+            .Where(r=>r.At.Length>1).SelectMany(r=>r.At.Select(a=>$"{r.M}/{b.Modules[a].M.Name}"))
+            .Append(string.Join(' ',b.Modules.Select(p=>p.M.Name).OrderBy(n=>n,StringComparer.Ordinal)));
 
         // Every two rooms that are joined, by themselves.
         readonly System.Collections.Concurrent.ConcurrentDictionary<string,bool> pairs;

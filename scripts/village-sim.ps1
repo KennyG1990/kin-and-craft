@@ -1,12 +1,12 @@
 # Dot-source in the shell that will start the editor. No installed files or user settings.
 param([Parameter(Mandatory)][string]$Source, [Parameter(Mandatory)][string]$Output, [switch]$Semantic)
-$simRevision = 'ec3123d6bb647ac5e502c299de4a0d0da0f45eb6'
+$simRevision = 'de41d9305c0453d73891d608e55a63be229f70d6'
 $simPath = (Resolve-Path -LiteralPath $Source -ErrorAction Stop).Path
 $simDest = [IO.Path]::GetFullPath($Output, $PWD.Path)
 if ((git -C $simPath rev-parse HEAD) -ne $simRevision -or
     (git -C $simPath status --porcelain) -or $LASTEXITCODE) { throw 'Expected the reviewed, clean Society Sim revision.' }
 if (Test-Path -LiteralPath $simDest) { throw 'Choose a fresh output directory.' }
-dotnet publish "$simPath/src/SocietySim.Cli/SocietySim.Cli.csproj" -c Release --no-self-contained --artifacts-path "$simDest/build" -o "$simDest/engine" -p:NuGetAudit=false -v quiet
+dotnet publish "$simPath/src/SocietySim.Cli/SocietySim.Cli.csproj" -c Release --no-self-contained --artifacts-path "$simDest/build" -o "$simDest/engine" -p:NuGetAudit=false "-p:PathMap=$simPath=society-sim%2C$simDest=society-sim" -v quiet
 if ($LASTEXITCODE -or !(Test-Path -LiteralPath "$simDest/engine/SocietySim.Cli.exe")) { throw 'Society Sim build failed.' }
 $catalog = & "$simDest/engine/SocietySim.Cli.exe" modules | ConvertFrom-Json
 $behavior = @($catalog.modules | Where-Object Id -eq 'behavior')

@@ -6,9 +6,9 @@ order. Neither owes you a shift just because you found them.
 
 [Project board](https://github.com/users/KennyG1990/projects/66) · [Milestones](https://github.com/KennyG1990/vs-villagers/issues/1) · [Editor](https://github.com/KennyG1990/vs-live) · [Society Sim](https://github.com/KennyG1990/society-sim) · [Glossary](GLOSSARY.md)
 
-**Private development build.** Tested in isolated Windows single-player worlds with Vintage
-Story 1.22.7. There is no supported release for existing saves or multiplayer. Keep the
-internal ID `villagersample` intact when testing a previous fixture.
+**Private development build.** Tested on Windows with Vintage Story 1.22.7, in single-player worlds and
+[on a dedicated server](docs/howto/server.md). It runs in every world, but there is no release yet: keep a copy
+of your save. Keep the internal ID `villagersample` intact when testing a previous fixture.
 
 ## What you can try
 
@@ -21,6 +21,7 @@ internal ID `villagersample` intact when testing a previous fixture.
 | Smith | [Bera in Oak](docs/howto/smith.md) collected supplies, smelted copper, cast an ingot, worked the hot metal on the anvil, fitted a handle and stored a usable hammer. | Sourcing raw inputs, and work in normal worlds |
 | Trades | [Populated trial](docs/howto/trade-village.md) with two flour deliveries, an oak planted from seed, one linen from flax and 12 boards from an oak log with one point of saw wear | Tree survival, complete workshop equipment and [remaining orders](https://github.com/KennyG1990/vs-villagers/issues/38) |
 | Builder | [Thea](docs/howto/houses.md) put up a small stone house with a thatched roof from a plan, went on after the game was closed, and asked for the door that was missing. | Other plans, uneven ground in normal worlds, and houses that the village needs by itself |
+| Playing together | [On a dedicated server](docs/howto/server.md) a village belongs to its founder and the helpers they choose. A house was finished while the founder was away, and the server was stopped and killed on the way. Nobody was lost, not even when the world was opened once without the mod. | Players who really join from another computer, and Linux |
 | Living here | You found a village and hire people by [talking to them](docs/howto/talking.md). They can [stay for good](docs/howto/village-agreement.md) and [choose their own work](docs/howto/own-work.md). Seven of them found work without an order, and stopped when there was enough. They [fetch what they need](docs/howto/shared-goods.md) from each other, and the wood cutter splits firewood for the village. | Clay, grain and ore that they find themselves, and a village that nobody looks after |
 
 These are development observations from the [editor trials](https://github.com/KennyG1990/vs-live/issues/270).
@@ -43,7 +44,7 @@ board decisions and the agreement guide for permissions.
 ## Development setup
 
 Use PowerShell, Git, the .NET 10 SDK and a separate clean checkout of
-[Society Sim at the pinned revision](https://github.com/KennyG1990/society-sim/tree/ec3123d6bb647ac5e502c299de4a0d0da0f45eb6).
+[Society Sim at the pinned revision](https://github.com/KennyG1990/society-sim/tree/de41d9305c0453d73891d608e55a63be229f70d6).
 Start at this repository's root. The helper checks the revision and requires a fresh output path.
 
 ```powershell
@@ -94,9 +95,9 @@ Without an open editor, a trial opens one for itself and closes it again. Report
 folder, so the worlds stay there. The older `tests/in_game_*.py` trials still use the editor's source
 checkout. Move each one to `tests/live` when its trade is next worked on.
 
-To try things by hand, use a disposable world whose name exactly matches `VSLIVE_TEST_WORLD` and begins
-with `vs-live-test-`. Open a scratch copy of [Villagers](Villagers) containing `modinfo.json`.
-Keep the repository itself outside the game's Mods directory.
+To try things by hand, make the file for the `Mods` folder with `python scripts/package.py ./run/local-01/engine`, and
+use a world that you can lose. Keep the repository itself outside the game's Mods directory. The
+[server guide](docs/howto/server.md) says how to play with others.
 
 Spawn `villagersample:resident-orin` and `villagersample:resident-nell` from the Outliner.
 Provide a bed, an accessible manual quern and grain. Follow the [agreement walkthrough](docs/howto/village-agreement.md)

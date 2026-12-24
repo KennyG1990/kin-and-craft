@@ -25,7 +25,7 @@ namespace VillageSample
         internal TextCommandResult StartWorkshop(BlockPos site, IPlayer owner)
         {
             var slots = Basket(World, site, owner);
-            if (!InTestWorld() || Settling || Assigned || slots == null ||
+            if (!InVillageWorld() || Settling || Assigned || slots == null ||
                 (SoilRecipe(slots, owner) == null && !Packed(slots)))
                 return TextCommandResult.Error("Need six soil in slot 2 and empty slot 3, or prepared packed dirt.");
             if (!ClearSite(site.WestCopy(), owner)) return TextCommandResult.Error("Cell west of basket is not available.");

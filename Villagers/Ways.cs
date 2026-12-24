@@ -1,10 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace VillageSample
 {
-    internal readonly record struct Cell(int X,int Y,int Z);
+    internal readonly record struct Cell(int X,int Y,int Z)
+    {
+        // A search asks for thousands of them.
+        public bool Equals(Cell c) => X==c.X && Z==c.Z && Y==c.Y;
+        public override int GetHashCode() => X*73856093 ^ Z*19349663 ^ Y*83492791;
+    }
 
     // #156. The shortest ways from one cell. It knows nothing about blocks. The links of a cell say where someone
     // can go from there, and every way can be walked in both directions. Valid for as long as nothing changes.
@@ -19,7 +26,7 @@ namespace VillageSample
         readonly System.Func<Cell,IEnumerable<Link>> links;
         readonly int limit;
         readonly Dictionary<Cell,Link[]> known=new();
-        HashSet<Cell> all; // Everything that can be reached, once a search has been everywhere.
+        ICollection<Cell> all; // Everything that can be reached, once a search has been everywhere.
 
         internal Ways(Cell start,System.Func<Cell,IEnumerable<Link>> links,int limit)
         {
@@ -33,20 +40,31 @@ namespace VillageSample
 
         Link[] From(Cell c) => known.TryGetValue(c,out var there) ? there : known[c]=links(c).ToArray();
 
+        struct Mark { internal int Cost,Whole; internal Cell From; internal Cell? Door; internal bool Done; }
+
         // From the start up to and including the nearest of these cells, or null.
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         internal IReadOnlyList<Stop> To(params Cell[] goals)
         {
             if (goals.Length==0 || all!=null && !goals.Any(all.Contains)) return null;
-            int Left(Cell c) => goals.Min(g=>Math.Abs(g.X-c.X)+Math.Abs(g.Z-c.Z));
-            var best=new Dictionary<Cell,(int Cost,Cell From,Cell? Door,int Whole)> { [start]=(0,start,null,0) };
-            var done=new HashSet<Cell>();
+            var best=new Dictionary<Cell,Mark> { [start]=new() {From=start} };
+            int done=0;
             // Of equal ways it follows the one that is furthest along, or it would try them all.
-            var queue=new PriorityQueue<Cell,(int Whole,int Left)>();
-            queue.Enqueue(start,(10*Left(start),Left(start)));
+            var queue=new PriorityQueue<Cell,long>();
+            long Rank(Cell c,int whole)
+            {
+                int left=int.MaxValue;
+                foreach (var g in goals) left=Math.Min(left,Math.Abs(g.X-c.X)+Math.Abs(g.Z-c.Z));
+                return (whole+10L*left)<<32 | (uint)left;
+            }
+            queue.Enqueue(start,Rank(start,0));
             while (queue.TryDequeue(out var cell,out _))
             {
-                if (!done.Add(cell)) continue;
-                if (goals.Contains(cell))
+                ref var here=ref CollectionsMarshal.GetValueRefOrNullRef(best,cell);
+                if (here.Done) continue;
+                here.Done=true;
+                var (cost,whole)=(here.Cost,here.Whole);
+                if (Array.IndexOf(goals,cell)>=0)
                 {
                     var way=new List<Stop>();
                     for (var at=cell;;at=best[at].From)
@@ -57,39 +75,75 @@ namespace VillageSample
                     way.Reverse();
                     return way;
                 }
-                if (done.Count>=limit) return null;
+                if (++done>=limit) return null;
                 foreach (var link in From(cell))
                 {
-                    int whole=best[cell].Whole+10*link.Cost+link.Rough;
-                    if (best.TryGetValue(link.To,out var old) && old.Whole<=whole) continue;
-                    best[link.To]=(best[cell].Cost+link.Cost,cell,link.Door,whole);
-                    queue.Enqueue(link.To,(whole+10*Left(link.To),Left(link.To)));
+                    int next=whole+10*link.Cost+link.Rough;
+                    ref var old=ref CollectionsMarshal.GetValueRefOrAddDefault(best,link.To,out bool seen);
+                    if (seen && old.Whole<=next) continue;
+                    old=new() {Cost=cost+link.Cost,Whole=next,From=cell,Door=link.Door};
+                    queue.Enqueue(link.To,Rank(link.To,next));
                 }
             }
-            all=done;
+            all=best.Keys;
             return null;
         }
 
         // How far every cell is that can be reached.
         internal Dictionary<Cell,int> Everywhere()
         {
-            var best=new Dictionary<Cell,int> { [start]=0 };
-            var done=new HashSet<Cell>();
-            var queue=new PriorityQueue<Cell,int>();
-            queue.Enqueue(start,0);
-            while (done.Count<limit && queue.TryDequeue(out var cell,out _))
+            var search=new Rounds(this);
+            while (search.Next()!=null) { }
+            return search.Best;
+        }
+
+        // The cells that can be reached, the nearest first, and of equal ones always in the same order. It looks no further than asked.
+        internal IEnumerable<Cell> Nearest()
+        {
+            var search=new Rounds(this);
+            while (search.Next() is { } round)
+                foreach (var cell in round.OrderBy(c=>c.X).ThenBy(c=>c.Z)) yield return cell;
+        }
+
+        // #262. Step by step outwards. Every cell gets into the round of its distance, so nothing has to be sorted.
+        sealed class Rounds
+        {
+            readonly Ways ways;
+            readonly List<List<Cell>> rounds;
+            internal readonly Dictionary<Cell,int> Best;
+            int far, done;
+
+            internal Rounds(Ways ways)
             {
-                if (!done.Add(cell)) continue;
-                foreach (var link in From(cell))
-                {
-                    int cost=best[cell]+link.Cost;
-                    if (best.TryGetValue(link.To,out int old) && old<=cost) continue;
-                    best[link.To]=cost;
-                    queue.Enqueue(link.To,cost);
-                }
+                this.ways=ways;
+                Best=new() { [ways.start]=0 };
+                rounds=new() {new() {ways.start}};
             }
-            if (queue.Count==0) all=done;
-            return best;
+
+            // All cells that are one step further than the last ones, or null.
+            [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+            internal List<Cell> Next()
+            {
+                if (done>=ways.limit) return null;
+                if (far>=rounds.Count) { ways.all=Best.Keys; return null; }
+                var round=rounds[far];
+                round.RemoveAll(c=>Best[c]<far); // There was a shorter way.
+                foreach (var cell in round)
+                {
+                    if (done++>=ways.limit) break;
+                    foreach (var link in ways.known.TryGetValue(cell,out var there) ? there : ways.links(cell))
+                    {
+                        int cost=far+link.Cost;
+                        ref int old=ref CollectionsMarshal.GetValueRefOrAddDefault(Best,link.To,out bool seen);
+                        if (seen && old<=cost) continue;
+                        old=cost;
+                        while (rounds.Count<=cost) rounds.Add(new());
+                        rounds[cost].Add(link.To);
+                    }
+                }
+                rounds[far++]=null;
+                return round;
+            }
         }
 
         const int Straight=12; // On a longer straight they drift against a wall.
@@ -115,25 +169,42 @@ namespace VillageSample
 
     // What a cell holds. Open means that there is nothing to bump into. Top is how high in the cell someone
     // stands on it: 1 on a full block, 0.5 on a slab, and NaN where nobody can stand.
-    internal readonly record struct Fill(bool Open,float Top);
+    internal readonly record struct Fill(bool Open,float Top)
+    {
+        internal bool Free => Open || Top<=.25f; // #265. Nothing there, or only some snow.
+    }
 
     // Where someone can stand, and what they can step onto. The game's own search also climbs fences and chests.
     // This one doesn't, so a way that it finds can really be walked.
     internal sealed class Ground
     {
         const float Body=1.83f; // Two cells are enough for someone who stands up to .17 above a floor.
+        // #262. What was seen so far, in cubes of 8 x 8 x 8 cells. The last ones are at hand.
+        sealed record Cube(int X,int Y,int Z) { internal readonly Fill[] Cells=new Fill[512]; }
         readonly System.Func<Cell,Fill> fill;
-        readonly Dictionary<Cell,Fill> cells=new();
+        readonly Cube[] near=new Cube[32];
+        Dictionary<Cell,Cube> far;
 
         internal Ground(System.Func<Cell,Fill> fill) => this.fill=fill;
 
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)] // The first search of a day must not be the slowest one.
         Fill In(int x,int y,int z)
         {
-            var c=new Cell(x,y,z);
-            return cells.TryGetValue(c,out var here) ? here : cells[c]=fill(c);
+            int slot=x>>3&3 | (z>>3&3)<<2 | (y>>3&1)<<4, cell=x&7 | (z&7)<<3 | (y&7)<<6;
+            var cube=near[slot];
+            if (cube==null || cube.X!=x>>3 || cube.Z!=z>>3 || cube.Y!=y>>3) cube=Fetch(slot,x>>3,y>>3,z>>3);
+            var here=cube.Cells[cell];
+            return here.Open || here.Top!=0 ? here : cube.Cells[cell]=fill(new(x,y,z)); // Nothing is both closed and 0 high.
+        }
+
+        Cube Fetch(int slot,int x,int y,int z)
+        {
+            if (near[slot] is { } old) (far??=new())[new(old.X,old.Y,old.Z)]=old;
+            return near[slot]=far!=null && far.TryGetValue(new(x,y,z),out var cube) ? cube : new(x,y,z);
         }
 
         // The level of the feet of someone who stands in this cell, or NaN.
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         internal float Feet(Cell c)
         {
             var here=In(c.X,c.Y,c.Z);
@@ -141,10 +212,14 @@ namespace VillageSample
             return rise<1 && In(c.X,c.Y+1,c.Z).Open && (rise+Body<=2 || In(c.X,c.Y+2,c.Z).Open) ? c.Y+rise : float.NaN;
         }
 
+        // Two empty cells above a whole block, or one with snow. Someone can work there on what stands beside it.
+        internal bool Clear(Cell c) => In(c.X,c.Y,c.Z).Free && In(c.X,c.Y+1,c.Z).Open && In(c.X,c.Y-1,c.Z).Top==1;
+
         // The level of a door above this cell's floor, whatever is in the cell itself, or NaN.
         internal float Sill(Cell c) => c.Y-1+In(c.X,c.Y-1,c.Z).Top;
 
         // The cell that someone at this level gets to on one side, up to one block higher or lower.
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         internal Cell? Step(Cell c,float level,int x,int z)
         {
             for (int n=0;n<3;n++)

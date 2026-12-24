@@ -19,18 +19,19 @@ namespace VillageSample
             PactReply Says(string state, string said, string ticket = "", string spot = "") =>
                 new(request.Request, request.Person, state, said, ticket, said, spot);
             // Nobody else can keep them from their work.
-            if (!Shows(request) && (v == null || v.Owner == who.PlayerUID)) person.Listen();
-            if (v?.Owner == who.PlayerUID) v = Tidy(v);
+            bool mine = Manages(v,who);
+            if (!Shows(request) && (v == null || mine)) person.Listen(who.PlayerUID);
+            if (mine) v = Tidy(v);
             var here = v?.Active(request.Person, Hour);
             string trade = person.Read("trade");
-            var replies = dayActive ? Array.Empty<string>() : TalkReplies.For(trade, person.InTestWorld(), v != null, v?.Owner == who.PlayerUID, here?.Terms.Duty,
+            var replies = dayActive ? Array.Empty<string>() : TalkReplies.For(trade, person.InVillageWorld(), v != null || !Settings.MayFound(who), mine, here?.Terms.Duty,
                 v?.History.Any(g => g.Terms.Person == request.Person && g.AwaitingReceipt && !g.Released) == true, here != null && Unfinished(v, request.Person) != null).ToArray();
             if (request.Action == "replies") return Says("replies", string.Join(" ", replies));
 
             if (request.Action == "otherbed")
             {
                 Require(pending is { } now && ReferenceEquals(now.Person, person) && now.Offer.Ticket == request.Ticket &&
-                    now.Decision.IsCompleted && now.Offer.Owner == who.PlayerUID && (v == null) == (now.Draft != null), "I do not know what you mean.");
+                    now.Decision.IsCompleted && (mine || now.Offer.Owner == who.PlayerUID) && (v == null) == (now.Draft != null), "I do not know what you mean.");
                 passed.Add(pending.Offer.Bed);
                 var other = FreeBed(v ?? pending.Draft, who, false);
                 Require(other != null, "I see no other free bed here.");

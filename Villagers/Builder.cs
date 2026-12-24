@@ -144,11 +144,11 @@ namespace VillageSample
             {
                 var a=action;
                 var b=builderBatch;
-                VerifyCook(InTestWorld() && a!=null && b!=null && b.Ticket==Read(b.Duty+"Order") && a.Identity==Read("identity") &&
+                VerifyCook(InVillageWorld() && a!=null && b!=null && b.Ticket==Read(b.Duty+"Order") && a.Identity==Read("identity") &&
                     a.WorldId==World.SavegameIdentifier && ReferenceEquals(World.GetEntityById(EntityId),this) && ReferenceEquals(b.Pack,Carrier().Inventory),
                     "Inspect interrupted building order");
                 var service=Membership.For((ICoreServerAPI)Api);
-                var owner=World.PlayerByUid(a.Owner);
+                var owner=Founder.Beside(this,a.Owner);
                 VerifyCook(HasPermit(service?.Permit(this,a.Owner,b.Duty)),"Building agreement ended");
                 if (a.Intent==null)
                 {
@@ -295,7 +295,7 @@ namespace VillageSample
             b.Since+=dt;
             if (b.Move is not { } move)
             {
-                if (b.Exit==null) Weed(plan,house.At.Dimension);
+                if (b.Exit==null) PullWeeds(plan,house.At.Dimension);
                 b.Exit??=At(b.Trade==null ? Pos.AsBlockPos : b.SitePos);
                 var missing=Missing(World,house,plan);
                 var work=new Construction(FillOf(World.BlockAccessor,house.At.Dimension),(fill,more,from)=>SiteWays(plan,fill,more,from,(float)Pos.Y,
@@ -391,11 +391,12 @@ namespace VillageSample
         {
             if (b.Rethought==null)
             {
+                service.InSight(house.At.Dimension,plan.Pieces.Select(p=>p.At));
                 var fill=FillOf(World.GetLockFreeBlockAccessor(),house.At.Dimension);
                 var standing=plan.Pieces.Except(missing).ToArray();
                 var steps=Steps(World,house,plan);
                 var exit=b.Exit.Value;
-                var free=Clear(World,World.GetLockFreeBlockAccessor(),house.At,World.PlayerByUid(Attributes.GetString(Key+"owner")));
+                var free=Clear(World,World.GetLockFreeBlockAccessor(),house.At,Founder.Beside(this,Attributes.GetString(Key+"owner")));
                 b.Rethought=Task.Run(()=>
                 {
                     var mind=new Rehearsal(fill,(f,more,from)=>SiteWays(plan,f,more,from),free);
@@ -432,11 +433,11 @@ namespace VillageSample
         static string Doing(BuilderBatch b,Plan plan) => b.Clearing && b.Trade==null ? $"Clearing up at the {plan.Name}" : b.Trade==null ? $"Building the {plan.Name}" : $"Setting up my {plan.Name}";
 
         // Grass and flowers do not grow on inside the house.
-        void Weed(Plan plan,int dimension)
+        void PullWeeds(Plan plan,int dimension)
         {
             var map=World.BlockAccessor;
             foreach (var p in plan.Floor.SelectMany(c=>new[] {c,c with {Y=c.Y+1}}).Select(c=>new BlockPos(c.X,c.Y,c.Z,dimension)))
-                if (map.GetBlock(p) is {Id: >0,BlockMaterial: EnumBlockMaterial.Plant or EnumBlockMaterial.Snow} plant && plant.Replaceable>=6000) map.SetBlock(0,p);
+                if (map.GetBlock(p) is var plant && Weed(plant)) map.SetBlock(0,p);
         }
 
         // A body in the way. Nobody is ever walled in.
@@ -504,22 +505,25 @@ namespace VillageSample
             var doors=more.Where(p=>p.Opens).ToDictionary(p=>p.At,p=>p.Side is "north" or "south");
             var (low,high)=(plan.Corner,new Cell(plan.Corner.X+plan.Wide,plan.Corner.Y+plan.High,plan.Corner.Z+plan.Deep));
             bool Inside(Cell c) => c.X>=low.X-margin && c.X<high.X+margin && c.Z>=low.Z-margin && c.Z<high.Z+margin && Math.Abs(c.Y-low.Y)<=plan.High+margin;
+            var links=new List<Ways.Link>(4); // The same one for every cell.
             IEnumerable<Ways.Link> Links(Cell c)
             {
+                links.Clear();
                 float level=ground.Feet(c);
                 if (float.IsNaN(level)) level=c==from && !float.IsNaN(height) ? height : c.Y;
                 foreach (var dir in BlockFacing.HORIZONTALS)
                 {
                     var side=new Cell(c.X+dir.Normali.X,c.Y,c.Z+dir.Normali.Z);
                     if (!Inside(side)) continue;
-                    if (ground.Step(c,level,dir.Normali.X,dir.Normali.Z) is { } next) yield return new(next);
+                    if (ground.Step(c,level,dir.Normali.X,dir.Normali.Z) is { } next) links.Add(new(next));
                     else if (doors.TryGetValue(side,out bool along))
                     {
                         var far=new Cell(2*side.X-c.X,c.Y,2*side.Z-c.Z);
-                        if (along==(side.X==c.X) && !float.IsNaN(ground.Feet(far))) yield return new(far,2,side);
+                        if (along==(side.X==c.X) && !float.IsNaN(ground.Feet(far))) links.Add(new(far,2,side));
                     }
-                    else if (gate?.Invoke(ground,c,level,dir) is { } door) yield return new(door.Exit,2,door.At);
+                    else if (gate?.Invoke(ground,c,level,dir) is { } door) links.Add(new(door.Exit,2,door.At));
                 }
+                return links;
             }
             return new(from,Links,4000);
         }

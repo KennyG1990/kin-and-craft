@@ -62,7 +62,7 @@ namespace VillageSample
         void ThinkOfHome(Register v,Resident builder,int people)
         {
             Require(homeThinking==null,"Somebody is thinking about a house already.");
-            string person=builder.Read("identity"); var owner=api.World.PlayerByUid(v.Owner);
+            string person=builder.Read("identity"); var owner=Rights(v);
             int taste=(int)(Convert.ToUInt32(person[..8],16)%1000), dimension=v.Centre.Dimension;
             var centre=(v.Centre.X,v.Centre.Z);
             var taken=Map.Standing.SelectMany(s=>s.Room.Shape.Floor).Select(c=>(c.X,c.Z))
@@ -81,21 +81,28 @@ namespace VillageSample
                 // Nobody thinks on when the world closes.
                 bool Works(Plan plan) => api.Server.IsShuttingDown ? throw new OperationCanceledException() : Buildable(plan);
                 var mind=new Architect(books.Shared,books.Modules,style,Material.Known,taste,Works,homePairs.GetOrAdd(style.Name,_=>new()));
-                var thoughts=new List<Thought>();
+                var thoughts=new List<Thought>(); int houses=0, places=0;
                 var paths=(from x in Enumerable.Range(centre.X-HomeReach,2*HomeReach+1) from z in Enumerable.Range(centre.Z-HomeReach,2*HomeReach+1) where ground.Paved(x,z) select (x,z)).ToArray();
                 foreach (var idea in mind.Think(Library.Wish.Home(people)))
                 {
                     // Somebody has to be able to build it on that ground too, not only on a flat one.
                     var fill=Resident.FillOf(map,dimension);
                     var free=Resident.Clear(api.World,map,v.Centre,owner);
+                    houses++;
                     var plots=Plots.Find(idea.Plan,centre,HomeReach,Level,taken,paths:paths).Select(p=>
                     {
+                        places++;
                         var there=idea.Plan.Turned(p.Turn).Moved(p.Corner);
                         var order=new Rehearsal(fill,(f,more,from)=>Resident.SiteWays(there,f,more,from),free);
                         return (Plot:p,Order:order.Build(there,there.Front[1],out _)==null ? order.Order : null);
                     }).Where(p=>p.Order!=null).Take(4).ToArray();
                     if (plots.Length>0) thoughts.Add(new(idea.Drawing,idea.Told,plots));
                     if (thoughts.Count>=1 || --ground.Tries<=0) break;
+                }
+                if (thoughts.Count==0)
+                {
+                    int open=Enumerable.Range(-HomeReach,2*HomeReach+1).Sum(x=>Enumerable.Range(-HomeReach,2*HomeReach+1).Count(z=>Level(centre.X+x,centre.Z+z)!=null));
+                    api.Logger.Notification("No place for a house for {0}. {1} houses came to mind with {2} modules in the style {3}, on {4} open blocks of land there were {5} places, and none could be built on.",Count(people),houses,books.Modules.Count,style.Name,open,places);
                 }
                 return thoughts.ToArray();
             }));
@@ -156,7 +163,7 @@ namespace VillageSample
             if (homeThinking is not { } done) return;
             if (!done.Work.IsCompleted) { if (Read() is { } village) KeepLandOpen(village.Centre); return; }
             // They tell it when both are there.
-            if (Read() is not { } v || api.World.PlayerByUid(v.Owner) is not IServerPlayer owner) return;
+            if (Read() is not { } v || Rights(v) is not IServerPlayer owner) return;
             bool lives=v.Active(done.Person,Hour)?.Terms.Duty=="builder";
             if (lives && Loaded(done.Person)==null) return;
             homeThinking=null;

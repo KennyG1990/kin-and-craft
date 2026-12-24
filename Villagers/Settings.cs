@@ -1,0 +1,37 @@
+using System;
+using Vintagestory.API.Common;
+using Vintagestory.API.Server;
+
+namespace VillageSample
+{
+    // #254. What the owner of a world or server decides, in the file ModConfig/villagers.json. It is written at the first start.
+    internal sealed class Settings
+    {
+        const string File="villagers.json";
+        // Without this no villager decides or does anything, and nobody can found a village. What is there stays.
+        public bool Enabled { get; set; }=true;
+
+        // Who can found the village: "admins", who have the privilege controlserver, or "everyone".
+        public string Founders { get; set; }="admins";
+        internal static bool MayFound(IPlayer who) => string.Equals(Now.Founders,"everyone",StringComparison.OrdinalIgnoreCase) || who.HasPrivilege(Privilege.controlserver);
+
+        internal static Settings Now { get; private set; }=new();
+        internal static void Load(ICoreServerAPI api)
+        {
+            Now=new();
+            try
+            {
+                Now=api.LoadModConfig<Settings>(File) ?? new();
+            }
+            // A typing mistake in it is no reason to lose the file or to stop the server.
+            catch (Exception e) { api.Logger.Error("The settings in ModConfig/{0} cannot be read, so the villagers rest until they can. {1}",File,e.Message); Now.Enabled=false; return; }
+            // So that new settings are in it too. A folder that cannot be written changes nothing for the village.
+            try { api.StoreModConfig(Now,File); }
+            catch (Exception e) { api.Logger.Warning("ModConfig/{0} cannot be written: {1}",File,e.Message); }
+        }
+
+        // The worlds where villagers live. A trial names its own world, and then no other one is touched.
+        internal static bool Here(ISaveGame game) => game!=null && Now.Enabled &&
+            (Environment.GetEnvironmentVariable("VSLIVE_TEST_WORLD") is not { } trial || game.WorldName==trial && trial.StartsWith("vs-live-test-",StringComparison.Ordinal));
+    }
+}

@@ -1,6 +1,6 @@
 # Reproduce the milling trial
 
-Use the disposable single-player setup in the [README](../../README.md). Start Society Sim
+Use a world that you can lose, as in the [README](../../README.md). Start Society Sim
 and [confirm a milling agreement](village-agreement.md) as village owner. Use a clear,
 same-floor route, two different unlocked, closed wooden chests, and an empty manual quern.
 Put spelt grain in the first supply slot. Leave space for one flour at the destination.

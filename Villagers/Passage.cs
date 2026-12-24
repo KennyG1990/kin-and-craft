@@ -45,8 +45,10 @@ namespace VillageSample
             // The one at this place, or null.
             internal static Leaf At(IWorldAccessor world, BlockPos at)
             {
+                var block = world.BlockAccessor.GetBlock(at);
+                if (block.Id == 0) return null;
                 if (world.BlockAccessor.GetBlockEntity(at)?.GetBehavior<BEBehaviorDoor>() is { } door) return at.Equals(door.Pos) ? new(world, at, door, null) : null;
-                return world.BlockAccessor.GetBlock(at) is var block && IsGate(block) ? new(world, at, null, Kind(block)) : null;
+                return IsGate(block) ? new(world, at, null, Kind(block)) : null;
             }
             internal static bool IsGate(Block block) => block is BlockFenceGate or BlockFenceGateRoughHewn;
             // Its wood and the direction, whether it is open or not.

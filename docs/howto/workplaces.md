@@ -30,6 +30,11 @@ Villagers find every place in their village that they can walk to. The village r
 centre. They go up and down stairs, slabs and single blocks, and through doors that you may use. They need
 two free blocks of height, and one more where they step up. They do not climb ladders or two blocks at once,
 and do not walk over fences, furniture, beds or water. Tall grass and flowers are never in their way.
+The potter pulls out what grows or lies in the pit and around it before lighting a fire.
+
+Rain and snow put out a firepit and a forge under the open sky. The cook and the smith therefore look at the sky first, and
+wait for dry weather that lasts long enough. When the rain comes anyway, they light the fire again after it and go on with
+what is in it. Under a roof they work in any weather. Snow on the ground is in nobody's way.
 
 An order is refused while something there is locked, open, burning, not empty, out of reach on foot, or
 part of another villager's running order. Nothing is moved and the previous order stays as it was.

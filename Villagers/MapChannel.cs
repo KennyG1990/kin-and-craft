@@ -12,10 +12,10 @@ namespace VillageSample
     // also work after the editor has built the mod again while the world stays open.
     internal sealed class MapChannel : EntityBehavior
     {
-        const int PacketId=52514, MostAsked=1024;
+        const int PacketId=52514, MostAsked=1024, Often=1000;
         internal MapReply Reply {get; private set;}
         internal bool Waiting {get; private set;}
-        long asked;
+        long asked, answered; // When the window asked last, and when the server looked into it last.
         MapChannel(Entity e) : base(e) { }
         public override string PropertyName() => "villagersample:map";
 
@@ -39,12 +39,16 @@ namespace VillageSample
         {
             if (packetid!=PacketId) return;
             handled=EnumHandling.PreventSubsequent;
-            if (data==null || data.Length>MostAsked || player.Entity!=entity || entity.Api is not ICoreServerAPI api || !player.HasPrivilege(Privilege.controlserver) || Membership.For(api) is not { } village) return;
+            if (data==null || data.Length>MostAsked || player.Entity!=entity || entity.Api is not ICoreServerAPI api || Membership.For(api) is not { } village) return;
             MapRequest ask;
             try { ask=JsonSerializer.Deserialize<MapRequest>(data); }
             catch (JsonException) { return; }
             if (ask==null) return;
-            api.Network.SendEntityPacket(player,entity.EntityId,PacketId,JsonSerializer.SerializeToUtf8Bytes(village.Answer(player,ask)));
+            // #270. An answer looks into every known chest. Whoever asks more often hears that nothing is new, and asks again.
+            long now=api.World.ElapsedMilliseconds;
+            bool soon=answered>0 && now-answered<Often && (ask.What==null || !village.Manages(player));
+            if (!soon) answered=now;
+            api.Network.SendEntityPacket(player,entity.EntityId,PacketId,JsonSerializer.SerializeToUtf8Bytes(soon ? new(ask.Revision,null,null,null,MapReply.Same) : village.Answer(player,ask)));
         }
 
         public override void OnReceivedServerPacket(int packetid,byte[] data,ref EnumHandling handled)

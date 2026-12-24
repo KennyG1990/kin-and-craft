@@ -24,17 +24,15 @@ namespace VillageSample
             internal int Replans;
             internal int RouteStops;
             internal int Ticks;
+            internal float? Kindling; // Since when they light a fire again.
+            internal bool Rained; // They waited for dry weather in this step.
+            internal int Shoves; // How often somebody pushed them away from this step.
         }
 
         Execution action;
         internal bool Settling => action != null || nightCall != null || Read("unsettled") != "" || (Alive && OpenOrder != null);
 
-        internal bool InTestWorld()
-        {
-            var name = Environment.GetEnvironmentVariable("VSLIVE_TEST_WORLD");
-            return name != null && name.StartsWith("vs-live-test-", StringComparison.Ordinal) &&
-                Api is ICoreServerAPI api && api.WorldManager.SaveGame.WorldName == name;
-        }
+        internal bool InVillageWorld() => Api is ICoreServerAPI api && Settings.Here(api.WorldManager.SaveGame);
 
         // The game owns all entity and inventory reads. No CLI work or blocking waits here.
         void SimulateWork(float dt)
@@ -42,7 +40,7 @@ namespace VillageSample
             if (Read("unsettled") != "") { StopForReview("Unconfirmed action"); return; }
             var site = Station;
             var ownerId = Attributes.GetString(Key + "owner");
-            var owner = World.PlayerByUid(ownerId);
+            var owner = Founder.Beside(this,ownerId);
             if (owner == null || Pos.Dimension != site.dimension ||
                 Pos.SquareDistanceTo(site.X + .5, site.Y, site.Z + .5) > 400 ||
                 World.BlockAccessor.GetChunkAtBlockPos(site) == null ||
@@ -212,6 +210,9 @@ namespace VillageSample
             if (a.Intent == null) { StopForReview("No feasible action"); return false; }
             a.Time = 0;
             a.Ticks = 0;
+            a.Kindling = null;
+            a.Shoves = 0;
+            a.Rained = false;
             if (Duties.Specialist(Read("job"))) a.Replans = 0;
             Write("decision", a.Intent.Offer.Verb);
             World.Logger.Notification("Village Society Sim intent {0} {1} score {2}", a.Intent.Token, a.Intent.Offer.Verb, a.Intent.Score);
@@ -275,7 +276,7 @@ namespace VillageSample
                 if (outcome=="completed" && shipment==null && Read("job")=="done")
                     Membership.For((ICoreServerAPI)Api)?.Report(this,Read("delivery"));
                 else if (outcome=="declined" && full && shipment is { Stage:"deposit" } d &&
-                    ValidateShipment(World.PlayerByUid(d.Owner))==null && !d.Destination.Any(s=>s.CanTakeFrom(d.Hand)))
+                    ValidateShipment(Founder.Beside(this,d.Owner))==null && !d.Destination.Any(s=>s.CanTakeFrom(d.Hand)))
                     Membership.For((ICoreServerAPI)Api)?.Report(this,d.Order,d.Store);
             }
             catch (Exception ex) { World.Logger.Warning("Village delivery report unavailable: {0}",ex.GetType().Name); }
@@ -301,7 +302,7 @@ namespace VillageSample
             if (a.Intent?.Offer.Verb!="grind" || a.Ticks!=0 || Stat("progress")!=0) return true;
 
             var step = a.Intent;
-            var owner = World.PlayerByUid(d.Owner);
+            var owner = Founder.Beside(this,d.Owner);
             if (Read("unsettled")!="" || !Adjacent(d.Mill) || !d.Mill.Equals(a.Site) ||
                 Membership.For((ICoreServerAPI)Api)?.Permit(this,d.Owner,"mill")!=d.Ticket ||
                 ValidateShipment(owner)!=null)
@@ -418,7 +419,9 @@ namespace VillageSample
             Halt();
             if (Assigned) Write("job", "blocked");
             Write("activity", "Action suspended. Review required.");
-            World.Logger.Warning("Village Society Sim suspended: {0}", reason);
+            // A full chest is nothing that the owner of a server has to repair.
+            if (reason.StartsWith("The chest at ", StringComparison.Ordinal) && reason.Contains(" is full")) World.Logger.Notification("{0} waits: {1}", GetName(), reason);
+            else World.Logger.Warning("Village Society Sim suspended: {0}", reason);
             ReleaseExecution();
         }
 

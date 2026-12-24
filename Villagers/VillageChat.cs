@@ -35,15 +35,15 @@ namespace VillageSample
             api.Input.SetHotKeyHandler(Key, Hotkey);
         }
 
-        bool Local => !disposed && api.IsSinglePlayer && !api.OpenedToLan && api.World.Player?.Entity?.Alive == true;
+        bool Playing => !disposed && api.World.Player?.Entity?.Alive == true;
         Resident[] Nearby() => api.World.LoadedEntities.Values.OfType<Resident>().Where(Valid).ToArray();
-        bool Valid(Resident r) => Local && r != null && talk.Nearby(r) && r.Read("identity") != "" &&
+        bool Valid(Resident r) => Playing && r != null && talk.Nearby(r) && r.Read("identity") != "" &&
             ReferenceEquals(api.World.GetEntityById(r.EntityId), r);
         string Id(Resident r) => api.World.SavegameIdentifier + "/" + api.World.Player.PlayerUID + "/" + r.Read("identity");
 
         bool Hotkey(KeyCombination key)
         {
-            if (!Local || api.IsGamePaused || panel != null || api.Gui.OpenedGuis.Any(g => g.Focused)) return false;
+            if (!Playing || api.IsGamePaused || panel != null || api.Gui.OpenedGuis.Any(g => g.Focused)) return false;
             var r = talk.LookingAt();
             if (!Valid(r)) return false;
             talk.Open(r);
@@ -58,7 +58,7 @@ namespace VillageSample
 
         TextCommandResult Command(string input)
         {
-            if (!Local) return TextCommandResult.Error("Private single player only.");
+            if (!talk.Alone || !Playing) return TextCommandResult.Error("A language model answers in private single player only. Look at a villager and press the key for talking.");
             input = input.Trim();
             if (input == "close" || input == "off")
             {
@@ -83,7 +83,7 @@ namespace VillageSample
         void Address(int group, ref string message, ref EnumHandling handling)
         {
             if (handling != EnumHandling.PassThrough || group != GlobalConstants.GeneralChatGroup ||
-                !Local || !talk.Enabled || panel != null) return;
+                !Playing || !talk.Enabled || panel != null) return;
             var people = Nearby();
             if (!LocalAddress.Match(message, people.Select(r => r.GetName()), out var name, out var question)) return;
             var targets = people.Where(r => LocalAddress.Same(name, r.GetName())).ToArray();
@@ -99,7 +99,7 @@ namespace VillageSample
             // Chat unfocuses after the outgoing event. Bind original entities before yielding.
             api.Event.EnqueueMainThreadTask(() =>
             {
-                if (ticket != revision || !Local || panel != null || (addressed && !talk.Enabled)) return;
+                if (ticket != revision || !Playing || panel != null || (addressed && !talk.Enabled)) return;
                 for (int i = 0; i < people.Length; i++)
                     if (!Valid(people[i]) || Id(people[i]) != keys[i]) return;
                 if (draft.Length > 240)
@@ -134,7 +134,7 @@ namespace VillageSample
                 {
                     Close();
                     if (talk.Enabled) Disable();
-                    else if (Local)
+                    else if (talk.Alone)
                     {
                         talk.Enable(true);
                         if (people.Length > 0) Queue(people, draft, false);
@@ -156,7 +156,7 @@ namespace VillageSample
             int ticket = ++revision;
             api.Event.EnqueueMainThreadTask(() =>
             {
-                if (ticket == revision && Local && talk.Enabled && people.All(Valid)) ShowOptions(people, draft, next);
+                if (ticket == revision && Playing && talk.Enabled && people.All(Valid)) ShowOptions(people, draft, next);
             }, "villager-choose");
         }
 
@@ -214,7 +214,7 @@ namespace VillageSample
 
         internal void Tick()
         {
-            if (panel != null && (!Local || !panel.ValidNow() || !panel.Focused)) Close();
+            if (panel != null && (!Playing || !panel.ValidNow() || !panel.Focused)) Close();
             else panel?.PollTerms();
         }
 

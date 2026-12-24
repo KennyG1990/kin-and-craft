@@ -22,7 +22,7 @@ namespace VillageSample
         {
             if (request.Action == "noplace")
             {
-                if (v?.Owner == who.PlayerUID) Outline(who, null);
+                if (Manages(v,who)) Outline(who, null);
                 return ("done", "");
             }
             if (!Shows(request) && request.Action is not ("house" or "ownhouse" or "progress" or "stophouse")) return null;
@@ -39,7 +39,7 @@ namespace VillageSample
                 var house = Wished(who, v, request.Ticket) with { Person = request.Person };
                 var plan = Standing(house);
                 int[] order = null;
-                string problem = Hindrance(v, who, plan, ref order);
+                string problem = Hindrance(v, As(who, v), plan, ref order);
                 if (request.Action == "place")
                 {
                     chosenHouse = null;
