@@ -352,6 +352,48 @@ namespace VillageSample.Library
                     }
                 }
             say(bad.Count==0 && all>0,$"{all} stores for a camp can be built, at {places} places",bad.Distinct());
+
+            // #366. The pen of an animal breeder. No animal gets out or at the hay, and somebody can walk from the chest to the trough.
+            bad.Clear(); all=places=0;
+            var pen=new Use("pen",("manger",1),("chest",1));
+            foreach (var style in styles.Where(s=>s.Land))
+                for (int taste=0;taste<4;taste++)
+                {
+                    var ideas=new Architect(shared,modules,style,Handwork.Can,taste,Builder.Can).Shelters(pen).ToArray();
+                    if (ideas.Length==0) bad.Add($"taste {taste}, {style.Name}: no idea");
+                    foreach (var idea in ideas)
+                    {
+                        all++;
+                        string which=$"{idea.House.Name}, {style.Name}"; var plan=idea.Plan;
+                        foreach (string w in Check.Of(idea.House,shared,blocks).Wrong) bad.Add($"{which}: {w}");
+                        var full=plan.Pieces.SelectMany(p=>p.Takes()).ToHashSet();
+                        Piece[] Of(string role) => plan.Pieces.Where(p=>p.Role==role).ToArray();
+                        if (Of("manger").Length!=1 || Of("chest").Length!=1 || Of("gate").Length!=1) { bad.Add($"{which}: {Of("manger").Length} troughs, {Of("chest").Length} chests and {Of("gate").Length} gates"); continue; }
+                        var trough=Of("manger")[0].Takes().ToArray(); var gate=Of("gate")[0].At;
+                        // Everywhere that something can walk to from there on the flat. A yard and a half around it is enough to be outside.
+                        HashSet<Cell> Walks(IEnumerable<Cell> from,bool opens)
+                        {
+                            var seen=from.Where(c=>!full.Contains(c)).ToHashSet(); var next=new Queue<Cell>(seen);
+                            while (next.TryDequeue(out var c))
+                                foreach (var s in Ways.Sides(c))
+                                    if (s.X>=plan.Corner.X-2 && s.Z>=plan.Corner.Z-2 && s.X<plan.Corner.X+plan.Wide+2 && s.Z<plan.Corner.Z+plan.Deep+2 && (!full.Contains(s) || opens && s==gate) && seen.Add(s)) next.Enqueue(s);
+                            return seen;
+                        }
+                        var herd=Walks(trough.SelectMany(Ways.Sides),false);
+                        if (herd.Any(c=>c.X<plan.Corner.X || c.Z<plan.Corner.Z)) bad.Add($"{which}: the animals get out");
+                        if (herd.Count<30) bad.Add($"{which}: only {herd.Count} blocks for the animals");
+                        if (Ways.Sides(Of("chest")[0].At).Any(herd.Contains)) bad.Add($"{which}: the animals get at the hay");
+                        if (trough.SelectMany(Ways.Sides).Any(c=>Of("fence").Any(f=>f.At==c))) bad.Add($"{which}: an animal can climb over the fence from the trough");
+                        if (!Walks(Ways.Sides(Of("chest")[0].At),true).Overlaps(herd)) bad.Add($"{which}: nobody gets from the hay to the trough");
+                        foreach (var land in new Func<int,int,int?>[] {(x,z)=>5,(x,z)=>5+(x&7)/6,(x,z)=>5+(x+z&15)/9})
+                        {
+                            int found=Plots.Find(plan,(0,0),24,land,Array.Empty<(int,int)>(),soft:(_,_)=>new(3)).Count;
+                            if (found==0) bad.Add($"{which}: no place on rough land");
+                            places+=found;
+                        }
+                    }
+                }
+            say(bad.Count==0 && all>0,$"{all} pens for a camp can be built, at {places} places",bad.Distinct());
         }
 
         // Ground with hills, a pond and other houses. They have to find a place where somebody can really build.

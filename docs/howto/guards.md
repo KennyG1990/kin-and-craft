@@ -25,6 +25,25 @@ character sheet.
 One of them takes on a wolf or a weak drifter. A bear needs two or three. What is too strong for the guards who are close
 enough they run from, like everybody else, and whoever is badly hurt runs too. With less than three fifths of their health they begin no new fight. Wounds heal by themselves within a day or two.
 
+An [animal breeder](animals.md#guard-wolves) can raise wolves that go with the guards. Each of them counts as one guard more.
+
+## Players who hurt villagers
+
+Guards protect the village from players too. Who began, and how much it was, decides what happens. Whoever is hurt calls for
+them, so they come from anywhere in the village, also out of bed. Only a storm keeps them in.
+
+- **Somebody who does not belong to the village** hurts one of its people: the guards go for them at once, after the first blow.
+- **The founder and the helpers** can have an accident. Whoever they hit says so, and nothing else happens. When they have taken
+  10 points of health in all, half of what a villager has, the guards go for them too. A day without another blow, and it is
+  forgotten.
+- **Whoever kills a villager** has the guards after them at once, also as the founder.
+
+A tame wolf of the village counts like one of its people here. It bites a player only when the guards go for them too.
+
+They let go when the player is dead or far from the village, or two minutes after the last blow. After a death it takes ten.
+The founder and the helpers read whom the guards go for, and so does the player. Nobody goes for a player in creative or
+spectator mode.
+
 ## The night
 
 With one guard, everybody sleeps at night. The guard wakes up when somebody has to run. With two or more, half of them sleep
@@ -40,7 +59,9 @@ by day and watch at night, and rather those who go to bed late anyway. When you 
 
 ```powershell
 python -B tests/live/guard.py <folder with SocietySim.Cli.dll>
+python -B tests/live/grudge.py <folder with SocietySim.Cli.dll>
 ```
 
 It starts a server on this computer. A guard walks a round, kills a wolf that goes after the cook, and runs from a bear. Two of
 them kill the bear, and one is awake at every hour. A drifter comes at night. In the end somebody without a way out hits back.
+The second one is about players: a stranger hits the cook once, and the founder three times.

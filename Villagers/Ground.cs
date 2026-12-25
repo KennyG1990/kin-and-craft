@@ -96,6 +96,8 @@ namespace VillageSample
             int Rough(Cell c) => rough==0 || paths.ContainsKey((c.X,c.Z)) ? 0 : rough;
             bool Inside(Cell c) => centre!=null ? SettlementLogic.InBounds(centre,from.dimension,c.X,c.Y,c.Z) :
                 c.X>=west && c.X<=east && c.Z>=north && c.Z<=south;
+            // #403. Whoever is pushed against a fence stands in its cell. They only get out on their own side of it.
+            bool leans=float.IsNaN(ground.Feet(start)) && from.Equals(Pos.AsBlockPos) && BlockFacing.HORIZONTALS.Any(f=>!Barred(f));
             var links=new List<Ways.Link>(4); // The same one for every cell.
             [MethodImpl(MethodImplOptions.AggressiveOptimization)]
             IEnumerable<Ways.Link> Links(Cell c)
@@ -106,13 +108,25 @@ namespace VillageSample
                 foreach (var dir in BlockFacing.HORIZONTALS)
                 {
                     var side=new Cell(c.X+dir.Normali.X,c.Y,c.Z+dir.Normali.Z);
-                    if (!Inside(side)) continue;
+                    if (!Inside(side) || leans && c==start && Barred(dir)) continue;
                     if (ground.Step(c,here,dir.Normali.X,dir.Normali.Z) is { } next) links.Add(new(next,1,null,Rough(next)));
                     else if (Gate(ground,c,here,dir,owner) is { } gate) links.Add(new(At(gate.Exit),2,At(gate.At)));
                 }
                 return links;
             }
             return (new(start,Links,limit),ground);
+        }
+
+        // Something in the cell where they stand is between them and the next cell on this side.
+        bool Barred(BlockFacing dir)
+        {
+            var at=Pos.AsBlockPos; var map=World.BlockAccessor;
+            var boxes=map.GetBlock(at).GetCollisionBoxes(map,at);
+            if (boxes==null) return false;
+            float half=CollisionBox.XSize/2-.02f, feet=(float)(Pos.Y-at.Y);
+            double x=Pos.X-at.X, z=Pos.Z-at.Z, toX=.5+dir.Normali.X, toZ=.5+dir.Normali.Z;
+            return Enumerable.Range(1,10).Select(n=>(X:x+(toX-x)*n/10,Z:z+(toZ-z)*n/10)).Any(p=>boxes.Any(b=>
+                b.Y2>feet+.01f && b.Y1<feet+1.8f && b.X1<p.X+half && b.X2>p.X-half && b.Z1<p.Z+half && b.Z2>p.Z-half));
         }
 
         // The door on this side, if this villager may use it. It can be a step higher or lower, and so can its far side.
@@ -126,8 +140,7 @@ namespace VillageSample
                 float floor=ground.Sill(sill);
                 if (!(Math.Abs(floor-level)<=1) || ground.Step(sill,floor,-dir.Normali.X,-dir.Normali.Z)!=entry ||
                     ground.Step(sill,floor,dir.Normali.X,dir.Normali.Z) is not { } exit) return null;
-                var gate=new Passage {Entry=At(entry),At=at,Exit=At(exit),Door=door,Direction=dir,
-                    Facing=door.Facing,InitiallyOpen=door.Opened};
+                var gate=Latch(new Passage {Entry=At(entry),At=at,Exit=At(exit),Door=door,Direction=dir,Facing=door.Facing});
                 return AuthorizedDoor(gate,owner) ? gate : null;
             }
             return null;

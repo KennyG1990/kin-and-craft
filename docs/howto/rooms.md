@@ -80,7 +80,7 @@ Everything also works without the window. Stand in the room.
 
 - The village sees 48 blocks in every direction and 24 up and down from its middle, and only while its owner is there.
 - Nobody builds what is missing in a room yet.
-- Villagers open fence gates and close them behind them. A gate with a padlock is a wall to them, as a locked door is.
+- Villagers open fence gates and close them behind them. What you leave open stays open, except for the gate of a pen with a trough. A gate with a padlock is a wall to them, as a locked door is.
 
 ## Checks
 

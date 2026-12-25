@@ -73,7 +73,8 @@ internal static class Making
         foreach (string t in told) Console.WriteLine("     "+t);
         // #354. The shelter for a kiln, with what is left of the first house. Some of the dirt is in its wall already.
         var stuck=new List<string>(); int tries=0;
-        foreach (var plan in new Architect(shared,modules,style,Handwork.Can,0,Builder.Can).Shelters(new Use("kiln",("pit",1),("chest",2))).Select(i=>i.Plan))
+        // #366. The same for a pen. Its fences take sticks too, which lie around everywhere.
+        foreach (var plan in new[] {new Use("kiln",("pit",1),("chest",2)),new Use("pen",("manger",1),("chest",1))}.SelectMany(u=>new Architect(shared,modules,style,Handwork.Can,0,Builder.Can).Shelters(u)).Select(i=>i.Plan))
             foreach (int dirt in new[] {0,1,3,7,9,12,24}) foreach (bool begun in new[] {false,true}) foreach (int stands in new[] {0,9,20})
             {
                 tries++;
@@ -97,16 +98,16 @@ internal static class Making
                         chest[step.Work.Makes]=chest.GetValueOrDefault(step.Work.Makes)+step.Times*step.Work.Count;
                         continue;
                     }
-                    if (raw.Keys.FirstOrDefault(c=>c is not ("drygrass" or "log-placed-birch-ud")) is { } no) { stuck.Add($"{what}: the land gives no {no}"); round=1000; break; }
+                    if (raw.Keys.FirstOrDefault(c=>c is not ("drygrass" or "log-placed-birch-ud" or "stick")) is { } no) { stuck.Add($"{what}: the land gives no {no}"); round=1000; break; }
                     foreach (var (code,count) in raw)
                     {
                         int some=Math.Min(count,code=="drygrass" ? 64 : 8);
-                        chest[code]=chest.GetValueOrDefault(code)+some; if (code!="drygrass") logs+=some;
+                        chest[code]=chest.GetValueOrDefault(code)+some; if (code.StartsWith("log-")) logs+=some;
                     }
                 }
                 if (round==200) stuck.Add($"{what}: after 200 rounds and {logs} logs it is still missing something");
                 else if (logs>60) stuck.Add($"{what}: {logs} logs");
             }
-        say(stuck.Count==0 && tries>0,$"nobody gathers in vain for the shelter of a kiln, whatever lies in the chest ({tries} cases)",stuck);
+        say(stuck.Count==0 && tries>0,$"nobody gathers in vain for the shelter of a kiln or for a pen, whatever lies in the chest ({tries} cases)",stuck);
     }
 }

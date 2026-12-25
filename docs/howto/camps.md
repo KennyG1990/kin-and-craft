@@ -24,7 +24,8 @@ the wood cutter fells enough for the next one, and the others lay by grass for i
 chests, because nobody there makes glass or nails.
 
 When the trees within 48 blocks are gone, the wood cutter walks on to the next ones, up to 88 blocks from the middle. Where a tree
-falls 24 blocks or more from the middle, they put up to two of its seeds into the ground, and after about 16 days other trees stand there. A sapling
+falls 24 blocks or more from the middle, they put up to two of its seeds into the ground, and after about 16 days other trees stand there.
+Seeds that came home with the timber go into open ground inside the village as soon as three lie in a chest. A sapling
 is a plant, so you can dig it out. When no tree is left that far around and little timber lies in their chests, they begin nothing new.
 
 Whoever has nothing to do for a house looks around within 40 blocks and brings home what lies there: loose stones and boulders,
@@ -35,7 +36,7 @@ they dig a [mine](mines.md).
 A potter who lives there wants a kiln of their own. Once everybody has a bed in a house and there is blue clay in the chest or close by, the
 builder puts up a small shelter: a wall of boards at the back, a thatch roof on posts, two chests and a pit in the ground, away
 from everything that burns. The potter works there from then on, makes the firestarter by hand and burns bowls from the clay, grass, sticks and
-wood that all of them brought home. Other trades have no workplace in a camp yet.
+wood that all of them brought home. An [animal breeder](animals.md) gets a pen in the same way. Other trades have no workplace in a camp yet.
 
 When all their chests are nearly full, the builder puts up a store: a wall of boards with four chests in front of it, and a
 thatch roof on posts. What they find goes there from then on, and somebody with time carries over what no house needs. A camp has up to

@@ -9,7 +9,7 @@ static class StockTests
         void Same<T>(T found,T wanted,string message) => check(Equals(found,wanted),Equals(found,wanted) ? message : $"{message}. Expected {wanted}, found {found}");
         var usual=JsonSerializer.Deserialize<Dictionary<string,int>>(File.ReadAllText(config));
         foreach (var (duty,trade) in Trade.All)
-            Same(usual.GetValueOrDefault(duty)>0,trade.Stores,$"{duty} {(trade.Stores ? "keeps a stock" : "keeps no stock")}");
+            Same(usual.GetValueOrDefault(duty)>0,trade.Stores || duty=="breeder",$"{duty} {(trade.Stores ? "keeps a stock" : duty=="breeder" ? "keeps food in the trough" : "keeps no stock")}");
         check(usual.Keys.All(Trade.All.ContainsKey),"every stock belongs to a trade");
 
         var baker=Trade.All["baker"];

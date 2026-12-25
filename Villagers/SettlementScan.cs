@@ -98,7 +98,7 @@ namespace VillageSample
             return false;
         }
 
-        static bool HasRoofCover(IBlockAccessor access, int x, int y, int z, int dim)
+        internal static bool HasRoofCover(IBlockAccessor access, int x, int y, int z, int dim)
         {
             int rainY = access.GetRainMapHeightAt(x, z);
             if (rainY >= y + 2 && access.GetChunkAtBlockPos(x, rainY, z) != null)

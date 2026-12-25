@@ -47,30 +47,89 @@ namespace VillageSample
             api.Logger.VerboseDebug("Village: {0} trees further away{1}, after {2} ms.",trees.Count,whole ? "" : ", and some land is not loaded",watch.ElapsedMilliseconds);
             return (trees.Select(t=>new Site(t.X,t.Y,t.Z,c.Dimension)).Where(t=>!others.Any(o=>SettlementLogic.InBounds(o,t.Dimension,t.X,t.Y,t.Z))).ToArray(),whole);
         }
+
+        // #410. Seeds that came home with the timber go back into the ground, away from the houses. Every five minutes at most.
+        const int Few=3, Sows=300000;
+        long sown;
+        bool Plant(Register v,Resident who,string duty,IPlayer owner)
+        {
+            long now=api.World.ElapsedMilliseconds;
+            if (!Alone || duty!="arborist" || now<sown) return false;
+            sown=now+30000;
+            var seeds=(v.Workplaces ?? Array.Empty<Workshop>()).SelectMany(w=>w.Places.Values).Concat(Piles).Append(Trunk).Where(p=>p!=null).Distinct()
+                .Select(p=>(At:p,Chest:ChestAt(p,owner))).Where(p=>p.Chest!=null)
+                .SelectMany(p=>Resident.Contents(p.Chest).Where(s=>s.Code?.StartsWith("game:treeseed-",StringComparison.Ordinal)==true).GroupBy(s=>s.Code).Select(s=>(p.At,Code:s.Key,Count:s.Sum(x=>x.Count))))
+                .OrderByDescending(s=>s.Count).FirstOrDefault();
+            if (seeds.Count<Few || Clearing(v,who,owner) is not { } at) return false;
+            who.PlantOut(duty,owner,seeds.At,at,seeds.Code,Math.Min(seeds.Count,5));
+            sown=now+Sows;
+            return true;
+        }
+
+        // Open ground inside the village where no tree stands yet, and that somebody can walk to.
+        BlockPos Clearing(Register v,Resident who,IPlayer owner)
+        {
+            var map=api.World.BlockAccessor; var c=v.Centre; var reserved=Spoken(v); var draw=api.World.Rand; int asked=0;
+            bool Wooded(BlockPos at)
+            {
+                bool any=false;
+                map.WalkBlocks(at.AddCopy(-Wilds.Between,-1,-Wilds.Between),at.AddCopy(Wilds.Between,3,Wilds.Between),(b,_,_,_)=>any|=b.Code?.Path is { } code && (code.StartsWith("log-grown-",StringComparison.Ordinal) || code.StartsWith("sapling-",StringComparison.Ordinal)));
+                return any;
+            }
+            for (int n=0;n<200 && asked<4;n++)
+            {
+                int x=c.X+draw.Next(-Wilds.Edge,Wilds.Edge+1), z=c.Z+draw.Next(-Wilds.Edge,Wilds.Edge+1);
+                if (Math.Max(Math.Abs(x-c.X),Math.Abs(z-c.Z))<Wilds.Groves || reserved.Contains((x,z)) || map.GetMapChunkAtBlockPos(new BlockPos(x,c.Y,z,c.Dimension))==null) continue;
+                var at=new BlockPos(x,map.GetRainMapHeightAt(x,z)+1,z,c.Dimension);
+                if (Math.Abs(at.Y-c.Y)>=SettlementLogic.VerticalRadius || !Resident.Grows(api.World,at,owner) || Wooded(at)) continue;
+                asked++;
+                if (Reach(who,owner,c)(Place(at))) return at;
+            }
+            return null;
+        }
     }
 
     public partial class Resident
     {
-        // #410. Whoever fells a tree of a camp puts one of its seeds into the ground there, and another one a few steps on. The game does
-        // the rest. True when something will grow there.
-        bool Replant(BlockPos stump,IInventory pack,IPlayer owner)
+        // #410. Whoever fells a tree of a camp puts one of its seeds into the ground there, and another one a few steps on.
+        bool Replant(BlockPos stump,IInventory pack,IPlayer owner) =>
+            OurVillage is { Alone: true, Centre: { } middle } && Math.Max(Math.Abs(stump.X-middle.X),Math.Abs(stump.Z-middle.Z))>=Wilds.Groves && Sow(stump,pack,owner,2)>0;
+
+        internal const string Grove="sapling"; // What they make when they plant trees.
+        internal void PlantOut(string duty,IPlayer owner,Site chest,BlockPos at,string seed,int count) =>
+            StartAside(Society.Actions.MakeJob(duty,NewTicket()),owner,new() {["goods"]=Block(chest),["tools"]=at,["store"]=Block(chest)},new[] {new Parcel(seed,count,Thing(NameOf(seed["game:".Length..])))},null,Grove);
+
+        void Plant(Execution a,SideJob b,IPlayer owner)
         {
-            const int room=24, most=2; // This close to the middle they would rather have houses.
-            if (OurVillage is not { Alone: true, Centre: { } middle } village || Math.Max(Math.Abs(stump.X-middle.X),Math.Abs(stump.Z-middle.Z))<room) return false;
-            var map=World.BlockAccessor; var reserved=village.Reserved(); int planted=0;
-            foreach (var at in BlockFacing.HORIZONTALS.Select(f=>stump.AddCopy(f.Normali.X*3,0,f.Normali.Z*3)).Prepend(stump).Where(p=>!reserved.Contains((p.X,p.Z))))
+            Write("unsettled",a.Intent.Token);
+            VerifyCook(Sow(a.Site,b.Pack,owner,5)>0,"No tree can grow there any more");
+            b.Goods=b.Goods.Select(g=>g with {Count=b.Pack.Where(s=>SmithCode(s)==g.Code).Sum(s=>s.StackSize)}).Where(g=>g.Count>0).ToArray();
+            Carrier().storeInv();
+        }
+
+        // Whether a seed can grow in this place, and they may put it there.
+        internal static bool Grows(IWorldAccessor world,BlockPos at,IPlayer owner)
+        {
+            var map=world.BlockAccessor; var ground=map.GetBlock(at.DownCopy());
+            return Empty(map.GetBlock(at)) && map.GetBlock(at,BlockLayersAccess.Fluid).Id==0 && ground.Fertility>0 && ground.SideSolid[BlockFacing.UP.Index] && MayHandle(world,at,owner);
+        }
+
+        // Seeds out of the pack, into this place and around it. The game does the rest. Says how many.
+        int Sow(BlockPos centre,IInventory pack,IPlayer owner,int most)
+        {
+            var map=World.BlockAccessor; var reserved=OurVillage?.Reserved() ?? new(); int planted=0;
+            foreach (var at in BlockFacing.HORIZONTALS.Select(f=>centre.AddCopy(f.Normali.X*Wilds.Between,0,f.Normali.Z*Wilds.Between)).Prepend(centre).Where(p=>!reserved.Contains((p.X,p.Z))))
             {
                 if (planted==most || pack.FirstOrDefault(s=>Plain(s)?.StartsWith("treeseed-",StringComparison.Ordinal)==true) is not { } seeds) break;
                 if (World.GetBlock(new AssetLocation("game","sapling-"+Plain(seeds)["treeseed-".Length..]+"-free")) is not { Id: >0 } sapling) break;
-                var ground=map.GetBlock(at.DownCopy());
-                if (!Empty(map.GetBlock(at)) || map.GetBlock(at,BlockLayersAccess.Fluid).Id!=0 || ground.Fertility<=0 || !ground.SideSolid[BlockFacing.UP.Index] || !MayHandle(World,at,owner)) continue;
+                if (!Grows(World,at,owner)) continue;
                 map.SetBlock(sapling.Id,at,seeds.Itemstack); // It knows from the seed that it is none that was dug up.
                 map.TriggerNeighbourBlockUpdate(at);
                 seeds.TakeOut(1);
                 seeds.MarkDirty();
                 planted++;
             }
-            return planted>0;
+            return planted;
         }
 
         internal const string Looking="I still look for trees outside the village.";

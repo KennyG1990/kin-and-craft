@@ -27,7 +27,7 @@ namespace VillageSample
             Read("job")=="mill" && shipment is { } d ? new[] {d.Source,d.Mill,d.Store} : Enumerable.Empty<BlockPos>();
 
         static string StationKind(BlockEntity be) => be switch { BlockEntityAnvil=>"anvil", BlockEntityForge=>"forge",
-            BlockEntityFirepit=>"firepit", BlockEntityIngotMold=>"mold", BlockEntityOven=>"oven", BlockEntityBloomery=>"bloomery",
+            BlockEntityFirepit=>"firepit", BlockEntityIngotMold=>"mold", BlockEntityOven=>"oven", BlockEntityBloomery=>"bloomery", BlockEntityTrough t=>ForHay(t) ? "trough" : "feeder",
             BlockEntityGenericTypedContainer=>"chest", _=>null };
 
         // Why a station cannot take a new order now, or null.
@@ -68,7 +68,7 @@ namespace VillageSample
             var floor=SurveyFloor(owner,centre);
             // #219. The player says which rooms are for what, and which are for nobody.
             var village=OurVillage;
-            string duty=trade.Kind switch { "anvil"=>"smith","pit"=>"potter","bloomery" or "spent"=>"glass","firepit"=>"cook","oven"=>"baker","tree"=>"arborist",_=>"" };
+            string duty=trade.Kind switch { "anvil"=>"smith","pit"=>"potter","bloomery" or "spent"=>"glass","firepit"=>"cook","oven"=>"baker","tree"=>"arborist","trough"=>"breeder",_=>"" };
             Membership.Wish Said(BlockPos p,bool chest=false) => village?.Wanted(new(p.X,p.Y,p.Z),duty,chest) ?? default;
             int Rank(BlockPos p,bool chest=false) => Said(p,chest) switch { Membership.Wish.Better=>-1,Membership.Wish.Closed=>1,_=>0 };
             string Shut(BlockPos p) => running.Contains(Spot(p)) ? "in use by another villager" : Said(p)==Membership.Wish.Kept ? "in a room that nobody may use" :

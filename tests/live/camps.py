@@ -230,11 +230,12 @@ def grow(engine, saved):
         people = settled(s, at)
         x, y, z = MIDDLE + at[0], at[1], MIDDLE + at[2]
         area = f"{x - 48},{y - 24},{z - 48} {x + 48},{y + 24},{z + 48}"
-        beds = lambda: sum(v for k, v in s.host("tally " + area).items() if k.startswith("bed-") and "-head-" in k)
+        # Old beds that stood outside go into the new house, so only those in a house count.
+        beds = lambda: sum(1 for v in s.host("homes") for house in v["Beds"].values() if house)
         stood, first, steps, began, shown, goals = beds(), {p["Who"] for p in people}, {}, time.monotonic(), 0, []
         assert all(len((p["Now"]["sheet"] or "").split(";")) == 6 for p in people), [p["Now"]["sheet"] for p in people]
         print("PASS people from before there were character sheets have one:", {p["Name"]: p["Now"]["sheet"] for p in people}, flush=True)
-        print(f"{len(people)} people and {stood} beds. In the chests: {s.host('chests ' + area)}", flush=True)
+        print(f"{len(people)} people and {stood} beds in houses. In the chests: {s.host('chests ' + area)}", flush=True)
 
         def look(done):
             nonlocal shown
@@ -255,7 +256,7 @@ def grow(engine, saved):
         wait(lambda: look(lambda _: re.search("wants a house for", s.text())), 300, "them to want another house", 2)
         assert "wants a roof" not in s.text(), "They want a roof, and they have one."
         print("PASS everybody has a roof, and they want a house for two more", flush=True)
-        wait(lambda: look(lambda _: beds() >= stood + 2), 3600, "two more beds", 3)
+        wait(lambda: look(lambda _: beds() >= stood + 2), 3600, "two more beds in a house", 3)
         print(f"PASS after {(time.monotonic() - began) / 60:.0f} minutes the house stands, and nobody brought anything along for it", flush=True)
         s.do("time calendarspeedmul 4", "4")
         new = wait(lambda: look(lambda here: [p for p in here if p["Who"] not in first and p["Home"]]), 900, "somebody to move in", 3)

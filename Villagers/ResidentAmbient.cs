@@ -335,6 +335,21 @@ namespace VillageSample
                 return;
             }
 
+            // #436. A door or a gate that they have left open. A herd does not wait for the morning.
+            if (!coming && authority.Ajar(this, preferShelter) is { } door &&
+                BlockFacing.HORIZONTALS.Select(f => door.AddCopy(f)).Where(Footing).OrderBy(p => Pos.SquareDistanceTo(p.X + .5, p.Y, p.Z + .5)).FirstOrDefault() is { } beside && !AmbientAtTarget(beside))
+            {
+                ambientOwner = owner;
+                ambientVisitingPeer = false;
+                ambientLabel = "Going to shut a gate";
+                ambientRoute = new PassageRoute { Site = beside };
+                ambientMoving = true;
+                ambientTravelTime = 0;
+                Write("ambient", "");
+                Write("activity", ambientLabel);
+                return;
+            }
+
             if (rounds && NextCorner(snap) is { } post)
             {
                 ambientOwner = owner;

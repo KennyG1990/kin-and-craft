@@ -53,6 +53,7 @@ namespace VillageSample
             internal BlockPos Chest;
             internal int Carried;
             internal float Rest,Away;
+            internal int Caged; // So often there was no room to let the animal out.
             internal readonly HashSet<BlockPos> Skipped=new();
         }
 
@@ -307,6 +308,15 @@ namespace VillageSample
         void PutAway(Recovery r,OrderNote note,Job job,IPlayer owner,float dt)
         {
             var pack=Carrier().Inventory;
+            if (note.Catches && HasBeast)
+                try { LetOut(null,false); } // #365. It is free again.
+                catch (InvalidOperationException e) when (++r.Caged>=Tries)
+                {
+                    // Perhaps the kind is gone together with another mod. Nobody carries a crate for ever.
+                    World.Logger.Warning("Village: {0} gives up the animal in the crate. {1}",GetName(),e.Message);
+                    foreach (var crate in pack.Where(Holds)) { crate.Itemstack=null; crate.MarkDirty(); }
+                    Carrier().storeInv();
+                }
             int carried=note.NextToPutAway(pack.Select(SmithCode).ToArray());
             if (carried<0)
             {

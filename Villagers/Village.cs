@@ -16,6 +16,9 @@ namespace VillageSample
             CampBeds.Keep(api);
             api.RegisterEntity("villagersample.Resident", typeof(Resident));
             api.RegisterEntity("villagersample.Child", typeof(Child));
+            api.RegisterEntityBehaviorClass("villagersample.wolf", typeof(EntityBehaviorVillageWolf));
+            Vintagestory.GameContent.AiTaskRegistry.Register<AiTaskVillageHunt>("villagersample.hunt");
+            Vintagestory.GameContent.AiTaskRegistry.Register<AiTaskVillageBite>("villagersample.bite");
             api.RegisterBlockClass("villagersample.HiringBoard", typeof(BlockHiringBoard));
             api.Event.OnTestBlockAccess += (IPlayer who, BlockSelection at, EnumBlockAccessFlags what, ref string claimant, EnumWorldAccessResponse said) => BlockHiringBoard.Reads(api, at, what, said);
         }
@@ -144,6 +147,7 @@ namespace VillageSample
                     village.WatchHomes();
                     village.WatchPaths();
                     village.LookForLost();
+                    village.WatchDoors();
                 }
                 catch (Exception e) { server.Logger.Warning("The village could not look at its buildings: {0}", e.ToString()); }
                 try { village.WatchOwn(); village.KeepSafe(); }
@@ -201,7 +205,7 @@ namespace VillageSample
             var save = server.WorldManager.SaveGame;
             if (!Membership.Allowed(save)) return;
             foreach (var village in Villages.Of(server).Founded)
-                try { village.KeepCopies(); }
+                try { village.KeepCopies(); village.KeepDoors(); }
                 catch (Exception e) { server.Logger.Error("Could not keep copies of the villagers with this save. {0}", e); }
             try
             {

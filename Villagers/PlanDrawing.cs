@@ -161,7 +161,7 @@ namespace VillageSample
                 case "fire" or "forge" or "oven" or "bloomery" or "pit" or "kiln": Disc(.18,.16,.15,.44); Disc(.93,.48,.13,.26); break;
                 case "anvil" or "quern" or "press" or "churn" or "boiler" or "condenser" or "altar": Fill(.17,.18,.20,.14,.72); break;
                 case "soil": Fill(.29,.20,.13,.04,.92); break;
-                case "planter" or "skep" or "trough" or "henbox": Fill(.44,.36,.16,.16,.68); break;
+                case "planter" or "skep" or "trough" or "manger" or "henbox": Fill(.44,.36,.16,.16,.68); break;
                 case "lamp" or "painting" or "tapestry" or "banner" or "antlers" or "plaque" or "shelf" or "rack": break; // They hang over other things.
                 default: Fill(.34,.22,.12,.12,.76); ctx.SetSourceRGBA(.80,.66,.36,1); ctx.Rectangle(x+unit*.42,z+unit*.42,unit*.16,unit*.2); ctx.Fill(); break;
             }

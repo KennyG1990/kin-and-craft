@@ -21,7 +21,7 @@ namespace VillageSample
             if (v.Buildings?.FirstOrDefault(b=>!b.Done && !b.Room && !b.Quit) is { } house)
             {
                 if (house.Razes) return "raze";
-                if (house.Plan is Kiln or Barn) return house.Plan;
+                if (house.Plan is Kiln or Barn or Pen) return house.Plan;
                 if (house.Was is { } was) return "room:"+System.Math.Max(1,Standing(house).Pieces.Count(p=>p.Role=="bed")-Drawn(was).Pieces.Count(p=>p.Role=="bed"));
                 int beds=System.Math.Clamp(Standing(house).Pieces.Count(p=>p.Role=="bed"),1,MostPeople);
                 return (house.Land ? "gather" : Alone ? "roof" : "house")+":"+beds;

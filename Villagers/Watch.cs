@@ -24,6 +24,21 @@ namespace VillageSample
         // #359. An animal runs from the noise of two people, and a bear from that of three.
         internal static int Takes(double foe) => foe<=Each ? 2 : 3;
         internal static bool Scares(double foe,int people) => people>=Takes(foe);
+        // #450. How many who are no guards go together for what no noise drives away, or 0 when it is too strong for them. They have an axe
+        // or their fists, no spear and no leather.
+        internal static int Joins(double foe) => foe>20 ? 0 : Math.Max(2,(int)Math.Ceiling(foe/6));
+        // Whether those who are left go on. The more it has lost already, the fewer it takes.
+        internal static bool Holds(double foe,int people) => people>0 && foe<=6*people;
+        // ms that each of them waits, so that they get there together. The way of each of them in blocks, and how fast they are.
+        internal static long[] Starts(IReadOnlyList<(double Off,double Pace)> people)
+        {
+            const double Steps=3.5; // Blocks a second.
+            double Takes((double Off,double Pace) p) => p.Off/(Steps*p.Pace)*1000;
+            double last=people.Count==0 ? 0 : people.Max(Takes);
+            return people.Select(p=>(long)Math.Round(last-Takes(p))).ToArray();
+        }
+        // ms until they try again when they came home without having beaten it. It may stand where nobody gets to.
+        internal static long Pause(int tries) => tries<=0 ? 0 : Math.Min(20,3<<Math.Min(tries-1,4))*60000L;
         // Which way it runs to get away from all of them, and not from one to the other. They are where it sees them.
         internal static (double X,double Z) Away(IReadOnlyCollection<(double X,double Z)> people)
         {

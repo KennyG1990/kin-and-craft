@@ -24,11 +24,11 @@ namespace VillageSample
         internal bool Opens => Role is "door" or "gate"; // Villagers walk through it when it stands.
         internal bool Last => Stage>0; // Put in when the house stands.
         // #238. Somebody can live there without it.
-        internal bool Comfort => Stage>0 && Role is not ("door" or "bed" or "chest" or "firepit");
+        internal bool Comfort => Stage>0 && Role is not ("door" or "bed" or "chest" or "firepit" or "manger");
         internal IEnumerable<Cell> Takes() => Role switch
         {
             "door" => new[] {At,At with {Y=At.Y+1}},
-            "bed" => new[] {At,Plan.Beside(At,Side)},
+            "bed" or "manger" => new[] {At,Plan.Beside(At,Side)}, // A large trough lies as a bed does.
             _ => new[] {At}
         };
     }

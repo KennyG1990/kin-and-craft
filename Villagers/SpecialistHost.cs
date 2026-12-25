@@ -46,22 +46,30 @@ namespace VillageSample
                     dug.Onto=Block(on);
                     steps=Steps(SurveyFloor(owner,new[] {dug.Onto}),dug.Onto);
                 }
+                // #365. The animal is somewhere else by now.
+                if (key=="patch" && aside is { Catches: true, Stage: "catch" } hunt && service.Quarry(this,owner,hunt.Places["store"],hunt.Goods[0].Code) is { } beast)
+                {
+                    hunt.Beast=beast;
+                    hunt.Onto=beast.Pos.AsBlockPos;
+                    steps=Steps(SurveyFloor(owner,new[] {hunt.Onto}),hunt.Onto);
+                }
                 bool access=MayHandle(World,p,owner);
                 bool accepting=false;
                 if (key=="bed") access &= service.BedAvailable(owner,head);
                 if (key=="store")
                 {
-                    var slots=Storehouse(World,p,owner);
+                    var slots=Takes(World,p,owner);
+                    bool trough=slots!=null && Trough(World,p,owner)==slots; // #366. All the food lies in the first slot of it.
                     access &= slots!=null;
                     IEnumerable<ItemSlot> Load()=>Pockets(Carrier().Inventory,aside!=null ? grant.Terms.Duty : "");
-                    accepting=access && (slots.Any(s=>s.Empty) || (aside!=null || OpenOrder?.House!=null || grant.Terms.Duty=="builder") && TakesBack(slots,Load()));
+                    accepting=access && (aside?.Catches==true || trough ? aside?.Catches==true || slots[0].Empty || slots[0].StackSize<Fodder.Full && TakesBack(slots.Take(1),Load()) : slots.Any(s=>s.Empty) || (aside!=null || OpenOrder?.House!=null || grant.Terms.Duty=="builder") && TakesBack(slots,Load()));
                     // #411. A builder of a camp takes the rest to another chest.
                     if (access && !accepting && builderBatch!=null && aside==null && Load().FirstOrDefault(s=>!s.Empty) is { } rests)
                         accepting=service.RoomFor(rests,owner,new Site(p.X,p.Y,p.Z,p.dimension),Array.Empty<Site>())!=null;
                     if (access && !accepting)
                     {
                         var rest=string.Join(", ",Load().Where(s=>!s.Empty).GroupBy(s=>s.Itemstack.GetName()).Select(g=>$"{g.Sum(s=>s.StackSize)} {g.Key}"));
-                        full=$"The chest at {Membership.DisplayLocation(World,p)} is full"+(rest=="" ? "" : ". I still have "+rest);
+                        full=$"The {(trough ? "trough" : "chest")} at {Membership.DisplayLocation(World,p)} is full"+(rest=="" ? "" : ". I still have "+rest);
                     }
                 }
                 return new WorkSite(key,new Site(p.X,p.Y,p.Z,p.dimension),steps,access,accepting);

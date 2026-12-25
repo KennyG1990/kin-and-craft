@@ -17,6 +17,8 @@ namespace VillageSample
         internal const string Moved=""; // The owner of that chest.
         internal const string Common="*"; // It belongs to all of them.
         internal const string House="#"; // What the builder builds with.
+        internal const string Hay="+"; // #366. It goes from there into the trough.
+        internal const string Wild="~"; // #365. It is an animal, and it comes from around the village.
     }
 
     // #187. Something that is missing at a workplace lies in a store of the same village.

@@ -137,8 +137,8 @@ namespace VillageSample
             api.Logger.Notification("Village: {0} ({1}) comes to {2} from the {3}, {4} steps away.",who.GetName(),duty,v.Name,from,ways[edge]);
             if (read!=null) who.Write("notice",string.Join(",",read.Must.Prepend(read.Duty)) is { Length: >0 } text ? text : ",");
             string like=read is { Must.Length: >0 } ? " "+string.Join(", ",read.Must.Select(t=>Lang.Get("villagersample:trait-"+t)))+"." : "";
-            Tell(v,read==null ? $"{who.GetName()}, a {Duties.Role(duty)}, comes to {v.Name} from the {from} and looks for a home. Talk to them to hire them. They need a bed." :
-                $"{who.GetName()}, a {Duties.Role(duty)}, has read the notice of {v.Name} and comes from the {from}.{like} Talk to them to hire them. They need a bed.");
+            Tell(v,read==null ? $"{who.GetName()}, {Duties.A(duty)}, comes to {v.Name} from the {from} and looks for a home. Talk to them to hire them. They need a bed." :
+                $"{who.GetName()}, {Duties.A(duty)}, has read the notice of {v.Name} and comes from the {from}.{like} Talk to them to hire them. They need a bed.");
             return who;
         }
 
@@ -183,7 +183,7 @@ namespace VillageSample
             Require(who.HasPrivilege(Privilege.controlserver),"Only an admin of this server can call somebody.");
             Require(people<Settings.Now.MostVillagers,$"This server allows no more than {(Settings.Now.MostVillagers==1 ? "one villager" : Settings.Now.MostVillagers+" villagers")}.");
             string duty=words.Length==3 ? words[2] : Arrivals.Lacks(Members(v).Select(g=>g.Terms.Duty).Concat(Coming.Waiting.Select(g=>g.Duty)));
-            Require(Arrivals.Works(duty),"Choose builder, arborist, cook, guard, potter, smith, baker or glass.");
+            Require(Arrivals.Works(duty),"Choose builder, arborist, cook, guard, breeder, potter, smith, baker or glass.");
             // Whoever does not say a trade means the next one that the board looks for.
             var guest=words.Length==2 && Hanging!=null && Postings.FirstOrDefault(p=>p.Applicant==null) is { } notice ? Answers(v,notice) : Arrive(v,duty);
             Require(guest!=null,"There is no way to the middle of "+v.Name+".");

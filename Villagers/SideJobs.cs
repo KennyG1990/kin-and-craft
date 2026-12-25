@@ -14,7 +14,6 @@ namespace VillageSample
     {
         sealed class SideJob : TradeBatch
         {
-            internal bool Lost; // #372. Somebody else took it.
             internal Job Job;
             internal Dictionary<string,BlockPos> Places;
             internal Parcel[] Goods; // What they carry, or came for.
@@ -22,6 +21,9 @@ namespace VillageSample
             internal string Makes; // #302. What they make of the goods.
             internal BlockPos Onto; // #360. Where they go on after a break, when nobody can stand beside the first place any more.
             internal int Hops; // #318. How many places they went on to.
+            internal Vintagestory.API.Common.Entities.Entity Beast; // #365. What they are after, since when, and when they last turned to it.
+            internal long Hunts, Turned; internal bool Lost; // It got away, or somebody else took it.
+            internal bool Catches => Whose==VillageSample.Shelf.Wild;
             internal int Cuts; // #320. How many blocks they have dug.
             internal HashSet<(int X,int Z)> Spoken; // Where nobody digs.
             internal string List => string.Join(" and ",Goods.Select(g=>g.ToString()));
@@ -80,22 +82,24 @@ namespace VillageSample
             KeepOrder(duty);
         }
 
-        string Shop(SideJob b) => b.Whose==VillageSample.Shelf.Moved ? "the chest with my things" : b.Whose==VillageSample.Shelf.Common ? "the chest with our finds" : b.Whose==VillageSample.Shelf.House ? "the building materials" : b.Whose==null || b.Whose==GetName() ? "my store" : b.Whose+"'s store";
+        string Shop(SideJob b) => b.Whose==VillageSample.Shelf.Hay ? "the hay chest" : b.Whose==VillageSample.Shelf.Moved ? "the chest with my things" : b.Whose==VillageSample.Shelf.Common ? "the chest with our finds" : b.Whose==VillageSample.Shelf.House ? "the building materials" : b.Whose==null || b.Whose==GetName() ? "my store" : b.Whose+"'s store";
         string Going(SideJob b) => b.Stage switch
         {
             "fetch" or "take_logs" => $"Getting {b.List} from {Shop(b)}",
             "split" => "Splitting logs",
             "gather" => Gathered(b).Doing,
+            "catch" => $"Catching a {b.Goods[0].Name}",
             "take_tool" => "Taking a pickaxe",
             "dig" => "Digging in the mine",
             "stow" => "Putting the pickaxe back",
             "take_goods" => $"Getting {b.List}",
-            "make" => "Making "+Thing(NameOf(b.Makes)),
-            _ => b.Lost ? $"Coming home without {b.Goods[0].Name}" : b.Goods.Length==0 ? "Coming back from the mine" : b.Whose==null ? $"Storing {b.List}" : $"Bringing {b.List} from {Shop(b)}"
+            "make" => b.Makes==Grove ? "Planting trees" : "Making "+Thing(NameOf(b.Makes)),
+            _ => b.Lost ? $"Coming home without {(b.Catches ? "the " : "")}{b.Goods[0].Name}" : b.Catches ? $"Carrying a {b.Goods[0].Name} {(Pack.Pup(b.Goods[0].Code) ? "home" : "to the pen")}" : b.Whose==VillageSample.Shelf.Hay ? "Filling the trough" : b.Makes==Grove ? "Coming back from the new trees" : b.Goods.Length==0 ? "Coming back from the mine" : b.Whose==null ? $"Storing {b.List}" : $"Bringing {b.List} from {Shop(b)}"
         };
 
         // Why there is nothing to carry any more, or null. Nobody can tell while the chest is open or out of sight.
-        string NothingLeft(OrderNote note,IPlayer owner) => note.Mines ? null : note.Gathers ?
+        string NothingLeft(OrderNote note,IPlayer owner) => note.Mines ? null :
+            note.Catches ? HasBeast || OurVillage?.Quarry(this,owner,Block(note.Places["store"]),note.Carries[0].Code)!=null ? null : $"The {note.Carries[0].Name} got away" : note.Gathers ?
             OurVillage?.Shunned(note.Places["patch"].X,note.Places["patch"].Z)==true ? "It is not safe there" :
             note.Carries[0].Code=="game:"+Find.Bedding ? OurVillage?.LeftBehind(note.Places["patch"])==true ? null : "Somebody else took the old bed" :
             OurVillage?.Onward(this,owner,note.Carries[0].Code["game:".Length..],note.Places["patch"])==null ? $"Somebody else took the {note.Carries[0].Name}" : null :
@@ -134,23 +138,43 @@ namespace VillageSample
                 string verb=a.Intent.Offer.Verb;
                 a.Time+=dt*Pace(a);
                 if (BedStep(a,owner,dt)) return;
+                bool after=b.Catches && a.Intent.Target=="patch";
+                if (after) Follow(a,b,owner);
+                if (after && b.Lost)
+                {
+                    // They go home without one, and the order is over there.
+                    Halt();
+                    gaveUpHunt=World.ElapsedMilliseconds;
+                    if (a.Time<1.5f) return;
+                    a.Ticks=Math.Max(1,(int)(a.Time*4));
+                    if (verb!="walk") { VerifyCook(verb==b.Stage,"Unexpected step at "+a.Intent.Target); b.Stage=Society.Actions.OutputOf(b.Job,verb); }
+                    Acknowledge(true,false);
+                    return;
+                }
                 VerifyCook(a.Time<300 && MayHandle(World,a.Site,owner),"Check "+a.Intent.Target);
                 Write("activity",Going(b));
                 if (verb=="walk" || a.Returning)
                 {
                     if (PassageStep(a,owner,dt)) return;
-                    if (!Footing(Pos.AsBlockPos) || !Adjacent(a.Site)) { b.Last=0; Approach(a.Site,dt); return; }
+                    if (!Footing(Pos.AsBlockPos) || !(after ? Beside(b) : Adjacent(a.Site))) { b.Last=0; Approach(a.Site,dt); return; }
                     Halt();
                     if (b.Last==0) b.Last=a.Time;
-                    if (a.Time-b.Last>=.25f) Arrive(a,b);
+                    if (a.Time-(after ? 0 : b.Last)>=.25f) Arrive(a,b); // It walks on, so they do not wait long. The simulation counts a quarter of a second.
                     return;
                 }
                 VerifyCook(verb==b.Stage,"Unexpected step at "+a.Intent.Target);
-                if (Pushed(a,Footing(Pos.AsBlockPos) && Adjacent(a.Site),b)) return;
+                if (after && !(Footing(Pos.AsBlockPos) && Beside(b))) { a.Returning=true; b.Last=0; return; } // It walked on.
+                if (!after && Pushed(a,Footing(Pos.AsBlockPos) && Adjacent(a.Site),b)) return;
                 Pos.Yaw=(float)Math.Atan2(a.Site.X+.5-Pos.X,a.Site.Z+.5-Pos.Z);
                 if (a.Time<1.5f+(verb=="split" ? .5f*b.Goods.Sum(g=>g.Count) : verb=="make" ? Math.Min(20,.25f*b.Goods.Sum(g=>g.Count)) : 0)) return;
                 bool done=verb=="deposit";
-                if (verb=="gather")
+                if (verb=="catch")
+                {
+                    if (a.Time-b.Last<Grab) return;
+                    b.Last=a.Time;
+                    if (!Snatch(a,b)) return;
+                }
+                else if (verb=="gather")
                 {
                     if (a.Time-b.Last<Gathered(b).Each) return;
                     b.Last=a.Time;
@@ -169,15 +193,17 @@ namespace VillageSample
                 else if (verb=="take_tool") Equip(a,b,owner,duty);
                 else if (verb=="stow") PutBack(a,b,owner);
                 else if (verb=="split") Split(a,b,owner);
+                else if (verb=="make" && b.Makes==Grove) Plant(a,b,owner); // #410
                 else if (verb=="make") Produce(a,b,owner);
+                else if (b.Catches) { Write("unsettled",a.Intent.Token); b.Lost|=!HasBeast; if (!b.Lost) LetOut(a.Site); }
                 else Carry(a,b,owner,duty,!done);
                 a.Ticks=Math.Max(1,(int)(a.Time*4));
                 if (done)
                 {
                     aside=null;
                     Write("job","done");
-                    Write("activity",b.Lost ? TookIt+b.Goods[0].Name : b.Goods.Length==0 ? "Nothing was left in the mine" : b.Whose==null ? $"Stored {b.List}" : $"Fetched {b.List} from {Shop(b)}");
-                    Write("memory",b.Lost ? $"I went for {b.Goods[0].Name}, and somebody else had taken them." : b.Goods.Length==0 ? "Our mine was worked out." : b.Job.Procedure=="mining" ? $"I dug out {b.List} in our mine." : b.Places.ContainsKey("patch") ? $"I {Gathered(b).Did} {b.List}{(Gathered(b)==Find.Straw ? " for our next house" : "")}." : b.Makes!=null ? $"I made {b.List} for our next house." : b.Whose==null ? $"I split logs and stored {b.List}." : $"I fetched {b.List} from {Shop(b)}.");
+                    Write("activity",b.Lost ? b.Catches ? $"The {b.Goods[0].Name} got away" : TookIt+b.Goods[0].Name : b.Catches ? $"Looking at our {b.Goods[0].Name}" : b.Whose==VillageSample.Shelf.Hay ? "The animals have food" : b.Makes==Grove ? "Planted new trees" : b.Goods.Length==0 ? "Nothing was left in the mine" : b.Whose==null ? $"Stored {b.List}" : $"Fetched {b.List} from {Shop(b)}");
+                    Write("memory",b.Lost ? b.Catches ? $"A {b.Goods[0].Name} got away from me." : $"I went for {b.Goods[0].Name}, and somebody else had taken them." : b.Catches ? Pack.Pup(b.Goods[0].Code) ? $"I took in a {b.Goods[0].Name}. It will watch over us." : $"I caught a {b.Goods[0].Name} for our pen." : b.Whose==VillageSample.Shelf.Hay ? "I gave our animals something to eat." : b.Makes==Grove ? "I planted new trees." : b.Goods.Length==0 ? "Our mine was worked out." : b.Job.Procedure=="mining" ? $"I dug out {b.List} in our mine." : b.Places.ContainsKey("patch") ? $"I {Gathered(b).Did} {b.List}{(Gathered(b)==Find.Straw ? " for our next house" : "")}." : b.Makes!=null ? $"I made {b.List} for our next house." : b.Whose==null ? $"I split logs and stored {b.List}." : $"I fetched {b.List} from {Shop(b)}.");
                 }
                 else b.Stage=Society.Actions.OutputOf(b.Job,verb);
                 Acknowledge(true,done);
@@ -185,6 +211,7 @@ namespace VillageSample
             catch (Exception ex)
             {
                 if (!Usual(ex.Message)) World.Logger.Warning("Side job stopped: {0}",ex.ToString());
+                if (aside?.Catches==true) gaveUpHunt=World.ElapsedMilliseconds;
                 StopForReview(ex.Message);
                 Write(duty+"Problem",ex.Message);
             }
@@ -194,7 +221,8 @@ namespace VillageSample
         void Carry(Execution a,SideJob b,IPlayer owner,string duty,bool take)
         {
             var at=a.Site;
-            var chest=Storehouse(World,at,owner) ?? throw new InvalidOperationException($"I cannot open the chest at {Membership.DisplayLocation(World,at)}");
+            var chest=(take ? Storehouse(World,at,owner) : Takes(World,at,owner)) ?? throw new InvalidOperationException($"I cannot {(b.Whose==VillageSample.Shelf.Hay && !take ? "get to the trough" : "open the chest")} at {Membership.DisplayLocation(World,at)}");
+            var room=Trough(World,at,owner)==chest ? chest.Take(1).ToArray() : chest.ToArray(); // #366. The food in a trough lies in its first slot.
             var pockets=(b.Places.ContainsKey("patch") ? Bag(b) : Pockets(b.Pack,duty)).ToArray();
             bool Has(ItemSlot s,Parcel g) => !s.Empty && SmithCode(s)==g.Code && Stocked(s).Holds==g.Holds;
             if (take)
@@ -217,12 +245,13 @@ namespace VillageSample
             }
             else
                 foreach (var from in pockets.Where(s=>!s.Empty))
-                    foreach (var to in chest.Where(s=>!s.Empty && s.CanTakeFrom(from)).OrderByDescending(s=>s.StackSize).Concat(chest.Where(s=>s.Empty)).ToArray())
+                    foreach (var to in room.Where(s=>!s.Empty && s.CanTakeFrom(from)).OrderByDescending(s=>s.StackSize).Concat(room.Where(s=>s.Empty)).ToArray())
                         if (!from.Empty) from.TryPutInto(World,to,from.StackSize);
-            foreach (var slot in b.Pack.Concat(chest)) slot.MarkDirty();
+            // A trough holds for the animals what the slot says that was changed last. After an empty one nobody would eat from it.
+            foreach (var slot in b.Pack.Concat(room)) slot.MarkDirty();
             Carrier().storeInv();
             World.BlockAccessor.GetBlockEntity(at).MarkDirty(true);
-            VerifyCook(take || pockets.All(s=>s.Empty),$"The chest at {Membership.DisplayLocation(World,at)} is full");
+            VerifyCook(take || pockets.All(s=>s.Empty),$"The {(b.Whose==VillageSample.Shelf.Hay ? "trough" : "chest")} at {Membership.DisplayLocation(World,at)} is full");
         }
     }
 }

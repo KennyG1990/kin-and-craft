@@ -25,7 +25,7 @@ namespace VillageSample
             var here = v?.Active(request.Person, Hour);
             string trade = person.Read("trade");
             var replies = dayActive ? Array.Empty<string>() : TalkReplies.For(trade, person.InVillageWorld(), v != null || !Settings.MayFound(who), mine, here?.Terms.Duty,
-                v?.History.Any(g => g.Terms.Person == request.Person && g.AwaitingReceipt && !g.Released) == true, here != null && Unfinished(v, request.Person) != null, v?.Buildings?.Any(Extends) == true).ToArray();
+                v?.History.Any(g => g.Terms.Person == request.Person && g.AwaitingReceipt && !g.Released) == true, here != null && Unfinished(v, request.Person) != null, v?.Buildings?.Any(Extends) == true, mine && v != null && SpareWolf() != null).ToArray();
             if (request.Action == "replies") return Says("replies", string.Join(" ", replies));
 
             if (request.Action == "otherbed")
@@ -36,6 +36,11 @@ namespace VillageSample
                 var other = FreeBed(v ?? pending.Draft, who, false);
                 Require(other != null, "I see no other free bed here.");
                 return Offer(pending.Offer.Duty, other, "", pending.Draft);
+            }
+            if (request.Action == "wolf")
+            {
+                Require(replies.Contains("wolf"), "We need the wolves that we have. Ask me again when there are more of them.");
+                return Says("done", GiveWolf(who, v));
             }
             if (AskBuilder(who, person, request, v, replies) is { } built) return Says(built.State, built.Text, request.Ticket);
             if (request.Action is not ("order" or "leave") && TalkReplies.Offered(request.Action, trade) == null) return null;

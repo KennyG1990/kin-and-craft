@@ -52,6 +52,7 @@
     "rug": {"fill": "open", "blocks": ["smallcarpet-red"]},
     "hay": {"fill": "solid", "use": "side", "blocks": ["hay-normal-ud"]},
     "henbox": {"fill": "thing", "use": "side", "blocks": ["henbox"]},
+    "manger": {"fill": "thing", "use": "side", "takes": "side", "blocks": ["trough-genericwood-large-head-{side}"]},
     "trough": {"fill": "thing", "use": "side", "blocks": ["trough-genericwood-small-{axis}"]},
     "planter": {"fill": "thing", "blocks": ["clayplanter-brown-fired"]},
     "display": {"fill": "thing", "use": "side", "blocks": ["displaycase-generic", "displaycase-aged1"]},

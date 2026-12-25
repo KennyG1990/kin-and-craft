@@ -221,7 +221,7 @@ namespace VillageSample
         // The room that a trade works in.
         static readonly Dictionary<string,string> workrooms=new()
         {
-            ["smith"]="smithy", ["glass"]="glassworks", ["potter"]="pottery", ["cook"]="kitchen", ["baker"]="bakery", ["mill"]="mill", ["carpentry"]="carpentersshop", ["weave"]="weaversroom", ["arborist"]="woodstore"
+            ["smith"]="smithy", ["glass"]="glassworks", ["potter"]="pottery", ["cook"]="kitchen", ["baker"]="bakery", ["mill"]="mill", ["carpentry"]="carpentersshop", ["weave"]="weaversroom", ["arborist"]="woodstore", ["breeder"]="animalpen"
         };
 
         // What the player said about the room at a place. Better is a room that is meant for this trade.

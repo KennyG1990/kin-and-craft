@@ -59,11 +59,17 @@ namespace VillageSample
         internal static bool? Shut(Entity foe)
         {
             if (foe.Properties.CanClimbAnywhere || foe.Properties.Habitat!=EnumHabitat.Land) return false;
-            var world=foe.World;
             var from=foe.Pos.AsBlockPos;
+            return Resident.FillOf(foe.World.BlockAccessor,from.dimension)(new(from.X,from.Y,from.Z)).Free || Resident.FillOf(foe.World.BlockAccessor,from.dimension)(new(from.X,from.Y+1,from.Z)).Free ? Room(foe.World,from,foe.CollisionBox.Y2,Roomy)!=null : null;
+        }
+
+        // Everywhere that something of this height gets to from there, or null when that is more than so many blocks.
+        // Fenced: a gate counts as shut.
+        internal static HashSet<Cell> Room(IWorldAccessor world,BlockPos from,float tall,int most,bool fenced=false)
+        {
             var fill=Resident.FillOf(world.BlockAccessor,from.dimension);
-            bool Room(Cell c) => fill(c).Free || BlockBehaviorDoor.getDoorAt(world,new BlockPos(c.X,c.Y,c.Z,from.dimension))?.Opened==true;
-            bool Fits(Cell c) => Room(c) && (foe.CollisionBox.Y2<=1 || Room(c with {Y=c.Y+1}));
+            bool Room(Cell c) => !(fenced && Resident.Leaf.IsGate(world.BlockAccessor.GetBlock(new BlockPos(c.X,c.Y,c.Z,from.dimension)))) && (fill(c).Free || BlockBehaviorDoor.getDoorAt(world,new BlockPos(c.X,c.Y,c.Z,from.dimension))?.Opened==true);
+            bool Fits(Cell c) => Room(c) && (tall<=1 || Room(c with {Y=c.Y+1}));
             var start=new Cell(from.X,from.Y,from.Z);
             if (!Room(start)) start=start with {Y=start.Y+1}; // On a slab.
             if (!Room(start)) return null;
@@ -75,14 +81,14 @@ namespace VillageSample
                     var to=new Cell(c.X+dx,c.Y,c.Z+dz);
                     if (!Fits(to))
                     {
-                        if (float.IsNaN(fill(to).Top) || !Room(c with {Y=c.Y+(foe.CollisionBox.Y2<=1 ? 1 : 2)}) || !Fits(to with {Y=to.Y+1})) continue;
+                        if (float.IsNaN(fill(to).Top) || !Room(c with {Y=c.Y+(tall<=1 ? 1 : 2)}) || !Fits(to with {Y=to.Y+1})) continue;
                         to=to with {Y=to.Y+1};
                     }
                     for (int n=0;n<Falls && Room(to with {Y=to.Y-1});n++) to=to with {Y=to.Y-1};
                     if (seen.Add(to)) next.Enqueue(to);
-                    if (seen.Count>Roomy) return false;
+                    if (seen.Count>most) return null;
                 }
-            return true;
+            return seen;
         }
 
         // #358. The animal runs that way, when the game knows how it does. In the game it runs from somebody. When they are farther away
@@ -260,11 +266,15 @@ namespace VillageSample
             if (people.Length==0 || Read() is not { } v) return;
             if (Danger.Storm(api)) foreach (var person in people) if (!person.InBed && !(person.Pours && !Danger.Storms(api))) person.Shelter(3*Every);
             ShareTheNight(people);
+            LeadPack(people);
             var middle=new Vec3d(v.Centre.X+.5,v.Centre.Y,v.Centre.Z+.5);
             var foes=api.World.GetEntitiesAround(middle,SettlementLogic.HorizontalRadius+Danger.Calm+Danger.Farthest,48,Danger.Of);
             foreach (long gone in stays.Keys.Except(foes.Select(f=>f.EntityId)).ToArray()) stays.Remove(gone);
-            if (foes.Length==0) return;
+            var enemies=Enemies(); // #370
+            if (foes.Length==0 && band!=null) Lead(band,people,now); // Nothing is left of it.
+            if (foes.Length+enemies.Length==0) return;
             about=true;
+            if (foes.Length==0) { WatchGuards(v,people,enemies); return; }
             var penned=foes.Where(f=>Penned(f,now)).ToHashSet();
             roams=foes.Where(f=>!penned.Contains(f)).ToArray();
             var scared=new HashSet<Entity>();
@@ -278,7 +288,8 @@ namespace VillageSample
                     Math.Min(Danger.Off(f,at)-Danger.Sees(f,room)-(person.Afraid && !person.Reassured ? Danger.Calm-Danger.Sight : 0),person.Behind(f,this));
                 var near=foes.OrderBy(Off).First();
                 if (Off(near)>0 || !person.Afraid && person.InBed) continue;
-                if (person.Guards && !person.Afraid && person.Undaunted && (person.Fights || Watch.Dares(Resident.Health(near),people.Count(p=>p.Guards && p.Fit && Danger.Off(near,p.Pos.XYZ)<=Watch.Leaves)))) continue;
+                if (!person.Guards && !person.Afraid && person.Against(near) && person.Undaunted) continue; // #450
+                if (person.Guards && !person.Afraid && person.Undaunted && (person.Fights || Watch.Dares(Resident.Health(near),people.Count(p=>p.Guards && p.Fit && Danger.Off(near,p.Pos.XYZ)<=Watch.Leaves)+Wolves(near)))) continue;
                 if (!person.Afraid && person.StaysIn(near.Pos.XYZ)) { person.Outside(near,3*Every/2); continue; }
                 bool news=!person.Afraid && now-alarmed>Quiet;
                 person.Fear(near,3*Every);
@@ -287,8 +298,9 @@ namespace VillageSample
                 alarmed=now;
                 if (news) Tell(v,$"{v.Name}: {person.GetName()} runs from {Danger.Named(near)} at {DisplayLocation(api.World,near.Pos.AsBlockPos)}.");
             }
-            WatchGuards(v,people,foes);
+            WatchGuards(v,people,foes.Concat(enemies).ToArray());
             Shout(people,scared,now);
+            Sally(v,people,now);
         }
 
         // #359. A wolf can lie between the chests of a camp for ten minutes, and nobody gets to work. When it has been there for a while,
@@ -433,6 +445,9 @@ namespace VillageSample
         public override void Die(EnumDespawnReason reason=EnumDespawnReason.Death,DamageSource source=null)
         {
             bool falls=Alive && reason==EnumDespawnReason.Death && Api is ICoreServerAPI;
+            if (falls && InVillageWorld() && HasBeast)
+                try { LetOut(null,false); } // #365. In a crate that nobody picks up it would be gone.
+                catch (InvalidOperationException e) { World.Logger.Notification("Village: {0} died with an animal in the crate. {1}",GetName(),e.Message); }
             if (falls && InVillageWorld()) OurVillage?.BringBack(Carrier().Inventory);
             base.Die(reason,source);
             if (falls && InVillageWorld()) OurVillage?.Mourn(this,source?.GetCauseEntity() ?? source?.SourceEntity);
@@ -442,13 +457,15 @@ namespace VillageSample
         public override bool ReceiveDamage(DamageSource source,float damage)
         {
             if (Guards && source.Type is EnumDamageType.SlashingAttack or EnumDamageType.PiercingAttack or EnumDamageType.BluntAttack) damage=Watch.Through(damage);
+            bool lives=Alive;
             bool hurt=base.ReceiveDamage(source,damage);
+            if (hurt && lives && damage>0 && source.Type!=EnumDamageType.Heal && Api is ICoreServerAPI && InVillageWorld() && (source.GetCauseEntity() ?? source.SourceEntity) is EntityPlayer rough) OurVillage?.Wronged(this,rough,damage);
             if (hurt && damage>0 && Alive && source.Type!=EnumDamageType.Heal && Api is ICoreServerAPI && InVillageWorld() && (source.GetCauseEntity() ?? source.SourceEntity) is { } by && by!=this)
             {
                 if (ReferenceEquals(by,foe)) taken+=damage;
                 bite=(by,World.ElapsedMilliseconds);
-                if (Guards && Undaunted && Danger.Of(by) && (Fights || Watch.Dares(Health(by),OurVillage?.Near(by) ?? 1))) Engage(by);
-                else Fear(by,10000);
+                if (Guards && Undaunted && (Danger.Of(by) || OurVillage?.Angry(by)==true) && (Fights || Watch.Dares(Health(by),OurVillage?.Near(by) ?? 1))) Engage(by);
+                else if (Guards || !Against(by) || !Undaunted) Fear(by,10000); // #450. They began it together, and one blow does not end it.
             }
             return hurt;
         }
@@ -487,6 +504,7 @@ namespace VillageSample
                 Write("activity","");
                 return false;
             }
+            (foe,thrust)=(null,0); // Whoever runs has no fight any more, and nobody waits for them.
             if (!flight)
             {
                 fled=(Pos.XYZ,World.ElapsedMilliseconds);

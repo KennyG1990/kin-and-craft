@@ -21,7 +21,9 @@ namespace VillageSample
             new("slantedroofingtip-thatch-free",4,null,("hay-normal-ud",4)),
             new("slantedroofing-*-east-free",1,null,("plank-*",6)), new("slantedroofingridge-*-ns-free",1,null,("plank-*",6)),
             new("slantedroofingcornerinner-*-east-free",1,null,("plank-*",6)), new("slantedroofingcornerouter-*-east-free",1,null,("plank-*",6)),
-            new("slantedroofingtip-*-free",1,null,("plank-*",8))
+            new("slantedroofingtip-*-free",1,null,("plank-*",8)),
+            // #366. A pen for animals.
+            new("roughhewnfence-*-ew-free",8,"axe",(Logs,2),("stick",2)), new("roughhewnfencegate-*-n-closed-free",2,"axe",(Logs,4),("stick",4)), new("trough-genericwood-large-head-north",1,null,("plank-*",5))
         };
         internal static IEnumerable<Work> All => all;
 
@@ -33,7 +35,7 @@ namespace VillageSample
                 if (Star(code,w.Makes) is { } wood) return w with {Makes=code,From=w.From.Select(f=>(f.Code.Replace("*",wood=="" ? any : wood),f.Count)).ToArray()};
             return null;
         }
-        // The same out of what somebody carries. Firewood does not say which wood it comes from.
+        // The same out of what somebody carries. Firewood does not say which wood it comes from, and neither does a trough.
         internal static Work With(string code,IEnumerable<string> carried)
         {
             var of=all.FirstOrDefault(w=>Star(code,w.Makes)!=null)?.From.Select(f=>f.Code).Where(f=>f.Contains('*')).ToArray() ?? Array.Empty<string>();
@@ -43,7 +45,7 @@ namespace VillageSample
         internal static string Wood(string code) => Star(code,Logs) ?? all.Where(w=>w.Makes.Contains('*') && !code.Contains("-thatch-")).Select(w=>Star(code,w.Makes)).FirstOrDefault(s=>s!=null);
 
         // The parts of a house that need nothing else.
-        static readonly HashSet<string> parts=new() {"wall","window","glass","post","logs","floor","deck","boards","roof","ridge","valley","hip","tip","door","bed","firepit","woodfloor","stonefloor"};
+        static readonly HashSet<string> parts=new() {"wall","window","glass","post","logs","floor","deck","boards","roof","ridge","valley","hip","tip","door","bed","firepit","woodfloor","stonefloor","fence","gate","manger"};
         internal static bool Can(string role) => parts.Contains(role.Split('.')[0]);
 
         // Of what somebody makes this part: what the builder uses already, or the first that the style asks for.

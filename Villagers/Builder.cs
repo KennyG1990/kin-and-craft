@@ -95,7 +95,7 @@ namespace VillageSample
         static bool Ordinary(ItemSlot slot) => Plain(slot) is { } code && Material.Plainly(code,slot.Itemstack.Attributes?.Select(a=>a.Key) ?? Array.Empty<string>());
         static Dictionary<string,int> Contents(IInventory box) => box.Where(Ordinary).GroupBy(Plain).ToDictionary(g=>g.Key,g=>g.Sum(s=>s.StackSize));
         // Whether the rest of their load goes back into a chest that has no empty slot.
-        bool TakesBack(IInventory box,IEnumerable<ItemSlot> load) => load.Where(s=>!s.Empty).GroupBy(Plain).All(g=>
+        bool TakesBack(IEnumerable<ItemSlot> box,IEnumerable<ItemSlot> load) => load.Where(s=>!s.Empty).GroupBy(Plain).All(g=>
             box.Where(s=>!s.Empty && s.CanTakeFrom(g.First())).Sum(s=>s.Itemstack.Collectible.MaxStackSize-s.StackSize)>=g.Sum(s=>s.StackSize));
         internal string NameOf(string code) => World.GetBlock(new AssetLocation("game",code)) is { } block ? new ItemStack(block).GetName() :
             World.GetItem(new AssetLocation("game",code)) is { } item ? new ItemStack(item).GetName() : code;
@@ -614,7 +614,7 @@ namespace VillageSample
             string code=Material.Placed(piece.Role,Plain(slot),piece.Side);
             Block Find(string name) => World.GetBlock(new AssetLocation("game",name)) ?? throw new InvalidOperationException("Unknown building part "+name);
             var (block,at)=(Find(code),cells[0]);
-            var other=piece.Role=="bed" ? Find(code.Replace("-head-","-feet-")) : null;
+            var other=piece.Role is "bed" or "manger" ? Find(code.Replace("-head-","-feet-")) : null;
             var dug=piece.Floor && Earth(map.GetBlock(at)) ? Earth(at,owner) : Array.Empty<ItemStack>();
             if (dug.Length>0 && map.GetBlock(at).GetSounds(map,at)?.GetBreakSound(EnumTool.Shovel) is { } digging) World.PlaySoundAt(digging,at,0);
             var stack=slot.TakeOut(1);

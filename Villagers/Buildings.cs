@@ -144,7 +144,7 @@ namespace VillageSample
             ["shelf"]=new("shelf","shelves","east>back","shelf-normal-east"), ["rack"]=new("tool rack","tool racks","north>back","toolrack-north"),
             ["lamp"]=new("oil lamp","oil lamps","up>side","oillamp-*-up"), ["sconce"]=new("torch holder with a torch","torch holders with a torch","north>back","torchholder-*-filled-north"),
             ["chandelier"]=new("chandelier","chandeliers","","chandelier-"), ["lantern"]=new("lantern","lanterns","","lantern-*-up"), ["hay"]=new("bale of hay","bales of hay","","hay-*-ud"),
-            ["henbox"]=new("hen box","hen boxes","","henbox"), ["trough"]=new("small trough","small troughs","ns>along","trough-genericwood-small-ns"), ["planter"]=new("planter","planters","","clayplanter-*-fired"),
+            ["henbox"]=new("hen box","hen boxes","","henbox"), ["trough"]=new("small trough","small troughs","ns>along","trough-genericwood-small-ns"), ["manger"]=new("large trough","large troughs","north>side","trough-genericwood-large-head-north"), ["planter"]=new("planter","planters","","clayplanter-*-fired"),
             ["display"]=new("display case","display cases","","displaycase-"), ["altar"]=new("altar","altars","north>side","altar-north"), ["sign"]=new("sign","signs","ground-north>wall-back","sign-ground-north"),
             ["press"]=new("fruit press","fruit presses","ns>along","fruitpress-ns"), ["churn"]=new("churn","churns","west>side","churn-west-closed"), ["skep"]=new("skep","skeps","east>side","skep-*-empty-east"),
             ["quern"]=new("quern","querns","","quern-"), ["flue"]=new("bloomery chimney","bloomery chimneys","","bloomerychimney")

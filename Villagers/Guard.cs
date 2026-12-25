@@ -26,12 +26,13 @@ namespace VillageSample
                 foreach (var foe in foes)
                 {
                     double off=Danger.Off(foe,at);
-                    if (off==double.MaxValue || guard.GaveUp(foe) || !Watch.Dares(Resident.Health(foe),Near(able,foe))) continue;
+                    if (off==double.MaxValue || guard.GaveUp(foe) || !Watch.Dares(Resident.Health(foe),Near(able,foe)+Wolves(foe))) continue;
                     double alarm=scared.Select(p=>Danger.Off(foe,p.Pos.XYZ)).DefaultIfEmpty(double.MaxValue).Min();
                     if (Math.Min(off,alarm)>Watch.Close && !Within(foe.Pos.AsBlockPos)) continue;
                     // A guard who sleeps wakes up when somebody has to run. In a storm nobody goes out to look for more of it.
-                    bool help=able.Any(g=>g!=guard && g.FightsWith(foe)); // They dared to because this one is close enough to come.
-                    if (!(storm ? off<=Danger.Sight/2 : off<=(help ? Watch.Leaves : Watch.Sees) && !guard.InBed || alarm<=Danger.Calm)) continue;
+                    bool help=able.Any(g=>g!=guard && g.FightsWith(foe)) || Growls(foe); // They dared to because this one is close enough to come.
+                    // #433. Whoever is hurt by a player calls for them, and that is heard in the whole village.
+                    if (!(storm ? off<=Danger.Sight/2 : off<=(help ? Watch.Leaves : Watch.Sees) && !guard.InBed || alarm<=Danger.Calm || foe is EntityPlayer)) continue;
                     if (alarm<=Danger.Sight) off-=Danger.Sight;
                     if (off<least) (best,least)=(foe,off);
                 }
@@ -39,8 +40,8 @@ namespace VillageSample
             }
         }
         // How many of them are close enough to help each other.
-        static int Near(IEnumerable<Resident> able,Entity foe) => able.Count(g=>Danger.Off(foe,g.Pos.XYZ)<=Watch.Leaves);
-        internal int Near(Entity foe) => Near(api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r.Guards && r.Fit && r.State==EnumEntityState.Active && Ours(r)),foe);
+        static int Near(IEnumerable<Resident> able,Entity foe) => able.Count(g=>foe is EntityPlayer || Danger.Off(foe,g.Pos.XYZ)<=Watch.Leaves);
+        internal int Near(Entity foe) => Near(api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r.Guards && r.Fit && r.State==EnumEntityState.Active && Ours(r)),foe)+Wolves(foe);
 
         // With two or more somebody is always awake.
         long shared;
@@ -62,7 +63,7 @@ namespace VillageSample
     public partial class Resident
     {
         internal const string Guard="Guard";
-        const float Reach=3, Arm=1.1f, Swing=1.2f, Falls=.5f; // How far a spear and a fist reach, and the seconds of one thrust.
+        const float Reach=3, Haft=2, Arm=1.1f, Swing=1.2f, Falls=.5f; // How far a spear, an axe and a fist reach, and the seconds of one thrust.
         Entity foe;
         string prey;
         float swing, thrust, route;
@@ -113,15 +114,19 @@ namespace VillageSample
             return wall==null;
         }
 
-        void Strike(Entity what,double bare)
+        ItemStack InHand => RightHandItemSlot?.Itemstack ?? GetBehavior<EntityBehaviorVillagerInv>()?.Inventory[0].Itemstack;
+        internal double Force => Math.Max(1,InHand is { } held ? held.Collectible.GetAttackPower(held) : 0)*Sheet.Trade("fighting");
+        float Far => Guards ? Reach : Haft;
+        void Strike(Entity what)
         {
-            var held=RightHandItemSlot?.Itemstack ?? GetBehavior<EntityBehaviorVillagerInv>()?.Inventory[0].Itemstack;
-            double power=Math.Max(bare,held?.Collectible.GetAttackPower(held) ?? 0)*Sheet.Trade("fighting");
+            var held=InHand;
+            double power=Force;
             double before=Health(what); string name=Danger.Named(what); // Afterwards it is a dead one.
             what.ReceiveDamage(new DamageSource {Source=EnumDamageSource.Entity,SourceEntity=this,Type=held==null ? EnumDamageType.BluntAttack : EnumDamageType.PiercingAttack,
                 DamageTier=held?.Collectible.ToolTier ?? 0,KnockbackStrength=.4f},(float)power);
             if (ReferenceEquals(what,foe)) given+=Math.Max(0,before-Health(what));
             if (what.Alive) return;
+            if (what is EntityPlayer paid) OurVillage?.Paid(paid);
             Stat("kills",Stat("kills")+1);
             OurVillage?.Killed(this,name,what.Pos.AsBlockPos);
         }
@@ -139,20 +144,20 @@ namespace VillageSample
         {
             if (foe==null || climb!=null) return false; // #342. Nobody lets go of the wall for a fight.
             double off=Danger.Off(foe,Pos.XYZ);
-            bool there=foe.Alive && ReferenceEquals(World.GetEntityById(foe.EntityId),foe) && (off<=Watch.Close || off<=Watch.Leaves && authority?.Within(foe.Pos.AsBlockPos)==true);
+            bool there=foe.Alive && ReferenceEquals(World.GetEntityById(foe.EntityId),foe) && (foe is not EntityPlayer || authority?.Angry(foe)==true) && (off<=Watch.Close || (off<=Watch.Leaves || foe is EntityPlayer) && authority?.Within(foe.Pos.AsBlockPos,Band==null ? 0 : Membership.Outside)==true);
             if (there && !Undaunted) { Fear(foe,10000); there=false; }
             if (!there || Afraid) { Disengage(); return false; }
             swing-=dt;
             bool door=ambientRoute?.Gate is { Crossing: true };
-            if (!door && Reaches(foe,Reach))
+            if (!door && Reaches(foe,Far))
             {
                 if (ambientMoving) StopAmbient();
                 missed=0;
                 FacePoint(foe.Pos.XYZ,dt);
                 Write("activity","Fighting "+prey);
-                Write("ambient","balanced-spear-attack");
+                Write("ambient",Guards ? "balanced-spear-attack" : "balanced-melee-attack");
                 if (swing<=0) (swing,thrust)=(Swing,Falls);
-                else if (thrust>0 && (thrust-=dt)<=0) { Strike(foe,1); Draw(foe); }
+                else if (thrust>0 && (thrust-=dt)<=0) { Strike(foe); Draw(foe); }
                 return true;
             }
             thrust=0;
@@ -163,7 +168,7 @@ namespace VillageSample
                 bool stale=route<=0 && !door && ambientRoute is { } way && foe.Pos.SquareDistanceTo(way.Site.X+.5,way.Site.InternalY,way.Site.Z+.5)>4;
                 if (!stale) AmbientWalk(dt,authority);
                 if (ambientMoving && !stale) return true;
-                if (!stale && !Reaches(foe,Reach)) missed++;
+                if (!stale && !Reaches(foe,Far)) missed++;
                 StopAmbient();
             }
             if (route>0) { FacePoint(foe.Pos.XYZ,dt); return true; }
@@ -186,12 +191,16 @@ namespace VillageSample
             return true;
         }
 
-        // The closest place from where a spear reaches it.
+        // The closest place from where they reach it with what they have. A walk ends up to half a block before the middle of that place, and each blow
+        // pushes it further away, so a place that is only just close enough comes last (#468). So does one where somebody else stands already.
         BlockPos BesideOf(Entity what)
         {
-            var at=what.Pos.AsBlockPos;
+            var at=what.Pos.AsBlockPos; double far=Far+Half(what)+Half(this)-.1, sure=far-.6;
+            double Off(BlockPos p) => Math.Sqrt(Math.Pow(p.X+.5-what.Pos.X,2)+Math.Pow(p.Z+.5-what.Pos.Z,2));
+            var others=World.GetEntitiesAround(what.Pos.XYZ,4,3,e=>e is Resident && e.Alive && !ReferenceEquals(e,this)).Select(e=>e.Pos.AsBlockPos).ToHashSet();
             return (from x in Enumerable.Range(-2,5) from z in Enumerable.Range(-2,5) from y in new[] {0,1,-1}
-                    let p=at.AddCopy(x,y,z) where (x!=0 || z!=0) && x*x+z*z<=5 orderby Pos.SquareDistanceTo(p.X+.5,p.Y,p.Z+.5) select p).FirstOrDefault(Footing);
+                    let p=at.AddCopy(x,y,z) where (x!=0 || z!=0) && x*x+z*z<=5 && (Guards || Off(p)<=far)
+                    orderby Off(p)>sure,others.Contains(p),Pos.SquareDistanceTo(p.X+.5,p.Y,p.Z+.5) select p).FirstOrDefault(p=>Footing(p));
         }
 
         // Whoever cannot get away hits back, with what they have in their hand or with their fists.
@@ -200,7 +209,7 @@ namespace VillageSample
             if (this is Child || chaser is not { Alive: true } || !Reaches(chaser,Arm)) return false;
             Write("activity","Fighting back against "+what);
             Write("ambient","balanced-melee-attack");
-            Strike(chaser,1);
+            Strike(chaser);
             return true;
         }
 

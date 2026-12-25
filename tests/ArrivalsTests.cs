@@ -28,7 +28,7 @@ static class ArrivalsTests
         var village=new List<string>();
         var (first,_)=Live(100*day+9,10*day,20,.5,village);
         check(first[0].At is >=100*day+10 and <100*day+10.2 && first[0].Duty=="builder","a builder comes an hour after the founding");
-        check(string.Join(" ",first.Take(8).Select(c=>c.Duty))=="builder arborist cook guard potter smith baker glass","every trade comes once before one comes again");
+        check(string.Join(" ",first.Take(9).Select(c=>c.Duty))=="builder arborist cook guard breeder potter smith baker glass","every trade comes once before one comes again");
         check(first[3].At<100*day+20,"the first four come on the first day");
         check(first.Skip(4).Zip(first.Skip(5)).All(p=>p.Second.At-p.First.At is >=day and <1.7*day),"after that somebody comes about every day");
         check(first.All(c=>Arrivals.Light(c.At,day)),"nobody comes at night");
@@ -44,8 +44,8 @@ static class ArrivalsTests
         check(!(Arrivals.Begin(0) with {Closed=true}).Due(5000,day,0,20) && Arrivals.Begin(0).Due(10,day,0,20),"nobody comes to a village that takes nobody");
 
         check(Arrivals.Begin(0).Come(new("a","Ada","cook",9,true)).Due(10,day,1,20) && !Arrivals.Begin(0).Come(new("a","Ada","cook",9)).Due(10,day,1,20),"whoever was sent away and cannot go yet keeps nobody else away");
-        check(Arrivals.Lacks(new[] {"builder","cook","home","mill"})=="arborist" && Arrivals.Lacks(new[] {"builder","arborist","cook","guard","potter","smith","baker","glass","builder"})=="arborist" && Arrivals.Lacks(Array.Empty<string>())=="builder","the trade that is missing comes first");
-        check(new[] {"builder","arborist","cook","guard","potter","smith","baker","glass"}.All(d=>Posting.Sexes.All(sex=>Arrivals.Kind(d,sex)!=null) && Duties.Role(d)!=null && Duties.Stay(d) && Duties.CanOffer(char.ToUpper(d[0])+d[1..] is "Glass" ? "Glassmaker" : char.ToUpper(d[0])+d[1..],d,true) && (Duties.Specialist(d) || d=="guard")) && Arrivals.Kind("mill","man")==null,"everybody who comes has work here");
+        check(Arrivals.Lacks(new[] {"builder","cook","home","mill"})=="arborist" && Arrivals.Lacks(Arrivals.Trades.Append("builder"))=="arborist" && Arrivals.Lacks(Array.Empty<string>())=="builder","the trade that is missing comes first");
+        check(new[] {"builder","arborist","cook","guard","potter","smith","baker","glass","breeder"}.All(d=>Posting.Sexes.All(sex=>Arrivals.Kind(d,sex)!=null) && Duties.Role(d)!=null && Duties.Stay(d) && Duties.CanOffer(char.ToUpper(d[0])+d[1..] is "Glass" ? "Glassmaker" : char.ToUpper(d[0])+d[1..],d,true) && (Duties.Specialist(d) || d=="guard")) && Arrivals.Kind("mill","man")==null,"everybody who comes has work here");
         var waits=Arrivals.Begin(0).Come(new("a","Ada","cook",10));
         check(ReferenceEquals(waits.Without("b",20,day,3),waits) && waits.Without("a",20,day,3).Next==22 && waits.Without("a",20,day,4).Next==44,"a small village gets the next one sooner");
         // #286. Whoever came because of a notice keeps nobody else away, and puts nobody off when they go.

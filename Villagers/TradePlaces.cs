@@ -84,6 +84,9 @@ namespace VillageSample
             ["baker"]=new("oven","oven","clay oven",new Good[] {
                 new("supply","flour-spelt",1,"spelt flour"), new("supply","woodbucket",1,"bucket with a litre of water",99,"waterportion"),
                 new("supply","firewood",4,"firewood"), new("supply","firestarter",1,"firestarter",1)},"bread-spelt-"),
+            // #366. They have no goods to make. What stands in the store is what the animals have in front of them.
+            ["breeder"]=new("trough","trough","trough",new Good[] {
+                new("supply","drygrass",Fodder.Portion,"dry grass")}) { Stores=false },
             // Which materials and how many depends on the building.
             ["builder"]=new("site","site","building site",new Good[] {
                 new("supply","",1,"building materials") {Fits=Material.Any}}) { Reach=Anywhere, Climb=48, Stores=false }

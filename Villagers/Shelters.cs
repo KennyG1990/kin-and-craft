@@ -8,11 +8,11 @@ using Vintagestory.API.MathTools;
 namespace VillageSample
 {
     // #326. A camp builds a place for a trade that lives from the land. That is a potter with clay, for now. They put up an
-    // open shelter with a pit in it, and two chests that they brought along.
+    // open shelter with a pit in it, and two chests that they brought along. #366. An animal breeder gets a pen.
     internal sealed partial class Membership
     {
-        const string Kiln="kiln", Clay="clay-blue", Barn="store";
-        static string Sheltering(Use craft) => craft.Name==Barn ? "a store" : "a shelter for a "+craft.Name;
+        const string Kiln="kiln", Clay="clay-blue", Barn="store", Pen="pen";
+        static string Sheltering(Use craft) => craft.Name==Barn ? "a store" : craft.Name==Pen ? "a pen for animals" : "a shelter for a "+craft.Name;
 
         // What they want a shelter for, or null.
         Use Craft(Register v,Grant[] members,IPlayer self)
@@ -20,7 +20,9 @@ namespace VillageSample
             // #355. The chests are full of what they found and of what was left of a house.
             bool Due(string plan) => Hour>=sheltered.GetValueOrDefault(plan);
             if (Alone && Due(Barn) && Piles is { Length: >0 } piles && (v.Buildings?.Count(b=>b.Plan==Barn && !b.Quit) ?? 0)<Barns && piles.Select(p=>ChestAt(p,self)).Where(c=>c!=null).ToArray() is { Length: >0 } chests && chests.All(c=>c.Count(s=>s.Empty)<Tight)) return new(Barn,("chest",4));
-            if (!Due(Kiln) || v.Buildings?.Any(b=>b.Plan==Kiln && !b.Quit)==true || !members.Any(g=>g.Terms.Duty=="potter" && g.Current(Hour))) return null;
+            bool Lacks(string plan,string duty) => Due(plan) && v.Buildings?.Any(b=>b.Plan==plan && !b.Quit)!=true && members.Any(g=>g.Terms.Duty==duty && g.Current(Hour));
+            if (Lacks(Pen,"breeder")) return new(Pen,("manger",1),("chest",1));
+            if (!Lacks(Kiln,"potter")) return null;
             bool clay=Stores(v,self).Any(s=>s.Goods.Any(g=>g.Code=="game:"+Clay && g.Count>0)) || Look(v).High.ContainsKey(Clay); // The builder may have dug it out under a house.
             return clay ? new(Kiln,("pit",1),("chest",2)) : null;
         }
@@ -87,19 +89,21 @@ namespace VillageSample
             return true;
         }
 
-        // The potter works in the shelter from the day it stands, wherever they worked before. True when they moved in.
+        // The potter works in the shelter from the day it stands, wherever they worked before, and the animal breeder at the pen. True when they moved in.
         bool Occupy(Register v,Resident who,string duty,Workshop home,IPlayer owner)
         {
-            if (duty!="potter" || v.Buildings?.LastOrDefault(b=>b.Plan==Kiln && b.Done && !b.Quit) is not { } shelter) return false;
+            string key=duty=="breeder" ? "trough" : "kiln";
+            if (duty is not ("potter" or "breeder") || v.Buildings?.LastOrDefault(b=>b.Plan==(duty=="breeder" ? Pen : Kiln) && b.Done && !b.Quit) is not { } shelter) return false;
             var plan=Standing(shelter);
-            if (plan.Pits.Length==0) return false;
             Site At(Cell c) => new(c.X,c.Y,c.Z,shelter.At.Dimension);
-            var pit=At(plan.Pits[0] with {Y=plan.Pits[0].Y+1}); // Its flame cell.
-            if (home?.Places.GetValueOrDefault("kiln")==pit || v.Workplaces?.Any(w=>w.Person!=who.Read("identity") && w.Places.ContainsValue(pit) && v.Active(w.Person,Hour)!=null)==true) return false;
+            var main=duty=="breeder" ? plan.Pieces.Where(p=>p.Role=="manger").Select(p=>At(p.At)).FirstOrDefault() : plan.Pits.Select(p=>At(p with {Y=p.Y+1})).FirstOrDefault(); // The flame cell of a kiln.
+            if (main==null || home?.Places.GetValueOrDefault(key)==main || v.Workplaces?.Any(w=>w.Person!=who.Read("identity") && w.Places.ContainsValue(main) && v.Active(w.Person,Hour)!=null)==true) return false;
             var chests=plan.Pieces.Where(p=>p.Role=="chest").Select(p=>At(p.At)).Where(c=>ChestAt(c,owner)!=null).ToArray();
-            if (chests.Length<2) return false;
-            var places=who.Settle(duty,owner,v.Centre,new Chosen(who.GetName()).With(new Dictionary<string,Site> {["kiln"]=pit,["supply"]=chests[0],["store"]=chests[1]})).Places;
-            if (places?.GetValueOrDefault("kiln")!=pit) return false;
+            if (chests.Length<(Trade.All[duty].Stores ? 2 : 1)) return false;
+            var wants=new Dictionary<string,Site> {[key]=main,["supply"]=chests[0]};
+            if (Trade.All[duty].Stores) wants["store"]=chests[1];
+            var places=who.Settle(duty,owner,v.Centre,new Chosen(who.GetName()).With(wants)).Places;
+            if (places?.GetValueOrDefault(key)!=main) return false;
             if (Settle(who,duty,places) is { } news) Say(owner,news);
             return true;
         }

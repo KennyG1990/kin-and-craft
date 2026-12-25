@@ -86,9 +86,14 @@ def main(engine, saved, gap=None):
         print(f"PASS there is no space for a room, so {house}", flush=True)
         pair = [n for n in start[0] if n in house]
         assert len(pair) == 2, (pair, house)
-        thought = wait(lambda: look("^$") or re.search(r"(I will build a house for|I found no good place for a house for|No place for a house for)[^\n]*", "\n".join(s.text().splitlines()[before:])), 300, "the builder to look for a place", 2)
-        print(f"PASS {thought[0][:200]}", flush=True)
-        if "I will" not in thought[0]:
+        def thought():
+            """Either the builder begins, or the log says that there is no place."""
+            look("^$")
+            none = re.search(r"No place for a house for[^\n]*", "\n".join(s.text().splitlines()[before:]))
+            return none[0] if none else next((f"{n} begins: {v[0]}" for n, v in last.items() if re.search("Levelling the ground for the house|Building the house|Worked on the house", v[0] or "")), None)
+        said = wait(thought, 300, "the builder to look for a place", 2)
+        print(f"PASS {said[:200]}", flush=True)
+        if said.startswith("No place"):
             assert not gap, "There is ground enough behind the gap."
             does, end = {}, time.monotonic() + 420
             while time.monotonic() < end:

@@ -1,6 +1,6 @@
 """Live trial: what villagers do when something dangerous comes, and what is left of one who dies (#289, #293).
 
-    python -B tests/live/danger.py <folder with SocietySim.Cli.dll> [hunt|pen|baker|smith|far|door|lone [blocks to the east]|past [blocks behind them]]
+    python -B tests/live/danger.py <folder with SocietySim.Cli.dll> [hunt|kept|pen|baker|smith|far|door|lone [blocks to the east]|past [blocks behind them]]
 
 A cook is at work when a drifter shows up beside them. They run into the closed hut that is a few steps away, and hide
 there as long as it stands outside. The founder reads it once. When it is gone they go back and finish the same meal.
@@ -12,6 +12,7 @@ With "door" something stands in front of the only door of the closest house, and
 With "lone" a wolf shows up close to somebody who is alone, from every side, with a hut close by (#387).
 With "past" it is at their heels.
 With "nap" a wolf sleeps beside the door of the closest house, or with "nap bear" a bear, and nobody runs past it (#387).
+With "kept" something that does not mind a noise keeps four people in a hut by day (#450).
 With "hunt" a drifter far away from the player goes after the villager by itself, without any setting (#290).
 """
 import json
@@ -570,11 +571,95 @@ def nap(engine, kind="wolf", nature="easygoing", rounds=8):
             s.kill()
 
 
+def kept(engine, how=""):
+    """What no noise drives away keeps four people in a hut by day. They go for a weak one together, and leave a strong one alone (#450).
+    With two there are two of them side by side. With far it stands on a pillar where nobody gets to."""
+    s = Server(engine, HOME.with_name("danger-kept" + how), PORT + 900 + dict(two=20, far=40).get(how, 0))
+    s.command = s.do
+    try:
+        s.start()
+        s.join(FOUNDER, (512050, 3, 512030), "admin")
+        s.host(f"mode {FOUNDER} Creative")
+        s.do("time set 8", "time set")
+        s.do("testsite village:1", "Site ready.")
+        s.do("testsite hut:%d,%d" % HUT, "Site ready.")
+        s.host("peace")
+        people = [hire(s, trade, (512062 + 2 * n, 3, 512021)) for n, trade in enumerate(("cook", "baker", "potter", "smith"))]
+        for n, i in enumerate(people):
+            s.host(f"bring {i} {HUT[0] - 1 + 2 * n},3,{HUT[1] + 8}")
+        s.host(f"move {FOUNDER} {HUT[0] + 2},3,{HUT[1] - 6}")  # So close that the game does not take it away.
+        told = lambda word: [h["Say"] for h in s.host("heard " + FOUNDER) if word in (h.get("Say") or "")]
+        said = lambda: told("that kept them inside")
+
+        def watch(kind, until, most):
+            foe, began, last = s.host(f"spawn {kind} {HUT[0] + 2},3,{HUT[1] + 15}"), time.monotonic(), None
+            s.host("still " + foe)  # It stays where it is, so that every run is the same.
+            while time.monotonic() - began < most:
+                f, now = s.host("there " + foe), {p["Name"]: p["Now"]["activity"] for p in s.host("people") if p["Id"] in people}
+                off = {i: s.host("there " + i) for i in people}
+                assert all(o and o["Alive"] for o in off.values()), off
+                if now != last:
+                    last = now
+                    print(f"  {time.monotonic() - began:4.0f} s: {round(f['Health'], 1) if f else 'gone'} {now}", flush=True)
+                if until(f, now):
+                    return time.monotonic() - began, {i: round(o["Health"], 1) for i, o in off.items()}, foe
+                time.sleep(1)
+            return None, None, foe
+        if how == "two":
+            other = s.host(f"spawn game:bowtorn-surface {HUT[0] + 6},3,{HUT[1] + 16}")
+            s.host("still " + other)
+            both = lambda f, now: (not f or not f["Alive"]) and not ((o := s.host("there " + other)) and o["Alive"])  # noqa: E731
+            took, health, _ = watch("game:bowtorn-surface", both, 260)
+            assert took and took > 85 and len(said()) == 1 and len(told(" killed ")) == 2, (took, said(), told(" killed "))
+            print(f"PASS both were dead after {took:.0f} s. Their health: {health}", said() + told(" killed "), flush=True)
+            s.healthy()
+            return
+        if how == "far":
+            x, z = HUT[0] + 2, HUT[1] + 15
+            s.host(f"set rock-granite {x - 1},3,{z - 1} {x + 1},6,{z + 1}")
+            foe, began, last, out, back = s.host(f"spawn game:bowtorn-surface {x},7,{z}"), time.monotonic(), None, [], None
+            s.host("still " + foe)
+            while time.monotonic() - began < 330:
+                now = {p["Name"]: p["Now"]["activity"] for p in s.host("people") if p["Id"] in people}
+                goes, t = any("Going for" in (a or "") for a in now.values()), time.monotonic() - began
+                if now != last:
+                    last = now
+                    print(f"  {t:4.0f} s: {now}", flush=True)
+                if goes and (not out or back):
+                    out.append(round(t))
+                    back = None
+                if out and not goes and not back and all(re.search("Hiding", a or "") for a in now.values()):
+                    back = round(t)
+                assert all((o := s.host("there " + i)) and o["Alive"] for i in people)
+                time.sleep(1)
+            assert len(out) == 2 and back and out[1] - out[0] > 175 and len(said()) == 1 and s.host("there " + foe), (out, back, said())
+            print(f"PASS they went after {out[0]} s, came back together, tried again three minutes later at {out[1]} s, and said it once", said(), flush=True)
+            s.healthy()
+            return
+        took, health, _ = watch("game:bowtorn-surface", lambda f, now: not f or not f["Alive"], 240)
+        assert took and len(said()) == 1 and told(" killed "), (took, said(), told(" killed "))
+        assert took > 85, "They went before it had kept them inside for a minute and a half."
+        print(f"PASS it was dead after {took:.0f} s. Their health: {health}", said() + told(" killed "), flush=True)
+        wait(lambda: not any(re.search("Hiding|Running", p["Now"]["activity"] or "") for p in s.host("people") if p["Id"] in people), 30, "them to stop hiding")
+        print("PASS nobody hides any more", flush=True)
+        s.host("heal")
+        s.host(f"calm {HUT[0]},{HUT[1]} 100")
+        took, _, foe = watch("game:bowtorn-corrupt", lambda f, now: len(said()) > 1, 150)
+        assert took is None and s.host("there " + foe), said()
+        assert any(re.search("Hiding", p["Now"]["activity"] or "") for p in s.host("people") if p["Id"] in people), "It was not there to hide from."
+        print("PASS they leave a strong one alone, and stay inside", flush=True)
+        s.host("gone " + foe)
+        s.healthy()
+        print("PASS the server ends and leaves no engine behind", flush=True)
+    finally:
+        s.stop()
+
+
 def main(engine, what="", *more):
     if what in ("baker", "smith"):
         return away(engine, what)
     if what:
-        return dict(hunt=hunt, pen=pen, far=far, door=door, lone=lone, past=past, nap=nap)[what](engine, *more)
+        return dict(hunt=hunt, kept=kept, pen=pen, far=far, door=door, lone=lone, past=past, nap=nap)[what](engine, *more)
     s, report = Server(engine, HOME, PORT), {"steps": []}
     s.command = s.do
     try:

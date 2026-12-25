@@ -31,7 +31,7 @@ Choose "Agreed. Welcome!" They stay from now on.
 
 Visitors go on after three days if nobody hires them. The next one comes about two hours after somebody was hired. When four
 people live in the village, somebody comes about once a day. The trades that the village lacks come first: a builder, a wood
-cutter, a cook, a [guard](guards.md), a potter, a smith, a baker and a glassmaker.
+cutter, a cook, a [guard](guards.md), a potter, a smith, a baker, a glassmaker and an [animal breeder](animals.md).
 
 ## 4. Give them work
 
@@ -40,6 +40,7 @@ cutter, a cook, a [guard](guards.md), a potter, a smith, a baker and a glassmake
 | Builder | Stone, logs or planks, thatch for the roof, beds, a door. Ask "Could you build a house?" and let them think of one. They say what is missing. |
 | Wood cutter | A copper felling axe, and a second chest for the logs. They fell the grown trees in the village. |
 | Guard | Nothing. They bring their spear and walk [their round](guards.md) by themselves. |
+| Animal breeder | A pen with a large trough, and a chest for hay outside. [More about animals](animals.md) |
 | The others | [Their station and tools](workplaces.md) |
 
 From then on they [find work themselves](own-work.md) and sleep in their bed at night. Everybody needs a bed of their own.

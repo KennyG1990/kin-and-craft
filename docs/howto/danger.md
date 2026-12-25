@@ -42,7 +42,13 @@ Nor does anybody set out for a place where they would have to turn round at once
 
 A wolf, bear or hyena that stays where they work is driven away. When it has kept them from their work for 20 seconds, everybody
 who looks out for it from a distance shouts at it, and it runs. When it goes for somebody, or comes back within a minute, they shout at once. Two people are enough for a wolf, and three for a bear. When only one of them is near it, the closest others stop their work and come to help. Whoever is far from the others runs to them, because out in the open nobody gets away from a wolf. A pack is driven off like that too, one after the other. When it goes for somebody at night, those who sleep in the open close by get up and help. While a guard fights it nobody shouts. Whoever is alone and stands out of its reach goes back to work after a while. In
-a closed room they first wait for a minute and a half and longer. Nobody goes near it for that. Drifters and their like do not mind a noise.
+a closed room they first wait for a minute and a half and longer. Nobody goes near it for that. 
+
+Drifters, bowtorns and their like do not mind a noise. When one of them has kept people inside for a minute and a half, by day, and no
+guard goes for it, those who are strong enough together take what they have and go for it: two for a weak one, up to four for a
+stronger one. They come back together too, also when they cannot get to it. After that they wait for three minutes before they try
+again, and longer each time. Whoever is badly hurt turns back. They leave one alone that has more than 20 health, also when several stand close
+together. Then they stay inside until you or a guard takes care of it, or until it is gone.
 
 Everybody runs for their life at the same speed, also those who walk slowly otherwise. Only the quick ones are faster.
 

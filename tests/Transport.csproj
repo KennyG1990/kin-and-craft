@@ -51,6 +51,8 @@
     <Compile Include="../Villagers/HiringBoard.cs" />
     <Compile Include="../Villagers/Wilds.cs" />
     <Compile Include="../Villagers/Watch.cs" />
+    <Compile Include="../Villagers/Herd.cs" />
+    <Compile Include="../Villagers/Grudge.cs" />
     <Compile Include="../Villagers/Handwork.cs" />
     <Compile Include="../Villagers/VillageTitles.cs" />
     <Compile Include="../Villagers/VillagerPage.cs" />

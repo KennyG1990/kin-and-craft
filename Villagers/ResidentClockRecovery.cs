@@ -25,6 +25,7 @@ namespace VillageSample
                 ("cook",false) => new(order,duty,"cooking","gather",CookOps),
                 ("builder",false) => new(order,duty,"building","gather",BuilderOps),
                 ("baker",false) => new(order,duty,"baking","gather",BakerOps),
+                ("breeder",false) => FetchJob(duty,order), // #366. They only carry food to the trough.
                 ("baker",true) => new(order,duty,"baking-refill","refill",RefillOps),
                 _ => throw new System.ArgumentException("Unknown trade "+duty)
             };

@@ -45,6 +45,8 @@ namespace VillageSample
                 "astrid" => ("Astrid", "Glassmaker", "I found a bead of melted sand under a hearth once. I have wanted to know how ever since."),
                 "sigrun" => ("Sigrun", Guard, "I kept the gate of a town by the sea for nine winters. Nothing got past me, and nobody ever thanked me."),
                 "halvar" => ("Halvar", Guard, "I walked beside the salt carts and kept the wolves off them. I still wake up at every sound."),
+                "hilda" => ("Hilda", "Breeder", "We had goats on a steep farm. I knew each of them by the way she coughed."),
+                "olaf" => ("Olaf", "Breeder", "I raised a fawn by hand when I was nine. It followed me to the well every morning for a year."),
                 "ida" => ("Ida", "Beekeeper", "I moved my first colony from a hollow tree to a skep."),
                 _ => (null, null, null)
             };

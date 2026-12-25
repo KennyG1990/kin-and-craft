@@ -22,6 +22,8 @@ namespace VillageSample
 
         // How far from the middle the wood cutters of a camp go. So far they still know the way home when something hunts them.
         internal const int Afar=48+40;
+        // #410. New trees: this far from the middle at least, because closer they would rather have houses, inside the village, and so far apart.
+        internal const int Groves=24, Edge=46, Between=3;
         // #413. The trees between two distances from a place, those of the nearest ring first. It looks no further once there are enough
         // in each quarter, because nobody may get to those on one side.
         // Look says null for a column that is not loaded, and Whole that there was none.

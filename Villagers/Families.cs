@@ -78,6 +78,7 @@ namespace VillageSample
                 if (All(new[] {Name(me.Mother),Name(me.Father)}) is { } parents) said.Add($"{parents} {(parents.Contains(" and ") ? "are my parents" : "is one of my parents")}.");
                 if (All(Families.Kids.Where(k=>k.Id!=id && k.Mother==me.Mother && k.Father==me.Father && LivesHere(k.Id)).Select(k=>k.Name)) is { } others) said.Add($"I grew up with {others}.");
             }
+            if (Pet(id) is { } pet) said.Add($"We have a wolf called {pet}.");
             return string.Join(" ",said);
         }
 
@@ -186,8 +187,8 @@ namespace VillageSample
                 string duty=grown ? Family.Trade(child.Sheet,child.Watched(),members.Where(g=>g!=grant).Select(g=>g.Terms.Duty)) : "home";
                 var next=Become(child,grown ? "resident-"+Arrivals.Kind(duty,kid.Girl ? "woman" : "man") : $"child-{(age==Family.Small ? "small" : "older")}-{(kid.Girl ? "girl" : "boy")}",grown);
                 Families=Families.Now(kid with {Age=age,Duty=duty});
-                api.Logger.Notification("Village: {0} in {1} is {2} now.",next.GetName(),v.Name,grown ? "grown up, and wants to be a "+Duties.Role(duty) : age==Family.Small ? "a small child" : "an older child");
-                Tell(v,grown ? $"{next.GetName()} has grown up and is a {Duties.Role(duty)} now." : age==Family.Small ? $"{next.GetName()} can walk now." : $"{next.GetName()} is getting big.");
+                api.Logger.Notification("Village: {0} in {1} is {2} now.",next.GetName(),v.Name,grown ? "grown up, and wants to be "+Duties.A(duty) : age==Family.Small ? "a small child" : "an older child");
+                Tell(v,grown ? $"{next.GetName()} has grown up and is {Duties.A(duty)} now." : age==Family.Small ? $"{next.GetName()} can walk now." : $"{next.GetName()} is getting big.");
                 if (!grown) return true;
                 // They keep their bed: the best one that is free is the one that they had.
                 Store(Read(),Read().Release(v.Owner,grant.Terms.Ticket));

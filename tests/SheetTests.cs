@@ -6,7 +6,7 @@ static class SheetTests
     internal static void Run(Action<bool,string> check)
     {
         var people=Enumerable.Range(0,10000).Select(n=>"person-"+n).ToArray();
-        var duties=new[] {"builder","arborist","cook","potter","smith","baker","glass","mill","garden","weave","carpentry"};
+        var duties=new[] {"builder","arborist","cook","potter","smith","baker","glass","breeder","mill","garden","weave","carpentry"};
         var drawn=people.Select((p,n)=>(Id:p,Duty:duties[n%duties.Length],Of:Sheet.Draw(p,duties[n%duties.Length]))).ToArray();
         string Own((string Id,string Duty,Sheet Of) d) => Sheet.Field(d.Duty);
         check(drawn.All(d=>Own(d)!=null && d.Of.Gift(Own(d))>=Sheet.Average),"10,000 people: nobody lacks a gift for their own trade");

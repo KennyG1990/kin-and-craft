@@ -191,10 +191,10 @@ namespace VillageSample.Library
             all.ExceptWith(now.Covers);
             return now with {Yard=all.OrderBy(c=>c.X).ThenBy(c=>c.Z).Select(c=>new Cell(c.X,0,c.Z)).ToArray()};
         }
-        // #326. An open shelter for a trade, which is a single module. The best one first.
+        // #326, #366. An open shelter or a yard for a trade, which is a single module. The best one first.
         internal IEnumerable<Idea> Shelters(Use use)
         {
-            foreach (var m in all.Where(m=>m.Shelter && (m.Styles.Contains("all") || m.Styles.Contains(style.Name)) && m.Storey=="ground" && m.Ports.Any(p=>p.Kind=="path") && m.Below.All(p=>p.Role=="pit") &&
+            foreach (var m in all.Where(m=>(m.Shelter || m.Yard) && (m.Styles.Contains("all") || m.Styles.Contains(style.Name)) && m.Storey=="ground" && m.Ports.Any(p=>p.Kind=="path") && m.Below.All(p=>p.Role=="pit") &&
                 use.Needs.All(n=>m.Holds.GetValueOrDefault(n.Kind)>=n.Count) && m.Parts.All(p=>can(p.Role) || use.Of(p.Role)>0)).OrderBy(m=>40*Like(use.Name+m.Name)))
             {
                 var b=new Building {Name=m.Title.ToLowerInvariant(),Style=style,Modules={new Placed(m,0,0,0)}};

@@ -18,7 +18,7 @@ namespace VillageSample
             if (Duties.Training(who.Read("trade")) is not { } duty || !Trade.All.TryGetValue(duty,out var trade)) return;
             try
             {
-                if (dayActive) return;
+                if (dayActive || who.Fights) return;
                 var v=Read();
                 string id=who.Read("identity");
                 if (v?.Active(id,Hour)?.Terms is not { } terms || terms.Duty!=duty || !Current(who) ||
@@ -43,6 +43,8 @@ namespace VillageSample
                     if (house==null && Help(v,who,duty,owner)) { who.Write("lacking",""); return; } // #349
                     if ((rising && duty!="arborist" || lend) && house==null && who.OnBreak) return; // From their own trade they do.
                     if (house==null && Occupy(v,who,duty,home,owner)) return;
+                    if (Catch(who,duty,home,owner)) { who.Write("lacking",""); return; } // #365. It will not be there for long.
+                    if (house==null && Plant(v,who,duty,owner)) { who.Write("lacking",""); return; } // #410
                     if (home==null && house==null && Furnish(v,who,duty,owner)) return;
                     // #404. The first house of a camp is planned within seconds, and nobody goes for stones just before that.
                     if (house==null && duty=="builder" && who.Asked==0 && (homeThinking!=null || noPlace==0 && !(v.Buildings?.Length>0) && Brings(v))) return;
@@ -88,6 +90,7 @@ namespace VillageSample
                         return;
                     }
                     if (house==null && FromTheLand(v,who,duty,home,owner)) { who.Write("lacking",""); return; } // #318
+                    if (duty=="breeder") { Feed(who,duty,home,owner); who.Started(); return; } // #366
                     var waiting=chosenHouse; // For somebody else.
                     chosenHouse=null;
                     IReadOnlyDictionary<string,Site> places;
@@ -135,7 +138,7 @@ namespace VillageSample
             api.World.BlockAccessor.GetBlockEntity(new BlockPos(at.X,at.Y,at.Z,at.Dimension)) is IBlockEntityContainer box &&
             api.World.AllOnlinePlayers.Any(p=>box.Inventory.HasOpened(p));
 
-        int InStore(Trade trade,Workshop home,IPlayer owner) =>
+        int InStore(Trade trade,Workshop home,IPlayer owner) => trade.Place=="trough" ? InTrough(home,owner) :
             home?.Places.TryGetValue("store",out var at)==true && ChestAt(at,owner) is { } store ?
                 StockLevel.Count(trade,store.Where(s=>!s.Empty).Select(s=>(s.Itemstack.Collectible.Code.ToString(),s.StackSize))) : 0;
 

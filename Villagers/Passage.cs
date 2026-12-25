@@ -124,13 +124,17 @@ namespace VillageSample
         bool InDoorway(Passage gate) => InDoorway(gate,Pos.AsBlockPos);
         static bool InDoorway(Passage gate, BlockPos p) => p.Equals(gate.At) || p.Equals(gate.At.DownCopy());
 
-        bool AuthorizedDoor(Passage g, IPlayer owner)
+        bool Allowed(Leaf door, IPlayer owner)
         {
             var locks = Api.ModLoader.GetModSystem<ModSystemBlockReinforcement>();
-            bool Allowed(BlockPos p) => World.Claims.TestAccess(owner, p, EnumBlockAccessFlags.Use) ==
+            return door.Usable(p => World.Claims.TestAccess(owner, p, EnumBlockAccessFlags.Use) ==
                 EnumWorldAccessResponse.Granted && locks != null && locks.GetReinforcment(p)?.Locked != true &&
-                !locks.IsLockedForInteract(p, owner);
-            return g.Door.Usable(Allowed) && g.Door.Facing == g.Facing && g.Door.Opened == (g.InitiallyOpen || g.OpenedHere)
+                !locks.IsLockedForInteract(p, owner));
+        }
+
+        bool AuthorizedDoor(Passage g, IPlayer owner)
+        {
+            return Allowed(g.Door, owner) && g.Door.Facing == g.Facing && g.Door.Opened == (g.InitiallyOpen || g.OpenedHere)
                 && (g.Entry.X == g.At.X && g.Entry.Z == g.At.Z || !float.IsNaN(Level(g.Entry))) && !float.IsNaN(Level(g.Exit));
         }
 
@@ -245,9 +249,9 @@ namespace VillageSample
                         Write("activity","Waiting for the workshop door");
                         return true;
                     }
-                // A peer may have opened and closed this same door while we
-                // waited. Confirm its identity and facing before taking a turn.
-                if (g.Queued) g.InitiallyOpen = g.Door.Opened;
+                // A peer may have opened and closed this same door on our way
+                // here. Confirm its identity and facing before taking a turn.
+                Latch(g);
                 g.Reserved = true;
             }
             if (a.Crossings >= Doors || a.Time > (a is Execution ? 45 : 25) + a.Length || !AuthorizedDoor(g, owner))
@@ -318,7 +322,7 @@ namespace VillageSample
                 WaitForClearance();
                 return true;
             }
-            if (!g.InitiallyOpen && !InteractDoor(g, owner, !g.Crossing))
+            if (!g.InitiallyOpen && g.Door.Opened == g.Crossing && !InteractDoor(g, owner, !g.Crossing))
             {
                 fail("Door interaction unconfirmed. Check the door.");
                 return true;
@@ -328,12 +332,14 @@ namespace VillageSample
             if (g.Crossing)
             {
                 a.Crossings++;
+                if (g.OpenedHere) OurVillage?.HasShut(g.At);
                 a.Gate = null;
                 a.Surveyed = false;
             }
             else
             {
                 g.OpenedHere = !g.InitiallyOpen;
+                if (g.OpenedHere) OurVillage?.HasOpened(g.At);
                 g.Crossing = true;
                 g.Wait = 0;
             }

@@ -41,6 +41,7 @@ namespace VillageSample
             this.api=api; save=game;
             int count=Math.Max(1,game.GetData<int>(CountKey));
             for (int n=0;n<count;n++) all.Add(new(api,game,n));
+            api.Event.PlayerDeath+=(who,_)=>{ if (who.Entity is { } dead) foreach (var village in all) village.Paid(dead); }; // #370
             api.ChatCommands.Create("villagepact").RequiresPlayer().RequiresPrivilege(Privilege.chat)
                 .WithDescription("Found a settlement, select a bed, offer terms, review or confirm.")
                 .WithArgs(api.ChatCommands.Parsers.OptionalAll("action"))

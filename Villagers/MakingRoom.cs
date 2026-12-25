@@ -24,12 +24,13 @@ namespace VillageSample
 
         // #358. An animal does not know that something is built there. It runs from them, and is pushed to the next free place in case
         // it does not. A trader stays where they are, and nobody pushes something of the rust world.
-        void Shoo(Entity beast,BlockPos[] places)
+        // Aim: where it has to go, when that is not all the same.
+        void Shoo(Entity beast,BlockPos[] places,BlockPos aim=null)
         {
             if (beast is EntityTradingHumanoid || Danger.Of(beast) && !Danger.Shy(beast)) return;
-            if (!Danger.Startle(beast,beast.Pos.X-Pos.X,beast.Pos.Z-Pos.Z)) return; // Something that stands there for good.
+            if (!(aim==null ? Danger.Startle(beast,beast.Pos.X-Pos.X,beast.Pos.Z-Pos.Z) : Danger.Startle(beast,aim.X+.5-beast.Pos.X,aim.Z+.5-beast.Pos.Z))) return; // Something that stands there for good.
             var at=beast.Pos.AsBlockPos;
-            var to=BlockFacing.HORIZONTALS.SelectMany(f=>new[] {at.AddCopy(f),at.AddCopy(f).Down()}).Where(p=>Footing(p) && !places.Contains(p))
+            var to=aim ?? BlockFacing.HORIZONTALS.SelectMany(f=>new[] {at.AddCopy(f),at.AddCopy(f).Down()}).Where(p=>Footing(p) && !places.Contains(p))
                 .OrderBy(p=>Math.Pow(p.X+.5-beast.Pos.X,2)+Math.Pow(p.Z+.5-beast.Pos.Z,2)).FirstOrDefault();
             if (to==null) return;
             double x=to.X+.5-beast.Pos.X, z=to.Z+.5-beast.Pos.Z, far=Math.Max(.1,Math.Sqrt(x*x+z*z));

@@ -511,6 +511,7 @@ namespace VillageSample
             if (words.Length is 1 or 2 && words[0] == "house") return HouseCommand(who,v,words);
             if (words.Length>0 && words[0] == "keep") return KeepCommand(v,words);
             if (words.Length>0 && words[0] == "home") return HomeCommand(who,v,words);
+            if (words.Length==1 && words[0] == "wolf") return GiveWolf(who,v);
             if (words.Length>0 && words[0] is "map" or "room" or "building") return MapCommand(who,v,words);
             if (words.SequenceEqual(new[] { "clear" }))
             {
@@ -674,8 +675,8 @@ namespace VillageSample
             string until = words.Length==4 ? words[3] : "";
             if (words.Length is 3 or 4 && words[0] == "offer" && (words.Length==3 || until is "day" or "stay") && Duties.Lasts(words[2],until))
             {
-                Require(long.TryParse(words[1], out long id) && words[2] is "home" or "mill" or "garden" or "workshop" or "weave" or "carpentry" or "smith" or "arborist" or "potter" or "glass" or "cook" or "baker" or "builder" or "guard",
-                    "Choose a nearby resident and home, mill, garden, workshop, weave, carpentry, smith, arborist, potter, glass, cook, baker, builder or guard.");
+                Require(long.TryParse(words[1], out long id) && words[2] is "home" or "mill" or "garden" or "workshop" or "weave" or "carpentry" or "smith" or "arborist" or "potter" or "glass" or "cook" or "baker" or "builder" or "guard" or "breeder",
+                    "Choose a nearby resident and home, mill, garden, workshop, weave, carpentry, smith, arborist, potter, glass, cook, baker, builder, guard or breeder.");
                 var r = api.World.GetEntityById(id) as Resident;
                 Require(Near(who,r) && !r.Assigned && !r.Settling && v.Active(r.Read("identity"),Hour)==null,
                     "Resident unavailable or already a member.");
@@ -765,6 +766,7 @@ namespace VillageSample
                     "baker" => "Baking in exchange for lodging.",
                     "builder" => "Building in exchange for lodging.",
                     "guard" => "Keeping watch in exchange for lodging.",
+                    "breeder" => "Looking after animals in exchange for lodging.",
                     _ => "Workshop duty in exchange for lodging."
                 };
                 string bedAt = Location(new BlockPos(t.Bed.X,t.Bed.Y,t.Bed.Z,t.Bed.Dimension));

@@ -21,7 +21,7 @@ namespace VillageTestHost
         ICoreServerAPI api;
         readonly Dictionary<string, Guest> guests = new();
         readonly List<long> steps = new();
-        long pace, trace, lean;
+        long pace, trace, lean, waver;
         int leans;
         object leaned;
         readonly Dictionary<string, List<double[]>> tracks = new();
@@ -87,9 +87,34 @@ namespace VillageTestHost
                     var target = At(words[2]);
                     guests[words[1]].Player.Entity.TeleportToDouble(target.X + .5, target.Y, target.Z + .5, () => tell("there"));
                     return;
+                case "body": // name. The entity of a player.
+                    tell(guests[words[1]].Player.Entity.EntityId.ToString());
+                    return;
+                case "revive": // name. A player who died comes back to life where they are.
+                    guests[words[1]].Player.Entity.Revive();
+                    tell(guests[words[1]].Player.Entity.Alive);
+                    return;
                 case "bring": // id x,y,z. A villager, to land that is loaded.
                     var place = At(words[2]);
                     api.World.GetEntityById(long.Parse(words[1])).TeleportToDouble(place.X + .5, place.Y, place.Z + .5, () => tell("there"));
+                    return;
+                case "waver": // [entity]. The next time that they stand in a doorway they look for a new way, as when their goal has moved. Without a name: whether they did.
+                    if (words.Length < 2) { tell(waver == 0); return; }
+                    if (waver != 0) api.Event.UnregisterGameTickListener(waver);
+                    waver = api.Event.RegisterGameTickListener(_ =>
+                    {
+                        var unsure = api.World.GetEntityById(long.Parse(words[1]));
+                        if (unsure == null || Of(unsure, "action") is not { } route || Of(Of(route, "Gate"), "Crossing") is not true) return;
+                        route.GetType().GetField("Gate", All).SetValue(route, null);
+                        route.GetType().GetField("Surveyed", All).SetValue(route, false);
+                        api.Event.UnregisterGameTickListener(waver);
+                        waver = 0;
+                    }, 20);
+                    tell(true);
+                    return;
+                case "against": // id x y z, not whole numbers. Right beside something that stops them.
+                    var spot = words.Skip(2).Select(n => double.Parse(n, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+                    api.World.GetEntityById(long.Parse(words[1])).TeleportToDouble(spot[0], spot[1], spot[2], () => tell("there"));
                     return;
                 case "lean": // From now on builders lean over once to every part that goes right beside them, as after a walk that ended at the edge. How often so far.
                     if (lean == 0) lean = api.Event.RegisterGameTickListener(_ =>
@@ -153,11 +178,12 @@ namespace VillageTestHost
                 case "heard": // name
                     tell(guests[words[1]].Heard.ToArray());
                     return;
-                case "spawn": // code x,y,z [asleep]. With that it sleeps from the first moment on.
+                case "spawn": // code x,y,z [asleep|released]. With that it sleeps from the first moment on, or a player has let it out of a trap.
                     var who = api.World.ClassRegistry.CreateEntity(api.World.GetEntityType(new AssetLocation(words[1])));
                     who.Pos.SetPos(At(words[2]).ToVec3d().Add(.5, .1, .5));
+                    if (words.ElementAtOrDefault(3) == "released") who.Attributes.SetString("origin", "playerplaced");
                     api.World.SpawnEntity(who);
-                    if (words.Length > 3)
+                    if (words.ElementAtOrDefault(3) == "asleep")
                     {
                         var wits = who.GetBehavior<Vintagestory.GameContent.EntityBehaviorTaskAI>().TaskManager;
                         wits.ExecuteTask(wits.AllTasks.First(h => Of(h, "animMeta") is AnimationMetaData { Code: "sleep" }), 0);
@@ -227,12 +253,35 @@ namespace VillageTestHost
                 case "there": // entity. Whether it is in the world, and where.
                     tell(api.World.GetEntityById(long.Parse(words[1])) is { } thing ? new { thing.Alive, thing.Pos.X, thing.Pos.Y, thing.Pos.Z, Health = thing.WatchedAttributes.GetTreeAttribute("health")?.GetFloat("currenthealth"), Pack = Pack(thing) } : null);
                     return;
+                case "herd": // x,z reach. Every animal there: how tame it is, what it has eaten, and whether it will have young.
+                    var (yard, about) = (Numbers(words[1]), double.Parse(words[2], System.Globalization.CultureInfo.InvariantCulture));
+                    tell(api.World.LoadedEntities.Values.Where(e => e is EntityAgent and not EntityPlayer && e.Alive && !e.WatchedAttributes.HasAttribute("village:identity") && Math.Abs(e.Pos.X - yard[0]) <= about && Math.Abs(e.Pos.Z - yard[1]) <= about)
+                        .Select(e => new { Id = e.EntityId, Code = e.Code.Path, e.Pos.X, e.Pos.Y, e.Pos.Z, Generation = e.WatchedAttributes.GetInt("generation"), Eaten = e.WatchedAttributes.GetTreeAttribute("hunger")?.GetFloat("saturation") ?? 0,
+                            Pregnant = e.WatchedAttributes.GetTreeAttribute("multiply")?.GetBool("isPregnant") ?? false, Name = e.GetName(), With = e.WatchedAttributes.GetString("guardedName") }).ToArray());
+                    return;
                 case "still": // entity. It stays where it is until something scares it, and nobody pushes it aside, like one that stands in a corner.
                     var mind = api.World.GetEntityById(long.Parse(words[1])).GetBehavior<Vintagestory.GameContent.EntityBehaviorTaskAI>().TaskManager;
                     typeof(Vintagestory.GameContent.EntityBehaviorRepulseAgents).GetField("movable", All).SetValue(api.World.GetEntityById(long.Parse(words[1])).BHRepulseAgents, false);
                     mind.StopTasks();
                     foreach (var habit in mind.AllTasks.Where(h => h is not (Vintagestory.GameContent.AiTaskFleeEntity or Vintagestory.GameContent.AiTaskFleeEntityR)).ToArray()) mind.RemoveTask(habit);
                     tell(mind.AllTasks.Count);
+                    return;
+                case "hungry": // entity trough. Why it does not eat: what it does now, and each thing that the game asks before it goes to a trough.
+                    var eater = api.World.GetEntityById(long.Parse(words[1]));
+                    var trough = Numbers(words[2]);
+                    var wants = eater.GetBehavior<Vintagestory.GameContent.EntityBehaviorTaskAI>().TaskManager;
+                    var eats = wants.AllTasks.FirstOrDefault(h => h.GetType().Name.StartsWith("AiTaskSeekFoodAndEat"));
+                    var source = api.World.BlockAccessor.GetBlockEntity(new BlockPos(trough[0], trough[1], trough[2])) as Vintagestory.GameContent.IAnimalFoodSource;
+                    var diet = eats == null ? null : Of(eats, "Diet") as Vintagestory.GameContent.CreatureDiet;
+                    tell(new
+                    {
+                        Now = wants.ActiveTasksBySlot.Where(h => h != null).Select(h => h.GetType().Name + ":" + ((Of(h, "animMeta") as AnimationMetaData)?.Code ?? "")).ToArray(),
+                        Task = eats?.GetType().Name, Hours = api.World.Calendar.TotalHours, Until = eats == null ? null : Of(eats, "cooldownUntilTotalHours"), Ms = eats == null ? 0 : (long)Of(eats, "cooldownUntilMs") - api.World.ElapsedMilliseconds,
+                        Looked = eats == null ? 0 : api.World.ElapsedMilliseconds - (long)Of(eats, "lastPOISearchTotalMs"), Diet = diet?.WeightedFoodTags?.Select(t => t.Code + " " + t.Weight).ToArray(),
+                        Source = source?.GetType().Name, At = source?.Position?.ToString(), Suits = source != null && diet != null ? source.IsSuitableFor(eater, diet) : (bool?)null,
+                        May = eats?.ShouldExecute(), Mood = eater.WatchedAttributes.GetTreeAttribute("multiply")?.ToString(),
+                        Points = api.ModLoader.GetModSystem<Vintagestory.GameContent.POIRegistry>().GetNearestPoi(eater.Pos.XYZ, 48, p => p.Type == "food")?.Position?.ToString()
+                    });
                     return;
                 case "asleep": // entity. Whether it sleeps.
                     tell(api.World.GetEntityById(long.Parse(words[1]))?.AnimManager.IsAnimationActive("sleep") == true);
