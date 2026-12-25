@@ -65,6 +65,7 @@ namespace VillageSample
                 if (block is BlockBed || block.GetTraversalCost(at,EnumAICreatureType.Humanoid)>=100) return new(false,float.NaN);
                 if (block.SideSolid[BlockFacing.UP.Index]) return new(false,1);
                 if (Open(map,at)) return new(true,float.NaN);
+                if (block.EntityClass!=null && !block.IsLiquid() && block.GetCollisionBoxes(map,at) is not {Length: >0}) return new(false,float.NaN,true);
                 // Slabs, stairs and snow fill the cell from side to side. A chest or a fence doesn't.
                 bool stand=block.CanStep && (block.EntityClass==null || block is BlockMicroBlock or BlockFarmland);
                 var boxes=stand ? block.GetCollisionBoxes(map,at) : null;

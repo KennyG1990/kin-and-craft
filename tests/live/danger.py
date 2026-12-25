@@ -203,7 +203,11 @@ def away(engine, trade):
             assert s.host("chests 512072,3,512027 512072,3,512027").get(left) == 20, "The copper bits are not where the nuggets were."
             s.host("fill 512072,3,512027 firewood:4 charcoal:20")
         wait(lambda: doing(begun), 1600, "the next order to get as far")  # An empty firepit burns on for up to eight minutes, and cools for some more.
-        wait(lambda: now()["Now"]["result"] == "deposit completed", 240, "the next order to be done")
+        def delivered():
+            if doing("^(Walking to bed|Sleeping)"):  # It has become evening meanwhile.
+                s.do("time set 7")
+            return now()["Now"]["result"] == "deposit completed"
+        wait(delivered, 300, "the next order to be done", 3)
         print(f"PASS {goods[left]} {left} in the chests, and the next order went well: {now()['Now']}", flush=True)
         s.healthy()
         s.stop()

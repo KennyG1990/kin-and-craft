@@ -233,7 +233,8 @@ namespace VillageSample
             {
                 Halt();
                 Write("activity", "Waiting for a clear doorway");
-                if ((g.Wait += dt) <= 3) return;
+                AskForRoom(new[] { g.At });
+                if ((g.Wait += dt) <= 5) return;
                 World.Logger.Warning("Village doorway {0} occupied by {1}", g.At,
                     string.Join(",", World.GetIntersectingEntities(g.At, new[] { new Cuboidf(0,0,0,1,2,1) },
                         e => e.Alive).Select(e => $"{e.Code}@{e.Pos.XYZ}")));

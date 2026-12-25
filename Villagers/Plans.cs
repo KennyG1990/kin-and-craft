@@ -167,6 +167,8 @@ namespace VillageSample
         Cell Turn(Cell c) => new(Deep-1-c.Z,c.Y,c.X);
         static string Turn(string side) => side=="" ? "" : sides[(Array.IndexOf(sides,side)+1)%4];
         // The same building with its corner here.
+        // #343. On its ground, or on the one block around it.
+        internal bool Beside(int x,int z) => x>=Corner.X-1 && x<=Corner.X+Wide && z>=Corner.Z-1 && z<=Corner.Z+Deep;
         internal Plan Moved(Cell to) => new() {Name=Name, Style=Style, Wide=Wide, Deep=Deep, High=High, Corner=to, Yard=Yard.Select(c=>Move(c,to)).ToArray(), Rooms=Rooms, Begins=Begins,
             Pieces=Pieces.Select(p=>p with {At=Move(p.At,to)}).ToArray(), floor=floor?.Select(c=>Move(c,to)).ToArray(), exit=exit is { } e ? (Move(e.At,to),e.Side) : null};
         static Cell Move(Cell c,Cell by) => new(c.X+by.X,c.Y+by.Y,c.Z+by.Z);

@@ -129,7 +129,7 @@ namespace VillageSample
         static string AtWork(string job,string step,string says)
         {
             if (Find.All.FirstOrDefault(f=>f.Doing==says) is { } find) return find.Moves;
-            if (says.StartsWith("Levelling ",StringComparison.Ordinal)) return "balanced-mattock-till";
+            if (says.StartsWith("Levelling ",StringComparison.Ordinal) || says.StartsWith("Digging in",StringComparison.Ordinal)) return "balanced-mattock-till";
             if (says.StartsWith("Taking ",StringComparison.Ordinal) || says.StartsWith("Putting ",StringComparison.Ordinal) || says.StartsWith("Storing ",StringComparison.Ordinal)) return Chest;
             return step switch
             {

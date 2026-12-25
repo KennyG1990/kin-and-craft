@@ -139,9 +139,11 @@ namespace VillageSample
                 var find=Find.For(goods); string code="game:"+goods;
                 int lack=find.Lays-chests.Sum(c=>Resident.Contents(c.Chest).Where(s=>s.Code==code).Sum(s=>s.Count)+Bringing(people,c.At,x=>x==code));
                 if (lack<=0 || chests.FirstOrDefault(c=>c.Chest.Count(s=>s.Empty)>c.Room || c.Chest.Any(s=>!s.Empty && s.Itemstack.Collectible.Code.Path==goods && s.StackSize+find.Trip<=s.Itemstack.Collectible.MaxStackSize)) is not { Chest: { } } to) continue;
-                if (Patch(land,v,who,owner,goods,to.At,people) is { } patch) return who.Gather(duty,owner,to.At,patch.At,goods,Math.Min(lack,find.Trip));
+                if (Patch(land,v,who,owner,goods,to.At,people) is not { } patch) continue;
+                Noted(goods,patch.At);
+                return who.Gather(duty,owner,to.At,patch.At,goods,Math.Min(lack,find.Trip));
             }
-            return false;
+            return Dig(v,who,duty,owner,people);
         }
     }
 
@@ -169,6 +171,18 @@ namespace VillageSample
         }
         internal Site Headed => action?.Site is { } to && aside?.Places.ContainsKey("patch")==true ? Spot(to) : null; // Where they are on their way to.
         static Find Gathered(SideJob b) => Find.For(b.Goods[0].Code["game:".Length..]) ?? Find.Straw;
+
+        // For the simulation it is one and the same place, so the place in their order stays as it is.
+        static void MoveOn(Execution a,BlockPos to)
+        {
+            a.Site=to;
+            a.Gate=null;
+            a.Surveyed=false;
+            a.Crossings=0;
+            a.Face=null;
+            a.Returning=true;
+            a.Time=0;
+        }
 
         // What is in their pack because of this job. A smith has the tools of their trade in there as well.
         static IEnumerable<ItemSlot> Bag(SideJob b) => b.Pack.Where(s=>s.Empty || b.Job.Duty!="smith" || !Trade.All["smith"].Goods.Skip(3).Any(g=>"game:"+g.Code==SmithCode(s)));
@@ -207,13 +221,7 @@ namespace VillageSample
             if (has<b.Goods[0].Count && Fits(goods) && b.Hops<Hops && service?.Onward(this,owner,goods,Spot(a.Site),some ? Spot(b.Places["store"]) : null) is { } on && !Block(on).Equals(a.Site))
             {
                 b.Hops++;
-                a.Site=Block(on); // For the simulation it is one and the same place, so that one stays as it is.
-                a.Gate=null;
-                a.Surveyed=false;
-                a.Crossings=0;
-                a.Face=null;
-                a.Returning=true;
-                a.Time=0;
+                MoveOn(a,Block(on));
                 return false;
             }
             VerifyCook(some,$"There is no {b.Goods[0].Name} there any more");

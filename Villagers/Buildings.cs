@@ -326,25 +326,26 @@ namespace VillageSample
 
         // #308. They stand on a block that the next part is made of, and there is no other one left. When there is something else to
         // stand on, they bring that, and swap it at the site. Standing: what the blocks that they stand on are made of.
-        internal static Load OrSwap(IReadOnlyDictionary<string,int> chest,string[] standing,Piece[] missing,System.Func<IReadOnlyDictionary<string,int>,int,Load> of)
+        internal static Load OrSwap(IReadOnlyDictionary<string,int> chest,(Cell At,string Code)[] standing,Piece[] missing,System.Func<IReadOnlyDictionary<string,int>,int,Load> of,System.Func<Cell,bool> comes)
         {
             var now=of(chest,standing.Length);
             if (now.Goods.Count>0 || now.Lacks.Count==0) return now;
-            foreach (string code in standing.Distinct())
+            foreach (string code in standing.Select(s=>s.Code).Distinct())
             {
                 var then=of(new Dictionary<string,int>(chest) {[code]=chest.GetValueOrDefault(code)+1},standing.Length-1);
-                if (then.Goods.GetValueOrDefault(code)!=1 || Stand(missing,then.Goods,then.Used,code)==null) continue;
+                if (then.Goods.GetValueOrDefault(code)!=1 || Stand(missing,then.Goods,then.Used,code)==null || !standing.Any(s=>s.Code==code && comes(s.At))) continue;
                 then.Goods.Remove(code);
                 return then;
             }
             return now;
         }
 
-        // Which of the blocks that they stand on they take away for the next part. They have another one with them.
-        internal static Cell? Swap(IEnumerable<(Cell At,string Code)> standing,Piece[] missing,IReadOnlyDictionary<string,int> pack,IReadOnlyDictionary<string,string> used)
+        // Which of the blocks that they stand on they take away for the next part. Comes: whether they can take that one away, and still
+        // get back. Others may stand on it, and they need those to come down. (#344) They have another one with them.
+        internal static Cell? Swap(IEnumerable<(Cell At,string Code)> standing,Piece[] missing,IReadOnlyDictionary<string,int> pack,IReadOnlyDictionary<string,string> used,System.Func<Cell,bool> comes)
         {
             foreach (var (at,code) in standing.OrderByDescending(s=>s.At.Y))
-                if (!pack.ContainsKey(code) && Stand(missing,new Dictionary<string,int>(pack) {[code]=1},used,code)!=null) return at;
+                if (!pack.ContainsKey(code) && comes(at) && Stand(missing,new Dictionary<string,int>(pack) {[code]=1},used,code)!=null) return at;
             return null;
         }
 
@@ -360,10 +361,11 @@ namespace VillageSample
         // What a camp brings along for its first house. For each part something that it can be made of: what the style asks for
         // first, or else what the game has. In the order in which the house needs it, after some earth to stand on. First what it
         // takes until the walls and the roof stand: beds and shelves in the way of the last roof blocks would hold up the whole
-        // house. Spoil: how much earth they dig out themselves. None: for what the game has nothing.
-        internal static (Dictionary<string,int> First,Dictionary<string,int> Then) Brought(Plan plan,Piece[] order,int spoil,string[] sold,out string[] none)
+        // house. Spoil: how much earth they dig out themselves. None: for what the game has nothing. Made: what each part is made
+        // of. The builder keeps to that, or the blocks for the floor end up in a wall and nothing is left for the floor. (#348)
+        internal static (Dictionary<string,int> First,Dictionary<string,int> Then,Dictionary<string,string> Made) Brought(Plan plan,Piece[] order,int spoil,string[] sold,out string[] none,IReadOnlyDictionary<string,string> used=null)
         {
-            var goods=new Dictionary<string,int> {["packeddirt"]=24}; var after=new Dictionary<string,int>(); var made=new Dictionary<string,string>();
+            var goods=new Dictionary<string,int> {["packeddirt"]=24}; var after=new Dictionary<string,int>(); var made=new Dictionary<string,string>(used ?? new Dictionary<string,string>());
             string One(string kind)
             {
                 if (made.TryGetValue(kind,out string known)) return known;
@@ -383,7 +385,7 @@ namespace VillageSample
                     if (One(t.Role) is { } code) pile[code]=pile.GetValueOrDefault(code)+t.Count;
             }
             none=made.Where(m=>m.Value==null).Select(m=>m.Key).ToArray();
-            return (goods,after);
+            return (goods,after,made.Where(m=>m.Value!=null && !Material.Pane(m.Key) && m.Key!=Footholds.Role && m.Key!="earth").ToDictionary(m=>m.Key,m=>m.Value));
         }
 
         static bool Loose(string code) => code.StartsWith("soil-",StringComparison.Ordinal);

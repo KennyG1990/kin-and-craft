@@ -102,14 +102,15 @@ namespace VillageSample
                 api.World.Claims.All?.Any(c=>c.Areas?.Any(a=>a.Intersects(around))==true)!=true && !Taken(around).Any(t=>t.Intersects(around));
         }
         // Somebody sleeps there or has put a door there, where the land is loaded. A small house of stone looks like a rock from above.
-        // A ruin that the world came with is no reason.
+        // A ruin that the world came with is no reason, and neither is what lies far below them. (#351)
         bool Lived(Site at)
         {
             const int size=GlobalConstants.ChunkSize, wide=Wilds.Reach;
             var ruins=Made(new(at.X-wide-size,0,at.Z-wide-size,at.X+wide+size,0,at.Z+wide+size)).Select(m=>m.Location).ToArray();
             for (int x=(at.X-wide)/size;x<=(at.X+wide)/size;x++) for (int z=(at.Z-wide)/size;z<=(at.Z+wide)/size;z++) for (int y=0;y<api.WorldManager.MapSizeY/size;y++)
                 foreach (var thing in api.WorldManager.GetChunk(x,y,z)?.BlockEntities?.Values.ToArray() ?? Array.Empty<BlockEntity>())
-                    if ((thing is BlockEntityBed || thing.GetBehavior<BEBehaviorDoor>()!=null) && !ruins.Any(r=>r.ContainsOrTouches(thing.Pos)))
+                    if (thing.Pos.Y>=at.Y-SettlementLogic.VerticalRadius && thing.Block?.Code?.Path.Contains("ruined",StringComparison.Ordinal)!=true &&
+                        (thing is BlockEntityBed || thing.GetBehavior<BEBehaviorDoor>()!=null) && !ruins.Any(r=>r.ContainsOrTouches(thing.Pos)))
                     {
                         api.Logger.VerboseDebug("Somebody has {0} at {1}.",thing.Block?.Code,thing.Pos);
                         return true;
@@ -184,7 +185,7 @@ namespace VillageSample
             }
             foreach (var chest in plan.Chests) Put(chest,"chest-south");
             Site There(Cell c) => new(c.X,c.Y,c.Z,camp.At.Dimension);
-            Fill(There(plan.Chests[1]),new() {["axe-felling-copper"]=1,["saw-copper"]=1,["knife-generic-copper"]=1,["bread-spelt-perfect"]=2*people,["torch-basic-lit-up"]=4});
+            Fill(There(plan.Chests[1]),new() {["axe-felling-copper"]=1,["saw-copper"]=1,["knife-generic-copper"]=1,["pickaxe-copper"]=1,["hammer-copper"]=1,["bread-spelt-perfect"]=2*people,["torch-basic-lit-up"]=4});
             var village=Next;
             string mark=village.Settle(There(fire),Name(save.SavegameIdentifier+"/camp/"+camp.At.X+"/"+camp.At.Z,There(fire)),Wilds.People(people,Arrivals.Trades,draw.Next));
             Keep(camp with {Village=mark,Trunk=There(plan.Chests[0]),Heap=There(plan.Chests[3]),People=people});
@@ -332,7 +333,7 @@ namespace VillageSample
             {
                 nextHouse=Hour+1; // Once it stands, somebody has to find the free beds in it first. Then comes the next one.
                 // Nobody brings anything for this one, and nobody gathers for it. So they think again (#341).
-                if (!begun.Land && Villages.Of(api)?.CampOf(v.Id) is { People: >0, House: { } last } camp && last!=begun.Id && !Brings(v) && !(camp.Packs?.Count>0) && !(camp.Later?.Count>0))
+                if (!begun.Land && Villages.Of(api)?.CampOf(v.Id) is { People: >0, House: { } last } && last!=begun.Id && Unpacked(v))
                 {
                     api.Logger.Notification("Village: {0} gives up a house for which nobody brings anything.",v.Name);
                     GiveUp(v,begun);
@@ -369,6 +370,8 @@ namespace VillageSample
 
         // Those who began here brought along what their own roofs take, and nothing for anybody else.
         bool Brings(Register v) => Villages.Of(api)?.CampOf(v.Id) is { } camp && camp.Beds<camp.People;
+        // Nothing comes any more of what they brought.
+        bool Unpacked(Register v) => !Brings(v) && Villages.Of(api)?.CampOf(v.Id) is var camp && !(camp?.Packs?.Count>0) && !(camp?.Later?.Count>0);
 
         // How many houses for the largest camp could stand there, as a builder sees the land.
         internal static int Room(IBlockAccessor map,(int X,int Y,int Z) middle)
@@ -390,10 +393,11 @@ namespace VillageSample
             if (camp.Beds<camp.People && v.Buildings?.FirstOrDefault(b=>!b.Done && !b.Room && !b.Land && b.Drawing!=null) is { } house && house.Id!=camp.House)
             {
                 var plan=Standing(house);
-                var (first,then)=Brought(house,plan);
+                var (first,then,made)=Brought(house,plan);
                 foreach (var (code,count) in camp.Packs ?? new()) first[code]=first.GetValueOrDefault(code)+count;
                 foreach (var (code,count) in camp.Later ?? new()) then[code]=then.GetValueOrDefault(code)+count;
                 all.Keep(camp with {Packs=first,Later=then,House=house.Id,Beds=camp.Beds+Math.Max(1,plan.Pieces.Count(p=>p.Role=="bed"))});
+                Keep(house with {Used=made});
                 return;
             }
             if (camp.Packs==null) return;
@@ -444,15 +448,15 @@ namespace VillageSample
         // Not under the hands of a player.
         bool Looked(Site chest) => api.World.BlockAccessor.GetBlockEntity(Block(chest)) is IBlockEntityContainer box && api.World.AllOnlinePlayers.Any(p=>box.Inventory.HasOpened(p));
 
-        (Dictionary<string,int> First,Dictionary<string,int> Then) Brought(Building house,Plan plan)
+        (Dictionary<string,int> First,Dictionary<string,int> Then,Dictionary<string,string> Made) Brought(Building house,Plan plan)
         {
             var sold=api.World.Blocks.Where(b=>b?.Code?.Domain=="game" && b.Id!=0 && (b.CreativeInventoryTabs?.Length>0 || b.CreativeInventoryStacks?.Length>0)).OrderBy(b=>b.CreativeInventoryTabs?.Length>0 ? 0 : 1).Select(b=>b.Code.Path)
                 .Concat(new[] {"firewood","drygrass"}).ToArray();
             int spoil=plan.Pieces.Count(p=>p.Digs && Resident.Soil(api.World.BlockAccessor.GetBlock(new BlockPos(p.At.X,p.At.Y,p.At.Z,house.At.Dimension))));
-            var (goods,after)=Load.Brought(plan,house.InOrder(plan),spoil,sold,out var none);
+            var (goods,after,made)=Load.Brought(plan,house.InOrder(plan),spoil,sold,out var none,house.Used);
             if (none.Length>0) api.Logger.Warning("The game has nothing for these parts of a house: {0}",string.Join(", ",none));
             api.Logger.Notification("Village: for their first house at {0} they brought {1}.",DisplayLocation(api.World,Block(house.At)),string.Join(", ",goods.Concat(after).Select(g=>g.Value+" "+g.Key)));
-            return (goods,after);
+            return (goods,after,made);
         }
     }
 }

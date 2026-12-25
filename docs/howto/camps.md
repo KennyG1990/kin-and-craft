@@ -22,8 +22,8 @@ chests, because nobody there makes glass or nails.
 
 Whoever has nothing to do for a house looks around within 40 blocks and brings home what lies there: loose stones and boulders,
 flint, sticks and pieces of ore. Where clay comes to the surface they dig it, in steps of one block, and never beside a house, a path
-or water. They lay by up to 128 stones, 128 clay, 64 nuggets of each metal, 64 sticks and 32 flint. Nobody there breaks rock
-or digs a mine yet.
+or water. They lay by up to 128 stones, 128 clay, 64 nuggets of each metal, 64 sticks and 32 flint. When there is nothing left to pick up,
+they dig a [mine](mines.md).
 
 Somebody new comes to them when there is a free bed in a house, or a couple there has a [child](families.md). That goes on until
 twelve people live there, or as many as the server allows.
@@ -54,7 +54,6 @@ a house for two more. We need logs and dry grass for it."
 ## What they cannot do yet
 
 - They build nothing of the stones and the clay yet, and look for no food. [That](https://github.com/KennyG1990/vs-villagers/issues/249) comes later.
-- They only take what lies on the ground. [Mines and quarries](https://github.com/KennyG1990/vs-villagers/issues/320) come later.
 - Their only goal is a roof for everybody and a bed for the next one. [Food and stores](https://github.com/KennyG1990/vs-villagers/issues/279) come later.
 - They rest while nobody is near, as [every villager does](server.md#who-has-to-be-there).
 

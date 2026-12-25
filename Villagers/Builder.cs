@@ -94,9 +94,15 @@ namespace VillageSample
         internal Load LoadFor(Building house,Plan plan,IInventory chest)
         {
             var missing=Missing(World,house,plan);
-            return Load.OrSwap(Contents(chest),Steps(World,house,plan).Select(c=>Plain(World.BlockAccessor.GetBlock(At(c)).Code)).ToArray(),missing,
+            Construction work=null; Cell front=default;
+            bool Comes(Cell c)
+            {
+                if (work==null) (work,front)=(new(FillOf(World.BlockAccessor,house.At.Dimension),(fill,more,from)=>SiteWays(plan,fill,more,from)),At(OurVillage.Front(house,plan)));
+                return work.Take(front,new[] {c},front)!=null;
+            }
+            return Load.OrSwap(Contents(chest),Steps(World,house,plan).Select(c=>(c,Plain(World.BlockAccessor.GetBlock(At(c)).Code))).ToArray(),missing,
                 (goods,standing)=>Load.Of(Footholds.With(house.Order,plan,missing,standing),house.Used,goods,StackOf,plan.Style,
-                    missing.Count(p=>p.Digs && Soil(World.BlockAccessor.GetBlock(At(p.At)))),house.Land ? Makes : null));
+                    missing.Count(p=>p.Digs && Soil(World.BlockAccessor.GetBlock(At(p.At)))),house.Land ? Makes : null),Comes);
         }
 
         // #225. The blocks that they stand on, as long as they are there. What somebody else put there is not theirs.
@@ -335,8 +341,8 @@ namespace VillageSample
                 var up=due.Except(stand).Where(c=>holds(c) is not {Open: false,Top: 1}).Select(Footholds.Piece).ToArray();
                 bool blocked=up.Length>0 && Built(World.BlockAccessor,At(up[0].At));
                 if (up.Length>0) usable=!blocked && MaterialFor(b,house,up[0],missing)!=null ? up[..1] : Array.Empty<Piece>();
-                if (away.Length+up.Length+usable.Length==0 && Load.Swap(stand.Select(c=>(c,Plain(World.BlockAccessor.GetBlock(At(c)).Code))),missing,Packed(b),house.Used) is { } lent &&
-                    work.Take(At(Pos.AsBlockPos),new[] {lent},b.Exit.Value)!=null) away=new[] {lent};
+                if (away.Length+up.Length+usable.Length==0 && Load.Swap(stand.Select(c=>(c,Plain(World.BlockAccessor.GetBlock(At(c)).Code))),missing,Packed(b),house.Used,
+                    c=>work.Take(At(Pos.AsBlockPos),new[] {c},b.Exit.Value)!=null) is { } lent) away=new[] {lent};
                 var view=a.Engine.Survey;
                 b.Tired=view.Night<0 && WorkNight(view.Grant,World.Calendar.TotalHours,out _)>=0;
                 if (b.Tired) (usable,blocked)=(Array.Empty<Piece>(),false);
@@ -360,8 +366,9 @@ namespace VillageSample
                     {
                         if ((blocked || free.Length>0) && house.Order!=null) Rethink(b,house,plan,missing,service);
                         Write("activity","Waiting for room to build");
+                        AskForRoom(usable.Where(p=>!free.Contains(p)).Take(1).SelectMany(p=>p.Takes()).Select(At));
                         VerifyCook(b.Since<30,blocked ? $"{new ItemStack(World.BlockAccessor.GetBlock(At(up[0].At))).GetName()} at {Membership.DisplayLocation(World,At(up[0].At))} is where I have to stand to get on with the {plan.Name}" :
-                            $"I cannot get to the next part of the {plan.Name}");
+                            NoRoom(house,plan,usable));
                         return false;
                     }
                 }
@@ -414,6 +421,15 @@ namespace VillageSample
             if (move.What.Role==Footholds.Role) service.Stepped(house,plan,move.What.At,true);
             else b.Raised|=!move.What.Comfort && !move.What.Ground;
             return false;
+        }
+
+        // #345. Who stands where the next part goes, or where nobody gets to.
+        string NoRoom(Building house,Plan plan,Piece[] usable)
+        {
+            if (usable.Length==0) return $"I cannot get to the next part of the {plan.Name}";
+            var next=usable[0]; var at=At(next.At);
+            string part=Material.Name(next.Role,1), place=Membership.DisplayLocation(World,at);
+            return InMyWay(next,this) is { } who ? $"{who.GetName()} stands where the next {part} of the {plan.Name} goes, at {place}" : $"I cannot get to the next {part} of the {plan.Name}, at {place}";
         }
 
         // Why there is nothing that they can put down next, for whoever has to help them.
@@ -511,8 +527,9 @@ namespace VillageSample
         }
 
         // A body in the way. Nobody is ever walled in.
-        bool Taken(Piece piece,Entity except=null) => piece.Takes().Any(c=>World.GetIntersectingEntities(At(c),new[] {new Cuboidf(0,0,0,1,1,1)},
-            e=>e.Alive && e!=except && e is EntityAgent && !e.Code.Path.StartsWith("butterfly",StringComparison.Ordinal)).Length>0);
+        bool Taken(Piece piece,Entity except=null) => InMyWay(piece,except)!=null;
+        Entity InMyWay(Piece piece,Entity except=null) => piece.Takes().SelectMany(c=>World.GetIntersectingEntities(At(c),new[] {new Cuboidf(0,0,0,1,1,1)},
+            e=>e.Alive && e!=except && e is EntityAgent && !e.Code.Path.StartsWith("butterfly",StringComparison.Ordinal))).FirstOrDefault();
 
         void Place(IPlayer owner,Piece piece,ItemSlot slot)
         {

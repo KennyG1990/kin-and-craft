@@ -93,6 +93,24 @@ def none(engine):
         time.sleep(30)
         assert camps(s) == at and len(at) == 1, at
         print("PASS once Villages is 1, this old world gets one place", flush=True)
+        # Somebody has settled there before the people of the camp come. (#351)
+        def bed(at, deep=0):
+            x, z = MIDDLE + at[0] + 9, MIDDLE + at[2] + 9
+            s.host(f"load {x - 8},{z - 8} {x + 8},{z + 8}", 90)
+            assert s.host(f"bed {x},{at[1] + 3 - deep},{z}", 60), "There is no bed."
+        first = at[0][0]
+        bed(first)
+        s.host(f"move {FOUNDER} {MIDDLE + first[0] + 20},{first[1] + 30},{MIDDLE + first[2]}", 120)
+        wait(lambda: "nobody can live at" in s.text(), 120, "them to go somewhere else", 2)
+        assert not near(s, first), near(s, first)
+        print("PASS where a player has put a bed no camp comes, and they look for another place", flush=True)
+        s.host(f"move {FOUNDER} {MIDDLE},150,{MIDDLE}", 120)
+        second = wait(lambda: found if (found := camps(s)) and found[0][0] != first else None, 420, "another place", 5)[0][0]
+        bed(second, 60)
+        visit(s, second)
+        here = settled(s, second)
+        assert s.text().count("nobody can live at") == 1
+        print(f"PASS a bed 57 blocks below the other place does not keep {len(here)} people from living there", flush=True)
         s.healthy()
     finally:
         s.stop()
@@ -354,18 +372,27 @@ def main(engine, house=None, saved=None):
             area = f"{x - 48},{y - 24},{z - 48} {x + 48},{y + 24},{z + 48}"
 
             def earth():
-                """All of it, in the ground, in chests and in packs. Grass grows and goes, the earth stays."""
+                return sum(ground().values())
+
+            def ground():
+                """All the earth, in the ground, in chests and in packs. Grass grows and goes, the earth stays."""
                 blocks = s.host("tally " + area)
                 chests = s.host("chests " + area)
                 packs = [p["Pack"] or {} for p in s.host("people")]
-                return sum(v for d in (blocks, chests, *packs) for k, v in d.items() if k.startswith(("soil-", "forestfloor", "packeddirt")))
+                kinds = {}
+                for d in (blocks, chests, *packs):
+                    for k, v in d.items():
+                        if k.startswith(("soil-", "forestfloor", "packeddirt")):
+                            kinds[re.sub("-(none|verysparse|sparse|normal)$|^forestfloor.*", "", k)] = kinds.get(re.sub("-(none|verysparse|sparse|normal)$|^forestfloor.*", "", k), 0) + v
+                return kinds
 
             def brought():
                 """How much earth they had with them, by what the server has said so far."""
                 log = "\n".join(f.read_text("utf-8-sig", errors="replace") for f in [s.log, *s.home.glob("server-main-*.log")])
                 assert "The game has nothing for these parts" not in log
                 return sum(int(n) for goods in re.findall(r"first house they brought (.*)\.", log) for n, what in re.findall(r"(\d+) (\S+?)(?:,|$)", goods) if what.startswith(("soil-", "packeddirt")))
-            stood, unpacked = earth(), brought()
+            lay = ground()
+            stood, unpacked = sum(lay.values()), brought()
 
             def housed():
                 nonlocal shown
@@ -385,10 +412,16 @@ def main(engine, house=None, saved=None):
             first = {p["Home"] for p in here}
             beds, homes = wait(housed, 2700, "everybody to live in the house", 5)
             print(f"PASS after {(time.monotonic() - began) / 60:.0f} minutes there is a house, {beds} beds in all, and everybody has moved in: {homes}", flush=True)
-            more, now = brought() - unpacked, earth()
+            lies_now = ground()
+            more, now = brought() - unpacked, sum(lies_now.values())
             report["house"] = [time.monotonic() - began, beds, homes, stood, more, now]
-            assert now == stood + more, f"There were {stood} blocks of earth, they brought {more}, and now there are {now}."
-            print(f"PASS no earth was made or lost: {stood} blocks before, {more} brought along since, {now} now", flush=True)
+            # What they dig out for the way into a mine stays there and is gone after a while (#320).
+            logs = "".join(f.read_text("utf-8-sig", errors="replace") for f in [s.log, *s.home.glob("server-main-*.log")])
+            mines = re.findall("they begin a mine at ([^.]*)", logs)
+            lies = 30 * len(mines)
+            assert stood + more - lies <= now <= stood + more, (f"There were {stood} blocks of earth, they brought {more}, and now there are {now}. They began {len(mines)} mines: {mines}. "
+                                                                f"{ {k: lies_now.get(k, 0) - lay.get(k, 0) for k in {*lay, *lies_now} if lies_now.get(k, 0) != lay.get(k, 0)} }")
+            print(f"PASS no earth was made or lost: {stood} blocks before, {more} brought along since, {now} now" + (", and the rest came out of the way into their mines" if now < stood + more else ""), flush=True)
             again(s, at)
         s.healthy()
         (s.home / "report.json").write_text(json.dumps(report, indent=2), "utf-8")

@@ -169,8 +169,10 @@ namespace VillageSample
 
     // What a cell holds. Open means that there is nothing to bump into. Top is how high in the cell someone
     // stands on it: 1 on a full block, 0.5 on a slab, and NaN where nobody can stand.
-    internal readonly record struct Fill(bool Open,float Top)
+    // Hangs: a torch or something else that nobody bumps into. It is only in the way of somebody who would stand in it.
+    internal readonly record struct Fill(bool Open,float Top,bool Hangs=false)
     {
+        internal bool Over => Open || Hangs; // Room for a head on the way up or down.
         internal bool Free => Open || Top<=.25f; // #265. Nothing there, or only some snow.
     }
 
@@ -209,7 +211,7 @@ namespace VillageSample
         {
             var here=In(c.X,c.Y,c.Z);
             float rise=!here.Open ? here.Top : In(c.X,c.Y-1,c.Z).Top==1 ? 0 : float.NaN;
-            return rise<1 && In(c.X,c.Y+1,c.Z).Open && (rise+Body<=2 || In(c.X,c.Y+2,c.Z).Open) ? c.Y+rise : float.NaN;
+            return rise<1 && In(c.X,c.Y+1,c.Z).Open && (rise+Body<=2 || In(c.X,c.Y+2,c.Z).Over) ? c.Y+rise : float.NaN;
         }
 
         // #314. Where someone lands who is in the air in this cell, up to three cells down. In a doorway nobody is in the air.
@@ -241,7 +243,7 @@ namespace VillageSample
                 if (!(Math.Abs(rise)<=1)) continue;
                 var low=rise>0 ? c : next; // There they need room to come up.
                 float head=Math.Max(level,level+rise)+Body-low.Y;
-                return head<=2 || In(low.X,low.Y+2,low.Z).Open && (head<=3 || In(low.X,low.Y+3,low.Z).Open) ? next : null;
+                return head<=2 || In(low.X,low.Y+2,low.Z).Over && (head<=3 || In(low.X,low.Y+3,low.Z).Over) ? next : null;
             }
             return null;
         }

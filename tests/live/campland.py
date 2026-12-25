@@ -42,7 +42,8 @@ def main(engine):
         here = settled(s, at)
         x, y, z = MIDDLE + at[0], at[1], MIDDLE + at[2]
         area = f"{x - 48},{y - 24},{z - 48} {x + 48},{y + 24},{z + 48}"
-        owned = [*find(s, area, "chest-"), *find(s, area, "bed-hay-head"), *find(s, area, "firepit")]
+        # A ruin close by may have a chest too.
+        owned = [o for o in (*find(s, area, "chest-"), *find(s, area, "bed-hay-head"), *find(s, area, "firepit")) if math.dist((o[0], o[2]), (x, z)) < 12]
         assert len(owned) == len(here) + 5, owned
 
         def may(what, build=True, who=(FOUNDER, GUEST)):
@@ -84,7 +85,7 @@ def main(engine):
         around = [may(p) for p in free]
         assert sum(m == [True, True] for m in around) >= 3, around  # The house may stand on one of these places.
         print("PASS the ground around is free", flush=True)
-        claims = lambda: [c for c in s.host("claims") if not c.startswith("Trader:")]  # The game claims their land itself.
+        claims = lambda: [c for c in s.host("claims") if not c.startswith(("Trader:", "custommessage-"))]  # The game claims the land of traders and treasure hunters itself.
         report.update(at=at, owned=owned, new=new, claims=claims())
         assert len(report["claims"]) == 1, report["claims"]
 

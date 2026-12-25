@@ -53,6 +53,9 @@ static class PlanTests
         Same(turned.Pieces.Single(p=>p.Role=="bed"),new Piece(new(2,0,1),"bed","west"),"a plan turned to the right turns what is in it");
         Same(turned.Pieces.Single(p=>p.Role=="chest"),new Piece(new(1,0,2),"chest","north"),"the front of a chest turns too");
         Same(small.Moved(new(5,7,9)).Floor.Length,6,"the floor of a house is what the walls enclose");
+        var moved=small.Moved(new(5,7,9));
+        check(moved.Beside(5,9) && moved.Beside(4,8) && moved.Beside(5+moved.Wide,9+moved.Deep) && !moved.Beside(3,9) && !moved.Beside(5,7) && !moved.Beside(6+moved.Wide,9) && !moved.Beside(5,10+moved.Deep),
+            "strollers keep off the ground of a new house and the one block around it");
         check(small.Moved(new(5,7,9)).Floor.All(c=>c.Y==7 && c.X is >=5 and <7 && c.Z is >=9 and <12),"a house that is moved takes its floor along");
         check(small.Turned(4).Pieces.ToHashSet().SetEquals(small.Pieces),"four turns give the same plan");
         Wrong("explain x","an unknown sign is refused","x");
@@ -147,6 +150,15 @@ static class PlanTests
         int most=0,now=0; var up=new HashSet<int>();
         foreach (int n in climb.Order.Where(n=>n<0)) most=Math.Max(most,now+=up.Add(n) ? 1 : up.Remove(n) ? -1 : 0);
         Same(Footholds.With(climb.Order,pole,pole.Pieces,0).Count(p=>p.Role=="step"),most,"they bring as many as stand at the same time");
+        // #344. The next wall is made of the stone that they stand on, and they have a log to stand on instead.
+        const string stone="cobblestone-granite", log="debarkedlog-oak-ud";
+        Piece[] nextWall={pole.Pieces.First(p=>p.Role=="wall")};
+        var pack=new Dictionary<string,int> {[log]=1}; var made=new Dictionary<string,string> {["wall"]=stone};
+        Same(Load.Swap(new[] {(new Cell(0,0,0),stone),(new Cell(1,0,0),log)},nextWall,pack,made,_=>true),new Cell(0,0,0),"they swap a block that they stand on");
+        Same(Load.Swap(new[] {(new Cell(0,0,0),stone),(new Cell(0,1,0),log)},nextWall,pack,made,c=>c.Y==1),null,"but none that they cannot take away");
+        var chest=new Dictionary<string,int> {[log]=1};
+        Load Loaded(IReadOnlyDictionary<string,int> goods,int standing) => Load.Of(nextWall.Prepend(Footholds.Piece(new(5,0,5))).ToArray(),made,goods,_=>64,new Dictionary<string,string[]>());
+        check(Load.OrSwap(chest,new[] {(new Cell(0,0,0),stone),(new Cell(0,1,0),log)},nextWall,Loaded,c=>c.Y==1).Lacks.ContainsKey("wall"),"then they ask for what is missing");
         Same(Footholds.With(climb.Order,pole,rest,most).Count(p=>p.Role=="step"),0,"and none that stand already");
         Same(Footholds.With(null,pole,pole.Pieces,0).Count(),9,"a house without an order needs none");
         // #308. A camp brings exactly what the house takes, and some earth.

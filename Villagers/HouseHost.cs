@@ -197,6 +197,7 @@ namespace VillageSample
                 // One that somebody pulled down does not count.
                 if (Resident.Missing(api.World,other,there).Length<there.Pieces.Length/2) return $"That is too close to the {there.Name} at {Location(Front(other,there))}.";
             }
+            if (Mines.All.FirstOrDefault(p=>p.Way.Ground.Intersect(cells.Select(c=>(c.X,c.Z))).Any()) is { } pit) return $"There is a mine at {Location(Block(pit.Mouth))}.";
             // #287. Where they level the ground first, it only has to be earth, and there has to be something below what they fill in.
             var (dug,filled)=(plan.Pieces.Where(p=>p.Digs).Select(p=>p.At).ToHashSet(),plan.Pieces.Where(p=>p.Role=="earth").Select(p=>p.At).ToHashSet());
             foreach (var c in dug.Concat(filled))
@@ -260,10 +261,11 @@ namespace VillageSample
                 if (house.Quit) Forget(house); else Finished(who,house,plan);
                 return false;
             }
-            // #328. Nobody in a camp brings more of what they began with, unless it grows there. Then they go on with what they have.
-            if (Alone && !house.Land && Trunk is { } trunk && ChestAt(trunk,owner)!=null && who.LoadFor(house,plan,Resident.Storehouse(api.World,Block(trunk),owner)) is { Goods.Count: 0 } load &&
-                house.Used.Keys.Where(load.Lacks.ContainsKey).ToArray() is { Length: >0 } over)
-                Keep(house=house with {Used=house.Used.Where(u=>!over.Contains(u.Key)).ToDictionary(u=>u.Key,u=>u.Value)});
+            // #328. Nobody in a camp brings more of what they began with, unless it grows there. Then they go on with what they have,
+            // and the others make what is missing of what the land gives. (#348)
+            if (Alone && !house.Land && Unpacked(Read()) && Trunk is { } trunk && ChestAt(trunk,owner)!=null &&
+                who.LoadFor(house,plan,Resident.Storehouse(api.World,Block(trunk),owner)) is { Goods.Count: 0, Lacks: { Count: >0 } lacks })
+                Keep(house=house with {Used=house.Used.Where(u=>!lacks.ContainsKey(u.Key)).ToDictionary(u=>u.Key,u=>u.Value),Land=true});
             // A look into their own chest is enough most of the time. In a camp that is the chest for the house. (#328)
             if (home?.Places.TryGetValue("supply",out var own)==true && (Trunk ?? own)==own && new BlockPos(own.X,own.Y,own.Z,own.Dimension) is var chest &&
                 Resident.Storehouse(api.World,chest,owner)!=null && who.Short(house,plan,chest,owner) is { } problem) throw new InvalidOperationException(problem);

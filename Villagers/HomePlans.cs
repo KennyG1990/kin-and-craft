@@ -77,7 +77,7 @@ namespace VillageSample
             int taste=(int)(Convert.ToUInt32(person[..8],16)%1000), dimension=v.Centre.Dimension;
             var centre=(v.Centre.X,v.Centre.Z);
             var taken=Map.Standing.SelectMany(s=>s.Room.Shape.Floor).Select(c=>(c.X,c.Z))
-                .Concat((v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Room).SelectMany(b=>Standing(b).Space).Select(c=>(c.X,c.Z))).Distinct().ToArray();
+                .Concat((v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Room).SelectMany(b=>Standing(b).Space).Select(c=>(c.X,c.Z))).Concat(Mines.All.SelectMany(p=>p.Way.Ground)).Distinct().ToArray();
             var yards=(v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Room && !b.Quit).SelectMany(b=>Standing(b).Yard).Select(c=>(c.X,c.Z)).Distinct().ToArray();
             var map=api.World.GetLockFreeBlockAccessor();
             KeepLandOpen(v.Centre);

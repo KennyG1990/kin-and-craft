@@ -131,7 +131,7 @@ namespace VillageSample
     public partial class Resident
     {
         internal Load Needing(Building house,Plan plan,IInventory chest) => LoadFor(house,plan,chest);
-        internal static bool IsTool(ItemSlot slot,string tool) => !slot.Empty && slot.Itemstack.Collectible.Tool==(tool=="saw" ? EnumTool.Saw : EnumTool.Axe) && slot.Itemstack.Collectible.GetRemainingDurability(slot.Itemstack)>1;
+        internal static bool IsTool(ItemSlot slot,string tool) => !slot.Empty && slot.Itemstack.Collectible.Tool==(tool switch { "saw"=>EnumTool.Saw,"pickaxe"=>EnumTool.Pickaxe,"hammer"=>EnumTool.Hammer,_=>EnumTool.Axe }) && slot.Itemstack.Collectible.GetRemainingDurability(slot.Itemstack)>1;
         // At a chest: what they need goes into the pack, is made beside the tools, and comes back.
         internal bool Make(string duty,IPlayer owner,Site chest,Site bench,Handwork.Step step)
         {

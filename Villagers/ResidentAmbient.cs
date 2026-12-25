@@ -351,7 +351,7 @@ namespace VillageSample
             {
                 var raw = new BlockPos(destCell.X, destCell.Y, destCell.Z, snap.Dimension);
                 var walkPos = ResolveWalkableTarget(raw);
-                if (walkPos != null && !AmbientAtTarget(walkPos) && !authority.Shunned(walkPos.X, walkPos.Z) && (preferShelter || !authority.Shunned(Pos.X, Pos.Z)))
+                if (walkPos != null && !AmbientAtTarget(walkPos) && !authority.Shunned(walkPos.X, walkPos.Z) && (preferShelter || !authority.Shunned(Pos.X, Pos.Z)) && !authority.BuildingSite(walkPos))
                 {
                     bool visiting = !preferShelter && peerCoords.Any(p => p.X == destCell.X && p.Y == destCell.Y && p.Z == destCell.Z);
                     ambientOwner = owner;

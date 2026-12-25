@@ -69,14 +69,19 @@ namespace VillageSample.Library
             var chest=new Dictionary<string,int>(); int asked=0,parts=0,thought=0,lifted=0;
             // #308. A camp brings what its first house takes and some earth, and nothing comes after it.
             var later=new Dictionary<string,int>();
-            if (exact) (chest,later)=Load.Brought(plan,house.InOrder(plan),0,game.Append("firewood").Append("drygrass").ToArray(),out _);
+            if (exact)
+            {
+                (chest,later,var made)=Load.Brought(plan,house.InOrder(plan),0,game.Append("firewood").Append("drygrass").ToArray(),out _);
+                house=house with {Used=made};
+            }
             // They began before there was any earth, and stand on parts of the wall.
             if (exact && late && chest.Remove("packeddirt",out int earth)) later["packeddirt"]=earth;
             while (true)
             {
                 var missing=Left(house);
                 if (missing.Length==0) return steps.Count==0 ? null : $"leaves {steps.Count} blocks behind that they stood on";
-                var load=Load.OrSwap(chest,steps.Values.ToArray(),missing,(goods,standing)=>Load.Of(Footholds.With(house.Order,plan,missing,standing),house.Used,goods,_=>64,plan.Style));
+                var load=Load.OrSwap(chest,steps.Select(s=>(s.Key,s.Value)).ToArray(),missing,(goods,standing)=>Load.Of(Footholds.With(house.Order,plan,missing,standing),house.Used,goods,_=>64,plan.Style),
+                    c=>new Construction(Now,(f,more,from)=>Around(f,stands.Where(p=>p.Opens).Concat(more),from)).Take(exit,new[] {c},exit)!=null);
                 if (load.Goods.Count==0 && !Load.Bare(house.Order,plan,missing,steps.Keys))
                 {
                     if (load.Lacks.Count==0) return $"does not say what is missing, with {missing.Length} parts left";
@@ -98,7 +103,7 @@ namespace VillageSample.Library
                     // The blocks to stand on, as in Resident.Raise.
                     var due=Footholds.Due(house.Order,plan,missing);
                     var away=steps.Keys.Except(due).ToArray();
-                    if (away.Length+usable.Length==0 && due.All(steps.ContainsKey) && Load.Swap(steps.Select(s=>(s.Key,s.Value)),missing,pack,house.Used) is { } lent) away=new[] {lent};
+                    if (away.Length+usable.Length==0 && due.All(steps.ContainsKey) && Load.Swap(steps.Select(s=>(s.Key,s.Value)),missing,pack,house.Used,c=>work.Take(me,new[] {c},exit)!=null) is { } lent) away=new[] {lent};
                     if (away.Length>0 && work.Take(me,away,exit) is { } off)
                     {
                         me=off.From; built[off.What.At]=new(true,float.NaN);

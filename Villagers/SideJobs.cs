@@ -20,6 +20,7 @@ namespace VillageSample
             internal string Whose; // Null when they split logs.
             internal string Makes; // #302. What they make of the goods.
             internal int Hops; // #318. How many places they went on to.
+            internal int Cuts; // #320. How many blocks they have dug.
             internal HashSet<(int X,int Z)> Spoken; // Where nobody digs.
             internal string List => string.Join(" and ",Goods.Select(g=>g.ToString()));
         }
@@ -82,13 +83,16 @@ namespace VillageSample
             "fetch" or "take_logs" => $"Getting {b.List} from {Shop(b)}",
             "split" => "Splitting logs",
             "gather" => Gathered(b).Doing,
+            "take_tool" => "Taking a pickaxe",
+            "dig" => "Digging in the mine",
+            "stow" => "Putting the pickaxe back",
             "take_goods" => $"Getting {b.List}",
             "make" => "Making "+Thing(NameOf(b.Makes)),
-            _ => b.Whose==null ? $"Storing {b.List}" : $"Bringing {b.List} from {Shop(b)}"
+            _ => b.Goods.Length==0 ? "Coming back from the mine" : b.Whose==null ? $"Storing {b.List}" : $"Bringing {b.List} from {Shop(b)}"
         };
 
         // Why there is nothing to carry any more, or null. Nobody can tell while the chest is open or out of sight.
-        string NothingLeft(OrderNote note,IPlayer owner) => note.Gathers ?
+        string NothingLeft(OrderNote note,IPlayer owner) => note.Mines ? null : note.Gathers ?
             OurVillage?.Shunned(note.Places["patch"].X,note.Places["patch"].Z)==true ? "It is not safe there" :
             OurVillage?.Onward(this,owner,note.Carries[0].Code["game:".Length..],note.Places["patch"])==null ? $"Somebody else took the {note.Carries[0].Name}" : null :
             Storehouse(World,Block(note.Places[note.Job.Operations[0].site]),owner) is { } chest &&
@@ -150,6 +154,16 @@ namespace VillageSample
                     KeepOrder(duty);
                     if (!enough) return;
                 }
+                else if (verb=="dig")
+                {
+                    if (a.Time-b.Last<Blow) return;
+                    b.Last=a.Time;
+                    bool enough=Dig(a,b,owner);
+                    KeepOrder(duty);
+                    if (!enough) return;
+                }
+                else if (verb=="take_tool") Equip(a,b,owner,duty);
+                else if (verb=="stow") PutBack(a,b,owner);
                 else if (verb=="split") Split(a,b,owner);
                 else if (verb=="make") Produce(a,b,owner);
                 else Carry(a,b,owner,duty,!done);
@@ -158,8 +172,8 @@ namespace VillageSample
                 {
                     aside=null;
                     Write("job","done");
-                    Write("activity",b.Whose==null ? $"Stored {b.List}" : $"Fetched {b.List} from {Shop(b)}");
-                    Write("memory",b.Places.ContainsKey("patch") ? $"I {Gathered(b).Did} {b.List}{(Gathered(b)==Find.Straw ? " for our next house" : "")}." : b.Makes!=null ? $"I made {b.List} for our next house." : b.Whose==null ? $"I split logs and stored {b.List}." : $"I fetched {b.List} from {Shop(b)}.");
+                    Write("activity",b.Goods.Length==0 ? "Nothing was left in the mine" : b.Whose==null ? $"Stored {b.List}" : $"Fetched {b.List} from {Shop(b)}");
+                    Write("memory",b.Goods.Length==0 ? "Our mine was worked out." : b.Job.Procedure=="mining" ? $"I dug out {b.List} in our mine." : b.Places.ContainsKey("patch") ? $"I {Gathered(b).Did} {b.List}{(Gathered(b)==Find.Straw ? " for our next house" : "")}." : b.Makes!=null ? $"I made {b.List} for our next house." : b.Whose==null ? $"I split logs and stored {b.List}." : $"I fetched {b.List} from {Shop(b)}.");
                 }
                 else b.Stage=Society.Actions.OutputOf(b.Job,verb);
                 Acknowledge(true,done);

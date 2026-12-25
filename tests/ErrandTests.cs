@@ -118,6 +118,8 @@ static class ErrandTests
         var make=OrderNote.Load(new OrderNote("cook",note.Ticket,"make",new() {["goods"]=Yard,["tools"]=Near,["store"]=Yard},new())
             {Slots=Array.Empty<int>(),Carries=new[] {new Parcel("game:log-placed-oak-ud",4,"logs")},Makes="plank-oak"}.Save());
         check(cut?.Job.Procedure=="gathering" && cut.Home(0,"game:drygrass")==("store",-1) && cut.Makes==null && !cut.Furnishes,"grass that they cut goes into the chest");
+        var dug=new OrderNote("cook",note.Ticket,"deposit",new() {["patch"]=Near,["tools"]=Near,["store"]=Yard},new()) {Slots=Array.Empty<int>(),Carries=Array.Empty<Parcel>()};
+        check(OrderNote.Load(dug.Save()) is { Mines: true,Stage: "deposit" },"whoever comes home from a mine with nothing is on their way after a restart too");
         check(make?.Job.Procedure=="making" && make.Makes=="plank-oak" && make.Home(0,"game:log-placed-oak-ud")==("goods",-1) && !make.Gathers,"the logs for boards go back where they were");
         Same(Handwork.Of("plank-oak").From.Single(),("log-placed-oak-ud",1),"boards come from logs of the same tree");
         Same(Handwork.With("firewood",new[] {"log-placed-pine-ud"}).From.Single(),("log-placed-pine-ud",1),"firewood comes from the logs that they carry");
