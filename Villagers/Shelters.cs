@@ -61,7 +61,7 @@ namespace VillageSample
             int Room(Site at) => !not.Contains(at) && ChestAt(at,self) is { } chest && chest.Any(s=>s.Empty || s.CanTakeFrom(goods)) ? 1+chest.Count(s=>s.Empty) : 0;
             return Piles.Where(p=>Room(p)>0).OrderByDescending(Room).FirstOrDefault() ??
                 SettlementScan.Stations(api,v.Centre).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityGenericTypedContainer).Select(s=>Place(s.At)).Distinct()
-                    .Where(p=>!used.Contains(p) && !KeptOut(p) && Room(p)>0).OrderBy(p=>Math.Abs(p.X-from.X)+Math.Abs(p.Z-from.Z)).FirstOrDefault();
+                    .Where(p=>!used.Contains(p) && !KeptOut(p) && !ComesDown(v,p) && Room(p)>0).OrderBy(p=>Math.Abs(p.X-from.X)+Math.Abs(p.Z-from.Z)).FirstOrDefault();
         }
 
         // #419. Whoever still has something in their pack can begin nothing at all, so it goes into a chest. A guard keeps their weapon.

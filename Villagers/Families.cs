@@ -131,13 +131,25 @@ namespace VillageSample
         int FreeBeds(Register v,IPlayer self) => SettlementScan.Stations(api,v.Centre).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityBed).Select(s=>Place(s.At))
             .Count(p=>!KeptOut(p) && Indoors(p) && Available(v,self,p));
 
+        // #457. A child sleeps in the house of its mother or its father, and otherwise as close to them as there is a bed.
+        Site Cot(Register v,IPlayer self,string mother,string father)
+        {
+            var houses=HouseOfBed(v); var (hers,his)=(v.Active(mother,Hour)?.Terms.Bed,v.Active(father,Hour)?.Terms.Bed);
+            int House(Site p) => p==null ? 0 : houses.GetValueOrDefault(p);
+            bool With(Site p,Site bed) => House(bed) is >0 and var house && House(p)==house;
+            if ((hers ?? his) is not { } theirs) return FreeBed(v,self,false);
+            double Far(Site p) => Math.Pow(p.X-theirs.X,2)+Math.Pow(p.Y-theirs.Y,2)+Math.Pow(p.Z-theirs.Z,2);
+            return SettlementScan.Stations(api,v.Centre).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityBed).Select(s=>Place(s.At)).Where(p=>!KeptOut(p) && !promised.ContainsValue(p) && Indoors(p))
+                .OrderBy(p=>With(p,hers) ? 0 : With(p,his) ? 1 : 2).ThenBy(Far).FirstOrDefault(p=>Available(v,self,p)) ?? FreeBed(v,self,false);
+        }
+
         // True when a child was born.
         bool Bear(Register v)
         {
             foreach (var c in Families.Couples.Where(c=>c.Due>0 && Hour>=c.Due))
             {
                 if (Loaded(c.Mother) is not { } mother || Founder.Beside(mother,v.Owner) is not { } self) continue;
-                if (FreeBed(v,self,false) is not { } cot || !Indoors(cot)) continue; // It comes as soon as there is one.
+                if (Cot(v,self,c.Mother,c.Father) is not { } cot || !Indoors(cot)) continue; // It comes as soon as there is one.
                 string id=Guid.NewGuid().ToString("N"); bool girl=TraitList.Draw(id,"family-girl").Next(2)==0;
                 var father=Loaded(c.Father);
                 var type=api.World.GetEntityType(new AssetLocation("villagersample","baby-"+(girl ? "girl" : "boy")));

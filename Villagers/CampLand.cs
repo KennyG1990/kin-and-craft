@@ -48,7 +48,7 @@ namespace VillageSample
 
         // #343. Whoever has nothing to do looks for another place than this, so that the builder has room. In a house that gets one more
         // room they go on living.
-        internal bool BuildingSite(BlockPos at) => (Read()?.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Room && !b.Done && b.Was==null && b.At.Dimension==at.dimension).Any(b=>
+        internal bool BuildingSite(BlockPos at) => (Read()?.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Room && !b.Done && b.Was==null && !b.Razes && b.At.Dimension==at.dimension).Any(b=>
         {
             try { return Drawn(b).Beside(at.X,at.Z); }
             catch (InvalidOperationException) { return false; } // Its plan is not here any more.

@@ -94,6 +94,14 @@ namespace VillageSample
 
         internal void Finished(Resident who,Building house,Plan plan)
         {
+            if (house.Razes)
+            {
+                var all=Read();
+                Store(all,all with {Buildings=Building.Usable(all.Buildings.Where(b=>b.Id!=house.Id).ToArray(),all.Centre)});
+                api.Logger.Notification("Village: {0} took down the old house at {1}.",who.GetName(),Location(Front(house,plan)));
+                if (Listener(all) is { } told) Say(told,$"{who.GetName()} took down the old house at {Location(Front(house,plan))}. What it was made of is in the chest.");
+                return;
+            }
             var beds=house.Was is { } was ? Beds(Drawn(was),house.At.Dimension).ToHashSet() : new();
             Keep(house.Was==null ? house with {Done=true} : house with {Done=true,Was=null,Order=null}); // The order was one for the work on both.
             if (Listener(Read()) is { } owner)
@@ -261,10 +269,11 @@ namespace VillageSample
                 if (house.Quit) Forget(house); else Finished(who,house,plan);
                 return false;
             }
+            if (house.Razes && Spared(house,plan,owner)) return false;
             if (who.Covered(house,plan)) return false; // The others have the rest with them. (#349)
             // #328. Nobody in a camp brings more of what they began with, unless it grows there. Then they go on with what they have,
             // and the others make what is missing of what the land gives. (#348)
-            if (Alone && !house.Land && !who.Shared(house.Id) && Unpacked(Read()) && Trunk is { } trunk && ChestAt(trunk,owner)!=null &&
+            if (Alone && !house.Land && !house.Razes && !who.Shared(house.Id) && Unpacked(Read()) && Trunk is { } trunk && ChestAt(trunk,owner)!=null &&
                 who.LoadFor(house,plan,Resident.Storehouse(api.World,Block(trunk),owner)) is { Goods.Count: 0, Lacks.Count: >0 } load)
                 Keep(house=house with {Used=house.Used.Where(u=>!load.Short(u.Key,house.Used)).ToDictionary(u=>u.Key,u=>u.Value),Land=true});
             // A look into their own chest is enough most of the time. In a camp that is the chest for the house. (#328)

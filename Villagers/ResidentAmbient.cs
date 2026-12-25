@@ -268,7 +268,7 @@ namespace VillageSample
                 {
                     Write("ambient", "balanced-greet");
                     Write("activity", "Greeting a visitor");
-                    ambientGreetCooldown = (float)(8 / Math.Max(.01, Nature.Greet));
+                    ambientGreetCooldown = (float)Math.Max(6, 8 / Math.Max(.01, Nature.Greet)); // #465. The greeting takes 4.5 s. With less they never do anything else beside a player.
                     ambientPause = 3.0f;
                     ambientClock = 0;
                     return;

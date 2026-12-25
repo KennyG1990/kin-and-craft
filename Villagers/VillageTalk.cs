@@ -91,8 +91,9 @@ namespace VillageSample
         {
             if (selected && Available(v, owner, bed)) return bed;
             double Far(Site p) => owner.Entity.Pos.SquareDistanceTo(p.X + .5, p.Y, p.Z + .5);
+            var shared = Alone ? Lodgings(v) : null;
             return SettlementScan.Stations(api, v.Centre).Where(s => s.Entity is BlockEntityBed).Select(s => Place(s.At)).Where(p => !KeptOut(p) && !promised.ContainsValue(p))
-                .OrderBy(p => Far(p) <= 9 && !Alone ? 0 : Indoors(p) ? 1 : 2).ThenBy(Far)
+                .OrderBy(p => Far(p) <= 9 && !Alone ? 0 : Indoors(p) ? 1 : 2).ThenBy(p => shared?.Invoke(p) ?? 0).ThenBy(Far)
                 .FirstOrDefault(p => !passed.Contains(p) && Available(v, owner, p));
         }
 

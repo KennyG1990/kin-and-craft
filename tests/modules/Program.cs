@@ -116,6 +116,7 @@ if (args.Contains("--making"))
 }
 if (args.Contains("--shelters")) { Homes.Shelters(shared,modules,every,blocks,Say); return failed; }
 if (args.Contains("--small")) { Homes.Small(shared,modules,every,Say,four); return failed; }
+if (args.Contains("--raze")) { Homes.Razed(shared,modules,every,Say,four); return failed; }
 if (args.Contains("--crews")) { Homes.Crews(shared,modules,every,Say,int.Parse(Option("--crews","4")),four); return failed; }
 if (args.Contains("--homes"))
 {

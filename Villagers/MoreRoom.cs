@@ -19,8 +19,9 @@ namespace VillageSample
         // The plan of this building by itself, where it stands.
         Plan Drawn(Building house) => house.Room ? Plan.Of(Furnishing.Rooms[house.Plan],house.Things,house.Corner) : (house.Drawing==null ? Plans.GetValueOrDefault(house.Plan) : Building.Drawn(house.Drawing)) is { } plan ? plan.Turned(house.Turn).Moved(house.Corner).Levelled(house.Ground) :
             throw new InvalidOperationException($"The plan {house.Plan} is not here any more.");
+        internal Plan Before(Building house) => Drawn(house); // As it was built.
         // What there is to do for it. For a new room that is also what has to go of the old house.
-        Plan Standing(Building house) => house.Was is { } was ? Drawn(house).Over(Drawn(was),"new room") : Drawn(house);
+        Plan Standing(Building house) => house.Razes ? Drawn(house).Razed("old house",!house.Floored) : house.Was is { } was ? Drawn(house).Over(Drawn(was),"new room") : Drawn(house);
 
         static IEnumerable<Site> Beds(Plan plan,int dimension) => plan.Pieces.Where(p=>p.Role=="bed").Select(p=>new Site(p.At.X,p.At.Y,p.At.Z,dimension));
         // While somebody works on the roof, those who sleep there still have a house.
@@ -62,7 +63,7 @@ namespace VillageSample
             {
                 var books=await library;
                 if (Architect.Remember(drawn,books.Shared,books.Modules,books.Styles) is not { } now) return Array.Empty<Thought>();
-                var ground=new Plain(map,dimension);
+                var ground=new Plain(map,dimension) {Camp=Alone};
                 Ways Around(Plan p,System.Func<Cell,Fill> f,IEnumerable<Piece> more,Cell from) => api.Server.IsShuttingDown ? throw new OperationCanceledException() : Resident.SiteWays(p,f,more,from);
                 var mind=new Architect(books.Shared,books.Modules,now.House.Style,land ? Handwork.Can : Material.Known,taste,Buildable,homePairs.GetOrAdd(now.House.Style.Name,_=>new()),(plan,old)=>Growth.Can(plan,old,Around));
                 // The house is level already. Below its eaves the ground may not be.

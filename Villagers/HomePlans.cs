@@ -21,6 +21,7 @@ namespace VillageSample
         sealed record Thinking(string Person,int People,Task<Thought[]> Work,bool Land=false)
         {
             internal Building Old {get;init;} // #199. The house that gets one more room.
+            internal bool Larger {get;init;} // #453. A family needs it, and moves there.
             internal Use Craft {get;init;} // #326. It is a shelter for this trade, and nobody lives there.
         }
 
@@ -71,7 +72,7 @@ namespace VillageSample
             v.Active(id,Hour)?.Terms.Duty=="builder" && v.Buildings?.Any(b=>b.Person==id && !b.Done && !b.Room)!=true)
             .OrderBy(r=>r.Pos.SquareDistanceTo(who.Entity.Pos)).FirstOrDefault();
 
-        void ThinkOfHome(Register v,Resident builder,int people,bool land=false,Use craft=null)
+        void ThinkOfHome(Register v,Resident builder,int people,bool land=false,Use craft=null,bool larger=false)
         {
             Require(homeThinking==null,"Somebody is thinking about a house already.");
             string person=builder.Read("identity"); var owner=Rights(v);
@@ -91,7 +92,7 @@ namespace VillageSample
                 var books=await library;
                 var styles=books.Styles.Where(s=>s.Land==land).ToArray();
                 var style=styles[taste%styles.Length];
-                var ground=new Plain(map,dimension);
+                var ground=new Plain(map,dimension) {Camp=Alone};
                 int? Level(int x,int z) => ground.At(x,z) is { } y && Math.Abs(y-height)<=8 ? y : null;
                 // Nobody thinks on when the world closes.
                 bool Works(Plan plan) => api.Server.IsShuttingDown ? throw new OperationCanceledException() : Buildable(plan);
@@ -99,6 +100,9 @@ namespace VillageSample
                 var thoughts=new List<Thought>(); int houses=0, places=0;
                 var paths=(from x in Enumerable.Range(centre.X-HomeReach,2*HomeReach+1) from z in Enumerable.Range(centre.Z-HomeReach,2*HomeReach+1) where ground.Paved(x,z) select (x,z)).ToArray();
                 var ways=Resident.Around(map,new(v.Centre.X,v.Centre.Y,v.Centre.Z),dimension,HomeReach+16).Ways;
+                // #466. Where nobody can walk to there is no place. The ground at the door may still get levelled, so a step beside it is enough.
+                // When the middle of the village is shut in by itself nobody knows.
+                bool Gets(Cell door) => ways.Count<400 || Enumerable.Range(0,125).Any(n=>ways.ContainsKey(new(door.X+n%5-2,door.Y+n/5%5-2,door.Z+n/25-2)));
                 int least=int.MaxValue; // The ground that the smallest of those takes that found no place.
                 // #440. On narrow land a small house has a place where none of the usual ones has.
                 IEnumerable<Library.Idea> Narrow()
@@ -120,6 +124,7 @@ namespace VillageSample
                         var there=idea.Plan.Turned(p.Turn).Moved(p.Corner);
                         var level=Plots.Ground(there,Level);
                         there=there.Levelled(level);
+                        if (!Gets(there.Front[1])) return (Plot:p,Order:null,Ground:level);
                         var order=new Rehearsal(fill,(f,more,from)=>Resident.SiteWays(there,f,more,from),free);
                         return (Plot:p,Order:order.Build(there,there.Front[1],out _)==null ? order.Order : null,Ground:level);
                     }).Where(p=>p.Order!=null).Take(4).ToArray();
@@ -133,7 +138,7 @@ namespace VillageSample
                     api.Logger.Notification("No place for a house for {0}. {1} houses came to mind with {2} modules in the style {3}, on {4} open blocks of land there were {5} places, and none could be built on.",Count(people),houses,books.Modules.Count,style.Name,open,places);
                 }
                 return thoughts.ToArray();
-            }),land) {Craft=craft};
+            }),land) {Craft=craft,Larger=larger};
         }
 
         static bool Buildable(Plan plan) => new Rehearsal(c=>c.Y<0 ? new(false,1) : new(true,float.NaN),(f,more,from)=>Resident.SiteWays(plan,f,more,from)).Build(plan,plan.Front[1],out _)==null;
@@ -145,6 +150,7 @@ namespace VillageSample
             // Not what the player paved.
             static readonly HashSet<string> natural=new() {"soil","forestfloor","gravel","dirtygravel","muddygravel","sludgygravel","sand","sandwavy","peat","rawclay","rock","crackedrock","regolith","creativegrass"};
             internal static bool Natural(Block block) => natural.Contains(block.Code.FirstCodePart());
+            internal bool Camp {get;init;} // Then the packed earth is what is left of one of their houses.
             internal Plain(IBlockAccessor map,int dimension) { this.map=map; here=new(dimension); }
             // Whether a path lies there.
             internal bool Paved(int x,int z)
@@ -175,7 +181,7 @@ namespace VillageSample
                 {
                     var block=map.GetBlock(here.Set(x,y-1-down,z));
                     if (block.Id==0 || block.Replaceable>=6000 || Resident.Weed(block)) continue;
-                    return map.GetBlock(here,BlockLayersAccess.Fluid).Id==0 && block.SideSolid[BlockFacing.UP.Index] && block.Code.Domain=="game" && natural.Contains(block.Code.FirstCodePart()) ? y-down : null;
+                    return map.GetBlock(here,BlockLayersAccess.Fluid).Id==0 && block.SideSolid[BlockFacing.UP.Index] && block.Code.Domain=="game" && (natural.Contains(block.Code.FirstCodePart()) || Camp && block.Code.Path=="packeddirt") ? y-down : null;
                 }
                 return null;
             }
@@ -192,7 +198,7 @@ namespace VillageSample
                     if (block.Id==0 || block.Replaceable>=6000 || Resident.Weed(block)) continue;
                     // Saplings, torches and signs do not count as ground for the rain, and are in the way.
                     for (int up=1;up<3;up++) if (Resident.Built(map,here.Set(x,y+up,z))) return null;
-                    return block.SideSolid[BlockFacing.UP.Index] && block.Code.Domain=="game" && natural.Contains(block.Code.FirstCodePart()) ? y+1 : null;
+                    return block.SideSolid[BlockFacing.UP.Index] && block.Code.Domain=="game" && (natural.Contains(block.Code.FirstCodePart()) || Camp && block.Code.Path=="packeddirt") ? y+1 : null;
                 }
                 return null;
             }
@@ -244,7 +250,7 @@ namespace VillageSample
                     return;
                 }
                 if (done.Craft!=null) { builder.Lacking("There is no good place for "+Sheltering(done.Craft)); return; }
-                noPlace=done.People;
+                if (done.Larger) NoGround=Hour; else noPlace=done.People;
                 builder.Lacking("There is no good place for a house for "+Count(done.People));
                 Say(owner,$"{builder.GetName()}: I found no good place for a house for {Count(done.People)}. I need room for it that is not too steep, without trees or water.");
             }

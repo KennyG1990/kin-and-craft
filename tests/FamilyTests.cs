@@ -31,6 +31,26 @@ static class FamilyTests
         }
     }
 
+    // #452. Which beds they take along when they have moved into a house.
+    static void Behind(Action<bool, string> check)
+    {
+        Site a = new(1, 3, 1, 0), b = new(5, 3, 1, 0), c = new(9, 3, 1, 0), home = new(30, 3, 1, 0);
+        var slept = new[] { a, b, a, c, home };
+        check(Moved.Behind(slept, new[] { home }, 0, p => p != home).SequenceEqual(new[] { a, b, c }), "every old bed goes once nobody needs it");
+        check(Moved.Behind(slept, new[] { home }, 1, p => p != home).Length == 0, "all of them stay while somebody has no roof or is on the way");
+        check(Moved.Behind(slept, new[] { home, b }, 0, p => p != home).SequenceEqual(new[] { a, c }), "nobody takes a bed from under somebody else");
+        check(Moved.Behind(slept, new[] { home }, 0, p => p == c).SequenceEqual(new[] { c }), "a bed in a house or one that is gone is not picked up");
+        // #454. Which house comes down.
+        Moved.Vacant Old(string id, int beds, double days) => new(id, beds, days);
+        check(Moved.Down(new[] { Old("a", 2, 7), Old("b", 1, 9) }, 3, false, false) == "b", "when nobody is expected any more the smallest empty house comes down");
+        check(Moved.Down(new[] { Old("a", 2, 5) }, 2, false, false) == null, "but not before it has been empty for some days");
+        check(Moved.Down(new[] { Old("a", 2, 20) }, 5, true, false) == null && Moved.Down(new[] { Old("a", 2, 20) }, 6, true, false) == "a", "as long as people come there are always four free beds");
+        check(Moved.Down(new[] { Old("a", 2, 1) }, 2, true, true) == "a" && Moved.Down(new[] { Old("a", 2, .2) }, 2, true, true) == null, "an old house makes room for a family that finds no ground for a larger one");
+        check(Moved.Down(new[] { Old("a", 2, 9) }, 1, true, true) == null && Moved.Down(new[] { Old("a", 2, 9), Old("b", 1, 9) }, 1, true, true) == "b", "but never when a child that is on the way needs one of its beds");
+        check(Moved.Down(Array.Empty<Moved.Vacant>(), 0, false, true) == null, "and where somebody lives nothing comes down");
+        check(Find.For(Find.Bedding) == Find.Bed && Find.Of("bed-hay-head-east", Find.Bedding) == null, "nobody comes across a bed like something that lies in the land");
+    }
+
     // #315. Couples and their children sleep in one house, whatever the beds are like.
     static void OneHouse(Action<bool, string> check)
     {
@@ -46,8 +66,22 @@ static class FamilyTests
         var full = Family_(("ann", "bob", no), ("eve", "dan", no), ("fay", "gus", no));
         check(VillageSample.OneHouse.Next(Beds("ann:1 bob:2 eve:1 dan:1 fay:2 gus:2"), none, full) == null && VillageSample.OneHouse.Apart(Beds("ann:1 bob:2 eve:1 dan:1 fay:2 gus:2"), full)?.Mother == "ann",
             "nobody parts other couples for that, and then this one needs another bed");
+        // #453. Whose house it is.
+        string Settled(string people, string free, Households families, string needs = "", string stays = "") => string.Join(" ", VillageSample.OneHouse.Settle(Beds(people),
+            free == "" ? none : free.Split(' ').Select(f => f.Split(':')).ToDictionary(f => int.Parse(f[0]), f => int.Parse(f[1])), families, c => c.Mother == needs, p => p == stays).Select(m => $"{m.Who}>{m.House}"));
+        check(Settled("ann:1 bob:1 cid:1", "2:2", two) == "cid>2", "whoever is alone leaves the house of a couple when there is a bed for them");
+        check(Settled("ann:1 bob:1 cid:1 dan:3", "2:2 3:1", two) == "cid>3", "and rather goes to somebody else who is alone, so that the empty house stays free for a family");
+        check(Settled("ann:1 bob:1 cid:1", "", two) == "" && Settled("ann:1 bob:1 cid:1", "2:2", two, "", "cid") == "", "without a bed they stay, and so does whoever cannot move now");
+        check(Settled("ann:1 bob:2 cid:1 dan:2", "3:2", two) == "ann>3 bob>3", "a couple in two houses takes an empty one, and both old beds are free");
+        check(Settled("ann:1 bob:2 cid:1 dan:2 eve:0", "3:2", two) == "", "whoever has no roof comes first");
+        check(Settled("ann:1 bob:1", "2:3", two, "ann") == "ann>2 bob>2" && Settled("ann:1 bob:1", "2:2", two, "ann") == "" && Settled("ann:1 bob:1", "2:3", two) == "", "a couple goes to a larger house when it needs a bed for a child, and otherwise stays");
+        var kin = Family_(("ann", "bob", new[] { "son", "kid1" }));
+        check(Settled("ann:1 bob:1 son:1 kid1:1", "2:2", kin) == "" && Settled("ann:1 bob:1 son:1 kid1:1", "2:2", kin, "ann") == "son>2", "a grown child stays with the parents until they need the bed");
+        check(Settled("ann:1 bob:1 kid1:2", "3:3 2:0", kin) == "ann>3 bob>3 kid1>3", "a child that sleeps elsewhere comes along to a house for all of them");
+        var both = Family_(("ann", "bob", no), ("eve", "dan", no));
+        check(Settled("ann:1 bob:1 eve:1 dan:1", "2:2", both) == "dan>2 eve>2", "of two couples in one house the second one takes the empty one");
         // Any village, until nobody moves any more.
-        var random = new Random(315); int moves = 0, apart = 0, kidsApart = 0;
+        var random = new Random(315); int moves = 0, apart = 0, kidsApart = 0, settled = 0;
         for (int round = 0; round < 400; round++)
         {
             int houses = random.Next(2, 5), pairs = random.Next(1, 5), alone = random.Next(0, 5);
@@ -68,9 +102,24 @@ static class FamilyTests
             if (steps > 60) { check(false, $"round {round} never ends, or a bed has two people"); return; }
             moves += steps;
             int House(string id) => people.Single(p => p.Id == id).House;
+            // #453. Then those who are in the way of a family, and families that need more beds.
+            var grows = families.Couples.Where(_ => random.Next(3) == 0).Select(c => c.Mother).ToHashSet();
+            for (int turn = 0; ; turn++)
+            {
+                if (turn > 60) { check(false, $"round {round} never settles"); return; }
+                var next = VillageSample.OneHouse.Next(people, free, families) is { } one ? one.Swap == null ? new[] { one } : new[] { one, new Move(one.Swap, House(one.Who)) } :
+                    VillageSample.OneHouse.Settle(people, free, families, c => grows.Contains(c.Mother), _ => false);
+                if (next.Length == 0) break;
+                settled += next.Length;
+                foreach (var m in next) { var p = people.Single(x => x.Id == m.Who); free[p.House]++; free[m.House]--; people.Remove(p); people.Add(p with { House = m.House }); }
+                if (free.Values.Any(n => n < 0) || free.Values.Sum() + people.Count != beds) { check(false, $"round {round}: two people in one bed"); return; }
+            }
+            foreach (var p in people.Where(p => p.Id.StartsWith("one") && families.Couples.Any(c => House(c.Mother) == p.House && House(c.Father) == p.House)))
+                if (free.Any(f => f.Value > 0 && families.Couples.All(c => House(c.Mother) != f.Key && House(c.Father) != f.Key))) { check(false, $"round {round}: {p.Id} is in the way of a family"); return; }
             if (VillageSample.OneHouse.Apart(people, families) != null) apart++;
             else if (families.Kids.Any(k => House(k.Id) != House(k.Mother))) kidsApart++;
         }
+        check(settled > 100, $"after that {settled} times somebody left the house of a family, or a family went to a larger one, and nobody goes back and forth");
         check(moves > 500 && apart < 100, $"in 400 villages people moved {moves} times until nobody wanted to any more. In {apart} of them a couple still needs another bed, and in {kidsApart} a child does");
     }
 
@@ -106,6 +155,7 @@ static class FamilyTests
         check(!Family.Wants(two with { Children = 4, Last = 0 }, 1000 * day, day, 27), "and not more than they wish for");
 
         OneHouse(check);
+        Behind(check);
         check(string.Join("", new double[] { 0, 6.7, 6.8, 13.4, 13.6, 26.9, 27, 500 }.Select(d => Family.Age(d, 27))) == "00112233", "a baby, a small child, an older one and a grown-up, each in its time");
 
         Sheet mother = Sheet.Draw(Id(1), "potter"), father = Sheet.Draw(Id(2), "smith");

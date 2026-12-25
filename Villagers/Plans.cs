@@ -162,6 +162,14 @@ namespace VillageSample
             Name=name ?? Name, Style=Style, Wide=Wide, Deep=Deep, High=High, Corner=Corner, floor=Floor, exit=exit, Yard=Yard, Pits=Pits, Rooms=Rooms, Begins=Begins, Pieces=Pieces.Concat(more).ToArray()
         };
 
+        // #454. Everything of it goes, and where boards or stones lie in the ground there is earth again.
+        // Of packed earth nothing has to go.
+        internal Plan Razed(string name,bool floor=true) => new()
+        {
+            Name=name, Style=Style, Wide=Wide, Deep=Deep, High=High, Corner=Corner, floor=Floor, exit=exit ?? Pieces.Where(p=>p.Role=="door").Select(p=>(p.At,p.Side)).First(),
+            Pieces=Pieces.Where(p=>!p.Ground && !p.Goes && (floor || !p.Floor)).Select(Growth.Away).Concat(Pieces.Where(p=>floor && p.Floor).Select(p=>new Piece(p.At,"earth"))).ToArray()
+        };
+
         // A quarter turn clockwise, seen from above.
         internal Plan Turned() => new()
         {

@@ -298,8 +298,9 @@ namespace VillageSample
             if (b.Name!=null) return b.Name;
             var lives=b.Rooms.SelectMany(r=>r.Lives).Distinct().ToArray();
             var works=b.Rooms.SelectMany(r=>r.Works).Distinct().ToArray();
-            if (lives.Length is 1 or 2) return Lang.Get("villagersample:map-house-of",And(lives));
+            if (lives.Length is >0 and <4) return Lang.Get("villagersample:map-house-of",And(lives));
             var main=b.Rooms.Where(r=>r.Kinds.Length>0 || r.Use!=null).OrderByDescending(r=>r.Rows.Where((_,n)=>n%4==3).Sum()).FirstOrDefault();
+            if (lives.Length==0 && works.Length==0 && b.Rooms.Any(r=>r.Beds>0)) return Lang.Get("villagersample:map-house-empty"); // #453
             if (b.Rooms.Any(r=>r.Beds>0) && b.Rooms.Length>1) return Lang.Get("villagersample:map-house");
             return works.Length==1 && main?.Works.Length==1 ? Lang.Get("villagersample:map-place-of",works[0],Kind(What(main)).ToLowerInvariant()) : Kind(What(main));
         }

@@ -23,10 +23,14 @@ namespace VillageSample
             new("loosestick-","stick","Gathering sticks","gathered","balanced-tinkering-floor",1.5f,32,64)
         };
 
+        // #452. It does not lie in the land, so nobody comes across it.
+        internal const string Bedding="bed-hay-head-north";
+        internal static readonly Find Bed=new("bed-hay-head-",Bedding,"Taking up an old bed","took up","balanced-tinkering-floor",2,1,0);
+
         // By a block of the land that gives these goods, or by the goods alone.
         internal static Find Of(string block,string goods) => block.StartsWith("tallgrass-eaten",StringComparison.Ordinal) ? null :
             All.FirstOrDefault(f=>block.StartsWith(f.Blocks,StringComparison.Ordinal) && Material.Like(goods,f.Goods));
-        internal static Find For(string goods) => All.FirstOrDefault(f=>Material.Like(goods,f.Goods));
+        internal static Find For(string goods) => goods==Bedding ? Bed : All.FirstOrDefault(f=>Material.Like(goods,f.Goods));
 
         // How people call it. The game says "Nugget (Native copper)" and "Granite stone".
         internal static string Name(string goods,string game) =>

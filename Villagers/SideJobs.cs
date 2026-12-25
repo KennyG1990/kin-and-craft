@@ -97,6 +97,7 @@ namespace VillageSample
         // Why there is nothing to carry any more, or null. Nobody can tell while the chest is open or out of sight.
         string NothingLeft(OrderNote note,IPlayer owner) => note.Mines ? null : note.Gathers ?
             OurVillage?.Shunned(note.Places["patch"].X,note.Places["patch"].Z)==true ? "It is not safe there" :
+            note.Carries[0].Code=="game:"+Find.Bedding ? OurVillage?.LeftBehind(note.Places["patch"])==true ? null : "Somebody else took the old bed" :
             OurVillage?.Onward(this,owner,note.Carries[0].Code["game:".Length..],note.Places["patch"])==null ? $"Somebody else took the {note.Carries[0].Name}" : null :
             Storehouse(World,Block(note.Places[note.Job.Operations[0].site]),owner) is { } chest &&
             !chest.Any(s=>!s.Empty && note.Carries.Any(g=>g.Code==SmithCode(s))) ? $"Somebody else took the {note.Carries[0].Name}" : null;

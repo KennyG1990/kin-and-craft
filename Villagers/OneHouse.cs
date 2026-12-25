@@ -41,6 +41,50 @@ namespace VillageSample
             return null;
         }
 
+        // #453. A house belongs to the couple that sleeps in it, and to their children. Several people can move for that at once, all of them
+        // to the same house. Needs: a couple for which one more bed has to be there. Stays: who cannot move now.
+        // First a family without enough beds goes to an empty house that is large enough. Then whoever is no part of a family leaves its
+        // house for a bed where no couple lives, a grown child only when its bed is needed. In the end each move leaves fewer people who
+        // are in the wrong house, so nobody moves back and forth.
+        internal static Move[] Settle(IReadOnlyCollection<Sleeper> people, IReadOnlyDictionary<int, int> free, Households families, Func<Couple, bool> needs, Func<string, bool> stays)
+        {
+            var none = Array.Empty<Move>();
+            if (people.Any(p => p.House == 0)) return none; // A roof comes first.
+            var at = people.ToDictionary(p => p.Id, p => p.House);
+            var lived = at.Values.ToHashSet();
+            var couples = families.Couples.Where(c => at.ContainsKey(c.Mother) && at.ContainsKey(c.Father)).OrderBy(c => c.Since).ThenBy(c => c.Mother, StringComparer.Ordinal).ToArray();
+            string[] Own(Couple c) => OneHouse.Own(people, families, c);
+            int Empty(int beds) => free.Where(f => f.Value >= beds && !lived.Contains(f.Key)).OrderBy(f => f.Value).ThenBy(f => f.Key).Select(f => f.Key).FirstOrDefault();
+            Move[] All(string[] own, int house) => own.Where(p => at[p] != house).Select(p => new Move(p, house)).ToArray();
+            foreach (var c in couples)
+            {
+                var own = Own(c); int home = at[c.Mother], more = needs(c) ? 1 : 0;
+                if (own.Any(stays) || own.All(p => at[p] == home) && (more == 0 || free.GetValueOrDefault(home) > 0)) continue;
+                if (Empty(own.Length + more) is > 0 and var to || own.Any(p => at[p] != home) && (to = Empty(own.Length)) > 0) return All(own, to);
+            }
+            // Where a bed is free and no couple lives. Rather with others, so that an empty house stays there for a family.
+            int Single() => free.Where(f => f.Value > 0 && couples.All(k => at[k.Mother] != f.Key && at[k.Father] != f.Key)).OrderByDescending(f => lived.Contains(f.Key)).ThenBy(f => f.Value).ThenBy(f => f.Key).Select(f => f.Key).FirstOrDefault();
+            for (int n = 0; n < couples.Length; n++)
+            {
+                var c = couples[n]; int home = at[c.Mother];
+                if (at[c.Father] != home) continue;
+                // Whoever was a couple first keeps the house.
+                foreach (var later in couples.Skip(n + 1).Where(k => at[k.Mother] == home && at[k.Father] == home))
+                    if (Own(later) is var own && !own.Any(stays) && Empty(own.Length) is > 0 and var to) return All(own, to);
+                foreach (var p in people.Where(p => p.House == home && !p.Child && families.With(p.Id) == null && !stays(p.Id)).OrderBy(p => p.Id, StringComparer.Ordinal))
+                {
+                    bool kin = families.Of(p.Id) is { } k && couples.Any(o => at[o.Mother] == home && (o.Has(k.Mother) || o.Has(k.Father)));
+                    if (kin && !(needs(c) && free.GetValueOrDefault(home) == 0)) continue;
+                    if (Single() is > 0 and var to) return new[] { new Move(p.Id, to) };
+                }
+            }
+            return none;
+        }
+
+        // A couple and those of its children who are not grown up.
+        internal static string[] Own(IReadOnlyCollection<Sleeper> people, Households families, Couple c) =>
+            people.Where(p => c.Has(p.Id) || p.Child && families.Of(p.Id) is { } k && (c.Has(k.Mother) || c.Has(k.Father))).Select(p => p.Id).Order(StringComparer.Ordinal).ToArray();
+
         // The first couple that sleeps in two houses.
         internal static Couple Apart(IReadOnlyCollection<Sleeper> people, Households families)
         {

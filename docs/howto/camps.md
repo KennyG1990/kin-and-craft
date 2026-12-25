@@ -11,6 +11,8 @@ suits the land, such as Heronford by the water, and there is no house yet.
 
 They want a roof first. The builder thinks of a house for all of them, finds a place for it and builds it with what they
 brought along. When it stands, they move from the hay into its beds.
+Once everybody sleeps in a house, they take up the old beds by the fire and carry them to the chest. The next house gets them. While somebody
+has no roof yet, or is on the way to them, the old beds stay. A bed that you put down there is yours, and nobody touches it.
 
 Then they want a house for two more, and nobody brought anything along for that one. The wood cutter fells trees. The others
 carry the logs over, cut the dry grass around, and make boards, hay, roofing, a door and beds of it, by the recipes that you

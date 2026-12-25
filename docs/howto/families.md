@@ -17,6 +17,32 @@ In a camp a couple moves into one house as soon as there is a bed for it, and th
 lives alone swaps with one of them. Nobody parts another couple for that. If there is no way at all, the camp adds a room.
 In your village you give out the beds, so nobody moves unasked.
 
+## Whose house it is
+
+In a camp a house belongs to the couple that sleeps in it, and to their children until they are grown up. The camp looks at it when something
+has changed: a wedding, a birth, a new house, a death or somebody new.
+
+- When two people from two houses become a couple, one of them moves. The bed that they leave is free for whoever comes next.
+- Whoever lives with a family without being a part of it moves out as soon as a bed is free where no family lives. A grown child only does
+  that when the parents need the bed.
+- Of two couples in one house the second one takes an empty house.
+- A family that needs one more bed gets a room more. Where the ground beside the house has no space for that, the camp builds a new house
+  for all of them, and the old one is free for others.
+- Somebody new goes where others live alone, then to an empty house, and to a family only when there is nothing else.
+
+The map of the village says who lives in a house, and which one is empty.
+
+What becomes of an empty house in a camp:
+
+- It stays as long as people still come who need a bed. Then four free beds are enough, and what is more than that can go.
+- When it has been empty for six days, the builder takes it down from the roof to the ground. The chests get everything, and the ground is free
+  again. Where they have no earth to put in the place of a floor of boards, the floor stays.
+- When a family finds no ground for a larger house, an empty house makes room for it after half a day.
+- It stays when something lies in its chest, or when something stands in it that does not belong to the house, such as a barrel of yours. It also
+  stays while the chests of the camp have no room for what comes out of it.
+
+In your own village nobody takes a house down. You say what becomes of it.
+
 ## From birth to a trade
 
 | | From | What it does |

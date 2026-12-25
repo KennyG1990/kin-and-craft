@@ -403,6 +403,33 @@ namespace VillageTestHost
                         }
                     }, 20);
                     return;
+                case "homes": // #453. In each village the house of every bed, and the couples.
+                case "wed": // id id, a woman and a man. They are a couple from now on.
+                {
+                    var all = AppDomain.CurrentDomain.GetAssemblies().Select(l => l.GetType("VillageSample.Villages")).First(f => f != null);
+                    var places = ((System.Collections.IEnumerable)all.GetField("all", All).GetValue(all.GetMethods(All).First(m => m.Name == "Of" && m.GetParameters()[0].ParameterType.Name == "ICoreServerAPI").Invoke(null, new object[] { api }))).Cast<object>()
+                        .Where(v => v.GetType().GetMethod("Read", All, Type.EmptyTypes).Invoke(v, null) != null).ToArray();
+                    object Now(object v) => v.GetType().GetMethod("Read", All, Type.EmptyTypes).Invoke(v, null);
+                    string Text(object site) => string.Join(",", new[] { "X", "Y", "Z" }.Select(n => site.GetType().GetProperty(n, All).GetValue(site)));
+                    if (words[0] == "homes")
+                    {
+                        tell(places.Select(v => new
+                        {
+                            Beds = ((System.Collections.IDictionary)v.GetType().GetMethod("HouseOfBed", All).Invoke(v, new[] { Now(v) })) is var beds ? beds.Keys.Cast<object>().ToDictionary(Text, k => beds[k]) : null,
+                            Couples = Newtonsoft.Json.Linq.JToken.Parse(Newtonsoft.Json.JsonConvert.SerializeObject(v.GetType().GetProperty("Families", All).GetValue(v).GetType().GetProperty("Couples", All).GetValue(v.GetType().GetProperty("Families", All).GetValue(v))))
+                        }).ToArray());
+                        break;
+                    }
+                    var (she, he) = (api.World.GetEntityById(long.Parse(words[1])), api.World.GetEntityById(long.Parse(words[2])));
+                    string Who(Vintagestory.API.Common.Entities.Entity e) => e.WatchedAttributes.GetString("villagersample:identity") ?? (string)e.GetType().GetMethod("Read", All).Invoke(e, new object[] { "identity" });
+                    var pair = AppDomain.CurrentDomain.GetAssemblies().Select(l => l.GetType("VillageSample.Couple")).First(f => f != null);
+                    var home = places.First(v => (bool)v.GetType().GetMethod("LivesHere", All).Invoke(v, new object[] { Who(she) }));
+                    var families = home.GetType().GetProperty("Families", All);
+                    var two = pair.GetConstructors(All).First(c => c.GetParameters().Length == 7).Invoke(new object[] { Who(she), Who(he), api.World.Calendar.TotalHours, 0d, 0d, 0, $"{she.GetName()} and {he.GetName()}" });
+                    families.SetValue(home, families.PropertyType.GetMethods(All).First(m => m.Name == "Now" && m.GetParameters()[0].ParameterType == pair).Invoke(families.GetValue(home), new[] { two }));
+                    tell("done");
+                    break;
+                }
                 case "arrivals": // Who waits in each village, when the next one comes, and what the village thinks of it.
                     var kind = AppDomain.CurrentDomain.GetAssemblies().Select(l => l.GetType("VillageSample.Villages")).First(f => f != null);
                     var here = (System.Collections.IEnumerable)kind.GetField("all", All).GetValue(kind.GetMethods(All).First(m => m.Name == "Of" && m.GetParameters()[0].ParameterType.Name == "ICoreServerAPI").Invoke(null, new object[] { api }));

@@ -292,7 +292,7 @@ namespace VillageSample
         {
             if (site == null || site.Dimension != v.Centre.Dimension || site.Dimension != owner.Entity.Pos.Dimension ||
                 Math.Abs(site.X-v.Centre.X)>48 || Math.Abs(site.Z-v.Centre.Z)>48 || Math.Abs(site.Y-v.Centre.Y)>24 ||
-                v.History.Any(g => (g.Current(Hour) || g.AwaitingReceipt && !g.Released) && g.Terms.Bed == site)) return false;
+                v.History.Any(g => (g.Current(Hour) || g.AwaitingReceipt && !g.Released) && g.Terms.Bed == site) || ComesDown(v,site)) return false;
             return UsableBed(As(owner,v),site);
         }
 

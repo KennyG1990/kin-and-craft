@@ -55,7 +55,15 @@ namespace VillageSample
         {
             if (house.Quit) return Array.Empty<Piece>();
             var at=new BlockPos(house.At.Dimension);
-            return house.InOrder(plan).Where(p=>p.Goes ? Stands(world.BlockAccessor.GetBlock(at.Set(p.At.X,p.At.Y,p.At.Z)),p.Look) : p.Ground ? !house.Evened && p.Digs==Earth(world.BlockAccessor.GetBlock(at.Set(p.At.X,p.At.Y,p.At.Z))) && (p.Digs || !Built(world.BlockAccessor,at)) :
+            // Land that is not loaded looks like air. There nothing is gone yet.
+            bool Still(Piece p) => world.BlockAccessor.GetChunkAtBlockPos(at.Set(p.At.X,p.At.Y,p.At.Z))==null || Stands(world.BlockAccessor.GetBlock(at),p.Look);
+            // #454. First the whole floor goes, and then comes the earth.
+            if (house.Razes)
+            {
+                bool floor=plan.Pieces.Any(p=>p.Goes && Growth.Boards(p.Look) && Still(p));
+                return house.InOrder(plan).Where(p=>p.Goes ? Still(p) : !floor && !Built(world.BlockAccessor,at.Set(p.At.X,p.At.Y,p.At.Z))).ToArray();
+            }
+            return house.InOrder(plan).Where(p=>p.Goes ? Still(p) : p.Ground ? !house.Evened && p.Digs==Earth(world.BlockAccessor.GetBlock(at.Set(p.At.X,p.At.Y,p.At.Z))) && (p.Digs || !Built(world.BlockAccessor,at)) :
                 p.Floor ? Bare(world.BlockAccessor,at.Set(p.At.X,p.At.Y,p.At.Z)) : !Stands(world.BlockAccessor.GetBlock(at.Set(p.At.X,p.At.Y,p.At.Z)),p.Role)).ToArray();
         }
 
@@ -254,7 +262,7 @@ namespace VillageSample
                     Stat("orders",prior+1);
                     Write("job","done");
                     string where=Membership.DisplayLocation(World,b.SitePos);
-                    Write("activity",finished && house.Quit ? $"Cleared up at the {plan.Name}" : finished ? $"Finished the {plan.Name}" : $"Worked on the {plan.Name}");
+                    Write("activity",finished && house.Quit ? $"Cleared up at the {plan.Name}" : finished ? house.Razes ? "Took down the old house" : $"Finished the {plan.Name}" : $"Worked on the {plan.Name}");
                     Write("memory",finished && house.Quit ? $"I took away what I stood on at {where}." : finished ? $"I finished the {plan.Name} at {where}." : $"I worked on the {plan.Name} at {where}.");
                     Write("work-"+(prior+1),Read("memory"));
                     RememberWork("builder",plan.Name.Replace(' ','-'),b.SitePos,b.Ticket);
@@ -515,10 +523,11 @@ namespace VillageSample
                 var fill=FillOf(World.GetLockFreeBlockAccessor(),house.At.Dimension);
                 var standing=plan.Pieces.Except(missing).ToArray();
                 var steps=Steps(World,house,plan);
-                var exit=b.Exit.Value; bool adds=house.Was!=null;
+                var exit=b.Exit.Value; bool adds=house.Was!=null; var before=house.Razes ? service.Before(house) : null;
                 var free=Clear(World,World.GetLockFreeBlockAccessor(),house.At,Founder.Beside(this,Attributes.GetString(Key+"owner")));
                 b.Rethought=Task.Run(()=>
                 {
+                    if (before!=null) return Growth.Raze(plan,before,standing,exit,fill,(f,more,from)=>SiteWays(plan,f,more,from),free,steps);
                     if (adds) return Growth.Order(plan,standing,exit,fill,(f,more,from)=>SiteWays(plan,f,more,from),free,steps);
                     var mind=new Rehearsal(fill,(f,more,from)=>SiteWays(plan,f,more,from),free);
                     return mind.Build(plan,exit,out _,standing,steps)==null ? mind.Order : null;
@@ -556,6 +565,7 @@ namespace VillageSample
         {
             var map=World.BlockAccessor;
             var block=map.GetBlock(at);
+            if (what.Goes && map.GetBlockEntity(at) is IBlockEntityContainer { Inventory: { } keeps } && keeps.Any(s=>!s.Empty)) return false; // What lies in there would be lost.
             var dug=Earth(at,owner);
             if (!(what.Goes ? Stands(block,what.Look) : Earth(block)) || !Holds(Carrier().Inventory,dug) || World.Claims.TestAccess(owner,at,EnumBlockAccessFlags.BuildOrBreak)!=EnumWorldAccessResponse.Granted) return false;
             if (block.GetSounds(map,at)?.GetBreakSound(what.Goes ? EnumTool.Axe : EnumTool.Shovel) is { } digging) World.PlaySoundAt(digging,at,0);
@@ -579,7 +589,7 @@ namespace VillageSample
             }
         }
 
-        static string Doing(BuilderBatch b,Plan plan,Piece what=null) => what?.Goes==true ? Material.Roof(what.Look) ? "Taking down a part of the old roof" : "Making a doorway to the new room" : what?.Ground==true ? $"Levelling the ground for the {plan.Name}" : b.Clearing && b.Trade==null ? $"Clearing up at the {plan.Name}" : b.Trade==null ? $"Building the {plan.Name}" : $"Setting up my {plan.Name}";
+        static string Doing(BuilderBatch b,Plan plan,Piece what=null) => what?.Goes==true && plan.Name=="old house" ? "Taking down the old house" : what?.Goes==true ? Material.Roof(what.Look) ? "Taking down a part of the old roof" : "Making a doorway to the new room" : what?.Ground==true ? $"Levelling the ground for the {plan.Name}" : b.Clearing && b.Trade==null ? $"Clearing up at the {plan.Name}" : b.Trade==null ? $"Building the {plan.Name}" : $"Setting up my {plan.Name}";
 
         // Grass and flowers do not grow on inside the house, nor where its walls will be.
         void PullWeeds(Plan plan,int dimension)

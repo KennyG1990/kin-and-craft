@@ -330,13 +330,15 @@ def room(engine, saved, restart=False):
                 print(f"PASS a restart after {stood} parts of the new room, and they all still stand", flush=True)
                 return False
             return any("Finished the new room" in str(v) for v in steps.values()) or not any(v[1] == "builder" for v in steps.values()) and \
-                len(beds(cells())) >= len(beds(before)) + 2
+                len(beds(cells()) - beds(before)) >= 2
         wait(look, 4800, "the new room", 3)
         assert not restart, "Nobody was seen at work on the new room, so the restart is not shown."
         after = cells()
         new, gone = {k: v for k, v in after.items() if before.get(k) != v}, {k: v for k, v in before.items() if after.get(k) != v}
-        assert len(beds(after)) >= len(beds(before)) + 2, (beds(before), beds(after))
-        moved = [v for v in gone.values() if re.match("bed-|chest|door", v)]
+        assert len(beds(after) - beds(before)) >= 2, (beds(before), beds(after))
+        # They may take up the beds from their first days meanwhile (#452). Those are nobody's any more.
+        slept = [[int(n) + d for n, d in zip(home.split(","), (MIDDLE, 0, MIDDLE))] for home in homes.values() if home]
+        moved = [v for k, v in gone.items() if re.match("chest|door", v) or v.startswith("bed-") and min(math.dist([int(n) for n in k.split(",")], h) for h in slept) < 1.1]
         assert not moved, moved
         moves = lambda: {n for pair in re.findall(r"Village: (\S+) moves to the family in [^,\n]*?(?:, and (\S+) takes the other bed)?\.", s.text()) for n in pair if n}  # noqa: E731
         now, who_moved = {p["Who"]: (p["Home"], p["Name"]) for p in near(s, at)}, moves()
@@ -358,7 +360,9 @@ def room(engine, saved, restart=False):
             time.sleep(25)
         child = [p for p in near(s, at) if p["Who"] not in homes]
         assert child and child[0]["Home"], [line for line in s.text().splitlines() if "child" in line][-6:]
-        print(f"PASS the child {child[0]['Name']} is there and sleeps at {child[0]['Home']}", flush=True)
+        cot = [int(n) for n in child[0]["Home"].split(",")]
+        assert min(math.dist(cot, h) for h in there()) < 14, f"The child sleeps at {cot}, and its parents at {there()} (#457)."
+        print(f"PASS the child {child[0]['Name']} is there and sleeps with its parents, at {child[0]['Home']}", flush=True)
         again(s, at)
         s.healthy()
     finally:

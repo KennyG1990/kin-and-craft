@@ -40,6 +40,20 @@ namespace VillageSample
             return null;
         }
 
+        // #454. The order in which somebody takes a house down: the furniture, then everything from the top. Its doors open for as long as they
+        // stand. Null when somebody would get stuck.
+        internal static int[] Raze(Plan plan,Plan old,IReadOnlyCollection<Piece> gone,Cell exit,Func<Cell,Fill> ground,Func<Func<Cell,Fill>,IEnumerable<Piece>,Cell,Ways> ways,Predicate<Cell> free=null,IEnumerable<Cell> steps=null)
+        {
+            var doors=old.Pieces.Where(p=>p.Opens).ToArray();
+            // What is in the ground around the last boards comes when they are gone, also when it looks as if it were there already.
+            if (plan.Pieces.Any(p=>p.Goes && Boards(p.Look) && !gone.Contains(p))) gone=gone.Where(p=>p.Goes).ToArray();
+            int Rank(Piece p) => !p.Goes ? 3 : Boards(p.Look) ? 2 : Material.Frame(p.Look) ? 1 : p.Look is "door" or "gate" ? 1 : 0;
+            var mind=new Rehearsal(ground,(fill,more,from)=>ways(fill,more.Concat(doors.Where(d=>!fill(d.At).Free)),from),free) {Rank=Rank};
+            return mind.Build(plan,exit,out _,gone,steps)==null ? mind.Order : null;
+        }
+
+        internal static bool Boards(string look) => look is "woodfloor" or "stonefloor";
+
         // Whether somebody could do it on a meadow, with everything of the old house in its place.
         internal static bool Can(Plan plan,Plan old,Func<Plan,Func<Cell,Fill>,IEnumerable<Piece>,Cell,Ways> ways)
         {

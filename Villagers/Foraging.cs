@@ -208,6 +208,7 @@ namespace VillageSample
         bool Take(Execution a,SideJob b,IPlayer owner)
         {
             var map=World.BlockAccessor; var find=Gathered(b); string goods=b.Goods[0].Code["game:".Length..]; var bag=Bag(b).ToArray();
+            if (find==Find.Bed) return TakeBed(a,b,owner);
             var service=OurVillage; var feet=Pos.AsBlockPos;
             var spoken=find.Digs && service!=null ? b.Spoken??=service.Reserved() : null;
             // Whoever is out for loose things takes along what else lies there. A boulder gives up to eight stones.

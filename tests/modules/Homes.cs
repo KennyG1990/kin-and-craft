@@ -154,14 +154,35 @@ namespace VillageSample.Library
             say(bad.IsEmpty,$"{villages} villages of {families} houses: every house keeps its yard. From the middle of one to the next it is {(gaps.IsEmpty ? 0 : gaps.Average()):0} blocks",bad.OrderBy(b=>b));
         }
 
+        // #454. An old house comes down, with everything in it.
+        internal static void Razed(Shared shared,IReadOnlyDictionary<string,Module> modules,Style[] styles,Action<bool,string,IEnumerable<string>> say,ParallelOptions four)
+        {
+            var jobs=(from s in styles from people in new[] {1,2,3,4} from n in Enumerable.Range(0,8) select (s,people,taste:n*97+n)).ToArray();
+            var seen=new System.Collections.Concurrent.ConcurrentBag<(bool Down,int Parts,int Steps,int Floors,string What)>();
+            Parallel.ForEach(jobs,four,j=>
+            {
+                var mind=new Architect(shared,modules,j.s,j.s.Land ? Handwork.Can : Material.Known,j.taste,Builder.Can,new(),Builder.Adds);
+                if (mind.Think(Wish.Home(j.people,j.s.Land)).FirstOrDefault() is not { } idea) return;
+                var old=idea.Plan; var plan=old.Razed("old house",!j.s.Land);
+                var there=old.Pieces.Where(p=>!p.Floor).SelectMany(p=>p.Takes().Select(c=>(c,Construction.Put(p)))).ToDictionary(p=>p.c,p=>p.Item2);
+                Fill Now(Cell c) => there.TryGetValue(c,out var f) ? f : c.Y<0 ? new(false,1) : new(true,float.NaN);
+                var order=Growth.Raze(plan,old,plan.Pieces.Where(p=>!p.Goes).ToArray(),plan.Front[1],Now,(f,more,from)=>Check.Walk(f,more.Where(p=>p.Opens).Select(p=>(p.At,p.Side)),from,(plan.Corner.X-6,plan.Corner.Z-6,plan.Corner.X+plan.Wide+5,plan.Corner.Z+plan.Deep+5)));
+                // In the village the earth below the boards looks as if it were there already. It still comes last, and no part is left out.
+                bool whole=order!=null && order.Where(n=>n>=0).Order().SequenceEqual(Enumerable.Range(0,plan.Pieces.Length)) &&
+                    !order.Where(n=>n>=0).SkipWhile(n=>plan.Pieces[n].Goes).Any(n=>plan.Pieces[n].Goes);
+                seen.Add((whole,plan.Pieces.Length,order?.Count(n=>n<0) ?? 0,old.Pieces.Count(p=>p.Floor),$"{j.people} people, taste {j.taste}, {j.s.Name}: {old.Wide} x {old.Deep}, {plan.Pieces.Length} parts, {order?.Count(n=>n<0)} steps"));
+            });
+            say(seen.All(s=>s.Down),$"{seen.Count} houses come down from the top to the ground, with up to {seen.Max(s=>s.Parts)} parts and {seen.Max(s=>s.Steps)} blocks to stand on. {seen.Count(s=>s.Floors>0)} have a floor",seen.Where(s=>!s.Down).Select(s=>s.What));
+        }
+
         // How long somebody thinks who knows nothing yet about rooms side by side, as after each start of the game. Every villager
         // builds a house in their head until one works. That takes nearly all the time, so it is what counts.
         // #440. A camp is founded where a house of 8 x 13 has room. So whoever finds no place for the houses that they like has to think of
         // one about that small, whatever their taste is. Three people need a longer one. When that has no place either they ask for one for two.
         internal static void Small(Shared shared,IReadOnlyDictionary<string,Module> modules,Style[] styles,Action<bool,string,IEnumerable<string>> say,ParallelOptions four)
         {
-            static int Most(int people) => people<3 ? 8*13 : 7*19;
-            var jobs=(from s in styles from people in new[] {1,2,3} from n in Enumerable.Range(0,10) select (s,people,taste:n*97+n)).ToArray();
+            static int Most(int people) => people<3 ? 8*13 : people==3 ? 7*19 : 12*20;
+            var jobs=(from s in styles from people in new[] {1,2,3,4} from n in Enumerable.Range(0,10) select (s,people,taste:n*97+n)).ToArray();
             var pairs=styles.ToDictionary(s=>s,_=>new System.Collections.Concurrent.ConcurrentDictionary<string,bool>());
             var seen=new System.Collections.Concurrent.ConcurrentBag<(int People,int Usual,int Small,string What)>(); int most=0;
             Parallel.ForEach(jobs,four,j=>

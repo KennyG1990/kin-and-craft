@@ -31,6 +31,12 @@ namespace VillageSample
         // #302. They gather and make themselves what this house takes.
         [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
         public bool Land {get;init;}
+        // #454. Nobody needs this house any more, and somebody takes it down.
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+        public bool Razes {get;init;}
+        // Its floor stays then: it is of packed earth, or there was no earth to put in its place.
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+        public bool Floored {get;init;}
         // #199. The house that stands there while somebody adds a room to it.
         [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
         public Building Was {get;init;}
