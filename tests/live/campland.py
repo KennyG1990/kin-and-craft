@@ -43,7 +43,7 @@ def main(engine):
         x, y, z = MIDDLE + at[0], at[1], MIDDLE + at[2]
         area = f"{x - 48},{y - 24},{z - 48} {x + 48},{y + 24},{z + 48}"
         owned = [*find(s, area, "chest-"), *find(s, area, "bed-hay-head"), *find(s, area, "firepit")]
-        assert len(owned) == len(here) + 4, owned
+        assert len(owned) == len(here) + 5, owned
 
         def may(what, build=True, who=(FOUNDER, GUEST)):
             return [s.host(f"may {w} {spot(what)}{' build' if build else ''}") for w in who]

@@ -113,7 +113,7 @@ namespace VillageSample
         {
             var map = World.BlockAccessor;
             return floor.SelectMany(stand => BlockFacing.HORIZONTALS.Select(f => stand.AddCopy(f))).Distinct()
-                .Where(p => IsMarkedWood(map.GetBlock(p)) &&
+                .Where(p => IsMarkedWood(map.GetBlock(p)) && OurVillage?.Shunned(p.X, p.Z) != true &&
                     map.GetBlock(p.DownCopy()).BlockMaterial is EnumBlockMaterial.Soil or EnumBlockMaterial.Sand or EnumBlockMaterial.Gravel).ToArray();
         }
 
@@ -338,12 +338,12 @@ namespace VillageSample
                     for (int i = 1; i < pack.Count; i++)
                     {
                         var slot = pack[i];
-                        if (slot.Empty) continue;
-                        int qty = slot.StackSize;
-                        var dest = store.FirstOrDefault(s => !s.Empty && s.CanTakeFrom(slot) &&
+                        // What does not fit on top of the logs that lie there goes into the next place.
+                        ItemSlot dest = null;
+                        while (!slot.Empty && (dest = store.FirstOrDefault(s => !s.Empty && s.CanTakeFrom(slot) &&
                             s.Itemstack.StackSize < s.Itemstack.Collectible.MaxStackSize)
-                            ?? store.FirstOrDefault(s => s.Empty && s.CanTakeFrom(slot));
-                        if (dest == null || slot.TryPutInto(World, dest, qty) != qty || !slot.Empty)
+                            ?? store.FirstOrDefault(s => s.Empty && s.CanTakeFrom(slot))) != null && slot.TryPutInto(World, dest, slot.StackSize) > 0) dest.MarkDirty();
+                        if (!slot.Empty)
                         {
                             Write("unsettled", "");
                             a.Engine.DestinationFull = true;
@@ -353,7 +353,6 @@ namespace VillageSample
                             return false;
                         }
                         slot.MarkDirty();
-                        dest.MarkDirty();
                     }
                     VerifyArborist(pack.All(s => s.Empty), "Pack not emptied at store");
                     Carrier().storeInv();

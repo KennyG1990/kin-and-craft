@@ -116,6 +116,7 @@ def main(engine):
         s.later(2, name + " can walk now")
         small = s.person(name)
         assert small["Kind"] == "child-small-" + sex and small["Now"]["sheet"] == baby["Now"]["sheet"] and small["Home"] == baby["Home"], small
+        s.do("time set 13", "time set")  # Somebody who goes to bed late and sleeps long gets up at eleven.
         seen, doing, end = [], set(), time.monotonic() + 100
         while time.monotonic() < end:
             p = s.person(name)

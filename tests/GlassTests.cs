@@ -31,7 +31,7 @@ internal static class GlassTests
             {
                 var step=await rebuilt.NextGlass(next,verb=="walk"?verbs[1]:verb,true);
                 check(step.Offer.Verb==verb,"replacement operation "+verb);
-                if(verb!="walk" && verb!="deposit") expected-=2;
+                expected-=SpecialistTests.Costs(verb);
                 check(await rebuilt.Settle(step,true,4)=="completed" && rebuilt.ConfirmedEnergy==expected,
                     "replacement receipt and retained energy "+verb);
             }

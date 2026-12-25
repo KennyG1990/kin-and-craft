@@ -10,7 +10,6 @@ namespace VillageSample
     // made of it. Whoever is free takes the next piece of that work, whatever their trade is.
     internal sealed partial class Membership
     {
-        internal const int Grass=4; // Fewer plants than this in one place are not worth the walk.
         const int Heap=32; // Logs that somebody carries over at once.
         const int Sheaf=128; // And dry grass.
         const int Fed=12; // More than this do not live from one camp.
@@ -38,7 +37,7 @@ namespace VillageSample
             var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray();
             string grass="game:"+Handwork.Grass;
             int lack=Straw-stores.Sum(s=>Resident.Contents(s.Chest).Where(g=>g.Code==grass).Sum(g=>g.Count))-Bringing(people,barn.At,c=>c==grass);
-            return lack>0 && Patch(Look(v),v,who,owner,barn.At,people) is { } patch && who.Gather(duty,owner,barn.At,patch.At,Math.Min(lack,patch.Plants));
+            return lack>0 && Patch(Look(v),v,who,owner,Handwork.Grass,barn.At,people) is { } patch && who.Gather(duty,owner,barn.At,patch.At,Handwork.Grass,Math.Min(lack,Sheaf));
         }
 
         // Where the wood cutters put their logs. In a camp their tools lie in the chest of the builder.
@@ -90,12 +89,12 @@ namespace VillageSample
                 return Handwork.Plan(needs,there,Has,most ?? "oak");
             }
             // Where too little grass grows the roof is of boards. They decide that before the first piece of it.
-            Meadow land=null;
+            Lying land=null;
             string straw="game:"+Handwork.Grass;
             int laid=stores.Sum(s=>s.Goods.Where(g=>g.Code==straw).Sum(g=>g.Count));
             bool open=!house.Used.ContainsKey("roof") && !there.Keys.Any(k=>k.StartsWith("slantedroofing-thatch",StringComparison.Ordinal));
             var (raw,now,little)=Reckon(true);
-            if (open && raw.TryGetValue(Handwork.Grass,out int much) && (there.Keys.Any(k=>k.StartsWith("slantedroofing",StringComparison.Ordinal)) || (land=Look(v)).Plants+laid<much*3/4)) (raw,now,little)=Reckon(false);
+            if (open && raw.TryGetValue(Handwork.Grass,out int much) && (there.Keys.Any(k=>k.StartsWith("slantedroofing",StringComparison.Ordinal)) || (land=Look(v)).Count(Handwork.Grass)+laid<much*3/4)) (raw,now,little)=Reckon(false);
 
             // One of them makes something at the chest, and the others gather. Nobody waits for somebody who sleeps.
             bool Made(Handwork.Step what) => what!=null && !people.Any(r=>r.OpenOrder?.Makes!=null && r.MountedOn==null) && (what.Work.Tool==null ? trunk : ToolChest(v,what.Work.Tool,owner)) is { } bench && who.Make(duty,owner,trunk,bench,what);
@@ -119,7 +118,7 @@ namespace VillageSample
                 who.StartErrand(duty,owner,new(heap.Of.At,trunk,heap.Of.Owner,new[] {new Parcel(straw,Math.Min(Math.Min(grass,Sheaf),heap.Left),"dry grass")}));
                 return true;
             }
-            if (grass>0 && Patch(land ?? Look(v),v,who,owner,trunk,people) is { } patch) return who.Gather(duty,owner,trunk,patch.At,Math.Min(grass,patch.Plants));
+            if (grass>0 && Patch(land ?? Look(v),v,who,owner,Handwork.Grass,trunk,people) is { } patch) return who.Gather(duty,owner,trunk,patch.At,Handwork.Grass,Math.Min(grass,Sheaf));
             return Made(little); // There is nothing else to do.
         }
 
@@ -127,90 +126,12 @@ namespace VillageSample
             .Concat(SettlementScan.Stations(api,v.Centre).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityGenericTypedContainer).Select(s=>Place(s.At)))
             .Distinct().FirstOrDefault(p=>ChestAt(p,owner)?.Any(s=>Resident.IsTool(s,tool))==true);
 
-        // The grass that stands around, by the height of each column. 0 where there is none.
-        sealed record Meadow(int[,] High,int Plants);
-        const int Wide=HomeReach;
-        Meadow Look(Register v)
-        {
-            var map=api.World.BlockAccessor; var at=new BlockPos(v.Centre.Dimension); int count=0;
-            var plants=new int[2*Wide+1,2*Wide+1];
-            for (int x=0;x<=2*Wide;x++) for (int z=0;z<=2*Wide;z++)
-            {
-                int y=map.GetRainMapHeightAt(v.Centre.X-Wide+x,v.Centre.Z-Wide+z);
-                for (int up=0;up<2;up++) if (Math.Abs(y+up-v.Centre.Y)<=8 && Resident.Hay(map.GetBlock(at.Set(v.Centre.X-Wide+x,y+up,v.Centre.Z-Wide+z)))) { plants[x,z]=y+up; count++; }
-            }
-            return new(plants,count);
-        }
-
-        // The closest place with enough grass that they can walk to, and not where somebody else is cutting it.
-        (Site At,int Plants)? Patch(Meadow land,Register v,Resident who,IPlayer owner,Site trunk,Resident[] people)
-        {
-            var (cx,cz)=(v.Centre.X,v.Centre.Z);
-            const int wide=Wide, side=2*wide+1, near=Resident.Swath;
-            var plants=land.High;
-            var busy=people.Where(r=>r.OpenOrder?.Gathers==true).Select(r=>r.OpenOrder.Places["patch"]).ToArray();
-            var spots=new List<(Site At,int Plants,double Cost)>();
-            for (int x=near;x<side-near;x++) for (int z=near;z<side-near;z++)
-            {
-                if (plants[x,z]==0) continue;
-                int count=0;
-                for (int i=-near;i<=near;i++) for (int j=-near;j<=near;j++) if (i*i+j*j<=near*near && plants[x+i,z+j] is >0 and var y && Math.Abs(y-plants[x,z])<=1) count++;
-                if (count<Grass) continue;
-                var spot=new Site(cx-wide+x,plants[x,z],cz-wide+z,v.Centre.Dimension);
-                if (busy.Any(b=>Math.Abs(b.X-spot.X)+Math.Abs(b.Z-spot.Z)<=2*near+1)) continue;
-                double far=Math.Sqrt(Math.Pow(spot.X-trunk.X,2)+Math.Pow(spot.Z-trunk.Z,2));
-                spots.Add((spot,count,(far+12)/count));
-            }
-            if (spots.Count==0) return null;
-            var walkable=who.Walkable(owner,v.Centre);
-            foreach (var s in spots.OrderBy(s=>s.Cost).Take(400))
-                if (walkable(s.At) && Resident.MayBreak(api.World,new BlockPos(s.At.X,s.At.Y,s.At.Z,s.At.Dimension),owner)) return (s.At,s.Plants);
-            return null;
-        }
     }
 
     public partial class Resident
     {
-        internal const int Swath=3; // How far they reach around the place where they stand.
         internal Load Needing(Building house,Plan plan,IInventory chest) => LoadFor(house,plan,chest);
-        internal static bool Hay(Block block) => block.Code?.Domain=="game" && block.Code.Path.StartsWith("tallgrass-",StringComparison.Ordinal) && !block.Code.Path.StartsWith("tallgrass-eaten",StringComparison.Ordinal);
         internal static bool IsTool(ItemSlot slot,string tool) => !slot.Empty && slot.Itemstack.Collectible.Tool==(tool=="saw" ? EnumTool.Saw : EnumTool.Axe) && slot.Itemstack.Collectible.GetRemainingDurability(slot.Itemstack)>1;
-        internal static bool MayBreak(IWorldAccessor world,BlockPos at,IPlayer owner) => MayHandle(world,at,owner) && world.Claims.TestAccess(owner,at,EnumBlockAccessFlags.BuildOrBreak)==EnumWorldAccessResponse.Granted;
-
-        internal bool Gather(string duty,IPlayer owner,Site chest,Site patch,int plants)
-        {
-            StartAside(Society.Actions.GatherJob(duty,NewTicket()),owner,new() {["patch"]=Block(patch),["store"]=Block(chest)},new[] {new Parcel("game:"+Handwork.Grass,plants,"dry grass")},null);
-            return true;
-        }
-
-        // One plant after the other, the closest one first. True when there is nothing left to cut, or enough.
-        bool Cut(Execution a,SideJob b,IPlayer owner)
-        {
-            var map=World.BlockAccessor;
-            var next=(from x in Enumerable.Range(-Swath,2*Swath+1) from z in Enumerable.Range(-Swath,2*Swath+1) from y in new[] {0,-1,1} where x*x+z*z<=Swath*Swath
-                select a.Site.AddCopy(x,y,z)).Where(p=>map.GetChunkAtBlockPos(p)!=null && Hay(map.GetBlock(p)) && MayBreak(World,p,owner)).OrderBy(p=>Pos.SquareDistanceTo(p.X+.5,p.Y,p.Z+.5)).FirstOrDefault();
-            int has=b.Pack.Where(s=>!s.Empty).Sum(s=>s.StackSize);
-            if (next==null || has>=b.Goods[0].Count)
-            {
-                VerifyCook(has>0,"The grass is gone");
-                b.Goods=new[] {b.Goods[0] with {Count=has}};
-                return true;
-            }
-            Pos.Yaw=(float)Math.Atan2(next.X+.5-Pos.X,next.Z+.5-Pos.Z);
-            // What a knife gives a player.
-            var gives=map.GetBlock(next).Drops?.FirstOrDefault(d=>d.Tool is null or EnumTool.Knife)?.GetNextItemStack();
-            map.BreakBlock(next,null,0);
-            if (gives!=null)
-            {
-                var slot=new DummySlot(gives);
-                foreach (var to in b.Pack.Where(s=>s.Empty || s.CanTakeFrom(slot)).OrderBy(s=>s.Empty).ToArray()) if (!slot.Empty) slot.TryPutInto(World,to,slot.StackSize);
-                foreach (var s in b.Pack) s.MarkDirty();
-                Carrier().storeInv();
-                VerifyCook(slot.Empty,"My pack is full");
-            }
-            return false;
-        }
-
         // At a chest: what they need goes into the pack, is made beside the tools, and comes back.
         internal bool Make(string duty,IPlayer owner,Site chest,Site bench,Handwork.Step step)
         {

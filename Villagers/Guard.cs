@@ -26,8 +26,9 @@ namespace VillageSample
                 foreach (var foe in foes)
                 {
                     double off=Danger.Off(foe,at);
-                    if (off==double.MaxValue || guard.GaveUp(foe) || !Within(foe.Pos.AsBlockPos) || !Watch.Dares(Resident.Health(foe),Near(able,foe))) continue;
+                    if (off==double.MaxValue || guard.GaveUp(foe) || !Watch.Dares(Resident.Health(foe),Near(able,foe))) continue;
                     double alarm=scared.Select(p=>Danger.Off(foe,p.Pos.XYZ)).DefaultIfEmpty(double.MaxValue).Min();
+                    if (Math.Min(off,alarm)>Watch.Close && !Within(foe.Pos.AsBlockPos)) continue;
                     // A guard who sleeps wakes up when somebody has to run. In a storm nobody goes out to look for more of it.
                     bool help=able.Any(g=>g!=guard && g.FightsWith(foe)); // They dared to because this one is close enough to come.
                     if (!(storm ? off<=Danger.Sight/2 : off<=(help ? Watch.Leaves : Watch.Sees) && !guard.InBed || alarm<=Danger.Calm)) continue;
@@ -38,7 +39,8 @@ namespace VillageSample
             }
         }
         // How many of them are close enough to help each other.
-        static int Near(Resident[] able,Entity foe) => able.Count(g=>Danger.Off(foe,g.Pos.XYZ)<=Watch.Leaves);
+        static int Near(IEnumerable<Resident> able,Entity foe) => able.Count(g=>Danger.Off(foe,g.Pos.XYZ)<=Watch.Leaves);
+        internal int Near(Entity foe) => Near(api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r.Guards && r.Fit && r.State==EnumEntityState.Active && Ours(r)),foe);
 
         // With two or more somebody is always awake.
         long shared;
@@ -135,8 +137,9 @@ namespace VillageSample
         // True while nothing else matters.
         bool Fight(float dt,Membership authority)
         {
-            if (foe==null) return false;
-            bool there=foe.Alive && ReferenceEquals(World.GetEntityById(foe.EntityId),foe) && Danger.Off(foe,Pos.XYZ)<=Watch.Leaves && authority?.Within(foe.Pos.AsBlockPos)==true;
+            if (foe==null || climb!=null) return false; // #342. Nobody lets go of the wall for a fight.
+            double off=Danger.Off(foe,Pos.XYZ);
+            bool there=foe.Alive && ReferenceEquals(World.GetEntityById(foe.EntityId),foe) && (off<=Watch.Close || off<=Watch.Leaves && authority?.Within(foe.Pos.AsBlockPos)==true);
             if (there && !Undaunted) { Fear(foe,10000); there=false; }
             if (!there || Afraid) { Disengage(); return false; }
             swing-=dt;

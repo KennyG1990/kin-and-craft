@@ -61,7 +61,7 @@ static class PairingTests
         // Save the world here. The gathering that follows is not in that save.
         var before=Keep(t.World);
         var gather=await smith.NextSmith(order,"gather");
-        check(await smith.Settle(gather,true,4)=="completed" && smith.ConfirmedEnergy==80,"job done after the save");
+        check(await smith.Settle(gather,true,4)=="completed" && smith.ConfirmedEnergy==82,"job done after the save");
         var after=Keep(t.World);
         check(!before.AsSpan().SequenceEqual(after),"each save has its own record");
 
@@ -73,8 +73,12 @@ static class PairingTests
         {
             var redo=await back.NextSmith(order,"gather");
             check(redo.Offer.Verb=="gather","job is undone again");
-            check(await back.Settle(redo,true,4)=="completed" && back.ConfirmedEnergy==80,"job done once, charged once");
-            check(await Refused(()=>Society.ResidentClock.Settle(t.World,t.Person,back.Assigned,redo,true,4,false))!=null,"no second charge");
+            check(await back.Settle(redo,true,4)=="completed" && back.ConfirmedEnergy==82,"job done once");
+            check(await Refused(()=>Society.ResidentClock.Settle(t.World,t.Person,back.Assigned,redo,true,4,false))!=null,"no second result");
+            await back.Settle(await back.NextSmith(order,"smelt"),true,4);
+            var smelt=await back.NextSmith(order,"smelt");
+            check(await back.Settle(smelt,true,4)=="completed" && back.ConfirmedEnergy==81,"the next one charged once");
+            check(await Refused(()=>Society.ResidentClock.Settle(t.World,t.Person,back.Assigned,smelt,true,4,false))!=null,"no second charge");
         }
 
         // Go back once more, then forward to the newer save.

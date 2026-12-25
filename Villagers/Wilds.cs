@@ -22,8 +22,8 @@ namespace VillageSample
 
         // The best middle for a camp close to a place, or null when nobody would live there. Look is asked for columns within Reach
         // of it. The longer nobody found anything, the less they ask for.
-        internal static (int X,int Y,int Z)? Middle(System.Func<int,int,Look> look,int x,int z,int tried) => Middle(look,x,z,tried,_=>true,out _);
-        internal static (int X,int Y,int Z)? Middle(System.Func<int,int,Look> look,int x,int z,int tried,System.Predicate<(int X,int Y,int Z)> room,out string why)
+        internal static (int X,int Y,int Z)? Middle(System.Func<int,int,Look> look,int x,int z,int tried) => Middle(look,x,z,tried,_=>Village,out _);
+        internal static (int X,int Y,int Z)? Middle(System.Func<int,int,Look> look,int x,int z,int tried,System.Func<(int X,int Y,int Z),int> room,out string why)
         {
             why=null;
             const int step=3, aside=12, camp=6;
@@ -49,7 +49,8 @@ namespace VillageSample
                     double open=land.Count(c=>At(c.X,c.Z).Ground is { } g && Math.Abs(g-y)<=3)/(double)land.Length;
                     if (open>most) (best,most)=((x+a,y,z+b),open);
                 }
-            why=best==null ? "no level ground" : most<(tried<Most/2 ? .4 : .25) ? "too steep" : !room(best.Value) ? "no room for a house" : null;
+            why=best==null ? "no level ground" : most<(tried<Most/2 ? .4 : .25) ? "too steep" : null;
+            if (why==null && room(best.Value) is var houses && houses<Houses(tried)) why=houses==0 ? "no room for a house" : $"room for only {houses} of {Houses(tried)} houses";
             return why==null ? best : null;
         }
 
@@ -75,12 +76,23 @@ namespace VillageSample
             return Plan.Read(Plan.Draw("box",all.Where(c=>c.X==0 || c.Z==0 || c.X==wide-1 || c.Z==deep-1).Select(c=>c==exit ? new Piece(c,"door","south") : new Piece(c,"wall")).ToArray(),
                 all.Where(c=>c.X>0 && c.Z>0 && c.X<wide-1 && c.Z<deep-1).Append(exit),exit));
         }
-        // Whether such a house can stand near the camp, when they level the ground a little. Level and soft are the land as their
-        // builder will see it.
-        internal static bool Room(System.Func<int,int,int?> level,System.Func<int,int,Plots.Digging> soft,(int X,int Y,int Z) middle)
+        // #321. A village grows. How many houses have to find room, until nobody finds a place like that.
+        internal const int Village=5;
+        internal static int Houses(int tried) => Village-Math.Max(0,tried-Most/3)/8;
+
+        // How many houses can stand near the camp, when they level the ground a little. More than a village needs do not count. Level
+        // and soft are the land as their builder will see it.
+        internal static int Room(System.Func<int,int,int?> level,System.Func<int,int,Plots.Digging> soft,(int X,int Y,int Z) middle)
         {
-            var fire=from x in Enumerable.Range(-9,19) from z in Enumerable.Range(-9,19) select (middle.X+x,middle.Z+z); // And their beds.
-            return Plots.Find(box,(middle.X,middle.Z),SettlementLogic.HorizontalRadius-12,(x,z)=>level(x,z) is { } y && Math.Abs(y-middle.Y)<=8 ? y : null,fire,1,soft: soft).Count>0;
+            var taken=(from x in Enumerable.Range(-9,19) from z in Enumerable.Range(-9,19) select (middle.X+x,middle.Z+z)).ToHashSet(); // The fire and their beds.
+            for (int n=0;n<Village;n++)
+            {
+                var best=Plots.Find(box,(middle.X,middle.Z),SettlementLogic.HorizontalRadius-12,(x,z)=>level(x,z) is { } y && Math.Abs(y-middle.Y)<=8 ? y : null,taken,1,soft: soft);
+                if (best.Count==0) return n;
+                var at=best[0];
+                taken.UnionWith(box.Turned(at.Turn).Moved(at.Corner).Space.Select(c=>(c.X,c.Z)));
+            }
+            return Village;
         }
 
         // Where the things of a camp go: everything lies on ground of one height, with room to walk around it. Null when there is no room.

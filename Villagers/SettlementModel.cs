@@ -125,6 +125,24 @@ namespace VillageSample
         }
 
         /// <summary>Maps resident server state onto a verified stock villager rig animation code.</summary>
+        // #319. What they do with their hands, by the step of their work and what they say about it. Null where the step says nothing.
+        static string AtWork(string job,string step,string says)
+        {
+            if (Find.All.FirstOrDefault(f=>f.Doing==says) is { } find) return find.Moves;
+            if (says.StartsWith("Levelling ",StringComparison.Ordinal)) return "balanced-mattock-till";
+            if (says.StartsWith("Taking ",StringComparison.Ordinal) || says.StartsWith("Putting ",StringComparison.Ordinal) || says.StartsWith("Storing ",StringComparison.Ordinal)) return Chest;
+            return step switch
+            {
+                "fetch" or "take_logs" or "take_goods" or "take_bricks" or "deposit" or "equip" or "stow_tool"=>Chest,
+                "split"=>"balanced-melee-attack",
+                "make" or "collect"=>"balanced-tinkering-floor",
+                "gather" when job!=""=>Chest, // Out of the chest at their workplace.
+                "build"=>"balanced-hammer-forge",
+                _=>null
+            };
+        }
+        const string Chest="balanced-chest-idlestand";
+
         internal static (string Anim, bool Additive) ResolveAnimation(
             string job,
             string decision,
@@ -152,6 +170,7 @@ namespace VillageSample
                 return ("balanced-hoe-till", true);
             if (j == "weave" && (d is "spin" or "weave" || a.StartsWith("Spinning", StringComparison.Ordinal) || a.StartsWith("Weaving", StringComparison.Ordinal)))
                 return ("balanced-spindle-spinsit", true);
+            if (AtWork(j,d,a) is { } moves) return (moves, true);
             if (j is "workshop" or "carpentry" or "potter" or "glass" or "baker" or "builder" &&
                 d != "" && d != "rest" && d != "eat")
                 return ("balanced-tinkering-table", true);

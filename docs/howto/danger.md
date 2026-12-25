@@ -31,6 +31,9 @@ When nothing has been near for about 6 seconds they go back, and finish what the
 12 blocks of the place where they ran from they wait, but not longer than a minute and a half. They keep what they carry. A
 pot that was on the fire is still on it.
 
+For five minutes after that nobody goes to gather, fell a tree or dig within 20 blocks of what they ran from, wherever it
+walks. Once it is dead or gone they do. A tree that you point at yourself is felled all the same.
+
 The founder and the helpers read who runs from what, and where. They read it once, and again only after two quiet minutes.
 
 ## Before a storm
@@ -46,8 +49,12 @@ then is in [Interrupted orders](interrupted-orders.md).
 ## When somebody cannot get out
 
 Somebody who falls into a pit or a pond, or stands on a wall, notices it after about half a minute, and in water after 8
-seconds. Then they climb: up or down along a wall, up to 12 blocks high and 8 to the side, or out of the water. Nothing is
-dug or built for that. In the middle of a job they first end what they can.
+seconds. In a cave, or on a rock that is large enough to walk about, it takes up to a minute until they notice that no way leads
+home. Then they climb: up or down along a wall, up to 64 blocks high and 56 to the side, or out of the water. Nothing is dug or
+built for that. In the middle of a job they first end what they can.
+
+Nobody walks about or visits somebody where they could not walk back from. A cave is no shelter for them, neither from the rain
+nor from an animal, unless it is a room of the village.
 
 Nobody climbs through a roof or a closed door. When they find no way out three times, the founder and the helpers read where
 they are.

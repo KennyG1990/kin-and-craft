@@ -19,6 +19,8 @@ namespace VillageSample
             internal Parcel[] Goods; // What they carry, or came for.
             internal string Whose; // Null when they split logs.
             internal string Makes; // #302. What they make of the goods.
+            internal int Hops; // #318. How many places they went on to.
+            internal HashSet<(int X,int Z)> Spoken; // Where nobody digs.
             internal string List => string.Join(" and ",Goods.Select(g=>g.ToString()));
         }
         SideJob aside;
@@ -79,14 +81,16 @@ namespace VillageSample
         {
             "fetch" or "take_logs" => $"Getting {b.List} from {Shop(b)}",
             "split" => "Splitting logs",
-            "gather" => "Cutting dry grass",
+            "gather" => Gathered(b).Doing,
             "take_goods" => $"Getting {b.List}",
             "make" => "Making "+Thing(NameOf(b.Makes)),
             _ => b.Whose==null ? $"Storing {b.List}" : $"Bringing {b.List} from {Shop(b)}"
         };
 
         // Why there is nothing to carry any more, or null. Nobody can tell while the chest is open or out of sight.
-        string NothingLeft(OrderNote note,IPlayer owner) =>
+        string NothingLeft(OrderNote note,IPlayer owner) => note.Gathers ?
+            OurVillage?.Shunned(note.Places["patch"].X,note.Places["patch"].Z)==true ? "It is not safe there" :
+            OurVillage?.Onward(this,owner,note.Carries[0].Code["game:".Length..],note.Places["patch"])==null ? $"Somebody else took the {note.Carries[0].Name}" : null :
             Storehouse(World,Block(note.Places[note.Job.Operations[0].site]),owner) is { } chest &&
             !chest.Any(s=>!s.Empty && note.Carries.Any(g=>g.Code==SmithCode(s))) ? $"Somebody else took the {note.Carries[0].Name}" : null;
 
@@ -140,9 +144,9 @@ namespace VillageSample
                 bool done=verb=="deposit";
                 if (verb=="gather")
                 {
-                    if (a.Time-b.Last<1.5f) return;
+                    if (a.Time-b.Last<Gathered(b).Each) return;
                     b.Last=a.Time;
-                    bool enough=Cut(a,b,owner);
+                    bool enough=Take(a,b,owner);
                     KeepOrder(duty);
                     if (!enough) return;
                 }
@@ -155,7 +159,7 @@ namespace VillageSample
                     aside=null;
                     Write("job","done");
                     Write("activity",b.Whose==null ? $"Stored {b.List}" : $"Fetched {b.List} from {Shop(b)}");
-                    Write("memory",b.Job.Id==b.Ticket && b.Places.ContainsKey("patch") ? $"I cut {b.List} for our next house." : b.Makes!=null ? $"I made {b.List} for our next house." : b.Whose==null ? $"I split logs and stored {b.List}." : $"I fetched {b.List} from {Shop(b)}.");
+                    Write("memory",b.Places.ContainsKey("patch") ? $"I {Gathered(b).Did} {b.List}{(Gathered(b)==Find.Straw ? " for our next house" : "")}." : b.Makes!=null ? $"I made {b.List} for our next house." : b.Whose==null ? $"I split logs and stored {b.List}." : $"I fetched {b.List} from {Shop(b)}.");
                 }
                 else b.Stage=Society.Actions.OutputOf(b.Job,verb);
                 Acknowledge(true,done);
@@ -173,7 +177,7 @@ namespace VillageSample
         {
             var at=a.Site;
             var chest=Storehouse(World,at,owner) ?? throw new InvalidOperationException($"I cannot open the chest at {Membership.DisplayLocation(World,at)}");
-            var pockets=Pockets(b.Pack,duty).ToArray();
+            var pockets=(b.Places.ContainsKey("patch") ? Bag(b) : Pockets(b.Pack,duty)).ToArray();
             bool Has(ItemSlot s,Parcel g) => !s.Empty && SmithCode(s)==g.Code && Stocked(s).Holds==g.Holds;
             if (take)
             {

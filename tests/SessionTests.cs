@@ -28,8 +28,7 @@ static class SessionTests
     {
         string home=Environment.GetEnvironmentVariable("VILLAGE_SOCIETY_HOME"), order=Id();
         using var sim=await SpecialistTests.Hire("smith",order);
-        await sim.Settle(await sim.NextSmith(order,"gather"),true,4);
-        var gather=await sim.NextSmith(order,"gather");
+        var smelt=await SpecialistTests.Smelting(sim,order);
         int engine=Society.ResidentClock.Engine.Value;
         await Society.ResidentClock.Release();
         check(!Alive(engine),"engine stopped before the swap");
@@ -44,11 +43,11 @@ static class SessionTests
             Directory.CreateDirectory(Path.GetDirectoryName(to));
             File.Copy(file,to);
         }
-        check(await sim.Settle(gather,true,4)=="completed" && sim.ConfirmedEnergy==80,"job in progress continues on the other engine");
-        var walk=await sim.NextSmith(order,"smelt");
+        check(await sim.Settle(smelt,true,4)=="completed" && sim.ConfirmedEnergy==81,"job in progress continues on the other engine");
+        var walk=await sim.NextSmith(order,"cast");
         check(walk.Offer.Verb=="walk" && await sim.Settle(walk,true,4)=="completed","next journey");
-        var smelt=await sim.NextSmith(order,"smelt");
-        check(smelt.Offer.Verb=="smelt" && await sim.Settle(smelt,true,4)=="completed" && sim.ConfirmedEnergy==78,"next step of the same job");
+        var cast=await sim.NextSmith(order,"cast");
+        check(cast.Offer.Verb=="cast" && await sim.Settle(cast,true,4)=="completed" && sim.ConfirmedEnergy==80,"next step of the same job");
         await Society.ResidentClock.Release();
     }
 
@@ -66,7 +65,7 @@ static class SessionTests
         // Engine lost after the decision, before its result.
         var gather=await sim.NextSmith(order,"gather");
         Kill();
-        check(await sim.Settle(gather,true,4)=="completed" && sim.ConfirmedEnergy==80,"result survives a lost engine, charged once");
+        check(await sim.Settle(gather,true,4)=="completed" && sim.ConfirmedEnergy==82,"result survives a lost engine");
         check(Society.ResidentClock.Launches==launches+1 && Society.ResidentClock.Engine!=engine,"one replacement engine");
         try { await sim.Settle(gather,true,4); throw new Exception("Doubled result"); }
         catch (InvalidOperationException) { check(true,"repeat result refused"); }
@@ -196,9 +195,7 @@ static class SessionTests
         {
             string job=Id();
             using var hand=await SpecialistTests.Hire("smith",job);
-            var trip=await hand.NextSmith(job,"gather");
-            await hand.Settle(trip,true,4);
-            var work=await hand.NextSmith(job,"gather");
+            var work=await SpecialistTests.Smelting(hand,job);
             var t=hand.Survey.Grant.Terms;
             var doing=hand.Settle(work,true,4);
             await Task.Delay(delay);
@@ -211,14 +208,14 @@ static class SessionTests
             var plan=hand.Assigned;
             if (landed)
             {
-                check(hand.ConfirmedEnergy==80,$"lost engine at {delay} ms, result already kept");
+                check(hand.ConfirmedEnergy==81,$"lost engine at {delay} ms, result already kept");
                 try { await Society.ResidentClock.Settle(t.World,t.Person,plan,work,true,4,false); throw new Exception("Doubled result"); }
                 catch (Exception e) when (e is InvalidDataException or KeyNotFoundException) { check(true,"no second charge"); }
             }
             else
             {
                 var again=await Society.ResidentClock.Settle(t.World,t.Person,plan,work,true,4,false);
-                check(again.State=="completed" && again.Energy==80,$"lost engine at {delay} ms, result kept on retry");
+                check(again.State=="completed" && again.Energy==81,$"lost engine at {delay} ms, result kept on retry");
             }
         }
 

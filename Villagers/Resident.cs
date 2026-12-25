@@ -289,6 +289,7 @@ namespace VillageSample
         public override void OnGameTick(float dt)
         {
             base.OnGameTick(dt);
+            if (Api.Side == EnumAppSide.Server && State == EnumEntityState.Active) Grip();
             // Beds suggest the player's "lie". The adult villager rig names its pose differently.
             if (Api.Side == EnumAppSide.Client && AnimManager != null)
             {

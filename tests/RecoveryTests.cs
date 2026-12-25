@@ -47,7 +47,7 @@ static class RecoveryTests
                 s=await Next(sim,job,stage);
             }
             if (s.Offer.Verb!=stage || await sim.Settle(s,true,4)!="completed") throw new Exception($"{stage} became {s.Offer.Verb}");
-            if (stage!="deposit") energy-=2;
+            energy-=SpecialistTests.Costs(stage);
             check(sim.ConfirmedEnergy==energy,$"{duty} {stage} costs its energy once");
         }
 
@@ -100,7 +100,7 @@ static class RecoveryTests
                     var s=await Next(sim,job,stage);
                     check(s.Offer.Verb==stage,"the same step again");
                     await Expect(last ? Reconciled.Delivered : Reconciled.Open,next,"interrupted after it finished",last);
-                    if (!last) energy-=2;
+                    energy-=SpecialistTests.Costs(stage);
                 }
             }
             await Expect(Reconciled.Delivered,"deposit","still delivered when asked again",true);
@@ -147,8 +147,8 @@ static class RecoveryTests
                 using var again=Fresh();
                 try { await Next(again,job,stages[0]); throw new Exception("Opened again"); }
                 catch (InvalidDataException) { check(true,"a returned order cannot start over"); }
-                // Rest whenever it is needed. This is about orders.
-                if (energy<40)
+                // One night, whether they need it or not. This is about orders.
+                if (stop<from+2)
                 {
                     job=Society.Actions.JobOf(duty,Id(),more);
                     using var night=Fresh(view with {Hour=21,Night=stop,WakeAt=30});

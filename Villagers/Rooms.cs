@@ -50,7 +50,7 @@ namespace VillageSample
                 v=Read();
             }
             var needs=Furnishing.Pieces(things.Select((t,n)=>new Placed(t,(2*n,0),"south")),0);
-            var walkable=new System.Lazy<System.Func<Site,bool>>(()=>who.Walkable(owner,v.Centre));
+            var walkable=new System.Lazy<System.Func<Site,bool>>(()=>Reach(who,owner,v.Centre));
             // This costs little, and mostly there is none.
             var chest=ChestsWith(v,who,needs,new(),owner).FirstOrDefault(p=>walkable.Value(Place(p)));
             if (chest==null || Ready(v,who,duty,owner)) return false;

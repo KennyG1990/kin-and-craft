@@ -28,9 +28,13 @@ namespace VillageSample
                 ("baker",true) => new(order,duty,"baking-refill","refill",RefillOps),
                 _ => throw new System.ArgumentException("Unknown trade "+duty)
             };
+            // #322. The strength that a step takes, so that a night gives enough for a whole day. Taking something out of a chest, putting it
+            // back and picking up what they made takes none. A wood cutter needs half a minute for a tree, and a day has 32.
+            internal static int Cost((string verb,string result,string site) o) =>
+                o.verb is "equip" or "stow_tool" or "take_tool" or "stow" or "take_goods" or "take_logs" or "look" or "collect" or "retrieve" || o.verb=="gather" && o.site!="patch" ? 0 : 1;
             // The energy that a whole order takes. With less they would stop in the middle of it.
             internal static int Effort(string duty) =>
-                2*System.Math.Max(JobOf(duty,"").Operations.Length,duty is "glass" or "baker" ? JobOf(duty,"",true).Operations.Length : 0);
+                System.Math.Max(JobOf(duty,"").Operations.Sum(Cost),duty is "glass" or "baker" ? JobOf(duty,"",true).Operations.Sum(Cost) : 0);
             internal static string OutputOf(Job job,string stage) =>
                 stage=="deposit" ? stage : job.Operations.Single(o=>o.verb==stage).result;
         }

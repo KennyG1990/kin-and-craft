@@ -72,7 +72,7 @@ internal static class CookBakerTests
             foreach (var verb in new[] { "walk", "refill", "gather", "mix_dough", "walk", "preheat", "wait_heat",
                                         "load_dough", "bake", "walk", "stow_tool", "walk", "deposit" })
             {
-                if (verb is not ("walk" or "deposit")) energy -= 2;
+                energy -= SpecialistTests.Costs(verb);
                 var step = await next.NextBaker(bakerNext, stage, true);
                 check(step.Offer.Verb == verb && (verb != "refill" || step.Target == "supply"),
                     "second baker order " + verb);

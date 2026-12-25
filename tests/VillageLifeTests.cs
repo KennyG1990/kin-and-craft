@@ -78,6 +78,14 @@ internal static class VillageLifeTests
             "paused resident stays quiet");
         check(SettlementLogic.ResolveAnimation("", "", "Greeting a visitor", "balanced-greet", false, false) == ("balanced-greet", false),
             "ambient greet maps cleanly");
+        // #319.
+        foreach (var (job,step,says,moves) in new[] {
+            ("arborist","gather","Cutting dry grass","balanced-knife-cutgrass"), ("potter","gather","Digging clay","balanced-mattock-till"),
+            ("smith","gather","Picking up ore","balanced-tinkering-floor"), ("builder","gather","Picking up stones","balanced-tinkering-floor"),
+            ("potter","deposit","Storing 16 blue clay","balanced-chest-idlestand"), ("smith","gather","Collecting firewood, charcoal and copper","balanced-chest-idlestand"),
+            ("arborist","split","Splitting logs","balanced-melee-attack"), ("builder","make","Making hay","balanced-tinkering-floor"),
+            ("builder","build","Building the house","balanced-hammer-forge"), ("builder","build","Levelling the ground for the house","balanced-mattock-till") })
+            check(SettlementLogic.ResolveAnimation(job,step,says,"",false,false)==(moves,true),$"{says} looks like {moves}");
         check(SettlementLogic.ResolveAnimation("", "", "Available", "", false, false) == ("", false),
             "plain idle leaves default animation alone");
 

@@ -14,8 +14,8 @@ namespace VillageSample
     // A place where people live by themselves. Village: its mark, once somebody came close enough for it to be there.
     // Trunk: the chest with what they brought along for their first house. Packs: what of that does not fit into it yet.
     // Later: what they only need when the walls and the roof stand. It stays packed until all the rest is out.
-    // People: how many began there. House: for which house they unpacked last. Beds: how many beds they brought so far.
-    internal sealed record Camp(Site At,string Village=null,Site Trunk=null,Dictionary<string,int> Packs=null,Dictionary<string,int> Later=null,int People=0,string House=null,int Beds=0);
+    // Heap: the chest for what they find in the land. People: how many began there. House: for which house they unpacked last. Beds: how many beds they brought so far.
+    internal sealed record Camp(Site At,string Village=null,Site Trunk=null,Dictionary<string,int> Packs=null,Dictionary<string,int> Later=null,int People=0,string House=null,int Beds=0,Site Heap=null);
     // Tried: how often somebody looked for a place in this world.
     internal sealed record Camps(Camp[] Places,int Tried=0);
 
@@ -151,7 +151,7 @@ namespace VillageSample
             };
         }
 
-        // A fire, a bed of hay for each of them, and three chests: for their house, for tools and food, and one that is still empty.
+        // A fire, a bed of hay for each of them, and four chests: for their house, for tools and food, and two that are still empty.
         void SetUp(Camp camp)
         {
             var map=api.World.BlockAccessor; var looks=Looks(); var at=new BlockPos(camp.At.Dimension);
@@ -162,7 +162,7 @@ namespace VillageSample
             (Cell[] Heads,string[] Feet,Cell[] Chests)? laid=null; Cell fire=default;
             // Somebody may have come first: a claim, a house, or another village.
             if (Lonely(camp.At,camp.At) && !Lived(camp.At)) foreach (var (x,z) in from i in Enumerable.Range(-12,25) from j in Enumerable.Range(-12,25) orderby i*i+j*j,i,j select (camp.At.X+i,camp.At.Z+j))
-                if (Ground(x,z) is { } y && (laid=Wilds.Lay(Ground,fire=new(x,y,z),people,3))!=null) break;
+                if (Ground(x,z) is { } y && (laid=Wilds.Lay(Ground,fire=new(x,y,z),people,4))!=null) break;
             if (laid is not { } plan || Refuses(fire) is { } why)
             {
                 // Something changed there since, or somebody lives there now.
@@ -187,7 +187,7 @@ namespace VillageSample
             Fill(There(plan.Chests[1]),new() {["axe-felling-copper"]=1,["saw-copper"]=1,["knife-generic-copper"]=1,["bread-spelt-perfect"]=2*people,["torch-basic-lit-up"]=4});
             var village=Next;
             string mark=village.Settle(There(fire),Name(save.SavegameIdentifier+"/camp/"+camp.At.X+"/"+camp.At.Z,There(fire)),Wilds.People(people,Arrivals.Trades,draw.Next));
-            Keep(camp with {Village=mark,Trunk=There(plan.Chests[0]),People=people});
+            Keep(camp with {Village=mark,Trunk=There(plan.Chests[0]),Heap=There(plan.Chests[3]),People=people});
         }
         string Refuses(Cell fire) => Founded.Any(v=>v.Centre.Dimension==0 && Far(v.Centre,fire.X+.5,fire.Z+.5)<Apart) ? "close" : null;
 
@@ -331,6 +331,14 @@ namespace VillageSample
             if (v.Buildings?.FirstOrDefault(b=>!b.Done && !b.Room && !b.Quit) is { } begun)
             {
                 nextHouse=Hour+1; // Once it stands, somebody has to find the free beds in it first. Then comes the next one.
+                // Nobody brings anything for this one, and nobody gathers for it. So they think again (#341).
+                if (!begun.Land && Villages.Of(api)?.CampOf(v.Id) is { People: >0, House: { } last } camp && last!=begun.Id && !Brings(v) && !(camp.Packs?.Count>0) && !(camp.Later?.Count>0))
+                {
+                    api.Logger.Notification("Village: {0} gives up a house for which nobody brings anything.",v.Name);
+                    GiveUp(v,begun);
+                    nextHouse=Hour;
+                    return;
+                }
                 // Whoever began it is gone. The next builder goes on with it.
                 if (v.Active(begun.Person,Hour)==null && members.FirstOrDefault(g=>g.Terms.Duty=="builder" && g.Current(Hour)) is { } next) Keep(begun with {Person=next.Terms.Person});
                 return;
@@ -349,17 +357,21 @@ namespace VillageSample
                 ThinkOfRoom(v,ready,home);
                 return;
             }
-            bool more=without==0; // #302. They gather for this one, because nobody brought anything along for it.
-            if (more && !RoomForMore(v,members,self)) return;
+            // #302. They gather for this one, because nobody brought anything along for it. The same for whoever came later (#341).
+            bool more=without==0, land=more || !Brings(v);
+            if (more ? !RoomForMore(v,members,self) : land && !Gatherers(v,self)) return;
             nextHouse=Hour+Day/4; // Whatever comes of it, not at once again.
-            int people=more ? smaller ? 1 : 2 : Math.Min(smaller ? (noPlace+1)/2 : MostPeople,without);
+            int people=more ? smaller ? 1 : 2 : Math.Min(land ? smaller ? 1 : 2 : smaller ? (noPlace+1)/2 : MostPeople,without);
             noPlace=0;
             api.Logger.Notification(more ? "Village: {0} wants a house for {1} more." : "Village: {0} wants a roof for {1}.",v.Name,Count(people));
-            ThinkOfHome(v,ready,people,more);
+            ThinkOfHome(v,ready,people,land);
         }
 
-        // Whether a house for the largest camp could stand there, as a builder sees the land.
-        internal static bool Room(IBlockAccessor map,(int X,int Y,int Z) middle)
+        // Those who began here brought along what their own roofs take, and nothing for anybody else.
+        bool Brings(Register v) => Villages.Of(api)?.CampOf(v.Id) is { } camp && camp.Beds<camp.People;
+
+        // How many houses for the largest camp could stand there, as a builder sees the land.
+        internal static int Room(IBlockAccessor map,(int X,int Y,int Z) middle)
         {
             var ground=new Plain(map,0);
             return Wilds.Room(ground.At,ground.Soft,middle);
@@ -367,6 +379,8 @@ namespace VillageSample
 
         // The chest of a camp that only its builder uses.
         internal Site Trunk => Read() is { } v ? Villages.Of(api)?.CampOf(v.Id)?.Trunk : null;
+        // #318. The one for what they find in the land. Nobody has their workplace there.
+        internal Site Pile => Read() is { } v ? Villages.Of(api)?.CampOf(v.Id)?.Heap : null;
 
         // They brought along what their first house takes. What does not fit into the chest at once stays packed.
         void Unpack(Register v)
@@ -385,6 +399,8 @@ namespace VillageSample
             if (camp.Packs==null) return;
             if (camp.Packs.Count==0 && camp.Later?.Count>0) all.Keep(camp=camp with {Packs=camp.Later,Later=null});
             if (camp.Packs.Count==0 || Looked(trunk)) return;
+            // #323. Whoever took a load brings back what is left of it, and what they dug out. That needs the room.
+            if (Members(v).Any(g=>Loaded(g.Terms.Person)?.OpenOrder?.House!=null)) return;
             // Somebody took the chest away. What is still packed goes into another one of theirs.
             if (api.World.BlockAccessor.GetChunkAtBlockPos(Block(trunk))!=null && api.World.BlockAccessor.GetBlockEntity(Block(trunk)) is not BlockEntityContainer)
             {
@@ -392,9 +408,9 @@ namespace VillageSample
                 if (other!=null) all.Keep(camp with {Trunk=Place(other)});
                 return;
             }
-            // Three slots are for the earth that they dig out. What lies there already needs no more room.
+            // Some slots are for the earth and the stones that they dig out. What lies there already needs no more room.
             int earth=(api.World.BlockAccessor.GetBlockEntity(Block(trunk)) as IBlockEntityContainer)?.Inventory.Count(s=>s.Itemstack?.Collectible.Code.Path.StartsWith("soil-",StringComparison.Ordinal)==true) ?? 0;
-            var left=all.Fill(trunk,camp.Packs,Math.Max(1,3-earth)); // They also put back what is left over.
+            var left=all.Fill(trunk,camp.Packs,Math.Max(2,4-earth)); // They also put back what is left over.
             if (left.Count!=camp.Packs.Count || left.Any(l=>camp.Packs[l.Key]!=l.Value)) all.Keep(camp with {Packs=left});
         }
         // A builder has up to six stacks for their house with them. When they die, the others of a camp take that back to what
@@ -435,7 +451,7 @@ namespace VillageSample
             int spoil=plan.Pieces.Count(p=>p.Digs && Resident.Soil(api.World.BlockAccessor.GetBlock(new BlockPos(p.At.X,p.At.Y,p.At.Z,house.At.Dimension))));
             var (goods,after)=Load.Brought(plan,house.InOrder(plan),spoil,sold,out var none);
             if (none.Length>0) api.Logger.Warning("The game has nothing for these parts of a house: {0}",string.Join(", ",none));
-            api.Logger.Notification("Village: for their first house they brought {0}.",string.Join(", ",goods.Concat(after).Select(g=>g.Value+" "+g.Key)));
+            api.Logger.Notification("Village: for their first house at {0} they brought {1}.",DisplayLocation(api.World,Block(house.At)),string.Join(", ",goods.Concat(after).Select(g=>g.Value+" "+g.Key)));
             return (goods,after);
         }
     }

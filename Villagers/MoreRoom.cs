@@ -14,7 +14,7 @@ namespace VillageSample
     internal sealed partial class Membership
     {
         const int MostBeds=8; // In one house.
-        readonly HashSet<string> narrow=new(); // Houses where nobody found a way to add a room. They look again after a restart.
+        readonly Dictionary<string,double> narrow=new(); // Houses where nobody found a way to add a room, and when. The next day they look again.
 
         // The plan of this building by itself, where it stands.
         Plan Drawn(Building house) => house.Room ? Plan.Of(Furnishing.Rooms[house.Plan],house.Things,house.Corner) : (house.Drawing==null ? Plans.GetValueOrDefault(house.Plan) : Building.Drawn(house.Drawing)) is { } plan ? plan.Turned(house.Turn).Moved(house.Corner).Levelled(house.Ground) :
@@ -27,7 +27,7 @@ namespace VillageSample
         bool Grows(Site bed) => Read()?.Buildings?.Any(b=>b.Was is { } was && !b.Done && Beds(Drawn(was),was.At.Dimension).Contains(bed))==true;
 
         // A house that villagers thought of, and that can have more beds.
-        bool Extends(Building b) => b.Done && !b.Quit && !b.Room && b.Was==null && !narrow.Contains(b.Id) && b.Drawing!=null && Building.Drawn(b.Drawing) is { Rooms: { Length: >=3 } } plan && plan.Pieces.Count(p=>p.Role=="bed")+2<=MostBeds;
+        bool Extends(Building b) => b.Done && !b.Quit && !b.Room && b.Was==null && !(narrow.TryGetValue(b.Id,out double since) && Hour-since is >=0 and <24) && b.Drawing!=null && Building.Drawn(b.Drawing) is { Rooms: { Length: >=3 } } plan && plan.Pieces.Count(p=>p.Role=="bed")+2<=MostBeds;
         // The house of this couple.
         Building HouseOf(Register v,Couple c)
         {

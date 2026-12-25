@@ -100,7 +100,7 @@ def none(engine):
 
 
 def heir(engine):
-    """The only builder of a camp dies while the house is half done. Somebody comes, and goes on with it."""
+    """The only builder and the only wood cutter of a camp die while the house is half done. Others come, and go on with it."""
     s = Wild(engine, HOME.with_name("camps-heir"), PORT + 100)
     (s.data / "ModConfig").mkdir(parents=True, exist_ok=True)
     (s.data / "ModConfig/villagers.json").write_text('{"Villages": 1}', "utf-8")
@@ -123,8 +123,11 @@ def heir(engine):
         print(f"PASS {p['Name']} was pushed away from the chest, walked back and went on", flush=True)
         loaded = lambda: {k: v for k, v in (builder(at)["Pack"] or {}).items() if not k.startswith("soil-")}
         had = wait(lambda: loaded() if builder(at)["Now"]["activity"] == "Building the house" and sum(loaded().values()) > 10 else None, 600, "the walls to be begun", 1)
+        feller = lambda: next((p for p in near(s, at) if p["Kind"] in ("resident-frida", "resident-ivo")), None)  # noqa: E731
         s.host(f"hurt {first['Id']} 100")
-        wait(lambda: not builder(at), 30, "the builder to be gone")
+        cutter = feller()
+        s.host(f"hurt {cutter['Id']} 100")
+        wait(lambda: not builder(at) and not feller(), 30, "both to be gone")
         x, y, z = MIDDLE + at[0], at[1], MIDDLE + at[2]
         lost = {k: v for k, v in s.host(f"fallen {x - 48},{y - 24},{z - 48} {x + 48},{y + 24},{z + 48}").items() if k in had}
         assert not lost, (had, lost)
@@ -132,6 +135,9 @@ def heir(engine):
         s.do("time calendarspeedmul 8", "8")  # Somebody comes after half a day, and nobody travels at night.
         second = wait(lambda: builder(at), 420, "another builder", 3)
         assert second["Who"] != first["Who"], second
+        third = wait(feller, 420, "another wood cutter", 3)
+        assert third["Who"] != cutter["Who"], third
+        print(f"PASS {third['Name']} fells trees for them now, in place of {cutter['Name']}", flush=True)
         s.do("time calendarspeedmul 0.2", "0.2")
         wait(lambda: builder(at)["Now"]["activity"] == "Building the house", 600, "them to go on with the house", 2)
         print(f"PASS {second['Name']} came, sleeps on the hay and goes on with the house", flush=True)
@@ -309,7 +315,7 @@ def main(engine, house=None, saved=None):
             stands = s.host(f"tally {x - 24},{y - 12},{z - 24} {x + 24},{y + 12},{z + 24}")
             count = lambda start: sum(v for k, v in stands.items() if k.startswith(start) and "aged" not in k)  # noqa: E731
             trades = [p["Kind"].removeprefix("resident-") for p in here]
-            assert 2 <= len(here) <= 5 and count("bed-hay-head") == len(here) and count("firepit") == 1 and count("chest-south") == 3, (here, stands)  # A ruin may have one too.
+            assert 2 <= len(here) <= 5 and count("bed-hay-head") == len(here) and count("firepit") == 1 and count("chest-south") == 4, (here, stands)  # A ruin may have one too.
             assert trades[0] in ("thea", "arne") and trades[1] in ("frida", "ivo") and len(set(trades)) == len(trades), trades
             assert not count("door") and not count("planks"), stands  # They have no house.
             print(f"PASS {title}: {', '.join(p['Name'] + ' (' + p['Kind'].removeprefix('resident-') + ')' for p in here)}, each with a bed of hay, a fire and three chests, and no house", flush=True)

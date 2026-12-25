@@ -4,8 +4,8 @@ A world with this mod has a couple of small camps somewhere. Nobody founds them,
 
 ## What you find
 
-Two to five people around a fire. Each has a bed of hay, and there are three chests: one with their tools and bread, one with what
-they brought along for their first house, and an empty one. One of them can build and one knows wood. The others have trades of
+Two to five people around a fire. Each has a bed of hay, and there are four chests: one with their tools and bread, one with what
+they brought along for their first house, and two empty ones: for timber, and for what they find. One of them can build and one knows wood. The others have trades of
 their own, so no two camps are alike. The camp has a name that
 suits the land, such as Heronford by the water, and there is no house yet.
 
@@ -14,11 +14,16 @@ brought along. When it stands, they move from the hay into its beds.
 
 Then they want a house for two more, and nobody brought anything along for that one. The wood cutter fells trees. The others
 carry the logs over, cut the dry grass around, and make boards, hay, roofing, a door and beds of it, by the recipes that you
-know. Everybody does some of it, also those who do not like it. The builder builds as long as there is something to build
-with, and gathers with the others when there is not. Between two houses the wood cutter fells enough for the next one, and the
-others lay by grass for its roof. A house for two takes about 40 logs and 400 dry grass. Where less grass
-grows around, the roof is of boards, and then it takes about 80 logs. It has no windows and no chests, because nobody there
-makes glass or nails.
+know. Everybody does some of it, also those who do not like it. The same for the house of somebody who comes later.
+The builder builds as long as there is something to build with, and gathers with the others when there is not. Between two houses
+the wood cutter fells enough for the next one, and the others lay by grass for its roof. A house for two takes about 40 logs and
+400 dry grass. Where less grass grows around, the roof is of boards, and then it takes about 80 logs. It has no windows and no
+chests, because nobody there makes glass or nails.
+
+Whoever has nothing to do for a house looks around within 40 blocks and brings home what lies there: loose stones and boulders,
+flint, sticks and pieces of ore. Where clay comes to the surface they dig it, in steps of one block, and never beside a house, a path
+or water. They lay by up to 128 stones, 128 clay, 64 nuggets of each metal, 64 sticks and 32 flint. Nobody there breaks rock
+or digs a mine yet.
 
 Somebody new comes to them when there is a free bed in a house, or a couple there has a [child](families.md). That goes on until
 twelve people live there, or as many as the server allows.
@@ -36,8 +41,8 @@ A village that you found is yours to protect, with `/land claim`.
 
 ## Where they are
 
-The places are chosen when the mod first runs in a world: 300 to 1,000 blocks from where players begin, on level land with
-water and trees near, not close to a village and not on claimed land. The people are there once a player comes within 160
+The places are chosen when the mod first runs in a world: 300 to 1,000 blocks from where players begin, on land with
+room for five houses (for fewer when they have to look for long), with water and trees near, not close to a village and not on claimed land. The people are there once a player comes within 160
 blocks. Nobody announces them. An admin can enter `/villagepact camps` to see where they are.
 
 In `ModConfig/villagers.json`, `Villages` says how many there are. The server admin can set it to `0`. Camps that are there
@@ -48,7 +53,8 @@ a house for two more. We need logs and dry grass for it."
 
 ## What they cannot do yet
 
-- They gather only for houses. [Food, clay, stone and metal](https://github.com/KennyG1990/vs-villagers/issues/249) come later.
+- They build nothing of the stones and the clay yet, and look for no food. [That](https://github.com/KennyG1990/vs-villagers/issues/249) comes later.
+- They only take what lies on the ground. [Mines and quarries](https://github.com/KennyG1990/vs-villagers/issues/320) come later.
 - Their only goal is a roof for everybody and a bed for the next one. [Food and stores](https://github.com/KennyG1990/vs-villagers/issues/279) come later.
 - They rest while nobody is near, as [every villager does](server.md#who-has-to-be-there).
 
@@ -69,8 +75,10 @@ python -B tests/live/camps.py <folder with SocietySim.Cli.dll> house
 python -B tests/live/camps.py <folder with SocietySim.Cli.dll> none
 python -B tests/live/camps.py <folder with SocietySim.Cli.dll> heir
 python -B tests/live/camps.py <folder with SocietySim.Cli.dll> next run/camps-heir/data
+python -B tests/live/gather.py <folder with SocietySim.Cli.dll>
 ```
 
 It starts a server with a world that the game generates, and nobody gives an order. The second one stays until the first camp
-has moved into its house. In the third one the admin wants no camps at first. In the fourth one the only builder dies, and the
-next one goes on with the house. The last one goes on from the world of the fourth: they build a second house from the land.
+has moved into its house. In the third one the admin wants no camps at first. In the fourth one the only builder and the only wood cutter die, and the
+next one goes on with the house. The fifth one goes on from the world of the fourth: they build a second house from the land. In the last one they
+fetch stones, clay and copper.

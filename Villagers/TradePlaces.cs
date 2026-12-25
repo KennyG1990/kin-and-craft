@@ -33,6 +33,8 @@ namespace VillageSample
         internal const int Around=12; // How far the things of one workplace stand from its station.
         // #305. A house stands up to 40 blocks from the middle of a village in each direction, and a chest up to 48. Both are counted in steps.
         internal const int Anywhere=2*(40+48);
+        // #322. As far as the village reaches in both directions. The trees close by are used up after a few days.
+        internal const int Wood=2*48;
         public int Reach {get;init;}=Around;
         public int Climb {get;init;}=3;
         public bool Stores {get;init;}=true; // What they make goes to another chest.
@@ -61,7 +63,7 @@ namespace VillageSample
                 { Stations=new[] {("fire","firepit","firepit"),("mold","mold","ingot mold"),("forge","forge","forge")}, Owns=true },
             ["arborist"]=new("tree","tree","grown tree",new Good[] {
                 new("tools","axe-felling-copper",1,"copper felling axe",1)},"log-placed-","stick","treeseed-","firewood")
-                { Free=3, Reach=48, Climb=24 },
+                { Free=3, Reach=Wood, Climb=24 },
             ["potter"]=new("kiln","pit","kiln pit",new Good[] {
                 new("supply","clay-blue",1,"blue clay"), new("supply","drygrass",10,"dry grass"), new("supply","stick",8,"sticks"),
                 new("supply","firewood",4,"firewood"), new("supply","firestarter",1,"firestarter",1)},"bowl-blue-fired")

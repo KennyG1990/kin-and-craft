@@ -9,6 +9,20 @@ internal static class SpecialistTests
         "cook"=>Society.Actions.CookSitesForOrder(), "baker"=>Society.Actions.BakerSitesForOrder(),
         "builder"=>Society.Actions.SitesOf(Society.Actions.JobOf("builder","")), _=>throw new Exception(duty)
     };
+    // #322. Only real work takes strength. Fetching something and putting it away takes none.
+    internal static int Costs(string verb) => verb is "walk" or "rest" or "deposit" or "gather" or "equip" or "stow_tool" or "take_tool" or "stow" or "take_goods" or "take_logs" or "look" or "collect" or "retrieve" ? 0 : 1;
+    // What the smith does first that takes strength: everything up to it is done, and it is begun.
+    internal static async Task<Step> Smelting(Society.Actions sim,string order)
+    {
+        for (int i=0;i<6;i++)
+        {
+            string stage=i<2 ? "gather" : "smelt";
+            var s=await sim.NextSmith(order,stage);
+            if (s.Offer.Verb=="smelt") return s;
+            if (await sim.Settle(s,true,4)!="completed") throw new Exception("Not at the fire");
+        }
+        throw new Exception("Never at the fire");
+    }
     internal static async Task<Society.Actions> Hire(string duty,string order,int energy=90,string world=null,Site bed=null)
     {
         bed??=Bed;
@@ -149,7 +163,7 @@ internal static class SpecialistTests
                 if (s.Offer.Verb=="walk") { check(await replanHost.Settle(s,true,4)=="completed","walk "+op); s=await replanHost.NextSmith(order,op); }
                 check(await replanHost.Settle(s,true,op=="smelt"?120:6)=="completed","replan "+op);
             }
-            check(replanHost.ConfirmedEnergy==68,"exact energy balance after StopWalk + replan (90-8-14)");
+            check(replanHost.ConfirmedEnergy==77,"exact energy balance after StopWalk + replan (90-8-5)");
         }
 
         // 3. Total obstruction after StopWalk leaves Closed intact, refuses action, and grants zero arrival.
@@ -350,7 +364,7 @@ internal static class SpecialistTests
                 else if(verb!="walk" && verb!="deposit")
                 {
                     check(verb==stage,"ordered operation");
-                    energy-=2;
+                    energy-=Costs(verb);
                     observed++;
                     stage=duty switch {
                         "smith"=>Society.Actions.SmithOutput(stage),"arborist"=>Society.Actions.ArboristOutput(stage),

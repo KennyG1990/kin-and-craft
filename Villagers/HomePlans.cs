@@ -227,7 +227,7 @@ namespace VillageSample
                     }
                 if (old!=null)
                 {
-                    narrow.Add(old.Id);
+                    narrow[old.Id]=Hour;
                     builder.Lacking("There is no room to add to "+Called(v,old));
                     Say(owner,$"{builder.GetName()}: I found no way to add a room to {Called(v,old)}. It takes free ground beside the house, without trees or water, and nothing in front of the wall where the doorway comes.");
                     return;

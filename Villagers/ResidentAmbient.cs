@@ -194,6 +194,13 @@ namespace VillageSample
                 path.OnGameTick(dt);
                 return;
             }
+            // #342. For somebody who only walks about: the game's search would jump down into a hole, and there is no way back.
+            if (!ambientToBed && !flight && foe == null && !Guest)
+            {
+                // Whoever stands on the edge of something never gets to look. They go on after a moment, and do not stand there for ever.
+                if (!ambientRoute.Surveyed && ambientTravelTime < 3) return;
+                if (ambientRoute.Lost) { CancelAmbientMove(); return; }
+            }
             if ((ambientToBed ? Bedside(ambientOwner, ambientRoute.Site) : ambientRoute.Site) is not { } spot)
             {
                 CancelAmbientMove();
@@ -344,7 +351,7 @@ namespace VillageSample
             {
                 var raw = new BlockPos(destCell.X, destCell.Y, destCell.Z, snap.Dimension);
                 var walkPos = ResolveWalkableTarget(raw);
-                if (walkPos != null && !AmbientAtTarget(walkPos))
+                if (walkPos != null && !AmbientAtTarget(walkPos) && !authority.Shunned(walkPos.X, walkPos.Z) && (preferShelter || !authority.Shunned(Pos.X, Pos.Z)))
                 {
                     bool visiting = !preferShelter && peerCoords.Any(p => p.X == destCell.X && p.Y == destCell.Y && p.Z == destCell.Z);
                     ambientOwner = owner;

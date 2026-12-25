@@ -121,6 +121,27 @@ static class ErrandTests
         check(make?.Job.Procedure=="making" && make.Makes=="plank-oak" && make.Home(0,"game:log-placed-oak-ud")==("goods",-1) && !make.Gathers,"the logs for boards go back where they were");
         Same(Handwork.Of("plank-oak").From.Single(),("log-placed-oak-ud",1),"boards come from logs of the same tree");
         Same(Handwork.With("firewood",new[] {"log-placed-pine-ud"}).From.Single(),("log-placed-pine-ud",1),"firewood comes from the logs that they carry");
+        // #318. What the land has, by the names of the game.
+        string From(string block,string goods) => Find.Of(block,goods)?.Doing;
+        Same(From("tallgrass-tall-free","drygrass"),"Cutting dry grass","tall grass");
+        Same(From("tallgrass-eaten-free","drygrass"),null,"no grass where something has eaten it");
+        Same(From("loosestones-granite-free","stone-granite"),"Picking up stones","loose stones");
+        Same(From("looseflints-chert-free","flint"),"Picking up flint","flint");
+        Same(From("loosestick-free","stick"),"Gathering sticks","sticks");
+        Same(From("looseores-nativecopper-granite-free","nugget-nativecopper"),"Picking up ore","copper nuggets");
+        Same(From("looseores-quartz-granite-free","ore-quartz"),"Picking up ore","quartz");
+        Same(From("rawclay-blue-none","clay-blue"),"Digging clay","clay");
+        Same(From("rock-granite","stone-granite"),null,"nobody breaks rock without a pickaxe");
+        Same(From("loosestones-granite-free","gem-diamond"),null,"stones are no gems");
+        foreach (string goods in new[] {"drygrass","stone-granite","flint","stick","nugget-nativecopper","ore-quartz","clay-fire"})
+            check(Find.For(goods) is { } find && Find.Of(find.Blocks+"x",goods)==find,$"an order for {goods} still knows what it is about after a restart");
+        check(Trade.All.Values.SelectMany(t=>t.Goods).Where(g=>g.Code is "nugget-nativecopper" or "clay-blue" or "ore-quartz" or "stick").All(g=>Find.For(g.Code)!=null),"what the trades need from the land has its name there");
+        Same(Find.Name("nugget-nativecopper","Nugget (Native copper)"),"copper nuggets","how they call copper");
+        Same(Find.Name("stone-granite","Granite stone"),"granite stones","how they call stones");
+        Same(Find.Name("clay-blue","Blue clay"),"blue clay","how they call clay");
+        check(Find.Shallow(Enumerable.Repeat(true,9),Enumerable.Repeat(false,9)) && !Find.Shallow(new[] {true,false,true},new[] {false}) && !Find.Shallow(new[] {true},new[] {false,true}),"nobody digs under a higher edge or beside water");
+        Same(new Parcel("game:stone-granite",12,"granite stones").ToString(),"12 granite stones","one s is enough");
+
         Same(Handwork.With("hay-normal-ud",new[] {"drygrass"}).From.Single(),("drygrass",8),"hay needs no wood");
         check(Handwork.Of("glass-plain")==null && Handwork.Of("plank-")==null && Handwork.Wood("hay-normal-ud")==null && Handwork.Wood("slantedroofing-thatch-east-free")==null && Handwork.Wood("door-solid-pine")=="pine","not everything can be made");
         var (raw,first,little)=Handwork.Plan(new Dictionary<string,int> {["planks-oak-ud"]=4,["door-solid-oak"]=1},new Dictionary<string,int> {["log-placed-oak-ud"]=1});

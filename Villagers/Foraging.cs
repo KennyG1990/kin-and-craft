@@ -1,0 +1,225 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Vintagestory.API.Common;
+using Vintagestory.API.MathTools;
+
+namespace VillageSample
+{
+    // #318. How they find it and take it home.
+    internal sealed partial class Membership
+    {
+        const int Wide=HomeReach, Hop=16; // How far around the middle they look for it, and how far they go on from one place to the next, also when home is closer.
+
+        // For each block of the game what it is to them, and what it gives.
+        (Find Find,string Goods)[] gives;
+        internal (Find Find,string Goods) Gives(Block block)
+        {
+            if (gives==null)
+            {
+                var all=new (Find,string)[api.World.Blocks.Max(b=>b?.Id ?? 0)+1];
+                foreach (var b in api.World.Blocks)
+                    if (b?.Code is { Domain: "game" } code && Find.All.Any(f=>code.Path.StartsWith(f.Blocks,StringComparison.Ordinal)))
+                        foreach (var drop in b.Drops ?? Array.Empty<BlockDropItemStack>())
+                            if (drop.Tool is null or EnumTool.Knife && drop.ResolvedItemstack?.Collectible.Code is { Domain: "game" } what && Find.Of(code.Path,what.Path) is { } find) { all[b.Id]=(find,what.Path); break; }
+                gives=all;
+            }
+            return block.Id<gives.Length ? gives[block.Id] : default;
+        }
+
+        // What lies in the land around the middle of the village, by the height of each column. 0 where there is nothing of it.
+        sealed record Lying(Dictionary<string,int[,]> High)
+        {
+            internal int Count(string goods) => High.TryGetValue(goods,out var all) ? all.Cast<int>().Count(y=>y!=0) : 0;
+        }
+        Lying Look(Register v)
+        {
+            var map=api.World.BlockAccessor; var at=new BlockPos(v.Centre.Dimension); var high=new Dictionary<string,int[,]>();
+            for (int x=0;x<=2*Wide;x++) for (int z=0;z<=2*Wide;z++)
+            {
+                int y=map.GetRainMapHeightAt(v.Centre.X-Wide+x,v.Centre.Z-Wide+z);
+                for (int up=0;up<2;up++)
+                {
+                    if (Math.Abs(y+up-v.Centre.Y)>8 || Gives(map.GetBlock(at.Set(v.Centre.X-Wide+x,y+up,v.Centre.Z-Wide+z))) is not { Find: { } find } it) continue;
+                    if (!high.TryGetValue(it.Goods,out var there)) high[it.Goods]=there=new int[2*Wide+1,2*Wide+1];
+                    // Whoever digs stands beside the place above it.
+                    there[x,z]=find.Digs ? y+up+1 : y+up;
+                }
+            }
+            return new(high);
+        }
+
+        // Within one look around they ask many times where they can walk to, and the answer takes a while.
+        (Resident Who,long At,System.Func<Site,bool> Can) strides;
+        System.Func<Site,bool> Reach(Resident who,IPlayer owner,Site centre)
+        {
+            long now=api.World.ElapsedMilliseconds;
+            if (strides.Who!=who || now-strides.At is <0 or >500) strides=(who,now,who.Walkable(owner,centre));
+            return strides.Can;
+        }
+        // What somebody saw and could not get to. They do not look for a way there again and again.
+        const int InVain=180000;
+        readonly Dictionary<(string Who,string What),long> beyond=new();
+        bool Beyond(Resident who,string what) => beyond.GetValueOrDefault((who.Read("identity"),what))>api.World.ElapsedMilliseconds;
+        void Beyond(Resident who,string what,int until) => beyond[(who.Read("identity"),what)]=api.World.ElapsedMilliseconds+until;
+
+        // The closest place with enough of it that they can walk to, and not where somebody else is at work. From: where they
+        // go on from, and otherwise where they bring it.
+        (Site At,int Count)? Patch(Lying land,Register v,Resident who,IPlayer owner,string goods,Site from,Resident[] people,int within=int.MaxValue)
+        {
+            if (!land.High.TryGetValue(goods,out var all) || Find.For(goods) is not { } find) return null;
+            var (cx,cz)=(v.Centre.X,v.Centre.Z);
+            const int wide=Wide, side=2*wide+1, near=Resident.Swath;
+            var busy=people.Where(r=>r.OpenOrder?.Gathers==true).SelectMany(r=>new[] {r.OpenOrder.Places["patch"],r.Headed,Place(r.Pos.AsBlockPos)}).Where(p=>p!=null).ToArray();
+            var spots=new List<(Site At,int Count,double Cost)>();
+            for (int x=near;x<side-near;x++) for (int z=near;z<side-near;z++)
+            {
+                if (all[x,z]==0) continue;
+                double far=Math.Sqrt(Math.Pow(cx-wide+x-from.X,2)+Math.Pow(cz-wide+z-from.Z,2));
+                if (far>within) continue;
+                int count=0;
+                for (int i=-near;i<=near;i++) for (int j=-near;j<=near;j++) if (i*i+j*j<=near*near && all[x+i,z+j] is >0 and var y && Math.Abs(y-all[x,z])<=1) count++;
+                if (count<find.Least) continue;
+                var spot=new Site(cx-wide+x,all[x,z],cz-wide+z,v.Centre.Dimension);
+                if (busy.Any(b=>Math.Abs(b.X-spot.X)+Math.Abs(b.Z-spot.Z)<=2*near+1) || Shunned(spot.X,spot.Z)) continue;
+                spots.Add((spot,count,(far+12)/count));
+            }
+            if (spots.Count==0 || within==int.MaxValue && Beyond(who,goods)) return null;
+            var walkable=Reach(who,owner,v.Centre);
+            var spoken=find.Digs ? Spoken(v) : null;
+            foreach (var s in spots.OrderBy(s=>s.Cost).Take(400))
+                if (walkable(s.At) && who.MayTake(new BlockPos(s.At.X,s.At.Y,s.At.Z,s.At.Dimension),find,owner,spoken)) return (s.At,s.Count);
+            if (within==int.MaxValue) Beyond(who,goods,InVain);
+            return null;
+        }
+        // Somebody who has cleared one place goes on to the next one. Whoever comes too late for the first one looks everywhere.
+        internal Site Onward(Resident who,IPlayer owner,string goods,Site from,Site home=null) => Read() is { } v ?
+            Patch(Look(v),v,who,owner,goods,from,api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray(),home==null ? int.MaxValue : Math.Max(Hop,(int)Math.Sqrt(Math.Pow(home.X-from.X,2)+Math.Pow(home.Z-from.Z,2))))?.At : null;
+
+        internal HashSet<(int X,int Z)> Reserved() => Read() is { } v ? Spoken(v) : new();
+        // Where nobody digs: houses and the ground that they keep for more rooms, paths, and around the fire.
+        HashSet<(int X,int Z)> Spoken(Register v)
+        {
+            var all=Map.Standing.SelectMany(s=>s.Room.Shape.Floor).Select(c=>(c.X,c.Z)).ToHashSet();
+            foreach (var plan in (v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Room).Select(Standing)) all.UnionWith(plan.Space.Concat(plan.Yard).Select(c=>(c.X,c.Z)));
+            var near=all.SelectMany(c=>from i in Enumerable.Range(-2,5) from j in Enumerable.Range(-2,5) select (c.X+i,c.Z+j)).ToHashSet();
+            near.UnionWith(Paths.Keys);
+            const int fire=10;
+            for (int i=-fire;i<=fire;i++) for (int j=-fire;j<=fire;j++) near.Add((v.Centre.X+i,v.Centre.Z+j));
+            return near;
+        }
+
+        // What their trade needs and nobody here has. True when they went for it.
+        bool FromTheLand(Register v,Resident who,string duty,Workshop home,IPlayer owner)
+        {
+            if (home==null || who.FreePockets(duty)==0) return false;
+            Lying land=null; Resident[] people=null;
+            foreach (var (place,good,lack) in Errand.Missing(who.Needs(duty),Supplies(who.Needs(duty),home,owner)))
+            {
+                if (Find.For(good.Code) is not { } find || !Fits(ChestAt(home.Places[place],owner),good.Code)) continue;
+                people??=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray();
+                if (Patch(land??=Look(v),v,who,owner,good.Code,home.Places[place],people) is { } patch)
+                    return who.Gather(duty,owner,home.Places[place],patch.At,good.Code,Math.Max(lack,Math.Min(find.Trip,good.Count*Errand.Orders)));
+            }
+            return false;
+        }
+        static bool Fits(IInventory chest,string goods) => chest?.Any(s=>s.Empty || s.Itemstack.Collectible.Code.Path==goods && s.StackSize<s.Itemstack.Collectible.MaxStackSize)==true;
+
+        // Whoever has nothing else to do in a camp brings home what the land has. Each of them begins with something else.
+        bool LayUp(Register v,Resident who,string duty,IPlayer owner)
+        {
+            if (!Alone || who.FreePockets(duty)==0) return false;
+            var chests=new[] {Pile}.Where(h=>h!=null).Select(h=>(At:h,Chest:ChestAt(h,owner),Room:0)).Concat(Timbers(v,owner).Select(t=>(t.At,t.Chest,Room:4))).Where(c=>c.Chest!=null).ToArray();
+            if (chests.Length==0) return false;
+            var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray();
+            var land=Look(v);
+            uint taste=Convert.ToUInt32(who.Read("identity")[..8],16);
+            foreach (string goods in land.High.Keys.Where(g=>Find.For(g).Lays>0).OrderBy(g=>g,StringComparer.Ordinal).ToArray() is { Length: >0 } all ? all.Skip((int)(taste%all.Length)).Concat(all.Take((int)(taste%all.Length))) : Array.Empty<string>())
+            {
+                var find=Find.For(goods); string code="game:"+goods;
+                int lack=find.Lays-chests.Sum(c=>Resident.Contents(c.Chest).Where(s=>s.Code==code).Sum(s=>s.Count)+Bringing(people,c.At,x=>x==code));
+                if (lack<=0 || chests.FirstOrDefault(c=>c.Chest.Count(s=>s.Empty)>c.Room || c.Chest.Any(s=>!s.Empty && s.Itemstack.Collectible.Code.Path==goods && s.StackSize+find.Trip<=s.Itemstack.Collectible.MaxStackSize)) is not { Chest: { } } to) continue;
+                if (Patch(land,v,who,owner,goods,to.At,people) is { } patch) return who.Gather(duty,owner,to.At,patch.At,goods,Math.Min(lack,find.Trip));
+            }
+            return false;
+        }
+    }
+
+    public partial class Resident
+    {
+        internal const int Swath=3; // How far they reach around the place where they stand.
+        const int Hops=12; // Places that they go to one after the other before they walk home.
+        internal static bool MayBreak(IWorldAccessor world,BlockPos at,IPlayer owner) => MayHandle(world,at,owner) && world.Claims.TestAccess(owner,at,EnumBlockAccessFlags.BuildOrBreak)==EnumWorldAccessResponse.Granted;
+
+        // At: where it lies, or the place above it when they have to dig.
+        internal bool MayTake(BlockPos at,Find find,IPlayer owner,HashSet<(int X,int Z)> spoken)
+        {
+            if (!find.Digs) return MayBreak(World,at,owner);
+            var map=World.BlockAccessor;
+            if (spoken?.Contains((at.X,at.Z))==true || !MayBreak(World,at.DownCopy(),owner)) return false;
+            var around=(from x in new[] {0,-1,1} from z in new[] {0,-1,1} select at.AddCopy(x,0,z)).ToArray();
+            return Find.Shallow(around.Select(p=>map.GetBlock(p) is var b && (Empty(b) || OurVillage?.Gives(b).Find is { Digs: false })),
+                around.Select(p=>map.GetBlock(p.DownCopy(),BlockLayersAccess.Fluid).Id!=0 || map.GetBlock(p,BlockLayersAccess.Fluid).Id!=0));
+        }
+
+        internal bool Gather(string duty,IPlayer owner,Site chest,Site patch,string goods,int count)
+        {
+            StartAside(Society.Actions.GatherJob(duty,NewTicket()),owner,new() {["patch"]=Block(patch),["store"]=Block(chest)},new[] {new Parcel("game:"+goods,count,Find.Name(goods,NameOf(goods)))},null);
+            return true;
+        }
+        internal Site Headed => action?.Site is { } to && aside?.Places.ContainsKey("patch")==true ? Spot(to) : null; // Where they are on their way to.
+        static Find Gathered(SideJob b) => Find.For(b.Goods[0].Code["game:".Length..]) ?? Find.Straw;
+
+        // What is in their pack because of this job. A smith has the tools of their trade in there as well.
+        static IEnumerable<ItemSlot> Bag(SideJob b) => b.Pack.Where(s=>s.Empty || b.Job.Duty!="smith" || !Trade.All["smith"].Goods.Skip(3).Any(g=>"game:"+g.Code==SmithCode(s)));
+
+        // One piece after the other, the closest one first. True when there is nothing left to take, or enough.
+        bool Take(Execution a,SideJob b,IPlayer owner)
+        {
+            var map=World.BlockAccessor; var find=Gathered(b); string goods=b.Goods[0].Code["game:".Length..]; var bag=Bag(b).ToArray();
+            var service=OurVillage; var feet=Pos.AsBlockPos;
+            var spoken=find.Digs && service!=null ? b.Spoken??=service.Reserved() : null;
+            // Whoever is out for loose things takes along what else lies there. A boulder gives up to eight stones.
+            bool Loose(Find f) => f.Lays>0 && !f.Digs;
+            bool Fits(string code) => bag.Any(s=>s.Empty || SmithCode(s)=="game:"+code && s.StackSize+8<=s.Itemstack.Collectible.MaxStackSize);
+            string Lies(BlockPos p) => map.GetChunkAtBlockPos(p)!=null && service?.Gives(map.GetBlock(p)) is { Find: { } } it && (it.Goods==goods || Loose(find) && Loose(it.Find)) && Fits(it.Goods) ? it.Goods : null;
+            var next=(from x in Enumerable.Range(-Swath,2*Swath+1) from z in Enumerable.Range(-Swath,2*Swath+1) from y in new[] {0,-1,1} where x*x+z*z<=Swath*Swath
+                select a.Site.AddCopy(x,y,z)).Where(p=>Lies(find.Digs ? p.DownCopy() : p)!=null &&
+                    !(find.Digs && p.X==feet.X && p.Z==feet.Z) && MayTake(p,find,owner,spoken)).OrderBy(p=>Pos.SquareDistanceTo(p.X+.5,p.Y,p.Z+.5)).FirstOrDefault();
+            int has=bag.Where(s=>!s.Empty && SmithCode(s)=="game:"+goods).Sum(s=>s.StackSize); bool some=bag.Any(s=>!s.Empty);
+            if (next!=null && has<b.Goods[0].Count)
+            {
+                Pos.Yaw=(float)Math.Atan2(next.X+.5-Pos.X,next.Z+.5-Pos.Z);
+                var from=find.Digs ? next.DownCopy() : next;
+                string what=Lies(from);
+                // What a player gets for it.
+                var gives=map.GetBlock(from).Drops?.FirstOrDefault(d=>d.Tool is null or EnumTool.Knife && d.ResolvedItemstack?.Collectible.Code.Path==what)?.GetNextItemStack();
+                map.BreakBlock(from,null,0);
+                if (gives is not { StackSize: >0 }) return false;
+                var slot=new DummySlot(gives);
+                foreach (var to in bag.Where(s=>s.Empty || s.CanTakeFrom(slot)).OrderBy(s=>s.Empty).ToArray()) if (!slot.Empty) slot.TryPutInto(World,to,slot.StackSize);
+                foreach (var s in bag) s.MarkDirty();
+                Carrier().storeInv();
+                VerifyCook(slot.Empty,"My pack is full");
+                return false;
+            }
+            // Further on lies more of it.
+            if (has<b.Goods[0].Count && Fits(goods) && b.Hops<Hops && service?.Onward(this,owner,goods,Spot(a.Site),some ? Spot(b.Places["store"]) : null) is { } on && !Block(on).Equals(a.Site))
+            {
+                b.Hops++;
+                a.Site=Block(on); // For the simulation it is one and the same place, so that one stays as it is.
+                a.Gate=null;
+                a.Surveyed=false;
+                a.Crossings=0;
+                a.Face=null;
+                a.Returning=true;
+                a.Time=0;
+                return false;
+            }
+            VerifyCook(some,$"There is no {b.Goods[0].Name} there any more");
+            b.Goods=bag.Where(s=>!s.Empty).GroupBy(SmithCode).OrderByDescending(g=>g.Key=="game:"+goods)
+                .Select(g=>new Parcel(g.Key,g.Sum(s=>s.StackSize),Find.Name(g.Key["game:".Length..],NameOf(g.Key["game:".Length..])))).ToArray();
+            return true;
+        }
+    }
+}

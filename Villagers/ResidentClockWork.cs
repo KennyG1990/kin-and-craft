@@ -301,12 +301,14 @@ namespace VillageSample
                     if (p.Order==null)
                     {
                         Require(stage==job.First && p.Last!=job.Id,"Unexpected first stage or replay.");
-                        await c.cli.Call("defineProcedure",new {id=job.Procedure,version=1,
-                            operations=job.Operations.Select(o=>new {id=o.verb,input=o.verb,output=o.result,
-                                duration=1,tool=o.site,effects=new[]{new {needId="energy",delta=-2}}})});
+                        // #322. In version 1 every step took two, and whoever carries things was worn out by noon.
+                        await c.cli.Call("defineProcedure",new {id=job.Procedure,version=2,
+                            operations=job.Operations.Select(o=>Actions.Cost(o) is >0 and var cost ?
+                                (object)new {id=o.verb,input=o.verb,output=o.result,duration=1,tool=o.site,effects=new[]{new {needId="energy",delta=-cost}}} :
+                                new {id=o.verb,input=o.verb,output=o.result,duration=1,tool=o.site})});
                         // Four ticks a second. A kiln can keep them busy for an hour, and they end a failed order themselves.
                         var opened=await c.cli.Call("openOrder",new {orderId=job.Id,actorId=c.actor,subjectId="ticket/"+job.Id,
-                            quantity=1,condition=stage,procedureId=job.Procedure,version=1,final="deposit",destination=dest,
+                            quantity=1,condition=stage,procedureId=job.Procedure,version=2,final="deposit",destination=dest,
                             authority="agreement",source="server",deadline=c.tick+1000000,importance=20});
                         Require(opened.GetProperty("applied").GetBoolean(),"Previously settled order.");
                         p.Order=job.Id;
@@ -350,7 +352,7 @@ namespace VillageSample
                         Require(targetId==place && target.Name==rule.site &&
                             purpose==(delivery?"deliver":"operate") && (!delivery || target.Accepting) &&
                             w.GetProperty("orderId").GetString()==job.Id && w.GetProperty("subjectId").GetString()=="ticket/"+job.Id &&
-                            w.GetProperty("procedureId").GetString()==job.Procedure && w.GetProperty("version").GetInt32()==1 &&
+                            w.GetProperty("procedureId").GetString()==job.Procedure && w.GetProperty("version").GetInt32() is 1 or 2 &&
                             w.GetProperty("quantity").GetInt32()==1 && w.GetProperty("source").GetString()=="server" &&
                             w.GetProperty("input").GetString()==stage && w.GetProperty("output").GetString()==rule.result &&
                             (delivery || w.GetProperty("operation").GetString()==stage),"Unverified physical operation.");

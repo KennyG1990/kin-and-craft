@@ -24,11 +24,16 @@ static class WildsTests
         Look Dry(int x,int z) => Meadow(x,z) is { Water: true } ? new(100) : Meadow(x,z);
         check(Wilds.Middle(Dry,0,0,0)==null && Wilds.Middle(Dry,0,0,30)!=null,"without water only when there is nothing better");
         check(Wilds.Middle((x,z)=>new(100),0,0,30)==null && Wilds.Middle((x,z)=>new(100),0,0,50)!=null,"without trees only at the very end");
-        check(Wilds.Middle(Meadow,0,0,0,at=>at.Y!=100,out string why)==null && why=="no room for a house","nobody lives where no house can stand");
+        check(Wilds.Middle(Meadow,0,0,0,at=>at.Y==100 ? 0 : 5,out string why)==null && why=="no room for a house","nobody lives where no house can stand");
         int? Bumps(int x,int z) => 100+((x+z)%2==0 ? 1 : 0);
-        check(Wilds.Room((x,z)=>100,(x,z)=>3,(0,100,0)) && !Wilds.Room(Bumps,(x,z)=>3,(0,100,0)),"a house needs room, and more than they can level is too much");
-        check(Wilds.Room((x,z)=>x is >15 and <35 && z is >-12 and <12 ? 100+(x%9==0 ? 1 : 0) : x*x+z*z<100 ? 100 : null,(x,z)=>3,(0,100,0)),"a small field near the fire is enough");
-        check(!Wilds.Room((x,z)=>x*x+z*z<150 ? 100 : null,(x,z)=>3,(0,100,0)),"nobody builds on the fire and the beds");
+        check(Wilds.Room((x,z)=>100,(x,z)=>3,(0,100,0))==5 && Wilds.Room(Bumps,(x,z)=>3,(0,100,0))==0,"a house needs room, and more than they can level is too much");
+        check(Wilds.Room((x,z)=>x is >15 and <35 && z is >-12 and <12 ? 100+(x%9==0 ? 1 : 0) : x*x+z*z<100 ? 100 : null,(x,z)=>3,(0,100,0))>0,"a small field near the fire is enough for one");
+        check(Wilds.Room((x,z)=>x*x+z*z<150 ? 100 : null,(x,z)=>3,(0,100,0))==0,"nobody builds on the fire and the beds");
+        // #321.
+        int? Ledge(int x,int z) => x*x+z*z<100 || x is >15 and <35 && z is >-12 and <12 ? 100 : null;
+        int ledge=Wilds.Room(Ledge,(x,z)=>3,(0,100,0));
+        check(ledge is >0 and <5 && Wilds.Middle(Meadow,0,0,0,_=>ledge,out why)==null && why==$"room for only {ledge} of 5 houses" && Wilds.Middle(Meadow,0,0,Wilds.Most-1,_=>1,out _)!=null,"a ledge for one or two houses is no place for a village, as long as there may be a better one");
+        check(Wilds.Houses(0)==5 && Wilds.Houses(Wilds.Most/2)==4 && Wilds.Houses(Wilds.Most-1)==1,"where the land is steep everywhere they make do with less in the end");
         // Two halves, and only one of them is level.
         check(Wilds.Middle((x,z)=>Meadow(x,z) is { Ground: not null } l && x<0 ? l with {Ground=100-2*x} : Meadow(x,z),0,0,30) is { X: >=0 },"the camp stands on the level side");
 

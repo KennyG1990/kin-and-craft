@@ -24,7 +24,7 @@ namespace VillageSample
                 if (v?.Active(id,Hour)?.Terms is not { } terms || terms.Duty!=duty || !Current(who) ||
                     Rights(v) is not { } owner || who.Pos.Dimension!=v.Centre.Dimension) return;
                 var house=duty=="builder" ? v.Buildings?.FirstOrDefault(b=>!b.Done && !b.Room && b.Person==id) : null;
-                if (duty=="builder" ? house==null : !terms.Stays && who.Asked==0) return;
+                if (duty=="builder" ? house==null && !Alone : !terms.Stays && who.Asked==0) return;
                 // #302. While a camp gathers for a house, nobody takes a break between two jobs.
                 bool rising=Rising(v)!=null || Saving(v,owner);
                 if (!who.MayWork(duty,house!=null || who.Asked>0,rising)) return;
@@ -38,6 +38,8 @@ namespace VillageSample
                     if (Provide(v,who,duty,home,owner)) { who.Write("lacking",""); return; } // What their own trade has no place for does not matter now.
                     if (rising && house==null && duty!="arborist" && who.OnBreak) return; // From their own trade they do.
                     if (home==null && house==null && Furnish(v,who,duty,owner)) return;
+                    // #318. Whoever has no place for their own trade yet, or nothing to do there, brings home what the land has.
+                    if (house==null && (home==null || duty=="builder")) { if (LayUp(v,who,duty,owner) || duty=="builder") return; }
                     if (house!=null)
                     {
                         if (!StillToBuild(who,house,home,owner)) return;
@@ -48,13 +50,13 @@ namespace VillageSample
                         // Somebody has the chest open. It may be full.
                         if (Looking(home)) return;
                         int wanted=StockLevel.Wanted(v.Wanted,Usual,duty), there=InStore(trade,home,owner);
-                        if (duty=="arborist" && Saving(v,owner)) wanted=Math.Max(wanted,Timber); // #317
-                        if (wanted==0) return; // They only work when the player asks.
+                        if (duty=="arborist" && rising) wanted=Math.Max(wanted,Timber); // #317
+                        if (wanted==0) { LayUp(v,who,duty,owner); return; } // They only work when the player asks.
                         // As much as the village wants. If somebody is waiting for something, they make some more.
                         var awaited=duty=="arborist" || there>=wanted ? Awaited(v,trade,home,owner) : new();
                         if (awaited.Contains("firewood")) logs=who.ToSplit(home,owner,out stuck);
                         plenty=logs==null && there>=wanted && (awaited.Count==0 || there>=StockLevel.Spare*wanted);
-                        if (plenty && stuck==null) return;
+                        if (plenty && stuck==null) { LayUp(v,who,duty,owner); return; }
                     }
                     if (logs!=null || plenty) goods=~goods;
                     var errand=house==null && logs==null && !plenty ? ErrandFor(v,who,duty,home,owner,ways=>
@@ -63,7 +65,7 @@ namespace VillageSample
                         return !who.Tried(goods); // Looking for a way costs a lot more than all of this.
                     }) : null;
                     // Nothing changed since the last time it did not work, so it will not work now.
-                    if (who.Tried(goods)) return;
+                    if (who.Tried(goods)) { if (house==null) LayUp(v,who,duty,owner); return; }
                     if (plenty) throw new InvalidOperationException(stuck);
                     if (who.GaveUp(duty) is { } reason)
                     {
@@ -77,6 +79,7 @@ namespace VillageSample
                         who.Fetched=(who.Read(duty+"Order"),goods);
                         return;
                     }
+                    if (house==null && FromTheLand(v,who,duty,home,owner)) { who.Write("lacking",""); return; } // #318
                     var waiting=chosenHouse; // For somebody else.
                     chosenHouse=null;
                     IReadOnlyDictionary<string,Site> places;
@@ -174,7 +177,7 @@ namespace VillageSample
                 if (stores.RemoveAll(s=>s.At==way.From)==0) break;
             }
             if (ways.Count==0 || worth?.Invoke(ways)==false) return null;
-            var walkable=who.Walkable(owner,v.Centre);
+            var walkable=Reach(who,owner,v.Centre);
             return ways.FirstOrDefault(w=>walkable(w.From) && walkable(w.To));
         }
 
@@ -256,7 +259,7 @@ namespace VillageSample
 
     public partial class Resident
     {
-        const int Again=15000, Later=300000, Blind=60000;
+        const int Again=15000, Next=2000, Later=300000, Blind=60000;
         const double Break=1, Quiet=2; // Hours between two orders of their own, and before they go to bed.
         long nextLook;
         readonly Dictionary<long,long> failed=new(); // What did not work, and until when they leave it alone.
@@ -280,9 +283,11 @@ namespace VillageSample
         internal bool MayWork(string duty,bool ordered,bool urgent=false)
         {
             if (World.ElapsedMilliseconds<nextLook || InTalk && !ordered) return false;
-            nextLook=World.ElapsedMilliseconds+Again;
+            // Whoever still has something to do looks again right after it, and does not stand around first.
+            bool busy=MountedOn!=null || CannotStart(duty)!=null;
+            nextLook=World.ElapsedMilliseconds+(busy ? Next : Again);
             double hour=World.Calendar.TotalHours, day=World.Calendar.HoursPerDay;
-            if (MountedOn!=null || CannotStart(duty)!=null || Tired(duty) || Attributes.HasAttribute(Key+"slept") || Rest.Night(hour,day,out _)>=0) return false;
+            if (busy || Tired(duty) || Attributes.HasAttribute(Key+"slept") || Rest.Night(hour,day,out _)>=0) return false;
             return ordered || Rest.Night(hour+Quiet,day,out _)<0 && (urgent || !OnBreak);
         }
 

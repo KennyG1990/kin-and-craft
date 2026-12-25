@@ -205,9 +205,10 @@ static class TradePlacesTests
 
     static void Every(Action<bool,string> check)
     {
-        Site home=new(40,70,-300,0), main=new(44,70,-296,0), other=main with {X=main.X+60};
+        Site home=new(40,70,-300,0), main=new(44,70,-296,0);
         foreach (var (duty,trade) in Trade.All.Where(t=>t.Value.Stores))
         {
+            var other=main with {X=main.X+trade.Reach+12};
             (Found Found,string Problem) Look(IEnumerable<Part> parts,Chosen chosen=null,Trade with=null) =>
                 TradePlaces.Find(home,with ?? trade,parts,Where,chosen);
             var shop=Place(trade,main);

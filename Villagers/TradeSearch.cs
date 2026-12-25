@@ -97,7 +97,7 @@ namespace VillageSample
 
             var seen=SettlementScan.Stations(api,centre).Select(s=>(At:Spot(s.At),s.Entity,Kind:StationKind(s.Entity)))
                 .Where(s=>s.Kind=="chest" || s.Kind==trade.Kind || trade.Stations.Any(t=>t.Kind==s.Kind))
-                .Where(s=>trade.Kind=="site" || s.At!=village?.Trunk).ToArray(); // #277. What a camp brought along for its house is for the builder.
+                .Where(s=>s.At!=village?.Pile && (trade.Kind=="site" || s.At!=village?.Trunk)).ToArray(); // #277. What a camp brought along for its house is for the builder.
             var parts=trade.Kind switch
             {
                 "tree" => Best(Trunks(floor.Keys),24,Walk).Select(p=>(At:p,Logs:TrunkSize(p)))

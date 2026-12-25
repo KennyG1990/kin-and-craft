@@ -37,6 +37,7 @@
     <Compile Include="../Villagers/SmithShop.cs" />
     <Compile Include="../Villagers/StockLevel.cs" />
     <Compile Include="../Villagers/Errands.cs" />
+    <Compile Include="../Villagers/Finds.cs" />
     <Compile Include="../Villagers/Furnishing.cs" />
     <Compile Include="../Villagers/SideOrders.cs" />
     <Compile Include="../Villagers/TradePlaces.cs" />

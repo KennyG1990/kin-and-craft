@@ -79,8 +79,8 @@ namespace VillageSample
 
     internal sealed partial class Membership
     {
-        const int Every=2000, Quiet=120000; // ms between two looks, and without anything before the next alarm is news.
-        const int Soon=500; // While something dangerous is about. A wolf runs ten blocks in two seconds.
+        const int Every=2000, Quiet=120000; // ms that count as one look for how long they are afraid, and without anything before the next alarm is news.
+        const int Looks=1000, Soon=500; // ms between two looks, and while something dangerous is about. A wolf runs ten blocks in two seconds.
         long lookedOut, alarmed=long.MinValue/2; bool about;
         // Where each of them is, and since when. Something that stays in one place for a minute is penned in, in a pit or behind a
         // wall. People go on with their work then, and only keep away from it a little.
@@ -92,10 +92,23 @@ namespace VillageSample
             return now-one.Since>Resting;
         }
 
+        // #324. What somebody ran from. For some minutes nobody goes near it for stones or wood, wherever it walks. Once it is dead or
+        // far away the place is as good as before.
+        const int Shuns=300000;
+        readonly Dictionary<long,(Entity Who,long Until)> scares=new();
+        internal void Scare(Entity by)
+        {
+            long now=api.World.ElapsedMilliseconds;
+            foreach (long old in scares.Where(s=>s.Value.Until<now || !s.Value.Who.Alive).Select(s=>s.Key).ToArray()) scares.Remove(old);
+            scares[by.EntityId]=(by,now+Shuns);
+        }
+        internal bool Shunned(double x,double z) => scares.Count>0 && scares.Values.Any(s=>s.Until>api.World.ElapsedMilliseconds && s.Who.Alive &&
+            Math.Pow(s.Who.Pos.X-x,2)+Math.Pow(s.Who.Pos.Z-z,2)<Danger.Calm*Danger.Calm && api.World.GetEntityById(s.Who.EntityId)!=null);
+
         internal void WatchDanger()
         {
             long now=api.World.ElapsedMilliseconds;
-            if (now-lookedOut<(about ? Soon : Every)) return;
+            if (now-lookedOut<(about ? Soon : Looks)) return;
             lookedOut=now;
             about=false;
             var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r.Alive && r.State==EnumEntityState.Active && Ours(r)).ToArray();
@@ -209,7 +222,7 @@ namespace VillageSample
             if (hurt && damage>0 && Alive && source.Type!=EnumDamageType.Heal && Api is ICoreServerAPI && InVillageWorld() && (source.GetCauseEntity() ?? source.SourceEntity) is { } by && by!=this)
             {
                 if (ReferenceEquals(by,foe)) taken+=damage;
-                if (Guards && Undaunted && Danger.Of(by) && (Fights || Watch.Dares(Health(by),1))) Engage(by);
+                if (Guards && Undaunted && Danger.Of(by) && (Fights || Watch.Dares(Health(by),OurVillage?.Near(by) ?? 1))) Engage(by);
                 else Fear(by,10000);
             }
             return hurt;
@@ -220,7 +233,7 @@ namespace VillageSample
         {
             get
             {
-                if (!Alive || !Afraid || HasDelivery || Assigned && OpenOrder==null || dayToken!=null || Read("dayAction") is not ("" or "rest")) return false;
+                if (!Alive || !Afraid || climb!=null || HasDelivery || Assigned && OpenOrder==null || dayToken!=null || Read("dayAction") is not ("" or "rest")) return false;
                 return flight || action?.Gate is not { Crossing: true } && ambientRoute?.Gate is not { Crossing: true };
             }
         }
@@ -242,6 +255,7 @@ namespace VillageSample
             if (!flight)
             {
                 fled=(Pos.XYZ,World.ElapsedMilliseconds);
+                if (threat!=null && chaser!=null) authority.Scare(chaser);
                 if (action!=null) { stopReason??=threat==null ? "I went inside because of the storm" : "I ran from "+what; ran=true; SuspendAction(); return true; }
                 GetUp();
                 StopAmbient();
@@ -338,13 +352,16 @@ namespace VillageSample
             bool within=authority.Within(me); // Newcomers begin their way outside.
             BlockPos best=null;
             double most=Pos.DistanceTo(threat)+3;
+            // #342. Where they can walk to, and not down into a hole. When they are caught anywhere, every place is as good.
+            var near=authority.ResolveOwner() is { } owner ? Look(owner,me,new[] {me},2500).Ways.Everywhere() : null;
+            if (near?.Count<60) near=null;
             for (int turn=0;turn<16;turn++)
                 foreach (int far in new[] {18,12,7})
                 {
                     double way=turn*Math.PI/8;
                     var at=me.AddCopy((int)Math.Round(Math.Cos(way)*far),0,(int)Math.Round(Math.Sin(way)*far));
                     if (Math.Sqrt(at.DistanceSqTo(threat.X,threat.Y,threat.Z)) is var off && off<=most || Past(Pos.XYZ,at.ToVec3d().Add(.5,0,.5)) || within && !authority.Within(at)) continue;
-                    var spot=Enumerable.Range(0,5).SelectMany(n=>new[] {at.UpCopy(n),at.DownCopy(n)}).FirstOrDefault(Footing);
+                    var spot=Enumerable.Range(0,5).SelectMany(n=>new[] {at.UpCopy(n),at.DownCopy(n)}).FirstOrDefault(p=>Footing(p) && near?.ContainsKey(At(p))!=false);
                     if (spot!=null && !vain.Contains(spot)) (best,most)=(spot,off);
                 }
             return best;

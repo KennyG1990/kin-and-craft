@@ -88,6 +88,16 @@ namespace VillageSample
             };
         }
 
+        // #342. Below the surface of the land, and rock or earth above it that nobody put there. That is no shelter to walk to.
+        static bool Cave(IBlockAccessor access, BlockPos p)
+        {
+            if (p.Y >= access.GetTerrainMapheightAt(p)) return false;
+            for (int up = 2; up <= 24; up++)
+                if (access.GetBlock(p.UpCopy(up)) is { Id: > 0 } block && !block.RainPermeable)
+                    return block.Code.Domain == "game" && block.FirstCodePart() is "rock" or "crackedrock" or "ore" or "soil" or "forestfloor" or "regolith" or "gravel" or "sand" or "muddygravel" or "rawclay" or "peat" or "stalagsection" or "stalactite" or "saltpeterdeposit" or "looseores";
+            return false;
+        }
+
         static bool HasRoofCover(IBlockAccessor access, int x, int y, int z, int dim)
         {
             int rainY = access.GetRainMapHeightAt(x, z);
@@ -188,7 +198,7 @@ namespace VillageSample
                             continue;
                         if (!access.GetBlock(p.DownCopy()).SideSolid[BlockFacing.UP.Index])
                             continue;
-                        if (!IsEnclosedShelter(access, wx, y, wz, centre.Dimension))
+                        if (!IsEnclosedShelter(access, wx, y, wz, centre.Dimension) || Cave(access, p))
                             continue;
                         if (owner != null && world.Claims.TestAccess(owner, p, EnumBlockAccessFlags.Use) != EnumWorldAccessResponse.Granted)
                             continue;

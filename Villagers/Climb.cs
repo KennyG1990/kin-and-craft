@@ -11,13 +11,14 @@ namespace VillageSample
         static readonly (int X,int Y,int Z)[] moves={(1,0,0),(-1,0,0),(0,0,1),(0,0,-1),(0,1,0),(0,-1,0)};
 
         // From the start up to and including the first cell that is out, or null.
-        internal static IReadOnlyList<Cell> Find(Cell start,System.Func<Cell,bool> fits,System.Func<Cell,bool> holds,System.Func<Cell,bool> stands,System.Func<Cell,bool> outside)
+        internal static IReadOnlyList<Cell> Find(Cell start,System.Func<Cell,bool> fits,System.Func<Cell,bool> holds,System.Func<Cell,bool> stands,System.Func<Cell,bool> outside,
+            int wide=Wide,int high=High,int most=Most)
         {
             var from=new Dictionary<Cell,Cell> { [start]=start };
             var queue=new PriorityQueue<Cell,(int,int)>();
             var cost=new Dictionary<Cell,int> { [start]=0 };
             queue.Enqueue(start,(0,0));
-            for (int n=0;n<Most && queue.TryDequeue(out var c,out var rank);n++)
+            for (int n=0;n<most && queue.TryDequeue(out var c,out var rank);n++)
             {
                 if (rank.Item1>cost[c]) continue;
                 if (c!=start && stands(c) && outside(c))
@@ -30,7 +31,7 @@ namespace VillageSample
                 foreach (var (x,y,z) in moves)
                 {
                     var next=new Cell(c.X+x,c.Y+y,c.Z+z);
-                    if (Math.Abs(next.X-start.X)>Wide || Math.Abs(next.Z-start.Z)>Wide || Math.Abs(next.Y-start.Y)>High || !fits(next)) continue;
+                    if (Math.Abs(next.X-start.X)>wide || Math.Abs(next.Z-start.Z)>wide || Math.Abs(next.Y-start.Y)>high || !fits(next)) continue;
                     // Nobody floats: on something, beside something, or one step over an edge.
                     if (!(y>0 ? holds(c) || holds(next) : stands(next) || holds(next) || y==0 && stands(c))) continue;
                     int far=cost[c]+(y==0 ? 1 : 2);

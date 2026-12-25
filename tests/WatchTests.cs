@@ -26,7 +26,7 @@ static class WatchTests
         var round=Watch.Round(middle,things);
         check(round.Any(p=>p.X>=124) && round.Any(p=>p.Z<=-83) && round.Min(p=>p.X)>=80,"it goes around the houses, and as far out as they stand");
         check(Watch.Round(middle,new[] {(400,-50)}).All(p=>Off(p)<=43),"nobody leaves the village for it");
-        check(Watch.Through(8) is >2.9f and <3 && Watch.Through(.5f)==0 && Watch.Sees<Watch.Leaves,"leather helps, and they do not follow for ever");
+        check(Watch.Through(8) is >2.9f and <3 && Watch.Through(.5f)==0 && Watch.Sees<Watch.Leaves && Watch.Close<Watch.Sees,"leather helps, and they do not follow for ever");
         // The first fight of a guard: the wolf had less than one left, and they turned round and died.
         check(Watch.Wins(5.6,.6,14.4,14.4) && !Watch.Wins(5.6,20,14,14.4) && !Watch.Wins(5,5,0,15),"whoever is winning goes on, also when it hurts");
     }
