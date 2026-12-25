@@ -44,6 +44,13 @@ internal static class AgreementTests
             check(asked.Answer=="endorse",$"asked for the {turn}. time to live here: {asked.Answer}");
             check(await Society.ResidentClock.Confirm(asked)==80-8*turn,"moving in costs the same every time");
         }
+        // #392. Everybody in a world has the same clock, and it goes on while others work. Who is asked still joins.
+        var asks = await (again with { Person=Key(), Ticket=Key() }).Consider("mill",80);
+        for (int other=0;other<3;other++)
+            await Society.ResidentClock.Confirm(await (again with { Person=Key(), Ticket=Key() }).Consider("mill",80));
+        int kept;
+        try { kept=await Society.ResidentClock.Confirm(asks); } catch (InvalidDataException e) { Console.WriteLine(e.Message); kept=-1; }
+        check(kept==72,$"somebody agrees, three others move in, and then the first one does: {kept}");
         // #183. Someone who stays.
         const double years = 24*9*12*40;
         var staying = await (t with { Person=Key(), Ticket=Key(), Ends=Proposal.Never }).Consider("mill",80);
