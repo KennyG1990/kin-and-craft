@@ -156,6 +156,31 @@ namespace VillageSample.Library
 
         // How long somebody thinks who knows nothing yet about rooms side by side, as after each start of the game. Every villager
         // builds a house in their head until one works. That takes nearly all the time, so it is what counts.
+        // #440. A camp is founded where a house of 8 x 13 has room. So whoever finds no place for the houses that they like has to think of
+        // one about that small, whatever their taste is. Three people need a longer one. When that has no place either they ask for one for two.
+        internal static void Small(Shared shared,IReadOnlyDictionary<string,Module> modules,Style[] styles,Action<bool,string,IEnumerable<string>> say,ParallelOptions four)
+        {
+            static int Most(int people) => people<3 ? 8*13 : 7*19;
+            var jobs=(from s in styles from people in new[] {1,2,3} from n in Enumerable.Range(0,10) select (s,people,taste:n*97+n)).ToArray();
+            var pairs=styles.ToDictionary(s=>s,_=>new System.Collections.Concurrent.ConcurrentDictionary<string,bool>());
+            var seen=new System.Collections.Concurrent.ConcurrentBag<(int People,int Usual,int Small,string What)>(); int most=0;
+            Parallel.ForEach(jobs,four,j=>
+            {
+                int built=0;
+                bool Can(Plan plan) { built++; return Builder.Can(plan); }
+                var mind=new Architect(shared,modules,j.s,j.s.Land ? Handwork.Can : Material.Known,j.taste,Can,pairs[j.s],Builder.Adds);
+                int Area(Idea i) => i.Plan.Wide*i.Plan.Deep;
+                int usual=mind.Lasting(Wish.Home(j.people,j.s.Land),j.s.Land).Take(4).Min(Area);
+                mind.Tight=true; mind.Under=usual; built=0;
+                var small=mind.Think(Wish.Home(j.people,j.s.Land)).Take(8).MinBy(Area);
+                lock (seen) most=Math.Max(most,built);
+                seen.Add((j.people,usual,small==null ? usual : Area(small),$"{j.people} people, taste {j.taste}, {j.s.Name}: {small?.Plan.Wide} x {small?.Plan.Deep}, and {usual} blocks when there is room"));
+            });
+            say(most<=60,$"they build {most} of them in their head at most",Array.Empty<string>());
+            foreach (var g in seen.GroupBy(s=>s.People).OrderBy(g=>g.Key))
+                say(g.All(s=>s.Small<=Most(g.Key)),$"on narrow land {g.Count()} houses for {g.Key} take {g.Min(s=>s.Small)} to {g.Max(s=>s.Small)} blocks of ground. Where there is room it is {g.Min(s=>s.Usual)} to {g.Max(s=>s.Usual)}",g.Where(s=>s.Small>Most(g.Key)).Select(s=>s.What));
+        }
+
         internal static void Time(Shared shared,IReadOnlyDictionary<string,Module> modules,Style[] styles,Action<bool,string,IEnumerable<string>> say,int count,ParallelOptions four)
         {
             var times=new ConcurrentBag<(double S,int Built,double In,string What)>();
@@ -177,12 +202,21 @@ namespace VillageSample.Library
         internal static void Crews(Shared shared,IReadOnlyDictionary<string,Module> modules,Style[] styles,Action<bool,string,IEnumerable<string>> say,int seeds,ParallelOptions four)
         {
             var jobs=(from s in styles where s.Land from people in new[] {1,2,3,4} from taste in new[] {0,1,2} select (s,people,taste)).ToArray();
-            var plans=new ConcurrentBag<(string Name,Plan Plan)>();
+            var plans=new ConcurrentBag<(string Name,Plan Plan,Plan Old)>();
             Parallel.ForEach(jobs,four,j=>
             {
-                if (new Architect(shared,modules,j.s,Handwork.Can,j.taste,Builder.Can,new()).Think(Wish.Home(j.people)).FirstOrDefault() is { } idea) plans.Add(($"{j.people} people, taste {j.taste}, {j.s.Name}",idea.Plan));
+                var mind=new Architect(shared,modules,j.s,Handwork.Can,j.taste,Builder.Can,new());
+                if (mind.Think(Wish.Home(j.people)).FirstOrDefault() is not { } idea) return;
+                string name=$"{j.people} people, taste {j.taste}, {j.s.Name}";
+                plans.Add((name,idea.Plan,null));
+                // #434. And a room for two more, onto the house that stands.
+                if (mind.Grow(idea,Wish.Bedroom(2,j.s.Land)).FirstOrDefault(i=>Builder.Adds(i.Plan,idea.Plan)) is { } more) plans.Add((name,more.Plan.Onto(0,idea.Plan).Over(idea.Plan),idea.Plan));
             });
-            var homes=plans.OrderBy(p=>p.Name,StringComparer.Ordinal).ToArray();
+            foreach (bool room in new[] {false,true})
+                Crews(plans.Where(p=>p.Old!=null==room).OrderBy(p=>p.Name,StringComparer.Ordinal).ToArray(),room ? "rooms are added to a house" : "houses are built",say,seeds,four);
+        }
+        static void Crews((string Name,Plan Plan,Plan Old)[] homes,string what,Action<bool,string,IEnumerable<string>> say,int seeds,ParallelOptions four)
+        {
             double alone=0;
             foreach (var (people,sleeper) in new[] {(1,false),(2,false),(3,false),(1,true),(2,true)})
             {
@@ -190,10 +224,10 @@ namespace VillageSample.Library
                 Parallel.For(0,homes.Length*seeds,four,n=>
                 {
                     var home=homes[n/seeds];
-                    if (Crew.Work(home.Plan,people,n%seeds,out double minutes,sleeper) is { } problem) bad.Add($"{home.Name}, {n%seeds}: {problem}"); else took.Add(minutes);
+                    if (Crew.Work(home.Plan,people,n%seeds,out double minutes,sleeper,home.Old) is { } problem) bad.Add($"{home.Name}, {n%seeds}: {problem}"); else took.Add(minutes);
                 });
                 double middle=took.IsEmpty ? 0 : took.Average(); if (people==1 && !sleeper) alone=middle;
-                say(bad.IsEmpty,$"{homes.Length} houses are built by {people} {(people==1 ? "person" : "people together")}{(sleeper ? " while another one sleeps beside it" : "")}, {seeds} times each, in {middle:0.0} minutes. That is {100*middle/Math.Max(.01,alone):0} %",bad.OrderBy(b=>b));
+                say(bad.IsEmpty && homes.Length>0,$"{homes.Length} {what} by {people} {(people==1 ? "person" : "people together")}{(sleeper ? " while another one sleeps beside it" : "")}, {seeds} times each, in {middle:0.0} minutes. That is {100*middle/Math.Max(.01,alone):0} %",bad.OrderBy(b=>b));
             }
         }
 

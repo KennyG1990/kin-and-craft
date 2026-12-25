@@ -62,6 +62,10 @@ namespace VillageSample
             return kind!=role ? For(role,made,style,wood,thatch) : null;
         }
 
+        // #437. How much dry grass one of so many people goes for. Nobody walks far for a handful, or carries more than two stacks.
+        internal const int Sheaf=128, Handful=48;
+        internal static int Share(int needed,int hands) => Math.Clamp((needed+hands-1)/Math.Max(1,hands),Handful,Sheaf);
+
         internal sealed record Step(Work Work,int Times); // Times: how often it can be made with what is there.
         const int Worth=4; // Nobody walks to the chest for less, as long as there is something else to do.
 

@@ -133,7 +133,6 @@ namespace VillageSample
         // missing they make some, of dry grass and sticks that lie in one of their chests. True when somebody began with that.
         bool Torches(Register v,Resident who,string duty,IPlayer owner,Site tools,Pit pit,int front,Resident[] people)
         {
-            if (people.Any(r=>r.OpenOrder?.Makes==Handwork.Torch)) return false;
             int dark=Enumerable.Range(0,front+2).Count(n=>Shaft.Lit(n) && !Resident.Shines(At(pit.Way.Lamp(n),pit.Mouth.Dimension)));
             if (dark==0 || ChestAt(tools,owner) is not { } chest || chest.Any(s=>!s.Empty && Resident.Lights(s)) || !chest.Any(s=>s.Empty)) return false;
             var work=Handwork.Of(Handwork.Torch);
@@ -145,7 +144,7 @@ namespace VillageSample
         // Nobody else has anything for them to do. True when somebody went to dig.
         bool Dig(Register v,Resident who,string duty,IPlayer owner,Resident[] people)
         {
-            if (Pile is not { } pile || who.Spare(duty)<5 || people.Any(r=>r.OpenOrder?.Mines==true)) return false;
+            if (Pile is not { } pile || who.Spare(duty)<5 || people.Any(r=>r.OpenOrder is { Mines: true } or { Makes: Handwork.Torch })) return false; // Who makes torches is done in a moment, and nobody goes down in the dark.
             if (ToolChest(v,"pickaxe",owner) is not { } tools || ChestAt(pile,owner) is not { } chest || chest.Count(s=>s.Empty)<3) return false;
             int Lies(string kind) => Piles.Select(p=>ChestAt(p,owner)).Where(c=>c!=null).SelectMany(c=>Resident.Contents(c)).Where(s=>s.Code?.StartsWith(kind,StringComparison.Ordinal)==true).Sum(s=>s.Count);
             bool ore=Mines.Ore.Length>0 && Lies("game:nugget-")+Lies("game:ore-")<Ores*Plenty;

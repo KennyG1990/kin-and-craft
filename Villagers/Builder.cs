@@ -27,6 +27,7 @@ namespace VillageSample
             internal bool Tired, Raised, Clearing, Resumed; // Resumed: after a break nobody knows how much of this load stands already.
             // Raised: something that a house cannot do without came with this load. Clearing: nothing is left to build.
             internal int Taken; // Blocks to stand on that they took away.
+            internal readonly HashSet<Cell> Vain=new(); // The parts that they found no way to since then.
             internal (int Put,int Times) Turned; // #349. How often somebody closed their way since they last put something in.
             internal Cell? Over; // #373. The part that they do not wait for any more, because somebody stands there.
             internal string Trade; // #202. They furnish a room for this trade of theirs. Null when a builder builds.
@@ -404,7 +405,10 @@ namespace VillageSample
                 {
                     // Somebody may stand there. Another piece can come first then.
                     var free=usable.Where(p=>!Taken(p,this)).ToArray();
-                    b.Move=blocked ? null : (crew.Length>0 ? work.Next(At(Pos.AsBlockPos),free.Take(1),b.Exit.Value) : null) ?? work.Next(At(Pos.AsBlockPos),free,b.Exit.Value);
+                    // #456. Where they found no way a moment ago they do not go again, as long as there is something else.
+                    var open=b.Vain.Count==0 ? free : free.Where(p=>!b.Vain.Contains(p.At)).ToArray();
+                    b.Move=blocked ? null : (crew.Length>0 ? work.Next(At(Pos.AsBlockPos),open.Take(1),b.Exit.Value) : null) ?? work.Next(At(Pos.AsBlockPos),open,b.Exit.Value) ??
+                        (lead && open.Length<free.Length ? work.Next(At(Pos.AsBlockPos),free,b.Exit.Value) : null);
                     if (b.Move==null && !lead)
                     {
                         if (Lingers(b,missing,Has)) { Write("activity",Others); return false; }
@@ -417,7 +421,7 @@ namespace VillageSample
                         if (b.Since is >=4 and <4.5f) World.Logger.VerboseDebug("Village: {0} waits. {1}. {2} parts can come now, {3} of them are free.",GetName(),NoRoom(house,plan,usable),usable.Length,free.Length);
                         Write("activity",crew.Length>0 && free.Length>0 ? Others : "Waiting for room to build");
                         AskForRoom(usable.Where(p=>!free.Contains(p)).Take(1).SelectMany(p=>p.Takes()).Select(At));
-                        VerifyCook(b.Since<30,blocked ? $"{new ItemStack(World.BlockAccessor.GetBlock(At(up[0].At))).GetName()} at {Membership.DisplayLocation(World,At(up[0].At))} is where I have to stand to get on with the {plan.Name}" :
+                        VerifyCook(b.Since<(claimed.Length>0 ? 90 : 30),blocked ? $"{new ItemStack(World.BlockAccessor.GetBlock(At(up[0].At))).GetName()} at {Membership.DisplayLocation(World,At(up[0].At))} is where I have to stand to get on with the {plan.Name}" :
                             NoRoom(house,plan,usable));
                         return false;
                     }
@@ -439,8 +443,8 @@ namespace VillageSample
             {
                 VerifyCook(b.Since<60+a.Length,$"I cannot get to the next part of the {plan.Name}");
                 // #349. Somebody else has closed the way there. They look for another part.
-                if (b.Turned.Put!=b.Put) b.Turned=(b.Put,0);
-                if (a.Replans>1 && path==null && b.Trade==null && b.Turned.Times<5 && Crew(house.Id).Length>0) { b.Turned.Times++; b.Move=null; return false; }
+                if (b.Turned.Put!=b.Put) { b.Turned=(b.Put,0); b.Vain.Clear(); }
+                if (a.Replans>1 && path==null && b.Trade==null && b.Turned.Times<5 && Crew(house.Id).Length>0) { World.Logger.VerboseDebug("Village: {0} at {1} turns round. No way to {2} for {3} at {4}. {5} times.",GetName(),Pos.XYZ,move.From,move.What?.Kind,move.What?.At,b.Turned.Times); b.Turned.Times++; if (move.What!=null) b.Vain.Add(move.What.At); b.Move=null; return false; }
                 Write("activity",Doing(b,plan,move.What));
                 if (!PassageStep(a,owner,dt)) Approach(a.Site,dt,At(move.From));
                 if (At(Pos.AsBlockPos)==move.From && path==null && !leans) b.Since=0;
@@ -455,7 +459,7 @@ namespace VillageSample
             b.Since=0;
             // #349. Somebody may have walked in since they set out, or stands on what comes away.
             if (Crew(house.Id) is {Length: >0} beside && b.Trade==null && Site(house,plan,owner,beside) is var now &&
-                (move.Away ? now.Take(At(Pos.AsBlockPos),new[] {move.What.At},b.Exit.Value)==null : !now.Safe(move.What,b.Exit.Value,move.From))) return false;
+                (move.Away ? now.Take(At(Pos.AsBlockPos),new[] {move.What.At},b.Exit.Value)==null : !now.Safe(move.What,b.Exit.Value,move.From))) { World.Logger.VerboseDebug("Village: {0} at {1} leaves out {2} at {3}. The others are at {4}.",GetName(),move.From,move.What.Kind,move.What.At,string.Join(" ",beside.Select(r=>r.GetName()+" "+At(r.Pos.AsBlockPos)))); return false; }
             if (move.Away)
             {
                 if (PickUp(owner,at)) { service.Stepped(house,plan,move.What.At,false); b.Missed=0; b.Taken++; }

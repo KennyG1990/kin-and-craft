@@ -17,6 +17,7 @@ namespace VillageSample
         const int InSightOf=128; // A player has to be this close to the middle.
         Arrivals arrivals;
         bool noWay; // The last one found no way to the middle.
+        double nextCount; // The hour in which a camp counts its empty beds again.
 
         Arrivals Coming
         {
@@ -70,6 +71,12 @@ namespace VillageSample
             bool lost=Alone && members.Length>0 && new[] {"builder","arborist"}.Any(d=>members.All(g=>g.Terms.Duty!=d) &&
                 now.Waiting.All(g=>g.Duty!=d) && here.All(r=>Duties.Training(r.Read("trade"))!=d));
             if (lost && Coming.Next>Hour+Day/2) Coming=Coming with {Next=Hour+Day/2};
+            if (Alone && !lost && members.Length>0 && Hour>=nextCount && Coming.Next>Arrivals.Within(Arrivals.Few,Day)+Hour && Rights(v) is { } host)
+            {
+                nextCount=Hour+.25;
+                double soon=Hour+Arrivals.Within(FreeBeds(v,host)-Expected-members.Count(g=>!Indoors(g.Terms.Bed)),Day);
+                if (Coming.Next>soon) Coming=Coming with {Next=soon};
+            }
             if (Settings.Now.Newcomers && Coming.Due(Hour,Day,Everybody,Settings.Now.MostVillagers) && Somebody(v) && (!Alone || Rights(v) is { } self && FreeBed(v,self,false) is { } bed && (Indoors(bed) || lost) && Arrivals.Spare(FreeBeds(v,self),Expected,members.Count(g=>!Indoors(g.Terms.Bed)),lost)))
             {
                 Coming=Coming with {Next=Hour+1}; // Whatever goes wrong is not tried again each second.

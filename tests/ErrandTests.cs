@@ -144,6 +144,8 @@ static class ErrandTests
         check(Find.Shallow(Enumerable.Repeat(true,9),Enumerable.Repeat(false,9)) && !Find.Shallow(new[] {true,false,true},new[] {false}) && !Find.Shallow(new[] {true},new[] {false,true}),"nobody digs under a higher edge or beside water");
         Same(new Parcel("game:stone-granite",12,"granite stones").ToString(),"12 granite stones","one s is enough");
 
+        // #437. Together they bring at least what is needed, and nobody goes for a handful.
+        foreach (var (needed,hands,share) in new[] {(250,1,128),(250,2,125),(250,4,63),(250,6,48),(400,4,100),(1000,3,128),(20,3,48)}) Same(Handwork.Share(needed,hands),share,$"the share of one of {hands} people of {needed} dry grass");
         Same(Handwork.With("hay-normal-ud",new[] {"drygrass"}).From.Single(),("drygrass",8),"hay needs no wood");
         check(Handwork.With(Handwork.Torch,new[] {"drygrass","stick"}) is { Tool: null, Count: 1 } torch && torch.From.SequenceEqual(new[] {("drygrass",2),("stick",1)}),"a torch is dry grass around a stick, and takes no tool"); // #408
         check(Handwork.Of("glass-plain")==null && Handwork.Of("plank-")==null && Handwork.Wood("hay-normal-ud")==null && Handwork.Wood("slantedroofing-thatch-east-free")==null && Handwork.Wood("door-solid-pine")=="pine","not everything can be made");

@@ -119,12 +119,21 @@ def dark(engine, saved):
         visit(s, at)
         settled(s, at)
         x, y, z = MIDDLE + at[0], at[1], MIDDLE + at[2]
-        lights = lambda: s.host(f"cells {x - 48},{y - 24},{z - 48} {x + 48},{y + 12},{z + 48} torch-basic-lit", 60)  # noqa: E731
-        burnt = lights()
-        assert burnt, "There is no light in their mines."
-        for k, code in burnt.items():
-            s.host(f"set {code.replace('-lit-', '-burnedout-')} {k} {k}")
-        assert not lights()
+        torches = lambda state: s.host(f"cells {x - 48},{y - 24},{z - 48} {x + 48},{y + 12},{z + 48} torch-basic-{state}", 60)  # noqa: E731
+        lights = lambda: torches("lit")  # noqa: E731
+        burnt = {}
+
+        def out():
+            """All that burn now go out. In a mine that is dug out nobody needs light any more, so new ones count too."""
+            for k, code in lights().items():
+                s.host(f"set {code.replace('-lit-', '-burnedout-')} {k} {k}")
+                burnt[k] = code
+                print(f"  A torch at {k} has burnt out", flush=True)
+        out()
+        assert burnt and not lights(), "There was no light in their mines."
+        # A mine is dug out after a few trips, long before a torch burns out by itself. So what new ones take lies ready all the time.
+        chests = s.host(f"find {x - 48},{y - 24},{z - 48} {x + 48},{y + 24},{z + 48} chest-")
+        finds = next(c for c in chests if any(k.startswith("stone-") for k in s.host(f"chest {c}")))
         began, told = time.time(), {}
 
         def again():
@@ -134,7 +143,12 @@ def dark(engine, saved):
                 if told.get(p["Name"]) != (now := p["Now"]["activity"]):
                     told[p["Name"]] = now
                     print(f"  {time.time() - began:4.0f} s  {p['Name']}: {now} {p['Pack'] or ''}", flush=True)
-            return {k: code for k, code in lights().items() if k in burnt}
+            back = {k: code for k, code in lights().items() if k in burnt}
+            if not back:
+                out()
+                if s.host(f"chest {finds}").get("stick", 0) < 3:
+                    s.host(f"fill {finds} drygrass:12 stick:6")
+            return back
         there = wait(again, 1200, "a new torch where one has burnt out", 5)
         print(f"PASS {len(burnt)} torches burnt out, and {len(there)} hang there again after {time.time() - began:.0f} s: {there}", flush=True)
         s.healthy()

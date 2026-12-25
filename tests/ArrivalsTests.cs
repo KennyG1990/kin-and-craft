@@ -50,6 +50,8 @@ static class ArrivalsTests
         check(ReferenceEquals(waits.Without("b",20,day,3),waits) && waits.Without("a",20,day,3).Next==22 && waits.Without("a",20,day,4).Next==44,"a small village gets the next one sooner");
         // #286. Whoever came because of a notice keeps nobody else away, and puts nobody off when they go.
         var noticed=(Arrivals.Begin(0) with {Next=30}).Come(new("n","Nora","smith",10,Noticed:true));
+        // #438. The more beds stand empty, the sooner. One bed is worth what it was, and nobody comes every few minutes.
+        check(new[] {(-2,24.0),(0,24),(1,24),(2,12),(3,8),(4,6),(9,6)}.All(c=>Arrivals.Within(c.Item1,day)==c.Item2),"how soon somebody comes to a camp with empty beds");
         check(noticed.Due(31,day,5,20) && noticed.Without("n",12,day,5).Next==30 && noticed.Without("n",40,day,5).Next==42,"a notice that nobody is hired for keeps nobody else away");
         // #406
         check(!Arrivals.Spare(1,0,1,false) && !Arrivals.Spare(3,0,3,false) && Arrivals.Spare(2,0,1,false) && Arrivals.Spare(1,0,0,false) && !Arrivals.Spare(0,0,0,false) && !Arrivals.Spare(2,1,1,false) && !Arrivals.Spare(1,1,0,false),"nobody new gets the bed that somebody of the camp waits for");

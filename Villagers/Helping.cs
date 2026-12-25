@@ -11,7 +11,7 @@ namespace VillageSample
     {
         const string Others="Waiting for the others at the house";
         // Whether they wait at the house for the others. With nothing that is still of use there they fetch the next load.
-        static bool Lingers(BuilderBatch b,Piece[] missing,System.Func<Piece,bool> has) => b.Since<(missing.Any(p=>!p.Clears && has(p)) ? 8 : 1);
+        static bool Lingers(BuilderBatch b,Piece[] missing,System.Func<Piece,bool> has) => b.Since<(missing.Any(p=>!p.Clears && has(p)) ? 25 : 1);
         double noHelp; // Until when they do not ask again, in hours of the world.
 
         // Who else works on this house now. Somebody who is resting or running away still has their load with them.
@@ -34,7 +34,7 @@ namespace VillageSample
             if (World.Calendar.TotalHours<noHelp || CannotStart(duty)!=null || Carrier()?.Inventory is not { } pack || pack.Any(s=>!s.Empty) || Storehouse(World,chest,owner) is not { } supply) return false;
             var crew=Crew(house.Id);
             // Somebody has to know how a house is built, and there is not room for everybody.
-            if (crew.Length>=Together.Most || !crew.Any(r=>r.builderBatch is {Helper: null,Trade: null,Tired: false} && r.OpenOrder.Stage!="deposit")) return false;
+            if (crew.Length>=Together.Most(house) || !crew.Any(r=>r.builderBatch is {Helper: null,Trade: null,Tired: false} && r.OpenOrder.Stage!="deposit")) return false;
             if (Missing(World,house,plan).Any(p=>p.Ground) || LoadFor(house,plan,supply,true).Goods.Sum(g=>g.Value)<Least) return false;
             GetUp();
             var batch=new BuilderBatch {Helper=duty,Ticket=NewTicket(),Stage="gather",Slots=Array.Empty<int>(),Pack=pack,SupplyPos=chest,SitePos=front,House=house.Id,Supply=supply};
@@ -64,8 +64,8 @@ namespace VillageSample
 
     internal sealed partial class Membership
     {
-        // The house of a camp that several people can build at the same time. A room for a house that stands is work for one.
-        internal bool Many(Building house) => Alone && house.Order!=null && house.Was==null && !house.Room && Members(Read()).Count(g=>g.Terms.Duty is not ("builder" or "guard" or "home"))>0;
+        // The house of a camp that several people can build at the same time, or a room that is added to one (#434).
+        internal bool Many(Building house) => Alone && house.Order!=null && !house.Room && Members(Read()).Count(g=>g.Terms.Duty is not ("builder" or "guard" or "home"))>0;
 
         bool Help(Register v,Resident who,string duty,IPlayer owner)
         {

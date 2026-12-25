@@ -122,7 +122,12 @@ namespace VillageSample.Library
             return (6+16*Like("space"))*people*Math.Sqrt(Math.Min(free,30)/people);
         }).Sum();
         // What they think of a set of rooms and of the way that these are joined.
-        double Cost(Building b,Use[] uses) => Estimate(b)-Comfort(b,uses)+b.Modules.Select((m,i)=>40*Like(uses[i].Name+m.M.Name)).Sum()+
+        // #440. Where a wide house has no room, the smaller one comes first.
+        internal bool Tight;
+        internal int Under=int.MaxValue; // Only houses on less ground than this, and no long search for one.
+        const int Search=48;
+        static int Covered(Building b) => (b.Modules.Max(m=>m.X+m.M.Wide)-b.Modules.Min(m=>m.X))*(b.Modules.Max(m=>m.Z+m.M.Deep)-b.Modules.Min(m=>m.Z));
+        double Cost(Building b,Use[] uses) => (Tight ? 5*Covered(b) : 0)+Estimate(b)-Comfort(b,uses)+b.Modules.Select((m,i)=>40*Like(uses[i].Name+m.M.Name)).Sum()+
             15*Like(string.Join(' ',b.Modules.Select(m=>$"{m.M.Name}{m.X},{m.Z}")));
 
         static Building Copy(Building b) => new() {Name=b.Name,Style=b.Style,People=b.People,Modules=new(b.Modules),Joins=new(b.Joins)};
@@ -301,9 +306,11 @@ namespace VillageSample.Library
                     yield return next.One;
                 }
             }
+            int tried=0;
             foreach (var (h,uses) in Varied())
             {
-                if (Hopeless(h.B)) continue;
+                if (Covered(h.B)>=Under || Hopeless(h.B)) continue;
+                if (Tight && tried++==Search) yield break;
                 if (Outs(h.B,uses).OrderBy(o=>Like("out"+o.P.Side)).Select(o=>Finish(h,uses,o.At,o.P.Mark)).FirstOrDefault(i=>i!=null) is not { } idea) continue;
                 if (built(idea.Plan)) { yield return idea; continue; }
                 foreach (string sign in Signs(h.B)) failed[sign]=failed.GetValueOrDefault(sign)+1;

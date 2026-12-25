@@ -16,7 +16,7 @@ Then they want a house for two more, and nobody brought anything along for that 
 carry the logs over, cut the dry grass around, and make boards, hay, roofing, a door and beds of it, by the recipes that you
 know. Everybody does some of it, also those who do not like it. The same for the house of somebody who comes later.
 The builder builds as long as there is something to build with, and gathers with the others when there is not. Up to two others help:
-they bring a load to the house and put it down there. Two people take a little more than half as long as one. The guard keeps watch. Between two houses
+they bring a load to the house and put it down there. Two people take a little more than half as long as one. With a new room for a house one other helps. The guard keeps watch. Between two houses
 the wood cutter fells enough for the next one, and the others lay by grass for its roof. A house for two takes about 40 logs and
 400 dry grass. Where less grass grows around, the roof is of boards, and then it takes about 80 logs. It has no windows and no
 chests, because nobody there makes glass or nails.
@@ -39,10 +39,10 @@ When all their chests are nearly full, the builder puts up a store: a wall of bo
 thatch roof on posts. What they find goes there from then on, and somebody with time carries over what no house needs. A camp has up to
 three of them, and with each one they lay by as much again of everything.
 
-While one bed is free and everything for the next house lies there, they build that house already. They are never more than one house ahead.
+While no more than two beds are free and everything for the next house lies there, they build that house already. With more free beds they wait for people.
 
-Somebody new comes to them when there is a free bed in a house, or a couple there has a [child](families.md). That goes on until
-twelve people live there, or as many as the server allows.
+Somebody new comes to them when there is a free bed in a house, or a couple there has a [child](families.md). The more beds stand
+empty, the sooner somebody comes: one a day with one empty bed, two with two of them. That goes on until twelve people live there, or as many as the server allows.
 
 You can talk to them. The camp belongs to nobody, so you cannot hire them away or give them work.
 

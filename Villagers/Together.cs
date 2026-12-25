@@ -9,7 +9,7 @@ namespace VillageSample
     internal static class Together
     {
         internal const int Lot=48; // So many parts one of them takes along, so that the others have something to do too.
-        internal const int Most=3; // So many people at one house, with the builder.
+        internal static int Most(Building house) => house.Was==null ? 3 : 2; // So many people at one house, with the builder. At a new room a third one is only in the way (#434).
 
         // The parts for which nobody has anything with them yet. What somebody carries is for those that come first.
         internal static Piece[] Open(IEnumerable<Piece> missing,IEnumerable<KeyValuePair<string,int>> carried,IReadOnlyDictionary<string,string> used)
@@ -44,7 +44,10 @@ namespace VillageSample
                     if (n<0) break; else if (gone.Contains(plan.Pieces[n])) now.Add(plan.Pieces[n]);
                 missing=missing.Where(now.Contains).ToArray();
             }
-            return missing.Where(p=>!claimed.Contains(p)).ToArray();
+            missing=missing.Where(p=>!claimed.Contains(p)).ToArray();
+            // #434. People sleep in the house that gets one more room. Nobody opens it before all that comes first is there, whoever carries it.
+            int opens=Array.FindIndex(missing,p=>p.Goes);
+            return opens>0 ? missing[..opens] : missing;
         }
 
         const int Ahead=16; // So many parts somebody leaves out for whoever has what they are made of.

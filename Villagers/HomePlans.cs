@@ -99,8 +99,17 @@ namespace VillageSample
                 var thoughts=new List<Thought>(); int houses=0, places=0;
                 var paths=(from x in Enumerable.Range(centre.X-HomeReach,2*HomeReach+1) from z in Enumerable.Range(centre.Z-HomeReach,2*HomeReach+1) where ground.Paved(x,z) select (x,z)).ToArray();
                 var ways=Resident.Around(map,new(v.Centre.X,v.Centre.Y,v.Centre.Z),dimension,HomeReach+16).Ways;
-                foreach (var idea in craft==null ? mind.Lasting(Library.Wish.Home(people,land),land) : mind.Shelters(craft))
+                int least=int.MaxValue; // The ground that the smallest of those takes that found no place.
+                // #440. On narrow land a small house has a place where none of the usual ones has.
+                IEnumerable<Library.Idea> Narrow()
                 {
+                    if (thoughts.Count>0 || craft!=null) yield break;
+                    int most=mind.Under=least; mind.Tight=true;
+                    foreach (var idea in mind.Think(Library.Wish.Home(people,land)).Where(i=>i.Plan.Wide*i.Plan.Deep<most).Take(2*Ideas)) yield return idea;
+                }
+                foreach (var idea in (craft==null ? mind.Lasting(Library.Wish.Home(people,land),land) : mind.Shelters(craft)).Take(Ideas).Concat(Narrow()))
+                {
+                    least=Math.Min(least,idea.Plan.Wide*idea.Plan.Deep);
                     // Somebody has to be able to build it on that ground too, not only on a flat one.
                     var fill=Resident.FillOf(map,dimension);
                     var free=Resident.Clear(api.World,map,v.Centre,owner);
@@ -115,7 +124,7 @@ namespace VillageSample
                         return (Plot:p,Order:order.Build(there,there.Front[1],out _)==null ? order.Order : null,Ground:level);
                     }).Where(p=>p.Order!=null).Take(4).ToArray();
                     if (plots.Length>0) thoughts.Add(new(idea.Drawing,idea.Told,plots));
-                    if (thoughts.Any(t=>t.Plots[0].Plot.Roomy) || --ground.Tries<=0) break;
+                    if (thoughts.Any(t=>mind.Tight || t.Plots[0].Plot.Roomy)) break;
                 }
                 thoughts=thoughts.OrderByDescending(t=>t.Plots[0].Plot.Roomy).ToList();
                 if (thoughts.Count==0)
@@ -133,7 +142,6 @@ namespace VillageSample
         sealed class Plain
         {
             readonly IBlockAccessor map; readonly BlockPos here;
-            internal int Tries=Ideas;
             // Not what the player paved.
             static readonly HashSet<string> natural=new() {"soil","forestfloor","gravel","dirtygravel","muddygravel","sludgygravel","sand","sandwavy","peat","rawclay","rock","crackedrock","regolith","creativegrass"};
             internal static bool Natural(Block block) => natural.Contains(block.Code.FirstCodePart());

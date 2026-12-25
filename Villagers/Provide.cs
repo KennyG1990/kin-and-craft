@@ -11,7 +11,7 @@ namespace VillageSample
     internal sealed partial class Membership
     {
         const int Heap=32; // Logs that somebody carries over at once.
-        const int Sheaf=128; // And dry grass.
+        const int Sheaf=Handwork.Sheaf; // And dry grass.
         const int Fed=12; // More than this do not live from one camp.
 
         // Whether a grown tree stands anywhere where a wood cutter of a camp works. Trees do not come and go within a minute.
@@ -48,10 +48,10 @@ namespace VillageSample
 
         // #364. Nobody waits for a guest beside full chests. When all that the next house takes lies there, they build it, for whoever comes
         // after that. Where no more grass grows the roof is of boards.
-        const int Spare=1;
+        const int Spare=2; // Empty beds. With more than these they wait, and somebody comes the sooner (#438).
         bool Ahead(Register v,Grant[] members,Resident builder,IPlayer self,int free)
         {
-            if (free>Spare || members.Length+free+2>Fed || !RoomForMore(v,members,self)) return false;
+            if (free>Spare || members.Length+free+2>Fed || Everybody+Expected+free+2>Settings.Now.MostVillagers || !RoomForMore(v,members,self)) return false;
             var stores=Timbers(v,self).ToArray();
             var goods=stores.SelectMany(s=>Resident.Contents(s.Chest)).Where(g=>g.Code!=null).Select(g=>(Code:g.Code["game:".Length..],g.Count)).ToArray();
             int logs=goods.Where(g=>Handwork.Star(g.Code,Handwork.Logs) is { Length: >0 }).Sum(g=>g.Count), grass=goods.Where(g=>g.Code==Handwork.Grass).Sum(g=>g.Count);
@@ -154,14 +154,18 @@ namespace VillageSample
             // Whoever knows wood fells the next tree instead.
             if (wood>0 && duty=="arborist") return false;
 
-            int grass=raw.GetValueOrDefault(Handwork.Grass)-Bringing(people,trunk,c=>c==straw);
+            int needed=raw.GetValueOrDefault(Handwork.Grass), grass=needed-Bringing(people,trunk,c=>c==straw);
             // What they laid by comes first.
             if (grass>0 && stores.Select(s=>(Of:s,Left:s.Goods.Where(g=>g.Code==straw).Sum(g=>g.Count)-people.Sum(r=>r.Promised(s.At,straw)))).FirstOrDefault(s=>s.Left>0) is { Of: { } } heap)
             {
                 who.StartErrand(duty,owner,new(heap.Of.At,trunk,heap.Of.Owner,new[] {new Parcel(straw,Math.Min(Math.Min(grass,Sheaf),heap.Left),"dry grass")}));
                 return true;
             }
-            if (grass>0 && Patch(land ?? Look(v),v,who,owner,Handwork.Grass,trunk,people) is { } patch) return who.Gather(duty,owner,trunk,patch.At,Handwork.Grass,Math.Min(grass,Sheaf));
+            // #437. Everybody cuts a share of it. What somebody does just now is done long before the others are back with theirs. Whoever
+            // knows wood has that to do first. The builder is never away for long: what the others bring is ready soon.
+            int hands=1+people.Count(r=>r is not Child && !r.Guards && r.MountedOn==null && (wood<=0 || r.Read("trade")!="Arborist"));
+            int share=duty=="builder" && hands>1 ? Handwork.Handful : Handwork.Share(needed,hands);
+            if (grass>0 && Patch(land ?? Look(v),v,who,owner,Handwork.Grass,trunk,people) is { } patch) return who.Gather(duty,owner,trunk,patch.At,Handwork.Grass,Math.Min(grass,share));
             return Made(little); // There is nothing else to do.
         }
 
