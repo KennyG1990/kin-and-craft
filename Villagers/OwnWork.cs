@@ -37,11 +37,14 @@ namespace VillageSample
                 bool plenty=false;
                 try
                 {
+                    if (house==null && Unburden(v,who,duty,home,owner)) { who.Write("lacking",""); return; } // #419
                     if (Provide(v,who,duty,home,owner)) { who.Write("lacking",""); return; } // What their own trade has no place for does not matter now.
                     if (house==null && Help(v,who,duty,owner)) { who.Write("lacking",""); return; } // #349
                     if ((rising && duty!="arborist" || lend) && house==null && who.OnBreak) return; // From their own trade they do.
                     if (house==null && Occupy(v,who,duty,home,owner)) return;
                     if (home==null && house==null && Furnish(v,who,duty,owner)) return;
+                    // #404. The first house of a camp is planned within seconds, and nobody goes for stones just before that.
+                    if (house==null && duty=="builder" && who.Asked==0 && (homeThinking!=null || noPlace==0 && !(v.Buildings?.Length>0) && Brings(v))) return;
                     // #318. Whoever has no place for their own trade yet, or nothing to do there, brings home what the land has.
                     if (house==null && (home==null || duty=="builder")) { if (LayUp(v,who,duty,owner) || duty=="builder") return; }
                     if (house!=null)
@@ -153,7 +156,7 @@ namespace VillageSample
                 .Select(w=>(Of:w,Chest:ChestAt(w.Places["store"],owner))).Where(s=>s.Chest!=null)
                 .Select(s=>new Shelf(s.Of.Places["store"],s.Of.Name,Resident.Contents(s.Chest)))
                 // #326. What the people of a camp found in the land is for all of them.
-                .Concat(Pile is { } heap && all.All(w=>!w.Places.ContainsValue(heap)) && ChestAt(heap,owner) is { } finds ? new[] {new Shelf(heap,Shelf.Common,Resident.Contents(finds))} : Array.Empty<Shelf>()).ToArray();
+                .Concat(Piles.Where(p=>all.All(w=>!w.Places.ContainsValue(p))).Select(p=>(At:p,Chest:ChestAt(p,owner))).Where(p=>p.Chest!=null).Select(p=>new Shelf(p.At,Shelf.Common,Resident.Contents(p.Chest)))).ToArray();
         }
 
         // #187. What this villager could bring from somewhere in the village before they begin, or null.

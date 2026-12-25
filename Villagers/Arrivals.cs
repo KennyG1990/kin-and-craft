@@ -37,6 +37,10 @@ namespace VillageSample
         internal bool Room(int people,int most) => !Closed && Waiting.All(g=>g.Sent || g.Noticed) && people<most;
         internal bool Due(double hour,double day,int people,int most) => Room(people,most) && hour>=Next && Light(hour,day);
 
+        // #406. A bed in a camp is first for whoever lives there without a roof, and for a child to come. Without a builder or a wood
+        // cutter nobody gets a roof at all, so a camp that has lost its only one takes somebody even then.
+        internal static bool Spare(int free,int expected,int roofless,bool lost) => lost ? expected==0 || free>expected : free>expected+roofless;
+
         internal Arrivals Come(Guest guest) => this with {Waiting=Waiting.Append(guest).ToArray()};
 
         // Somebody does not wait any more: they were hired, went on or died.

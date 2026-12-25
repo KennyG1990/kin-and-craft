@@ -323,6 +323,15 @@ namespace VillageTestHost
                     }
                     tell("filled");
                     return;
+                case "pack": // id code:count ... Things for the free places in somebody's pack.
+                    var bearer = api.World.GetEntityById(long.Parse(words[1]));
+                    var carrier = bearer.GetType().GetMethod("Carrier", All).Invoke(bearer, null);
+                    var pockets = (InventoryBase)carrier.GetType().GetProperty("Inventory").GetValue(carrier);
+                    foreach (var (thingCode, thingCount) in words.Skip(2).Select(w => w.Split(':')).Select(w => (new AssetLocation(w[0]), int.Parse(w[1]))))
+                        pockets.First(s => s.Empty).Itemstack = api.World.GetItem(thingCode) is { } carried ? new ItemStack(carried, thingCount) : new ItemStack(api.World.GetBlock(thingCode), thingCount);
+                    carrier.GetType().GetMethod("storeInv").Invoke(carrier, null);
+                    tell(Pack(bearer));
+                    return;
                 case "chests": // x,y,z x,y,z. What lies in all of them there.
                     var (low, high) = (At(words[1]), At(words[2]));
                     var lies = new SortedDictionary<string, int>();

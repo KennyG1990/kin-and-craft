@@ -51,6 +51,9 @@ static class ArrivalsTests
         // #286. Whoever came because of a notice keeps nobody else away, and puts nobody off when they go.
         var noticed=(Arrivals.Begin(0) with {Next=30}).Come(new("n","Nora","smith",10,Noticed:true));
         check(noticed.Due(31,day,5,20) && noticed.Without("n",12,day,5).Next==30 && noticed.Without("n",40,day,5).Next==42,"a notice that nobody is hired for keeps nobody else away");
+        // #406
+        check(!Arrivals.Spare(1,0,1,false) && !Arrivals.Spare(3,0,3,false) && Arrivals.Spare(2,0,1,false) && Arrivals.Spare(1,0,0,false) && !Arrivals.Spare(0,0,0,false) && !Arrivals.Spare(2,1,1,false) && !Arrivals.Spare(1,1,0,false),"nobody new gets the bed that somebody of the camp waits for");
+        check(Arrivals.Spare(0,0,2,true) && Arrivals.Spare(2,1,3,true) && !Arrivals.Spare(1,1,3,true),"a camp without a builder takes one, whoever still sleeps outside");
         check(!Arrivals.Leaves(new("a","Ada","cook",10),81,day) && Arrivals.Leaves(new("a","Ada","cook",10),82,day) && Arrivals.Leaves(new("a","Ada","cook",10,true),34,day),"whoever was sent away waits one day only");
         var again=JsonSerializer.Deserialize<Arrivals>(JsonSerializer.SerializeToUtf8Bytes(waits with {Closed=true}));
         check(again.Next==waits.Next && again.Closed && again.Waiting.SequenceEqual(waits.Waiting),"who waits is kept with the world");

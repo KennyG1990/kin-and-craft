@@ -29,7 +29,7 @@ def main(engine):
     try:
         s.start()
         s.join(FOUNDER, (MIDDLE, 150, MIDDLE), "admin")
-        s.host(f"mode {FOUNDER} Survival")
+        s.host(f"mode {FOUNDER} Spectator")  # Nobody stands where a house goes.
         s.do("time set 7", "time set")
         s.do("time calendarspeedmul 0.5", "0.5")
         at, _ = wait(lambda: camps(s), 300, "a place", 3)[0]
@@ -83,9 +83,11 @@ def main(engine):
         left = len(s.host(f"cells {area} ore-medium-nativecopper", 60))
         print(f"PASS after {time.time() - began:.0f} s there are {dict(goods)} in their chest, and {left} of {len(disc)} blocks of ore are left", flush=True)
         assert left < len(disc) / 2, left
-        lights = s.host(f"cells {cx - 24},{y - 24},{cz - 24} {cx + 24},{cy},{cz + 24} torch-basic-lit", 60)
-        assert lights, "There is no light in the mine."
-        print(f"PASS there are {len(lights)} torches in the mine", flush=True)
+        # They have four torches and cannot make more yet, so a second mine stays dark (#408).
+        pits = [tuple(int(n) for n in m) for m in re.findall(r"they begin a mine at (-?\d+), (-?\d+), (-?\d+)", s.text())]
+        lights = [len(s.host(f"cells {MIDDLE + a - 24},{b - 24},{MIDDLE + c - 24} {MIDDLE + a + 24},{b},{MIDDLE + c + 24} torch-basic-lit", 60)) for a, b, c in pits]
+        assert pits and lights[0], ("There is no light in their first mine.", pits, lights)
+        print(f"PASS there are torches in their mines: {lights}", flush=True)
         # Whoever is down there comes home, and the pickaxe is back in its chest.
         wait(lambda: any(k.startswith("pickaxe") for k in inside(tools)), 300, "the pickaxe to come back", 1)
         assert all(not any(k.startswith("pickaxe") for k in p["Pack"] or {}) for p in near(s, at)), [p["Pack"] for p in near(s, at)]

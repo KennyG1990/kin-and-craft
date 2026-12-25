@@ -40,7 +40,7 @@ namespace VillageSample
         }
         BuilderBatch builderBatch;
 
-        static string Plain(ItemSlot slot) => slot.Empty ? null : Plain(slot.Itemstack.Collectible.Code);
+        internal static string Plain(ItemSlot slot) => slot.Empty ? null : Plain(slot.Itemstack.Collectible.Code);
         static string Plain(AssetLocation code) => code?.Domain=="game" ? code.Path : null;
 
         // Whether something stands in this cell of a building. Grass, flowers and snow give way to it.
@@ -87,7 +87,7 @@ namespace VillageSample
         // Whether the rest of their load goes back into a chest that has no empty slot.
         bool TakesBack(IInventory box,IEnumerable<ItemSlot> load) => load.Where(s=>!s.Empty).GroupBy(Plain).All(g=>
             box.Where(s=>!s.Empty && s.CanTakeFrom(g.First())).Sum(s=>s.Itemstack.Collectible.MaxStackSize-s.StackSize)>=g.Sum(s=>s.StackSize));
-        string NameOf(string code) => World.GetBlock(new AssetLocation("game",code)) is { } block ? new ItemStack(block).GetName() :
+        internal string NameOf(string code) => World.GetBlock(new AssetLocation("game",code)) is { } block ? new ItemStack(block).GetName() :
             World.GetItem(new AssetLocation("game",code)) is { } item ? new ItemStack(item).GetName() : code;
         // Crates of different wood do not go into one slot.
         int StackOf(string code) => Material.Adorned(code) ? 1 : (World.GetBlock(new AssetLocation("game",code)) as CollectibleObject ?? World.GetItem(new AssetLocation("game",code)))?.MaxStackSize ?? 1;

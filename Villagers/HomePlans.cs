@@ -84,7 +84,7 @@ namespace VillageSample
             KeepLandOpen(v.Centre);
             var library=ModuleBooks();
             int height=v.Centre.Y;
-            string what=craft==null ? "a house for "+Count(people) : "a shelter for a "+craft.Name;
+            string what=craft==null ? "a house for "+Count(people) : Sheltering(craft);
             builder.Lacking("Thinking about "+what);
             homeThinking=new(person,people,Task.Run(async ()=>
             {
@@ -224,7 +224,7 @@ namespace VillageSample
                         if (Hindrance(v,owner,Standing(house),ref order,old) is { } problem) { api.Logger.VerboseDebug("A house cannot stand at {0}: {1}",Location(Block(house.At)),problem); continue; }
                         Store(v,v.Build(house));
                         if (old!=null) { Say(owner,$"{builder.GetName()}: I will add {t.Told} to {Called(v,old)}. Everybody can go on living there."); return; }
-                        if (done.Craft is { } craft) { Bring(craft); Say(owner,$"{builder.GetName()}: I will build a shelter for a {craft.Name} at {Location(Front(house,Standing(house)))}."); return; }
+                        if (done.Craft is { } craft) { Bring(craft); Say(owner,$"{builder.GetName()}: I will build {Sheltering(craft)} at {Location(Front(house,Standing(house)))}."); return; }
                         Say(owner,$"{builder.GetName()}: I will build a house for {Count(done.People)} with {t.Told}, at {Location(Front(house,Standing(house)))}.{(p.Roomy ? " There is free ground beside it for more rooms later." : "")}");
                         return;
                     }
@@ -235,7 +235,7 @@ namespace VillageSample
                     Say(owner,$"{builder.GetName()}: I found no way to add a room to {Called(v,old)}. It takes free ground beside the house, without trees or water, and nothing in front of the wall where the doorway comes.");
                     return;
                 }
-                if (done.Craft!=null) { builder.Lacking("There is no good place for a shelter for a "+done.Craft.Name); return; }
+                if (done.Craft!=null) { builder.Lacking("There is no good place for "+Sheltering(done.Craft)); return; }
                 noPlace=done.People;
                 builder.Lacking("There is no good place for a house for "+Count(done.People));
                 Say(owner,$"{builder.GetName()}: I found no good place for a house for {Count(done.People)}. I need room for it that is not too steep, without trees or water.");

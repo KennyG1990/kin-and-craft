@@ -267,6 +267,36 @@ namespace VillageSample.Library
                     }
                 }
             say(bad.Count==0 && all>0,$"{all} shelters for a kiln can be built, at {places} places",bad.Distinct());
+
+            // #355. The store of a camp. Rain does not fall onto a chest, and somebody can stand in front of each of them.
+            bad.Clear(); all=places=0;
+            var store=new Use("store",("chest",4));
+            foreach (var style in styles.Where(s=>s.Land))
+                for (int taste=0;taste<4;taste++)
+                {
+                    var ideas=new Architect(shared,modules,style,Handwork.Can,taste,Builder.Can).Shelters(store).ToArray();
+                    if (ideas.Length==0) bad.Add($"taste {taste}, {style.Name}: no idea");
+                    foreach (var idea in ideas)
+                    {
+                        all++;
+                        string which=$"{idea.House.Name}, {style.Name}"; var plan=idea.Plan;
+                        foreach (string w in Check.Of(idea.House,shared,blocks).Wrong) bad.Add($"{which}: {w}");
+                        var full=plan.Pieces.SelectMany(p=>p.Takes()).ToHashSet(); var chests=plan.Pieces.Where(p=>p.Role=="chest").ToArray();
+                        if (chests.Length!=4 || plan.Pits.Length>0) bad.Add($"{which}: {chests.Length} chests and {plan.Pits.Length} pits");
+                        foreach (var c in chests)
+                        {
+                            if (!plan.Pieces.Any(p=>Material.Roof(p.Role) && p.At.X==c.At.X && p.At.Z==c.At.Z)) bad.Add($"{which}: rain falls onto the chest at {c.At}");
+                            if (!Ways.Sides(c.At).Any(s=>!full.Contains(s) && !full.Contains(s with {Y=s.Y+1}))) bad.Add($"{which}: nobody can stand at the chest at {c.At}");
+                        }
+                        foreach (var land in new Func<int,int,int?>[] {(x,z)=>5,(x,z)=>5+(x&7)/6,(x,z)=>5+(x+z&15)/9})
+                        {
+                            int found=Plots.Find(plan,(0,0),24,land,Array.Empty<(int,int)>(),soft:(_,_)=>new(3)).Count;
+                            if (found==0) bad.Add($"{which}: no place on rough land");
+                            places+=found;
+                        }
+                    }
+                }
+            say(bad.Count==0 && all>0,$"{all} stores for a camp can be built, at {places} places",bad.Distinct());
         }
 
         // Ground with hills, a pond and other houses. They have to find a place where somebody can really build.

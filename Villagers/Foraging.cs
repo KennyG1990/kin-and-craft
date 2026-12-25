@@ -138,15 +138,15 @@ namespace VillageSample
         bool LayUp(Register v,Resident who,string duty,IPlayer owner)
         {
             if (!Alone || who.FreePockets(duty)==0) return false;
-            var chests=new[] {Pile}.Where(h=>h!=null).Select(h=>(At:h,Chest:ChestAt(h,owner),Room:0)).Concat(Timbers(v,owner).Select(t=>(t.At,t.Chest,Room:4))).Where(c=>c.Chest!=null).ToArray();
+            var chests=Piles.Select(h=>(At:h,Chest:ChestAt(h,owner),Room:2)).Concat(Timbers(v,owner).Select(t=>(t.At,t.Chest,Room:4))).Where(c=>c.Chest!=null).ToArray();
             if (chests.Length==0) return false;
             var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray();
-            var land=Look(v);
+            var land=Look(v); int plenty=Plenty;
             uint taste=Convert.ToUInt32(who.Read("identity")[..8],16);
             foreach (string goods in land.High.Keys.Where(g=>Find.For(g).Lays>0).OrderBy(g=>g,StringComparer.Ordinal).ToArray() is { Length: >0 } all ? all.Skip((int)(taste%all.Length)).Concat(all.Take((int)(taste%all.Length))) : Array.Empty<string>())
             {
                 var find=Find.For(goods); string code="game:"+goods;
-                int lack=find.Lays-chests.Sum(c=>Resident.Contents(c.Chest).Where(s=>s.Code==code).Sum(s=>s.Count)+Bringing(people,c.At,x=>x==code));
+                int lack=find.Lays*plenty-chests.Sum(c=>Resident.Contents(c.Chest).Where(s=>s.Code==code).Sum(s=>s.Count)+Bringing(people,c.At,x=>x==code));
                 if (lack<=0 || chests.FirstOrDefault(c=>c.Chest.Count(s=>s.Empty)>c.Room || c.Chest.Any(s=>!s.Empty && s.Itemstack.Collectible.Code.Path==goods && s.StackSize+find.Trip<=s.Itemstack.Collectible.MaxStackSize)) is not { Chest: { } } to) continue;
                 if (Patch(land,v,who,owner,goods,to.At,people) is not { } patch) continue;
                 Noted(goods,patch.At);
@@ -178,6 +178,14 @@ namespace VillageSample
             StartAside(Society.Actions.GatherJob(duty,NewTicket()),owner,new() {["patch"]=Block(patch),["store"]=Block(chest)},new[] {new Parcel("game:"+goods,count,Find.Name(goods,NameOf(goods)))},null);
             return true;
         }
+        // #419. What is still in their pack goes into this chest, and all that they have to do for it is to walk there.
+        internal bool Unload(string duty,IPlayer owner,Site chest)
+        {
+            var left=Pockets(Carrier().Inventory,duty).Where(s=>!s.Empty).GroupBy(SmithCode).First();
+            if (BlockFacing.HORIZONTALS.Select(f=>Pos.AsBlockPos.AddCopy(f)).FirstOrDefault(p=>MayHandle(World,p,owner)) is not { } here) return false;
+            StartAside(Society.Actions.GatherJob(duty,NewTicket()),owner,new() {["patch"]=here,["store"]=Block(chest)},new[] {new Parcel(left.Key,left.Sum(s=>s.StackSize),Find.Name(Plain(left.First()) ?? left.Key,left.First().Itemstack.GetName().ToLowerInvariant()))},null,null,true);
+            return true;
+        }
         internal Site Headed => action?.Site is { } to && aside?.Places.ContainsKey("patch")==true ? Spot(to) : null; // Where they are on their way to.
         static Find Gathered(SideJob b) => Find.For(b.Goods[0].Code["game:".Length..]) ?? Find.Straw;
 
@@ -194,7 +202,7 @@ namespace VillageSample
         }
 
         // What is in their pack because of this job. A smith has the tools of their trade in there as well.
-        static IEnumerable<ItemSlot> Bag(SideJob b) => b.Pack.Where(s=>s.Empty || b.Job.Duty!="smith" || !Trade.All["smith"].Goods.Skip(3).Any(g=>"game:"+g.Code==SmithCode(s)));
+        static IEnumerable<ItemSlot> Bag(SideJob b) => b.Pack.Where((s,n)=>s.Empty || !Trade.Stays(b.Job.Duty,n,SmithCode(s)));
 
         // One piece after the other, the closest one first. True when there is nothing left to take, or enough.
         bool Take(Execution a,SideJob b,IPlayer owner)

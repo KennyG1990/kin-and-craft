@@ -70,7 +70,7 @@ namespace VillageSample
             bool lost=Alone && members.Length>0 && new[] {"builder","arborist"}.Any(d=>members.All(g=>g.Terms.Duty!=d) &&
                 now.Waiting.All(g=>g.Duty!=d) && here.All(r=>Duties.Training(r.Read("trade"))!=d));
             if (lost && Coming.Next>Hour+Day/2) Coming=Coming with {Next=Hour+Day/2};
-            if (Settings.Now.Newcomers && Coming.Due(Hour,Day,Everybody,Settings.Now.MostVillagers) && Somebody(v) && (!Alone || Rights(v) is { } self && FreeBed(v,self,false) is { } bed && (Expected==0 || FreeBeds(v,self)>Expected) && (Indoors(bed) || lost)))
+            if (Settings.Now.Newcomers && Coming.Due(Hour,Day,Everybody,Settings.Now.MostVillagers) && Somebody(v) && (!Alone || Rights(v) is { } self && FreeBed(v,self,false) is { } bed && (Indoors(bed) || lost) && Arrivals.Spare(FreeBeds(v,self),Expected,members.Count(g=>!Indoors(g.Terms.Bed)),lost)))
             {
                 Coming=Coming with {Next=Hour+1}; // Whatever goes wrong is not tried again each second.
                 // Whom a notice asks for comes because of it.

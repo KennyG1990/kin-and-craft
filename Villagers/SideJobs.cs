@@ -30,6 +30,7 @@ namespace VillageSample
 
         // A smith has their tools in the other pockets.
         static IEnumerable<ItemSlot> Pockets(IInventory pack,string duty) => duty=="smith" ? pack.Take(3) : pack;
+        internal int Leftovers(string duty) => Carrier()?.Inventory is { } pack ? Pockets(pack,duty).Count(s=>!s.Empty) : 0;
         internal int FreePockets(string duty) => Carrier()?.Inventory is { } pack && Pockets(pack,duty).All(s=>s.Empty) ? Pockets(pack,duty).Count() : 0;
 
         // What one order of this trade needs from its chests now.
@@ -53,11 +54,11 @@ namespace VillageSample
 
         static string NewTicket() => Guid.NewGuid().ToString("N");
 
-        void StartAside(Job job,IPlayer owner,Dictionary<string,BlockPos> places,Parcel[] goods,string whose,string makes=null)
+        void StartAside(Job job,IPlayer owner,Dictionary<string,BlockPos> places,Parcel[] goods,string whose,string makes=null,bool loaded=false)
         {
             string duty=job.Duty;
             if (CannotStart(duty) is { } busy) throw new InvalidOperationException(busy);
-            if (FreePockets(duty)==0) throw new InvalidOperationException("Need free pack slots");
+            if (FreePockets(duty)==0 && !loaded) throw new InvalidOperationException("Need free pack slots");
             GetUp();
             var batch=new SideJob {Job=job,Ticket=job.Id,Stage=job.First,Slots=Array.Empty<int>(),Pack=Carrier().Inventory,
                 Places=places,Goods=goods,Whose=whose,Makes=makes};

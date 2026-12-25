@@ -134,9 +134,9 @@ namespace VillageSample
         {
             if (Pile is not { } pile || who.Spare(duty)<5 || people.Any(r=>r.OpenOrder?.Mines==true)) return false;
             if (ToolChest(v,"pickaxe",owner) is not { } tools || ChestAt(pile,owner) is not { } chest || chest.Count(s=>s.Empty)<3) return false;
-            int Lies(string kind) => Resident.Contents(chest).Where(s=>s.Code?.StartsWith(kind,StringComparison.Ordinal)==true).Sum(s=>s.Count);
-            bool ore=Mines.Ore.Length>0 && Lies("game:nugget-")+Lies("game:ore-")<Ores;
-            if (!ore && Lies("game:stone-")>=Stones || Beyond(who,"mine") || Digging is { } now && !Seen(now)) return false;
+            int Lies(string kind) => Piles.Select(p=>ChestAt(p,owner)).Where(c=>c!=null).SelectMany(c=>Resident.Contents(c)).Where(s=>s.Code?.StartsWith(kind,StringComparison.Ordinal)==true).Sum(s=>s.Count);
+            bool ore=Mines.Ore.Length>0 && Lies("game:nugget-")+Lies("game:ore-")<Ores*Plenty;
+            if (!ore && Lies("game:stone-")>=Stones*Plenty || Beyond(who,"mine") || Digging is { } now && !Seen(now)) return false;
             var spoken=Spoken(v); int tier=who.Tier(ChestAt(tools,owner));
             Site Face(Pit pit,Shaft.Cut cut) => pit.Way.Front(cut.From) is var f ? new(f.X,f.Y,f.Z,v.Centre.Dimension) : null;
             bool Good(Pit pit) => Seen(pit) && NextCut(pit,tier,owner,spoken,out _) is { } first && Reach(who,owner,v.Centre)(Face(pit,first));

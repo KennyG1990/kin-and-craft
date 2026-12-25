@@ -31,6 +31,12 @@ builder puts up a small shelter: a wall of boards at the back, a thatch roof on 
 from everything that burns. The potter works there from then on, makes the firestarter by hand and burns bowls from the clay, grass, sticks and
 wood that all of them brought home. Other trades have no workplace in a camp yet.
 
+When all their chests are nearly full, the builder puts up a store: a wall of boards with four chests in front of it, and a
+thatch roof on posts. What they find goes there from then on, and somebody with time carries over what no house needs. A camp has up to
+three of them, and with each one they lay by as much again of everything.
+
+While one bed is free and everything for the next house lies there, they build that house already. They are never more than one house ahead.
+
 Somebody new comes to them when there is a free bed in a house, or a couple there has a [child](families.md). That goes on until
 twelve people live there, or as many as the server allows.
 

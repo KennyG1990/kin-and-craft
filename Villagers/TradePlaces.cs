@@ -53,6 +53,9 @@ namespace VillageSample
         internal Trade Fell(int logs) => this with {Free=Math.Max(Free,(logs+15)/16+2),
             Goods=Goods.Select(g=>g with {Uses=logs}).ToArray()};
 
+        // #419. A smith keeps these in the last three pockets from one order to the next. Sticks and everything else in there came from the land.
+        internal static bool Stays(string duty,int pocket,string code) => duty=="smith" && pocket>=3 && All["smith"].Goods.Skip(3).Take(3).Any(g=>"game:"+g.Code==code);
+
         internal static readonly IReadOnlyDictionary<string,Trade> All=new Dictionary<string,Trade>
         {
             ["smith"]=new("anvil","anvil","anvil",new Good[] {

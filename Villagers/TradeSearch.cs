@@ -47,7 +47,7 @@ namespace VillageSample
             };
         }
 
-        static Stock Stocked(ItemSlot slot)
+        internal static Stock Stocked(ItemSlot slot)
         {
             if (slot.Empty) return default;
             var stack=slot.Itemstack;
@@ -95,9 +95,10 @@ namespace VillageSample
                 others.TryGetValue(Spot(p),out var who) ? new(trade.Kind,Spot(p),"the workplace of "+who.Name,Barred:true,Theirs:who.Waits) :
                 Shut(p) is { } shut ? new(trade.Kind,Spot(p),shut,Barred:true) : new(trade.Kind,Spot(p),busy,Rank:Rank(p),Order:order,Roof:Roof(p));
 
+            var piles=village?.Shelves ?? Array.Empty<Site>();
             var seen=SettlementScan.Stations(api,centre).Select(s=>(At:Spot(s.At),s.Entity,Kind:StationKind(s.Entity)))
                 .Where(s=>s.Kind=="chest" || s.Kind==trade.Kind || trade.Stations.Any(t=>t.Kind==s.Kind))
-                .Where(s=>s.At!=village?.Pile && (trade.Kind=="site" || s.At!=village?.Trunk)).ToArray(); // #277. What a camp brought along for its house is for the builder.
+                .Where(s=>!piles.Contains(s.At) && (trade.Kind=="site" || s.At!=village?.Trunk)).ToArray(); // #277. What a camp brought along for its house is for the builder.
             var parts=trade.Kind switch
             {
                 "tree" => Best(Trunks(floor.Keys),24,Walk).Select(p=>(At:p,Logs:TrunkSize(p)))

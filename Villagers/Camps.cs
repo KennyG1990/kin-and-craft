@@ -239,7 +239,8 @@ namespace VillageSample
     {
         internal bool Alone => Known()?.Owner.StartsWith(Founder.Itself,StringComparison.Ordinal)==true;
         internal static bool Natural(Block block) => Plain.Natural(block);
-        double nextHouse, nextAsked, nextShelter;
+        double nextHouse, nextAhead, nextAsked;
+        readonly Dictionary<string,double> sheltered=new(); // For each kind of shelter, until when they think of no other one of it.
 
         // It begins with these people around its fire.
         internal string Settle(Site fire,string name,(string Duty,string Sex)[] people)
@@ -352,14 +353,19 @@ namespace VillageSample
             if (api.World.LoadedEntities.Values.OfType<Resident>().Any(r=>r.Alive && r.Read("came")!="" && Ours(r) && members.All(g=>g.Terms.Person!=r.Read("identity")))) return;
             if (members.FirstOrDefault(g=>g.Terms.Duty=="builder") is not { } builds || Loaded(builds.Terms.Person) is not { } builder || Founder.Beside(builder,v.Owner) is not { } self || BuilderFor(v,self) is not { } ready) return;
             // #326. Everybody sleeps under a roof. Whoever has no place for their trade gets one, when the land gives what it takes.
-            if (without==0 && Hour>=nextShelter && Gatherers(v,self) && Craft(v,members,self) is { } craft)
+            if (without==0 && Gatherers(v,self) && Craft(v,members,self) is { } craft)
             {
-                nextHouse=Hour+Day/4; nextShelter=Hour+Day*2;
-                api.Logger.Notification("Village: {0} wants a shelter for a {1}.",v.Name,craft.Name);
+                nextHouse=Hour+Day/4; sheltered[craft.Name]=Hour+Day*2;
+                api.Logger.Notification("Village: {0} wants {1}.",v.Name,Sheltering(craft));
                 ThinkOfHome(v,ready,0,true,craft);
                 return;
             }
-            if (FreeBeds(v,self)>Expected) return; // Somebody has only not moved in yet, or somebody new can come. The bed of a child to come is not free.
+            int free=FreeBeds(v,self)-Expected;
+            if (free>0) // Somebody has only not moved in yet, or somebody new can come. The bed of a child to come is not free.
+            {
+                if (without>0 || Hour<nextAhead) return;
+                if (!Ahead(v,members,builder,self,free)) { nextAhead=Hour+.25; return; } // That look over the land takes a while.
+            }
             // #199. A couple that wants a child gets another room at the house where it lives, if there is space for it.
             // The same for a couple that sleeps in two houses with no bed to change that (#315).
             if (without==0 && Gatherers(v,self) && (Longing(v,self) ?? apart) is { } family && HouseOf(v,family) is { } home)
@@ -393,8 +399,6 @@ namespace VillageSample
 
         // The chest of a camp that only its builder uses.
         internal Site Trunk => Read() is { } v ? Villages.Of(api)?.CampOf(v.Id)?.Trunk : null;
-        // #318. The one for what they find in the land. Nobody has their workplace there.
-        internal Site Pile => Read() is { } v ? Villages.Of(api)?.CampOf(v.Id)?.Heap : null;
 
         // They brought along what their first house takes. What does not fit into the chest at once stays packed.
         void Unpack(Register v)
@@ -420,13 +424,13 @@ namespace VillageSample
             // Somebody took the chest away. What is still packed goes into another one of theirs.
             if (api.World.BlockAccessor.GetChunkAtBlockPos(Block(trunk))!=null && api.World.BlockAccessor.GetBlockEntity(Block(trunk)) is not BlockEntityContainer)
             {
-                var other=SettlementScan.Stations(api,camp.At).Where(s=>s.Entity is BlockEntityGenericTypedContainer).OrderBy(s=>s.At.DistanceTo(Block(trunk))).FirstOrDefault().At;
+                var other=SettlementScan.Stations(api,camp.At).Where(s=>s.Entity is BlockEntityGenericTypedContainer).OrderBy(s=>Place(s.At)==camp.Heap).ThenBy(s=>s.At.DistanceTo(Block(trunk))).FirstOrDefault().At;
                 if (other!=null) all.Keep(camp with {Trunk=Place(other)});
                 return;
             }
             // Some slots are for the earth and the stones that they dig out. What lies there already needs no more room.
             int earth=(api.World.BlockAccessor.GetBlockEntity(Block(trunk)) as IBlockEntityContainer)?.Inventory.Count(s=>s.Itemstack?.Collectible.Code.Path.StartsWith("soil-",StringComparison.Ordinal)==true) ?? 0;
-            var left=all.Fill(trunk,camp.Packs,Math.Max(2,4-earth)+away); // They also put back what is left over.
+            var left=all.Fill(trunk,camp.Packs,(v.Buildings?.Any(b=>b.Plan==Barn && !b.Done && !b.Quit)==true ? 2 : Math.Max(2,4-earth))+away); // They also put back what is left over.
             if (left.Count!=camp.Packs.Count || left.Any(l=>camp.Packs[l.Key]!=l.Value)) all.Keep(camp with {Packs=left});
         }
         // A builder has up to six stacks for their house with them. When they die, the others of a camp take that back to what

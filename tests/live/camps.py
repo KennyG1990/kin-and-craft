@@ -168,8 +168,10 @@ def heir(engine):
         feller = lambda: next((p for p in near(s, at) if p["Kind"] in ("resident-frida", "resident-ivo")), None)  # noqa: E731
         s.host(f"hurt {first['Id']} 100")
         cutter = feller()
-        s.host(f"hurt {cutter['Id']} 100")
-        wait(lambda: not builder(at) and not feller(), 30, "both to be gone")
+        pair = len(people) < 3  # Nobody comes to a camp where nobody lives any more. So of two people one dies after the other.
+        if not pair:
+            s.host(f"hurt {cutter['Id']} 100")
+        wait(lambda: not builder(at) and (pair or not feller()), 30, "them to be gone")
         x, y, z = MIDDLE + at[0], at[1], MIDDLE + at[2]
         lost = {k: v for k, v in s.host(f"fallen {x - 48},{y - 24},{z - 48} {x + 48},{y + 24},{z + 48}").items() if k in had}
         assert not lost, (had, lost)
@@ -177,24 +179,26 @@ def heir(engine):
         s.do("time calendarspeedmul 8", "8")  # Somebody comes after half a day, and nobody travels at night.
         second = wait(lambda: builder(at), 420, "another builder", 3)
         assert second["Who"] != first["Who"], second
-        third = wait(feller, 420, "another wood cutter", 3)
+        if pair:
+            s.host(f"hurt {cutter['Id']} 100")
+        third = wait(lambda: (p := feller()) and p["Who"] != cutter["Who"] and p, 420, "another wood cutter", 3)
         assert third["Who"] != cutter["Who"], third
         print(f"PASS {third['Name']} fells trees for them now, in place of {cutter['Name']}", flush=True)
         s.do("time calendarspeedmul 0.2", "0.2")
         wait(lambda: builder(at)["Now"]["activity"] == "Building the house", 600, "them to go on with the house", 2)
         print(f"PASS {second['Name']} came, sleeps on the hay and goes on with the house", flush=True)
-        old, steps = {p["Home"] for p in near(s, at)}, []
+        old, steps, night = {p["Home"] for p in near(s, at)}, [], False
 
         def housed():
+            nonlocal night
             now = [builder(at)["Now"][k] for k in ("activity", "job", "lacking")]
             if now not in steps[-1:]:
                 steps.append(now)
                 print("  ", second["Name"], now, flush=True)
-            here = near(s, at)
-            doing = {p["Now"]["activity"] for p in here}  # A guard keeps watch at night, and some go to bed later than others.
-            if "Sleeping" in doing and doing <= {"Sleeping", "Resting indoors", "Keeping watch"} and not 5 < float(s.host("hour")) % 24 < 20:
-                s.do("time set 7", "time set")  # A night takes 40 minutes at this pace, and nobody moves in while they sleep.
-            homes = [p["Home"] for p in here]
+            if night != (now[0] == "Sleeping"):
+                night = not night  # At the pace of the day a night takes 40 minutes, and nobody goes on with the house.
+                s.do(f"time calendarspeedmul {4 if night else 0.2}", "4" if night else "0.2")
+            homes = [p["Home"] for p in near(s, at)]
             return homes if homes and not any(h in old for h in homes) else None
         homes = wait(housed, 2700, "everybody to live in the house", 5)
         print(f"PASS the house is done, and {len(homes)} people live in it", flush=True)
@@ -445,8 +449,11 @@ def main(engine, house=None, saved=None):
                                 print("        In the chests:", s.host("chests " + area), flush=True)
                 beds = sum(v for k, v in s.host("tally " + area).items() if k.startswith("bed-") and "-head-" in k)
                 homes = [p["Home"] for p in here]
+                late = [p["Name"] for p in here if p["Who"] not in began_here and p["Home"] not in first]
+                out = [p["Name"] for p in here if p["Who"] in began_here and p["Home"] in first]
+                assert not (late and out), f"{late} came later and got a bed in the house. {out} waited for it and still sleep outside (#406)."
                 return (beds, homes) if beds >= 2 * len(here) and not any(h in first for h in homes) else None  # The camp's own are left.
-            first = {p["Home"] for p in here}
+            first, began_here = {p["Home"] for p in here}, {p["Who"] for p in here}
             beds, homes = wait(housed, 2700, "everybody to live in the house", 5)
             print(f"PASS after {(time.monotonic() - began) / 60:.0f} minutes there is a house, {beds} beds in all, and everybody has moved in: {homes}", flush=True)
             lies_now = ground()

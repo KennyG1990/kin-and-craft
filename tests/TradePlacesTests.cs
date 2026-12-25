@@ -296,6 +296,9 @@ static class TradePlacesTests
         Part[] Bricks(params Stock[] slots) => Place(glass,main).Select(p=>p.Goods==null || p.Goods[0].Code==null ? p :
             p with {Goods=p.Goods.Where(g=>g.Code!=null && g.Code!="game:burnedbrick-fire").Concat(slots).ToArray()}).ToArray();
         Stock Pile(int count) => new("game:burnedbrick-fire",count,Room:64-count);
+        // #419. What a smith keeps between two orders, and what they gathered.
+        check(Trade.Stays("smith",3,"game:firestarter") && Trade.Stays("smith",4,"game:tongs") && Trade.Stays("smith",5,"game:crucible-blue-fired"),"a smith keeps their tools");
+        check(!Trade.Stays("smith",0,"game:stick") && !Trade.Stays("smith",3,"game:stick") && !Trade.Stays("smith",0,"game:tongs") && !Trade.Stays("smith",4,"game:drygrass") && !Trade.Stays("potter",3,"game:tongs"),"sticks go into the chest, also those of a smith");
         check(TradePlaces.Find(home,glass,Bricks(Pile(52),default),Where).Found.Slots[4]==4,"bricks fit on the stack");
         check(TradePlaces.Find(home,glass,Bricks(Pile(53),default),Where).Found.Slots[4]==5,"bricks go to a free slot when the stack is nearly full");
         check(TradePlaces.Find(home,glass,Bricks(Pile(53)),Where).Problem.Contains("still needs room for 12 firebricks"),"no room for all bricks");
