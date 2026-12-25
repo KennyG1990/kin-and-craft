@@ -25,7 +25,7 @@ namespace VillageSample
             var here = v?.Active(request.Person, Hour);
             string trade = person.Read("trade");
             var replies = dayActive ? Array.Empty<string>() : TalkReplies.For(trade, person.InVillageWorld(), v != null || !Settings.MayFound(who), mine, here?.Terms.Duty,
-                v?.History.Any(g => g.Terms.Person == request.Person && g.AwaitingReceipt && !g.Released) == true, here != null && Unfinished(v, request.Person) != null).ToArray();
+                v?.History.Any(g => g.Terms.Person == request.Person && g.AwaitingReceipt && !g.Released) == true, here != null && Unfinished(v, request.Person) != null, v?.Buildings?.Any(Extends) == true).ToArray();
             if (request.Action == "replies") return Says("replies", string.Join(" ", replies));
 
             if (request.Action == "otherbed")

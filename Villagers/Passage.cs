@@ -149,9 +149,10 @@ namespace VillageSample
             return PassageStep(a, owner, dt, a.Intent.Token, fail, peers);
         }
 
+        // #325. Somebody, and not what lies there. A door closes over that, and nobody would ever pick it up.
         bool Occupied(Passage g, bool includeSelf = false) =>
             World.GetIntersectingEntities(g.At, new[] { new Cuboidf(0,0,0,1,2,1) },
-                e => e.Alive && (includeSelf || !ReferenceEquals(e, this)) &&
+                e => e is EntityAgent { Alive: true } && (includeSelf || !ReferenceEquals(e, this)) &&
                      !e.Code.Path.StartsWith("butterfly", StringComparison.Ordinal)).Length != 0;
 
         // Called only after the grant has been withdrawn. Never finish a

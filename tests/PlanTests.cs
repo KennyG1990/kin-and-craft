@@ -167,6 +167,23 @@ static class PlanTests
         var glass=new Building(home,"glass",home,here,0,new()) {Things=new Piece[] {new(new(0,0,0),"bloomery"),new(new(0,1,0),"chimney")},Places=new(),From=here};
         Same(string.Join(" ",Building.Usable(new[] {glass},here)?.Single().Things.Select(t=>t.Role) ?? Array.Empty<string>()),"bloomery flue","the pipe of an old bloomery is still a pipe");
 
+        // #199. A house that gets one more room: the wall between them is opened, and the rest of the old house stays.
+        var cot=Plan.Read("""{"name":"hut","signs":{"#":"wall","d":"door north"},"levels":[["d##","#.#","###"],["\"..","...","..."]]}""");
+        var wider=Plan.Read("""{"name":"hut","signs":{"#":"wall","d":"door north"},"levels":[["d####","#...#","#####"],["\"....",".....","....."]]}""");
+        var over=wider.Over(cot,"new room"); var goes=over.Pieces.Where(p=>p.Goes).ToArray();
+        Same(string.Join(" ",goes.Select(p=>$"{p.At.X},{p.At.Z} {p.Look}")),"2,1 wall","only the wall where the doorway comes has to go");
+        check(goes.All(p=>p.Clears && !p.Floor && p.Stage==0) && over.Name=="new room" && over.Pieces.Length==wider.Pieces.Length+1,"and everything of the larger house is there");
+        Same(cot.Over(cot).Pieces.Count(p=>p.Goes),0,"nothing goes of a house that stays the same");
+        check(!over.Needs.ContainsKey("old") && !over.Space.Except(wider.Space).Any(),"what goes takes no material and no place");
+        var upright=cot.Pieces.Where(p=>wider.Pieces.Any(w=>w.At==p.At && w.Role==p.Role)).ToArray();
+        var ahead=over.Pieces.Except(upright).ToArray();
+        Same(Load.Of(over.Pieces.Except(cot.Pieces),new Dictionary<string,string>(),new Dictionary<string,int>(),_=>64).Lacks.Select(l=>l.Value+" "+l.Key).Single(),"5 wall","only what comes new has to be in the chest");
+        check(!Load.Bare(null,over,ahead.OrderBy(p=>p.Goes).ToArray(),Array.Empty<Cell>()) && Load.Bare(null,over,ahead.OrderBy(p=>!p.Goes).ToArray(),Array.Empty<Cell>()),"somebody with empty hands can only begin when the old wall goes first");
+        var before=new Building(home,"home",home,here,0,new()) {Done=true};
+        var grows=System.Text.Json.JsonSerializer.Deserialize<Building>(System.Text.Json.JsonSerializer.Serialize(before with {Done=false,Was=before}));
+        check(grows.Was is {Done: true} && grows.Was.Id==home && !grows.Done && grows.Valid(here),"a saved house knows what it was before");
+        check(!(grows with {Was=grows}).Valid(here) && !(grows with {Was=before with {Id=Guid.NewGuid().ToString("N")}}).Valid(here),"it was only one house before, and the same one");
+
         // #238. What the style of a house asks for
         var styled=Plan.Read("""{"name":"styled","signs":{"a":"wall.base","#":"wall"},"style":{"wall.base":["cobblestone-"],"wall":["planks-*-ud"]},"levels":[["aa"],["##"]]}""");
         Same(Goods(Take(styled,"cobblestone-granite:3 planks-oak-ud:9")),"cobblestone-granite:2 planks-oak-ud:2","the foot of a wall is made of what the style asks for");

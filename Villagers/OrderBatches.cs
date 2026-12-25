@@ -54,7 +54,7 @@ namespace VillageSample
             if (aside!=null) return;
             if (n.House!=null)
             {
-                builderBatch=new BuilderBatch {Trade=n.Furnishes ? n.Duty : null,Ticket=n.Ticket,Stage=n.Stage,Slots=n.Slots,Pack=pack,SupplyPos=At("supply"),SitePos=At("site"),
+                builderBatch=new BuilderBatch {Resumed=true,Trade=n.Furnishes ? n.Duty : null,Ticket=n.Ticket,Stage=n.Stage,Slots=n.Slots,Pack=pack,SupplyPos=At("supply"),SitePos=At("site"),
                     Supply=Chest("supply"),House=n.House,Left=n.Count("part")};
                 return;
             }

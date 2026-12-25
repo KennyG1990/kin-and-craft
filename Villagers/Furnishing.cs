@@ -111,6 +111,14 @@ namespace VillageSample
             return (null, $"This room is too small. There is no room for the {string.Join(" and the ", things.Except(fits).Select(t => t.Name).Distinct())}.");
         }
 
+        // Whether everybody still gets everywhere with these things, when the room has got another door. (#311)
+        internal static bool Still(Chamber room, IEnumerable<Piece> things)
+        {
+            var layout = things.Where(t => t.Role != "flue").Select((t, n) => new Placed(new Furniture(t.Role + (n + 1), t.Role, t.Role), (t.At.X, t.At.Z), t.Side == "" ? "south" : t.Side)).ToList();
+            var here = new Furnishing(room, layout.Select(p => p.What).ToArray());
+            return here.first >= 0 && layout.SelectMany(p => p.Cells).All(c => room.Floor.Contains(c) && !here.kept[here.At(c)]) && here.Cost(layout) != null;
+        }
+
         Placed[] Best()
         {
             Placed[] best = null;

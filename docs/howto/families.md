@@ -7,8 +7,8 @@ Villagers who live together can become a couple, have children, and see them gro
 1. **A couple.** A woman and a man who both came to stay, and who have lived in the same village for four days. Not everybody
    likes everybody. It is easier for people who believe the same, and harder for two who are gruff.
 2. **The wish.** Everybody wants between no and four children. Both have to want one.
-3. **A bed.** A child needs a free bed of its own under a roof. In your village they tell you when it is missing. A camp builds
-   houses for more people by itself.
+3. **A bed.** A child needs a free bed of its own under a roof. In your village they tell you when it is missing. Then a
+   builder can [add a room to their house](bigger-houses.md). A camp does that by itself.
 4. **Room on the server.** Children count for `MostVillagers`.
 
 ## From birth to a trade

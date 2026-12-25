@@ -23,6 +23,7 @@
     <Compile Include="../Villagers/BuilderOrder.cs" />
     <Compile Include="../Villagers/Buildings.cs" />
     <Compile Include="../Villagers/Plans.cs" />
+    <Compile Include="../Villagers/Growth.cs" />
     <Compile Include="../Villagers/Footholds.cs" />
     <Compile Include="../Villagers/Modules/Plots.cs" />
     <Compile Include="../Villagers/MillCancellation.cs" />

@@ -206,6 +206,9 @@ namespace VillageSample.Library
         }
 
         // The same module mirrored, and then turned clockwise by so many quarters.
+        // How it was turned, and back again.
+        internal string Way => Array.FindIndex(turned,t=>ReferenceEquals(t,this)) is var n and >=0 ? $"{n%4}{(n>3 ? "~" : "")}" : "0";
+        internal Module In(string way) => way=="0" ? this : Turned(way[0]-'0',way.EndsWith('~'));
         internal Module Turned(int quarters,bool flip)
         {
             int n=quarters+(flip ? 4 : 0);

@@ -254,7 +254,7 @@ namespace VillageSample
                 if (!permitted) r.Why="The work agreement ended";
                 else if (!wanted)
                 {
-                    r.Why=note.Furnishes && r.Why!="" ? r.Why : "Nobody wants this building any more";
+                    r.Why=note.Furnishes && r.Why!="" ? r.Why : Unwanted;
                     if (!note.Furnishes) Write("gaveUp",note.Ticket); // Whoever stopped it knows.
                 }
                 else if (!known) r.Why="The order was changed elsewhere";

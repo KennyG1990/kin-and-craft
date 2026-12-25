@@ -52,13 +52,17 @@ namespace VillageSample
             if (pathing!=null || lastMapLook<0 || looking!=null || Read() is not { } v || Rights(v)==null) return;
             var planned=(v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Done && !b.Room).Select(Standing).ToArray();
             var ends=PathEnds(v,planned);
-            string now=string.Join(" ",ends.Select(c=>$"{c.X},{c.Y},{c.Z}"));
+            // A path may lie where a new room comes.
+            string now=string.Join(" ",ends.Select(c=>$"{c.X},{c.Y},{c.Z}").Concat((v.Buildings ?? Array.Empty<Building>()).Where(b=>b.Was!=null).Select(b=>b.Id)));
             if (now==pathsFor || ends.Length<2) return;
             pathsFor=now;
             var steps=new[] {-PathReach,0,PathReach};
             InSight(v.Centre.Dimension,steps.SelectMany(x=>steps.Select(z=>new Cell(v.Centre.X+x,v.Centre.Y,v.Centre.Z+z))));
             // Not through a room, a yard, or the place of a house to come.
             var closed=Map.Standing.SelectMany(s=>s.Room.Shape.Floor).Concat(planned.SelectMany(p=>p.Space.Where(c=>!p.Front.Contains(c with {Y=p.Front[0].Y})))).Select(c=>(c.X,c.Z)).ToHashSet();
+            // #311. Nor over the ground where a house may grow, or it could not any more. The way to a door stays open.
+            var doors=ends.Select(c=>(c.X,c.Z)).ToHashSet();
+            closed.UnionWith((v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Room && !b.Quit).SelectMany(b=>Standing(b).Yard).Select(c=>(c.X,c.Z)).Where(c=>!doors.Contains(c)));
             var known=Paths.Keys.ToArray(); var land=new Land(api.World.GetLockFreeBlockAccessor(),v.Centre,closed);
             var middle=v.Centre;
             var from=ends.Select(e=>PathNet.Outside(e,land.At,land.Stands) ?? e).Distinct().ToArray();

@@ -12,11 +12,42 @@ namespace VillageSample
     {
         internal const int Grass=4; // Fewer plants than this in one place are not worth the walk.
         const int Heap=32; // Logs that somebody carries over at once.
+        const int Sheaf=128; // And dry grass.
         const int Fed=12; // More than this do not live from one camp.
 
         // Everybody has a roof. A camp with a wood cutter and a saw builds on, so that somebody else can come.
         bool RoomForMore(Register v,Grant[] members,IPlayer self) => members.Length+2<=Fed && Settings.Now.Newcomers && Everybody+2<=Settings.Now.MostVillagers &&
-            members.Any(g=>g.Terms.Duty=="arborist") && ToolChest(v,"saw",self)!=null;
+            Gatherers(v,self);
+        // Somebody who fells trees, and a saw.
+        bool Gatherers(Register v,IPlayer self) => Members(v).Any(g=>g.Terms.Duty=="arborist") && ToolChest(v,"saw",self)!=null;
+
+        // #317. What they lay by for the house after this one. About what a house for two takes.
+        const int Timber=48, Straw=400;
+
+        // They are going to want another house, and nobody can work on it yet. So nobody waits for the builder.
+        bool Saving(Register v,IPlayer self) => Alone && Rising(v)==null && v.Buildings?.Any(b=>!b.Done && !b.Room && !b.Quit && b.Was!=null)!=true && RoomForMore(v,Members(v),self);
+
+        // They cut grass for the next roof and lay it beside the logs. True when they began.
+        bool LayBy(Register v,Resident who,string duty,Workshop home,IPlayer owner)
+        {
+            if (!Saving(v,owner) || who.FreePockets(duty)==0 || duty=="builder" && v.Buildings?.Any(b=>!b.Done && !b.Room && !b.Quit)==true) return false;
+            // Nobody else can fell a tree.
+            if (duty=="arborist" && home!=null && InStore(Trade.All[duty],home,owner)<Timber && !who.Tried(Goods(home,owner))) return false;
+            var stores=Timbers(v,owner).ToArray();
+            if (stores.FirstOrDefault(s=>s.Chest.Count(slot=>slot.Empty)>4) is not { Chest: { } } barn) return false; // The rest is for logs.
+            var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray();
+            string grass="game:"+Handwork.Grass;
+            int lack=Straw-stores.Sum(s=>Resident.Contents(s.Chest).Where(g=>g.Code==grass).Sum(g=>g.Count))-Bringing(people,barn.At,c=>c==grass);
+            return lack>0 && Patch(Look(v),v,who,owner,barn.At,people) is { } patch && who.Gather(duty,owner,barn.At,patch.At,Math.Min(lack,patch.Plants));
+        }
+
+        // Where the wood cutters put their logs. In a camp their tools lie in the chest of the builder.
+        IEnumerable<(Workshop Of,Site At,IInventory Chest)> Timbers(Register v,IPlayer owner) => (v.Workplaces ?? Array.Empty<Workshop>())
+            .Where(w=>w.Duty=="arborist" && w.Places.ContainsKey("store") && w.Places["store"]!=Trunk).GroupBy(w=>w.Places["store"]).Select(g=>(g.First(),g.Key,ChestAt(g.Key,owner))).Where(s=>s.Item3!=null);
+
+        // What others are on their way with to this chest.
+        static int Bringing(Resident[] people,Site chest,System.Func<string,bool> what) => people.Where(r=>r.OpenOrder is { Carries: { } } note && note.Places["store"]==chest)
+            .SelectMany(r=>r.OpenOrder.Carries).Where(c=>what(c.Code)).Sum(c=>c.Count);
 
         // The house that they gather for.
         Building Rising(Register v) => Alone ? v.Buildings?.FirstOrDefault(b=>b.Land && !b.Done && !b.Room && !b.Quit) : null;
@@ -24,6 +55,7 @@ namespace VillageSample
         // True when they began something.
         bool Provide(Register v,Resident who,string duty,Workshop home,IPlayer owner)
         {
+            if (LayBy(v,who,duty,home,owner)) return true;
             if (Rising(v) is not { } house || Trunk is not { } trunk || ChestAt(trunk,owner) is not { } chest || who.FreePockets(duty)==0) return false;
             var plan=Standing(house);
             var load=who.Needing(house,plan,chest);
@@ -32,9 +64,7 @@ namespace VillageSample
             var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray();
             // Nobody else builds. So the builder keeps the strength for some more loads of this day.
             if (duty=="builder" && people.Length>0 && who.Spent(duty,10)) return false;
-            // Where the wood cutters put their logs. In a camp their tools lie in the same chest.
-            var stores=(v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>w.Duty=="arborist" && w.Places.ContainsKey("store") && w.Places["store"]!=trunk).GroupBy(w=>w.Places["store"]).Select(g=>g.First())
-                .Select(w=>(Of:w,Chest:ChestAt(w.Places["store"],owner))).Where(s=>s.Chest!=null).Select(s=>new Shelf(s.Of.Places["store"],s.Of.Name,Resident.Contents(s.Chest))).ToArray();
+            var stores=Timbers(v,owner).Select(s=>new Shelf(s.At,s.Of.Name,Resident.Contents(s.Chest))).ToArray();
             var there=Resident.Contents(chest).Where(s=>s.Code!=null).GroupBy(s=>s.Code["game:".Length..]).ToDictionary(g=>g.Key,g=>g.Sum(s=>s.Count));
             var logs=stores.SelectMany(s=>s.Goods.Where(g=>g.Code!=null && Handwork.Star(g.Code["game:".Length..],Handwork.Logs) is { Length: >0 }).Select(g=>(Shelf:s,Code:g.Code["game:".Length..],g.Count))).ToArray();
 
@@ -61,14 +91,16 @@ namespace VillageSample
             }
             // Where too little grass grows the roof is of boards. They decide that before the first piece of it.
             Meadow land=null;
+            string straw="game:"+Handwork.Grass;
+            int laid=stores.Sum(s=>s.Goods.Where(g=>g.Code==straw).Sum(g=>g.Count));
             bool open=!house.Used.ContainsKey("roof") && !there.Keys.Any(k=>k.StartsWith("slantedroofing-thatch",StringComparison.Ordinal));
             var (raw,now,little)=Reckon(true);
-            if (open && raw.TryGetValue(Handwork.Grass,out int much) && (there.Keys.Any(k=>k.StartsWith("slantedroofing",StringComparison.Ordinal)) || (land=Look(v)).Plants<much*3/4)) (raw,now,little)=Reckon(false);
+            if (open && raw.TryGetValue(Handwork.Grass,out int much) && (there.Keys.Any(k=>k.StartsWith("slantedroofing",StringComparison.Ordinal)) || (land=Look(v)).Plants+laid<much*3/4)) (raw,now,little)=Reckon(false);
 
             // One of them makes something at the chest, and the others gather. Nobody waits for somebody who sleeps.
             bool Made(Handwork.Step what) => what!=null && !people.Any(r=>r.OpenOrder?.Makes!=null && r.MountedOn==null) && (what.Work.Tool==null ? trunk : ToolChest(v,what.Work.Tool,owner)) is { } bench && who.Make(duty,owner,trunk,bench,what);
             int wood=raw.Where(r=>Handwork.Star(r.Key,Handwork.Logs)!=null).Sum(r=>r.Value);
-            wood-=people.Where(r=>r.OpenOrder is { Carries: { } } note && note.Places["store"]==trunk).SelectMany(r=>r.OpenOrder.Carries).Where(c=>Handwork.Star(c.Code["game:".Length..],Handwork.Logs)!=null).Sum(c=>c.Count);
+            wood-=Bringing(people,trunk,c=>Handwork.Star(c["game:".Length..],Handwork.Logs)!=null);
             // Nobody else can fell a tree. So whoever knows wood does that first, as long as there are trees.
             if (duty=="arborist" && people.Length>0 && wood>logs.Sum(l=>l.Count) && !who.Tried(Goods(home,owner))) return false;
             if (Made(now)) return true;
@@ -80,7 +112,13 @@ namespace VillageSample
             // Whoever knows wood fells the next tree instead.
             if (wood>0 && duty=="arborist") return false;
 
-            int grass=raw.GetValueOrDefault(Handwork.Grass)-people.Where(r=>r.OpenOrder?.Gathers==true).SelectMany(r=>r.OpenOrder.Carries).Sum(c=>c.Count);
+            int grass=raw.GetValueOrDefault(Handwork.Grass)-Bringing(people,trunk,c=>c==straw);
+            // What they laid by comes first.
+            if (grass>0 && stores.Select(s=>(Of:s,Left:s.Goods.Where(g=>g.Code==straw).Sum(g=>g.Count)-people.Sum(r=>r.Promised(s.At,straw)))).FirstOrDefault(s=>s.Left>0) is { Of: { } } heap)
+            {
+                who.StartErrand(duty,owner,new(heap.Of.At,trunk,heap.Of.Owner,new[] {new Parcel(straw,Math.Min(Math.Min(grass,Sheaf),heap.Left),"dry grass")}));
+                return true;
+            }
             if (grass>0 && Patch(land ?? Look(v),v,who,owner,trunk,people) is { } patch) return who.Gather(duty,owner,trunk,patch.At,Math.Min(grass,patch.Plants));
             return Made(little); // There is nothing else to do.
         }

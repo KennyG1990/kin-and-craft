@@ -20,7 +20,7 @@ namespace VillageSample.Library
         internal static Wish Home(int people,bool plain=false)
         {
             Use Of(string name,params (string Kind,int Count)[] needs) => new(name,needs.Where(n=>!plain || n.Kind!="chest").ToArray());
-            Use Sleep(int beds) => Of("bedroom",("bed",beds),("chest",1));
+            Use Sleep(int beds) => Bedroom(beds,plain);
             var live=Of("living room",("firepit",1),("chest",1));
             var ways=new List<Use[]>();
             if (people<=(plain ? 4 : 2)) ways.Add(new[] {Of("room",("bed",people),("firepit",1),("chest",1))});
@@ -33,6 +33,7 @@ namespace VillageSample.Library
             }
             return new(people,ways.ToArray());
         }
+        internal static Use Bedroom(int beds,bool plain=false) => plain ? new("bedroom",("bed",beds)) : new("bedroom",("bed",beds),("chest",1));
     }
 
     // A house that somebody thought of: which modules, what each room is for, and where everything stands.
@@ -54,8 +55,17 @@ namespace VillageSample.Library
         internal Join Door => House.Joins.First(j=>j.B<0);
         // The same house for the builder.
         string drawing;
-        internal string Drawing => drawing ??= VillageSample.Plan.Draw(House.Name,Parts.Where(p=>!Material.Spare(p.Role)).Select(p=>new Piece(p.At,p.Role,p.Side,p.Look)).ToArray(),
-            Ground,Door.From.Cells[0],House.Style.Lying);
+        internal string Drawing => drawing ??= VillageSample.Plan.Draw(House.Name,Pieces,Ground,Door.From.Cells[0],House.Style.Lying,yard,Written);
+        Piece[] Pieces => Parts.Where(p=>!Material.Spare(p.Role)).Select(p=>new Piece(p.At,p.Role,p.Side,p.Look)).ToArray();
+        // #311. The ground that this house can still grow over, which nobody else builds on. And the rooms, so that somebody
+        // can go on with this house later.
+        Cell[] yard=Array.Empty<Cell>();
+        internal Cell[] Yard { get => yard; init { yard=value; drawing=null; } }
+        // Every column that the house covers, with its walls and the edge of its roof.
+        internal HashSet<(int X,int Z)> Covers => Pieces.SelectMany(p=>p.Takes()).Concat(Ground).Select(c=>(c.X,c.Z)).ToHashSet();
+        string[] Written => new[] {$"{House.Style.Name} {House.People}"}
+            .Concat(House.Modules.Select((m,i)=>$"{m.M.Name} {m.M.Way} {m.X} {m.Y} {m.Z} {Uses[i].Name.Replace(' ','_')} {string.Join(',',Uses[i].Needs.Select(n=>n.Kind+n.Count))}"))
+            .Concat(House.Joins.Select(j=>$"{j.A}{j.From.Mark}{(j.B<0 ? "" : " "+j.B+j.To.Mark)}")).ToArray();
         internal VillageSample.Plan Plan => VillageSample.Plan.Read(Drawing);
         // For the player: "one room", or "a living room and 2 bedrooms".
         internal string Told => Uses.Length==1 ? "one room" : string.Join(" and ",Uses.GroupBy(u=>u.Name).Select(g=>g.Count()==1 ? "a "+g.Key : $"{g.Count()} {g.Key}s"));
@@ -68,9 +78,11 @@ namespace VillageSample.Library
         const int Wide=48, Alike=8, Rounds=6; // How many half-finished ideas they keep in mind.
         readonly Shared shared; readonly Module[] modules; readonly Assembler assembler; readonly Style style; readonly Predicate<string> can; readonly int taste;
         readonly Predicate<VillageSample.Plan> built; // They build it once in their head. Without a ladder nobody gets to every roof.
+        readonly Func<VillageSample.Plan,VillageSample.Plan,bool> grown; // #199. The same for a new room of the second house, which stands already.
 
-        internal Architect(Shared shared,IReadOnlyDictionary<string,Module> all,Style style,Predicate<string> can,int taste,Predicate<VillageSample.Plan> built,System.Collections.Concurrent.ConcurrentDictionary<string,bool> pairs=null)
+        internal Architect(Shared shared,IReadOnlyDictionary<string,Module> all,Style style,Predicate<string> can,int taste,Predicate<VillageSample.Plan> built,System.Collections.Concurrent.ConcurrentDictionary<string,bool> pairs=null,Func<VillageSample.Plan,VillageSample.Plan,bool> grown=null)
         {
+            this.grown=grown ?? ((_,_)=>false);
             this.pairs=pairs ?? new();
             this.built=built; this.shared=shared; this.style=style; this.can=can; this.taste=taste;
             assembler=new(shared,all);
@@ -112,6 +124,117 @@ namespace VillageSample.Library
         static Building Copy(Building b) => new() {Name=b.Name,Style=b.Style,People=b.People,Modules=new(b.Modules),Joins=new(b.Joins)};
         static IEnumerable<Port> Free(Building b,int at) => b.Modules[at].M.Ports.Where(p=>p.Kind is "door" or "wide" && !b.Joins.Any(j=>j.A==at && j.From.Mark==p.Mark || j.B==at && j.To?.Mark==p.Mark));
 
+        // #311. The same house with one more room. Nothing in it moves, and people come in by the same door. The best ones first.
+        internal IEnumerable<Idea> Grow(Idea now,Use use)
+        {
+            var uses=now.Uses.Append(use).ToArray();
+            var more=new Dictionary<string,Half>();
+            foreach (var (key,b) in Joined(now.House,use,i=>now.Uses[i].Of("bed")==0 || now.Uses[i].Of("firepit")>0)) more.TryAdd(key,new(b,Cost(b,uses)));
+            var old=now.House.Parts.Values.Where(p=>!Material.Frame(p.Role)).ToArray();
+            static bool Wall(string role) => role is "wall" or "window" or "stone" or "cobble" or "glass";
+            foreach (var h in more.Values.OrderBy(h=>h.Cost))
+            {
+                var b=Copy(h.B);
+                try { assembler.Finish(b); } catch (Misfit) { continue; }
+                b.Style=style;
+                // A window between two rooms stays, and so does each other wall that stands.
+                foreach (var p in now.House.Parts.Values.Where(p=>Wall(p.Role) && b.Parts.TryGetValue(p.At,out var to) && to.Role!=p.Role && Wall(to.Role))) b.Parts[p.At]=b.Taken[p.At]=p;
+                bool Was(Put p,out Put was) => now.House.Parts.TryGetValue(p.At,out was) && was.Role==p.Role;
+                if (!b.Parts.Values.All(p=>Was(p,out var was) ? was.Side==p.Side : can(p.Role)) || !old.All(p=>b.Parts.TryGetValue(p.At,out var same) && same==p)) continue;
+                int last=b.Modules.Count-1, at=b.Joins.First(j=>j.B==last).A;
+                bool In(Put p) => b.Modules[at].Over(p.At.X,p.At.Z) && !b.Modules[at].Rim(p.At.X,p.At.Z);
+                if (b.Modules[at].M.Bare && !Furnishing.Still(Room(b,at),now.Things.Where(In).Select(p=>new Piece(p.At,p.Role,p.Side)))) continue;
+                var things=now.Things;
+                if (b.Modules[last].M.Bare)
+                {
+                    if (Furnishing.Plan(Room(b,last),use.Things).Layout is not { } layout) continue;
+                    things=things.Concat(Furnishing.Pieces(layout,b.Modules[last].Y).Select(p=>new Put(p.At,p.Role,Faces(p.Role) ? p.Side : ""))).ToArray();
+                }
+                yield return new(b,uses,things,now.Entrance,h.Cost);
+            }
+        }
+        // Doorways that nothing leads through yet, besides one for the front door. A small house wants to grow twice, and one
+        // for six is large enough.
+        double Cramped(Building b,Use[] uses)
+        {
+            int free=Enumerable.Range(0,b.Modules.Count).Where(i=>uses[i].Of("bed")==0 || uses[i].Of("firepit")>0).Sum(i=>Free(b,i).Count(p=>p.Kind=="door"))-1;
+            return 60*Math.Max(0,(b.People<=2 ? 2 : b.People<=4 ? 1 : 0)-free);
+        }
+        // Rather a house that can grow. When none of these can, one of them has to do.
+        internal IEnumerable<Idea> Lasting(Wish wish,bool plain)
+        {
+            var held=new List<Idea>();
+            foreach (var idea in Think(wish))
+            {
+                var now=WithYard(idea,plain);
+                if (now.Yard.Length>0 || wish.People>4) yield return now;
+                else { held.Add(now); if (held.Count==Alike) break; }
+            }
+            foreach (var idea in held) yield return idea;
+        }
+        // How much ground it needs to grow by one room, and by two when that works. It is as it was when it cannot grow.
+        internal Idea WithYard(Idea now,bool plain)
+        {
+            var use=Library.Wish.Bedroom(2,plain);
+            if (Grow(now,use).Take(Alike).FirstOrDefault(i=>grown(i.Plan,now.Plan)) is not { } one) return now;
+            var all=one.Covers;
+            if (Grow(one,use).Take(Alike).FirstOrDefault(i=>grown(i.Plan,one.Plan)) is { } two) all=two.Covers;
+            all.ExceptWith(now.Covers);
+            return now with {Yard=all.OrderBy(c=>c.X).ThenBy(c=>c.Z).Select(c=>new Cell(c.X,0,c.Z)).ToArray()};
+        }
+        // The house as it was thought of once, from its drawing. Null when its modules are not there any more.
+        internal static Idea Remember(VillageSample.Plan drawn,Shared shared,IReadOnlyDictionary<string,Module> all,Style[] styles)
+        {
+            var lines=drawn.Rooms;
+            if (lines.Length<3) return null;
+            try
+            {
+                var head=lines[0].Split(' '); var b=new Building {Name="house",Style=styles.First(s=>s.Name==head[0]),People=int.Parse(head[1])};
+                var uses=new List<Use>();
+                foreach (var w in lines.Skip(1).Select(l=>l.Split(' ')))
+                    if (w.Length==7)
+                    {
+                        b.Modules.Add(new(all[w[0]].In(w[1]),int.Parse(w[2]),int.Parse(w[3]),int.Parse(w[4])));
+                        uses.Add(new(w[5].Replace('_',' '),w[6].Split(',').Select(n=>n.TrimEnd("0123456789".ToCharArray()) is var kind ? (kind,int.Parse(n[kind.Length..])) : default).ToArray()));
+                    }
+                    else
+                    {
+                        (int At,Port P) End(string s) => int.Parse(s[..^1]) is var at ? (at,b.Modules[at].Port(b.Modules[at].M[s[^1]])) : default;
+                        var from=End(w[0]);
+                        if (w.Length==1) b.Joins.Add(new(from.At,from.P,-1,null)); else { var to=End(w[1]); b.Joins.Add(new(from.At,from.P,to.At,to.P)); }
+                    }
+                new Assembler(shared,all).Finish(b);
+                // What stands there counts, such as a window that once looked outside.
+                var things=new List<Put>();
+                foreach (var p in drawn.Pieces.Where(p=>!p.Floor))
+                {
+                    var put=new Put(new(p.At.X+drawn.Begins.X,p.At.Y,p.At.Z+drawn.Begins.Z),p.Role,p.Side,p.Look);
+                    if (!b.Parts.TryGetValue(put.At,out var known)) things.Add(put); else if (known.Role!=put.Role) b.Parts[put.At]=b.Taken[put.At]=put;
+                }
+                if (things.Any(t=>Material.Frame(t.Role))) return null;
+                return new(b,uses.ToArray(),things.ToArray(),b.Joins.First(j=>j.B<0).A,0);
+            }
+            catch (Exception e) when (e is Misfit or KeyNotFoundException or InvalidOperationException or FormatException or IndexOutOfRangeException or ArgumentException) { return null; }
+        }
+
+        // One more room at each doorway that leads to it, in every way that has a place.
+        IEnumerable<(string Key,Building B)> Joined(Building b,Use use,Func<int,bool> from)
+        {
+            foreach (int at in Enumerable.Range(0,b.Modules.Count).Where(from))
+                foreach (var port in Free(b,at))
+                    foreach (var m in modules.Where(m=>Serves(m,use)))
+                        foreach (var own in m.Ports.Where(p=>p.Kind==port.Kind))
+                            foreach (var (place,_) in assembler.Places(b,at,port.Mark,m,own.Mark))
+                            {
+                                if (Assembler.Clash(b,place)!=null) continue;
+                                var more=Copy(b);
+                                assembler.Add(more,place,at,port.Mark,own.Mark);
+                                if (Hopeless(more)) continue;
+                                // Two ways to join that end in the same house are one.
+                                yield return (string.Join(' ',b.Modules.Append(place).Select(p=>$"{p.M.Name}{p.X},{p.Z},{p.M.Wide}"))+at+port.Mark+place.Port(own).Cells[0],more);
+                            }
+        }
+
         // The best houses first. When nothing comes of all their ideas, they think again with what they learned from them.
         internal IEnumerable<Idea> Think(Wish wish)
         {
@@ -134,21 +257,7 @@ namespace VillageSample.Library
                     var next=new Dictionary<string,Half>();
                     foreach (var b in now)
                         // #236. Nobody walks through a bedroom to get anywhere, so every room opens off one without a bed.
-                        foreach (int at in Enumerable.Range(0,b.Modules.Count).Where(i=>uses[i].Of("bed")==0))
-                            foreach (var port in Free(b,at))
-                                foreach (var m in modules.Where(m=>Serves(m,use)))
-                                    foreach (var own in m.Ports.Where(p=>p.Kind==port.Kind))
-                                        foreach (var (place,_) in assembler.Places(b,at,port.Mark,m,own.Mark))
-                                        {
-                                            if (Assembler.Clash(b,place)!=null) continue;
-                                            // Two ways to join that end in the same house are one.
-                                            string key=string.Join(' ',b.Modules.Append(place).Select(p=>$"{p.M.Name}{p.X},{p.Z},{p.M.Wide}"))+at+port.Mark+place.Port(own).Cells[0];
-                                            if (next.ContainsKey(key)) continue;
-                                            var more=Copy(b);
-                                            assembler.Add(more,place,at,port.Mark,own.Mark);
-                                            if (Hopeless(more)) continue;
-                                            next[key]=new(more,Cost(more,uses));
-                                        }
+                        foreach (var (key,more) in Joined(b,use,i=>uses[i].Of("bed")==0)) if (!next.ContainsKey(key)) next[key]=new(more,Cost(more,uses));
                     // Some of every kind, or all that is left are the same rooms in other corners. What cannot stand is no idea.
                     var kinds=new Dictionary<string,int>();
                     now.Clear();
@@ -161,7 +270,7 @@ namespace VillageSample.Library
                         if (now.Count==Wide) break;
                     }
                 }
-                halves.AddRange(now.Select(b=>(new Half(b,Cost(b,uses)-(uses.Length-1)*70*Like("rooms")),uses)));
+                halves.AddRange(now.Select(b=>(new Half(b,Cost(b,uses)+Cramped(b,uses)-(uses.Length-1)*70*Like("rooms")),uses)));
             }
             // #261. What failed once mostly fails again. A room with a big one along its side and others at both ends has a roof
             // that nobody gets to, wherever the others are. So the next idea is one with the least of what they got stuck with.
@@ -210,7 +319,7 @@ namespace VillageSample.Library
         bool Possible(Building two)
         {
             foreach (var (at,port) in Enumerable.Range(0,2).SelectMany(i=>Free(two,i).Where(p=>p.Kind=="door").Select(p=>(i,p))))
-                if (Whole(two,at,port.Mark) is { } b) return built(new Idea(b,Array.Empty<Use>(),Array.Empty<Put>(),at,0).Plan);
+                if (Whole(two,at,port.Mark) is { } b) return built(new Idea(b,two.Modules.Select(_=>new Use("room")).ToArray(),Array.Empty<Put>(),at,0).Plan);
             return false;
         }
 

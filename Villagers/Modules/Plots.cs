@@ -11,8 +11,10 @@ namespace VillageSample
         internal readonly record struct Plot(Cell Corner,int Turn,double Cost)
         {
             internal int Moved {get;init;} // Blocks of earth.
+            internal bool Roomy {get;init;} // #311. The house can grow there, and no other house wants that ground.
         }
         const int Around=2, Clear=3; // To walk around a house, and to the next one.
+        const double Crowded=60; // #311. Rather at the far end of the village than where nobody can add a room any more.
         internal const int Deepest=2, Heaviest=60; // As far as they dig or fill up in one place, and how much for one house.
 
         // How many blocks from the top somebody can dig out, and whether what comes out fills a hollow. Sand does not.
@@ -21,6 +23,7 @@ namespace VillageSample
             public static implicit operator Digging(int deep) => new(deep);
         }
 
+        internal static IEnumerable<(int X,int Z)> Firm(Plan house) => Shape(house).Firm;
         // The columns under a building, and those around it.
         static ((int X,int Z)[] Firm,(int X,int Z)[] Rim,(int X,int Z)[] Door) Shape(Plan house)
         {
@@ -33,14 +36,16 @@ namespace VillageSample
         // Level is the height that somebody stands at there, or null where nobody can build. Taken are the places of other
         // buildings. The best places come first, and never two that are nearly the same. Where there are paths, a house stands
         // beside one of them. Soft says how many blocks from the top somebody can dig out there. Without it the ground has to
-        // be level already. Reached says where the others can walk to: where nobody gets to the door is the last choice.
-        internal static List<Plot> Find(Plan plan,(int X,int Z) middle,int reach,System.Func<int,int,int?> level,IEnumerable<(int X,int Z)> taken,int most=12,IReadOnlyCollection<(int X,int Z)> paths=null,System.Func<int,int,Digging> soft=null,System.Func<Cell,bool> reached=null)
+        // be level already. Reached says where the others can walk to: where nobody gets to the door is the last choice. Yards
+        // is the ground that other houses need to grow.
+        internal static List<Plot> Find(Plan plan,(int X,int Z) middle,int reach,System.Func<int,int,int?> level,IEnumerable<(int X,int Z)> taken,int most=12,IReadOnlyCollection<(int X,int Z)> paths=null,System.Func<int,int,Digging> soft=null,System.Func<Cell,bool> reached=null,IEnumerable<(int X,int Z)> yards=null)
         {
             var away=new Dictionary<(int,int),double>(); // How far it is to the nearest path.
             double Way(int x,int z) => away.TryGetValue((x,z),out double far) ? far : away[(x,z)]=Math.Sqrt(paths.Min(p=>(double)(p.X-x)*(p.X-x)+(double)(p.Z-z)*(p.Z-z)));
             // The land, once for every look at it.
             const int unseen=int.MaxValue, none=int.MinValue;
-            int edge=Around+1, size=2*reach+Math.Max(plan.Wide,plan.Deep)+2*edge+3, west=middle.X-reach-edge-1, north=middle.Z-reach-edge-1;
+            int over=plan.Yard.Select(c=>Math.Max(Math.Max(-c.X,-c.Z),Math.Max(c.X-plan.Wide,c.Z-plan.Deep)+1)).DefaultIfEmpty(0).Max(); // As far as the yard goes beyond the house.
+            int edge=Math.Max(Around,over)+1, size=2*reach+Math.Max(plan.Wide,plan.Deep)+2*edge+3, west=middle.X-reach-edge-1, north=middle.Z-reach-edge-1;
             var land=new int[size*size]; Array.Fill(land,unseen);
             var loose=new Digging?[size*size];
             int At(int x,int z)
@@ -53,6 +58,10 @@ namespace VillageSample
             Digging Loose(int x,int z) => loose[x-west+size*(z-north)] ??= soft(x,z);
             var near=new HashSet<(int,int)>();
             foreach (var (x,z) in taken) for (int a=-Clear;a<=Clear;a++) for (int b=-Clear;b<=Clear;b++) near.Add((x+a,z+b));
+            // As far away from the next house and its yard as if everything stood there already.
+            var beside=new HashSet<(int,int)>(); var gardens=new HashSet<(int,int)>();
+            foreach (var (x,z) in taken) for (int a=-Clear;a<=Clear;a++) for (int b=-Clear;b<=Clear;b++) beside.Add((x+a,z+b));
+            foreach (var (x,z) in yards ?? Array.Empty<(int,int)>()) for (int a=-Clear;a<=Clear;a++) for (int b=-Clear;b<=Clear;b++) { beside.Add((x+a,z+b)); gardens.Add((x+a,z+b)); }
             var found=new List<Plot>();
             for (int turn=0;turn<4;turn++)
             {
@@ -60,6 +69,7 @@ namespace VillageSample
                 var (firm,rim,front)=Shape(house);
                 var all=house.Space.Select(c=>(c.X,c.Z)).Distinct().ToArray();
                 var (mx,mz)=(house.Wide/2,house.Deep/2);
+                var yard=house.Yard.Select(c=>(c.X,c.Z)).ToArray();
                 for (int x=middle.X-reach;x<=middle.X+reach;x++)
                     for (int z=middle.Z-reach;z<=middle.Z+reach;z++)
                     {
@@ -94,8 +104,11 @@ namespace VillageSample
                         double Off(double a,double b) => Math.Sqrt((a-middle.X)*(a-middle.X)+(b-middle.Z)*(b-middle.Z));
                         // The door looks to the path or to the middle of the village, rather than away from it.
                         var door=front[1];
-                        found.Add(new(new(x,y,z),turn,.4*moved+2*Math.Max(0,brought)+(reached?.Invoke(new(x+door.X,y,z+door.Z))==false ? 100 : 0)+(paths?.Count>0 ? Off(x+mx,z+mz)/2+Way(x+door.X,z+door.Z)+2*(Way(x+door.X,z+door.Z)-Way(x+mx,z+mz)) :
-                            Off(x+mx,z+mz)+2*(Off(x+door.X,z+door.Z)-Off(x+mx,z+mz)))) {Moved=moved});
+                        // They level the yard when they need it.
+                        bool own=yard.Length>0 && yard.All(c=>At(x+c.X,z+c.Z) is var h && h!=none && Math.Abs(h-y)<=Deepest && !beside.Contains((x+c.X,z+c.Z)));
+                        bool theirs=gardens.Count>0 && all.Any(c=>gardens.Contains((x+c.X,z+c.Z)));
+                        found.Add(new(new(x,y,z),turn,(own ? 0 : Crowded)+(theirs ? Crowded : 0)+.4*moved+2*Math.Max(0,brought)+(reached?.Invoke(new(x+door.X,y,z+door.Z))==false ? 100 : 0)+(paths?.Count>0 ? Off(x+mx,z+mz)/2+Way(x+door.X,z+door.Z)+2*(Way(x+door.X,z+door.Z)-Way(x+mx,z+mz)) :
+                            Off(x+mx,z+mz)+2*(Off(x+door.X,z+door.Z)-Off(x+mx,z+mz)))) {Moved=moved,Roomy=own && !theirs});
                     }
             }
             var best=new List<Plot>();

@@ -66,11 +66,21 @@ def main(engine):
             now = {k: v - before.get(k, 0) for k, v in s.host("tally " + area).items() if v > before.get(k, 0) and not k.startswith(grows)}
             return now if sum(now.values()) >= 25 else None
         s.do("time calendarspeedmul 0.5", "0.5")
-        new = wait(walls, 600, "the builder to put up a wall", 5)
+        # A wolf once killed the wood cutter here. Danger has trials of its own.
+        new = wait(lambda: s.host(f"calm {x},{z} 100") is not None and walls(), 600, "the builder to put up a wall", 5)
         wall = max(new, key=lambda k: new[k])
         stands = [p for p in find(s, area, wall)]
         assert stands and all(may(p) == [False, False] for p in stands), (wall, stands)
         print(f"PASS the builder goes on: {new}. Nobody can break any of the {len(stands)} blocks of {wall}", flush=True)
+        # The tree grows a leaf while the wood cutter is on the way to it. They fell it all the same.
+        def grown():
+            for p in s.host("people"):
+                if p["Now"]["activity"] == "Walking to the tree" and (got := s.host(f"branch {p['Id']}")):
+                    return p, got
+        cutter, leaf = wait(grown, 900, "somebody on the way to a tree", .5)
+        wait(lambda: not s.host(f"find {leaf['At']} {leaf['At']} leaves"), 60, "the tree with one more leaf to be felled", 1)
+        s.healthy()
+        print(f"PASS {cutter['Name']} fells a tree of {leaf['Blocks']} blocks that has one more by now", flush=True)
         around = [may(p) for p in free]
         assert sum(m == [True, True] for m in around) >= 3, around  # The house may stand on one of these places.
         print("PASS the ground around is free", flush=True)

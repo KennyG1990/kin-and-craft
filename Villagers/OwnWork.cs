@@ -26,7 +26,7 @@ namespace VillageSample
                 var house=duty=="builder" ? v.Buildings?.FirstOrDefault(b=>!b.Done && !b.Room && b.Person==id) : null;
                 if (duty=="builder" ? house==null : !terms.Stays && who.Asked==0) return;
                 // #302. While a camp gathers for a house, nobody takes a break between two jobs.
-                bool rising=Rising(v)!=null;
+                bool rising=Rising(v)!=null || Saving(v,owner);
                 if (!who.MayWork(duty,house!=null || who.Asked>0,rising)) return;
                 var home=v.Home(id) is { } own && own.Duty==duty ? own : null;
                 long goods=Goods(home,owner);
@@ -48,6 +48,7 @@ namespace VillageSample
                         // Somebody has the chest open. It may be full.
                         if (Looking(home)) return;
                         int wanted=StockLevel.Wanted(v.Wanted,Usual,duty), there=InStore(trade,home,owner);
+                        if (duty=="arborist" && Saving(v,owner)) wanted=Math.Max(wanted,Timber); // #317
                         if (wanted==0) return; // They only work when the player asks.
                         // As much as the village wants. If somebody is waiting for something, they make some more.
                         var awaited=duty=="arborist" || there>=wanted ? Awaited(v,trade,home,owner) : new();
@@ -125,7 +126,7 @@ namespace VillageSample
                 StockLevel.Count(trade,store.Where(s=>!s.Empty).Select(s=>(s.Itemstack.Collectible.Code.ToString(),s.StackSize))) : 0;
 
         // Null when nobody may use it.
-        IInventory ChestAt(Site at,IPlayer owner) => KeptOut(at) ? null : Resident.Storehouse(api.World,new BlockPos(at.X,at.Y,at.Z,at.Dimension),owner);
+        internal IInventory ChestAt(Site at,IPlayer owner) => KeptOut(at) ? null : Resident.Storehouse(api.World,new BlockPos(at.X,at.Y,at.Z,at.Dimension),owner);
 
         // What lies in the chests that somebody works from. One that they do not know yet, or that is open now, is left out.
         Dictionary<string,Stock[]> Supplies(Trade trade,Workshop home,IPlayer owner)

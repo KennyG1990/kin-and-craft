@@ -20,6 +20,7 @@ namespace VillageSample
         int key;
         string sure; // What they were asked to do, and what they asked about once more.
         (string Code, string Name)[] plans = Array.Empty<(string, string)>(); // To choose from.
+        (string Code, string Name)[] homes = Array.Empty<(string, string)>(); // Houses that can have one more room.
         bool marked, household; // For how many people a house is that they think of themselves.
 
         // Everything the player can say now, in the order of the numbers.
@@ -39,6 +40,12 @@ namespace VillageSample
             {
                 yield return (Line($"say-{what}-yes"), () => { sure = null; Send(what, Line($"say-{what}-yes")); });
                 yield return (Line($"say-{what}-no"), () => { sure = null; Told(Line($"say-{what}-no"), Line("say-understood")); });
+                yield break;
+            }
+            if (homes.Length > 0)
+            {
+                foreach (var home in homes) yield return (home.Name, () => { homes = Array.Empty<(string, string)>(); Send("room", home.Name, home.Code); });
+                yield return (Line("say-changed"), () => { homes = Array.Empty<(string, string)>(); Told(Line("say-changed"), Line("say-understood")); });
                 yield break;
             }
             if (plans.Length > 0 && household)
@@ -177,6 +184,11 @@ namespace VillageSample
                 case "plans":
                     plans = reply.Message.Split(';').Select(p => p.Split('=')).Select(p => (p[0], p[1])).ToArray();
                     End(Lang.Get("villagersample:say-which"), false);
+                    break;
+                case "homes": // number=who lives there|how far away
+                    homes = reply.Message.Split(';', StringSplitOptions.RemoveEmptyEntries).Select(h => h.Split('=', '|')).Where(h => h.Length == 3)
+                        .Select(h => (h[0], h[1] == "" ? Lang.Get("villagersample:say-home-empty", h[2]) : Lang.Get("villagersample:say-home", h[1]))).ToArray();
+                    End(Lang.Get("villagersample:say-whichhome"), false);
                     break;
                 case "review":
                     ticket = reply.Ticket;

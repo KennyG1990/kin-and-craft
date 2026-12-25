@@ -31,6 +31,9 @@ namespace VillageSample
         // #302. They gather and make themselves what this house takes.
         [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
         public bool Land {get;init;}
+        // #199. The house that stands there while somebody adds a room to it.
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+        public Building Was {get;init;}
         // Every part, the first one first.
         internal Piece[] InOrder(Plan plan) => Ordered(plan) ? Order.Where(n=>n>=0).Select(n=>plan.Pieces[n]).ToArray() : plan.Pieces.OrderBy(p=>p.Stage).ThenBy(p=>p.At.Y).ToArray();
         internal bool Ordered(Plan plan) => Order!=null && Order.Where(n=>n>=0).ToArray() is var parts && parts.Length==plan.Pieces.Length && parts.All(n=>n<plan.Pieces.Length) && parts.Distinct().Count()==parts.Length;
@@ -48,7 +51,7 @@ namespace VillageSample
         internal Cell Corner => new(At.X,At.Y,At.Z);
         internal bool Valid(Site centre) => Guid.TryParseExact(Id,"N",out _) && Guid.TryParseExact(Person,"N",out _) && !string.IsNullOrEmpty(Plan) &&
             At!=null && Turn is >=0 and <4 && Used!=null && (!Room || From!=null && Places!=null && Furnishing.For(Plan)!=null &&
-                Things.All(t=>t?.Role!=null && Material.Known(t.Role))) && (Drawing==null || Drawn(Drawing)!=null) && SettlementLogic.InBounds(centre,At.Dimension,At.X,At.Y,At.Z);
+                Things.All(t=>t?.Role!=null && Material.Known(t.Role))) && (Drawing==null || Drawn(Drawing)!=null) && (Was==null || Was.Id==Id && Was.Was==null && !Room && !Was.Room && Was.Valid(centre)) && SettlementLogic.InBounds(centre,At.Dimension,At.X,At.Y,At.Z);
 
         // The plan of a drawing, or null when nobody can read it.
         static readonly System.Collections.Concurrent.ConcurrentDictionary<string,Plan> drawn=new();
@@ -181,9 +184,9 @@ namespace VillageSample
 
         // What has to be at hand for one part. As in the game, a firepit starts with dry grass and four pieces of
         // firewood, and the wood can be used again.
-        internal static (string Role,int Count,bool Stays)[] Takes(string role) => role switch
+        internal static (string Role,int Count,bool Stays)[] Takes(string role) => role.Split('.')[0] switch
         {
-            "firepit" => new[] {("grass",1,true),("firewood",4,false)}, "dig" => Array.Empty<(string,int,bool)>(), _ => new[] {(role,1,true)}
+            "firepit" => new[] {("grass",1,true),("firewood",4,false)}, "dig" or Growth.Role => Array.Empty<(string,int,bool)>(), _ => new[] {(role,1,true)}
         };
 
         // How it stands in the house, with its foot for a bed.
@@ -226,6 +229,7 @@ namespace VillageSample
             ("chest",true) => "chest", ("chest",false) => "chests", ("grass",_) => "dry grass", ("firewood",_) => "firewood",
             ("woodfloor",true) => "floor block of wood", ("woodfloor",false) => "floor blocks of wood", ("stonefloor",true) => "floor block of stone", ("stonefloor",false) => "floor blocks of stone",
             ("earth",true) => "block of earth to level the ground", ("earth",false) => "blocks of earth to level the ground",
+            (Growth.Role,true) => "part of the old house", (Growth.Role,false) => "parts of the old house",
             (Footholds.Role,true) => "block to stand on", (Footholds.Role,false) => "blocks to stand on",
             ("mold",_) => "ingot mold", ("oven",_) => "clay oven", _ => more.TryGetValue(role,out var part) ? count==1 ? part.One : part.Many : role
         };
@@ -283,7 +287,7 @@ namespace VillageSample
                     more[code]=more.GetValueOrDefault(code)+count;
                 }
                 if (full) continue;
-                digs|=piece.Floor || piece.Digs;
+                digs|=piece.Floor || piece.Clears;
                 if (Carried(more)) { goods=more; closes|=Material.Pane(piece.Role) && takes[0].Role=="wall"; kinds.UnionWith(takes.Where(t=>t.Role!=Footholds.Role && t.Role!="earth").Select(t=>t.Code)); } else (full,digs)=(true,dug);
             }
             // Nothing is settled about what they do not take along.
@@ -408,6 +412,10 @@ namespace VillageSample
                 else if (piece.Floor) (has?.Invoke(piece)==true ? soon : bare).Add(piece.At with {Y=piece.At.Y+1});
                 else if (!piece.Last) yield break;
         }
+
+        // True when the next thing to do takes nothing along: a part that goes, with every block there that they stand on for it.
+        internal static bool Bare(int[] order,Plan plan,Piece[] missing,IEnumerable<Cell> standing) =>
+            !Footholds.Due(order,plan,missing).Except(standing).Any() && Usable(missing,p=>p.Clears).Any();
 
         // In words, with the name of the block where it has to match.
         internal string Wanting(System.Func<string,string> name)

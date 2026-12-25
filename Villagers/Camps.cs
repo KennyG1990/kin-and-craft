@@ -303,7 +303,7 @@ namespace VillageSample
             return false;
         }
 
-        bool Indoors(Site p) => Map.At(new(p.X,p.Y,p.Z)) is { } here && here.Room.Shape?.Cover==Cover.Closed;
+        bool Indoors(Site p) => Map.At(new(p.X,p.Y,p.Z)) is { } here && here.Room.Shape?.Cover==Cover.Closed || Grows(p);
 
         // After a restart the village has to look at its houses first. Until then nobody says that they have no roof.
         bool Unsure(Site p) => Map.Unsure(new(p.X,p.Y,p.Z));
@@ -330,7 +330,7 @@ namespace VillageSample
             var members=Members(v);
             if (v.Buildings?.FirstOrDefault(b=>!b.Done && !b.Room && !b.Quit) is { } begun)
             {
-                nextHouse=Math.Max(nextHouse,Hour+1); // Once it stands, somebody has to find the free beds in it first.
+                nextHouse=Hour+1; // Once it stands, somebody has to find the free beds in it first. Then comes the next one.
                 // Whoever began it is gone. The next builder goes on with it.
                 if (v.Active(begun.Person,Hour)==null && members.FirstOrDefault(g=>g.Terms.Duty=="builder" && g.Current(Hour)) is { } next) Keep(begun with {Person=next.Terms.Person});
                 return;
@@ -341,6 +341,14 @@ namespace VillageSample
             if (Coming.Waiting.Any(g=>v.Active(g.Person,Hour)==null)) return;
             if (members.FirstOrDefault(g=>g.Terms.Duty=="builder") is not { } builds || Loaded(builds.Terms.Person) is not { } builder || Founder.Beside(builder,v.Owner) is not { } self || BuilderFor(v,self) is not { } ready) return;
             if (FreeBeds(v,self)>Expected) return; // Somebody has only not moved in yet, or somebody new can come. The bed of a child to come is not free.
+            // #199. A couple that wants a child gets another room at the house where it lives, if there is space for it.
+            if (without==0 && Gatherers(v,self) && Longing(v,self) is { } family && HouseOf(v,family) is { } home)
+            {
+                nextHouse=Hour+Day/4;
+                api.Logger.Notification("Village: {0} in {1} want another room.",Both(family),v.Name);
+                ThinkOfRoom(v,ready,home);
+                return;
+            }
             bool more=without==0; // #302. They gather for this one, because nobody brought anything along for it.
             if (more && !RoomForMore(v,members,self)) return;
             nextHouse=Hour+Day/4; // Whatever comes of it, not at once again.

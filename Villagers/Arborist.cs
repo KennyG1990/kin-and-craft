@@ -73,11 +73,14 @@ namespace VillageSample
             return (blocks, woodBlocks, baseBlock.Code.ToString());
         }
 
-        static bool SameTreeSet(BlockPos[] expected, BlockPos[] actual)
+        // #327. A tree can be another one by the time somebody stands before it. Leaves come and go, the wood of a neighbour
+        // touches it, or the land beside it was still being made. They fell it as it is now, if they still may.
+        void CheckTree(ArboristBatch b, IPlayer owner, ItemStack axe)
         {
-            if (expected == null || actual == null || expected.Length != actual.Length) return false;
-            var set = new HashSet<BlockPos>(expected);
-            return actual.All(set.Contains);
+            var now = InspectMarkedTree(owner, b.TreePos, axe);
+            VerifyArborist(now.BaseCode == b.BaseCode && (b.TreeBlocks.Any(TouchesBuilding) || !now.Blocks.Any(TouchesBuilding)) &&
+                b.Store.Count(s => s.Empty) >= Trade.All["arborist"].Fell(now.WoodBlocks).Free, "Marked tree changed");
+            (b.TreeBlocks, b.WoodBlocks) = (now.Blocks, now.WoodBlocks);
         }
 
         (TradeBatch, BlockPos, string) PlanArborist(Trade trade, IPlayer owner, Site centre, Chosen chosen)
@@ -227,9 +230,7 @@ namespace VillageSample
                     var tools = Storehouse(World, b.ToolsPos, owner);
                     VerifyArborist(ReferenceEquals(tools, b.Supply) && ReferenceEquals(b.From(0).Itemstack, b.Axe) &&
                         pack.All(s => s.Empty), "Check felling axe and pack");
-                    var treeCheck = InspectMarkedTree(owner, b.TreePos, b.From(0).Itemstack);
-                    VerifyArborist(SameTreeSet(b.TreeBlocks, treeCheck.Blocks) && treeCheck.WoodBlocks == b.WoodBlocks &&
-                        treeCheck.BaseCode == b.BaseCode, "Marked tree changed");
+                    CheckTree(b, owner, b.From(0).Itemstack);
                     Write("unsettled", a.Intent.Token);
                     VerifyArborist(b.From(0).TryPutInto(World, pack[0], 1) == 1 && !pack[0].Empty &&
                         pack[0].StackSize == 1 && pack[0].Itemstack.Collectible.Code.ToString() == "game:axe-felling-copper" &&
@@ -247,9 +248,7 @@ namespace VillageSample
                     if (a.Time < 1.5f) return false;
                     VerifyArborist(ReferenceEquals(pack[0].Itemstack, b.Axe) && pack[0].StackSize == 1 &&
                         ReferenceEquals(Storehouse(World, b.StorePos, owner), b.Store), "Check equipped axe and store");
-                    var liveTree = InspectMarkedTree(owner, b.TreePos, pack[0].Itemstack);
-                    VerifyArborist(SameTreeSet(b.TreeBlocks, liveTree.Blocks) && liveTree.WoodBlocks == b.WoodBlocks &&
-                        liveTree.BaseCode == b.BaseCode, "Marked tree changed before felling");
+                    CheckTree(b, owner, pack[0].Itemstack);
                     var entities = ((ICoreServerAPI)Api).World.LoadedEntities;
                     var beforeIds = entities.Values.OfType<EntityItem>().Select(e => e.EntityId).ToHashSet();
                     var sel = new BlockSelection

@@ -15,7 +15,8 @@ brought along. When it stands, they move from the hay into its beds.
 Then they want a house for two more, and nobody brought anything along for that one. The wood cutter fells trees. The others
 carry the logs over, cut the dry grass around, and make boards, hay, roofing, a door and beds of it, by the recipes that you
 know. Everybody does some of it, also those who do not like it. The builder builds as long as there is something to build
-with, and gathers with the others when there is not. A house for two takes about 40 logs and 400 dry grass. Where less grass
+with, and gathers with the others when there is not. Between two houses the wood cutter fells enough for the next one, and the
+others lay by grass for its roof. A house for two takes about 40 logs and 400 dry grass. Where less grass
 grows around, the roof is of boards, and then it takes about 80 logs. It has no windows and no chests, because nobody there
 makes glass or nails.
 
@@ -50,6 +51,15 @@ a house for two more. We need logs and dry grass for it."
 - They gather only for houses. [Food, clay, stone and metal](https://github.com/KennyG1990/vs-villagers/issues/249) come later.
 - Their only goal is a roof for everybody and a bed for the next one. [Food and stores](https://github.com/KennyG1990/vs-villagers/issues/279) come later.
 - They rest while nobody is near, as [every villager does](server.md#who-has-to-be-there).
+
+## Watch one
+
+This opens a survival world with hills and forests in the [editor](https://github.com/KennyG1990/vs-live), and the camera follows
+whoever is at work. Whoever moves by themselves has the camera for five minutes. The number says for how many minutes.
+
+```powershell
+python -B tests/live/watch.py <folder with SocietySim.Cli.dll> 90
+```
 
 ## Check it
 

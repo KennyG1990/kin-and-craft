@@ -102,6 +102,10 @@ namespace VillageSample
 
         static string Both(Couple c) => c.Names;
 
+        // A couple that only waits for a bed.
+        Couple Longing(Register v,IPlayer self) => Everybody+Expected<Settings.Now.MostVillagers && FreeBeds(v,self)<=Expected ?
+            Families.Couples.FirstOrDefault(c=>Family.Wants(c,Hour,Day,Growing) && Loaded(c.Mother)!=null && Loaded(c.Father)!=null) : null;
+
         // A child needs a bed under a roof that nobody else was promised, and the server has to have room for one more.
         void Expect(Register v)
         {
@@ -112,7 +116,8 @@ namespace VillageSample
                 if (FreeBeds(v,self)<=Expected)
                 {
                     // Said once in a while, for whoever builds there.
-                    if (!Alone && Hour>=crowdedAt) { crowdedAt=Hour+Day*3; Tell(v,$"{Both(c)} would like to have a child. It needs a bed of its own in a house."); }
+                    if (!Alone && Hour>=crowdedAt) { crowdedAt=Hour+Day*3; Tell(v,$"{Both(c)} would like to have a child. It needs a bed of its own in a house."+
+                        (HouseOf(v,c)!=null && Members(v).Any(g=>g.Terms.Duty=="builder") ? " A builder can add a room to theirs. Ask one of them." : "")); }
                     continue;
                 }
                 Families=Families.Now(c with {Due=Hour+Carrying*Day});

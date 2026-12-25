@@ -29,7 +29,8 @@ namespace VillageTestCountry
             save.PlayStyle = style.Code;
             save.WorldType = style.WorldType;
             save.Seed = Seed;
-            save.WorldConfiguration.MergeTree((ITreeAttribute)style.WorldConfig.ToAttribute());
+            // One after the other. Together they are refused when the world already has one of another kind.
+            foreach (var setting in (ITreeAttribute)style.WorldConfig.ToAttribute()) save.WorldConfiguration[setting.Key] = setting.Value;
             api.Logger.Notification("Village test country: {0}, seed {1}", save.WorldType, save.Seed);
         }
     }

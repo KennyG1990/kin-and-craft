@@ -18,15 +18,17 @@ namespace VillageSample.Library
             // So many villagers, or the ones from one number to another, such as 20-25.
             var span=tastes.Split('-').Select(int.Parse).ToArray(); var (first,count)=span.Length==1 ? (0,span[0]) : (span[0],span[1]-span[0]+1);
             var jobs=(from people in Enumerable.Range(1,6) from taste in Enumerable.Range(first,count) from s in styles where !s.Land || people<=4 select (people,taste,s)).ToArray();
+            var grown=new ConcurrentBag<(int People,int Rooms,double Ms,Idea I)>();
             int couples=0,together=0; var kinds=new ThreadLocal<RoomKinds>(()=>new(rooms));
             var pairs=styles.ToDictionary(s=>s,_=>new ConcurrentDictionary<string,bool>());
             Parallel.ForEach(jobs,four,job=>
             {
                 string what=$"{job.people} people, taste {job.taste}, {job.s.Name}";
                 var watch=Stopwatch.StartNew();
-                var ideas=new Architect(shared,modules,job.s,job.s.Land ? Handwork.Can : Material.Known,job.taste,Builder.Can,pairs[job.s]).Think(Wish.Home(job.people,job.s.Land)).Take(job.taste<3 ? 3 : 1).ToArray();
+                var ideas=new Architect(shared,modules,job.s,job.s.Land ? Handwork.Can : Material.Known,job.taste,Builder.Can,pairs[job.s],Builder.Adds).Lasting(Wish.Home(job.people,job.s.Land),job.s.Land).Take(job.taste<3 ? 3 : 1).ToArray();
                 double ms=watch.Elapsed.TotalMilliseconds;
                 if (ideas.Length==0) { bad.Add($"{what}: no idea"); return; }
+                if (job.taste<Growers) Grows(shared,modules,styles,job.s,job.taste,pairs[job.s],ideas,what,bad,grown);
                 foreach (var idea in ideas)
                 {
                     var b=Whole(idea,shared);
@@ -69,11 +71,87 @@ namespace VillageSample.Library
             });
             say(together==couples,$"in {together} of {couples} houses for two and more a couple sleeps side by side",Array.Empty<string>());
             say(bad.IsEmpty,$"{shown.Count} villagers thought of houses for 1 to 6 people, and all can be built and lived in",bad.OrderBy(b=>b));
+            var small=grown.Where(g=>g.People<5).ToArray();
+            say(small.All(g=>g.Rooms>0) && small.Count(g=>g.People<3 && g.Rooms>1)*4>=small.Count(g=>g.People<3)*3,$"{small.Count(g=>g.Rooms>0)} of {small.Length} houses for up to four people can grow by a room, and {small.Count(g=>g.People<3 && g.Rooms>1)} of {small.Count(g=>g.People<3)} for one or two by a second one. Nothing in them moves. They think {grown.Average(g=>g.Ms)/1000:0.0} s about it, and {grown.Max(g=>g.Ms)/1000:0.0} s at most",
+                small.Where(g=>g.Rooms==0 || g.People<3 && g.Rooms<2).Select(g=>$"{g.People} people, {g.I.House.Style.Name}, by {g.Rooms}: {string.Join(" + ",g.I.House.Modules.Select(m=>m.M.Name))}").Distinct().OrderBy(w=>w));
+            Crowds(grown.Where(g=>g.Rooms>0).Select(g=>g.I).ToArray(),say,four);
             Places(shown.Select(s=>s.I).ToArray(),say,four);
             Shortages(shown.OrderBy(s=>s.People).ThenBy(s=>s.Taste).DistinctBy(s=>s.I.Drawing).Select(s=>(s.People+" people, taste "+s.Taste,s.I.Plan)).ToArray(),say,four);
             foreach (var g in shown.GroupBy(s=>s.People).OrderBy(g=>g.Key))
                 Console.WriteLine($"     {g.Key} people: {g.Select(s=>string.Join(' ',s.B.Modules.Select(m=>$"{m.M.Name}{m.X},{m.Z}"))).Distinct().Count()} different houses, {g.Min(s=>s.B.Parts.Count)} to {g.Max(s=>s.B.Parts.Count)} parts, half of them within {g.OrderBy(s=>s.Ms).ElementAt(g.Count()/2).Ms:0} ms, slowest {g.Max(s=>s.Ms):0} ms. Such as: {g.OrderBy(s=>s.Taste).First().I.Told}");
             return shown.OrderBy(s=>s.People).ThenBy(s=>s.Taste).GroupBy(s=>s.People).SelectMany(g=>g.DistinctBy(s=>string.Join(' ',s.B.Modules.Select(m=>m.M.Name))).Take(3)).Select(s=>{ s.B.Name=$"Home for {s.People}, villager {s.Taste}"; s.B.Group="thought"; return (s.B,s.C); }).ToList();
+        }
+
+        const int Growers=4; // Every villager would take long.
+        // #311. The same house with one and two more bedrooms, and the house as it is remembered from its drawing.
+        static void Grows(Shared shared,IReadOnlyDictionary<string,Module> modules,Style[] styles,Style style,int taste,ConcurrentDictionary<string,bool> pairs,Idea[] ideas,string what,ConcurrentBag<string> bad,ConcurrentBag<(int,int,double,Idea)> grown)
+        {
+            var mind=new Architect(shared,modules,style,style.Land ? Handwork.Can : Material.Known,taste,Builder.Can,pairs,Builder.Adds);
+            var idea=ideas[0]; int people=idea.House.People;
+            var watch=Stopwatch.StartNew();
+            var now=mind.WithYard(idea,style.Land);
+            double ms=watch.Elapsed.TotalMilliseconds;
+            // Read from the drawing, turned and turned back, it is the same house.
+            var plan=now.Plan; var again=Architect.Remember(plan.Turned(3).Turned(1),shared,modules,styles);
+            string All(Building b) => string.Join('\n',b.Parts.Values.Select(p=>p.ToString()).OrderBy(p=>p,StringComparer.Ordinal));
+            if (again==null || All(again.House)!=All(now.House) || again.Entrance!=now.Entrance || !again.Uses.Select(u=>u.Name+u.Of("bed")).SequenceEqual(now.Uses.Select(u=>u.Name+u.Of("bed")))) bad.Add($"{what}: nobody can go on with it");
+            var covers=now.Covers; int rooms=0;
+            if (now.Yard.Any(c=>covers.Contains((c.X,c.Z)))) bad.Add($"{what}: its yard is in the house");
+            if (now.Yard.Length>0 && again!=null)
+            {
+                // Whoever remembers it finds room for two more in the yard, and everything old stays where it is.
+                var use=Wish.Bedroom(2,style.Land); var free=now.Yard.Select(c=>(c.X,c.Z)).ToHashSet(); free.UnionWith(covers);
+                var last=again;
+                while (rooms<2 && mind.Grow(last,use).FirstOrDefault(i=>i.Covers.IsSubsetOf(free) && Builder.Adds(i.Plan,last.Plan)) is { } more)
+                {
+                    var stands=last.Parts.Where(p=>!Material.Frame(p.Role) && p.Role is not ("woodfloor" or "stonefloor")).Select(p=>p.ToString()).ToHashSet();
+                    if (!stands.IsSubsetOf(more.Parts.Select(p=>p.ToString()))) bad.Add($"{what}: something in the house moved");
+                    if (more.Parts.Count(p=>p.Role=="bed")!=people+2*++rooms) bad.Add($"{what}: {more.Parts.Count(p=>p.Role=="bed")} beds after {rooms} more rooms");
+                    // Everything that goes is replaced or in the way, and in the end it is the house of the drawing.
+                    var was=last.Plan; var over=more.Plan.Onto(0,was).Over(was);
+                    foreach (var p in over.Pieces.Where(p=>p.Goes && !Material.Frame(p.Look))) bad.Add($"{what}: they take away the {p.Look} at {p.At.X},{p.At.Y},{p.At.Z}");
+                    int goes=over.Pieces.Count(p=>p.Goes); if (goes>40) bad.Add($"{what}: {goes} parts of the old house go");
+                    foreach (var (way,fetch,other) in new (string,Func<string,int>,int)[] {("enough of everything",_=>64,0),("four at a time",_=>4,0),("somebody in the way",_=>16,7)})
+                        if (Builder.Work(over,fetch,other==0 ? null : p=>p%other==other-1,old:was) is { } problem) bad.Add($"{what}, the new room, {way}: {problem}");
+                    // They read it again before the second room, as after a year.
+                    last=Architect.Remember(more.Plan,shared,modules,styles);
+                    string[] Lines(Idea i) => i==null ? new[] {"nothing"} : i.Parts.Select(p=>p.ToString()).Concat(i.Plan.Rooms).OrderBy(p=>p,StringComparer.Ordinal).ToArray();
+                    if (!Lines(last).SequenceEqual(Lines(more)))
+                    {
+                        bad.Add($"{what}: after the new room nobody can go on with it: {string.Join(" | ",Lines(last).Except(Lines(more)).Take(4))} instead of {string.Join(" | ",Lines(more).Except(Lines(last)).Take(4))}"); break;
+                    }
+                }
+                if (rooms==0) bad.Add($"{what}: it has a yard and no way to use it");
+            }
+            grown.Add((people,rooms,ms,now));
+        }
+
+        // #311. Six families build on a meadow, one after the other. Each house has its yard, and nobody builds in it.
+        static void Crowds(Idea[] ideas,Action<bool,string,IEnumerable<string>> say,ParallelOptions four)
+        {
+            var bad=new ConcurrentBag<string>(); var gaps=new ConcurrentBag<double>(); const int families=6, villages=24;
+            Parallel.For(0,villages,four,n=>
+            {
+                var dice=new Random(n); var houses=new HashSet<(int,int)>(); var yards=new HashSet<(int,int)>(); var middles=new List<(double X,double Z)>(); int roomy=0;
+                for (int f=0;f<families;f++)
+                {
+                    var plan=ideas[dice.Next(ideas.Length)].Plan;
+                    if (Plots.Find(plan,(0,0),40,(x,z)=>houses.Contains((x,z)) || x*x+z*z<30 ? null : 3,houses,yards:yards).FirstOrDefault() is not { Moved: 0 } p || p.Corner==default) { bad.Add($"village {n}: no place for house {f+1}"); continue; }
+                    var there=plan.Turned(p.Turn).Moved(p.Corner);
+                    if (p.Roomy) roomy++;
+                    if (there.Space.Any(c=>yards.Contains((c.X,c.Z)))) bad.Add($"village {n}: house {f+1} stands in the yard of another one");
+                    if (there.Yard.Any(c=>houses.Contains((c.X,c.Z)))) bad.Add($"village {n}: the yard of house {f+1} has a house in it");
+                    if (middles.Count>0) gaps.Add(middles.Min(m=>Math.Sqrt(Math.Pow(m.X-p.Corner.X-there.Wide/2.0,2)+Math.Pow(m.Z-p.Corner.Z-there.Deep/2.0,2))));
+                    middles.Add((p.Corner.X+there.Wide/2.0,p.Corner.Z+there.Deep/2.0));
+                    foreach (var c in there.Space) houses.Add((c.X,c.Z));
+                    foreach (var c in there.Yard) yards.Add((c.X,c.Z));
+                }
+                if (roomy<families) bad.Add($"village {n}: only {roomy} of {families} houses can grow");
+            });
+            // Where there is no room for a yard they still build.
+            foreach (var idea in ideas.Take(6))
+                if (Plots.Find(idea.Plan,(0,0),20,(x,z)=>Math.Abs(x)<9 && Math.Abs(z)<9 ? 3 : null,Array.Empty<(int,int)>()) is { Count: 0 } && Plots.Find(idea.Plan.Bare,(0,0),20,(x,z)=>Math.Abs(x)<9 && Math.Abs(z)<9 ? 3 : null,Array.Empty<(int,int)>()).Count>0) bad.Add("nobody builds in a small clearing");
+            say(bad.IsEmpty,$"{villages} villages of {families} houses: every house keeps its yard. From the middle of one to the next it is {(gaps.IsEmpty ? 0 : gaps.Average()):0} blocks",bad.OrderBy(b=>b));
         }
 
         // How long somebody thinks who knows nothing yet about rooms side by side, as after each start of the game. Every villager

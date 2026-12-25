@@ -10,8 +10,8 @@ static class VillagerPageTests
             new[] {("Quick","Walks faster than most.","I walk faster than most.")},new Rest(25,8),
             new (string,double?)[] {("I felled a pine",null),("I felled an oak.",30),("I felled a birch",49.5)});
         // #193. What can be said about living and working here.
-        string Says(string trade,bool village,bool mine,string duty=null,bool joining=false,bool test=true,bool building=false) =>
-            string.Join(" ",TalkReplies.For(trade,test,village,mine,duty,joining,building));
+        string Says(string trade,bool village,bool mine,string duty=null,bool joining=false,bool test=true,bool building=false,bool grows=false) =>
+            string.Join(" ",TalkReplies.For(trade,test,village,mine,duty,joining,building,grows));
         Same(Says("Baker",false,false),"begin","without a village they can found one");
         Same(Says("Weaver",false,false),"beginhome","somebody whose trade cannot stay may still live there");
         Same(Says("Baker",true,true),"work home","a stranger can be asked for work or only to live here");
@@ -19,6 +19,9 @@ static class VillagerPageTests
         Same(Says("Baker",true,true,"baker"),"order leave","somebody who works here");
         Same(Says("Builder",true,true,"builder"),"house leave","a builder is asked for a house");
         Same(Says("Builder",true,true,"builder",building:true),"progress stophouse leave","one house at a time");
+        Same(Says("Builder",true,true,"builder",grows:true),"house room leave","a builder can add a room to a house");
+        Same(Says("Builder",true,true,"builder",building:true,grows:true),"progress stophouse leave","but not while they build");
+        Same(Says("Baker",true,true,"baker",grows:true),"order leave","and nobody else can");
         Same(Says("Baker",true,true,"baker",building:true),"order leave","a baker knows nothing about houses");
         Same(Says("Builder",true,false,"builder",building:true),"","nobody else stops the house");
         Same(Says("Baker",true,true,"home"),"leave","somebody who only lives here");

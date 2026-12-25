@@ -23,7 +23,8 @@ namespace VillageSample
             internal float Since, Spent; // On this piece, and on all before it.
             internal int Missed, Left, Put; // Tries for this piece, pieces that do not stand yet, and what they put down of this load.
             internal Task<int[]> Rethought; // Another order for the rest, when they cannot go on with this one.
-            internal bool Tired, Raised, Clearing; // Raised: something that a house cannot do without came with this load. Clearing: nothing is left to build.
+            internal bool Tired, Raised, Clearing, Resumed; // Resumed: after a break nobody knows how much of this load stands already.
+            // Raised: something that a house cannot do without came with this load. Clearing: nothing is left to build.
             internal int Taken; // Blocks to stand on that they took away.
             internal string Trade; // #202. They furnish a room for this trade of theirs. Null when a builder builds.
             internal Task<(Placed[] Layout,string Problem)> Thought;
@@ -47,7 +48,7 @@ namespace VillageSample
         {
             if (house.Quit) return Array.Empty<Piece>();
             var at=new BlockPos(house.At.Dimension);
-            return house.InOrder(plan).Where(p=>p.Ground ? !house.Evened && p.Digs==Earth(world.BlockAccessor.GetBlock(at.Set(p.At.X,p.At.Y,p.At.Z))) && (p.Digs || !Built(world.BlockAccessor,at)) :
+            return house.InOrder(plan).Where(p=>p.Goes ? Stands(world.BlockAccessor.GetBlock(at.Set(p.At.X,p.At.Y,p.At.Z)),p.Look) : p.Ground ? !house.Evened && p.Digs==Earth(world.BlockAccessor.GetBlock(at.Set(p.At.X,p.At.Y,p.At.Z))) && (p.Digs || !Built(world.BlockAccessor,at)) :
                 p.Floor ? Bare(world.BlockAccessor,at.Set(p.At.X,p.At.Y,p.At.Z)) : !Stands(world.BlockAccessor.GetBlock(at.Set(p.At.X,p.At.Y,p.At.Z)),p.Role)).ToArray();
         }
 
@@ -63,7 +64,7 @@ namespace VillageSample
             return (!Built(map,p) || Earth(block)) && !Built(map,p.UpCopy());
         }
         // The cells of a part that have to be empty before it comes.
-        static IEnumerable<Cell> Room(Piece piece) => piece.Floor || piece.Digs ? Array.Empty<Cell>() : piece.Takes();
+        static IEnumerable<Cell> Room(Piece piece) => piece.Floor || piece.Clears ? Array.Empty<Cell>() : piece.Takes();
         // What comes out of the ground there, and whether it still goes into their pack.
         ItemStack[] Earth(BlockPos p,IPlayer owner) => World.BlockAccessor.GetBlock(p) is {Id: >0} block ? block.GetDrops(World,p,owner) ?? Array.Empty<ItemStack>() : Array.Empty<ItemStack>();
         bool Holds(IInventory pack,ItemStack[] more) => more.All(m=>pack.Any(s=>s.Empty || s.Itemstack.Equals(World,m,GlobalConstants.IgnoredStackAttributes) && s.StackSize+m.StackSize<=m.Collectible.MaxStackSize));
@@ -72,7 +73,7 @@ namespace VillageSample
             role is "wall" or "window" && block.SideSolid.All && block.BlockMaterial is EnumBlockMaterial.Stone or EnumBlockMaterial.Wood or
                 EnumBlockMaterial.Brick or EnumBlockMaterial.Ceramic or EnumBlockMaterial.Glass or EnumBlockMaterial.Metal);
         // Something else in the place of a part.
-        static BlockPos InTheWay(IWorldAccessor world,Building house,IEnumerable<Piece> missing) => missing.SelectMany(Room).Except(missing.Where(p=>p.Digs).Select(p=>p.At))
+        static BlockPos InTheWay(IWorldAccessor world,Building house,IEnumerable<Piece> missing) => missing.SelectMany(Room).Except(missing.Where(p=>p.Clears).Select(p=>p.At))
             .Select(c=>new BlockPos(c.X,c.Y,c.Z,house.At.Dimension)).FirstOrDefault(p=>Built(world.BlockAccessor,p));
 
         // Not something with a life of its own, such as a painted or labelled block.
@@ -90,7 +91,7 @@ namespace VillageSample
         internal bool Makes(string code) => Handwork.Of(code)!=null && (Handwork.Wood(code) is not { Length: >0 } wood || Grows(wood));
         internal bool Grows(string wood) => World.GetBlock(new AssetLocation("game",Handwork.Logs.Replace("*",wood)))!=null;
 
-        Load LoadFor(Building house,Plan plan,IInventory chest)
+        internal Load LoadFor(Building house,Plan plan,IInventory chest)
         {
             var missing=Missing(World,house,plan);
             return Load.OrSwap(Contents(chest),Steps(World,house,plan).Select(c=>Plain(World.BlockAccessor.GetBlock(At(c)).Code)).ToArray(),missing,
@@ -121,6 +122,9 @@ namespace VillageSample
             var (house,plan)=service.HouseFor(this);
             var front=service.Front(house,plan);
             chosen["site"]=Spot(front);
+            // #328. A camp has everything for its house in one chest. They dig first, and that takes nothing out of any chest. Without
+            // this they took the closest one for that, and looked there for the walls ever after.
+            if (service.Trunk is { } trunk && service.ChestAt(trunk,owner)!=null) chosen["supply"]=trunk;
             if (chosen.ContainsKey("supply")) trade=trade.With(0,""); // It may be empty. The builder says what the house needs then.
             BuilderBatch batch=null;
             Search(trade,owner,centre,chosen,at=>
@@ -139,7 +143,7 @@ namespace VillageSample
             var missing=Missing(World,house,plan);
             if (InTheWay(World,house,missing) is { } p) return $"{new ItemStack(World.BlockAccessor.GetBlock(p)).GetName()} at {Membership.DisplayLocation(World,p)} is in the way of the {plan.Name}";
             var load=LoadFor(house,plan,Storehouse(World,chest,owner));
-            return load.Goods.Count>0 || Spare(house,plan,missing).Length>0 || missing.Any(p=>p.Digs) ? null :
+            return load.Goods.Count>0 || Spare(house,plan,missing).Length>0 || Load.Bare(house.Order,plan,missing,Steps(World,house,plan)) ? null :
                 $"The {plan.Name} still needs {load.Wanting(NameOf)}. Put it into the chest at {Membership.DisplayLocation(World,chest)}";
         }
 
@@ -249,6 +253,8 @@ namespace VillageSample
             }
         }
 
+        const string Unwanted="Nobody wants this building any more";
+
         // At the chest: takes the next load, or puts back what is left of it.
         bool Handle(Execution a,BuilderBatch b,Membership service,IPlayer owner)
         {
@@ -274,9 +280,10 @@ namespace VillageSample
             {
                 if (b.Trade!=null) Unload(); // Their own tools. They get them back with everything else that lies there.
                 VerifyCook(pack.All(s=>s.Empty),"Empty the pack first");
+                VerifyCook(service.Planned(b.House),Unwanted);
                 var (house,plan)=service.House(b.House);
                 var load=LoadFor(house,plan,chest);
-                VerifyCook(load.Goods.Count>0 || Missing(World,house,plan) is var rest && (Spare(house,plan,rest).Length>0 || rest.Any(p=>p.Digs)),$"The {plan.Name} still needs {load.Wanting(NameOf)}");
+                VerifyCook(load.Goods.Count>0 || Missing(World,house,plan) is var rest && (Spare(house,plan,rest).Length>0 || Load.Bare(house.Order,plan,rest,Steps(World,house,plan))),$"The {plan.Name} still needs {load.Wanting(NameOf)}");
                 foreach (var (code,count) in load.Goods)
                 {
                     int left=count;
@@ -315,9 +322,9 @@ namespace VillageSample
                     (ground,c,level,dir)=>Gate(ground,c,level,dir,owner) is { } gate ? (At(gate.At),At(gate.Exit)) : null));
                 b.Left=missing.Length;
                 b.Clearing=missing.Length==0;
-                bool Has(Piece p) => p.Digs || MaterialFor(b,house,p)!=null;
+                bool Has(Piece p) => p.Clears || MaterialFor(b,house,p)!=null;
                 var able=Load.Usable(missing,p=>Has(p) && !Room(p).Any(c=>Built(World.BlockAccessor,At(c))) &&
-                    (!p.Floor && !p.Digs || Holds(b.Pack,Earth(At(p.At),owner))),Has);
+                    (!p.Floor && !p.Clears || Holds(b.Pack,Earth(At(p.At),owner))),Has);
                 // One after the other. Only when somebody stands in the way for a while another one comes first.
                 var usable=(house.Order==null ? able : able.Take(b.Since<Patient ? 1 : 12)).ToArray();
                 // Before the next part there may be blocks to put down to stand on, or to take away.
@@ -339,7 +346,7 @@ namespace VillageSample
                     if (At(Pos.AsBlockPos)==b.Exit)
                     {
                         if (!b.Tired && away.Length>0) { service.Leave(this,house,plan,away); b.Taken++; }
-                        if (b.Put+b.Taken==0 && !b.Tired && missing.Length>0) VerifyCook(false,$"I cannot get any further with the {plan.Name}. {Hindrance(b,house,missing,up)}");
+                        if (b.Put+b.Taken==0 && !b.Tired && !b.Resumed && missing.Length>0) VerifyCook(false,$"I cannot get any further with the {plan.Name}. {Hindrance(b,house,missing,up)}");
                         return true;
                     }
                     b.Move=new(null,b.Exit.Value);
@@ -389,10 +396,11 @@ namespace VillageSample
                 else if (++b.Missed>=20) { service.Leave(this,house,plan,new[] {move.What.At}); b.Missed=0; }
                 return false;
             }
-            if (move.What.Digs)
+            if (move.What.Clears)
             {
-                if (Excavate(owner,at)) { b.Missed=0; b.Put++; }
-                else VerifyCook(++b.Missed<20,$"I cannot level the ground for the {plan.Name} at {Membership.DisplayLocation(World,at)}");
+                if (Excavate(owner,at,move.What)) { b.Missed=0; b.Put++; }
+                else VerifyCook(++b.Missed<20,move.What.Goes ? $"I cannot take away the {Material.Name(move.What.Look,1)} at {Membership.DisplayLocation(World,at)} for the {plan.Name}" :
+                    $"I cannot level the ground for the {plan.Name} at {Membership.DisplayLocation(World,at)}");
                 return false;
             }
             if (Room(move.What).Any(c=>Built(World.BlockAccessor,At(c))) || move.What.Floor && !Bare(World.BlockAccessor,at) || Taken(move.What) || MaterialFor(b,house,move.What,move.What.Role==Footholds.Role ? Missing(World,house,plan) : null) is not { } slot)
@@ -428,10 +436,11 @@ namespace VillageSample
                 var fill=FillOf(World.GetLockFreeBlockAccessor(),house.At.Dimension);
                 var standing=plan.Pieces.Except(missing).ToArray();
                 var steps=Steps(World,house,plan);
-                var exit=b.Exit.Value;
+                var exit=b.Exit.Value; bool adds=house.Was!=null;
                 var free=Clear(World,World.GetLockFreeBlockAccessor(),house.At,Founder.Beside(this,Attributes.GetString(Key+"owner")));
                 b.Rethought=Task.Run(()=>
                 {
+                    if (adds) return Growth.Order(plan,standing,exit,fill,(f,more,from)=>SiteWays(plan,f,more,from),free,steps);
                     var mind=new Rehearsal(fill,(f,more,from)=>SiteWays(plan,f,more,from),free);
                     return mind.Build(plan,exit,out _,standing,steps)==null ? mind.Order : null;
                 });
@@ -463,14 +472,14 @@ namespace VillageSample
             return true;
         }
 
-        // #287. The earth that is in the way goes into their pack.
-        bool Excavate(IPlayer owner,BlockPos at)
+        // #287. The earth that is in the way goes into their pack, and so does a part of an old house (#199).
+        bool Excavate(IPlayer owner,BlockPos at,Piece what)
         {
             var map=World.BlockAccessor;
             var block=map.GetBlock(at);
             var dug=Earth(at,owner);
-            if (!Earth(block) || !Holds(Carrier().Inventory,dug) || World.Claims.TestAccess(owner,at,EnumBlockAccessFlags.BuildOrBreak)!=EnumWorldAccessResponse.Granted) return false;
-            if (block.GetSounds(map,at)?.GetBreakSound(EnumTool.Shovel) is { } digging) World.PlaySoundAt(digging,at,0);
+            if (!(what.Goes ? Stands(block,what.Look) : Earth(block)) || !Holds(Carrier().Inventory,dug) || World.Claims.TestAccess(owner,at,EnumBlockAccessFlags.BuildOrBreak)!=EnumWorldAccessResponse.Granted) return false;
+            if (block.GetSounds(map,at)?.GetBreakSound(what.Goes ? EnumTool.Axe : EnumTool.Shovel) is { } digging) World.PlaySoundAt(digging,at,0);
             map.SetBlock(0,at);
             map.TriggerNeighbourBlockUpdate(at);
             map.MarkBlockDirty(at);
@@ -491,7 +500,7 @@ namespace VillageSample
             }
         }
 
-        static string Doing(BuilderBatch b,Plan plan,Piece what=null) => what?.Ground==true ? $"Levelling the ground for the {plan.Name}" : b.Clearing && b.Trade==null ? $"Clearing up at the {plan.Name}" : b.Trade==null ? $"Building the {plan.Name}" : $"Setting up my {plan.Name}";
+        static string Doing(BuilderBatch b,Plan plan,Piece what=null) => what?.Goes==true ? Material.Roof(what.Look) ? "Taking down a part of the old roof" : "Making a doorway to the new room" : what?.Ground==true ? $"Levelling the ground for the {plan.Name}" : b.Clearing && b.Trade==null ? $"Clearing up at the {plan.Name}" : b.Trade==null ? $"Building the {plan.Name}" : $"Setting up my {plan.Name}";
 
         // Grass and flowers do not grow on inside the house, nor where its walls will be.
         void PullWeeds(Plan plan,int dimension)

@@ -22,7 +22,12 @@ namespace VillageSample
         {
             if (climb!=null) return Climbing(dt);
             if (action!=null || MountedOn!=null || flight || village==null || HasDelivery) { stuckFor=wetFor=0; return false; }
-            if (stuckAt==null || Pos.SquareDistanceTo(stuckAt.X,stuckAt.Y,stuckAt.Z)>36) { stuckAt=Pos.XYZ; stuckFor=0; caught=0; }
+            if (stuckAt==null || Pos.SquareDistanceTo(stuckAt.X,stuckAt.Y,stuckAt.Z)>36)
+            {
+                // A builder can stand on a half finished roof when the game is loaded again. Nobody has to wait there.
+                stuckFor=stuckAt==null && OpenOrder?.House!=null ? Still-5 : 0;
+                stuckAt=Pos.XYZ; caught=0;
+            }
             wetFor=Swimming || FeetInLiquid ? wetFor+dt : 0;
             if ((stuckFor+=dt)<Still && wetFor<Soaked) return false;
             bool wet=wetFor>=Soaked;

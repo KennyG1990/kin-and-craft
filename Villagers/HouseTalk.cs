@@ -25,7 +25,7 @@ namespace VillageSample
                 if (Manages(v,who)) Outline(who, null);
                 return ("done", "");
             }
-            if (!Shows(request) && request.Action is not ("house" or "ownhouse" or "progress" or "stophouse")) return null;
+            if (!Shows(request) && request.Action is not ("house" or "ownhouse" or "room" or "progress" or "stophouse")) return null;
             Require(replies.Contains(Shows(request) || request.Action == "ownhouse" ? "house" : request.Action), "That is not possible now.");
             if (request.Action == "house") return ("plans", string.Join(";", Plans.OrderBy(p => p.Key).Select(p => p.Key + "=" + p.Value.Name)));
             if (request.Action == "ownhouse")
@@ -33,6 +33,12 @@ namespace VillageSample
                 Require(int.TryParse(request.Ticket, out int people) && people is >= 1 and <= MostPeople, "I do not know what you mean.");
                 ThinkOfHome(v, person, people);
                 return ("done", "Give me a moment. I will tell you what I have in mind, and where it will stand.");
+            }
+            if (request.Action == "room")
+            {
+                if (string.IsNullOrEmpty(request.Ticket)) return ("homes", Homes(who, v));
+                ThinkOfRoom(v, person, v.Buildings?.FirstOrDefault(b => b.Id == request.Ticket && Extends(b)) ?? throw new InvalidOperationException("Nobody can add a room to that house."));
+                return ("done", "Give me a moment. I will look at the house, and at the ground beside it.");
             }
             if (Shows(request))
             {
@@ -54,10 +60,13 @@ namespace VillageSample
             var given = Unfinished(v, request.Person);
             if (request.Action == "stophouse")
             {
-                return ("done", "All right. What stands already is yours." + (GiveUp(v, given) ? " I only take away what I stood on." : ""));
+                Require(!Opened(given), "The old roof is open already. Let me finish the new room first.");
+                return ("done", (given.Was == null ? "All right. What stands already is yours." : "All right. The house stays as it is now.") + (GiveUp(v, given) ? " I only take away what I stood on." : ""));
             }
             var drawn = Standing(given);
-            int all = drawn.Pieces.Length, stand = all - Resident.Missing(api.World, given, drawn).Length;
+            // Of a new room only what was not there before.
+            var had = given.Was == null ? new() : Drawn(given.Was).Pieces.Select(p => (p.At, p.Role)).ToHashSet();
+            int all = drawn.Pieces.Count(p => !had.Contains((p.At, p.Role))), stand = Math.Max(0, all - Resident.Missing(api.World, given, drawn).Length);
             string now = stand == 0 ? $"Nothing of the {drawn.Name} stands yet." : $"{stand} of {all} parts of the {drawn.Name} stand.";
             return ("done", now + " " + (person.OpenOrder != null ? "I am working on it." : Begin(who, person)));
         }

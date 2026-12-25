@@ -3,9 +3,11 @@
     $env:VS_EDITOR_HOME = 'the published stable editor'
     python -B tests/live/home.py run/local-01/engine
     python -B tests/live/home.py run/local-01/engine 4
+    python -B tests/live/home.py run/local-01/engine 2 room
 
 There is only a chest with materials. Nobody says which rooms, how large, where, or what goes where. Afterwards the
 village itself says what it sees: closed rooms without a hole, enough beds, and nothing lost from the chest.
+With "room" the builder adds a bedroom to it afterwards (#199).
 """
 from collections import Counter
 import json
@@ -24,7 +26,7 @@ def said(s):
     return (s.out / "data/Logs/client-chat.log").read_text("utf-8-sig", errors="replace")
 
 
-def main(simulation, people=2):
+def main(simulation, people=2, more=None):
     people, report = int(people), {}
     with Session(simulation, [ROOT / "Villagers", ROOT / "tests/live/Site"]) as s:
         hire(s, "home", THEA, "builder stay", "Building")
@@ -48,7 +50,7 @@ def main(simulation, people=2):
 
         steps, stuck, half, refilled = [], [], [], [0]
 
-        def ready():
+        def ready(what="the house"):
             now = resident(s, THEA)[1]
             step = [now.get(k) for k in ("activity", "job", "result")]
             if not steps or steps[-1] != step:
@@ -63,8 +65,8 @@ def main(simulation, people=2):
                 given.update(goods(s) - before)
             if not half and time.monotonic() - began > 300:
                 half.append(1)
-                view("begun")
-            return (step[0] or "").startswith("Finished")
+                view("begun" if what == "the house" else "opened")
+            return (step[0] or "") == "Finished " + what
         wait(ready, 2400, "the house")
         report["seconds"] = time.monotonic() - began
         view("house")
@@ -92,6 +94,22 @@ def main(simulation, people=2):
             far = max(spots, key=lambda c: abs(c[0] - middle[0]) + abs(c[2] - middle[1]))
             s.aim((middle[0] + .5, far[1] + .8, middle[1] + .5), (far[0] + .5, far[1], far[2] + .5))
             s.photo("inside-" + str(r["Id"]))
+        if more:
+            s.command("time set 9", "")
+            view("before")
+            half.clear()
+            began = time.monotonic()
+            s.command("villagepact home room", "is thinking about one more room for")
+            wait(lambda: ready("the new room"), 2400, "the new room")
+            view("room")
+            window(s, "open")
+            grown = wait(lambda: (found := home()) and sum(t["What"] == "bed" for b in found for r in b["Rooms"] for t in r["Things"]) == beds + 2 and found, 60, "the village to see two more beds")
+            window(s, "building", grown[0]["Id"])
+            s.photo("plan-room")
+            window(s, "close")
+            assert len(grown) == 1 and not grown[0]["Gaps"] and all(r["Cover"] == "closed" for r in grown[0]["Rooms"]), grown
+            report["room"] = dict(seconds=time.monotonic() - began, kinds=[r["Kinds"] for r in grown[0]["Rooms"]])
+            print(f"PASS the new room stands after {report['room']['seconds'] / 60:.0f} minutes, and it is one closed house: {report['room']['kinds']}", flush=True)
         s.healthy()
         s.stop()
     (s.out / "report.json").write_text(json.dumps(report, indent=2), "utf-8")
@@ -99,8 +117,8 @@ def main(simulation, people=2):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) not in (2, 3):
-        raise SystemExit("Give the folder that holds SocietySim.Cli.exe, and for how many people.")
+    if len(sys.argv) not in (2, 3, 4):
+        raise SystemExit("Give the folder that holds SocietySim.Cli.exe, for how many people, and 'room' for one more room later.")
     try:
         main(Path(sys.argv[1]), *sys.argv[2:])
     except Refused as reason:

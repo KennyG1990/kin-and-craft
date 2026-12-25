@@ -131,6 +131,17 @@ namespace VillageTestHost
                     api.World.SpawnEntity(who);
                     tell(who.EntityId.ToString());
                     return;
+                case "litter": // x,y,z. Some sticks lie there.
+                    tell(api.World.SpawnItemEntity(new ItemStack(api.World.GetItem(new AssetLocation("stick")), 3), At(words[1]).ToVec3d().Add(.5, .3, .5), new Vec3d()) != null);
+                    return;
+                case "branch": // entity. A leaf more on the tree that this wood cutter goes to, or nothing when they go to none.
+                    var cutter = api.World.GetEntityById(long.Parse(words[1]));
+                    object Its(object of, string name) => of?.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)?.GetValue(of);
+                    var tree = Its(Its(cutter, "arboristBatch"), "TreeBlocks") as BlockPos[];
+                    var leaf = tree?.Where(p => map.GetBlock(p).BlockMaterial == EnumBlockMaterial.Leaves && map.GetBlock(p.UpCopy()).Id == 0).MaxBy(p => p.Y);
+                    if (leaf != null) map.SetBlock(map.GetBlock(leaf).Id, leaf.UpCopy());
+                    tell(leaf == null ? null : new { Blocks = tree.Length, At = $"{leaf.X},{leaf.Y + 1},{leaf.Z}" });
+                    return;
                 case "identity": // entity. Who they are.
                     tell(api.World.GetEntityById(long.Parse(words[1]))?.WatchedAttributes["village:identity"]?.GetValue()?.ToString() ?? "");
                     return;
@@ -156,6 +167,12 @@ namespace VillageTestHost
                     api.World.GetEntityById(long.Parse(words[1]))?.Die(EnumDespawnReason.Removed);
                     tell("gone");
                     return;
+                case "calm": // x,z how far. Nothing that people run from is there. Danger has trials of its own.
+                    var hunters = api.World.LoadedEntities.Values.Where(e => e.Alive && System.Text.RegularExpressions.Regex.IsMatch(e.Code.Path, "^(wolf|bear|hyena|drifter|bowtorn|shiver|locust)") &&
+                        Math.Abs(e.Pos.X - double.Parse(words[1].Split(',')[0])) <= double.Parse(words[2]) && Math.Abs(e.Pos.Z - double.Parse(words[1].Split(',')[1])) <= double.Parse(words[2])).ToArray();
+                    foreach (var one_of_them in hunters) one_of_them.Die(EnumDespawnReason.Removed);
+                    tell(hunters.Length);
+                    return;
                 case "fallen": // x,y,z x,y,z. What lies on the ground there.
                     var (least, most) = (At(words[1]), At(words[2]));
                     tell(api.World.LoadedEntities.Values.OfType<EntityItem>().Where(e => e.Alive && e.Itemstack != null && e.Pos.X >= least.X && e.Pos.X <= most.X && e.Pos.Z >= least.Z && e.Pos.Z <= most.Z)
@@ -179,6 +196,13 @@ namespace VillageTestHost
                     var spots = new System.Collections.Generic.List<string>();
                     map.WalkBlocks(At(words[1]), At(words[2]), (block, bx, by, bz) => { if (block.Id != 0 && block.Code.Path.StartsWith(words[3])) spots.Add($"{bx},{by},{bz}"); });
                     tell(spots);
+                    return;
+                case "cells": // x,y,z x,y,z [pattern]. What stands in each place, or only the blocks whose code begins like this.
+                    var only = words.Length > 3 ? new System.Text.RegularExpressions.Regex("^(" + words[3] + ")") : null;
+                    var wantedBlocks = only == null ? null : api.World.Blocks.Where(b => b?.Code != null && only.IsMatch(b.Code.Path)).Select(b => b.Id).ToHashSet();
+                    var placed = new SortedDictionary<string, string>();
+                    map.WalkBlocks(At(words[1]), At(words[2]), (block, bx, by, bz) => { if (block.Id != 0 && wantedBlocks?.Contains(block.Id) != false) placed[$"{bx},{by},{bz}"] = block.Code.Path; });
+                    tell(placed);
                     return;
                 case "set": // code x,y,z x,y,z. This block everywhere there, or air. Water goes where water belongs.
                     var filling = api.World.GetBlock(new AssetLocation(words[1]));
