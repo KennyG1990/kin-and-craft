@@ -176,6 +176,9 @@ def heir(engine):
         lost = {k: v for k, v in s.host(f"fallen {x - 48},{y - 24},{z - 48} {x + 48},{y + 24},{z + 48}").items() if k in had}
         assert not lost, (had, lost)
         print(f"PASS {first['Name']}, the only builder of {len(people)} people, died with {had} for the walls, and nothing of it lies about", flush=True)
+        # What else lies in the chest of the builder leaves just the room for what they dig out. What they still have packed goes in all the same (#420).
+        full = max((c for c in s.host(f"find {x - 48},{y - 24},{z - 48} {x + 48},{y + 24},{z + 48} chest-")), key=lambda c: len(s.host(f"chest {c}")))
+        s.host(f"stuff {full} 4 drygrass:1")
         s.do("time calendarspeedmul 8", "8")  # Somebody comes after half a day, and nobody travels at night.
         second = wait(lambda: builder(at), 420, "another builder", 3)
         assert second["Who"] != first["Who"], second

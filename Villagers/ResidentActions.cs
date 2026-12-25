@@ -428,7 +428,9 @@ namespace VillageSample
         }
 
         // #372. This happens in every village now and then.
-        static bool Usual(string reason) => reason.StartsWith("The chest at ", StringComparison.Ordinal) && reason.Contains(" is full") || reason.StartsWith(TookIt, StringComparison.Ordinal) || reason==Unwanted;
+        static bool Usual(string reason) => reason.StartsWith("The chest at ", StringComparison.Ordinal) && reason.Contains(" is full") || reason.StartsWith(TookIt, StringComparison.Ordinal) || reason==Unwanted || reason==WorkSurvey.CutOff ||
+            reason.Contains(Blocking, StringComparison.Ordinal);
+        const string Blocking=" stands where the next ";
         const string TookIt="Somebody else took the ";
 
         void EndExecution(Entity entity, EntityDespawnData reason)

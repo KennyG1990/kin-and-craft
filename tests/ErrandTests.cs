@@ -145,6 +145,7 @@ static class ErrandTests
         Same(new Parcel("game:stone-granite",12,"granite stones").ToString(),"12 granite stones","one s is enough");
 
         Same(Handwork.With("hay-normal-ud",new[] {"drygrass"}).From.Single(),("drygrass",8),"hay needs no wood");
+        check(Handwork.With(Handwork.Torch,new[] {"drygrass","stick"}) is { Tool: null, Count: 1 } torch && torch.From.SequenceEqual(new[] {("drygrass",2),("stick",1)}),"a torch is dry grass around a stick, and takes no tool"); // #408
         check(Handwork.Of("glass-plain")==null && Handwork.Of("plank-")==null && Handwork.Wood("hay-normal-ud")==null && Handwork.Wood("slantedroofing-thatch-east-free")==null && Handwork.Wood("door-solid-pine")=="pine","not everything can be made");
         var (raw,first,little)=Handwork.Plan(new Dictionary<string,int> {["planks-oak-ud"]=4,["door-solid-oak"]=1},new Dictionary<string,int> {["log-placed-oak-ud"]=1});
         check(raw.Single() is {Key:"log-placed-oak-ud",Value:1} && first==null && little is {Times:1,Work.Makes:"plank-oak"},"four walls and a door take two logs. One is there, and nobody walks for that as long as there is something else to do");

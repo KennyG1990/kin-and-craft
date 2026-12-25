@@ -5,7 +5,7 @@
 A new world with the settings that the mod comes with, but children take days and not seasons. Two camps begin by themselves.
 One player is there, a day at the one camp and a day at the other, and does nothing. Each day takes about a quarter of an
 hour, and the night goes by faster. After every second day the server ends and starts again. In the end there may be no
-error and no warning about the villages, and every villager has a bed.
+error and no warning about the villages, and nobody who was awake for most of a day may have done nothing all day (#422).
 """
 from collections import Counter
 import json
@@ -18,6 +18,8 @@ from camps import MIDDLE, Wild, camps, near, visit
 from server import FOUNDER, ROOT, wait
 
 HOME, PORT = ROOT / "run/soak", 47846
+IDLE = re.compile("Resting|Strolling|Greeting|Approaching|Crossing|Visiting|Waiting|Awake|Seeking shelter|Trying again|No authorized|This village|The firepit|Walking back|I |Delivered|Stored|Fetched")
+ASLEEP = re.compile("Sleeping|Walking to bed")
 NEWS = re.compile(r"\[Notification\] (Village: .*|.* stands.*|.*wants a roof.*)")
 
 
@@ -28,11 +30,27 @@ def troubles(s):
     return Counter(re.sub(r"[0-9a-f]{12,}|-?\d+(\.\d+)?", "#", line.split("] ", 1)[1])[:170] for line in ours)
 
 
+def share(s, at, minutes):
+    """Looks at everybody for that long. How many minutes each grown one was awake, and which part of it they worked."""
+    ends, last, awake, work = time.monotonic() + minutes * 60, time.monotonic(), Counter(), Counter()
+    while time.monotonic() < ends:
+        time.sleep(3)
+        now, past = time.monotonic(), last
+        last = now
+        for p in near(s, at):
+            says = p["Now"]["activity"] or ""
+            if not p["Now"]["trade"] or ASLEEP.match(says):  # Children have none.
+                continue
+            awake[p["Name"]] += (now - past) / 60
+            work[p["Name"]] += 0 if IDLE.match(says) else (now - past) / 60
+    return {who: (round(long, 1), round(100 * work[who] / long)) for who, long in awake.items()}
+
+
 def main(engine, days=4):
     s = Wild(engine, HOME, PORT)
     (s.data / "ModConfig").mkdir(parents=True, exist_ok=True)
     (s.data / "ModConfig/villagers.json").write_text('{"DaysToBirth": 2, "DaysToGrowUp": 6}', "utf-8")
-    report, told, trouble = [], 0, Counter()
+    report, told, trouble, lazy = [], 0, Counter(), []
     try:
         s.start()
         s.join(FOUNDER, (MIDDLE, 150, MIDDLE), "admin")
@@ -44,7 +62,9 @@ def main(engine, days=4):
             for speed, minutes in ((1, 13), (8, 1.5)):  # From 7 to 20, and then the night.
                 s.do(f"time calendarspeedmul {speed}", str(speed))
                 before = s.host("pace start")
-                time.sleep(minutes * 60)
+                busy = {} if speed > 1 else share(s, at, minutes)
+                if speed > 1:
+                    time.sleep(minutes * 60)
                 after = s.host("pace end")
                 steps = sorted(int(ms) for ms, count in after["Steps"].items() for _ in range(count))
                 here = near(s, at)
@@ -52,6 +72,9 @@ def main(engine, days=4):
                            most_99=steps[len(steps) * 99 // 100], memory=after["Memory"], processor=round((after["Seconds"] - before["Seconds"]) / minutes / 60, 2))
                 report.append(row)
                 print(row, flush=True)
+                if busy:
+                    print("   Minutes awake, and % of them at work:", busy, flush=True)
+                    lazy += [(day + 1, name, who, *of) for who, of in busy.items() if of[0] > 8 and of[1] < 5]
                 print("  ", [(p["Name"], p["Kind"].split("-", 1)[1], p["Now"]["activity"], p["Now"]["energy"], p["Now"]["lacking"] or "") for p in here], flush=True)
             news = [m[1] for m in NEWS.finditer(s.text())]
             for line in news[told:]:
@@ -67,6 +90,7 @@ def main(engine, days=4):
         everybody = s.host("people")
         assert everybody and len({p["Name"] + p["Village"] for p in everybody}) == len(everybody), everybody
         assert not trouble, trouble
+        assert not lazy, lazy
         s.stop()
     except BaseException:
         s.kill()

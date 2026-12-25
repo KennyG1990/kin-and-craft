@@ -35,11 +35,14 @@ namespace VillageSample
         internal const int Anywhere=2*(40+48);
         // #322. As far as the village reaches in both directions. The trees close by are used up after a few days.
         internal const int Wood=2*48;
+        // #413. And as far as the wood cutters of a camp walk when no other tree is left.
+        internal const int Afar=2*(Wilds.Afar+48);
         public int Reach {get;init;}=Around;
         public int Climb {get;init;}=3;
         public bool Stores {get;init;}=true; // What they make goes to another chest.
         public bool Owns {get;init;} // A chest near another place of this kind belongs to that one.
         internal string Supply => Goods[0].Place;
+        internal static string Without(string name) => $"This village has no {name}.";
         static string ChestName(string place) => place switch { "bench" or "tools"=>"tool chest", "store"=>"store chest", _=>"supply chest" };
         // What a villager keeps from one order to the next. A tree is gone afterwards, and any clear floor will do.
         internal IEnumerable<(string Place,string Kind,string Name)> Keeps => Stations.Prepend((Place,Kind,Name)).Where(s=>s.Kind is not ("tree" or "floor" or "site"))
@@ -185,7 +188,7 @@ namespace VillageSample
             }
             // The two nearest are the ones the player most likely means, unless they can never be used.
             return (null,problems.Count>0 ? string.Join(" ",problems.OrderBy(p=>p.Barred).Select(p=>p.Text).Distinct().Take(2)) :
-                pick!=null ? Gone(chosen,trade.Place,trade.Name,location(pick)) : $"This village has no {trade.Name}.");
+                pick!=null ? Gone(chosen,trade.Place,trade.Name,location(pick)) : Trade.Without(trade.Name));
         }
 
         static string Start(string text) => char.ToUpperInvariant(text[0])+text[1..];

@@ -14,11 +14,31 @@ namespace VillageSample
         const int Sheaf=128; // And dry grass.
         const int Fed=12; // More than this do not live from one camp.
 
+        // Whether a grown tree stands anywhere where a wood cutter of a camp works. Trees do not come and go within a minute.
+        (long Until,bool Any) wood;
+        bool Wooded(Register v)
+        {
+            const int wide=Trade.Wood/2;
+            long now=api.World.ElapsedMilliseconds;
+            if (now<wood.Until || Villages.Of(api) is not { } all) return wood.Any || now>=wood.Until;
+            var land=all.Looks(); var map=api.World.BlockAccessor; var c=v.Centre;
+            bool Seen(int x,int z) => map.GetMapChunkAtBlockPos(new BlockPos(c.X+x,c.Y,c.Z+z,c.Dimension))!=null;
+            bool any=!Seen(-wide,-wide) || !Seen(-wide,wide) || !Seen(wide,-wide) || !Seen(wide,wide); // Nobody can say yet.
+            for (int x=-wide;x<=wide && !any;x++) for (int z=-wide;z<=wide && !any;z++) any=land(c.X+x,c.Z+z).Tree;
+            if (!any) any=Groves(v) is not { } far || !far.Whole || far.Trees.Length>0;
+            wood=(now+60000,any);
+            return any;
+        }
+
         // Everybody has a roof. A camp with a wood cutter and a saw builds on, so that somebody else can come.
         bool RoomForMore(Register v,Grant[] members,IPlayer self) => members.Length+2<=Fed && Settings.Now.Newcomers && Everybody+2<=Settings.Now.MostVillagers &&
             Gatherers(v,self);
         // Somebody who fells trees, and a saw.
-        bool Gatherers(Register v,IPlayer self) => Members(v).Any(g=>g.Terms.Duty=="arborist") && ToolChest(v,"saw",self)!=null;
+        bool Gatherers(Register v,IPlayer self) => Members(v).Any(g=>g.Terms.Duty=="arborist") && ToolChest(v,"saw",self)!=null && !Bare(v,self);
+        // #409. No tree stands there, or no wood cutter got to one at the last look, and too little timber lies in their chests.
+        // Whatever they began now would stand unfinished.
+        bool Bare(Register v,IPlayer self) => (!Wooded(v) || Members(v).Where(g=>g.Terms.Duty=="arborist").All(g=>Loaded(g.Terms.Person)?.Read("treeless")=="yes")) &&
+            Stores(v,self).SelectMany(s=>s.Goods).Where(g=>g.Code!=null && Handwork.Star(g.Code["game:".Length..],Handwork.Logs) is { Length: >0 }).Sum(g=>g.Count)<Timber;
 
         // #317. What they lay by for the house after this one. About what a house for two takes.
         const int Timber=48, Straw=400;
@@ -155,15 +175,15 @@ namespace VillageSample
     {
         internal Load Needing(Building house,Plan plan,IInventory chest) => LoadFor(house,plan,chest);
         internal static bool IsTool(ItemSlot slot,string tool) => !slot.Empty && slot.Itemstack.Collectible.Tool==(tool switch { "saw"=>EnumTool.Saw,"pickaxe"=>EnumTool.Pickaxe,"hammer"=>EnumTool.Hammer,_=>EnumTool.Axe }) && slot.Itemstack.Collectible.GetRemainingDurability(slot.Itemstack)>1;
-        // At a chest: what they need goes into the pack, is made beside the tools, and comes back.
-        internal bool Make(string duty,IPlayer owner,Site chest,Site bench,Handwork.Step step)
+        // At a chest: what they need goes into the pack, is made beside the tools, and comes back, or goes into another chest.
+        internal bool Make(string duty,IPlayer owner,Site chest,Site bench,Handwork.Step step,Site to=null)
         {
             var work=step.Work;
             int free=FreePockets(duty), times=Math.Min(step.Times,64);
             int Stacks(string code,int count) => (count+StackOf(code)-1)/StackOf(code);
             while (times>1 && (work.From.Sum(f=>Stacks(f.Code,f.Count*times))>free || Stacks(work.Makes,work.Count*times)>free)) times--;
             if (work.From.Sum(f=>Stacks(f.Code,f.Count*times))>free || Try(owner,work,work.Tool==null ? null : Tool(Storehouse(World,Block(bench),owner),work.Tool)?.Itemstack.Clone())==null) return false;
-            StartAside(Society.Actions.MakeJob(duty,NewTicket()),owner,new() {["goods"]=Block(chest),["tools"]=Block(bench),["store"]=Block(chest)},
+            StartAside(Society.Actions.MakeJob(duty,NewTicket()),owner,new() {["goods"]=Block(chest),["tools"]=Block(bench),["store"]=Block(to ?? chest)},
                 work.From.Select(f=>new Parcel("game:"+f.Code,f.Count*times,Thing(NameOf(f.Code)))).ToArray(),null,work.Makes);
             return true;
         }

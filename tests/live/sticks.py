@@ -35,7 +35,9 @@ def main(engine):
         here = settled(s, at)
         s.host("peace")
         smiths = {p["Id"]: p["Name"] for p in here if p["Now"]["trade"] == "Smith"}
-        assert smiths, [(p["Name"], p["Now"]["trade"]) for p in here]
+        if not smiths:  # One camp in four has only a builder and a wood cutter.
+            print(f"Only {[p['Name'] for p in here]} live there", flush=True)
+            return False
         x, y, z = MIDDLE + at[0], at[1], MIDDLE + at[2]
         chests = [c for c in s.host(f"find {x - 48},{y - 24},{z - 48} {x + 48},{y + 24},{z + 48} chest-") if not s.host(f"chest {c}")]
         s.host(f"fill {chests[-1]} log-placed-oak-ud:48 drygrass:64 drygrass:64 drygrass:64 drygrass:64 drygrass:64 drygrass:64 drygrass:64")
@@ -81,9 +83,11 @@ def main(engine):
     finally:
         s.stop()
     print(f"PASS the server ends and leaves no engine behind. Report in {HOME}", flush=True)
+    return True
 
 
 if __name__ == "__main__":
     if len(sys.argv) > 2:
         newcomers.SEED = sys.argv[2]
-    main(Path(sys.argv[1]).resolve())
+    if not any(main(Path(sys.argv[1]).resolve()) for _ in range(4)):
+        raise SystemExit("There was no smith in four camps.")

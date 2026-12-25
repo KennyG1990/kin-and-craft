@@ -83,10 +83,16 @@ namespace VillageSample
             (b.TreeBlocks, b.WoodBlocks) = (now.Blocks, now.WoodBlocks);
         }
 
+        // #409. No tree near or far that they could fell, whatever else is in order.
+        internal bool NoTree { get; private set; }
+
         (TradeBatch, BlockPos, string) PlanArborist(Trade trade, IPlayer owner, Site centre, Chosen chosen)
         {
             ArboristBatch batch = null;
-            Search(trade, owner, centre, chosen, at =>
+            int looked = 0, fit = 0;
+            bool None(string problem) => fit == 0 && (looked > 0 || problem == Trade.Without(trade.Name));
+            NoTree = false;
+            void Find(Trade which) => Search(which, owner, centre, chosen, at =>
             {
                 var b = new ArboristBatch { Stage = "equip", Slots = at.Slots, ToolsPos = Block(at.Places["tools"]),
                     TreePos = Block(at.Places["tree"]), StorePos = Block(at.Places["store"]) };
@@ -94,13 +100,29 @@ namespace VillageSample
                 b.Store = Storehouse(World, b.StorePos, owner);
                 b.Axe = b.From(0).Itemstack;
                 b.StartDurability = b.Axe.Collectible.GetRemainingDurability(b.Axe);
+                looked++;
                 (b.TreeBlocks, b.WoodBlocks, b.BaseCode) = InspectMarkedTree(owner, b.TreePos, b.Axe);
                 VerifyArborist(at.Places["tree"] == chosen.GetValueOrDefault("tree") || !b.TreeBlocks.Any(TouchesBuilding),
                     "It is part of a building");
+                fit++;
                 VerifyArborist(b.Store.Count(s => s.Empty) >= trade.Fell(b.WoodBlocks).Free,
                     "Store needs free slots for harvested timber");
                 batch = b;
             });
+            try { Find(trade); }
+            catch (InvalidOperationException near) when (OurVillage?.Alone == true && !chosen.ContainsKey("tree"))
+            {
+                // #413. Nothing is left that they can fell close by.
+                bool none = None(near.Message);
+                looked = 0;
+                try { Find(trade with { Reach = Trade.Afar }); }
+                catch (InvalidOperationException far)
+                {
+                    NoTree = none && None(far.Message);
+                    if (far.Message == Trade.Without(trade.Name)) throw new InvalidOperationException(near.Message);
+                    throw;
+                }
+            }
             return (batch, batch.TreePos, "Timber harvest ordered.");
         }
 
@@ -113,9 +135,10 @@ namespace VillageSample
         {
             var map = World.BlockAccessor;
             return floor.SelectMany(stand => BlockFacing.HORIZONTALS.Select(f => stand.AddCopy(f))).Distinct()
-                .Where(p => IsMarkedWood(map.GetBlock(p)) && OurVillage?.Shunned(p.X, p.Z) != true &&
-                    map.GetBlock(p.DownCopy()).BlockMaterial is EnumBlockMaterial.Soil or EnumBlockMaterial.Sand or EnumBlockMaterial.Gravel).ToArray();
+                .Where(p => Stem(map, p) && OurVillage?.Shunned(p.X, p.Z) != true).ToArray();
         }
+        internal static bool Stem(IBlockAccessor map, BlockPos p) => IsMarkedWood(map.GetBlock(p)) &&
+            map.GetBlock(p.DownCopy()).BlockMaterial is EnumBlockMaterial.Soil or EnumBlockMaterial.Sand or EnumBlockMaterial.Gravel;
 
         // Trees only touch what grows or lies there by itself. Anything else may be held up by the tree, or hold it.
         bool TouchesBuilding(BlockPos at)
@@ -228,8 +251,17 @@ namespace VillageSample
                     Write("activity", "Taking copper felling axe");
                     if (a.Time < 1f) return false;
                     var tools = Storehouse(World, b.ToolsPos, owner);
-                    VerifyArborist(ReferenceEquals(tools, b.Supply) && ReferenceEquals(b.From(0).Itemstack, b.Axe) &&
-                        pack.All(s => s.Empty), "Check felling axe and pack");
+                    VerifyArborist(ReferenceEquals(tools, b.Supply) && pack.All(s => s.Empty), "Check felling axe and pack");
+                    // #415. A camp has one axe. Somebody else may have made something with it, and put it back a little more worn.
+                    static bool Fells(ItemSlot s) => !s.Empty && s.StackSize == 1 && s.Itemstack.Collectible.Code.ToString() == "game:axe-felling-copper";
+                    if (!Fells(b.From(0)))
+                    {
+                        int there = Enumerable.Range(0, tools.Count).FirstOrDefault(n => Fells(tools[n]), -1);
+                        VerifyArborist(there >= 0, TookIt + "copper felling axe");
+                        b.Slots = new[] { there };
+                    }
+                    b.Axe = b.From(0).Itemstack;
+                    b.StartDurability = b.Axe.Collectible.GetRemainingDurability(b.Axe);
                     CheckTree(b, owner, b.From(0).Itemstack);
                     Write("unsettled", a.Intent.Token);
                     VerifyArborist(b.From(0).TryPutInto(World, pack[0], 1) == 1 && !pack[0].Empty &&
@@ -306,6 +338,7 @@ namespace VillageSample
                     }
                     VerifyArborist(logs >= 1, "No log drops collected");
                     b.CollectedLogs = logs;
+                    if (Replant(b.TreePos, b.Pack, owner)) Write("activity", "Planting a new tree");
                     Carrier().storeInv();
                     return true;
 

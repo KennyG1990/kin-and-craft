@@ -21,6 +21,10 @@ the wood cutter fells enough for the next one, and the others lay by grass for i
 400 dry grass. Where less grass grows around, the roof is of boards, and then it takes about 80 logs. It has no windows and no
 chests, because nobody there makes glass or nails.
 
+When the trees within 48 blocks are gone, the wood cutter walks on to the next ones, up to 88 blocks from the middle. Where a tree
+falls 24 blocks or more from the middle, they put up to two of its seeds into the ground, and after about 16 days other trees stand there. A sapling
+is a plant, so you can dig it out. When no tree is left that far around and little timber lies in their chests, they begin nothing new.
+
 Whoever has nothing to do for a house looks around within 40 blocks and brings home what lies there: loose stones and boulders,
 flint, sticks and pieces of ore. Where clay comes to the surface they dig it, in steps of one block, and never beside a house, a path
 or water. They lay by up to 128 stones, 128 clay, 64 nuggets of each metal, 64 sticks and 32 flint. When there is nothing left to pick up,

@@ -23,7 +23,10 @@ static class WildsTests
         check(Wilds.Middle((x,z)=>x==3 && z==3 ? new(null,Built:true) : Meadow(x,z),0,0,0)!=null,"a ruin is no reason to go on");
         Look Dry(int x,int z) => Meadow(x,z) is { Water: true } ? new(100) : Meadow(x,z);
         check(Wilds.Middle(Dry,0,0,0)==null && Wilds.Middle(Dry,0,0,30)!=null,"without water only when there is nothing better");
-        check(Wilds.Middle((x,z)=>new(100),0,0,30)==null && Wilds.Middle((x,z)=>new(100),0,0,50)!=null,"without trees only at the very end");
+        check(new[] {0,30,50,Wilds.Most-1}.All(n=>Wilds.Middle((x,z)=>x<-40 ? new(null,Water:true) : new(100),0,0,n,_=>5,out string none)==null && none=="no trees"),"nobody lives where no tree grows, however long they look");
+        // #409. A wood at the edge of what they looked at is too far away when the only level ground lies on the other side.
+        Look Beyond(int x,int z) => x>42 && (x*7+z*13)%5==0 ? new(100,Tree:true) : new(x<0 && x>-24 && Math.Abs(z)<30 ? 100 : 100+3*Math.Abs(x%2));
+        check(Wilds.Middle(Beyond,0,0,50,_=>5,out string away)==null && away=="no trees" && Wilds.Middle((x,z)=>Beyond(-x,z) is var l && l.Tree ? l : Beyond(x,z),0,0,50,_=>5,out _) is { X: <0 },"trees count when they grow around the camp itself");
         check(Wilds.Middle(Meadow,0,0,0,at=>at.Y==100 ? 0 : 5,out string why)==null && why=="no room for a house","nobody lives where no house can stand");
         int? Bumps(int x,int z) => 100+((x+z)%2==0 ? 1 : 0);
         check(Wilds.Room((x,z)=>100,(x,z)=>3,(0,100,0))==5 && Wilds.Room(Bumps,(x,z)=>3,(0,100,0))==0,"a house needs room, and more than they can level is too much");
@@ -55,6 +58,16 @@ static class WildsTests
         }
         check(Wilds.Lay((x,z)=>50+(x+z)%2*2,new(0,50,0),2,2)==null && Wilds.Lay((x,z)=>null,new(0,50,0),1,1)==null,"no camp on rough ground or in the water");
         check(Wilds.Lay((x,z)=>x>0 ? 50 : 51,new(0,51,0),4,2) is { } step && step.Heads.All(h=>h.Y==(h.X>0 ? 50 : 51)),"beds lie flat, also where the ground has a step");
+
+        // #413. Where the wood cutters of a camp find the next trees.
+        Look? Wood(int x,int z) => new(100+(x>70 ? 40 : 0),Tree:x%10==0 && z%10==0);
+        var (trees,whole)=Wilds.Trees(Wood,(0,100,0),49,88,24,5);
+        check(whole && trees.Count==20 && trees.All(t=>Math.Max(Math.Abs(t.X),Math.Abs(t.Z))==50 && t.Y==100) && trees.Distinct().Count()==20,"the nearest trees outside, and no more than that");
+        // On one side a whole wood that nobody may get to.
+        check(Wilds.Trees((x,z)=>new(100,Tree:x is >50 and <60 || x==-80 && z==-80),(0,100,0),49,88,24,5) is var (both,_) && both.Contains((-80,100,-80)) && both.Count==11,"trees on the other side too, further away");
+        check(Wilds.Trees(Wood,(0,100,0),49,88,24,1000) is var (every,_) && every.Any(t=>t.X==-80) && every.All(t=>t.X<=70),"none that stands far above them");
+        check(Wilds.Trees((x,z)=>z<0 ? null : new(100),(0,100,0),49,60,24,5) is { Trees.Count: 0, Whole: false },"nobody says that there are none while some of the land is not loaded");
+        check(Wilds.Trees((x,z)=>new(100),(0,100,0),49,60,24,5) is { Trees.Count: 0, Whole: true },"no tree far and wide");
 
         // Who lives there.
         var draw=new Random(3);

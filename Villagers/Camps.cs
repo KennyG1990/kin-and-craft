@@ -132,7 +132,7 @@ namespace VillageSample
                     if (built?.Location!=null) yield return built;
         }
 
-        System.Func<int,int,Look> Looks()
+        internal System.Func<int,int,Look> Looks()
         {
             var map=api.World.BlockAccessor; var at=new BlockPos(0);
             return (x,z)=>
@@ -420,7 +420,8 @@ namespace VillageSample
             if (camp.Packs.Count==0 || Looked(trunk)) return;
             // #323. Whoever took a load brings back what is left of it, and what they dug out. That needs the room. With several at the
             // house one of them is always out, so the others get what they can use meanwhile. (#349)
-            int away=Members(v).Select(g=>Loaded(g.Terms.Person)).Where(r=>r?.OpenOrder is { House: not null }).Sum(r=>r.Stacks);
+            var people=Members(v).Select(g=>(g.Terms.Duty,Who:Loaded(g.Terms.Person))).Where(p=>p.Who!=null).ToArray();
+            int away=people.Where(p=>p.Who.OpenOrder is { House: not null }).Sum(p=>p.Who.Stacks);
             // Somebody took the chest away. What is still packed goes into another one of theirs.
             if (api.World.BlockAccessor.GetChunkAtBlockPos(Block(trunk))!=null && api.World.BlockAccessor.GetBlockEntity(Block(trunk)) is not BlockEntityContainer)
             {
@@ -430,7 +431,17 @@ namespace VillageSample
             }
             // Some slots are for the earth and the stones that they dig out. What lies there already needs no more room.
             int earth=(api.World.BlockAccessor.GetBlockEntity(Block(trunk)) as IBlockEntityContainer)?.Inventory.Count(s=>s.Itemstack?.Collectible.Code.Path.StartsWith("soil-",StringComparison.Ordinal)==true) ?? 0;
-            var left=all.Fill(trunk,camp.Packs,(v.Buildings?.Any(b=>b.Plan==Barn && !b.Done && !b.Quit)==true ? 2 : Math.Max(2,4-earth))+away); // They also put back what is left over.
+            int free=(v.Buildings?.Any(b=>b.Plan==Barn && !b.Done && !b.Quit)==true ? 2 : Math.Max(2,4-earth))+away; // They also put back what is left over.
+            var packs=camp.Packs;
+            // #420. Nobody is at the house, because something is missing. So nobody makes room any more, and nobody needs it now: what is missing goes first.
+            if (people.All(p=>p.Who.OpenOrder?.House==null) && people.FirstOrDefault(p=>p.Duty=="builder" && p.Who.OpenOrder==null && !string.IsNullOrEmpty(p.Who.Read("lacking"))).Who is { } waits &&
+                v.Buildings?.FirstOrDefault(b=>b.Id==camp.House && !b.Done && !b.Quit) is { } half && (api.World.BlockAccessor.GetBlockEntity(Block(trunk)) as IBlockEntityContainer)?.Inventory is IInventory box)
+            {
+                var lacks=waits.Needing(half,Standing(half),box).Lacks.Keys.Select(k=>k.Split('.')[0]).Distinct().ToArray();
+                packs=packs.OrderBy(p=>lacks.Any(l=>Material.Fits(l,p.Key)) ? 0 : 1).ToDictionary(p=>p.Key,p=>p.Value);
+                free=1;
+            }
+            var left=all.Fill(trunk,packs,free);
             if (left.Count!=camp.Packs.Count || left.Any(l=>camp.Packs[l.Key]!=l.Value)) all.Keep(camp with {Packs=left});
         }
         // A builder has up to six stacks for their house with them. When they die, the others of a camp take that back to what

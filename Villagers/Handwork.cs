@@ -8,13 +8,13 @@ namespace VillageSample
     // before anybody makes something the recipe of the game has to agree. The star is the kind of wood, the same on both sides.
     internal static class Handwork
     {
-        internal const string Logs="log-placed-*-ud", Grass="drygrass";
+        internal const string Logs="log-placed-*-ud", Grass="drygrass", Torch="torch-basic-extinct-up";
         internal sealed record Work(string Makes,int Count,string Tool,params (string Code,int Count)[] From);
         static readonly Work[] all=
         {
             new("plank-*",12,"saw",(Logs,1)), new("firewood",4,"axe",(Logs,1)),
             new("planks-*-ud",1,null,("plank-*",4)), new("door-solid-*",1,null,("plank-*",6)),
-            new("firestarter",1,null,(Grass,1),("stick",2)),
+            new("firestarter",1,null,(Grass,1),("stick",2)), new(Torch,1,null,(Grass,2),("stick",1)), // #408
             new("hay-normal-ud",1,null,(Grass,8)), new("bed-hay-head-north",1,null,("hay-normal-ud",3)),
             new("slantedroofing-thatch-east-free",4,null,("hay-normal-ud",2)), new("slantedroofingridge-thatch-ns-free",4,null,("hay-normal-ud",3)),
             new("slantedroofingcornerinner-thatch-east-free",4,null,("hay-normal-ud",3)), new("slantedroofingcornerouter-thatch-east-free",4,null,("hay-normal-ud",3)),
@@ -34,7 +34,11 @@ namespace VillageSample
             return null;
         }
         // The same out of what somebody carries. Firewood does not say which wood it comes from.
-        internal static Work With(string code,IEnumerable<string> carried) => Of(code,carried.Select(c=>Star(c,Logs)).FirstOrDefault(w=>!string.IsNullOrEmpty(w)) ?? "oak");
+        internal static Work With(string code,IEnumerable<string> carried)
+        {
+            var of=all.FirstOrDefault(w=>Star(code,w.Makes)!=null)?.From.Select(f=>f.Code).Where(f=>f.Contains('*')).ToArray() ?? Array.Empty<string>();
+            return Of(code,carried.SelectMany(c=>of.Select(f=>Star(c,f))).FirstOrDefault(w=>!string.IsNullOrEmpty(w)) ?? "oak");
+        }
         // The wood that something is made of, or null.
         internal static string Wood(string code) => Star(code,Logs) ?? all.Where(w=>w.Makes.Contains('*') && !code.Contains("-thatch-")).Select(w=>Star(code,w.Makes)).FirstOrDefault(s=>s!=null);
 

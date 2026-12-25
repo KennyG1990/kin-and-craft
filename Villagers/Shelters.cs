@@ -52,6 +52,18 @@ namespace VillageSample
         int Plenty => Math.Max(1,1+(Piles.Length-1)/4);
         internal Site Pile => Piles is { Length: >0 } all ? Rights(Read()) is { } self && all.FirstOrDefault(p=>ChestAt(p,self)?.Count(s=>s.Empty)>=Tight) is { } room ? room : all[0] : null;
 
+        // #411. Another chest of a camp that takes this too: first those for what they find, the one with the most room, and then the
+        // nearest that nobody works from.
+        internal Site RoomFor(ItemSlot goods,IPlayer self,Site from,IReadOnlyCollection<Site> not)
+        {
+            if (!Alone || Read() is not { } v) return null;
+            var used=(v.Workplaces ?? Array.Empty<Workshop>()).SelectMany(w=>w.Places.Values).Append(Trunk).ToHashSet();
+            int Room(Site at) => !not.Contains(at) && ChestAt(at,self) is { } chest && chest.Any(s=>s.Empty || s.CanTakeFrom(goods)) ? 1+chest.Count(s=>s.Empty) : 0;
+            return Piles.Where(p=>Room(p)>0).OrderByDescending(Room).FirstOrDefault() ??
+                SettlementScan.Stations(api,v.Centre).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityGenericTypedContainer).Select(s=>Place(s.At)).Distinct()
+                    .Where(p=>!used.Contains(p) && !KeptOut(p) && Room(p)>0).OrderBy(p=>Math.Abs(p.X-from.X)+Math.Abs(p.Z-from.Z)).FirstOrDefault();
+        }
+
         // #419. Whoever still has something in their pack can begin nothing at all, so it goes into a chest. A guard keeps their weapon.
         bool Unburden(Register v,Resident who,string duty,Workshop home,IPlayer owner)
         {
@@ -71,7 +83,7 @@ namespace VillageSample
             var goods=chest.Where(s=>!s.Empty && s.Itemstack.Collectible.Tool==null && Resident.Plain(s)!=null && Resident.Stocked(s).Holds==null).Select(s=>(Code:Resident.Plain(s),s.StackSize,Name:s.Itemstack.GetName())).Where(s=>!Raw.Any(r=>s.Code.StartsWith(r,StringComparison.Ordinal)) && !kinds.Any(k=>Material.Fits(k,s.Code)))
                 .GroupBy(s=>s.Code).OrderByDescending(g=>g.Count()).ThenBy(g=>g.Key,StringComparer.Ordinal).SelectMany(g=>g).Take(room).GroupBy(s=>s.Code).Select(g=>new Parcel("game:"+g.Key,g.Sum(s=>s.StackSize),g.First().Name.ToLowerInvariant())).ToArray();
             if (goods.Length==0) return false;
-            who.StartErrand(duty,owner,new(trunk,pile,Shelf.Common,goods));
+            who.StartErrand(duty,owner,new(trunk,pile,Shelf.House,goods));
             return true;
         }
 

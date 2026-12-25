@@ -93,11 +93,14 @@ namespace VillageSample
                     try { who.StartOrder(duty,owner,v.Centre,new Chosen(who.GetName(),home),out places); }
                     finally { chosenHouse=waiting; }
                     who.Started();
+                    if (duty=="arborist") who.Write("treeless","");
                     if (Settle(who,duty,places) is { } news) Say(owner,news);
                 }
                 catch (InvalidOperationException e)
                 {
-                    who.Failed(goods,home==null);
+                    bool soon=e.Message==Resident.Looking; // They know more in a moment, so they ask again with the next look.
+                    if (!soon) who.Failed(goods,home==null);
+                    if (duty=="arborist" && !soon) who.Write("treeless",who.NoTree ? "yes" : ""); // #409
                     // There may be a chest now that is meant for them. They see at the next look what that changes.
                     if (home!=null && trade.Stores && trade.Goods.Any(g=>!home.Places.ContainsKey(g.Place)) &&
                         who.Settle(duty,owner,v.Centre,new Chosen(who.GetName(),home)).Places is { } more && home.Grown(more) is var grown && !grown.Same(home))
@@ -310,7 +313,7 @@ namespace VillageSample
             failed.Clear();
             Write("lacking","");
         }
-        bool mishap; // Their goods spoiled because they had to run. The workplace is as good as before.
+        bool mishap; // Their goods spoiled because they had to run, or nobody was near the place. The workplace is as good as before.
         // Without a workplace nobody can see that something changed. Then they try again sooner.
         internal void Failed(long goods,bool blind=false)
         {

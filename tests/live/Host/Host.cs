@@ -246,6 +246,12 @@ namespace VillageTestHost
                     api.World.GetEntityById(long.Parse(words[1]))?.Die(EnumDespawnReason.Removed);
                     tell("gone");
                     return;
+                case "fell": // x,y,z x,y,z. No grown tree is left there.
+                    var stems = new List<BlockPos>();
+                    map.WalkBlocks(At(words[1]), At(words[2]), (block, bx, by, bz) => { if (block.Code?.Path is { } stem && (stem.StartsWith("log-grown-") || stem.StartsWith("leaves"))) stems.Add(new BlockPos(bx, by, bz, 0)); });
+                    foreach (var stem in stems) map.SetBlock(0, stem);
+                    tell(stems.Count);
+                    return;
                 case "calm": // x,z how far [but these]. Nothing that people run from is there. Danger has trials of its own.
                     var hunters = api.World.LoadedEntities.Values.Where(e => e.Alive && !words.Skip(3).Contains(e.EntityId.ToString()) && System.Text.RegularExpressions.Regex.IsMatch(e.Code.Path, "^(wolf|bear|hyena|drifter|bowtorn|shiver|locust)") &&
                         Math.Abs(e.Pos.X - double.Parse(words[1].Split(',')[0])) <= double.Parse(words[2]) && Math.Abs(e.Pos.Z - double.Parse(words[1].Split(',')[1])) <= double.Parse(words[2])).ToArray();
@@ -322,6 +328,16 @@ namespace VillageTestHost
                         freeSlot.MarkDirty();
                     }
                     tell("filled");
+                    return;
+                case "stuff": // x,y,z free code:count. As many of these as leave so many places free.
+                    var stuffed = ((IBlockEntityContainer)map.GetBlockEntity(At(words[1]))).Inventory;
+                    var (padCode, padCount) = (new AssetLocation(words[3].Split(':')[0]), int.Parse(words[3].Split(':')[1]));
+                    foreach (var gap in stuffed.Where(s => s.Empty).Skip(int.Parse(words[2])).ToArray())
+                    {
+                        gap.Itemstack = api.World.GetItem(padCode) is { } pad ? new ItemStack(pad, padCount) : new ItemStack(api.World.GetBlock(padCode), padCount);
+                        gap.MarkDirty();
+                    }
+                    tell(stuffed.Count(s => s.Empty));
                     return;
                 case "pack": // id code:count ... Things for the free places in somebody's pack.
                     var bearer = api.World.GetEntityById(long.Parse(words[1]));

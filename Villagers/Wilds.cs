@@ -20,6 +20,24 @@ namespace VillageSample
             return ((int)Math.Round(Math.Cos(angle)*far),(int)Math.Round(Math.Sin(angle)*far));
         }
 
+        // How far from the middle the wood cutters of a camp go. So far they still know the way home when something hunts them.
+        internal const int Afar=48+40;
+        // #413. The trees between two distances from a place, those of the nearest ring first. It looks no further once there are enough
+        // in each quarter, because nobody may get to those on one side.
+        // Look says null for a column that is not loaded, and Whole that there was none.
+        internal static (List<(int X,int Y,int Z)> Trees,bool Whole) Trees(System.Func<int,int,Look?> look,(int X,int Y,int Z) c,int from,int to,int climb,int enough)
+        {
+            var trees=new List<(int X,int Y,int Z)>(); bool whole=true; var side=new int[4];
+            void At(int x,int z)
+            {
+                if (look(x,z) is not { } there) whole=false;
+                else if (there is { Tree: true, Ground: { } y } && Math.Abs(y-c.Y)<=climb && side[(x<c.X ? 0 : 1)+(z<c.Z ? 0 : 2)]++<enough) trees.Add((x,y,z));
+            }
+            for (int r=from;r<=to && side.Any(n=>n<enough);r++)
+                for (int n=-r;n<r;n++) { At(c.X+n,c.Z-r); At(c.X+r,c.Z+n); At(c.X-n,c.Z+r); At(c.X-r,c.Z-n); }
+            return (trees,whole);
+        }
+
         // The best middle for a camp close to a place, or null when nobody would live there. Look is asked for columns within Reach
         // of it. The longer nobody found anything, the less they ask for.
         internal static (int X,int Y,int Z)? Middle(System.Func<int,int,Look> look,int x,int z,int tried) => Middle(look,x,z,tried,_=>Village,out _);
@@ -32,10 +50,9 @@ namespace VillageSample
             var land=(from a in Enumerable.Range(-Reach/step,2*(Reach/step)+1) from b in Enumerable.Range(-Reach/step,2*(Reach/step)+1) select (X:x+a*step,Z:z+b*step)).ToArray();
             // Somebody lives there already. A ruin that the world came with is no reason.
             if (land.Count(c=>At(c.X,c.Z).Built)>land.Length/40) { why="somebody has built there"; return null; }
-            int water=land.Count(c=>At(c.X,c.Z).Water), trees=land.Count(c=>At(c.X,c.Z).Tree);
+            int water=land.Count(c=>At(c.X,c.Z).Water);
             if (water>land.Length/3) { why="too much water"; return null; }
             if (tried<Most/3 && water<4) { why="no water"; return null; }
-            if (tried<Most/3 && trees<4 || tried<2*Most/3 && trees<2) { why="no trees"; return null; }
             (int X,int Y,int Z)? best=null; double most=0;
             for (int a=-aside;a<=aside;a+=step)
                 for (int b=-aside;b<=aside;b+=step)
@@ -50,6 +67,9 @@ namespace VillageSample
                     if (open>most) (best,most)=((x+a,y,z+b),open);
                 }
             why=best==null ? "no level ground" : most<(tried<Most/2 ? .4 : .25) ? "too steep" : null;
+            // #409. What they build after the first house is of wood from there, so there is no village without it. Wood cutters
+            // work this far from the middle. One of nine columns is looked at, so two trunks stand for a small wood.
+            if (best is { } mid && land.Count(c=>At(c.X-x+mid.X,c.Z-z+mid.Z).Tree)<(tried<Most/3 ? 4 : 2)) why="no trees";
             if (why==null && room(best.Value) is var houses && houses<Houses(tried)) why=houses==0 ? "no room for a house" : $"room for only {houses} of {Houses(tried)} houses";
             return why==null ? best : null;
         }

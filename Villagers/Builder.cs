@@ -31,6 +31,7 @@ namespace VillageSample
             internal Cell? Over; // #373. The part that they do not wait for any more, because somebody stands there.
             internal string Trade; // #202. They furnish a room for this trade of theirs. Null when a builder builds.
             internal Task<(Placed[] Layout,string Problem)> Thought;
+            internal readonly List<Site> Full=new(); // #411. Chests that had no room for the rest of this load.
             internal string Helper; // #349. They help the builder of this house, and this is their own trade.
             internal bool OnTheSide => Trade!=null || Helper!=null;
             internal string Duty => Trade ?? Helper ?? "builder";
@@ -212,7 +213,7 @@ namespace VillageSample
                 if (verb=="walk" || a.Returning)
                 {
                     VerifyCook(a.Time<300 && MayHandle(World,a.Site,owner),"Check "+a.Intent.Target);
-                    Write("activity",(a.Intent.Target=="site",b.Trade==null) switch { (true,true) => "Walking to the building site", (false,true) => "Walking to the building materials",
+                    Write("activity",(a.Intent.Target=="site",b.Trade==null) switch { (true,true) => "Walking to the building site", (false,true) => b.Full.Count>0 ? "Carrying the rest to another chest" : "Walking to the building materials",
                         (true,false) => $"Going into the room for my {Furnishing.Rooms[b.Trade]}", _ => $"Walking to the chest with the things for my {Furnishing.Rooms[b.Trade]}" });
                     if (PassageStep(a,owner,dt)) return;
                     if (!Footing(Pos.AsBlockPos) || !Adjacent(a.Site)) { b.Last=0; Approach(a.Site,dt); return; }
@@ -276,27 +277,34 @@ namespace VillageSample
         // At the chest: takes the next load, or puts back what is left of it.
         bool Handle(Execution a,BuilderBatch b,Membership service,IPlayer owner)
         {
-            VerifyCook(Footing(Pos.AsBlockPos) && Adjacent(b.SupplyPos),"Check the chest with building materials");
-            Pos.Yaw=(float)Math.Atan2(b.SupplyPos.X+.5-Pos.X,b.SupplyPos.Z+.5-Pos.Z);
             bool take=b.Stage=="gather";
+            var at=take ? b.SupplyPos : a.Site;
+            VerifyCook(Footing(Pos.AsBlockPos) && Adjacent(at),"Check the chest with building materials");
+            Pos.Yaw=(float)Math.Atan2(at.X+.5-Pos.X,at.Z+.5-Pos.Z);
             Write("activity",!take ? "Putting the rest back" : b.Trade==null ? "Taking building materials" : $"Taking the things for my {Furnishing.Rooms[b.Trade]}");
             if (a.Time<1.5f) return false;
-            var chest=Storehouse(World,b.SupplyPos,owner);
-            VerifyCook(ReferenceEquals(chest,b.Supply),"Supply chest changed");
+            var chest=Storehouse(World,at,owner);
+            VerifyCook(at.Equals(b.SupplyPos) ? ReferenceEquals(chest,b.Supply) : chest!=null,"Supply chest changed");
             var pack=b.Pack;
+            void Kept()
+            {
+                foreach (var slot in pack.Concat(chest)) slot.MarkDirty();
+                Carrier().storeInv();
+                World.BlockAccessor.GetBlockEntity(at).MarkDirty(true);
+            }
             Write("unsettled",a.Intent.Token);
-            void Unload()
+            // True when they keep nothing.
+            bool Unload()
             {
                 foreach (var from in pack.Where(s=>!s.Empty))
-                {
                     foreach (var to in chest.Where(s=>!s.Empty && s.CanTakeFrom(from)).Concat(chest.Where(s=>s.Empty)))
                         if (!from.Empty) from.TryPutInto(World,to,from.StackSize);
-                    VerifyCook(from.Empty,$"The chest at {Membership.DisplayLocation(World,b.SupplyPos)} is full");
-                }
+                return pack.All(s=>s.Empty);
             }
+            string full=$"The chest at {Membership.DisplayLocation(World,b.SupplyPos)} is full";
             if (take)
             {
-                if (b.Trade!=null) Unload(); // Their own tools. They get them back with everything else that lies there.
+                if (b.Trade!=null) VerifyCook(Unload(),full); // Their own tools. They get them back with everything else that lies there.
                 VerifyCook(pack.All(s=>s.Empty),"Empty the pack first");
                 VerifyCook(b.Helper!=null || service.Planned(b.House),Unwanted); // Whoever helps may come when it has just been finished.
                 var (house,plan)=service.House(b.House);
@@ -312,10 +320,18 @@ namespace VillageSample
                 }
                 service.Keep(house with {Used=load.Used});
             }
-            else Unload();
-            foreach (var slot in pack.Concat(chest)) slot.MarkDirty();
-            Carrier().storeInv();
-            World.BlockAccessor.GetBlockEntity(b.SupplyPos).MarkDirty(true);
+            else if (!Unload())
+            {
+                // #411. What the chest has no room for goes into another one of the camp.
+                Kept();
+                b.Full.Add(Spot(at));
+                var next=service.RoomFor(pack.First(s=>!s.Empty),owner,Spot(b.SupplyPos),b.Full);
+                VerifyCook(next!=null,full);
+                MoveOn(a,Block(next));
+                b.Last=0;
+                return false;
+            }
+            Kept();
             return true;
         }
 
@@ -472,7 +488,7 @@ namespace VillageSample
             if (usable.Length==0) return $"I cannot get to the next part of the {plan.Name}";
             var next=usable[0]; var at=At(next.At);
             string part=Material.Name(next.Role,1), place=Membership.DisplayLocation(World,at);
-            return InMyWay(next,this) is { } who ? $"{who.GetName()} stands where the next {part} of the {plan.Name} goes, at {place}" : $"I cannot get to the next {part} of the {plan.Name}, at {place}";
+            return InMyWay(next,this) is { } who ? $"{who.GetName()}{Blocking}{part} of the {plan.Name} goes, at {place}" : $"I cannot get to the next {part} of the {plan.Name}, at {place}";
         }
 
         // Why there is nothing that they can put down next, for whoever has to help them.

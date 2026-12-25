@@ -80,7 +80,7 @@ namespace VillageSample
             KeepOrder(duty);
         }
 
-        string Shop(SideJob b) => b.Whose==VillageSample.Shelf.Moved ? "the chest with my things" : b.Whose==VillageSample.Shelf.Common ? "the chest with our finds" : b.Whose==null || b.Whose==GetName() ? "my store" : b.Whose+"'s store";
+        string Shop(SideJob b) => b.Whose==VillageSample.Shelf.Moved ? "the chest with my things" : b.Whose==VillageSample.Shelf.Common ? "the chest with our finds" : b.Whose==VillageSample.Shelf.House ? "the building materials" : b.Whose==null || b.Whose==GetName() ? "my store" : b.Whose+"'s store";
         string Going(SideJob b) => b.Stage switch
         {
             "fetch" or "take_logs" => $"Getting {b.List} from {Shop(b)}",

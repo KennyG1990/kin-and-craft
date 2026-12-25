@@ -52,10 +52,11 @@ namespace VillageSample
             internal Task<bool> Close;
             internal BlockPos Chest;
             internal int Carried;
-            internal float Rest;
+            internal float Rest,Away;
             internal readonly HashSet<BlockPos> Skipped=new();
         }
 
+        const float Lonely=60; // Seconds that they wait for land that is not there.
         OrderNote order;
         bool orderLoaded;
         Recovery recovery;
@@ -218,8 +219,11 @@ namespace VillageSample
             }
             var service=OurVillage;
             var owner=Founder.Beside(this,Attributes.GetString(Key+"owner"));
-            if (service==null || owner==null || !InVillageWorld() || !Society.Installed ||
-                note.Places.Values.Any(p=>World.BlockAccessor.GetChunkAtBlockPos(Block(p))==null))
+            var gone=note.Places.Where(p=>World.BlockAccessor.GetChunkAtBlockPos(Block(p.Value))==null).Select(p=>p.Key).ToArray();
+            // #417. The wood and the stones of a camp can be far from its middle, where no player is near. Others need the tools meanwhile.
+            bool outside=gone.Length>0 && gone.All(p=>p is "tree" or "patch");
+            r.Away=outside ? r.Away+dt : 0;
+            if (service==null || owner==null || !InVillageWorld() || !Society.Installed || gone.Length>0 && r.Away<Lonely)
             {
                 Write("activity","Waiting to go on with my order");
                 return;
@@ -257,8 +261,8 @@ namespace VillageSample
                 return;
             }
             bool wanted=note.House==null || service.Planned(note.House);
-            string gone=note.Carries!=null && note.Stage==job.First ? NothingLeft(note,owner) : null;
-            if (!known || !permitted || !wanted || gone!=null || spoiled!=null || r.Patience.Exhausted)
+            string left=note.Carries!=null && note.Stage==job.First && !outside ? NothingLeft(note,owner) : null;
+            if (!known || !permitted || !wanted || left!=null || spoiled!=null || outside || r.Patience.Exhausted)
             {
                 if (!permitted) r.Why="The work agreement ended";
                 else if (!wanted)
@@ -267,8 +271,9 @@ namespace VillageSample
                     if (!note.Furnishes) Write("gaveUp",note.Ticket); // Whoever stopped it knows, and whoever helped is glad that it is done.
                 }
                 else if (!known) r.Why="The order was changed elsewhere";
-                else if (gone!=null) r.Why=gone;
+                else if (left!=null) r.Why=left;
                 else if (spoiled!=null) r.Why=spoiled;
+                else if (outside) (r.Why,mishap)=("Nobody is near the place that I was going to",true); // They look again after a minute.
                 r.Ending=true;
                 r.Chest=null;
                 r.Skipped.Clear();

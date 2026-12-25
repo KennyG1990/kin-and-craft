@@ -15,7 +15,8 @@ can walk down and up again, you too.
 - At the end they go straight on for a while, for the stones.
 
 They walk home after 36 blocks or when their hands are full, and go again. With a hammer they break the ore into nuggets on the
-spot, as many as you would get. Earth stays where it falls. Every fifth step they hang up a torch.
+spot, as many as you would get. Earth stays where it falls. Every fifth step they hang up a torch. A torch burns for two days.
+When a new one is needed and none is left in the tool chest, they make some of two dry grass and a stick each, before they go down.
 
 A camp wants 128 nuggets and 256 stones. One of them digs at a time, and only whoever has nothing else to do.
 

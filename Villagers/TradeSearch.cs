@@ -101,7 +101,7 @@ namespace VillageSample
                 .Where(s=>!piles.Contains(s.At) && (trade.Kind=="site" || s.At!=village?.Trunk)).ToArray(); // #277. What a camp brought along for its house is for the builder.
             var parts=trade.Kind switch
             {
-                "tree" => Best(Trunks(floor.Keys),24,Walk).Select(p=>(At:p,Logs:TrunkSize(p)))
+                "tree" => (trade.Reach==Trade.Afar ? Trees(owner) : Best(Trunks(floor.Keys),24,Walk)).Select(p=>(At:p,Logs:TrunkSize(p)))
                     .Select(t=>Main(t.At,t.Logs>MaxTrunk ? "too big for one order" : null,trade.Fell(t.Logs))).ToList(),
                 "pit" => Best(KilnPits(floor.Keys),12,Walk).Select(p=>Main(p,Shut(p.DownCopy()) ?? KilnBusy(p.DownCopy(),owner))).ToList(),
                 "spent" => LastBloomery() is { } p && Inside(p) && SpentSite(p,owner) && Reached(p) ? new List<Part> {Main(p,null)} : new(),

@@ -129,6 +129,19 @@ namespace VillageSample
                 .Select(q=>Of(Shaft.Find(q.p,0,Math.Max(6,q.Deep+2),16,(x,z)=>Level(x,z,c),(x,z)=>Top(x,z,c),Free(),Clear,Floor),null)).FirstOrDefault(p=>p!=null && good(p));
         }
 
+        // #408. What hunts below ground likes the dark, and a torch burns for two days. So before somebody goes down where a light is
+        // missing they make some, of dry grass and sticks that lie in one of their chests. True when somebody began with that.
+        bool Torches(Register v,Resident who,string duty,IPlayer owner,Site tools,Pit pit,int front,Resident[] people)
+        {
+            if (people.Any(r=>r.OpenOrder?.Makes==Handwork.Torch)) return false;
+            int dark=Enumerable.Range(0,front+2).Count(n=>Shaft.Lit(n) && !Resident.Shines(At(pit.Way.Lamp(n),pit.Mouth.Dimension)));
+            if (dark==0 || ChestAt(tools,owner) is not { } chest || chest.Any(s=>!s.Empty && Resident.Lights(s)) || !chest.Any(s=>s.Empty)) return false;
+            var work=Handwork.Of(Handwork.Torch);
+            int Enough(Site at) => ChestAt(at,owner) is { } c && Resident.Contents(c).ToArray() is var all ? work.From.Min(f=>all.Where(s=>s.Code=="game:"+f.Code).Sum(s=>s.Count)/f.Count) : 0;
+            return Piles.Concat(Timbers(v,owner).Select(t=>t.At)).Select(p=>(At:p,Times:Math.Min(Enough(p),Math.Max(2,Math.Min(dark,4))))).FirstOrDefault(p=>p.Times>0) is { At: { } from, Times: var times } &&
+                who.Make(duty,owner,from,from,new(work,times),tools);
+        }
+
         // Nobody else has anything for them to do. True when somebody went to dig.
         bool Dig(Register v,Resident who,string duty,IPlayer owner,Resident[] people)
         {
@@ -151,7 +164,7 @@ namespace VillageSample
                 }
                 if (Cutting(tier,owner,spoken) is not { } next) continue;
                 var at=Face(next.Pit,next.Cut);
-                if (Reach(who,owner,v.Centre)(at)) { cutOff=-1; return who.Dig(duty,owner,tools,at,pile); }
+                if (Reach(who,owner,v.Centre)(at)) { cutOff=-1; return Torches(v,who,duty,owner,tools,next.Pit,next.Cut.From,people) || who.Dig(duty,owner,tools,at,pile); }
                 // It may be this one person who is cut off. When nobody gets there for a whole day, it is the mine.
                 Beyond(who,"mine",InVain);
                 if (cutOff<0 || Hour<cutOff) cutOff=Hour;
@@ -182,7 +195,9 @@ namespace VillageSample
             StartAside(Society.Actions.MineJob(duty,NewTicket()),owner,new() {["tools"]=Block(tools),["patch"]=Block(front),["store"]=Block(store)},takes.Prepend(new Parcel("game:stone",Blocks,"stones")).ToArray(),null);
             return true;
         }
-        static bool Lights(ItemSlot slot) => slot.Itemstack.Collectible.Code is { Domain: "game" } code && code.Path.StartsWith("torch-basic-lit",StringComparison.Ordinal);
+        // What they made themselves is not lit yet. They do that down there.
+        internal static bool Lights(ItemSlot slot) => slot.Itemstack.Collectible.Code is { Domain: "game" } code && (code.Path.StartsWith("torch-basic-lit",StringComparison.Ordinal) || code.Path==Handwork.Torch);
+        internal static bool Shines(Block block) => block.Code is { Domain: "game" } code && code.Path.StartsWith("torch-",StringComparison.Ordinal) && code.Path.Contains("-lit-",StringComparison.Ordinal);
 
         // The tools out of their chest, the pickaxe first, so that they carry it in their hand.
         void Equip(Execution a,SideJob b,IPlayer owner,string duty)
@@ -270,7 +285,7 @@ namespace VillageSample
         {
             var c=way.Lamp(n); var at=new BlockPos(c.X,c.Y,c.Z,dimension); var map=World.BlockAccessor;
             var there=map.GetBlock(at);
-            if (there.Id!=0 && !(there.Code.Path.StartsWith("torch-",StringComparison.Ordinal) && !there.Code.Path.Contains("-lit-")) || b.Pack.FirstOrDefault(s=>!s.Empty && Lights(s)) is not { } torch) return;
+            if (there.Id!=0 && !(there.Code.Path.StartsWith("torch-",StringComparison.Ordinal) && !Shines(there)) || b.Pack.FirstOrDefault(s=>!s.Empty && Lights(s)) is not { } torch) return;
             foreach (var side in BlockFacing.HORIZONTALS.Where(f=>f.Normali.X*way.Dx+f.Normali.Z*way.Dz==0))
                 if (map.GetBlock(at.AddCopy(side)).SideSolid[side.Opposite.Index] && World.GetBlock(new AssetLocation("game","torch-basic-lit-"+side.Code)) is { } hangs)
                 {

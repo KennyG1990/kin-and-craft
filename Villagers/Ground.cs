@@ -89,6 +89,7 @@ namespace VillageSample
             var ends=places.Append(from).ToArray();
             var centre=OurVillage?.Centre;
             if (beyond || !ends.All(p=>SettlementLogic.InBounds(centre,p.dimension,p.X,p.Y,p.Z))) centre=null;
+            if (centre==null && !beyond) limit*=2; // #413. A tree outside, and around whatever is on the way to it.
             var (west,east,north,south)=(ends.Min(p=>p.X)-margin,ends.Max(p=>p.X)+margin,ends.Min(p=>p.Z)-margin,ends.Max(p=>p.Z)+margin);
             // A path is worth a way that is a little longer.
             var paths=Trodden; int rough=paths?.Count>0 ? 3 : 0;

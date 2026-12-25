@@ -55,6 +55,9 @@ namespace VillageSample
                     access &= slots!=null;
                     IEnumerable<ItemSlot> Load()=>Pockets(Carrier().Inventory,aside!=null ? grant.Terms.Duty : "");
                     accepting=access && (slots.Any(s=>s.Empty) || (aside!=null || OpenOrder?.House!=null || grant.Terms.Duty=="builder") && TakesBack(slots,Load()));
+                    // #411. A builder of a camp takes the rest to another chest.
+                    if (access && !accepting && builderBatch!=null && aside==null && Load().FirstOrDefault(s=>!s.Empty) is { } rests)
+                        accepting=service.RoomFor(rests,owner,new Site(p.X,p.Y,p.Z,p.dimension),Array.Empty<Site>())!=null;
                     if (access && !accepting)
                     {
                         var rest=string.Join(", ",Load().Where(s=>!s.Empty).GroupBy(s=>s.Itemstack.GetName()).Select(g=>$"{g.Sum(s=>s.StackSize)} {g.Key}"));

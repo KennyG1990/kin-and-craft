@@ -9,7 +9,11 @@ namespace VillageSample
 {
     internal sealed record WorkSite(string Name,Site Position,int Steps,bool Access,bool Accepting);
     // Full says why the store takes nothing, for people to read.
-    internal sealed record WorkSurvey(Grant Grant,WorkSite[] Sites,double Hour,long Night,double WakeAt,string Full=null);
+    internal sealed record WorkSurvey(Grant Grant,WorkSite[] Sites,double Hour,long Night,double WakeAt,string Full=null)
+    {
+        // #418. No way leads to their work and none to their bed. They look for a way to climb out of there by themselves.
+        internal const string CutOff="I cannot get anywhere from here.";
+    }
     internal sealed record Job(string Id,string Duty,string Procedure,string First,
         (string verb,string result,string site)[] Operations);
     internal sealed record Outcome(string State,int Energy,int Journeys);
@@ -326,7 +330,8 @@ namespace VillageSample
                         if(m.TryGetProperty("step",out step)) break;
                         await c.Advance(c.tick+1);
                     }
-                    Require(step.ValueKind==JsonValueKind.Object,stage=="deposit" && view.Full!=null ? view.Full : "No authorized action. Check route, needs and supplies.");
+                    Require(step.ValueKind==JsonValueKind.Object,stage=="deposit" && view.Full!=null ? view.Full :
+                        view.Sites.All(s=>s.Steps<0) ? WorkSurvey.CutOff : "No authorized action. Check route, needs and supplies.");
                     string purpose=step.GetProperty("purpose").GetString();
                     string targetId=step.GetProperty("destination").GetString();
                     var target=view.Sites.Single(s=>c.Named(s)==targetId);
