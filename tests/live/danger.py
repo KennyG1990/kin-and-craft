@@ -253,9 +253,12 @@ def pen(engine):
         # #309. Whoever runs inside can still be in the doorway when the door is shut. They open it, and shut it behind them.
         sill = (HUT[0] + 2, HUT[1] + 4)
         for who in people:
-            s.host(f"bring {who} {sill[0]},3,{sill[1]}")
             stands = lambda: next((int(p["X"]), int(p["Z"])) for p in s.host("people") if p["Id"] == who)
-            assert stands() == sill, stands()
+            for _ in range(5):  # On a busy computer they may have left it before anybody looks.
+                s.host(f"bring {who} {sill[0]},3,{sill[1]}")
+                if there := stands() == sill:
+                    break
+            assert there, stands()
             began = time.monotonic()
             wait(lambda: stands() != sill, 45, "them to leave the doorway", .5)
             time.sleep(3)
@@ -377,7 +380,7 @@ def away(engine, trade):
             s.kill()
 
 
-def lone(engine, away="", run="0"):
+def lone(engine, away="", run="0", nature="slow", off="7"):
     """Somebody alone, a hut close by with one door, and a wolf that shows up from every side. How often do they get in (#387)?"""
     s = Server(engine, HOME.with_name("danger-lone" + away + run.strip("0")), PORT + 700 + int(away or 0) + int(run))
     far, rounds = (int(away),) if int(away or 0) else (9, 16), 8 if int(away or 0) else 16
@@ -385,27 +388,29 @@ def lone(engine, away="", run="0"):
     try:
         s.start()
         s.join(FOUNDER, (512050, 3, 512030), "admin")
+        s.do("time setmonth jan")  # When it is cold a wolf hunts from 25 blocks and not from 15, and does not give up so soon.
         s.do("time set 9", "time set")
         s.do("testsite village:1", "Site ready.")
         s.do("testsite hut:%d,%d" % HUT, "Site ready.")
         s.host("peace")
         cook = hire(s, "cook", (512060, 3, 512021))
+        s.host(f"nature {cook} {nature}")  # Slow people got bitten five times as often (#390).
         s.host(f"mode {FOUNDER} Spectator")
         s.host(f"move {FOUNDER} 512050,40,512060")
         time.sleep(20)  # Until the village knows the hut.
         now = lambda: next((p for p in s.host("people") if p["Id"] == cook), None)  # noqa: E731
         within = lambda p: HUT[0] < p["X"] < HUT[0] + 5 and HUT[1] < p["Z"] < HUT[1] + 5  # noqa: E731
         door = HUT[0] + 2.5, HUT[1] + 5.5
-        safe, rows, hunts = 0, [], 0
+        safe, clear, rows, hunts = 0, 0, [], 0
         for n in range(rounds):
             east, turn = far[n // 8], (n % 8 + .5) * math.pi / 4
             start = HUT[0] + 2 + east, HUT[1] + 8 + east // 2
             s.host("heal")
             s.host(f"bring {cook} %d,3,%d" % start)
             wait(lambda: (p := now()) and math.dist((p["X"], p["Z"]), start) < 4, 10, "them to stand there", .1)
-            foe = s.host(f"spawn {WOLF} %d,3,%d" % (start[0] + round(7 * math.cos(turn)), start[1] + round(7 * math.sin(turn))))
+            foe = s.host(f"spawn {WOLF} %d,3,%d" % (start[0] + round(int(off) * math.cos(turn)), start[1] + round(int(off) * math.sin(turn))))
             began, end, least, bites, where = time.monotonic(), "still out there", 99, 0, []
-            nearest = 99
+            nearest, came = 99, 0
             while time.monotonic() - began < 25:
                 p, body, it = now(), s.host("there " + cook), s.host("there " + foe)
                 assert p and body, "They died, so nobody is left to try it with."
@@ -415,21 +420,30 @@ def lone(engine, away="", run="0"):
                     s.host("heal")
                 if it and end != "inside":
                     nearest = min(nearest, math.dist((body["X"], body["Z"]), (it["X"], it["Z"])))
+                    came = max(came, math.dist((it["X"], it["Z"]), start) - int(off), int(off) - math.dist((it["X"], it["Z"]), start))
                 least = min(least, math.dist((p["X"], p["Z"]), door))
                 if within(p) and end != "inside":
                     end, began = "inside", time.monotonic() - 21  # Whether it comes in too.
                 time.sleep(.1)
             s.host("gone " + foe)
             safe += end == "inside"
-            hunts += nearest < 2  # Often it gives up at once.
+            clear += end != "inside" and not bites
+            hunts += nearest < 2 or came >= 9  # Often it gives up at once.
             rows.append((end, bites))
             print(f"  {n + 1}: a wolf from {n % 8 * 45 + 22} degrees, the door {math.dist(start, door):.0f} blocks away: {end}, {bites} bites, never closer to the door than {least:.0f}, bitten that far from it: {where}", flush=True)
             wait(lambda: not re.match("Running|Hiding|Looking|Nowhere|Shouting", now()["Now"]["activity"] or ""), 60, "them to calm down", .5)
         dead = sum(b > 2 for _, b in rows)
-        print(f"{safe} of {rounds} got inside, {sum(b for _, b in rows)} bites, and {dead} would be dead. The wolf was right behind them {hunts} times", flush=True)
-        # With the wolf between them and the hut they run the other way.
-        assert dead <= rounds // 8 and safe >= rounds * .6, rows
-        print(f"PASS somebody alone gets into the hut {safe} times out of {rounds}, and {dead} would be dead", flush=True)
+        print(f"{safe} of {rounds} got inside, {sum(b for _, b in rows)} bites, and {dead} would be dead. The wolf came after them {hunts} times", flush=True)
+        assert hunts >= rounds // 2, f"The wolf hunted in {hunts} of {rounds} rounds only, so this shows nothing."
+        # With the wolf between them and the hut, or close enough to cut them off, they run the other way, also out of the village (#398).
+        assert dead <= rounds // 8 and safe + clear >= rounds * .8, rows
+        print(f"PASS somebody alone gets into the hut {safe} times out of {rounds}, gets away {clear} times, and {dead} would be dead", flush=True)
+        middle = 512050, 512016
+        s.host(f"bring {cook} %d,3,%d" % (middle[0] + 85, middle[1]))
+        home = lambda: (p := now()) and max(abs(p["X"] - middle[0]), abs(p["Z"] - middle[1])) < 48  # noqa: E731
+        began = time.monotonic()
+        wait(home, 240, "them to come home from outside the village", 1)
+        print(f"PASS from 37 blocks outside the village they came home in {time.monotonic() - began:.0f} s", flush=True)
         s.healthy()
         s.stop()
     finally:
@@ -437,7 +451,7 @@ def lone(engine, away="", run="0"):
             s.kill()
 
 
-def past(engine, gap="7", rounds=16):
+def past(engine, gap="7", nature="easygoing", rounds=16):
     """Somebody runs for the only door with a wolf at their heels, and it is faster. How often does it bite before they are inside (#387)?"""
     s = Server(engine, HOME.with_name("danger-past" + gap), PORT + 800 + int(gap))
     s.command = s.do
@@ -449,6 +463,7 @@ def past(engine, gap="7", rounds=16):
         s.do("testsite hut:%d,%d" % HUT, "Site ready.")
         s.host("peace")
         cook = hire(s, "cook", (512060, 3, 512021))
+        s.host(f"nature {cook} {nature}")  # Otherwise a quick one gets away, and a slow one does not.
         s.host(f"mode {FOUNDER} Spectator")
         s.host(f"move {FOUNDER} 512050,40,512060")
         time.sleep(20)  # Until the village knows the hut.
@@ -492,7 +507,7 @@ def past(engine, gap="7", rounds=16):
             s.kill()
 
 
-def nap(engine, kind="wolf", rounds=8):
+def nap(engine, kind="wolf", nature="easygoing", rounds=8):
     """A wolf or a bear sleeps beside the only door, and somebody stands a few steps from it (#387)."""
     s = Server(engine, HOME.with_name("danger-nap" + kind), PORT + 850 + (kind == "bear"))
     s.command = s.do
@@ -506,6 +521,7 @@ def nap(engine, kind="wolf", rounds=8):
         cook = hire(s, "cook", (512060, 3, 512021))
         s.host(f"mode {FOUNDER} Spectator")
         s.host(f"move {FOUNDER} 512050,40,512060")
+        s.host(f"nature {cook} {nature}")
         time.sleep(20)  # Until the village knows the hut.
         now = lambda: next(p for p in s.host("people") if p["Id"] == cook)  # noqa: E731
         rows = []
@@ -513,7 +529,7 @@ def nap(engine, kind="wolf", rounds=8):
             side = 1 if n % 2 else -1
             # Less than eight steps from the room, so that whatever is after them would make them run for it. But not so close that they
             # are at the door before it, because then they go in (#380).
-            start, there = (HUT[0] + 2 + 3 * side, HUT[1] + 8 + n // 2 % 2), (HUT[0] + 2 - 2 * side, HUT[1] + 6)
+            start, there = (HUT[0] + 2 + 4 * side, HUT[1] + 8 + n // 2 % 2), (HUT[0] + 2 - 2 * side, HUT[1] + 6)
             s.host("heal")
             s.host(f"bring {cook} %d,3,%d" % start)
             wait(lambda: math.dist((now()["X"], now()["Z"]), start) < 3, 10, "them to stand there", .1)

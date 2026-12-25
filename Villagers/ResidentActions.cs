@@ -373,6 +373,7 @@ namespace VillageSample
             var a = action;
             if (a == null) return;
             a.Cancelled = true;
+            if (builderBatch != null) builderBatch.Move = null; // Somebody else can put in that part (#349).
             var gate=a.Gate;
             if (a.Gate?.OpenedHere == true)
             {
@@ -421,10 +422,14 @@ namespace VillageSample
             Write("activity", "Action suspended. Review required.");
             if (!Alive) World.Logger.Notification("{0} is dead, so this ends: {1}", GetName(), reason);
             // A full chest is nothing that the owner of a server has to repair, and neither is a building that somebody stopped.
-            else if (reason.StartsWith("The chest at ", StringComparison.Ordinal) && reason.Contains(" is full") || reason==Unwanted || Afraid || spoiled!=null) World.Logger.Notification("{0} waits: {1}", GetName(), reason);
+            else if (Usual(reason) || Afraid || spoiled!=null) World.Logger.Notification("{0} waits: {1}", GetName(), reason);
             else World.Logger.Warning("Village Society Sim suspended: {0}", reason);
             ReleaseExecution();
         }
+
+        // #372. This happens in every village now and then.
+        static bool Usual(string reason) => reason.StartsWith("The chest at ", StringComparison.Ordinal) && reason.Contains(" is full") || reason.StartsWith(TookIt, StringComparison.Ordinal) || reason==Unwanted;
+        const string TookIt="Somebody else took the ";
 
         void EndExecution(Entity entity, EntityDespawnData reason)
         {

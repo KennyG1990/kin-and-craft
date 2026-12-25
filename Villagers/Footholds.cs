@@ -69,7 +69,7 @@ namespace VillageSample
             {
                 Fill Then(Cell c) => c==step ? new(true,float.NaN) : fill(c);
                 foreach (var cell in cells)
-                    if (!(cell.X==step.X && cell.Z==step.Z) && Sees(cell,ground.Feet(cell),step) && ways(Then,Array.Empty<Piece>(),cell).To(exit)!=null) return new(Footholds.Piece(step),cell) {Away=true};
+                    if (!(cell.X==step.X && cell.Z==step.Z) && Sees(cell,ground.Feet(cell),step) && ways(Then,Array.Empty<Piece>(),cell).To(exit)!=null && Frees(Then,Array.Empty<Piece>(),exit)) return new(Footholds.Piece(step),cell) {Away=true};
             }
             return null;
         }

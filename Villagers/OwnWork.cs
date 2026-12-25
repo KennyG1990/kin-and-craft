@@ -27,7 +27,9 @@ namespace VillageSample
                 if (duty=="builder" ? house==null && !Alone : !terms.Stays && who.Asked==0) return;
                 // #302. While a camp gathers for a house, nobody takes a break between two jobs.
                 bool rising=Rising(v)!=null || Saving(v,owner);
-                if (!who.MayWork(duty,house!=null || who.Asked>0,rising)) return;
+                // Nor while there is a house that they can help with. (#349)
+                bool lend=house==null && !rising && Alone && v.Buildings?.Any(b=>!b.Done && !b.Room && !b.Quit && Many(b))==true;
+                if (!who.MayWork(duty,house!=null || who.Asked>0,rising || lend)) return;
                 var home=v.Home(id) is { } own && own.Duty==duty ? own : null;
                 long goods=Goods(home,owner);
                 Parcel logs=null; // To split.
@@ -36,7 +38,8 @@ namespace VillageSample
                 try
                 {
                     if (Provide(v,who,duty,home,owner)) { who.Write("lacking",""); return; } // What their own trade has no place for does not matter now.
-                    if (rising && house==null && duty!="arborist" && who.OnBreak) return; // From their own trade they do.
+                    if (house==null && Help(v,who,duty,owner)) { who.Write("lacking",""); return; } // #349
+                    if ((rising && duty!="arborist" || lend) && house==null && who.OnBreak) return; // From their own trade they do.
                     if (house==null && Occupy(v,who,duty,home,owner)) return;
                     if (home==null && house==null && Furnish(v,who,duty,owner)) return;
                     // #318. Whoever has no place for their own trade yet, or nothing to do there, brings home what the land has.

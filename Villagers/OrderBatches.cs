@@ -11,7 +11,7 @@ namespace VillageSample
     // The names of the places are those that the simulation knows. Others only belong to the order.
     public partial class Resident
     {
-        TradeBatch Batch(string duty) => aside!=null ? aside : builderBatch?.Trade!=null ? builderBatch : duty switch
+        TradeBatch Batch(string duty) => aside!=null ? aside : builderBatch?.OnTheSide==true ? builderBatch : duty switch
         {
             "smith"=>smithBatch, "arborist"=>arboristBatch, "potter"=>potterBatch,
             "glass"=>glassBatch, "cook"=>cookBatch, "baker"=>bakerBatch, "builder"=>builderBatch, _=>null
@@ -37,7 +37,7 @@ namespace VillageSample
                     ("firestarter",b.StartFirestarter)),
                 BakerBatch b => Note(b,new[] {("supply",b.SupplyPos),("oven",b.OvenPos),("store",b.StorePos)},
                     ("firestarter",b.StartFirestarter),("water",b.StartWaterCount),("reserve",b.ReserveCount)) with { More=b.ReserveCount>0 },
-                BuilderBatch b => Note(b,new[] {("supply",b.SupplyPos),("site",b.SitePos),("store",b.SupplyPos)},("part",b.Left)) with { House=b.House },
+                BuilderBatch b => Note(b,new[] {("supply",b.SupplyPos),("site",b.SitePos),("store",b.SupplyPos)},("part",b.Left)) with { House=b.House,Helps=b.Helper!=null },
                 SideJob b => Note(b,b.Places.Select(p=>(p.Key,p.Value)).ToArray()) with { Carries=b.Goods,Whose=b.Whose,Makes=b.Makes },
                 _ => throw new InvalidOperationException("No running order.")
             };
@@ -54,7 +54,7 @@ namespace VillageSample
             if (aside!=null) return;
             if (n.House!=null)
             {
-                builderBatch=new BuilderBatch {Resumed=true,Trade=n.Furnishes ? n.Duty : null,Ticket=n.Ticket,Stage=n.Stage,Slots=n.Slots,Pack=pack,SupplyPos=At("supply"),SitePos=At("site"),
+                builderBatch=new BuilderBatch {Resumed=true,Trade=n.Furnishes ? n.Duty : null,Helper=n.Helps ? n.Duty : null,Ticket=n.Ticket,Stage=n.Stage,Slots=n.Slots,Pack=pack,SupplyPos=At("supply"),SitePos=At("site"),
                     Supply=Chest("supply"),House=n.House,Left=n.Count("part")};
                 return;
             }

@@ -25,6 +25,7 @@
     <Compile Include="../Villagers/Plans.cs" />
     <Compile Include="../Villagers/Growth.cs" />
     <Compile Include="../Villagers/Footholds.cs" />
+    <Compile Include="../Villagers/Together.cs" />
     <Compile Include="../Villagers/Modules/Plots.cs" />
     <Compile Include="../Villagers/MillCancellation.cs" />
     <Compile Include="../Villagers/Agreements.cs" />

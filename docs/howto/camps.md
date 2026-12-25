@@ -15,7 +15,8 @@ brought along. When it stands, they move from the hay into its beds.
 Then they want a house for two more, and nobody brought anything along for that one. The wood cutter fells trees. The others
 carry the logs over, cut the dry grass around, and make boards, hay, roofing, a door and beds of it, by the recipes that you
 know. Everybody does some of it, also those who do not like it. The same for the house of somebody who comes later.
-The builder builds as long as there is something to build with, and gathers with the others when there is not. Between two houses
+The builder builds as long as there is something to build with, and gathers with the others when there is not. Up to two others help:
+they bring a load to the house and put it down there. Two people take a little more than half as long as one. The guard keeps watch. Between two houses
 the wood cutter fells enough for the next one, and the others lay by grass for its roof. A house for two takes about 40 logs and
 400 dry grass. Where less grass grows around, the roof is of boards, and then it takes about 80 logs. It has no windows and no
 chests, because nobody there makes glass or nails.

@@ -1,0 +1,126 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace VillageSample.Library
+{
+    // #349. Several people build one house, each of them with the mod's own rules. Whoever is done first acts next, so what one of
+    // them decided is old when they get there. Minutes: how long it takes, as good as anybody can tell without the game.
+    internal static class Crew
+    {
+        sealed class Hand
+        {
+            internal int Number; internal Cell Me; internal double Clock; internal Dictionary<string,int> Pack; internal Construction.Move? Goes; internal int Put; internal double Waits;
+        }
+
+        internal static string Work(Plan plan,int people,int seed,out double minutes,bool sleeper=false)
+        {
+            var dice=new Random(seed); minutes=0;
+            Fill Flat(Cell c) => c.Y<0 ? new(false,1) : new(true,float.NaN);
+            Ways Around(System.Func<Cell,Fill> f,IEnumerable<Piece> d,Cell s) =>
+                Check.Walk(f,d.Where(p=>p.Opens).Select(p=>(p.At,p.Side)),s,(plan.Corner.X-6,plan.Corner.Z-6,plan.Corner.X+plan.Wide+5,plan.Corner.Z+plan.Deep+5));
+            // Somebody who helped is asleep in a bed beside the house. There is no ground where they lie. The other one hangs over an edge.
+            var bed=new Cell(plan.Corner.X-4,0,plan.Corner.Z+plan.Deep/2); var asleep=sleeper ? new[] {bed,new Cell(plan.Corner.X+plan.Wide+3,3,plan.Corner.Z)} : Array.Empty<Cell>();
+            var exit=plan.Front[1]; var stands=new HashSet<Piece>(); var built=new Dictionary<Cell,Fill>(); var steps=new Dictionary<Cell,string>();
+            Fill Now(Cell c) => built.TryGetValue(c,out var h) ? h : sleeper && c==bed ? new(false,float.NaN) : Flat(c);
+            var mind=new Rehearsal(Flat,Around);
+            if (mind.Build(plan,exit,out _)!=null) return "cannot be built at all";
+            var house=new VillageSample.Building(Guid.NewGuid().ToString("N"),"home",Guid.NewGuid().ToString("N"),new(0,0,0,0),0,new()) {Order=mind.Order};
+            var (chest,later,made)=Load.Brought(plan,house.InOrder(plan),0,Builder.game.Append("firewood").Append("drygrass").ToArray(),out _);
+            house=house with {Used=made};
+            var crew=Enumerable.Range(0,people).Select(n=>new Hand {Number=n,Me=exit,Clock=n*20}).ToArray(); // The others come a little later.
+            Piece[] Left()
+            {
+                foreach (var p in plan.Pieces.Where(p=>p.Floor && !Now(p.At with {Y=p.At.Y+1}).Free)) stands.Add(p);
+                return house.InOrder(plan).Where(p=>!stands.Contains(p)).ToArray();
+            }
+            int thought=0, idle=0;
+            for (int turn=0;turn<20000;turn++)
+            {
+                var hand=crew.OrderBy(h=>h.Clock).First(); var others=crew.Where(h=>h!=hand).ToArray(); bool lead=hand.Number==0;
+                minutes=hand.Clock/60;
+                if (idle>40*people) return $"nobody gets on any more, with {Left().Length} parts left. {string.Join(". ",crew.Select(h=>$"{h.Number} at {h.Me} with {(h.Pack==null ? "nothing" : string.Join(" ",h.Pack.Select(p=>p.Value+" "+p.Key)))}"))}";
+                var missing=Left();
+                if (missing.Length==0 && steps.Count==0) return crew.Any(h=>Around(Now,stands.Where(p=>p.Opens),h.Me).To(exit)==null) ? "leaves somebody inside" : null;
+                Construction At(Hand h) => new(Now,(f,more,from)=>Around(f,stands.Where(p=>p.Opens).Concat(more),from)) {Others=crew.Where(o=>o!=h).Select(o=>o.Me).Concat(asleep).ToArray()};
+                if (hand.Pack==null)
+                {
+                    // At the chest. The builder brings what they all stand on.
+                    var load=Together.Take(house,plan,missing,others.Where(o=>o.Pack!=null).SelectMany(o=>o.Pack),steps.Count,chest,_=>64,null,null,Together.Lot,lead);
+                    if (load.Goods.Count==0 && !(lead && Load.Bare(house.Order,plan,missing,steps.Keys)) && !(lead && steps.Count>0 && missing.Length==0))
+                    {
+                        if (later.Count>0 && others.All(o=>o.Pack==null)) { foreach (var (code,count) in later) chest[code]=chest.GetValueOrDefault(code)+count; later.Clear(); continue; }
+                        hand.Clock+=5; idle++; 
+                        continue;
+                    }
+                    house=house with {Used=load.Used};
+                    foreach (var (code,count) in load.Goods) if ((chest[code]-=count)<0) return $"takes {code} that is not there";
+                    (hand.Pack,hand.Put,hand.Waits)=(new(load.Goods),0,0);
+                    hand.Clock+=12+dice.Next(4); 
+                    continue;
+                }
+                var work=At(hand);
+                if (hand.Goes is { } move)
+                {
+                    // They are there now, unless somebody closed the way meanwhile.
+                    hand.Goes=null;
+                    if (Around(Now,stands.Where(p=>p.Opens),hand.Me).To(move.From)==null) { hand.Clock+=2; idle++; continue; }
+                    hand.Me=move.From;
+                    if (move.What==null)
+                    {
+                        foreach (var (code,count) in hand.Pack) chest[code]=chest.GetValueOrDefault(code)+count;
+                        if (hand.Put>0) idle=0;
+                        hand.Pack=null; hand.Clock+=8;
+                        continue;
+                    }
+                    if (move.Away)
+                    {
+                        if (work.Take(hand.Me,new[] {move.What.At},exit) is null) { hand.Clock++; idle++; continue; }
+                        built[move.What.At]=new(true,float.NaN); steps.Remove(move.What.At,out string back); hand.Pack[back]=hand.Pack.GetValueOrDefault(back)+1; hand.Put++; hand.Clock+=1.5; idle=0;
+                        continue;
+                    }
+                    if (move.What.Takes().Any(c=>others.Any(o=>o.Me==c || o.Me with {Y=o.Me.Y+1}==c)) || !work.Safe(move.What,exit,hand.Me)) { hand.Clock++; idle++; continue; }
+                    if (move.What.Clears) { built[move.What.At]=new(true,float.NaN); stands.Add(move.What); hand.Clock+=2.2; idle=0; continue; }
+                    if (!move.What.Floor && move.What.Takes().Any(c=>!Now(c).Free)) return $"puts a {move.What.Role} where something stands";
+                    if ((move.What.Role==Footholds.Role ? Load.Stand(missing,hand.Pack,house.Used) : Load.For(move.What,hand.Pack,house.Used)) is not { } took) { hand.Clock++; idle++; continue; }
+                    if (move.What.Role==Footholds.Role) { hand.Pack[took]--; steps[move.What.At]=took; } else Load.Spend(move.What,hand.Pack,house.Used);
+                    foreach (var c in move.What.Takes()) built[c]=Construction.Put(move.What);
+                    if (move.What.Role!=Footholds.Role) stands.Add(move.What);
+                    hand.Put++; hand.Clock+=(move.What.Floor ? 2.2 : 1.4); hand.Waits=0; idle=0;
+                    continue;
+                }
+                // What comes next?
+                var pack=hand.Pack; foreach (string none in pack.Where(p=>p.Value<=0).Select(p=>p.Key).ToArray()) pack.Remove(none);
+                var claimed=others.Where(o=>o.Goes?.What!=null).Select(o=>o.Goes.Value.What).ToArray();
+                bool Has(Piece p) => p.Clears || Load.For(p,pack,house.Used)!=null;
+                var usable=Together.Usable(Together.Section(house.Order,plan,missing,claimed),Has,Has,others.Where(o=>o.Pack!=null).SelectMany(o=>o.Pack),house.Used).Take(12).Where(p=>!p.Takes().Any(c=>others.Any(o=>o.Me==c || o.Me with {Y=o.Me.Y+1}==c))).ToArray();
+                Construction.Move? next=null; bool waits=claimed.Length>0;
+                if (lead)
+                {
+                    var due=Footholds.Due(house.Order,plan,missing);
+                    var away=steps.Keys.Except(due).ToArray(); var up=due.Where(c=>!steps.ContainsKey(c)).Select(Footholds.Piece).ToArray();
+                    if (away.Length>0) next=work.Take(hand.Me,away,exit);
+                    if (next==null && up.Length>0) usable=Load.Stand(missing,pack,house.Used)!=null && !up[0].Takes().Any(c=>others.Any(o=>o.Me==c || o.Me with {Y=o.Me.Y+1}==c)) ? up[..1] : usable[..0];
+                }
+                else if (Footholds.Due(house.Order,plan,missing).Any(c=>!steps.ContainsKey(c))) usable=usable[..0]; // The builder does that.
+                if (next==null && usable.Length>0)
+                {
+                    next=work.Next(hand.Me,usable.Take(1),exit) ?? work.Next(hand.Me,usable,exit);
+                    if (next==null && lead && !waits && others.All(o=>o.Goes==null))
+                    {
+                        var again=new Rehearsal(Now,Around);
+                        var then=again.Build(plan,exit,out int left,stands,steps.Keys)==null ? again.Order : null;
+                        if (++thought>60) return "thinks again for ever";
+                        if (then!=null && !then.SequenceEqual(house.Order)) { house=house with {Order=then}; hand.Clock+=2; continue; }
+                    }
+                }
+                if (next is { } go) { hand.Goes=go; hand.Clock+=Math.Max(.3,(Math.Abs(go.From.X-hand.Me.X)+Math.Abs(go.From.Z-hand.Me.Z)+Math.Abs(go.From.Y-hand.Me.Y))/2.5)+dice.NextDouble(); continue; }
+                // Somebody else carries what comes next. After a while they bring theirs back, and take something else.
+                if (others.Any(o=>o.Pack!=null) && hand.Waits<(hand.Pack.Values.Sum()>0 ? 8 : 0)) { hand.Waits+=2; hand.Clock+=2; continue; }
+                if (Around(Now,stands.Where(p=>p.Opens),hand.Me).To(exit)==null) return $"walls in number {hand.Number}, with {missing.Length} parts left";
+                hand.Goes=new(null,exit); hand.Clock+=4;
+            }
+            return $"is not done after all these turns, with {Left().Length} parts left";
+        }
+    }
+}

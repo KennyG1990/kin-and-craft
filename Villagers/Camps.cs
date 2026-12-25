@@ -348,6 +348,8 @@ namespace VillageSample
             if (members.Any(g=>Unsure(g.Terms.Bed))) return;
             int without=members.Count(g=>!Indoors(g.Terms.Bed));
             if (Coming.Waiting.Any(g=>v.Active(g.Person,Hour)==null)) return;
+            // #399. Whoever could not move in at first is on no list until the next look at who waits.
+            if (api.World.LoadedEntities.Values.OfType<Resident>().Any(r=>r.Alive && r.Read("came")!="" && Ours(r) && members.All(g=>g.Terms.Person!=r.Read("identity")))) return;
             if (members.FirstOrDefault(g=>g.Terms.Duty=="builder") is not { } builds || Loaded(builds.Terms.Person) is not { } builder || Founder.Beside(builder,v.Owner) is not { } self || BuilderFor(v,self) is not { } ready) return;
             // #326. Everybody sleeps under a roof. Whoever has no place for their trade gets one, when the land gives what it takes.
             if (without==0 && Hour>=nextShelter && Gatherers(v,self) && Craft(v,members,self) is { } craft)
@@ -412,8 +414,9 @@ namespace VillageSample
             if (camp.Packs==null) return;
             if (camp.Packs.Count==0 && camp.Later?.Count>0) all.Keep(camp=camp with {Packs=camp.Later,Later=null});
             if (camp.Packs.Count==0 || Looked(trunk)) return;
-            // #323. Whoever took a load brings back what is left of it, and what they dug out. That needs the room.
-            if (Members(v).Any(g=>Loaded(g.Terms.Person)?.OpenOrder?.House!=null)) return;
+            // #323. Whoever took a load brings back what is left of it, and what they dug out. That needs the room. With several at the
+            // house one of them is always out, so the others get what they can use meanwhile. (#349)
+            int away=Members(v).Select(g=>Loaded(g.Terms.Person)).Where(r=>r?.OpenOrder is { House: not null }).Sum(r=>r.Stacks);
             // Somebody took the chest away. What is still packed goes into another one of theirs.
             if (api.World.BlockAccessor.GetChunkAtBlockPos(Block(trunk))!=null && api.World.BlockAccessor.GetBlockEntity(Block(trunk)) is not BlockEntityContainer)
             {
@@ -423,7 +426,7 @@ namespace VillageSample
             }
             // Some slots are for the earth and the stones that they dig out. What lies there already needs no more room.
             int earth=(api.World.BlockAccessor.GetBlockEntity(Block(trunk)) as IBlockEntityContainer)?.Inventory.Count(s=>s.Itemstack?.Collectible.Code.Path.StartsWith("soil-",StringComparison.Ordinal)==true) ?? 0;
-            var left=all.Fill(trunk,camp.Packs,Math.Max(2,4-earth)); // They also put back what is left over.
+            var left=all.Fill(trunk,camp.Packs,Math.Max(2,4-earth)+away); // They also put back what is left over.
             if (left.Count!=camp.Packs.Count || left.Any(l=>camp.Packs[l.Key]!=l.Value)) all.Keep(camp with {Packs=left});
         }
         // A builder has up to six stacks for their house with them. When they die, the others of a camp take that back to what

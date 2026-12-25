@@ -261,9 +261,10 @@ namespace VillageSample
                 if (house.Quit) Forget(house); else Finished(who,house,plan);
                 return false;
             }
+            if (who.Covered(house,plan)) return false; // The others have the rest with them. (#349)
             // #328. Nobody in a camp brings more of what they began with, unless it grows there. Then they go on with what they have,
             // and the others make what is missing of what the land gives. (#348)
-            if (Alone && !house.Land && Unpacked(Read()) && Trunk is { } trunk && ChestAt(trunk,owner)!=null &&
+            if (Alone && !house.Land && !who.Shared(house.Id) && Unpacked(Read()) && Trunk is { } trunk && ChestAt(trunk,owner)!=null &&
                 who.LoadFor(house,plan,Resident.Storehouse(api.World,Block(trunk),owner)) is { Goods.Count: 0, Lacks.Count: >0 } load)
                 Keep(house=house with {Used=house.Used.Where(u=>!load.Short(u.Key,house.Used)).ToDictionary(u=>u.Key,u=>u.Value),Land=true});
             // A look into their own chest is enough most of the time. In a camp that is the chest for the house. (#328)

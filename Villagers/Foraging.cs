@@ -233,7 +233,7 @@ namespace VillageSample
                 MoveOn(a,Block(on));
                 return false;
             }
-            VerifyCook(some,$"There is no {b.Goods[0].Name} there any more");
+            if (!some) return b.Lost=true; // #372. Somebody else was there before them.
             b.Goods=bag.Where(s=>!s.Empty).GroupBy(SmithCode).OrderByDescending(g=>g.Key=="game:"+goods)
                 .Select(g=>new Parcel(g.Key,g.Sum(s=>s.StackSize),Find.Name(g.Key["game:".Length..],NameOf(g.Key["game:".Length..])))).ToArray();
             return true;

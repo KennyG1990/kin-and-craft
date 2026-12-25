@@ -153,7 +153,8 @@ namespace VillageSample
             if (Read("animAdd") != addFlag) Write("animAdd", addFlag);
         }
 
-        float Hurry => foe != null ? 1.7f : !flight ? .8f : threat == null ? 1f : 1.7f;
+        // #390. Whoever is slow runs for their life like everybody else.
+        float Hurry => foe != null ? 1.7f : !flight ? .8f : threat == null ? 1f : 1.7f / (float)Math.Min(1, Nature.Walk);
 
         // One step further on their way, when they walk about, to bed or away from something.
         void AmbientWalk(float dt, Membership authority)
@@ -351,12 +352,13 @@ namespace VillageSample
             {
                 var raw = new BlockPos(destCell.X, destCell.Y, destCell.Z, snap.Dimension);
                 var walkPos = ResolveWalkableTarget(raw);
-                if (walkPos != null && !AmbientAtTarget(walkPos) && !authority.Shunned(walkPos.X, walkPos.Z) && (preferShelter || !authority.Shunned(Pos.X, Pos.Z)) && !authority.BuildingSite(walkPos))
+                bool far = SettlementLogic.Outside(snap, selfPos.X, selfPos.Y, selfPos.Z); // Out there it is not safer to wait.
+                if (walkPos != null && !AmbientAtTarget(walkPos) && !authority.Shunned(walkPos.X, walkPos.Z) && (preferShelter || far || !authority.Shunned(Pos.X, Pos.Z)) && !authority.BuildingSite(walkPos))
                 {
                     bool visiting = !preferShelter && peerCoords.Any(p => p.X == destCell.X && p.Y == destCell.Y && p.Z == destCell.Z);
                     ambientOwner = owner;
                     ambientVisitingPeer = visiting;
-                    ambientLabel = Doing(preferShelter ? "Seeking shelter" : visiting ? "Visiting a villager" : "Strolling the village");
+                    ambientLabel = Doing(preferShelter ? "Seeking shelter" : visiting ? "Visiting a villager" : far ? "Walking back to the village" : "Strolling the village");
                     ambientRoute = new PassageRoute { Site = walkPos };
                     ambientMoving = true;
                     ambientTravelTime = 0;

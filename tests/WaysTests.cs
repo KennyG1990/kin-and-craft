@@ -314,6 +314,17 @@ static class WaysTests
         var each=Ways.Walked(open.From(new(0,0,0)).To(new Cell(14,0,38)),open.Ground);
         check(each[0]==new Cell(0,0,0) && each[^1]==new Cell(14,0,38) && each.Zip(each.Skip(1)).All(p=>Math.Abs(p.First.X-p.Second.X)<=1 && Math.Abs(p.First.Z-p.Second.Z)<=1),"and the way has a place for every block");
         Same((int)Math.Round(Ways.Left(Ways.Walked(open.From(new(0,0,0)).To(new Cell(9,0,0)),open.Ground),(.5,0,.5))),9,"so far is it");
+        // #398. A wolf cuts off whoever runs home past it. From behind it does not get to them.
+        int metAhead=0, metBehind=0, asked=0;
+        foreach (double gap in new[] {1.5,3,5,7,10,15}) foreach (double home in new[] {9,14,19,30,50}) for (int turn=0;turn<=180;turn+=15)
+        {
+            var (x,z)=(Math.Cos(turn*Math.PI/180)*gap,Math.Sin(turn*Math.PI/180)*gap);
+            if (turn<=30 && gap<home) { asked++; if (Ways.Meets((0,0),(home,0),(x,z))) metAhead++; }
+            if (turn>=120) { if (Ways.Meets((0,0),(home,0),(x,z))) metBehind++; }
+        }
+        Same($"{metAhead} {metBehind}",$"{asked} 0","something ahead of them can cut them off, and something behind them cannot");
+        check(Ways.Meets((17.2,63.5),(42.5,11),(25.8,61.4)),"at the edge of the village they do not turn round and run home past the wolf");
+        check(!Ways.Meets((0,0),(0,0),(3,0)),"who is there is there");
         Func<Cell,bool> trail=c=>c.Z==0 && c.X<=10 || c.X==10;
         Ways Trail(Cell from) => new(from,c=>Ways.Sides(c).Where(s=>s.X>=0 && s.X<31 && s.Z>=0 && s.Z<12).Select(s=>new Ways.Link(s,1,null,trail(s) ? 0 : 3)),12000);
         var kept=Ways.Lines(Trail(new(0,0,0)).To(new Cell(10,0,10)),lawn.Ground,trail);

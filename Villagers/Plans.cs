@@ -354,7 +354,7 @@ namespace VillageSample
                     var takes=piece.Takes().ToHashSet();
                     var put=Put(piece);
                     Fill Then(Cell c) => takes.Contains(c) ? put : fill(c);
-                    if (!float.IsNaN(new Ground(Then).Feet(cell)) && ways(Then,new[] {piece},cell).To(exit)!=null) return new(piece,cell);
+                    if (!float.IsNaN(new Ground(Then).Feet(cell)) && ways(Then,new[] {piece},cell).To(exit)!=null && Frees(Then,new[] {piece},exit)) return new(piece,cell);
                 }
             }
             return null;

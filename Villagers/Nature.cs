@@ -61,7 +61,7 @@ namespace VillageSample
         }
 
         // Their own trade, or what they help with on the side.
-        double Skill() => OpenOrder is { Aside: true } side ? Sheet.Help(side.Gathers ? "farming" : side.Makes != null || side.Stage == "split" ? "wood" : null) :
+        double Skill() => OpenOrder is { Aside: true } side ? Sheet.Help(side.Helps ? "building" : side.Gathers ? "farming" : side.Makes != null || side.Stage == "split" ? "wood" : null) :
             Sheet.Trade(Sheet.Field(Read("job")));
 
         public override void OnEntityLoaded()

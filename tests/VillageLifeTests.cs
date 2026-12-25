@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using VillageSample;
@@ -53,6 +54,9 @@ internal static class VillageLifeTests
         check(fairDest != null && fairDest != (100, 10, 200), "fair daytime selects village feature");
 
         check(SettlementLogic.ChooseAmbientDestination(null, false, 0, 0, 0, 0) == null, "null snapshot safe");
+        // #402. From outside somebody walks back, whatever the hour and the weather.
+        check(Enumerable.Range(0, 20).All(n => SettlementLogic.ChooseAmbientDestination(snap, false, 185, 10, 200, n * 7919) is { } home && home.X <= 114), "from 85 blocks away somebody walks back to the village");
+        check(SettlementLogic.Outside(snap, 185, 10, 200) && !SettlementLogic.Outside(snap, 145, 10, 200), "and only then they are outside");
 
         check(SettlementLogic.ResolveAnimation("smith", "shape", "Smithing copper", "balanced-greet", true, true) == ("balanced-lie", false),
             "sleep pose overrides walk and greet");

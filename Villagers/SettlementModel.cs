@@ -68,6 +68,10 @@ namespace VillageSample
         }
 
         /// <summary>Selects a deterministic ambient destination within the village snapshot.</summary>
+        // So far away that they see nothing of the village.
+        internal static bool Outside(SettlementSnapshot snapshot, int x, int y, int z) => snapshot?.Features?.Where(f => f.Usable && f.Dimension == snapshot.Dimension)
+            .Select(f => Math.Pow(f.X - x, 2) + Math.Pow(f.Y - y, 2) + Math.Pow(f.Z - z, 2)).DefaultIfEmpty(0).Min() > 1600;
+
         internal static (int X, int Y, int Z)? ChooseAmbientDestination(
             SettlementSnapshot snapshot,
             bool preferShelter,
@@ -119,6 +123,10 @@ namespace VillageSample
                 .OrderBy(f => f.Kind == VillageFeatureKind.Shelter ? 1 : 0)
                 .ThenBy(f => f.X).ThenBy(f => f.Y).ThenBy(f => f.Z)
                 .ToArray();
+            // #402. From farther away they come back. Before, they stood there until the night or the rain.
+            if (spots.Length == 0)
+                spots = snapshot.Features.Where(f => f.Usable && f.Dimension == snapshot.Dimension && Outside(snapshot, selfX, selfY, selfZ))
+                    .OrderBy(f => DistSq((f.X, f.Y, f.Z), selfX, selfY, selfZ)).ThenBy(f => f.X).ThenBy(f => f.Y).ThenBy(f => f.Z).Take(4).ToArray();
             if (spots.Length == 0) return null;
             var chosen = spots[Math.Abs(seed) % spots.Length];
             return (chosen.X, chosen.Y, chosen.Z);

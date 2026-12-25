@@ -14,6 +14,7 @@ namespace VillageSample
     {
         sealed class SideJob : TradeBatch
         {
+            internal bool Lost; // #372. Somebody else took it.
             internal Job Job;
             internal Dictionary<string,BlockPos> Places;
             internal Parcel[] Goods; // What they carry, or came for.
@@ -89,7 +90,7 @@ namespace VillageSample
             "stow" => "Putting the pickaxe back",
             "take_goods" => $"Getting {b.List}",
             "make" => "Making "+Thing(NameOf(b.Makes)),
-            _ => b.Goods.Length==0 ? "Coming back from the mine" : b.Whose==null ? $"Storing {b.List}" : $"Bringing {b.List} from {Shop(b)}"
+            _ => b.Lost ? $"Coming home without {b.Goods[0].Name}" : b.Goods.Length==0 ? "Coming back from the mine" : b.Whose==null ? $"Storing {b.List}" : $"Bringing {b.List} from {Shop(b)}"
         };
 
         // Why there is nothing to carry any more, or null. Nobody can tell while the chest is open or out of sight.
@@ -173,15 +174,15 @@ namespace VillageSample
                 {
                     aside=null;
                     Write("job","done");
-                    Write("activity",b.Goods.Length==0 ? "Nothing was left in the mine" : b.Whose==null ? $"Stored {b.List}" : $"Fetched {b.List} from {Shop(b)}");
-                    Write("memory",b.Goods.Length==0 ? "Our mine was worked out." : b.Job.Procedure=="mining" ? $"I dug out {b.List} in our mine." : b.Places.ContainsKey("patch") ? $"I {Gathered(b).Did} {b.List}{(Gathered(b)==Find.Straw ? " for our next house" : "")}." : b.Makes!=null ? $"I made {b.List} for our next house." : b.Whose==null ? $"I split logs and stored {b.List}." : $"I fetched {b.List} from {Shop(b)}.");
+                    Write("activity",b.Lost ? TookIt+b.Goods[0].Name : b.Goods.Length==0 ? "Nothing was left in the mine" : b.Whose==null ? $"Stored {b.List}" : $"Fetched {b.List} from {Shop(b)}");
+                    Write("memory",b.Lost ? $"I went for {b.Goods[0].Name}, and somebody else had taken them." : b.Goods.Length==0 ? "Our mine was worked out." : b.Job.Procedure=="mining" ? $"I dug out {b.List} in our mine." : b.Places.ContainsKey("patch") ? $"I {Gathered(b).Did} {b.List}{(Gathered(b)==Find.Straw ? " for our next house" : "")}." : b.Makes!=null ? $"I made {b.List} for our next house." : b.Whose==null ? $"I split logs and stored {b.List}." : $"I fetched {b.List} from {Shop(b)}.");
                 }
                 else b.Stage=Society.Actions.OutputOf(b.Job,verb);
                 Acknowledge(true,done);
             }
             catch (Exception ex)
             {
-                World.Logger.Warning("Side job stopped: {0}",ex.ToString());
+                if (!Usual(ex.Message)) World.Logger.Warning("Side job stopped: {0}",ex.ToString());
                 StopForReview(ex.Message);
                 Write(duty+"Problem",ex.Message);
             }

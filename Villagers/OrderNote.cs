@@ -55,7 +55,7 @@ namespace VillageSample
         // brought it along, and then any slot of that chest will do.
         internal (string Site,int Slot)? Home(int carried,string code)
         {
-            if (Furnishes) return ("supply",-1);
+            if (Furnishes || Helps) return ("supply",-1);
             if (Gathers) return (Mines && (code.StartsWith("game:pickaxe-") || code.StartsWith("game:hammer-") || code.StartsWith("game:torch-")) ? "tools" : "store",-1);
             if (Carries!=null) return Carries.Any(g=>g.Code==code) ? (Job.Operations[0].site,-1) : null;
             var goods=Trade.All[Duty].Goods;

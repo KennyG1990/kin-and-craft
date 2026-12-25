@@ -15,6 +15,8 @@ namespace VillageTestHost
     public sealed class Host : ModSystem
     {
         const string Asked = "VILLAGE_TRIAL_SERVER";
+        static string noBed; // Who found no bed because of the command refuse.
+        static bool refusing;
         const BindingFlags All = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         ICoreServerAPI api;
         readonly Dictionary<string, Guest> guests = new();
@@ -195,6 +197,10 @@ namespace VillageTestHost
                     var foot = due.FirstOrDefault(c => !firm.Contains(c));
                     tell(foot == null ? $"{((Array)left).Length} parts are missing, and {firm.Count} blocks to stand on are there, of {(Of(site[0], "Order") as int[])?.Count(o => o < 0)} at any time" : $"{Of(foot, "X")},{Of(foot, "Y")},{Of(foot, "Z")}");
                     return;
+                case "nature": // entity trait,trait. What somebody is like from now on.
+                    api.World.GetEntityById(long.Parse(words[1])).WatchedAttributes.SetString("village:traits", words[2]);
+                    tell(words[2]);
+                    return;
                 case "identity": // entity. Who they are.
                     tell(api.World.GetEntityById(long.Parse(words[1]))?.WatchedAttributes["village:identity"]?.GetValue()?.ToString() ?? "");
                     return;
@@ -230,6 +236,11 @@ namespace VillageTestHost
                     return;
                 case "asleep": // entity. Whether it sleeps.
                     tell(api.World.GetEntityById(long.Parse(words[1]))?.AnimManager.IsAnimationActive("sleep") == true);
+                    return;
+                case "about": // x,z how far. Every creature there, how far away it is, and whether people keep away from that place.
+                    var (px, pz, reach) = (double.Parse(words[1].Split(',')[0]), double.Parse(words[1].Split(',')[1]), double.Parse(words[2]));
+                    tell(api.World.LoadedEntities.Values.Where(e => e is EntityAgent && e.Alive && Math.Sqrt(Math.Pow(e.Pos.X - px, 2) + Math.Pow(e.Pos.Z - pz, 2)) <= reach)
+                        .Select(e => new { Id = e.EntityId, Kind = e.Code.Path, Off = Math.Round(Math.Sqrt(Math.Pow(e.Pos.X - px, 2) + Math.Pow(e.Pos.Z - pz, 2))), Y = Math.Round(e.Pos.Y) }).OrderBy(e => e.Off).ToArray());
                     return;
                 case "gone": // entity. It leaves the world.
                     api.World.GetEntityById(long.Parse(words[1]))?.Die(EnumDespawnReason.Removed);
@@ -335,6 +346,37 @@ namespace VillageTestHost
                     var known = (IPlayer)AppDomain.CurrentDomain.GetAssemblies().Select(l => l.GetType("VillageSample.Founder")).First(f => f != null).GetMethod("Of", All).Invoke(null, new object[] { api.World, "trial-" + words[1].ToLowerInvariant(), 0 });
                     tell(new { Plays = api.World.AllOnlinePlayers.Contains(known), Mode = known.WorldData.CurrentGameMode.ToString(), Alive = known.Entity.Alive, Role = known.Role?.Code,
                         Use = api.World.Claims.TestAccess(known, At(words[2]), EnumBlockAccessFlags.Use).ToString(), Build = api.World.Claims.TestAccess(known, At(words[2]), EnumBlockAccessFlags.BuildOrBreak).ToString() });
+                    return;
+                case "refuse": // The last one who moves into a camp finds no bed, once. Says who that was, as soon as it has happened.
+                    tell(noBed ?? "");
+                    if (refusing) return;
+                    refusing = true;
+                    long looks = 0;
+                    object where = null;
+                    BlockPos lid = null;
+                    looks = api.Event.RegisterGameTickListener(_ =>
+                    {
+                        object Get(object of, string name) => of.GetType().GetProperty(name, All)?.GetValue(of) ?? of.GetType().GetField(name, All)?.GetValue(of);
+                        var kinds = AppDomain.CurrentDomain.GetAssemblies().Select(l => l.GetType("VillageSample.Villages")).First(f => f != null);
+                        var every = (System.Collections.IEnumerable)kinds.GetField("all", All).GetValue(kinds.GetMethods(All).First(m => m.Name == "Of" && m.GetParameters()[0].ParameterType.Name == "ICoreServerAPI").Invoke(null, new object[] { api }));
+                        if (where != null)
+                        {
+                            if (((System.Collections.Generic.HashSet<string>)Get(where, "admitting")).Count > 0) return;
+                            api.World.BlockAccessor.SetBlock(0, lid);
+                            api.Event.UnregisterGameTickListener(looks);
+                            return;
+                        }
+                        foreach (var v in every)
+                        {
+                            if (((System.Collections.Generic.HashSet<string>)Get(v, "admitting")).Count == 0 || v.GetType().GetMethod("Read", All, Type.EmptyTypes).Invoke(v, null) is not { } read) continue;
+                            var terms = ((System.Collections.IEnumerable)Get(read, "History")).Cast<object>().Where(g => (bool)Get(g, "AwaitingReceipt") && !(bool)Get(g, "Released")).Select(g => Get(g, "Terms")).FirstOrDefault();
+                            if (terms == null || ((System.Collections.IEnumerable)Get(Get(v, "Coming"), "Waiting")).Cast<object>().Any(g => (string)Get(g, "Person") != (string)Get(terms, "Person"))) continue;
+                            var bed = Get(terms, "Bed");
+                            (where, lid, noBed) = (v, new BlockPos((int)Get(bed, "X"), (int)Get(bed, "Y") + 1, (int)Get(bed, "Z"), (int)Get(bed, "Dimension")), (string)Get(terms, "Person"));
+                            api.World.BlockAccessor.SetBlock(api.World.GetBlock(new AssetLocation("game:rock-granite")).Id, lid);
+                            return;
+                        }
+                    }, 20);
                     return;
                 case "arrivals": // Who waits in each village, when the next one comes, and what the village thinks of it.
                     var kind = AppDomain.CurrentDomain.GetAssemblies().Select(l => l.GetType("VillageSample.Villages")).First(f => f != null);

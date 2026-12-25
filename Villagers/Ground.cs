@@ -78,7 +78,7 @@ namespace VillageSample
         BlockPos At(Cell c) => new(c.X,c.Y,c.Z,Pos.Dimension);
 
         // All ways from here. They stay in the village, or around these places if one of them is somewhere else.
-        (Ways Ways,Ground Ground) Look(IPlayer owner,BlockPos from,IEnumerable<BlockPos> places,int limit=20000)
+        (Ways Ways,Ground Ground) Look(IPlayer owner,BlockPos from,IEnumerable<BlockPos> places,int limit=20000,bool beyond=false)
         {
             const int margin=48; // A village has 97 x 97 cells on one level.
             var ground=GroundOf(World.BlockAccessor,from.dimension);
@@ -88,10 +88,10 @@ namespace VillageSample
             if (float.IsNaN(level)) (level,floor)=((float)Pos.Y,ground.Landing(start)); // In a doorway, on an edge, or in the middle of a jump.
             var ends=places.Append(from).ToArray();
             var centre=OurVillage?.Centre;
-            if (!ends.All(p=>SettlementLogic.InBounds(centre,p.dimension,p.X,p.Y,p.Z))) centre=null;
+            if (beyond || !ends.All(p=>SettlementLogic.InBounds(centre,p.dimension,p.X,p.Y,p.Z))) centre=null;
             var (west,east,north,south)=(ends.Min(p=>p.X)-margin,ends.Max(p=>p.X)+margin,ends.Min(p=>p.Z)-margin,ends.Max(p=>p.Z)+margin);
             // A path is worth a way that is a little longer.
-            var paths=OurVillage?.Paths; int rough=paths?.Count>0 ? 3 : 0;
+            var paths=Trodden; int rough=paths?.Count>0 ? 3 : 0;
             int Rough(Cell c) => rough==0 || paths.ContainsKey((c.X,c.Z)) ? 0 : rough;
             bool Inside(Cell c) => centre!=null ? SettlementLogic.InBounds(centre,from.dimension,c.X,c.Y,c.Z) :
                 c.X>=west && c.X<=east && c.Z>=north && c.Z<=south;
@@ -164,7 +164,7 @@ namespace VillageSample
             var (ways,ground)=Look(owner,Pos.AsBlockPos,new[] {site});
             var way=ways.To(face!=null ? new[] {At(face)} : Faces(site));
             if (way==null) return null;
-            var paths=OurVillage?.Paths;
+            var paths=Trodden;
             var along=flight ? Ways.Walked(way,ground,paths?.Count>0 ? c=>paths.ContainsKey((c.X,c.Z)) : null) : null;
             if (way.Count>1 && way[1].Door==null && OutOfDoorway(At(way[1].At),owner) is { } own) return (own,way[^1].Cost,along);
             int n=way.ToList().FindIndex(stop=>stop.Door!=null);
@@ -174,6 +174,9 @@ namespace VillageSample
             return (Gate(ground,entry,float.IsNaN(level) ? (float)Pos.Y : level,
                 BlockFacing.FromNormal(new Vec3i(door.X-entry.X,0,door.Z-entry.Z)),owner),way[^1].Cost,along);
         }
+
+        // #397. Whoever runs from something cuts across, and does not follow the paths of the village.
+        Dictionary<(int X,int Z),int> Trodden => flight ? null : OurVillage?.Paths;
 
         // The game's search knows nothing of the paths of a village, and turns at every block. The way that was found here comes
         // first, then that search, and after another miss this way again.
@@ -189,7 +192,7 @@ namespace VillageSample
             Vec3d Point(double x,double z,Cell c) => new(x,At(c).InternalY+(float.IsNaN(ground.Feet(c)) ? 0 : ground.Feet(c)-c.Y),z);
             if (!missed)
             {
-                var paths=OurVillage?.Paths;
+                var paths=Trodden;
                 var line=Ways.Lines(way,ground,paths?.Count>0 ? c=>paths.ContainsKey((c.X,c.Z)) : null);
                 var (first,next)=(line[0],line[Math.Min(1,line.Count-1)]);
                 // They set out from where they stand, and not from the middle of their cell.

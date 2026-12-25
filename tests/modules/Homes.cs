@@ -173,6 +173,30 @@ namespace VillageSample.Library
                 sorted.Where(t=>t.Built>25).Select(t=>$"{t.What}: {t.Built} houses"));
         }
 
+        // #349. The houses of a camp, by one builder and by several people together. In minutes that is only an estimate.
+        internal static void Crews(Shared shared,IReadOnlyDictionary<string,Module> modules,Style[] styles,Action<bool,string,IEnumerable<string>> say,int seeds,ParallelOptions four)
+        {
+            var jobs=(from s in styles where s.Land from people in new[] {1,2,3,4} from taste in new[] {0,1,2} select (s,people,taste)).ToArray();
+            var plans=new ConcurrentBag<(string Name,Plan Plan)>();
+            Parallel.ForEach(jobs,four,j=>
+            {
+                if (new Architect(shared,modules,j.s,Handwork.Can,j.taste,Builder.Can,new()).Think(Wish.Home(j.people)).FirstOrDefault() is { } idea) plans.Add(($"{j.people} people, taste {j.taste}, {j.s.Name}",idea.Plan));
+            });
+            var homes=plans.OrderBy(p=>p.Name,StringComparer.Ordinal).ToArray();
+            double alone=0;
+            foreach (var (people,sleeper) in new[] {(1,false),(2,false),(3,false),(1,true),(2,true)})
+            {
+                var bad=new ConcurrentBag<string>(); var took=new ConcurrentBag<double>();
+                Parallel.For(0,homes.Length*seeds,four,n=>
+                {
+                    var home=homes[n/seeds];
+                    if (Crew.Work(home.Plan,people,n%seeds,out double minutes,sleeper) is { } problem) bad.Add($"{home.Name}, {n%seeds}: {problem}"); else took.Add(minutes);
+                });
+                double middle=took.IsEmpty ? 0 : took.Average(); if (people==1 && !sleeper) alone=middle;
+                say(bad.IsEmpty,$"{homes.Length} houses are built by {people} {(people==1 ? "person" : "people together")}{(sleeper ? " while another one sleeps beside it" : "")}, {seeds} times each, in {middle:0.0} minutes. That is {100*middle/Math.Max(.01,alone):0} %",bad.OrderBy(b=>b));
+            }
+        }
+
         // The chest never holds everything. They have to say what is missing, go on when it comes, and finish.
         static void Shortages((string Name,Plan Plan)[] homes,Action<bool,string,IEnumerable<string>> say,ParallelOptions four)
         {

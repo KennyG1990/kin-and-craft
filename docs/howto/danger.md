@@ -23,7 +23,7 @@ nothing does.
 
 | Where they are | What they do |
 | --- | --- |
-| Outside | They run into the closest closed room, unless the way there leads past the danger, or the danger stands at the door. Without one they run over open ground, but not out of the village. When the danger gets there before them, they turn round and run somewhere else. With a bear or a wolf after them they go on when only 8 steps are left, because both are faster than they are. Nobody does that while it sleeps or goes for somebody else |
+| Outside | They run into the closest closed room, unless the way there leads past the danger, or the danger stands at the door. Without one, or when something fast can cut them off on the way there, they run over open ground, straight and not along the paths. They leave the village only while something fast is after them, and come home when it has given up. When the danger gets there before them, they turn round and run somewhere else. With a bear or a wolf after them they go on when only 8 steps are left, because both are faster than they are. Nobody does that while it sleeps or goes for somebody else |
 | In a closed room | They go on with what they do in there, and do not go out |
 | In bed | They stay there until they are hurt |
 | Without any way out | They hit back, with the tool in their hand or with their fists |
@@ -43,6 +43,8 @@ Nor does anybody set out for a place where they would have to turn round at once
 A wolf, bear or hyena that stays where they work is driven away. When it has kept them from their work for 20 seconds, everybody
 who looks out for it from a distance shouts at it, and it runs. When it goes for somebody, or comes back within a minute, they shout at once. Two people are enough for a wolf, and three for a bear. When only one of them is near it, the closest others stop their work and come to help. Whoever is far from the others runs to them, because out in the open nobody gets away from a wolf. A pack is driven off like that too, one after the other. When it goes for somebody at night, those who sleep in the open close by get up and help. While a guard fights it nobody shouts. Whoever is alone and stands out of its reach goes back to work after a while. In
 a closed room they first wait for a minute and a half and longer. Nobody goes near it for that. Drifters and their like do not mind a noise.
+
+Everybody runs for their life at the same speed, also those who walk slowly otherwise. Only the quick ones are faster.
 
 The founder and the helpers read who runs from what, and where. They read it once, and again only after two quiet minutes.
 
@@ -103,7 +105,6 @@ Each starts a server on this computer. The first one sends a drifter and a wolf 
 drifter hunts the cook by itself. In the third one a drifter is shut in between them, and another one stands in the hut where
 they hide. With `baker` and `smith` a wolf keeps them away until the bread has burned, or the copper on the anvil is cold.
 With `far` a bear comes from a distance, and with `door` something stands in front of the only door. With `lone` a wolf goes for
-somebody who is alone, from every side. That one fails in a run in which the wolf hunts them most of the time, until #390 is
-done. With `past` it is at their heels. With `nap` a wolf sleeps beside the only door, and with `nap bear` a bear, which gets up.
+somebody who is alone and slow, from every side, in January. With `past` it is at their heels. With `nap` a wolf sleeps beside the only door, and with `nap bear` a bear, which gets up.
 In the next one a wolf comes between the chests of a camp ten times, and in the one after that two at once. The next two bring a storm to four villagers at work, once so late that the smith has to leave the copper. The last one puts
 a cook into two pits, into a pond and on top of a pillar.

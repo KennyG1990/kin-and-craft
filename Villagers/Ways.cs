@@ -191,6 +191,17 @@ namespace VillageSample
         // #380. Whether something gets this near to the rest of their way before they do. The way has to be the one that they really walk (#387).
         internal static bool Cuts(IReadOnlyList<Cell> way,(double X,double Y,double Z) me,(double X,double Y,double Z) foe,double near) =>
             way?.Count>0 && way.Skip(Closest(way,me)+1).Any(c=>Off(c,foe) is var left && left<=near && left+1.5<Off(c,me));
+        // #398. Whether something can meet them on the straight way to a place. In a straight line they run a little faster than a wolf does.
+        internal static bool Meets((double X,double Z) me,(double X,double Z) to,(double X,double Z) foe)
+        {
+            double Far((double X,double Z) a,(double X,double Z) b) => Math.Sqrt(Math.Pow(a.X-b.X,2)+Math.Pow(a.Z-b.Z,2));
+            double all=Far(me,to), reach=Math.Min(3,Far(me,foe)/2);
+            for (double at=Math.Min(2,all);;at=Math.Min(all,at+2))
+            {
+                if (all>0 && Far((me.X+(to.X-me.X)*at/all,me.Z+(to.Z-me.Z)*at/all),foe)-reach<at*.9) return true;
+                if (!(at<all)) return false;
+            }
+        }
         // How many blocks of it are left.
         internal static double Left(IReadOnlyList<Cell> way,(double X,double Y,double Z) me)
         {

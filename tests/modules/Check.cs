@@ -33,7 +33,7 @@ namespace VillageSample.Library
             var open=doors.GroupBy(d=>d.At).ToDictionary(d=>d.Key,d=>d.First().Side is "north" or "south");
             IEnumerable<Ways.Link> Links(Cell c)
             {
-                float here=ground.Feet(c);
+                float here=ground.Feet(c); if (float.IsNaN(here) && c==start) here=c.Y; // Whoever lies in bed can get up. (#349)
                 foreach (var side in Ways.Sides(c).Where(s=>s.X>=edge.West && s.X<=edge.East && s.Z>=edge.North && s.Z<=edge.South))
                 {
                     if (ground.Step(c,here,side.X-c.X,side.Z-c.Z) is { } next) { yield return new(next); continue; }

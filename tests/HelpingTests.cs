@@ -1,0 +1,56 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace VillageSample
+{
+    // #349. Several people build one house.
+    static class HelpingTests
+    {
+        internal static void Run(Action<bool, string> check)
+        {
+            string house = Guid.NewGuid().ToString("N");
+            var (chest, front) = (new Site(7, 4, 1, 0), new Site(4, 4, 8, 0));
+            var note = new OrderNote("cook", Guid.NewGuid().ToString("N"), "build", new() { ["supply"] = chest, ["site"] = front, ["store"] = chest }, new() { ["part"] = 3 })
+                { Slots = Array.Empty<int>(), House = house, Helps = true };
+            check(note.Aside && !note.Furnishes && note.Job.Procedure == "helping" && note.Job.First == "gather", "a cook who helps does no order of a cook, and furnishes nothing");
+            check(OrderNote.Load(note.Save()) is { Helps: true, Aside: true } again && again.House == house && again.Job.Procedure == "helping" && again.Home(4, "game:planks-oak-ud") == ("supply", -1),
+                "helping goes on after the game was closed, and the rest goes back into the chest");
+            check(OrderNote.Load((note with { Places = new() { ["site"] = front } }).Save()) == null, "a broken note does not");
+            check(!(note with { Helps = false, Duty = "builder" }).Aside, "the builder does the order of a builder");
+
+            Piece Wall(int x) => new(new(x, 0, 0), "wall");
+            var used = new Dictionary<string, string> { ["wall"] = "planks-oak-ud" };
+            var walls = Enumerable.Range(0, 5).Select(Wall).ToArray();
+            var pack = new Dictionary<string, int> { ["planks-oak-ud"] = 2 };
+            check(Together.Open(walls, pack, used).SequenceEqual(walls.Skip(2)), "nobody brings what somebody else has with them already");
+            check(Together.Open(walls, new Dictionary<string, int>(), used).Length == 5, "with empty hands nobody brings anything");
+            check(!Together.Usable(walls, _ => true, _ => false, pack, used).Take(1).Any(p => p == walls[0]), "they leave to the others what those have with them");
+        }
+
+        // In Society Sim: somebody else is at the same house with an order of their own trade open.
+        internal static async Task Simulated(Action<bool, string> check)
+        {
+            string order = Guid.NewGuid().ToString("N");
+            using var sim = await SpecialistTests.Hire("cook", order);
+            var terms = sim.Survey.Grant.Terms;
+            var chest = new Site(7, 4, 1, 0);
+            var view = sim.Survey with { Sites = new[] { new WorkSite("site", new Site(4, 4, 8, 0), 6, true, false), new WorkSite("supply", chest, 2, true, false),
+                new WorkSite("store", chest, 2, true, true), sim.Survey.Sites.Single(s => s.Name == "bed") } };
+            var job = Society.Actions.HelpJob("cook", order);
+            string stage = job.First;
+            var seen = new List<string>();
+            using var work = new Society.Actions(terms.World, terms.Person, "cook-" + order) { Survey = view };
+            while (true)
+            {
+                var s = await work.NextOf(job, stage);
+                check(await work.Settle(s, true, 4) == "completed", s.Offer.Verb + " at " + s.Target);
+                seen.Add(s.Offer.Verb + "/" + s.Target);
+                if (s.Offer.Verb == "deposit") break;
+                if (s.Offer.Verb != "walk") stage = Society.Actions.OutputOf(job, stage);
+            }
+            check(string.Join(" ", seen) is var way && way.EndsWith("gather/supply walk/site build/site walk/store deposit/store"), way);
+        }
+    }
+}

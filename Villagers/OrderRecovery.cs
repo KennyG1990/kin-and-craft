@@ -264,7 +264,7 @@ namespace VillageSample
                 else if (!wanted)
                 {
                     r.Why=note.Furnishes && r.Why!="" ? r.Why : Unwanted;
-                    if (!note.Furnishes) Write("gaveUp",note.Ticket); // Whoever stopped it knows.
+                    if (!note.Furnishes) Write("gaveUp",note.Ticket); // Whoever stopped it knows, and whoever helped is glad that it is done.
                 }
                 else if (!known) r.Why="The order was changed elsewhere";
                 else if (gone!=null) r.Why=gone;

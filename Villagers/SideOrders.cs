@@ -27,6 +27,8 @@ namespace VillageSample
             internal static Job MakeJob(string duty,string order) => new(order,duty,"making","take_goods",MakeOps);
 
             internal static Job FurnishJob(string duty,string order) => new(order,duty,"furnishing","look",FurnishOps);
+            // #349. They bring a load to the house that the builder is working on, and put it down there.
+            internal static Job HelpJob(string duty,string order) => new(order,duty,"helping","gather",BuilderOps);
             internal static Job FetchJob(string duty,string order) => new(order,duty,"fetching","fetch",FetchOps);
             internal static Job SplitJob(string order) => new(order,"arborist","splitting","take_logs",SplitOps);
             internal static string[] SitesOf(Job job) => job.Operations.Select(o=>o.site).Append("store").Distinct().ToArray();
@@ -37,11 +39,12 @@ namespace VillageSample
     internal sealed partial record OrderNote
     {
         // What the simulation knows this order as.
-        internal bool Furnishes => House!=null && Duty!="builder";
-        internal bool Aside => Carries!=null || Furnishes; // No order of the trade itself.
+        public bool Helps {get;init;} // #349. Somebody else builds this house, and they lend a hand.
+        internal bool Furnishes => House!=null && Duty!="builder" && !Helps;
+        internal bool Aside => Carries!=null || Furnishes || Helps; // No order of the trade itself.
         internal bool Gathers => Carries!=null && Places.ContainsKey("patch");
         internal bool Mines => Gathers && Places.ContainsKey("tools");
-        internal Job Job => Mines ? Society.Actions.MineJob(Duty,Ticket) : Furnishes ? Society.Actions.FurnishJob(Duty,Ticket) : Gathers ? Society.Actions.GatherJob(Duty,Ticket) : Makes!=null ? Society.Actions.MakeJob(Duty,Ticket) : Carries==null ? Society.Actions.JobOf(Duty,Ticket,More) :
+        internal Job Job => Helps ? Society.Actions.HelpJob(Duty,Ticket) : Mines ? Society.Actions.MineJob(Duty,Ticket) : Furnishes ? Society.Actions.FurnishJob(Duty,Ticket) : Gathers ? Society.Actions.GatherJob(Duty,Ticket) : Makes!=null ? Society.Actions.MakeJob(Duty,Ticket) : Carries==null ? Society.Actions.JobOf(Duty,Ticket,More) :
             Places.ContainsKey("from") ? Society.Actions.FetchJob(Duty,Ticket) : Society.Actions.SplitJob(Ticket);
     }
 }

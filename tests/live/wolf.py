@@ -67,6 +67,7 @@ def asleep(s, at, here, c):
     s.healthy()
 
 
+# Whoever runs from a wolf can get far out of the camp (#398), and still belongs to it.
 def main(engine, rounds=10, guards=True, many=1, sleeps=False):
     home = HOME if guards else HOME.with_name("wolf-asleep" if sleeps else "wolf-unguarded" if many == 1 else "wolf-pack")
     s = Wild(engine, home, PORT if guards else PORT + (30 if sleeps else 100 * many))
@@ -92,14 +93,14 @@ def main(engine, rounds=10, guards=True, many=1, sleeps=False):
             return asleep(s, at, here, c)
         for n in range(rounds):
             s.host(f"calm {x},{z} 100")
-            wait(lambda: not any(AFRAID.search(p["Now"]["activity"] or "") for p in near(s, at)), 60, "everybody to be calm", 1)
+            wait(lambda: not any(AFRAID.search(p["Now"]["activity"] or "") for p in near(s, at, 150)), 60, "everybody to be calm", 1)
             s.host("heal")  # A wound takes a day or two to heal, and these rounds come within minutes.
             pack = [s.host(f"spawn {WOLF} {c[0]},{c[1]},{c[2] + 1}") for _ in range(many)]
             began, free, said, shouted, idle, last, health = time.monotonic(), None, set(), None, 0, time.monotonic(), {}
             lay, since = [], began  # Where they were, and since when they have not moved.
             while time.monotonic() - began < 300:
                 s.host(f"calm {x},{z} 100 {' '.join(map(str, pack))}")  # Only these. What comes out of a rift has a trial of its own.
-                people, now = near(s, at), time.monotonic()
+                people, now = near(s, at, 150), time.monotonic()
                 if len(people) < len(here):
                     dead = {p["Name"] for p in here} - {p["Name"] for p in people}
                     assert False, (f"{dead} died in round {n + 1}", health)
@@ -117,7 +118,8 @@ def main(engine, rounds=10, guards=True, many=1, sleeps=False):
                 if len(lay) != len(foes) or any(math.hypot(f["X"] - x0, f["Z"] - z0) > .5 for f, (x0, z0) in zip(foes, lay)):
                     lay, since = [(f["X"], f["Z"]) for f in foes], now
                 # People go on with their work 12 blocks from one that sleeps (#374).
-                if said and not scared and (off is None or off > (12 if now - since > 10 else 20)):
+                # Now and then it walks off before anybody has seen it.
+                if (said or now - began > 60) and not scared and (off is None or off > (12 if now - since > 10 else 20)):
                     free = free or now
                     if now - free > 10:
                         break
@@ -129,8 +131,10 @@ def main(engine, rounds=10, guards=True, many=1, sleeps=False):
             print(f"  Round {n + 1}: after {took:.0f} s nobody is afraid any more. The wolf is {'gone' if off is None else f'{off:.0f} blocks away'}. {results[-1]}", flush=True)
             for w in pack:
                 s.host(f"gone {w}")
-        s.healthy(but="there any more")  # Now and then somebody else picks up the last of what they are out for.
-        slow = [r for r in results if r["took"] > 120]
+        s.healthy()
+        assert sum(r["lost"] > 0 for r in results) >= rounds * .7, ("Hardly anybody saw it, so this shows nothing.", results)
+        # Whoever finds the way home closed waits for a minute and a half. With two wolves that can happen twice.
+        slow = [r for r in results if r["took"] > (120 if many == 1 else 180)]
         assert not slow, results
         print(f"PASS {rounds} times {'a wolf' if many == 1 else f'{many} wolves'} came between their chests. They were at work again after {min(r['took'] for r in results)} to {max(r['took'] for r in results)} s, and nobody died", flush=True)
         (home / "report.json").write_text(json.dumps(results), "utf-8")

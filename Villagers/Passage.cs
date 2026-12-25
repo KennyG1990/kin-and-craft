@@ -34,6 +34,7 @@ namespace VillageSample
             internal bool InitiallyOpen, Crossing, OpenedHere, Reserved, Queued;
             internal float Wait;
             internal int Missed;
+            internal Vec3d Aim; // Where they walk while somebody is after them.
         }
 
         // #242. What opens for them: a door, or a gate in a fence. A door is kept by the world. A gate is only a block, with its
@@ -191,6 +192,24 @@ namespace VillageSample
             throw new InvalidOperationException("Unverified position during interrupted travel.");
         }
 
+        // #394. An open door stands in its doorway and leaves a strip that is hardly wider than they are. Whoever is pushed aside there by
+        // a wolf presses against the door and does not get through. So they aim for the middle of what is free: sideways first, then on.
+        // Far is on the other side of the door. The first one is where they walk now.
+        (Vec3d Now, Vec3d Far) Through(Passage g, Vec3d beyond)
+        {
+            bool alongZ=g.Direction.Axis==EnumAxis.Z;
+            double lo=0, hi=1;
+            foreach (var b in World.BlockAccessor.GetBlock(g.At).GetCollisionBoxes(World.BlockAccessor,g.At) ?? Array.Empty<Cuboidf>())
+            {
+                double from=alongZ ? b.X1 : b.Z1, to=alongZ ? b.X2 : b.Z2;
+                if (to<=.5) lo=Math.Max(lo,to); else if (from>=.5) hi=Math.Min(hi,from);
+            }
+            double middle=(alongZ ? g.At.X : g.At.Z)+(lo+hi)/2, spare=(hi-lo-CollisionBox.XSize)/2, aside=Math.Abs((alongZ ? Pos.X : Pos.Z)-middle);
+            double past=alongZ ? (Pos.Z-g.At.Z-.5)*g.Direction.Normali.Z : (Pos.X-g.At.X-.5)*g.Direction.Normali.X;
+            var far=alongZ ? new Vec3d(middle,beyond.Y,beyond.Z) : new Vec3d(beyond.X,beyond.Y,middle);
+            return (past<-.5 && aside>Math.Max(.1,spare*.8) ? alongZ ? new Vec3d(middle,Pos.Y,Pos.Z) : new Vec3d(Pos.X,Pos.Y,middle) : far,far);
+        }
+
         const string PastTheDoor="Unable to reach the other side of the door", InTheDoor="Doorway occupied";
         bool PassageStep(PassageRoute a, IPlayer owner, float dt, string token,
             Action<string> fail, IEnumerable<Resident> peers, Action<BlockPos> report=null)
@@ -261,6 +280,12 @@ namespace VillageSample
             }
             var target = g.Crossing ? g.Exit : g.Entry;
             var point = new Vec3d(target.X + .5, target.InternalY + Level(target) - target.Y, target.Z + .5);
+            var aim = point;
+            if (flight && g.Crossing)
+            {
+                (aim, point) = Through(g, point);
+                if (path != null && g.Aim?.SquareDistanceTo(aim) > .01) Halt();
+            }
             // The worker's own selection box can still overlap the threshold at .29.
             if (!inside && Pos.SquareDistanceTo(point.X, point.Y, point.Z) > .0256)
             {
@@ -278,7 +303,7 @@ namespace VillageSample
                     }
                     bool moving;
                     if (g.Crossing)
-                        moving = walk.WalkTowards(point, Stride, .09f, Halt, Fail);
+                        moving = walk.WalkTowards(g.Aim = aim, flight ? Hurry * Stride : Stride, .09f, Halt, Fail);
                     else if ((OwnWay(g.Missed) || !Footing(Pos.AsBlockPos)) && ClearApproach(g.At, g.Entry, owner, g.Missed > 0) is { } way)
                         moving = Follow(walk, way, Fail);
                     else

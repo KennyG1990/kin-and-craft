@@ -355,8 +355,8 @@ namespace VillageSample
         {
             if (Read() is { } v) Tell(v,$"{v.Name}: {person.GetName()} died at {DisplayLocation(api.World,person.Pos.AsBlockPos)}{(by!=null ? ", killed by "+Danger.Named(by) : "")}.");
         }
-        internal bool Within(BlockPos at) => Read()?.Centre is { } c && c.Dimension==at.dimension &&
-            Math.Abs(at.X-c.X)<SettlementLogic.HorizontalRadius && Math.Abs(at.Z-c.Z)<SettlementLogic.HorizontalRadius;
+        internal bool Within(BlockPos at,int more=0) => Read()?.Centre is { } c && c.Dimension==at.dimension &&
+            Math.Abs(at.X-c.X)<SettlementLogic.HorizontalRadius+more && Math.Abs(at.Z-c.Z)<SettlementLogic.HorizontalRadius+more;
 
     }
 
@@ -466,7 +466,9 @@ namespace VillageSample
         string ambientEnd; // Why a passage through a door ended.
         readonly Dictionary<(int X,int Y,int Z),int> slips=new(); // How often they missed the way into each closed room.
         long hunted=long.MinValue/2; // When what they run from was after them last. Between a bite and the next it lets go for a moment.
-        bool Hunted => chaser!=null && Hunt.Faster(chaser) && World.ElapsedMilliseconds-hunted<3000;
+        bool Hunted => Chased(3000);
+        // #398. A wolf looks away for some seconds and then comes on.
+        bool Chased(long since=15000) => chaser!=null && Hunt.Faster(chaser) && World.ElapsedMilliseconds-hunted<since;
         // For whoever reads the log: why somebody did not go on to where they ran.
         void Turns(BlockPos goal,string why) => World.Logger.VerboseDebug("Village: {0} at {1} turns round on the way to {2}. {3}. What they run from is at {4}.",GetName(),Pos.AsBlockPos,goal,why,threat?.AsBlockPos);
 
@@ -624,7 +626,8 @@ namespace VillageSample
             foreach (var p in Inside(authority).OrderBy(p=>p.DistanceSqTo(me.X,me.Y,me.Z)))
             {
                 if (Vain(p) || others.Contains(p) || !Footing(p) || open.Any(o=>o.Contains(p))) continue;
-                if (threat!=null && !(faster && p.DistanceTo(Pos.AsBlockPos)<=Danger.Dash) && (p.DistanceTo(threat.AsBlockPos)<=4 || Past(Pos.XYZ,p.ToVec3d().Add(.5,0,.5)))) continue;
+                if (threat!=null && !(faster && p.DistanceTo(Pos.AsBlockPos)<=Danger.Dash) && (p.DistanceTo(threat.AsBlockPos)<=4 || Past(Pos.XYZ,p.ToVec3d().Add(.5,0,.5)) ||
+                    Chased() && Ways.Meets((Pos.X,Pos.Z),(p.X+.5,p.Z+.5),(threat.X,threat.Z)))) continue;
                 if (rooms?.GetRoomForPosition(p) is not { } room) continue;
                 if (Safe(room,threat)) return p;
                 open.Add(room);
@@ -670,22 +673,24 @@ namespace VillageSample
             return null;
         }
 
-        // Somewhere on open ground that is farther from it, and not out of the village.
+        // Somewhere on open ground that is farther from it. They stay in the village, unless something faster is after them (#398): whoever
+        // turns round at its edge runs back into it. A wolf follows for a minute. Too far out they would stand still until a player comes near.
+        const int Beyond=40;
         BlockPos Away(Membership authority)
         {
             var me=Pos.AsBlockPos;
-            bool within=authority.Within(me); // Newcomers begin their way outside.
+            bool within=!Chased() && authority.Within(me), around=authority.Within(me,Beyond); // Newcomers begin their way outside.
             BlockPos best=null;
             double most=Pos.DistanceTo(threat)+3;
             // #342. Where they can walk to, and not down into a hole. When they are caught anywhere, every place is as good.
-            var near=authority.ResolveOwner() is { } owner ? Look(owner,me,new[] {me},2500).Ways.Everywhere() : null;
+            var near=authority.ResolveOwner() is { } owner ? Look(owner,me,new[] {me},2500,!within).Ways.Everywhere() : null;
             if (near?.Count<60) near=null;
             for (int turn=0;turn<16;turn++)
                 foreach (int far in new[] {18,12,7})
                 {
                     double way=turn*Math.PI/8;
                     var at=me.AddCopy((int)Math.Round(Math.Cos(way)*far),0,(int)Math.Round(Math.Sin(way)*far));
-                    if (Math.Sqrt(at.DistanceSqTo(threat.X,threat.Y,threat.Z)) is var off && off<=most || Past(Pos.XYZ,at.ToVec3d().Add(.5,0,.5)) || within && !authority.Within(at)) continue;
+                    if (Math.Sqrt(at.DistanceSqTo(threat.X,threat.Y,threat.Z)) is var off && off<=most || Past(Pos.XYZ,at.ToVec3d().Add(.5,0,.5)) || around && !authority.Within(at,within ? 0 : Beyond)) continue;
                     var spot=Enumerable.Range(0,5).SelectMany(n=>new[] {at.UpCopy(n),at.DownCopy(n)}).FirstOrDefault(p=>Footing(p) && near?.ContainsKey(At(p))!=false);
                     if (spot!=null && !Vain(spot)) (best,most)=(spot,off);
                 }

@@ -90,9 +90,8 @@ def main(engine):
         wait(lambda: any(k.startswith("pickaxe") for k in inside(tools)), 300, "the pickaxe to come back", 1)
         assert all(not any(k.startswith("pickaxe") for k in p["Pack"] or {}) for p in near(s, at)), [p["Pack"] for p in near(s, at)]
         print("PASS the pickaxe is back in the tool chest", flush=True)
-        cleared = "there any more"  # By this trial, before the ore came. Somebody may have been on the way to it.
-        s.healthy(cleared)
-        stopped = [line for line in s.text().splitlines() if "ide job stopped" in line and cleared not in line]
+        s.healthy()
+        stopped = [line for line in s.text().splitlines() if "ide job stopped" in line]
         assert not stopped, stopped[:3]
         print("PASS nobody got stuck", flush=True)
         (HOME / "report.json").write_text(json.dumps(dict(at=at, goods=goods, ore=(cx, cy - 4, cz), left=left)), "utf-8")

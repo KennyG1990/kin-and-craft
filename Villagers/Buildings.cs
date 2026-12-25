@@ -252,7 +252,7 @@ namespace VillageSample
         // The parts come in the order in which they are built. Where something is missing for the walls or the roof they stop,
         // because what comes after it may have to lean on it, or be in the way. Furniture can wait for a later round.
         internal static Load Of(IEnumerable<Piece> missing,IReadOnlyDictionary<string,string> used,IReadOnlyDictionary<string,int> chest,
-            System.Func<string,int> stack,IReadOnlyDictionary<string,string[]> style=null,int? soil=null,System.Func<string,bool> grows=null)
+            System.Func<string,int> stack,IReadOnlyDictionary<string,string[]> style=null,int? soil=null,System.Func<string,bool> grows=null,int most=int.MaxValue)
         {
             missing=missing.ToArray();
             var need=missing.GroupBy(p=>p.Kind).ToDictionary(g=>g.Key,g=>g.Count());
@@ -265,6 +265,7 @@ namespace VillageSample
             var bare=new HashSet<Cell>(); // Where there is nothing for the floor. Furniture waits until there is.
             var kinds=new HashSet<string>(); // What they take along for the house itself, and not to stand on it.
             int stood=0; // How many blocks they take along to stand on.
+            int parts=0; // Most: so many of them at one time, when others build here too. (#349)
             bool Carried(Dictionary<string,int> pack) => pack.Sum(g=>(g.Value+stack(g.Key)-1)/stack(g.Key))<=Slots-(digs ? 1 : 0);
             foreach (var piece in missing.OrderBy(p=>p.Stage))
             {
@@ -288,7 +289,7 @@ namespace VillageSample
                 }
                 if (full) continue;
                 digs|=piece.Floor || piece.Clears;
-                if (Carried(more)) { goods=more; closes|=Material.Pane(piece.Role) && takes[0].Role=="wall"; kinds.UnionWith(takes.Where(t=>t.Role!=Footholds.Role && t.Role!="earth").Select(t=>t.Code)); } else (full,digs)=(true,dug);
+                if (Carried(more)) { goods=more; full|=++parts>=most; closes|=Material.Pane(piece.Role) && takes[0].Role=="wall"; kinds.UnionWith(takes.Where(t=>t.Role!=Footholds.Role && t.Role!="earth").Select(t=>t.Code)); } else (full,digs)=(true,dug);
             }
             // Nothing is settled about what they do not take along.
             var settled=made.Where(m=>m.Key!=Closed && (used.ContainsKey(m.Key) || kinds.Contains(m.Value))).ToDictionary(m=>m.Key,m=>m.Value);
@@ -408,6 +409,19 @@ namespace VillageSample
             if (takes.Length==0) return null;
             if (takes.Any(t=>Of(t.Role) is not { } code || pack[code]<t.Count)) return Material.Pane(piece.Role) && used.ContainsKey(Closed) ? Of("wall") : null;
             return Of(takes[0].Role);
+        }
+
+        // Takes what this part is made of out of the pack. False when it is not all there, and then nothing changes. (#349)
+        internal static bool Spend(Piece piece,Dictionary<string,int> pack,IReadOnlyDictionary<string,string> used)
+        {
+            if (For(piece,pack,used) is not { } first) return false;
+            var takes=Material.Takes(piece.Kind);
+            for (int n=0;n<takes.Length;n++)
+            {
+                string code=n==0 ? first : used.TryGetValue(takes[n].Role,out string known) ? known : pack.Keys.FirstOrDefault(c=>pack[c]>=takes[n].Count && Material.Fits(takes[n].Role,c));
+                if (code!=null && (pack[code]-=takes[n].Count)<=0) pack.Remove(code);
+            }
+            return true;
         }
 
         // The parts that can come now with what is in their pack, the next one first. They keep to the order for the same
