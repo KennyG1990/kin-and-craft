@@ -32,13 +32,20 @@ namespace VillageSample
             var bed=new BlockPos(head.X,head.Y,head.Z,head.Dimension);
             locations.Add("bed",bed);
             var floor=SurveyFloor(owner,locations.Values);
+            int Steps(Dictionary<BlockPos,int> floor,BlockPos p) => BlockFacing.HORIZONTALS.Select(d=>floor.GetValueOrDefault(p.AddCopy(d),-1)).Where(n=>n>=0).DefaultIfEmpty(-1).Min();
+            if (aside!=null) aside.Onto=null;
             string full=null;
             var observations=locations.Select(pair=>
             {
                 var p=pair.Value;
                 var key=pair.Key;
-                int steps=BlockFacing.HORIZONTALS.Select(d=>floor.GetValueOrDefault(p.AddCopy(d),-1))
-                    .Where(n=>n>=0).DefaultIfEmpty(-1).Min();
+                int steps=Steps(floor,p);
+                // #360. They dug the first place away, and more of it lies further on. The order keeps the place that it began with.
+                if (steps<0 && key=="patch" && aside is { Stage: "gather" } dug && service.Onward(this,owner,dug.Goods[0].Code["game:".Length..],new Site(p.X,p.Y,p.Z,p.dimension)) is { } on)
+                {
+                    dug.Onto=Block(on);
+                    steps=Steps(SurveyFloor(owner,new[] {dug.Onto}),dug.Onto);
+                }
                 bool access=MayHandle(World,p,owner);
                 bool accepting=false;
                 if (key=="bed") access &= service.BedAvailable(owner,head);

@@ -23,7 +23,7 @@ Leather takes more than half off every bite and blow. A guard who knows how to f
 character sheet.
 
 One of them takes on a wolf or a weak drifter. A bear needs two or three. What is too strong for the guards who are close
-enough they run from, like everybody else, and whoever is badly hurt runs too. Wounds heal by themselves within a day or two.
+enough they run from, like everybody else, and whoever is badly hurt runs too. With less than three fifths of their health they begin no new fight. Wounds heal by themselves within a day or two.
 
 ## The night
 

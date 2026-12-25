@@ -8,6 +8,7 @@ notices with the longest texts, and takes one down. Then somebody comes for one 
 """
 import json
 from pathlib import Path
+import re
 import sys
 import time
 
@@ -17,7 +18,8 @@ from talk import heard, meet
 from timber import STAND
 
 BOARD = (512064, 3, 512012)
-TRADES = ["", "builder", "arborist", "cook", "potter", "smith", "baker", "glass"]
+# In the order of the list on the board.
+TRADES = ["", *re.findall(r'\("(\w+)","\w+","\w+"\)', (ROOT / "Villagers/Arrivals.cs").read_text("utf-8-sig"))]
 TRAITS = [t["code"] for t in json.loads((ROOT / "Villagers/assets/villagersample/config/villagertraits.json").read_text("utf-8-sig"))["traits"]]
 
 

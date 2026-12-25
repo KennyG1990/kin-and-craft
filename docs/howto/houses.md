@@ -58,7 +58,8 @@ stood on come away first.
 Before the first stone they think through the order of all parts, and keep to it. The builder takes as much as fits into
 their pack, builds from the ground up, brings back what is left and goes on until the house stands. If something is
 missing they finish what they can, say what they need, and go on when it lies in the chest. They stop in the evening and
-go on the next morning, also after the game was closed. When their agreement ends, the house waits for the next one.
+go on the next morning, also after the game was closed. Whoever idles where the next part goes is asked to step aside, and an
+animal is shooed away. When their agreement ends, the house waits for the next one.
 
 Where they cannot reach, they put down blocks to stand on, up to seven high, and take them away again when that part is
 done. They use what walls are made of, so a few blocks more than the house needs should lie in the chest. They only take

@@ -30,7 +30,7 @@ def main(engine):
         s.start()
         assert "kinds of creatures hunt villagers here" in s.text(), "Nothing hunts villagers."
         s.join(FOUNDER, (512050, 3, 512030), "admin")
-        s.do("time set 9", "time set")
+        s.do("time set 12", "time set")  # By then a night owl who sleeps long is up too.
         s.do("testsite village:1", "Site ready.")
         s.do("testsite hut:%d,%d" % HUT, "Site ready.")
         s.host("rain 0")
@@ -106,10 +106,10 @@ def main(engine):
         second = load.hire(s, "guard2", (512064, 3, 512021))
         s.host(f"move {FOUNDER} 512050,30,512040")
         wait(lambda: health(guard) >= 13, 900, "the guard to get better", 5)
-        # One of them sleeps by day. In the evening both are awake.
+        # One of them sleeps by day. In the evening both are awake, or in the morning when one goes to bed early and the other one late.
         def both():
             return all(does(i) == "Keeping watch" for i in (guard, second))
-        for hour in (17, 19, 21):
+        for hour in (17, 19, 21, 7, 9, 11):
             s.do(f"time set {hour}", "time set")
             end = time.monotonic() + 60
             while not both() and time.monotonic() < end:
@@ -148,17 +148,19 @@ def main(engine):
         sleeper = next(i for i in (guard, second) if does(i) == "Sleeping")
         s.host("gone " + ({guard, second} - {sleeper}).pop())
         time.sleep(2)
+        s.host("heal")  # Whoever is still hurt from the bear begins no new fight (#362).
         p = who(cook)
         foe = s.host(f"spawn {DRIFTER} %d,3,%d" % (p["X"] - 6, p["Z"] - 6))
         assert s.host(f"hurt {cook} 2 {foe}")
         wait(lambda: does(sleeper) != "Sleeping", 15, "the guard to wake up", .3)
         wait(lambda: not (f := s.host("there " + foe)) or not f["Alive"], 90, "the drifter to be dead")
-        assert (health(cook) or 0) > 0 and any("drifter" in line for line in told(" killed ")), (health(cook), told(" killed "))
+        wait(lambda: any("drifter" in line for line in told(" killed ")), 10, "the news")
+        assert (health(cook) or 0) > 0, health(cook)
         print("PASS at night a drifter hurt the cook in bed. The guard woke up and killed it", flush=True)
         s.host("gone " + sleeper)
 
         # Between four walls with it, and nobody to help.
-        s.do("time set 9", "time set")
+        s.do("time set 12", "time set")
         s.host("set game:rock-granite 512078,3,512038 512082,6,512042")
         s.host("set game:air 512079,3,512039 512081,6,512041")
         s.host(f"bring {cook} 512079,3,512039")

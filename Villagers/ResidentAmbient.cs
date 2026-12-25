@@ -180,7 +180,7 @@ namespace VillageSample
                 .Where(r => !ReferenceEquals(r, this) && r.Alive)
                 .ToArray();
             ambientRoute.Time += dt;
-            if (PassageStep(ambientRoute, ambientOwner, dt, "ambient", _ => CancelAmbientMove(), peers))
+            if (PassageStep(ambientRoute, ambientOwner, dt, "ambient", why => { ambientEnd = why; CancelAmbientMove(); }, peers))
                 return;
             if (!string.IsNullOrEmpty(ambientLabel) && Read("activity") != ambientLabel)
                 Write("activity", ambientLabel);
@@ -209,7 +209,7 @@ namespace VillageSample
             var candidate = new WaypointsTraverser(this);
             var dest = new Vec3d(spot.X + .5, spot.InternalY, spot.Z + .5);
             path = candidate;
-            if (OwnWay(ambientRoute.Missed) && ClearApproach(spot, spot, ambientOwner) is { } way)
+            if (OwnWay(ambientRoute.Missed) && !(ambientRoute.Lost && ambientRoute.Missed == 0) && ClearApproach(spot, spot, ambientOwner, ambientRoute.Missed > 0) is { } way)
             {
                 void Fail()
                 {

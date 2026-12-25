@@ -25,6 +25,11 @@ flint, sticks and pieces of ore. Where clay comes to the surface they dig it, in
 or water. They lay by up to 128 stones, 128 clay, 64 nuggets of each metal, 64 sticks and 32 flint. When there is nothing left to pick up,
 they dig a [mine](mines.md).
 
+A potter who lives there wants a kiln of their own. Once everybody has a bed in a house and there is blue clay in the chest or close by, the
+builder puts up a small shelter: a wall of boards at the back, a thatch roof on posts, two chests and a pit in the ground, away
+from everything that burns. The potter works there from then on, makes the firestarter by hand and burns bowls from the clay, grass, sticks and
+wood that all of them brought home. Other trades have no workplace in a camp yet.
+
 Somebody new comes to them when there is a free bed in a house, or a couple there has a [child](families.md). That goes on until
 twelve people live there, or as many as the server allows.
 

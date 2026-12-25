@@ -67,6 +67,7 @@ namespace VillageSample
             {
                 var house=plan.Turned(turn);
                 var (firm,rim,front)=Shape(house);
+                var pits=house.Pits.Select(c=>(c.X,c.Z)).ToHashSet(); // #326. One block lower.
                 var all=house.Space.Select(c=>(c.X,c.Z)).Distinct().ToArray();
                 var (mx,mz)=(house.Wide/2,house.Deep/2);
                 var yard=house.Yard.Select(c=>(c.X,c.Z)).ToArray();
@@ -86,10 +87,10 @@ namespace VillageSample
                         bool Fill(int low) { brought+=low; return low<=Deepest && (moved+=low)<=Heaviest; }
                         for (int n=0;good && n<firm.Length;n++)
                         {
-                            int a=x+firm[n].X, b=z+firm[n].Z, h=At(a,b);
-                            if (h==y) continue;
+                            int a=x+firm[n].X, b=z+firm[n].Z, h=At(a,b), low=pits.Contains(firm[n]) ? y-1 : y;
+                            if (h==low) continue;
                             if (h==none || soft==null) good=false;
-                            else good=h>y ? Dig(a,b,h-y) : Fill(y-h);
+                            else good=h>low ? Dig(a,b,h-low) : Fill(low-h);
                         }
                         for (int n=0;good && n<rim.Length;n++)
                         {
@@ -133,7 +134,8 @@ namespace VillageSample
                 for (int at=h-1;at>=high;at--) work.Add(-Footholds.Number(there,new(c.X,at,c.Z)));
                 for (int at=h;at<low;at++) work.Add(Footholds.Number(there,new(c.X,at,c.Z)));
             }
-            foreach (var c in firm) Even(c,y,y);
+            var pits=there.Pits.Select(c=>(c.X,c.Z)).ToHashSet();
+            foreach (var c in firm) if (pits.Contains(c)) Even(c,y-1,y-1); else Even(c,y,y);
             foreach (var c in rim) Even(c,y,y-1);
             return work.Count==0 ? null : work.ToArray();
         }

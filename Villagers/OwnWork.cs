@@ -37,6 +37,7 @@ namespace VillageSample
                 {
                     if (Provide(v,who,duty,home,owner)) { who.Write("lacking",""); return; } // What their own trade has no place for does not matter now.
                     if (rising && house==null && duty!="arborist" && who.OnBreak) return; // From their own trade they do.
+                    if (house==null && Occupy(v,who,duty,home,owner)) return;
                     if (home==null && house==null && Furnish(v,who,duty,owner)) return;
                     // #318. Whoever has no place for their own trade yet, or nothing to do there, brings home what the land has.
                     if (house==null && (home==null || duty=="builder")) { if (LayUp(v,who,duty,owner) || duty=="builder") return; }
@@ -147,7 +148,9 @@ namespace VillageSample
             var used=all.SelectMany(w=>w.Places.Where(p=>p.Key!="store").Select(p=>p.Value)).ToHashSet();
             return all.Where(w=>w.Places.TryGetValue("store",out var at) && !used.Contains(at)).GroupBy(w=>w.Places["store"]).Select(g=>g.First())
                 .Select(w=>(Of:w,Chest:ChestAt(w.Places["store"],owner))).Where(s=>s.Chest!=null)
-                .Select(s=>new Shelf(s.Of.Places["store"],s.Of.Name,Resident.Contents(s.Chest))).ToArray();
+                .Select(s=>new Shelf(s.Of.Places["store"],s.Of.Name,Resident.Contents(s.Chest)))
+                // #326. What the people of a camp found in the land is for all of them.
+                .Concat(Pile is { } heap && all.All(w=>!w.Places.ContainsValue(heap)) && ChestAt(heap,owner) is { } finds ? new[] {new Shelf(heap,Shelf.Common,Resident.Contents(finds))} : Array.Empty<Shelf>()).ToArray();
         }
 
         // #187. What this villager could bring from somewhere in the village before they begin, or null.

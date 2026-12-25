@@ -114,8 +114,10 @@ if (args.Contains("--making"))
     foreach (var s in every.Where(s=>s.Land)) Making.Check(game,shared,modules,s,Say);
     return failed;
 }
+if (args.Contains("--shelters")) { Homes.Shelters(shared,modules,every,blocks,Say); return failed; }
 if (args.Contains("--homes"))
 {
+    Homes.Shelters(shared,modules,every,blocks,Say);
     var homes=Homes.Try(shared,modules,every,blocks,Say,Option("--homes","10"),four,File.ReadAllText(Path.Combine(folder,"..","villagerrooms.json")));
     if (Option("--pictures",null) is { } file) Export.Pictures(file,shared,blocks,styles,modules,new Assembler(shared,modules),homes.ToArray());
     return failed;
@@ -322,7 +324,9 @@ if (only=="")
     }
     Say(problems.Count==0,$"{modules.Values.Count(m=>m.Bare)} empty rooms are big enough for the {fits} trades that they name",problems);
 }
-string[] unused=modules.Keys.Except(used).ToArray();
+string[] unused=modules.Keys.Except(used)
+    // Shelters of the camps come from no recipe. Homes.Shelters looks at each of them. (#326)
+    .Where(name=>!(modules.TryGetValue(name,out var m) && m.Shelter && m.Styles.Any() && m.Styles.All(s=>every.Any(t=>t.Land && t.Name==s)))).ToArray();
 if (only=="") Say(unused.Length==0,$"every module is in a building of the recipes that passes",unused);
 
 if (Option("--pictures",null) is { } pictures)

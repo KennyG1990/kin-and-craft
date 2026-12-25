@@ -435,6 +435,7 @@ namespace VillageSample
                     Write("activity", "Returning water bucket and firestarter");
                     if (a.Time < 1f) return false;
                     var destSupply = Storehouse(World, b.SupplyPos, owner);
+                    b.Clear(1, 3);
                     VerifyBaker(ReferenceEquals(destSupply, b.Supply) && b.From(1).Empty && b.From(3).Empty,
                         "Supply return slots occupied");
                     RequireBakerStack(pack[1], "woodbucket", 1, "Missing carried water bucket");

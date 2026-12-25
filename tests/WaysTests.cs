@@ -224,6 +224,122 @@ static class WaysTests
         Same(Ways.Corners(slope.From(new(0,0,0)).To(new Cell(0,0,0)),slope.Ground.Feet).Single(),new Cell(0,0,0),"someone who is there goes to the middle of the cell");
         var line=new Map(new string('0',40));
         Same(string.Join(" ",Ways.Corners(line.From(new(0,0,0)).To(new Cell(39,0,0)),line.Ground.Feet).Select(c=>c.X)),"0 12 24 36 39","a long straight has points in between");
+
+        // #363. In straight lines
+        void Straight()
+        {
+        string Points(Map map,Cell from,Cell to,Func<Cell,bool> path=null) =>
+            string.Join(" ",Ways.Lines(map.From(from).To(to),map.Ground,path).Select(p=>FormattableString.Invariant($"{p.X-.5:0.#},{p.Z-.5:0.#}")));
+        var open=new Map(Enumerable.Repeat(new string('0',60),60).ToArray());
+        int bent=0;
+        for (int x=0;x<=20;x++) for (int z=0;z<=20;z++)
+        {
+            var far=new Cell(30+x-10,0,30+z-10); var from=new Cell(30,0,30);
+            if (far==from) continue;
+            var line=Ways.Lines(open.From(from).To(far),open.Ground);
+            double length=line.Zip(line.Skip(1)).Sum(p=>Math.Sqrt(Math.Pow(p.First.X-p.Second.X,2)+Math.Pow(p.First.Z-p.Second.Z,2)));
+            if (length>Math.Sqrt(Math.Pow(far.X-30,2)+Math.Pow(far.Z-30,2))+.001 || line.Count>3) bent++;
+        }
+        Same(bent,0,"across open ground they walk in one line, whatever the direction");
+        Same(Points(open,new(0,0,0),new(30,0,40)),"0,0 7.2,9.6 12.6,16.8 19.8,26.4 25.2,33.6 30,40","and a long one has points in between, no two of them as far apart as the two before");
+        Same(Points(bend,new(0,0,0),new(0,0,2)),"0,0 3,0 3,2 0,2","no shoulder touches the corner of a wall");
+        var wall=new Map("00000000","00000000","00000000","####0000","00000000","00000000");
+        Same(Points(wall,new(0,0,0),new(0,0,5)),"0,0 4,2 4,4 0,5","around a wall they go from corner to corner");
+        Same(Points(new Map("0f00","0000","0000"),new(0,0,0),new(3,0,2)),"0,0 0,1 3,2","nor a fence");
+        Same(Points(new Map("33333","33333","33300","33300"),new(0,3,3),new(4,3,1)),"0,3 2,1 4,1","nobody walks with one foot over an edge");
+        Same(Points(new Map("000123","000123","000123","000123"),new(0,0,0),new(5,3,3)),"0,0 5,3","they go up a slope at an angle");
+        Same(Points(new Map("321000","321000","321000","321000"),new(0,3,0),new(5,0,3)),"0,0 5,3","and down");
+        Same(Points(new Map("0000","000_","001_","0000"),new(0,0,0),new(3,0,3)) is var low && low.Split(' ').Length>2,true,"and not under something where the head does not fit");
+        Same(Ways.Lines(house.From(new(0,0,0)).To(new Cell(0,0,0)),house.Ground).Count,1,"who is there stays there");
+        // A villager is .58 wide and 1.8 high, and whoever has one side on a step stands on it with all of them. True when something is
+        // in the way. This looks much closer than the rule does.
+        bool Hits(Map map,(double X,double Z,Cell Of) p,(double X,double Z,Cell Of) q)
+        {
+            double far=Math.Sqrt(Math.Pow(p.X-q.X,2)+Math.Pow(p.Z-q.Z,2)); float level=map.Ground.Feet(p.Of);
+            Cell? On(int x,int z) => Enumerable.Range((int)level-2,5).Select(y=>new Cell(x,y,z)).Where(c=>Math.Abs(map.Ground.Feet(c)-level)<=1).Cast<Cell?>().FirstOrDefault();
+            for (double t=0;t<=far;t+=.02)
+            {
+                double x=p.X+(q.X-p.X)*t/far, z=p.Z+(q.Z-p.Z)*t/far;
+                if (On((int)Math.Floor(x),(int)Math.Floor(z)) is not { } mine) return true;
+                var under=new[] {(-.29,-.29),(.29,-.29),(-.29,.29),(.29,.29)}.Select(o=>((int)Math.Floor(x+o.Item1),(int)Math.Floor(z+o.Item2))).Distinct().ToArray();
+                if (under.Any(c=>On(c.Item1,c.Item2)==null)) return true;
+                float top=under.Max(c=>map.Ground.Feet(On(c.Item1,c.Item2).Value));
+                if (under.Any(c=>Enumerable.Range((int)Math.Ceiling(top),2).Any(y=>y<top+1.8f && !map.Raw(new(c.Item1,y,c.Item2)).Over))) return true;
+                level=map.Ground.Feet(mine);
+            }
+            return false;
+        }
+        Map With(params (int X,int Z,char Sign)[] set)
+        {
+            var rows=Enumerable.Range(0,18).Select(z=>Enumerable.Repeat(set.Any(s=>s.X<0 && z<=s.Z) ? '1' : '0',18).ToArray()).ToArray();
+            foreach (var (x,z,sign) in set.Where(s=>s.X>=0)) rows[z][x]=sign;
+            return new(rows.Select(r=>new string(r)).ToArray());
+        }
+        Cell On(Map map,int x,int z) => new(x,float.IsNaN(map.Ground.Feet(new(x,0,z))) ? 1 : 0,z);
+        // Both stopped somebody in the game's own walking, in one of fifteen ways across the place (#363).
+        foreach (var (map,what) in new[] {(With((8,8,'1'),(8,7,'_')),"a low ceiling behind a block"),(With((8,8,'1'),(8,9,'_')),"a low ceiling before a block"),
+            (With((-1,8,'1'),(8,8,'2')),"a block on the edge of a terrace")})
+        {
+            int hit=0, slid=0, tried=0;
+            for (int x=0;x<18;x++) for (int to=0;to<18;to++)
+            {
+                var line=Ways.Lines(map.From(On(map,x,15)).To(On(map,to,1)),map.Ground); tried++;
+                if (line.Zip(line.Skip(1)).Any(p=>Hits(map,p.First,p.Second))) hit++;
+                // Where they climb the terrace at an angle they slide along it for most of a block.
+                foreach (var (p,q) in line.Zip(line.Skip(1)))
+                    if (map.Raw(new(8,1,8)).Top==1 && p.Z>9.29 && q.Z<9 && p.X+(q.X-p.X)*(p.Z-9.29)/(p.Z-q.Z) is var at && Math.Sign(q.X-p.X) is var side &&
+                        side!=0 && at+side*.29<(side>0 ? 8 : double.MaxValue) && at+side*.29>(side<0 ? 9 : double.MinValue) && (side>0 ? 8-at : at-9)<.7) slid++;
+            }
+            Same($"{hit} {slid}","0 0",$"nobody gets stuck at {what}, on {tried} ways");
+        }
+        // #387. Something runs right behind them. By the cells of the way it would often count as being on the way ahead.
+        int planned=0, turned=0, missedIt=0, looks=0;
+        for (int x=0;x<=40;x+=2) for (int z=0;z<=40;z+=2)
+        {
+            var (from,far)=(new Cell(30,0,30),new Cell(10+x,0,10+z));
+            if (Math.Abs(far.X-30)+Math.Abs(far.Z-30)<12) continue;
+            var way=open.From(from).To(far); var cells=way.Select(s=>s.At).ToArray(); var real=Ways.Walked(way,open.Ground);
+            double all=Math.Sqrt(Math.Pow(far.X-30,2)+Math.Pow(far.Z-30,2)), dx=(far.X-30)/all, dz=(far.Z-30)/all;
+            for (double at=0;at<all-7;at+=.5) foreach (double gap in new[] {1.5,3,4.5,6})
+            {
+                (double,double,double) me=(30.5+dx*at,0,30.5+dz*at), behind=(30.5+dx*(at-gap),0,30.5+dz*(at-gap)), ahead=(30.5+dx*(at+gap+1),0,30.5+dz*(at+gap+1));
+                looks++;
+                if (Ways.Cuts(cells,me,behind,4)) planned++;
+                if (Ways.Cuts(real,me,behind,4)) turned++;
+                if (!Ways.Cuts(real,me,ahead,4)) missedIt++;
+            }
+        }
+        check(planned>0,$"by the planned cells they would turn away from something behind them, {planned} times of {looks}");
+        Same($"{turned} {missedIt}","0 0",$"they do not turn away from something behind them, and always from something in front, {looks} times");
+        var each=Ways.Walked(open.From(new(0,0,0)).To(new Cell(14,0,38)),open.Ground);
+        check(each[0]==new Cell(0,0,0) && each[^1]==new Cell(14,0,38) && each.Zip(each.Skip(1)).All(p=>Math.Abs(p.First.X-p.Second.X)<=1 && Math.Abs(p.First.Z-p.Second.Z)<=1),"and the way has a place for every block");
+        Same((int)Math.Round(Ways.Left(Ways.Walked(open.From(new(0,0,0)).To(new Cell(9,0,0)),open.Ground),(.5,0,.5))),9,"so far is it");
+        Func<Cell,bool> trail=c=>c.Z==0 && c.X<=10 || c.X==10;
+        Ways Trail(Cell from) => new(from,c=>Ways.Sides(c).Where(s=>s.X>=0 && s.X<31 && s.Z>=0 && s.Z<12).Select(s=>new Ways.Link(s,1,null,trail(s) ? 0 : 3)),12000);
+        var kept=Ways.Lines(Trail(new(0,0,0)).To(new Cell(10,0,10)),lawn.Ground,trail);
+        bool Beside(double x,double z) => new Cell((int)Math.Floor(x),0,(int)Math.Floor(z)) is var c && (trail(c) || Ways.Sides(c).Any(trail));
+        check(kept.Count>2 && kept.Zip(kept.Skip(1)).All(p=>Enumerable.Range(0,101).All(n=>Beside(p.First.X+(p.Second.X-p.First.X)*n/100,p.First.Z+(p.Second.Z-p.First.Z)*n/100))),"whoever follows a path does not cut its corner: "+string.Join(" ",kept.Select(p=>$"{p.Of.X},{p.Of.Z}")));
+        // Rough land, and nothing that they walk through
+        var dice=new Random(363); int lines=0, bad=0, turns=0, corners=0; double walked=0, steps=0; var watch=new System.Diagnostics.Stopwatch();
+        for (int n=0;n<400;n++)
+        {
+            var land=new Map(Enumerable.Range(0,40).Select(_=>new string(Enumerable.Range(0,40).Select(_=>"0000000000000000111#cf_h2_"[dice.Next(26)]).ToArray())).ToArray());
+            Cell? Stands(int x,int z) => Enumerable.Range(0,3).Select(y=>new Cell(x,y,z)).Where(c=>!float.IsNaN(land.Ground.Feet(c))).Cast<Cell?>().FirstOrDefault();
+            if (Stands(dice.Next(40),dice.Next(40)) is not { } a || Stands(dice.Next(40),dice.Next(40)) is not { } b || land.From(a).To(b) is not { } way) continue;
+            watch.Start();
+            var line=Ways.Lines(way,land.Ground);
+            watch.Stop();
+            lines++; turns+=line.Count; corners+=Ways.Corners(way,land.Ground.Feet).Count; steps+=way[^1].Cost;
+            foreach (var (p,q) in line.Zip(line.Skip(1)))
+            {
+                double far=Math.Sqrt(Math.Pow(p.X-q.X,2)+Math.Pow(p.Z-q.Z,2)); walked+=far;
+                if (Hits(land,p,q)) bad++;
+            }
+        }
+        check(lines>200 && bad==0,$"{lines} ways over rough land touch nothing ({bad})");
+        check(turns<corners && walked<steps,$"with {turns} points instead of {corners}, {walked:0} blocks instead of {steps:0}, and {watch.Elapsed.TotalMilliseconds/lines:0.00} ms each");
+        }
+        Straight();
         Console.WriteLine("PASS villagers find ways over steps and across the whole village");
     }
 }

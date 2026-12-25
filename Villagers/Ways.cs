@@ -165,6 +165,77 @@ namespace VillageSample
             }
             return points;
         }
+
+        // #387. Where somebody comes along who walks this way in straight lines, block for block, also behind its doors. That can be some
+        // blocks away from the cells of the way.
+        internal static Cell[] Walked(IReadOnlyList<Stop> way,Ground ground,System.Func<Cell,bool> path=null)
+        {
+            var all=new List<Cell>();
+            for (int from=0,to;from<way.Count;from=to)
+            {
+                for (to=from+1;to<way.Count && way[to].Door==null;) to++;
+                var line=Lines(way.Skip(from).Take(to-from).ToList(),ground,path);
+                all.Add(line[0].Of);
+                foreach (var (a,b) in line.Zip(line.Skip(1)))
+                {
+                    int steps=Math.Max(1,(int)Math.Ceiling(Math.Sqrt(Math.Pow(b.X-a.X,2)+Math.Pow(b.Z-a.Z,2))));
+                    for (int k=1;k<=steps;k++)
+                        all.Add(k==steps ? b.Of : new((int)Math.Floor(a.X+(b.X-a.X)*k/steps),k*2<steps ? a.Of.Y : b.Of.Y,(int)Math.Floor(a.Z+(b.Z-a.Z)*k/steps)));
+                }
+            }
+            return all.ToArray();
+        }
+
+        static double Off(Cell c,(double X,double Y,double Z) from) => Math.Sqrt(Math.Pow(c.X+.5-from.X,2)+Math.Pow(c.Y-from.Y,2)+Math.Pow(c.Z+.5-from.Z,2));
+        static int Closest(IReadOnlyList<Cell> way,(double,double,double) me) => Enumerable.Range(0,way.Count).MinBy(n=>Off(way[n],me));
+        // #380. Whether something gets this near to the rest of their way before they do. The way has to be the one that they really walk (#387).
+        internal static bool Cuts(IReadOnlyList<Cell> way,(double X,double Y,double Z) me,(double X,double Y,double Z) foe,double near) =>
+            way?.Count>0 && way.Skip(Closest(way,me)+1).Any(c=>Off(c,foe) is var left && left<=near && left+1.5<Off(c,me));
+        // How many blocks of it are left.
+        internal static double Left(IReadOnlyList<Cell> way,(double X,double Y,double Z) me)
+        {
+            if (way==null || way.Count==0) return double.MaxValue;
+            int here=Closest(way,me);
+            return Off(way[here],me)+Enumerable.Range(here+1,way.Count-here-1).Sum(n=>Off(way[n],(way[n-1].X+.5,way[n-1].Y,way[n-1].Z+.5)));
+        }
+
+        // #363. The same way in straight lines at any angle. From each point they go to the last cell of the way that they can walk to
+        // without a turn, so open ground is crossed as people do it. Whoever follows a path stays on it or right beside it. (X,Z) is a
+        // place on the ground and Of the cell that it lies in.
+        internal static List<(double X,double Z,Cell Of)> Lines(IReadOnlyList<Stop> way,Ground ground,System.Func<Cell,bool> path=null)
+        {
+            var cells=way.TakeWhile((stop,n)=>n==0 || stop.Door==null).Select(stop=>stop.At).ToList();
+            var points=new List<(double X,double Z,Cell Of)> {(cells[0].X+.5,cells[0].Z+.5,cells[0])};
+            var on=new int[cells.Count+1]; // How many of the cells before this one lie on a path.
+            for (int n=0;n<cells.Count;n++) on[n+1]=on[n]+(path?.Invoke(cells[n])==true ? 1 : 0);
+            bool Beside(Cell c) => path(c) || Sides(c).Any(path);
+            bool Free(int from,int to) => to<=from+1 || ground.Along(cells[from],cells[from].X+.5,cells[from].Z+.5,cells[to].X+.5,cells[to].Z+.5,1,on[to]>on[from+1] ? Beside : null)==cells[to];
+            double Far(int from,int to) => Math.Sqrt(Math.Pow(cells[to].X-cells[from].X,2)+Math.Pow(cells[to].Z-cells[from].Z,2));
+            var turns=new List<int> {0};
+            for (int n=0;n<cells.Count-1;)
+            {
+                // Not every cell is tried, because most ways are either free or end at the next corner.
+                int far=cells.Count-1, past=far+1;
+                while (!Free(n,far)) { past=far; far=Math.Max(n+1,n+(far-n)*4/5); }
+                while (past-far>1) { int middle=(far+past)/2; if (Free(n,middle)) far=middle; else past=middle; }
+                turns.Add(n=far);
+            }
+            // The last cell that they see is often a little past the corner.
+            for (int k=1;k<turns.Count-1;k++)
+                for (int at=turns[k]-1;at>turns[k-1] && Far(turns[k-1],at)+Far(at,turns[k+1])<Far(turns[k-1],turns[k])+Far(turns[k],turns[k+1])-.01 &&
+                    Free(turns[k-1],at) && Free(at,turns[k+1]);at--) turns[k]=at;
+            foreach (var (n,far) in turns.Zip(turns.Skip(1)))
+            {
+                double x=cells[far].X-cells[n].X, z=cells[far].Z-cells[n].Z;
+                // The game takes them for stuck when they come to two points in a row after the same time. So no two are as far apart.
+                double all=Far(n,far); bool odd=true;
+                for (double at=Straight;at<all-1;at+=(odd=!odd) ? Straight : Straight*.75)
+                    if (ground.Along(cells[n],cells[n].X+.5,cells[n].Z+.5,cells[far].X+.5,cells[far].Z+.5,at/all) is { } there)
+                        points.Add((cells[n].X+.5+x*at/all,cells[n].Z+.5+z*at/all,there));
+                points.Add((cells[far].X+.5,cells[far].Z+.5,cells[far]));
+            }
+            return points;
+        }
     }
 
     // What a cell holds. Open means that there is nothing to bump into. Top is how high in the cell someone
@@ -231,6 +302,52 @@ namespace VillageSample
 
         // The level of a door above this cell's floor, whatever is in the cell itself, or NaN.
         internal float Sill(Cell c) => c.Y-1+In(c.X,c.Y-1,c.Z).Top;
+
+        // #363. The cell that somebody gets to who walks straight from one place towards another, or up to this share of the way. Null when
+        // something is in the way of a shoulder or of the head, when it goes down more than a block right beside them, or when they
+        // would come through a cell where they do not want to go. One shoulder on a step lifts all of them. Climbing a block takes a
+        // quarter of a second, and meanwhile they slide along it.
+        internal Cell? Along(Cell c,double x,double z,double toX,double toZ,double share=1,System.Func<Cell,bool> may=null)
+        {
+            const double shoulder=.36, stride=.2, slide=.8; // A villager is .29 wide to each side.
+            float level=Feet(c);
+            if (float.IsNaN(level)) return null;
+            double wide=toX-x, deep=toZ-z;
+            int steps=Math.Max(1,(int)Math.Ceiling(Math.Sqrt(wide*wide+deep*deep)*share/stride));
+            var seen=(X:int.MinValue,Z:0,East:0,South:0);
+            for (int n=0;n<=steps;n++)
+            {
+                double px=x+wide*share*n/steps, pz=z+deep*share*n/steps;
+                int dx=(int)Math.Floor(px)-c.X, dz=(int)Math.Floor(pz)-c.Z;
+                if (dx!=0 || dz!=0)
+                {
+                    Cell? next=dx==0 || dz==0 ? Step(c,level,dx,dz) :
+                        Step(c,level,dx,0) is { } a && Step(a,Feet(a),0,dz) is { } b ? b : Step(c,level,0,dz) is { } d ? Step(d,Feet(d),dx,0) : null;
+                    if (next is not { } there || may?.Invoke(there)==false) return null;
+                    (c,level)=(there,Feet(there));
+                }
+                int west=(int)Math.Floor(px-shoulder)-c.X, east=(int)Math.Floor(px+shoulder)-c.X, north=(int)Math.Floor(pz-shoulder)-c.Z, south=(int)Math.Floor(pz+shoulder)-c.Z;
+                int on=(int)Math.Floor(px+Math.Sign(wide)*slide)-c.X, off=(int)Math.Floor(pz+Math.Sign(deep)*slide)-c.Z;
+                var touched=(c.X,c.Z,west+3*east+100*on,north+3*south+100*off);
+                if (touched==seen) continue;
+                seen=touched;
+                float top=level;
+                for (int i=west;i<=east;i++) for (int j=north;j<=south;j++)
+                    if (i!=0 || j!=0)
+                    {
+                        if (Step(c,level,i,j) is not { } side) return null;
+                        top=Math.Max(top,Feet(side));
+                    }
+                if (top<=level) continue;
+                for (int i=west;i<=east;i++) for (int j=north;j<=south;j++)
+                    for (int y=c.Y+2;y<top+Body-.03f;y++) if (!In(c.X+i,y,c.Z+j).Over) return null;
+                bool Up(int i,int j) => Step(c,level,i,j) is { } next && Feet(next)>level;
+                int aside=west<0 ? -1 : east>0 ? 1 : 0, ahead=north<0 ? -1 : south>0 ? 1 : 0;
+                if (aside!=0 && off!=0 && Math.Abs(deep)>.01 && Up(aside,0) && Step(c,level,aside,off)==null) return null;
+                if (ahead!=0 && on!=0 && Math.Abs(wide)>.01 && Up(0,ahead) && Step(c,level,on,ahead)==null) return null;
+            }
+            return c;
+        }
 
         // The cell that someone at this level gets to on one side, up to one block higher or lower.
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]

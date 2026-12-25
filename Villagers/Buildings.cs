@@ -316,13 +316,21 @@ namespace VillageSample
                 if (kind!=role) return Choose(role,count);
                 // #302. Where they gather everything themselves, a log makes three walls of boards, or only one as it is. And they
                 // begin with nothing that runs out before the end, such as the planks of a ruin.
-                bool Lasts(string code) => grows==null || !Material.Like(code,Handwork.Logs) && (grows(code) || Free(code)>=count);
-                string Most(string what) => left.Where(c=>Goes(what,c.Key) && Lasts(c.Key))
+                // What is of logs in any case, such as beams, they do not wait for boards for. A gable is of the same as the
+                // rest of the wall, so what runs out has to be enough for both. (#354)
+                bool Lasts(string what,string code) => grows==null || (Material.Kinds(what).FirstOrDefault()==Handwork.Logs || !Material.Like(code,Handwork.Logs)) &&
+                    (grows(code) || Free(code)>=Math.Max(count,need.Where(n=>n.Key==what || Follows(n.Key,what) && !made.ContainsKey(n.Key) && style?.ContainsKey(n.Key)!=true).Sum(n=>n.Value)));
+                string Most(string what) => left.Where(c=>Goes(what,c.Key) && Lasts(what,c.Key))
                     .OrderByDescending(c=>what=="earth" && Loose(c.Key)).ThenByDescending(c=>c.Value).ThenBy(c=>c.Key,StringComparer.Ordinal).Select(c=>c.Key).FirstOrDefault();
                 // Any floor is better than earth.
                 return Most(role) ?? (role=="woodfloor" ? Most("stonefloor") : role=="stonefloor" ? Most("woodfloor") : null);
             }
         }
+
+        // A corner or a gable of this part, which is of the same when it has nothing of its own.
+        static bool Follows(string kind,string role) => kind.StartsWith(role+".",StringComparison.Ordinal);
+        // #354. Whether there is not enough of what this part is made of, for itself or for what is made of the same.
+        internal bool Short(string part,IReadOnlyDictionary<string,string> used) => Lacks.ContainsKey(part) || Lacks.Keys.Any(k=>Follows(k,part) && !used.ContainsKey(k));
 
         // #308. They stand on a block that the next part is made of, and there is no other one left. When there is something else to
         // stand on, they bring that, and swap it at the site. Standing: what the blocks that they stand on are made of.

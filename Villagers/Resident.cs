@@ -165,6 +165,7 @@ namespace VillageSample
             if (dayRoute != null)
             {
                 dayRoute.Pause = 1;
+                dayRoute.Missed++;
                 dayRoute.Gate = null;
                 dayRoute.Surveyed = false;
             }
@@ -241,7 +242,7 @@ namespace VillageSample
                 return;
             }
             if ((action!=null && (Read("job")=="builder" || OwnWay(action.Replans) && (action.Replans==0 || Duties.Specialist(Read("job")) || recovery?.Ending==true)) || dayRoute!=null && action==null) &&
-                ClearApproach(station,requiredFace,route.Rights ?? Founder.Beside(this,Attributes.GetString(Key+"owner"))) is { } way)
+                ClearApproach(station,requiredFace,route.Rights ?? Founder.Beside(this,Attributes.GetString(Key+"owner")),route.Missed>0 || action?.Replans>0) is { } way)
             {
                 var walk=path=new WaypointsTraverser(this);
                 if (action?.Replans>0) World.Logger.Notification("Village clear approach {0} to {1} via {2}",EntityId,station,way[0]);

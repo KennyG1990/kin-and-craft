@@ -239,7 +239,7 @@ namespace VillageSample
     {
         internal bool Alone => Known()?.Owner.StartsWith(Founder.Itself,StringComparison.Ordinal)==true;
         internal static bool Natural(Block block) => Plain.Natural(block);
-        double nextHouse, nextAsked;
+        double nextHouse, nextAsked, nextShelter;
 
         // It begins with these people around its fire.
         internal string Settle(Site fire,string name,(string Duty,string Sex)[] people)
@@ -266,7 +266,7 @@ namespace VillageSample
             if (Read() is not { } v || !Alone || dayActive || Rights(v) is not IServerPlayer) return;
             v=Tidy(v); // The server ended while somebody was moving in.
             Unpack(v);
-            if (TakeIn(v,Coming.Waiting) || MoveIn(v)) return;
+            if (TakeIn(v,Coming.Waiting) || MoveIn(v) || MoveTogether(v)) return;
             WantRoofs(v);
         }
 
@@ -294,7 +294,7 @@ namespace VillageSample
             foreach (var guest in guests.Where(g=>v.Active(g.Person,Hour)==null))
             {
                 if (Loaded(guest.Person) is not { } who || who.Assigned || who.Settling || who.MountedOn!=null) continue;
-                if (Founder.Beside(who,v.Owner) is not { } self || FreeBed(v,self,false) is not { } best) { nextAsked=Hour+.25; api.Logger.VerboseDebug("Village: there is no bed for {0} in {1}.",who.GetName(),v.Name); return false; }
+                if (Founder.Beside(who,v.Owner) is not { } self || (promised.TryGetValue(guest.Person,out var theirs) && Available(v,self,theirs) ? theirs : FreeBed(v,self,false)) is not { } best) { nextAsked=Hour+.25; api.Logger.VerboseDebug("Village: there is no bed for {0} in {1}.",who.GetName(),v.Name); return false; }
                 var picked=bed; // The one that the founder looked at last.
                 bed=best;
                 try { Handle(self,new[] {"offer",who.EntityId.ToString(),guest.Duty,"stay"}); return true; }
@@ -349,9 +349,18 @@ namespace VillageSample
             int without=members.Count(g=>!Indoors(g.Terms.Bed));
             if (Coming.Waiting.Any(g=>v.Active(g.Person,Hour)==null)) return;
             if (members.FirstOrDefault(g=>g.Terms.Duty=="builder") is not { } builds || Loaded(builds.Terms.Person) is not { } builder || Founder.Beside(builder,v.Owner) is not { } self || BuilderFor(v,self) is not { } ready) return;
+            // #326. Everybody sleeps under a roof. Whoever has no place for their trade gets one, when the land gives what it takes.
+            if (without==0 && Hour>=nextShelter && Gatherers(v,self) && Craft(v,members,self) is { } craft)
+            {
+                nextHouse=Hour+Day/4; nextShelter=Hour+Day*2;
+                api.Logger.Notification("Village: {0} wants a shelter for a {1}.",v.Name,craft.Name);
+                ThinkOfHome(v,ready,0,true,craft);
+                return;
+            }
             if (FreeBeds(v,self)>Expected) return; // Somebody has only not moved in yet, or somebody new can come. The bed of a child to come is not free.
             // #199. A couple that wants a child gets another room at the house where it lives, if there is space for it.
-            if (without==0 && Gatherers(v,self) && Longing(v,self) is { } family && HouseOf(v,family) is { } home)
+            // The same for a couple that sleeps in two houses with no bed to change that (#315).
+            if (without==0 && Gatherers(v,self) && (Longing(v,self) ?? apart) is { } family && HouseOf(v,family) is { } home)
             {
                 nextHouse=Hour+Day/4;
                 api.Logger.Notification("Village: {0} in {1} want another room.",Both(family),v.Name);

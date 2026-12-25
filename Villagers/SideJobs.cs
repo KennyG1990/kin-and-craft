@@ -19,6 +19,7 @@ namespace VillageSample
             internal Parcel[] Goods; // What they carry, or came for.
             internal string Whose; // Null when they split logs.
             internal string Makes; // #302. What they make of the goods.
+            internal BlockPos Onto; // #360. Where they go on after a break, when nobody can stand beside the first place any more.
             internal int Hops; // #318. How many places they went on to.
             internal int Cuts; // #320. How many blocks they have dug.
             internal HashSet<(int X,int Z)> Spoken; // Where nobody digs.
@@ -77,7 +78,7 @@ namespace VillageSample
             KeepOrder(duty);
         }
 
-        string Shop(SideJob b) => b.Whose==VillageSample.Shelf.Moved ? "the chest with my things" : b.Whose==null || b.Whose==GetName() ? "my store" : b.Whose+"'s store";
+        string Shop(SideJob b) => b.Whose==VillageSample.Shelf.Moved ? "the chest with my things" : b.Whose==VillageSample.Shelf.Common ? "the chest with our finds" : b.Whose==null || b.Whose==GetName() ? "my store" : b.Whose+"'s store";
         string Going(SideJob b) => b.Stage switch
         {
             "fetch" or "take_logs" => $"Getting {b.List} from {Shop(b)}",
@@ -119,7 +120,7 @@ namespace VillageSample
                         return;
                     }
                     if (!AcceptChoice(a)) return;
-                    a.Site=a.Intent.Target=="bed" ? AssignedBed(a) : b.Places[a.Intent.Target];
+                    a.Site=a.Intent.Target=="bed" ? AssignedBed(a) : a.Intent.Target=="patch" && b.Onto!=null ? b.Onto : b.Places[a.Intent.Target];
                     a.Gate=null;
                     a.Surveyed=false;
                     a.Crossings=0;

@@ -157,40 +157,53 @@ namespace VillageSample
             return ways.Everywhere().Where(c=>ground.Clear(c.Key)).ToDictionary(c=>At(c.Key),c=>c.Value);
         }
 
-        // The first door on the way to a place, or to one side of it, and how far the whole way is. Null without a way.
-        (Passage Gate,int Length)? Survey(BlockPos site,BlockPos face,IPlayer owner)
+        // The first door on the way to a place, or to one side of it, how far the whole way is, and for somebody who runs from something where they come
+        // along. Null without a way.
+        (Passage Gate,int Length,Cell[] Along)? Survey(BlockPos site,BlockPos face,IPlayer owner)
         {
             var (ways,ground)=Look(owner,Pos.AsBlockPos,new[] {site});
             var way=ways.To(face!=null ? new[] {At(face)} : Faces(site));
             if (way==null) return null;
-            if (way.Count>1 && way[1].Door==null && OutOfDoorway(At(way[1].At),owner) is { } own) return (own,way[^1].Cost);
+            var paths=OurVillage?.Paths;
+            var along=flight ? Ways.Walked(way,ground,paths?.Count>0 ? c=>paths.ContainsKey((c.X,c.Z)) : null) : null;
+            if (way.Count>1 && way[1].Door==null && OutOfDoorway(At(way[1].At),owner) is { } own) return (own,way[^1].Cost,along);
             int n=way.ToList().FindIndex(stop=>stop.Door!=null);
-            if (n<1) return (null,way[^1].Cost);
+            if (n<1) return (null,way[^1].Cost,along);
             var (entry,door)=(way[n-1].At,way[n].Door.Value);
             float level=ground.Feet(entry);
             return (Gate(ground,entry,float.IsNaN(level) ? (float)Pos.Y : level,
-                BlockFacing.FromNormal(new Vec3i(door.X-entry.X,0,door.Z-entry.Z)),owner),way[^1].Cost);
+                BlockFacing.FromNormal(new Vec3i(door.X-entry.X,0,door.Z-entry.Z)),owner),way[^1].Cost,along);
         }
 
-        // The game's search knows nothing of the paths of a village. Where there are some, the way that was found here comes
+        // The game's search knows nothing of the paths of a village, and turns at every block. The way that was found here comes
         // first, then that search, and after another miss this way again.
-        bool OwnWay(int missed) => OurVillage?.Paths.Count>0 ? missed!=1 : missed>0;
+        static bool OwnWay(int missed) => missed!=1;
 
         // The game's search may repeatedly aim through a corner where two solid blocks meet, and gives up on
-        // long ways. After a miss, walk from corner to corner of a way that was found here.
-        List<Vec3d> ClearApproach(BlockPos station,BlockPos face,IPlayer owner)
+        // long ways. They walk in straight lines (#363). After a miss they go from corner to corner of the way that was found here.
+        List<Vec3d> ClearApproach(BlockPos station,BlockPos face,IPlayer owner,bool missed=false)
         {
             var (ways,ground)=Look(owner,Pos.AsBlockPos,new[] {station});
             var way=ways.To(face!=null ? new[] {At(face)} : Faces(station));
             if (way==null) return null;
+            Vec3d Point(double x,double z,Cell c) => new(x,At(c).InternalY+(float.IsNaN(ground.Feet(c)) ? 0 : ground.Feet(c)-c.Y),z);
+            if (!missed)
+            {
+                var paths=OurVillage?.Paths;
+                var line=Ways.Lines(way,ground,paths?.Count>0 ? c=>paths.ContainsKey((c.X,c.Z)) : null);
+                var (first,next)=(line[0],line[Math.Min(1,line.Count-1)]);
+                // They set out from where they stand, and not from the middle of their cell.
+                if (line.Count>1 && (float.IsNaN(ground.Feet(first.Of)) || Math.Pow(first.X-Pos.X,2)+Math.Pow(first.Z-Pos.Z,2)<.09 ||
+                    ground.Along(first.Of,Pos.X,Pos.Z,next.X,next.Z)==next.Of)) line.RemoveAt(0);
+                return line.Select(p=>Point(p.X,p.Z,p.Of)).ToList();
+            }
             var cells=Ways.Corners(way,ground.Feet);
             // Someone close to the middle of their cell would only circle around it. On an edge there may be no
             // floor in the middle at all.
             var here=cells[0];
             while (cells.Count>1 && (cells[0].X,cells[0].Z)==(here.X,here.Z) && (float.IsNaN(ground.Feet(cells[0])) ||
                 Math.Pow(here.X+.5-Pos.X,2)+Math.Pow(here.Z+.5-Pos.Z,2)<.09)) cells.RemoveAt(0);
-            return cells.Select(c=>
-                new Vec3d(c.X+.5,At(c).InternalY+(float.IsNaN(ground.Feet(c)) ? 0 : ground.Feet(c)-c.Y),c.Z+.5)).ToList();
+            return cells.Select(c=>Point(c.X+.5,c.Z+.5,c)).ToList();
         }
     }
 }

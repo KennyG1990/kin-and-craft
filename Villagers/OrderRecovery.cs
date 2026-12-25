@@ -30,6 +30,15 @@ namespace VillageSample
             internal IInventory Pack,Supply;
             internal int[] Slots; // Where the goods of the trade lie, in its order.
             internal ItemSlot From(int good) => Supply[Slots[good]];
+            // #361. A tool goes back to where it lay. When something else lies there now, any free place will do.
+            internal void Clear(params int[] goods)
+            {
+                foreach (int good in goods)
+                {
+                    int free=From(good).Empty ? -1 : Enumerable.Range(0,Supply.Count).FirstOrDefault(n=>Supply[n].Empty && !Slots.Contains(n),-1);
+                    if (free>=0) (Slots=(int[])Slots.Clone())[good]=free;
+                }
+            }
             internal float Last;
             internal virtual string Step => OrderNote.StepOf(Stage,0,0);
         }

@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Common;
+using Vintagestory.API.Common.Entities;
+using Vintagestory.GameContent;
 
 namespace VillageSample
 {
@@ -17,7 +19,23 @@ namespace VillageSample
             askedForRoom=World.ElapsedMilliseconds;
             var places=cells.ToArray();
             foreach (var who in places.SelectMany(c=>World.GetIntersectingEntities(c,new[] {new Cuboidf(0,0,0,1,2,1)},e=>e is Resident && e!=this)).Distinct().Cast<Resident>()) who.StepAside(places);
+            foreach (var beast in places.SelectMany(c=>World.GetIntersectingEntities(c,new[] {new Cuboidf(0,0,0,1,2,1)},e=>e is EntityAgent { Alive: true } and not (EntityPlayer or Resident))).Distinct()) Shoo(beast,places);
         }
+
+        // #358. An animal does not know that something is built there. It runs from them, and is pushed to the next free place in case
+        // it does not. A trader stays where they are, and nobody pushes something of the rust world.
+        void Shoo(Entity beast,BlockPos[] places)
+        {
+            if (beast is EntityTradingHumanoid || Danger.Of(beast) && !Danger.Shy(beast)) return;
+            if (!Danger.Startle(beast,beast.Pos.X-Pos.X,beast.Pos.Z-Pos.Z)) return; // Something that stands there for good.
+            var at=beast.Pos.AsBlockPos;
+            var to=BlockFacing.HORIZONTALS.SelectMany(f=>new[] {at.AddCopy(f),at.AddCopy(f).Down()}).Where(p=>Footing(p) && !places.Contains(p))
+                .OrderBy(p=>Math.Pow(p.X+.5-beast.Pos.X,2)+Math.Pow(p.Z+.5-beast.Pos.Z,2)).FirstOrDefault();
+            if (to==null) return;
+            double x=to.X+.5-beast.Pos.X, z=to.Z+.5-beast.Pos.Z, far=Math.Max(.1,Math.Sqrt(x*x+z*z));
+            beast.Pos.Motion.Add(x/far*Push,Push/2,z/far*Push);
+        }
+        const double Push=.15;
 
         // Two blocks further, to the nearest place, and under the roof when they are under one.
         void StepAside(BlockPos[] places)

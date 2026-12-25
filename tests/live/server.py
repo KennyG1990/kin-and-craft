@@ -153,7 +153,9 @@ class Server:
     def healthy(self, but=None):
         """But: what a trial has caused itself."""
         # The game itself warns about other things. These are about the village.
-        bad = [line for line in self.text().splitlines() if "HOST|" not in line and re.search(r"\[(Error|Fatal)\]|Village .*(suspended|unavailable)|villagers? cannot|could not", line) and not (but and but in line)]
+        # Now and then two threads of the game read the shape of the same animal at once while it makes new land, and one of them fails.
+        text = re.sub(r"[^\n]*Couldn't add entity type game:[^\n]*\n[^\n]*Index was outside the bounds of the array\.\s*\n(?=[^\n]*AnimationKeyFrame\.Resolve)", "", self.text())
+        bad = [line for line in text.splitlines() if "HOST|" not in line and re.search(r"\[(Error|Fatal)\]|Village .*(suspended|unavailable)|villagers? cannot|could not", line) and not (but and but in line)]
         assert not bad, bad[:5]
 
 

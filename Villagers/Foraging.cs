@@ -113,6 +113,7 @@ namespace VillageSample
         bool FromTheLand(Register v,Resident who,string duty,Workshop home,IPlayer owner)
         {
             if (home==null || who.FreePockets(duty)==0) return false;
+            if (ByHand(who,duty,home,owner)) return true;
             Lying land=null; Resident[] people=null;
             foreach (var (place,good,lack) in Errand.Missing(who.Needs(duty),Supplies(who.Needs(duty),home,owner)))
             {
@@ -121,6 +122,14 @@ namespace VillageSample
                 if (Patch(land??=Look(v),v,who,owner,good.Code,home.Places[place],people) is { } patch)
                     return who.Gather(duty,owner,home.Places[place],patch.At,good.Code,Math.Max(lack,Math.Min(find.Trip,good.Count*Errand.Orders)));
             }
+            return false;
+        }
+        // #326. What somebody makes without a tool from what lies in the same chest, such as a firestarter from sticks and grass.
+        bool ByHand(Resident who,string duty,Workshop home,IPlayer owner)
+        {
+            foreach (var (place,good,_) in Errand.Missing(who.Needs(duty),Supplies(who.Needs(duty),home,owner)))
+                if (Handwork.Of(good.Code) is { Tool: null } work && home.Places[place] is var at && ChestAt(at,owner) is { } chest &&
+                    work.From.All(f=>Resident.Contents(chest).Where(s=>s.Code=="game:"+f.Code).Sum(s=>s.Count)>=f.Count) && who.Make(duty,owner,at,at,new(work,1))) return true;
             return false;
         }
         static bool Fits(IInventory chest,string goods) => chest?.Any(s=>s.Empty || s.Itemstack.Collectible.Code.Path==goods && s.StackSize<s.Itemstack.Collectible.MaxStackSize)==true;

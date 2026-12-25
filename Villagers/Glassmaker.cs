@@ -377,6 +377,7 @@ namespace VillageSample
                     Write("activity", "Returning firestarter and copper pickaxe");
                     if (a.Time < 1f) return false;
                     var destSupply = Storehouse(World, b.SupplyPos, owner);
+                    b.Clear(2, 3);
                     VerifyGlass(ReferenceEquals(destSupply, b.Supply) && b.From(2).Empty && b.From(3).Empty,
                         "Supply tool slots occupied");
                     RequireGlassStack(pack[2], "firestarter", 1, "Missing carried firestarter");

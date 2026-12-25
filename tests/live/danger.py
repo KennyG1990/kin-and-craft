@@ -1,12 +1,17 @@
 """Live trial: what villagers do when something dangerous comes, and what is left of one who dies (#289, #293).
 
-    python -B tests/live/danger.py <folder with SocietySim.Cli.dll> [hunt|pen|baker|smith]
+    python -B tests/live/danger.py <folder with SocietySim.Cli.dll> [hunt|pen|baker|smith|far|door|lone [blocks to the east]|past [blocks behind them]]
 
 A cook is at work when a drifter shows up beside them. They run into the closed hut that is a few steps away, and hide
 there as long as it stands outside. The founder reads it once. When it is gone they go back and finish the same meal.
 Then the hut is locked away behind a second drifter, and they run over open land. In the end one is killed: what they
 carried lies on the ground, the body stays for a while, and the founder reads it once.
 
+With "far" a bear comes again and again while somebody is far from home, and they have to get home before it is there (#356).
+With "door" something stands in front of the only door of the closest house, and nobody runs there (#380).
+With "lone" a wolf shows up close to somebody who is alone, from every side, with a hut close by (#387).
+With "past" it is at their heels.
+With "nap" a wolf sleeps beside the door of the closest house, or with "nap bear" a bear, and nobody runs past it (#387).
 With "hunt" a drifter far away from the player goes after the villager by itself, without any setting (#290).
 """
 import json
@@ -23,7 +28,7 @@ HOME, PORT = ROOT / "run/danger", 47836
 AREA = "511960,1,511960 512110,20,512110"
 PEN = (512048, 512013)
 HUT = (512040, 512008)  # Its corner. Five by five, with the door in the middle of the south wall.
-DRIFTER, WOLF = "game:drifter-normal", "game:wolf-eurasian-adult-male"
+DRIFTER, WOLF, BEAR = "game:drifter-normal", "game:wolf-eurasian-adult-male", "game:bear-brown-adult-male"
 
 
 def hunt(engine):
@@ -80,6 +85,155 @@ def hunt(engine):
             s.kill()
 
 
+def door(engine):
+    """The closest house has its door on the other side, and something stands in front of it. Nobody runs there (#380)."""
+    s = Server(engine, HOME.with_name("danger-door"), PORT + 600)
+    s.command = s.do
+    try:
+        s.start()
+        s.join(FOUNDER, (512050, 3, 512030), "admin")
+        s.do("time set 9", "time set")
+        s.do("testsite village:1", "Site ready.")
+        s.do("testsite hut:%d,%d" % HUT, "Site ready.")
+        s.host("peace")
+        cook = hire(s, "cook", (512060, 3, 512021))
+        s.host(f"move {FOUNDER} 512042,3,512040")
+        time.sleep(20)  # Until the village knows the hut.
+        now = lambda: next(p for p in s.host("people") if p["Id"] == cook)  # noqa: E731
+        sill = HUT[0] + 2, HUT[1] + 5
+        for n in range(4):
+            s.host(f"bring {cook} %d,3,%d" % (HUT[0] + n, HUT[1] - 5 - n))
+            foe = s.host(f"spawn {DRIFTER} %d,3,%d" % sill)
+            s.host("still " + foe)
+            began, off, seen = time.monotonic(), [], set()
+            while time.monotonic() - began < 25:
+                p, f = now(), s.host("there " + foe)
+                off.append(round(math.dist((p["X"], p["Z"]), (f["X"], f["Z"])), 1))
+                seen.add((p["Now"]["activity"] or "").split(" a surface")[0])
+                time.sleep(.3)
+            print(f"  From {off[0]} blocks away, never closer than {min(off)}, {off[-1]} in the end. {sorted(seen)}", flush=True)
+            assert any("from" in a or "Looking out" in a for a in seen), f"They did not mind it: {seen}"  # At 13 blocks that is enough.
+            assert min(off) > 5, f"They ran to the door where it stands: {off}"
+            s.host("gone " + foe)
+            time.sleep(4)
+        print("PASS nobody runs to a door with something in front of it", flush=True)
+        # Far enough from it, with that door as the only one, they do not start for it again and again. They calm down and go on.
+        does = lambda: now()["Now"]["activity"] or ""  # noqa: E731
+        s.host(f"bring {cook} %d,3,%d" % (HUT[0] + 2, HUT[1] - 4))
+        foe = s.host(f"spawn {DRIFTER} %d,3,%d" % sill)
+        s.host("still " + foe)
+        wait(lambda: "from" in does(), 15, "them to be afraid", .2)
+
+        def stands():
+            before = now()
+            time.sleep(1.5)
+            return all(abs(now()[axis] - before[axis]) < .1 for axis in "XZ") and "Looking out" in does()
+        wait(stands, 60, "them to stand still", .2)
+        s.host(f"bring {cook} %d,3,%d" % (HUT[0] + 2, HUT[1] - 10))
+        began, off, starts, last = time.monotonic(), [], 0, ""
+        while "from" in (what := does()) or "Looking out" in what or time.monotonic() - began < 3:
+            f = s.host("there " + foe)
+            off.append(math.dist(((p := now())["X"], p["Z"]), (f["X"], f["Z"])))
+            starts, last = starts + (what != last and what.startswith("Running")), what
+            assert time.monotonic() - began < 140, f"After 140 s they are still afraid, {off[-1]:.0f} blocks away. They started {starts} times."
+            time.sleep(.2)
+        assert 12 <= min(off) and max(off) < 20, [round(o) for o in off]  # Farther away nothing keeps them from being calm.
+        print(f"PASS somebody alone goes on after {time.monotonic() - began:.0f} s, {off[-1]:.0f} blocks from it", flush=True)
+        s.host("gone " + foe)
+        time.sleep(4)
+        # With nothing at the door they do go in there.
+        s.host(f"bring {cook} %d,3,%d" % (HUT[0] + 2, HUT[1] - 5))
+        foe = s.host(f"spawn {DRIFTER} %d,3,%d" % (HUT[0] + 2, HUT[1] - 14))
+        s.host("still " + foe)
+        wait(lambda: HUT[0] + 1 <= (p := now())["X"] <= HUT[0] + 4 and HUT[1] + 1 <= p["Z"] <= HUT[1] + 4, 25, "them to get into the hut", .3)
+        print("PASS around the house and in through the door, when nothing is there", flush=True)
+        s.healthy()
+        s.stop()
+    finally:
+        if s.process and s.process.poll() is None:
+            s.kill()
+
+
+def far(engine):
+    s = Server(engine, HOME.with_name("danger-far"), PORT + 500)
+    s.command = s.do
+    try:
+        s.start()
+        s.join(FOUNDER, (512050, 3, 512030), "admin")
+        s.host(f"mode {FOUNDER} Survival")
+        s.host("rain 0")  # Cooks, bakers and smiths wait for dry weather.
+        s.do("time set 9", "time set")
+        s.do("time calendarspeedmul 0.1", "0.1")
+        s.do("testsite village:1", "Site ready.")
+        s.do("testsite hut:%d,%d" % HUT, "Site ready.")
+        s.host("peace")
+        s.host("rain 0")
+        cook = hire(s, "cook", (512060, 3, 512021))
+        s.host(f"move {FOUNDER} 512070,3,511995")
+        me = lambda: s.host("there " + cook)
+        came = []
+        for n in range(8):
+            side = 1 if n % 2 else -1
+            # Nobody turns round in a doorway, so nobody is taken out of one.
+            wait(lambda: "door" not in (next(p for p in s.host("people") if p["Id"] == cook)["Now"]["activity"] or ""), 60, "them to be through the door")
+            s.host(f"bring {cook} 512092,3,512026")
+            # It strolls up to them, and hunts by itself from where it sees them. A creature that is moved from outside forgets to
+            # hunt, so a new one stands there after each step. Until they run they stay at their work.
+            x, z, post = 512092 + 8, 512026 + side * 30, (512092.5, 512026.5)
+            foe = s.host(f"spawn {BEAR} {x},3,{z}")
+            began, close, before, hunts, ran = time.monotonic(), 99, me()["Health"], False, None
+            while time.monotonic() - began < 90 and (f := s.host("there " + foe)):
+                p = next((p for p in s.host("people") if p["Id"] == cook), None)
+                if not p:
+                    break  # Dead.
+                off = math.dist((p["X"], p["Z"]), (f["X"], f["Z"]))
+                close = min(close, off)
+                if ran is None and (p["Now"]["activity"] or "").startswith("Running from"):
+                    ran = off
+                if not me()["Alive"] or HUT[0] < p["X"] < HUT[0] + 5 and HUT[1] < p["Z"] < HUT[1] + 5:
+                    break
+                if ran is None and math.dist((p["X"], p["Z"]), post) > 2:
+                    s.host(f"bring {cook} 512092,3,512026")
+                hunts = hunts or off < 15.5
+                if not hunts:
+                    x, z = x + (p["X"] - x) / off * 1.5, z + (p["Z"] - z) / off * 1.5
+                    s.host("gone " + foe)
+                    foe = s.host(f"spawn {BEAR} {int(x)},3,{int(z)}")
+                time.sleep(.4)
+            p = me()
+            came.append((round(time.monotonic() - began), round(ran or 0), round(close), before - p["Health"], p["Alive"]))
+            print("  After %d s. They ran when it was %d blocks away, it never came closer than %d, %.0f health lost, alive: %s" % came[-1], flush=True)
+            s.host("gone " + foe)
+            if not p["Alive"]:
+                break
+            time.sleep(8)
+        assert len(came) == 8 and sum(lost > 0 for *_, lost, _ in came) <= 1, came
+        print("PASS a bear came eight times while somebody was far from home, and they got away", flush=True)
+
+        # One that sleeps in the open is not penned in. Nobody goes near it.
+        s.do("villagepact keep 1", "The village keeps")
+        s.host(f"bring {cook} 512060,3,512021")
+        spot = (512068, 512021)
+        foe = s.host(f"spawn {BEAR} %d,3,%d" % spot)
+        began, near = time.monotonic(), []
+        while (at := time.monotonic() - began) < 200:
+            s.host(f"bring {foe} %d,3,%d" % spot)
+            p = me()
+            if at > 60:
+                near.append(math.dist((p["X"], p["Z"]), spot))
+            assert p["Alive"], at
+            time.sleep(.5)
+        print(f"  A bear slept for 200 s at the place where they work. Nobody came closer than {min(near):.0f} blocks", flush=True)
+        assert min(near) > 9, sorted(near)[:5]
+        print("PASS nobody goes near a bear that sleeps in the open", flush=True)
+        s.host("gone " + foe)
+        s.healthy()
+        s.stop()
+    finally:
+        if s.process and s.process.poll() is None:
+            s.kill()
+
+
 def pen(engine):
     s = Server(engine, HOME.with_name("danger-pen"), PORT + 100)
     s.command = s.do
@@ -110,18 +264,22 @@ def pen(engine):
         within = lambda p, hut: hut[0] < p["X"] < hut[0] + 5 and hut[1] < p["Z"] < hut[1] + 5
         wait(lambda: not any(within(p, PEN) for p in now().values()), 60, "the shed to be empty")
         foe = s.host(f"spawn {DRIFTER} %d,3,%d" % (PEN[0] + 2, PEN[1] + 2))
-        began, seen, last = time.monotonic(), [], {}
+        began, seen, last, starts = time.monotonic(), [], {}, []
         while (at := time.monotonic() - began) < 130:
             for name, p in now().items():
+                off = math.dist((p["X"], p["Z"]), (PEN[0] + 2.5, PEN[1] + 2.5))
+                if afraid(p) and not last.get(name, ("", False, 0))[1]:
+                    starts.append((at, name, min(off, last.get(name, ("", False, off))[2])))  # Between two looks they walk some blocks.
                 seen.append((at, name, afraid(p), p["Now"]["job"], within(p, PEN)))
-                if last.get(name) != p["Now"]["activity"]:
-                    last[name] = p["Now"]["activity"]
-                    print("  %5.1f s %s: %s, %.0f, %.0f" % (at, name, last[name], p["X"], p["Z"]), flush=True)
+                if last.get(name, (None,))[0] != p["Now"]["activity"]:
+                    print("  %5.1f s %s: %s, %.0f, %.0f" % (at, name, p["Now"]["activity"], p["X"], p["Z"]), flush=True)
+                last[name] = p["Now"]["activity"], afraid(p), off
             assert within(s.host("there " + foe), PEN)
             time.sleep(1)
         fled = {n for at, n, a, *_ in seen if a}
         assert fled and not any(p for *_, p in seen), (fled, seen)
-        assert not any(a for at, n, a, *_ in seen if at > 100), [x for x in seen if x[0] > 100]
+        # After a minute they only step back from whatever is less than four blocks away. Something that is free drives them off from 12.
+        assert not any(off > 7 for at, _, off in starts if at > 75), starts
         back = {n for at, n, a, job, _ in seen if at > 100 and job not in ("", "done", "blocked", None)}
         assert back, seen[-9:]
         print(f"PASS a drifter shut in between them: {', '.join(sorted(fled))} ran, nobody ran into the shed where it is, and after a minute {', '.join(sorted(back))} went on with their work", flush=True)
@@ -182,7 +340,8 @@ def away(engine, trade):
             if doing("^(Hiding|Looking out)"):
                 return True
             p = now()
-            s.host(f"bring {foe} %d,3,%d" % (p["X"] + 7, p["Z"]))
+            if not doing("^Running"):  # Nor is it put in front of somebody who runs already.
+                s.host(f"bring {foe} %d,3,%d" % (p["X"] + 7, p["Z"]))
         wait(hides, 60, "them to hide", 3)
         began = time.monotonic()
         while time.monotonic() - began < waits:  # A new one every now and then. One that stays where it is is penned in.
@@ -202,10 +361,12 @@ def away(engine, trade):
         else:  # The nuggets are copper bits now, and the next piece is made of those.
             assert s.host("chests 512072,3,512027 512072,3,512027").get(left) == 20, "The copper bits are not where the nuggets were."
             s.host("fill 512072,3,512027 firewood:4 charcoal:20")
-        wait(lambda: doing(begun), 1600, "the next order to get as far")  # An empty firepit burns on for up to eight minutes, and cools for some more.
-        def delivered():
+        def awake():
             if doing("^(Walking to bed|Sleeping)"):  # It has become evening meanwhile.
                 s.do("time set 7")
+        wait(lambda: awake() or doing(begun), 1600, "the next order to get as far")  # An empty firepit burns on for up to eight minutes, and cools for some more.
+        def delivered():
+            awake()
             return now()["Now"]["result"] == "deposit completed"
         wait(delivered, 300, "the next order to be done", 3)
         print(f"PASS {goods[left]} {left} in the chests, and the next order went well: {now()['Now']}", flush=True)
@@ -216,17 +377,195 @@ def away(engine, trade):
             s.kill()
 
 
-def main(engine, what=""):
+def lone(engine, away="", run="0"):
+    """Somebody alone, a hut close by with one door, and a wolf that shows up from every side. How often do they get in (#387)?"""
+    s = Server(engine, HOME.with_name("danger-lone" + away + run.strip("0")), PORT + 700 + int(away or 0) + int(run))
+    far, rounds = (int(away),) if int(away or 0) else (9, 16), 8 if int(away or 0) else 16
+    s.command = s.do
+    try:
+        s.start()
+        s.join(FOUNDER, (512050, 3, 512030), "admin")
+        s.do("time set 9", "time set")
+        s.do("testsite village:1", "Site ready.")
+        s.do("testsite hut:%d,%d" % HUT, "Site ready.")
+        s.host("peace")
+        cook = hire(s, "cook", (512060, 3, 512021))
+        s.host(f"mode {FOUNDER} Spectator")
+        s.host(f"move {FOUNDER} 512050,40,512060")
+        time.sleep(20)  # Until the village knows the hut.
+        now = lambda: next((p for p in s.host("people") if p["Id"] == cook), None)  # noqa: E731
+        within = lambda p: HUT[0] < p["X"] < HUT[0] + 5 and HUT[1] < p["Z"] < HUT[1] + 5  # noqa: E731
+        door = HUT[0] + 2.5, HUT[1] + 5.5
+        safe, rows, hunts = 0, [], 0
+        for n in range(rounds):
+            east, turn = far[n // 8], (n % 8 + .5) * math.pi / 4
+            start = HUT[0] + 2 + east, HUT[1] + 8 + east // 2
+            s.host("heal")
+            s.host(f"bring {cook} %d,3,%d" % start)
+            wait(lambda: (p := now()) and math.dist((p["X"], p["Z"]), start) < 4, 10, "them to stand there", .1)
+            foe = s.host(f"spawn {WOLF} %d,3,%d" % (start[0] + round(7 * math.cos(turn)), start[1] + round(7 * math.sin(turn))))
+            began, end, least, bites, where = time.monotonic(), "still out there", 99, 0, []
+            nearest = 99
+            while time.monotonic() - began < 25:
+                p, body, it = now(), s.host("there " + cook), s.host("there " + foe)
+                assert p and body, "They died, so nobody is left to try it with."
+                if body["Health"] < 19:  # Healed at once, so that one of them can do every round. The third bite would kill.
+                    bites += round((20 - body["Health"]) / 8)
+                    where.append(round(math.dist((p["X"], p["Z"]), door)))
+                    s.host("heal")
+                if it and end != "inside":
+                    nearest = min(nearest, math.dist((body["X"], body["Z"]), (it["X"], it["Z"])))
+                least = min(least, math.dist((p["X"], p["Z"]), door))
+                if within(p) and end != "inside":
+                    end, began = "inside", time.monotonic() - 21  # Whether it comes in too.
+                time.sleep(.1)
+            s.host("gone " + foe)
+            safe += end == "inside"
+            hunts += nearest < 2  # Often it gives up at once.
+            rows.append((end, bites))
+            print(f"  {n + 1}: a wolf from {n % 8 * 45 + 22} degrees, the door {math.dist(start, door):.0f} blocks away: {end}, {bites} bites, never closer to the door than {least:.0f}, bitten that far from it: {where}", flush=True)
+            wait(lambda: not re.match("Running|Hiding|Looking|Nowhere|Shouting", now()["Now"]["activity"] or ""), 60, "them to calm down", .5)
+        dead = sum(b > 2 for _, b in rows)
+        print(f"{safe} of {rounds} got inside, {sum(b for _, b in rows)} bites, and {dead} would be dead. The wolf was right behind them {hunts} times", flush=True)
+        # With the wolf between them and the hut they run the other way.
+        assert dead <= rounds // 8 and safe >= rounds * .6, rows
+        print(f"PASS somebody alone gets into the hut {safe} times out of {rounds}, and {dead} would be dead", flush=True)
+        s.healthy()
+        s.stop()
+    finally:
+        if s.process and s.process.poll() is None:
+            s.kill()
+
+
+def past(engine, gap="7", rounds=16):
+    """Somebody runs for the only door with a wolf at their heels, and it is faster. How often does it bite before they are inside (#387)?"""
+    s = Server(engine, HOME.with_name("danger-past" + gap), PORT + 800 + int(gap))
+    s.command = s.do
+    try:
+        s.start()
+        s.join(FOUNDER, (512050, 3, 512030), "admin")
+        s.do("time set 9", "time set")
+        s.do("testsite village:1", "Site ready.")
+        s.do("testsite hut:%d,%d" % HUT, "Site ready.")
+        s.host("peace")
+        cook = hire(s, "cook", (512060, 3, 512021))
+        s.host(f"mode {FOUNDER} Spectator")
+        s.host(f"move {FOUNDER} 512050,40,512060")
+        time.sleep(20)  # Until the village knows the hut.
+        door = HUT[0] + 2.5, HUT[1] + 5.5
+        within = lambda p: HUT[0] < p["X"] < HUT[0] + 5 and HUT[1] < p["Z"] < HUT[1] + 5  # noqa: E731
+        now = lambda: next(p for p in s.host("people") if p["Id"] == cook)  # noqa: E731
+        rows = []
+        for n in range(rounds):
+            side, off = ((-1, .1), (1, .1), (-.7, .7), (.7, .7))[n % 4], round(1.7 * int(gap)) + n // 4 % 4  # Here it gets to them right at the door.
+            start = [math.floor(door[k] + 1 - k + (k and 1) + off * side[k]) for k in (0, 1)]
+            behind = [math.floor(start[k] + .5 + int(gap) * side[k]) for k in (0, 1)]
+            s.host("heal")
+            s.host(f"bring {cook} %d,3,%d" % tuple(start))
+            wait(lambda: math.dist((now()["X"], now()["Z"]), start) < 4, 10, "them to stand there", .1)
+            foe = s.host(f"spawn {WOLF} %d,3,%d" % tuple(behind))
+            began, bites, turned, least, inside = time.monotonic(), 0, 0, 99, False
+            while time.monotonic() - began < 20 and not inside:
+                p, body = now(), s.host("there " + cook)
+                s.host("there " + foe)  # For whoever reads the log.
+                if body["Health"] < 19:  # Healed at once, so that one of them can do every round. The third bite would kill.
+                    bites += round((20 - body["Health"]) / 8)
+                    s.host("heal")
+                far = math.dist((p["X"], p["Z"]), door)
+                least, inside = min(least, far), within(p)
+                turned = max(turned, far - least)
+                time.sleep(.05)
+            took = time.monotonic() - began
+            s.host("gone " + foe)
+            rows.append((inside, bites, turned > 5))
+            print(f"  {n + 1}: {off} blocks from the door: {'inside' if inside else 'still out there'} after {took:.0f} s, {bites} bites, closest {least:.0f}, turned away for {turned:.0f} blocks", flush=True)
+            wait(lambda: not re.match("Running|Hiding|Looking|Nowhere|Shouting", now()["Now"]["activity"] or ""), 90, "them to calm down", .5)
+        dead = sum(bites > 2 or not inside for inside, bites, _ in rows)
+        print(f"{dead} of {rounds} would be dead or still out there, {sum(t for *_, t in rows)} turned away, {sum(b for _, b, _ in rows)} bites", flush=True)
+        assert sum(b for _, b, _ in rows), "It never bit anybody, so this shows nothing."
+        assert dead <= rounds // 8 and not any(t for *_, t in rows), rows
+        print("PASS with a wolf at their heels they go on to the door", flush=True)
+        s.healthy()
+        s.stop()
+    finally:
+        if s.process and s.process.poll() is None:
+            s.kill()
+
+
+def nap(engine, kind="wolf", rounds=8):
+    """A wolf or a bear sleeps beside the only door, and somebody stands a few steps from it (#387)."""
+    s = Server(engine, HOME.with_name("danger-nap" + kind), PORT + 850 + (kind == "bear"))
+    s.command = s.do
+    try:
+        s.start()
+        s.join(FOUNDER, (512050, 3, 512030), "admin")
+        s.do("time set 11", "time set")  # Both sleep in the middle of the day.
+        s.do("testsite village:1", "Site ready.")
+        s.do("testsite hut:%d,%d" % HUT, "Site ready.")
+        s.host("peace")
+        cook = hire(s, "cook", (512060, 3, 512021))
+        s.host(f"mode {FOUNDER} Spectator")
+        s.host(f"move {FOUNDER} 512050,40,512060")
+        time.sleep(20)  # Until the village knows the hut.
+        now = lambda: next(p for p in s.host("people") if p["Id"] == cook)  # noqa: E731
+        rows = []
+        for n in range(rounds):
+            side = 1 if n % 2 else -1
+            # Less than eight steps from the room, so that whatever is after them would make them run for it. But not so close that they
+            # are at the door before it, because then they go in (#380).
+            start, there = (HUT[0] + 2 + 3 * side, HUT[1] + 8 + n // 2 % 2), (HUT[0] + 2 - 2 * side, HUT[1] + 6)
+            s.host("heal")
+            s.host(f"bring {cook} %d,3,%d" % start)
+            wait(lambda: math.dist((now()["X"], now()["Z"]), start) < 3, 10, "them to stand there", .1)
+            foe = s.host(f"spawn {BEAR if kind == 'bear' else WOLF} %d,3,%d asleep" % there)
+            began, nearer, woke, bites, ran, first, inside = time.monotonic(), 0, False, 0, False, None, False
+            while time.monotonic() - began < 12:
+                p, body, it = now(), s.host("there " + cook), s.host("there " + foe)
+                off = math.dist((p["X"], p["Z"]), (it["X"], it["Z"]))
+                first = off if first is None else first
+                woke = woke or not s.host("asleep " + foe)
+                if not woke:
+                    nearer = max(nearer, first - off)
+                inside = inside or HUT[0] < p["X"] < HUT[0] + 5 and HUT[1] < p["Z"] < HUT[1] + 5
+                ran = ran or (p["Now"]["activity"] or "").startswith("Running from")
+                if body["Health"] < 19:
+                    bites += 1
+                    s.host("heal")
+                time.sleep(.1)
+            s.host("gone " + foe)
+            rows.append((ran, nearer > 2 or inside, woke, bites))
+            print(f"  {n + 1}: {first:.0f} blocks from it, {'ran' if ran else 'did not run'}, came {nearer:.1f} blocks nearer, {'went inside, ' if inside else ''}{'it woke' if woke else 'it slept on'}, {bites} bites", flush=True)
+            wait(lambda: not re.match("Running|Hiding|Looking|Nowhere|Shouting", now()["Now"]["activity"] or ""), 90, "them to calm down", .5)
+        print(f"{sum(near for _, near, *_ in rows)} of {rounds} went to it, it woke {sum(woke for *_, woke, _ in rows)} times", flush=True)
+        assert sum(ran for ran, *_ in rows) >= rounds * .75, "They were not afraid of it, so this shows nothing."
+        if kind == "bear":  # It gets up for anybody that close. So it only counts whether they get away from it, inside or outside.
+            assert sum(woke for *_, woke, _ in rows) > rounds // 2 and all(bites < 2 for *_, bites in rows), rows
+            print(f"PASS a bear beside the door gets up in {sum(woke for *_, woke, _ in rows)} of {rounds} rounds, and bites {sum(bites for *_, bites in rows)} times", flush=True)
+            s.healthy()
+            s.stop()
+            return
+        assert sum(woke for *_, woke, _ in rows) <= rounds // 4, "It did not sleep, so this shows nothing."
+        assert not any(near for _, near, *_ in rows), rows
+        print(f"PASS nobody runs past a sleeping {kind} into the closest house", flush=True)
+        s.healthy()
+        s.stop()
+    finally:
+        if s.process and s.process.poll() is None:
+            s.kill()
+
+
+def main(engine, what="", *more):
     if what in ("baker", "smith"):
         return away(engine, what)
     if what:
-        return dict(hunt=hunt, pen=pen)[what](engine)
+        return dict(hunt=hunt, pen=pen, far=far, door=door, lone=lone, past=past, nap=nap)[what](engine, *more)
     s, report = Server(engine, HOME, PORT), {"steps": []}
     s.command = s.do
     try:
         s.start()
         s.join(FOUNDER, (512050, 3, 512030), "admin")
         s.host(f"mode {FOUNDER} Survival")
+        s.host("rain 0")  # Cooks, bakers and smiths wait for dry weather.
         s.do("time set 9", "time set")
         s.do("testsite village:1", "Site ready.")
         s.do("testsite hut:%d,%d" % HUT, "Site ready.")

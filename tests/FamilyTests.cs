@@ -31,6 +31,49 @@ static class FamilyTests
         }
     }
 
+    // #315. Couples and their children sleep in one house, whatever the beds are like.
+    static void OneHouse(Action<bool, string> check)
+    {
+        Households Family_(params (string She, string He, string[] Kids)[] all) => new(all.Select((c, n) => new Couple(c.She, c.He, n)).ToArray(),
+            all.SelectMany(c => c.Kids.Select(k => new Kid(k, k, true, c.She, c.He, 0, 1))).ToArray());
+        Sleeper[] Beds(string text) => text.Split(' ').Select(s => s.Split(':')).Select(s => new Sleeper(s[0], int.Parse(s[1]), s[0].StartsWith("kid"))).ToArray();
+        var none = new Dictionary<int, int>(); var no = Array.Empty<string>();
+        var two = Family_(("ann", "bob", no));
+        check(VillageSample.OneHouse.Next(Beds("ann:1 bob:1 cid:2"), new Dictionary<int, int> { [2] = 3 }, two) == null, "a couple in one house stays there");
+        check(VillageSample.OneHouse.Next(Beds("ann:1 bob:2 cid:1"), new Dictionary<int, int> { [2] = 1 }, two) == new Move("ann", 2), "a free bed comes before a swap");
+        check(VillageSample.OneHouse.Next(Beds("ann:1 bob:2 cid:1"), none, two) == new Move("bob", 1, "cid"), "without a free bed somebody who is alone swaps with one of them");
+        check(VillageSample.OneHouse.Next(Beds("ann:1 bob:0 cid:1"), none, two) == null, "whoever has no roof yet moves in like everybody else");
+        var full = Family_(("ann", "bob", no), ("eve", "dan", no), ("fay", "gus", no));
+        check(VillageSample.OneHouse.Next(Beds("ann:1 bob:2 eve:1 dan:1 fay:2 gus:2"), none, full) == null && VillageSample.OneHouse.Apart(Beds("ann:1 bob:2 eve:1 dan:1 fay:2 gus:2"), full)?.Mother == "ann",
+            "nobody parts other couples for that, and then this one needs another bed");
+        // Any village, until nobody moves any more.
+        var random = new Random(315); int moves = 0, apart = 0, kidsApart = 0;
+        for (int round = 0; round < 400; round++)
+        {
+            int houses = random.Next(2, 5), pairs = random.Next(1, 5), alone = random.Next(0, 5);
+            var families = Family_(Enumerable.Range(0, pairs).Select(n => ($"she{n}", $"he{n}", Enumerable.Range(0, random.Next(0, 3)).Select(k => $"kid{n}{k}").ToArray())).ToArray());
+            var people = families.Couples.SelectMany(c => new[] { c.Mother, c.Father }).Concat(families.Kids.Select(k => k.Id)).Concat(Enumerable.Range(0, alone).Select(n => $"one{n}"))
+                .Select(id => new Sleeper(id, random.Next(1, houses + 1), id.StartsWith("kid"))).ToList();
+            var free = Enumerable.Range(1, houses).ToDictionary(h => h, _ => random.Next(0, 3));
+            int beds = free.Values.Sum() + people.Count, steps = 0;
+            while (VillageSample.OneHouse.Next(people, free, families) is { } move)
+            {
+                if (++steps > 60) break;
+                var who = people.Single(p => p.Id == move.Who);
+                people.Remove(who); people.Add(who with { House = move.House });
+                if (move.Swap == null) { free[move.House]--; free[who.House]++; }
+                else { var other = people.Single(p => p.Id == move.Swap); if (other.House != move.House) steps = 99; people.Remove(other); people.Add(other with { House = who.House }); }
+                if (free.Values.Any(n => n < 0) || free.Values.Sum() + people.Count != beds) steps = 99;
+            }
+            if (steps > 60) { check(false, $"round {round} never ends, or a bed has two people"); return; }
+            moves += steps;
+            int House(string id) => people.Single(p => p.Id == id).House;
+            if (VillageSample.OneHouse.Apart(people, families) != null) apart++;
+            else if (families.Kids.Any(k => House(k.Id) != House(k.Mother))) kidsApart++;
+        }
+        check(moves > 500 && apart < 100, $"in 400 villages people moved {moves} times until nobody wanted to any more. In {apart} of them a couple still needs another bed, and in {kidsApart} a child does");
+    }
+
     internal static void Run(Action<bool, string> check)
     {
         const double day = 24;
@@ -62,6 +105,7 @@ static class FamilyTests
         check(!Family.Wants(two with { Children = 1, Last = 100 * day }, 113 * day, day, 27) && Family.Wants(two with { Children = 1, Last = 100 * day }, 114 * day, day, 27), "the next one only when the first one is no small child any more");
         check(!Family.Wants(two with { Children = 4, Last = 0 }, 1000 * day, day, 27), "and not more than they wish for");
 
+        OneHouse(check);
         check(string.Join("", new double[] { 0, 6.7, 6.8, 13.4, 13.6, 26.9, 27, 500 }.Select(d => Family.Age(d, 27))) == "00112233", "a baby, a small child, an older one and a grown-up, each in its time");
 
         Sheet mother = Sheet.Draw(Id(1), "potter"), father = Sheet.Draw(Id(2), "smith");

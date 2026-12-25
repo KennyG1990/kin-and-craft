@@ -19,7 +19,10 @@ namespace VillageTestHost
         ICoreServerAPI api;
         readonly Dictionary<string, Guest> guests = new();
         readonly List<long> steps = new();
-        long pace;
+        long pace, trace, lean;
+        int leans;
+        object leaned;
+        readonly Dictionary<string, List<double[]>> tracks = new();
 
         public override void StartServerSide(ICoreServerAPI server)
         {
@@ -86,6 +89,29 @@ namespace VillageTestHost
                     var place = At(words[2]);
                     api.World.GetEntityById(long.Parse(words[1])).TeleportToDouble(place.X + .5, place.Y, place.Z + .5, () => tell("there"));
                     return;
+                case "lean": // From now on builders lean over once to every part that goes right beside them, as after a walk that ended at the edge. How often so far.
+                    if (lean == 0) lean = api.Event.RegisterGameTickListener(_ =>
+                    {
+                        foreach (var e in api.World.LoadedEntities.Values.Where(e => e.Alive && e.WatchedAttributes.HasAttribute("village:identity")))
+                        {
+                            if (Of(Of(e, "builderBatch"), "Move") is not { } step || Of(step, "What") is not { } piece || Of(e, "path") != null || step.Equals(leaned) || Of(step, "Away") is true || Of(piece, "Clears") is true) continue;
+                            int[] Cell(object c) => new[] { "X", "Y", "Z" }.Select(axis => (int)Of(c, axis)).ToArray();
+                            var from = Cell(Of(step, "From"));
+                            if (!from.SequenceEqual(new[] { (int)Math.Floor(e.Pos.X), (int)Math.Floor(e.Pos.Y), (int)Math.Floor(e.Pos.Z) })) continue;
+                            foreach (var goes in ((System.Collections.IEnumerable)piece.GetType().GetMethod("Takes", All).Invoke(piece, null)).Cast<object>().Select(Cell))
+                            {
+                                int[] aside = { goes[0] - from[0], goes[2] - from[2] };
+                                var brink = new Vec3d(from[0] + .5 + .45 * aside[0], e.Pos.Y, from[2] + .5 + .45 * aside[1]);
+                                if (aside.All(n => n == 0) || aside.Any(n => n is < -1 or > 1) || goes[1] - from[1] is < 0 or > 1 ||
+                                    api.World.CollisionTester.IsColliding(api.World.BlockAccessor, e.CollisionBox, brink, false)) continue;
+                                (e.Pos.X, e.Pos.Z, leaned) = (brink.X, brink.Z, step);
+                                leans++;
+                                break;
+                            }
+                        }
+                    }, 100);
+                    tell(leans);
+                    return;
                 case "put": // name code x,y,z. They put a block down as with a click on the ground below.
                     var put = api.World.GetBlock(new AssetLocation(words[2]));
                     string refused = "";
@@ -125,10 +151,15 @@ namespace VillageTestHost
                 case "heard": // name
                     tell(guests[words[1]].Heard.ToArray());
                     return;
-                case "spawn": // code x,y,z
+                case "spawn": // code x,y,z [asleep]. With that it sleeps from the first moment on.
                     var who = api.World.ClassRegistry.CreateEntity(api.World.GetEntityType(new AssetLocation(words[1])));
                     who.Pos.SetPos(At(words[2]).ToVec3d().Add(.5, .1, .5));
                     api.World.SpawnEntity(who);
+                    if (words.Length > 3)
+                    {
+                        var wits = who.GetBehavior<Vintagestory.GameContent.EntityBehaviorTaskAI>().TaskManager;
+                        wits.ExecuteTask(wits.AllTasks.First(h => Of(h, "animMeta") is AnimationMetaData { Code: "sleep" }), 0);
+                    }
                     tell(who.EntityId.ToString());
                     return;
                 case "litter": // x,y,z. Some sticks lie there.
@@ -141,6 +172,28 @@ namespace VillageTestHost
                     var leaf = tree?.Where(p => map.GetBlock(p).BlockMaterial == EnumBlockMaterial.Leaves && map.GetBlock(p.UpCopy()).Id == 0).MaxBy(p => p.Y);
                     if (leaf != null) map.SetBlock(map.GetBlock(leaf).Id, leaf.UpCopy());
                     tell(leaf == null ? null : new { Blocks = tree.Length, At = $"{leaf.X},{leaf.Y + 1},{leaf.Z}" });
+                    return;
+                case "foothold": // [x,z]. Where a builder at work within 60 blocks of it puts down the next block to stand on, as x,y,z, or why there is none.
+                    object Of(object of, string name)
+                    {
+                        // A type does not show the private ones of the type that it comes from.
+                        for (var type = of?.GetType(); type != null; type = type.BaseType)
+                            if ((type.GetField(name, All)?.GetValue(of) ?? type.GetProperty(name, All)?.GetValue(of)) is { } found) return found;
+                        return null;
+                    }
+                    var mason = api.World.LoadedEntities.Values.FirstOrDefault(e => Of(Of(e, "builderBatch"), "Exit") != null && (words.Length < 2 ||
+                        Math.Abs(e.Pos.X - double.Parse(words[1].Split(',')[0])) < 60 && Math.Abs(e.Pos.Z - double.Parse(words[1].Split(',')[1])) < 60));
+                    if (mason == null) { tell("nobody builds"); return; }
+                    var kin = mason.GetType(); while (kin.Name != "Resident") kin = kin.BaseType;
+                    object Call(string name, object on, params object[] args) => (on as Type ?? on.GetType()).GetMethods(All).First(m => m.Name == name && m.GetParameters().Length == args.Length)
+                        .Invoke(on is Type ? null : on, args);
+                    var site = (System.Runtime.CompilerServices.ITuple)Call("House", Of(mason, "OurVillage"), Of(Of(mason, "builderBatch"), "House"));
+                    if (site[0] == null) { tell("no house"); return; }
+                    var left = Call("Missing", kin, api.World, site[0], site[1]);
+                    var due = ((Array)Call("Due", kin.Assembly.GetType("VillageSample.Footholds"), Of(site[0], "Order"), site[1], left)).Cast<object>();
+                    var firm = ((Array)Call("Steps", kin, api.World, site[0], site[1])).Cast<object>().ToHashSet();
+                    var foot = due.FirstOrDefault(c => !firm.Contains(c));
+                    tell(foot == null ? $"{((Array)left).Length} parts are missing, and {firm.Count} blocks to stand on are there, of {(Of(site[0], "Order") as int[])?.Count(o => o < 0)} at any time" : $"{Of(foot, "X")},{Of(foot, "Y")},{Of(foot, "Z")}");
                     return;
                 case "identity": // entity. Who they are.
                     tell(api.World.GetEntityById(long.Parse(words[1]))?.WatchedAttributes["village:identity"]?.GetValue()?.ToString() ?? "");
@@ -160,18 +213,39 @@ namespace VillageTestHost
                     tell(api.World.GetEntityById(long.Parse(words[1])).ReceiveDamage(new DamageSource { Source = by == null ? EnumDamageSource.Unknown : EnumDamageSource.Entity, SourceEntity = by, Type = EnumDamageType.BluntAttack },
                         float.Parse(words[2], System.Globalization.CultureInfo.InvariantCulture)));
                     return;
+                case "heal": // Everybody in the villages is well again.
+                    foreach (var e in api.World.LoadedEntities.Values.Where(e => e.Alive && e.WatchedAttributes.HasAttribute("village:identity")))
+                        if (e.GetBehavior<Vintagestory.GameContent.EntityBehaviorHealth>() is { } well) well.Health = well.MaxHealth;
+                    tell("well");
+                    return;
                 case "there": // entity. Whether it is in the world, and where.
                     tell(api.World.GetEntityById(long.Parse(words[1])) is { } thing ? new { thing.Alive, thing.Pos.X, thing.Pos.Y, thing.Pos.Z, Health = thing.WatchedAttributes.GetTreeAttribute("health")?.GetFloat("currenthealth"), Pack = Pack(thing) } : null);
+                    return;
+                case "still": // entity. It stays where it is until something scares it, and nobody pushes it aside, like one that stands in a corner.
+                    var mind = api.World.GetEntityById(long.Parse(words[1])).GetBehavior<Vintagestory.GameContent.EntityBehaviorTaskAI>().TaskManager;
+                    typeof(Vintagestory.GameContent.EntityBehaviorRepulseAgents).GetField("movable", All).SetValue(api.World.GetEntityById(long.Parse(words[1])).BHRepulseAgents, false);
+                    mind.StopTasks();
+                    foreach (var habit in mind.AllTasks.Where(h => h is not (Vintagestory.GameContent.AiTaskFleeEntity or Vintagestory.GameContent.AiTaskFleeEntityR)).ToArray()) mind.RemoveTask(habit);
+                    tell(mind.AllTasks.Count);
+                    return;
+                case "asleep": // entity. Whether it sleeps.
+                    tell(api.World.GetEntityById(long.Parse(words[1]))?.AnimManager.IsAnimationActive("sleep") == true);
                     return;
                 case "gone": // entity. It leaves the world.
                     api.World.GetEntityById(long.Parse(words[1]))?.Die(EnumDespawnReason.Removed);
                     tell("gone");
                     return;
-                case "calm": // x,z how far. Nothing that people run from is there. Danger has trials of its own.
-                    var hunters = api.World.LoadedEntities.Values.Where(e => e.Alive && System.Text.RegularExpressions.Regex.IsMatch(e.Code.Path, "^(wolf|bear|hyena|drifter|bowtorn|shiver|locust)") &&
+                case "calm": // x,z how far [but these]. Nothing that people run from is there. Danger has trials of its own.
+                    var hunters = api.World.LoadedEntities.Values.Where(e => e.Alive && !words.Skip(3).Contains(e.EntityId.ToString()) && System.Text.RegularExpressions.Regex.IsMatch(e.Code.Path, "^(wolf|bear|hyena|drifter|bowtorn|shiver|locust)") &&
                         Math.Abs(e.Pos.X - double.Parse(words[1].Split(',')[0])) <= double.Parse(words[2]) && Math.Abs(e.Pos.Z - double.Parse(words[1].Split(',')[1])) <= double.Parse(words[2])).ToArray();
                     foreach (var one_of_them in hunters) one_of_them.Die(EnumDespawnReason.Removed);
                     tell(hunters.Length);
+                    return;
+                case "only": // duty. From now on everybody in a new camp has this trade, except for the first two.
+                    var listed = (Array)AppDomain.CurrentDomain.GetAssemblies().Select(l => l.GetType("VillageSample.Arrivals")).First(f => f != null).GetField("trades", All).GetValue(null);
+                    var picked = listed.Cast<object>().First(t => (string)t.GetType().GetField("Item1").GetValue(t) == words[1]);
+                    for (int i = 2; i < listed.Length; i++) listed.SetValue(picked, i);
+                    tell(listed.Length - 2);
                     return;
                 case "fallen": // x,y,z x,y,z. What lies on the ground there.
                     var (least, most) = (At(words[1]), At(words[2]));
@@ -349,6 +423,18 @@ namespace VillageTestHost
                     map.SetBlock(api.World.GetBlock(new AssetLocation("bed-wood-head-south")).Id, pillow);
                     map.SetBlock(api.World.GetBlock(new AssetLocation("bed-wood-feet-south")).Id, pillow.SouthCopy());
                     tell(map.GetBlockEntity(pillow)?.GetType().Name);
+                    return;
+                case "trace": // Where everybody in the villages was since the last call, ten times a second: seconds, x, z.
+                    if (trace == 0) trace = api.Event.RegisterGameTickListener(_ =>
+                    {
+                        foreach (var e in api.World.LoadedEntities.Values.Where(e => e.Alive && e.WatchedAttributes.HasAttribute("village:identity")))
+                        {
+                            if (!tracks.TryGetValue(e.GetName(), out var track)) tracks[e.GetName()] = track = new();
+                            track.Add(new[] { Math.Round(api.World.ElapsedMilliseconds / 1000.0, 2), Math.Round(e.Pos.X, 2), Math.Round(e.Pos.Z, 2) });
+                        }
+                    }, 100);
+                    tell(tracks.ToDictionary(t => t.Key, t => t.Value.ToArray()));
+                    tracks.Clear();
                     return;
                 case "pace": // start, or how many ms each step of the server took since then. It has 33 for one.
                     if (words[1] == "start")

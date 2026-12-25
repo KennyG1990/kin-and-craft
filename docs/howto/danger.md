@@ -4,12 +4,16 @@ Villagers run from it. [Guards](guards.md) fight it.
 
 ## What they run from
 
-Drifters, bowtorns, shivers, locusts, and grown wolves, bears and hyenas, once one is within 12 blocks. They go by the
+Drifters, bowtorns, shivers, locusts, and grown wolves, bears and hyenas, once one is within 12 blocks.
+Bears, wolves and hyenas are faster than they are. Where no closed room is close by they run from those before they are
+seen: 4 blocks farther away than the animal hunts from. That is 20 blocks for a bear and 19 for a wolf, and more in hard frost.
+While a wolf sleeps, 12 blocks are enough: only a player, a blow or shouting wakes it. It can also wake up by itself, and then they run from farther away. A bear gets up for anybody. They go by the
 marks that the game gives its creatures, so creatures of other mods count when these have the same marks. Whatever is more
 than 5 blocks under the ground is in a cave, and nobody minds it. Animals that are used to people, from the second
 generation on, do not count. Whoever is hurt runs too, also from a player.
 
-Something that has stayed in one place for a minute is penned in, in a pit or behind a wall. People then go on with their
+Something that has stayed in one place for a minute, and cannot walk away from there, is penned in, in a pit or behind a
+wall. A bear that sleeps in the open is not. When it is penned in, people go on with their
 work and only keep 4 blocks away from it, until it moves again.
 
 Whatever attacks players goes after villagers too. In a world whose own setting for hostile creatures is passive or off,
@@ -19,7 +23,7 @@ nothing does.
 
 | Where they are | What they do |
 | --- | --- |
-| Outside | They run into the closest closed room, unless the way there leads past the danger. Without one they run over open ground, but not out of the village |
+| Outside | They run into the closest closed room, unless the way there leads past the danger, or the danger stands at the door. Without one they run over open ground, but not out of the village. When the danger gets there before them, they turn round and run somewhere else. With a bear or a wolf after them they go on when only 8 steps are left, because both are faster than they are. Nobody does that while it sleeps or goes for somebody else |
 | In a closed room | They go on with what they do in there, and do not go out |
 | In bed | They stay there until they are hurt |
 | Without any way out | They hit back, with the tool in their hand or with their fists |
@@ -31,8 +35,14 @@ When nothing has been near for about 6 seconds they go back, and finish what the
 12 blocks of the place where they ran from they wait, but not longer than a minute and a half. They keep what they carry. A
 pot that was on the fire is still on it.
 
-For five minutes after that nobody goes to gather, fell a tree or dig within 20 blocks of what they ran from, wherever it
+For five minutes after that nobody goes to gather, fell a tree or dig near what they ran from, wherever it
 walks. Once it is dead or gone they do. A tree that you point at yourself is felled all the same.
+Nor does anybody set out for a place where they would have to turn round at once, because something is about there: within
+20 blocks of it, and 28 for a bear where no closed room is close by.
+
+A wolf, bear or hyena that stays where they work is driven away. When it has kept them from their work for 20 seconds, everybody
+who looks out for it from a distance shouts at it, and it runs. When it goes for somebody, or comes back within a minute, they shout at once. Two people are enough for a wolf, and three for a bear. When only one of them is near it, the closest others stop their work and come to help. Whoever is far from the others runs to them, because out in the open nobody gets away from a wolf. A pack is driven off like that too, one after the other. When it goes for somebody at night, those who sleep in the open close by get up and help. While a guard fights it nobody shouts. Whoever is alone and stands out of its reach goes back to work after a while. In
+a closed room they first wait for a minute and a half and longer. Nobody goes near it for that. Drifters and their like do not mind a noise.
 
 The founder and the helpers read who runs from what, and where. They read it once, and again only after two quiet minutes.
 
@@ -76,6 +86,14 @@ python -B tests/live/danger.py <folder with SocietySim.Cli.dll> hunt
 python -B tests/live/danger.py <folder with SocietySim.Cli.dll> pen
 python -B tests/live/danger.py <folder with SocietySim.Cli.dll> baker
 python -B tests/live/danger.py <folder with SocietySim.Cli.dll> smith
+python -B tests/live/danger.py <folder with SocietySim.Cli.dll> far
+python -B tests/live/danger.py <folder with SocietySim.Cli.dll> door
+python -B tests/live/danger.py <folder with SocietySim.Cli.dll> lone
+python -B tests/live/danger.py <folder with SocietySim.Cli.dll> past
+python -B tests/live/danger.py <folder with SocietySim.Cli.dll> nap
+python -B tests/live/wolf.py <folder with SocietySim.Cli.dll>
+python -B tests/live/wolf.py <folder with SocietySim.Cli.dll> pack
+python -B tests/live/wolf.py <folder with SocietySim.Cli.dll> asleep
 python -B tests/live/storm.py <folder with SocietySim.Cli.dll>
 python -B tests/live/storm.py <folder with SocietySim.Cli.dll> late
 python -B tests/live/stuck.py <folder with SocietySim.Cli.dll>
@@ -84,5 +102,8 @@ python -B tests/live/stuck.py <folder with SocietySim.Cli.dll>
 Each starts a server on this computer. The first one sends a drifter and a wolf to a cook at work. In the second one a
 drifter hunts the cook by itself. In the third one a drifter is shut in between them, and another one stands in the hut where
 they hide. With `baker` and `smith` a wolf keeps them away until the bread has burned, or the copper on the anvil is cold.
-The next two bring a storm to four villagers at work, once so late that the smith has to leave the copper. The last one puts
+With `far` a bear comes from a distance, and with `door` something stands in front of the only door. With `lone` a wolf goes for
+somebody who is alone, from every side. That one fails in a run in which the wolf hunts them most of the time, until #390 is
+done. With `past` it is at their heels. With `nap` a wolf sleeps beside the only door, and with `nap bear` a bear, which gets up.
+In the next one a wolf comes between the chests of a camp ten times, and in the one after that two at once. The next two bring a storm to four villagers at work, once so late that the smith has to leave the copper. The last one puts
 a cook into two pits, into a pond and on top of a pillar.

@@ -21,6 +21,7 @@ namespace VillageSample
         sealed record Thinking(string Person,int People,Task<Thought[]> Work,bool Land=false)
         {
             internal Building Old {get;init;} // #199. The house that gets one more room.
+            internal Use Craft {get;init;} // #326. It is a shelter for this trade, and nobody lives there.
         }
 
         const int Ideas=4, HomeReach=40;
@@ -70,7 +71,7 @@ namespace VillageSample
             v.Active(id,Hour)?.Terms.Duty=="builder" && v.Buildings?.Any(b=>b.Person==id && !b.Done && !b.Room)!=true)
             .OrderBy(r=>r.Pos.SquareDistanceTo(who.Entity.Pos)).FirstOrDefault();
 
-        void ThinkOfHome(Register v,Resident builder,int people,bool land=false)
+        void ThinkOfHome(Register v,Resident builder,int people,bool land=false,Use craft=null)
         {
             Require(homeThinking==null,"Somebody is thinking about a house already.");
             string person=builder.Read("identity"); var owner=Rights(v);
@@ -83,7 +84,8 @@ namespace VillageSample
             KeepLandOpen(v.Centre);
             var library=ModuleBooks();
             int height=v.Centre.Y;
-            builder.Lacking("Thinking about a house for "+Count(people));
+            string what=craft==null ? "a house for "+Count(people) : "a shelter for a "+craft.Name;
+            builder.Lacking("Thinking about "+what);
             homeThinking=new(person,people,Task.Run(async ()=>
             {
                 var books=await library;
@@ -97,7 +99,7 @@ namespace VillageSample
                 var thoughts=new List<Thought>(); int houses=0, places=0;
                 var paths=(from x in Enumerable.Range(centre.X-HomeReach,2*HomeReach+1) from z in Enumerable.Range(centre.Z-HomeReach,2*HomeReach+1) where ground.Paved(x,z) select (x,z)).ToArray();
                 var ways=Resident.Around(map,new(v.Centre.X,v.Centre.Y,v.Centre.Z),dimension,HomeReach+16).Ways;
-                foreach (var idea in mind.Lasting(Library.Wish.Home(people,land),land))
+                foreach (var idea in craft==null ? mind.Lasting(Library.Wish.Home(people,land),land) : mind.Shelters(craft))
                 {
                     // Somebody has to be able to build it on that ground too, not only on a flat one.
                     var fill=Resident.FillOf(map,dimension);
@@ -122,7 +124,7 @@ namespace VillageSample
                     api.Logger.Notification("No place for a house for {0}. {1} houses came to mind with {2} modules in the style {3}, on {4} open blocks of land there were {5} places, and none could be built on.",Count(people),houses,books.Modules.Count,style.Name,open,places);
                 }
                 return thoughts.ToArray();
-            }),land);
+            }),land) {Craft=craft};
         }
 
         static bool Buildable(Plan plan) => new Rehearsal(c=>c.Y<0 ? new(false,1) : new(true,float.NaN),(f,more,from)=>Resident.SiteWays(plan,f,more,from)).Build(plan,plan.Front[1],out _)==null;
@@ -217,11 +219,12 @@ namespace VillageSample
                     foreach (var (p,known,level) in t.Plots)
                     {
                         var order=known;
-                        var house=new Building(Guid.NewGuid().ToString("N"),"home",done.Person,new(p.Corner.X,p.Corner.Y,p.Corner.Z,v.Centre.Dimension),p.Turn,new()) {Drawing=t.Drawing,Order=known,Ground=level,Land=done.Land};
+                        var house=new Building(Guid.NewGuid().ToString("N"),done.Craft?.Name ?? "home",done.Person,new(p.Corner.X,p.Corner.Y,p.Corner.Z,v.Centre.Dimension),p.Turn,new()) {Drawing=t.Drawing,Order=known,Ground=level,Land=done.Land};
                         if (old!=null) house=house with {Id=old.Id,Plan=old.Plan,Used=old.Used,Was=old with {Order=null}};
                         if (Hindrance(v,owner,Standing(house),ref order,old) is { } problem) { api.Logger.VerboseDebug("A house cannot stand at {0}: {1}",Location(Block(house.At)),problem); continue; }
                         Store(v,v.Build(house));
                         if (old!=null) { Say(owner,$"{builder.GetName()}: I will add {t.Told} to {Called(v,old)}. Everybody can go on living there."); return; }
+                        if (done.Craft is { } craft) { Bring(craft); Say(owner,$"{builder.GetName()}: I will build a shelter for a {craft.Name} at {Location(Front(house,Standing(house)))}."); return; }
                         Say(owner,$"{builder.GetName()}: I will build a house for {Count(done.People)} with {t.Told}, at {Location(Front(house,Standing(house)))}.{(p.Roomy ? " There is free ground beside it for more rooms later." : "")}");
                         return;
                     }
@@ -232,6 +235,7 @@ namespace VillageSample
                     Say(owner,$"{builder.GetName()}: I found no way to add a room to {Called(v,old)}. It takes free ground beside the house, without trees or water, and nothing in front of the wall where the doorway comes.");
                     return;
                 }
+                if (done.Craft!=null) { builder.Lacking("There is no good place for a shelter for a "+done.Craft.Name); return; }
                 noPlace=done.People;
                 builder.Lacking("There is no good place for a house for "+Count(done.People));
                 Say(owner,$"{builder.GetName()}: I found no good place for a house for {Count(done.People)}. I need room for it that is not too steep, without trees or water.");

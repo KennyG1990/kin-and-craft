@@ -15,6 +15,7 @@ namespace VillageSample
     internal sealed record Shelf(Site At,string Owner,Stock[] Goods)
     {
         internal const string Moved=""; // The owner of that chest.
+        internal const string Common="*"; // It belongs to all of them.
     }
 
     // #187. Something that is missing at a workplace lies in a store of the same village.

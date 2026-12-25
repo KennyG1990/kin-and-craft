@@ -1,3 +1,4 @@
+using System;
 using VillageSample;
 
 // #207. What a guard takes on, who has the night, and where the round goes.
@@ -6,9 +7,17 @@ static class WatchTests
     internal static void Run(Action<bool,string> check)
     {
         check(Watch.Fit(20,20) && Watch.Fit(7,20) && !Watch.Fit(6.9,20),"whoever is badly hurt runs as well");
+        check(Watch.Fit(12,20,false) && !Watch.Fit(11,20,false) && Watch.Fit(11,20),"nobody who is hurt begins the next fight, and whoever is in one goes on");
         // The health that the game gives them: a wolf 15, drifters 12 to 54, bears 34 to 66.
         check(Watch.Dares(15,1) && Watch.Dares(22,1) && !Watch.Dares(30,1) && !Watch.Dares(44,1),"one guard takes on a wolf, and no bear");
         check(Watch.Dares(44,2) && !Watch.Dares(66,2) && Watch.Dares(66,3) && !Watch.Dares(1,0),"together they take on more");
+        check(!Watch.Scares(15,1) && Watch.Scares(15,2) && !Watch.Scares(66,2) && Watch.Scares(66,3),"two people make enough noise for a wolf, and three for a bear");
+        var (east,south)=Watch.Away(new[] {(-28.0,0.0),(28.0,3.0),(30.0,-2.0),(29.0,1.0)});
+        check(Math.Abs(east)<.4 && Math.Abs(south)>.9,"it runs out between them, not from one to the other");
+        (east,south)=Watch.Away(new[] {(-28.0,6.0),(28.0,9.0),(30.0,4.0)});
+        check(south<-.9,"once it is on its way out it goes on that way");
+        (east,south)=Watch.Away(new[] {(9.0,0.0)});
+        check(east<-.9 && Math.Abs(south)<.1,"it runs straight from a single one");
 
         check(Watch.Nights(new[] {("a",22.0)}).Count==0,"a single guard sleeps at night");
         check(Watch.Nights(new[] {("a",22.0),("b",24.5)}).SetEquals(new[] {"b"}),"the night owl has the night");

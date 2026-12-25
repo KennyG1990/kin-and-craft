@@ -126,7 +126,7 @@ def heir(engine):
     try:
         s.start()
         s.join(FOUNDER, (MIDDLE, 150, MIDDLE), "admin")
-        s.do("time set 7", "time set")
+        s.do("time set 11", "time set")  # A night owl who sleeps long is up by then.
         s.do("time calendarspeedmul 0.2", "0.2")
         at, _ = wait(lambda: camps(s), 300, "a place", 5)[0]
         visit(s, at)
@@ -166,7 +166,10 @@ def heir(engine):
             if now not in steps[-1:]:
                 steps.append(now)
                 print("  ", second["Name"], now, flush=True)
-            homes = [p["Home"] for p in near(s, at)]
+            here = near(s, at)
+            if here and all(p["Now"]["activity"] == "Sleeping" for p in here):
+                s.do("time set 7", "time set")  # A night takes 40 minutes at this pace, and nobody moves in while they sleep.
+            homes = [p["Home"] for p in here]
             return homes if homes and not any(h in old for h in homes) else None
         homes = wait(housed, 2700, "everybody to live in the house", 5)
         print(f"PASS the house is done, and {len(homes)} people live in it", flush=True)
@@ -186,6 +189,7 @@ def grow(engine, saved):
     try:
         s.start()
         s.join(FOUNDER, (MIDDLE, 150, MIDDLE), "admin")
+        s.host(f"mode {FOUNDER} Creative")  # Nobody starves while they watch. New people only come to a village where a player is alive.
         s.host("peace")
         s.do("time set 7", "time set")
         s.do("time calendarspeedmul 0.2", "0.2")
@@ -282,11 +286,17 @@ def room(engine, saved):
         assert len(beds(after)) >= len(beds(before)) + 2, (beds(before), beds(after))
         moved = [v for v in gone.values() if re.match("bed-|chest|door", v)]
         assert not moved, moved
-        now = {p["Who"]: p["Home"] for p in near(s, at)}
-        assert all(now.get(who) == home for who, home in homes.items()), (homes, now)
+        moves = lambda: {n for pair in re.findall(r"Village: (\S+) moves to the family in [^,\n]*?(?:, and (\S+) takes the other bed)?\.", s.text()) for n in pair if n}  # noqa: E731
+        now, who_moved = {p["Who"]: (p["Home"], p["Name"]) for p in near(s, at)}, moves()
+        assert all(now[who][0] == home or now[who][1] in who_moved for who, home in homes.items()), (homes, now, who_moved)
         steps_away = [math.dist([int(n) for n in k.split(",")], [int(n) for n in b.split(",")]) for k in beds(new) for b in beds(before)]
-        print(f"PASS after {(time.monotonic() - began) / 60:.0f} minutes the new room stands: {len(new)} new blocks, {len(gone)} old ones gone, and nobody had to move", flush=True)
+        print(f"PASS after {(time.monotonic() - began) / 60:.0f} minutes the new room stands: {len(new)} new blocks, {len(gone)} old ones gone, and nobody had to move for it", flush=True)
         assert min(steps_away) < 14, steps_away
+        # #315. Those two may have had their beds in two houses until then. With a free one more they live together.
+        there = lambda: [[int(n) for n in p["Home"].split(",")] for p in near(s, at) if p["Name"] in found.groups() and p["Home"]]  # noqa: E731
+        two = wait(lambda: h if len(h := there()) == 2 and math.dist(*h) < 14 else None, 420, "the couple to live in one house", 2)
+        print(f"PASS {found[1]} and {found[2]} sleep in one house, at {two}. Moved for that: {sorted(moves())}", flush=True)
+        homes = {p["Who"]: p["Home"] for p in near(s, at)}
         (s.home / "report.json").write_text(json.dumps(dict(couple=found.groups(), new=new, gone=gone, homes=homes), indent=2), "utf-8")
         for _ in range(8):
             if said("was born|is born"):
@@ -390,7 +400,7 @@ def main(engine, house=None, saved=None):
                 """How much earth they had with them, by what the server has said so far."""
                 log = "\n".join(f.read_text("utf-8-sig", errors="replace") for f in [s.log, *s.home.glob("server-main-*.log")])
                 assert "The game has nothing for these parts" not in log
-                return sum(int(n) for goods in re.findall(r"first house they brought (.*)\.", log) for n, what in re.findall(r"(\d+) (\S+?)(?:,|$)", goods) if what.startswith(("soil-", "packeddirt")))
+                return sum(int(n) for goods in re.findall(r"first house at \S+, \S+, \S+ they brought (.*)\.", log) for n, what in re.findall(r"(\d+) (\S+?)(?:,|$)", goods) if what.startswith(("soil-", "packeddirt")))
             lay = ground()
             stood, unpacked = sum(lay.values()), brought()
 
@@ -413,6 +423,7 @@ def main(engine, house=None, saved=None):
             beds, homes = wait(housed, 2700, "everybody to live in the house", 5)
             print(f"PASS after {(time.monotonic() - began) / 60:.0f} minutes there is a house, {beds} beds in all, and everybody has moved in: {homes}", flush=True)
             lies_now = ground()
+            assert brought(), "The log does not say what they brought for their first house."
             more, now = brought() - unpacked, sum(lies_now.values())
             report["house"] = [time.monotonic() - began, beds, homes, stood, more, now]
             # What they dig out for the way into a mine stays there and is gone after a while (#320).

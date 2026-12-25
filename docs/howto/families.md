@@ -11,6 +11,12 @@ Villagers who live together can become a couple, have children, and see them gro
    builder can [add a room to their house](bigger-houses.md). A camp does that by itself.
 4. **Room on the server.** Children count for `MostVillagers`.
 
+## One house
+
+In a camp a couple moves into one house as soon as there is a bed for it, and their children follow. When no bed is free, somebody who
+lives alone swaps with one of them. Nobody parts another couple for that. If there is no way at all, the camp adds a room.
+In your village you give out the beds, so nobody moves unasked.
+
 ## From birth to a trade
 
 | | From | What it does |

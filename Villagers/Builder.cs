@@ -26,6 +26,7 @@ namespace VillageSample
             internal bool Tired, Raised, Clearing, Resumed; // Resumed: after a break nobody knows how much of this load stands already.
             // Raised: something that a house cannot do without came with this load. Clearing: nothing is left to build.
             internal int Taken; // Blocks to stand on that they took away.
+            internal Cell? Over; // #373. The part that they do not wait for any more, because somebody stands there.
             internal string Trade; // #202. They furnish a room for this trade of theirs. Null when a builder builds.
             internal Task<(Placed[] Layout,string Problem)> Thought;
             internal string Duty => Trade ?? "builder";
@@ -91,7 +92,10 @@ namespace VillageSample
         internal bool Makes(string code) => Handwork.Of(code)!=null && (Handwork.Wood(code) is not { Length: >0 } wood || Grows(wood));
         internal bool Grows(string wood) => World.GetBlock(new AssetLocation("game",Handwork.Logs.Replace("*",wood)))!=null;
 
-        internal Load LoadFor(Building house,Plan plan,IInventory chest)
+        // #350. What a builder has with them for this house.
+        internal IEnumerable<KeyValuePair<string,int>> Carried(Building house) => builderBatch is { Pack: { } } b && b.House==house.Id ? Packed(b) : Array.Empty<KeyValuePair<string,int>>();
+
+        internal Load LoadFor(Building house,Plan plan,IInventory chest,IEnumerable<KeyValuePair<string,int>> carried=null)
         {
             var missing=Missing(World,house,plan);
             Construction work=null; Cell front=default;
@@ -100,7 +104,9 @@ namespace VillageSample
                 if (work==null) (work,front)=(new(FillOf(World.BlockAccessor,house.At.Dimension),(fill,more,from)=>SiteWays(plan,fill,more,from)),At(OurVillage.Front(house,plan)));
                 return work.Take(front,new[] {c},front)!=null;
             }
-            return Load.OrSwap(Contents(chest),Steps(World,house,plan).Select(c=>(c,Plain(World.BlockAccessor.GetBlock(At(c)).Code))).ToArray(),missing,
+            var stock=Contents(chest);
+            foreach (var (code,count) in carried ?? Array.Empty<KeyValuePair<string,int>>()) stock[code]=stock.GetValueOrDefault(code)+count;
+            return Load.OrSwap(stock,Steps(World,house,plan).Select(c=>(c,Plain(World.BlockAccessor.GetBlock(At(c)).Code))).ToArray(),missing,
                 (goods,standing)=>Load.Of(Footholds.With(house.Order,plan,missing,standing),house.Used,goods,StackOf,plan.Style,
                     missing.Count(p=>p.Digs && Soil(World.BlockAccessor.GetBlock(At(p.At)))),house.Land ? Makes : null),Comes);
         }
@@ -331,8 +337,10 @@ namespace VillageSample
                 bool Has(Piece p) => p.Clears || MaterialFor(b,house,p)!=null;
                 var able=Load.Usable(missing,p=>Has(p) && !Room(p).Any(c=>Built(World.BlockAccessor,At(c))) &&
                     (!p.Floor && !p.Clears || Holds(b.Pack,Earth(At(p.At),owner))),Has);
-                // One after the other. Only when somebody stands in the way for a while another one comes first.
-                var usable=(house.Order==null ? able : able.Take(b.Since<Patient ? 1 : 12)).ToArray();
+                // One after the other. Only when somebody stands in the way for a while another one comes first, for as long as they stand there.
+                bool past=able.FirstOrDefault() is { } first && first.At==b.Over && Taken(first,this);
+                if (past) AskForRoom(able.First().Takes().Select(At));
+                var usable=(house.Order==null ? able : able.Take(b.Since<Patient && !past ? 1 : 12)).ToArray();
                 // Before the next part there may be blocks to put down to stand on, or to take away.
                 var (stand,due)=(Steps(World,house,plan),Footholds.Due(house.Order,plan,missing));
                 var away=stand.Except(due).Where(c=>Holds(b.Pack,new[] {new ItemStack(World.BlockAccessor.GetBlock(At(c)))})).ToArray();
@@ -365,12 +373,14 @@ namespace VillageSample
                     if (b.Move==null)
                     {
                         if ((blocked || free.Length>0) && house.Order!=null) Rethink(b,house,plan,missing,service);
+                        if (b.Since>=4 && b.Since-dt<4) World.Logger.VerboseDebug("Village: {0} waits. {1}. {2} parts can come now, {3} of them are free.",GetName(),NoRoom(house,plan,usable),usable.Length,free.Length);
                         Write("activity","Waiting for room to build");
                         AskForRoom(usable.Where(p=>!free.Contains(p)).Take(1).SelectMany(p=>p.Takes()).Select(At));
                         VerifyCook(b.Since<30,blocked ? $"{new ItemStack(World.BlockAccessor.GetBlock(At(up[0].At))).GetName()} at {Membership.DisplayLocation(World,At(up[0].At))} is where I have to stand to get on with the {plan.Name}" :
                             NoRoom(house,plan,usable));
                         return false;
                     }
+                    if (up.Length==0 && !free.Contains(usable[0])) b.Over=usable[0].At;
                 }
                 move=b.Move.Value;
                 b.Since=0;
@@ -382,12 +392,14 @@ namespace VillageSample
                 a.Surveyed=false;
                 a.Crossings=a.Counted=a.Before=a.Replans=0;
             }
-            if (At(Pos.AsBlockPos)!=move.From || path!=null)
+            // #371. Whoever came in at an edge reaches over it with a shoulder. They stand in the middle before a part goes there.
+            bool leans=At(Pos.AsBlockPos)==move.From && path==null && !move.Away && move.What is { Clears: false } part && Reaches(part);
+            if (At(Pos.AsBlockPos)!=move.From || path!=null || leans)
             {
                 VerifyCook(b.Since<60+a.Length,$"I cannot get to the next part of the {plan.Name}");
                 Write("activity",Doing(b,plan,move.What));
                 if (!PassageStep(a,owner,dt)) Approach(a.Site,dt,At(move.From));
-                if (At(Pos.AsBlockPos)==move.From && path==null) b.Since=0;
+                if (At(Pos.AsBlockPos)==move.From && path==null && !leans) b.Since=0;
                 return false;
             }
             if (move.What==null) { b.Move=null; return false; }
@@ -528,8 +540,9 @@ namespace VillageSample
 
         // A body in the way. Nobody is ever walled in.
         bool Taken(Piece piece,Entity except=null) => InMyWay(piece,except)!=null;
+        bool Reaches(Piece piece) => piece.Takes().Any(c=>World.GetIntersectingEntities(At(c),new[] {new Cuboidf(0,0,0,1,1,1)},e=>e==this).Length>0);
         Entity InMyWay(Piece piece,Entity except=null) => piece.Takes().SelectMany(c=>World.GetIntersectingEntities(At(c),new[] {new Cuboidf(0,0,0,1,1,1)},
-            e=>e.Alive && e!=except && e is EntityAgent && !e.Code.Path.StartsWith("butterfly",StringComparison.Ordinal))).FirstOrDefault();
+            e=>e.Alive && e!=except && e is EntityAgent and not EntityPlayer { Player.WorldData.CurrentGameMode: EnumGameMode.Spectator } && !e.Code.Path.StartsWith("butterfly",StringComparison.Ordinal))).FirstOrDefault();
 
         void Place(IPlayer owner,Piece piece,ItemSlot slot)
         {

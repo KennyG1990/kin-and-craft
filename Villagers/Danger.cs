@@ -15,6 +15,18 @@ namespace VillageSample
     internal static class Danger
     {
         internal const int Sight=12, Calm=20; // From where they run, and from where they feel safe again.
+        // #356. A bear goes after people from 16 blocks, and runs twice as fast as they do. Beside a closed room there is time enough
+        // at 12 blocks. The farther away the next one is, the earlier they run, so that it does not get to see them.
+        internal const int Farthest=28;
+        const int Ahead=4, Doorstep=4;
+        // #374. One that sleeps soundly does not wake up for them.
+        internal static double Sees(Entity foe,double fromRoom) => Hunt.Sleeps(foe) ? Sight : Math.Clamp(Sight+2*(fromRoom-Doorstep),Sight,Math.Clamp(Hunt.Range(foe)+Ahead,Sight,Farthest));
+        // #380. A house can be close by, with its door on the other side and something in front of it. Whether that is about to be on the
+        // rest of the way before them. Whoever is nearly there themself goes on.
+        internal static bool Cuts(IReadOnlyList<Cell> way,Vec3d me,Vec3d foe) => Ways.Cuts(way,(me.X,me.Y,me.Z),(foe.X,foe.Y,foe.Z),Doorstep);
+        // #387. How many blocks of the way are left.
+        internal static double Left(IReadOnlyList<Cell> way,Vec3d me) => Ways.Left(way,(me.X,me.Y,me.Z));
+        internal const int Dash=8;
         const int Beneath=5; // Whatever is deeper than this under the ground is in a cave, and nobody up here notices.
         static (ICoreAPI Api,TagSetFast Machine,TagSetFast Beast,TagSetFast Grown) known; // The numbers of the marks differ in each world.
 
@@ -40,9 +52,79 @@ namespace VillageSample
             data.nextStormTotalDays-api.World.Calendar.TotalDays is > 0 and var days && days<Before+hours/api.World.Calendar.HoursPerDay;
         static bool Enabled(ICoreAPI api) => api.World.Config.GetBool("temporalStability",true) && api.World.Config.GetString("temporalStorms") is not "off";
 
+        // #356. A bear sleeps for up to a quarter of an hour in one place, and goes after people as soon as one comes near. So it counts
+        // only as penned in when it cannot get farther than a few steps. Nothing of this kind opens a door. A shut door leaves room to
+        // stand beside its leaf, and nobody can tell then on which side of it something stands.
+        const int Roomy=120, Falls=6;
+        internal static bool? Shut(Entity foe)
+        {
+            if (foe.Properties.CanClimbAnywhere || foe.Properties.Habitat!=EnumHabitat.Land) return false;
+            var world=foe.World;
+            var from=foe.Pos.AsBlockPos;
+            var fill=Resident.FillOf(world.BlockAccessor,from.dimension);
+            bool Room(Cell c) => fill(c).Free || BlockBehaviorDoor.getDoorAt(world,new BlockPos(c.X,c.Y,c.Z,from.dimension))?.Opened==true;
+            bool Fits(Cell c) => Room(c) && (foe.CollisionBox.Y2<=1 || Room(c with {Y=c.Y+1}));
+            var start=new Cell(from.X,from.Y,from.Z);
+            if (!Room(start)) start=start with {Y=start.Y+1}; // On a slab.
+            if (!Room(start)) return null;
+            var seen=new HashSet<Cell> {start};
+            var next=new Queue<Cell>(seen);
+            while (next.TryDequeue(out var c))
+                foreach (var (dx,dz) in new[] {(1,0),(-1,0),(0,1),(0,-1)})
+                {
+                    var to=new Cell(c.X+dx,c.Y,c.Z+dz);
+                    if (!Fits(to))
+                    {
+                        if (float.IsNaN(fill(to).Top) || !Room(c with {Y=c.Y+(foe.CollisionBox.Y2<=1 ? 1 : 2)}) || !Fits(to with {Y=to.Y+1})) continue;
+                        to=to with {Y=to.Y+1};
+                    }
+                    for (int n=0;n<Falls && Room(to with {Y=to.Y-1});n++) to=to with {Y=to.Y-1};
+                    if (seen.Add(to)) next.Enqueue(to);
+                    if (seen.Count>Roomy) return false;
+                }
+            return true;
+        }
+
+        // #358. The animal runs that way, when the game knows how it does. In the game it runs from somebody. When they are farther away
+        // than it notices anybody, the game mixes up north and south, and it runs to them (#359). So it runs from something close by that
+        // nobody sees.
+        internal static bool Startle(Entity beast,double x,double z)
+        {
+            var mind=beast.GetBehavior<EntityBehaviorTaskAI>()?.TaskManager;
+            var (old,now)=(mind?.GetTask<AiTaskFleeEntity>(),mind?.GetTask<AiTaskFleeEntityR>());
+            if (old==null && now==null) return false;
+            double far=Math.Max(.01,Math.Sqrt(x*x+z*z));
+            var fright=frights.GetValue(beast,_=>new Fright());
+            fright.Pos.SetFrom(beast.Pos);
+            fright.Pos.X-=x/far*2;
+            fright.Pos.Z-=z/far*2;
+            // While it runs it only turns, because it keeps an eye on that place. Asked once more it would run again at the end, from a
+            // place that is far behind it by then.
+            if (mind.IsTaskActive<AiTaskFleeEntity>() || mind.IsTaskActive<AiTaskFleeEntityR>()) return true;
+            old?.InstaFleeFrom(fright);
+            now?.InstaFleeFrom(fright);
+            return true;
+        }
+        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Entity,Fright> frights=new();
+        sealed class Fright : Entity
+        {
+            internal Fright() : base(0) => (CollisionBox,SelectionBox)=(new(-.1f,0,-.1f,.1f,.2f,.1f),new(-.1f,0,-.1f,.1f,.2f,.1f));
+        }
+        // Wild animals can be driven away. Nothing of the rust world minds a noise.
+        internal static bool Shy(Entity e) => known.Api==e.Api && e.Properties.Tags.Overlaps(known.Beast);
+
         internal static string Named(Entity what) => what.GetName() is { Length: >0 } name ? what is EntityPlayer ? name : "a "+name.Split(" (")[0].ToLowerInvariant() : "something dangerous";
-        internal static double Off(Entity what,Vec3d at) => Math.Abs(what.Pos.Y-at.Y)>8 || what.Pos.Y<Math.Min(at.Y,what.World.BlockAccessor.GetTerrainMapheightAt(what.Pos.AsBlockPos))-Beneath
-            ? double.MaxValue : Math.Sqrt(Math.Pow(what.Pos.X-at.X,2)+Math.Pow(what.Pos.Z-at.Z,2));
+        // On a hill or in a valley it sees them too (#359). Then neither of them is under the ground.
+        const int Level=8, Slope=20;
+        internal static double Off(Entity what,Vec3d at)
+        {
+            double up=Math.Abs(what.Pos.Y-at.Y), flat=Math.Pow(what.Pos.X-at.X,2)+Math.Pow(what.Pos.Z-at.Z,2);
+            if (up>Slope) return double.MaxValue;
+            var map=what.World.BlockAccessor; double ground=map.GetTerrainMapheightAt(what.Pos.AsBlockPos)-Beneath;
+            if (what.Pos.Y<Math.Min(at.Y-Beneath,ground)) return double.MaxValue;
+            if (up<=Level) return Math.Sqrt(flat);
+            return what.Pos.Y<ground || at.Y<map.GetTerrainMapheightAt(at.AsBlockPos)-Beneath ? double.MaxValue : Math.Sqrt(flat+up*up);
+        }
     }
 
     // #290. Whoever goes after players goes after villagers too. The game keeps for each kind of creature whom it attacks, seeks and
@@ -54,6 +136,7 @@ namespace VillageSample
         internal static int Begin(ICoreAPI api)
         {
             int kinds=0;
+            chases.Clear();
             if (api.World.Config.GetString("creatureHostility") is "passive" or "off") return 0; // Then nobody is hunted in this world.
             foreach (var kind in api.World.EntityTypes.Where(k=>k.Code!=null && Danger.Kind(api,k)))
             {
@@ -68,6 +151,11 @@ namespace VillageSample
                         if (task["entityCodes"] is not JArray whom || whom.All(w=>(string)w!="player") || whom.Any(w=>(string)w==Prey)) continue;
                         whom.Add(Prey);
                         any=true;
+                        if ((string)task["code"]!="seekentity" || task["whenInEmotionState"]!=null) continue;
+                        if (!chases.TryGetValue(kind.Code,out var c)) c=new(0,0,-999,0,0);
+                        float range=(float?)task["seekingRange"] ?? 25;
+                        chases[kind.Code]=new(Math.Max(c.Range,range),Math.Max(c.Cold,Math.Max(range,(float?)task["belowTempSeekingRange"] ?? 0)),
+                            Math.Max(c.Below,(float?)task["belowTempThreshold"] ?? -999),Math.Max(c.Speed,(float?)task["movespeed"] ?? .02f),Math.Max(c.Eager,(float?)task["priority"] ?? 0));
                     }
                 }
                 if (any) kinds++;
@@ -75,6 +163,34 @@ namespace VillageSample
             return kinds;
         }
         const string Prey="resident-*";
+
+        // From how far each kind goes after somebody, also when it is cold, and how fast. People run away from whatever is slower.
+        // They run about four blocks a second. A creature with this speed does too.
+        const float Running=.034f;
+        readonly record struct Chase(float Range,float Cold,float Below,float Speed,float Eager);
+        static readonly Dictionary<AssetLocation,Chase> chases=new();
+        // The weather is asked for every few seconds only, because people look at hundreds of places for something to gather.
+        static readonly Dictionary<long,(double Range,long Until)> ranges=new();
+        internal static double Range(Entity foe)
+        {
+            long now=foe.World.ElapsedMilliseconds;
+            if (ranges.TryGetValue(foe.EntityId,out var one) && now<one.Until && one.Until-now<=Lasts) return one.Range;
+            if (ranges.Count>200) ranges.Clear();
+            double range=Now(foe);
+            ranges[foe.EntityId]=(range,now+Lasts);
+            return range;
+        }
+        const int Lasts=5000;
+        // #374. A wolf sleeps for up to 13 minutes. Whoever walks by does not wake it, only a player, a blow or their shouts. A bear gets
+        // up for anybody.
+        internal static bool Sleeps(Entity foe) => foe.AnimManager?.IsAnimationActive("sleep")==true && chases.TryGetValue(foe.Code,out var c) &&
+            foe.GetBehavior<EntityBehaviorTaskAI>()?.TaskManager?.ActiveTasksBySlot?[0] is { } rests && rests.PriorityForCancel>=c.Eager;
+        internal static bool Faster(Entity foe) => chases.TryGetValue(foe.Code,out var c) && c.Speed>Running;
+        // Whether it goes for them right now, and not for somebody else or for nobody.
+        internal static bool After(Entity foe,Entity whom) => foe.GetBehavior<EntityBehaviorTaskAI>()?.TaskManager?.ActiveTasksBySlot is { } tasks &&
+            tasks.Any(t=>t is not (AiTaskFleeEntity or AiTaskFleeEntityR) && ReferenceEquals((t as AiTaskBaseTargetable)?.TargetEntity ?? (t as AiTaskBaseTargetableR)?.TargetEntity,whom));
+        static double Now(Entity foe) => !chases.TryGetValue(foe.Code,out var c) || c.Speed<=Running ? 0 :
+            c.Below>-99 && foe.World.BlockAccessor.GetClimateAt(foe.Pos.AsBlockPos,EnumGetClimateMode.NowValues)?.Temperature<=c.Below ? c.Cold : c.Range;
     }
 
     internal sealed partial class Membership
@@ -82,14 +198,16 @@ namespace VillageSample
         const int Every=2000, Quiet=120000; // ms that count as one look for how long they are afraid, and without anything before the next alarm is news.
         const int Looks=1000, Soon=500; // ms between two looks, and while something dangerous is about. A wolf runs ten blocks in two seconds.
         long lookedOut, alarmed=long.MinValue/2; bool about;
-        // Where each of them is, and since when. Something that stays in one place for a minute is penned in, in a pit or behind a
-        // wall. People go on with their work then, and only keep away from it a little.
-        const int Moves=6, Resting=60000, Beside=4;
-        readonly Dictionary<long,(Vec3d At,long Since)> stays=new();
+        // Where each of them is, and since when. Something that has stayed in one place for a minute and cannot walk away is penned in,
+        // in a pit or behind a wall. People go on with their work then, and only keep away from it a little.
+        const int Moves=6, Resting=60000, Beside=4, Rests=5000;
+        readonly Dictionary<long,(Vec3d At,long Since,long Seen,bool Shut)> stays=new();
         bool Penned(Entity foe,long now)
         {
-            if (!stays.TryGetValue(foe.EntityId,out var one) || one.At.DistanceTo(foe.Pos.XYZ)>Moves) stays[foe.EntityId]=one=(foe.Pos.XYZ,now);
-            return now-one.Since>Resting;
+            if (!stays.TryGetValue(foe.EntityId,out var one) || one.At.DistanceTo(foe.Pos.XYZ)>Moves) one=(foe.Pos.XYZ,now,long.MinValue/2,false);
+            if (now-one.Since>Resting && now-one.Seen>Rests) one=(one.At,one.Since,now,Danger.Shut(foe) ?? one.Shut);
+            stays[foe.EntityId]=one;
+            return one.Shut;
         }
 
         // #324. What somebody ran from. For some minutes nobody goes near it for stones or wood, wherever it walks. Once it is dead or
@@ -102,8 +220,34 @@ namespace VillageSample
             foreach (long old in scares.Where(s=>s.Value.Until<now || !s.Value.Who.Alive).Select(s=>s.Key).ToArray()) scares.Remove(old);
             scares[by.EntityId]=(by,now+Shuns);
         }
-        internal bool Shunned(double x,double z) => scares.Count>0 && scares.Values.Any(s=>s.Until>api.World.ElapsedMilliseconds && s.Who.Alive &&
-            Math.Pow(s.Who.Pos.X-x,2)+Math.Pow(s.Who.Pos.Z-z,2)<Danger.Calm*Danger.Calm && api.World.GetEntityById(s.Who.EntityId)!=null);
+        // #356. The same for what the village sees now, before anybody had to run. Nobody goes where they would turn round at once.
+        internal bool Shunned(double x,double z)
+        {
+            const int calm=Danger.Calm-Danger.Sight;
+            double room=-1; Vec3d there=null;
+            // What costs more is only looked at when something is close enough for it to matter.
+            bool Near(Entity f,bool high)
+            {
+                double off=Math.Sqrt(Math.Pow(f.Pos.X-x,2)+Math.Pow(f.Pos.Z-z,2));
+                if (!f.Alive || off>=Danger.Farthest+calm) return false;
+                if (off>=Danger.Calm)
+                {
+                    if (room<0) room=FromRoom(x,z);
+                    if (off>=Danger.Sees(f,room)+calm) return false;
+                }
+                if (!high) return true;
+                there??=new Vec3d(x,api.World.BlockAccessor.GetTerrainMapheightAt(new BlockPos((int)x,0,(int)z,0)),z);
+                return Danger.Off(f,there)<double.MaxValue;
+            }
+            foreach (var f in roams) if (Near(f,true)) return true;
+            foreach (var s in scares.Values) if (s.Until>api.World.ElapsedMilliseconds && Near(s.Who,false) && api.World.GetEntityById(s.Who.EntityId)!=null) return true;
+            return false;
+        }
+        Entity[] roams=Array.Empty<Entity>(); // What is about, and not penned in.
+        (int X,int Z)[] rooms=Array.Empty<(int,int)>(); long roomsSeen=long.MinValue/2; // Every place in a closed room.
+        internal Site Middle => Read()?.Centre;
+        internal bool Roofed => rooms.Length>0;
+        internal double FromRoom(double x,double z) => rooms.Length==0 ? double.MaxValue/4 : Math.Sqrt(rooms.Min(r=>Math.Pow(r.X+.5-x,2)+Math.Pow(r.Z+.5-z,2)));
 
         internal void WatchDanger()
         {
@@ -111,31 +255,97 @@ namespace VillageSample
             if (now-lookedOut<(about ? Soon : Looks)) return;
             lookedOut=now;
             about=false;
+            roams=Array.Empty<Entity>();
             var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r.Alive && r.State==EnumEntityState.Active && Ours(r)).ToArray();
             if (people.Length==0 || Read() is not { } v) return;
             if (Danger.Storm(api)) foreach (var person in people) if (!person.InBed && !(person.Pours && !Danger.Storms(api))) person.Shelter(3*Every);
             ShareTheNight(people);
             var middle=new Vec3d(v.Centre.X+.5,v.Centre.Y,v.Centre.Z+.5);
-            var foes=api.World.GetEntitiesAround(middle,SettlementLogic.HorizontalRadius+Danger.Calm,48,Danger.Of);
+            var foes=api.World.GetEntitiesAround(middle,SettlementLogic.HorizontalRadius+Danger.Calm+Danger.Farthest,48,Danger.Of);
             foreach (long gone in stays.Keys.Except(foes.Select(f=>f.EntityId)).ToArray()) stays.Remove(gone);
             if (foes.Length==0) return;
             about=true;
             var penned=foes.Where(f=>Penned(f,now)).ToHashSet();
+            roams=foes.Where(f=>!penned.Contains(f)).ToArray();
+            var scared=new HashSet<Entity>();
+            if (now-roomsSeen>Rests) (rooms,roomsSeen)=(people[0].Inside(this).Select(p=>(p.X,p.Z)).Distinct().ToArray(),now);
             foreach (var person in people)
             {
                 var at=person.Pos.XYZ;
-                double Off(Entity f) => Math.Min(Danger.Off(f,at),person.Behind(f))+(penned.Contains(f) ? (person.Afraid ? Danger.Calm : Danger.Sight)-Beside : 0);
+                double room=FromRoom(at.X,at.Z);
+                // How much farther away it is than they can bear.
+                double Off(Entity f) => penned.Contains(f) ? Danger.Off(f,at)-Beside :
+                    Math.Min(Danger.Off(f,at)-Danger.Sees(f,room)-(person.Afraid && !person.Reassured ? Danger.Calm-Danger.Sight : 0),person.Behind(f,this));
                 var near=foes.OrderBy(Off).First();
-                if (Off(near)>(person.Afraid ? Danger.Calm : Danger.Sight) || !person.Afraid && person.InBed) continue;
+                if (Off(near)>0 || !person.Afraid && person.InBed) continue;
                 if (person.Guards && !person.Afraid && person.Undaunted && (person.Fights || Watch.Dares(Resident.Health(near),people.Count(p=>p.Guards && p.Fit && Danger.Off(near,p.Pos.XYZ)<=Watch.Leaves)))) continue;
                 if (!person.Afraid && person.StaysIn(near.Pos.XYZ)) { person.Outside(near,3*Every/2); continue; }
                 bool news=!person.Afraid && now-alarmed>Quiet;
                 person.Fear(near,3*Every);
+                scared.Add(near);
                 if (!person.Fleeing) continue; // What they do now has no way back yet.
                 alarmed=now;
                 if (news) Tell(v,$"{v.Name}: {person.GetName()} runs from {Danger.Named(near)} at {DisplayLocation(api.World,near.Pos.AsBlockPos)}.");
             }
             WatchGuards(v,people,foes);
+            Shout(people,scared,now);
+        }
+
+        // #359. A wolf can lie between the chests of a camp for ten minutes, and nobody gets to work. When it has been there for a while,
+        // those who look out for it shout at it together until it runs. In a house they wait longer for it to leave by itself.
+        // Often only one of them needs to go where it lies. Then the closest others come and help. It runs where it gets away from all of them.
+        // Nobody waits when it goes for somebody or has bitten them. It is faster than they are, and three bites kill. The same when it has
+        // run from them and comes back: that takes it a few seconds.
+        const int Bears=20000, Hides=100000, Noise=4000, Cry=1000, Back=60000, Returns=26, Nearest=11, Heard=Danger.Farthest+Danger.Calm-Danger.Sight+4; // Farther away nobody looks out for it.
+        readonly Dictionary<long,(long Since,long Loud,long Ran)> lurks=new();
+        // In a pack each of them looks out for the one that is closest. They drive away all of it together.
+        static bool Minds(Resident p,Entity foe) => p is not Child && p.RunsFrom is { } from && (ReferenceEquals(from,foe) || Danger.Shy(from) && Danger.Off(foe,p.Pos.XYZ)<=Heard);
+        void Shout(Resident[] people,HashSet<Entity> scared,long now)
+        {
+            foreach (long gone in lurks.Keys.Except(roams.Select(f=>f.EntityId)).ToArray()) lurks.Remove(gone);
+            foreach (var foe in roams)
+            {
+                var from=people.Where(p=>Minds(p,foe)).ToArray();
+                if (!lurks.TryGetValue(foe.EntityId,out var one)) one=(now,0,-Back);
+                // A guard has it. Driven away it would only come back.
+                if (people.Any(p=>p.FightsWith(foe) && Danger.Off(foe,p.Pos.XYZ)<=Watch.Close)) { one.Loud=0; lurks[foe.EntityId]=one; continue; }
+                bool goes=people.Any(p=>ReferenceEquals(p.RunsFrom,foe) && (p.BittenBy(foe) || !p.Hides && Danger.Off(foe,p.Pos.XYZ)<Watch.Close)); // For a child too.
+                if (!goes && !from.Any(p=>ReferenceEquals(p.RunsFrom,foe) || Danger.Off(foe,p.Pos.XYZ)<=Danger.Calm) || !Danger.Shy(foe))
+                {
+                    if (now-one.Ran<Back) lurks[foe.EntityId]=(now,0,one.Ran); else lurks.Remove(foe.EntityId);
+                    continue;
+                }
+                if (goes || scared.Contains(foe) && now-one.Since>Bears) from=Gather(people,foe,goes);
+                bool bites=goes || now-one.Ran<Back && from.Any(p=>Danger.Off(foe,p.Pos.XYZ)<Returns);
+                var loud=from.Where(p=>bites && Danger.Off(foe,p.Pos.XYZ)<=Heard || p.Watches && Danger.Off(foe,p.Pos.XYZ) is >=Nearest and <=Heard || p.Hides && Danger.Off(foe,p.Pos.XYZ)<=Heard).ToArray();
+                bool may=(bites || now-one.Since>(loud.All(p=>p.Hides) ? Hides : Bears)) && Watch.Scares(Resident.Health(foe),loud.Length);
+                if (!may) one.Loud=0;
+                else if (one.Loud==0) one.Loud=now;
+                if (may) foreach (var person in loud) person.Shouts();
+                if (may && now-one.Loud>=(bites ? Cry : Noise))
+                {
+                    var all=people.Select(p=>(p.Pos.X-foe.Pos.X,p.Pos.Z-foe.Pos.Z));
+                    if (Read()?.Centre is { } c && c.Dimension==foe.Pos.Dimension) all=all.Append((c.X+.5-foe.Pos.X,c.Z+.5-foe.Pos.Z));
+                    all=all.Concat(api.World.AllOnlinePlayers.Where(p=>p.Entity is { Alive: true } && Danger.Off(foe,p.Entity.Pos.XYZ)<=Heard).Select(p=>(p.Entity.Pos.X-foe.Pos.X,p.Entity.Pos.Z-foe.Pos.Z)));
+                    var (x,z)=Watch.Away(all.ToArray());
+                    if (Danger.Startle(foe,x,z)) (one.Loud,one.Ran)=(now,now);
+                }
+                lurks[foe.EntityId]=one;
+            }
+        }
+        // As many as it takes, those first who look out for it already, and those last who are in a closed room. Nobody comes when they are
+        // still too few. Whoever sleeps in the open wakes up when it goes for somebody.
+        Resident[] Gather(Resident[] people,Entity foe,bool goes)
+        {
+            var close=people.Where(p=>p is not Child && (!p.Guards || ReferenceEquals(p.RunsFrom,foe)) && !p.Pours && !(p.InBed && (!goes || p.StaysIn(foe.Pos.XYZ))) && (p.RunsFrom==null || Minds(p,foe)) && Danger.Off(foe,p.Pos.XYZ)<=Heard)
+                .OrderByDescending(p=>p.RunsFrom!=null).ThenBy(p=>p.StaysIn(foe.Pos.XYZ)).ThenBy(p=>Danger.Off(foe,p.Pos.XYZ)).ToArray();
+            int more=Watch.Takes(Resident.Health(foe));
+            if (close.Length>=more) foreach (var person in close)
+            {
+                if (person.RunsFrom==null || ReferenceEquals(person.RunsFrom,foe)) person.Fear(foe,3*Every);
+                if (person.Fleeing && --more==0) break;
+            }
+            return people.Where(p=>Minds(p,foe)).ToArray();
         }
         internal void Call(Resident person,string text)
         {
@@ -157,10 +367,23 @@ namespace VillageSample
         Entity chaser;
         string what;
         bool flight; // They run or hide. Their work waits.
+        internal bool Hides => flight && !ambientMoving && threat!=null && Safe(Here,threat);
+        // It lies there far enough away and does not come closer. Nobody who is alone with it waits until it has slept (#359). Two have
+        // shouted at it by then.
+        const int Settles=40000;
+        long stands;
+        internal bool Reassured => flight && stands>0 && World.ElapsedMilliseconds-stands>Settles;
+        internal bool Watches => flight && !ambientMoving && threat!=null && !Safe(Here,threat);
+        (Entity By,long At) bite;
+        internal bool BittenBy(Entity what) => ReferenceEquals(bite.By,what) && World.ElapsedMilliseconds-bite.At<6000;
+        long shouts; // Until when. They drive something away together.
+        bool Loud => World.ElapsedMilliseconds<shouts;
+        internal void Shouts() => shouts=World.ElapsedMilliseconds+1500;
         float breath;
         long crowded; // Until when somebody else uses the door.
         bool ran; // They broke off their work. That is no failure.
-        readonly HashSet<BlockPos> vain=new(); // Where they did not get to.
+        readonly Dictionary<BlockPos,long> vain=new(); // Where they did not get to, or not past what they run from, and until when they do not try again.
+        bool Vain(BlockPos p) => vain.TryGetValue(p,out long until) && World.ElapsedMilliseconds<until;
         readonly List<(Room Room,long Until)> shut=new(); // Rooms that they did not get into.
         // Copper cools within a minute. Nobody leaves it for a storm that is still an hour away.
         internal bool Pours => action!=null && smithBatch is { Stage: "smelt", Part: >=2 } or { Stage: "cast", Part: 0 } or { Stage: "heat", Part: >=1 } or { Stage: "shape" };
@@ -169,7 +392,8 @@ namespace VillageSample
         // Nobody goes back at once to where it still is. After a while they look for themselves.
         const int Waits=90000;
         (Vec3d At,long Since) fled;
-        internal double Behind(Entity foe) => flight && threat!=null && fled.At!=null && World.ElapsedMilliseconds-fled.Since<Waits ? Danger.Off(foe,fled.At)+Danger.Calm-Danger.Sight : double.MaxValue;
+        internal double Behind(Entity foe,Membership village) => flight && threat!=null && fled.At!=null && World.ElapsedMilliseconds-fled.Since<Waits ?
+            Danger.Off(foe,fled.At)-Danger.Sees(foe,village.FromRoom(fled.At.X,fled.At.Z)) : double.MaxValue;
         (Entity Who,long Until) outside; // Something dangerous is out there, and they are in a closed room.
         internal void Outside(Entity who,int ms) => outside=(who,World.ElapsedMilliseconds+ms);
         Room Here => Api.ModLoader.GetModSystem<RoomRegistry>()?.GetRoomForPosition(Pos.AsBlockPos);
@@ -222,6 +446,7 @@ namespace VillageSample
             if (hurt && damage>0 && Alive && source.Type!=EnumDamageType.Heal && Api is ICoreServerAPI && InVillageWorld() && (source.GetCauseEntity() ?? source.SourceEntity) is { } by && by!=this)
             {
                 if (ReferenceEquals(by,foe)) taken+=damage;
+                bite=(by,World.ElapsedMilliseconds);
                 if (Guards && Undaunted && Danger.Of(by) && (Fights || Watch.Dares(Health(by),OurVillage?.Near(by) ?? 1))) Engage(by);
                 else Fear(by,10000);
             }
@@ -238,6 +463,13 @@ namespace VillageSample
             }
         }
 
+        string ambientEnd; // Why a passage through a door ended.
+        readonly Dictionary<(int X,int Y,int Z),int> slips=new(); // How often they missed the way into each closed room.
+        long hunted=long.MinValue/2; // When what they run from was after them last. Between a bite and the next it lets go for a moment.
+        bool Hunted => chaser!=null && Hunt.Faster(chaser) && World.ElapsedMilliseconds-hunted<3000;
+        // For whoever reads the log: why somebody did not go on to where they ran.
+        void Turns(BlockPos goal,string why) => World.Logger.VerboseDebug("Village: {0} at {1} turns round on the way to {2}. {3}. What they run from is at {4}.",GetName(),Pos.AsBlockPos,goal,why,threat?.AsBlockPos);
+
         // True while nothing else matters.
         bool Flee(float dt,Membership authority)
         {
@@ -247,6 +479,7 @@ namespace VillageSample
             {
                 if (!flight) return false;
                 flight=false;
+                shouts=0;
                 vain.Clear();
                 StopAmbient();
                 Write("activity","");
@@ -260,47 +493,106 @@ namespace VillageSample
                 GetUp();
                 StopAmbient();
                 flight=true;
+                slips.Clear();
+                hunted=long.MinValue/2;
+                stands=0;
                 breath=0;
+            }
+            if (threat!=null && chaser is { Alive: true })
+            {
+                threat=chaser.Pos.XYZ; // They keep an eye on it.
+                if (Hunt.After(chaser,this)) hunted=World.ElapsedMilliseconds;
             }
             if (ambientMoving)
             {
                 var goal=ambientRoute?.Site;
-                AmbientWalk(dt,authority);
+                // It walks too. When it gets there before them, they run somewhere else.
+                if (goal!=null && threat!=null && (breath-=dt)<=0 && ambientRoute.Gate is not { Crossing: true })
+                {
+                    breath=.5f;
+                    // #387. Out in the open nobody gets away from something faster that is after them. Whoever has only a few steps left to a
+                    // closed room takes them, also past it, unless it is in there or stands in the doorway, or somebody else does.
+                    bool dash=Hunted && (ambientRoute.Along is { } way ? Danger.Left(way,Pos.XYZ) : goal.DistanceTo(Pos.AsBlockPos))<=Danger.Dash &&
+                        Api.ModLoader.GetModSystem<RoomRegistry>()?.GetRoomForPosition(goal) is { } close && Safe(close,threat) &&
+                        (ambientRoute.Gate is not { } entrance || entrance.Wait<.5f && !InDoorway(entrance,threat.AsBlockPos));
+                    // Whoever is about to be there themself goes on, also with something right behind them.
+                    if (!dash && (goal.DistanceTo(threat.AsBlockPos) is var left && left<=4 && left<goal.DistanceTo(Pos.AsBlockPos) || Past(Pos.XYZ,goal.ToVec3d().Add(.5,0,.5))))
+                    {
+                        Turns(goal,"It is closer to it");
+                        bool known=ambientRoute.Along!=null;
+                        StopAmbient();
+                        // The way there is longer than it looked.
+                        if (known && chaser!=null && Hunt.Faster(chaser) && Api.ModLoader.GetModSystem<RoomRegistry>()?.GetRoomForPosition(goal) is { } house && Safe(house,null)) shut.Add((house,World.ElapsedMilliseconds+8000));
+                        goal=null;
+                    }
+                    else if (!dash && Danger.Cuts(ambientRoute.Along,Pos.XYZ,threat))
+                    {
+                        Turns(goal,"It is beside the way");
+                        StopAmbient();
+                        // It may be gone from there in a moment.
+                        if (Api.ModLoader.GetModSystem<RoomRegistry>()?.GetRoomForPosition(goal) is { } house && Safe(house,null)) shut.Add((house,World.ElapsedMilliseconds+8000));
+                        else vain[goal]=World.ElapsedMilliseconds+8000;
+                        goal=null;
+                    }
+                    else if (ambientRoute.Along!=null) stands=0; // They get away. A start that ends at once does not count.
+                }
+                var gone=ambientRoute;
+                ambientEnd=null;
+                if (ambientMoving) AmbientWalk(dt,authority);
                 // One after the other goes through a door. Nobody stands and waits for that while something is after them.
-                if (ambientMoving && threat!=null && ambientRoute?.Gate is { Queued: true, Reserved: false }) { crowded=World.ElapsedMilliseconds+4000; StopAmbient(); goal=null; }
+                if (ambientMoving && threat!=null && ambientRoute?.Gate is { Queued: true, Reserved: false }) { Turns(goal,"Somebody else is in the door"); crowded=World.ElapsedMilliseconds+4000; StopAmbient(); goal=null; }
                 if (ambientMoving) return true;
                 if (goal!=null && !AmbientAtTarget(goal))
                 {
-                    vain.Add(goal);
-                    // A door that they cannot open. Every other place in there is no better.
-                    if (Api.ModLoader.GetModSystem<RoomRegistry>()?.GetRoomForPosition(goal) is { } room && Safe(room,null)) shut.Add((room,World.ElapsedMilliseconds+180000));
+                    var room=Api.ModLoader.GetModSystem<RoomRegistry>()?.GetRoomForPosition(goal) is { } shelter && Safe(shelter,null) ? shelter : null;
+                    // #387. Pushed aside at a closed room: they try again at once, twice for each. Otherwise no way leads there, or it is a door
+                    // that they cannot open.
+                    bool again=false;
+                    if (room!=null && gone is { Lost: false } && (ambientEnd is null || ambientEnd==PastTheDoor))
+                    {
+                        var which=(room.Location.X1,room.Location.Y1,room.Location.Z1);
+                        again=(slips[which]=slips.GetValueOrDefault(which)+1)<=2;
+                    }
+                    Turns(goal,again ? "They missed the way" : ambientEnd ?? "No way leads there");
+                    if (!again)
+                    {
+                        // Whoever stands in a doorway goes on in a moment.
+                        vain[goal]=ambientEnd==InTheDoor ? World.ElapsedMilliseconds+8000 : long.MaxValue;
+                        // Every other place in there is no better.
+                        if (room!=null) shut.Add((room,World.ElapsedMilliseconds+(ambientEnd==InTheDoor ? 8000 : 180000)));
+                    }
                 }
                 Write("ambient","");
                 breath=0;
             }
             if (Safe(Here,threat))
             {
-                Write("activity",threat==null ? "Waiting inside until the storm is over" : "Hiding from "+what);
-                Write("ambient",threat==null ? "" : "balanced-watching");
+                Write("activity",threat==null ? "Waiting inside until the storm is over" : Loud ? "Shouting to drive away "+what : "Hiding from "+what);
+                Write("ambient",threat==null ? "" : Loud ? "balanced-greet" : "balanced-watching");
                 return true;
             }
             if (threat!=null) FacePoint(threat,dt);
             if ((breath-=dt)>0) return true;
             breath=1;
             double off=threat==null ? double.MaxValue : Pos.DistanceTo(threat);
-            var site=(threat!=null && World.ElapsedMilliseconds<crowded ? null : Refuge(authority,threat)) ?? (off<Danger.Sight ? Away(authority) : null);
+            double sees=chaser==null ? Danger.Sight : Danger.Sees(chaser,authority.FromRoom(Pos.X,Pos.Z));
+            var site=(threat!=null && World.ElapsedMilliseconds<crowded ? null : Refuge(authority,threat)) ?? (threat!=null && off>=Danger.Sight ? Homeward(authority,sees) : null) ??
+                (off<sees ? Rally(authority) ?? Away(authority) : null);
             if (site==null && threat==null) { afraid=0; looked=World.ElapsedMilliseconds+30000; return true; }
+            if (off<sees) stands=0;
+            else if (site==null && stands==0) stands=World.ElapsedMilliseconds;
             if (site==null)
             {
                 if (Struggle()) return true;
-                Write("ambient","");
-                Write("activity",(off<Danger.Sight ? "Nowhere to run from " : "Looking out for ")+what);
+                Write("ambient",Loud ? "balanced-greet" : "");
+                Write("activity",Loud ? "Shouting to drive away "+what : (off<sees ? "Nowhere to run from " : "Looking out for ")+what);
                 return true;
             }
             ambientRoute=new PassageRoute {Site=site};
             ambientOwner=authority.ResolveOwner();
             ambientMoving=true;
             ambientTravelTime=0;
+            breath=.1f; // As soon as they know the way they look where it goes along.
             ambientLabel=threat==null ? "Going inside because of the storm" : "Running from "+what;
             Write("ambient","");
             Write("activity",ambientLabel);
@@ -309,7 +601,7 @@ namespace VillageSample
 
         // Every place to stand in a room that the village knows as closed, and that nobody keeps for themself. Until it has looked at a
         // new house, some places in that.
-        IEnumerable<BlockPos> Inside(Membership authority)
+        internal IEnumerable<BlockPos> Inside(Membership authority)
         {
             int dimension=Pos.Dimension;
             var known=authority.Map.Buildings.SelectMany(b=>b.Rooms).Where(r=>r.Shape?.Cover==Cover.Closed && !r.Keep).SelectMany(r=>r.Floor).Select(c=>new BlockPos(c.X,c.Y,c.Z,dimension));
@@ -328,10 +620,11 @@ namespace VillageSample
             shut.RemoveAll(s=>s.Until<World.ElapsedMilliseconds);
             var open=shut.Select(s=>s.Room).ToList(); // Nobody looks twice into the same shed.
             int looks=40;
+            bool faster=threat!=null && Hunted;
             foreach (var p in Inside(authority).OrderBy(p=>p.DistanceSqTo(me.X,me.Y,me.Z)))
             {
-                if (vain.Contains(p) || others.Contains(p) || !Footing(p) || open.Any(o=>o.Contains(p))) continue;
-                if (threat!=null && (p.DistanceTo(threat.AsBlockPos)<=4 || Past(Pos.XYZ,p.ToVec3d().Add(.5,0,.5)))) continue;
+                if (Vain(p) || others.Contains(p) || !Footing(p) || open.Any(o=>o.Contains(p))) continue;
+                if (threat!=null && !(faster && p.DistanceTo(Pos.AsBlockPos)<=Danger.Dash) && (p.DistanceTo(threat.AsBlockPos)<=4 || Past(Pos.XYZ,p.ToVec3d().Add(.5,0,.5)))) continue;
                 if (rooms?.GetRoomForPosition(p) is not { } room) continue;
                 if (Safe(room,threat)) return p;
                 open.Add(room);
@@ -343,6 +636,38 @@ namespace VillageSample
         {
             double wx=to.X-from.X, wz=to.Z-from.Z, tx=threat.X-from.X, tz=threat.Z-from.Z, way=Math.Sqrt(wx*wx+wz*wz), off=Math.Sqrt(tx*tx+tz*tz);
             return way>1 && off>.5 && way>off-3 && (wx*tx+wz*tz)/(way*off)>.7;
+        }
+
+        // To the others, as long as no house stands. Not past what they run from, and not when that is about there.
+        BlockPos Homeward(Membership authority,double sees)
+        {
+            if (authority.Roofed || authority.Middle is not { } c || c.Dimension!=Pos.Dimension) return null;
+            var middle=new BlockPos(c.X,c.Y,c.Z,c.Dimension);
+            if (middle.DistanceTo(Pos.AsBlockPos)<=Danger.Sight || middle.DistanceTo(threat.AsBlockPos)<=sees) return null;
+            return new[] {(3,0),(-3,0),(0,3),(0,-3),(4,4),(-4,4),(4,-4),(-4,-4)}.Select(d=>middle.AddCopy(d.Item1,0,d.Item2)).Where(p=>!Vain(p) && !Past(Pos.XYZ,p.ToVec3d().Add(.5,0,.5)))
+                .Select(p=>Enumerable.Range(0,4).SelectMany(n=>new[] {p.UpCopy(n),p.DownCopy(n)}).FirstOrDefault(Footing)).Where(p=>p!=null && !Vain(p)).OrderBy(p=>p.DistanceTo(Pos.AsBlockPos)).FirstOrDefault();
+        }
+
+        // #359. Out in the open nobody gets away from what is faster than they are. So they run to where enough others hear them to drive it
+        // away together, or to a guard who takes it on. Null when these are close enough already, or nowhere.
+        const int Hears=30, Runs=80;
+        BlockPos Rally(Membership authority)
+        {
+            if (chaser is not { Alive: true } || !Hunt.Faster(chaser)) return null;
+            double health=Health(chaser);
+            var others=((ICoreServerAPI)Api).World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=this && r.Alive && r is not Child && r.Pos.Dimension==Pos.Dimension &&
+                r.Pos.DistanceTo(Pos)<=Runs && ReferenceEquals(r.OurVillage,authority)).ToArray();
+            bool Helps(Vec3d at) => Danger.Shy(chaser) && others.Count(r=>!r.Guards && !r.Pours && r.Pos.DistanceTo(at)<=Hears && !(r.InBed && r.StaysIn(threat)))+(this is Child ? 0 : 1)>=Watch.Takes(health) ||
+                others.Count(r=>r.Guards && r.Fit && r.Pos.DistanceTo(at)<=Hears) is >0 and var guards && Watch.Dares(health,guards);
+            if (Helps(Pos.XYZ)) return null;
+            foreach (var other in others.OrderBy(r=>r.Pos.DistanceTo(Pos)))
+            {
+                var at=other.Pos.AsBlockPos;
+                if (vain.Any(v=>World.ElapsedMilliseconds<v.Value && v.Key.DistanceTo(at)<=4)) continue; // No way leads there.
+                if (!Helps(other.Pos.XYZ) || Past(Pos.XYZ,other.Pos.XYZ) || at.DistanceTo(threat.AsBlockPos)<Pos.DistanceTo(threat)) continue;
+                if (new[] {(2,0),(-2,0),(0,2),(0,-2)}.SelectMany(d=>new[] {0,1,-1}.Select(up=>at.AddCopy(d.Item1,up,d.Item2))).FirstOrDefault(p=>Footing(p) && !Vain(p)) is { } spot) return spot;
+            }
+            return null;
         }
 
         // Somewhere on open ground that is farther from it, and not out of the village.
@@ -362,7 +687,7 @@ namespace VillageSample
                     var at=me.AddCopy((int)Math.Round(Math.Cos(way)*far),0,(int)Math.Round(Math.Sin(way)*far));
                     if (Math.Sqrt(at.DistanceSqTo(threat.X,threat.Y,threat.Z)) is var off && off<=most || Past(Pos.XYZ,at.ToVec3d().Add(.5,0,.5)) || within && !authority.Within(at)) continue;
                     var spot=Enumerable.Range(0,5).SelectMany(n=>new[] {at.UpCopy(n),at.DownCopy(n)}).FirstOrDefault(p=>Footing(p) && near?.ContainsKey(At(p))!=false);
-                    if (spot!=null && !vain.Contains(spot)) (best,most)=(spot,off);
+                    if (spot!=null && !Vain(spot)) (best,most)=(spot,off);
                 }
             return best;
         }

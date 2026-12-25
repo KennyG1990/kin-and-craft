@@ -64,9 +64,14 @@ def main(simulation, minutes=90, source=ROOT):
             s.healthy()
             crowd = people()
             clock = (time.monotonic() - began) / 60
+            for e in [e for e in crowd if e.get("alive") is False]:
+                crowd.remove(e)
+                if last.get(e["id"]) != "dead":
+                    last[e["id"]] = "dead"
+                    print(f"  {clock:5.1f} min  {e['code'].split('-', 1)[1]}: DEAD", flush=True)
             for e in crowd:
                 name, now = e["watched"].get("nametag", {}).get("name") if isinstance(e["watched"].get("nametag"), dict) else None, e["watched"].get("village:activity") or ""
-                name = name or e["code"].split("-", 1)[1]
+                name = (name or e["code"].split("-", 1)[1]).lower()
                 if last.get(e["id"]) != now:
                     last[e["id"]] = now
                     did.setdefault(re.sub(r"\d+", "#", now), []).append(round(clock, 1))

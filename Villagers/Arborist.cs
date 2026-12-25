@@ -313,6 +313,7 @@ namespace VillageSample
                     Write("activity", "Returning copper felling axe");
                     if (a.Time < 1f) return false;
                     var destTools = Storehouse(World, b.ToolsPos, owner);
+                    b.Clear(0);
                     VerifyArborist(ReferenceEquals(destTools, b.Supply) && b.From(0).Empty &&
                         ReferenceEquals(pack[0].Itemstack, b.Axe), "Tool slot unavailable for return");
                     Write("unsettled", a.Intent.Token);

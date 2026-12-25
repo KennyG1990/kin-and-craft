@@ -64,7 +64,7 @@ namespace VillageSample
         internal void Stands(Resident who,Building house,Plan plan,Piece[] rest,string wanting)
         {
             if (Listener(Read()) is { } owner)
-                Say(owner,$"{who.GetName()}: The {plan.Name} at {Location(Front(house,plan))} can be lived in. I will {(rest.All(p=>p.Floor) ? "lay the floor" : "finish the inside")} "+
+                Say(owner,$"{who.GetName()}: The {plan.Name} at {Location(Front(house,plan))} can be {(plan.Pieces.Any(p=>p.Role=="bed") ? "lived in" : "used")}. I will {(rest.All(p=>p.Floor) ? "lay the floor" : "finish the inside")} "+
                     (wanting=="" ? "next." : $"when I have {wanting}."));
         }
 
@@ -264,8 +264,8 @@ namespace VillageSample
             // #328. Nobody in a camp brings more of what they began with, unless it grows there. Then they go on with what they have,
             // and the others make what is missing of what the land gives. (#348)
             if (Alone && !house.Land && Unpacked(Read()) && Trunk is { } trunk && ChestAt(trunk,owner)!=null &&
-                who.LoadFor(house,plan,Resident.Storehouse(api.World,Block(trunk),owner)) is { Goods.Count: 0, Lacks: { Count: >0 } lacks })
-                Keep(house=house with {Used=house.Used.Where(u=>!lacks.ContainsKey(u.Key)).ToDictionary(u=>u.Key,u=>u.Value),Land=true});
+                who.LoadFor(house,plan,Resident.Storehouse(api.World,Block(trunk),owner)) is { Goods.Count: 0, Lacks.Count: >0 } load)
+                Keep(house=house with {Used=house.Used.Where(u=>!load.Short(u.Key,house.Used)).ToDictionary(u=>u.Key,u=>u.Value),Land=true});
             // A look into their own chest is enough most of the time. In a camp that is the chest for the house. (#328)
             if (home?.Places.TryGetValue("supply",out var own)==true && (Trunk ?? own)==own && new BlockPos(own.X,own.Y,own.Z,own.Dimension) is var chest &&
                 Resident.Storehouse(api.World,chest,owner)!=null && who.Short(house,plan,chest,owner) is { } problem) throw new InvalidOperationException(problem);

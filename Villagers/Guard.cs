@@ -72,7 +72,7 @@ namespace VillageSample
 
         internal bool Guards => Read("trade")==Guard && Alive;
         internal static double Health(Entity of) => of.GetBehavior<EntityBehaviorHealth>()?.Health ?? double.MaxValue;
-        internal bool Fit => GetBehavior<EntityBehaviorHealth>() is { } own && Watch.Fit(own.Health,own.MaxHealth);
+        internal bool Fit => GetBehavior<EntityBehaviorHealth>() is { } own && Watch.Fit(own.Health,own.MaxHealth,foe!=null);
         internal bool Undaunted => Fit || foe!=null && GetBehavior<EntityBehaviorHealth>() is { } own && Watch.Wins(own.Health,Health(foe),given,taken);
         internal Entity RunsFrom => Afraid && threat!=null ? chaser : null;
         internal bool Fights => foe!=null;

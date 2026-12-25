@@ -47,15 +47,18 @@ namespace VillageSample.Library
         {
             var walls=House.Parts.Values.Where(p=>p.At.Y==0 && Material.Frame(p.Role)).Select(p=>p.At).ToHashSet();
             var fires=House.Parts.Values.Concat(Things).Where(p=>p.At.Y==0 && p.Role is "firepit" or "oven" or "forge" or "bloomery").Select(p=>p.At).ToArray();
-            return Ground.Where(c=>!walls.Contains(c) && !House.Parts.ContainsKey(c with {Y=-1}))
+            return Ground.Where(c=>!walls.Contains(c) && !House.Parts.ContainsKey(c with {Y=-1}) && House.Modules.Any(m=>m.M.Closed && m.Over(c.X,c.Z)))
                 .Select(c=>new Put(c with {Y=c.Y-1},fires.Any(f=>Math.Max(Math.Abs(f.X-c.X),Math.Abs(f.Z-c.Z))<2) ? "stonefloor" : "woodfloor")).ToArray();
         }
         IEnumerable<Cell> Ground => House.Modules.Where(m=>m.Y==0).SelectMany(m=>m.M.Ground.Select(g=>new Cell(g.X+m.X,0,g.Z+m.Z))).Distinct();
         internal Dictionary<string,int> Needs => Parts.GroupBy(p=>p.Role).ToDictionary(g=>g.Key,g=>g.Count());
-        internal Join Door => House.Joins.First(j=>j.B<0);
+        // An open shelter has no door. People come in where its path ends.
+        internal Join Door => House.Joins.FirstOrDefault(j=>j.B<0) ?? new(Entrance,House.Modules[Entrance].Port(House.Modules[Entrance].M.Ports.First(p=>p.Kind=="path")),-1,null);
+        // #326. Where somebody digs a pit for a kiln.
+        Cell[] Pits => House.Modules.SelectMany(m=>m.M.Below.Where(p=>p.Role=="pit").Select(p=>m.To(p.At))).ToArray();
         // The same house for the builder.
         string drawing;
-        internal string Drawing => drawing ??= VillageSample.Plan.Draw(House.Name,Pieces,Ground,Door.From.Cells[0],House.Style.Lying,yard,Written);
+        internal string Drawing => drawing ??= VillageSample.Plan.Draw(House.Name,Pieces,Ground,Door.From.Cells[0],House.Style.Lying,yard,Written,Pits,Door.From.Kind=="path" ? Door.From.Side : null);
         Piece[] Pieces => Parts.Where(p=>!Material.Spare(p.Role)).Select(p=>new Piece(p.At,p.Role,p.Side,p.Look)).ToArray();
         // #311. The ground that this house can still grow over, which nobody else builds on. And the rooms, so that somebody
         // can go on with this house later.
@@ -76,7 +79,7 @@ namespace VillageSample.Library
     internal sealed class Architect
     {
         const int Wide=48, Alike=8, Rounds=6; // How many half-finished ideas they keep in mind.
-        readonly Shared shared; readonly Module[] modules; readonly Assembler assembler; readonly Style style; readonly Predicate<string> can; readonly int taste;
+        readonly Shared shared; readonly Module[] modules, all; readonly Assembler assembler; readonly Style style; readonly Predicate<string> can; readonly int taste;
         readonly Predicate<VillageSample.Plan> built; // They build it once in their head. Without a ladder nobody gets to every roof.
         readonly Func<VillageSample.Plan,VillageSample.Plan,bool> grown; // #199. The same for a new room of the second house, which stands already.
 
@@ -84,6 +87,7 @@ namespace VillageSample.Library
         {
             this.grown=grown ?? ((_,_)=>false);
             this.pairs=pairs ?? new();
+            this.all=all.Values.OrderBy(m=>m.Name,StringComparer.Ordinal).ToArray();
             this.built=built; this.shared=shared; this.style=style; this.can=can; this.taste=taste;
             assembler=new(shared,all);
             modules=all.Values.Where(m=>(m.Styles.Contains("all") || m.Styles.Contains(style.Name)) && m.Closed && m.Storey is "ground" or "any" && m.Roofs.Length>0 &&
@@ -181,6 +185,18 @@ namespace VillageSample.Library
             if (Grow(one,use).Take(Alike).FirstOrDefault(i=>grown(i.Plan,one.Plan)) is { } two) all=two.Covers;
             all.ExceptWith(now.Covers);
             return now with {Yard=all.OrderBy(c=>c.X).ThenBy(c=>c.Z).Select(c=>new Cell(c.X,0,c.Z)).ToArray()};
+        }
+        // #326. An open shelter for a trade, which is a single module. The best one first.
+        internal IEnumerable<Idea> Shelters(Use use)
+        {
+            foreach (var m in all.Where(m=>m.Shelter && (m.Styles.Contains("all") || m.Styles.Contains(style.Name)) && m.Storey=="ground" && m.Ports.Any(p=>p.Kind=="path") && m.Below.All(p=>p.Role=="pit") &&
+                use.Needs.All(n=>m.Holds.GetValueOrDefault(n.Kind)>=n.Count) && m.Parts.All(p=>can(p.Role) || use.Of(p.Role)>0)).OrderBy(m=>40*Like(use.Name+m.Name)))
+            {
+                var b=new Building {Name=m.Title.ToLowerInvariant(),Style=style,Modules={new Placed(m,0,0,0)}};
+                try { assembler.Finish(b); } catch (Misfit) { continue; }
+                var idea=new Idea(b,new[] {use},Array.Empty<Put>(),0,0);
+                if (b.Parts.Values.All(p=>can(p.Role) || use.Of(p.Role)>0) && built(idea.Plan)) yield return idea;
+            }
         }
         // The house as it was thought of once, from its drawing. Null when its modules are not there any more.
         internal static Idea Remember(VillageSample.Plan drawn,Shared shared,IReadOnlyDictionary<string,Module> all,Style[] styles)

@@ -197,6 +197,54 @@ namespace VillageSample.Library
             say(bad.IsEmpty,$"{homes.Length} houses are finished by somebody who already stands on a part of the wall",bad.OrderBy(b=>b));
         }
 
+        // #326. The shelter for a kiln of a camp. The pit is one block deep, nothing that burns is close to its fire, and somebody
+        // can build it on flat land and on rough land.
+        internal static void Shelters(Shared shared,IReadOnlyDictionary<string,Module> modules,Style[] styles,Blocks blocks,Action<bool,string,IEnumerable<string>> say)
+        {
+            var bad=new List<string>(); int all=0,places=0;
+            var use=new Use("kiln",("pit",1),("chest",2));
+            foreach (var style in styles.Where(s=>s.Land))
+                for (int taste=0;taste<4;taste++)
+                {
+                    var ideas=new Architect(shared,modules,style,Handwork.Can,taste,Builder.Can).Shelters(use).ToArray();
+                    if (ideas.Length==0) bad.Add($"taste {taste}, {style.Name}: no idea");
+                    foreach (var idea in ideas)
+                    {
+                        all++;
+                        string which=$"{idea.House.Name}, {style.Name}";
+                        foreach (string w in Check.Of(idea.House,shared,blocks).Wrong) bad.Add($"{which}: {w}");
+                        var plan=idea.Plan;
+                        if (plan.Pits.Length!=1 || plan.Pieces.Count(p=>p.Role=="chest")!=2 || plan.Pieces.Any(p=>p.Floor || p.Role=="door")) { bad.Add($"{which}: {plan.Pits.Length} pits and {plan.Pieces.Count(p=>p.Role=="chest")} chests"); continue; }
+                        for (int turn=0;turn<4;turn++)
+                        {
+                            var there=plan.Turned(turn).Moved(new(3,5,-7)); var flame=there.Pits[0] with {Y=there.Pits[0].Y+1};
+                            if (flame.Y!=5) bad.Add($"{which}: the fire is at {flame}");
+                            if (there.Pieces.SelectMany(p=>p.Takes().Select(c=>(p.Role,At:c))).Where(p=>Math.Abs(p.At.X-flame.X)+Math.Abs(p.At.Y-flame.Y)+Math.Abs(p.At.Z-flame.Z)<3).ToArray() is { Length: >0 } near) bad.Add($"{which}: {near[0].Role} burns");
+                            if (!there.Pieces.Any(p=>Material.Roof(p.Role) && p.At.X==flame.X && p.At.Z==flame.Z)) bad.Add($"{which}: rain falls into the fire");
+                            // The potter stands two steps from the pit, in one line with it.
+                            var full=there.Pieces.SelectMany(p=>p.Takes()).ToHashSet();
+                            if (!new[] {(1,0),(-1,0),(0,1),(0,-1)}.Any(d=>Enumerable.Range(1,2).All(n=>Enumerable.Range(0,2).All(up=>!full.Contains(new(flame.X+d.Item1*n,flame.Y+up,flame.Z+d.Item2*n)))))) bad.Add($"{which}: nobody can stand at the pit");
+                        }
+                        foreach (var land in new Func<int,int,int?>[] {(x,z)=>5,(x,z)=>5+(x&7)/6,(x,z)=>5+(x+z&15)/9})
+                        {
+                            var plots=Plots.Find(plan,(0,0),24,land,Array.Empty<(int,int)>(),soft:(_,_)=>new(3));
+                            if (plots.Count==0) bad.Add($"{which}: no place on rough land");
+                            foreach (var p in plots)
+                            {
+                                var there=plan.Turned(p.Turn).Moved(p.Corner); var pit=there.Pits[0];
+                                var ground=there.Levelled(Plots.Ground(there,land)).Pieces.Where(q=>q.Ground).ToDictionary(q=>q.At,q=>q.Role);
+                                places++;
+                                // Solid: whether there is earth when they are done.
+                                bool Solid(Cell c) => ground.TryGetValue(c,out string what) ? what=="earth" : c.Y<land(c.X,c.Z);
+                                if (Solid(pit) || !Solid(pit with {Y=pit.Y-1}) || !Ways.Sides(pit).All(Solid)) bad.Add($"{which}: no pit at {pit} on rough land");
+                                if (Ways.Sides(pit).Any(c=>Solid(c with {Y=c.Y+1}))) bad.Add($"{which}: earth in the way beside the pit at {pit}");
+                            }
+                        }
+                    }
+                }
+            say(bad.Count==0 && all>0,$"{all} shelters for a kiln can be built, at {places} places",bad.Distinct());
+        }
+
         // Ground with hills, a pond and other houses. They have to find a place where somebody can really build.
         internal static void Places(Idea[] ideas,Action<bool,string,IEnumerable<string>> say,ParallelOptions four)
         {

@@ -22,6 +22,7 @@ namespace VillageSample
             internal int Crossings, Counted, Before;
             internal int Missed; // How often they did not get there, when they only walk about.
             internal int Length; // Of the whole way, in steps. A long way takes longer.
+            internal Cell[] Along; // The places where they come along, for somebody who runs from something.
             internal float Time;
         }
 
@@ -119,7 +120,8 @@ namespace VillageSample
         }
 
         // The threshold can be lower than the door, on a slab or a path.
-        bool InDoorway(Passage gate) => Pos.AsBlockPos is var p && (p.Equals(gate.At) || p.Equals(gate.At.DownCopy()));
+        bool InDoorway(Passage gate) => InDoorway(gate,Pos.AsBlockPos);
+        static bool InDoorway(Passage gate, BlockPos p) => p.Equals(gate.At) || p.Equals(gate.At.DownCopy());
 
         bool AuthorizedDoor(Passage g, IPlayer owner)
         {
@@ -150,9 +152,12 @@ namespace VillageSample
         }
 
         // #325. Somebody, and not what lies there. A door closes over that, and nobody would ever pick it up.
+        // #387. Something fast that is right behind them reaches into the doorway from beside it. Nobody waits for that before
+        // they go through. The door closes only when nothing is in it, because whoever is in a door walks through it.
         bool Occupied(Passage g, bool includeSelf = false) =>
             World.GetIntersectingEntities(g.At, new[] { new Cuboidf(0,0,0,1,2,1) },
                 e => e is EntityAgent { Alive: true } && (includeSelf || !ReferenceEquals(e, this)) &&
+                     !(flight && !g.Crossing && ReferenceEquals(e, chaser) && Hunt.Faster(e) && !InDoorway(g, e.Pos.AsBlockPos)) &&
                      !e.Code.Path.StartsWith("butterfly", StringComparison.Ordinal)).Length != 0;
 
         // Called only after the grant has been withdrawn. Never finish a
@@ -186,6 +191,7 @@ namespace VillageSample
             throw new InvalidOperationException("Unverified position during interrupted travel.");
         }
 
+        const string PastTheDoor="Unable to reach the other side of the door", InTheDoor="Doorway occupied";
         bool PassageStep(PassageRoute a, IPlayer owner, float dt, string token,
             Action<string> fail, IEnumerable<Resident> peers, Action<BlockPos> report=null)
         {
@@ -201,6 +207,7 @@ namespace VillageSample
                 if (a.Crossings != a.Counted) a.Before = a.Crossings == 0 ? 0 : a.Length;
                 a.Counted = a.Crossings;
                 a.Length = a.Before + (found?.Length ?? 0);
+                a.Along = found?.Along;
                 a.Surveyed = true;
                 if (a.Gate != null) Halt();
             }
@@ -239,7 +246,7 @@ namespace VillageSample
                     string.Join(",", World.GetIntersectingEntities(g.At, new[] { new Cuboidf(0,0,0,1,2,1) },
                         e => e.Alive).Select(e => $"{e.Code}@{e.Pos.XYZ}")));
                 report?.Invoke(g.At);
-                fail("Doorway occupied");
+                fail(InTheDoor);
             }
             // A previous traveller can lose permission while still inside
             // the doorway. Releasing a reservation doesn't clear their body.
@@ -267,12 +274,12 @@ namespace VillageSample
                         if (path != walk) return;
                         // A long flight of stairs can look like being stuck. Go on from here.
                         if (++g.Missed < 4) Halt();
-                        else fail("Unable to reach the other side of the door");
+                        else fail(PastTheDoor);
                     }
                     bool moving;
                     if (g.Crossing)
                         moving = walk.WalkTowards(point, Stride, .09f, Halt, Fail);
-                    else if ((OwnWay(g.Missed) || !Footing(Pos.AsBlockPos)) && ClearApproach(g.At, g.Entry, owner) is { } way)
+                    else if ((OwnWay(g.Missed) || !Footing(Pos.AsBlockPos)) && ClearApproach(g.At, g.Entry, owner, g.Missed > 0) is { } way)
                         moving = Follow(walk, way, Fail);
                     else
                         moving = walk.NavigateTo_Async(point, Stride, .09f, Halt, Fail, Fail, searchDepth: 4096);

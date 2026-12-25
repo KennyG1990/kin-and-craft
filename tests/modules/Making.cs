@@ -71,5 +71,42 @@ internal static class Making
         }
         say(bad.Count==0,"logs and dry grass are enough for a house for one to four people",bad);
         foreach (string t in told) Console.WriteLine("     "+t);
+        // #354. The shelter for a kiln, with what is left of the first house. Some of the dirt is in its wall already.
+        var stuck=new List<string>(); int tries=0;
+        foreach (var plan in new Architect(shared,modules,style,Handwork.Can,0,Builder.Can).Shelters(new Use("kiln",("pit",1),("chest",2))).Select(i=>i.Plan))
+            foreach (int dirt in new[] {0,1,3,7,9,12,24}) foreach (bool begun in new[] {false,true}) foreach (int stands in new[] {0,9,20})
+            {
+                tries++;
+                string what=$"{plan.Name} with {dirt} dirt{(begun ? ", begun with dirt" : "")}, {stands} parts stand";
+                var chest=new Dictionary<string,int> { ["packeddirt"]=dirt, ["planks-aged-ud"]=3, ["chest-east"]=2 }; int logs=0, round=0;
+                var used=begun ? new Dictionary<string,string> { ["wall"]="packeddirt", ["wall.corner"]="log-placed-birch-ud" } : new();
+                var missing=plan.Pieces.OrderBy(p=>p.Stage).Skip(stands).ToArray();
+                bool Makes(string c) => Handwork.Of(c)!=null && !c.Contains("-aged");
+                for (;round<200;round++)
+                {
+                    var load=Load.Of(missing,used,chest,_=>64,plan.Style,grows:Makes);
+                    if (load.Lacks.Count==0) break;
+                    var gone=used.Keys.Where(k=>load.Short(k,used) && !Makes(used[k])).ToArray();
+                    if (gone.Length>0) { foreach (string k in gone) used.Remove(k); continue; }
+                    var needs=new Dictionary<string,int>();
+                    foreach (var (kind,count) in load.Lacks) if (Handwork.For(kind,load.Kinds,plan.Style,"birch") is { } code) needs[code]=(needs.TryGetValue(code,out int some) ? some : chest.GetValueOrDefault(code))+count;
+                    var (raw,now,little)=Handwork.Plan(needs,chest,null,"birch");
+                    if ((now ?? (raw.Count==0 ? little : null)) is { } step)
+                    {
+                        foreach (var (code,each) in step.Work.From) chest[code]-=each*step.Times;
+                        chest[step.Work.Makes]=chest.GetValueOrDefault(step.Work.Makes)+step.Times*step.Work.Count;
+                        continue;
+                    }
+                    if (raw.Keys.FirstOrDefault(c=>c is not ("drygrass" or "log-placed-birch-ud")) is { } no) { stuck.Add($"{what}: the land gives no {no}"); round=1000; break; }
+                    foreach (var (code,count) in raw)
+                    {
+                        int some=Math.Min(count,code=="drygrass" ? 64 : 8);
+                        chest[code]=chest.GetValueOrDefault(code)+some; if (code!="drygrass") logs+=some;
+                    }
+                }
+                if (round==200) stuck.Add($"{what}: after 200 rounds and {logs} logs it is still missing something");
+                else if (logs>60) stuck.Add($"{what}: {logs} logs");
+            }
+        say(stuck.Count==0 && tries>0,$"nobody gathers in vain for the shelter of a kiln, whatever lies in the chest ({tries} cases)",stuck);
     }
 }

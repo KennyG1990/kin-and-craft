@@ -57,10 +57,11 @@ namespace VillageSample
             if (LayBy(v,who,duty,home,owner)) return true;
             if (Rising(v) is not { } house || Trunk is not { } trunk || ChestAt(trunk,owner) is not { } chest || who.FreePockets(duty)==0) return false;
             var plan=Standing(house);
-            var load=who.Needing(house,plan,chest);
+            var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray();
+            // What somebody already carries to the house does not have to be made once more. (#350)
+            var load=who.Needing(house,plan,chest,people.SelectMany(r=>r.Carried(house)));
             // The builder builds as long as there is something to build with.
             if (duty=="builder" && load.Goods.Count>0 || load.Lacks.Count==0) return false;
-            var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray();
             // Nobody else builds. So the builder keeps the strength for some more loads of this day.
             if (duty=="builder" && people.Length>0 && who.Spent(duty,10)) return false;
             var stores=Timbers(v,owner).Select(s=>new Shelf(s.At,s.Of.Name,Resident.Contents(s.Chest))).ToArray();
@@ -73,7 +74,7 @@ namespace VillageSample
             string most=woods.OrderByDescending(w=>w.Value).ThenBy(w=>w.Key,StringComparer.Ordinal).Select(w=>w.Key).FirstOrDefault();
             // Nor to what nobody can make more of, such as packed dirt. As long as the builder is there with a load it stays as it is.
             bool built=people.Any(r=>r.OpenOrder is { Duty: "builder", Furnishes: false });
-            var over=built ? Array.Empty<string>() : house.Used.Where(u=>load.Lacks.ContainsKey(u.Key) && (!who.Makes(u.Value) || Handwork.Wood(u.Value) is { Length: >0 } wood && !woods.ContainsKey(wood) && most!=null)).Select(u=>u.Key).ToArray();
+            var over=built ? Array.Empty<string>() : house.Used.Where(u=>load.Short(u.Key,house.Used) && (!who.Makes(u.Value) || Handwork.Wood(u.Value) is { Length: >0 } wood && !woods.ContainsKey(wood) && most!=null)).Select(u=>u.Key).ToArray();
             if (over.Length>0)
             {
                 Keep(house with {Used=house.Used.Where(u=>!over.Contains(u.Key)).ToDictionary(u=>u.Key,u=>u.Value)});
@@ -130,7 +131,7 @@ namespace VillageSample
 
     public partial class Resident
     {
-        internal Load Needing(Building house,Plan plan,IInventory chest) => LoadFor(house,plan,chest);
+        internal Load Needing(Building house,Plan plan,IInventory chest,IEnumerable<KeyValuePair<string,int>> carried) => LoadFor(house,plan,chest,carried);
         internal static bool IsTool(ItemSlot slot,string tool) => !slot.Empty && slot.Itemstack.Collectible.Tool==(tool switch { "saw"=>EnumTool.Saw,"pickaxe"=>EnumTool.Pickaxe,"hammer"=>EnumTool.Hammer,_=>EnumTool.Axe }) && slot.Itemstack.Collectible.GetRemainingDurability(slot.Itemstack)>1;
         // At a chest: what they need goes into the pack, is made beside the tools, and comes back.
         internal bool Make(string duty,IPlayer owner,Site chest,Site bench,Handwork.Step step)

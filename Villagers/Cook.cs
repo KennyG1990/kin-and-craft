@@ -299,6 +299,7 @@ namespace VillageSample
                     Write("activity", "Returning firestarter to supply chest");
                     if (a.Time < 1f) return false;
                     var destSupply = Storehouse(World, b.SupplyPos, owner);
+                    b.Clear(4);
                     VerifyCook(ReferenceEquals(destSupply, b.Supply) && b.From(4).Empty,
                         "Supply firestarter slot occupied");
                     RequireCookStack(pack[4], "firestarter", 1, "Missing carried firestarter");

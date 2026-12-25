@@ -419,8 +419,9 @@ namespace VillageSample
             Halt();
             if (Assigned) Write("job", "blocked");
             Write("activity", "Action suspended. Review required.");
+            if (!Alive) World.Logger.Notification("{0} is dead, so this ends: {1}", GetName(), reason);
             // A full chest is nothing that the owner of a server has to repair, and neither is a building that somebody stopped.
-            if (reason.StartsWith("The chest at ", StringComparison.Ordinal) && reason.Contains(" is full") || reason==Unwanted || Afraid || spoiled!=null) World.Logger.Notification("{0} waits: {1}", GetName(), reason);
+            else if (reason.StartsWith("The chest at ", StringComparison.Ordinal) && reason.Contains(" is full") || reason==Unwanted || Afraid || spoiled!=null) World.Logger.Notification("{0} waits: {1}", GetName(), reason);
             else World.Logger.Warning("Village Society Sim suspended: {0}", reason);
             ReleaseExecution();
         }
