@@ -417,6 +417,12 @@ namespace VillageSample
                 return;
             }
             bool paused = WatchedAttributes.GetBool(Key + "paused");
+            if (paused)
+            {
+                // #467. Nobody can send them on a break or end one any more. This is from an older version.
+                Pause(false);
+                WatchedAttributes.SetBool(Key + "paused", paused = false);
+            }
             bool sleeping = Alive && MountedOn is BlockEntityBed && (Read("dayAction") == "rest" || Read("ambient") == "balanced-lie");
             if (!Alive || !Assigned || paused)
             {

@@ -17,7 +17,7 @@ namespace VillageSample
         static VillagerWindow open;
 
         readonly Resident person;
-        readonly Action<Resident> terms, freely;
+        readonly Action<Resident> freely;
         readonly List<(string Who, string Line)> said = new();
         ElementBounds clip, picture;
         readonly bool far; // Opened from the list of the village, where nobody has to stand close.
@@ -26,28 +26,26 @@ namespace VillageSample
         float turn, check;
         string shown;
 
-        VillagerWindow(ICoreClientAPI api, Resident person, Action<Resident> terms, Action<Resident> freely, bool far) : base(api)
+        VillagerWindow(ICoreClientAPI api, Resident person, Action<Resident> freely, bool far) : base(api)
         {
             this.far = far;
             tab = far ? 1 : 0;
             this.person = person;
-            this.terms = terms;
             this.freely = freely;
             said.Add((person.GetName(), person.Greeting()));
             if (person.Applies() is { } applies) said.Add((person.GetName(), applies));
-            // Agreements are made in single player only, for now.
-            if (!far && terms != null) channel = person.GetBehavior<PactChannel>();
+            if (!far) channel = person.GetBehavior<PactChannel>();
             Send("replies");
         }
 
-        internal static void Show(ICoreClientAPI api, Resident person, Action<Resident> terms, Action<Resident> freely, bool far = false)
+        internal static void Show(ICoreClientAPI api, Resident person, Action<Resident> freely, bool far = false)
         {
             if (open?.IsOpened() == true)
             {
                 if (ReferenceEquals(open.person, person) && open.far == far) return;
                 open.TryClose();
             }
-            open = new VillagerWindow(api, person, terms, freely, far);
+            open = new VillagerWindow(api, person, freely, far);
             open.Compose();
             open.TryOpen();
         }
@@ -101,8 +99,6 @@ namespace VillageSample
             }
             var under = clip ?? picture;
             c.AddSmallButton(Lang.Get("Goodbye!"), () => { TryClose(); return true; }, left.FixedUnder(under, 20));
-            if (tab == 0 && terms != null && person.GetBehavior<PactChannel>() != null)
-                c.AddSmallButton(Lang.Get("villagersample:talk-terms"), () => Leave(terms), right.FixedUnder(under, 20));
             if (tab == Self && person.Read("patron") == Resident.Mark(capi.World.Player.PlayerUID, person.Read("identity")))
             {
                 var later = right.FixedUnder(under, 20);

@@ -56,7 +56,7 @@ namespace VillageTestHost
             if (told.Id == 6 && !loaded) { loaded = true; Send(new Packet_Client { Id = 26 }); Send(new Packet_Client { Id = 29 }); }
             if (told.DisconnectPlayer is { } why) Left = why.DisconnectReason ?? "";
             if (told.Chatline is { } line) Heard.Enqueue(new { Say = line.Message, Type = ((EnumChatType)line.ChatType).ToString() });
-            if (told.EntityPacket is { Packetid: 52491 or 52514 or 52515 } click) Heard.Enqueue(new { Click = click.Packetid, From = click.EntityId.ToString(), Data = Encoding.UTF8.GetString(click.Data) });
+            if (told.EntityPacket is { Packetid: 52491 or 52514 or 52515 or 52516 } click) Heard.Enqueue(new { Click = click.Packetid, From = click.EntityId.ToString(), Data = Encoding.UTF8.GetString(click.Data) });
         }
 
         public override IPEndPoint RemoteEndPoint() => new(IPAddress.Loopback, 0);

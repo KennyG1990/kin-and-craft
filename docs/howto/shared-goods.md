@@ -35,7 +35,7 @@ Without logs they fell a tree first. If the store is full or the axe is worn, th
 
 ## When you ask
 
-`/villagepact baker` also works while the firewood is missing. The baker tells you what they get first, and from whom, and
+You can also ask for bread while the firewood is missing. The baker tells you what they get first, and from whom, and
 bakes after that. If there is none yet, they tell you who makes it, and wait. Asking again while they wait is still one
 order. They only wait for somebody who stays for good and makes it without being told. If something is missing that nobody
 here makes, such as water, they say what it is and take no order.

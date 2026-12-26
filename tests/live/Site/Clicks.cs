@@ -72,6 +72,42 @@ namespace VillageTestSite
             return TextCommandResult.Success("Clicked. " + string.Join("+", list.SelectedValues));
         }
 
+        // #467. The third page of the window of the village. "open" is its key and its tab. Another word is a button, a list or a field, and
+        // the text goes into the field letter by letter, as a keyboard sends it.
+        internal static TextCommandResult Page(ICoreClientAPI api, string what, string text)
+        {
+            const System.Reflection.BindingFlags inside = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+            GuiDialog Open() => api.Gui.OpenedGuis.FirstOrDefault(g => g.GetType().Name == "VillageWindow");
+            if (what is "open" or "places")
+            {
+                if (Open() == null) api.Input.HotKeys["village"].Handler(null);
+                Open().GetType().GetMethod("Show", inside).Invoke(Open(), new object[] { what == "places" ? 3 : 2 });
+                return TextCommandResult.Success("Opened.");
+            }
+            if (Open() is not { } window) return TextCommandResult.Error("The window is closed.");
+            if (what == "close") return window.TryClose() ? TextCommandResult.Success("Clicked.") : TextCommandResult.Error("It stays open.");
+            var shown = window.SingleComposer;
+            var texts = ((System.Collections.IDictionary)typeof(GuiComposer).GetField("staticElements", inside).GetValue(shown)).Values.OfType<GuiElementStaticText>().Select(t => t.Text);
+            var keys = ((System.Collections.IDictionary)typeof(GuiComposer).GetField("interactiveElements", inside).GetValue(shown)).Keys.OfType<string>().Where(k => !k.StartsWith("element-"));
+            if (what == "") return TextCommandResult.Success("Shown: " + string.Join(" / ", texts) + " // " + string.Join(" ", keys) + " // " +
+                string.Join(" ", new[] { "begin", "name" }.Select(k => shown.GetElement(k)).OfType<GuiElementTextInput>().Select(i => "[" + i.GetText() + "]")));
+            if (shown.GetElement(what) is not { } element) return TextCommandResult.Error("There is no " + what + ".");
+            var game = api.Input.GetType().GetField("game", inside).GetValue(api.Input);
+            double x = element.Bounds.renderX + element.Bounds.InnerWidth / 2, y = element.Bounds.renderY + element.Bounds.InnerHeight / 2;
+            if (y < 0 || y > api.Render.FrameHeight) return TextCommandResult.Error(what + " is out of view.");
+            game.GetType().GetField("MouseCurrentX").SetValue(game, (int)x);
+            game.GetType().GetField("MouseCurrentY").SetValue(game, (int)y);
+            window.OnMouseDown(new MouseEvent((int)x, (int)y, EnumMouseButton.Left, 0));
+            window.OnMouseUp(new MouseEvent((int)x, (int)y, EnumMouseButton.Left, 0));
+            if (element is GuiElementTextInput field && text != "")
+            {
+                for (int n = field.GetText().Length; n > 0; n--) window.OnKeyDown(new KeyEvent { KeyCode = (int)GlKeys.BackSpace });
+                foreach (char letter in text) window.OnKeyPress(new KeyEvent { KeyChar = letter });
+                return TextCommandResult.Success("Typed [" + field.GetText() + "]");
+            }
+            return TextCommandResult.Success("Clicked.");
+        }
+
         // The events go to everybody who listens, as if the player had pressed the button.
         internal static TextCommandResult Place(ICoreClientAPI api, string press)
         {

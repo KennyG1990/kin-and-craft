@@ -30,7 +30,8 @@ namespace VillageSample
                 return gone.Name+" does not manage "+v.Name+" any more.";
             }
             // They must have been on this server before. A name alone could be anybody.
-            var known=api.PlayerData.GetPlayerDataByLastKnownName(words[2]);
+            // Two accounts can have had the same name. Whoever is here now is meant first.
+            var known=api.World.AllOnlinePlayers.OfType<IServerPlayer>().FirstOrDefault(p=>string.Equals(p.PlayerName,words[2],StringComparison.OrdinalIgnoreCase))?.ServerData ?? api.PlayerData.GetPlayerDataByLastKnownName(words[2]);
             Require(known!=null,"This server knows no player with the name "+words[2]+".");
             Require(known.PlayerUID!=v.Owner,"You founded this village yourself.");
             Require(now.All(h=>h.Uid!=known.PlayerUID),known.LastKnownPlayername+" helps you already.");

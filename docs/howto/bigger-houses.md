@@ -15,7 +15,7 @@ Where the land has no such place, for example between trees, a house stands with
 
 | Where | How |
 | --- | --- |
-| Your village | Ask a builder "Could you add a room to a house?", and choose whose house. `/villagepact home room` does the same for the house next to you. |
+| Your village | Ask a builder "Could you add a room to a house?", and choose whose house. |
 | A camp | By themselves, once a couple would like a child and has no free bed for it. |
 
 It is a bedroom with two beds. The builder decides where it goes, thinks through every step beforehand, and says what is
@@ -28,7 +28,7 @@ missing, as with [a new house](houses.md).
 Nothing that stands in the house moves. Whoever has a bed there keeps it.
 
 You can tell the builder to stop until they open the old roof. From then on they want to finish it, so that nobody sleeps in the
-rain. `/villagepact house cancel` ends it all the same. Close the roof yourself then.
+rain.
 
 ## Which houses can grow
 

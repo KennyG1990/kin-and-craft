@@ -100,14 +100,14 @@ class Server:
         wait(up, 180, "the server to start")
         print(f"The server is up after {time.monotonic() - began:.0f} s", flush=True)
 
-    def host(self, line, seconds=30):
+    def host(self, line, seconds=90):  # The game stands still while it saves.
         self.asked += 1
         self.process.stdin.write(f"/host {self.asked} {line}\n")
         self.process.stdin.flush()
 
         def told():
             assert self.process.poll() is None, "The server ended. " + self.text()[-1500:]
-            return re.search(rf"HOST\|{self.asked}\|(.*)", self.text())
+            return re.search(rf"HOST\|{self.asked}\|(.*)\n", self.text())  # Half of a line may be there already.
         answer = json.loads(wait(told, seconds, "an answer to " + line, .2)[1])
         assert answer["ok"], answer["answer"]
         return answer["answer"]

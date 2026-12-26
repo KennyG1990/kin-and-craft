@@ -222,16 +222,6 @@ namespace VillageSample
         // Something as it is new. A chest is more than its name: without what the game adds to it nobody could put it down.
         ItemStack Sold(CollectibleObject what) => what.CreativeInventoryStacks is not { Length: >0 } all || what.CreativeInventoryTabs?.Length>0 ? new(what) :
             all.SelectMany(s=>s.Stacks ?? Array.Empty<JsonItemStack>()).Where(s=>s.ResolvedItemstack!=null || s.Resolve(api.World,"camp",false)).Select(s=>s.ResolvedItemstack).FirstOrDefault(s=>s.Collectible==what)?.Clone();
-
-        // For an admin, who wants to know what is out there.
-        string CampList(IPlayer who)
-        {
-            if (!who.HasPrivilege(Privilege.controlserver)) throw new InvalidOperationException("Only an admin of this server can see where the camps are.");
-            if (Settings.Now.Villages<=0 && Wild.Places.Length==0) return "This server has no villages that begin by themselves. See Villages in ModConfig/villagers.json.";
-            var all=Wild.Places.Select(c=>Membership.DisplayLocation(api.World,new BlockPos(c.At.X,c.At.Y,c.At.Z,c.At.Dimension))+(With(c.Village) is { } v ? $" ({v.Title}, {v.Folk} people)" : " (nobody has been there yet)")).ToArray();
-            bool more=Wild.Places.Length<Math.Min(Settings.Now.Villages,Settings.Now.MostVillages);
-            return (all.Length==0 ? "No camp has a place yet." : "Camps: "+string.Join("; ",all)+".")+(!more ? "" : Wild.Tried<Wilds.Most ? " Somebody still looks for a place for more." : " There is no good place for more.");
-        }
     }
 
     // What a village does that belongs to nobody. It acts for itself, by the same rules as a founder in survival mode.

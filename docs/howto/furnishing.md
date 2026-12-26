@@ -20,7 +20,7 @@ A potter needs a pit in the ground, so they do not work in such a room yet.
 
 They take the smallest room that is big enough, and one with several doors only if there is no other. If the furniture
 does not fit, they say so, look at the next one, and try this one again after five minutes. To keep a room for something
-else, stand near it and enter `/villagepact house cancel`. The same again allows it.
+else, open the [village window](rooms.md), click the room, and say what it is for or that nobody may use it.
 
 What they decide always leaves a way to everything: they can walk up to each thing, a chest opens into the room, and
 nobody gets shut in. Afterwards they carry over the tools and materials that are still in the first chest.

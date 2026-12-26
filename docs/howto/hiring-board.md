@@ -36,10 +36,10 @@ time because of notices. Others who look for a home still come by themselves.
 
 ## Good to know
 
-- `/villagepact newcomer off` keeps everybody else away. Whoever the board looks for still comes.
+- *Take nobody new*, on the page **Village** of the village window (**K**), keeps everybody else away. Whoever the board looks for
+  still comes.
 - Without a board that stands, nobody reads the notices. They are kept, and are on the next board that you put up.
 - A village can have several boards. All of them show the same notices.
-- An admin can enter `/villagepact newcomer call`, and the next one that the board looks for is on the way.
 - They come by day, while a player is within 128 blocks of the middle, and as long as the server allows more villagers.
 - The traits come from `villagertraits.json`. A trait that you add there is on the board as well. When you take
   one off, the notices that asked for it come down.

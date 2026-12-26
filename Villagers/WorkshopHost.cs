@@ -101,9 +101,9 @@ namespace VillageSample
             var (sign,_,name)=trade.Keeps.First();
             Require(chosen.ContainsKey(sign),duty switch
             {
-                "builder" => "Look at the chest with building materials and enter /villagepact supply first.",
-                "arborist" => "Look at the tool chest and enter /villagepact supply first.",
-                "potter" => "Look at the floor of the pit and enter /villagepact kiln first.",
+                "builder" => "Select the chest with building materials first.",
+                "arborist" => "Select the tool chest first.",
+                "potter" => "Select the pit first.",
                 _ => $"Look at the {name} where {r.GetName()} will work."
             });
             r.GetUp(); // They look for the way from where they stand.

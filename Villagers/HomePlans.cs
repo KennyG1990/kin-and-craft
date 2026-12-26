@@ -59,7 +59,7 @@ namespace VillageSample
                 ThinkOfRoom(v,able,house);
                 return $"{able.GetName()} is thinking about one more room for {Called(v,house)}.";
             }
-            Require(words.Length==2 && int.TryParse(words[1],out people) && people is >=1 and <=MostPeople,"Say for how many people, from 1 to 6: /villagepact home 2. Or for one more room at the closest house: /villagepact home room");
+            Require(words.Length==2 && int.TryParse(words[1],out people) && people is >=1 and <=MostPeople,"Say for how many people, from 1 to 6, or for one more room at the closest house");
             var builder=BuilderFor(v,who) ?? throw new InvalidOperationException("No builder lives here who has time for a house.");
             ThinkOfHome(v,builder,people);
             return $"{builder.GetName()} is thinking about a house for {Count(people)}.";

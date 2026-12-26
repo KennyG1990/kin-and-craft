@@ -1,7 +1,7 @@
 # Villagers who choose their own work
 
 A villager who lives in the village for good needs no orders. When they are free, they look at their own workplace and
-see what is missing. See [how to agree on that](village-agreement.md).
+see what is missing.
 
 | Trade | They keep in their store chest |
 | --- | --- |
@@ -11,6 +11,7 @@ see what is missing. See [how to agree on that](village-agreement.md).
 | Glassmaker | 4 glass blocks |
 | Cook | 4 bowls of a meal |
 | Baker | 8 breads |
+| Animal breeder | 32 hay for the animals |
 | Builder | They finish every house that was begun |
 
 With less than that they make more, one order after another, with an hour of rest in between. The last two hours before
@@ -19,17 +20,14 @@ so once, and look again when the chests change or after five minutes.
 
 ## How much the village keeps
 
-| Command | What it does |
-| --- | --- |
-| `/villagepact keep` | shows the numbers |
-| `/villagepact keep baker 12` | bakers keep 12 breads |
-| `/villagepact keep 0` | everybody works only when asked, and forgets what you asked for before |
+Press **K** and choose **Village**. Beside everything that the village keeps are two buttons for more and for less. With none of it
+they work only when you ask them, and forget what you asked for before.
 
 The usual numbers are in `assets/villagersample/config/villagerstock.json`, so a content mod can patch them.
 
 ## Asking for something
 
-`/villagepact baker` asks the nearest free baker. The same goes for `hammer`, `timber`, `potter`, `glass`, `cook` and `build`.
+Talk to them: "Could you bake some bread?" Everybody can be asked for what their trade makes.
 Somebody who is busy with their own work does yours next, up to nine times. If something is missing they keep your
 order in mind and try again.
 

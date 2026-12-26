@@ -24,6 +24,7 @@ import socket
 import subprocess
 import sys
 import time
+from urllib.error import HTTPError
 from urllib.request import ProxyHandler, Request, build_opener
 from uuid import uuid4
 
@@ -330,8 +331,14 @@ class Session:
         request = Request(f"http://127.0.0.1:{port or GAME}/{path}", None if body is None else json.dumps(body).encode(),
                           {"Content-Type": "application/json"})
         try:
-            with WEB.open(request, timeout=180) as reply:
-                return json.load(reply)
+            for again in range(4):
+                try:
+                    with WEB.open(request, timeout=180) as reply:
+                        return json.load(reply)
+                except HTTPError as slow:
+                    if slow.code != 504 or body is not None or again == 3:  # The game was busy for a moment. Reading once more changes nothing.
+                        raise
+                    time.sleep(3)
         except OSError:
             # Nobody will answer any more, so there is nothing to wait for.
             if (port or GAME) == GAME and self.engine and not alive(self.engine):

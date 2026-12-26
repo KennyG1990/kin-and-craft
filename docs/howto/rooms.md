@@ -62,20 +62,6 @@ Infirmary, weaver's room and guest room have nothing that shows what they are, s
 A room keeps its name when it grows, or when you put a wall through it: the larger part keeps it. When two rooms become
 one, a named room wins. If a building or a room is gone, its name waits for one day of the game, in case you build it again.
 
-## Commands
-
-Everything also works without the window. Stand in the room.
-
-| Command | What it does |
-| --- | --- |
-| `/villagepact map` | All buildings with their rooms and holes |
-| `/villagepact room` | The room that you stand in |
-| `/villagepact room name Ada's kitchen` | Gives it a name. Without a name it takes the name away |
-| `/villagepact room use smithy` | Says what it is for. Without a room it is what it looks like |
-| `/villagepact room keep` and `free` | Nobody may use it, or everybody may again |
-| `/villagepact building name Old mill` | Gives the whole building a name |
-| `/villagepact building front` | Makes the door beside you the front door. With `auto` the village chooses again |
-
 ## Limits
 
 - The village sees 48 blocks in every direction and 24 up and down from its middle, and only while its owner is there.

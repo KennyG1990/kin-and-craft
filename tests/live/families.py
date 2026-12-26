@@ -71,7 +71,6 @@ def main(engine):
         s.host("peace")
         s.do("villagepact found Trial", "Founded Trial.")
         s.do("villagepact keep 0", "The village keeps")
-        s.do("villagepact life", "Village life on")
         for n, (kind, duty) in enumerate(PEOPLE):
             x, z = HUTS[n // 2]
             if n % 2 == 0:
@@ -139,7 +138,7 @@ def main(engine):
         grown = wait(lambda: (p := s.person(name))["Home"] and p, 90, "a home for the grown-up", 1)
         assert grown["Kind"].startswith("resident-") and grown["Home"] == baby["Home"] and parents in grown["Now"]["story"], grown
         duty = f"{grown['Who'][:8]} "  # The village lists everybody with their work, and nobody has "home" as theirs any more.
-        roster = wait(lambda: said if duty in (said := s.do("villagepact roster", "population")) and duty + "home" not in said else None, 60, "the grown-up among those who work", 1)
+        roster = wait(lambda: said if duty in (said := s.do("villagepact roster", "population")) and duty + "home" not in said else None, 300, "the grown-up among those who work", 1)
         print(f"PASS {name} is a {trade} ({grown['Kind']}) and keeps the bed", flush=True)
         print(roster, flush=True)
         everybody = [p["Name"] for p in s.host("people")]

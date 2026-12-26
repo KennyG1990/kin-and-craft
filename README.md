@@ -17,12 +17,12 @@ of your save. Keep the internal ID `villagersample` intact when testing a previo
 | People | All 30 residents kept distinct bed assignments across a save and reopen. In a separate [two-miller trial](docs/howto/simulation-boundary.md#two-millers-on-one-clock), both slept in their assigned beds, woke at different times and returned to work. | Voluntary [requests to the player](https://github.com/KennyG1990/society-sim/issues/74) and independent daily routines for the whole village |
 | Conversation | Address a nearby resident by name or through a chat panel | Sustained dialogue across changing world conditions |
 | Membership | A resident can refuse or counter an offer. In [two-worker trials](docs/howto/simulation-boundary.md#check-withdrawal-and-expiry), one agreement expired or ended during sleep while the other worker finished their shift. | [New offers during a shared day](https://github.com/KennyG1990/vs-villagers/issues/68), long-term contracts and management across villages |
-| Work | Orin carried grain, milled it and delivered flour. Two millers [shared a workshop door](docs/howto/shared-entrance.md). After one lost work access, the other returned and made another flour. | Autonomous planning across trades, changing terrain and recovery at every stage |
-| Smith | [Bera in Oak](docs/howto/smith.md) collected supplies, smelted copper, cast an ingot, worked the hot metal on the anvil, fitted a handle and stored a usable hammer. | Sourcing raw inputs, and work in normal worlds |
-| Trades | [Populated trial](docs/howto/trade-village.md) with two flour deliveries, an oak planted from seed, one linen from flax and 12 boards from an oak log with one point of saw wear | Tree survival, complete workshop equipment and [remaining orders](https://github.com/KennyG1990/vs-villagers/issues/38) |
+| Work | Orin carried grain, milled it and delivered flour. Two millers [shared a workshop door](https://github.com/KennyG1990/vs-villagers/issues/71). After one lost work access, the other returned and made another flour. | Autonomous planning across trades, changing terrain and recovery at every stage |
+| Smith | [Bera in Oak](https://github.com/KennyG1990/vs-villagers/issues/23) collected supplies, smelted copper, cast an ingot, worked the hot metal on the anvil, fitted a handle and stored a usable hammer. | Sourcing raw inputs, and work in normal worlds |
+| Trades | [Populated trial](https://github.com/KennyG1990/vs-villagers/issues/36) with two flour deliveries, an oak planted from seed, one linen from flax and 12 boards from an oak log with one point of saw wear | Tree survival, complete workshop equipment and [remaining orders](https://github.com/KennyG1990/vs-villagers/issues/38) |
 | Builder | [Thea](docs/howto/houses.md) put up a small stone house with a thatched roof from a plan, went on after the game was closed, and asked for the door that was missing. | Other plans, uneven ground in normal worlds, and houses that the village needs by itself |
 | Playing together | [On a dedicated server](docs/howto/server.md) a village belongs to its founder and the helpers they choose. A house was finished while the founder was away, and the server was stopped and killed on the way. Nobody was lost, not even when the world was opened once without the mod. | Players who really join from another computer, and Linux |
-| Living here | A world begins with a couple of small [camps](docs/howto/camps.md) that build a house by themselves, gather what lies around and dig a [mine](docs/howto/mines.md). You found a village of your own, and [people come on foot](docs/howto/first-evening.md) who look for a home, or because of a notice on your [hiring board](docs/howto/hiring-board.md). You hire them by [talking to them](docs/howto/talking.md). They can [stay for good](docs/howto/village-agreement.md) and [choose their own work](docs/howto/own-work.md). Seven of them found work without an order, and stopped when there was enough. They [fetch what they need](docs/howto/shared-goods.md) from each other, and the wood cutter splits firewood for the village. They [run from drifters and wolves](docs/howto/danger.md), go inside before a storm, and finish their work later. Couples have [children](docs/howto/families.md) who grow up and take up a trade. An [animal breeder](docs/howto/animals.md) catches young animals for a pen and feeds them. | Clay, grain and ore that they find themselves, and a village that nobody looks after |
+| Living here | A world begins with a couple of small [camps](docs/howto/camps.md) that build a house by themselves, gather what lies around and dig a [mine](docs/howto/mines.md). You found a village of your own, and [people come on foot](docs/howto/first-evening.md) who look for a home, or because of a notice on your [hiring board](docs/howto/hiring-board.md). You hire them by [talking to them](docs/howto/talking.md). They stay for good and [choose their own work](docs/howto/own-work.md). Seven of them found work without an order, and stopped when there was enough. They [fetch what they need](docs/howto/shared-goods.md) from each other, and the wood cutter splits firewood for the village. They [run from drifters and wolves](docs/howto/danger.md), go inside before a storm, and finish their work later. Couples have [children](docs/howto/families.md) who grow up and take up a trade. An [animal breeder](docs/howto/animals.md) catches young animals for a pen and feeds them. | Clay, grain and ore that they find themselves, and a village that nobody looks after |
 
 These are development observations from the [editor trials](https://github.com/KennyG1990/vs-live/issues/270).
 The [trade plan](docs/specs/village-trades.md) defines what each profession needs to demonstrate.
@@ -99,18 +99,15 @@ To try things by hand, make the file for the `Mods` folder with `python scripts/
 use a world that you can lose. Keep the repository itself outside the game's Mods directory. The
 [server guide](docs/howto/server.md) says how to play with others.
 
-Spawn `villagersample:resident-orin` and `villagersample:resident-nell` from the Outliner.
-Provide a bed, an accessible manual quern and grain. Follow the [agreement walkthrough](docs/howto/village-agreement.md)
-to offer a shift and confirm consent. For the [delivery test](docs/howto/flour-delivery.md),
-use two chests, spelt grain and an empty quern. Verify inventory on the server.
+Villages begin by themselves in every world, and the mod has no chat commands. Press **K** and choose **Village** to found one of
+your own. The trials bring a command of their own in `tests/live/Site`, so that they can give an order in one line.
 Keep the save and matching simulation data together for recovery tests.
 
 ### Optional dialogue
 
-Start with Player2 off. Use `.villagechat Orin` nearby for the interaction panel. The
-**Talk to villager** key defaults to V when available. Use `.villageai` for status.
-Enabling `.villagechat on` may send questions, memories and character details to a cloud
-service. Use `.villagechat off` to stop. The integration sends a health heartbeat first
+Player2 is off until you choose *In your own words* in a talk and switch it on there. The
+**Talk to villager** key defaults to V when available. Switched on, it may send questions, memories and character
+details to a cloud service. *Turn off* in the same window stops it. The integration sends a health heartbeat first
 and identifies this mod on every request. Semantic retrieval is separately opt-in through
 the helper's `-Semantic` switch and may incur charges. Keep credentials out of this repository.
 

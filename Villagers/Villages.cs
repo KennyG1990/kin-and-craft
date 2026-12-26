@@ -42,16 +42,6 @@ namespace VillageSample
             int count=Math.Max(1,game.GetData<int>(CountKey));
             for (int n=0;n<count;n++) all.Add(new(api,game,n));
             api.Event.PlayerDeath+=(who,_)=>{ if (who.Entity is { } dead) foreach (var village in all) village.Paid(dead); }; // #370
-            api.ChatCommands.Create("villagepact").RequiresPlayer().RequiresPrivilege(Privilege.chat)
-                .WithDescription("Found a settlement, select a bed, offer terms, review or confirm.")
-                .WithArgs(api.ChatCommands.Parsers.OptionalAll("action"))
-                .HandleWith(args=>(string)args[0]=="camps" ? Told(args.Caller.Player) : For(args.Caller.Player,((string)args[0] ?? "").Trim() is "found" || ((string)args[0] ?? "").StartsWith("found ",StringComparison.Ordinal)).Command(args.Caller.Player,(string)args[0] ?? ""));
-        }
-
-        TextCommandResult Told(IPlayer who)
-        {
-            try { return TextCommandResult.Success(CampList(who)); }
-            catch (InvalidOperationException e) { return TextCommandResult.Error(e.Message); }
         }
 
         internal IEnumerable<Membership> Founded => all.Where(v=>v.Centre!=null);
@@ -97,6 +87,7 @@ namespace VillageSample
             return At(here.Pos) ?? Close(Founded.Where(v=>v.Manages(who))) ?? Broken ?? Close(Founded) ?? Next;
         }
 
+        internal bool Taken(string name,Membership other) => Founded.Any(v=>!ReferenceEquals(v,other) && string.Equals(v.Title,name,StringComparison.OrdinalIgnoreCase));
         bool Named(string name) => Founded.Any(v=>string.Equals(v.Title,name,StringComparison.OrdinalIgnoreCase));
         VillageTitles titles;
         // #281. One that no other village has and that suits the land. The same one again as long as nothing changes, because the player has seen it.

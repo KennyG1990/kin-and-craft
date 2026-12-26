@@ -9,17 +9,17 @@ free station, which you can then fill up. A smith also gets the forge, the mold 
 6 blocks of the anvil at once. If there is no free station, they say so and get one with their first order.
 A wood cutter's workplace is a tool chest and a store. The trees change.
 
-Give the order and nothing else, for example `/villagepact cook <entity-id>`. The goods may lie in any slot
+Ask for something and nothing else, for example "Could you cook something?" The goods may lie in any slot
 of the chest. Each one must be a single stack.
 
 | Order | Works at | Supply chest | Free slots in the store |
 | --- | --- | --- | --- |
-| `hammer` | Anvil, with a firepit, an ingot mold and a forge | 1 firewood, 10 charcoal, 20 native copper nuggets, firestarter, tongs, fired crucible. The tool chest holds a copper hammer and 1 stick. Both may be the same chest | 1 |
-| `timber` | A grown tree anywhere in the village | Copper felling axe that lasts for the whole trunk | 3, or 4 for more than 16 logs |
-| `potter` | A pit of one block with a stone surround and a roof, and clear floor to work on | 1 blue clay, 10 dry grass, 8 sticks, 4 firewood, firestarter | 1 |
-| `glass` | Bloomery with a chimney | 4 quartz, 1 charcoal, firestarter, copper pickaxe, and room for 12 firebricks | 1 |
-| `cook` | Firepit | Fired clay pot, empty fired bowl, 4 spelt grain, 3 firewood, firestarter | 2 |
-| `baker` | Clay oven | 1 spelt flour, 4 firewood, firestarter, bucket with a litre of water ([or a reserve](bakery.md)) | 1 |
+| Copper hammer | Anvil, with a firepit, an ingot mold and a forge | 1 firewood, 10 charcoal, 20 native copper nuggets, firestarter, tongs, fired crucible. The tool chest holds a copper hammer and 1 stick. Both may be the same chest | 1 |
+| Logs | A grown tree anywhere in the village | Copper felling axe that lasts for the whole trunk | 3, or 4 for more than 16 logs |
+| Fired bowls | A pit of one block with a stone surround and a roof, and clear floor to work on | 1 blue clay, 10 dry grass, 8 sticks, 4 firewood, firestarter | 1 |
+| Glass | Bloomery with a chimney | 4 quartz, 1 charcoal, firestarter, copper pickaxe, and room for 12 firebricks | 1 |
+| A meal | Firepit | Fired clay pot, empty fired bowl, 4 spelt grain, 3 firewood, firestarter | 2 |
+| Bread | Clay oven | 1 spelt flour, 4 firewood, firestarter, bucket with a litre of water ([or a reserve](bakery.md)) | 1 |
 
 Everything except a tree must be within 12 blocks, and at most 3 higher or lower. Chests on another floor of a house do
 not count. The store is a different chest. One
@@ -41,30 +41,25 @@ part of another villager's running order. Nothing is moved and the previous orde
 
 ## Changing it yourself
 
-| Enter | To |
-| --- | --- |
-| `/villagepact workplace` | See who works where, and with which chests |
-| `/villagepact workplace <entity-id>` while you look at a free station | Move that villager there. For a pit, first look at its floor and enter `/villagepact kiln`. For a wood cutter, first look at the tool chest and enter `/villagepact supply` |
-| The same while you look at their own station | Let them look again for everything around it |
-| `/villagepact workplace free` while you look at a workplace, or at the ground where the station was | Take it away from whoever has it |
-| `/villagepact workplace free <entity-id>` | Take away the workplace of that villager |
-| `/villagepact supply` or `/villagepact store` while you look at a chest, and then the order | Give the villager another chest from then on |
-| `/villagepact clear` | Forget the chests and the pit that you selected |
+Ask them: "Could you work somewhere else?" They look at every other station of their trade in the village and take the best one that
+nobody has. Ask again, and they take none of those that they have had. When there is no other, they say so. Ask when they have finished
+what they are doing. An animal breeder stays with the herd.
 
-A new station comes with new chests, because the old ones may be too far away. A selection is for the first
-villager you give an order. It waits for them if that order is refused. Two villagers can share a chest if
-you select it for both. A station has only one owner. Nobody can be moved while they are working.
+To say where somebody is to work, open the [village window](rooms.md) and say what a room is for: whoever has that trade looks there
+first. In a room that nobody may use, nobody works.
+
+A new station comes with new chests, because the old ones may be too far away. A station has only one owner.
 
 If a station is taken away, its villager tells you once and waits. Put it back in the same place or give
 them another. If only a chest, or the smith's forge, mold or firepit is gone, they use another one beside
-their station from the next order on, and tell you then. A wood cutter has no station, so select their new chest. A glassmaker breaks
+their station from the next order on, and tell you then. A wood cutter whose tool chest is gone
+looks for another one when you ask them to work somewhere else. A glassmaker breaks
 the bloomery in every order and builds the next one in the same place. Keep that place free.
 
 A workplace becomes free when you end the agreement or when the villager dies. It stays theirs when an
 agreement runs out, so they can come back to it.
 
-The miller, gardener, weaver and carpenter do not have a workplace of their own yet. They use what you
-select for each order.
+The miller, gardener, weaver and carpenter do not have a workplace of their own yet, and do not work by themselves.
 
 ## Trying it in the game
 

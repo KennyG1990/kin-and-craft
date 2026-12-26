@@ -25,6 +25,8 @@ static class VillagerPageTests
         Same(Says("Baker",true,true,"baker",building:true),"order leave","a baker knows nothing about houses");
         Same(Says("Builder",true,false,"builder",building:true),"","nobody else stops the house");
         Same(Says("Baker",true,true,"home"),"leave","somebody who only lives here");
+        Same(string.Join(" ",TalkReplies.For("Baker",true,true,true,"baker",false,false,moves:true)),"order workplace leave","somebody with a workplace can be asked to work somewhere else");
+        Same(string.Join(" ",TalkReplies.For("Baker",true,true,false,"baker",false,false,moves:true)),"","but not by a stranger");
         Same(Says("Baker",true,false)+Says("Baker",true,false,"baker"),"","the village of somebody else");
         Same(Says("Baker",true,true,null,true),"","while they move in");
         Same(TalkReplies.Offered("begin","Baker")+TalkReplies.Offered("home","Baker")+TalkReplies.Offered("order","Baker"),"bakerhome","what is offered");

@@ -138,7 +138,8 @@ namespace VillageSample
         }
 
         // Whoever is asked for work walks off at once. What they said can still be read.
-        long stays;
+        // Somebody in creative mode clicks from further away, and people walk on until they have heard it.
+        long stays = Environment.TickCount64 + 6000;
 
         // Once in every frame.
         void Listen()
@@ -187,7 +188,7 @@ namespace VillageSample
                     break;
                 case "homes": // number=who lives there|how far away
                     homes = reply.Message.Split(';', StringSplitOptions.RemoveEmptyEntries).Select(h => h.Split('=', '|')).Where(h => h.Length == 3)
-                        .Select(h => (h[0], h[1] == "" ? Lang.Get("villagersample:say-home-empty", h[2]) : Lang.Get("villagersample:say-home", h[1]))).ToArray();
+                        .Select(h => (h[0], h[1] == "" ? Lang.Get("villagersample:say-home-empty", h[2]) : Lang.Get("villagersample:say-home-of", h[1]))).ToArray();
                     End(Lang.Get("villagersample:say-whichhome"), false);
                     break;
                 case "review":

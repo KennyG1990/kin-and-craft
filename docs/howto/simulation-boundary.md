@@ -27,7 +27,7 @@ when a worker loses permission inside a verified doorway. The other three await 
 | [reportReach](https://github.com/KennyG1990/vs-villagers/issues/55) | The player can receive a request here and now. Society Sim chooses whom to ask. |
 | [permitOffer](https://github.com/KennyG1990/vs-villagers/issues/68) | The player authorized these exact terms. The resident can decline or counter. |
 
-Use the [interrupted crossing trial](shared-entrance.md#interrupt-a-crossing) to
+The [interrupted crossing trial](https://github.com/KennyG1990/vs-villagers/issues/71) was made to
 check the live caller. Each grant has private endpoints and its own stop at the
 observed block. Both links through that stop are closed to future travel under
 the expired grant. Society Sim retains the original trip and the last stop.
@@ -157,7 +157,7 @@ occupant, energy and completed windows against the saved simulation in
 `tests/day_capabilities.py` checks Society Sim's [help decisions](https://github.com/KennyG1990/society-sim/blob/409be6bf42ed6c7a43456760b21783f9f76f28bd/docs/help-seeking.md)
 with simulated host replies. Delivery to a nearby idle peer leaves the need unmet until the
 host confirms relief. A busy, distant or unauthorized peer receives nothing. The actual game
-still uses [owner notices](resident-notices.md) for observed blockages. The player has no
+still uses owner notices for observed blockages. The player has no
 autonomous simulation schedule. [External listeners](https://github.com/KennyG1990/society-sim/issues/74)
 are an open request. Do not enroll a second actor to impersonate the player.
 
@@ -171,7 +171,7 @@ without charging energy. Resume supplies a new station observation in the same o
 After grinding begins, pause holds the current step in memory. Missing evidence or
 an ambiguous settlement requires review. A mid-grind game restart remains unsupported.
 
-Use the [mill setup](flour-delivery.md#repeat-the-isolated-trial) with a fresh suffix.
+Use the mill setup with a fresh suffix.
 From vs-live run `python -B ../vs-villagers/tests/in_game_cancel.py cancel58-new start interrupt partial finish reopen`.
 This deliberately reopens after delivery. The test also replays the cancellation
 against separate copies of its before and after checkpoints. Keep both with the

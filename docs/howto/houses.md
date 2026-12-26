@@ -8,7 +8,7 @@ The handbook of the game has the short version: *Villages: Houses that villagers
 ## They think of the house
 
 Ask "Could you build a house?", choose "Think of one yourself, and find a good place for it", and say for how many
-people. Or enter `/villagepact home 4`, for one to six people. The builder then decides on their own:
+people, from one to six. The builder then decides on their own:
 
 1. Which rooms the household needs. Two people can live in one room. More people get a living room and bedrooms.
 2. Which rooms from the [library](modules.md) these are, and how they join at their doorways.
@@ -75,9 +75,7 @@ They only dig out soil, sand, gravel, clay and peat, and leave rock and everythi
 You may help and put in parts yourself. A builder who does not get any further brings the materials back, tells you
 why, and tries again after five minutes.
 
-A house from a plan with commands: look at the ground and enter `/villagepact house`, look at the chest and enter
-`/villagepact supply`, stand near the builder and enter `/villagepact build`. Near the house, `/villagepact house cancel`
-stops it.
+To stop, tell the builder "Please stop building the house."
 
 | Part | What it can be made of |
 | --- | --- |

@@ -46,9 +46,7 @@ Choose "I would like you to leave the village", and confirm it. Their bed and th
 
 ## Good to know
 
-- Only the owner of the village sees these replies.
-- For one shift or one day, use "Talk about an agreement" below the conversation. The [commands](village-agreement.md)
-  still work, too.
+- Only the founder of the village and their helpers see these replies.
 - Whether they accept is decided by the simulation. The mod finds the bed and carries out what you agreed.
 
 ## Trying it in the game

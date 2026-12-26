@@ -258,7 +258,7 @@ namespace VillageSample
             {
                 string rest=string.Join(' ',words.Skip(2));
                 bool house=words[0]=="building";
-                Require(!house || words[1] is "name" or "front","Enter /villagepact building name and what you want to call it, or /villagepact building front beside a door.");
+                Require(!house || words[1] is "name" or "front","Say what you want to call it, or stand beside the door that is the front one.");
                 if (words[1]=="front" && rest!="auto")
                 {
                     double Off(WayIn w) => Math.Abs(w.At.X-at.X)+Math.Abs(w.At.Z-at.Z)+2*Math.Abs(w.At.Y-at.Y);

@@ -27,11 +27,6 @@ namespace VillageSample
         internal Conversation(ICoreClientAPI api)
         {
             this.api = api;
-            api.ChatCommands.Create("villageai").WithDescription("Show Player2 status for this world.")
-                .HandleWith(_ => TextCommandResult.Success(Status()));
-            api.ChatCommands.Create("villagetalk").WithDescription("Send a nearby resident a question via Player2. It may use a cloud model.")
-                .WithArgs(api.ChatCommands.Parsers.Word("resident"), api.ChatCommands.Parsers.All("question"))
-                .HandleWith(args => Talk((string)args[0], (string)args[1]));
             api.Event.LevelFinalize += Start;
             api.Event.LeaveWorld += Dispose;
         }
@@ -74,11 +69,11 @@ namespace VillageSample
         string Status()
         {
             if (!Alone) return "Player2 disabled outside private single-player worlds.";
-            if (player == null) return "Player2 off. Use .villagechat for options. Enabling may send questions and character context to a cloud model.";
+            if (player == null) return "Player2 off. Choose \"In your own words\" in a talk to switch it on. It may send questions and character context to a cloud model.";
             if (check != null) return "Player2 connecting.";
             return $"Player2 {(player.Ready ? "ready" : "offline")}. Heartbeats {player.Heartbeats}. " +
                 (!Society.Installed ? "The simulation of the villagers is missing on this computer." :
-                 speaker != null ? "Waiting for a reply." : $"Society Sim. {retrieval} Look at a resident and use .villagetalk @ followed by your question.");
+                 speaker != null ? "Waiting for a reply." : $"Society Sim. {retrieval}");
         }
 
         internal bool Nearby(Resident r)
@@ -95,10 +90,10 @@ namespace VillageSample
             return now != null && now.Work.SequenceEqual(facts.Work) && (now with { Work = facts.Work }) == facts;
         }
 
-        internal void Open(Resident person) => VillagerWindow.Show(api, person, chat == null ? null : who => chat.Terms(who), chat == null || !Alone ? null : chat.OwnWords);
+        internal void Open(Resident person) => VillagerWindow.Show(api, person, chat == null || !Alone ? null : chat.OwnWords);
 
         // From the list of the village.
-        internal void About(Resident person) => VillagerWindow.Show(api, person, null, null, true);
+        internal void About(Resident person) => VillagerWindow.Show(api, person, null, true);
 
         internal Resident LookingAt()
         {
@@ -109,33 +104,6 @@ namespace VillageSample
             api.World.RayTraceForSelection(self.Pos.XYZ.Add(self.LocalEyePos), self.Pos.Pitch,
                 self.Pos.Yaw, 12, ref block, ref hit, null, e => e != self);
             return hit?.Entity is Resident r && Nearby(r) ? r : null;
-        }
-
-        TextCommandResult Talk(string name, string question)
-        {
-            if (!Alone || player == null || check != null || !player.Ready || speaker != null || !Society.Installed)
-                return TextCommandResult.Error(Status());
-            if (string.IsNullOrWhiteSpace(question) || question.Length > 240 || question.Any(char.IsControl))
-                return TextCommandResult.Error("Ask one short question of up to 240 characters.");
-            Resident target;
-            if (name == "@")
-            {
-                // Chat or a free editor mouse can clear CurrentEntitySelection.
-                // Use the game's view ray and let intervening blocks and entities occlude it.
-                if (LookingAt() is not Resident resident)
-                    return TextCommandResult.Error("Look directly at a resident within twelve blocks.");
-                target = resident;
-            }
-            else
-            {
-                var people = api.World.LoadedEntities.Values.OfType<Resident>()
-                    .Where(r => Nearby(r) && r.GetName().Equals(name, StringComparison.OrdinalIgnoreCase))
-                    .Take(2).ToArray();
-                if (people.Length != 1)
-                    return TextCommandResult.Error("Stand within twelve blocks of exactly one resident with that name. Or look at one and use .villagetalk @");
-                target = people[0];
-            }
-            return Send(target, question, false, name == "@");
         }
 
         internal TextCommandResult Send(Resident target, string question, bool panel, bool byAim)
@@ -210,7 +178,7 @@ namespace VillageSample
                 // Only these messages are written by the mod or the simulation. Others can quote what was said.
                 string why = problem is System.IO.InvalidDataException ? $" {problem.Message} {problem.InnerException?.Message}" : "";
                 api.Logger.Warning($"Village context failed: {problem?.GetBaseException().GetType().Name}{why}".TrimEnd());
-                Finish(resident, "Society Sim or Player2 could not complete this conversation. Check .villageai.", false);
+                Finish(resident, "Society Sim or Player2 could not complete this conversation.", false);
             }
             else
             {
@@ -227,7 +195,7 @@ namespace VillageSample
                 if (packet.Status == "account" && preference != null && line == "My belief: " + preference)
                     line = preference;
                 if (line == null)
-                    Finish(resident, "Player2 could not provide a verified reply. Check .villageai.", false);
+                    Finish(resident, "Player2 could not provide a verified reply.", false);
                 else Finish(resident, $"{resident.GetName()}: {line}", true);
             }
         }

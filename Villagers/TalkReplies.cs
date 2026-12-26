@@ -8,8 +8,8 @@ namespace VillageSample
     internal static class TalkReplies
     {
         // Mine: the player owns the village. Duty: what this villager does here, or null if they do not live here.
-        // Building: a house that this builder has not finished. Grows: there is one that can have another room. Wolf: they have one to give.
-        internal static IEnumerable<string> For(string trade, bool test, bool village, bool mine, string duty, bool joining, bool building, bool grows = false, bool wolf = false)
+        // Building: a house that this builder has not finished. Moves: they have a place to work, and could look for another one. Grows: there is one that can have another room. Wolf: they have one to give.
+        internal static IEnumerable<string> For(string trade, bool test, bool village, bool mine, string duty, bool joining, bool building, bool grows = false, bool wolf = false, bool moves = false)
         {
             string training = Duties.Training(trade);
             bool works = training != null && Duties.CanOffer(trade, training, test) && Duties.Stay(training);
@@ -29,6 +29,7 @@ namespace VillageSample
                     if (building) yield return "stophouse"; else if (grows) yield return "room";
                 }
                 if (wolf && duty == "breeder") yield return "wolf";
+                if (moves) yield return "workplace";
                 yield return "leave";
             }
         }

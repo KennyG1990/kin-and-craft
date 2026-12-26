@@ -22,9 +22,6 @@ namespace VillageSample
         {
             this.api = api;
             this.talk = talk;
-            api.ChatCommands.Create("villagechat").WithDescription("Local chat settings, a resident name or @ for the person in view.")
-                .WithArgs(api.ChatCommands.Parsers.OptionalAll("name or option"))
-                .HandleWith(args => Command((string)args[0] ?? ""));
             api.Event.OnSendChatMessage += Address;
             if (api.Input.GetHotKeyByCode(Key) == null)
             {
@@ -54,30 +51,6 @@ namespace VillageSample
         internal void OwnWords(Resident r)
         {
             if (Valid(r) && panel == null) Queue(new[] { r }, "", false);
-        }
-
-        TextCommandResult Command(string input)
-        {
-            if (!talk.Alone || !Playing) return TextCommandResult.Error("A language model answers in private single player only. Look at a villager and press the key for talking.");
-            input = input.Trim();
-            if (input == "close" || input == "off")
-            {
-                Close();
-                if (input == "off") Disable();
-                return TextCommandResult.Success(input == "off" ? "Player2 off." : "Conversation closed.");
-            }
-            if (input == "on")
-            {
-                talk.Enable(true);
-                return TextCommandResult.Success("Player2 enabled for this session. Character context and questions may go to a cloud service. Use .villagechat off to stop.");
-            }
-            if (panel != null) return TextCommandResult.Error("Close the current conversation first.");
-            if (input == "") { Queue(Array.Empty<Resident>(), "", false); return TextCommandResult.Success("Village chat options."); }
-            var targets = input == "@" ? new[] { talk.LookingAt() }.Where(Valid).ToArray() :
-                Nearby().Where(r => LocalAddress.Same(r.GetName(), input)).ToArray();
-            if (targets.Length == 0) return TextCommandResult.Error("No matching resident in range.");
-            Queue(targets, "", false);
-            return TextCommandResult.Success("Opening local conversation.");
         }
 
         void Address(int group, ref string message, ref EnumHandling handling)
@@ -215,21 +188,6 @@ namespace VillageSample
         internal void Tick()
         {
             if (panel != null && (!Playing || !panel.ValidNow() || !panel.Focused)) Close();
-            else panel?.PollTerms();
-        }
-
-        internal bool Terms(Resident person)
-        {
-            if (!Valid(person) || talk.Pending) return true;
-            Close();
-            int key = ++revision;
-            api.Event.EnqueueMainThreadTask(() =>
-            {
-                if (key != revision || panel != null || !Valid(person)) return;
-                panel = new Panel(api,this,person,null);
-                panel.Agreement();
-            }, "village-offer");
-            return true;
         }
 
         public void Dispose()
@@ -274,87 +232,13 @@ namespace VillageSample
 
             internal void Options(bool enabled, Action toggle)
             {
-                bool invite = person?.GetBehavior<PactChannel>() != null;
-                string info = (invite ? "Village agreements work offline.\n\n" : "") +
-                    "Player2 may send questions and character details to a cloud model. " +
+                string info = "Player2 may send questions and character details to a cloud model. " +
                     "Names typed in general chat can stay in local history.";
-                var c = Frame(invite ? "Talk with "+person.GetName() : "Village conversations", 302)
+                var c = Frame(person == null ? "Village conversations" : "Talk with "+person.GetName(), 254)
                     .AddDynamicText(info, CairoFont.WhiteSmallText().WithFontSize(17), At(20, 52, width - 40, 145), "info")
-                    .AddButton(enabled ? "Turn off Player2" : "Enable Player2 for session", () => { toggle(); return true; }, At(20, 250, width-40, 34));
-                if (invite) c.AddButton("Discuss village terms", () => owner.Terms(person), At(20, 202, width-40, 36),key:"terms");
+                    .AddButton(enabled ? "Turn off Player2" : "Enable Player2 for session", () => { toggle(); return true; }, At(20, 202, width-40, 34));
                 SingleComposer = c.Compose();
                 TryOpen();
-            }
-
-            PactChannel channel;
-            string request, ticket;
-            long deadline;
-
-            internal void Agreement()
-            {
-                channel = person.GetBehavior<PactChannel>();
-                int half = (width-48)/2;
-                var work = Duties.Training(person.Read("trade"));
-                SingleComposer = Frame("Village terms   ·   "+person.GetName(), 355)
-                    .AddDynamicText("Someone can live here for good, or only try it out. You can end it at any time. " +
-                        "They get the bed that you selected, and no food or pay. Read the answer before you confirm.",
-                        CairoFont.WhiteSmallText().WithFontSize(18), At(20,50,width-40,130),"termsText")
-                    .AddButton("Live here without work", () => Request("home-stay"), At(20,185,half,38),key:"home")
-                    .AddButton(!CanStay ? "No work with a home yet" : "Live and work here: " + Duties.Label(work), () => Request(work+"-stay"),
-                        At(28+half,185,half,38),key:"stay")
-                    .AddButton("One shift of 8 hours", () => Request(work), At(20,233,half,38),key:"work")
-                    .AddButton("One day with rest", () => Request(work+"-day"), At(28+half,233,half,38),key:"day")
-                    .AddButton("Confirm", () => Request("confirm"), At(20,293,half,38),key:"confirm")
-                    .AddButton("Close", () => { TryClose(); return true; }, At(28+half,293,half,38),key:"leave")
-                    .Compose();
-                SingleComposer.GetButton("work").Enabled = work!=null;
-                SingleComposer.GetButton("stay").Enabled = CanStay;
-                SingleComposer.GetButton("day").Enabled = Duties.Day(work);
-                SingleComposer.GetButton("confirm").Enabled = false;
-                TryOpen();
-            }
-
-            bool CanStay => Duties.Training(person.Read("trade")) is { } trade && Duties.Stay(trade);
-
-            void TermState(string message, bool choose, bool confirm)
-            {
-                SingleComposer.GetDynamicText("termsText").SetNewText(message);
-                SingleComposer.GetButton("home").Enabled = choose;
-                SingleComposer.GetButton("work").Enabled = choose && Duties.Training(person.Read("trade"))!=null;
-                SingleComposer.GetButton("stay").Enabled = choose && CanStay;
-                SingleComposer.GetButton("day").Enabled = choose && Duties.Day(Duties.Training(person.Read("trade")));
-                SingleComposer.GetButton("confirm").Enabled = confirm;
-            }
-
-            bool Request(string action)
-            {
-                if (request != null || !ValidNow() || !Focused || (action == "confirm" && ticket == null)) return true;
-                if (action != "confirm") ticket = null;
-                deadline = Environment.TickCount64 + 16000;
-                request = channel.Send(capi,action,ticket);
-                TermState(action=="confirm" ? "Confirming with the village…" : person.GetName()+" is considering your offer…",false,false);
-                return true;
-            }
-
-            internal void PollTerms()
-            {
-                if (channel == null || request == null) return;
-                if (Environment.TickCount64 >= deadline)
-                {
-                    ticket = request = null;
-                    TermState("No response. Check the village roster before trying again.",false,false);
-                    return;
-                }
-                var reply = channel.Reply;
-                if (reply?.Request != request || reply.Person != person.Read("identity")) return;
-                if (reply.State == "waiting")
-                {
-                    request = channel.Send(capi,"review",reply.Ticket);
-                    return;
-                }
-                ticket = reply.State=="review" ? reply.Ticket : null;
-                request = null;
-                TermState(reply.Message,reply.State != "joined",ticket != null);
             }
 
             string Position(Resident r)
@@ -406,8 +290,7 @@ namespace VillageSample
                         SingleComposer?.GetDynamicText("count")?.SetNewText($"{s.Length}/240");
                     }, key: "draft")
                     .AddButton("Send", Submit, At(width - 110, height - 58, 90, 36));
-                if (person.GetBehavior<PactChannel>() != null)
-                    c.AddButton("Village", () => owner.Terms(person), At(width-133,41,112,32),key:"terms");
+                c.AddSmallButton("Turn off", () => { owner.Close(); owner.Disable(); return true; }, At(width - 120, 41, 100, 32), EnumButtonStyle.Small, "off");
                 SingleComposer = c.Compose();
                 Input.SetMaxLength(240);
                 TryOpen();

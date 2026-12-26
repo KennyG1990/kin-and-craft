@@ -130,7 +130,6 @@ def main(engine):
         s.do("villagepact found Dale", "Founded Dale.")
         print("PASS a village begins on the player's own land, and not on that of somebody else", flush=True)
         s.do("villagepact newcomer", "Nobody waits now. Somebody will come in about ")
-        s.do("villagepact life", "Village life on for Dale.")
         land = f"testsite snow:{x - 44},{z - 44},{x + 44},{z + 44}"
         s.do(land + ",3", "Snow ")
         first, said, _ = arrival(s, middle, [], 90)

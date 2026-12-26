@@ -64,7 +64,7 @@ are good with animals. One for each home, and none where somebody cannot bear an
 
 ### A wolf of your own
 
-Ask the breeder "Could I have one of your wolves?", or type `/villagepact wolf`. The founder and the helpers can do that. The village
+Ask the breeder "Could I have one of your wolves?" The founder and the helpers can do that. The village
 gives one away that it can do without: each guard keeps one, and a pair stays.
 
 - It follows you. Right click it and it sits down and waits, and once more and it comes along again. It listens to nobody else.

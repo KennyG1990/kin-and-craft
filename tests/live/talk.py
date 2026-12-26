@@ -1,12 +1,12 @@
 """Live trial: a village begins, and somebody moves in, works and leaves again, by talking alone.
 
     $env:VS_EDITOR_HOME = 'the published stable editor'
-    python -B tests/live/talk.py run/local-01/engine
+    python -B tests/live/talk.py run/local-01/engine [tired]
 
 The player opens the window of a wood cutter with a right click and clicks on the replies. First there is no bed, then two.
 The player wants the other bed, asks for timber twice, changes their mind once, and at last sends the wood cutter away.
 Then somebody very tired is asked, and rests first. Last, the
-game is closed right after a handshake (#196). The only commands here look at the result or prepare the world.
+game is closed right after a handshake (#196). With "tired" they do no work before that. The only commands here look at the result or prepare the world.
 """
 import json
 from pathlib import Path
@@ -40,7 +40,7 @@ def offered(s):
     return re.findall(r"\[\d+\. (.*?)\]", heard(s))
 
 
-def main(simulation):
+def main(simulation, short=False):
     began = time.monotonic()
     with Session(simulation, [ROOT / "Villagers", ROOT / "tests/live/Site"]) as s:
         s.command("time set 12", "")
@@ -86,46 +86,56 @@ def main(simulation):
         print("PASS they moved in after a handshake, and not before", flush=True)
 
         s.command("villagepact keep 0", "arborist 0")
-        for _ in range(2):  # One after the other, before they are out of earshot.
-            client(s, ".testsay fell a tree", "Clicked.")
-        wait(lambda: "I will do that after the work I have now." in heard(s), 20, "the second order")
-        assert "I will begin right away." in heard(s), heard(s)
-        s.command("time calendarspeedmul 1", "")
-        done = lambda: resident(s, who)[1].get("result") == "deposit completed"
-        # The second tree stands before they are back. Without one they would say so, and try again after five minutes.
-        wait(lambda: not standing(s) and resident(s, who)[1].get("result") in ("collect completed", "stow_tool completed", "deposit completed"), 240, "the first tree to fall")
-        s.command("testsite plant", "Site ready.")
-        wait(lambda: logs(s) >= 4, 240, "the first timber")
-        wait(lambda: logs(s) == 8 and done(), 300, "the second timber")
-        print("PASS both orders were done, one after the other", flush=True)
+        if not short:
+            for _ in range(2):  # One after the other, before they are out of earshot.
+                client(s, ".testsay fell a tree", "Clicked.")
+            wait(lambda: "I will do that after the work I have now." in heard(s), 20, "the second order")
+            assert "I will begin right away." in heard(s), heard(s)
+            s.command("time calendarspeedmul 1", "")
+            done = lambda: resident(s, who)[1].get("result") == "deposit completed"
+            # The second tree stands before they are back. Without one they would say so, and try again after five minutes.
+            wait(lambda: not standing(s) and resident(s, who)[1].get("result") in ("collect completed", "stow_tool completed", "deposit completed"), 240, "the first tree to fall")
+            s.command("testsite plant", "Site ready.")
+            wait(lambda: logs(s) >= 4, 240, "the first timber")
+            wait(lambda: logs(s) == 8 and done(), 700, "the second timber")  # Without a tree they try again after five minutes.
+            print("PASS both orders were done, one after the other", flush=True)
 
-        # Whoever is working can still be asked to leave.
-        s.command("testsite plant", "Site ready.")
-        s.command("villagepact keep arborist 20", "arborist 20")
-        wait(lambda: resident(s, who)[1].get("activity", "").startswith("Felling"), 120, "their own work")
+            # Whoever is working can still be asked to leave.
+            s.command("testsite plant", "Site ready.")
+            s.command("villagepact keep arborist 20", "arborist 20")
+            wait(lambda: resident(s, who)[1].get("activity", "").startswith("Felling"), 120, "their own work")
 
-        s.command("time calendarspeedmul 0.1", "")
-        meet(s, who)
-        wait(lambda: any("leave the village" in line for line in offered(s)), 15, "the window to answer")
-        say(s, "leave the village", "Are you sure?")
-        s.photo("sure")
-        say(s, "please stay", "All right.")
-        s.command("villagepact roster", "population 1")
-        say(s, "leave the village", "Are you sure?")
-        say(s, "please go", "Then I will go.")
-        s.command("villagepact roster", "population 0")
-        wait(lambda: any("Would you live here?" in line for line in offered(s)), 15, "a new offer")
-        print("PASS they leave only after a second question, and can be asked again", flush=True)
+            s.command("time calendarspeedmul 0.1", "")
+            meet(s, who)
+            wait(lambda: any("leave the village" in line for line in offered(s)), 15, "the window to answer")
+            say(s, "leave the village", "Are you sure?")
+            s.photo("sure")
+            say(s, "please stay", "All right.")
+            s.command("villagepact roster", "population 1")
+            say(s, "leave the village", "Are you sure?")
+            say(s, "please go", "Then I will go.")
+            s.command("villagepact roster", "population 0")
+            wait(lambda: any("Would you live here?" in line for line in offered(s)), 15, "a new offer")
+            print("PASS they leave only after a second question, and can be asked again", flush=True)
 
-        s.command("villagepact keep 0", "arborist 0")
-        # They put everything back first, and that still changes how tired they are.
-        wait(lambda: resident(s, who)[1].get("job") in (None, "", "done"), 120, "the end of the order they had")
-        meet(s, who)
-        say(s, "work as a wood cutter", "I would sleep in the bed", 60)
-        say(s, "Agreed", f"Then {name} is my home now.", 60)
-        wait(lambda: any("fell a tree" in line for line in offered(s)), 15, "what they can be asked")
-        s.command("testsite energy:2", "Site ready.")  # Not before: the simulation remembers how tired they were when they left.
-        say(s, "fell a tree", "I will do it after a night's sleep.")
+            s.command("villagepact keep 0", "arborist 0")
+            # They put everything back first, and that still changes how tired they are.
+            wait(lambda: resident(s, who)[1].get("job") in (None, "", "done"), 120, "the end of the order they had")
+            meet(s, who)
+            say(s, "work as a wood cutter", "I would sleep in the bed", 60)
+            say(s, "Agreed", f"Then {name} is my home now.", 60)
+            wait(lambda: any("fell a tree" in line for line in offered(s)), 15, "what they can be asked")
+
+        # Felling a tree takes one (#322). The simulation says how tired they are a moment after they moved in, on a busy computer some
+        # seconds later. So maybe once more.
+        for more in (True, True, True, False):
+            s.command("testsite energy:0", "Site ready.")
+            try:
+                say(s, "fell a tree", "I will do it after a night's sleep.", 12)
+                break
+            except TimeoutError:
+                if not more:
+                    raise
         s.photo("tired")
         print("PASS somebody very tired says so, and rests first", flush=True)
 
@@ -152,9 +162,9 @@ def main(simulation):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
+    if len(sys.argv) not in (2, 3) or sys.argv[2:] not in ([], ["tired"]):
         raise SystemExit("Give the folder that holds SocietySim.Cli.exe.")
     try:
-        main(Path(sys.argv[1]))
+        main(Path(sys.argv[1]), len(sys.argv) == 3)
     except Refused as reason:
         raise SystemExit(f"Not started. {reason}")

@@ -62,7 +62,11 @@ A village that you found is yours to protect, with `/land claim`.
 
 The places are chosen when the mod first runs in a world: 300 to 1,000 blocks from where players begin, on land with
 room for five houses (for fewer when they have to look for long), with water and trees near, not close to a village and not on claimed land. The people are there once a player comes within 160
-blocks. Nobody announces them. An admin can enter `/villagepact camps` to see where they are.
+blocks. Nobody announces them.
+
+Press **K** and choose **Known villages**. The page lists every village that you have been close to, how far away it is and in which
+direction, and *Mark on my map* puts it on your map. An admin sees all of them there from the beginning, also those where
+nobody has been yet.
 
 In `ModConfig/villagers.json`, `Villages` says how many there are. The server admin can set it to `0`. Camps that are there
 stay. Their people count for `MostVillagers`.

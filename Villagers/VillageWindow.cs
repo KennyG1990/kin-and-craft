@@ -9,13 +9,14 @@ using Vintagestory.GameContent;
 namespace VillageSample
 {
     // #173. Everybody who lives in the village, in a list like the one of the handbook. A click shows more about them.
-    // #217. The second page shows the buildings.
+    // #217. The second page shows the buildings. #467. The third one is for what the player decides about the village, and the fourth one lists the villages that they know.
     internal sealed class VillageWindow : GuiDialog
     {
         internal const string Key = "village", Colours = "village-rooms";
         const int Wide = 660, High = 432, Cell = 67;
         readonly Action<Resident> about;
         readonly BuildingPage buildings;
+        readonly AffairsPage affairs;
         int page;
         ElementBounds clip;
         float check;
@@ -23,7 +24,9 @@ namespace VillageSample
         internal VillageWindow(ICoreClientAPI api, Action<Resident> about) : base(api)
         {
             this.about = about;
-            buildings = new(api, () => api.Event.EnqueueMainThreadTask(() => { if (IsOpened()) Compose(); }, "village-page"));
+            void Again() => api.Event.EnqueueMainThreadTask(() => { if (IsOpened()) Compose(); }, "village-page");
+            buildings = new(api, Again);
+            affairs = new(api, Again);
             Register(Key, GlKeys.K, false);
             Register(Colours, GlKeys.K, true);
             api.Input.SetHotKeyHandler(Key, _ => { Toggle(); return true; });
@@ -41,8 +44,10 @@ namespace VillageSample
         internal void Show(int which)
         {
             page = which;
-            if (!IsOpened()) TryOpen(); else { if (page == 1) buildings.Open(); Compose(); }
+            if (!IsOpened()) TryOpen(); else { Opened(); Compose(); }
         }
+
+        void Opened() { if (page == 1) buildings.Open(); else if (page > 1) affairs.Open(page == 3); }
 
         public override string ToggleKeyCombinationCode => Key;
 
@@ -58,7 +63,7 @@ namespace VillageSample
         public override void OnGuiOpened()
         {
             base.OnGuiOpened();
-            if (page == 1) buildings.Open();
+            Opened();
             Compose();
         }
 
@@ -78,13 +83,13 @@ namespace VillageSample
         {
             buildings.KeepName();
             page = to;
-            if (page == 1) buildings.Open();
+            Opened();
             capi.Event.EnqueueMainThreadTask(() => { if (IsOpened()) Compose(); }, "village-page");
         }
 
         void Compose()
         {
-            if (page == 1) ComposeBuildings(); else ComposePeople();
+            if (page == 1) ComposeBuildings(); else if (page > 1) ComposeAffairs(); else ComposePeople();
         }
 
         GuiComposer Begin(ElementBounds background, ElementBounds tabs)
@@ -94,7 +99,8 @@ namespace VillageSample
             var made = capi.Gui.CreateCompo("village-people", ElementStdBounds.AutosizedMainDialog.WithAlignment(EnumDialogArea.CenterMiddle)).AddShadedDialogBG(background)
                 .AddDialogTitleBar(Lang.Get("villagersample:village-title"), () => TryClose())
                 .BeginChildElements(background)
-                .AddHorizontalTabs(new GuiTab[] { new() { Name = Lang.Get("villagersample:map-tab-people"), DataInt = 0 }, new() { Name = Lang.Get("villagersample:map-tab-buildings"), DataInt = 1 } },
+                .AddHorizontalTabs(new GuiTab[] { new() { Name = Lang.Get("villagersample:map-tab-people"), DataInt = 0 }, new() { Name = Lang.Get("villagersample:map-tab-buildings"), DataInt = 1 },
+                    new() { Name = Lang.Get("villagersample:map-tab-affairs"), DataInt = 2 }, new() { Name = Lang.Get("villagersample:map-tab-places"), DataInt = 3 } },
                     tabs, Turn, font, font.Clone().WithColor(GuiStyle.ActiveButtonTextColor), "tabs");
             made.GetHorizontalTabs("tabs").activeElement = page;
             return made;
@@ -111,6 +117,17 @@ namespace VillageSample
             SingleComposer = made.AddSmallButton(Lang.Get("villagersample:map-guide"), () => TryClose() && Handbook.Open(capi, Handbook.Rooms), guide, EnumButtonStyle.Normal, "guide")
                 .AddSmallButton(Lang.Get("general-close"), TryClose, close).EndChildElements().Compose();
             buildings.Composed(SingleComposer);
+        }
+
+        void ComposeAffairs()
+        {
+            var background = ElementBounds.Fill.WithFixedPadding(GuiStyle.ElementToDialogPadding);
+            var tabs = ElementBounds.Fixed(0, 26, AffairsPage.Wide, 28);
+            var made = Begin(background, tabs);
+            double high = affairs.Compose(made, tabs);
+            var close = ElementBounds.Fixed(EnumDialogArea.RightFixed, 0, high + 12, 0, 0).WithFixedPadding(20, 4).FixedUnder(tabs);
+            SingleComposer = made.AddSmallButton(Lang.Get("general-close"), TryClose, close).EndChildElements().Compose();
+            affairs.Composed(SingleComposer);
         }
 
         void ComposePeople()
@@ -154,7 +171,13 @@ namespace VillageSample
         public override void OnFinalizeFrame(float dt)
         {
             base.OnFinalizeFrame(dt);
-            if (!IsOpened() || (check += dt) < 1 && !(page == 1 && buildings.News)) return;
+            if (!IsOpened()) return;
+            if (page > 1)
+            {
+                if (affairs.Changed(SingleComposer, dt)) capi.Event.EnqueueMainThreadTask(() => { if (IsOpened() && page > 1) Compose(); }, "village-changed");
+                return;
+            }
+            if ((check += dt) < 1 && !(page == 1 && buildings.News)) return;
             check = 0;
             if (page == 1)
             {

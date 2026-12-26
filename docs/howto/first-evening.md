@@ -11,8 +11,8 @@ server to found a village, or set `Founders` to `everyone`.
 ## 1. Found the village
 
 Go to open ground that is not steep, with trees not far away. It does not have to be level. Land that you have claimed is fine, and so is a claim where you may build.
-Stand where the middle of the village should be and enter `/villagepact found Dale`. The name can have several words, up to
-30 letters. Without a name the village gets one that suits the land, such as Heronford or Upper Oakshaw. It reaches 48
+Stand where the middle of the village should be, press **K**, choose **Village**, and then *Begin a village here*. The name can have
+several words, up to 30 letters, and you can change it later. Without a name the village gets one that suits the land, such as Heronford or Upper Oakshaw. It reaches 48
 blocks from there in every direction.
 
 It cannot be moved. The next village can begin anywhere else, with its middle at least 128 blocks away from this one.
@@ -47,15 +47,13 @@ From then on they [find work themselves](own-work.md) and sleep in their bed at 
 
 ## 5. Let others help
 
-`/villagepact helper add <name>` lets another player hire people and give work too. Everybody can talk with villagers.
+On the same page you can pick a player who is there and *Let them help*: they can hire people and give work too. Everybody can
+talk with villagers.
 
 ## Who comes, and how many
 
-| Enter | To |
-| --- | --- |
-| `/villagepact newcomer` | See who waits to be hired |
-| `/villagepact newcomer off` | Take nobody new. `on` changes it back |
-| `/villagepact newcomer call cook` | Have somebody come now. Only for admins. Without a trade it is the next one that the hiring board looks for, or else the one that the village lacks |
+The page **Village** shows who waits to be hired, or why nobody comes and when somebody will. *Take nobody new* keeps everybody
+away until you change it back. Only whoever has read a notice on your [hiring board](hiring-board.md) still comes.
 
 You can also say whom you want, down to what they are like, with a [hiring board](hiring-board.md).
 
@@ -67,6 +65,6 @@ Nobody comes at night, while no player is within 128 blocks, or where there is n
 
 ## When something is not right
 
-- **Nobody comes.** Enter `/villagepact newcomer`. It says why, and when somebody will come.
+- **Nobody comes.** The page **Village** says why, and when somebody will come.
 - **A villager stands still.** Look at them: their name tag and window say what they wait for.
 - **Something else.** `Logs/server-main.log` in the data folder of the server says what happened. Keep a copy of it.

@@ -222,7 +222,7 @@ namespace VillageSample
                 snap.Count(VillageFeatureKind.Firepit) + snap.Count(VillageFeatureKind.Bloomery) +
                 snap.Count(VillageFeatureKind.Kiln);
             int shelters = snap.Count(VillageFeatureKind.Shelter);
-            return $"{village.Name} scan · beds {beds}, storage {storage}, stations {stations}, shelter cells {shelters} (life {(village.Living ? "on" : "off")}).";
+            return $"{village.Name} scan · beds {beds}, storage {storage}, stations {stations}, shelter cells {shelters}.";
         }
     }
 }

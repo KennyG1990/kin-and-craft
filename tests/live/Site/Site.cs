@@ -18,6 +18,7 @@ namespace VillageTestSite
         public override void StartServerSide(ICoreServerAPI api)
         {
             Watch(api);
+            Typed.Register(api);
             api.ChatCommands.Create("testsite").RequiresPlayer().RequiresPrivilege(Privilege.controlserver)
                 .WithDescription("Prepare the village test site.").WithArgs(api.ChatCommands.Parsers.Word("op"))
                 .HandleWith(args => Run(api, (string)args[0]));
@@ -65,6 +66,8 @@ namespace VillageTestSite
                 .WithArgs(api.ChatCommands.Parsers.OptionalAll("words")).HandleWith(args => Clicks.Say(api, (string)args[0] ?? ""));
             api.ChatCommands.Create("testboard").WithDescription("Open the hiring board in view, read it, pick something from its lists, or press a button.")
                 .WithArgs(api.ChatCommands.Parsers.OptionalWord("what"), api.ChatCommands.Parsers.OptionalInt("row", -1)).HandleWith(args => Clicks.Board(api, (string)args[0] ?? "", (int)args[1]));
+            api.ChatCommands.Create("testpage").WithDescription("Open the page of the village, read it, press a button, or type into a field.")
+                .WithArgs(api.ChatCommands.Parsers.OptionalWord("what"), api.ChatCommands.Parsers.OptionalAll("text")).HandleWith(args => Clicks.Page(api, (string)args[0] ?? "", (string)args[1] ?? ""));
             api.ChatCommands.Create("testplace").WithDescription("Read what is said while a house is placed, or press right or escape.")
                 .WithArgs(api.ChatCommands.Parsers.OptionalWord("press")).HandleWith(args => Clicks.Place(api, (string)args[0] ?? ""));
         }

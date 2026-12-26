@@ -36,7 +36,7 @@ namespace VillageSample
             string id=who.Read("identity");
             var house=chosenHouse ?? Read()?.Buildings?.Where(b=>!b.Done && !b.Room && (b.Person==id || Loaded(b.Person)?.OpenOrder==null))
                 .OrderBy(b=>b.Person!=id).ThenBy(b=>who.Pos.SquareDistanceTo(b.At.X,b.At.Y,b.At.Z)).FirstOrDefault() ??
-                throw new InvalidOperationException("Look at the ground where the door should be, and enter /villagepact house first.");
+                throw new InvalidOperationException("Show the builder first where the door should be.");
             var plan=Standing(house);
             // Something may have changed there since the player chose the place.
             if (house!=chosenHouse) return (house,plan);
@@ -155,7 +155,7 @@ namespace VillageSample
             Require(problem==null,problem);
             chosenHouse=house with {Order=order};
             var needs=plan.Needs.Select(n=>$"{n.Value} {Material.Name(n.Key,n.Value)}").ToArray();
-            return $"The {plan.Name} can stand here. It needs {string.Join(", ",needs[..^1])} and {needs[^1]}. Order it with /villagepact build.";
+            return $"The {plan.Name} can stand here. It needs {string.Join(", ",needs[..^1])} and {needs[^1]}.";
         }
 
         // The door stands on what the player looks at.
@@ -201,7 +201,7 @@ namespace VillageSample
             {
                 var there=Standing(other);
                 if (!there.Space.Intersect(cells).Any()) continue;
-                if (!other.Done) return $"The {there.Name} at {Location(Front(other,there))} will stand here. If you do not want it any more, enter /villagepact house cancel.";
+                if (!other.Done) return $"The {there.Name} at {Location(Front(other,there))} will stand here. If you do not want it any more, tell the builder.";
                 // One that somebody pulled down does not count.
                 if (Resident.Missing(api.World,other,there).Length<there.Pieces.Length/2) return $"That is too close to the {there.Name} at {Location(Front(other,there))}.";
             }

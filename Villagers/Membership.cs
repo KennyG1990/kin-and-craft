@@ -34,7 +34,7 @@ namespace VillageSample
         SettlementSnapshot scanSnapshot;
         long scanAtMs;
 
-        internal bool LivingEnabled => Read()?.Living == true;
+        internal bool LivingEnabled => Read()!=null; // #467. Nobody can switch it off any more, also where somebody did so once.
         internal bool DayActive => dayActive;
 
         // Owner-selected release time for subsequent specialist orders in this session.
@@ -399,7 +399,7 @@ namespace VillageSample
                 var draft = v==null && pending is { Draft: { } planned } && ReferenceEquals(pending.Person,person) &&
                     pending.Offer.Ticket==request.Ticket ? planned : null;
                 v ??= draft;
-                Require(v != null, "Found a village first. Use /villagepact found, with or without a name.");
+                Require(v != null, "There is no village here yet. Ask somebody whether they would live in one with you.");
                 Require(Manages(v,who), "Only the founder of the village and their helpers can invite residents.");
                 string duty=Duties.Offered(person.Read("trade"),request.Action,person.InVillageWorld(),out string length);
                 if (duty!=null)
@@ -450,7 +450,7 @@ namespace VillageSample
         Register Founding(IPlayer who, string name)
         {
             var p = who.Entity.Pos.AsBlockPos;
-            Require(Settings.MayFound(who), "Only an admin of this server can found a village.");
+            Require(Settings.MayFound(who), NoFounder);
             if (Villages.Of(api)?.Refuses(who, Place(p), name) is { } why) throw new InvalidOperationException(why);
             Require(api.World.BlockAccessor.GetChunkAtBlockPos(p) != null &&
                 api.World.BlockAccessor.GetBlock(p.DownCopy()).SideSolid[BlockFacing.UP.Index] &&
@@ -468,6 +468,7 @@ namespace VillageSample
             if (words.Length > 0 && words[0] == "found")
             {
                 Require(v == null, "This world already has a village.");
+                Require(Settings.MayFound(who), NoFounder); // Before anybody looks at the land.
                 string name = VillageTitles.Tidy(string.Join(' ', words.Skip(1)));
                 if (name == "") name = Villages.Of(api).Name(save.SavegameIdentifier, Place(who.Entity.Pos.AsBlockPos));
                 Store(null, Founding(who, name));
@@ -482,7 +483,7 @@ namespace VillageSample
             if (words.Length>0 && words[0]=="newcomer") return NewcomerCommand(who,v,words);
             if (words.Length>0 && words[0].StartsWith("day",StringComparison.Ordinal))
                 return DayCommand(who,v,words);
-            Require(!dayActive || words.Length==0 || words[0] is "roster" or "end" or "scan" or "life" or "map" or "room" or "building" ||
+            Require(!dayActive || words.Length==0 || words[0] is "roster" or "end" or "scan" or "map" or "room" or "building" ||
                 words is ["workplace"], "A shared day is active.");
             if (words.Length is 1 or 2 or 3 && words[0]=="workplace") return WorkplaceCommand(who,v,words);
             if (words.Length==2 && words[0]=="startat")
@@ -567,7 +568,7 @@ namespace VillageSample
                 string current=worker.Read(trade+"Order");
                 Require(OrderRequest.Matches(current,words.Length==3 ? words[2] : null),
                     current=="" ? $"No prior {words[0]} order." :
-                    $"Order already recorded. To request another, use /villagepact {words[0]} {id} {current}");
+                    $"Order already recorded. Say which one was the last: {words[0]} {id} {current}");
                 return TakeOrder(who,v,worker,trade).Text;
             }
             if (words.SequenceEqual(new[] { "kiln" }))
@@ -646,20 +647,6 @@ namespace VillageSample
             {
                 var snap = GetSettlementSnapshot(who, force: true);
                 return SettlementScan.FormatSummary(v, snap);
-            }
-            if (words.Length is 1 or 2 && words[0] == "life")
-            {
-                if (words.Length == 1)
-                    return $"Village life {(v.Living ? "on" : "off")} for {v.Name}.";
-                Require(words[1] is "on" or "off", "Use /villagepact life on or /villagepact life off.");
-                bool on = words[1] == "on";
-                if (v.Living != on) Store(v, v.SetLiving(on));
-                if (!on)
-                {
-                    foreach (var r in api.World.LoadedEntities.Values.OfType<Resident>())
-                        if (r.Alive && !r.Assigned && !r.HasDelivery && Ours(r)) r.StopAmbient();
-                }
-                return $"Village life {(on ? "on" : "off")} for {v.Name}.";
             }
             if (words.SequenceEqual(new[] { "bed" }))
             {

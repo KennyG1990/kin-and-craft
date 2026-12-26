@@ -13,9 +13,9 @@ Several players can use one village. This guide is for whoever runs the server o
    python scripts/package.py <folder with SocietySim.Cli.dll>
    ```
 
-3. Put `run/package/villagersample_0.1.0.zip` into the `Mods` folder of the server, and into the `Mods` folder of every player.
+3. Put `run/package/villagersample_0.2.0.zip` into the `Mods` folder of the server, and into the `Mods` folder of every player.
    It needs nothing else: the simulation is inside, and it runs with the same .NET as the game.
-4. Start the server. It writes `ModConfig/villagers.json` into its data folder:
+4. Start the server. Everything begins by itself, and there is nothing to type. It writes `ModConfig/villagers.json` into its data folder:
 
    | Setting | What it does |
    | --- | --- |
@@ -45,10 +45,9 @@ join, and `server-main.log` says why.
 | Hire, send away, give work, ask for houses, name rooms | | yes | yes |
 | Choose helpers | | | yes |
 
-What a player types or opens is about the village where they stand. Further away it is the closest one that is theirs.
+The village window is about the village where they stand. Further away it is the closest one that is theirs.
 
-The founder types `/villagepact helper add <name>` and `/villagepact helper remove <name>`. `/villagepact helper` shows who
-helps. The other player must have been on this server before.
+The founder presses **K**, chooses **Village** and picks a player who is there. The same button takes it back.
 
 Villagers do with chests, doors and land what the *founder* may do there in survival mode, whoever asks them. They leave
 alone what somebody else has claimed, also when an admin founded the village.
@@ -70,8 +69,8 @@ The world remembers what they did until its last save. Buildings, chests and agr
 
 ## Get a newer version
 
-Stop the server, keep a copy of its data folder, and put the new file into `Mods` in place of the old one, for every player
-too. Villagers go on with what they had begun.
+Stop the server and keep a copy of its data folder. Delete the old file from `Mods` and put the new one there, for every player
+too. The number in its name is another one, so both could lie there by mistake. Whoever still has the old one cannot join. Villagers go on with what they had begun.
 
 There may be no way back: an older version cannot read what a newer one wrote. The villagers then stand still, look at them
 to read why, and their record stays as it is. Put the newer file back, or your copy.

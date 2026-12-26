@@ -12,9 +12,10 @@ namespace VillageSample
     // also work after the editor has built the mod again while the world stays open.
     internal sealed class MapChannel : EntityBehavior
     {
-        const int PacketId=52514, BoardId=52515, MostAsked=1024, Often=1000;
+        const int PacketId=52514, BoardId=52515, AffairsId=52516, MostAsked=1024, Often=1000;
         internal MapReply Reply {get; private set;}
         internal BoardReply Board {get; private set;} // #286. What the hiring board says that was read last.
+        internal AffairsReply Affairs {get; private set;} // #467
         internal bool Waiting {get; private set;}
         long asked, answered; // When the window asked last, and when the server looked into it last.
         MapChannel(Entity e) : base(e) { }
@@ -41,6 +42,28 @@ namespace VillageSample
             if (anew) Board=null; // It is another board.
             api.Network.SendEntityPacket(entity.EntityId,BoardId,JsonSerializer.SerializeToUtf8Bytes(ask));
         }
+        // Why something was refused stays there until they do something else, or open the page anew.
+        internal void Decide(ICoreClientAPI api,AffairsAsk ask,bool anew=false)
+        {
+            if ((anew || ask.What!=null) && Affairs!=null) Affairs=Affairs with {Problem=null};
+            api.Network.SendEntityPacket(entity.EntityId,AffairsId,JsonSerializer.SerializeToUtf8Bytes(ask));
+        }
+        long told, acted; // When the server answered last what the village decides, and when it did what they asked.
+        void Decide(IServerPlayer player,byte[] data)
+        {
+            if (data==null || data.Length>MostAsked || player.Entity!=entity || entity.Api is not ICoreServerAPI api || Villages.Of(api) is not { } villages) return;
+            try
+            {
+                if (JsonSerializer.Deserialize<AffairsAsk>(data) is not { } ask) return;
+                long now=api.World.ElapsedMilliseconds;
+                // They ask again. Whoever has no village has nothing to press often either.
+                if (ask.What==null ? told>0 && now-told<Often/2 : acted>0 && now-acted<(villages.Helps(player) ? 50 : Often/2)) return;
+                if (ask.What==null) told=now; else acted=now;
+                api.Network.SendEntityPacket(player,entity.EntityId,AffairsId,JsonSerializer.SerializeToUtf8Bytes(villages.Affairs(player,ask)));
+            }
+            catch (JsonException) { }
+            catch (Exception e) { api.Logger.Warning("Village: the page of the village cannot be answered. {0}",e.ToString()); }
+        }
         void Read(IServerPlayer player,byte[] data)
         {
             if (data==null || data.Length>MostAsked || player.Entity!=entity || entity.Api is not ICoreServerAPI api || Villages.Of(api) is not { } villages) return;
@@ -51,6 +74,7 @@ namespace VillageSample
         public override void OnReceivedClientPacket(IServerPlayer player,int packetid,byte[] data,ref EnumHandling handled)
         {
             if (packetid==BoardId) { handled=EnumHandling.PreventSubsequent; Read(player,data); }
+            if (packetid==AffairsId) { handled=EnumHandling.PreventSubsequent; Decide(player,data); }
             if (packetid!=PacketId) return;
             handled=EnumHandling.PreventSubsequent;
             if (data==null || data.Length>MostAsked || player.Entity!=entity || entity.Api is not ICoreServerAPI api || Villages.Of(api)?.For(player) is not { } village) return;
@@ -69,8 +93,18 @@ namespace VillageSample
 
         public override void OnReceivedServerPacket(int packetid,byte[] data,ref EnumHandling handled)
         {
-            if (packetid is not (PacketId or BoardId)) return;
+            if (packetid is not (PacketId or BoardId or AffairsId)) return;
             handled=EnumHandling.PreventSubsequent;
+            if (packetid==AffairsId)
+            {
+                try
+                {
+                    var now=JsonSerializer.Deserialize<AffairsReply>(data);
+                    Affairs=now is { Problem: null, Asked: null } && Affairs?.Problem is { } said ? now with {Problem=said} : now;
+                }
+                catch (JsonException) { }
+                return;
+            }
             if (packetid==BoardId)
             {
                 try { Board=JsonSerializer.Deserialize<BoardReply>(data); }

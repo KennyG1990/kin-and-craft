@@ -25,7 +25,7 @@ namespace VillageSample
             var here = v?.Active(request.Person, Hour);
             string trade = person.Read("trade");
             var replies = dayActive ? Array.Empty<string>() : TalkReplies.For(trade, person.InVillageWorld(), v != null || !Settings.MayFound(who), mine, here?.Terms.Duty,
-                v?.History.Any(g => g.Terms.Person == request.Person && g.AwaitingReceipt && !g.Released) == true, here != null && Unfinished(v, request.Person) != null, v?.Buildings?.Any(Extends) == true, mine && v != null && SpareWolf() != null).ToArray();
+                v?.History.Any(g => g.Terms.Person == request.Person && g.AwaitingReceipt && !g.Released) == true, here != null && Unfinished(v, request.Person) != null, v?.Buildings?.Any(Extends) == true, mine && v != null && SpareWolf() != null, here != null && Relocates(v, request.Person)).ToArray();
             if (request.Action == "replies") return Says("replies", string.Join(" ", replies));
 
             if (request.Action == "otherbed")
@@ -41,6 +41,11 @@ namespace VillageSample
             {
                 Require(replies.Contains("wolf"), "We need the wolves that we have. Ask me again when there are more of them.");
                 return Says("done", GiveWolf(who, v));
+            }
+            if (request.Action == "workplace")
+            {
+                Require(replies.Contains("workplace"), "That is not possible now.");
+                return Says("done", Elsewhere(who, v, person));
             }
             if (AskBuilder(who, person, request, v, replies) is { } built) return Says(built.State, built.Text, request.Ticket);
             if (request.Action is not ("order" or "leave") && TalkReplies.Offered(request.Action, trade) == null) return null;
@@ -77,6 +82,33 @@ namespace VillageSample
                 finally { bed = selected; }
                 return Says("waiting", first, pending.Offer.Ticket);
             }
+        }
+
+        // #467. Somebody who works at a station can move to another one. Whoever asks again does not mean one of those that they had.
+        readonly Dictionary<string, HashSet<Site>> had = new();
+        bool Relocates(Register v, string person) => v?.Home(person) is { } home && home.Duty != "breeder" && Trade.All.TryGetValue(home.Duty, out var trade) && trade.Keeps.Any(k => k.Place == Main(trade));
+        // A wood cutter works wherever trees are, and has a chest for the tools.
+        static string Main(Trade trade) => trade.Kind == "tree" ? trade.Supply : trade.Place;
+        string Elsewhere(IPlayer who, Register v, Resident person)
+        {
+            string id = person.Read("identity");
+            Require(person.OpenOrder == null && !person.Assigned, "I am in the middle of my work. Ask me again when it is done.");
+            var home = v.Home(id);
+            var trade = Trade.All[home.Duty];
+            if (!had.TryGetValue(id, out var before)) had[id] = before = new();
+            if (home.Places.TryGetValue(Main(trade), out var now)) before.Add(now);
+            person.GetUp(); // They look for the way from where they stand.
+            person.Shuns = before;
+            Dictionary<string, Site> places; string problem;
+            try { (places, problem) = person.Settle(home.Duty, As(who, v), v.Centre, new Chosen(person.GetName())); }
+            finally { person.Shuns = null; }
+            if (places?.ContainsKey(Main(trade)) != true)
+            {
+                before.Clear();
+                throw new InvalidOperationException("I know no other place in the village where I could do my work.");
+            }
+            Settle(person, home.Duty, places);
+            return $"I will work at the {Sign(Read().Home(id))} from now on. {problem}".TrimEnd();
         }
 
         // The game was closed while somebody moved in. Nobody works on that any more, so they can be asked again.

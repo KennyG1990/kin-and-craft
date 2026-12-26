@@ -168,7 +168,7 @@ namespace VillageSample
             if (words.Length==1)
                 return (waiting.Length>0 ? "Looking for a home in "+v.Name+": "+string.Join(", ",waiting.Select(g=>$"{g.Name} ({Duties.Role(g.Duty) ?? "no trade"})"))+"." :
                     !Settings.Now.Newcomers ? "Nobody comes by themselves on this server." :
-                    Coming.Closed ? $"Nobody comes, because {v.Name} does not take anybody. Use /villagepact newcomer on to change that." :
+                    Coming.Closed ? $"Nobody comes, because {v.Name} does not take anybody." :
                     people>=Settings.Now.MostVillagers ? $"Nobody comes, because this server allows no more than {(Settings.Now.MostVillagers==1 ? "one villager" : Settings.Now.MostVillagers+" villagers")}." :
                     "Nobody waits now. "+(noWay ? "Nobody found a way on foot to the middle of "+v.Name+". " : "")+"Somebody will come "+(Hour<Coming.Next ? Later(Coming.Next-Hour) :
                     !Arrivals.Light(Hour,Day) ? "in the morning" : !Somebody(v) ? $"when a player is within {InSightOf} blocks of the middle" : "soon")+".")+

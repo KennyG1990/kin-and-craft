@@ -175,6 +175,16 @@ namespace VillageTestHost
                     guests[words[1]].Click(words[2] == "me" ? guests[words[1]].Player.Entity.EntityId : long.Parse(words[2]), int.Parse(words[3]), words.Length == 5 && words[4] == "long" ? new byte[5000] : System.Text.Encoding.UTF8.GetBytes(line[Math.Min(line.Length, words.Take(4).Sum(w => w.Length) + 4)..]));
                     tell("clicked");
                     return;
+                case "typed": // The commands that the mod brings, and those of this trial. The mod must have none (#467).
+                    var ours = api.ModLoader.Systems.Select(s => s.GetType()).First(t => t.Namespace == "VillageSample").Assembly;
+                    var typed = ((System.Collections.IEnumerable)api.ChatCommands).Cast<object>().Select(c => (Name: c.GetType().GetProperty("Key")?.GetValue(c)?.ToString(), Is: c.GetType().GetProperty("Value")?.GetValue(c) ?? c)).ToArray();
+                    string[] From(Assembly one) => typed.Where(c => c.Is.GetType().GetFields(All).Any(f => f.GetValue(c.Is) is Delegate act && act.Method.Module.Assembly == one)).Select(c => c.Name).ToArray();
+                    tell(new { Mod = From(ours), Trial = From(GetType().Assembly) });
+                    return;
+                case "marks": // name. What this player has on their map.
+                    tell(api.ModLoader.GetModSystem<Vintagestory.GameContent.WorldMapManager>().MapLayers.OfType<Vintagestory.GameContent.WaypointMapLayer>().First().Waypoints
+                        .Where(w => w.OwningPlayerUid == guests[words[1]].Player.PlayerUID).Select(w => $"{w.Title} {w.Position.X:0},{w.Position.Z:0}").ToArray());
+                    return;
                 case "heard": // name
                     tell(guests[words[1]].Heard.ToArray());
                     return;

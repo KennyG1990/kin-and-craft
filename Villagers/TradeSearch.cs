@@ -59,6 +59,8 @@ namespace VillageSample
         }
 
         // The stations, chests and other places that one trade could use. Everything else is left out.
+        // #467. Where they are not to work, while they look for another place.
+        internal HashSet<Site> Shuns;
         Part[] Parts(Trade trade,IPlayer owner,Site centre,ICollection<Site> chosen)
         {
             var api=(ICoreServerAPI)Api;
@@ -91,7 +93,7 @@ namespace VillageSample
             }
 
             // #159. Someone else works there, or this villager could never use it.
-            Part Main(BlockPos p,string busy,Trade order=null) =>
+            Part Main(BlockPos p,string busy,Trade order=null) => Shuns?.Contains(Spot(p))==true ? new(trade.Kind,Spot(p),"where they work now",Barred:true) :
                 others.TryGetValue(Spot(p),out var who) ? new(trade.Kind,Spot(p),"the workplace of "+who.Name,Barred:true,Theirs:who.Waits) :
                 Shut(p) is { } shut ? new(trade.Kind,Spot(p),shut,Barred:true) : new(trade.Kind,Spot(p),busy,Rank:Rank(p),Order:order,Roof:Roof(p));
 
@@ -123,7 +125,7 @@ namespace VillageSample
                 bool open=box!=null && World.AllOnlinePlayers.Any(box.HasOpened);
                 // The player may let two villagers share a chest.
                 bool taken=others.TryGetValue(s.At,out var who) && !(s.Kind=="chest" && chosen.Contains(s.At));
-                string never=taken ? (s.Kind==trade.Kind ? "the workplace of " : "part of the workplace of ")+who.Name :
+                string never=(s.Kind==trade.Kind || trade.Kind=="tree") && Shuns?.Contains(s.At)==true ? "where they work now" : taken ? (s.Kind==trade.Kind ? "the workplace of " : "part of the workplace of ")+who.Name :
                     Shut(p) ?? (!open && s.Kind=="chest" && Storehouse(World,p,owner)==null ? "a kind that villagers cannot use yet" :
                     Reached(p) ? null : "out of reach. Something may stand in the way, or it is too high to climb");
                 return new Part(s.Kind,s.At,never ?? (open ? "open" : StationBusy(World,s.Entity)),
