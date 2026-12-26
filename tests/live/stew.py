@@ -171,6 +171,10 @@ def main(engine, saved):
         wait(lambda: look() is not None and any("claypot-blue-cooked" in goods and "bowl-blue-fired" in goods for goods in (s.host(f"chest {c}") for c in chests)), 600, "the bowls to be beside the pot", 1)
         print(f"PASS the bowls lay in the chest at {far}, and somebody brought them and the pot together", flush=True)
 
+        def with_room():
+            """The first chest that is not full. With so many places to leave free "stuff" only counts them."""
+            return next(c for c in (finds, *lies) if s.host(f"stuff {c} 99 stick:1"))
+
         # Until it is empty.
         couple = None
         for n in range(2, 9):
@@ -182,13 +186,14 @@ def main(engine, saved):
                     couple = home
                 time.sleep(1)
             if couple and couple != "ate":
-                s.host(f"fill {finds} bread-spelt-perfect:8")
+                roomy = with_room()
+                s.host(f"fill {roomy} bread-spelt-perfect:8")
                 s.host("fed 20")
                 hungry = {n: v["Ate"] for n, v in s.host("fed").items() if n in couple}
                 wait(lambda: look() and all(v["Ate"] > hungry[n] for n, v in s.host("fed").items() if n in hungry), 300, f"a hungry couple to eat: {couple}", 1)
                 print(f"PASS two who spend the evening together go to eat when they are hungry again: {couple}", flush=True)
                 couple = "ate"
-                s.host(f"take {finds} bread-")
+                s.host(f"take {roomy} bread-")
                 there = {k: v for k, v in s.host(f"chests {area}").items() if k.startswith(("bowl-", "claypot-"))}
             if "claypot-blue-fired" in there and couple == "ate":
                 break
@@ -199,7 +204,7 @@ def main(engine, saved):
         s.do("time add 1 days", "")
         s.do("time set 9", "time set")
         s.host(f"take {finds} redmeat")
-        s.host(f"fill {finds} redmeat-raw:6")
+        s.host(f"fill {with_room()} redmeat-raw:6")
         wait(lambda: any(a.startswith("Cooking a stew") for a in look().values()), 900, "the next stew", 1)
         print("PASS the next meat goes into the same pot", flush=True)
         s.healthy()

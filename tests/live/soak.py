@@ -30,6 +30,11 @@ def troubles(s):
     return Counter(re.sub(r"[0-9a-f]{12,}|-?\d+(\.\d+)?", "#", line.split("] ", 1)[1])[:170] for line in ours)
 
 
+def settled(s):
+    """The same, without what comes from a computer that stood still for a while. Healthy has said so already."""
+    return Counter({line: n for line, n in troubles(s).items() if not (s.stalled and re.search("Receipt unavailable|Decision cancelled", line))})
+
+
 def share(s, at, minutes):
     """Looks at everybody for that long. How many minutes each grown one was awake, and which part of it they worked."""
     ends, last, awake, work = time.monotonic() + minutes * 60, time.monotonic(), Counter(), Counter()
@@ -50,7 +55,7 @@ def main(engine, days=4):
     s = Wild(engine, HOME, PORT)
     (s.data / "ModConfig").mkdir(parents=True, exist_ok=True)
     (s.data / "ModConfig/villagers.json").write_text('{"DaysToBirth": 2, "DaysToGrowUp": 6}', "utf-8")
-    report, told, trouble, lazy = [], 0, Counter(), []
+    report, told, trouble, lazy, brought = [], 0, Counter(), [], set()
     try:
         s.start()
         s.join(FOUNDER, (MIDDLE, 150, MIDDLE), "admin")
@@ -81,17 +86,22 @@ def main(engine, days=4):
             for line in news[told:]:
                 print("  ", line, flush=True)
             told = len(news)
+            brought |= {line for line in news if "they brought" in line}
             print("   Troubles:", dict(troubles(s)) or "none", flush=True)
             if day % 2 and day + 1 < days:
-                trouble += troubles(s)
+                s.healthy()
+                trouble += settled(s)
                 s.stop(); s.start(); told = 0
                 s.join(FOUNDER, (MIDDLE, 150, MIDDLE))
                 s.host(f"mode {FOUNDER} Spectator")
-        trouble += troubles(s)
         s.healthy()
+        trouble += settled(s)
         everybody = s.host("people")
         assert everybody and len({p["Name"] + p["Village"] for p in everybody}) == len(everybody), everybody
         assert not trouble, trouble
+        odd = [line for line in brought if re.search("coral|aged", line)]  # #518. They bring what the land there gives.
+        assert not odd, odd
+        print(f"PASS {len(brought)} camps brought", sorted({w for line in brought for w in re.findall(r"cobblestone-[a-z]+|planks-[a-z]+", line)}), flush=True)
         assert not lazy, lazy
         s.stop()
     except BaseException:

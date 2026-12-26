@@ -480,10 +480,31 @@ namespace VillageSample
         // Not under the hands of a player.
         bool Looked(Site chest) => api.World.BlockAccessor.GetBlockEntity(Block(chest)) is IBlockEntityContainer box && api.World.AllOnlinePlayers.Any(p=>box.Inventory.HasOpened(p));
 
+        // The rock below this place, and the wood that most of the trees around it are of. Null when there is none.
+        string Rock(BlockPos at)
+        {
+            var map=api.World.BlockAccessor; var p=at.Copy();
+            for (p.Y=map.GetTerrainMapheightAt(at);p.Y>0;p.Y--)
+                if (map.GetBlock(p).Code?.Path is { } code && code.StartsWith("rock-",StringComparison.Ordinal)) return code.Split('-')[1];
+            return null;
+        }
+        string Wood(BlockPos at)
+        {
+            const int far=48;
+            var map=api.World.BlockAccessor; var p=at.Copy(); var seen=new Dictionary<string,int>();
+            for (p.X=at.X-far;p.X<=at.X+far;p.X++) for (p.Z=at.Z-far;p.Z<=at.Z+far;p.Z++)
+            {
+                p.Y=map.GetRainMapHeightAt(p.X,p.Z);
+                if (p.Y>0 && map.GetBlock(p) is { BlockMaterial: EnumBlockMaterial.Leaves } leaves && leaves.Variant["wood"] is { Length: >0 } wood) seen[wood]=seen.GetValueOrDefault(wood)+1;
+            }
+            return seen.OrderByDescending(w=>w.Value).ThenBy(w=>w.Key,StringComparer.Ordinal).Select(w=>w.Key).FirstOrDefault();
+        }
+
         (Dictionary<string,int> First,Dictionary<string,int> Then,Dictionary<string,string> Made) Brought(Building house,Plan plan)
         {
             var sold=api.World.Blocks.Where(b=>b?.Code?.Domain=="game" && b.Id!=0 && (b.CreativeInventoryTabs?.Length>0 || b.CreativeInventoryStacks?.Length>0)).OrderBy(b=>b.CreativeInventoryTabs?.Length>0 ? 0 : 1).Select(b=>b.Code.Path)
                 .Concat(new[] {"firewood","drygrass"}).ToArray();
+            sold=Load.Local(sold,Rock(Block(house.At)),Wood(Block(house.At)));
             int spoil=plan.Pieces.Count(p=>p.Digs && Resident.Soil(api.World.BlockAccessor.GetBlock(new BlockPos(p.At.X,p.At.Y,p.At.Z,house.At.Dimension))));
             var (goods,after,made)=Load.Brought(plan,house.InOrder(plan),spoil,sold,out var none,house.Used);
             if (none.Length>0) api.Logger.Warning("The game has nothing for these parts of a house: {0}",string.Join(", ",none));

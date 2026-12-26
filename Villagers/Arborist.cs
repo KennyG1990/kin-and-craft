@@ -75,11 +75,13 @@ namespace VillageSample
 
         // #327. A tree can be another one by the time somebody stands before it. Leaves come and go, the wood of a neighbour
         // touches it, or the land beside it was still being made. They fell it as it is now, if they still may.
+        const string OtherTree = "The tree that I chose is another one now";
         void CheckTree(ArboristBatch b, IPlayer owner, ItemStack axe)
         {
             var now = InspectMarkedTree(owner, b.TreePos, axe);
-            VerifyArborist(now.BaseCode == b.BaseCode && (b.TreeBlocks.Any(TouchesBuilding) || !now.Blocks.Any(TouchesBuilding)) &&
-                b.Store.Count(s => s.Empty) >= Trade.All["arborist"].Fell(now.WoodBlocks).Free, "Marked tree changed");
+            VerifyArborist(now.BaseCode == b.BaseCode && (b.TreeBlocks.Any(TouchesBuilding) || !now.Blocks.Any(TouchesBuilding)), OtherTree);
+            VerifyArborist(b.Store.Count(s => s.Empty) >= Trade.All["arborist"].Fell(now.WoodBlocks).Free,
+                $"The chest at {Membership.DisplayLocation(World, b.StorePos)} is full"); // Somebody else has put something in it since.
             (b.TreeBlocks, b.WoodBlocks) = (now.Blocks, now.WoodBlocks);
         }
 
@@ -109,20 +111,34 @@ namespace VillageSample
                     "Store needs free slots for harvested timber");
                 batch = b;
             });
-            try { Find(trade); }
-            catch (InvalidOperationException near) when (OurVillage?.Alone == true && !chosen.ContainsKey("tree"))
+            void Anywhere()
             {
-                // #413. Nothing is left that they can fell close by.
-                bool none = None(near.Message);
-                looked = 0;
-                try { Find(trade with { Reach = Trade.Afar }); }
-                catch (InvalidOperationException far)
+                try { Find(trade); }
+                catch (InvalidOperationException near) when (OurVillage?.Alone == true && !chosen.ContainsKey("tree"))
                 {
-                    NoTree = none && None(far.Message);
-                    if (far.Message == Trade.Without(trade.Name)) throw new InvalidOperationException(near.Message);
-                    throw;
+                    // #413. Nothing is left that they can fell close by.
+                    bool none = None(near.Message);
+                    looked = 0;
+                    try { Find(trade with { Reach = Trade.Afar }); }
+                    catch (InvalidOperationException far)
+                    {
+                        NoTree = none && None(far.Message);
+                        if (far.Message == Trade.Without(trade.Name)) throw new InvalidOperationException(near.Message);
+                        throw;
+                    }
                 }
             }
+            // #505. Rather a long way than a tree beside an animal that has driven them away again and again. When there is no other one they try it there.
+            brave = OurVillage?.Haunts != true;
+            try { Anywhere(); }
+            catch (InvalidOperationException e) when (!brave && e.Message != Looking)
+            {
+                brave = true;
+                looked = fit = 0;
+                NoTree = false;
+                Anywhere();
+            }
+            dared = OurVillage?.Haunted(batch.TreePos.X, batch.TreePos.Z) == true;
             return (batch, batch.TreePos, "Timber harvest ordered.");
         }
 
@@ -135,8 +151,9 @@ namespace VillageSample
         {
             var map = World.BlockAccessor;
             return floor.SelectMany(stand => BlockFacing.HORIZONTALS.Select(f => stand.AddCopy(f))).Distinct()
-                .Where(p => Stem(map, p) && OurVillage?.Shunned(p.X, p.Z) != true).ToArray();
+                .Where(p => Stem(map, p) && OurVillage?.Shunned(p.X, p.Z) != true && (brave || OurVillage?.Haunted(p.X, p.Z) != true)).ToArray();
         }
+        bool brave, dared; // Dared: they know what lives beside the tree that they chose.
         internal static bool Stem(IBlockAccessor map, BlockPos p) => IsMarkedWood(map.GetBlock(p)) &&
             map.GetBlock(p.DownCopy()).BlockMaterial is EnumBlockMaterial.Soil or EnumBlockMaterial.Sand or EnumBlockMaterial.Gravel;
 

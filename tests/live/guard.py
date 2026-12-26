@@ -108,7 +108,7 @@ def main(engine):
         wait(lambda: health(guard) >= 13, 900, "the guard to get better", 5)
         # One of them sleeps by day. In the evening both are awake, or in the morning when one goes to bed early and the other one late.
         def both():
-            return all(does(i) == "Keeping watch" for i in (guard, second))
+            return all(does(i).startswith("Keeping watch") for i in (guard, second))  # The first one may be worn out from the night after the wolf.
         for hour in (17, 19, 21, 7, 9, 11):
             s.do(f"time set {hour}", "time set")
             end = time.monotonic() + 60

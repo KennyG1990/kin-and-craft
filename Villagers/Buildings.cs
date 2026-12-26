@@ -393,6 +393,10 @@ namespace VillageSample
             return fit.FirstOrDefault(Leaves) ?? (but==null ? fit.FirstOrDefault() : null);
         }
 
+        // #518. What the game has, with the stone of the ground there and the wood of the trees around first. Coral and old grey boards come last.
+        internal static string[] Local(IEnumerable<string> sold,string rock,string wood) => sold.OrderBy(code=>code.Split('-') is var parts &&
+            (rock!=null && parts.Contains(rock) || wood!=null && parts.Contains(wood)) ? 0 : parts.Contains("coral") || parts.Contains("aged") ? 2 : 1).ToArray();
+
         // What a camp brings along for its first house. For each part something that it can be made of: what the style asks for
         // first, or else what the game has. In the order in which the house needs it, after some earth to stand on. First what it
         // takes until the walls and the roof stand: beds and shelves in the way of the last roof blocks would hold up the whole

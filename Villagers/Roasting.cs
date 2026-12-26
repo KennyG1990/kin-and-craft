@@ -26,7 +26,7 @@ namespace VillageSample
         bool RoastMeat(Register v,Resident who,string duty,IPlayer owner,Resident[] people)
         {
             // One of them does all of it, so that not everybody runs for the same firewood or the same meat.
-            if (duty is "builder" or "guard" || people.Any(r=>r.OpenOrder is { } o && (o.Makes is { } makes && (Meat.Roasted(makes) || makes is Stew.Recipe or "firewood" or "firestarter") ||
+            if (duty is "builder" or "guard" || people.Any(r=>r.OpenOrder is { } o && (o.Makes is { } makes && (Meat.Roasted(makes) || makes is Stew.Recipe or Campfire.Order or "firewood" or "firestarter") ||
                 o.Carries?.Any(g=>g.Code is "game:firewood" or "game:firestarter" || g.Code.Split(':')[^1] is var path && (Meat.Raw(path) || Stew.Pot(path) || Stew.Full(path) || Stew.Bowl(path)))==true))) return false;
             (Site At,string Whose,IInventory Chest)[] Open(IEnumerable<(Site At,string Whose)> places) => places.Where(c=>c.At!=null).DistinctBy(c=>c.At).Select(c=>(c.At,c.Whose,Chest:ChestAt(c.At,owner))).Where(c=>c.Chest!=null).ToArray();
             var chests=Open(Kitchen(v).Select(p=>(At:p,Whose:Shelf.Common)).Concat(Timbers(v,owner).Select(t=>(At:t.At,Whose:t.Of.Name))).Append((At:Trunk,Whose:Shelf.House)));
@@ -42,7 +42,7 @@ namespace VillageSample
             }
             var (at,_,store)=chests.FirstOrDefault(c=>c.Chest.Any(s=>!s.Empty && Meat.Raw(Resident.Plain(s))));
             bool Forgotten() => Hearths(v).Any(p=>Resident.Left(api.World,p) is { } pit && !pit.IsBurning);
-            if (store==null && !Forgotten()) { waited=-1; return false; }
+            if (store==null && !Forgotten()) { waited=-1; return LightFire(v,who,duty,owner,chests); }
             if (FireFor(v,who,owner) is not { } fire || CookComes(who,duty,people)) return false;
             // What somebody left over the fire is taken care of, too. A pot needs more pockets than a smith has.
             if (who.FreePockets(duty)<=4 && api.World.BlockAccessor.GetBlockEntity(fire) is BlockEntityFirepit { Inventory: { } hot } && hot.Any(s=>!s.Empty && (Stew.Pot(Resident.Plain(s)) || Stew.Full(Resident.Plain(s))))) return false;
@@ -138,11 +138,7 @@ namespace VillageSample
             var pit=World.BlockAccessor.GetBlockEntity(a.Site) as BlockEntityFirepit ?? throw new InvalidOperationException("The fire is gone");
             var pockets=Pockets(b.Pack,b.Job.Duty).ToArray();
             ItemSlot Mine(System.Func<ItemSlot,bool> what) => pockets.FirstOrDefault(s=>!s.Empty && what(s));
-            void Kindle()
-            {
-                if (Mine(s=>Plain(s)=="firestarter") is { } sticks) { sticks.Itemstack.Collectible.DamageItem(World,this,sticks,1); sticks.MarkDirty(); }
-                else VerifyCook(Mine(Lit)!=null,"I have nothing to light the fire with");
-            }
+            void Kindle() => Strike(pockets);
             void Done() { pit.MarkDirty(true); foreach (var s in pockets) s.MarkDirty(); Carrier().storeInv(); KeepOrder(b.Job.Duty); }
             Write("activity",Mine(s=>Meat.Raw(Plain(s))) is { } next ? "Roasting "+Meat.Kind(Plain(next)) : "Roasting meat");
             Write("ambient","");

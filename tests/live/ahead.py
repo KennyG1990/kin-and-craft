@@ -36,12 +36,16 @@ def main(engine, saved):
         people = near(s, at)
         print(f"{len(people)} people live there. They want: {sorted({p['Now']['goal'] for p in people})}", flush=True)
         began = time.time()
-        wait(lambda: re.search(r"wants a house for .+ more", s.text()), 180, "them to want another house", 1)
-        print(f"PASS after {time.time() - began:.0f} s they want another house, with one bed free", flush=True)
+        def wishes():
+            return re.findall(r"wants (a .+?)\.", s.text())
+        # A garden and a pen can come first (#486).
+        wait(lambda: any(re.match("a house for .+ more", w) for w in wishes()), 2700, "them to want another house", 2)
+        print(f"PASS after {time.time() - began:.0f} s they want another house, with one bed free. What they wanted: {wishes()}", flush=True)
+        since = time.time()
         wait(lambda: any((p["Now"]["goal"] or "").startswith("gather") for p in near(s, at)), 240, "them to gather for it", 2)
         print(f"PASS after {time.time() - began:.0f} s they gather for it", flush=True)
         told = {}
-        while time.time() - began < 420:
+        while time.time() - since < 420:
             for p in near(s, at):
                 if told.get(p["Name"]) != (now := p["Now"]["activity"]):
                     told[p["Name"]] = now

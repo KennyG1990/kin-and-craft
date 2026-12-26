@@ -225,7 +225,27 @@ namespace VillageSample
             long now=api.World.ElapsedMilliseconds;
             foreach (long old in scares.Where(s=>s.Value.Until<now || !s.Value.Who.Alive).Select(s=>s.Key).ToArray()) scares.Remove(old);
             scares[by.EntityId]=(by,now+Shuns);
+
+            foreach (long old in drove.Where(d=>!d.Value.Who.Alive || Hour-d.Value.Hours[^1]>=Day).Select(d=>d.Key).ToArray()) drove.Remove(old);
+            if (by is EntityPlayer) return;
+            // The others of a pack count like the one that they ran from. They take turns.
+            foreach (var one in api.World.GetEntitiesAround(by.Pos.XYZ,Watch.Meets,Watch.Meets/2,e=>Danger.Of(e) && e.Code.FirstCodePart()==by.Code.FirstCodePart()).Append(by).DistinctBy(e=>e.EntityId))
+            {
+                var hours=drove.TryGetValue(one.EntityId,out var before) ? before.Hours : new List<double>();
+                hours.RemoveAll(h=>Hour-h>=Day);
+                // Two who run from it at the same moment are one time.
+                if (hours.Count==0 || Hour-hours[^1]>Day/96) hours.Add(Hour);
+                drove[one.EntityId]=(one,hours);
+            }
         }
+        // #505. An animal that lives where they have to go drives them from their work again and again.
+        readonly Dictionary<long,(Entity Who,List<double> Hours)> drove=new();
+        bool Nuisance(Entity by) => drove.TryGetValue(by.EntityId,out var d) && d.Hours.Count(h=>Hour-h<Day)>=Watch.Often;
+        // Whether guards go out to it now.
+        internal bool Hunts(Entity foe) => foe.Alive && Nuisance(foe) && !Watch.Dark(Hour%Day*24/Day) && !Danger.Storm(api) && Within(foe.Pos.AsBlockPos,Watch.Out);
+        internal bool Haunted(double x,double z) => drove.Values.Any(d=>d.Who.Alive && Nuisance(d.Who) && (api.World.GetEntityById(d.Who.EntityId) ?? d.Who).Pos is var p &&
+            Math.Pow(p.X-x,2)+Math.Pow(p.Z-z,2)<Watch.Lair*Watch.Lair);
+        internal bool Haunts => drove.Values.Any(d=>d.Who.Alive && Nuisance(d.Who));
         // #356. The same for what the village sees now, before anybody had to run. Nobody goes where they would turn round at once.
         internal bool Shunned(double x,double z)
         {
@@ -268,7 +288,7 @@ namespace VillageSample
             ShareTheNight(people);
             LeadPack(people);
             var middle=new Vec3d(v.Centre.X+.5,v.Centre.Y,v.Centre.Z+.5);
-            var foes=api.World.GetEntitiesAround(middle,SettlementLogic.HorizontalRadius+Danger.Calm+Danger.Farthest,48,Danger.Of);
+            var foes=api.World.GetEntitiesAround(middle,SettlementLogic.HorizontalRadius+(Haunts ? Watch.Out : Danger.Calm+Danger.Farthest),48,Danger.Of);
             foreach (long gone in stays.Keys.Except(foes.Select(f=>f.EntityId)).ToArray()) stays.Remove(gone);
             var enemies=Enemies(); // #370
             if (foes.Length==0 && band!=null) Lead(band,people,now); // Nothing is left of it.
@@ -296,6 +316,7 @@ namespace VillageSample
                 scared.Add(near);
                 if (!person.Fleeing) continue; // What they do now has no way back yet.
                 alarmed=now;
+                Attacked(false);
                 if (news) Tell(v,$"{v.Name}: {person.GetName()} runs from {Danger.Named(near)} at {DisplayLocation(api.World,near.Pos.AsBlockPos)}.");
             }
             WatchGuards(v,people,foes.Concat(enemies).ToArray());
@@ -461,6 +482,7 @@ namespace VillageSample
             bool lives=Alive;
             bool hurt=base.ReceiveDamage(source,damage);
             if (hurt && lives && damage>0 && source.Type!=EnumDamageType.Heal && Api is ICoreServerAPI && InVillageWorld() && (source.GetCauseEntity() ?? source.SourceEntity) is EntityPlayer rough) OurVillage?.Wronged(this,rough,damage);
+            if (hurt && lives && damage>0 && source.Type!=EnumDamageType.Heal && Api is ICoreServerAPI && InVillageWorld() && (source.GetCauseEntity() ?? source.SourceEntity) is { } from && (Danger.Of(from) || OurVillage?.Angry(from)==true)) OurVillage?.Attacked(true); // #501
             if (hurt && damage>0 && Alive && source.Type!=EnumDamageType.Heal && Api is ICoreServerAPI && InVillageWorld() && (source.GetCauseEntity() ?? source.SourceEntity) is { } by && by!=this)
             {
                 if (ReferenceEquals(by,foe)) taken+=damage;

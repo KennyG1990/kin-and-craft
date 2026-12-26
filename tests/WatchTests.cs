@@ -39,6 +39,59 @@ static class WatchTests
         check(Enumerable.Range(0,96).All(n=>early.Night(240+n/4.0,24,out _)<0 || late.Night(240+n/4.0,24,out _)<0),"somebody is awake at every hour");
         check(late.Night(240+12,24,out _)>=0 && late.Night(240+2,24,out _)<0,"whoever has the night sleeps by day");
 
+        // Two new ones have been up for the same time. Whoever has the night stays up, and not the other one with them.
+        check(Watch.Stays(new[] {("a",3.0,true),("b",9.0,false)})=="b" && Watch.Stays(new[] {("a",3.0,true),("b",3.0,false)})=="b" && Watch.Stays(new[] {("b",3.0,true),("a",3.0,false)})=="a",
+            "nobody waits for the one who has the night");
+        check(Watch.Stays(new[] {("a",16.0,true),("b",6.0,true)})=="b" && Watch.Stays(new[] {("a",3.0,false),("b",9.0,false)})=="a" && Watch.Stays(new[] {("a",30.0,true)})=="a" && Watch.Stays(Array.Empty<(string,double,bool)>())==null,
+            "when both are to go to bed, the one who has been up longer goes first");
+
+        // #501. A single guard, hour by hour: when they are up at night, and when they are in bed.
+        (string Bed,double Most) Days(params double[] attacks)
+        {
+            long kept=-1; double awake=0,most=0; var bed=new System.Text.StringBuilder();
+            for (int n=0;n<24*5;n++)
+            {
+                double hour=240+12+n, last=attacks.Select(a=>240+a).Where(a=>a<=hour).DefaultIfEmpty(-1e6).Max(); // From noon.
+                long night=Watch.Vigil(hour,last,early,kept,awake);
+                if (night>=0) kept=night;
+                bool sleeps=(night>=0 ? late : early).Night(hour,24,out _)>=0;
+                awake=Watch.Awake(awake,1,sleeps); most=Math.Max(most,awake);
+                bed.Append(sleeps ? 'z' : '.');
+            }
+            return (bed.ToString(),most);
+        }
+        string Slept(string bed,int day) => string.Join(",",Enumerable.Range(0,24).Where(h=>24*day-12+h is >=0 and var at && at<bed.Length && bed[at]=='z')); // The hours of that day.
+        var (quiet,least)=Days();
+        check(Slept(quiet,1)=="0,1,2,3,4,5,22,23" && least<Watch.Worn,"a single guard sleeps at night as long as nothing happens");
+        var (after,long1)=Days(18);
+        check(Slept(after,1)=="8,9,10,11,12,13,14,15,22,23" && Slept(after,2)=="0,1,2,3,4,5,22,23","after an attack in the evening they stay up for one night, and sleep in the morning: "+Slept(after,1));
+        check(long1>=Watch.Worn && long1<Watch.Drops,$"that wears them out, and no more than that: {long1} hours awake");
+        var (night1,_)=Days(26);
+        check(Slept(night1,1)=="0,1,8,9,10,11,12,13,14,15" && Slept(night1,2)=="8,9,10,11,12,13,14,15,22,23",$"after an attack at two they do not go back to bed, and keep the next night as well: {Slept(night1,1)} and {Slept(night1,2)}");
+        var (again,long2)=Days(21,45,69,93);
+        check(Enumerable.Range(1,3).All(d=>Slept(again,d)=="8,9,10,11,12,13,14,15") && long2<Watch.Drops,"when something comes every evening they keep the nights, and sleep by day");
+        check(Watch.Vigil(240+22,240+21,early,-1,Watch.Drops)<0,"after forty hours nobody can keep it up");
+        check(Watch.Vigil(240+10,240+9,early,-1,3)<0 && Watch.Vigil(240+17,240+9,early,-1,10)>=0,"after an attack in the morning they do not go to bed by day, and stay up the next night");
+        // Too much for them in the middle of a night: they lie down once, and stay in bed.
+        long begun=-1, dropped=long.MinValue; double up=36; var lies=new List<bool>();
+        for (double hour=240+20;hour<240+30;hour+=.25)
+        {
+            if (up>=Watch.Drops) dropped=Watch.NightOf(hour,early);
+            long night=Watch.Vigil(hour,240+18,early,begun,up,dropped);
+            if (night>=0) begun=night;
+            lies.Add((night>=0 ? late : early).Night(hour,24,out _)>=0);
+            up=Watch.Awake(up,.25,lies[^1]);
+        }
+        check(lies.Zip(lies.Skip(1)).Count(l=>l.First!=l.Second)==1 && !lies[0] && lies[^1],"whoever goes to bed worn out stays there: "+string.Concat(lies.Select(l=>l ? 'z' : '.')));
+        check(Watch.Awake(39,8,false)==Watch.Drops && Watch.Awake(Watch.Drops,8,true)==16,"after a night in bed they are fit for some hours, however long they were awake before");
+        check(Watch.Party(15)==1 && Watch.Party(30)==2 && Watch.Party(44)==2 && Watch.Party(66)==3,"a wolf is something for one of them, and two wolves or a bear are not");
+        bool Night(double h) => h%24 is >=22 or <6;
+        double Jump(double awake,double from,double to) => Math.Round(Watch.Jump(awake,from,to,Night),6);
+        check(Jump(4,10,32)==2 && Jump(4,10,20)==14 && Jump(16,22,30)==0 && Jump(16,22,34)==4 && Jump(10,23.5,27)==0 && Jump(39,10,20)==Watch.Drops && Jump(4,10,24*30+8)==2,
+            "when the clock is turned on, only the hours of their night count as sleep");
+        check(Watch.Awake(26,8,true)==2 && Watch.Awake(5,8,true)==0 && Watch.Awake(5,2,false)==7,"an hour of sleep makes up for three");
+        check(Watch.Dark(2) && Watch.Dark(21) && !Watch.Dark(12),"by day a fright alone does not count");
+
         var middle=(X:100,Z:-50);
         var empty=Watch.Round(middle,Array.Empty<(int,int)>());
         double Off((int X,int Z) p) => Math.Sqrt(Math.Pow(p.X-middle.X,2)+Math.Pow(p.Z-middle.Z,2));

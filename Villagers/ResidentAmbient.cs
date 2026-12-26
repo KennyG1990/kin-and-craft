@@ -374,7 +374,7 @@ namespace VillageSample
             {
                 ambientOwner = owner;
                 ambientVisitingPeer = false;
-                ambientLabel = "Keeping watch";
+                ambientLabel = Weary ? "Keeping watch, worn out" : "Keeping watch";
                 ambientRoute = new PassageRoute { Site = post };
                 ambientMoving = true;
                 ambientTravelTime = 0;

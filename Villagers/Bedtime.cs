@@ -36,7 +36,7 @@ namespace VillageSample
             if (packetid != BedtimePacket || data?.Length != sizeof(double) || !Alive || Api is not ICoreServerAPI server) return;
             double later = BitConverter.ToDouble(data);
             if (Math.Abs(later) is not (> 0 and <= 12) || OurVillage is not { } village || village.Lodging(this) == null || !village.Manages(player)) return;
-            Write("bedtime", Rest.At(Rest.Bedtime + later).Bedtime.ToString("R", CultureInfo.InvariantCulture));
+            Write("bedtime", OwnHours.At(OwnHours.Bedtime + later).Bedtime.ToString("R", CultureInfo.InvariantCulture));
             bedPause = 0;
             bedPatience = Soon;
         }
@@ -147,6 +147,7 @@ namespace VillageSample
                 GetUp();
                 return false;
             }
+            if (Stays && MountedOn is not BlockEntityBed) return false; // #501
             Evening(night);
             if (MountedOn is BlockEntityBed)
             {

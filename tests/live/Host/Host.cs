@@ -261,8 +261,8 @@ namespace VillageTestHost
                     tell(api.World.GetEntityById(long.Parse(words[1])).ReceiveDamage(new DamageSource { Source = by == null ? EnumDamageSource.Unknown : EnumDamageSource.Entity, SourceEntity = by, Type = EnumDamageType.BluntAttack },
                         float.Parse(words[2], System.Globalization.CultureInfo.InvariantCulture)));
                     return;
-                case "heal": // Everybody in the villages is well again.
-                    foreach (var e in api.World.LoadedEntities.Values.Where(e => e.Alive && e.WatchedAttributes.HasAttribute("village:identity")))
+                case "heal": // [entity ...]. Everybody in the villages is well again, or only these.
+                    foreach (var e in api.World.LoadedEntities.Values.Where(e => e.Alive && (words.Length > 1 ? words.Contains(e.EntityId.ToString()) : e.WatchedAttributes.HasAttribute("village:identity"))))
                         if (e.GetBehavior<Vintagestory.GameContent.EntityBehaviorHealth>() is { } well) well.Health = well.MaxHealth;
                     tell("well");
                     return;
@@ -361,7 +361,7 @@ namespace VillageTestHost
                     tell(api.World.LoadedEntities.Values.Where(e => e.Alive && e.WatchedAttributes.HasAttribute("village:identity")).Select(e => new
                     {
                         Id = e.EntityId.ToString(), Kind = e.Code.Path, Name = e.GetName(), Notice = e.WatchedAttributes.GetString("village:notice"), Village = e.WatchedAttributes.GetString("village:village"), Home = e.WatchedAttributes.GetString("village:home"), Who = e.WatchedAttributes.GetString("village:identity") + " " + e.WatchedAttributes.GetString("village:traits"), X = e.Pos.X, Y = e.Pos.Y, Z = e.Pos.Z,
-                        Now = new[] { "activity", "job", "result", "lacking", "builderProblem", "energy", "goal", "sheet", "trade", "story", "watched", "family", "needs", "helped" }.ToDictionary(k => k, k => e.WatchedAttributes["village:" + k]?.GetValue()?.ToString()),
+                        Now = new[] { "activity", "job", "result", "lacking", "builderProblem", "energy", "goal", "sheet", "trade", "story", "watched", "family", "needs", "helped", "duty" }.ToDictionary(k => k, k => e.WatchedAttributes["village:" + k]?.GetValue()?.ToString()),
                         Pack = Pack(e)
                     }).ToArray());
                     return;
@@ -434,6 +434,19 @@ namespace VillageTestHost
                         freeSlot.MarkDirty();
                     }
                     tell("filled");
+                    return;
+                case "awake": // id [hours]. How long somebody has not slept.
+                    var tired = api.World.GetEntityById(long.Parse(words[1])).Attributes;
+                    if (words.Length > 2) tired.SetDouble("village:awake", double.Parse(words[2], System.Globalization.CultureInfo.InvariantCulture));
+                    tell(tired.GetDouble("village:awake"));
+                    return;
+                case "trade": // id name. As if they had learned that.
+                    api.World.GetEntityById(long.Parse(words[1])).WatchedAttributes.SetString("village:trade", words[2]);
+                    tell("set");
+                    return;
+                case "bedtime": // id hour. As if whoever manages the village had set it.
+                    api.World.GetEntityById(long.Parse(words[1])).WatchedAttributes.SetString("village:bedtime", words[2]);
+                    tell("set");
                     return;
                 case "stuff": // x,y,z free code:count. As many of these as leave so many places free.
                     var stuffed = ((IBlockEntityContainer)map.GetBlockEntity(At(words[1]))).Inventory;
@@ -616,6 +629,7 @@ namespace VillageTestHost
                         var p = new BlockPos(x, 0, z, 0);
                         if (map.GetChunkAtBlockPos(p) == null) return null;
                         p.Y = map.GetRainMapHeightAt(p);
+                        if (map.GetBlock(p, BlockLayersAccess.Fluid).Id != 0) return null; // Also when it is only one block deep. An animal there has no air.
                         if (!map.GetBlock(p).SideSolid[BlockFacing.UP.Index]) p.Y--; // Snow, or grass with snow on it.
                         return map.GetBlock(p, BlockLayersAccess.Fluid).Id != 0 || !map.GetBlock(p).SideSolid[BlockFacing.UP.Index] ? null : p.Y;
                     }

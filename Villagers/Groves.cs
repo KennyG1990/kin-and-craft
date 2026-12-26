@@ -79,7 +79,7 @@ namespace VillageSample
             for (int n=0;n<200 && asked<4;n++)
             {
                 int x=c.X+draw.Next(-Wilds.Edge,Wilds.Edge+1), z=c.Z+draw.Next(-Wilds.Edge,Wilds.Edge+1);
-                if (Math.Max(Math.Abs(x-c.X),Math.Abs(z-c.Z))<Wilds.Groves || reserved.Contains((x,z)) || map.GetMapChunkAtBlockPos(new BlockPos(x,c.Y,z,c.Dimension))==null) continue;
+                if (Math.Max(Math.Abs(x-c.X),Math.Abs(z-c.Z))<Wilds.Groves || reserved.Contains((x,z)) || Haunted(x,z) || Shunned(x,z) || map.GetMapChunkAtBlockPos(new BlockPos(x,c.Y,z,c.Dimension))==null) continue;
                 var at=new BlockPos(x,map.GetRainMapHeightAt(x,z)+1,z,c.Dimension);
                 if (Math.Abs(at.Y-c.Y)>=SettlementLogic.VerticalRadius || !Resident.Grows(api.World,at,owner) || Wooded(at)) continue;
                 asked++;
@@ -139,7 +139,7 @@ namespace VillageSample
             if (OurVillage is not { Alone: true } village) yield break;
             if (village.Groves() is not { } far) throw new InvalidOperationException(Looking);
             var map=World.BlockAccessor;
-            var left=far.Trees.Select(Block).Where(p=>Stem(map,p) && !village.Shunned(p.X,p.Z)).ToDictionary(p=>p,Faces);
+            var left=far.Trees.Select(Block).Where(p=>Stem(map,p) && !village.Shunned(p.X,p.Z) && (brave || !village.Haunted(p.X,p.Z))).ToDictionary(p=>p,Faces);
             if (left.Count==0) yield break;
             var ways=Look(owner,Pos.AsBlockPos,left.Keys).Ways;
             for (int n=0;n<3 && left.Count>0;n++)

@@ -131,7 +131,7 @@ namespace VillageSample
             if (open && raw.TryGetValue(Handwork.Grass,out int much) && (there.Keys.Any(k=>k.StartsWith("slantedroofing",StringComparison.Ordinal)) || (land=Look(v)).Count(Handwork.Grass)+laid<much*3/4)) (raw,now,little)=Reckon(thatch=false);
 
             // One of them makes something at the chest, and the others gather. Nobody waits for somebody who sleeps.
-            bool Made(Handwork.Step what) => what!=null && !people.Any(r=>r.OpenOrder?.Makes is not (null or Resident.Grove or Resident.StonePath or Garden.Work) && r.MountedOn==null) && (what.Work.Tool==null ? trunk : ToolChest(v,what.Work.Tool,owner)) is { } bench && who.Make(duty,owner,trunk,bench,what);
+            bool Made(Handwork.Step what) => what!=null && !people.Any(r=>r.OpenOrder?.Makes is not (null or Resident.Grove or Resident.StonePath or Garden.Work or Campfire.Order) && r.MountedOn==null) && (what.Work.Tool==null ? trunk : ToolChest(v,what.Work.Tool,owner)) is { } bench && who.Make(duty,owner,trunk,bench,what);
             int wood=raw.Where(r=>Handwork.Star(r.Key,Handwork.Logs)!=null).Sum(r=>r.Value);
             wood-=Bringing(people,trunk,c=>Handwork.Star(c["game:".Length..],Handwork.Logs)!=null);
             // Nobody else can fell a tree. So whoever knows wood does that first, as long as there are trees.

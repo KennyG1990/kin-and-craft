@@ -184,6 +184,13 @@ def main(engine, saved):
                     if FOOD.match(code):
                         all_of[code] = all_of.get(code, 0) + count
             return all_of
+
+        def counted():
+            """The same twice in a row. What goes from a chest into a pack in between would count double."""
+            now = food()
+            while now != (now := food()):
+                pass
+            return now
         assert not food(), food()
         s.host("fed 60")
         did, most = {}, 0
@@ -232,11 +239,11 @@ def main(engine, saved):
             # In the middle of it.
             if not broken and together >= 1 and any(FOOD.match(c) for p in here for c in (p["Pack"] or {})):
                 broken = True
-                had, fed = food(), s.host("fed")
+                had, fed = counted(), s.host("fed")
                 s.stop()
                 begin()
                 s.do("time calendarspeedmul 0.5", "0.5")
-                now, then = food(), s.host("fed")
+                now, then = counted(), s.host("fed")
                 eaten = sum(round((then[n]["Fed"] - fed[n]["Fed"]) * 2.4 / 80) for n in people if n in then and then[n]["Fed"] > fed[n]["Fed"] + 5)
                 assert sum(now.values()) + eaten >= sum(had.values()) - 1, (had, now, eaten)
                 print(f"PASS the server ended in the middle of the meal, and no food is gone: {had} before, {now} after, {eaten} eaten meanwhile", flush=True)

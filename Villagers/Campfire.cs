@@ -1,0 +1,93 @@
+using System;
+using System.Linq;
+using Vintagestory.API.Common;
+using Vintagestory.API.MathTools;
+using Vintagestory.GameContent;
+
+namespace VillageSample
+{
+    // #506. In the evening somebody lights the fire of the camp, before they sit down there. With nothing over it a piece of wood burns
+    // four times as long as under a pot, so a log and a half last until everybody sleeps.
+    internal static class Campfire
+    {
+        internal const string Order="campfire";
+        internal const int Wood=6, Spare=24; // Pieces for one evening, and how many logs have to be there before somebody splits one for it.
+        const double From=16.75, Until=20;
+        internal static bool Due(double hour,double lit) => hour%24 is >=From and <Until && hour-lit>12;
+    }
+
+    internal sealed partial class Membership
+    {
+        double lit=double.MinValue/2;
+
+        // True when somebody went to light it, or gets what it needs. Without wood to spare they sit at a cold one.
+        bool LightFire(Register v,Resident who,string duty,IPlayer owner,(Site At,string Whose,IInventory Chest)[] chests)
+        {
+            if (!Campfire.Due(Hour*24/Day,lit*24/Day) || FireFor(v,who,owner) is not { } fire || api.World.BlockAccessor.GetBlockEntity(fire) is not BlockEntityFirepit { IsBurning: false }) return false;
+            // What lies there for a house that is not done stays there.
+            var can=Reach(who,owner,v.Centre); bool builds=Rising(v)!=null;
+            chests=chests.Where(c=>!(builds && c.At==Trunk) && can(c.At)).ToArray();
+            if (chests.Length==0) return false;
+            int Of(IInventory chest,string code) => chest.Where(s=>!s.Empty && Resident.Plain(s)==code).Sum(s=>s.StackSize);
+            bool Kindles(IInventory chest) => Of(chest,"firestarter")>0 || chest.Any(Resident.Lit);
+            // All of it has to lie in one chest. One that is full of stones is no use, unless nothing is missing there.
+            bool Holds(IInventory chest) => (Of(chest,"firewood")>=Campfire.Wood || Fits(chest,"firewood")) && (Kindles(chest) || chest.Count(s=>s.Empty)>(Of(chest,"firewood")>0 ? 0 : 1));
+            var (at,_,store)=chests.OrderByDescending(c=>Holds(c.Chest)).ThenByDescending(c=>Math.Min(Campfire.Wood,Of(c.Chest,"firewood"))).ThenByDescending(c=>Kindles(c.Chest)).First();
+            int lacks=Campfire.Wood-Of(store,"firewood");
+            if (lacks>0)
+            {
+                int logs=chests.Sum(c=>c.Chest.Where(s=>!s.Empty && Handwork.Star(Resident.Plain(s) ?? "",Handwork.Logs)!=null).Sum(s=>s.StackSize));
+                return logs>=Campfire.Spare && Fits(store,"firewood") && Prepare(who,duty,owner,chests.Select(c=>(c.At,c.Chest)).OrderBy(c=>c.At!=at).ToArray(),"firewood",v,lacks,at);
+            }
+            if (!Kindles(store))
+            {
+                if (!Fits(store,"firestarter")) return false;
+                if (chests.FirstOrDefault(c=>c.At!=at && Of(c.Chest,"firestarter")>0) is not { Chest: { } } other)
+                    return Prepare(who,duty,owner,chests.Select(c=>(c.At,c.Chest)).OrderBy(c=>c.At!=at).ToArray(),"firestarter",v,1,at);
+                who.StartErrand(duty,owner,new(other.At,at,other.Whose,new[] {new Parcel("game:firestarter",1,"firestarter")}));
+                return true;
+            }
+            lit=Hour;
+            return who.Light(duty,owner,at,fire,store.Where(s=>!s.Empty && (Resident.Plain(s)=="firestarter" || Resident.Lit(s))).OrderBy(s=>!Resident.Lit(s)).First());
+        }
+    }
+
+    public partial class Resident
+    {
+        internal bool Light(string duty,IPlayer owner,Site chest,BlockPos fire,ItemSlot light)
+        {
+            StartAside(Society.Actions.MakeJob(duty,NewTicket()),owner,new() {["goods"]=Block(chest),["tools"]=fire,["store"]=Block(chest)},
+                new[] {new Parcel("game:firewood",Campfire.Wood,"firewood"),new Parcel(SmithCode(light),1,Lit(light) ? "torch" : "firestarter")},null,Campfire.Order);
+            return true;
+        }
+
+        // With what somebody carries. A firestarter wears, and a torch goes on burning.
+        void Strike(ItemSlot[] bag)
+        {
+            if (bag.FirstOrDefault(s=>Plain(s)=="firestarter") is { } sticks) { sticks.Itemstack.Collectible.DamageItem(World,this,sticks,1); sticks.MarkDirty(); }
+            else VerifyCook(bag.Any(Lit),"I have nothing to light the fire with");
+        }
+
+        // True when it burns, or when it rains now. What is left goes home with them.
+        bool Light(Execution a,SideJob b)
+        {
+            var pit=World.BlockAccessor.GetBlockEntity(a.Site) as BlockEntityFirepit ?? throw new InvalidOperationException("The fire is gone");
+            var bag=Pockets(b.Pack,b.Job.Duty).ToArray(); var wood=bag.FirstOrDefault(s=>Plain(s)=="firewood");
+            Write("activity","Lighting the fire");
+            Write("ambient","");
+            if (!pit.IsBurning && !(pit.fuelSlot.Empty && (wood==null || Wet(a.Site,HoursOf(60)))))
+            {
+                if (pit.fuelSlot.Empty)
+                {
+                    Write("unsettled",a.Intent.Token);
+                    wood.TryPutInto(World,pit.fuelSlot,wood.StackSize);
+                    pit.MarkDirty(true); wood.MarkDirty(); Carrier().storeInv(); KeepOrder(b.Job.Duty);
+                }
+                FirepitBurns(a,pit,60,()=>Strike(bag),false);
+                return false;
+            }
+            b.Goods=bag.Where(s=>!s.Empty).GroupBy(SmithCode).Select(g=>new Parcel(g.Key,g.Sum(s=>s.StackSize),Thing(g.First().Itemstack.GetName()))).ToArray();
+            return true;
+        }
+    }
+}

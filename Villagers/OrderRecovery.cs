@@ -63,6 +63,7 @@ namespace VillageSample
         Recovery recovery;
         string stopReason;
         string spoiled; // Why nothing can come of what they have in hand.
+        bool elsewhere; // #505. They have not begun yet, and do the same work in another place right away.
         void Spoil(string why)
         {
             spoiled=why;
@@ -106,7 +107,8 @@ namespace VillageSample
         void ForgetOrder()
         {
             // A side job is part of the work that comes next, so there is no break after it.
-            if (OpenOrder?.Aside!=true) WatchedAttributes.SetDouble(Key+"finished",World.Calendar.TotalHours);
+            if (OpenOrder?.Aside!=true && !elsewhere) WatchedAttributes.SetDouble(Key+"finished",World.Calendar.TotalHours);
+            elsewhere=false;
             aside=null;
             builderBatch=null;
             Remember(null);
@@ -263,10 +265,14 @@ namespace VillageSample
             }
             bool wanted=note.House==null || service.Planned(note.House);
             string left=note.Carries!=null && note.Stage==job.First && !outside ? NothingLeft(note,owner) : null;
+            // #535. The others took the materials while they walked there. They come again when there are some.
+            if (left==null && note.House!=null && r.Why.Contains(StillNeeds,StringComparison.Ordinal) && Carrier()?.Inventory.All(s=>s.Empty)!=false) left=r.Why;
             // #478. Another chest has room for it, so nobody waits in front of the full one.
             bool full=note is { Carries: { }, Stage: "deposit" } && Carrier()?.Inventory.FirstOrDefault(s=>!s.Empty) is { } load && Storehouse(World,Block(note.Places["store"]),owner) is { } box && !box.Any(s=>s.CanTakeFrom(load)) &&
                 service.RoomFor(load,owner,note.Places["store"],Array.Empty<Site>())!=null;
-            if (!known || !permitted || !wanted || left!=null || spoiled!=null || outside || full || r.Patience.Exhausted)
+            // #505. They chose this tree before they knew that an animal keeps coming back to it. The next one they look for is somewhere else.
+            bool haunted=note.Stage is "equip" or "fell" && note.Places.TryGetValue("tree",out var stem) && service.Haunted(stem.X,stem.Z);
+            if (!known || !permitted || !wanted || left!=null || spoiled!=null || outside || full || haunted || r.Patience.Exhausted)
             {
                 if (!permitted) r.Why="The work agreement ended";
                 else if (!wanted)
@@ -275,6 +281,7 @@ namespace VillageSample
                     if (!note.Furnishes) Write("gaveUp",note.Ticket); // Whoever stopped it knows, and whoever helped is glad that it is done.
                 }
                 else if (!known) r.Why="The order was changed elsewhere";
+                else if (haunted && !dared) { elsewhere=true; Write("gaveUp",note.Ticket); }
                 else if (left!=null) r.Why=left;
                 else if (spoiled!=null) r.Why=spoiled;
                 else if (outside) (r.Why,mishap)=("Nobody is near the place that I was going to",true); // They look again after a minute.

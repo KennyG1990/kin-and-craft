@@ -27,6 +27,16 @@ enough they run from, like everybody else, and whoever is badly hurt runs too. W
 
 An [animal breeder](animals.md#guard-wolves) can raise wolves that go with the guards. Each of them counts as one guard more.
 
+## An animal that comes back again and again
+
+A wolf that lives where your people cut wood drives them home every time. Once the same animal has done that three times within
+a day, a guard goes out and kills it, up to 64 blocks beyond the edge of the village (112 from its middle), by day and not in a storm.
+
+They only go when they are strong enough. For two or three animals together or a bear it takes two or three guards, who wait for each other
+before they come close. One alone leaves them be.
+Until it is gone, and also in a village without a guard, people cut and plant trees somewhere else, 40 blocks and more away from it, as long as there
+are any.
+
 ## Players who hurt villagers
 
 Guards protect the village from players too. Who began, and how much it was, decides what happens. Whoever is hurt calls for
@@ -47,7 +57,20 @@ spectator mode.
 ## The night
 
 With one guard, everybody sleeps at night. The guard wakes up when somebody has to run. With two or more, half of them sleep
-by day and watch at night, and rather those who go to bed late anyway. When you set somebody's bedtime yourself, that counts.
+by day and watch at night, and rather those who go to bed late anyway. When you set somebody's bedtime yourself, that counts. When two
+guards should sleep at the same time, one of them waits, and sleeps ten hours later.
+
+**Duty comes first.** Sometimes a guard goes without sleep:
+
+- **After an attack,** one who is alone stays up at night until a night was quiet, and sleeps in the morning when the
+  others are up. By day only an attack that hurt somebody counts. Between 20:00 and 6:00 it is enough that somebody had to run.
+- **Nobody leaves before the next one is up.** Whoever is badly hurt keeps no watch, so the other one does it alone.
+- **It costs something.** After 20 hours without sleep they are worn out. They walk 15 % slower, notice danger from 16 blocks
+  instead of 24, and hit with 80 % of their strength. An hour of sleep makes up for three hours awake.
+- **It has an end.** After 40 hours they go to bed, whatever there is to do, and stay there for that night.
+- **A night that all players sleep through** passes in seconds. It counts as sleep for everybody who had no watch.
+
+Talk to them, and they say why they are still up. The founder and the helpers read it once when a guard stays up.
 
 ## What does not work yet
 
@@ -59,9 +82,11 @@ by day and watch at night, and rather those who go to bed late anyway. When you 
 
 ```powershell
 python -B tests/live/guard.py <folder with SocietySim.Cli.dll>
+python -B tests/live/vigil.py <folder with SocietySim.Cli.dll>
 python -B tests/live/grudge.py <folder with SocietySim.Cli.dll>
 ```
 
 It starts a server on this computer. A guard walks a round, kills a wolf that goes after the cook, and runs from a bear. Two of
 them kill the bear, and one is awake at every hour. A drifter comes at night. In the end somebody without a way out hits back.
-The second one is about players: a stranger hits the cook once, and the founder three times.
+In the second one a guard goes without sleep after an attack. The third one is about players: a stranger hits the cook once, and
+the founder three times.

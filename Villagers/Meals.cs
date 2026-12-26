@@ -55,8 +55,9 @@ namespace VillageSample
             if (!Alone || dayActive || Read() is not { } v || Rights(v) is not { } self) return;
             var people=Eaters(v);
             foreach (var p in people) p.Starve();
+            WatchRot(v,self,people);
             var due=people.Where(p=>p.Meal==null && !p.InBed && Hunger.Due(Hour%Day,Hour-p.Ate,p.Fed)).ToArray();
-            bool come=false; Table=people.Any(p=>p.Meal!=null && !p.Full);
+            bool come=false; Table=people.Any(p=>p.Meal is { Rotten: false } && !p.Full);
             if (due.Length==0) { Hungry=false; return; }
             // Somebody may have it with them from a meal that was broken off.
             if (Hour>=nextLarder || nextLarder-Hour>1) { nextLarder=Hour+.05; larder=Larder(v,self,true); foreach (var on in people.Where(p=>!p.Served).Select(p=>p.Meal).Where(m=>m?.Chest!=null)) larder=Less(larder,on.Chest,on.Code,on.Count); }
@@ -145,7 +146,11 @@ namespace VillageSample
     }
 
     // Chest: where it comes from, or nothing when they have it with them already.
-    internal sealed record Meal(Site Chest,string Code,int Count,Site Seat);
+    internal sealed record Meal(Site Chest,string Code,int Count,Site Seat)
+    {
+        internal const string Rot="game:rot";
+        internal bool Rotten => Code==Rot; // #503. They throw it away, and the seat is the place for that.
+    }
 
     public partial class Resident
     {
@@ -208,6 +213,7 @@ namespace VillageSample
             if (meal is not { } m) return false;
             if (authority==null || !CanTend) { Meal=null; return false; }
             if (rack!=null) return ClearUp(authority);
+            if (m.Rotten) return ThrowAway(m,authority);
             if (Full)
             {
                 if (!authority.Table || (eating+=dt)>Company) { Write("ambient",""); Write("activity",""); return ClearUp(authority); }

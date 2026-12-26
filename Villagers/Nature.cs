@@ -75,10 +75,11 @@ namespace VillageSample
             OwnName();
         }
 
-        internal Rest Rest => Nature.Rest(Read("identity")) is var own &&
+        internal Rest Rest => Read("bedtime") != "" && World.Calendar.TotalHours < Relieved ? OwnHours.At(OwnHours.Bedtime + Watch.Late) : OwnHours;
+        internal Rest OwnHours => Nature.Rest(Read("identity")) is var own &&
             double.TryParse(Read("bedtime"), NumberStyles.Float, CultureInfo.InvariantCulture, out var chosen) ? own.At(chosen) :
             Read("watch") == "night" ? own.At(own.Bedtime + Watch.Late) : own;
-        float Stride => (float)(.035 * Nature.Walk * Hunger.Pace(Fed));
+        float Stride => (float)(.035 * Nature.Walk * Hunger.Pace(Fed) * (Weary ? .85 : 1));
 
         // Walking has its own speed, sleep takes as long as it takes, and hot metal waits for nobody.
         float Pace(Execution a)

@@ -9,9 +9,15 @@ namespace VillageSample
     {
         internal const int Sees=24, Leaves=40;     // From where they go for something, and from where they let it run.
         internal const int Close=8;                // Outside the village they let everything run, but not what is so close to one of them (#339).
+        // #505. What has driven somebody away so often within a day lives where they have to go. Nobody fells a tree so close to it as long as
+        // there are others, and by day the guards go out to it, so far beyond the village.
+        internal const int Often=3, Lair=40, Out=64, Meets=34;
+        // How many guards it takes for all of a pack together.
+        internal static int Party(double foes) => Math.Max(1,(int)Math.Ceiling(foes/Each));
         internal const double Weak=.35, Each=26;   // With less of their own health they run too, and what one of them takes on.
         internal const double Ready=.6;            // #362. With less than this nobody begins a fight. A wolf bites twice before it is dead.
         internal static float Through(float bite) => Math.Max(0,bite-.6f)*.4f; // What sewn leather lets through in the game.
+        internal const float Vain=30;              // #516. Seconds without getting any closer to it, and they leave it alone.
         internal const double Late=10;             // Hours. Who has the night goes to bed so much later than others.
         const int Corners=12, Beyond=4;
         const double Least=8, Most=42;
@@ -53,6 +59,43 @@ namespace VillageSample
             var all=guards.OrderByDescending(g=>g.Bedtime).ThenBy(g=>g.Person,StringComparer.Ordinal).ToArray();
             return all.Take(all.Length/2).Select(g=>g.Person).ToHashSet();
         }
+
+        // #501. Who of those that are up stays up for the others: rather somebody who does not go to bed soon anyway, and then whoever has been up
+        // for the shortest time. The same one again as long as nothing changes, so that never two go to bed at the same moment.
+        internal const double Soon=2;
+        internal static string Stays(IEnumerable<(string Person,double Awake,bool Due)> up) => up.OrderBy(g=>g.Due ? 0 : 1).ThenByDescending(g=>g.Awake)
+            .ThenBy(g=>g.Person,StringComparer.Ordinal).Select(g=>g.Person).LastOrDefault();
+
+        // #501. Hours. After something went for one of them, who is the only guard stays up at night until a night was quiet. What came since the
+        // evening before counts, so many hours before they get up in the afternoon. Without sleep they are worn out after a while, and in the
+        // end they go to bed whatever there is to do.
+        internal const double Since=20, Worn=20, Drops=40;
+        internal const double Rests=3; // How many hours awake one hour of sleep makes up for.
+        // The number of the night that they stay up for, or -1. Such a watch goes on until they lie down in the morning, and they sleep while
+        // the others are up. Kept is the last one they began.
+        // Dropped is the one that was too much for them. They do not get up again for it after a short nap.
+        internal static long Vigil(double hour,double attacked,Rest own,long kept,double awake,long dropped=long.MinValue)
+        {
+            double up=own.Bedtime+Late+own.Length;
+            long night=NightOf(hour,own);
+            if (awake>=Drops || night==dropped) return -1;
+            if (night==kept) return night;
+            return hour-up-24*night<24-own.Length && attacked<=hour && attacked>=up+24*night-Since ? night : -1;
+        }
+        internal static long NightOf(double hour,Rest own) => (long)Math.Floor((hour-(own.Bedtime+Late+own.Length))/24);
+        // The hours that they have been awake, after so many more, awake or in bed. More than they can bear does not count.
+        internal static double Awake(double before,double hours,bool sleeps) => Math.Clamp(sleeps ? before-Rests*hours : before+hours,0,Drops);
+        // Hours that pass between two looks when the players sleep. The night is over then before anybody is in bed, and still they had it.
+        internal const double Hurry=3;
+        // The same when somebody turns the clock on. Only what falls into their time of sleep counts as sleep, also of a jump from one morning to the next.
+        internal static double Jump(double before,double from,double to,Func<double,bool> sleeps)
+        {
+            const double step=.25;
+            for (double h=Math.Max(from,to-3*24);h<to;h+=step) before=Awake(before,Math.Min(step,to-h),sleeps(h+Math.Min(step,to-h)/2));
+            return before;
+        }
+        // Whether something that only frightens somebody counts as well. By day a wolf goes past every camp.
+        internal static bool Dark(double hour) => hour is <6 or >=20;
 
         // The corners of a round that has every house, bed and fire inside.
         internal static (int X,int Z)[] Round((int X,int Z) middle,IReadOnlyCollection<(int X,int Z)> things) => Enumerable.Range(0,Corners).Select(n=>

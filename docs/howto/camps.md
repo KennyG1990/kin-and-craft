@@ -56,6 +56,10 @@ Between half past five and half past eight in the evening, whoever is free takes
 and eats. When it rains they eat at home. What spoils first is eaten first, and when there is little of it, everybody gets less.
 Whoever is very hungry does not wait for the evening.
 
+Around five o'clock one of them lights the fire with six pieces of firewood, so they sit there in the light. It goes out by itself late in
+the evening. Without firewood they split two logs, as long as at least 24 lie in their chests. With less they sit at a cold fire. What
+lies ready for a house stays where it is, and in the rain nobody lights a fire under the open sky.
+
 When everybody has a bed in a house, the camp lays out a vegetable garden: two rows of beds behind a fence, with a path between them. No hare gets
 in, and the path keeps their feet off the beds. They have eight seeds each of two vegetables with them, such as turnips and carrots, and choose
 them by the climate of the place. Somebody makes a hoe of flint and a stick, turns the soil and sows. They only sow what still gets ripe before the
@@ -79,6 +83,9 @@ Nobody starves. Hungry people walk slower, by a fifth at most, and say so when y
 they go on with their work. Berries do not last through a winter, and meat does when there are enough animals around.
 
 In a village of your own nobody takes food from your chests.
+
+What has rotted does not stay in the chests of a camp. Whoever is free takes it out and drops it 14 to 22 blocks away from the
+fire. Nobody touches a chest of yours.
 
 ## What is safe from you
 

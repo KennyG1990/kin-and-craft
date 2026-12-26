@@ -26,7 +26,7 @@ def hire(s, trade, bed):
     code, agreement, label = SMITH[:3] if trade == "smith" else TRADES[trade][:3]
     s.host(f"move {FOUNDER} {spot((bed[0], 3, bed[2] - 3))}", 60)
     person = s.host(f"spawn {code} {spot((bed[0], 3, bed[2] - 5))}")
-    if "Founded Trial." not in s.text():
+    if not any("Founded Trial." in log.read_text("utf-8-sig", errors="replace") for log in (s.log, *s.home.glob("server-main-*.log"))):  # Also before a restart.
         s.do("villagepact found Trial", "Founded Trial.")
         s.do("villagepact newcomer off", "Nobody new comes to Trial.")
         s.do("villagepact keep 0", "The village keeps")

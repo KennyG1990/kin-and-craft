@@ -36,6 +36,7 @@ namespace VillageSample
                 Nature.Traits.Select(t => (Lang.Get("villagersample:trait-" + t.Code), Lang.Get("villagersample:trait-" + t.Code + "-text"), Lang.Get("villagersample:trait-" + t.Code + "-me"))).ToArray(),
                 Rest, (known?.Work ?? Array.Empty<string>()).Select((text, i) => (text, known.Facts?[i]?.Hour)).ToArray(), Able(), Lang.Get("villagersample:trait-faith-" + Sheet.Faith + "-me"), Membership.Say(Read("goal")), Read("family"),
                 this is Child child ? child.Mood() : string.Join(" ", new[] { Duties.Training(Read("trade")) is { } duty && Read("job") is "" or "done" && Tired(duty) ? Lang.Get("villagersample:worn") : "",
+                    Read("duty") is { Length: > 0 } duties ? Lang.Get("villagersample:duty-" + duties) : "",
                     Read("hungry") is { Length: > 0 } hungry ? Lang.Get("villagersample:hungry-" + hungry) : "" }.Where(s => s != "")));
         }
 

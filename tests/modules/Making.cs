@@ -37,6 +37,12 @@ internal static class Making
             k.In.Count==w.From.Length && w.From.All(f=>k.In.GetValueOrDefault(f.Code)==f.Count || w.Makes=="firewood" && k.In.GetValueOrDefault("log-*")==f.Count))).Select(w=>$"{w.Count} {w.Makes} of {string.Join(" and ",w.From.Select(f=>f.Count+" "+f.Code))}").ToArray();
         say(wrong.Length==0,$"{Handwork.All.Count()} things that people make by hand are recipes of the game",wrong);
 
+        // #518. What a camp brings along is the stone of its ground and the wood of its trees.
+        var sold=new[] {"cobblestone-coral","planks-aged-ud","cobblestone-andesite","planks-acacia-ud","cobblestone-granite","planks-oak-ud"};
+        string First(string rock,string wood,string kind) => Load.Local(sold,rock,wood).First(c=>c.StartsWith(kind,StringComparison.Ordinal));
+        var picked=new[] {First("granite","oak","cobble"),First("granite","oak","planks"),First(null,null,"cobble"),First("chalk","ebony","planks")};
+        say(picked.SequenceEqual(new[] {"cobblestone-granite","planks-oak-ud","cobblestone-andesite","planks-acacia-ud"}),"a camp brings stone and wood of its land, and coral or aged boards last",picked);
+
         // From an empty chest: gather what is missing, make what can be made, until the builder has everything.
         var bad=new List<string>(); var told=new List<string>();
         foreach (int people in new[] {1,2,3,4}) foreach (int taste in new[] {3,58,411}) foreach (bool thatch in new[] {true,false}) foreach (bool ruin in new[] {false,true})
