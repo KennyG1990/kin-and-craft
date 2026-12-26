@@ -1,48 +1,21 @@
-Copyright (c) 2026 KennyG1990. All rights reserved.
+MIT License
 
-This license covers everything in this repository and in its releases: the source
-code, the data files, the building plans, the shapes, the texts and the compiled mod.
-It also covers the copy of the Society Sim engine that comes with a release.
-In short: play with it and host it for free, but do not sell it, publish it
-elsewhere or copy from it without asking.
+Copyright (c) 2026 KennyG1990
 
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-YOU MAY, FREE OF CHARGE
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-1. Install the mod and play with it, alone or with others.
-2. Run it on a server, and give the players of that server the unchanged file that
-   they need to join.
-3. Make and publish pictures, videos and streams of it, and earn money with those.
-4. Read the source code to learn how the mod works, and report faults.
-5. Make a mod of your own that works together with this one through its data files
-   and its public interfaces, as long as nothing of this mod is copied into it.
-
-
-ONLY WITH WRITTEN PERMISSION OF THE COPYRIGHT HOLDER
-
-1. Publish, upload or pass on the mod or any part of it, changed or unchanged,
-   other than in point 2 above.
-2. Sell it, or take money for a copy of it or for access to it.
-3. Use its code, building plans, shapes or texts in another project.
-4. Remove or change this notice.
-
-
-THE MOD DATABASE OF VINTAGE STORY
-
-Where the copyright holder publishes the mod on mods.vintagestory.at, the terms of
-that site apply as well. Under them Anego Studios may distribute the mod free of
-charge, and every user may install and use it free of charge.
-
-
-VINTAGE STORY
-
-Vintage Story belongs to Anego Studios. This mod is not an official product, and
-this license gives no rights to the game or to anything that is part of it.
-
-
-NO WARRANTY
-
-The mod is provided "as is", without warranty of any kind, express or implied.
-As far as the law allows, the copyright holder is not liable for any damage that
-comes from using it or from not being able to use it, including lost or damaged
-worlds. Make a copy of a world before you change its mods.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

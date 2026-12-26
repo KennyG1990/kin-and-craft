@@ -80,6 +80,7 @@ def package(engine, game, to=ROOT / "run/package"):
             out.writestr(entry, data)
         add(MOD / "modinfo.json", "modinfo.json")
         add(ROOT / "LICENSE", "LICENSE.txt")
+        add(ROOT / "NOTICE", "NOTICE.txt")
         add(compiled(game, Path(temp)), "villagersample.dll")
         for path in sorted((MOD / "assets").rglob("*")):
             if path.is_file():

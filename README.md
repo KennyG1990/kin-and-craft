@@ -121,5 +121,6 @@ the helper's `-Semantic` switch and may incur charges. Keep credentials out of t
   problems. Give the input, required output and a second example outside this game.
 
 The game, third-party map, account data, simulation databases and generated evidence are excluded.
-The mod is [all rights reserved](LICENSE): free to play with and to host, not to sell or to publish elsewhere.
+The mod is under the [MIT license](LICENSE): anybody may use, change and publish the code, as long as the copyright notice stays with it.
+The Society Sim engine in a release file is a project of its own, see [NOTICE](NOTICE).
 A public release needs the owner's word.
