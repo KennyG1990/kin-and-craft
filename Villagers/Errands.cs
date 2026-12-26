@@ -8,7 +8,7 @@ namespace VillageSample
     internal sealed record Parcel(string Code,int Count,string Name,string Holds=null)
     {
         static readonly string[] Uncounted={"firewood","charcoal","clay","grass","quartz","grain","flour","bricks","nuggets","sticks","logs","hay","planks","stones","flint"};
-        public override string ToString() => $"{Count} {Name}{(Count==1 || Uncounted.Any(Name.EndsWith) ? "" : "s")}";
+        public override string ToString() => $"{Count} {Name}{(Count==1 || Uncounted.Any(Name.EndsWith) ? "" : "s")}".Replace("berrys","berries");
     }
 
     // The store chest of one workplace, or the chest that somebody's furniture was in.

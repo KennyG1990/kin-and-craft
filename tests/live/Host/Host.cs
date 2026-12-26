@@ -332,7 +332,7 @@ namespace VillageTestHost
                     tell(api.World.LoadedEntities.Values.Where(e => e.Alive && e.WatchedAttributes.HasAttribute("village:identity")).Select(e => new
                     {
                         Id = e.EntityId.ToString(), Kind = e.Code.Path, Name = e.GetName(), Notice = e.WatchedAttributes.GetString("village:notice"), Village = e.WatchedAttributes.GetString("village:village"), Home = e.WatchedAttributes.GetString("village:home"), Who = e.WatchedAttributes.GetString("village:identity") + " " + e.WatchedAttributes.GetString("village:traits"), X = e.Pos.X, Y = e.Pos.Y, Z = e.Pos.Z,
-                        Now = new[] { "activity", "job", "result", "lacking", "builderProblem", "energy", "goal", "sheet", "trade", "story", "watched", "family", "needs" }.ToDictionary(k => k, k => e.WatchedAttributes["village:" + k]?.GetValue()?.ToString()),
+                        Now = new[] { "activity", "job", "result", "lacking", "builderProblem", "energy", "goal", "sheet", "trade", "story", "watched", "family", "needs", "helped" }.ToDictionary(k => k, k => e.WatchedAttributes["village:" + k]?.GetValue()?.ToString()),
                         Pack = Pack(e)
                     }).ToArray());
                     return;
@@ -378,6 +378,24 @@ namespace VillageTestHost
                     return;
                 case "chest": // x,y,z
                     tell(((IBlockEntityContainer)map.GetBlockEntity(At(words[1]))).Inventory.Where(s => !s.Empty).GroupBy(s => s.Itemstack.Collectible.Code.Path).ToDictionary(g => g.Key, g => g.Sum(s => s.StackSize)));
+                    return;
+                case "ripen": // x,y,z x,y,z [yes|no|hours]. Every berry bush there is ripe now, or none is. Which ones are, or how long it takes until the next change of each.
+                    var (bushFrom, bushTo, bushes) = (At(words[1]), At(words[2]), new List<string>());
+                    for (int ripeX = bushFrom.X; ripeX <= bushTo.X; ripeX++)
+                        for (int ripeY = bushFrom.Y; ripeY <= bushTo.Y; ripeY++)
+                            for (int ripeZ = bushFrom.Z; ripeZ <= bushTo.Z; ripeZ++)
+                                if (map.GetBlockEntity(new BlockPos(ripeX, ripeY, ripeZ, 0))?.GetBehavior<Vintagestory.GameContent.BEBehaviorFruitingBush>() is { } bush)
+                                {
+                                    if (words.Length > 3 && words[3] is "no" or "yes") { bush.BState.Growthstate = words[3] == "yes" ? Vintagestory.GameContent.EnumFruitingBushGrowthState.Ripe : Vintagestory.GameContent.EnumFruitingBushGrowthState.Mature; bush.BState.TransitionHoursLeft = 2000; }
+                                    if (words.Length > 3 && words[3] == "hours") bushes.Add($"{ripeX},{ripeY},{ripeZ} {bush.BState.TransitionHoursLeft:0}");
+                                    else if (bush.BState.Growthstate == Vintagestory.GameContent.EnumFruitingBushGrowthState.Ripe) bushes.Add($"{ripeX},{ripeY},{ripeZ}");
+                                }
+                    tell(bushes);
+                    return;
+                case "fed": // [level]. How everybody in the villages is fed, from 0 to 100, and in which hour they ate last. With a level they are like that now.
+                    var eaters = api.World.LoadedEntities.Values.Where(e => e.Alive && e.WatchedAttributes.HasAttribute("village:identity") && e.Code.Path.StartsWith("resident")).ToArray();
+                    if (words.Length > 1) foreach (var e in eaters) { e.Attributes.SetDouble("village:fed", double.Parse(words[1])); e.Attributes.SetDouble("village:ate", -1000); }
+                    tell(eaters.ToDictionary(e => e.GetName(), e => new { Fed = Math.Round(e.Attributes.GetDouble("village:fed", 100), 1), Ate = Math.Round(e.Attributes.GetDouble("village:ate", -1), 2), Says = e.WatchedAttributes.GetString("village:hungry") }));
                     return;
                 case "fill": // x,y,z code:count ... Things for the free places of a chest.
                     foreach (var (stuffCode, howMany) in words.Skip(2).Select(w => w.Split(':')).Select(w => (new AssetLocation(w[0]), int.Parse(w[1]))))

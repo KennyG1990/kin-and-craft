@@ -141,8 +141,19 @@ static class ErrandTests
         Same(Find.Name("nugget-nativecopper","Nugget (Native copper)"),"copper nuggets","how they call copper");
         Same(Find.Name("stone-granite","Granite stone"),"granite stones","how they call stones");
         Same(Find.Name("clay-blue","Blue clay"),"blue clay","how they call clay");
+        check(Find.For("flint") is { } flint && flint.Worth(8,3) && Find.Of("looseboulders-granite","stone-granite") is { Gives: >3 } && !flint.Worth(7,50) && !flint.Worth(32,2),"nobody walks for a piece or two of what they only lay by");
+        // #473. The chest of a house that lacks eight blocks for its roof.
+        (string,int)[] crammed={("packeddirt",31),("bed-hay-head-north",1),("bed-hay-head-north",1),("soil-medium-none",64),("soil-medium-none",16),("door-solid-maple",1),("cobblestone-coral",2),("slantedroofingridge-thatch-ns-free",3)};
+        var extra=Material.Surplus(crammed,new[] {("ridge",8,(string)null),(Footholds.Role,32,null)},c=>false);
+        check(extra.Length==5 && extra.All(g=>g.Item1.StartsWith("bed-") || g.Item1.StartsWith("soil-") || g.Item1.StartsWith("door-")),"earth, beds and the door go out of a full chest when they stand already");
+        check(Material.Surplus(crammed,new[] {("earth",70,(string)null),("bed",1,null)},c=>false).Count(g=>g.Code.StartsWith("bed-") || g.Code.StartsWith("soil-") || g.Code=="packeddirt")==2,"and stay as long as they are missing, as many as they need");
+        check(Material.Surplus(new[] {("cobblestone-coral",64),("planks-maple-ud",10)},new[] {("wall",10,(string)null)},c=>c=="planks-maple-ud").Single().Code=="cobblestone-coral","what the builder takes next stays there");
+        check(Material.Surplus(new[] {("packeddirt",64),("stonebricks-suevite",41),("daub-tan-normal",40),("debarkedlog-aged-ud",17)},new[] {("wall",38,"daub-tan-normal"),("wall.corner",17,"debarkedlog-aged-ud"),("wall.base",41,"stonebricks-suevite")},c=>false)
+            .Single().Code=="packeddirt","each part of a wall keeps what was chosen for it, and only the earth goes");
+        check(Find.For("nugget-nativecopper").Worth(1,1),"a single nugget is worth the walk, because it shows where the copper is");
         check(Find.Shallow(Enumerable.Repeat(true,9),Enumerable.Repeat(false,9)) && !Find.Shallow(new[] {true,false,true},new[] {false}) && !Find.Shallow(new[] {true},new[] {false,true}),"nobody digs under a higher edge or beside water");
         Same(new Parcel("game:stone-granite",12,"granite stones").ToString(),"12 granite stones","one s is enough");
+        Same(new Parcel("game:fruit-blueberry",4,"blueberry").ToString()+", "+new Parcel("",1,"blueberry"),"4 blueberries, 1 blueberry","berries");
 
         // #437. Together they bring at least what is needed, and nobody goes for a handful.
         foreach (var (needed,hands,share) in new[] {(250,1,128),(250,2,125),(250,4,63),(250,6,48),(400,4,100),(1000,3,128),(20,3,48)}) Same(Handwork.Share(needed,hands),share,$"the share of one of {hands} people of {needed} dry grass");

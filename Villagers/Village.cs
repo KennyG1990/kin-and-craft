@@ -142,6 +142,8 @@ namespace VillageSample
                 catch (Exception e) { server.Logger.Warning("Nobody could come to the village: {0}", e.ToString()); }
                 try { village.WatchFamilies(); }
                 catch (Exception e) { server.Logger.Warning("Nobody could look after the families: {0}", e.ToString()); }
+                try { village.WatchMeals(); }
+                catch (Exception e) { server.Logger.Warning("Nobody could eat: {0}", e.ToString()); }
             }
         }
 

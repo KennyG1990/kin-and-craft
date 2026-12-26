@@ -19,9 +19,18 @@ namespace VillageSample
             {
                 var all=new (Find,string)[api.World.Blocks.Max(b=>b?.Id ?? 0)+1];
                 foreach (var b in api.World.Blocks)
+                {
+                    // #472. The game keeps apart what a plant gives when it is picked and when it is torn out.
+                    if (b?.Code is { Domain: "game" } plant && Find.All.FirstOrDefault(f=>f.Eaten && plant.Path.StartsWith(f.Blocks,StringComparison.Ordinal)) is { } eaten)
+                    {
+                        string fruit=eaten.Ripens ? "fruit-"+b.Variant["type"] : plant.Path.EndsWith("-normal",StringComparison.Ordinal) ? plant.Path : null;
+                        if (fruit!=null && Resident.Wholesome(eaten.Ripens ? api.World.GetItem(new AssetLocation("game",fruit)) : b)) all[b.Id]=(eaten,fruit);
+                        continue;
+                    }
                     if (b?.Code is { Domain: "game" } code && Find.All.Any(f=>code.Path.StartsWith(f.Blocks,StringComparison.Ordinal)))
                         foreach (var drop in b.Drops ?? Array.Empty<BlockDropItemStack>())
                             if (drop.Tool is null or EnumTool.Knife && drop.ResolvedItemstack?.Collectible.Code is { Domain: "game" } what && Find.Of(code.Path,what.Path) is { } find) { all[b.Id]=(find,what.Path); break; }
+                }
                 gives=all;
             }
             return block.Id<gives.Length ? gives[block.Id] : default;
@@ -32,6 +41,15 @@ namespace VillageSample
         {
             internal int Count(string goods) => High.TryGetValue(goods,out var all) ? all.Cast<int>().Count(y=>y!=0) : 0;
         }
+        // How many places with it somebody finds who goes on from this one, as far as they go for more before they walk home.
+        static int Around(Lying land,Register v,string goods,Site from,Site home)
+        {
+            var all=land.High[goods]; double far=OnTheWay(from,home); int count=0;
+            for (int x=0;x<=2*Wide;x++) for (int z=0;z<=2*Wide;z++) if (all[x,z]!=0 && Math.Pow(v.Centre.X-Wide+x-from.X,2)+Math.Pow(v.Centre.Z-Wide+z-from.Z,2)<=far*far) count++;
+            return count;
+        }
+        static int OnTheWay(Site from,Site home) => Math.Max(Hop,(int)Math.Sqrt(Math.Pow(home.X-from.X,2)+Math.Pow(home.Z-from.Z,2)));
+
         Lying Look(Register v)
         {
             var map=api.World.BlockAccessor; var at=new BlockPos(v.Centre.Dimension); var high=new Dictionary<string,int[,]>();
@@ -94,7 +112,7 @@ namespace VillageSample
         }
         // Somebody who has cleared one place goes on to the next one. Whoever comes too late for the first one looks everywhere.
         internal Site Onward(Resident who,IPlayer owner,string goods,Site from,Site home=null) => Read() is { } v ?
-            Patch(Look(v),v,who,owner,goods,from,api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray(),home==null ? int.MaxValue : Math.Max(Hop,(int)Math.Sqrt(Math.Pow(home.X-from.X,2)+Math.Pow(home.Z-from.Z,2))))?.At : null;
+            Patch(Find.For(goods)?.Eaten==true ? Fruits(v) : Look(v),v,who,owner,goods,from,api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray(),home==null ? int.MaxValue : OnTheWay(from,home))?.At : null;
 
         internal HashSet<(int X,int Z)> Reserved() => Read() is { } v ? Spoken(v) : new();
         // Where nobody digs: houses and the ground that they keep for more rooms, paths, and around the fire.
@@ -147,8 +165,9 @@ namespace VillageSample
             {
                 var find=Find.For(goods); string code="game:"+goods;
                 int lack=find.Lays*plenty-chests.Sum(c=>Resident.Contents(c.Chest).Where(s=>s.Code==code).Sum(s=>s.Count)+Bringing(people,c.At,x=>x==code));
-                if (lack<=0 || chests.FirstOrDefault(c=>c.Chest.Count(s=>s.Empty)>c.Room || c.Chest.Any(s=>!s.Empty && s.Itemstack.Collectible.Code.Path==goods && s.StackSize+find.Trip<=s.Itemstack.Collectible.MaxStackSize)) is not { Chest: { } } to) continue;
+                if (!find.Worth(lack,land.Count(goods)*find.Gives) || Beyond(who,goods) || chests.FirstOrDefault(c=>c.Chest.Count(s=>s.Empty)>c.Room || c.Chest.Any(s=>!s.Empty && s.Itemstack.Collectible.Code.Path==goods && s.StackSize+find.Trip<=s.Itemstack.Collectible.MaxStackSize)) is not { Chest: { } } to) continue;
                 if (Patch(land,v,who,owner,goods,to.At,people) is not { } patch) continue;
+                if (!find.Worth(lack,Around(land,v,goods,patch.At,to.At)*find.Gives)) { Beyond(who,goods,InVain); continue; } // Looking for a way there costs a lot.
                 Noted(goods,patch.At);
                 return who.Gather(duty,owner,to.At,patch.At,goods,Math.Min(lack,find.Trip));
             }
@@ -216,7 +235,7 @@ namespace VillageSample
             // Whoever is out for loose things takes along what else lies there. A boulder gives up to eight stones.
             bool Loose(Find f) => f.Lays>0 && !f.Digs;
             bool Fits(string code) => bag.Any(s=>s.Empty || SmithCode(s)=="game:"+code && s.StackSize+8<=s.Itemstack.Collectible.MaxStackSize);
-            string Lies(BlockPos p) => map.GetChunkAtBlockPos(p)!=null && service?.Gives(map.GetBlock(p)) is { Find: { } } it && (it.Goods==goods || Loose(find) && Loose(it.Find)) && Fits(it.Goods) ? it.Goods : null;
+            string Lies(BlockPos p) => map.GetChunkAtBlockPos(p)!=null && service?.Gives(map.GetBlock(p)) is { Find: { } } it && (it.Goods==goods || Loose(find) && Loose(it.Find)) && Fits(it.Goods) && Ready(World,p,it.Find) ? it.Goods : null;
             var next=(from x in Enumerable.Range(-Swath,2*Swath+1) from z in Enumerable.Range(-Swath,2*Swath+1) from y in new[] {0,-1,1} where x*x+z*z<=Swath*Swath
                 select a.Site.AddCopy(x,y,z)).Where(p=>Lies(find.Digs ? p.DownCopy() : p)!=null &&
                     !(find.Digs && p.X==feet.X && p.Z==feet.Z) && MayTake(p,find,owner,spoken)).OrderBy(p=>Pos.SquareDistanceTo(p.X+.5,p.Y,p.Z+.5)).FirstOrDefault();
@@ -227,8 +246,10 @@ namespace VillageSample
                 var from=find.Digs ? next.DownCopy() : next;
                 string what=Lies(from);
                 // What a player gets for it.
-                var gives=map.GetBlock(from).Drops?.FirstOrDefault(d=>d.Tool is null or EnumTool.Knife && d.ResolvedItemstack?.Collectible.Code.Path==what)?.GetNextItemStack();
-                map.BreakBlock(from,null,0);
+                var plant=find.Eaten && !find.Ripens ? new ItemStack(map.GetBlock(from)) : null;
+                var gives=find.Ripens ? Harvest(World,from) : plant ?? map.GetBlock(from).Drops?.FirstOrDefault(d=>d.Tool is null or EnumTool.Knife && d.ResolvedItemstack?.Collectible.Code.Path==what)?.GetNextItemStack();
+                if (!find.Ripens) map.BreakBlock(from,null,0);
+                if (find.Eaten) service?.Eaten(goods,from);
                 if (gives is not { StackSize: >0 }) return false;
                 var slot=new DummySlot(gives);
                 foreach (var to in bag.Where(s=>s.Empty || s.CanTakeFrom(slot)).OrderBy(s=>s.Empty).ToArray()) if (!slot.Empty) slot.TryPutInto(World,to,slot.StackSize);

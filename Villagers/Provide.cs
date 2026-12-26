@@ -137,9 +137,10 @@ namespace VillageSample
             // Nobody else can fell a tree. So whoever knows wood does that first, as long as there are trees.
             if (duty=="arborist" && people.Length>0 && wood>logs.Sum(l=>l.Count) && !who.Tried(Goods(home,owner))) return false;
             // #355. What lies in the stores already is not made again.
-            var ready=load.Lacks.Select(l=>(Code:Handwork.For(l.Key,load.Kinds,plan.Style,most ?? "oak",thatch),l.Value)).Concat(raw.Select(r=>(Code:r.Key,r.Value))).Where(l=>l.Code!=null).GroupBy(l=>"game:"+l.Code)
+            var ready=load.Lacks.SelectMany(l=>new[] {Handwork.For(l.Key,load.Kinds,plan.Style,most ?? "oak",thatch),load.Kinds?.GetValueOrDefault(l.Key)}.Where(c=>c!=null).Distinct().Select(c=>(Code:c,l.Value))).Concat(raw.Select(r=>(Code:r.Key,r.Value))).Where(l=>l.Code!=null).GroupBy(l=>"game:"+l.Code)
                 .ToDictionary(g=>g.Key,g=>g.Sum(l=>l.Value)-Bringing(people,trunk,c=>c==g.Key));
-            foreach (var p in Piles)
+            // #473. Nor what somebody put into a chest of a house, because there was no room in the others.
+            foreach (var p in ready.Values.Any(n=>n>0) ? Piles.Concat(Nobodys(v)) : Array.Empty<Site>())
                 if (ChestAt(p,owner) is { } heaped && Resident.Contents(heaped).Where(s=>s.Code!=null && ready.GetValueOrDefault(s.Code)>0).GroupBy(s=>s.Code).Select(g=>(g.Key,Left:g.Sum(s=>s.Count)-people.Sum(r=>r.Promised(p,g.Key)))).FirstOrDefault(g=>g.Left>0) is { Key: { } good } some)
                 {
                     who.StartErrand(duty,owner,new(p,trunk,Shelf.Common,new[] {new Parcel(good,Math.Min(Math.Min(some.Left,ready[good]),good==straw ? Sheaf : Heap),who.NameOf(good["game:".Length..]).ToLowerInvariant())}));

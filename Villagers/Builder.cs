@@ -317,7 +317,7 @@ namespace VillageSample
                 VerifyCook(pack.All(s=>s.Empty),"Empty the pack first");
                 VerifyCook(b.Helper!=null || service.Planned(b.House),Unwanted); // Whoever helps may come when it has just been finished.
                 var (house,plan)=service.House(b.House);
-                var load=LoadFor(house,plan,chest,b.Helper!=null);
+                var load=LoadFor(house,plan,chest,b.Helper!=null && !InCharge(Crew(house.Id)));
                 VerifyCook(load.Goods.Count>0 || b.Helper!=null || Crew(house.Id).Length>0 || Missing(World,house,plan) is var rest && (Spare(house,plan,rest).Length>0 || Load.Bare(house.Order,plan,rest,Steps(World,house,plan))),$"The {plan.Name} still needs {load.Wanting(NameOf)}");
                 foreach (var (code,count) in load.Goods)
                 {
@@ -364,7 +364,7 @@ namespace VillageSample
                 b.Exit??=At(b.Trade==null ? Pos.AsBlockPos : b.SitePos);
                 var missing=Missing(World,house,plan);
                 // #349. Who else builds here, and what they are on the way to.
-                var crew=b.Trade==null ? Crew(house.Id) : Array.Empty<Resident>(); bool lead=b.Helper==null;
+                var crew=b.Trade==null ? Crew(house.Id) : Array.Empty<Resident>(); bool lead=b.Helper==null || InCharge(crew);
                 var claimed=crew.Select(r=>r.builderBatch?.Move?.What).Where(p=>p!=null).ToArray();
                 var work=Site(house,plan,owner,crew);
                 // #395. Nobody gives up while the others get on with it.
@@ -404,7 +404,7 @@ namespace VillageSample
                         bool used=!b.Tired && away.Length>0 && crew.Length>0 && Site(house,plan,owner,Array.Empty<Resident>()).Take(At(Pos.AsBlockPos),away,b.Exit.Value)!=null;
                         if (used && b.Since<30) { Write("activity",Others); return false; }
                         if (!b.Tired && away.Length>0 && !used) { service.Leave(this,house,plan,away); b.Taken++; }
-                        if (b.Put+b.Taken==0 && !b.Tired && !b.Resumed && missing.Length>0 && lead && crew.Length==0) VerifyCook(false,$"I cannot get any further with the {plan.Name}. {Hindrance(b,house,missing,up)}");
+                        if (b.Put+b.Taken==0 && !b.Tired && !b.Resumed && missing.Length>0 && b.Helper==null && crew.Length==0) VerifyCook(false,$"I cannot get any further with the {plan.Name}. {Hindrance(b,house,missing,up)}");
                         return true;
                     }
                     b.Move=new(null,b.Exit.Value);
@@ -417,7 +417,7 @@ namespace VillageSample
                     var open=b.Vain.Count==0 ? free : free.Where(p=>!b.Vain.Contains(p.At)).ToArray();
                     b.Move=blocked ? null : (crew.Length>0 ? work.Next(At(Pos.AsBlockPos),open.Take(1),b.Exit.Value) : null) ?? work.Next(At(Pos.AsBlockPos),open,b.Exit.Value) ??
                         (lead && open.Length<free.Length ? work.Next(At(Pos.AsBlockPos),free,b.Exit.Value) : null);
-                    if (b.Move==null && !lead)
+                    if (b.Move==null && b.Helper!=null)
                     {
                         if (Lingers(b,missing,Has)) { Write("activity",Others); return false; }
                         if (At(Pos.AsBlockPos)==b.Exit) return true;

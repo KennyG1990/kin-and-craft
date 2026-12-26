@@ -185,7 +185,8 @@ namespace VillageSample
             }
             foreach (var chest in plan.Chests) Put(chest,"chest-south");
             Site There(Cell c) => new(c.X,c.Y,c.Z,camp.At.Dimension);
-            Fill(There(plan.Chests[1]),new() {["axe-felling-copper"]=1,["saw-copper"]=1,["knife-generic-copper"]=1,["pickaxe-copper"]=1,["hammer-copper"]=1,["bread-spelt-perfect"]=2*people,["torch-basic-lit-up"]=4});
+            Fill(There(plan.Chests[1]),new() {["axe-felling-copper"]=1,["saw-copper"]=1,["knife-generic-copper"]=1,["pickaxe-copper"]=1,["hammer-copper"]=1,["torch-basic-lit-up"]=4});
+            Fill(There(plan.Chests[3]),new() {["bread-spelt-perfect"]=2*people}); // #495. Out of the chest that everybody eats from.
             var village=Next;
             string mark=village.Settle(There(fire),Name(save.SavegameIdentifier+"/camp/"+camp.At.X+"/"+camp.At.Z,There(fire)),Wilds.People(people,Arrivals.Trades,draw.Next),plan.Heads.Select(There).ToArray());
             Keep(camp with {Village=mark,Trunk=There(plan.Chests[0]),Heap=There(plan.Chests[3]),People=people});

@@ -30,7 +30,9 @@ namespace VillageSample
                 if (Loaded(c.Mother) is not { Alive: true } mother || Loaded(c.Father) is not { Alive: true } father) continue;
                 if (!talks.TryGetValue(c.Mother,out var talk))
                 {
-                    if (!room || !Family.Talks(c,Hour,Day,Growing)) continue;
+                    // #492. They eat first, and put away what they had for it. At home they would miss the meal.
+                    bool Eats(Resident p) => p.Meal!=null || Alone && !Hungry && Hunger.Due(clock,Hour-p.Ate,p.Fed);
+                    if (!room || Eats(mother) || Eats(father) || !Family.Talks(c,Hour,Day,Growing)) continue;
                     talks[c.Mother]=talk=new() {Began=Hour};
                 }
                 var bed=v.Active(c.Mother,Hour)?.Terms.Bed ?? v.Active(c.Father,Hour)?.Terms.Bed;

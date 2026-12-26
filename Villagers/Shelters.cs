@@ -63,11 +63,16 @@ namespace VillageSample
         internal Site RoomFor(ItemSlot goods,IPlayer self,Site from,IReadOnlyCollection<Site> not)
         {
             if (!Alone || Read() is not { } v) return null;
-            var used=(v.Workplaces ?? Array.Empty<Workshop>()).SelectMany(w=>w.Places.Values).Append(Trunk).ToHashSet();
             int Room(Site at) => !not.Contains(at) && ChestAt(at,self) is { } chest && chest.Any(s=>s.Empty || s.CanTakeFrom(goods)) ? 1+chest.Count(s=>s.Empty) : 0;
             return Piles.Where(p=>Room(p)>0).OrderByDescending(Room).FirstOrDefault() ??
-                SettlementScan.Stations(api,v.Centre).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityGenericTypedContainer).Select(s=>Place(s.At)).Distinct()
-                    .Where(p=>!used.Contains(p) && !KeptOut(p) && !ComesDown(v,p) && Room(p)>0).OrderBy(p=>Math.Abs(p.X-from.X)+Math.Abs(p.Z-from.Z)).FirstOrDefault();
+                Nobodys(v).Where(p=>!ComesDown(v,p) && Room(p)>0).OrderBy(p=>Math.Abs(p.X-from.X)+Math.Abs(p.Z-from.Z)).FirstOrDefault();
+        }
+
+        // The chests that nobody works from, such as those in the houses.
+        IEnumerable<Site> Nobodys(Register v)
+        {
+            var used=(v.Workplaces ?? Array.Empty<Workshop>()).SelectMany(w=>w.Places.Values).Append(Trunk).Concat(Piles).ToHashSet();
+            return SettlementScan.Stations(api,v.Centre).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityGenericTypedContainer).Select(s=>Place(s.At)).Distinct().Where(p=>!used.Contains(p) && !KeptOut(p));
         }
 
         // #419. Whoever still has something in their pack can begin nothing at all, so it goes into a chest. A guard keeps their weapon.
@@ -85,8 +90,19 @@ namespace VillageSample
         {
             if (Trunk is not { } trunk || ChestAt(trunk,owner) is not { } chest || chest.Count(s=>s.Empty)>Tight || Brings(v) || people.Any(r=>r.OpenOrder is { Carries: { } } note && note.Places.ContainsValue(trunk) && note.Places["store"]!=trunk)) return false;
             if (Pile is not { } pile || pile==trunk || ChestAt(pile,owner) is not { } to || Math.Min(who.FreePockets(duty),to.Count(s=>s.Empty)-(Timbers(v,owner).Any(t=>t.At==pile) ? Tight : 0)) is not (> 0 and var room)) return false; // The logs of the next tree need room, too.
-            var kinds=v.Buildings?.FirstOrDefault(b=>!b.Done && !b.Room && !b.Quit) is { } house ? Standing(house).Pieces.Select(p=>p.Role).Distinct().ToArray() : Array.Empty<string>();
-            var goods=chest.Where(s=>!s.Empty && s.Itemstack.Collectible.Tool==null && Resident.Plain(s)!=null && Resident.Stocked(s).Holds==null).Select(s=>(Code:Resident.Plain(s),s.StackSize,Name:s.Itemstack.GetName())).Where(s=>!Raw.Any(r=>s.Code.StartsWith(r,StringComparison.Ordinal)) && !kinds.Any(k=>Material.Fits(k,s.Code)))
+            // #473. Only what is still missing counts, and only as many of it as they need. Otherwise four stacks of earth and three beds stay in there until the end.
+            var needs=new List<(string Kind,int Count,string Code)>(); var takes=new HashSet<string>();
+            if (v.Buildings?.FirstOrDefault(b=>!b.Done && !b.Room && !b.Quit) is { } house)
+            {
+                var plan=Standing(house);
+                string Short(string c) => c?.StartsWith("game:",StringComparison.Ordinal)==true ? c["game:".Length..] : c;
+                var load=who.Needing(house,plan,chest);
+                needs.AddRange(Resident.Missing(api.World,house,plan).SelectMany(p=>Material.Takes(p.Kind)).GroupBy(t=>t.Item1).Select(g=>(g.Key,g.Sum(t=>t.Item2),Short(load.Kinds?.GetValueOrDefault(g.Key)))));
+                if (needs.Count>0) needs.Add((Footholds.Role,32,null)); // To stand on.
+                takes=load.Goods.Keys.Concat(house.Used.Values).Select(Short).ToHashSet();
+            }
+            var free=Material.Surplus(chest.Where(s=>!s.Empty && Resident.Plain(s)!=null).Select(s=>(Resident.Plain(s),s.StackSize)),needs,takes.Contains).ToList();
+            var goods=chest.Where(s=>!s.Empty && s.Itemstack.Collectible.Tool==null && Resident.Plain(s)!=null && Resident.Stocked(s).Holds==null).Select(s=>(Code:Resident.Plain(s),s.StackSize,Name:s.Itemstack.GetName())).Where(s=>!Raw.Any(r=>s.Code.StartsWith(r,StringComparison.Ordinal)) && free.Remove((s.Code,s.StackSize)))
                 .GroupBy(s=>s.Code).OrderByDescending(g=>g.Count()).ThenBy(g=>g.Key,StringComparer.Ordinal).SelectMany(g=>g).Take(room).GroupBy(s=>s.Code).Select(g=>new Parcel("game:"+g.Key,g.Sum(s=>s.StackSize),g.First().Name.ToLowerInvariant())).ToArray();
             if (goods.Length==0) return false;
             who.StartErrand(duty,owner,new(trunk,pile,Shelf.House,goods));

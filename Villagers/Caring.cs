@@ -14,7 +14,7 @@ namespace VillageSample
         readonly Dictionary<(string Child,string Who),double> failed=new(); // Who did not get to a child, and until when somebody else goes.
         Dictionary<Site,int> bedHouses; double nextBedHouses;
 
-        internal bool Called(Resident who) => who.Tends!=null || called.Contains(who.Read("identity"));
+        internal bool Called(Resident who) => who.Tends!=null || who.Meal!=null || called.Contains(who.Read("identity"));
 
         // Everybody whom nothing keeps any more is free again, whatever the reason was.
         void LetGo()

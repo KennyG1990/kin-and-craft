@@ -18,7 +18,8 @@ Then they want a house for two more, and nobody brought anything along for that 
 carry the logs over, cut the dry grass around, and make boards, hay, roofing, a door and beds of it, by the recipes that you
 know. Everybody does some of it, also those who do not like it. The same for the house of somebody who comes later.
 The builder builds as long as there is something to build with, and gathers with the others when there is not. Up to two others help:
-they bring a load to the house and put it down there. Two people take a little more than half as long as one. With a new room for a house one other helps. The guard keeps watch. Between two houses
+they bring a load to the house and put it down there. Two people take a little more than half as long as one. With a new room for a house one other helps. Whoever
+has helped with a house once goes on with it when the builder is away or hurt. The guard keeps watch. Between two houses
 the wood cutter fells enough for the next one, and the others lay by grass for its roof. A house for two takes about 40 logs and
 400 dry grass. Where less grass grows around, the roof is of boards, and then it takes about 80 logs. It has no windows and no
 chests, because nobody there makes glass or nails.
@@ -49,6 +50,21 @@ empty, the sooner somebody comes: one a day with one empty bed, two with two of 
 
 You can talk to them. The camp belongs to nobody, so you cannot hire them away or give them work.
 
+## What they eat
+
+Between half past five and half past eight in the evening, whoever is free takes something out of the chests, sits down at the fire
+and eats. When it rains they eat at home. What spoils first is eaten first, and when there is little of it, everybody gets less.
+Whoever is very hungry does not wait for the evening.
+
+When there is less than three days of food, up to two people go for more, before they look for stones. They pick berries
+that are ripe, and the bush stays and has new ones after some months. They also bring mushrooms, and leave the poisonous ones where they are.
+A baker in the camp adds bread.
+
+Nobody starves. Hungry people walk slower, by a fifth at most, and say so when you ask them what they are doing. When there is nothing to eat
+they go on with their work. Berries do not last through a winter. Fields and hunting [come later](https://github.com/KennyG1990/vs-villagers/issues/136).
+
+In a village of your own nobody takes food from your chests.
+
 ## What is safe from you
 
 The ground around the fire, 10 blocks to each side, and every house of theirs from the moment the builder plans it. You can
@@ -76,7 +92,7 @@ a house for two more. We need logs and dry grass for it."
 
 ## What they cannot do yet
 
-- They build nothing of the stones and the clay yet, and look for no food. [That](https://github.com/KennyG1990/vs-villagers/issues/249) comes later.
+- They build nothing of the stones and the clay yet, and have no fields. [That](https://github.com/KennyG1990/vs-villagers/issues/249) comes later.
 - Their only goal is a roof for everybody and a bed for the next one. [Food and stores](https://github.com/KennyG1990/vs-villagers/issues/279) come later.
 - They rest while nobody is near, as [every villager does](server.md#who-has-to-be-there).
 

@@ -14,12 +14,26 @@ namespace VillageSample
         static bool Lingers(BuilderBatch b,Piece[] missing,System.Func<Piece,bool> has) => b.Since<(missing.Any(p=>!p.Clears && has(p)) ? 25 : 1);
         double noHelp; // Until when they do not ask again, in hours of the world.
 
-        // Who else works on this house now. Somebody who is resting or running away still has their load with them.
-        Resident[] Crew(string house) => ((Vintagestory.API.Server.IServerWorldAccessor)World).LoadedEntities.Values.OfType<Resident>().Where(r=>r!=this && r.Alive && r.OpenOrder is { Furnishes: false } note && note.House==house).ToArray();
+        // #447. Somebody who has been away from the house and from the chest for a minute counts for nobody, and neither does what they carry.
+        const int ByHouse=16, AwayFor=60000;
+        long leftAt=long.MinValue;
+        bool Away(OrderNote note)
+        {
+            if (note.Places.Values.Any(p=>Math.Abs(p.X-Pos.X)<=ByHouse && Math.Abs(p.Z-Pos.Z)<=ByHouse)) { leftAt=long.MinValue; return false; }
+            if (leftAt==long.MinValue) leftAt=World.ElapsedMilliseconds;
+            return World.ElapsedMilliseconds-leftAt>AwayFor;
+        }
+
+        // Who else works on this house now. Somebody who is resting beside it or has only just run away still has their load with them.
+        Resident[] Crew(string house) => ((Vintagestory.API.Server.IServerWorldAccessor)World).LoadedEntities.Values.OfType<Resident>().Where(r=>r!=this && r.Alive && r.OpenOrder is { Furnishes: false } note && note.House==house && !r.Away(note)).ToArray();
         Dictionary<string,int> Packed() => Carrier()?.Inventory is { } pack ? pack.Where(s=>Plain(s)!=null).GroupBy(Plain).ToDictionary(g=>g.Key,g=>g.Sum(s=>s.StackSize)) : new();
 
         Construction Site(Building house,Plan plan,IPlayer owner,Resident[] crew) => new(FillOf(World.BlockAccessor,house.At.Dimension),(fill,more,from)=>SiteWays(plan,fill,more,from,(float)Pos.Y,
             (ground,c,level,dir)=>Gate(ground,c,level,dir,owner) is { } gate ? (At(gate.At),At(gate.Exit)) : null)) {Others=crew.Select(r=>At(r.Pos.AsBlockPos)).ToArray()};
+
+        // #447. Without the builder one of those who have already helped with a house sees to the blocks that they all stand on.
+        bool InCharge(Resident[] crew) => Builds && !crew.Any(r=>r.builderBatch is {Helper: null,Trade: null}) && !crew.Any(r=>r.EntityId<EntityId && r.Builds);
+        bool Builds => !string.IsNullOrEmpty(Read("helped"));
 
         internal bool Shared(string house) => Crew(house).Length>0;
         internal int Stacks => Carrier()?.Inventory?.Count(s=>!s.Empty) ?? 0;
@@ -33,9 +47,10 @@ namespace VillageSample
         {
             if (World.Calendar.TotalHours<noHelp || CannotStart(duty)!=null || Carrier()?.Inventory is not { } pack || pack.Any(s=>!s.Empty) || Storehouse(World,chest,owner) is not { } supply) return false;
             var crew=Crew(house.Id);
-            // Somebody has to know how a house is built, and there is not room for everybody.
-            if (crew.Length>=Together.Most(house) || !crew.Any(r=>r.builderBatch is {Helper: null,Trade: null,Tired: false} && r.OpenOrder.Stage!="deposit")) return false;
-            if (Missing(World,house,plan).Any(p=>p.Ground) || LoadFor(house,plan,supply,true).Goods.Sum(g=>g.Value)<Least) return false;
+            // Somebody has to know how a house is built, and there is not room for everybody. Whoever has already helped with one
+            // knows it, so it does not wait for a builder who is hurt, asleep or far away. (#447)
+            if (crew.Length>=Together.Most(house) || !Builds && !crew.Any(r=>r.builderBatch is {Helper: null,Trade: null,Tired: false} && r.OpenOrder.Stage!="deposit")) return false;
+            if (Missing(World,house,plan).Any(p=>p.Ground) || LoadFor(house,plan,supply,!InCharge(crew)).Goods.Sum(g=>g.Value)<Least) return false;
             GetUp();
             var batch=new BuilderBatch {Helper=duty,Ticket=NewTicket(),Stage="gather",Slots=Array.Empty<int>(),Pack=pack,SupplyPos=chest,SitePos=front,House=house.Id,Supply=supply};
             AssignDuty(front,owner,duty);
@@ -59,6 +74,9 @@ namespace VillageSample
             // The builder may have given up for a while, with what they had in the chest. Now there is less to do. (#349)
             if (b.Put>0) foreach (var r in ((Vintagestory.API.Server.IServerWorldAccessor)World).LoadedEntities.Values.OfType<Resident>().Where(r=>r!=this && r.Alive && r.Read("village")==Read("village"))) r.failed.Clear();
             if (b.Put>0) Write("memory",$"I helped to build the {name} at {at}.");
+            if (b.Put>0) Write("helped",b.House);
+            // The last part was theirs, and no builder is there to say so.
+            if (planned && b.Put>0 && service.House(b.House) is var (house,plan) && !house.Quit && Missing(World,house,plan).Length==0 && Steps(World,house,plan).Length==0 && InCharge(Crew(b.House))) service.Finished(this,house,plan);
         }
     }
 

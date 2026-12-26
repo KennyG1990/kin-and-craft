@@ -1,0 +1,41 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace VillageSample
+{
+    // #386. How somebody is fed, from 0 to 100, and what they take from the store. The game counts food in satiety: a berry has 80,
+    // a loaf of bread about 300.
+    internal static class Hunger
+    {
+        internal const double Meal=240; // This much fills somebody who had nothing at all.
+        internal const double Low=35;   // Below this it shows, and they do not wait for the evening.
+        internal const double Begins=17.5, Ends=20.5; // In these hours a camp eats together.
+        internal const int Most=5, Days=3; // Pieces at one meal, and for how many days they lay food by.
+        internal const double Daily=160; // Satiety for one person and day, so that they stay as they are.
+
+        internal static double After(double fed,double hours,bool asleep) => Math.Clamp(fed-hours*(asleep ? 1.5 : 3),0,100);
+        internal static double Fed(double fed,double satiety) => Math.Clamp(fed+satiety*100/Meal,0,100);
+        // Nobody starves of it. They are slower, by a fifth at most.
+        internal static double Pace(double fed) => fed>=Low ? 1 : .8+.2*Math.Max(0,fed)/Low;
+
+        // Hour: of the day. Since: hours since they ate last.
+        internal static bool Due(double hour,double since,double fed) => fed<95 && (hour is >=Begins and <Ends && since>8 || fed<Low && since>3);
+
+        // What spoils first goes first. Eaters: how many still wait for theirs, so that the first one does not take it all.
+        internal static (Food What,int Count)? Pick(IReadOnlyList<Food> store,double fed,int eaters)
+        {
+            var good=store.Where(f=>f.Count>0 && f.Satiety>0).OrderBy(f=>f.Fresh).ThenBy(f=>f.Code,StringComparer.Ordinal).ToArray();
+            if (good.Length==0) return null;
+            var one=good[0];
+            int wants=Math.Clamp((int)Math.Ceiling((100-fed)*Meal/100/one.Satiety),1,Most);
+            int share=Math.Max(1,good.Sum(f=>f.Count)/Math.Max(1,eaters));
+            return (one,Math.Min(Math.Min(wants,share),one.Count));
+        }
+
+        internal static double Lacks(IEnumerable<Food> store,int people) => people*Daily*Days-store.Sum(f=>f.Count*f.Satiety);
+    }
+
+    // Fresh: for how many hours it stays good.
+    internal sealed record Food(Site Chest,string Code,int Count,double Satiety,double Fresh);
+}

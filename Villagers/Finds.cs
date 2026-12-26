@@ -9,18 +9,28 @@ namespace VillageSample
     internal sealed record Find(string Blocks,string Goods,string Doing,string Did,string Moves,float Each,int Trip,int Lays,int Least=1)
     {
         public bool Digs {get;init;} // It is the ground itself.
+        public bool Eaten {get;init;} // #472. Food, as it is.
+        public bool Ripens {get;init;} // Only when it is ripe, and it stays.
+        public int Gives {get;init;}=1; // So many pieces of it, or more.
+        public bool Dear {get;init;} // They go for a single piece of it, because it also tells them where to dig.
+
+        // #443. What they lay by has to be worth the walk: room for a load of it, and more than a piece or two on the way.
+        internal const int Load=8, Few=3;
+        internal bool Worth(int lack,int lies) => Dear ? lack>0 && lies>0 : lack>=Load && lies>=Few;
 
         internal static readonly Find Straw=new("tallgrass-",Handwork.Grass,"Cutting dry grass","cut","balanced-knife-cutgrass",1.5f,128,0,4);
         internal static readonly Find[] All=
         {
             Straw,
-            new("looseores-","nugget-*","Picking up ore","picked up","balanced-tinkering-floor",1.5f,32,64),
-            new("looseores-","ore-*","Picking up ore","picked up","balanced-tinkering-floor",1.5f,32,32),
+            new("looseores-","nugget-*","Picking up ore","picked up","balanced-tinkering-floor",1.5f,32,64) {Dear=true},
+            new("looseores-","ore-*","Picking up ore","picked up","balanced-tinkering-floor",1.5f,32,32) {Dear=true},
             new("rawclay-","clay-*","Digging clay","dug up","balanced-mattock-till",3,64,128) {Digs=true},
-            new("looseboulders-","stone-*","Picking up stones","picked up","balanced-tinkering-floor",3,64,128),
+            new("looseboulders-","stone-*","Picking up stones","picked up","balanced-tinkering-floor",3,64,128) {Gives=4},
             new("looseflints-","flint","Picking up flint","picked up","balanced-tinkering-floor",1.5f,16,32),
             new("loosestones-","stone-*","Picking up stones","picked up","balanced-tinkering-floor",1.5f,64,128),
-            new("loosestick-","stick","Gathering sticks","gathered","balanced-tinkering-floor",1.5f,32,64)
+            new("loosestick-","stick","Gathering sticks","gathered","balanced-tinkering-floor",1.5f,32,64),
+            new("fruitingbush-wild-","fruit-*","Picking berries","picked","balanced-tinkering-floor",3,32,0) {Eaten=true,Ripens=true},
+            new("mushroom-","mushroom-*","Picking mushrooms","picked","balanced-tinkering-floor",1.5f,24,0) {Eaten=true}
         };
 
         // #452. It does not lie in the land, so nobody comes across it.

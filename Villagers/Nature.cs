@@ -78,7 +78,7 @@ namespace VillageSample
         internal Rest Rest => Nature.Rest(Read("identity")) is var own &&
             double.TryParse(Read("bedtime"), NumberStyles.Float, CultureInfo.InvariantCulture, out var chosen) ? own.At(chosen) :
             Read("watch") == "night" ? own.At(own.Bedtime + Watch.Late) : own;
-        float Stride => (float)(.035 * Nature.Walk);
+        float Stride => (float)(.035 * Nature.Walk * Hunger.Pace(Fed));
 
         // Walking has its own speed, sleep takes as long as it takes, and hot metal waits for nobody.
         float Pace(Execution a)

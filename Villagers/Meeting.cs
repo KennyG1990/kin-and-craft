@@ -35,7 +35,8 @@ namespace VillageSample
             return new VillagerPage(GetName(), Read("trade"), Read("activity"), Read("story"), Read("opinion"), Read("home"), Read("workplace"),
                 Nature.Traits.Select(t => (Lang.Get("villagersample:trait-" + t.Code), Lang.Get("villagersample:trait-" + t.Code + "-text"), Lang.Get("villagersample:trait-" + t.Code + "-me"))).ToArray(),
                 Rest, (known?.Work ?? Array.Empty<string>()).Select((text, i) => (text, known.Facts?[i]?.Hour)).ToArray(), Able(), Lang.Get("villagersample:trait-faith-" + Sheet.Faith + "-me"), Membership.Say(Read("goal")), Read("family"),
-                this is Child child ? child.Mood() : Duties.Training(Read("trade")) is { } duty && Read("job") is "" or "done" && Tired(duty) ? Lang.Get("villagersample:worn") : "");
+                this is Child child ? child.Mood() : string.Join(" ", new[] { Duties.Training(Read("trade")) is { } duty && Read("job") is "" or "done" && Tired(duty) ? Lang.Get("villagersample:worn") : "",
+                    Read("hungry") is { Length: > 0 } hungry ? Lang.Get("villagersample:hungry-" + hungry) : "" }.Where(s => s != "")));
         }
 
         // #461. What a child lacks, or that it is happy.

@@ -188,7 +188,7 @@ class Server:
         # The game itself warns about other things. These are about the village.
         # Now and then two threads of the game read the shape of the same animal at once while it makes new land, and one of them fails.
         text = re.sub(r"(?m)^[^\n]*Couldn't add entity type game:[^\n]*\n[^\n]*Index was outside the bounds of the array\.\s*\n(?=[^\n]*AnimationKeyFrame\.Resolve)", "", self.text())
-        bad = [line for line in text.splitlines() if "HOST|" not in line and re.search(r"\[(Error|Fatal)\]|Village .*(suspended|unavailable)|villagers? cannot|could not", line) and not (but and but in line)]
+        bad = [line for line in text.splitlines() if "HOST|" not in line and re.search(r"\[(Error|Fatal)\]|Village (?!passage obstructed).*(suspended|unavailable)|villagers? cannot|could not|Nobody could (eat|come|look)|found no work", line) and not (but and but in line)]
         assert not bad, bad[:5]
 
 

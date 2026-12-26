@@ -111,6 +111,26 @@ namespace VillageSample
         // Whether something from a chest will do for this part.
         internal static bool Fits(string role,string code) => From(role).Any(p=>Like(code,p));
 
+        // The stacks that nothing of what is missing needs. What the builder is going to take comes first, and of the rest the largest stacks stay.
+        // Code: what they have chosen for this part. A wall may have its corners of logs, and no earth in the chest replaces those.
+        internal static (string Code,int Count)[] Surplus(IEnumerable<(string Code,int Count)> stacks,IEnumerable<(string Kind,int Count,string Code)> missing,System.Func<string,bool> taken)
+        {
+            var all=stacks.ToArray(); var stay=new HashSet<int>();
+            var order=Enumerable.Range(0,all.Length).OrderByDescending(n=>taken(all[n].Code)).ThenByDescending(n=>all[n].Count).ToArray();
+            var free=all.Select(s=>s.Count).ToArray();
+            foreach (var (kind,count,code) in missing.OrderBy(m=>m.Code==null))
+            {
+                int left=count; string role=kind.Split('.')[0];
+                foreach (int n in order.Where(n=>all[n].Code==code).Concat(order.Where(n=>all[n].Code!=code && Fits(role,all[n].Code))))
+                {
+                    int some=Math.Min(left,free[n]);
+                    if (some<=0) continue;
+                    stay.Add(n); free[n]-=some; left-=some;
+                }
+            }
+            return all.Where((_,n)=>!stay.Contains(n)).ToArray();
+        }
+
         // A block of a style, which stands in a building, as it lies in a chest. Null when it is not for this part.
         internal static string Lying(string role,string block)
         {
