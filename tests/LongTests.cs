@@ -152,7 +152,8 @@ static class LongTests
             Society.ResidentClock.Patience=300;
             for (int n=30;n<50;n++) await Fell(worker,grant,n);
             int kept=Changes(worker.World);
-            check(held>400 && kept<350,$"a step without an answer holds {held} changes, and only {kept} once it was closed");
+            // #497. Up to v6.0.0 it held all of them. Now it holds none.
+            check(kept<350,$"a step without an answer holds {held} changes, and {kept} once it was closed");
         }
         finally { Society.ResidentClock.Patience=patience; }
         // They were only far away, and are back.

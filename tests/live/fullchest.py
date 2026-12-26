@@ -5,6 +5,7 @@
 In the saved world a builder stands beside the full chest of the camp with stones and earth that were left of a new room. All of
 it has to lie in another chest soon, and nobody gives up an order for that.
 """
+from collections import Counter
 import json
 from pathlib import Path
 import re
@@ -39,7 +40,14 @@ def main(engine, saved):
         had, began, told = dict(builder()["Pack"] or {}), time.time(), None
         print(f"{builder()['Name']} still has {had}", flush=True)
         assert had, "The builder has nothing left."
-        before = s.host(f"chests {area.split()[0]} {area.split()[1]}")
+
+        def goods():
+            """What lies in the chests and what everybody carries. Somebody else may be making room in the chest just then."""
+            all_of = Counter(s.host(f"chests {area.split()[0]} {area.split()[1]}"))
+            for p in near(s, at):
+                all_of.update(p["Pack"] or {})
+            return all_of
+        before = goods()
 
         def rid():
             nonlocal told
@@ -48,10 +56,10 @@ def main(engine, saved):
                 print(f"  {time.time() - began:4.0f} s  {told} {now['Pack'] or ''}", flush=True)
             return not now["Pack"]
         wait(rid, 90, "the builder to put it away", .5)
-        after = s.host(f"chests {area.split()[0]} {area.split()[1]}")
-        assert all(after.get(k, 0) == before.get(k, 0) + n for k, n in had.items()), (had, before, after)
+        after = goods()
+        assert all(after[k] == before[k] for k in had), (had, before, after)
         assert builder()["Now"]["result"] != "order returned", builder()["Now"]
-        print(f"PASS after {time.time() - began:.0f} s all of it lies in a chest", flush=True)
+        print(f"PASS after {time.time() - began:.0f} s all of it lies in a chest, and nothing is lost", flush=True)
         s.healthy()
         (HOME / "report.json").write_text(json.dumps(dict(at=at, had=had)), "utf-8")
     finally:

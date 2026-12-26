@@ -2,7 +2,7 @@
   "type": "code",
   "modid": "villagersample",
   "name": "Village work sample",
-  "version": "0.3.0-rc.1",
+  "version": "0.3.0-rc.2",
   "side": "Universal",
   "dependencies": { "game": "1.22.0", "survival": "1.22.0" }
 }

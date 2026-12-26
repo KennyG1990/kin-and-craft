@@ -15,7 +15,7 @@ import uuid
 
 from server import FOUNDER, GUEST, ROOT, STAND, YARD, Server, spot, wait
 
-HOME, PORT = ROOT / "run/players", 47822
+HOME, PORT = ROOT / "run/players", 47986
 PACT, MAP = 52491, 52514
 WAYS = "begin beginhome work home order house ownhouse progress stophouse leave confirm review otherbed offer build noplace".split()
 

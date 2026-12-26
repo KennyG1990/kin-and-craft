@@ -185,7 +185,8 @@ namespace VillageSample
                         using (new FileStream(slot + ".lock", FileMode.OpenOrCreate, FileAccess.Write, FileShare.None)) File.Move(slot, name, true);
                         return;
                     }
-                    catch (IOException) when (left > 0) { await Task.Delay(50, deadline.Token); }
+                    // While Windows still deletes the file of the last one, it says that access is denied.
+                    catch (Exception e) when (left > 0 && e is IOException or UnauthorizedAccessException) { await Task.Delay(50, deadline.Token); }
             }
             if (!File.Exists(manifest) || File.ReadAllText(manifest) != settings)
             {

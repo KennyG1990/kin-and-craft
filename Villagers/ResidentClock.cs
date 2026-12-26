@@ -63,6 +63,7 @@ namespace VillageSample
                 public string Locations { get; set; }
                 public int Completed { get; set; }
                 public long LastNight { get; set; } = -1;
+                public bool Nightly { get; set; } // #497. They have promised to sleep only when they go to bed.
             }
             static readonly SemaphoreSlim Gate=new(1,1);
             Map map;
@@ -178,8 +179,40 @@ namespace VillageSample
                 var status=await cli.Call("behaviorStatus",new {actorId=actor});
                 return status.GetProperty("levels").EnumerateArray().Single(x=>x.GetProperty("needId").GetString()=="energy").GetProperty("level").GetInt32();
             }
+            // #497. What somebody has promised for later they do not do by themselves before. Since ab33c7f a promise that was taken
+            // back counts no longer, and whoever had little strength left lay down in the middle of the day. So everybody promises
+            // to sleep at the end of all days as well. The nights have promises of their own.
+            async Task OnlyAtNight()
+            {
+                foreach (var (who,p) in map.People.Where(p=>!p.Value.Nightly).ToArray())
+                {
+                    // Whoever cannot promise it must not keep everybody else from their work.
+                    try
+                    {
+                        await cli.Call("setCommitment",new {actorId=who,authority="agreement",goalId="nights/"+Alias(who),revision=1,
+                            actionId="sleep",start=Forever-2,end=Forever,importance=1,urgency=0});
+                    }
+                    catch (InvalidDataException) { continue; }
+                    p.Nightly=true;
+                    foreach (string bed in p.Nights.Keys.Where(t=>t!=p.Rest?.Target && map.Supplies.ContainsKey(t)).ToArray()) await Unmade(bed);
+                }
+            }
+            // A need at zero does not wait for a promise. So a bed that nobody slept in is not there until the next night.
+            async Task Unmade(string bed)
+            {
+                if (map.Used.Contains(bed)) return;
+                await Refresh();
+                // The simulation itself knows how often that happened. An older version of the mod would not.
+                var there=(await cli.Call("behaviorStatus",new {targetId=bed})).GetProperty("stock");
+                if (there.GetProperty("reserved").GetInt32()>0) return; // Somebody is about to lie down in it.
+                long revision=(there.TryGetProperty("reconciliationRevision",out var last) && last.ValueKind==JsonValueKind.Number ? last.GetInt64() : 0)+1;
+                if (there.GetProperty("units").GetInt32()>0)
+                    await cli.Call("reconcileTarget",new {world=map.World,targetId=bed,units=0,revision,tick,source="host",reason="Nobody slept there."});
+                map.Used.Add(bed);
+            }
             async Task Advance(long until)
             {
+                await OnlyAtNight();
                 for (int i=0;i<64 && tick<until;i++)
                 {
                     var res=await cli.Call("advanceAutonomy",new {batch=++batch,until,budget=256});

@@ -119,6 +119,97 @@ static class BusyTests
         Same(offer.Answer,"endorse","after a disturbed night they can agree to live here again");
     }
 
+    // #497. Since Society Sim ab33c7f a promise to sleep that was taken back no longer keeps anybody from sleeping by themselves.
+    // Whoever has little strength left after a disturbed night must still not lie down in the middle of the day.
+    internal static async Task Weary(Action<bool,string> check)
+    {
+        foreach (int energy in new[] {30,24,20,18,14,11,9,8})
+        {
+            string order=Id();
+            var sim=await SpecialistTests.Hire("baker",order,energy);
+            var terms=sim.Survey.Grant.Terms with {Ends=Proposal.Never};
+            WorkSurvey At(double h,int night=-1) => sim.Survey with {Grant=sim.Survey.Grant with {Terms=terms},Hour=h,Night=night,WakeAt=night<0 ? 0 : 24*night+30};
+            using (var work=new Society.Actions(terms.World,terms.Person,"baker-"+order) {Survey=At(22,0)})
+            {
+                var s=await work.NextBaker(order,"gather");
+                if (s.Offer.Verb=="walk") { await work.Settle(s,true,4); s=await work.NextBaker(order,"gather"); }
+                await Society.ResidentClock.Reconcile(terms.World,terms.Person,Society.Actions.JobOf("baker",order),"gather",false,terms.Bed);
+            }
+            using (var work=new Society.Actions(terms.World,terms.Person,"baker-"+order) {Survey=At(31)})
+            {
+                string found; int n=0;
+                try
+                {
+                    Step s;
+                    do { s=await work.NextBaker(order,"gather"); if (s.Offer.Verb=="walk" && s.Target!="bed") await work.Settle(s,true,4); } while (s.Offer.Verb=="walk" && s.Target!="bed" && ++n<4);
+                    found=s.Target=="bed" || s.Offer.Verb=="rest" ? "bed" : "work: "+s.Offer.Verb;
+                }
+                catch (System.IO.InvalidDataException e) { found="nothing: "+e.Message; }
+                check(found.StartsWith("work"),$"with {energy} energy after a disturbed night they do not go to bed by day, but {found}");
+            }
+        }
+    }
+
+    // #502. Since Society Sim ab33c7f somebody whose order rests for a moment looks at places they have not seen for long. Between two
+    // steps nobody knows whether the next station is free, so that moment comes whenever somebody else does something.
+    internal static async Task Straight(Action<bool,string> check)
+    {
+        string order=Id(), stage="gather";
+        using var work=await SpecialistTests.Hire("baker",order);
+        var usual=work.Survey;
+        int guests=0, walks=0; var astray=new List<string>();
+        async Task Neighbour()
+        {
+            string job=Id();
+            using var other=await SpecialistTests.Hire("baker",job,world:usual.Grant.Terms.World,bed:new Site(30+3*guests++,4,9,0));
+            await other.Settle(await other.NextBaker(job,"gather"),true,4);
+        }
+        while (stage!="deposit")
+        {
+            string site=Society.Actions.JobOf("baker","baker-"+order).Operations.Single(o=>o.verb==stage).site;
+            var s=await work.NextBaker(order,stage);
+            bool walk=s.Offer.Verb=="walk";
+            if (walk) { walks++; if (s.Target!=site) astray.Add($"to the {s.Target} and not the {site} for {stage}"); }
+            await work.Settle(s,true,4);
+            if (!walk) stage=Society.Actions.BakerOutput(stage);
+            await Neighbour();
+        }
+        check(astray.Count==0,$"with others at work around them they walk {walks} times, each time to where the next step is: {string.Join(", ",astray)}");
+        // The chest is full. They say so at once, and do not look at everything first.
+        work.Survey=usual with {Full="The chest is full.",Sites=usual.Sites.Select(s=>s.Name=="store" ? s with {Accepting=false} : s).ToArray()};
+        string said;
+        try { var s=await work.NextBaker(order,"deposit"); said=s.Offer.Verb+" to the "+s.Target; }
+        catch (InvalidDataException e) { said=e.Message; }
+        check(said=="The chest is full.","when the chest is full they say so at once: "+said);
+        using var later=new Society.Actions(usual.Grant.Terms.World,usual.Grant.Terms.Person,order) {Survey=usual};
+        for (int n=0;n<3 && stage!=null;n++)
+        {
+            var s=await later.NextBaker(order,"deposit");
+            await later.Settle(s,true,4);
+            if (s.Offer.Verb=="deposit") stage=null;
+        }
+        check(stage==null,"and once there is room they deliver");
+    }
+
+    // The simulation keeps 32 promises for each person. Whoever comes back to a bed after more beds than that sleeps in it again.
+    internal static async Task Beds(Action<bool,string> check)
+    {
+        var sim=await SpecialistTests.Hire("cook",Id());
+        async Task<string> Sleeps(int bed,int night)
+        {
+            var at=new Site(20+3*bed,4,9,0);
+            var grant=sim.Survey.Grant with {Terms=sim.Survey.Grant.Terms with {Bed=at,Ends=Proposal.Never}};
+            var view=new WorkSurvey(grant,new[] {new WorkSite("bed",at,2,true,false)},24*night+22,night,24*night+30);
+            try { await Society.ResidentClock.Slept(grant.Terms.World,grant.Terms.Person,view); return null; }
+            catch (InvalidDataException e) { return $"bed {bed}: {e.Message}"; }
+        }
+        string wrong=null;
+        for (int n=0;n<36 && wrong==null;n++) wrong=await Sleeps(n,n);
+        check(wrong==null,"somebody sleeps in 36 beds, one after the other: "+wrong);
+        foreach (int bed in new[] {0,1,35}) wrong??=await Sleeps(bed,40+bed);
+        check(wrong==null,"and then in the first ones again: "+wrong);
+    }
+
     // Somebody who worked until nothing was left still finds a new home.
     internal static async Task Exhausted(Action<bool,string> check)
     {

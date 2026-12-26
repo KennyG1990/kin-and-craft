@@ -81,9 +81,11 @@ internal static class MemoryTests
         // The simulation of the last talk may still be closing.
         async Task<FileStream> Hold(string file)
         {
+            // #497. A lock file is only there while the simulation runs. Before ab33c7f it stayed.
+            var mode = file.EndsWith(".lock") ? FileMode.OpenOrCreate : FileMode.Open;
             for (int left = 200; ; left--)
-                try { return new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None); }
-                catch (IOException) when (left > 0) { await Task.Delay(25); }
+                try { return new FileStream(file, mode, mode == FileMode.Open ? FileAccess.Read : FileAccess.ReadWrite, FileShare.None); }
+                catch (Exception e) when (left > 0 && e is IOException or UnauthorizedAccessException) { await Task.Delay(25); }
         }
         await (await Hold(db + ".lock")).DisposeAsync();
         var reading = await Hold(db);

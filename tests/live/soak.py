@@ -54,6 +54,7 @@ def main(engine, days=4):
     try:
         s.start()
         s.join(FOUNDER, (MIDDLE, 150, MIDDLE), "admin")
+        s.host(f"mode {FOUNDER} Spectator")  # Otherwise they stand where somebody wants to build.
         s.do("time set 7", "time set")
         places = wait(lambda: found if len(found := camps(s)) == 2 else None, 600, "two camps", 5)
         for day in range(days):
@@ -85,6 +86,7 @@ def main(engine, days=4):
                 trouble += troubles(s)
                 s.stop(); s.start(); told = 0
                 s.join(FOUNDER, (MIDDLE, 150, MIDDLE))
+                s.host(f"mode {FOUNDER} Spectator")
         trouble += troubles(s)
         s.healthy()
         everybody = s.host("people")

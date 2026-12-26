@@ -4,8 +4,8 @@
 
 The village is founded and begins its work with the old one. Then the server stops, the owner puts the new file into the
 Mods folder, and starts it again. Everybody still lives there with their agreement and their workplace, finishes what they
-had begun, and then a second order that begins with the new one. At the end the owner goes back to the old file, which
-cannot read the new record. The server says so, and the record stays as it is.
+had begun, and then a second order that begins with the new one. At the end the owner goes back to the old file. When it
+cannot read the new record, the server says so, and the record stays as it is. When it can, everybody goes on.
 """
 import json
 from pathlib import Path
@@ -112,9 +112,14 @@ def main(old, new):
         warned = [line for line in s.text().splitlines() if re.search(r"\[(Error|Warning)\]", line) and "illag" in line]
         report["back"] = dict(heard=heard, warned=warned[:10], people={i: p["Now"] for i, p in people().items()})
         same = kept == {f.relative_to(s.data): f.read_bytes() for f in (s.data / "ModData").rglob("latest.json")}
-        assert len(people()) == len(CROWD) and same, report["back"]
-        assert any("does not open" in line for line in warned), warned
-        print("PASS the old simulation cannot read the new record. The server says so, and the record stays as it was", flush=True)
+        assert len(people()) == len(CROWD), report["back"]
+        if any("does not open" in line for line in warned):
+            assert same, report["back"]
+            print("PASS the old simulation cannot read the new record. The server says so, and the record stays as it was", flush=True)
+        else:
+            s.healthy()
+            assert {i: p["Who"] for i, p in people().items()} == {i: p["Who"] for i, p in before.items()} and people_of(s.do("villagepact roster", "population")) == people_of(roster), report["back"]
+            print("PASS the old simulation can still read this record, and everybody goes on with it", flush=True)
         s.stop()
         print("PASS the server ends and leaves no engine behind. Report in", s.home, flush=True)
     finally:

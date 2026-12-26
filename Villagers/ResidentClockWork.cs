@@ -210,8 +210,11 @@ namespace VillageSample
                 // this bed is the same one.
                 var rest=person.Nights.Remove(target,out var before) ? before with {Revision=before.Revision+1} :
                     new Rest("night/"+Alias(actor+"/"+target),target,tick,Forever);
-                await cli.Call("setCommitment",new {actorId=actor,authority="agreement",goalId=rest.Goal,revision=rest.Revision,
+                async Task Promise() => await cli.Call("setCommitment",new {actorId=actor,authority="agreement",goalId=rest.Goal,revision=rest.Revision,
                     actionId="sleep",targetId=target,start=rest.Start,end=rest.End,importance=80,urgency=20});
+                try { await Promise(); }
+                // Whoever has slept in many beds since then has forgotten this one.
+                catch (InvalidDataException) when (before!=null) { rest=new Rest(rest.Goal,target,tick,Forever); await Promise(); }
                 await cli.Call("reportDirection",new {actorId=actor,goalId=rest.Goal,goalRevision=rest.Revision,revision=1,
                     tick,until,siteId=site,targetId=target,source="agreement",basis="reported"});
                 person.Rest=rest;
@@ -261,6 +264,7 @@ namespace VillageSample
             async Task EndRest()
             {
                 person.Sleep=null;
+                string bed=person.Rest?.Target;
                 if (person.Rest is {} rest)
                 {
                     rest=rest with {Revision=rest.Revision+1};
@@ -270,6 +274,7 @@ namespace VillageSample
                     person.Rest=null;
                 }
                 await Unasked("act");
+                if (bed!=null) await Unmade(bed);
             }
 
             // #307. Everybody shares one timeline. While somebody else works, the simulation can plan a step that nobody here
@@ -320,15 +325,26 @@ namespace VillageSample
                         p.Locations=locations;
                     }
                     Require(p.Order==job.Id && p.Condition==stage && p.Locations==locations,"Changed subject, location or stage.");
-                    await c.Observe(view,place);
-                    if (view.Night<0) await c.Wakeful();
-                    await c.Night(view);
                     JsonElement step=default;
-                    for(int i=0;i<12;i++)
+                    // #502. Whoever cannot go on with their order for a moment looks at places meanwhile that they have not seen for
+                    // long, since ab33c7f. Their next station can be free again by now, so they are asked once more. When it is
+                    // not, they say what is in the way instead of walking about.
+                    for (int asked=0;asked<3;asked++)
                     {
-                        var m=await c.Mind();
-                        if(m.TryGetProperty("step",out step)) break;
-                        await c.Advance(c.tick+1);
+                        await c.Observe(view,place);
+                        if (view.Night<0) await c.Wakeful();
+                        await c.Night(view);
+                        for(int i=0;i<12;i++)
+                        {
+                            var m=await c.Mind();
+                            if(m.TryGetProperty("step",out step)) break;
+                            await c.Advance(c.tick+1);
+                        }
+                        if (step.ValueKind!=JsonValueKind.Object) break;
+                        string why=step.GetProperty("purpose").GetString();
+                        if (why is not ("explore" or "return") && (why!="act" || p.Sleep!=null)) break;
+                        step=default;
+                        await c.Unasked();
                     }
                     Require(step.ValueKind==JsonValueKind.Object,stage=="deposit" && view.Full!=null ? view.Full :
                         view.Sites.All(s=>s.Steps<0) ? WorkSurvey.CutOff : "No authorized action. Check route, needs and supplies.");
@@ -443,6 +459,7 @@ namespace VillageSample
                 if (success && verb=="rest")
                 {
                     // Switched off first. A commitment that was kept once is never due again.
+                    if (step.TryGetProperty("targetId",out var slept) && slept.ValueKind==JsonValueKind.String) c.map.Used.Add(slept.GetString());
                     if (p.Rest!=null) c.map.Used.Add(p.Rest.Target);
                     await c.EndRest();
                 }
