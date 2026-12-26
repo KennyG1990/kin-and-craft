@@ -56,6 +56,12 @@ Between half past five and half past eight in the evening, whoever is free takes
 and eats. When it rains they eat at home. What spoils first is eaten first, and when there is little of it, everybody gets less.
 Whoever is very hungry does not wait for the evening.
 
+When everybody has a bed in a house, the camp lays out a vegetable garden: two rows of beds behind a fence, with a path between them. No hare gets
+in, and the path keeps their feet off the beds. They have eight seeds each of two vegetables with them, such as turnips and carrots, and choose
+them by the climate of the place. Somebody makes a hoe of flint and a stick, turns the soil and sows. They only sow what still gets ripe before the
+frost, and where another vegetable grew before. What is ripe stays in its bed until they need the bed or want to eat, or until frost comes. The
+seeds go into the next beds. The soil needs rain or water close by, as in your own fields.
+
 When there is less than three days of food, up to two people go for more, before they look for stones. They pick berries
 that are ripe, and the bush stays and has new ones after some months. They also bring mushrooms, and leave the poisonous ones where they are.
 A baker in the camp adds bread.
@@ -65,12 +71,12 @@ away, such as hares, deer and sheep, and bring home the meat, the hide and the f
 an animal in a pen. The meat goes over the camp fire, six pieces at a time, when it does not rain. They need firewood for it, and a
 torch or a firestarter. Guards, builders and wood cutters do not go hunting, and nobody sets out after four in the afternoon.
 
-With a cooking pot and a bowl they make a stew instead, of red meat or poultry, with mushrooms when they have enough of them. It feeds them half
+With a cooking pot and a bowl they make a stew instead, of red meat or poultry, with vegetables or mushrooms when they have enough of them. It feeds them half
 as much again as the same meat roasted, and keeps for days. Where a cook lives, the cook comes first at the fire. In the evening each of them
 fills a bowl from the pot, eats at the fire and puts the bowl back into the chest.
 
 Nobody starves. Hungry people walk slower, by a fifth at most, and say so when you ask them what they are doing. When there is nothing to eat
-they go on with their work. Berries do not last through a winter, and meat does when there are enough animals around. Fields [come later](https://github.com/KennyG1990/vs-villagers/issues/136).
+they go on with their work. Berries do not last through a winter, and meat does when there are enough animals around.
 
 In a village of your own nobody takes food from your chests.
 
@@ -101,8 +107,8 @@ a house for two more. We need logs and dry grass for it."
 
 ## What they cannot do yet
 
-- They build nothing of the stones and the clay yet, and have no fields. [That](https://github.com/KennyG1990/vs-villagers/issues/249) comes later.
-- Their only goal is a roof for everybody and a bed for the next one. [Food and stores](https://github.com/KennyG1990/vs-villagers/issues/279) come later.
+- They build of wood and thatch. Stones they only use for paths, and clay for pots and bowls. [Houses of other materials](https://github.com/KennyG1990/vs-villagers/issues/249) come later.
+- They plan a roof for everybody, food for some days, and a bed for the next one. [Larger goals](https://github.com/KennyG1990/vs-villagers/issues/279) come later.
 - They rest while nobody is near, as [every villager does](server.md#who-has-to-be-there).
 
 ## Watch one

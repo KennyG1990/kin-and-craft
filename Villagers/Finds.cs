@@ -11,6 +11,7 @@ namespace VillageSample
         public bool Digs {get;init;} // It is the ground itself.
         public bool Eaten {get;init;} // #472. Food, as it is.
         public bool Ripens {get;init;} // Only when it is ripe, and it stays.
+        public bool Grown {get;init;} // #486. Out of a bed, with the seeds for the next one.
         public int Gives {get;init;}=1; // So many pieces of it, or more.
         public bool Dear {get;init;} // They go for a single piece of it, because it also tells them where to dig.
 
@@ -30,7 +31,8 @@ namespace VillageSample
             new("loosestones-","stone-*","Picking up stones","picked up","balanced-tinkering-floor",1.5f,64,128),
             new("loosestick-","stick","Gathering sticks","gathered","balanced-tinkering-floor",1.5f,32,64),
             new("fruitingbush-wild-","fruit-*","Picking berries","picked","balanced-tinkering-floor",3,32,0) {Eaten=true,Ripens=true},
-            new("mushroom-","mushroom-*","Picking mushrooms","picked","balanced-tinkering-floor",1.5f,24,0) {Eaten=true}
+            new("mushroom-","mushroom-*","Picking mushrooms","picked","balanced-tinkering-floor",1.5f,24,0) {Eaten=true},
+            new("crop-","vegetable-*","Harvesting vegetables","harvested","balanced-tinkering-floor",2,96,0) {Eaten=true,Grown=true}
         };
 
         // #452. It does not lie in the land, so nobody comes across it.

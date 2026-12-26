@@ -55,10 +55,11 @@ namespace VillageSample.Library
         // An open shelter has no door. People come in where its path ends.
         internal Join Door => House.Joins.FirstOrDefault(j=>j.B<0) ?? new(Entrance,House.Modules[Entrance].Port(House.Modules[Entrance].M.Ports.First(p=>p.Kind=="path")),-1,null);
         // #326. Where somebody digs a pit for a kiln.
-        Cell[] Pits => House.Modules.SelectMany(m=>m.M.Below.Where(p=>p.Role=="pit").Select(p=>m.To(p.At))).ToArray();
+        Cell[] Pits => Under("pit");
+        Cell[] Under(string what) => House.Modules.SelectMany(m=>m.M.Below.Where(p=>p.Role==what).Select(p=>m.To(p.At))).ToArray();
         // The same house for the builder.
         string drawing;
-        internal string Drawing => drawing ??= VillageSample.Plan.Draw(House.Name,Pieces,Ground,Door.From.Cells[0],House.Style.Lying,yard,Written,Pits,Door.From.Kind=="path" ? Door.From.Side : null);
+        internal string Drawing => drawing ??= VillageSample.Plan.Draw(House.Name,Pieces,Ground,Door.From.Cells[0],House.Style.Lying,yard,Written,Pits,Door.From.Kind=="path" ? Door.From.Side : null,Under("tilth"));
         Piece[] Pieces => Parts.Where(p=>!Material.Spare(p.Role)).Select(p=>new Piece(p.At,p.Role,p.Side,p.Look)).ToArray();
         // #311. The ground that this house can still grow over, which nobody else builds on. And the rooms, so that somebody
         // can go on with this house later.
@@ -194,7 +195,7 @@ namespace VillageSample.Library
         // #326, #366. An open shelter or a yard for a trade, which is a single module. The best one first.
         internal IEnumerable<Idea> Shelters(Use use)
         {
-            foreach (var m in all.Where(m=>(m.Shelter || m.Yard) && (m.Styles.Contains("all") || m.Styles.Contains(style.Name)) && m.Storey=="ground" && m.Ports.Any(p=>p.Kind=="path") && m.Below.All(p=>p.Role=="pit") &&
+            foreach (var m in all.Where(m=>(m.Shelter || m.Yard) && (m.Styles.Contains("all") || m.Styles.Contains(style.Name)) && m.Storey=="ground" && m.Ports.Any(p=>p.Kind=="path") && m.Below.All(p=>p.Role is "pit" or "tilth") &&
                 use.Needs.All(n=>m.Holds.GetValueOrDefault(n.Kind)>=n.Count) && m.Parts.All(p=>can(p.Role) || use.Of(p.Role)>0)).OrderBy(m=>40*Like(use.Name+m.Name)))
             {
                 var b=new Building {Name=m.Title.ToLowerInvariant(),Style=style,Modules={new Placed(m,0,0,0)}};

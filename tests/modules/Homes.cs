@@ -396,6 +396,49 @@ namespace VillageSample.Library
                     }
                 }
             say(bad.Count==0 && all>0,$"{all} pens for a camp can be built, at {places} places",bad.Distinct());
+
+            // #486. The vegetable garden. The builder leaves the beds alone, every one of them is beside the path, and nothing gets in.
+            bad.Clear(); all=places=0;
+            foreach (var style in styles.Where(s=>s.Land))
+                for (int taste=0;taste<4;taste++)
+                {
+                    var ideas=new Architect(shared,modules,style,Handwork.Can,taste,Builder.Can).Shelters(new Use(Garden.Name,("tilth",Garden.Beds))).ToArray();
+                    if (ideas.Length<2) bad.Add($"taste {taste}, {style.Name}: {ideas.Length} ideas");
+                    foreach (var idea in ideas)
+                    {
+                        string which=$"{idea.House.Name}, {style.Name}";
+                        foreach (string w in Check.Of(idea.House,shared,blocks).Wrong) bad.Add($"{which}: {w}");
+                        for (int turn=0;turn<4;turn++)
+                        {
+                            all++;
+                            var plan=idea.Plan.Turned(turn).Moved(new(100,5,200));
+                            var full=plan.Pieces.SelectMany(p=>p.Takes()).ToHashSet(); var gate=plan.Pieces.Single(p=>p.Role=="gate").At;
+                            var beds=plan.Tilth.Select(c=>c with {Y=c.Y+1}).ToHashSet();
+                            if (beds.Count!=plan.Tilth.Length || beds.Count<Garden.Beds || beds.Any(c=>c.Y!=5)) bad.Add($"{which}: {beds.Count} beds");
+                            if (plan.Pieces.Any(p=>beds.Contains(p.At) || beds.Contains(p.At with {Y=p.At.Y+1}))) bad.Add($"{which}: something stands on a bed or is laid into it");
+                            // Through the gate and along the path, without a step on a bed.
+                            var seen=new HashSet<Cell> {plan.Front[0]}; var next=new Queue<Cell>(seen);
+                            while (next.TryDequeue(out var c))
+                                foreach (var s in Ways.Sides(c))
+                                    if (plan.Beside(s.X,s.Z) && (!full.Contains(s) || s==gate) && !beds.Contains(s) && seen.Add(s)) next.Enqueue(s);
+                            if (beds.Any(b=>!Ways.Sides(b).Any(seen.Contains))) bad.Add($"{which}: nobody gets to a bed");
+                            // What comes from outside while the gate is closed.
+                            var wild=new HashSet<Cell> {plan.Front[0]}; next=new(wild);
+                            while (next.TryDequeue(out var c))
+                                foreach (var s in Ways.Sides(c))
+                                    if (plan.Beside(s.X,s.Z) && !full.Contains(s) && wild.Add(s)) next.Enqueue(s);
+                            if (beds.Any(wild.Contains)) bad.Add($"{which}: a hare gets in");
+                        }
+                        if (!VillageSample.Plan.Read(idea.Drawing).Tilth.ToHashSet().SetEquals(idea.Plan.Tilth)) bad.Add($"{which}: the drawing forgets the beds");
+                        foreach (var land in new Func<int,int,int?>[] {(x,z)=>5,(x,z)=>5+(x&7)/6,(x,z)=>5+(x+z&15)/9})
+                        {
+                            int found=Plots.Find(idea.Plan,(0,0),24,land,Array.Empty<(int,int)>(),soft:(_,_)=>new(3)).Count;
+                            if (found==0) bad.Add($"{which}: no place on rough land");
+                            places+=found;
+                        }
+                    }
+                }
+            say(bad.Count==0 && all>0,$"{all} gardens for a camp can be built, at {places} places",bad.Distinct());
         }
 
         // Ground with hills, a pond and other houses. They have to find a place where somebody can really build.

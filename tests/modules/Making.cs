@@ -80,7 +80,7 @@ internal static class Making
         // #354. The shelter for a kiln, with what is left of the first house. Some of the dirt is in its wall already.
         var stuck=new List<string>(); int tries=0;
         // #366. The same for a pen. Its fences take sticks too, which lie around everywhere.
-        foreach (var plan in new[] {new Use("kiln",("pit",1),("chest",2)),new Use("pen",("manger",1),("chest",1))}.SelectMany(u=>new Architect(shared,modules,style,Handwork.Can,0,Builder.Can).Shelters(u)).Select(i=>i.Plan))
+        foreach (var plan in new[] {new Use("kiln",("pit",1),("chest",2)),new Use("pen",("manger",1),("chest",1)),new Use("garden",("tilth",Garden.Beds))}.SelectMany(u=>new Architect(shared,modules,style,Handwork.Can,0,Builder.Can).Shelters(u)).Select(i=>i.Plan))
             foreach (int dirt in new[] {0,1,3,7,9,12,24}) foreach (bool begun in new[] {false,true}) foreach (int stands in new[] {0,9,20})
             {
                 tries++;

@@ -1,0 +1,36 @@
+{
+  "name": "small-garden",
+  "category": "farm",
+  "title": "Small vegetable garden",
+  "good": "A camp on a slope or between trees. Two short rows of beds behind a fence, with a path between them.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "yard",
+  "holds": {"tilth": 8},
+  "signs": {"t": "tilth", "+": "gate east"},
+  "ports": {"1": "path east"},
+  "floor": [
+    "........",
+    ".tttt...",
+    "........",
+    ".tttt...",
+    "........"
+  ],
+  "levels": [
+    ["ffffff..",
+     "f....f..",
+     "f....+.1",
+     "f....f..",
+     "ffffff.."],
+    ["........",
+     "........",
+     "........",
+     "........",
+     "........"],
+    ["........",
+     "........",
+     "........",
+     "........",
+     "........"]
+  ]
+}

@@ -7,7 +7,7 @@ namespace VillageSample
     // One kind of thing that somebody carries. Holds is what has to be in it.
     internal sealed record Parcel(string Code,int Count,string Name,string Holds=null)
     {
-        static readonly string[] Uncounted={"firewood","charcoal","clay","grass","quartz","grain","flour","bricks","nuggets","sticks","logs","hay","planks","stones","flint"};
+        static readonly string[] Uncounted={"firewood","charcoal","clay","grass","quartz","grain","flour","bricks","nuggets","sticks","logs","hay","planks","stones","flint","seeds"};
         public override string ToString() => Meat.Called(Code,Count) ?? $"{Count} {Name}{(Count==1 || Uncounted.Any(Name.EndsWith) ? "" : "s")}".Replace("berrys","berries");
     }
 

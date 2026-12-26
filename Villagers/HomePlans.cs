@@ -118,7 +118,7 @@ namespace VillageSample
                     var fill=Resident.FillOf(map,dimension);
                     var free=Resident.Clear(api.World,map,v.Centre,owner);
                     houses++;
-                    var plots=Plots.Find(idea.Plan,centre,HomeReach,Level,taken,paths:paths,soft:ground.Soft,reached:ways.ContainsKey,yards:yards).Select(p=>
+                    var plots=Plots.Find(idea.Plan,centre,HomeReach,Level,taken,paths:paths,soft:ground.Soft,reached:ways.ContainsKey,yards:yards,tills:ground.Tills).Select(p=>
                     {
                         places++;
                         var there=idea.Plan.Turned(p.Turn).Moved(p.Corner);
@@ -164,6 +164,8 @@ namespace VillageSample
                 }
                 return false;
             }
+            // #486. Whether a hoe turns the ground there, once it is level.
+            internal bool Tills(int x,int z,int y) => Resident.Tillable(map.GetBlock(here.Set(x,y-1,z)));
             // How many blocks somebody can dig out there from the top.
             internal Plots.Digging Soft(int x,int z)
             {

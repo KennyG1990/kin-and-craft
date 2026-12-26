@@ -46,8 +46,10 @@ def main(engine):
         chests = s.host(f"find {area} chest-south")
         assert len(chests) == 4, chests
         inside = lambda c: s.host("chest " + c)  # noqa: E731
-        land = lambda c: all(k.startswith(("stone-", "flint", "stick", "nugget-", "clay-", "log-")) for k in inside(c))  # noqa: E731
-        empty = wait(lambda: found if len(found := [c for c in chests if land(c)]) == 2 else None, 180, "the builder to unpack", 2)
+        land = lambda c: all(k.startswith(("stone-", "flint", "stick", "nugget-", "clay-", "log-", "bread-")) for k in inside(c))  # noqa: E731
+        # One of the two has their first bread in it. The building chest is empty until the builder unpacks, and nothing may lie there then.
+        packed = lambda: not any(k.startswith(("packeddirt", "drypackeddirt", "stonebricks", "planks", "daub", "debarkedlog", "slantedroofing", "cobblestone")) for c in chests for k in inside(c))  # noqa: E731
+        empty = wait(lambda: found if not packed() and len(found := [c for c in chests if land(c)]) == 2 else None, 180, "the builder to unpack", 2)
         for c in empty:
             s.host(f"fill {c} " + " ".join(["log-placed-oak-ud:48"] * 4 + ["drygrass:64"] * 6 + ["stick:64"] * 2))
         rows = s.host(f"lay {x},{z} 34 1")

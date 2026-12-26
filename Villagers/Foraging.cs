@@ -23,8 +23,8 @@ namespace VillageSample
                     // #472. The game keeps apart what a plant gives when it is picked and when it is torn out.
                     if (b?.Code is { Domain: "game" } plant && Find.All.FirstOrDefault(f=>f.Eaten && plant.Path.StartsWith(f.Blocks,StringComparison.Ordinal)) is { } eaten)
                     {
-                        string fruit=eaten.Ripens ? "fruit-"+b.Variant["type"] : plant.Path.EndsWith("-normal",StringComparison.Ordinal) ? plant.Path : null;
-                        if (fruit!=null && Resident.Wholesome(eaten.Ripens ? api.World.GetItem(new AssetLocation("game",fruit)) : b)) all[b.Id]=(eaten,fruit);
+                        string fruit=eaten.Ripens ? "fruit-"+b.Variant["type"] : eaten.Grown ? b.CropProps is { } grows && b.LastCodePart()==grows.GrowthStages.ToString() ? b.Drops?.Select(d=>d.ResolvedItemstack?.Collectible.Code.Path).FirstOrDefault(p=>p?.StartsWith("vegetable-",StringComparison.Ordinal)==true) : null : plant.Path.EndsWith("-normal",StringComparison.Ordinal) ? plant.Path : null;
+                        if (fruit!=null && Resident.Wholesome(eaten.Ripens || eaten.Grown ? api.World.GetItem(new AssetLocation("game",fruit)) : b)) all[b.Id]=(eaten,fruit);
                         continue;
                     }
                     if (b?.Code is { Domain: "game" } code && Find.All.Any(f=>code.Path.StartsWith(f.Blocks,StringComparison.Ordinal)))
@@ -184,6 +184,8 @@ namespace VillageSample
         // At: where it lies, or the place above it when they have to dig.
         internal bool MayTake(BlockPos at,Find find,IPlayer owner,HashSet<(int X,int Z)> spoken)
         {
+            // What grows in the field of a player is theirs.
+            if (find.Grown && Tilled(World.BlockAccessor.GetBlock(at.DownCopy())) && OurVillage?.OurBed(at)!=true) return false;
             if (!find.Digs) return MayBreak(World,at,owner);
             var map=World.BlockAccessor;
             if (spoken?.Contains((at.X,at.Z))==true || !MayBreak(World,at.DownCopy(),owner)) return false;
@@ -234,8 +236,8 @@ namespace VillageSample
             var spoken=find.Digs && service!=null ? b.Spoken??=service.Reserved() : null;
             // Whoever is out for loose things takes along what else lies there. A boulder gives up to eight stones.
             bool Loose(Find f) => f.Lays>0 && !f.Digs;
-            bool Fits(string code) => bag.Any(s=>s.Empty || SmithCode(s)=="game:"+code && s.StackSize+8<=s.Itemstack.Collectible.MaxStackSize);
-            string Lies(BlockPos p) => map.GetChunkAtBlockPos(p)!=null && service?.Gives(map.GetBlock(p)) is { Find: { } } it && (it.Goods==goods || Loose(find) && Loose(it.Find)) && Fits(it.Goods) && Ready(World,p,it.Find) ? it.Goods : null;
+            bool Fits(string code) => bag.Any(s=>s.Empty || SmithCode(s)=="game:"+code && s.StackSize+(find.Grown ? 16 : 8)<=s.Itemstack.Collectible.MaxStackSize);
+            string Lies(BlockPos p) => map.GetChunkAtBlockPos(p)!=null && service?.Gives(map.GetBlock(p)) is { Find: { } } it && (it.Goods==goods || Loose(find) && Loose(it.Find)) && Fits(it.Goods) && (!it.Find.Grown || Fits("seeds-"+it.Goods["vegetable-".Length..])) && Ready(World,p,it.Find) ? it.Goods : null;
             var next=(from x in Enumerable.Range(-Swath,2*Swath+1) from z in Enumerable.Range(-Swath,2*Swath+1) from y in new[] {0,-1,1} where x*x+z*z<=Swath*Swath
                 select a.Site.AddCopy(x,y,z)).Where(p=>Lies(find.Digs ? p.DownCopy() : p)!=null &&
                     !(find.Digs && p.X==feet.X && p.Z==feet.Z) && MayTake(p,find,owner,spoken)).OrderBy(p=>Pos.SquareDistanceTo(p.X+.5,p.Y,p.Z+.5)).FirstOrDefault();
@@ -246,16 +248,17 @@ namespace VillageSample
                 var from=find.Digs ? next.DownCopy() : next;
                 string what=Lies(from);
                 // What a player gets for it.
-                var plant=find.Eaten && !find.Ripens ? new ItemStack(map.GetBlock(from)) : null;
-                var gives=find.Ripens ? Harvest(World,from) : plant ?? map.GetBlock(from).Drops?.FirstOrDefault(d=>d.Tool is null or EnumTool.Knife && d.ResolvedItemstack?.Collectible.Code.Path==what)?.GetNextItemStack();
+                var plant=find.Eaten && !find.Ripens && !find.Grown ? new ItemStack(map.GetBlock(from)) : null;
+                var all=find.Grown ? map.GetBlock(from).GetDrops(World,from,null)?.Where(s=>s is { StackSize: >0 }).OrderByDescending(s=>s.Collectible.Code.Path==what).ToArray() ?? Array.Empty<ItemStack>() : null;
+                var gives=find.Grown ? all.FirstOrDefault() : find.Ripens ? Harvest(World,from) : plant ?? map.GetBlock(from).Drops?.FirstOrDefault(d=>d.Tool is null or EnumTool.Knife && d.ResolvedItemstack?.Collectible.Code.Path==what)?.GetNextItemStack();
                 if (!find.Ripens) map.BreakBlock(from,null,0);
                 if (find.Eaten) service?.Eaten(goods,from);
                 if (gives is not { StackSize: >0 }) return false;
-                var slot=new DummySlot(gives);
-                foreach (var to in bag.Where(s=>s.Empty || s.CanTakeFrom(slot)).OrderBy(s=>s.Empty).ToArray()) if (!slot.Empty) slot.TryPutInto(World,to,slot.StackSize);
+                var slots=(all ?? new[] {gives}).Select(g=>new DummySlot(g)).ToArray();
+                foreach (var slot in slots) foreach (var to in bag.Where(s=>s.Empty || s.CanTakeFrom(slot)).OrderBy(s=>s.Empty).ToArray()) if (!slot.Empty) slot.TryPutInto(World,to,slot.StackSize);
                 foreach (var s in bag) s.MarkDirty();
                 Carrier().storeInv();
-                VerifyCook(slot.Empty,"My pack is full");
+                VerifyCook(slots.All(s=>s.Empty),"My pack is full");
                 return false;
             }
             // Further on lies more of it.

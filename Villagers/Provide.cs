@@ -131,7 +131,7 @@ namespace VillageSample
             if (open && raw.TryGetValue(Handwork.Grass,out int much) && (there.Keys.Any(k=>k.StartsWith("slantedroofing",StringComparison.Ordinal)) || (land=Look(v)).Count(Handwork.Grass)+laid<much*3/4)) (raw,now,little)=Reckon(thatch=false);
 
             // One of them makes something at the chest, and the others gather. Nobody waits for somebody who sleeps.
-            bool Made(Handwork.Step what) => what!=null && !people.Any(r=>r.OpenOrder?.Makes is not (null or Resident.Grove or Resident.StonePath) && r.MountedOn==null) && (what.Work.Tool==null ? trunk : ToolChest(v,what.Work.Tool,owner)) is { } bench && who.Make(duty,owner,trunk,bench,what);
+            bool Made(Handwork.Step what) => what!=null && !people.Any(r=>r.OpenOrder?.Makes is not (null or Resident.Grove or Resident.StonePath or Garden.Work) && r.MountedOn==null) && (what.Work.Tool==null ? trunk : ToolChest(v,what.Work.Tool,owner)) is { } bench && who.Make(duty,owner,trunk,bench,what);
             int wood=raw.Where(r=>Handwork.Star(r.Key,Handwork.Logs)!=null).Sum(r=>r.Value);
             wood-=Bringing(people,trunk,c=>Handwork.Star(c["game:".Length..],Handwork.Logs)!=null);
             // Nobody else can fell a tree. So whoever knows wood does that first, as long as there are trees.
@@ -140,10 +140,13 @@ namespace VillageSample
             var ready=load.Lacks.SelectMany(l=>new[] {Handwork.For(l.Key,load.Kinds,plan.Style,most ?? "oak",thatch),load.Kinds?.GetValueOrDefault(l.Key)}.Where(c=>c!=null).Distinct().Select(c=>(Code:c,l.Value))).Concat(raw.Select(r=>(Code:r.Key,r.Value))).Where(l=>l.Code!=null).GroupBy(l=>"game:"+l.Code)
                 .ToDictionary(g=>g.Key,g=>g.Sum(l=>l.Value)-Bringing(people,trunk,c=>c==g.Key));
             // #473. Nor what somebody put into a chest of a house, because there was no room in the others.
-            foreach (var p in ready.Values.Any(n=>n>0) ? Piles.Concat(Nobodys(v)) : Array.Empty<Site>())
-                if (ChestAt(p,owner) is { } heaped && Resident.Contents(heaped).Where(s=>s.Code!=null && ready.GetValueOrDefault(s.Code)>0).GroupBy(s=>s.Code).Select(g=>(g.Key,Left:g.Sum(s=>s.Count)-people.Sum(r=>r.Promised(p,g.Key)))).FirstOrDefault(g=>g.Left>0) is { Key: { } good } some)
+            // #491. Sticks from the trees lie with the logs of the wood cutter. The logs and the grass there have their own turn below.
+            var cut=stores.Select(s=>s.At).Except(Piles).ToHashSet();
+            bool Turn(string code) => code==straw || Handwork.Star(code["game:".Length..],Handwork.Logs)!=null;
+            foreach (var p in ready.Values.Any(n=>n>0) ? Piles.Concat(cut).Concat(Nobodys(v)) : Array.Empty<Site>())
+                if (ChestAt(p,owner) is { } heaped && Resident.Contents(heaped).Where(s=>s.Code!=null && ready.GetValueOrDefault(s.Code)>0 && !(cut.Contains(p) && Turn(s.Code))).GroupBy(s=>s.Code).Select(g=>(g.Key,Left:g.Sum(s=>s.Count)-people.Sum(r=>r.Promised(p,g.Key)))).FirstOrDefault(g=>g.Left>0) is { Key: { } good } some)
                 {
-                    who.StartErrand(duty,owner,new(p,trunk,Shelf.Common,new[] {new Parcel(good,Math.Min(Math.Min(some.Left,ready[good]),good==straw ? Sheaf : Heap),who.NameOf(good["game:".Length..]).ToLowerInvariant())}));
+                    who.StartErrand(duty,owner,new(p,trunk,cut.Contains(p) ? stores.First(s=>s.At==p).Owner : Shelf.Common,new[] {new Parcel(good,Math.Min(Math.Min(some.Left,ready[good]),good==straw ? Sheaf : Heap),who.NameOf(good["game:".Length..]).ToLowerInvariant())}));
                     return true;
                 }
             if (Made(now)) return true;
@@ -167,6 +170,10 @@ namespace VillageSample
             int hands=1+people.Count(r=>r is not Child && !r.Guards && r.MountedOn==null && (wood<=0 || r.Read("trade")!="Arborist"));
             int share=duty=="builder" && hands>1 ? Handwork.Handful : Handwork.Share(needed,hands);
             if (grass>0 && Patch(land ?? Look(v),v,who,owner,Handwork.Grass,trunk,people) is { } patch) return who.Gather(duty,owner,trunk,patch.At,Handwork.Grass,Math.Min(grass,share));
+            // #491. What else is missing and lies around in the land, such as sticks for a fence.
+            foreach (var (code,count) in raw.Where(r=>r.Key!=Handwork.Grass))
+                if (Find.For(code) is { Digs: false, Eaten: false } find && count-Bringing(people,trunk,c=>c=="game:"+code) is > 0 and var lack && Patch(land ?? Look(v),v,who,owner,code,trunk,people) is { } lies)
+                    return who.Gather(duty,owner,trunk,lies.At,code,Math.Min(lack,find.Trip));
             return Made(little); // There is nothing else to do.
         }
 

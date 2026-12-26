@@ -198,7 +198,7 @@ namespace VillageSample.Library
                 foreach (var p in m.M.Parts.OrderBy(p=>p.At.Y)) Merge(p with {At=m.To(p.At)},i);
                 foreach (var p in m.M.Ports)
                     if (p.Upright && p.Closed!="" ) foreach (var c in p.Cells) Merge(new(m.To(c),p.Closed),i);
-                foreach (var p in m.M.Below) if (m.Y<=0) { if (p.Role=="pit") b.Dug.Add(m.To(p.At)); else Merge(p with {At=m.To(p.At)},i); }
+                foreach (var p in m.M.Below) if (m.Y<=0) { if (p.Role=="pit") b.Dug.Add(m.To(p.At)); else if (p.Role!="tilth") Merge(p with {At=m.To(p.At)},i); }
                 if (m.Y<0) foreach (var c in m.M.Empty) b.Dug.Add(m.To(c));
             }
 

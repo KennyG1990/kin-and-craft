@@ -154,6 +154,7 @@ static class ErrandTests
         check(Find.Shallow(Enumerable.Repeat(true,9),Enumerable.Repeat(false,9)) && !Find.Shallow(new[] {true,false,true},new[] {false}) && !Find.Shallow(new[] {true},new[] {false,true}),"nobody digs under a higher edge or beside water");
         Same(new Parcel("game:stone-granite",12,"granite stones").ToString(),"12 granite stones","one s is enough");
         Same(new Parcel("game:fruit-blueberry",4,"blueberry").ToString()+", "+new Parcel("",1,"blueberry"),"4 blueberries, 1 blueberry","berries");
+        Same(new Parcel("game:seeds-turnip",8,"turnip seeds").ToString(),"8 turnip seeds","seeds");
 
         // #437. Together they bring at least what is needed, and nobody goes for a handful.
         foreach (var (needed,hands,share) in new[] {(250,1,128),(250,2,125),(250,4,63),(250,6,48),(400,4,100),(1000,3,128),(20,3,48)}) Same(Handwork.Share(needed,hands),share,$"the share of one of {hands} people of {needed} dry grass");

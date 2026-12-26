@@ -12,7 +12,7 @@ namespace VillageSample
     internal sealed partial class Membership
     {
         const string Kiln="kiln", Clay="clay-blue", Barn="store", Pen="pen";
-        static string Sheltering(Use craft) => craft.Name==Barn ? "a store" : craft.Name==Pen ? "a pen for animals" : "a shelter for a "+craft.Name;
+        static string Sheltering(Use craft) => craft.Name==Barn ? "a store" : craft.Name==Pen ? "a pen for animals" : craft.Name==Garden.Name ? "a vegetable garden" : "a shelter for a "+craft.Name;
 
         // What they want a shelter for, or null.
         Use Craft(Register v,Grant[] members,IPlayer self)
@@ -22,9 +22,11 @@ namespace VillageSample
             if (Alone && Due(Barn) && Piles is { Length: >0 } piles && (v.Buildings?.Count(b=>b.Plan==Barn && !b.Quit) ?? 0)<Barns && piles.Select(p=>ChestAt(p,self)).Where(c=>c!=null).ToArray() is { Length: >0 } chests && chests.All(c=>c.Count(s=>s.Empty)<Tight)) return new(Barn,("chest",4));
             bool Lacks(string plan,string duty) => Due(plan) && v.Buildings?.Any(b=>b.Plan==plan && !b.Quit)!=true && members.Any(g=>g.Terms.Duty==duty && g.Current(Hour));
             if (Lacks(Pen,"breeder")) return new(Pen,("manger",1),("chest",1));
-            if (!Lacks(Kiln,"potter")) return null;
+            // #486. Vegetables grow slowly, so they begin with them before anybody is hungry.
+            Use beds=Alone && Due(Garden.Name) && v.Buildings?.Any(b=>b.Plan==Garden.Name && !b.Quit)!=true ? Plot() : null;
+            if (!Lacks(Kiln,"potter")) return beds;
             bool clay=Stores(v,self).Any(s=>s.Goods.Any(g=>g.Code=="game:"+Clay && g.Count>0)) || Look(v).High.ContainsKey(Clay); // The builder may have dug it out under a house.
-            return clay ? new(Kiln,("pit",1),("chest",2)) : null;
+            return clay ? new(Kiln,("pit",1),("chest",2)) : beds;
         }
 
         // The chests take nails, and nobody there makes nails.
@@ -32,7 +34,8 @@ namespace VillageSample
         {
             if (Read() is not { } v || Villages.Of(api) is not { } all || all.CampOf(v.Id) is not { } camp) return;
             var packs=new Dictionary<string,int>(camp.Packs ?? new());
-            packs["chest-east"]=packs.GetValueOrDefault("chest-east")+craft.Of("chest");
+            if (craft.Of("chest")>0) packs["chest-east"]=packs.GetValueOrDefault("chest-east")+craft.Of("chest");
+            if (craft.Name==Garden.Name) BringSeeds(v,packs);
             all.Keep(camp with {Packs=packs});
         }
 

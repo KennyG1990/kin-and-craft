@@ -111,6 +111,7 @@ namespace VillageSample
                 for (int up=0;up<3;up++)
                 {
                     if (Math.Abs(land+up-v.Centre.Y)>8 || Gives(map.GetBlock(at.Set(at.X,land+up,at.Z))) is not { Find: { Eaten: true } } it || !Resident.Ready(api.World,at,it.Find)) continue;
+                    if (it.Find.Grown && Resident.Tilled(map.GetBlock(at.DownCopy())) && !OurBed(at)) break; // It belongs to a player.
                     if (!high.TryGetValue(it.Goods,out var there)) high[it.Goods]=there=new int[2*Wide+1,2*Wide+1];
                     there[x,z]=land+up;
                     break;

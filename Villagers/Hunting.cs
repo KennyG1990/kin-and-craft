@@ -49,12 +49,28 @@ namespace VillageSample
         // Somebody makes a thing for which there is everything in one chest, or first a part of it.
         bool Prepare(Resident who,string duty,IPlayer owner,(Site At,IInventory Chest)[] chests,string code,Register v,int count=1,Site to=null)
         {
+            var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray();
+            var all=chests.Select(c=>(c.At,c.Chest,Name:c.At==Trunk ? Shelf.House : Shelf.Common)).Concat(Timbers(v,owner).Select(t=>(t.At,Chest:t.Chest,Name:t.Of.Name))).DistinctBy(c=>c.At).ToArray();
+            int Has(IInventory chest,string part) => Resident.Contents(chest).Where(s=>s.Code=="game:"+part).Sum(s=>s.Count);
             foreach (var (at,chest) in chests)
             {
                 var have=Resident.Contents(chest).Where(s=>s.Code?.StartsWith("game:",StringComparison.Ordinal)==true).GroupBy(s=>s.Code["game:".Length..]).ToDictionary(g=>g.Key,g=>g.Sum(s=>s.Count));
                 string wood=have.Keys.Select(k=>Handwork.Star(k,Handwork.Logs)).FirstOrDefault(w=>!string.IsNullOrEmpty(w)) ?? "oak";
                 var (_,now,little)=Handwork.Plan(new[] {KeyValuePair.Create(code,count)},have,t=>ToolChest(v,t,owner)!=null,wood);
-                if ((now ?? little) is { } step && (step.Work.Tool==null ? at : ToolChest(v,step.Work.Tool,owner)) is { } bench && who.Make(duty,owner,at,bench,step,to ?? at)) return true;
+                // A part that lies in another chest already, or that somebody is making, is not made once more.
+                if ((now ?? little) is { } part && part.Work.Makes!=code && (all.Any(c=>Has(c.Chest,part.Work.Makes)>0) || people.Any(r=>r.OpenOrder?.Makes==part.Work.Makes))) continue;
+                if ((now ?? little) is { } step && (step.Work.Tool==null ? at : ToolChest(v,step.Work.Tool,owner)) is { } bench && who.Make(duty,owner,at,bench,step,step.Work.Makes==code && to!=null ? to : at)) return true;
+            }
+            // #493. The parts of it lie in different chests, such as the head of a hoe and a stick. They bring together what is there, where the least is missing.
+            foreach (var (at,lacks) in chests.Where(c=>c.Chest.Any(s=>s.Empty)).Select(c=>(c.At,Handwork.Plan(new[] {KeyValuePair.Create(code,count)},
+                Resident.Contents(c.Chest).Where(s=>s.Code?.StartsWith("game:",StringComparison.Ordinal)==true).GroupBy(s=>s.Code["game:".Length..]).ToDictionary(g=>g.Key,g=>g.Sum(s=>s.Count)),t=>ToolChest(v,t,owner)!=null).Raw)).OrderBy(c=>c.Raw.Values.Sum()).ThenByDescending(c=>c.At==to))
+            {
+                var ways=lacks.Select(l=>(Part:l.Key,Count:l.Value,From:all.FirstOrDefault(c=>c.At!=at && Has(c.Chest,l.Key)-people.Sum(r=>r.Promised(c.At,"game:"+l.Key))>=l.Value))).ToArray();
+                if (ways.Length==0 || ways.Any(w=>w.From.Chest==null && Bringing(people,at,c=>c=="game:"+w.Part)<w.Count)) continue;
+                if (ways.Any(w=>Bringing(people,at,c=>c=="game:"+w.Part)>=w.Count)) return false; // Somebody is on the way with it.
+                var way=ways[0];
+                who.StartErrand(duty,owner,new(way.From.At,at,way.From.Name,new[] {new Parcel("game:"+way.Part,way.Count,Find.Name(way.Part,who.NameOf(way.Part)))}));
+                return true;
             }
             return false;
         }

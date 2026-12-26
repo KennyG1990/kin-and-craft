@@ -58,7 +58,7 @@ namespace VillageSample
         internal IReadOnlyDictionary<string,string[]> Style {get;private init;}=new Dictionary<string,string[]>();
 
         // #197. A house that a villager thought of, as text. Ground marks the cells inside its walls and under them.
-        internal static string Draw(string name,Piece[] pieces,IEnumerable<Cell> ground,Cell exit,IReadOnlyDictionary<string,string[]> style=null,Cell[] yard=null,string[] rooms=null,Cell[] pits=null,string way=null)
+        internal static string Draw(string name,Piece[] pieces,IEnumerable<Cell> ground,Cell exit,IReadOnlyDictionary<string,string[]> style=null,Cell[] yard=null,string[] rooms=null,Cell[] pits=null,string way=null,Cell[] tilth=null)
         {
             var floors=pieces.Where(p=>p.Floor).ToArray();
             var all=pieces.Except(floors).SelectMany(p=>p.Takes().Select(c=>(At:c,What:p))).ToArray();
@@ -83,13 +83,15 @@ namespace VillageSample
             return JsonSerializer.Serialize(new {name,signs=signs.ToDictionary(s=>s.Value.ToString(),s=>s.Key),levels=levels.Select(Rows),ground=Rows(map),exit=new[] {exit.X-x0,exit.Y,exit.Z-z0},
                 style=(style ?? new Dictionary<string,string[]>()).Where(s=>pieces.Any(p=>p.Kind==s.Key || p.Role==s.Key)).ToDictionary(s=>s.Key,s=>s.Value),
                 yard=(yard ?? Array.Empty<Cell>()).SelectMany(c=>new[] {c.X-x0,c.Z-z0}),rooms=rooms ?? Array.Empty<string>(),from=new[] {x0,z0},
-                pits=pits?.Length>0 ? pits.SelectMany(c=>new[] {c.X-x0,c.Z-z0}) : null,way},new JsonSerializerOptions {DefaultIgnoreCondition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull});
+                pits=pits?.Length>0 ? pits.SelectMany(c=>new[] {c.X-x0,c.Z-z0}) : null,way,tilth=tilth?.Length>0 ? tilth.SelectMany(c=>new[] {c.X-x0,c.Z-z0}) : null},new JsonSerializerOptions {DefaultIgnoreCondition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull});
         }
 
         // #311. The ground beside the house that nobody else builds on, so that it can grow. It may lie outside of the drawing.
         internal Cell[] Yard {get;private init;}=Array.Empty<Cell>();
         // #326. Where somebody digs one block deep for a kiln. It counts as work on the ground.
         internal Cell[] Pits {get;private init;}=Array.Empty<Cell>();
+        // #486. The beds of a garden, in the ground. The builder leaves them alone.
+        internal Cell[] Tilth {get;private init;}=Array.Empty<Cell>();
         internal Plan Bare => new() {Name=Name, Style=Style, Wide=Wide, Deep=Deep, High=High, Corner=Corner, Pits=Pits, Pieces=Pieces, floor=floor, exit=exit};
         // The rooms that it is made of, for whoever goes on with it, and where the drawing begins between them.
         internal string[] Rooms {get;private init;}=Array.Empty<string>();
@@ -132,7 +134,7 @@ namespace VillageSample
             }
             int[] Numbers(string key) => file.TryGetProperty(key,out var list) ? list.EnumerateArray().Select(n=>n.GetInt32()).ToArray() : Array.Empty<int>();
             var plan=new Plan {Name=name,Pieces=pieces.ToArray(),Wide=wide,Deep=deep,High=levels.Length,Yard=Numbers("yard").Chunk(2).Select(c=>new Cell(c[0],0,c[1])).ToArray(),
-                Pits=Numbers("pits").Chunk(2).Select(c=>new Cell(c[0],-1,c[1])).ToArray(),
+                Pits=Numbers("pits").Chunk(2).Select(c=>new Cell(c[0],-1,c[1])).ToArray(),Tilth=Numbers("tilth").Chunk(2).Select(c=>new Cell(c[0],-1,c[1])).ToArray(),
                 Rooms=file.TryGetProperty("rooms",out var rooms) ? rooms.EnumerateArray().Select(r=>r.GetString()).ToArray() : Array.Empty<string>(),Begins=Numbers("from") is { Length: 2 } from ? (from[0],from[1]) : default,
                 Style=file.TryGetProperty("style",out var style) ? style.EnumerateObject().ToDictionary(s=>s.Name,s=>s.Value.EnumerateArray().Select(v=>v.GetString()).ToArray()) : new()};
             if (rows!=null)
@@ -153,13 +155,13 @@ namespace VillageSample
         // earth to put there, and above zero one to take away, with the numbers of Footholds.
         internal Plan Levelled(int[] ground) => ground==null || ground.Length==0 ? this : new()
         {
-            Name=Name, Style=Style, Wide=Wide, Deep=Deep, High=High, Corner=Corner, floor=Floor, exit=exit, Yard=Yard, Pits=Pits, Rooms=Rooms, Begins=Begins,
+            Name=Name, Style=Style, Wide=Wide, Deep=Deep, High=High, Corner=Corner, floor=Floor, exit=exit, Yard=Yard, Pits=Pits, Tilth=Tilth, Rooms=Rooms, Begins=Begins,
             Pieces=Pieces.Concat(ground.Select(n=>new Piece(Footholds.Place(this,-Math.Abs(n)),n>0 ? "dig" : "earth"))).ToArray()
         };
 
         internal Plan With(IEnumerable<Piece> more,string name=null) => new()
         {
-            Name=name ?? Name, Style=Style, Wide=Wide, Deep=Deep, High=High, Corner=Corner, floor=Floor, exit=exit, Yard=Yard, Pits=Pits, Rooms=Rooms, Begins=Begins, Pieces=Pieces.Concat(more).ToArray()
+            Name=name ?? Name, Style=Style, Wide=Wide, Deep=Deep, High=High, Corner=Corner, floor=Floor, exit=exit, Yard=Yard, Pits=Pits, Tilth=Tilth, Rooms=Rooms, Begins=Begins, Pieces=Pieces.Concat(more).ToArray()
         };
 
         // #454. Everything of it goes, and where boards or stones lie in the ground there is earth again.
@@ -173,7 +175,7 @@ namespace VillageSample
         // A quarter turn clockwise, seen from above.
         internal Plan Turned() => new()
         {
-            Name=Name, Wide=Deep, Deep=Wide, High=High, Style=Style, Yard=Yard.Select(Turn).ToArray(), Pits=Pits.Select(Turn).ToArray(), Rooms=Rooms, Begins=Begins,
+            Name=Name, Wide=Deep, Deep=Wide, High=High, Style=Style, Yard=Yard.Select(Turn).ToArray(), Pits=Pits.Select(Turn).ToArray(), Tilth=Tilth.Select(Turn).ToArray(), Rooms=Rooms, Begins=Begins,
             Pieces=Pieces.Select(p=>p with {At=Turn(p.At),Side=Turn(p.Side)}).ToArray(),
             floor=floor?.Select(Turn).ToArray(), exit=exit is { } e ? (Turn(e.At),Turn(e.Side)) : null
         };
@@ -182,7 +184,7 @@ namespace VillageSample
         // The same building with its corner here.
         // #343. On its ground, or on the one block around it.
         internal bool Beside(int x,int z) => x>=Corner.X-1 && x<=Corner.X+Wide && z>=Corner.Z-1 && z<=Corner.Z+Deep;
-        internal Plan Moved(Cell to) => new() {Name=Name, Style=Style, Wide=Wide, Deep=Deep, High=High, Corner=to, Yard=Yard.Select(c=>Move(c,to)).ToArray(), Pits=Pits.Select(c=>Move(c,to)).ToArray(), Rooms=Rooms, Begins=Begins,
+        internal Plan Moved(Cell to) => new() {Name=Name, Style=Style, Wide=Wide, Deep=Deep, High=High, Corner=to, Yard=Yard.Select(c=>Move(c,to)).ToArray(), Pits=Pits.Select(c=>Move(c,to)).ToArray(), Tilth=Tilth.Select(c=>Move(c,to)).ToArray(), Rooms=Rooms, Begins=Begins,
             Pieces=Pieces.Select(p=>p with {At=Move(p.At,to)}).ToArray(), floor=floor?.Select(c=>Move(c,to)).ToArray(), exit=exit is { } e ? (Move(e.At,to),e.Side) : null};
         static Cell Move(Cell c,Cell by) => new(c.X+by.X,c.Y+by.Y,c.Z+by.Z);
         internal Plan Turned(int quarters) => quarters==0 ? this : Turned().Turned(quarters-1);

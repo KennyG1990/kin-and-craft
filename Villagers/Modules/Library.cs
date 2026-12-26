@@ -193,7 +193,7 @@ namespace VillageSample.Library
 
             var found=m.Parts.Concat(m.Below).GroupBy(p=>p.Role).ToDictionary(g=>g.Key,g=>g.Count());
             foreach (var (what,count) in m.Holds) Fair(found.GetValueOrDefault(what)==count,$"says it holds {count} {what}, and has {found.GetValueOrDefault(what)}");
-            foreach (string what in new[] {"bed","chest","anvil","forge","firepit","oven","bloomery","mold","quern","pit"})
+            foreach (string what in new[] {"bed","chest","anvil","forge","firepit","oven","bloomery","mold","quern","pit","tilth"})
                 Fair(m.Holds.ContainsKey(what)==found.ContainsKey(what),$"does not say how many {what} it holds");
             if (m.Bare)
             {

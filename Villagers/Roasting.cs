@@ -59,7 +59,7 @@ namespace VillageSample
                 if (store.Count(s=>s.Empty)<room && Pantry(v,owner) is { } roomy && roomy!=at && chests.Any(c=>c.At==roomy) && ChestAt(roomy,owner).Count(s=>s.Empty)>=Tight)
                 {
                     var with=store.Where(s=>!s.Empty && Stew.Beside(Resident.Plain(s)) && Resident.Wholesome(s.Itemstack.Collectible)).Select(Resident.Plain).OrderByDescending(m=>Of(store,m)).FirstOrDefault();
-                    who.StartErrand(duty,owner,new(at,roomy,chests.First(c=>c.At==at).Whose,new[] {new Parcel("game:"+raw,Of(store,raw),"raw meat"),new Parcel("game:"+with,with==null ? 0 : Math.Min(Stew.Most,Of(store,with)),"mushroom")}.Where(g=>g.Count>0).ToArray()));
+                    who.StartErrand(duty,owner,new(at,roomy,chests.First(c=>c.At==at).Whose,new[] {new Parcel("game:"+raw,Of(store,raw),"raw meat"),new Parcel("game:"+with,with==null ? 0 : Math.Min(Stew.Most,Of(store,with)),with==null ? "" : who.NameOf(with).ToLowerInvariant())}.Where(g=>g.Count>0).ToArray()));
                     return true;
                 }
             }

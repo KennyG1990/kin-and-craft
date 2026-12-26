@@ -32,6 +32,7 @@
     "soil": {"fill": "low", "blocks": ["farmland-dry-medium"]},
     "water": {"fill": "water", "blocks": ["water-still-7"]},
     "pit": {"fill": "open"},
+    "tilth": {"fill": "open"},
     "crop": {"fill": "open", "use": "crop", "blocks": ["crop-spelt-9"]},
     "herb": {"fill": "open", "use": "crop", "blocks": ["herb-lavender"]},
     "flower": {"fill": "open", "blocks": ["flower-cornflower-free"]},

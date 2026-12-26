@@ -139,7 +139,7 @@ namespace VillageSample
         {
             string pot=Plain(store.First(s=>!s.Empty && Stew.Pot(Plain(s))));
             StartAside(Society.Actions.MakeJob(duty,NewTicket()),owner,new() {["goods"]=Block(chest),["tools"]=fire,["store"]=Block(chest)},
-                new[] {new Parcel("game:"+pot,1,"cooking pot"),new Parcel("game:"+raw,2*servings,Thing(NameOf(raw))),new Parcel("game:"+beside,beside==null ? 0 : servings,"mushroom"),new Parcel("game:firewood",wood,"firewood"),
+                new[] {new Parcel("game:"+pot,1,"cooking pot"),new Parcel("game:"+raw,2*servings,Thing(NameOf(raw))),new Parcel("game:"+beside,beside==null ? 0 : servings,beside==null ? "" : Thing(NameOf(beside))),new Parcel("game:firewood",wood,"firewood"),
                     new Parcel(SmithCode(light),1,Lit(light) ? "torch" : "firestarter")}.Where(g=>g.Count>0).ToArray(),null,Stew.Recipe);
             return true;
         }

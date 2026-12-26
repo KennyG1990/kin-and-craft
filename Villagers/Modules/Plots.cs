@@ -37,8 +37,8 @@ namespace VillageSample
         // buildings. The best places come first, and never two that are nearly the same. Where there are paths, a house stands
         // beside one of them. Soft says how many blocks from the top somebody can dig out there. Without it the ground has to
         // be level already. Reached says where the others can walk to: where nobody gets to the door is the last choice. Yards
-        // is the ground that other houses need to grow.
-        internal static List<Plot> Find(Plan plan,(int X,int Z) middle,int reach,System.Func<int,int,int?> level,IEnumerable<(int X,int Z)> taken,int most=12,IReadOnlyCollection<(int X,int Z)> paths=null,System.Func<int,int,Digging> soft=null,System.Func<Cell,bool> reached=null,IEnumerable<(int X,int Z)> yards=null)
+        // is the ground that other houses need to grow. Tills says whether somebody can dig a bed there, when they stand at this height.
+        internal static List<Plot> Find(Plan plan,(int X,int Z) middle,int reach,System.Func<int,int,int?> level,IEnumerable<(int X,int Z)> taken,int most=12,IReadOnlyCollection<(int X,int Z)> paths=null,System.Func<int,int,Digging> soft=null,System.Func<Cell,bool> reached=null,IEnumerable<(int X,int Z)> yards=null,System.Func<int,int,int,bool> tills=null)
         {
             var away=new Dictionary<(int,int),double>(); // How far it is to the nearest path.
             double Way(int x,int z) => away.TryGetValue((x,z),out double far) ? far : away[(x,z)]=Math.Sqrt(paths.Min(p=>(double)(p.X-x)*(p.X-x)+(double)(p.Z-z)*(p.Z-z)));
@@ -68,6 +68,7 @@ namespace VillageSample
                 var house=plan.Turned(turn);
                 var (firm,rim,front)=Shape(house);
                 var pits=house.Pits.Select(c=>(c.X,c.Z)).ToHashSet(); // #326. One block lower.
+                var tilth=tills==null ? Array.Empty<Cell>() : house.Tilth; // #486. Nothing grows in what they fill up with.
                 var all=house.Space.Select(c=>(c.X,c.Z)).Distinct().ToArray();
                 var (mx,mz)=(house.Wide/2,house.Deep/2);
                 var yard=house.Yard.Select(c=>(c.X,c.Z)).ToArray();
@@ -92,6 +93,7 @@ namespace VillageSample
                             if (h==none || soft==null) good=false;
                             else good=h>low ? Dig(a,b,h-low) : Fill(low-h);
                         }
+                        if (good && tilth.Any(c=>At(x+c.X,z+c.Z)<y || !tills(x+c.X,z+c.Z,y))) continue;
                         for (int n=0;good && n<rim.Length;n++)
                         {
                             int a=x+rim[n].X, b=z+rim[n].Z, h=At(a,b);

@@ -1,0 +1,36 @@
+{
+  "name": "vegetable-garden",
+  "category": "farm",
+  "title": "Vegetable garden",
+  "good": "A camp that wants more than what the land has. Two rows of beds behind a fence, and a path between them, so that nobody steps on what grows. No hare gets in.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "yard",
+  "holds": {"tilth": 14},
+  "signs": {"t": "tilth", "+": "gate east"},
+  "ports": {"1": "path east"},
+  "floor": [
+    "...........",
+    ".ttttttt...",
+    "...........",
+    ".ttttttt...",
+    "..........."
+  ],
+  "levels": [
+    ["fffffffff..",
+     "f.......f..",
+     "f.......+.1",
+     "f.......f..",
+     "fffffffff.."],
+    ["...........",
+     "...........",
+     "...........",
+     "...........",
+     "..........."],
+    ["...........",
+     "...........",
+     "...........",
+     "...........",
+     "..........."]
+  ]
+}
