@@ -7,7 +7,7 @@ status: Review
 
 # Running the village
 
-Proposed v1 · [#246](https://github.com/KennyG1990/vs-live/issues/246) · Full · Codex builds, Ken approves and verifies.
+Proposed v1 · [#246](https://github.com/KennyG1990/vs-live/issues/246) · Full · Codex builds, the project owner approves and verifies.
 A village owner opens **Village** in the game. The panel lists every current [member](village-membership.md) once, including absent members. Exclude independent people from the roster, work queue and population count. Visiting NPCs remain free to run their own lives.
 A non-owner has no management route. Show the active village and population. Never count a queued invitation as an arrival.
 
