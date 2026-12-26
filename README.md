@@ -7,8 +7,8 @@ order. Neither owes you a shift just because you found them.
 [Project board](https://github.com/users/KennyG1990/projects/66) · [Milestones](https://github.com/KennyG1990/vs-villagers/issues/1) · [Editor](https://github.com/KennyG1990/vs-live) · [Society Sim](https://github.com/KennyG1990/society-sim) · [Glossary](GLOSSARY.md)
 
 **Private development build.** Tested on Windows with Vintage Story 1.22.7, in single-player worlds and
-[on a dedicated server](docs/howto/server.md). It runs in every world, but there is no release yet: keep a copy
-of your save. Keep the internal ID `villagersample` intact when testing a previous fixture.
+[on a dedicated server](docs/howto/server.md). It runs in every world, and there are
+[release candidates](https://github.com/KennyG1990/vs-villagers/releases) for a server: keep a copy of your save. Keep the internal ID `villagersample` intact when testing a previous fixture.
 
 ## What you can try
 

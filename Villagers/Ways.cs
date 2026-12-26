@@ -308,6 +308,9 @@ namespace VillageSample
             return null;
         }
 
+        // #439. Where somebody stands who is meant to be here. A path is a little lower than the ground beside it, so they stand in the cell below.
+        internal Cell Stand(Cell c) => float.IsNaN(Feet(c)) && new Cell(c.X,c.Y-1,c.Z) is var low && Feet(low)>c.Y-.25f ? low : c;
+
         // Two empty cells above a whole block, or one with snow. Someone can work there on what stands beside it.
         internal bool Clear(Cell c) => In(c.X,c.Y,c.Z).Free && In(c.X,c.Y+1,c.Z).Open && In(c.X,c.Y-1,c.Z).Top==1;
 

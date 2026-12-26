@@ -84,7 +84,7 @@ namespace VillageSample
         }
 
         static bool Holds(ItemSlot s) => s.Itemstack?.Attributes.HasAttribute("animalSerialized")==true;
-        internal bool HasBeast => Carrier()?.Inventory.Any(Holds)==true;
+        internal bool HasBeast => GetBehavior<Vintagestory.GameContent.EntityBehaviorVillagerInv>()?.Inventory.Any(Holds)==true;
 
         // It does not wait for them.
         void Follow(Execution a,SideJob b,IPlayer owner)

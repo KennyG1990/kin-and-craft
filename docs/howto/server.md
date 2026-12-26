@@ -2,18 +2,30 @@
 
 Several players can use one village. This guide is for whoever runs the server or opens their world to others.
 
-> There is no release yet. Try it on a copy of your world first. See [what is proven and what is not](https://github.com/KennyG1990/vs-villagers/issues/253).
+> There are only [release candidates](https://github.com/KennyG1990/vs-villagers/releases) so far. Try one on a copy of your world first. See [what is proven and what is not](https://github.com/KennyG1990/vs-villagers/issues/253).
 
 ## Put it on
 
+There is one file for the server and for the players. The game starts the right part of it by itself.
+
+| Where you play | Where the file goes | What it does there |
+| --- | --- | --- |
+| Alone, in your own game | `Mods` folder of your game | Everything: the villagers, the simulation and the windows |
+| On a server | `Mods` folder of the server | The villagers, their villages and the simulation |
+| Each player who joins the server | `Mods` folder of their game | Shows the villagers, the village window and the talks |
+
+The server and all players need the same version.
+
 1. **Keep a copy of your save.** The mod changes blocks and chests in your world.
-2. Make the file, with the [simulation at the pinned revision](../../README.md#development-setup) already built:
+2. Get the newest `villagersample_….zip` from the [releases](https://github.com/KennyG1990/vs-villagers/releases). To make it yourself from the source,
+   with the [simulation at the pinned revision](../../README.md#development-setup) already built:
 
    ```powershell
    python scripts/package.py <folder with SocietySim.Cli.dll>
    ```
 
-3. Put `run/package/villagersample_0.2.0.zip` into the `Mods` folder of the server, and into the `Mods` folder of every player.
+   Then it lies in `run/package`.
+3. Put it into the `Mods` folder of the server, and into the `Mods` folder of every player.
    It needs nothing else: the simulation is inside, and it runs with the same .NET as the game.
 4. Start the server. Everything begins by itself, and there is nothing to type. It writes `ModConfig/villagers.json` into its data folder:
 

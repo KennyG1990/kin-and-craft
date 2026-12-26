@@ -428,7 +428,7 @@ namespace VillageSample
                         if ((blocked || free.Length>0) && house.Order!=null && claimed.Length==0) Rethink(b,house,plan,missing,service);
                         if (b.Since is >=4 and <4.5f) World.Logger.VerboseDebug("Village: {0} waits. {1}. {2} parts can come now, {3} of them are free.",GetName(),NoRoom(house,plan,usable),usable.Length,free.Length);
                         Write("activity",crew.Length>0 && free.Length>0 ? Others : "Waiting for room to build");
-                        AskForRoom(usable.Where(p=>!free.Contains(p)).Take(1).SelectMany(p=>p.Takes()).Select(At));
+                        AskForRoom(usable.Where(p=>!free.Contains(p)).Take(1).SelectMany(p=>p.Takes()).Select(At),b.Since>12);
                         VerifyCook(b.Since<(claimed.Length>0 ? 90 : 30),blocked ? $"{new ItemStack(World.BlockAccessor.GetBlock(At(up[0].At))).GetName()} at {Membership.DisplayLocation(World,At(up[0].At))} is where I have to stand to get on with the {plan.Name}" :
                             NoRoom(house,plan,usable));
                         return false;
@@ -653,32 +653,7 @@ namespace VillageSample
         internal static Ways SiteWays(Plan plan,System.Func<Cell,Fill> fill,IEnumerable<Piece> more,Cell from,float height=float.NaN,
             System.Func<Ground,Cell,float,BlockFacing,(Cell At,Cell Exit)?> gate=null)
         {
-            const int margin=6;
-            var ground=new Ground(fill);
-            var doors=more.Where(p=>p.Opens).ToDictionary(p=>p.At,p=>p.Side is "north" or "south");
-            var (low,high)=(plan.Corner,new Cell(plan.Corner.X+plan.Wide,plan.Corner.Y+plan.High,plan.Corner.Z+plan.Deep));
-            bool Inside(Cell c) => c.X>=low.X-margin && c.X<high.X+margin && c.Z>=low.Z-margin && c.Z<high.Z+margin && Math.Abs(c.Y-low.Y)<=plan.High+margin;
-            var links=new List<Ways.Link>(4); // The same one for every cell.
-            IEnumerable<Ways.Link> Links(Cell c)
-            {
-                links.Clear();
-                float level=ground.Feet(c);
-                if (float.IsNaN(level)) level=c==from && !float.IsNaN(height) ? height : c.Y;
-                foreach (var dir in BlockFacing.HORIZONTALS)
-                {
-                    var side=new Cell(c.X+dir.Normali.X,c.Y,c.Z+dir.Normali.Z);
-                    if (!Inside(side)) continue;
-                    if (ground.Step(c,level,dir.Normali.X,dir.Normali.Z) is { } next) links.Add(new(next));
-                    else if (doors.TryGetValue(side,out bool along))
-                    {
-                        var far=new Cell(2*side.X-c.X,c.Y,2*side.Z-c.Z);
-                        if (along==(side.X==c.X) && !float.IsNaN(ground.Feet(far))) links.Add(new(far,2,side));
-                    }
-                    else if (gate?.Invoke(ground,c,level,dir) is { } door) links.Add(new(door.Exit,2,door.At));
-                }
-                return links;
-            }
-            return new(from,Links,4000);
+            return Construction.Around(plan,fill,more,from,height,gate==null ? null : (ground,c,level,n)=>gate(ground,c,level,BlockFacing.HORIZONTALS[n]));
         }
     }
 }

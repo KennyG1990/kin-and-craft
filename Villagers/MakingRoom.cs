@@ -13,13 +13,14 @@ namespace VillageSample
     {
         long askedForRoom=-60000;
 
-        void AskForRoom(IEnumerable<BlockPos> cells)
+        // Firm: they have asked for a while. An animal that got walled in finds no way out by itself.
+        void AskForRoom(IEnumerable<BlockPos> cells,bool firm=false)
         {
             if (World.ElapsedMilliseconds-askedForRoom is >=0 and <2000) return;
             askedForRoom=World.ElapsedMilliseconds;
             var places=cells.ToArray();
             foreach (var who in places.SelectMany(c=>World.GetIntersectingEntities(c,new[] {new Cuboidf(0,0,0,1,2,1)},e=>e is Resident && e!=this)).Distinct().Cast<Resident>()) who.StepAside(places);
-            foreach (var beast in places.SelectMany(c=>World.GetIntersectingEntities(c,new[] {new Cuboidf(0,0,0,1,2,1)},e=>e is EntityAgent { Alive: true } and not (EntityPlayer or Resident))).Distinct()) Shoo(beast,places);
+            foreach (var beast in places.SelectMany(c=>World.GetIntersectingEntities(c,new[] {new Cuboidf(0,0,0,1,2,1)},e=>e is EntityAgent { Alive: true } and not (EntityPlayer or Resident))).Distinct()) if (!firm || !LeadOut(beast)) Shoo(beast,places);
         }
 
         // #358. An animal does not know that something is built there. It runs from them, and is pushed to the next free place in case
@@ -37,6 +38,20 @@ namespace VillageSample
             beast.Pos.Motion.Add(x/far*Push,Push/2,z/far*Push);
         }
         const double Push=.15;
+
+        // #479. To the nearest open ground outside the building.
+        bool LeadOut(Entity beast)
+        {
+            if (beast is EntityTradingHumanoid || Danger.Of(beast) && !Danger.Shy(beast) || OurVillage is not { } village) return false;
+            var at=beast.Pos.AsBlockPos; var map=World.BlockAccessor;
+            var to=(from x in Enumerable.Range(-Yard,2*Yard+1) from z in Enumerable.Range(-Yard,2*Yard+1) orderby x*x+z*z
+                let p=new BlockPos(at.X+x,map.GetRainMapHeightAt(at.X+x,at.Z+z)+1,at.Z+z,at.dimension) where p.Y>=at.Y-6 && p.Y<=at.Y+2 && !village.AtBuilding(p) && Footing(p) select p).FirstOrDefault();
+            if (to==null) return false;
+            World.Logger.Notification("Village: {0} leads a {1} out of the building, to {2}.",GetName(),beast.GetName(),Membership.DisplayLocation(World,to));
+            beast.TeleportTo(to);
+            return true;
+        }
+        const int Yard=12;
 
         // Two blocks further, to the nearest place, and under the roof when they are under one.
         void StepAside(BlockPos[] places)

@@ -90,7 +90,8 @@ namespace VillageSample
                     {
                         // Saplings, torches and signs do not count as ground for the rain, and are in the way.
                         for (int up=1;up<3;up++) if (map.GetBlock(here.Set(x,y+up,z)) is {Id: >0,Replaceable: <6000} high && !Resident.Leaf.IsGate(high)) return null;
-                        if (free<2 || !block.SideSolid[BlockFacing.UP.Index] || Math.Abs(y+1-middle.Y)>Deep) return null;
+                        if (free<2 || !path && !block.SideSolid[BlockFacing.UP.Index] || // #458. A stone path is a little lower than a block, and has no firm top for the game.
+                            Math.Abs(y+1-middle.Y)>Deep) return null;
                         if (path) paved.Add((x,z));
                         return y+1;
                     }
@@ -102,7 +103,7 @@ namespace VillageSample
             internal bool Stands(Cell c)
             {
                 bool Free(int y) => map.GetBlock(here.Set(c.X,y,c.Z)) is var b && (b.Id==0 || b.Replaceable>=6000 || Resident.Leaf.IsGate(b));
-                return Free(c.Y) && Free(c.Y+1) && map.GetBlock(here.Set(c.X,c.Y-1,c.Z)) is {Id: >0} under && (under.SideSolid[BlockFacing.UP.Index] || under.Code.Path.Contains("stairs") || under.Code.Path.Contains("slab"));
+                return Free(c.Y) && Free(c.Y+1) && map.GetBlock(here.Set(c.X,c.Y-1,c.Z)) is {Id: >0} under && (under.SideSolid[BlockFacing.UP.Index] || IsPath(under) || under.Code.Path.Contains("stairs") || under.Code.Path.Contains("slab"));
             }
             internal bool Paved(int x,int z) => paved.Contains((x,z));
         }
@@ -115,6 +116,7 @@ namespace VillageSample
             Paths[(at.X,at.Z)]=++times;
             var map=api.World.BlockAccessor;
             if (times>1 && map.GetBlock(at) is {Id: >0} plant && plant.Code.Domain=="game" && plant.Code.Path.StartsWith("tallgrass-",StringComparison.Ordinal) && Mine(at,owner)) map.SetBlock(0,at);
+            if (IsPath(map.GetBlock(at))) return; // The feet are in the cell of a path that is a little lower.
             var under=at.DownCopy(); var block=map.GetBlock(under);
             // Only grass and bare soil. What the player laid stays.
             if (block.Code?.Domain=="game" && block.FirstCodePart()=="soil" && Mine(under,owner))

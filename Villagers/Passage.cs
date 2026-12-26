@@ -19,7 +19,7 @@ namespace VillageSample
             internal float Pause; // Before they look again for a way that wasn't there.
             internal Passage Gate;
             internal bool Surveyed, Lost; // Lost: there is no way at the moment.
-            internal int Crossings, Counted, Before;
+            internal int Crossings, Counted, Before, Again; // Again: how often the ground at a door had changed on the way.
             internal int Missed; // How often they did not get there, when they only walk about.
             internal int Length; // Of the whole way, in steps. A long way takes longer.
             internal Cell[] Along; // The places where they come along, for somebody who runs from something.
@@ -236,6 +236,14 @@ namespace VillageSample
             }
             var g = a.Gate;
             if (g == null) return false;
+            // #490. Somebody has laid a path there since they looked, so they look again.
+            if (!g.Reserved && !g.Crossing && a.Again < 3 && (float.IsNaN(Level(g.Exit)) || !(g.Entry.X == g.At.X && g.Entry.Z == g.At.Z) && float.IsNaN(Level(g.Entry))))
+            {
+                a.Again++;
+                a.Gate = null;
+                a.Surveyed = false;
+                return false;
+            }
             // #71. Reserve the approach as well as the opening. A closed door
             // stops two native paths at the same spot. Only the server tick
             // owns these transient routes, and only within this shared day.

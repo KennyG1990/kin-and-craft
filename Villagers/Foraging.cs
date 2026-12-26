@@ -138,7 +138,7 @@ namespace VillageSample
         bool LayUp(Register v,Resident who,string duty,IPlayer owner)
         {
             if (!Alone || who.FreePockets(duty)==0) return false;
-            var chests=Piles.Select(h=>(At:h,Chest:ChestAt(h,owner),Room:2)).Concat(Timbers(v,owner).Select(t=>(t.At,t.Chest,Room:4))).Where(c=>c.Chest!=null).ToArray();
+            var chests=Piles.Select(h=>(At:h,Chest:ChestAt(h,owner),Room:2)).Concat(Timbers(v,owner).Select(t=>(t.At,t.Chest,Room:4))).Where(c=>c.Chest!=null).GroupBy(c=>c.At).Select(g=>g.MaxBy(c=>c.Room)).ToArray();
             if (chests.Length==0) return false;
             var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray();
             var land=Look(v); int plenty=Plenty;
@@ -152,7 +152,7 @@ namespace VillageSample
                 Noted(goods,patch.At);
                 return who.Gather(duty,owner,to.At,patch.At,goods,Math.Min(lack,find.Trip));
             }
-            return Dig(v,who,duty,owner,people);
+            return Dig(v,who,duty,owner,people) || Pave(v,who,duty,owner,people);
         }
     }
 

@@ -462,6 +462,7 @@ namespace VillageTestHost
                         }
                     }, 20);
                     return;
+                case "steps": // #439. How many cells the paths of each village have, and how often somebody stepped on those that they use most.
                 case "homes": // #453. In each village the house of every bed, and the couples.
                 case "wed": // id id [hours], a woman and a man. They are a couple from now on, and in so many hours they have a child.
                 {
@@ -470,6 +471,13 @@ namespace VillageTestHost
                         .Where(v => v.GetType().GetMethod("Read", All, Type.EmptyTypes).Invoke(v, null) != null).ToArray();
                     object Now(object v) => v.GetType().GetMethod("Read", All, Type.EmptyTypes).Invoke(v, null);
                     string Text(object site) => string.Join(",", new[] { "X", "Y", "Z" }.Select(n => site.GetType().GetProperty(n, All).GetValue(site)));
+                    if (words[0] == "steps")
+                    {
+                        object Paths(object v) => v.GetType().GetProperty("Paths", All)?.GetValue(v) ?? v.GetType().GetField("Paths", All)?.GetValue(v);
+                        tell(places.Select(Paths).OfType<System.Collections.IDictionary>().Where(d => d.Count > 0).Select(d => (Of: d, Often: d.Values.Cast<int>().OrderByDescending(n => n).ToArray()))
+                            .Select(n => new { Cells = n.Often.Length, Most = n.Often.Take(12).ToArray(), Worn = n.Often.Count(s => s >= 40), At = words.Length > 1 ? n.Of.Keys.Cast<(int X, int Z)>().Select(c => c.X + "," + c.Z).ToArray() : null }).ToArray());
+                        break;
+                    }
                     if (words[0] == "homes")
                     {
                         tell(places.Select(v => new

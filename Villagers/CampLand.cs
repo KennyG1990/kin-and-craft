@@ -54,6 +54,13 @@ namespace VillageSample
             catch (InvalidOperationException) { return false; } // Its plan is not here any more.
         });
 
+        // #479. In a house or right beside it, whether it stands, is being built or gets another room.
+        internal bool AtBuilding(BlockPos at) => (Read()?.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Room && b.At.Dimension==at.dimension).Any(b=>
+        {
+            try { return Drawn(b).Beside(at.X,at.Z); }
+            catch (InvalidOperationException) { return false; }
+        });
+
         // The camp around the fire, and each house with one block around it, from the moment somebody plans it.
         Cuboidi[] Guarded(Register v)
         {

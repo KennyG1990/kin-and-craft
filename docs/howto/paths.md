@@ -7,7 +7,7 @@ The same guide is in the handbook of the game: *Villages: Paths between the hous
 
 ## How they come to be
 
-Nobody lays them. The village counts how often villagers step on each block of a planned path:
+At first nobody lays them. The village counts how often villagers step on each block of a planned path:
 
 | Steps | What is left of the grass |
 | --- | --- |
@@ -20,6 +20,14 @@ Tall grass on a path goes away with the second step. Everywhere else the ground 
 
 Trampled earth makes nobody faster. Stone and wood do. When you lay a path of these, the village makes it part of its own
 paths, and leaves your blocks as they are.
+
+## Stones on the ones they use most
+
+In a camp, somebody who has nothing else to do lays stones where people walk most: on bare earth that they have stepped on forty times, and from there on along the path. It
+begins at a door and goes on from there, so it becomes one piece. For each block they take four stones of one kind and one block of soil
+out of the chests, as in the recipe of the game, and bring the trampled earth back. Sixteen stones always stay for something else.
+
+In a village of your own, laying stones is up to you.
 
 ## Where they go
 

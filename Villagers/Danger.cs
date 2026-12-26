@@ -448,7 +448,8 @@ namespace VillageSample
             if (falls && InVillageWorld() && HasBeast)
                 try { LetOut(null,false); } // #365. In a crate that nobody picks up it would be gone.
                 catch (InvalidOperationException e) { World.Logger.Notification("Village: {0} died with an animal in the crate. {1}",GetName(),e.Message); }
-            if (falls && InVillageWorld()) OurVillage?.BringBack(Carrier().Inventory);
+            // #494. The game goes through what belongs to them while they are hurt. Whoever never carried anything must not get a pack just then.
+            if (falls && InVillageWorld() && GetBehavior<Vintagestory.GameContent.EntityBehaviorVillagerInv>() is { } pack) OurVillage?.BringBack(pack.Inventory);
             base.Die(reason,source);
             if (falls && InVillageWorld()) OurVillage?.Mourn(this,source?.GetCauseEntity() ?? source?.SourceEntity);
         }

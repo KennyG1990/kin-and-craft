@@ -43,7 +43,9 @@ namespace VillageSample
         {
             get
             {
-                if (Read() is not { } v || Villages.Of(api)?.CampOf(v.Id)?.Heap is not { } heap) return Array.Empty<Site>();
+                if (Read() is not { } v || Villages.Of(api)?.CampOf(v.Id) is not { } camp) return Array.Empty<Site>();
+                // #473. A camp from before there was a chest for what they find has the one with the logs for that.
+                if ((camp.Heap ?? (v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>w.Duty=="arborist").Select(w=>w.Places.GetValueOrDefault("store")).FirstOrDefault(p=>p!=null && p!=camp.Trunk)) is not { } heap) return Array.Empty<Site>();
                 return (v.Buildings ?? Array.Empty<Building>()).Where(b=>b.Plan==Barn && b.Done && !b.Quit).SelectMany(b=>Standing(b).Pieces.Where(p=>p.Role=="chest").Select(p=>new Site(p.At.X,p.At.Y,p.At.Z,b.At.Dimension))).Prepend(heap).ToArray();
             }
         }
@@ -51,7 +53,7 @@ namespace VillageSample
         internal bool Shares(Site chest) => Trunk==chest || Piles.Contains(chest);
         // Also those of a store that is not finished. Nobody makes a workplace of them.
         internal Site[] Shelves => Read() is not { } v ? Array.Empty<Site>() : (v.Buildings ?? Array.Empty<Building>()).Where(b=>b.Plan==Barn && !b.Done && !b.Quit)
-            .SelectMany(b=>Standing(b).Pieces.Where(p=>p.Role=="chest").Select(p=>new Site(p.At.X,p.At.Y,p.At.Z,b.At.Dimension))).Concat(Piles).ToArray();
+            .SelectMany(b=>Standing(b).Pieces.Where(p=>p.Role=="chest").Select(p=>new Site(p.At.X,p.At.Y,p.At.Z,b.At.Dimension))).Concat(Piles.Where(p=>v.Workplaces?.Any(w=>w.Places.ContainsValue(p))!=true)).ToArray();
         // With each store they want as much again of everything that the land has.
         int Plenty => Math.Max(1,1+(Piles.Length-1)/4);
         internal Site Pile => Piles is { Length: >0 } all ? Rights(Read()) is { } self && all.FirstOrDefault(p=>ChestAt(p,self)?.Count(s=>s.Empty)>=Tight) is { } room ? room : all[0] : null;
@@ -82,7 +84,7 @@ namespace VillageSample
         bool Clear(Register v,Resident who,string duty,IPlayer owner,Resident[] people)
         {
             if (Trunk is not { } trunk || ChestAt(trunk,owner) is not { } chest || chest.Count(s=>s.Empty)>Tight || Brings(v) || people.Any(r=>r.OpenOrder is { Carries: { } } note && note.Places.ContainsValue(trunk) && note.Places["store"]!=trunk)) return false;
-            if (Pile is not { } pile || pile==trunk || ChestAt(pile,owner) is not { } to || Math.Min(who.FreePockets(duty),to.Count(s=>s.Empty)) is not (> 0 and var room)) return false;
+            if (Pile is not { } pile || pile==trunk || ChestAt(pile,owner) is not { } to || Math.Min(who.FreePockets(duty),to.Count(s=>s.Empty)-(Timbers(v,owner).Any(t=>t.At==pile) ? Tight : 0)) is not (> 0 and var room)) return false; // The logs of the next tree need room, too.
             var kinds=v.Buildings?.FirstOrDefault(b=>!b.Done && !b.Room && !b.Quit) is { } house ? Standing(house).Pieces.Select(p=>p.Role).Distinct().ToArray() : Array.Empty<string>();
             var goods=chest.Where(s=>!s.Empty && s.Itemstack.Collectible.Tool==null && Resident.Plain(s)!=null && Resident.Stocked(s).Holds==null).Select(s=>(Code:Resident.Plain(s),s.StackSize,Name:s.Itemstack.GetName())).Where(s=>!Raw.Any(r=>s.Code.StartsWith(r,StringComparison.Ordinal)) && !kinds.Any(k=>Material.Fits(k,s.Code)))
                 .GroupBy(s=>s.Code).OrderByDescending(g=>g.Count()).ThenBy(g=>g.Key,StringComparer.Ordinal).SelectMany(g=>g).Take(room).GroupBy(s=>s.Code).Select(g=>new Parcel("game:"+g.Key,g.Sum(s=>s.StackSize),g.First().Name.ToLowerInvariant())).ToArray();

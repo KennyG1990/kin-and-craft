@@ -165,14 +165,16 @@ namespace VillageSample.Library
                 if (mind.Think(Wish.Home(j.people,j.s.Land)).FirstOrDefault() is not { } idea) return;
                 var old=idea.Plan; var plan=old.Razed("old house",!j.s.Land);
                 var there=old.Pieces.Where(p=>!p.Floor).SelectMany(p=>p.Takes().Select(c=>(c,Construction.Put(p)))).ToDictionary(p=>p.c,p=>p.Item2);
-                Fill Now(Cell c) => there.TryGetValue(c,out var f) ? f : c.Y<0 ? new(false,1) : new(true,float.NaN);
-                var order=Growth.Raze(plan,old,plan.Pieces.Where(p=>!p.Goes).ToArray(),plan.Front[1],Now,(f,more,from)=>Check.Walk(f,more.Where(p=>p.Opens).Select(p=>(p.At,p.Side)),from,(plan.Corner.X-6,plan.Corner.Z-6,plan.Corner.X+plan.Wide+5,plan.Corner.Z+plan.Deep+5)));
+                var stones=j.taste%2==0 ? plan.Front.Select(c=>c with {Y=c.Y-1}).ToHashSet() : new(); // #439. Stones lie before the door, a little lower than the ground.
+                Fill Now(Cell c) => there.TryGetValue(c,out var f) ? f : stones.Contains(c) ? new(false,.9375f) : c.Y<0 ? new(false,1) : new(true,float.NaN);
+                var order=stones.Count>0 ? Growth.Raze(plan,old,plan.Pieces.Where(p=>!p.Goes).ToArray(),plan.Front[1],Now,(f,more,from)=>Construction.Around(plan,f,more,from)) :
+                    Growth.Raze(plan,old,plan.Pieces.Where(p=>!p.Goes).ToArray(),plan.Front[1],Now,(f,more,from)=>Check.Walk(f,more.Where(p=>p.Opens).Select(p=>(p.At,p.Side)),from,(plan.Corner.X-6,plan.Corner.Z-6,plan.Corner.X+plan.Wide+5,plan.Corner.Z+plan.Deep+5)));
                 // In the village the earth below the boards looks as if it were there already. It still comes last, and no part is left out.
                 bool whole=order!=null && order.Where(n=>n>=0).Order().SequenceEqual(Enumerable.Range(0,plan.Pieces.Length)) &&
                     !order.Where(n=>n>=0).SkipWhile(n=>plan.Pieces[n].Goes).Any(n=>plan.Pieces[n].Goes);
                 seen.Add((whole,plan.Pieces.Length,order?.Count(n=>n<0) ?? 0,old.Pieces.Count(p=>p.Floor),$"{j.people} people, taste {j.taste}, {j.s.Name}: {old.Wide} x {old.Deep}, {plan.Pieces.Length} parts, {order?.Count(n=>n<0)} steps"));
             });
-            say(seen.All(s=>s.Down),$"{seen.Count} houses come down from the top to the ground, with up to {seen.Max(s=>s.Parts)} parts and {seen.Max(s=>s.Steps)} blocks to stand on. {seen.Count(s=>s.Floors>0)} have a floor",seen.Where(s=>!s.Down).Select(s=>s.What));
+            say(seen.All(s=>s.Down),$"{seen.Count} houses come down from the top to the ground, with up to {seen.Max(s=>s.Parts)} parts and {seen.Max(s=>s.Steps)} blocks to stand on. {seen.Count(s=>s.Floors>0)} have a floor, and half of them have a stone path before the door",seen.Where(s=>!s.Down).Select(s=>s.What));
         }
 
         // How long somebody thinks who knows nothing yet about rooms side by side, as after each start of the game. Every villager

@@ -247,6 +247,7 @@ namespace VillageSample
         // Null when it can be built, or else what nobody gets to. How many are left then. Some parts may stand already.
         internal Piece Build(Plan plan,Cell exit,out int left,IEnumerable<Piece> standing=null,IEnumerable<Cell> steps=null)
         {
+            exit=new Ground(In).Stand(exit);
             var number=plan.Pieces.Select((p,n)=>(p,n)).ToDictionary(p=>p.p,p=>p.n);
             var order=(standing ?? Array.Empty<Piece>()).Select(p=>number[p]).ToList();
             var done=order.ToHashSet();
@@ -310,6 +311,39 @@ namespace VillageSample
     // asked again after every piece.
     internal sealed partial class Construction
     {
+        // Everywhere they can go around a building, also when some more pieces stand. Gate: a door that somebody opens on that side, which are north,
+        // east, south and west. This does not know the game, so that the checks walk by the same rules.
+        static readonly (int X,int Z)[] Sides={(0,-1),(1,0),(0,1),(-1,0)};
+        internal static Ways Around(Plan plan,System.Func<Cell,Fill> fill,IEnumerable<Piece> more,Cell from,float height=float.NaN,System.Func<Ground,Cell,float,int,(Cell At,Cell Exit)?> gate=null)
+        {
+            const int margin=6;
+            var ground=new Ground(fill);
+            var doors=more.Where(p=>p.Opens).ToDictionary(p=>p.At,p=>p.Side is "north" or "south");
+            var (low,high)=(plan.Corner,new Cell(plan.Corner.X+plan.Wide,plan.Corner.Y+plan.High,plan.Corner.Z+plan.Deep));
+            bool Inside(Cell c) => c.X>=low.X-margin && c.X<high.X+margin && c.Z>=low.Z-margin && c.Z<high.Z+margin && Math.Abs(c.Y-low.Y)<=plan.High+margin;
+            var links=new List<Ways.Link>(4); // The same one for every cell.
+            IEnumerable<Ways.Link> Links(Cell c)
+            {
+                links.Clear();
+                float level=ground.Feet(c);
+                if (float.IsNaN(level)) level=c==from && !float.IsNaN(height) ? height : c.Y;
+                for (int n=0;n<4;n++)
+                {
+                    var (x,z)=Sides[n]; var side=new Cell(c.X+x,c.Y,c.Z+z);
+                    if (!Inside(side)) continue;
+                    if (ground.Step(c,level,x,z) is { } next) links.Add(new(next));
+                    else if (doors.TryGetValue(side,out bool along) || level>c.Y+.75f && doors.TryGetValue(side=side with {Y=side.Y+1},out along)) // From a path up to the door.
+                    {
+                        var far=ground.Stand(new(2*side.X-c.X,side.Y,2*side.Z-c.Z));
+                        if (along==(side.X==c.X) && !float.IsNaN(ground.Feet(far))) links.Add(new(far,2,side));
+                    }
+                    else if (gate?.Invoke(ground,c,level,n) is { } door) links.Add(new(door.Exit,2,door.At));
+                }
+                return links;
+            }
+            return new(from,Links,4000);
+        }
+
         internal const float Arm=4.5f, Eye=1.6f; // As far as a player reaches.
         internal readonly record struct Move(Piece What,Cell From)
         {
