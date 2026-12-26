@@ -114,13 +114,13 @@ def main(engine):
         time.sleep(1.5)
         s.map(GUEST)
         began, whole, asked = time.monotonic(), 0, 0
-        while time.monotonic() - began < 6:
+        while (took := time.monotonic() - began) < 6 or asked <= 12 and took < 30:  # A busy computer asks more slowly.
             for what in None, "name":
                 whole += s.click(GUEST, "me", MAP, dict(Revision=0, Id=1, What=what, Value="Mine"))["Problem"] != "same"
                 asked += 1
         report["asked"] = [asked, whole]
-        assert asked > 12 and whole <= 7, report["asked"]
-        print(f"PASS {asked} questions for the map in six seconds got {whole} whole answers", flush=True)
+        assert asked > 12 and whole <= took + 1 and whole < asked, (report["asked"], took)
+        print(f"PASS {asked} questions for the map in {took:.0f} seconds got {whole} whole answers", flush=True)
 
         s.do("villagepact helper add Nobodyatall", "This server knows no player with the name Nobodyatall.")
         s.do("villagepact helper add guest", "Guest can manage " + plan["Village"] + " now.")

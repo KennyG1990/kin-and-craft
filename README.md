@@ -121,4 +121,5 @@ the helper's `-Semantic` switch and may incur charges. Keep credentials out of t
   problems. Give the input, required output and a second example outside this game.
 
 The game, third-party map, account data, simulation databases and generated evidence are excluded.
-No redistribution license or public release is implied.
+The mod is [all rights reserved](LICENSE): free to play with and to host, not to sell or to publish elsewhere.
+A public release needs the owner's word.

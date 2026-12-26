@@ -79,6 +79,7 @@ def package(engine, game, to=ROOT / "run/package"):
                 raise SystemExit(f"{path} names folders of this computer, and everybody would get it: {told}")
             out.writestr(entry, data)
         add(MOD / "modinfo.json", "modinfo.json")
+        add(ROOT / "LICENSE", "LICENSE.txt")
         add(compiled(game, Path(temp)), "villagersample.dll")
         for path in sorted((MOD / "assets").rglob("*")):
             if path.is_file():
