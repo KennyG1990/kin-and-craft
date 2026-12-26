@@ -60,8 +60,13 @@ When there is less than three days of food, up to two people go for more, before
 that are ripe, and the bush stays and has new ones after some months. They also bring mushrooms, and leave the poisonous ones where they are.
 A baker in the camp adds bread.
 
+One of them also goes hunting, with a spear out of the chest or one that they make of flint and a stick. They go for animals that run
+away, such as hares, deer and sheep, and bring home the meat, the hide and the fat. The last two of a kind stay alive, and nobody touches
+an animal in a pen. The meat goes over the camp fire, six pieces at a time, when it does not rain. They need firewood for it, and a
+torch or a firestarter. Guards, builders and wood cutters do not go hunting, and nobody sets out after four in the afternoon.
+
 Nobody starves. Hungry people walk slower, by a fifth at most, and say so when you ask them what they are doing. When there is nothing to eat
-they go on with their work. Berries do not last through a winter. Fields and hunting [come later](https://github.com/KennyG1990/vs-villagers/issues/136).
+they go on with their work. Berries do not last through a winter, and meat does when there are enough animals around. Fields [come later](https://github.com/KennyG1990/vs-villagers/issues/136).
 
 In a village of your own nobody takes food from your chests.
 

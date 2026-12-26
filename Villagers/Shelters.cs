@@ -72,7 +72,7 @@ namespace VillageSample
         IEnumerable<Site> Nobodys(Register v)
         {
             var used=(v.Workplaces ?? Array.Empty<Workshop>()).SelectMany(w=>w.Places.Values).Append(Trunk).Concat(Piles).ToHashSet();
-            return SettlementScan.Stations(api,v.Centre).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityGenericTypedContainer).Select(s=>Place(s.At)).Distinct().Where(p=>!used.Contains(p) && !KeptOut(p));
+            return SettlementScan.Stations(api,v.Centre).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityGenericTypedContainer && Grounds(s.At)).Select(s=>Place(s.At)).Distinct().Where(p=>!used.Contains(p) && !KeptOut(p));
         }
 
         // #419. Whoever still has something in their pack can begin nothing at all, so it goes into a chest. A guard keeps their weapon.

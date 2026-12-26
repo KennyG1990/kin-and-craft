@@ -89,9 +89,18 @@ namespace VillageSample
         // It does not wait for them.
         void Follow(Execution a,SideJob b,IPlayer owner)
         {
+            if (b.Lost) return;
             if (b.Hunts==0) b.Hunts=World.ElapsedMilliseconds;
-            if (b.Beast is not { Alive: true } || World.GetEntityById(b.Beast.EntityId)==null) b.Beast=OurVillage?.Quarry(this,owner,b.Places["store"],b.Goods[0].Code);
-            if (b.Beast==null || World.ElapsedMilliseconds-b.Hunts>Chase) { b.Lost=true; return; }
+            bool there=b.Beast!=null && World.GetEntityById(b.Beast.EntityId)!=null;
+            if (!b.Stalks) { if (!there || !b.Beast.Alive) b.Beast=OurVillage?.Quarry(this,owner,b.Places["store"],b.Goods[0].Code); }
+            // #203. Nobody follows it to the end of the world. What they have killed waits for them.
+            else if (!there || !b.Beast.Alive && !b.Slain || b.Beast.Alive && OurVillage?.Within(b.Beast.Pos.AsBlockPos,2*Outing)!=true)
+            {
+                b.Beast=OurVillage?.Prey(this,owner);
+                (b.Slain,b.Hops,b.Name,b.Last)=(b.Beast is { Alive: false },0,null,a.Time);
+            }
+            // Whoever is hurt goes home.
+            if (b.Beast==null || !b.Slain && World.ElapsedMilliseconds-b.Hunts>(b.Stalks ? Tracks : Chase) || b.Stalks && !Fit) { b.Lost=true; return; }
             var at=b.Beast.Pos.AsBlockPos;
             // It strolls on while they come. So they go to where it will be.
             var way=b.Beast.Pos.Motion; double pace=Math.Sqrt(way.X*way.X+way.Z*way.Z);

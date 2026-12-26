@@ -12,20 +12,26 @@ internal static class Making
     internal static void Check(string game,Shared shared,IReadOnlyDictionary<string,Module> modules,Style style,Action<bool,string,IEnumerable<string>> say)
     {
         var known=new List<(string Out,int Count,string Tool,Dictionary<string,int> In)>();
-        foreach (string file in Directory.GetFiles(Path.Combine(game,"assets","survival","recipes","grid"),"*.json"))
+        string recipes=Path.Combine(game,"assets","survival","recipes");
+        // A head of flint is knapped from one flint.
+        foreach (string file in Directory.GetFiles(Path.Combine(recipes,"knapping"),"flint-*.json"))
+            foreach (var r in JToken.Parse(File.ReadAllText(file)) is JArray many ? many : new JArray(JToken.Parse(File.ReadAllText(file))))
+                known.Add(((string)r["output"]["code"],(int?)r["output"]["quantity"] ?? 1,null,new() {[(string)r["ingredient"]["code"]]=1}));
+        foreach (string file in Directory.GetFiles(Path.Combine(recipes,"grid"),"*.json",SearchOption.AllDirectories))
             foreach (var r in JToken.Parse(File.ReadAllText(file)) is JArray many ? many : new JArray(JToken.Parse(File.ReadAllText(file))))
             {
                 if ((bool?)r["enabled"]==false || r["output"]?["code"] is not { } made) continue;
                 string pattern=((string)r["ingredientPattern"]).Replace(",","").Replace("\t","").Replace("\n","").Replace("\r","");
-                var takes=new Dictionary<string,int>(); string tool=null;
+                var takes=new Dictionary<string,int>(); string tool=null, flint=null; // The name of what may be flint, among other things.
                 foreach (var p in ((JObject)r["ingredients"]).Properties())
                 {
                     int times=pattern.Count(c=>c.ToString()==p.Name);
                     if ((bool?)p.Value["isTool"]==true) { tool=string.Join(' ',(p.Value["tags"] as JArray ?? new()).Select(t=>(string)t)); continue; }
                     string code=(string)p.Value["code"];
+                    if (code is "spearhead-*" or "hoehead-*" && (p.Value["allowedVariants"] is not JArray kinds || kinds.Any(k=>(string)k=="flint"))) (code,flint)=(code.Replace("*","flint"),(string)p.Value["name"]);
                     if (code!=null) takes[code]=takes.GetValueOrDefault(code)+times*((int?)p.Value["quantity"] ?? 1);
                 }
-                known.Add((((string)made).Replace("{wood}","*"),(int?)r["output"]["quantity"] ?? 1,tool,takes));
+                known.Add((((string)made).Replace("{wood}","*").Replace("{"+flint+"}","flint"),(int?)r["output"]["quantity"] ?? 1,tool,takes));
             }
         var wrong=Handwork.All.Where(w=>!known.Any(k=>k.Out==w.Makes && k.Count==w.Count && (w.Tool==null) == (k.Tool==null) && (w.Tool==null || k.Tool=="tool-"+w.Tool) &&
             k.In.Count==w.From.Length && w.From.All(f=>k.In.GetValueOrDefault(f.Code)==f.Count || w.Makes=="firewood" && k.In.GetValueOrDefault("log-*")==f.Count))).Select(w=>$"{w.Count} {w.Makes} of {string.Join(" and ",w.From.Select(f=>f.Count+" "+f.Code))}").ToArray();

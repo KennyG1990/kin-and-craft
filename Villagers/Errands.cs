@@ -8,7 +8,7 @@ namespace VillageSample
     internal sealed record Parcel(string Code,int Count,string Name,string Holds=null)
     {
         static readonly string[] Uncounted={"firewood","charcoal","clay","grass","quartz","grain","flour","bricks","nuggets","sticks","logs","hay","planks","stones","flint"};
-        public override string ToString() => $"{Count} {Name}{(Count==1 || Uncounted.Any(Name.EndsWith) ? "" : "s")}".Replace("berrys","berries");
+        public override string ToString() => Meat.Called(Code,Count) ?? $"{Count} {Name}{(Count==1 || Uncounted.Any(Name.EndsWith) ? "" : "s")}".Replace("berrys","berries");
     }
 
     // The store chest of one workplace, or the chest that somebody's furniture was in.
@@ -18,6 +18,7 @@ namespace VillageSample
         internal const string Common="*"; // It belongs to all of them.
         internal const string House="#"; // What the builder builds with.
         internal const string Hay="+"; // #366. It goes from there into the trough.
+        internal const string Game="^"; // #203. They hunt it.
         internal const string Wild="~"; // #365. It is an animal, and it comes from around the village.
     }
 

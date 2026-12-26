@@ -18,7 +18,7 @@ from camps import MIDDLE, Wild, camps, near, visit
 from server import FOUNDER, ROOT, wait
 
 HOME, PORT = ROOT / "run/soak", 47846
-IDLE = re.compile("Resting|Strolling|Greeting|Approaching|Crossing|Visiting|Waiting|Awake|Seeking shelter|Trying again|No authorized|This village|The firepit|Walking back|I |Delivered|Stored|Fetched")
+IDLE = re.compile("Resting|Strolling|Greeting|Approaching|Crossing|Visiting|Waiting|Awake|Seeking shelter|Trying again|No authorized|This village|There is no|The firepit|Walking back|I |Delivered|Stored|Fetched")
 ASLEEP = re.compile("Sleeping|Walking to bed")
 NEWS = re.compile(r"\[Notification\] (Village: .*|.* stands.*|.*wants a roof.*)")
 

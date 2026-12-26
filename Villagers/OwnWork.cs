@@ -117,7 +117,7 @@ namespace VillageSample
                             .Select(o=>"the "+Spot((o.Name,grown.Places[o.Place]))))} from now on.");
                         return;
                     }
-                    if (who.Lacking(e.Message)) Say(owner,$"{who.GetName()}: {e.Message.TrimEnd('.')}.");
+                    if (who.Lacking(Alone ? Trade.AtCamp(duty,e.Message) : e.Message)) Say(owner,$"{who.GetName()}: {e.Message.TrimEnd('.')}.");
                 }
             }
             catch (Exception ex) { api.Logger.Warning("A villager found no work: {0}",ex.ToString()); }

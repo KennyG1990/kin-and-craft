@@ -9,12 +9,13 @@ namespace VillageSample
     internal static class Handwork
     {
         internal const string Logs="log-placed-*-ud", Grass="drygrass", Torch="torch-basic-extinct-up";
-        internal sealed record Work(string Makes,int Count,string Tool,params (string Code,int Count)[] From);
+        internal sealed record Work(string Makes,int Count,string Tool,params (string Code,int Count)[] From) { public bool Knaps {get;init;} } // Knaps: a stone struck with another one, and not on the grid.
         static readonly Work[] all=
         {
             new("plank-*",12,"saw",(Logs,1)), new("firewood",4,"axe",(Logs,1)),
             new("planks-*-ud",1,null,("plank-*",4)), new("door-solid-*",1,null,("plank-*",6)),
             new("firestarter",1,null,(Grass,1),("stick",2)), new(Torch,1,null,(Grass,2),("stick",1)), // #408
+            new("spearhead-flint",1,null,("flint",1)) {Knaps=true}, new("spear-generic-flint",1,null,("spearhead-flint",1),("stick",1)), // #203
             new("hay-normal-ud",1,null,(Grass,8)), new("bed-hay-head-north",1,null,("hay-normal-ud",3)),
             new("slantedroofing-thatch-east-free",4,null,("hay-normal-ud",2)), new("slantedroofingridge-thatch-ns-free",4,null,("hay-normal-ud",3)),
             new("slantedroofingcornerinner-thatch-east-free",4,null,("hay-normal-ud",3)), new("slantedroofingcornerouter-thatch-east-free",4,null,("hay-normal-ud",3)),

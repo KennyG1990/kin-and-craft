@@ -61,6 +61,9 @@ namespace VillageSample
             catch (InvalidOperationException) { return false; }
         });
 
+        // What stands here belongs to the camp. What a visitor puts down beside it does not.
+        internal bool Grounds(BlockPos at) => Read() is { } v && at.dimension==v.Centre.Dimension && Guarded(v).Any(c=>at.X>=c.X1 && at.X<c.X2 && at.Y>=c.Y1 && at.Y<c.Y2 && at.Z>=c.Z1 && at.Z<c.Z2);
+
         // The camp around the fire, and each house with one block around it, from the moment somebody plans it.
         Cuboidi[] Guarded(Register v)
         {

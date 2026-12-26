@@ -54,12 +54,12 @@ namespace VillageSample
         internal const string Waiting="Waiting for dry weather. A roof would keep the rain off my fire";
 
         // False while the fire is out. Taking the firestarter to it needs four seconds, as the first time.
-        bool Burns(Execution a,BlockPos fire,bool burning,double hours,System.Action light)
+        bool Burns(Execution a,BlockPos fire,bool burning,double hours,System.Action light,bool again=true)
         {
             if (burning) { a.Kindling=null; return true; }
             if (!Dry(a,fire,hours)) return false;
             a.Kindling??=a.Time;
-            Write("activity","Lighting the fire again after the rain");
+            Write("activity",again ? "Lighting the fire again after the rain" : "Lighting the fire");
             if (a.Time-a.Kindling<4) return false;
             a.Kindling=null;
             light();
@@ -67,7 +67,7 @@ namespace VillageSample
         }
 
         // The same for a firepit. It has to have some fuel left.
-        bool FirepitBurns(Execution a,BlockEntityFirepit pit,float seconds,System.Action wear)
+        bool FirepitBurns(Execution a,BlockEntityFirepit pit,float seconds,System.Action wear,bool again=true)
         {
             bool burning=pit.IsBurning || pit.IsSmoldering && !pit.fuelSlot.Empty;
             if (!burning && pit.fuelSlot.Empty)
@@ -80,7 +80,7 @@ namespace VillageSample
                 if (!pit.IsBurning) throw new InvalidOperationException("The fire does not catch");
                 pit.MarkDirty(true);
                 Carrier().storeInv();
-            });
+            },again);
         }
     }
 }

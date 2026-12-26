@@ -263,7 +263,10 @@ namespace VillageSample
             }
             bool wanted=note.House==null || service.Planned(note.House);
             string left=note.Carries!=null && note.Stage==job.First && !outside ? NothingLeft(note,owner) : null;
-            if (!known || !permitted || !wanted || left!=null || spoiled!=null || outside || r.Patience.Exhausted)
+            // #478. Another chest has room for it, so nobody waits in front of the full one.
+            bool full=note is { Carries: { }, Stage: "deposit" } && Carrier()?.Inventory.FirstOrDefault(s=>!s.Empty) is { } load && Storehouse(World,Block(note.Places["store"]),owner) is { } box && !box.Any(s=>s.CanTakeFrom(load)) &&
+                service.RoomFor(load,owner,note.Places["store"],Array.Empty<Site>())!=null;
+            if (!known || !permitted || !wanted || left!=null || spoiled!=null || outside || full || r.Patience.Exhausted)
             {
                 if (!permitted) r.Why="The work agreement ended";
                 else if (!wanted)
@@ -388,7 +391,7 @@ namespace VillageSample
                 .SelectMany(o=>o.HeldPlaces()).Concat((OurVillage?.Others(Read("identity")) ?? new()).Keys.Select(Block)).ToHashSet();
             var own=new[] {note.Home(carried,SmithCode(goods))?.Site,"store"}.Where(s=>s!=null).Select(s=>Block(note.Places[s]));
             var others=SettlementScan.Stations(api,Spot(Pos.AsBlockPos)).Where(s=>s.Entity is BlockEntityGenericTypedContainer)
-                .Select(s=>s.At.Copy()).Where(p=>!taken.Contains(p)).OrderBy(p=>Pos.SquareDistanceTo(p.X+.5,p.Y,p.Z+.5));
+                .Select(s=>s.At.Copy()).Where(p=>!taken.Contains(p) && (OurVillage is not { Alone: true } camp || camp.Grounds(p))).OrderBy(p=>Pos.SquareDistanceTo(p.X+.5,p.Y,p.Z+.5));
             return own.Concat(others).FirstOrDefault(p=>!r.Skipped.Contains(p) && OurVillage?.KeptOut(Spot(p))!=true &&
                 Shelf(note,p,owner,carried,goods)!=null);
         }

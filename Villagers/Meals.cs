@@ -15,7 +15,7 @@ namespace VillageSample
         double nextLarder; Food[] larder=Array.Empty<Food>();
 
         // What there is to eat in the chests that everybody here uses, and in that of the baker. Camps from before #495 have their bread between the tools. What a cook has in a pot comes with #444.
-        internal Food[] Larder(Register v,IPlayer owner) => Piles.Concat((v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>w.Duty is "baker" or "arborist").Select(w=>w.Places.GetValueOrDefault(w.Duty=="baker" ? "store" : "tools"))).Where(p=>p!=null).Distinct()
+        internal Food[] Larder(Register v,IPlayer owner) => Kitchen(v).Concat((v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>w.Duty is "baker" or "arborist").Select(w=>w.Places.GetValueOrDefault(w.Duty=="baker" ? "store" : "tools"))).Where(p=>p!=null).Distinct()
             .SelectMany(p=>(ChestAt(p,owner) ?? Enumerable.Empty<ItemSlot>()).Where(s=>!s.Empty).Select(s=>(s.Itemstack.Collectible.Code,Satiety:Resident.Satiety(api.World,s,out double fresh),fresh,s.StackSize))
                 .Where(f=>f.Satiety>0).GroupBy(f=>f.Code.ToString()).Select(g=>new Food(p,g.Key,g.Sum(f=>f.StackSize),g.Average(f=>f.Satiety),g.Min(f=>f.fresh)))).ToArray();
 
@@ -108,9 +108,12 @@ namespace VillageSample
         {
             if (!Alone || duty=="guard" || who.FreePockets(duty)==0) return false;
             var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray();
-            if (people.Count(r=>r.Picks)>=Pickers) return false;
+            // Meat that is there gets done before it spoils, whoever is hungry.
+            if (RoastMeat(v,who,duty,owner,people)) return true;
             int eaters=Eaters(v).Length; double lacks=Hunger.Lacks(Larder(v,owner),eaters);
             if (lacks<=0) return false;
+            if (GoHunting(v,who,duty,owner,people,Meat.Lacks(lacks,RawMeat(v,owner,people)))) return true; // Raw meat only helps when somebody roasts it.
+            if (people.Count(r=>r.Picks)>=Pickers) return false;
             var chests=Piles.Select(p=>(At:p,Chest:ChestAt(p,owner))).Where(c=>c.Chest!=null).ToArray();
             var land=Fruits(v);
             foreach (string goods in land.High.Keys.OrderByDescending(g=>land.Count(g)).ThenBy(g=>g,StringComparer.Ordinal))

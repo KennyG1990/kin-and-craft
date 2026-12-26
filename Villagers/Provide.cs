@@ -198,6 +198,7 @@ namespace VillageSample
         // Once by the recipe of the game, on copies. Null when this world has another recipe for it.
         ItemStack Try(IPlayer owner,Handwork.Work work,ItemStack tool)
         {
+            if (work.Knaps) return Knapped(work);
             ItemStack New(string code,int count) => World.GetBlock(new AssetLocation("game",code)) is { } block ? new(block,count) : World.GetItem(new AssetLocation("game",code)) is { } item ? new(item,count) : null;
             foreach (var recipe in World.GridRecipes.Where(r=>r.Enabled && r.RequiresTrait==null && r.Output?.ResolvedItemStack is { } o && o.StackSize==work.Count && o.Collectible.Code.Domain=="game" && o.Collectible.Code.Path==work.Makes))
             {
@@ -215,6 +216,10 @@ namespace VillageSample
             }
             return null;
         }
+
+        // By the recipe of the game for that stone.
+        ItemStack Knapped(Handwork.Work work) => Vintagestory.GameContent.ApiAdditions.GetKnappingRecipes(Api).FirstOrDefault(r=>r.Enabled && r.Output?.ResolvedItemstack is { } o && o.StackSize==work.Count && o.Collectible.Code.Domain=="game" && o.Collectible.Code.Path==work.Makes &&
+            World.GetItem(new AssetLocation("game",work.From[0].Code)) is { } stone && r.Ingredient is { } from && from.SatisfiesAsIngredient(new ItemStack(stone)))?.Output.ResolvedItemstack.Clone();
 
         void Produce(Execution a,SideJob b,IPlayer owner)
         {
