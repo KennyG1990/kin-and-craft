@@ -11,7 +11,7 @@ Ask "Could you build a house?", choose "Think of one yourself, and find a good p
 people, from one to six. The builder then decides on their own:
 
 1. Which rooms the household needs. Two people can live in one room. More people get a living room and bedrooms,
-   and some of them want a hallway between these.
+   and some of them want a hallway between these, or bedrooms upstairs.
 2. Which rooms from the [library](modules.md) these are, and how they join at their doorways.
 3. Where the beds, the chests and the fireplace go. The first two people get a double bed, and every place in the room
    can still be reached.
@@ -27,7 +27,8 @@ Before they say yes, they build the whole house once in their head, step by step
 live in is dropped. Every builder has their own taste, so two of them seldom have the same idea. It takes some seconds,
 and then they say which rooms they have in mind and where the front door will be.
 
-What they think of has no upper floor yet. They can build one from a plan. Later they can [add a room](bigger-houses.md).
+Stairs inside the house lead to the rooms upstairs. The builder puts up blocks to stand on for the higher walls and the roof,
+and takes them away again. Later they can [add a room](bigger-houses.md) on the ground.
 
 ### The ground
 

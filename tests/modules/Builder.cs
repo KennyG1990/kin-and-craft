@@ -35,14 +35,41 @@ namespace VillageSample.Library
         }
 
         // The same for a drawing.
+        internal static Piece Stuck(Plan plan,out int left) => new Rehearsal(Flat,(f,d,s)=>From(f,d,s,(-6,-6,plan.Wide+5,plan.Deep+5))).Build(plan,plan.Front[1],out left);
         internal static bool Can(Plan plan) => new Rehearsal(Flat,(f,d,s)=>From(f,d,s,(-6,-6,plan.Wide+5,plan.Deep+5))).Build(plan,plan.Front[1],out _)==null;
 
         // #199. One more room for a house that stands.
-        internal static bool Adds(Plan plan,Plan old) => Growth.Can(plan,old,(p,f,d,s)=>From(f,d,s,(p.Corner.X-6,p.Corner.Z-6,p.Corner.X+p.Wide+5,p.Corner.Z+p.Deep+5)));
+        internal static bool Adds(Plan plan,Plan old) => Growth.Can(plan,old,Beside);
 
         // The same on ground that is not flat. Level is where somebody stands at a place.
-        internal static bool Can(Plan plan,System.Func<int,int,int?> level,(int West,int North,int East,int South) edge) =>
-            new Rehearsal(c=>c.Y<(level(c.X,c.Z) ?? 99) ? new(false,1) : new(true,float.NaN),(f,d,s)=>From(f,d,s,edge)).Build(plan,plan.Front[1],out _)==null;
+        internal static bool Can(Plan plan,System.Func<int,int,int?> level,(int West,int North,int East,int South) edge) => Stuck(plan,level,edge,out _)==null;
+        internal static Piece Stuck(Plan plan,System.Func<int,int,int?> level,(int West,int North,int East,int South) edge,out int left) =>
+            new Rehearsal(c=>c.Y<(level(c.X,c.Z) ?? 99) ? new(false,1) : new(true,float.NaN),Beside).Build(plan,plan.Front[1],out left);
+        static Ways Beside(Plan p,System.Func<Cell,Fill> f,IEnumerable<Piece> d,Cell s) => From(f,d,s,(p.Corner.X-6,p.Corner.Z-6,p.Corner.X+p.Wide+5,p.Corner.Z+p.Deep+5));
+
+        // #379. What somebody sees does not depend on the compass. Everything around them turned or mirrored, they see the same.
+        internal static void Sight(System.Action<bool,string,IEnumerable<string>> say)
+        {
+            var bad=new List<string>(); int looks=0; var luck=new Random(379);
+            var near=(from x in Enumerable.Range(-5,11) from y in Enumerable.Range(-3,10) from z in Enumerable.Range(-5,11) select new Cell(x,y,z)).ToArray();
+            for (int land=0;land<300;land++)
+            {
+                double share=.04+.05*(land%5); float feet=land%2==0 ? 0 : .5f; var here=new Cell(luck.Next(-900,900),0,luck.Next(-900,900));
+                var walls=near.Where(c=>!(c.X==0 && c.Z==0 && c.Y is 0 or 1) && luck.NextDouble()<share).ToArray();
+                bool[] Seen(System.Func<Cell,Cell> to)
+                {
+                    Cell At(Cell c) => to(c) is var t ? new(here.X+t.X,here.Y+t.Y,here.Z+t.Z) : c;
+                    var full=walls.Select(At).ToHashSet();
+                    var work=new Construction(c=>full.Contains(c) ? new(false,1) : new(true,float.NaN),null);
+                    return near.Select(c=>work.Sees(here,here.Y+feet,At(c))).ToArray();
+                }
+                var first=Seen(c=>c); looks+=first.Count(s=>s);
+                foreach (var (name,to) in new (string,System.Func<Cell,Cell>)[] {("turned once",c=>new(-c.Z,c.Y,c.X)),("turned twice",c=>new(-c.X,c.Y,-c.Z)),("turned three times",c=>new(c.Z,c.Y,-c.X)),("mirrored",c=>new(-c.X,c.Y,c.Z))})
+                    if (Seen(to) is var then && Enumerable.Range(0,near.Length).Where(n=>then[n]!=first[n]).ToArray() is {Length: >0} other)
+                        bad.Add($"{name}, feet at {feet}: {other.Length} cells, such as {near[other[0]].X},{near[other[0]].Y},{near[other[0]].Z}");
+            }
+            say(bad.Count==0,$"{looks} times a builder sees a cell between blocks, and sees it too when everything is turned or mirrored",bad.Take(12).Prepend($"{bad.Count} of 1200 are different"));
+        }
 
         // #197. The work of a builder from the first load to the last, with the mod's own rules for what they take along and what
         // comes next. Only walking and putting down are done here. Fetch says how much of a material comes into the chest when they
@@ -62,10 +89,20 @@ namespace VillageSample.Library
                 foreach (var p in plan.Pieces.Where(p=>p.Floor && !Now(p.At with {Y=p.At.Y+1}).Free)) stands.Add(p);
                 return b.InOrder(plan).Where(p=>!stands.Contains(p)).ToArray();
             }
-            var first=new Rehearsal(Flat,Around);
-            if ((old!=null ? Growth.Order(plan,stood,exit,Now,Around) : first.Build(plan,exit,out _)==null ? first.Order : null) is not { } order) return "cannot be built at all";
+            var first=new Rehearsal(Flat,Beside);
+            if ((old!=null ? Growth.Order(plan,stood,exit,Now,Beside) : first.Build(plan,exit,out _)==null ? first.Order : null) is not { } order) return "cannot be built at all";
             var house=new VillageSample.Building(Guid.NewGuid().ToString("N"),"home",Guid.NewGuid().ToString("N"),new(0,0,0,0),0,new()) {Order=order};
             var steps=new Dictionary<Cell,string>();
+            // Another order for the rest, as in Resident.Rethink. Later: the parts where somebody stands.
+            int[] Think(Piece[] later)
+            {
+                foreach (int wait in later==null ? new[] {0} : Rehearsal.Waits)
+                {
+                    var again=new Rehearsal(Now,Beside) {Later=later,Wait=wait};
+                    if ((old!=null ? Growth.Order(plan,stands,exit,Now,Beside,steps:steps.Keys,later:later,wait:wait) : again.Build(plan,exit,out _,stands,steps.Keys)==null ? again.Order : null) is { } then) return then;
+                }
+                return null;
+            }
             var chest=new Dictionary<string,int>(); int asked=0,parts=0,thought=0,lifted=0;
             // #308. A camp brings what its first house takes and some earth, and nothing comes after it.
             var later=new Dictionary<string,int>();
@@ -114,12 +151,12 @@ namespace VillageSample.Library
                     if (due.Where(c=>!steps.ContainsKey(c)).Select(Footholds.Piece).ToArray() is {Length: >0} up)
                         usable=Load.Stand(missing,pack,house.Used)!=null ? up[..1] : usable[..0];
                     if (usable.Length==0) break;
-                    if (work.Next(me,other?.Invoke(parts)==true ? usable.Skip(1).Take(11) : usable.Take(1),exit) is not { } move)
+                    // Somebody stands there. They think of an order in which others come first, or wait until that one is gone.
+                    if (other?.Invoke(parts)==true && usable[0].Role!=Footholds.Role) { parts++; if (Think(usable[..1]) is { } past) { house=house with {Order=past}; put++; } continue; } // They may have to fetch something else for it.
+                    if (work.Next(me,usable.Take(1),exit) is not { } move)
                     {
-                        if (other?.Invoke(parts)==true) { parts++; continue; }
                         // They think again, as in Resident.Rethink.
-                        var again=new Rehearsal(Now,Around);
-                        var then=old!=null ? Growth.Order(plan,stands,exit,Now,Around,steps:steps.Keys) : again.Build(plan,exit,out int left,stands,steps.Keys)==null ? again.Order : null;
+                        var then=Think(null);
                         if (++thought>40 || then==null || then.SequenceEqual(house.Order)) return $"is stuck with {missing.Length} parts left, and {(then==null ? "knows no other way" : thought>40 ? "thinks for ever" : "thinks of the same way")}. Next: {string.Join(", ",missing.Take(12).Select(p=>(p.Goes ? "away with the "+p.Look : p.Role+" "+p.Side)+$" at {p.At.X},{p.At.Y},{p.At.Z}"))}";
                         house=house with {Order=then};
                         continue;

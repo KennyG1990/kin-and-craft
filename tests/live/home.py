@@ -30,7 +30,7 @@ def main(simulation, people=2, more=None):
     people, report = int(people), {}
     with Session(simulation, [ROOT / "Villagers", ROOT / "tests/live/Site"]) as s:
         hire(s, "home", THEA, "builder stay", "Building")
-        given = goods(s)
+        given, spared = goods(s), Counter()
         began = time.monotonic()
         s.command(f"villagepact home {people}", "is thinking about a house for")
 
@@ -62,7 +62,9 @@ def main(simulation, people=2, more=None):
                 refilled[0] = time.monotonic()
                 before = goods(s)
                 s.command("testsite more", "Added ")
-                given.update(goods(s) - before)
+                now_there = goods(s)
+                given.update(now_there - before)
+                spared.update(before - now_there)
             if not half and time.monotonic() - began > 300:
                 half.append(1)
                 view("begun" if what == "the house" else "opened")
@@ -84,7 +86,7 @@ def main(simulation, people=2, more=None):
         report.update(kinds=[r["Kinds"] for r in house["Rooms"]], floor=[len(list(cells(r))) for r in house["Rooms"]], beds=beds)
         assert not house["Gaps"] and all(r["Cover"] == "closed" for r in house["Rooms"]), house
         assert beds == people, (beds, people)
-        used = given - goods(s)
+        used = given - goods(s) - spared
         assert used["bed-wood-head-north"] == people and used["door-solid-oak"] >= 1, used
         report["used"] = dict(used)
         print(f"PASS the house stands after {report['seconds'] / 60:.0f} minutes: {report['kinds']}, {beds} beds, {sum(used.values())} parts", flush=True)

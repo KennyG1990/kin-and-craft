@@ -28,6 +28,7 @@ namespace VillageSample.Library
         internal string Name;
         internal Style Style;
         internal Look Look; // How it differs from other buildings with these rooms. Without one it is as its modules are drawn.
+        internal int Reach=int.MaxValue; // Up to where a flat roof gets a low wall at its edge. Without a ladder nobody gets onto a higher one.
         internal HashSet<(int X,int Z)> Fronts=new(); // The walls under the gables.
         internal List<Placed> Modules=new();
         internal List<Join> Joins=new();

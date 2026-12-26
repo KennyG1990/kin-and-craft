@@ -223,6 +223,7 @@ namespace VillageSample
     {
         readonly System.Func<Cell,Fill> ground;
         readonly System.Func<System.Func<Cell,Fill>,IEnumerable<Piece>,Cell,Ways> ways;
+        readonly System.Func<Plan,System.Func<Cell,Fill>,IEnumerable<Piece>,Cell,Ways> turning; // Null: they look at it from one side only.
         readonly Dictionary<Cell,Fill> seen=new(), built=new();
         readonly List<Piece> doors=new();
         internal int Walks {get;private set;}
@@ -232,35 +233,83 @@ namespace VillageSample
         internal System.Func<Piece,int> Rank {get;init;}=p=>p.Stage; // What comes first.
         readonly System.Predicate<Cell> free; // Where they may put a block to stand on.
 
+        // #227. Somebody stands where these parts go. So many others come first, or as many as can.
+        internal IReadOnlyCollection<Piece> Later {get;init;}
+        internal int Wait {get;init;}
+        internal static readonly int[] Waits={24,8,1};
+
         internal Rehearsal(System.Func<Cell,Fill> ground,System.Func<System.Func<Cell,Fill>,IEnumerable<Piece>,Cell,Ways> ways,System.Predicate<Cell> free=null)
         {
             this.ground=ground;
             this.ways=ways;
             this.free=free ?? (_=>true);
         }
+        // #227. Many parts could come next just as well, and then it depends on the compass which one does. That decides whether they
+        // get around a tall house to the end: what works when it looks north can fail when it looks east. So somebody who is stuck
+        // looks at it from the other sides too. Ways is for a building that is turned.
+        internal Rehearsal(System.Func<Cell,Fill> ground,System.Func<Plan,System.Func<Cell,Fill>,IEnumerable<Piece>,Cell,Ways> ways,System.Predicate<Cell> free=null)
+            : this(ground,(System.Func<System.Func<Cell,Fill>,IEnumerable<Piece>,Cell,Ways>)null,free) => turning=ways;
 
         Fill In(Cell c)
         {
             if (built.TryGetValue(c,out var here)) return here;
             return seen.TryGetValue(c,out here) ? here : seen[c]=ground(c);
         }
-        internal Ways From(Cell start) => ways(In,doors,start);
-
         // Null when it can be built, or else what nobody gets to. How many are left then. Some parts may stand already.
         internal Piece Build(Plan plan,Cell exit,out int left,IEnumerable<Piece> standing=null,IEnumerable<Cell> steps=null)
         {
             exit=new Ground(In).Stand(exit);
+            var (stand,high)=((standing ?? Array.Empty<Piece>()).ToArray(),(steps ?? Array.Empty<Cell>()).ToArray());
+            var stuck=Try(plan,turning==null ? ways : (fill,more,from)=>turning(plan,fill,more,from),exit,out left,stand,high);
+            for (int quarters=1;turning!=null && stuck!=null && quarters<4;quarters++)
+                if (Turned(quarters,plan,exit,stand,high) is { } order) { Order=order; left=0; return null; }
+            return stuck;
+        }
+
+        internal Ways From(Cell start) => ways(In,doors,start);
+
+        // The order that somebody finds when everything is turned, or null.
+        int[] Turned(int quarters,Plan plan,Cell exit,Piece[] standing,Cell[] steps)
+        {
+            var at=plan.Corner;
+            Cell To(Cell c)
+            {
+                var (x,z,wide,deep)=(c.X-at.X,c.Z-at.Z,plan.Wide,plan.Deep);
+                for (int n=0;n<quarters;n++) (x,z,wide,deep)=(deep-1-z,x,deep,wide);
+                return new(x,c.Y-at.Y,z);
+            }
+            Cell Back(Cell c)
+            {
+                var (x,z,wide,deep)=quarters%2==0 ? (c.X,c.Z,plan.Wide,plan.Deep) : (c.X,c.Z,plan.Deep,plan.Wide);
+                for (int n=0;n<quarters;n++) (x,z,wide,deep)=(z,wide-1-x,deep,wide);
+                return new(x+at.X,c.Y+at.Y,z+at.Z);
+            }
+            var there=plan.Moved(new(-at.X,-at.Y,-at.Z)).Turned(quarters);
             var number=plan.Pieces.Select((p,n)=>(p,n)).ToDictionary(p=>p.p,p=>p.n);
-            var order=(standing ?? Array.Empty<Piece>()).Select(p=>number[p]).ToList();
+            Piece[] Same(IEnumerable<Piece> pieces) => pieces?.Select(p=>there.Pieces[number[p]]).ToArray();
+            var mind=new Rehearsal(c=>ground(Back(c)),(fill,more,from)=>turning(there,fill,more,from),c=>free(Back(c))) {Rank=p=>Rank(p with {At=Back(p.At)}),Later=Same(Later),Wait=Wait};
+            if (mind.Build(there,To(exit),out _,Same(standing),steps.Select(To))!=null) return null;
+            Walks=mind.Walks;
+            return mind.Order.Select(n=>n<0 ? Footholds.Number(plan,Back(Footholds.Place(there,n))) : n).ToArray();
+        }
+
+        Piece Try(Plan plan,System.Func<System.Func<Cell,Fill>,IEnumerable<Piece>,Cell,Ways> ways,Cell exit,out int left,Piece[] standing,Cell[] steps)
+        {
+            var number=plan.Pieces.Select((p,n)=>(p,n)).ToDictionary(p=>p.p,p=>p.n);
+            var order=standing.Select(p=>number[p]).ToList();
             var done=order.ToHashSet();
-            doors.AddRange((standing ?? Array.Empty<Piece>()).Where(p=>p.Opens));
+            doors.AddRange(standing.Where(p=>p.Opens));
             var work=new Construction(In,(fill,more,from)=>ways(fill,doors.Concat(more),from)) {Rank=Rank};
             var me=exit;
             var missing=plan.Pieces.Where((_,n)=>!done.Contains(n)).ToList();
-            var high=new List<Cell>(steps ?? Array.Empty<Cell>()); // What they stand on now.
+            var high=new List<Cell>(steps); // What they stand on now.
             order.AddRange(high.Select(c=>Footholds.Number(plan,c)));
             HashSet<Cell> own=null;
             bool climbed=false;
+            int wait=Later?.Count>0 ? Wait : 0;
+            // What goes where one of those has to come away first waits with it.
+            var held=(Later ?? Array.Empty<Piece>()).Where(p=>p.Clears).SelectMany(p=>p.Takes()).ToHashSet();
+            var after=wait==0 ? null : plan.Pieces.Where(p=>Later.Contains(p) || !p.Clears && p.Takes().Any(held.Contains)).ToHashSet();
             void Go(Cell to) { if (me!=to) Walks++; me=to; }
             bool Down()
             {
@@ -277,8 +326,10 @@ namespace VillageSample
             while ((left=missing.Count)>0)
             {
                 if (high.Count>0 && missing.All(p=>p.Last) && !Down()) return missing[0];
-                if (work.Next(me,missing,exit) is not { } move)
+                if (work.Next(me,wait>0 ? missing.Where(p=>!after.Contains(p)) : missing,exit) is not { } move)
                 {
+                    if (wait==Wait && wait>0) return missing[0]; // Nothing else can come before it.
+                    if (wait>0) { wait=0; continue; }
                     var ready=work.Ready(missing).ToArray();
                     var stuck=ready.FirstOrDefault() ?? missing[0];
                     own??=plan.Pieces.Where(p=>!p.Clears).SelectMany(p=>p.Takes()).ToHashSet();
@@ -295,6 +346,7 @@ namespace VillageSample
                     continue;
                 }
                 climbed=false;
+                if (wait>0) wait--;
                 Go(move.From);
                 var put=Construction.Put(move.What);
                 foreach (var cell in move.What.Takes()) built[cell]=put;
@@ -377,7 +429,10 @@ namespace VillageSample
             if (left.Length==0) left=next.Where(p=>!p.Clears && Material.Roof(p.Role) && Slope(p.At).Any(c=>!fill(c).Free)).ToArray();
             if (left.Length==0) return left;
             int low=left.Min(p=>p.At.Y); // What hangs down from something higher has to wait for it.
-            return left.Where(p=>p.At.Y==low);
+            left=left.Where(p=>p.At.Y==low).ToArray();
+            // A flat roof begins on the walls and closes in the middle. The other way round nobody gets to its edge any more.
+            var edge=left.Where(p=>p.Role=="flatroof" && !fill(p.At with {Y=p.At.Y-1}).Open).ToArray();
+            return edge.Length>0 ? edge : left;
         }
         // The next row of a roof is one higher or lower, and that is enough to hold on to.
         static IEnumerable<Cell> Slope(Cell c) => from y in new[] {-1,1} from x in new[] {-1,0,1} from z in new[] {-1,0,1} select new Cell(c.X+x,c.Y+y,c.Z+z);
@@ -410,23 +465,31 @@ namespace VillageSample
         // From these feet the cell is in reach, and nothing stands in between.
         internal bool Sees(Cell stand,float feet,Cell cell)
         {
-            var eye=(X:stand.X+.5f,Y:feet+Eye,Z:stand.Z+.5f);
+            // Seen from the cell where they stand, so that it is the same everywhere in the world.
+            var eye=(X:.5f,Y:feet-stand.Y+Eye,Z:.5f);
+            cell=new(cell.X-stand.X,cell.Y-stand.Y,cell.Z-stand.Z);
             var (dx,dy,dz)=(Gap(eye.X,cell.X),Gap(eye.Y,cell.Y),Gap(eye.Z,cell.Z));
-            return dx*dx+dy*dy+dz*dz<=Arm*Arm && points.Any(p=>Clear(eye,(cell.X+p.X,cell.Y+p.Y,cell.Z+p.Z),cell));
+            return dx*dx+dy*dy+dz*dz<=Arm*Arm && points.Any(p=>Clear(stand,eye,(cell.X+p.X,cell.Y+p.Y,cell.Z+p.Z),cell));
         }
         static float Gap(float eye,int from) => Math.Max(0,Math.Max(from-eye,eye-from-1));
         // The middle of a cell and of each of its faces.
         static readonly (float X,float Y,float Z)[] points={(.5f,.5f,.5f),(.5f,.02f,.5f),(.5f,.98f,.5f),(.02f,.5f,.5f),(.98f,.5f,.5f),(.5f,.5f,.02f),(.5f,.5f,.98f)};
 
-        bool Clear((float X,float Y,float Z) a,(float X,float Y,float Z) b,Cell goal)
+        // It never asks at the corner of a cell itself. That one belongs to the cell on one side, and then somebody would see less to
+        // the east than to the west. Nobody sees through between two blocks that touch there.
+        bool Clear(Cell stand,(float X,float Y,float Z) a,(float X,float Y,float Z) b,Cell goal)
         {
-            const int steps=48;
-            for (int n=0;n<=steps;n++)
+            bool Free(int x,int y,int z) => fill(new(stand.X+x,stand.Y+y,stand.Z+z)).Free;
+            var last=new Cell(0,(int)MathF.Floor(a.Y),0);
+            const int steps=64; // With 48 one of them lies on the edge of a cell four further, and which one that is depends on the compass.
+            for (int n=0;n<steps;n++)
             {
-                float t=n/(float)steps;
+                float t=(n+.5f)/steps;
                 var at=new Cell((int)MathF.Floor(a.X+(b.X-a.X)*t),(int)MathF.Floor(a.Y+(b.Y-a.Y)*t),(int)MathF.Floor(a.Z+(b.Z-a.Z)*t));
+                if (at.X!=last.X && at.Z!=last.Z && !Free(at.X,at.Y,last.Z) && !Free(last.X,at.Y,at.Z)) return false;
                 if (at==goal) return true;
-                if (!fill(at).Free) return false;
+                if (!Free(at.X,at.Y,at.Z)) return false;
+                last=at;
             }
             return true;
         }

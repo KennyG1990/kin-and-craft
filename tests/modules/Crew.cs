@@ -27,7 +27,7 @@ namespace VillageSample.Library
             var built=(old?.Pieces ?? Array.Empty<Piece>()).Where(p=>!p.Floor).SelectMany(p=>p.Takes().Select(c=>(c,Construction.Put(p)))).ToDictionary(p=>p.c,p=>p.Item2);
             Fill Now(Cell c) => built.TryGetValue(c,out var h) ? h : sleeper && c==bed ? new(false,float.NaN) : Flat(c);
             var mind=new Rehearsal(Flat,Around);
-            if ((old!=null ? Growth.Order(plan,stood,exit,Now,Around) : mind.Build(plan,exit,out _)==null ? mind.Order : null) is not { } order) return "cannot be built at all";
+            if ((old!=null ? Growth.Order(plan,stood,exit,Now,(_,f,more,from)=>Around(f,more,from)) : mind.Build(plan,exit,out _)==null ? mind.Order : null) is not { } order) return "cannot be built at all";
             var house=new VillageSample.Building(Guid.NewGuid().ToString("N"),"home",Guid.NewGuid().ToString("N"),new(0,0,0,0),0,new()) {Order=order};
             var (chest,later,made)=Load.Brought(plan,house.InOrder(plan).Where(p=>!stands.Contains(p)).ToArray(),0,Builder.game.Append("firewood").Append("drygrass").ToArray(),out _);
             house=house with {Used=made};
@@ -42,7 +42,7 @@ namespace VillageSample.Library
             {
                 var hand=crew.OrderBy(h=>h.Clock).First(); var others=crew.Where(h=>h!=hand).ToArray(); bool lead=hand.Number==0;
                 minutes=hand.Clock/60;
-                if (idle>40*people) return $"nobody gets on any more, with {Left().Length} parts left. {string.Join(". ",crew.Select(h=>$"{h.Number} at {h.Me} with {(h.Pack==null ? "nothing" : string.Join(" ",h.Pack.Select(p=>p.Value+" "+p.Key)))}"))}";
+                if (idle>40*people) return $"nobody gets on any more, with {Left().Length} parts left: {string.Join(", ",Left().Take(4).Select(p=>$"{p.Kind} at {p.At.X} {p.At.Y} {p.At.Z}"))}, and {string.Join(" ",chest.Where(c=>c.Value>0).Select(c=>c.Value+" "+c.Key))} in the chest, {steps.Count} steps. {string.Join(". ",crew.Select(h=>$"{h.Number} at {h.Me} with {(h.Pack==null ? "nothing" : string.Join(" ",h.Pack.Select(p=>p.Value+" "+p.Key)))}"))}";
                 var missing=Left();
                 if (missing.Length==0 && steps.Count==0) return crew.Any(h=>Around(Now,stands.Where(p=>p.Opens),h.Me).To(exit)==null) ? "leaves somebody inside" : null;
                 Construction At(Hand h) => new(Now,(f,more,from)=>Around(f,stands.Where(p=>p.Opens).Concat(more),from)) {Others=crew.Where(o=>o!=h).Select(o=>o.Me).Concat(asleep).ToArray()};
@@ -50,7 +50,7 @@ namespace VillageSample.Library
                 {
                     // At the chest. The builder brings what they all stand on.
                     var load=Together.Take(house,plan,missing,others.Where(o=>o.Pack!=null).SelectMany(o=>o.Pack),steps.Count,chest,_=>64,null,null,Together.Lot,lead);
-                    if (load.Goods.Count==0 && !(lead && Load.Bare(house.Order,plan,missing,steps.Keys)) && !(lead && steps.Count>0 && missing.Length==0))
+                    if (load.Goods.Count==0 && !(lead && Load.Bare(house.Order,plan,missing,steps.Keys)) && !(lead && steps.Keys.Except(Footholds.Due(house.Order,plan,missing)).Any())) // What they stood on may be all the wood that is left.
                     {
                         if (later.Count>0 && others.All(o=>o.Pack==null)) { foreach (var (code,count) in later) chest[code]=chest.GetValueOrDefault(code)+count; later.Clear(); continue; }
                         hand.Clock+=5; idle++; 
@@ -112,7 +112,7 @@ namespace VillageSample.Library
                     if (next==null && lead && !waits && others.All(o=>o.Goes==null))
                     {
                         var again=new Rehearsal(Now,Around);
-                        var then=old!=null ? Growth.Order(plan,stands,exit,Now,Around,steps:steps.Keys) : again.Build(plan,exit,out int left,stands,steps.Keys)==null ? again.Order : null;
+                        var then=old!=null ? Growth.Order(plan,stands,exit,Now,(_,f,more,from)=>Around(f,more,from),steps:steps.Keys) : again.Build(plan,exit,out int left,stands,steps.Keys)==null ? again.Order : null;
                         if (++thought>60) return "thinks again for ever";
                         if (then!=null && !then.SequenceEqual(house.Order)) { house=house with {Order=then}; hand.Clock+=2; continue; }
                     }

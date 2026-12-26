@@ -25,8 +25,10 @@ namespace VillageSample.Library
             {
                 string what=$"{job.people} people, taste {job.taste}, {job.s.Name}";
                 var watch=Stopwatch.StartNew(); var look=Look.Of(job.s,job.taste%5,job.taste*16+job.people);
-                var ideas=new Architect(shared,modules,job.s,job.s.Land ? Handwork.Can : Material.Known,job.taste,Builder.Can,pairs.GetOrAdd(job.s.Name,_=>new()),Builder.Adds,look).Lasting(Wish.Home(job.people,job.s.Land),job.s.Land).Take(job.taste<3 ? 3 : 1).ToArray();
+                int tried=0; double head=0; bool Can(Plan p) { tried++; var w=Stopwatch.StartNew(); bool can=Builder.Can(p); head+=w.Elapsed.TotalMilliseconds; return can; }
+                var ideas=new Architect(shared,modules,job.s,job.s.Land ? Handwork.Can : Material.Known,job.taste,Can,pairs.GetOrAdd(job.s.Name,_=>new()),Builder.Adds,look).Lasting(Wish.Home(job.people,job.s.Land),job.s.Land).Take(job.taste<3 ? 3 : 1).ToArray();
                 double ms=watch.Elapsed.TotalMilliseconds;
+                if (Environment.GetEnvironmentVariable("SHOW_THINKING")!=null) Console.WriteLine($"     {what}: {ideas.FirstOrDefault()?.Told ?? "nothing"} after {ms/1000:0.0} s, {tried} houses built in the head for {head/1000:0.0} s: {string.Join(" + ",ideas.FirstOrDefault()?.House.Modules.Select(m=>m.M.Name) ?? Array.Empty<string>())}");
                 if (ideas.Length==0) { bad.Add($"{what}: no idea"); return; }
                 if (job.taste<Growers) Grows(shared,modules,styles,job.s,job.taste,look,pairs[job.s.Name],ideas,what,bad,grown);
                 foreach (var idea in ideas)
@@ -56,6 +58,8 @@ namespace VillageSample.Library
                     if (bare.Length>0) bad.Add($"{which}: no floor under {string.Join(", ",bare.Select(c=>$"{plan.Pieces.FirstOrDefault(p=>p.At==c)?.Role ?? "nothing"} at {c.X}, {c.Z}"))}");
                     foreach (var fire in plan.Pieces.Where(p=>p.Role=="firepit"))
                         if (plan.Pieces.Any(p=>p.Role=="woodfloor" && p.At.Y==fire.At.Y-1 && Math.Max(Math.Abs(p.At.X-fire.At.X),Math.Abs(p.At.Z-fire.At.Z))<2)) bad.Add($"{which}: boards beside the fire");
+                    // #227. Upstairs is only what they say is upstairs, and there is no other room up there.
+                    if (Enumerable.Range(0,b.Modules.Count).Any(m=>b.Modules[m].Y>0!=idea.Uses[m].High)) bad.Add($"{which}: {idea.Told}");
                     if (beds!=job.people) bad.Add($"{which}: {beds} beds");
                     if (beds>1)
                     {
@@ -72,8 +76,10 @@ namespace VillageSample.Library
             say(together==couples,$"in {together} of {couples} houses for two and more a couple sleeps side by side",Array.Empty<string>());
             say(bad.IsEmpty,$"{shown.Count} villagers thought of houses for 1 to 6 people, and all can be built and lived in",bad.OrderBy(b=>b));
             var small=grown.Where(g=>g.People<5).ToArray();
-            if (small.Length>0) say(small.All(g=>g.Rooms>0) && small.Count(g=>g.People<3 && g.Rooms>1)*4>=small.Count(g=>g.People<3)*3,$"{small.Count(g=>g.Rooms>0)} of {small.Length} houses for up to four people can grow by a room, and {small.Count(g=>g.People<3 && g.Rooms>1)} of {small.Count(g=>g.People<3)} for one or two by a second one. Nothing in them moves. They think {grown.Average(g=>g.Ms)/1000:0.0} s about it, and {grown.Max(g=>g.Ms)/1000:0.0} s at most",
-                small.Where(g=>g.Rooms==0 || g.People<3 && g.Rooms<2).Select(g=>$"{g.People} people, {g.I.House.Style.Name}, by {g.Rooms}: {string.Join(" + ",g.I.House.Modules.Select(m=>m.M.Name))}").Distinct().OrderBy(w=>w));
+            // #227. The stairs take one of the doors of a living room, so a house with rooms upstairs has ground for one more room and not for two.
+            bool Twice(Idea i,int people) => people<3 && !i.Uses.Any(u=>u.High);
+            if (small.Length>0) say(small.All(g=>g.Rooms>0) && small.Count(g=>Twice(g.I,g.People) && g.Rooms>1)*4>=small.Count(g=>Twice(g.I,g.People))*3,$"{small.Count(g=>g.Rooms>0)} of {small.Length} houses for up to four people can grow by a room, and {small.Count(g=>Twice(g.I,g.People) && g.Rooms>1)} of {small.Count(g=>Twice(g.I,g.People))} on one floor for one or two by a second one. Nothing in them moves. They think {grown.Average(g=>g.Ms)/1000:0.0} s about it, and {grown.Max(g=>g.Ms)/1000:0.0} s at most",
+                small.Where(g=>g.Rooms==0 || Twice(g.I,g.People) && g.Rooms<2).Select(g=>$"{g.People} people, {g.I.House.Style.Name}, by {g.Rooms}: {string.Join(" + ",g.I.House.Modules.Select(m=>m.M.Name))}").Distinct().OrderBy(w=>w));
             if (small.Length>0) Crowds(grown.Where(g=>g.Rooms>0).Select(g=>g.I).ToArray(),say,four);
             Places(shown.Select(s=>s.I).ToArray(),say,four);
             Valley(shown.Select(s=>s.I).ToArray(),say,four);
@@ -126,6 +132,12 @@ namespace VillageSample.Library
                     }
                 }
                 if (rooms==0) bad.Add($"{what}: it has a yard and no way to use it");
+                if (rooms==1 && people<3 && Environment.GetEnvironmentVariable("SHOW_GROWTH")!=null)
+                {
+                    var ways=mind.Grow(last,use).Take(24).ToArray();
+                    Console.WriteLine($"GROWTH {what} [{string.Join(" ",last.House.Modules.Select(m=>$"{m.M.Name}@{m.X},{m.Z}"))}] joins {string.Join(" ",last.House.Joins.Select(j=>$"{j.A}{j.From.Mark}>{j.B}"))}: {ways.Length} ways. "+
+                        string.Join(" ; ",ways.Select(w=>$"{w.House.Modules[^1].M.Name}@{w.House.Modules[^1].X},{w.House.Modules[^1].Z} by {w.House.Joins[^1].From.Mark}: {(w.Covers.IsSubsetOf(free) ? "" : "outside ")}{Builder.Work(w.Plan.Onto(0,last.Plan).Over(last.Plan),_=>64,null,old:last.Plan) ?? "fine"}").Take(6)));
+                }
             }
             grown.Add((people,rooms,ms,now));
         }
@@ -469,7 +481,16 @@ namespace VillageSample.Library
                     var there=plan.Turned(p.Turn).Moved(p.Corner);
                     if (there.Floor.Any(c=>Level(c.X,c.Z)!=c.Y)) bad.Add($"ground {n}: a floor in the air or in the hill at {p.Corner}");
                     if (there.Space.Any(c=>taken.Any(t=>Math.Max(Math.Abs(t.x-c.X),Math.Abs(t.z-c.Z))<3))) bad.Add($"ground {n}: too close to another house at {p.Corner}");
-                    if (!Builder.Can(there,Level,(p.Corner.X-6,p.Corner.Z-6,p.Corner.X+there.Wide+5,p.Corner.Z+there.Deep+5))) System.Threading.Interlocked.Increment(ref left); else good++;
+                    if (Builder.Stuck(there,Level,(p.Corner.X-6,p.Corner.Z-6,p.Corner.X+there.Wide+5,p.Corner.Z+there.Deep+5),out int rest) is { } stuck)
+                    {
+                        System.Threading.Interlocked.Increment(ref left);
+                        if (Environment.GetEnvironmentVariable("SHOW_PLACES")!=null)
+                        {
+                            var ring=(from x in Enumerable.Range(p.Corner.X-3,there.Wide+6) from z in Enumerable.Range(p.Corner.Z-3,there.Deep+6) select Level(x,z)-p.Corner.Y).ToArray();
+                            Console.WriteLine($"PLACE {n%ideas.Length} {(ideas[n%ideas.Length].Uses.Any(u=>u.High) ? "up" : "flat")} ground {n} turn {p.Turn}: {rest} of {there.Pieces.Length} left, {stuck.Role} at {stuck.At.X-p.Corner.X},{stuck.At.Y-p.Corner.Y},{stuck.At.Z-p.Corner.Z} of {there.Wide}x{there.Deep}. Around it {ring.Min()} to {ring.Max()}, none {ring.Count(r=>r==null)}. {string.Join(" + ",ideas[n%ideas.Length].House.Modules.Select(m=>m.M.Name))}");
+                        }
+                    }
+                    else good++;
                 }
                 // Then they think of another house.
                 if (plots.Count>0 && good==0) System.Threading.Interlocked.Increment(ref none);

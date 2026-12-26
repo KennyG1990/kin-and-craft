@@ -389,6 +389,9 @@ if (random>0 && Do("chance"))
 // What the builder does not know yet. Floors wait for a builder who knows them, and nobody misses them before that.
 string[] Learn(Building b) => Builder.Learn(b).Where(r=>r is not ("woodfloor" or "stonefloor")).ToArray();
 
+// ---- Does a builder see the same to every side?
+if (Do("sight")) Builder.Sight(Say);
+
 // ---- Can the builder of today put it up?
 if (Do("builder"))
 {

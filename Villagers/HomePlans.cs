@@ -138,7 +138,7 @@ namespace VillageSample
                         var level=Plots.Ground(there,Level);
                         there=there.Levelled(level);
                         if (!Gets(there.Front[1])) return (Plot:p,Order:null,Ground:level,l.Why);
-                        var order=new Rehearsal(fill,(f,more,from)=>Resident.SiteWays(there,f,more,from),free);
+                        var order=new Rehearsal(fill,(p,f,more,from)=>Resident.SiteWays(p,f,more,from),free);
                         return (Plot:p,Order:order.Build(there,there.Front[1],out _)==null ? order.Order : null,Ground:level,l.Why);
                     }).Where(p=>p.Order!=null).Take(4).ToArray();
                     if (plots.Length>0) thoughts.Add(new(idea.Drawing,idea.Told,plots));

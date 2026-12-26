@@ -241,10 +241,22 @@ namespace VillageTestSite
                 "slantedroofingcornerouter-thatch-east-free:16 glass-plain:16 door-solid-oak:2 bed-wood-head-north:1 bed-wood-head-north:1 " +
                 "chest-east:1 chest-east:1 drygrass:4 firewood:16") ?? TextCommandResult.Success("Site ready.");
 
-        // What runs low there goes into the empty places, as a player would do who keeps an eye on it.
-        static TextCommandResult More(ICoreServerAPI api) => Add(api.World, Forms.Lacking(api).Select(l => (l.Code, 1, l.Count)).Concat(new[] { ("bed-wood-head-north", 2, 1), ("bed-wood-head-north", 2, 1), ("chest-east", 1, 1), ("door-solid-oak", 1, 2), ("cobblestone-granite", 64, 64), ("planks-oak-ud", 32, 64),
+        // What runs low there goes into the empty places, as a player would do who keeps an eye on it. They also take out what the house
+        // does not need any more. Otherwise there is no room for what a builder brings back. (#571)
+        static TextCommandResult More(ICoreServerAPI api)
+        {
+            var (lacks, wanted) = Forms.Needs(api, enough.Select(g => g.Code).ToArray());
+            if (api.World.BlockAccessor.GetBlockEntity(yard) is IBlockEntityContainer box)
+                foreach (var slot in box.Inventory.Where(s => !s.Empty && enough.Any(g => g.Code == s.Itemstack.Collectible.Code.Path) && !wanted(s.Itemstack.Collectible.Code.Path)))
+                {
+                    slot.Itemstack = null;
+                    slot.MarkDirty();
+                }
+            return Add(api.World, lacks.Select(l => (l.Code, 1, l.Count)).Concat(enough.Where(g => wanted(g.Code))));
+        }
+        static readonly (string Code, int Least, int Stack)[] enough = { ("bed-wood-head-north", 2, 1), ("bed-wood-head-north", 2, 1), ("chest-east", 1, 1), ("door-solid-oak", 1, 2), ("cobblestone-granite", 64, 64), ("planks-oak-ud", 32, 64),
             ("slantedroofing-thatch-east-free", 64, 64), ("slantedroofingridge-thatch-ns-free", 8, 24), ("glass-plain", 6, 16), ("slantedroofingcornerinner-thatch-east-free", 4, 16),
-            ("slantedroofingcornerouter-thatch-east-free", 4, 16), ("drygrass", 1, 4), ("firewood", 4, 16) }));
+            ("slantedroofingcornerouter-thatch-east-free", 4, 16), ("drygrass", 1, 4), ("firewood", 4, 16) };
 
         // Without a number for what is enough, everything goes in as long as there is room.
         static TextCommandResult Add(IWorldAccessor world, IEnumerable<(string, int, int)> goods)
@@ -257,7 +269,7 @@ namespace VillageTestSite
                 // On top of what is left of it. The earth from under the floor makes room, and then what can be spared.
                 ItemSlot Has(params string[] codes) => box.Inventory.FirstOrDefault(s => least > 0 && s.Itemstack is { } there && codes.Any(c => there.Collectible.Code.Path.StartsWith(c)));
                 if ((box.Inventory.FirstOrDefault(s => least > 0 && s.Itemstack?.Collectible.Code.Path == code && s.StackSize < stack) ?? box.Inventory.FirstOrDefault(s => s.Empty) ??
-                    Has("soil") ?? (code is "firewood" or "drygrass" ? null : Has("firewood", "drygrass"))) is not { } slot) continue;
+                    Has("soil") ?? (code is "firewood" or "drygrass" ? null : Has("firewood", "drygrass")) ?? box.Inventory.Where(s => least > 0 && !s.Empty && box.Inventory.Count(o => o.Itemstack?.Collectible.Code.Path == s.Itemstack.Collectible.Code.Path) > 1 && s.Itemstack.Collectible.MaxStackSize > 1).OrderBy(s => s.StackSize).FirstOrDefault()) is not { } slot) continue;
                 var name = new AssetLocation("game", code);
                 if (((CollectibleObject)world.GetItem(name) ?? world.GetBlock(name)) is not { } what) return TextCommandResult.Error("The game has no " + code);
                 slot.Itemstack = new ItemStack(what, stack);

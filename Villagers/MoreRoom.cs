@@ -81,7 +81,7 @@ namespace VillageSample
                     if (++tries>Rooms) break;
                     var level=Plots.Ground(there,Level);
                     var whole=there.Levelled(level).Over(was,"new room");
-                    if (Growth.Order(whole,whole.Pieces.Where(p=>have.Contains((p.At,p.Role))).ToArray(),whole.Front[1],fill,(f,more,from)=>Around(whole,f,more,from),free) is not { } order) continue;
+                    if (Growth.Order(whole,whole.Pieces.Where(p=>have.Contains((p.At,p.Role))).ToArray(),whole.Front[1],fill,Around,free) is not { } order) continue;
                     var at=there.Corner;
                     thoughts.Add(new(mind.WithYard(idea,land).Drawing,"one more bedroom",new[] {(new Plots.Plot(at,house.Turn,0),order,level,(string[])null)}));
                     if (thoughts.Count==3) break;

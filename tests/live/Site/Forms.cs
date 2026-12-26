@@ -55,7 +55,6 @@ namespace VillageTestSite
             return TextCommandResult.Success($"Forms {tried} of {roles.Length} parts. Bad {bad.Distinct().Count()}: {string.Join("; ", bad.Distinct())}. With more to them: {string.Join(", ", with)}");
         }
 
-        // The furniture that a house still needs, as a player finds it in the creative inventory.
         // #278. The village that these trials are about: the first one of the world.
         internal static object Village(ICoreServerAPI api)
         {
@@ -63,7 +62,11 @@ namespace VillageTestSite
             return ((IEnumerable)villages.GetProperty("Founded", any).GetValue(villages.GetMethod("Of", any, new[] { typeof(ICoreServerAPI) }).Invoke(null, new object[] { api }))).Cast<object>().First();
         }
 
-        internal static (string Code, int Count)[] Lacking(ICoreServerAPI api)
+        // The furniture that a house still needs, as a player finds it in the creative inventory, and every other part that none of
+        // these goods will do for. With rooms upstairs those are stairs, a fence and the tip of a roof. (#227)
+        internal static (string Code, int Count)[] Lacking(ICoreServerAPI api, params string[] goods) => Needs(api, goods).Lacks;
+        // And whether something of this kind still goes into a house that somebody is building. Before there is one, everything may.
+        internal static ((string Code, int Count)[] Lacks, Predicate<string> Wanted) Needs(ICoreServerAPI api, params string[] goods)
         {
             var mod = AppDomain.CurrentDomain.GetAssemblies().SelectMany(a => a.GetTypes()).Last(t => t.FullName == "VillageSample.Membership");
             Type Of(string name) => mod.Assembly.GetType("VillageSample." + name);
@@ -71,6 +74,9 @@ namespace VillageTestSite
             var village = Village(api);
             var houses = (Array)Get(mod.GetMethod("Read", any, Type.EmptyTypes).Invoke(village, null), "Buildings");
             var fits = Of("Material").GetMethod("Fits", any);
+            // A fireplace is made of grass and firewood.
+            var takes = Of("Material").GetMethod("Takes", any);
+            IEnumerable<string> Goods(string role) => ((Array)takes.Invoke(null, new object[] { role })).Cast<System.Runtime.CompilerServices.ITuple>().Select(t => (string)t[0]);
             bool Fits(string role, string code) => (bool)fits.Invoke(null, new object[] { role, code });
             IEnumerable<string> Roles(object h)
             {
@@ -78,9 +84,11 @@ namespace VillageTestSite
                 var missing = Of("Resident").GetMethod("Missing", any, new[] { typeof(IWorldAccessor), Of("Building"), Of("Plan") });
                 return ((IEnumerable)missing.Invoke(null, new[] { api.World, pair[0], pair[1] })).Cast<object>().Select(p => (string)Get(p, "Role"));
             }
-            string Block(string role) => api.World.Blocks.FirstOrDefault(b => b?.Code?.Domain == "game" && b.Id != 0 && b.CreativeInventoryTabs?.Length > 0 && Fits(role, b.Code.Path))?.Code.Path;
-            return (houses ?? Array.Empty<object>()).Cast<object>().Where(h => !(bool)Get(h, "Done")).SelectMany(Roles).Where(furniture.Contains)
-                .GroupBy(role => role).Select(g => (Block(g.Key), g.Count())).Where(l => l.Item1 != null).ToArray();
+            // All roofs here are of thatch, and a builder takes no tip of copper for one.
+            string Block(string role) => api.World.Blocks.Where(b => b?.Code?.Domain == "game" && b.Id != 0 && b.CreativeInventoryTabs?.Length > 0 && Fits(role, b.Code.Path)).OrderByDescending(b => b.Code.Path.Contains("-thatch-")).FirstOrDefault()?.Code.Path;
+            var roles = (houses ?? Array.Empty<object>()).Cast<object>().Where(h => !(bool)Get(h, "Done")).SelectMany(Roles).SelectMany(Goods).ToArray();
+            return (roles.Where(role => furniture.Contains(role) || !goods.Any(g => Fits(role, g)))
+                .GroupBy(role => role).Select(g => (Block(g.Key), Math.Min(64, g.Count()))).Where(l => l.Item1 != null).ToArray(), code => roles.Length == 0 || roles.Any(role => Fits(role, code)));
         }
         static readonly string[] furniture = { "table", "chair", "barrel", "crate", "shelf", "rack", "lamp", "sconce", "books", "vessel", "planter", "bench" };
 

@@ -81,7 +81,7 @@ namespace VillageSample.Library
             if (roof.Count==0) return;
             string top=b.Look?.Top ?? b.Style.Tops[0];
             bool Edge(Cell c,string d) => Dir.Step(c,d) is var n && !roof.Contains(n) && !b.Taken.ContainsKey(Dir.Step(n,"up"));
-            foreach (var c in roof.OrderBy(c=>c.X).ThenBy(c=>c.Z))
+            foreach (var c in roof.Where(c=>c.Y<=b.Reach).OrderBy(c=>c.X).ThenBy(c=>c.Z))
             {
                 var up=Dir.Step(c,"up"); int open=Dir.All.Count(d=>Edge(c,d));
                 if (b.Taken.ContainsKey(up) || open==0 && !(from x in new[] {"east","west"} from z in new[] {"north","south"} select Dir.Step(Dir.Step(c,x),z)).Any(n=>!roof.Contains(n) && !b.Taken.ContainsKey(Dir.Step(n,"up")))) continue;

@@ -24,12 +24,12 @@ namespace VillageSample
             internal long Again; // They do not look for the next piece before that. A look costs a lot. (#349)
             internal int Missed, Left, Put; // Tries for this piece, pieces that do not stand yet, and what they put down of this load.
             internal Task<int[]> Rethought; // Another order for the rest, when they cannot go on with this one.
+            internal bool Another; // They have another order now, and may have to fetch something else for it.
             internal bool Tired, Raised, Clearing, Resumed; // Resumed: after a break nobody knows how much of this load stands already.
             // Raised: something that a house cannot do without came with this load. Clearing: nothing is left to build.
             internal int Taken; // Blocks to stand on that they took away.
             internal readonly HashSet<Cell> Vain=new(); // The parts that they found no way to since then.
             internal (int Put,int Times) Turned; // #349. How often somebody closed their way since they last put something in.
-            internal Cell? Over; // #373. The part that they do not wait for any more, because somebody stands there.
             internal string Trade; // #202. They furnish a room for this trade of theirs. Null when a builder builds.
             internal Task<(Placed[] Layout,string Problem)> Thought;
             internal readonly List<Site> Full=new(); // #411. Chests that had no room for the rest of this load.
@@ -375,10 +375,8 @@ namespace VillageSample
                 bool Lost(Piece p) => Room(p).Any(c=>Built(World.BlockAccessor,At(c)));
                 bool Can(Piece p) => Has(p) && !Lost(p) && (!p.Floor && !p.Clears || Holds(b.Pack,Earth(At(p.At),owner)));
                 var able=crew.Length==0 && lead ? Load.Usable(missing,Can,Lost) : Together.Usable(Together.Section(house.Order,plan,missing,claimed),Can,Has,crew.SelectMany(r=>r.Packed()),house.Used,Lost);
-                // One after the other. Only when somebody stands in the way for a while another one comes first, for as long as they stand there.
-                bool past=able.FirstOrDefault() is { } first && first.At==b.Over && Taken(first,this);
-                if (past) AskForRoom(able.First().Takes().Select(At));
-                var usable=(house.Order==null ? able : able.Take(crew.Length==0 && b.Since<Patient && !past ? 1 : 12)).ToArray();
+                // One after the other. When somebody stands in the way for a while, they think of an order in which others come first. (#373, #227)
+                var usable=(house.Order==null ? able : able.Take(crew.Length==0 ? 1 : 12)).ToArray();
                 // Before the next part there may be blocks to put down to stand on, or to take away.
                 var (stand,due)=(Steps(World,house,plan),Footholds.Due(house.Order,plan,missing));
                 var away=stand.Except(due).Where(c=>Holds(b.Pack,new[] {new ItemStack(World.BlockAccessor.GetBlock(At(c)))})).ToArray();
@@ -405,7 +403,7 @@ namespace VillageSample
                         bool used=!b.Tired && away.Length>0 && crew.Length>0 && Site(house,plan,owner,Array.Empty<Resident>()).Take(At(Pos.AsBlockPos),away,b.Exit.Value)!=null;
                         if (used && b.Since<30) { Write("activity",Others); return false; }
                         if (!b.Tired && away.Length>0 && !used) { service.Leave(this,house,plan,away); b.Taken++; }
-                        if (b.Put+b.Taken==0 && !b.Tired && !b.Resumed && missing.Length>0 && b.Helper==null && crew.Length==0) VerifyCook(false,$"I cannot get any further with the {plan.Name}. {Hindrance(b,house,missing,up)}");
+                        if (b.Put+b.Taken==0 && !b.Tired && !b.Resumed && !b.Another && missing.Length>0 && b.Helper==null && crew.Length==0) VerifyCook(false,$"I cannot get any further with the {plan.Name}. {Hindrance(b,house,missing,up)}");
                         return true;
                     }
                     b.Move=new(null,b.Exit.Value);
@@ -427,6 +425,7 @@ namespace VillageSample
                     if (b.Move==null)
                     {
                         if ((blocked || free.Length>0) && house.Order!=null && claimed.Length==0) Rethink(b,house,plan,missing,service);
+                        else if (usable.Length>0 && crew.Length==0 && house.Order!=null && b.Since>=Patient) Rethink(b,house,plan,missing,service,missing.Where(p=>Taken(p,this)).ToArray());
                         if (b.Since is >=4 and <4.5f) World.Logger.VerboseDebug("Village: {0} waits. {1}. {2} parts can come now, {3} of them are free.",GetName(),NoRoom(house,plan,usable),usable.Length,free.Length);
                         Write("activity",crew.Length>0 && free.Length>0 ? Others : "Waiting for room to build");
                         AskForRoom(usable.Where(p=>!free.Contains(p)).Take(1).SelectMany(p=>p.Takes()).Select(At),b.Since>12);
@@ -434,9 +433,9 @@ namespace VillageSample
                             NoRoom(house,plan,usable));
                         return false;
                     }
-                    if (up.Length==0 && !free.Contains(usable[0])) b.Over=usable[0].At;
                 }
                 move=b.Move.Value;
+                b.Rethought=null; // What they thought of before that is old now.
                 b.Since=b.Again=0;
                 b.Spent+=a.Time;
                 a.Time=0;
@@ -515,8 +514,9 @@ namespace VillageSample
                 $"I have nothing with me for the next {part}, at {Place(next.At)}.";
         }
 
-        // Somebody else changed something there, so the order that they had in mind does not work any more.
-        void Rethink(BuilderBatch b,Building house,Plan plan,Piece[] missing,Membership service)
+        // Somebody else changed something there, so the order that they had in mind does not work any more. Later: the parts where somebody
+        // stands. Others come before those, but only when everything else can still be built then.
+        void Rethink(BuilderBatch b,Building house,Plan plan,Piece[] missing,Membership service,Piece[] later=null)
         {
             if (b.Rethought==null)
             {
@@ -529,15 +529,19 @@ namespace VillageSample
                 b.Rethought=Task.Run(()=>
                 {
                     if (before!=null) return Growth.Raze(plan,before,standing,exit,fill,(f,more,from)=>SiteWays(plan,f,more,from),free,steps);
-                    if (adds) return Growth.Order(plan,standing,exit,fill,(f,more,from)=>SiteWays(plan,f,more,from),free,steps);
-                    var mind=new Rehearsal(fill,(f,more,from)=>SiteWays(plan,f,more,from),free);
-                    return mind.Build(plan,exit,out _,standing,steps)==null ? mind.Order : null;
+                    foreach (int wait in later==null ? new[] {0} : Rehearsal.Waits)
+                    {
+                        var mind=new Rehearsal(fill,(p,f,more,from)=>SiteWays(p,f,more,from),free) {Later=later,Wait=wait};
+                        if ((adds ? Growth.Order(plan,standing,exit,fill,(p,f,more,from)=>SiteWays(p,f,more,from),free,steps,later,wait) : mind.Build(plan,exit,out _,standing,steps)==null ? mind.Order : null) is { } order) return order;
+                    }
+                    return null;
                 });
             }
             else if (b.Rethought.IsCompletedSuccessfully && b.Rethought.Result is { } order && !order.SequenceEqual(house.Order))
             {
                 service.Keep(house with {Order=order});
                 b.Rethought=null;
+                b.Another=true;
             }
         }
         const float Patient=8;

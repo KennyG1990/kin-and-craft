@@ -27,14 +27,14 @@ namespace VillageSample
 
         // The order for somebody who works on it while people live there, or null. Best all new walls stand before the old ones are
         // opened. In a wide room nobody gets to the roof from outside, so then the doorway comes first, or everything.
-        internal static int[] Order(Plan plan,IReadOnlyCollection<Piece> standing,Cell exit,Func<Cell,Fill> ground,Func<Func<Cell,Fill>,IEnumerable<Piece>,Cell,Ways> ways,Predicate<Cell> free=null,IEnumerable<Cell> steps=null)
+        internal static int[] Order(Plan plan,IReadOnlyCollection<Piece> standing,Cell exit,Func<Cell,Fill> ground,Func<Plan,Func<Cell,Fill>,IEnumerable<Piece>,Cell,Ways> ways,Predicate<Cell> free=null,IEnumerable<Cell> steps=null,IReadOnlyCollection<Piece> later=null,int wait=0)
         {
             var gone=plan.Pieces.Where(p=>p.Goes).Select(p=>p.At).ToHashSet();
             for (int way=0;way<3;way++)
             {
                 int Rank(Piece p) => p.Stage!=0 ? p.Stage>0 ? p.Stage+9 : p.Stage :
                     p.Goes ? way==2 || way==1 && !Material.Roof(p.Look) ? 0 : 2 : gone.Contains(p.At) ? 3 : 1;
-                var mind=new Rehearsal(ground,ways,free) {Rank=Rank};
+                var mind=new Rehearsal(ground,ways,free) {Rank=Rank,Later=later,Wait=wait};
                 if (mind.Build(plan,exit,out _,standing,steps)==null) return mind.Order;
             }
             return null;
@@ -63,7 +63,7 @@ namespace VillageSample
             var whole=plan.Over(old);
             var have=old.Pieces.Select(p=>(p.At,p.Role)).ToHashSet();
             return Order(whole,whole.Pieces.Where(p=>have.Contains((p.At,p.Role))).ToArray(),whole.Front[1],
-                c=>there.TryGetValue(c,out var f) ? f : c.Y<0 ? new(false,1) : new(true,float.NaN),(f,more,from)=>ways(whole,f,more,from))!=null;
+                c=>there.TryGetValue(c,out var f) ? f : c.Y<0 ? new(false,1) : new(true,float.NaN),ways)!=null;
         }
     }
 }
