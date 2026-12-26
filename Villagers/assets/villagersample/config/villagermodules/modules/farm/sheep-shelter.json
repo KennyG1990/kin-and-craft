@@ -1,0 +1,29 @@
+{
+  "name": "sheep-shelter",
+  "category": "farm",
+  "title": "Shelter for sheep",
+  "good": "A roof against wind and rain. Open to the south, so the animals come and go as they like.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "open",
+  "holds": {"trough": 2, "hay": 2},
+  "roof": {"shape": "lean-to", "ridge": "north", "width": 5},
+  "signs": {"~": "trough east"},
+  "levels": [
+    ["#########",
+     "#~.y.y.~#",
+     "#.......#",
+     "#.......#",
+     "I..I.I..I"],
+    ["#########",
+     "#.......#",
+     "#.......#",
+     "#.......#",
+     "I..I.I..I"],
+    ["#########",
+     "#.......#",
+     "#.......#",
+     "#.......#",
+     "IIIIIIIII"]
+  ]
+}

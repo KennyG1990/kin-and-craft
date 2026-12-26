@@ -1,0 +1,145 @@
+Smithy
+  a=smithy
+  out a.3
+  for trade=smith
+
+Smith's house
+  a=smithy, h=hearth-room 5 to a.1, b=couple-bedroom 2 to h.1
+  out a.3 h.4
+  for people=2 trade=smith
+
+Bakery
+  a=bakery, p=pantry 3 to a.1
+  out a.3
+  for trade=baker
+
+Baker's house with rooms above
+  a=stair-hall, b=bakery 3 to a.6, c=landing 4 to a.5, d=master-bedroom 3 to c.1
+  out a.3
+  for people=2 trade=baker
+
+Pottery
+  a=pottery
+  for trade=potter
+
+Potter's house
+  a=pottery, b=hearth-room 5 to a.1, c=couple-bedroom 3 to b.2
+  out b.3
+  for people=2 trade=potter
+
+Glassworks
+  a=glassworks, s=small-store 2 to a.4
+  out a.3
+  for trade=glass
+
+Wood cutter's yard
+  a=woodcutters-shed, b=cottage 1 to a.1
+  out b.4
+  for people=1 trade=arborist
+
+Mill
+  a=mill-room, b=storehouse~ 1 to a.1
+  out a.4 b.2
+  for trade=miller
+
+Weaver's house
+  a=weaving-room, b=couple-bedroom 2 to a.1
+  out a.2
+  for people=2 trade=weaver
+
+Carpenter's house
+  a=carpenters-shop, b=hearth-room 5 to a.4, c=couple-bedroom 3 to b.2
+  out a.3
+  for people=2 trade=carpenter
+
+Builder's yard
+  a=builders-yard
+  out a.1
+  for trade=builder
+
+Workshop with rooms above
+  s=outside-stairs~, a=carpenters-shop 5 to s.2, b=bunk-hall 3 to s.1
+  out a.3
+  for people=6 trade=carpenter
+
+Open forge
+  a=open-forge
+  for trade=smith
+
+Smith's cottage with an open forge
+  a=open-forge, b=square-cottage 1 to a.1
+  out b.2
+  for people=2 trade=smith
+
+Baker's shop
+  a=bakers-shop
+  out a.4
+  for trade=baker
+
+Oven house
+  a=oven-house
+  out a.1
+  for trade=baker
+
+Shed with two kilns
+  a=kiln-shed
+  for trade=potter
+
+Potter's house with two kilns
+  a=kiln-shed, b=potters-studio 2 to a.1, c=hearth-room 5 to b.1
+  out c.4
+  for trade=potter
+
+Joiner's house
+  a=joiners-room, b=open-kitchen 4 to a.1, c=master-bedroom 3 to a.3
+  out b.2
+  for people=2 trade=carpenter
+
+Cart maker's hall
+  a=wheelwright
+  out a.1
+  for trade=carpenter
+
+Weavers' house
+  a=long-hallway, b=loom-gallery 1 to a.1, c=long-table 1 to a.2
+  out a.4 c.5
+  for trade=weaver
+
+Sunken loom house
+  a=loom-pit
+  out a.1
+  for trade=weaver
+
+Dye house
+  a=dye-house
+  out a.4
+  for trade=weaver
+
+Tannery
+  a=tannery
+  out a.1
+
+Hand mill
+  a=hand-mill
+  out a.2
+  for trade=miller
+
+Mill tower
+  a=mill-tower
+  out a.1
+  for trade=miller
+
+Trader's house
+  a=shop-front, b=hearth-room 5 to a.1, c=couple-bedroom 3 to b.2
+  out a.2
+  for people=2
+
+Hall with two furnaces
+  a=furnace-hall
+  out a.4
+  for trade=glass
+
+Tailor's house
+  a=hearth-room, b=tailors-room 1 to a.3, c=couple-bedroom 3 to a.2
+  out a.5
+  for people=2 trade=weaver

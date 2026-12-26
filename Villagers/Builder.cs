@@ -372,8 +372,9 @@ namespace VillageSample
                 b.Left=missing.Length;
                 b.Clearing=missing.Length==0;
                 bool Has(Piece p) => p.Clears || MaterialFor(b,house,p)!=null;
-                bool Can(Piece p) => Has(p) && !Room(p).Any(c=>Built(World.BlockAccessor,At(c))) && (!p.Floor && !p.Clears || Holds(b.Pack,Earth(At(p.At),owner)));
-                var able=crew.Length==0 && lead ? Load.Usable(missing,Can,Has) : Together.Usable(Together.Section(house.Order,plan,missing,claimed),Can,Has,crew.SelectMany(r=>r.Packed()),house.Used);
+                bool Lost(Piece p) => Room(p).Any(c=>Built(World.BlockAccessor,At(c)));
+                bool Can(Piece p) => Has(p) && !Lost(p) && (!p.Floor && !p.Clears || Holds(b.Pack,Earth(At(p.At),owner)));
+                var able=crew.Length==0 && lead ? Load.Usable(missing,Can,Lost) : Together.Usable(Together.Section(house.Order,plan,missing,claimed),Can,Has,crew.SelectMany(r=>r.Packed()),house.Used,Lost);
                 // One after the other. Only when somebody stands in the way for a while another one comes first, for as long as they stand there.
                 bool past=able.FirstOrDefault() is { } first && first.At==b.Over && Taken(first,this);
                 if (past) AskForRoom(able.First().Takes().Select(At));

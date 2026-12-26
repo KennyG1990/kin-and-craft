@@ -13,6 +13,8 @@ A, B, C = 16, 8, 20                       # Pixels to the side, down and up for 
 VIEW = np.array([.6124, .5, .6124])       # Towards the eye, from the south-east and above.
 FACES = {'north': (0, 0, -1), 'south': (0, 0, 1), 'east': (1, 0, 0), 'west': (-1, 0, 0), 'up': (0, 1, 0), 'down': (0, -1, 0)}
 WALLS = {'wall', 'window', 'stone', 'glass', 'post', 'chimney', 'door'}
+SOLID = {'wall', 'stone', 'floor', 'woodfloor', 'stonefloor', 'flatroof', 'earth', 'turf', 'rock', 'cobble'}
+FLOORS = {'floor', 'woodfloor', 'stonefloor', 'deck'}
 ROOFS = {'roof', 'ridge', 'valley', 'hip', 'tip'}
 STEP = {'north': (0, -1), 'south': (0, 1), 'east': (1, 0), 'west': (-1, 0)}
 TURN = {'north': 0, 'west': 90, 'south': 180, 'east': 270}
@@ -30,7 +32,12 @@ def texture(t):
             base = os.path.join(GAME, 'assets', d, 'textures', name)
             found = sorted(glob.glob(base + '.png')) if '*' not in name else sorted(glob.glob(base + '.png'), key=lambda f: (len(f), f))
             if found:
-                return Image.open(found[0]).convert('RGBA')
+                im = Image.open(found[0]).convert('RGBA')
+                if 'grasscoverage' in name or 'tallgrass' in name:  # Grey in the files, green in the game.
+                    a = np.asarray(im).astype(np.float32)
+                    a[..., :3] = np.clip(a[..., :3].mean(-1, keepdims=True) / 150 * np.array(GRASS), 0, 255)
+                    im = Image.fromarray(a.astype(np.uint8))
+                return im
     im = load(t['base']) if t and 'base' in t else None
     if im is None:
         im = Image.new('RGBA', (32, 32), (150, 130, 105, 255))
@@ -104,7 +111,7 @@ def sprite(code, extra=0):
         return _sprites[key]
     look = DATA['looks'].get(code) or {'textures': {}, 'shape': None}
     names = {k.lower(): v for k, v in (look.get('textures') or {}).items()}
-    shape = CUBE; turned = extra; own = {}; wide = high = 16
+    shape = CUBE; turned = extra; own = {}; wide = high = 16; sizes = {}
     if code.startswith('crate'):
         shape = {'elements': [{'from': [1, 0, 1], 'to': [15, 14, 15], 'faces': {f: {'texture': '#side'} for f in FACES}}]}
         names = {'side': {'base': 'block/wood/crate/aged-sides'}}
@@ -115,6 +122,7 @@ def sprite(code, extra=0):
             turned += look['shape'].get('rotateY') or 0
             own = {k.lower(): {'base': v} for k, v in (shape.get('textures') or {}).items()}
             wide, high = shape.get('textureWidth') or 16, shape.get('textureHeight') or 16
+            sizes = {k.lower(): v for k, v in (shape.get('textureSizes') or {}).items()}
     w, h, at, up = 5 * A * 2, 6 * C, 5 * A, 4 * C
     colour, depth = np.zeros((h, w, 3), np.float32), np.full((h, w), -1e9, np.float32)
     for p, u, v, n, name, uv, spin, face in quads(shape, turned):
@@ -140,8 +148,9 @@ def sprite(code, extra=0):
         a, b = np.clip(s, 0, .999), np.clip(r, 0, .999)
         for _ in range(int(spin // 90) % 4):
             a, b = b, 1 - a
-        tx = ((uv[0] + (uv[2] - uv[0]) * a) / wide * im.shape[1]).astype(int) % im.shape[1]
-        ty = ((uv[1] + (uv[3] - uv[1]) * b) / high * im.shape[0]).astype(int) % im.shape[0]
+        across, down = sizes.get(name.lower()) or (wide, high)
+        tx = ((uv[0] + (uv[2] - uv[0]) * a) / across * im.shape[1]).astype(int) % im.shape[1]
+        ty = ((uv[1] + (uv[3] - uv[1]) * b) / down * im.shape[0]).astype(int) % im.shape[0]
         c = im[ty, tx]
         light = .52 + .3 * max(n[1], 0) + .24 * max(n[2], 0) + .06 * max(n[0], 0) + .12
         rgb = c[..., :3] * light
@@ -237,13 +246,16 @@ def rotated(b, q):
                     return c.replace(a, o)
         return c
     return dict(b, parts=[[*(lambda t: (t[0], p[1], t[1]))(at(p[0], p[2])), p[3], order[(order.index(p[4]) + q) % 4] if p[4] else '', code(p[5])] for p in b['parts']],
-                room=[at(*r) for r in b['room']], dug=[[*(lambda t: (t[0], d[1], t[1]))(at(d[0], d[2]))] for d in b['dug']])
+                room=[at(*r) for r in b['room']], plan={y: [at(*c) for c in cells] for y, cells in b['plan'].items()}, dug=[[*(lambda t: (t[0], d[1], t[1]))(at(d[0], d[2]))] for d in b['dug']],
+                land=b.get('land') and [[*at(c[0], c[1]), *c[2:]] for c in b['land']], loose=b.get('loose') and [[*(lambda t: (t[0], c[1], t[1]))(at(c[0], c[2]))] for c in b['loose']] or [])
 
 
 def sprites(p):
     x, y, z, role, side, code = p
     if role in ('door', 'biggate'):
         yield x, y, z, sprite(code, TURN[side] + 180)
+    elif role == 'turf':
+        yield x, y, z, clod(True, (x * 7 + z * 13 + y) % 5)
     elif role == 'gate':
         yield x, y, z, sprite(code)
     elif role == 'bed':
@@ -252,6 +264,55 @@ def sprites(p):
         yield x + dx, y, z + dz, sprite(code.replace('-head-', '-feet-'))
     else:
         yield x, y, z, sprite(code)
+
+
+def hill(b, keep=lambda x, z: True, low=None):
+    """The land around a building: every block of it that shows. Keep leaves out what lies before a cut."""
+    taken = {(p[0], p[1], p[2]) for p in b['parts']} | {tuple(d) for d in b['dug']}
+    full = {(p[0], p[1], p[2]) for p in b['parts'] if p[3] in SOLID}
+    top = {(c[0], c[1]): c for c in b['land']}
+    loose = {tuple(c) for c in b['loose']}
+    room = {(c[0], int(y) - 1, c[1]) for y, cells in b['plan'].items() for c in cells}
+    low = min(c[2] for c in b['land']) - 1 if low is None else low
+    rock = 'rock-andesite' if b['style'] == 'timber-stone' else 'rock-granite'
+    def solid(x, y, z):
+        return keep(x, z) and ((x, z) in top and y <= top[x, z][2] and (x, y, z) not in taken or (x, y, z) in full)
+    out = []
+    for (x, z), (_, _, t, soil, water) in top.items():
+        if not keep(x, z):
+            continue
+        for y in range(low, t + 1):
+            if (x, y, z) in taken or solid(x + 1, y, z) and solid(x, y, z + 1) and solid(x, y + 1, z):
+                continue
+            grass = y == t and (x, y + 1, z) not in taken and soil > 0 and (x, y, z) not in room
+            out.append((x, y, z, sprite('gravel-granite') if (x, y, z) in loose else sprite(rock) if y <= t - soil else clod(grass, (x * 7 + z * 13 + y) % 5)))
+        if water > t and (x, water, z) not in taken:
+            out.append((x, water, z, pond()))
+    return out
+
+
+def clod(grass, seed):
+    """A block of earth, with grass on it or not. The texture of the game gets its green only in the game."""
+    key = ('clod', grass, seed)
+    if key not in _sprites:
+        c, d, x, y = sprite('rock-granite')
+        c = np.empty_like(c)
+        tile, _, _, _ = tint(GRASS if grass else (136, 106, 78), seed)
+        noise = np.random.default_rng(seed + 9).normal(0, 5, (c.shape[0] // 3 + 1, c.shape[1] // 3 + 1)).repeat(3, 0).repeat(3, 1)[:c.shape[0], :c.shape[1], None]
+        ys, xs = np.mgrid[0:c.shape[0], 0:c.shape[1]]
+        left = xs + x < 0
+        c[:] = np.where(left[..., None], np.array((128, 99, 72)), np.array((104, 80, 58))) + noise
+        up = np.abs(ys + y + C - B + .5) / B + np.abs(xs + x + .5) / A <= 1.02
+        c[up] = (np.array(GRASS if grass else (136, 106, 78)) + noise)[up]
+        _sprites[key] = c, d, x, y
+    return _sprites[key]
+
+
+def pond():
+    if 'pond' not in _sprites:
+        c, d, x, y = sprite('rock-granite')
+        _sprites['pond'] = np.clip(np.array((70, 120, 170), np.float32) * np.clip(c.mean(-1, keepdims=True) / 90, .8, 1.15), 0, 255), d, x, y
+    return _sprites['pond']
 
 
 GRASS, EARTH, FLOOR = (118, 145, 78), (120, 92, 66), (150, 118, 84)
@@ -267,17 +328,57 @@ def ground(b, level, margin=2):
 
 
 def outside(b, scale=1.0):
-    solid = {(p[0], p[1], p[2]) for p in b['parts'] if p[3] in ('wall', 'stone', 'floor', 'chimney')}
-    parts = [s for p in b['parts'] if p[1] >= -1 and not all(q in solid for q in ((p[0] + 1, p[1], p[2]), (p[0], p[1], p[2] + 1), (p[0], p[1] + 1, p[2]))) for s in sprites(p)]
-    return picture(parts, ground(b, 0), scale)
+    solid = {(p[0], p[1], p[2]) for p in b['parts'] if p[3] in ('wall', 'stone', 'floor', 'woodfloor', 'stonefloor', 'flatroof', 'chimney')}
+    parts = [s for p in b['parts'] if (p[1] >= -1 or b.get('land')) and not all(q in solid for q in ((p[0] + 1, p[1], p[2]), (p[0], p[1], p[2] + 1), (p[0], p[1] + 1, p[2]))) for s in sprites(p)]
+    return picture(parts, hill(b) if b.get('land') else ground(b, 0), scale)
+
+
+def tall(b):
+    """Whether a building goes up or down so much that a cut from the side says more than its plans."""
+    return b.get('land') or len({f[0] for f in b['floors']}) > 1 or any(f[1] - f[0] > 4 for f in b['floors']) or len(b['dug']) > 3
+
+
+def slices(b):
+    """Where to cut it, so that most rooms and stairs lie open: across or along."""
+    full = {(p[0], p[1], p[2]) for p in b['parts'] if p[3] in ('wall', 'stone', 'window', 'glass', 'rock')}
+    marks = {}
+    for y, cells in b['plan'].items():
+        for x, z in cells:
+            for h in range(3):
+                if (x, int(y) + h, z) not in full:
+                    marks[x, int(y) + h, z] = 1
+    for d in b['dug']:
+        marks[tuple(d)] = 1
+    for p in b['parts']:
+        if p[3] in ('stairs', 'ladder', 'door'):
+            marks[p[0], p[1], p[2]] = 7
+        elif p[3] == 'chimney':
+            marks[p[0], p[1], p[2]] = .2
+    score = lambda axis, at: sum(v for c, v in marks.items() if c[axis] == at)
+    return max(range(min(c[2] for c in marks), max(c[2] for c in marks) + 1), key=lambda z: score(2, z)), max(range(min(c[0] for c in marks), max(c[0] for c in marks) + 1), key=lambda x: score(0, x)), score
+
+
+def cut(b, axis, at, scale=1.0):
+    """The building cut open along a plane, and everything in front of it taken away."""
+    keep = (lambda x, z: z <= at) if axis == 2 else (lambda x, z: x <= at)
+    parts = [s for p in b['parts'] if keep(p[0], p[2]) for s in sprites(p)]
+    low = min([p[1] for p in b['parts']] + [d[1] for d in b['dug']]) - 2
+    if b.get('land'):
+        return picture(parts, hill(b, keep, low), scale)
+    xs = [p[0] for p in b['parts']]; zs = [p[2] for p in b['parts']]
+    flat = dict(b, land=[[x, z, -1, 3, -999] for x in range(min(xs) - 2, max(xs) + 3) for z in range(min(zs) - 2, max(zs) + 3)], loose=[])
+    return picture(parts, hill(flat, keep, low), scale)
 
 
 def storey(b, level, top, scale=1.0, ports=()):
     """One storey without its roof. The walls towards the eye are cut low."""
+    if b.get('left'):  # Living rock that is a wall here.
+        rock = 'rock-andesite' if b['style'] == 'timber-stone' else 'rock-granite'
+        b = dict(b, parts=b['parts'] + [[*c, 'stone', '', rock] for c in b['left']])
     plan = {tuple(c) for c in b['plan'].get(str(level)) or b['lofts'].get(str(level)) or b['plan']['0']}
     here = [p for p in b['parts'] if level - 1 <= p[1] < top and p[3] not in ROOFS and (p[0], p[2]) in plan]
     walls = {(p[0], p[1], p[2]) for p in here if p[3] in WALLS}
-    open_ = {(p[0], p[2]) for p in here if p[1] == level - 1 and p[3] in ('floor', 'deck')} | {tuple(r) for r in b['room']} if level > 0 else {(d[0], d[2]) for d in b['dug'] if d[1] == level} if level < 0 else {tuple(r) for r in b['room']}
+    open_ = {(p[0], p[2]) for p in here if p[1] == level - 1 and p[3] in FLOORS} | {tuple(r) for r in b['room']} if level > 0 else {(d[0], d[2]) for d in b['dug'] if d[1] == level} if level < 0 else {tuple(r) for r in b['room']}
     column = {(x, z) for x, _, z in walls}
     free = {c for c in open_ if (c[0], level, c[1]) not in walls}
     def cut(x, z):
@@ -291,7 +392,7 @@ def storey(b, level, top, scale=1.0, ports=()):
             dx, dz = STEP[side]
             if (x - dx, z - dz) in column and cut(x - dx, z - dz):
                 continue
-        if role == 'chandelier' or y == level - 1 and role in WALLS and level > 0:
+        if role == 'chandelier' or y == level - 1 and role in WALLS and level > 0 and ((x, z) in column or role != 'stone'):
             continue
         parts += sprites(p)
     for x, y, z, kind, side in ports:  # The place of a port, in front of what stands there.
@@ -336,10 +437,14 @@ def sheet(cells, columns, path, title='', wide=None):
 def building(job):
     b, path = job
     views = [(outside(b), 'from the south-east'), (outside(rotated(b, 2)), 'from the north-west')]
-    names = {0: 'ground storey', 4: 'upper storey', 8: 'third storey', -4: 'cellar'}
+    if tall(b):
+        z, x, score = slices(b)
+        both = sorted([(cut(b, 2, z), 'cut open from the south', score(2, z)), (cut(b, 0, x), 'cut open from the east', score(0, x))], key=lambda v: -v[2])
+        views += [(v[0], v[1]) for v in both]
+    names = {0: 'ground storey', 4: 'upper storey', 8: 'third storey', -4: 'cellar', -8: 'deep cellar', -1: 'one step down', -2: 'two steps down', 2: 'half a storey up', 1: 'one step up'}
     for level, top in sorted(b['floors'], key=lambda f: -f[0]):
         views.append((storey(b, level, min(top, level + 3)), names.get(level, str(level))))
-        if str(level + 4) in b['lofts'] and str(level + 4) not in b['plan']:
+        if any(p[1] == level + 3 and p[3] in FLOORS for p in b['parts']) and str(level + 4) in b['lofts'] and str(level + 4) not in b['plan']:
             views.append((storey(b, level + 4, top), 'on the mezzanine'))
     sheet(views, len(views) if len(views) < 4 else (len(views) + 1) // 2, path, f"{b['name']}  ({b['style']}: {', '.join(b['modules'])})")
     return path
@@ -355,7 +460,7 @@ def marked(kind, side):
     return _sprites[key]
 
 
-COLOURS = {'door': (214, 120, 40), 'wide': (214, 120, 40), 'arch': (214, 120, 40), 'stairs': (70, 120, 200), 'walk': (70, 150, 150), 'gate': (170, 90, 160), 'path': (200, 190, 90), 'palisade': (190, 80, 70)}
+COLOURS = {'door': (214, 120, 40), 'wide': (214, 120, 40), 'arch': (214, 120, 40), 'portal': (214, 120, 40), 'stairs': (70, 120, 200), 'walk': (70, 150, 150), 'gate': (170, 90, 160), 'path': (200, 190, 90), 'palisade': (190, 80, 70)}
 
 
 def module(m):
@@ -364,7 +469,7 @@ def module(m):
     ports = {(p[0], p[1], p[2]): p for p in m['ports']}
     b['parts'] = [p for p in b['parts'] if not ((q := ports.get((p[0], p[1], p[2])) or ports.get((p[0], p[1] - 1, p[2]))) and q[3] in ('door', 'wide', 'walk', 'gate') and p[3] in WALLS | {'fence'})]
     im = storey(b, 0, min(m['High'], 3), ports=ports.values())
-    if m['High'] > 4 and any(p[1] == 3 and p[3] in ('floor', 'deck') for p in b['parts']):
+    if m['High'] > 4 and any(p[1] == 3 and p[3] in FLOORS for p in b['parts']):
         up = storey(b, 4, m['High'], ports=ports.values())
         both = Image.new('RGB', (im.width + up.width, max(im.height, up.height)), (247, 245, 240))
         both.paste(im, (0, both.height - im.height)); both.paste(up, (im.width, both.height - up.height))
@@ -386,7 +491,7 @@ if __name__ == '__main__':
     start(file)
     os.makedirs(folder, exist_ok=True)
     todo = [(b, os.path.join(folder, f"{b['name']} {b['style']}.png".replace("'", '').replace(' ', '-').lower())) for b in DATA['buildings'] if not names or any(n.lower() in b['name'].lower() for n in names)]
-    with ProcessPoolExecutor(3, initializer=start, initargs=(file,)) as pool:
+    with ProcessPoolExecutor(2, initializer=start, initargs=(file,)) as pool:
         if 'only-modules' not in names:
             done = list(pool.map(building, todo, chunksize=4))
             print(len(done), 'buildings')

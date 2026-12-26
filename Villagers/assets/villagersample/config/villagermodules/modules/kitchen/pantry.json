@@ -5,6 +5,7 @@
   "good": "Keeps food apart from the fire: shelves over vessels and barrels.",
   "styles": ["all"],
   "storey": "any",
+  "underfoot": "stone",
   "holds": {"vessel": 2, "barrel": 1, "shelf": 3},
   "roof": {"shape": "gable", "ridge": "north", "width": 5},
   "signs": {"W": "shelf west"},

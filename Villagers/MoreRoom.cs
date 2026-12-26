@@ -65,7 +65,7 @@ namespace VillageSample
                 if (Architect.Remember(drawn,books.Shared,books.Modules,books.Styles) is not { } now) return Array.Empty<Thought>();
                 var ground=new Plain(map,dimension) {Camp=Alone};
                 Ways Around(Plan p,System.Func<Cell,Fill> f,IEnumerable<Piece> more,Cell from) => api.Server.IsShuttingDown ? throw new OperationCanceledException() : Resident.SiteWays(p,f,more,from);
-                var mind=new Architect(books.Shared,books.Modules,now.House.Style,land ? Handwork.Can : Material.Known,taste,Buildable,homePairs.GetOrAdd(now.House.Style.Name,_=>new()),(plan,old)=>Growth.Can(plan,old,Around));
+                var mind=new Architect(books.Shared,books.Modules,books.Styles.First(s=>s.Name==now.House.Style.Name),land ? Handwork.Can : Material.Known,taste,Buildable,homePairs.GetOrAdd(now.House.Style.Name,_=>new()),(plan,old)=>Growth.Can(plan,old,Around),now.House.Look);
                 // The house is level already. Below its eaves the ground may not be.
                 var inside=was.Floor.Concat(was.Front).Concat(was.Pieces.Where(p=>!p.Floor && !p.Ground && !Material.Roof(p.Role)).Select(p=>p.At)).Select(c=>(c.X,c.Z)).ToHashSet();
                 var over=was.Space.Select(c=>(c.X,c.Z)).ToHashSet();
@@ -83,7 +83,7 @@ namespace VillageSample
                     var whole=there.Levelled(level).Over(was,"new room");
                     if (Growth.Order(whole,whole.Pieces.Where(p=>have.Contains((p.At,p.Role))).ToArray(),whole.Front[1],fill,(f,more,from)=>Around(whole,f,more,from),free) is not { } order) continue;
                     var at=there.Corner;
-                    thoughts.Add(new(mind.WithYard(idea,land).Drawing,"one more bedroom",new[] {(new Plots.Plot(at,house.Turn,0),order,level)}));
+                    thoughts.Add(new(mind.WithYard(idea,land).Drawing,"one more bedroom",new[] {(new Plots.Plot(at,house.Turn,0),order,level,(string[])null)}));
                     if (thoughts.Count==3) break;
                 }
                 if (thoughts.Count==0) api.Logger.Notification("No way to add a room to the house at {0},{1},{2}. {3} ways fit on the ground.",was.Front[0].X,was.Front[0].Y,was.Front[0].Z,tries);

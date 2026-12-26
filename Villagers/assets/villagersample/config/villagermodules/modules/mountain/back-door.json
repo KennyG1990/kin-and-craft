@@ -1,0 +1,38 @@
+{
+  "name": "back-door",
+  "category": "mountain",
+  "title": "Back door of the mountain",
+  "good": "A second way out, small and easy to bar. Nobody wants to be caught in a hall with one door.",
+  "styles": ["all"],
+  "storey": "rock",
+  "edge": "rock",
+  "holds": {"barrel": 1},
+  "signs": {"→": "sconce east", "█": "rock"},
+  "ports": {"1": "door south must", "2": "door north must"},
+  "ground": [
+    "rrrrrrr",
+    ".......",
+    ".......",
+    ".......",
+    ".......",
+    ".......",
+    ".aaaaa."
+  ],
+  "levels": [
+    ["██2██",
+     "█...█",
+     "█B..█",
+     "█...█",
+     "%%1%%"],
+    ["█████",
+     "█...█",
+     "█...█",
+     "█...█",
+     "%o█o%"],
+    ["█████",
+     "█→..█",
+     "█...█",
+     "█...█",
+     "%%%%%"]
+  ]
+}

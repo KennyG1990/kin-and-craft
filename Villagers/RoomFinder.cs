@@ -53,6 +53,7 @@ namespace VillageSample
         internal List<RoomLink> Links=new();
         internal List<Gap> Gaps=new();
         internal int Stairs(int room) => Links.Count(l=>(l.A==room || l.B==room) && l.Kind=="stairs");
+        internal int Outside(int room) => Links.Count(l=>(l.A==room && l.B<0 || l.B==room && l.A<0) && l.Kind=="door");
         internal int Doors(int room) => Links.Count(l=>(l.A==room || l.B==room) && l.Kind!="ladder");
     }
 
@@ -80,6 +81,12 @@ namespace VillageSample
                 if (known>=0) return known;
                 if (!shelter && outside.Contains(c)) return -1;
                 if ((shelter ? Shelter(c) : Closed(c)) is not { } space) { if (!shelter) outside.Add(c); return -1; }
+                // Through a hole in a wall the porch and the room behind it are one space. Then the one with fewer holes is right.
+                if (space.Gaps.Count>0 && spaces.FindIndex(s=>s.Air.Overlaps(space.Air)) is >=0 and var same)
+                {
+                    if (spaces[same].Gaps.Count<=space.Gaps.Count) { outside.Add(c); return -1; }
+                    spaces[same]=space; return same;
+                }
                 spaces.Add(space);
                 return spaces.Count-1;
             }
@@ -177,7 +184,7 @@ namespace VillageSample
         {
             for (int n=0;n<2 && !Ground(start);n++) start=View.Up(start,-1);
             if (!Ground(start) || nowhere.Contains(start)) return null;
-            var seen=new HashSet<Cell> {start}; var next=new Queue<Cell>(seen); int walls=0, fences=0;
+            var seen=new HashSet<Cell> {start}; var next=new Queue<Cell>(seen); int walls=0, fences=0, inner=0, outer=0;
             int west=start.X, east=west, north=start.Z, south=north;
             while (next.TryDequeue(out var c))
             {
@@ -185,6 +192,8 @@ namespace VillageSample
                 {
                     var n=View.To(c,f);
                     var step=view.At(n) is Stuff.Fence or Stuff.Gate ? default(Cell?) : new[] {0,1,-1,-2}.Select(y=>(Cell?)View.Up(n,y)).FirstOrDefault(s=>Ground(s.Value) && view.Airy(View.Up(s.Value)) && (s.Value.Y<=c.Y || view.Airy(View.Up(c,2))));
+                    if (!view.Airy(n) || view.At(n)==Stuff.Door) // Is there a room behind this wall, or the world?
+                        foreach (var behind in new[] {View.To(c,f,2),View.To(c,f,3)}) if (view.Airy(behind)) { if (view.Open(behind)) outer++; else inner++; break; }
                     if (view.At(n)==Stuff.Door) { walls++; continue; }
                     if (step is not { } s)
                     {
@@ -198,7 +207,8 @@ namespace VillageSample
                 }
             }
             if (seen.Count<4) return null;
-            var space=new Space {Cover=walls>fences ? Cover.Roofless : Cover.Yard};
+            // A court has rooms on all sides, and a gallery has a railing. Neither of them waits for a roof.
+            var space=new Space {Cover=walls>fences*3 && outer*10>=inner ? Cover.Roofless : seen.Count(view.Open)*4<seen.Count ? Cover.Shelter : Cover.Yard};
             foreach (var c in seen) for (int y=0;y<3 && view.Airy(View.Up(c,y));y++) space.Air.Add(View.Up(c,y));
             if (space.Cover==Cover.Roofless) space.Gaps.Add(new("roof",View.Up(start,2)));
             return space;
@@ -237,6 +247,8 @@ namespace VillageSample
             var plan=space.Air.Where(c=>Ground(c) && (In(View.Up(c)) || view.At(c)==Stuff.Thing)).ToHashSet();
             var steps=plan.Where(c=>view.At(View.Up(c,-1))==Stuff.Stairs).ToHashSet();
             plan.ExceptWith(steps);
+            // Where stairs turn a corner, the place in between is a part of them.
+            foreach (var c in plan.Where(c=>View.Beside(c).Count(steps.Contains)>1 && !View.Beside(c).Any(plan.Contains)).ToArray()) { steps.Add(c); plan.Remove(c); }
             int High(Cell c) { int n=0; while (In(View.Up(c,n))) n++; return n; }
 
             // A gap in a wall, up to three wide, with something over it. Or a gap of one between two wider places.
@@ -274,12 +286,31 @@ namespace VillageSample
             // Doorways and stairs between the rooms. A gap that leads back into the same room is a part of it.
             foreach (var (cells,kind) in new[] {(ways,"doorway"),(steps,"stairs")})
             {
-                var left=cells.ToHashSet();
+                var left=cells.ToHashSet(); var gaps=new List<(List<Cell> Part,int[] Rooms)>();
                 while (left.Count>0)
                 {
                     var part=new List<Cell>(); var next=new Queue<Cell>(); var begin=left.OrderBy(l=>l.X).ThenBy(l=>l.Z).ThenBy(l=>l.Y).First(); left.Remove(begin); next.Enqueue(begin);
                     while (next.TryDequeue(out var c)) { part.Add(c); foreach (var n in View.Beside(c)) if (left.Remove(n)) next.Enqueue(n); }
                     var rooms=part.SelectMany(View.Beside).Where(of.ContainsKey).Select(n=>of[n]).Where(r=>r>=first).Distinct().OrderBy(r=>r).ToArray();
+                    gaps.Add((part,rooms));
+                }
+                var one=new Dictionary<int,int>(); int Now(int r) { while (one.TryGetValue(r,out int n)) r=n; return r; }
+                // Behind a gap there may be only a nook, such as the place for a shelf. And a row of pillars parts nothing.
+                for (bool more=kind=="doorway";more;)
+                {
+                    more=false;
+                    foreach (var pair in gaps.Select(g=>g.Rooms.Select(Now).Distinct().OrderBy(r=>r).ToArray()).Where(r=>r.Length==2).GroupBy(r=>(A:r[0],B:r[1])))
+                    {
+                        int a=Now(pair.Key.A), z=Now(pair.Key.B); if (a==z) continue;
+                        var (small,large)=b.Rooms[a].Floor.Count<b.Rooms[z].Floor.Count ? (a,z) : (z,a);
+                        if (b.Rooms[small].Floor.Count>3 && pair.Count()<3) continue;
+                        foreach (var c in b.Rooms[small].Floor) { of[c]=large; b.Rooms[large].Floor.Add(c); }
+                        b.Rooms[small].Floor.Clear(); one[small]=large; more=true;
+                    }
+                }
+                foreach (var (part,between) in gaps)
+                {
+                    var rooms=between.Select(Now).Distinct().OrderBy(r=>r).ToArray();
                     if (rooms.Length==1) foreach (var c in part) { of[c]=rooms[0]; b.Rooms[rooms[0]].Floor.Add(c); }
                     for (int i=1;i<rooms.Length;i++) b.Links.Add(new(rooms[0],rooms[i],kind,part[0]));
                 }

@@ -5,6 +5,7 @@
   "good": "A miller. Grain comes in on one side, passes the quern in the middle and leaves as flour on the other.",
   "styles": ["all"],
   "storey": "ground",
+  "underfoot": "stone",
   "holds": {"crate": 3, "vessel": 4, "quern": 1, "barrel": 2, "chest": 2},
   "roof": {"shape": "gable", "ridge": "north", "width": 7},
   "signs": {"J": "lamp east", "c": "chest east", "d": "chest west"},

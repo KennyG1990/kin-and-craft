@@ -1,0 +1,21 @@
+Mountain hall
+  a=mountain-gate, b=pillared-hall 1 to a.1, c=rock-chamber 2 to b.3, d=rock-storehouse 2 to b.5, e=rock-kitchen 3 to b.4, f=rock-smithy 3 to b.6, x=back-door 2 to e.1
+  out x.1
+  for people=2 land=cliff
+
+Mountain home
+  a=mountain-gate, b=fire-hall 1 to a.1, c=rock-chamber 2 to b.3, p=rock-passage 1 to b.4, d=rock-niches 2 to p.2, g=rock-larder 1 to p.4, e=crossing-with-a-light-shaft 1 to b.2, f=rock-larder 1 to e.3
+  for people=6 land=cliff
+
+Mountain hall on two levels
+  a=mountain-gate, b=gallery-hall 1 to a.1, s=crossing-with-a-light-shaft 1 to b.2, k=rock-larder 1 to s.2, c=rock-chamber 1 to b.4, w=rock-loom 1 to b.3, l=rock-niches 1 to b.6
+  for people=6 trade=weaver land=cliff
+
+Hall with a loggia
+  a=mountain-gate, b=fire-hall 1 to a.1, s=rock-steps 1 to b.3, p=crossing-with-a-light-shaft 1 to s.2, l=loggia 1 to p.3
+  for land=cliff
+
+Mountain town
+  a=great-gate, b=pillared-hall 1 to a.1, s=rock-shrine 1 to b.3, c=rock-pool 1 to b.5, d=rock-archive 1 to b.6, k=rock-kitchen 3 to b.4, x=back-door 2 to k.1, e=rock-chamber 1 to c.2
+  out x.1
+  for people=2 land=cliff

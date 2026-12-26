@@ -1,0 +1,71 @@
+@@dining/long-table|Dining room|all|any
+good Eight people at one long table, next to a kitchen.
+roof gable north 7
+ports 1=door north; 2=door north; 3=door west; 4=door east; 5=door south
+map
+###1#2#
+#.....#
+#.ata.#
+#.ata.#
+3.ata.4
+#.ata.#
+#.....#
+#Y...j#
+###5###
+
+y1 o@0,2 o@6,2 o@0,6 o@6,6 o@3,0 o@2,8 o@4,8
+y2 J@1,3 Z@5,3
+
+@@dining/upper-hall|Room over the hearth|all|upper
+good The best room of a tall house, warm from the kitchen below. The family sits here and guests are received.
+roof gable north 7
+ports 1=door west shut; 2=door east shut; 3=door south shut
+map
+#######
+#k...j#
+#.....#
+#.atta#
+#.atta#
+1.....2
+#..rr.#
+#..rr.#
+###3###
+
+y1 o@2,0 o@4,0 o@6,2-3 o@0,7 o@2,8 o@4,8 L@3,1
+y2 J@1,4
+
+@@dining/refectory|Refectory|all|ground
+good Everybody eats together. Two rows of tables and a way in the middle wide enough for a pot between two people.
+roof gable north 9
+ports 1=door north; 2=door west; 3=door east; 4=door south
+map
+####1####
+#.......#
+#.aaaaa.#
+#.ttttt.#
+#.aaaaa.#
+#.......#
+2.......3
+#.aaaaa.#
+#.ttttt.#
+#.aaaaa.#
+#.......#
+#c.....d#
+####4####
+
+y1 o@2,0 o@6,0 o@0,3 o@8,3 o@0,9 o@8,9 o@2,12 o@6,12 o@0,4 o@8,4
+y2 J@1,1 Z@7,1 J@1,7 Z@7,7
+
+@@dining/window-table|Table by the windows|all|any
+good Breakfast in the sun. A small room beside a kitchen.
+roof gable east 5
+ports 1=door north; 2=door west shut; 3=door east shut
+map
+###1###
+#k...k#
+2.....3
+#atata#
+#######
+
+y1 o@2-4,4 o@0,3 o@6,3
+y2 L@2,1

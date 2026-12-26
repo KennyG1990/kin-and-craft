@@ -1,0 +1,150 @@
+@@empty/empty-small|Small empty room|all|any
+good A first workplace: small enough for one evening's work, and it joins a cottage in one line.
+roof gable north 5
+empty 9
+trades builder arborist
+ports 1=door north; 2=door south
+map
+##1##
+#...#
+#...#
+#...#
+##2##
+
+y1 o@0,2 o@4,2
+
+@@empty/empty-long|Long empty room|all|any
+good A narrow plot, or a room between two others.
+roof gable north 5
+empty 21
+trades builder arborist weaver carpenter miller cook baker smith glass potter
+ports 1=door north; 2=door south; 3=door east; 4=door west
+map
+##1##
+#...#
+#...#
+#...#
+4...3
+#...#
+#...#
+#...#
+##2##
+
+y1 o@0,2 o@4,2 o@0,6 o@4,6
+
+@@empty/empty-room|Empty room|all|any
+good The plain room for most trades and for one more family bedroom.
+roof gable north 7
+empty 25
+trades builder arborist weaver carpenter miller cook baker smith glass potter
+ports 1=door north; 2=door south; 3=door east; 4=door west
+map
+###1###
+#.....#
+#.....#
+4.....3
+#.....#
+#.....#
+###2###
+
+y1 o@0,2 o@0,4 o@6,2 o@6,4 o@1,0 o@5,0 o@1,6 o@5,6
+
+@@empty/empty-workshop|Large empty workshop|all|ground
+good Trades with fire need stone walls and a wide door.
+edge stone
+roof gable north 7
+empty 40
+trades builder arborist weaver carpenter miller cook baker smith glass potter
+ports 1=door north; 2=wide south; 3=door east; 4=door west
+map
+%%%1%%%
+%.....%
+%.....%
+%.....%
+4.....3
+%.....%
+%.....%
+%.....%
+%.....%
+%%22%%%
+
+y1 o@0,2 o@6,2 o@0,6 o@6,6 o@1,0 o@5,0 o@5,9
+
+@@empty/empty-hall|Empty hall|all|ground
+good Room for two trades, a school or a feast.
+high 4
+roof gable north 9
+empty 49
+trades builder arborist weaver carpenter miller cook baker smith glass potter
+ports 1=door north; 2=wide south; 3=door east; 4=door west
+map
+####1####
+#.......#
+#.......#
+#.......#
+4.......3
+#.......#
+#.......#
+#.......#
+###22####
+
+y1 o@0,2 o@8,2 o@0,6 o@8,6 o@1,8 o@7,8 o@1,0 o@7,0
+y2 o@0,2 o@8,2 o@0,6 o@8,6
+
+@@empty/empty-l|Empty room with a corner|all|ground
+good Two parts under two roofs. Work in the long part, and stores or a counter in the short one.
+roof gable north 7 from=0,0 to=6,10;gable east 5 from=6,6 to=11,10
+empty 60
+trades builder arborist weaver carpenter miller cook baker smith glass potter
+ports 1=door north; 2=door south; 3=door east; 4=door west
+map
+###1###     
+#.....#     
+#.....#     
+#.....#     
+#.....#     
+4.....#     
+#.....######
+#..........#
+#..........3
+#..........#
+###2########
+
+y1 o@0,2 o@6,2 o@0,8 o@6,4 o@9,6 o@9,10
+
+@@empty/empty-shed|Empty shed|all|ground
+good A roof, a back wall and an open front, for work that makes smoke or needs long wood.
+sides open
+edge stone
+roof gable east 7
+empty 45
+trades builder arborist weaver carpenter miller cook baker smith glass potter
+ports 1=door north shut
+map
+%%%%%1%%%%%
+%.........%
+%.........%
+%.........%
+%.........%
+%.........%
+I..I...I..I
+
+y2 I@0-10,6
+
+@@empty/empty-attic|Empty attic|all|upper
+good The cheapest new room of all: only a knee wall, and the roof that is needed anyway.
+high 1
+roof gable north 7
+empty 21
+trades builder arborist weaver carpenter miller
+ports 1=door north; 2=stairs down south must
+map
+###1###
+#.....#
+#.f...#
+#.f...#
+#.f...#
+#f....#
+#######
+
+floor 2@1,1-4

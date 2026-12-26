@@ -1,0 +1,648 @@
+@@workshop/smithy|Smithy|all|ground
+good A smith. The anvil stands in the middle, two steps from the fire, and the wide door lets a cart in.
+underfoot stone
+edge stone
+roof gable north 7
+ports 1=door north; 2=door west; 3=wide south; 4=door east
+map
+%%%1%%%
+%....GC
+%....F%
+%..A..%
+2.....4
+%B...m%
+%c...d%
+%%33%%%
+
+floor O@1-5,1-6
+y1 o@1,0 o@5,0 o@0,5 o@6,5 o@5,7 (@1,2 (@1,3
+y2 J@1,5
+
+@@workshop/bakery|Bakery|all|ground
+good A baker. Flour on one side, bread on the other, and the counter faces the front door.
+underfoot stone
+roof gable north 7
+ports 1=door north; 2=door west; 3=door south; 4=door east
+map
+##C1###
+#v$..v#
+#....v#
+#..ttv#
+2.....4
+#.....#
+#..ttt#
+#c...d#
+###3###
+
+y1 E@1,3 o@0,2 o@6,3 o@0,6 o@6,6 o@1,8 o@5,8 W@5,1
+y2 Z@5,3
+
+@@workshop/pottery|Potter's shed|all|ground
+good A potter. Open at the front, so the smoke of the pit goes out, and roofed, so the rain stays out.
+underfoot stone
+sides open
+edge stone
+roof gable north 7
+ports 1=door north shut
+map
+%%%1%%%
+%B...v%
+%c...d%
+%.....%
+I.....I
+f.....f
+f.....f
+I.....I
+
+floor X@3,4
+y1 (@1,3 W@5,3
+y2 I@0-6,7
+
+@@workshop/glassworks|Glassworks|all|ground
+good A glassmaker. The large windows are the shop sign.
+underfoot stone
+edge stone
+roof gable north 7
+ports 1=door north; 2=door west; 3=door south; 4=door east
+map
+%%%1%%%
+%B...!%
+%.....%
+2.....4
+%c...d%
+%Y...Y%
+%%%3%%%
+
+floor O@1-5,1-3
+y1 o@1,0 U@5,1 g@0,5 g@6,5 g@1,6 g@2,6 g@4,6 g@5,6 R@2,1
+y2 g@1,6 g@2,6 g@4,6 g@5,6 J@1,2
+
+@@workshop/woodcutters-shed|Wood cutter's shed|all|ground
+good A wood cutter. Trunks lie dry under the roof, and the front is open for carrying.
+sides open
+roof gable east 5
+ports 1=door north shut
+map
+###1#####
+#e..TT.TT
+#.......T
+#c......I
+I...I...I
+
+y1 T@7-8,1 T@4,1 R@6,1 T@8,2
+y2 T@8,1
+
+@@workshop/mill-room|Mill room|all|ground
+good A miller. Grain comes in on one side, passes the quern in the middle and leaves as flour on the other.
+underfoot stone
+roof gable north 7
+ports 1=wide north; 2=door west; 3=door east; 4=door south
+map
+##11###
+#K...v#
+#K...v#
+2..Q..3
+#B...v#
+#B...v#
+#c...d#
+###4###
+
+floor O@2-4,2-4
+y1 o@4,0 o@0,2 o@6,2 o@0,5 o@6,5 o@1,7 o@5,7 K@1,1
+y2 J@1,3
+
+@@workshop/weaving-room|Weaving room|all|any
+good A weaver or tailor. Work with thread needs daylight, so there is glass on both sides.
+roof gable north 7
+ports 1=door north; 2=door south
+map
+#1#####
+#..uuu#
+#.....#
+#t...d#
+#ta..d#
+#t...d#
+#.....#
+#urr..#
+###2###
+
+y1 o@2,0 o@4,0 o@0,2-5 o@6,2-5 o@1,8 o@5,8 u@5,1 R@3,1
+
+@@workshop/carpenters-shop|Carpenter's shop|all|ground
+good A carpenter. A bench of six along the light, and planks to dry at the end.
+roof gable north 7
+ports 1=wide north; 2=door west; 3=door south; 4=door east; 5=door east
+map
+##11###
+#T...K#
+#T....5
+2..tt.4
+#..tt.#
+#..tt.#
+#c...d#
+#c...d#
+###3###
+
+y1 o@1,0 o@0,4-6 o@6,4-6 o@1,8 o@5,8 (@1,2 )@5,1
+y2 J@1,3
+
+@@workshop/builders-yard|Builder's yard|all|ground
+good A builder. Stone, planks and trunks wait here for the next house.
+sides yard
+ports 1=gate south; 2=door north
+map
+fff2ffffI
+f.....TTf
+f.%%..TTf
+f.%%....f
+f......'f
+f.c....'f
+fB.....'f
+Ifff1ffff
+
+y1 T@6-7,1 %@2,2 '@7,5
+
+@@workshop/storm-shelter|Storm shelter|all|under
+good Four people wait here until a storm is over. Water and food are at hand, and any quiet craft can go on.
+ports 1=stairs up north must; 2=door east shut
+map
+%%%%%%%
+%ev..B%
+%.....%
+%.taa.%
+%^....2
+%.....%
+%b.b.b%
+%"."."%
+%%%%%%%
+
+y1 ^@1,3
+y2 ^@1,2 ↓@4,1 ↑@2,7 ←@5,5
+above 1@1,1-4
+
+@@workshop/sunken-smithy|Smithy below the street|all|ground
+good Half in the ground, so that the glow of the iron can be judged in the dark and no spark reaches a wooden wall.
+underfoot stone
+trades smith
+edge stone
+level 2
+high 5
+roof gable north 9
+ports 1=door south; 2=door west; 3=door east
+map
+%%%%%%%%%
+%.......%
+%.......%
+CF.....GC
+%...A...%
+%......m%
+%c.....d%
+%██V████%
+%███████%
+%███████%
+%%%%%%%%%
+
+map1
+%%%%%%%%%
+%.......%
+%.......%
+C.......C
+%.......%
+%.......%
+%.......%
+%██.████%
+%██V████%
+%███████%
+%%%%%%%%%
+
+map2
+%%%%%%%%%
+%.......%
+%.......%
+C.......C
+%.......%
+%.......%
+%.......%
+%ff.ffff%
+%K......%
+2.....B.3
+%%%%1%%%%
+
+y1 R@2,1 R@5,1
+y3 o@3,0 o@5,0 o@0,5 o@8,5 o@2,10 o@6,10 C@0,3 C@8,3
+y4 C@0,3 C@8,3 ↓@4,1 J@1,6 Z@7,6
+floor O@1-7,1-6
+
+@@workshop/shop-house|Workshop with a home above|all|ground
+good A craftsman sells through the front, works behind it, and sleeps over the work with a child or an apprentice.
+trades carpenter weaver
+high 7
+roof gable north 7
+ports 1=door south; 2=door east; 3=door west; 4=door north
+map
+####4##
+#T...d#
+#T...d#
+#.....#
+#%....#
+#^....2
+3....K#
+#.tt..#
+#a....#
+###1###
+
+map1
+#######
+#T....#
+#.....#
+#.....#
+#^....#
+#.....#
+#.....#
+#.....#
+#.....#
+#######
+
+map2
+#######
+#.....#
+#.....#
+#^....#
+#.....#
+#.....#
+#.....#
+#.....#
+#.....#
+#######
+
+map3
+#######
+#=====#
+#^====#
+#.====#
+#.====#
+#.====#
+#=====#
+#=====#
+#=====#
+#######
+
+map4
+#######
+#.....#
+#.f.ta#
+#.f...#
+#.f...#
+#.f...#
+#f...e#
+#b.b..#
+#"."..#
+#######
+
+y1 o@2,9 o@4,9 o@6,3 o@0,8 o@2,0
+y2 Z@5,3
+y5 o@2,9 o@4,9 o@2,0 o@4,0 o@0,7 o@6,4
+y6 J@1,6
+
+@@workshop/open-forge|Open forge|all|ground
+good A smith who shoes animals and mends ploughs. Three open sides let the heat out and the customers in.
+underfoot stone
+sides open
+edge stone
+roof gable north 7
+ports 1=door north shut
+map
+%%%1%%%
+%c...d%
+%....GC
+%..A.F%
+I.....I
+f....mf
+I.....I
+
+y1 (@1,2 I@0,4 I@6,4
+y2 I@0-6,6 I@0,4 I@6,4
+
+@@workshop/bakers-shop|Baker's shop|all|ground
+good The oven at the back, the bread on the counter, and room for a queue in front of it.
+underfoot stone
+roof gable north 9
+ports 1=door north; 2=door west; 3=door east; 4=door south
+map
+##1#C####
+#v..$..K#
+#v.....K#
+#..ttt..#
+2.......3
+#tttt.tt#
+#.......#
+#c.....d#
+####4####
+
+y1 o@6,0 o@0,2 o@8,2 o@0,6 o@8,6 o@2-3,8 o@5-6,8
+y2 L@2,1 J@1,6 Z@7,6
+
+@@workshop/oven-house|Oven house|all|ground
+good One oven for a whole street. Everybody brings their own dough, and nobody needs a fire in a thatched house.
+underfoot stone
+edge stone
+roof gable north 5
+ports 1=door south; 2=door west shut
+map
+%%C%%
+%v$t%
+2...%
+%c.d%
+%%1%%
+
+y1 o@4,2
+y2 J@1,2
+
+@@workshop/kiln-shed|Shed with two kilns|all|ground
+good Two pits for pots and bricks. While one burns the other cools down, so a potter never waits.
+underfoot stone
+sides open
+edge stone
+roof gable east 7
+ports 1=door north shut
+map
+%%%%1%%%%
+%c.v.v.d%
+%B.....B%
+%.......%
+I.......I
+f.......f
+I.......I
+
+floor X@3,4 X@5,4
+y1 I@0,4 I@8,4
+y2 I@0-8,6 I@0,4 I@8,4
+
+@@workshop/potters-studio|Potter's room|all|any
+good Shaping and painting pots in good light. Shelves on both sides hold what has to dry.
+underfoot stone
+roof gable north 7
+ports 1=door north; 2=door south; 3=door west shut
+map
+###1###
+#v...v#
+#.....#
+#..ta.#
+3..t..#
+#..ta.#
+#.....#
+#v.B.v#
+#c...d#
+####2##
+
+y1 E@1,3 W@5,2 W@5,7 E@1,6 o@1,0 o@5,0 o@6,3-5 o@0,3 o@0,5 o@2,9
+y2 E@1,3 W@5,2 W@5,7 E@1,6 J@1,4
+
+@@workshop/joiners-room|Joiner's room|all|any
+good Fine work: chairs, chests and window frames. The bench stands free, so a long board can lie on it.
+roof gable north 7
+ports 1=door north; 2=door east shut; 3=door south
+map
+###1###
+#....T#
+#.tt.T#
+#.tt..#
+#.....2
+#c...d#
+###3###
+
+y1 T@5,1 )@5,3 o@1,0 o@0,2-3 o@1,6 o@5,6 o@0,5 o@6,5
+y2 J@1,1
+
+@@workshop/wheelwright|Cart maker's hall|all|ground
+good Wheels and carts are large. The door is as wide as a cart, and the wood waits on both sides.
+roof gable north 9
+high 4
+ports 1=wide south; 2=door west; 3=door east; 4=door north
+map
+####4####
+#T.....T#
+#T.....T#
+#.......#
+2..ttt..3
+#..ttt..#
+#.......#
+#B.....K#
+#c.....d#
+###11####
+
+y1 T@1,1-2 T@7,1 (@1,5 )@7,5 o@2,0 o@6,0 o@0,3 o@8,3 o@0,6 o@8,6 o@1,9 o@6,9 o@7,9
+y2 J@1,5 Z@7,5 o@2,0 o@6,0
+y3 o@3-5,0 o@3-5,9
+
+@@workshop/loom-gallery|Gallery of looms|all|any
+good Three weavers side by side, each with a window. Narrow enough to lie along a wing.
+roof gable north 5
+ports 1=door north; 2=door south; 3=door east shut
+map
+##1##
+#u.u#
+#...#
+#ta.#
+#...#
+#ta.#
+#...3
+#ta.#
+#...#
+#c.d#
+##2##
+
+y1 o@0,3 o@0,5 o@0,7 o@4,3 o@4,5 o@4,7-8 o@0,8 o@0,2
+y2 Z@3,4
+
+@@workshop/loom-pit|Sunken loom house|all|ground
+good A small weaving house with its floor half in the ground. The damp air keeps the thread from breaking.
+level 1
+high 4
+roof gable north 7
+ports 1=door south
+map
+%%%%%%%
+%u...k%
+%ta.at%
+%ta.at%
+%c...d%
+%█████%
+%%%%%%%
+
+map1
+#######
+#.....#
+#.....#
+#.....#
+#.....#
+#.....#
+###1###
+
+y2 o@0,2-3 o@6,2-3 o@2,0 o@4,0 o@1,6 o@5,6
+y3 L@3,1
+
+@@workshop/dye-house|Dye house|all|ground
+good Cloth is boiled in colour and hung up to dry. It smells, so it stands at the edge of the village.
+underfoot stone
+roof gable north 7
+ports 1=door north; 2=door west; 3=door east; 4=door south
+map
+##1####
+#B...B#
+#B...B#
+CF...v#
+2.....3
+#u.u.u#
+#.....#
+#u.u.u#
+#c...d#
+###4###
+
+y1 o@4,0 o@6,2 o@0,6 o@6,6 o@1,9 o@5,9
+y2 J@1,6
+
+@@workshop/tannery|Tannery|all|ground
+good Hides soak in the barrels, dry on the racks and are cut at the table.
+underfoot stone
+edge stone
+roof gable east 7
+ports 1=door south; 2=door north; 3=door west
+map
+%%%%%2%%%
+%B.B...B%
+%.......%
+3...tt..%
+%...tt..%
+%c.K...d%
+%%%%1%%%%
+
+y1 )@7,2 )@7,3 )@7,4 o@2,0 o@7,0 o@0,1 o@2,6 o@6,6
+y2 )@7,2 )@7,3 )@7,4 J@1,2
+
+@@workshop/hand-mill|Hand mill|all|ground
+good One quern with room to walk around it. Enough flour for three families.
+underfoot stone
+roof gable north 5
+ports 1=door north shut; 2=door south
+map
+##1##
+#K.v#
+#...#
+#.Q.#
+#...#
+#c.d#
+##2##
+
+y1 K@1,1 o@0,3 o@4,3
+y2 J@1,2
+
+@@workshop/mill-tower|Mill tower|all|ground
+good The tallest house of a village. Grain is kept dry at the top, ground in the middle, and leaves as flour at the bottom.
+edge stone
+underfoot stone
+high 11
+roof hip 7
+ports 1=door south; 2=door west
+map
+ %%%%% 
+%%v.vK%
+%v....%
+%....K%
+2....^%
+%%..d%%
+ %%1%% 
+
+y1 ^@5,3
+y2 ^@5,2 J@1,3
+map3
+ %%%%% 
+%%====%
+%====.%
+%====.%
+%====.%
+%%===%%
+ %%%%% 
+
+map4
+ %%%%% 
+%%...d%
+%V.K..%
+%...f.%
+%%Q.f.%
+%%.%%%%
+ %%%%% 
+
+y5 V@1,3 o@3,0 o@6,3 o@3,6
+y6 V@1,4 L@3,1
+map7
+ %%%%% 
+%%====%
+%.====%
+%.====%
+%.====%
+%%===%%
+ %%%%% 
+
+map8
+ %%%%% 
+%%jK.K%
+%.f..K%
+%.f..K%
+%....K%
+%%..v%%
+ %%%%% 
+
+y9 o@3,0 o@0,3 o@6,3 o@3,6
+y10 M@3,5
+
+@@workshop/shop-front|Shop|all|ground
+good A trader. Goods lie in the window, the customers stand before the counter, and the store is behind it.
+roof gable north 7
+ports 1=door north; 2=door south; 3=door west shut
+map
+###1###
+#K...K#
+#K...v#
+3.....#
+#tttt.#
+#.....#
+#Y...Y#
+###2###
+
+y1 K@1,1 o@1,0 o@5,0 o@1-2,7 o@4-5,7 o@6,5
+y2 J@1,5
+
+@@workshop/furnace-hall|Hall with two furnaces|all|ground
+good Glass or iron for a whole region. Two furnaces share the hall, with the cooling table between them.
+underfoot stone
+edge stone
+roof gable east 9
+ports 1=door north; 2=door west; 3=door east; 4=door south
+map
+%%%%1%%%%
+%!.....!%
+%.......%
+%B.....B%
+2..ttt..3
+%.......%
+%c.Y.Y.d%
+%.......%
+%%%%4%%%%
+
+y1 U@1,1 U@7,1 o@1-3,8 o@5-7,8 R@3,1 R@5,1
+y2 o@1-3,8 o@5-7,8 J@1,5 Z@7,5
+
+@@workshop/tailors-room|Tailor's room|all|any
+good One table in the bay of the window, cloth on the shelves and a chair for whoever tries something on.
+roof gable east 5
+ports 1=door west; 2=door east shut; 3=door north shut
+map
+###3###
+#ue.eu#
+1.....2
+#attta#
+#######
+
+y1 o@2-4,4 u@1,1 u@5,1 o@0,1 o@6,1
+y2 L@3,1

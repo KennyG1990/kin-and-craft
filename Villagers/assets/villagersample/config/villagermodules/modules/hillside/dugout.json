@@ -1,0 +1,43 @@
+{
+  "name": "dugout",
+  "category": "hillside",
+  "title": "Dugout",
+  "good": "A home in the slope for one or two: earth on three sides, a turf roof, and all its light from the front.",
+  "styles": ["all"],
+  "storey": "ground",
+  "edge": "stone",
+  "holds": {"bed": 2, "firepit": 1, "chest": 2},
+  "roof": {"shape": "flat", "width": 6, "of": "turf"},
+  "signs": {"L": "lamp south", "b": "bed south", "c": "chest east", "d": "chest west"},
+  "ports": {"1": "door south", "2": "door east", "3": "door west"},
+  "ground": [
+    ".hhhhhhh.",
+    ".eeeeeee.",
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    ".aaaaaaa."
+  ],
+  "levels": [
+    ["%%%%%%%",
+     "%b.C.b%",
+     "%\".F.\"%",
+     "3.....2",
+     "%c...d%",
+     "###1###"],
+    ["%%%%%%%",
+     "%..C..%",
+     "%.....%",
+     "%.....%",
+     "%.....%",
+     "##o%o##"],
+    ["%%%%%%%",
+     "%L.C..%",
+     "%.....%",
+     "%.....%",
+     "%.....%",
+     "###%###"]
+  ]
+}

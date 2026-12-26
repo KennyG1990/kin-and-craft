@@ -54,6 +54,11 @@ def main(engine, rooms="2"):
                 if "still needs" in f"{doing}" and time.monotonic() - asked > 15:
                     asked = time.monotonic()
                     fill()
+                if " is full" in f"{doing}" and time.monotonic() - asked > 15:
+                    # The trial puts more kinds of things into the chest than it has room for. So a player takes something out, and brings it again when somebody asks for it.
+                    asked = time.monotonic()
+                    print(f"  the chest has {dict(stock())}, and with them they have {now(builder)['Pack']}", flush=True)
+                    s.host("take 512060,3,512026 " + next((code for code in ("slantedroofingcornerinner", "slantedroofingridge", "glass", "slantedroofingcornerouter", "drygrass") if any(k.startswith(code) for k in stock())), "firewood"))
                 if (p["activity"] or "") == "Finished the " + what or until():
                     return time.monotonic() - began
                 if p["energy"] and float(p["energy"]) < 30 and "Sleeping" not in p["activity"]:
@@ -106,6 +111,7 @@ def main(engine, rooms="2"):
                 roof = lambda cells: sum("roofing" in code for code in cells.values())
                 # They close the roof again right behind them, so any part of the old house that is gone or another one now counts.
                 works("new room", until=lambda: any(now_there.get(at) != code for now_there in (parts(),) for at, code in before.items()))
+                s.meet(FOUNDER)  # The house may stand too far away to talk from where they hired the builder.
                 answer = s.talk(FOUNDER, "stophouse")
                 assert answer["State"] == "closed" and "The old roof is open already" in str(answer), answer
                 s.healthy()

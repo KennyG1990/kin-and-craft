@@ -1,0 +1,108 @@
+House around a sunken hearth
+  a=sunken-hearth, b=childrens-room 2 to a.2
+  out a.1
+  for people=3
+
+House on three levels
+  a=split-house
+  out a.1
+  for people=2
+
+Moot hall
+  a=sunken-hall
+  out a.1 a.2
+
+Hall with a high table
+  a=dais-hall
+  out a.1 a.4
+
+Smithy below the street
+  a=sunken-smithy
+  out a.1
+  for trade=smith
+
+House with a raised alcove
+  a=hearth-room, b=alcove-room 1 to a.1
+  out a.5
+  for people=3
+
+Split house
+  s=split-stair, h=half-cellar 1 to s.2, b=couple-bedroom 3 to s.4
+  out s.1
+  for people=2
+
+House with a stair tower
+  s=spiral-stair, a=hearth-room 3 to s.2, b=master-bedroom 2 to s.4
+  out s.1
+  for people=2
+
+House with stairs that turn
+  s=turning-stair, a=hearth-room 4 to s.3, b=master-bedroom 1 to s.6
+  out s.1
+  for people=2
+
+House with stairs around a corner
+  s=corner-stair, k=farm-kitchen 4 to s.4, b=couple-bedroom 3 to s.5
+  out s.1
+  for people=2 trade=cook
+
+House of three storeys
+  a=stair-hall, b=upper-stairs 4 to a.5, c=attic-bedroom~ 2 to b.5, k=farm-kitchen 4 to a.6
+  out a.3
+  for people=2
+
+Great house with broad stairs
+  a=grand-stairs, k=farm-kitchen 3 to a.2, b=couple-bedroom 2 to a.7, c=childrens-room 2 to a.6
+  out a.1
+  for people=5 trade=cook
+
+House over a cellar on two levels
+  a=cellar-way, d=deep-cellar 1 to a.4, b=hearth-room 5 to a.1, c=couple-bedroom 3 to b.2
+  out a.3
+  for people=2
+
+Two houses with one cellar
+  a=cellar-way, d=deep-cellar 1 to a.4, p=cellar-passage 3 to d.2, e=cold-cellar 2 to p.4, f=cellar-way 4 to e.1, g=hearth-room 5 to a.1, h=hearth-room 5 to f.1
+  out a.3 f.3
+
+Kitchen with a pantry over a half cellar
+  a=farm-kitchen, b=raised-pantry 1 to a.4
+  out a.2
+  for trade=cook
+
+Smithy below ground
+  a=cellar-steps, b=cellar-smithy 1 to a.1
+  for trade=smith
+
+Tower house
+  a=tower-store, b=tower-hall 1 to a.3, c=tower-chamber 1 to b.3
+  out a.1
+  for people=3
+
+House that stands out over the street
+  a=stair-hall, b=jettied-chamber 1 to a.5
+  out a.3
+  for people=3
+
+Workshop with a home above
+  a=shop-house
+  out a.1
+  for people=2 trade=carpenter
+
+Store with a hay loft
+  a=hayloft
+  out a.1
+
+House with a study under the roof
+  a=stair-hall, b=hip-attic 1 to a.5
+  out a.3
+  for people=1
+
+Two houses and a bridge
+  a=stair-hall, b=landing 4 to a.5, p=closed-bridge 2 to b.1, c=landing 3 to p.1, d=stair-hall 5 to c.4
+  out a.3 d.1
+
+Tall house with a stair tower
+  s=spiral-tower, a=hearth-room 3 to s.2, b=upper-hall 2 to s.4, c=master-bedroom 2 to s.6
+  out s.1
+  for people=2

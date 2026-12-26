@@ -7,6 +7,7 @@
   "storey": "ground",
   "sides": "open",
   "edge": "stone",
+  "underfoot": "stone",
   "holds": {"crate": 1, "chest": 3, "barrel": 1, "rack": 1},
   "signs": {"(": "rack east", ">": "stairs east", "Z": "lamp west", "c": "chest east", "d": "chest west", "e": "chest south"},
   "ports": {"1": "door south", "2": "door west", "3": "stairs up east must", "4": "door east"},

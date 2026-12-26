@@ -1,0 +1,53 @@
+{
+  "name": "upper-stairs",
+  "category": "stairs",
+  "title": "Middle storey with stairs",
+  "good": "Turns a house of two storeys into one of three. Books and a railing keep children out of the stairwell.",
+  "styles": ["all"],
+  "storey": "upper",
+  "connects": "landing",
+  "holds": {"books": 1},
+  "signs": {"L": "lamp south", "^": "stairs north"},
+  "ports": {"1": "door north", "2": "door east", "3": "door south", "4": "stairs down south must", "5": "stairs up north must"},
+  "floor": [
+    ".......",
+    ".4.....",
+    ".4.....",
+    ".4.....",
+    ".4.....",
+    ".......",
+    "......."
+  ],
+  "levels": [
+    ["####1##",
+     "#.....#",
+     "#.f...#",
+     "#.f...#",
+     "#.f..^#",
+     "#k....2",
+     "###3###"],
+    ["##o####",
+     "#.....o",
+     "#.....#",
+     "o....^#",
+     "#.....#",
+     "#.....#",
+     "##o#o##"],
+    ["#######",
+     "#..L..#",
+     "#....^#",
+     "#.....#",
+     "#.....#",
+     "#.....#",
+     "#######"]
+  ],
+  "above": [
+    "       ",
+    "     5 ",
+    "     5 ",
+    "     5 ",
+    "     5 ",
+    "       ",
+    "       "
+  ]
+}

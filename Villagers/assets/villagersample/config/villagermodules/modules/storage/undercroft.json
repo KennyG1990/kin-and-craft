@@ -7,6 +7,7 @@
   "storey": "ground",
   "sides": "open",
   "carries": true,
+  "underfoot": "stone",
   "ports": {"1": "door east"},
   "levels": [
     ["I..I..I",

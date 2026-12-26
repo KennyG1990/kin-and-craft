@@ -1,0 +1,38 @@
+Dugout
+  a=dugout
+  out a.1
+  for people=2 land=steep-slope
+
+Root cellar
+  a=root-cellar
+  out a.1
+  for land=steep-slope
+
+House that steps down the hill
+  a=step-house
+  out a.1 a.4
+  for people=1 land=steep-slope
+
+Barn on a bank
+  a=bank-barn
+  out a.1 a.3
+  for land=steep-slope
+
+Garden on two terraces
+  a=terraced-garden
+  out a.1 a.2
+  for trade=gardener land=gentle-slope
+
+Dugout for a family
+  a=dugout, b=dugout-room 1 to a.2
+  out a.1
+  for people=4 land=steep-slope
+
+Cottage on posts
+  a=cottage, b=twin-bedroom 2 to a.2
+  out a.1
+  for people=3 land=steep-slope-back foot=posts
+
+Farmhouse on a stone base
+  a=hearth-room, b=couple-bedroom 3 to a.2, p=porch 1 to a.5
+  for people=2 land=gentle-slope

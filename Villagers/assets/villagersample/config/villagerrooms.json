@@ -1,5 +1,5 @@
 {
-  "about": "What makes a room that room, #215. The first line that fits is its main use. least and most count things, groups of things, or one of: floor, doors, side, narrow, high, sun, cool, pairs, childbeds, grownbeds, children, wood, material, arms, casks, rooms, stairs, furniture, walls, roof. A room has walls and a roof unless a line says something else. places: what stands under a roof or behind a fence and makes that a room, also without a door.",
+  "about": "What makes a room that room, #215. The first line that fits is its main use. least and most count things, groups of things, or one of: floor, doors, outside, side, narrow, high, sun, cool, pairs, childbeds, grownbeds, children, wood, material, arms, casks, rooms, stairs, up, furniture, walls, roof. A room has walls and a roof unless a line says something else. places: what stands under a roof or behind a fence and makes that a room, also without a door.",
   "things": {
     "bed": ["bed-*-head-*"],
     "chest": ["chest-*", "labeledchest-*"], "trunk": ["trunk-*"], "crate": ["crate*"], "cabinet": ["cabinet*"], "basket": ["stationarybasket-*"],
@@ -45,6 +45,7 @@
     {"name": "carpentersshop", "group": "work", "least": {"rack": 2, "table": 2, "storage": 1}, "most": {"bed": 0, "workplace": 0, "arms": 0}},
 
     {"name": "greathall", "group": "food", "least": {"floor": 50, "table": 2, "chair": 6, "lamp": 2, "on the walls": 2}, "most": {"bed": 0}},
+    {"name": "moothall", "group": "community", "least": {"floor": 50, "fire": 1}, "most": {"bed": 0, "workplace": 0, "table": 0}},
     {"name": "tavern", "group": "food", "least": {"table": 1, "chair": 6, "barrel": 3}, "most": {"bed": 0}},
     {"name": "chapel", "group": "community", "least": {"altar": 1}, "most": {"bed": 0}},
     {"name": "library", "group": "community", "least": {"bookcase": 4, "table": 1, "chair": 1}, "most": {"bed": 0}},
@@ -67,15 +68,25 @@
     {"name": "barrelroom", "group": "storage", "least": {"barrel": 3, "casks": 51}, "most": {"bed": 0}},
     {"name": "woodstore", "group": "work", "least": {"wood": 1, "walls": 0}, "most": {"bed": 0, "workplace": 0}},
     {"name": "buildersyard", "group": "work", "least": {"material": 1, "walls": 0, "roof": 0}, "most": {"bed": 0, "workplace": 0}},
-    {"name": "cellar", "group": "storage", "least": {"storage": 1, "cool": 85}, "most": {"bed": 0, "fire": 0, "sun": 0, "side": 7, "doors": 2, "chair": 0, "workplace": 0}},
+    {"name": "cellar", "group": "storage", "least": {"storage": 1, "cool": 85}, "most": {"bed": 0, "fire": 0, "sun": 0, "side": 7, "doors": 1, "chair": 0, "workplace": 0}},
+    {"name": "cellar", "group": "storage", "least": {"storage": 1, "cool": 85}, "most": {"bed": 0, "fire": 0, "sun": 0, "side": 7, "doors": 2, "outside": 0, "chair": 0, "workplace": 0}},
     {"name": "storeroom", "group": "storage", "least": {"storage": 3}, "most": {"bed": 0, "workplace": 0}},
 
     {"name": "livingroom", "group": "living", "least": {"chair": 2, "table": 1}, "most": {"bed": 0, "workplace": 0}},
     {"name": "livingroom", "group": "living", "least": {"chair": 2, "bookcase": 1}, "most": {"bed": 0, "workplace": 0}},
     {"name": "livingroom", "group": "living", "least": {"chair": 2, "fire": 1}, "most": {"bed": 0, "workplace": 0}},
+    {"name": "entrancehall", "group": "living", "least": {"doors": 3, "outside": 1}, "most": {"floor": 90, "bed": 0, "workplace": 0, "table": 0, "fire": 0, "storage": 2}},
+    {"name": "entrancehall", "group": "living", "least": {"doors": 2, "outside": 1}, "most": {"narrow": 3, "bed": 0, "workplace": 0, "table": 0, "fire": 0, "storage": 2}},
+    {"name": "landing", "group": "living", "least": {"doors": 2, "stairs": 1}, "most": {"floor": 60, "bed": 0, "workplace": 0, "table": 0, "fire": 0, "storage": 2}},
     {"name": "hallway", "group": "living", "least": {"doors": 3}, "most": {"narrow": 3, "bed": 0, "workplace": 0, "table": 0, "fire": 0}},
-    {"name": "hallway", "group": "living", "least": {"doors": 2}, "most": {"narrow": 2, "bed": 0, "workplace": 0, "table": 0, "fire": 0}},
+    {"name": "hallway", "group": "living", "least": {"doors": 2}, "most": {"narrow": 3, "bed": 0, "workplace": 0, "table": 0, "fire": 0, "storage": 2}},
     {"name": "hallway", "group": "living", "least": {"stairs": 1}, "most": {"floor": 30, "bed": 0, "workplace": 0, "fire": 0}},
+    {"name": "lobby", "group": "living", "least": {"doors": 3}, "most": {"floor": 50, "bed": 0, "workplace": 0, "table": 0, "fire": 0, "storage": 2}},
+    {"name": "study", "group": "living", "least": {"bookcase": 1, "table": 1, "chair": 1}, "most": {"bed": 0, "workplace": 0, "fire": 0}},
+    {"name": "balcony", "group": "living", "least": {"up": 2, "walls": 0, "roof": 0}, "most": {"walls": 0, "bed": 0, "workplace": 0}},
+    {"name": "walk", "group": "living", "least": {"doors": 2, "walls": 0}, "most": {"walls": 0, "narrow": 4, "up": 1, "bed": 0, "workplace": 0, "storage": 2}},
+    {"name": "veranda", "group": "living", "least": {"doors": 1, "walls": 0}, "most": {"walls": 0, "up": 1, "bed": 0, "workplace": 0, "storage": 2}},
+    {"name": "yard", "group": "living", "least": {"floor": 6, "walls": 0, "roof": 0}, "most": {"walls": 0, "roof": 0, "up": 1, "bed": 0, "workplace": 0}},
     {"name": "empty", "group": "living", "least": {"floor": 4}, "most": {"furniture": 0}}
   ],
   "named": ["infirmary", "weaversroom", "guestroom"]

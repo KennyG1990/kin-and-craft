@@ -1,0 +1,77 @@
+House with a balcony
+  a=stair-hall, b=landing 4 to a.5, k=long-table 5 to a.6, d=bunk-hall 2 to b.1
+  out a.3
+  around gallery b.3 5
+  for people=6
+
+House with a balcony around the corner
+  a=stair-hall, b=landing 4 to a.5, c=long-table 5 to a.6, d=bunk-hall 2 to b.1
+  out a.3
+  around gallery d.1 north east
+  for people=6
+
+House with a gallery all around
+  a=stair-hall, b=landing 4 to a.5, c=long-table 5 to a.6, d=bunk-hall 2 to b.1
+  out a.3
+  around gallery d.1+b.3 all
+  for people=6
+
+Guest house with a wide gallery
+  a=stair-hall, b=landing 4 to a.5, c=long-table 5 to a.6, d=bunk-hall 2 to b.1
+  out a.3
+  around wide-gallery d.1+b.2 south east north
+  for people=6
+
+House under a great roof
+  a=stair-hall, b=landing 4 to a.5, c=long-table 5 to a.6, d=bunk-hall 2 to b.1
+  out a.3
+  around covered-gallery d.1+b.2 all
+  for people=6
+
+Cottage with a veranda
+  a=cottage, b=twin-bedroom 2 to a.2
+  out a.1
+  around veranda a south
+  for people=3
+
+Farmhouse with a veranda all around
+  a=hearth-room, b=couple-bedroom 3 to a.2, d=parlour 5 to a.4
+  out a.5
+  around veranda a all
+  for people=2
+
+School with an arcade
+  a=school, b=parlour 2 to a.1
+  out a.2
+  around arcade a south west
+
+Cottage on a boardwalk
+  a=cottage, b=pantry 2 to a.2
+  out a.1
+  around boardwalk a all
+  for people=1
+
+House with a roof terrace
+  a=stair-hall, b=landing 4 to a.5, c=long-table 5 to a.6
+  out a.3
+  around roof-terrace b.1 over c
+
+House with a stone terrace and a balcony
+  a=stair-hall, b=landing 4 to a.5, c=long-table 5 to a.6, d=farm-kitchen 4 to a.2
+  out a.3
+  around stone-terrace b.1 over c, stone-balcony b.3 5
+  for trade=cook
+
+Two houses with a covered walk
+  a=hearth-room, b=couple-bedroom 3 to a.2, w=covered-walk 2 to a.4, c=farm-kitchen 2 to w.1
+  out a.5 c.4
+  for people=2 trade=cook
+
+Cottage and bakery around a corner
+  a=cottage, w=covered-corner 1 to a.2, b=bakery 2 to w.2
+  out a.1 b.3
+  for people=1 trade=baker
+
+Two houses with a bridge
+  a=stair-hall, b=landing 4 to a.5, w=bridge-walk 2 to b.1, c=landing 3 to w.1, d=stair-hall 5 to c.4
+  out a.3 d.1

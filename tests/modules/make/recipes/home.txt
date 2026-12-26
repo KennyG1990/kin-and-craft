@@ -1,0 +1,180 @@
+Cottage for one
+  a=cottage
+  out a.1
+  for people=1
+
+Cottage with a porch
+  a=cottage, p=porch 1 to a.1, s=pantry 2 to a.2
+  for people=1
+
+Cottage for three
+  a=cottage, b=twin-bedroom 2 to a.2
+  out a.1
+  for people=3
+
+Cottage for five
+  h=entry-hall, a=cottage 1 to h.3, b=twin-bedroom 2 to h.1, c=twin-bedroom 2 to b.1
+  out h.5
+  for people=5
+
+Cottage with kitchen and pantry
+  a=cottage, b=back-kitchen 2 to a.2, c=pantry 2 to b.1
+  out a.1
+  for people=1 trade=cook
+
+House around a hearth
+  a=hearth-room, b=couple-bedroom 3 to a.2, p=porch 1 to a.5
+  for people=2
+
+House with two wings
+  a=hearth-room, b=couple-bedroom 3 to a.2, c=childrens-room 2 to a.3, d=parlour 5 to a.4
+  out a.5
+  for people=5
+
+Family house on two storeys
+  a=stair-hall, b=farm-kitchen 4 to a.6, c=landing 4 to a.5, d=childrens-room 2 to c.1, e=hearth-room 5 to a.2, f=couple-bedroom 3 to e.2
+  out a.3
+  for people=5 trade=cook
+
+House with attic rooms
+  a=stair-hall, b=farm-kitchen 4 to a.6, c=attic-bedroom 2 to a.5, d=attic-store 2 to c.1
+  out a.3
+  for people=2
+
+Tall loft house
+  a=loft-house, p=porch 1 to a.1
+  for people=3
+
+Elder's house
+  a=mezzanine-hall, b=farm-kitchen 4 to a.3, c=master-bedroom 3 to a.2
+  out a.1
+  for people=5 trade=cook
+
+House over a cold cellar
+  a=cellar-way, b=cold-cellar 1 to a.4, d=barrel-cellar 1 to b.2, c=hearth-room 5 to a.2, e=couple-bedroom 3 to a.5
+  out a.3
+  for people=2
+
+House with a storm shelter
+  a=cellar-way, b=storm-shelter 1 to a.4, c=bunk-hall 2 to a.1
+  out a.3
+  for people=6
+
+Workers' bunkhouse
+  a=bunk-room, b=bunk-room 2 to a.1
+  out a.2
+  for people=8
+
+House of two storeys for six
+  a=stair-hall, b=landing 4 to a.5, c=long-table 5 to a.6, d=bunk-hall 2 to b.1
+  out a.3
+  for people=6
+
+Square cottage
+  a=square-cottage
+  out a.1
+  for people=2
+
+Square cottage with a pantry
+  a=square-cottage, b=pantry 3 to a.3, p=porch 1 to a.1
+  for people=2
+
+Narrow cottage
+  a=narrow-cottage
+  out a.1
+  for people=2
+
+Narrow cottage with a guest room
+  a=narrow-cottage, b=guest-room 1 to a.3
+  out a.1
+  for people=3
+
+Round house
+  a=round-house
+  out a.1
+  for people=2
+
+Longhouse
+  a=longhouse
+  out a.2 a.3 a.4
+  for people=2
+
+Longhouse with a bedroom
+  a=longhouse, b=family-bedroom 1 to a.1
+  out a.2 a.3 a.4
+  for people=6
+
+Hall house
+  a=hall-house
+  out a.1 a.2
+  for people=3
+
+House with a raised floor
+  a=raised-floor-house
+  out a.1
+  for people=3
+
+Cottage around a corner
+  a=l-cottage
+  out a.4
+  for people=2
+
+House with a wing for the family
+  a=family-house
+  out a.3
+  for people=4
+
+House of a scholar
+  a=sitting-hallway, b=library 2 to a.1, c=study-bedroom 1 to a.2
+  out a.3
+  for people=1
+
+House with a fireplace to sit in
+  a=sitting-hallway, b=inglenook 3 to a.4, c=open-kitchen 4 to a.1, d=family-bedroom 3 to a.3
+  out a.2
+  for people=4
+
+House with a room of glass
+  a=open-kitchen, b=winter-garden 1 to a.4, c=family-bedroom 3 to a.3
+  out a.1
+  for people=4
+
+House with two rooms down and two up
+  a=two-by-two
+  out a.1
+  for people=4
+
+Narrow house with a shop
+  a=narrow-house
+  out a.1
+  for people=3
+
+House like a tower
+  a=tower-house
+  out a.1
+  for people=2
+
+Workers' dormitory
+  a=dormitory, b=refectory 1 to a.2, c=great-kitchen 5 to a.1
+  out b.4 c.3
+  for people=10 trade=cook
+
+House of an elder with rooms of their own
+  a=sitting-hallway, b=elders-suite 3 to a.4, c=open-kitchen 4 to a.1
+  out a.2
+  for people=2
+
+Farmhouse with a dairy
+  a=farm-kitchen, b=dairy 1 to a.4, c=couple-bedroom 3 to a.5
+  out a.2
+  for people=2
+
+House with a breakfast room
+  a=hearth-room, b=window-table 2 to a.3, c=couple-bedroom 3 to a.2
+  out a.5
+  for people=2
+
+Summer kitchen behind a cottage
+  a=narrow-cottage, b=summer-kitchen 1 to a.2
+  out a.1
+  for people=2

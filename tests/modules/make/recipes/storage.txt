@@ -1,0 +1,37 @@
+Storehouse
+  a=storehouse
+  out a.4 a.1
+
+Granary on posts
+  s=outside-stairs, g=granary 1 to s.1, u=undercroft 1 to s.2
+
+Drying shed
+  a=drying-shed
+
+Fruit store
+  a=apple-store
+  out a.1
+
+Kitchen with a fruit store
+  a=great-kitchen, b=apple-store 1 to a.3
+  out a.5
+  for trade=cook
+
+Warehouse
+  a=warehouse
+  out a.1 a.4
+
+Tool shed
+  a=tool-shed
+  out a.1
+
+Smokehouse
+  a=smokehouse
+  out a.1
+
+Trader's store
+  a=cross-store
+  out a.4
+
+Cellar on pillars
+  a=cellar-steps, b=vaulted-cellar 1 to a.1

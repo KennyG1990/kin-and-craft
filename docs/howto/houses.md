@@ -10,11 +10,18 @@ The handbook of the game has the short version: *Villages: Houses that villagers
 Ask "Could you build a house?", choose "Think of one yourself, and find a good place for it", and say for how many
 people, from one to six. The builder then decides on their own:
 
-1. Which rooms the household needs. Two people can live in one room. More people get a living room and bedrooms.
+1. Which rooms the household needs. Two people can live in one room. More people get a living room and bedrooms,
+   and some of them want a hallway between these.
 2. Which rooms from the [library](modules.md) these are, and how they join at their doorways.
 3. Where the beds, the chests and the fireplace go. The first two people get a double bed, and every place in the room
    can still be reached.
 4. Where the house stands. The ground there is free, there is a way around it, and it is level or can be [levelled](#the-ground).
+   Places where a room can be added later come first. Among these they take one that they like: by the water or away from it,
+   near the neighbours or far from them, in the middle or at the edge, by the path, high or low, between trees or in the open.
+   Friendly people want neighbours and gruff ones do not, and patient ones look at more places. They tell you what they like
+   about it.
+5. How it looks. The village has a style, and most people keep to it. The wood, the stone, the windows, the gables and
+   the chimney differ from house to house.
 
 Before they say yes, they build the whole house once in their head, step by step. An idea that nobody could build or
 live in is dropped. Every builder has their own taste, so two of them seldom have the same idea. It takes some seconds,
@@ -68,8 +75,8 @@ Flowers and bushes stay. A block that they cannot get at any more is yours, and 
 
 The floor comes when the walls and the roof stand. Block by block they dig out the earth inside and put the floor in
 its place, so that there is never a hole. The earth goes into the chest. It is wood where people live and stone around a
-fire. Without the right one they take the other. Without any, the door, the beds, the chests and the fireplace come
-first and stand on the earth, and the rest of the furniture waits until you put something for the floor into the chest.
+fire. Without the right one they take the other. Without any, the door and the furniture wait until you put something for
+the floor into the chest.
 They only dig out soil, sand, gravel, clay and peat, and leave rock and everything that somebody has put there.
 
 You may help and put in parts yourself. A builder who does not get any further brings the materials back, tells you
@@ -86,6 +93,7 @@ To stop, tell the builder "Please stop building the house."
 | Floor | planks, or cobblestone, stone bricks, polished rock or dry stone |
 | Stairs | stairs of planks, cobblestone or stone bricks |
 | Upper floors | planks |
+| Flat roofs | packed dirt or planks, with a low edge of mud brick or plank slabs |
 | Chimney | clay bricks, stone bricks or cobblestone |
 | Posts, fences | logs with or without bark, any wooden or rough fence |
 | Furniture | beds, chests, tables, chairs, shelves, bookshelves, barrels, crates, storage vessels, tool racks, planters, lamps and more |

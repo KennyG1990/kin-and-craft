@@ -14,11 +14,12 @@ namespace VillageSample.Library
         {
             object One(Building b) => new
             {
-                name=b.Name, style=b.Style.Name, group=b.Group, modules=b.Modules.Select(m=>m.M.Name).ToArray(),
+                name=b.Name, style=b.Style.Name, group=b.Group, modules=b.Modules.Select(m=>m.M.Name).Concat(b.Edges.Select(e=>e.E.Name)).ToArray(),
                 floors=b.Modules.Select(m=>new[] {m.Y,m.Ceiling}).DistinctBy(f=>f[0]).OrderBy(f=>f[0]).ToArray(),
-                plan=b.Modules.Select(m=>new {y=m.Y,cells=m.M.Ground.Select(g=>new[] {g.X+m.X,g.Z+m.Z})}).GroupBy(m=>m.y).ToDictionary(g=>g.Key,g=>g.SelectMany(m=>m.cells)),
+                plan=b.Modules.Select(m=>new {y=m.Y,cells=m.M.Ground.Select(g=>new[] {g.X+m.X,g.Z+m.Z})}).Concat(b.Edges.Select(e=>new {y=e.Y,cells=e.All.Select(c=>new[] {c.X,c.Z})})).GroupBy(m=>m.y).ToDictionary(g=>g.Key,g=>g.SelectMany(m=>m.cells)),
                 lofts=b.Modules.Where(m=>m.M.Closed && m.M.High>4).GroupBy(m=>m.Y+4).ToDictionary(g=>g.Key,g=>g.SelectMany(m=>m.M.Ground.Select(c=>new[] {c.X+m.X,c.Z+m.Z}))),
                 dug=b.Dug.Select(c=>new[] {c.X,c.Y,c.Z}).ToArray(),
+                land=b.Land==Land.Plain ? null : Columns(b,6), loose=b.Land==Land.Plain ? null : Loose(b,6), left=b.Left.Where(b.Natural).Select(c=>new[] {c.X,c.Y,c.Z}), steps=b.Steps.Select(c=>new[] {c.X,c.Y,c.Z}),
                 room=b.Modules.Where(m=>!m.M.Yard && m.Y==0).SelectMany(m=>m.M.Ground.Select(g=>new[] {g.X+m.X,g.Z+m.Z})).ToArray(),
                 parts=b.Parts.Values.Select(p=>new object[] {p.At.X,p.At.Y,p.At.Z,p.Role,p.Side,Joined(b,p,Code(b.Style,shared.Roles[p.Role],p,blocks))}).ToArray()
             };
@@ -28,11 +29,11 @@ namespace VillageSample.Library
                 var b=new Building {Name=m.Title,Style=s,Group=m.Category};
                 foreach (var p in m.Parts.Concat(m.Below)) b.Parts[p.At]=p;
                 foreach (var p in m.Ports) if (p.Closed!="" && p.Upright) foreach (var c in p.Cells) b.Parts[c]=new(c,p.Closed);
-                b.Modules.Add(new(m,0,0,0));
+                b.Modules.Add(new(m,0,0,0)); b.On=new[] {m.Storey};
                 foreach (var p in b.Parts.Values) b.Taken[p.At]=p;
                 return (m,b);
             })).ToArray();
-            var used=buildings.Select(x=>x.B).Concat(alone.Select(a=>a.b)).SelectMany(b=>b.Parts.Values.SelectMany(p=>new[] {Code(b.Style,shared.Roles[p.Role],p,blocks)}.SelectMany(c=>p.Role=="fence" ? Ends.Select(e=>c.Replace("-empty-","-"+e+"-")) : new[] {c}))).Distinct().Where(blocks.Has).ToArray();
+            var used=new[] {"soil-medium-normal","soil-medium-none","gravel-granite","rock-granite","rock-andesite","water-still-7"}.Concat(buildings.Select(x=>x.B).Concat(alone.Select(a=>a.b)).SelectMany(b=>b.Parts.Values.SelectMany(p=>new[] {Code(b.Style,shared.Roles[p.Role],p,blocks)}.SelectMany(c=>p.Role is "fence" or "parapet" ? Ends.Select(e=>c.Replace("-empty-","-"+e+"-")) : new[] {c})))).Distinct().Where(blocks.Has).ToArray();
             // Seen from another corner a block has another name. The foot of a bed is a block of its own.
             used=used.SelectMany(c=>Dir.All.SelectMany(d=>Dir.All.Select(e=>c.Replace("-"+d,"-"+e))).Append(c.Replace("-ns","-we")).Append(c.Replace("-we","-ns")).Append(c))
                 .SelectMany(c=>new[] {c,c.Replace("-head-","-feet-")}).Distinct().Where(blocks.Has).ToArray();
@@ -41,9 +42,15 @@ namespace VillageSample.Library
             File.WriteAllText(file,JsonConvert.SerializeObject(new {looks,shapes,buildings=buildings.Select(x=>One(x.B)),modules=alone.Select(a=>new {a.m.Name,a.m.Category,a.m.Title,a.m.High,storey=a.m.Storey,
                 ports=a.m.Ports.SelectMany(p=>p.Cells.Select(c=>new object[] {c.X,c.Y,c.Z,p.Kind,p.Side})),wide=a.m.Wide,deep=a.m.Deep,building=One(a.b)})}));
         }
+        static int[][] Columns(Building b,int margin)
+        {
+            var e=Check.Edge(b,margin);
+            return (from x in Enumerable.Range(e.West,e.East-e.West+1) from z in Enumerable.Range(e.North,e.South-e.North+1) let a=b.Land.Look(x,z) select new[] {x,z,a.Top,a.Soil,a.Water}).ToArray();
+        }
+        static int[][] Loose(Building b,int margin) => Columns(b,margin).SelectMany(c=>Enumerable.Range(c[2]-12,13).Where(y=>b.Land.Kind(new(c[0],y,c[1]))=="gravel").Select(y=>new[] {c[0],y,c[1]})).ToArray();
         // The game joins a fence to its neighbours by itself.
         static readonly string[] Ends=Enumerable.Range(0,16).Select(n=>n==0 ? "empty" : string.Concat("nesw".Where((_,i)=>(n>>i&1)==1))).ToArray();
-        internal static string Joined(Building b,Put p,string code) => p.Role!="fence" ? code : code.Replace("-empty-","-"+Ends[Dir.All.Select((d,i)=>b.Taken.TryGetValue(Dir.Step(p.At,d),out var n) && n.Role is "fence" or "wall" or "stone" or "post" or "gate" ? 1<<i : 0).Sum()]+"-");
+        internal static string Joined(Building b,Put p,string code) => p.Role is not ("fence" or "parapet") ? code : code.Replace("-empty-","-"+Ends[Dir.All.Select((d,i)=>b.Taken.TryGetValue(Dir.Step(p.At,d),out var n) && n.Role is "fence" or "parapet" or "wall" or "stone" or "post" or "gate" ? 1<<i : 0).Sum()]+"-");
         internal static string Code(Style style,Role role,Put p,Blocks blocks) => role.Blocks.Length==0 && !style.Blocks.ContainsKey(role.Name) ? role.Name :
             style.Choices(role,p.Side=="" ? "north" : p.Side,p.Look).FirstOrDefault(blocks.Has) ?? role.Name;
 
@@ -52,14 +59,14 @@ namespace VillageSample.Library
         {
             var (x0,z0,x1,z1)=Check.Edge(b,0);
             var ys=b.Taken.Keys.Select(c=>c.Y).Distinct().OrderBy(y=>y).ToArray();
-            char Sign(Cell c) => !b.Taken.TryGetValue(c,out var p) ? b.Dug.Contains(c) ? ',' : '.' : p.Role switch {"wall"=>'#',"stone"=>'%',"window"=>'o',"door"=>'D',"stairs"=>'S',"floor"=>'_',"ridge"=>'=',"fence"=>'+',"roof"=>"v<^>"[Array.IndexOf(Dir.All,Dir.Back(p.Side))],"valley"=>'V',"post"=>'|',_=>p.Role[0]};
+            char Sign(Cell c) => !b.Taken.TryGetValue(c,out var p) ? b.Dug.Contains(c) ? ',' : '.' : p.Role switch {"wall"=>'#',"stone"=>'%',"window"=>'o',"door"=>'D',"stairs"=>'S',"floor" or "woodfloor" or "stonefloor"=>'_',"ridge"=>'=',"fence"=>'+',"roof"=>"v<^>"[Array.IndexOf(Dir.All,Dir.Back(p.Side))],"valley"=>'V',"post"=>'|',_=>p.Role[0]};
             return $"from {x0},{z0}. levels {string.Join(' ',ys)}\n"+string.Join("\n",Enumerable.Range(z0,z1-z0+1).Select(z=>string.Join("  ",ys.Select(y=>new string(Enumerable.Range(x0,x1-x0+1).Select(x=>Sign(new(x,y,z))).ToArray())))));
         }
 
         // A plan file like small-house.json. Only for buildings that stand on the ground.
         internal static string Plan(Building b,Shared shared,IEnumerable<Put> parts)
         {
-            var all=parts.ToArray();
+            var all=parts.Where(p=>p.At.Y>=0).ToArray();
             var taken=all.SelectMany(p=>p.Takes(shared.Roles[p.Role]).Select(c=>(c,p))).ToArray();
             var (x0,z0,x1,z1,y1)=(b.Taken.Keys.Min(c=>c.X),b.Taken.Keys.Min(c=>c.Z),b.Taken.Keys.Max(c=>c.X),b.Taken.Keys.Max(c=>c.Z),b.Taken.Keys.Max(c=>c.Y));
             var signs=new Dictionary<string,char>();

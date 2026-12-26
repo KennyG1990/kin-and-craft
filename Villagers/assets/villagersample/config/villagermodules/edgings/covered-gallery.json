@@ -1,0 +1,9 @@
+{
+  "name": "covered-gallery",
+  "category": "balcony",
+  "title": "Covered gallery",
+  "good": "A wide gallery with its own roof on posts, for work in the open air when it rains.",
+  "styles": ["all"],
+  "storey": "upper",
+  "edging": {"deep": 3, "every": 4, "floor": "floor", "rail": "fence", "post": "post", "roof": "lowroof", "under": "posts"}
+}

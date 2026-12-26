@@ -6,6 +6,7 @@
   "styles": ["all"],
   "storey": "ground",
   "edge": "stone",
+  "underfoot": "stone",
   "holds": {"chair": 4},
   "roof": {"shape": "gable", "ridge": "north", "width": 7},
   "signs": {"+": "altar south", "J": "lamp east", "Z": "lamp west"},

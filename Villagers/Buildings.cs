@@ -13,6 +13,9 @@ namespace VillageSample
         // #197. A house that a villager thought of, instead of a plan that a person drew.
         [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
         public string Drawing {get;init;}
+        // #250. What they like about the place, in the words of Settling.
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+        public string[] Why {get;init;}
         // The order of the parts in which somebody can build it there, thought through to the end before the first one.
         [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
         public int[] Order {get;init;}
@@ -154,6 +157,7 @@ namespace VillageSample
             ["post"]=new("post","posts","","debarkedlog-*-ud","log-placed-*-ud"), ["palisade"]=new("palisade log","palisade logs","","log-placed-*-ud","debarkedlog-*-ud"),
             ["logs"]=new("log","logs","ud>along","log-placed-*-ud","debarkedlog-*-ud"),
             ["floor"]=new("upper floor block","upper floor blocks","ud>ns","planks-*-ud"), ["deck"]=new("deck block","deck blocks","ud>ns","planks-*-ud","packeddirt"),
+            ["flatroof"]=new("flat roof block","flat roof blocks","ud>ns","packeddirt","planks-*-ud"), ["coping"]=new("low wall block for the edge of a roof","low wall blocks for the edge of a roof","","mudbrickslab-*-down-free","plankslab-*-down-free"),
             ["boards"]=new("block of planks","blocks of planks","ud>ns","planks-*-ud"), ["chimney"]=new("chimney block","chimney blocks","","claybricks-","stonebricks-","cobblestone-"),
             ["lowroof"]=new("low roof block","low roof blocks","east>side","slantedroofingbottom-*-east-free"), ["tip"]=new("roof tip","roof tips","","slantedroofingtip-*-free"),
             ["stairs"]=new("stair block","stair blocks","north>side","plankstairs-*-up-north-free","cobblestonestairs-*-up-north-free","stonebrickstairs-*-up-north-free"),
@@ -178,11 +182,11 @@ namespace VillageSample
         internal static bool Spare(string role) => role is "rug" or "cloth" or "flower";
 
         // The walls, the roof and whatever else holds a house together, from the ground up. The rest comes when it stands.
-        static readonly HashSet<string> frame=new() {"wall","window","roof","ridge","valley","hip","stone","cobble","glass","post","palisade","logs","floor","deck","boards","chimney","lowroof","tip","stairs","fence","parapet","gate"};
+        static readonly HashSet<string> frame=new() {"wall","window","roof","ridge","valley","hip","stone","cobble","glass","post","palisade","logs","floor","deck","boards","chimney","lowroof","tip","stairs","fence","parapet","gate","flatroof","coping"};
         internal static bool Frame(string role) => role==Footholds.Role || frame.Contains(role);
         internal static bool Roof(string role) => role is "roof" or "ridge" or "valley" or "hip" or "lowroof" or "tip";
         // Somebody can stand on it.
-        internal static bool Firm(string role) => role is "wall" or "window" or "stone" or "cobble" or "glass" or "post" or "palisade" or "logs" or "floor" or "deck" or "boards" or "chimney" or "stairs" or "hay" or Footholds.Role;
+        internal static bool Firm(string role) => role is "wall" or "window" or "stone" or "cobble" or "glass" or "post" or "palisade" or "logs" or "floor" or "deck" or "boards" or "chimney" or "stairs" or "hay" or "flatroof" or Footholds.Role;
         internal static bool Pane(string role) => role is "window" or "glass";
 
         static string Turned(string faces,string code,string side)
@@ -241,7 +245,7 @@ namespace VillageSample
             "woodfloor" or "stonefloor" => Like(code,"planks-") || Fits("stonefloor",code),
             "forge" or "anvil" or "mold" or "oven" or "bloomery" => Fits(role,code),
             "logs" => Like(code,"log-placed-") || Like(code,"debarkedlog-") || Fits("wall",code) || Like(code,"planks-"),
-            "stone" or "cobble" or "post" or "palisade" or "chimney" or "floor" or "deck" or "boards" => Fits("wall",code) || Fits("chimney",code) || Like(code,"planks-") || more[role].From.Any(p=>Like(code,p)),
+            "stone" or "cobble" or "post" or "palisade" or "chimney" or "floor" or "deck" or "boards" or "flatroof" => Fits("wall",code) || Fits("chimney",code) || Like(code,"planks-") || more[role].From.Any(p=>Like(code,p)),
             "glass" => Fits("window",code) || Fits("wall",code),
             _ => more.TryGetValue(role,out var part) ? Same(part,code) : Like(code,role+"-")
         };
@@ -284,11 +288,11 @@ namespace VillageSample
             var need=missing.GroupBy(p=>p.Kind).ToDictionary(g=>g.Key,g=>g.Count());
             var goods=new Dictionary<string,int>();
             var made=new Dictionary<string,string>(used);
-            var lacks=new Dictionary<string,int>();
+            var (lacks,meant)=(new Dictionary<string,int>(),new Dictionary<string,string>()); // Meant: what they would take if there was more of it. A camp only means what it can make more of.
             var left=new Dictionary<string,int>(chest);
             bool full=false, digs=false, closes=false;
             int spoil=soil ?? missing.Count(p=>p.Digs); // Earth that they will have when they have dug.
-            var bare=new HashSet<Cell>(); // Where there is nothing for the floor. Furniture waits until there is.
+            bool bare=false; // Something is missing for the floor. Furniture waits for it, or nobody gets to the last corner any more.
             var kinds=new HashSet<string>(); // What they take along for the house itself, and not to stand on it.
             int stood=0; // How many blocks they take along to stand on.
             int parts=0; // Most: so many of them at one time, when others build here too. (#349)
@@ -296,15 +300,14 @@ namespace VillageSample
             foreach (var piece in missing.OrderBy(p=>p.Stage))
             {
                 bool dug=digs;
-                if (piece.Comfort && !piece.Floor && piece.Takes().Any(bare.Contains)) continue;
                 // A wall closes the opening of a window as long as nobody makes glass.
                 var takes=(Material.Pane(piece.Role) && Choose(piece.Role)==null ? new[] {("wall",1,true)} : Material.Takes(piece.Kind))
                     .Select(t=>(Role:t.Item1,Count:t.Item2,Code:Choose(t.Item1))).ToArray();
                 var missed=takes.Where(t=>t.Code==null || left.GetValueOrDefault(t.Code)<t.Count).ToArray();
                 // Packed dirt may be meant for the walls, so what they dig out comes first.
                 if (piece.Role=="earth" && spoil>0 && (missed.Length>0 || !Loose(takes[0].Code))) { spoil--; full=true; continue; }
-                foreach (var (role,count,_) in missed) lacks[role]=lacks.GetValueOrDefault(role)+count;
-                if (missed.Length>0) { full|=!piece.Last; if (piece.Floor) bare.Add(piece.At with {Y=piece.At.Y+1}); continue; }
+                foreach (var (role,count,code) in missed) { lacks[role]=lacks.GetValueOrDefault(role)+count; if (code!=null && grows?.Invoke(code)!=false) meant[role]=code; }
+                if (missed.Length>0) { full|=!piece.Last; bare|=piece.Floor; continue; }
                 var more=new Dictionary<string,int>(goods);
                 foreach (var (role,count,code) in takes)
                 {
@@ -313,14 +316,14 @@ namespace VillageSample
                     if (!Material.Pane(role) && role!=Footholds.Role && role!="earth") made[role]=code; // They stand on anything.
                     more[code]=more.GetValueOrDefault(code)+count;
                 }
-                if (full) continue;
+                if (full || bare && piece.Last && !piece.Floor) continue;
                 digs|=piece.Floor || piece.Clears;
                 if (Carried(more)) { goods=more; full|=++parts>=most; closes|=Material.Pane(piece.Role) && takes[0].Role=="wall"; kinds.UnionWith(takes.Where(t=>t.Role!=Footholds.Role && t.Role!="earth").Select(t=>t.Code)); } else (full,digs)=(true,dug);
             }
             // Nothing is settled about what they do not take along.
             var settled=made.Where(m=>m.Key!=Closed && (used.ContainsKey(m.Key) || kinds.Contains(m.Value))).ToDictionary(m=>m.Key,m=>m.Value);
             if (closes) settled[Closed]=made["wall"];
-            return new(goods,settled,lacks) {Kinds=made};
+            return new(goods,settled,lacks) {Kinds=meant.Concat(made).GroupBy(k=>k.Key).ToDictionary(k=>k.Key,k=>k.Last().Value)};
 
             // What is left of it when everything else stands.
             int Over(string code) => chest.GetValueOrDefault(code)-need.Where(n=>n.Key!=Footholds.Role).Sum(n=>Material.Takes(n.Key).Where(t=>Choose(t.Item1)==code).Sum(t=>t.Item2)*n.Value);
@@ -385,11 +388,12 @@ namespace VillageSample
         }
 
         // What of their pack they put down to stand on, so that the next part can still come after it. Without that and with
-        // nothing else: anything. But: what it must not be, and then only something that leaves enough.
+        // nothing else: anything. Where a roof is of earth the house needs all that they carry, and then earth is the first again,
+        // because there is always more of it. But: what it must not be, and then only something that leaves enough.
         internal static string Stand(Piece[] missing,IReadOnlyDictionary<string,int> pack,IReadOnlyDictionary<string,string> used,string but=null)
         {
             bool Leaves(string code) => new Dictionary<string,int>(pack) {[code]=pack[code]-1} is var rest && Usable(missing,p=>For(p,rest,used)!=null).Any();
-            var fit=pack.Where(g=>g.Value>0 && g.Key!=but && Material.Fits(Footholds.Role,g.Key)).Select(g=>g.Key).OrderBy(used.Values.Contains).ToArray();
+            var fit=pack.Where(g=>g.Value>0 && g.Key!=but && Material.Fits(Footholds.Role,g.Key)).Select(g=>g.Key).OrderBy(used.Values.Contains).ThenByDescending(c=>Material.Fits("earth",c)).ToArray();
             return fit.FirstOrDefault(Leaves) ?? (but==null ? fit.FirstOrDefault() : null);
         }
 
@@ -401,7 +405,7 @@ namespace VillageSample
         // first, or else what the game has. In the order in which the house needs it, after some earth to stand on. First what it
         // takes until the walls and the roof stand: beds and shelves in the way of the last roof blocks would hold up the whole
         // house. Spoil: how much earth they dig out themselves. None: for what the game has nothing. Made: what each part is made
-        // of. The builder keeps to that, or the blocks for the floor end up in a wall and nothing is left for the floor. (#348)
+        // of. The builder keeps to that, or the blocks for the floor end up in a wall and nothing is left for the floor (#226).
         internal static (Dictionary<string,int> First,Dictionary<string,int> Then,Dictionary<string,string> Made) Brought(Plan plan,Piece[] order,int spoil,string[] sold,out string[] none,IReadOnlyDictionary<string,string> used=null)
         {
             var goods=new Dictionary<string,int> {["packeddirt"]=24}; var after=new Dictionary<string,int>(); var made=new Dictionary<string,string>(used ?? new Dictionary<string,string>());
@@ -455,15 +459,15 @@ namespace VillageSample
         }
 
         // The parts that can come now with what is in their pack, the next one first. They keep to the order for the same
-        // reason as above. Has says that they carry what it takes. Then a floor only waits for room in their pack, and
-        // whatever stands on it waits too.
-        internal static IEnumerable<Piece> Usable(IEnumerable<Piece> missing,System.Func<Piece,bool> can,System.Func<Piece,bool> has=null)
+        // reason as above. Furniture waits for the whole floor. Lost says that somebody else built where a floor should be.
+        // Then nothing waits for that one.
+        internal static IEnumerable<Piece> Usable(IEnumerable<Piece> missing,System.Func<Piece,bool> can,System.Func<Piece,bool> lost=null)
         {
-            var (bare,soon)=(new HashSet<Cell>(),new HashSet<Cell>());
+            bool bare=false;
             foreach (var piece in missing.OrderBy(p=>p.Stage))
-                if (!piece.Floor && piece.Takes().Any(c=>soon.Contains(c) || piece.Comfort && bare.Contains(c))) continue;
+                if (bare && piece.Last && !piece.Floor) yield break;
                 else if (can(piece)) yield return piece;
-                else if (piece.Floor) (has?.Invoke(piece)==true ? soon : bare).Add(piece.At with {Y=piece.At.Y+1});
+                else if (piece.Floor) bare|=lost?.Invoke(piece)!=true;
                 else if (!piece.Last) yield break;
         }
 

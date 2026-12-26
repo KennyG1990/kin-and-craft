@@ -1,0 +1,31 @@
+{
+  "name": "oven-house",
+  "category": "workshop",
+  "title": "Oven house",
+  "good": "One oven for a whole street. Everybody brings their own dough, and nobody needs a fire in a thatched house.",
+  "styles": ["all"],
+  "storey": "ground",
+  "edge": "stone",
+  "underfoot": "stone",
+  "holds": {"vessel": 1, "oven": 1, "table": 1, "chest": 2},
+  "roof": {"shape": "gable", "ridge": "north", "width": 5},
+  "signs": {"$": "oven south", "J": "lamp east", "c": "chest east", "d": "chest west"},
+  "ports": {"1": "door south", "2": "door west shut"},
+  "levels": [
+    ["%%C%%",
+     "%v$t%",
+     "2...%",
+     "%c.d%",
+     "%%1%%"],
+    ["%%C%%",
+     "%...%",
+     "%...o",
+     "%...%",
+     "%%%%%"],
+    ["%%C%%",
+     "%...%",
+     "%J..%",
+     "%...%",
+     "%%%%%"]
+  ]
+}

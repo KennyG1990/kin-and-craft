@@ -20,15 +20,15 @@ namespace VillageSample.Library
             var jobs=(from people in Enumerable.Range(1,6) from taste in Enumerable.Range(first,count) from s in styles where !s.Land || people<=4 select (people,taste,s)).ToArray();
             var grown=new ConcurrentBag<(int People,int Rooms,double Ms,Idea I)>();
             int couples=0,together=0; var kinds=new ThreadLocal<RoomKinds>(()=>new(rooms));
-            var pairs=styles.ToDictionary(s=>s,_=>new ConcurrentDictionary<string,bool>());
+            var pairs=new ConcurrentDictionary<string,ConcurrentDictionary<string,bool>>();
             Parallel.ForEach(jobs,four,job=>
             {
                 string what=$"{job.people} people, taste {job.taste}, {job.s.Name}";
-                var watch=Stopwatch.StartNew();
-                var ideas=new Architect(shared,modules,job.s,job.s.Land ? Handwork.Can : Material.Known,job.taste,Builder.Can,pairs[job.s],Builder.Adds).Lasting(Wish.Home(job.people,job.s.Land),job.s.Land).Take(job.taste<3 ? 3 : 1).ToArray();
+                var watch=Stopwatch.StartNew(); var look=Look.Of(job.s,job.taste%5,job.taste*16+job.people);
+                var ideas=new Architect(shared,modules,job.s,job.s.Land ? Handwork.Can : Material.Known,job.taste,Builder.Can,pairs.GetOrAdd(job.s.Name,_=>new()),Builder.Adds,look).Lasting(Wish.Home(job.people,job.s.Land),job.s.Land).Take(job.taste<3 ? 3 : 1).ToArray();
                 double ms=watch.Elapsed.TotalMilliseconds;
                 if (ideas.Length==0) { bad.Add($"{what}: no idea"); return; }
-                if (job.taste<Growers) Grows(shared,modules,styles,job.s,job.taste,pairs[job.s],ideas,what,bad,grown);
+                if (job.taste<Growers) Grows(shared,modules,styles,job.s,job.taste,look,pairs[job.s.Name],ideas,what,bad,grown);
                 foreach (var idea in ideas)
                 {
                     var b=Whole(idea,shared);
@@ -43,7 +43,7 @@ namespace VillageSample.Library
                         if (book.Buildings.Count!=1 || Fronts.Of(book.Buildings[0],kinds.Value.Group,side) is not {Count: >0} fronts || (fronts[0].Out.X,fronts[0].Out.Z)!=(step.X,step.Z)) bad.Add($"{which}: nobody comes in from {step}, but from {string.Join(" ",book.Buildings.SelectMany(k=>Fronts.Of(k,kinds.Value.Group,side)).Select(w=>w.Out))}");
                     int beds=b.Parts.Values.Count(p=>p.Role=="bed");
                     var plan=Plan.Read(idea.Drawing);
-                    if (plan.Pieces.Count(p=>!p.Floor)!=b.Parts.Count) bad.Add($"{which}: {plan.Pieces.Length} of {b.Parts.Count} parts are on the drawing");
+                    if (plan.Pieces.Length!=b.Parts.Count) bad.Add($"{which}: {plan.Pieces.Length} of {b.Parts.Count} parts are on the drawing");
                     // #236. From the front door to every room without going through one where somebody sleeps.
                     bool Sleeps(int m) => b.Modules[m].M.Ground.Any(g=>b.Parts.TryGetValue(b.Modules[m].To(new(g.X,0,g.Z)),out var p) && p.Role=="bed");
                     var seen=new HashSet<int> {b.Joins.First(j=>j.B<0).A}; var open=new Queue<int>(seen);
@@ -55,7 +55,7 @@ namespace VillageSample.Library
                     var bare=plan.Floor.Where(c=>!laid.Contains(c with {Y=-1}) && !plan.Pieces.Any(p=>p.At==c && Material.Frame(p.Role))).ToArray();
                     if (bare.Length>0) bad.Add($"{which}: no floor under {string.Join(", ",bare.Select(c=>$"{plan.Pieces.FirstOrDefault(p=>p.At==c)?.Role ?? "nothing"} at {c.X}, {c.Z}"))}");
                     foreach (var fire in plan.Pieces.Where(p=>p.Role=="firepit"))
-                        if (plan.Pieces.Any(p=>p.Role=="woodfloor" && Math.Max(Math.Abs(p.At.X-fire.At.X),Math.Abs(p.At.Z-fire.At.Z))<2)) bad.Add($"{which}: boards beside the fire");
+                        if (plan.Pieces.Any(p=>p.Role=="woodfloor" && p.At.Y==fire.At.Y-1 && Math.Max(Math.Abs(p.At.X-fire.At.X),Math.Abs(p.At.Z-fire.At.Z))<2)) bad.Add($"{which}: boards beside the fire");
                     if (beds!=job.people) bad.Add($"{which}: {beds} beds");
                     if (beds>1)
                     {
@@ -72,11 +72,15 @@ namespace VillageSample.Library
             say(together==couples,$"in {together} of {couples} houses for two and more a couple sleeps side by side",Array.Empty<string>());
             say(bad.IsEmpty,$"{shown.Count} villagers thought of houses for 1 to 6 people, and all can be built and lived in",bad.OrderBy(b=>b));
             var small=grown.Where(g=>g.People<5).ToArray();
-            say(small.All(g=>g.Rooms>0) && small.Count(g=>g.People<3 && g.Rooms>1)*4>=small.Count(g=>g.People<3)*3,$"{small.Count(g=>g.Rooms>0)} of {small.Length} houses for up to four people can grow by a room, and {small.Count(g=>g.People<3 && g.Rooms>1)} of {small.Count(g=>g.People<3)} for one or two by a second one. Nothing in them moves. They think {grown.Average(g=>g.Ms)/1000:0.0} s about it, and {grown.Max(g=>g.Ms)/1000:0.0} s at most",
+            if (small.Length>0) say(small.All(g=>g.Rooms>0) && small.Count(g=>g.People<3 && g.Rooms>1)*4>=small.Count(g=>g.People<3)*3,$"{small.Count(g=>g.Rooms>0)} of {small.Length} houses for up to four people can grow by a room, and {small.Count(g=>g.People<3 && g.Rooms>1)} of {small.Count(g=>g.People<3)} for one or two by a second one. Nothing in them moves. They think {grown.Average(g=>g.Ms)/1000:0.0} s about it, and {grown.Max(g=>g.Ms)/1000:0.0} s at most",
                 small.Where(g=>g.Rooms==0 || g.People<3 && g.Rooms<2).Select(g=>$"{g.People} people, {g.I.House.Style.Name}, by {g.Rooms}: {string.Join(" + ",g.I.House.Modules.Select(m=>m.M.Name))}").Distinct().OrderBy(w=>w));
-            Crowds(grown.Where(g=>g.Rooms>0).Select(g=>g.I).ToArray(),say,four);
+            if (small.Length>0) Crowds(grown.Where(g=>g.Rooms>0).Select(g=>g.I).ToArray(),say,four);
             Places(shown.Select(s=>s.I).ToArray(),say,four);
+            Valley(shown.Select(s=>s.I).ToArray(),say,four);
             Shortages(shown.OrderBy(s=>s.People).ThenBy(s=>s.Taste).DistinctBy(s=>s.I.Drawing).Select(s=>(s.People+" people, taste "+s.Taste,s.I.Plan)).ToArray(),say,four);
+            // Whoever has several bedrooms can have a hallway to them, and it is a matter of taste.
+            var several=shown.Where(s=>s.I.Uses.Count(u=>u.Of("bed")>0)>1).ToArray(); int halls=several.Count(s=>s.I.Uses.Any(u=>u.Leads));
+            Console.WriteLine($"NOTE {halls} of {several.Length} houses with several bedrooms have a hallway: {string.Join(", ",several.SelectMany(s=>s.B.Modules.Where((_,i)=>s.I.Uses[i].Leads)).GroupBy(m=>m.M.Name).OrderByDescending(g=>g.Count()).Select(g=>$"{g.Key} {g.Count()}"))}");
             foreach (var g in shown.GroupBy(s=>s.People).OrderBy(g=>g.Key))
                 Console.WriteLine($"     {g.Key} people: {g.Select(s=>string.Join(' ',s.B.Modules.Select(m=>$"{m.M.Name}{m.X},{m.Z}"))).Distinct().Count()} different houses, {g.Min(s=>s.B.Parts.Count)} to {g.Max(s=>s.B.Parts.Count)} parts, half of them within {g.OrderBy(s=>s.Ms).ElementAt(g.Count()/2).Ms:0} ms, slowest {g.Max(s=>s.Ms):0} ms. Such as: {g.OrderBy(s=>s.Taste).First().I.Told}");
             return shown.OrderBy(s=>s.People).ThenBy(s=>s.Taste).GroupBy(s=>s.People).SelectMany(g=>g.DistinctBy(s=>string.Join(' ',s.B.Modules.Select(m=>m.M.Name))).Take(3)).Select(s=>{ s.B.Name=$"Home for {s.People}, villager {s.Taste}"; s.B.Group="thought"; return (s.B,s.C); }).ToList();
@@ -84,9 +88,9 @@ namespace VillageSample.Library
 
         const int Growers=4; // Every villager would take long.
         // #311. The same house with one and two more bedrooms, and the house as it is remembered from its drawing.
-        static void Grows(Shared shared,IReadOnlyDictionary<string,Module> modules,Style[] styles,Style style,int taste,ConcurrentDictionary<string,bool> pairs,Idea[] ideas,string what,ConcurrentBag<string> bad,ConcurrentBag<(int,int,double,Idea)> grown)
+        static void Grows(Shared shared,IReadOnlyDictionary<string,Module> modules,Style[] styles,Style style,int taste,Look look,ConcurrentDictionary<string,bool> pairs,Idea[] ideas,string what,ConcurrentBag<string> bad,ConcurrentBag<(int,int,double,Idea)> grown)
         {
-            var mind=new Architect(shared,modules,style,style.Land ? Handwork.Can : Material.Known,taste,Builder.Can,pairs,Builder.Adds);
+            var mind=new Architect(shared,modules,style,style.Land ? Handwork.Can : Material.Known,taste,Builder.Can,pairs,Builder.Adds,look);
             var idea=ideas[0]; int people=idea.House.People;
             var watch=Stopwatch.StartNew();
             var now=mind.WithYard(idea,style.Land);
@@ -211,7 +215,7 @@ namespace VillageSample.Library
             {
                 var style=styles[job.taste%styles.Length]; int built=0; var inside=new Stopwatch(); var watch=Stopwatch.StartNew();
                 bool Can(Plan plan) { built++; inside.Start(); bool can=Builder.Can(plan); inside.Stop(); return can; }
-                var idea=new Architect(shared,modules,style,Material.Known,job.taste,Can,new()).Think(Wish.Home(job.people)).FirstOrDefault();
+                var idea=new Architect(shared,modules,style,Material.Known,job.taste,Can,new(),look:Look.Of(style,job.taste%5,job.taste*16+job.people)).Think(Wish.Home(job.people)).FirstOrDefault();
                 times.Add((watch.Elapsed.TotalSeconds,built,inside.Elapsed.TotalSeconds,$"{job.people} people, taste {job.taste}, {style.Name}{(idea==null ? ", no idea" : "")}"));
             });
             foreach (var t in times.OrderByDescending(t=>t.S).Take(12)) Console.WriteLine($"     {t.S:0.0} s, {t.Built} houses built in their head in {t.In:0.0} s: {t.What}");
@@ -483,7 +487,7 @@ namespace VillageSample.Library
                     var there=idea.Plan.Turned(p.Turn).Moved(p.Corner); var door=there.Front[1];
                     double far=Way(door.X,door.Z), middle=Way(p.Corner.X+there.Wide/2.0,p.Corner.Z+there.Deep/2.0);
                     // A door in the corner between two wings is further away than they are.
-                    double near=there.Space.Min(c=>Way(c.X,c.Z));
+                    double near=there.Space.Concat(there.Yard).Min(c=>Way(c.X,c.Z)); // Its yard can lie in front of it.
                     doors.Add((far,near));
                     if (near>most || far>=middle) turned.Add($"the door of a house at {p.Corner} is {far:0.0} from the path, its middle {middle:0.0} and its nearest part {near:0.0}");
                     most=7.5;
@@ -491,6 +495,66 @@ namespace VillageSample.Library
             });
             say(turned.IsEmpty,$"{ideas.Length} houses stand beside a path with their door to it. The furthest door is {doors.Max().Far:0.0} away, in a house that begins at {doors.Max().Near:0.0}",turned.OrderBy(t=>t));
             say(bad.IsEmpty && none*5<=ideas.Length*3 && left*5<all,$"{all-left} of {all} places for {ideas.Length} houses on 3 kinds of ground each can really be built on. {none} times of {ideas.Length*3} there was none for this house",bad.OrderBy(b=>b));
+        }
+
+        // #250. Many people look at the same valley, with a river, a wood, a hill and some houses. They do not all want the same place.
+        internal static void Valley(Idea[] ideas,Action<bool,string,IEnumerable<string>> say,ParallelOptions four)
+        {
+            const int People=200, Reach=40;
+            var problems=new List<string>();
+            int River(int z) => 22+(int)Math.Round(5*Math.Sin(z/9.0));
+            int? Level(int x,int z) => x>=River(z) && x<River(z)+5 ? null : (int)Math.Max(0,7-Math.Sqrt((x+26)*(x+26)+(z+20)*(z+20))/3);
+            var houses=new[] {(X:-3,Z:-9),(X:6,Z:-3),(X:-9,Z:3)};
+            var taken=houses.SelectMany(h=>from x in Enumerable.Range(h.X,7) from z in Enumerable.Range(h.Z,6) select (X:x,Z:z)).ToArray(); var built=taken.ToHashSet();
+            var road=Enumerable.Range(-Reach,2*Reach+1).Select(x=>(X:x,Z:13+x/8)).ToArray(); var on=road.ToHashSet();
+            var trunks=(from x in Enumerable.Range(-38,30) from z in Enumerable.Range(18,20) where (x*7+z*13)%11==0 select (X:x,Z:z)).ToArray(); var trees=trunks.ToHashSet();
+            int? Free(int x,int z) => on.Contains((x,z)) || built.Contains((x,z)) || trees.Contains((x,z)) ? null : Level(x,z);
+            var water=(from z in Enumerable.Range(-70,141) from w in Enumerable.Range(0,5) select (X:River(z)+w,Z:z)).ToArray();
+            var (toWater,toPath,toOthers,woods)=(Settling.Near(water),Settling.Near(road),Settling.Near(taken),Settling.Woods(trunks));
+            // The same house for everybody, so that only the place is a matter of taste.
+            var plan=ideas.OrderBy(i=>i.Plan.Pieces.Length).First().Plan;
+            var all=Plots.All(plan,(0,0),Reach,Free,taken,road);
+            double[] Facts(Plots.Plot p)
+            {
+                var there=plan.Turned(p.Turn); int x=p.Corner.X+there.Wide/2, z=p.Corner.Z+there.Deep/2;
+                return new[] {toWater(x,z),toOthers(x,z),Settling.Middle(Math.Sqrt(x*x+z*z),Reach),toPath(x,z),(Math.Clamp(p.Corner.Y,-8,8)+8)/16.0,woods(x,z)};
+            }
+            (Plots.Plot Plot,string[] Why)[] Choices(Func<int,string[]> traits) => Enumerable.Range(0,People).AsParallel().AsOrdered().WithDegreeOfParallelism(Math.Max(1,four.MaxDegreeOfParallelism))
+                .Select(n=>new Settling(n*37+5,traits(n)).Order(all,Facts).First()).ToArray();
+            var chosen=Choices(_=>null);
+            var plain=all.MinBy(p=>p.Cost).Corner;
+            bool Beside(Cell a,Cell b) => Math.Abs(a.X-b.X)<4 && Math.Abs(a.Z-b.Z)<4;
+            int same=chosen.Count(c=>Beside(c.Plot.Corner,plain)), most=chosen.Max(c=>chosen.Count(o=>Beside(o.Plot.Corner,c.Plot.Corner)));
+            // With the taste of nobody, only by chance: how many of them would end up there.
+            int Worse(Plots.Plot p) => (p.Reached ? 0 : 2)+(p.Roomy ? 0 : 1); int least=all.Min(Worse); var good=all.Where(p=>Worse(p)==least).ToArray();
+            var there=chosen.MaxBy(c=>chosen.Count(o=>Beside(o.Plot.Corner,c.Plot.Corner))).Plot.Corner; double chance=People*good.Count(p=>Beside(p.Corner,there))/(double)good.Length;
+            Console.WriteLine($"     {good.Length} of {all.Count} places have room and a way. By chance {chance:0.0} of {People} would live where {most} do");
+            var spots=good.Where(p=>Beside(p.Corner,there)).ToArray(); var work=good.Select(p=>(double)p.Same).OrderBy(c=>c).ToArray();
+            string All(Func<Plots.Plot,double[]> of,Plots.Plot[] some) => string.Join(" ",Settling.Kinds.Select((k,n)=>$"{k} {some.Average(p=>of(p)[n]):0.00}"));
+            Console.WriteLine($"     Work there {spots.Min(p=>p.Same):0} to {spots.Max(p=>p.Same):0}; elsewhere {work[0]:0}, {work[work.Length/10]:0}, {work[work.Length/2]:0}, {work[^1]:0}. There {All(Facts,spots)}; elsewhere {All(Facts,good)}");
+            if (same*5>=People) problems.Add($"{same} take the place that is best by numbers");
+            if (most*8>People) problems.Add($"{most} want the same place");
+            foreach (var c in chosen) if (Free(c.Plot.Corner.X,c.Plot.Corner.Z) is null && plan.Turned(c.Plot.Turn).Moved(c.Plot.Corner).Floor.Any(f=>Free(f.X,f.Z)!=c.Plot.Corner.Y)) problems.Add($"nobody can build at {c.Plot.Corner}");
+            // The same person chooses the same again, and each reason is true.
+            if (!Choices(_=>null).Select(c=>c.Plot).SequenceEqual(chosen.Select(c=>c.Plot))) problems.Add("somebody chose another place the second time");
+            for (int n=0;n<People;n++)
+                foreach (string why in chosen[n].Why)
+                {
+                    bool no=why.StartsWith("no"); string kind=no ? why[2..] : why; double fact=Facts(chosen[n].Plot)[Array.IndexOf(Settling.Kinds,kind)];
+                    var likes=new Settling(n*37+5);
+                    if (no ? likes[kind]>=0 || fact>.5 : likes[kind]<=0 || fact<.5) problems.Add($"person {n} says {why}, and that is not true");
+                }
+            // One trait turned around moves them where everybody would expect it.
+            double Mean(string kind,Func<int,string[]> traits) => Choices(traits).Average(c=>Facts(c.Plot)[Array.IndexOf(Settling.Kinds,kind)]);
+            double social=Mean("neighbours",_=>new[] {"friendly"}), shy=Mean("neighbours",_=>new[] {"gruff"});
+            if (social<shy+.15) problems.Add($"friendly people live {social:0.00} close to others, and gruff ones {shy:0.00}");
+            var by=chosen.Select((c,n)=>(Like:new Settling(n*37+5)["water"],Close:Facts(c.Plot)[0])).ToArray();
+            double fond=by.Where(b=>b.Like>.3).Average(b=>b.Close), not=by.Where(b=>b.Like<-.3).Average(b=>b.Close);
+            if (fond<not+.15) problems.Add($"whoever loves water lives {fond:0.00} close to it, and who does not {not:0.00}");
+            say(problems.Count==0,$"{People} people choose {chosen.Select(c=>(c.Plot.Corner.X/4,c.Plot.Corner.Z/4)).Distinct().Count()} different places in the same valley out of {all.Count}. {same} take the one that is best by numbers, and {most} at most want the same one",problems);
+            foreach (var g in chosen.SelectMany(c=>c.Why).GroupBy(w=>w).OrderByDescending(g=>g.Count())) Console.WriteLine($"     {g.Count(),3} say: {Settling.Told(new[] {g.Key})}");
+            Console.WriteLine($"     {chosen.Count(c=>c.Why.Length==0),3} have no reason to give. {shown(chosen)}");
+            static string shown((Plots.Plot Plot,string[] Why)[] c) => string.Join(" ",c.Take(60).Select(p=>$"{p.Plot.Corner.X},{p.Plot.Corner.Z}"));
         }
 
         // With the furniture that they worked out themselves.

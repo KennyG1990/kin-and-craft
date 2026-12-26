@@ -1,0 +1,32 @@
+{
+  "name": "rock-niches",
+  "category": "mountain",
+  "title": "Sleeping niches",
+  "good": "Four beds in niches cut into the walls, so that the middle stays free.",
+  "styles": ["all"],
+  "storey": "rock",
+  "edge": "rock",
+  "holds": {"bed": 4, "chest": 2},
+  "signs": {"c": "chest east", "d": "chest west", "i": "bed east", "z": "bed west", "←": "sconce west", "→": "sconce east", "█": "rock"},
+  "ports": {"1": "door south", "2": "door north"},
+  "levels": [
+    ["█████2█████",
+     "█i\".....\"z█",
+     "███.....███",
+     "█i\".....\"z█",
+     "███c...d███",
+     "█████1█████"],
+    ["███████████",
+     "█.........█",
+     "███.....███",
+     "█.........█",
+     "███.....███",
+     "███████████"],
+    ["███████████",
+     "█.........█",
+     "███→...←███",
+     "█.........█",
+     "███.....███",
+     "███████████"]
+  ]
+}

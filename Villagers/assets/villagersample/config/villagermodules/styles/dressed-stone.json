@@ -1,0 +1,57 @@
+{
+  "name": "dressed-stone",
+  "title": "Dressed stone",
+  "good": "Halls in the mountains and houses at their foot: smooth walls, pillars, stone stairs and stone underfoot.",
+  "needs": "Cut stone, and somebody who cuts it. Hardly any wood.",
+  "any": {"rock": "granite", "wood": "walnut", "cover": "slate"},
+  "vary": {"rock": ["granite", "limestone", "andesite", "sandstone", "phyllite", "slate"], "wood": ["walnut", "oak", "larch"], "cover": ["slate", "slate", "copper", "grayclay"]},
+  "village": ["rock", "wood"],
+  "overhang": 0,
+  "ends": ["gable", "hip", "half-hip"],
+  "blocks": {
+    "wall": ["polishedrockold-full-{rock}", "stonebricks-{rock}"],
+    "wall.base": ["polishedrockold-cobbled-{rock}", "stonebricks-{rock}"],
+    "wall.corner": ["rockpolished-{rock}", "stonebricks-{rock}"],
+    "wall.beam": ["stonebricks-{rock}"],
+    "wall.cellar": ["stonebricks-{rock}"],
+    "stone": ["stonebricks-{rock}", "polishedrockold-full-{rock}"],
+    "window": ["glass-plain", "stonebricks-{rock}"],
+    "glass": ["glass-plain"],
+    "post": ["rockpolished-{rock}", "debarkedlog-{wood}-ud"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "stonefloor": ["rockpolished-{rock}", "stonebricks-{rock}"],
+    "deck": ["stonebricks-{rock}", "planks-{wood}-ns"],
+    "stairs": ["stonebrickstairs-{rock}-up-{side}-free", "cobblestonestairs-{rock}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["stonebricks-{rock}"],
+    "palisade": ["debarkedlog-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-slate-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-slate-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-slate-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-slate-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-slate-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-slate-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["drystonefence-{rock}-empty-free"],
+    "bed": ["bed-wood-head-{side}"]
+  },
+  "fronts": [
+    {"name": "smooth", "blocks": {
+
+    }},
+    {"name": "bricks of stone", "blocks": {
+      "wall": ["stonebricks-{rock}", "polishedrockold-full-{rock}"],
+      "wall.beam": ["rockpolished-{rock}"]
+    }},
+    {"name": "pillars", "frame": [3, 4], "blocks": {
+      "wall.frame": ["rockpolished-{rock}"],
+      "wall": ["stonebricks-{rock}", "polishedrockold-full-{rock}"]
+    }},
+    {"name": "rough below", "blocks": {
+      "wall.base": ["cobblestone-{rock}"],
+      "wall.corner": ["polishedrockold-cobbled-{rock}"]
+    }}
+  ]
+}

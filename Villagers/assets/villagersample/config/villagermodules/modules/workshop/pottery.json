@@ -7,6 +7,7 @@
   "storey": "ground",
   "sides": "open",
   "edge": "stone",
+  "underfoot": "stone",
   "holds": {"barrel": 1, "vessel": 1, "chest": 2, "rack": 1, "shelf": 1, "pit": 1},
   "roof": {"shape": "gable", "ridge": "north", "width": 7},
   "signs": {"(": "rack east", "W": "shelf west", "c": "chest east", "d": "chest west"},

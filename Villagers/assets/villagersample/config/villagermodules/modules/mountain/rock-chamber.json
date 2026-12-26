@@ -1,0 +1,32 @@
+{
+  "name": "rock-chamber",
+  "category": "mountain",
+  "title": "Bedchamber in the rock",
+  "good": "Warm in winter and cool in summer. Two beds and a chest behind thick walls.",
+  "styles": ["all"],
+  "storey": "rock",
+  "edge": "rock",
+  "holds": {"bed": 2, "books": 1, "chest": 1},
+  "signs": {"b": "bed south", "n": "chest north", "↑": "sconce north", "↓": "sconce south", "█": "rock"},
+  "ports": {"1": "door south", "2": "door east"},
+  "levels": [
+    ["██████",
+     "█b..b█",
+     "█\"..\"█",
+     "█....2",
+     "█k..n█",
+     "██1███"],
+    ["██████",
+     "█....█",
+     "█....█",
+     "█....█",
+     "█....█",
+     "██████"],
+    ["██████",
+     "█.↓..█",
+     "█....█",
+     "█....█",
+     "█..↑.█",
+     "██████"]
+  ]
+}

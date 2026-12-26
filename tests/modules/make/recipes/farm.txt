@@ -1,0 +1,47 @@
+Barn with aisles
+  a=barn, b=side-aisle 1 to a.3, c=wood-lean-to~ 1 to a.2
+
+Farm with pens
+  a=barn, b=side-aisle 1 to a.3, p=animal-pen 2 to b.3
+  out p.1
+
+Hen house and yard
+  a=henhouse, y=hen-yard 2 to a.2
+  out y.1
+
+Greenhouse
+  a=greenhouse, s=small-store 2 to a.1
+  out a.2
+  for trade=gardener
+
+Garden behind a cottage
+  a=cottage, g=kitchen-garden 2 to a.4
+  out a.1 g.1
+  for people=1
+
+Bee keeper's garden
+  a=bee-garden
+  out a.1
+
+Cow house
+  a=cow-house
+  out a.1 a.2
+
+Stable
+  a=stable
+  out a.2
+
+Great barn
+  a=great-barn
+  out a.2 a.3
+
+Dovecote
+  a=dovecote
+  out a.1
+
+Press house
+  a=cider-house
+  out a.4
+
+Shelter for sheep
+  a=sheep-shelter

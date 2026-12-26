@@ -92,15 +92,15 @@ static class PlanTests
         Same(Of1("cobblestone-granite:1","window",Take(dark,"glass-plain:1 cobblestone-granite:3").Used),"cobblestone-granite","a window is closed when there is not enough");
         Same(Take(dark,"glass-plain:2",Take(dark,"cobblestone-granite:3").Used).Used.ContainsKey("pane"),false,"and no more once there is");
 
-        // What stands on a floor waits for the floor.
+        // Furniture waits for the floor. Otherwise it can shut off a corner that has none yet.
         var parlour=Plan.Read("""{"name":"parlour","signs":{"t":"table","B":"bed south"},"levels":[["tB",".\""]],"ground":["==","=="]}""");
-        Same(Goods(Take(parlour,"table-normal:1 bed-wood-head-north:1")),"bed-wood-head-north:1","without a floor a bed comes first, and a table waits");
-        Same(Take(parlour,"table-normal:1").Goods.Count+" "+Take(parlour,"table-normal:1").Wanting(c=>c),"0 4 floor blocks of wood such as planks and 1 bed","then they ask for the floor and not for the table");
+        Same(Goods(Take(parlour,"table-normal:1 bed-wood-head-north:1")),"","without a floor they bring no furniture");
+        Same(Take(parlour,"table-normal:1").Goods.Count+" "+Take(parlour,"table-normal:1").Wanting(c=>c),"0 4 floor blocks of wood such as planks and 1 bed","but they ask for all of it at once");
         Same(Goods(Take(parlour,"table-normal:1 bed-wood-head-north:1 planks-oak-ud:9")),"bed-wood-head-north:1 planks-oak-ud:4 table-normal:1","with one they bring everything");
-        string Next(System.Func<Piece,bool> can,System.Func<Piece,bool> has) => string.Join(" ",Load.Usable(parlour.Pieces,can,has).Select(p=>p.Role));
-        Same(Next(p=>!p.Floor,p=>true),"","nothing goes onto earth that they only cannot carry yet");
-        Same(Next(p=>!p.Floor,p=>!p.Floor),"bed","without anything for the floor the bed can stand on the earth");
-        Same(Next(p=>!p.Floor || p.At.X==0,p=>true),"woodfloor woodfloor table","and what stands on a floor that is there need not wait");
+        string Next(System.Func<Piece,bool> can,System.Func<Piece,bool> lost) => string.Join(" ",Load.Usable(parlour.Pieces,can,lost).Select(p=>p.Role));
+        Same(Next(p=>!p.Floor,p=>false),"","nothing goes onto bare earth");
+        Same(Next(p=>!p.Floor || p.At.X==0,p=>false),"woodfloor woodfloor","also not where the floor is done");
+        Same(Next(p=>!p.Floor || p.At.X==0,p=>p.At.X==1),"woodfloor woodfloor table bed","but nobody waits for a floor where somebody else built something");
 
         // What was not taken along is not settled yet.
         var early=Take(hut,"cobblestone-granite:1 slantedroofing-sod-east-free:1");

@@ -1,0 +1,249 @@
+@@bedroom/twin-bedroom|Bedroom for two|all|any
+good A couple, or two children. The smallest room that adds two beds to a cottage.
+roof gable north 5
+ports 1=door north; 2=door south shut; 3=door south shut; 4=door south shut
+map
+#1###
+#.bb#
+#.""#
+#...#
+#243#
+
+y1 o@0,2 o@4,2
+
+@@bedroom/bunk-room|Bunk room|all|any
+good Four workers who only sleep here. The way through is in the middle.
+roof gable north 5
+ports 1=door north shut; 2=door south
+map
+##1##
+#b.b#
+#"."#
+#c.d#
+#b.b#
+#"."#
+##2##
+
+y1 o@0,3 o@4,3
+
+@@bedroom/couple-bedroom|Bedroom with two chests|all|any
+good A couple with some belongings. Good over a kitchen, where it is warm.
+roof gable north 7
+ports 1=door north; 2=door south shut; 3=door south shut; 4=door east shut
+map
+#####1#
+#ebb..#
+#.""..#
+#.....#
+#....d#
+#.....4
+#2###3#
+
+y1 o@0,2 o@0,4 o@6,3 o@3,0 o@3,6
+
+@@bedroom/childrens-room|Children's room|all|any
+good Three children. Beds against one wall leave the floor free to play.
+roof gable north 7
+ports 1=door north; 2=door south shut; 3=door east shut
+map
+####1##
+#i"..k#
+#.....#
+#i".rr#
+#...rr3
+#i"..d#
+###2###
+
+y1 o@1,0 o@5,0 o@0,2 o@0,4 o@6,3 o@1,6 o@5,6 S@3,1
+
+@@bedroom/master-bedroom|Master bedroom|all|any
+good The elder or a couple who did well: a double bed, a desk, books and three chests.
+roof gable north 7
+ports 1=door west shut; 2=door east shut; 3=door south shut
+map
+#######
+#tbbt.#
+#.""..#
+#rrrrd#
+#rrrrd#
+1.....2
+#.....#
+#ta..n#
+###3###
+
+y1 o@1,8 o@5,8 o@1,0 o@4,0 o@0,2 o@6,2 o@0,7 o@6,7
+y2 J@1,3
+
+@@bedroom/bunk-hall|Bunk hall|all|any
+good Six guards, apprentices or guests of an inn.
+roof gable north 7
+ports 1=door north; 2=door south; 3=door east shut
+map
+###1###
+#i"."z#
+#.....#
+#i"."z#
+#.....#
+#i"."z#
+#.....3
+#c...d#
+###2###
+
+y1 o@2,0 o@4,0 o@0,2 o@6,2 o@0,4 o@6,4 o@2,8 o@4,8
+y2 J@1,6
+
+@@bedroom/alcove-room|Room with a raised alcove|all|any
+good Three beds stand one step up behind posts, away from the cold floor and the dirt of boots.
+roof gable north 7
+ports 1=door south; 2=door west; 3=door east; 4=door south
+map
+#######
+#=====#
+#=====#
+#=====#
+#.....#
+2.....3
+#.c.d.#
+#1###4#
+
+map1
+#######
+#b.b.b#
+#"."."#
+#I...I#
+#.....#
+#.....#
+#.....#
+#######
+
+y1 o@3,7
+y2 I@1,3 I@5,3 L@3,1
+
+@@bedroom/jettied-chamber|Chamber wider than the house|all|upper
+good Stands out one block over the street on every side, so a small plot carries a big room.
+over 1
+roof gable north 9
+ports 1=stairs down south must; 2=door north shut
+map
+####2####
+#.....b.#
+#f.f..".#
+#f.f....#
+#f.f.tak#
+#f.f....#
+#kf..bb.#
+#....""n#
+#########
+
+floor 1@2,2-5
+y1 o@2,0 o@6,0 o@0,3 o@0,5 o@8,2 o@8,6 o@2,8 o@4,8 o@6,8
+y2 J@1,1 Z@7,3
+
+@@bedroom/bedroom-wing|Four bedrooms along a passage|all|ground
+good Eight people sleep here, and nobody walks through the room of another. The passage runs down the middle under one roof.
+inner walls
+roof gable north 11
+ports 1=door north; 2=door south
+map
+#####1#####
+#bb.#.#.bb#
+#"".#.#.""#
+#...#.#...#
+#n..D.D..n#
+#####.#####
+#e..D.D..e#
+#...#.#...#
+#"".#.#.""#
+#qq.#.#.qq#
+#####2#####
+
+y1 o@0,3 o@10,3 o@0,7 o@10,7 o@3,0 o@7,0 o@3,10 o@7,10
+y2 L@5,1 M@5,9
+y3 =@1-9,1-9
+
+@@bedroom/guest-room|Guest room|all|any
+good One visitor. A bed, a table for the letters and a chest that locks.
+roof gable north 5
+ports 1=door north; 2=door south shut
+map
+##1##
+#..k#
+#..a#
+#..t#
+#b.d#
+#"..#
+##2##
+
+y1 o@0,2 o@4,3 o@0,5 o@4,5
+y2 J@1,3
+
+@@bedroom/family-bedroom|Bedroom for parents and children|all|any
+good The parents sleep in the large part and the children behind a door. Nobody has to walk through the cold at night.
+roof gable east 7
+inner walls
+ports 1=door north; 2=door south shut; 3=door west shut
+map
+###1#####
+#...b#b.#
+#..."#".#
+3....D..#
+#...b#b.#
+#c.."#".#
+##2######
+
+y1 o@2,0 o@7,0 o@0,1 o@8,3 o@4,6 o@7,6
+y2 J@1,2 Z@7,3
+
+@@bedroom/study-bedroom|Bedroom with a desk|all|any
+good Somebody who reads until late. The desk stands under the window.
+roof gable north 7
+ports 1=door north; 2=door south shut; 3=door west shut
+map
+###1###
+#k...k#
+#k...k#
+3.....#
+#b..tt#
+#"...a#
+#c....#
+##2####
+
+y1 k@1,1-2 o@6,4 o@6,5 o@0,5 o@1,0 o@5,0
+y2 L@2,1
+
+@@bedroom/dormitory|Dormitory|all|ground
+good Ten beds in two rows with a wide way between them. For workers, pupils or guards.
+roof gable north 9
+ports 1=door north; 2=door south; 3=door east shut
+map
+####1####
+#i"..."z#
+#c.....d#
+#i"..."z#
+#.......#
+#i"..."z#
+#.......3
+#i"..."z#
+#c.....d#
+#i"..."z#
+####2####
+
+y1 o@0,2 o@8,2 o@0,4 o@8,4 o@0,8 o@8,8 o@2,0 o@6,0 o@2,10 o@6,10
+y2 J@1,6 L@3,1
+
+@@bedroom/elders-suite|Rooms of an elder|all|any
+good A place to sit and read, and a quiet bedroom behind it.
+roof gable east 7
+inner walls
+ports 1=door north; 2=door south; 3=door west shut
+map
+###1#######
+#k...k#bb.#
+#.....#"".#
+3..r..D...#
+#..r.t#...#
+#....a#c.d#
+##2########
+
+y1 o@5,0 o@8,0 o@5,6 o@8,6 o@10,3 o@0,1 o@0,5
+y2 L@4,1 Z@9,2

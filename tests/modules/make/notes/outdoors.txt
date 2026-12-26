@@ -1,0 +1,135 @@
+@@outdoors/well|Well|all|ground
+good Everybody comes here once a day, so it belongs to the middle of the village.
+sides open
+roof hip 5
+map
+I...I
+.%%%.
+.%.%.
+.%%%.
+I...I
+
+floor %@1-3,1-3 w@2,2
+
+@@outdoors/market-stall|Market stall|all|ground
+good One trader with goods from outside. Two of them face to face make a market.
+sides open
+roof gable east 5
+ports 1=path south path
+map
+I...I
+.v.K.
+.....
+.ttt.
+I...I
+
+floor 1@2,4
+
+y1 v@1,3 u@3,3
+
+@@outdoors/square|Village square|all|ground
+good Where paths meet: a lantern, two benches and flowers.
+sides yard
+ports 1=path north path; 2=path south path; 3=path west path; 4=path east path
+map
+jl...lj
+l.....l
+...a...
+..afa..
+...a...
+l.....l
+jl...lj
+
+floor p@2-4,0-6 p@0-6,2-4 1@3,0 2@3,6 3@0,3 4@6,3 O@3,3
+y1 f@3,3
+y2 ,@3,3
+
+@@outdoors/path-straight|Path|all|ground
+good A dry way from door to door. Stone paths are also quicker to walk on.
+sides yard
+ports 1=path north path; 2=path south path
+map
+.
+.
+.
+.
+.
+
+floor 1@0,0 p@0,1-3 2@0,4
+
+@@outdoors/path-corner|Path corner|all|ground
+good A path that turns, with a lamp post on the inside of the bend.
+sides yard
+ports 1=path north path; 2=path east path
+map
+...
+...
+...
+
+floor 1@0,0 p@0,1-2 p@1,2 2@2,2
+y0 f@1,1
+y1 ,@1,1
+
+@@outdoors/porch|Porch|all|ground
+good A dry place before the door, and a seat for the evening.
+connects porch
+sides open
+roof gable north 5
+ports 1=door north must
+map
+##1##
+a...j
+I...I
+
+floor =@0-4,0-2
+
+@@outdoors/bridge|Bridge|all|ground
+good A small arch over a stream. Paths join on both banks.
+sides yard
+high 2
+ports 1=path north path; 2=path south path
+map
+...
+...
+fVf
+%=%
+===
+===
+===
+%=%
+f^f
+...
+...
+
+floor 1@1,0 O@1,1 O@1,9 2@1,10 w@0-2,4-6
+y1 f@0,3-7 f@2,3-7
+
+@@outdoors/court|Court with a basin|all|ground
+good The middle of a house with rooms on all sides. It catches the rain and gives every room light.
+sides yard
+ports 1=door north; 2=door south; 3=door west; 4=door east
+map
+fff1fff
+fj...jf
+f.....f
+3.....4
+f.....f
+fj...jf
+fff2fff
+
+floor %@2-4,2-4 w@3,3
+
+@@outdoors/fire-ring|Fire place in the open|all|ground
+good Stories, songs and roasted meat. Six people sit around it.
+sides yard
+ports 1=path south path
+map
+..a.a..
+.......
+a.....a
+...F...
+a.....a
+.......
+..a.a..
+
+floor O@2-4,2-4 1@3,6 O@3,5

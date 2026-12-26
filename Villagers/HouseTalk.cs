@@ -68,6 +68,7 @@ namespace VillageSample
             var had = given.Was == null ? new() : Drawn(given.Was).Pieces.Select(p => (p.At, p.Role)).ToHashSet();
             int all = drawn.Pieces.Count(p => !had.Contains((p.At, p.Role))), stand = Math.Max(0, all - Resident.Missing(api.World, given, drawn).Length);
             string now = stand == 0 ? $"Nothing of the {drawn.Name} stands yet." : $"{stand} of {all} parts of the {drawn.Name} stand.";
+            if (given.Why?.Length > 0) now += $" I like it there: {Settling.Told(given.Why)}.";
             return ("done", now + " " + (person.OpenOrder != null ? "I am working on it." : Begin(who, person)));
         }
 

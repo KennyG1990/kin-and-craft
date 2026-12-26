@@ -189,6 +189,8 @@ class Server:
         # The game itself warns about other things. These are about the village.
         # Now and then two threads of the game read the shape of the same animal at once while it makes new land, and one of them fails.
         text = re.sub(r"(?m)^[^\n]*Couldn't add entity type game:[^\n]*\n[^\n]*Index was outside the bounds of the array\.\s*\n(?=[^\n]*AnimationKeyFrame\.Resolve)", "", self.text())
+        # And while it is busy, one thread of it tells the players about the animals in a list that another one is just filling anew. It does so again a moment later.
+        text = re.sub(r"[^\n]*Object reference not set to an instance of an object\.\s*\n(?=[^\n]* at Vintagestory\.Server\.PhysicsManager\.SendAttributesViaTCP)", "", text)
         bad = [line for line in text.splitlines() if "HOST|" not in line and re.search(r"\[(Error|Fatal)\]|Village (?!passage obstructed).*(suspended|unavailable)|villagers? cannot|could not|Nobody could (eat|come|look)|found no work", line) and not (but and but in line)]
         # When the whole computer stands still for 20 seconds the engine cannot answer in time. That may happen once, and people go on by themselves.
         late = [line for line in bad if re.search("Receipt unavailable|Decision cancelled", line)]

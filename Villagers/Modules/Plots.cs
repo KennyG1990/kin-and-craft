@@ -8,10 +8,12 @@ namespace VillageSample
     // #287. Where it is not quite level they take away what sticks out and fill up what is too low.
     internal static class Plots
     {
-        internal readonly record struct Plot(Cell Corner,int Turn,double Cost)
+        // Same is the part of the cost that everybody minds as much: where the door looks, the work on the ground, and no room to grow.
+        internal readonly record struct Plot(Cell Corner,int Turn,double Cost,double Same=0)
         {
             internal int Moved {get;init;} // Blocks of earth.
             internal bool Roomy {get;init;} // #311. The house can grow there, and no other house wants that ground.
+            internal bool Reached {get;init;} // The others can walk to the door.
         }
         const int Around=2, Clear=3; // To walk around a house, and to the next one.
         const double Crowded=60; // #311. Rather at the far end of the village than where nobody can add a room any more.
@@ -38,7 +40,21 @@ namespace VillageSample
         // beside one of them. Soft says how many blocks from the top somebody can dig out there. Without it the ground has to
         // be level already. Reached says where the others can walk to: where nobody gets to the door is the last choice. Yards
         // is the ground that other houses need to grow. Tills says whether somebody can dig a bed there, when they stand at this height.
-        internal static List<Plot> Find(Plan plan,(int X,int Z) middle,int reach,System.Func<int,int,int?> level,IEnumerable<(int X,int Z)> taken,int most=12,IReadOnlyCollection<(int X,int Z)> paths=null,System.Func<int,int,Digging> soft=null,System.Func<Cell,bool> reached=null,IEnumerable<(int X,int Z)> yards=null,System.Func<int,int,int,bool> tills=null)
+        internal static List<Plot> Find(Plan plan,(int X,int Z) middle,int reach,System.Func<int,int,int?> level,IEnumerable<(int X,int Z)> taken,int most=12,IReadOnlyCollection<(int X,int Z)> paths=null,System.Func<int,int,Digging> soft=null,System.Func<Cell,bool> reached=null,IEnumerable<(int X,int Z)> yards=null,System.Func<int,int,int,bool> tills=null) =>
+            Apart(All(plan,middle,reach,level,taken,paths,soft,reached,yards,tills).OrderBy(p=>p.Cost).ThenBy(p=>p.Corner.X).ThenBy(p=>p.Corner.Z).ThenBy(p=>p.Turn),p=>p,most);
+        internal static List<T> Apart<T>(IEnumerable<T> places,System.Func<T,Plot> plot,int most)
+        {
+            var best=new List<T>();
+            foreach (var p in places)
+            {
+                if (best.Any(b=>Math.Abs(plot(b).Corner.X-plot(p).Corner.X)<3 && Math.Abs(plot(b).Corner.Z-plot(p).Corner.Z)<3)) continue;
+                best.Add(p);
+                if (best.Count==most) break;
+            }
+            return best;
+        }
+        // Every place that works, in no order.
+        internal static List<Plot> All(Plan plan,(int X,int Z) middle,int reach,System.Func<int,int,int?> level,IEnumerable<(int X,int Z)> taken,IReadOnlyCollection<(int X,int Z)> paths=null,System.Func<int,int,Digging> soft=null,System.Func<Cell,bool> reached=null,IEnumerable<(int X,int Z)> yards=null,System.Func<int,int,int,bool> tills=null)
         {
             var away=new Dictionary<(int,int),double>(); // How far it is to the nearest path.
             double Way(int x,int z) => away.TryGetValue((x,z),out double far) ? far : away[(x,z)]=Math.Sqrt(paths.Min(p=>(double)(p.X-x)*(p.X-x)+(double)(p.Z-z)*(p.Z-z)));
@@ -109,19 +125,13 @@ namespace VillageSample
                         var door=front[1];
                         // They level the yard when they need it.
                         bool own=yard.Length>0 && yard.All(c=>At(x+c.X,z+c.Z) is var h && h!=none && Math.Abs(h-y)<=Deepest && !beside.Contains((x+c.X,z+c.Z)));
-                        bool theirs=gardens.Count>0 && all.Any(c=>gardens.Contains((x+c.X,z+c.Z)));
-                        found.Add(new(new(x,y,z),turn,(own ? 0 : Crowded)+(theirs ? Crowded : 0)+.4*moved+2*Math.Max(0,brought)+(reached?.Invoke(new(x+door.X,y,z+door.Z))==false ? 100 : 0)+(paths?.Count>0 ? Off(x+mx,z+mz)/2+Way(x+door.X,z+door.Z)+2*(Way(x+door.X,z+door.Z)-Way(x+mx,z+mz)) :
-                            Off(x+mx,z+mz)+2*(Off(x+door.X,z+door.Z)-Off(x+mx,z+mz)))) {Moved=moved,Roomy=own && !theirs});
+                        bool theirs=gardens.Count>0 && all.Any(c=>gardens.Contains((x+c.X,z+c.Z))), way=reached?.Invoke(new(x+door.X,y,z+door.Z))!=false;
+                        double same=(own ? 0 : Crowded)+(theirs ? Crowded : 0)+.4*moved+2*Math.Max(0,brought)+(way ? 0 : 100)+
+                            2*(paths?.Count>0 ? Way(x+door.X,z+door.Z)-Way(x+mx,z+mz) : Off(x+door.X,z+door.Z)-Off(x+mx,z+mz));
+                        found.Add(new(new(x,y,z),turn,same+(paths?.Count>0 ? Off(x+mx,z+mz)/2+Way(x+door.X,z+door.Z) : Off(x+mx,z+mz)),same) {Moved=moved,Roomy=own && !theirs,Reached=way});
                     }
             }
-            var best=new List<Plot>();
-            foreach (var p in found.OrderBy(p=>p.Cost).ThenBy(p=>p.Corner.X).ThenBy(p=>p.Corner.Z).ThenBy(p=>p.Turn))
-            {
-                if (best.Any(b=>Math.Abs(b.Corner.X-p.Corner.X)<3 && Math.Abs(b.Corner.Z-p.Corner.Z)<3)) continue;
-                best.Add(p);
-                if (best.Count==most) break;
-            }
-            return best;
+            return found;
         }
 
         // What has to be done to the ground before this building stands there, as Plan.Levelled reads it, or null.

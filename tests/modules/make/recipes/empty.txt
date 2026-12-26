@@ -1,0 +1,35 @@
+Empty small
+  a=empty-small
+  out a.2
+
+Empty long
+  a=empty-long
+  out a.2
+
+Empty room
+  a=empty-room
+  out a.2
+
+Empty workshop
+  a=empty-workshop
+  out a.2
+
+Empty hall
+  a=empty-hall
+  out a.2
+
+Empty L-shape
+  a=empty-l
+  out a.2
+
+Empty shed
+  a=empty-shed
+
+Cottage with a workroom
+  a=cottage, b=empty-small 2 to a.4
+  out a.1
+  for people=1
+
+House with an empty attic
+  a=stair-hall, b=empty-attic 2 to a.5, c=empty-l 2 to a.6
+  out a.3

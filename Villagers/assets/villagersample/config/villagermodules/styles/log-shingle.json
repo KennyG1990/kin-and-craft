@@ -1,0 +1,64 @@
+{
+  "name": "log-shingle",
+  "title": "Logs and shingles",
+  "good": "Houses in the forest. Whole trees lie on top of each other, and split wood covers the roof.",
+  "needs": "Logs, more than anything else. A few stones for hearths.",
+  "any": {"rock": "granite", "wood": "pine", "cover": "larch"},
+  "vary": {"wood": ["pine", "larch", "birch", "oak", "maple"], "rock": ["granite", "basalt", "andesite"], "cover": ["larch", "pine", "oak", "aged", "sod"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["gable", "gable", "gable", "half-hip"],
+  "blocks": {
+    "wall": ["log-placed-{wood}-{axis}", "planks-{wood}-ud"],
+    "wall.base": ["cobblestone-{rock}", "log-placed-{wood}-{axis}"],
+    "wall.corner": ["log-placed-{wood}-{axis}", "planks-{wood}-ud"],
+    "wall.gable": ["planks-{wood}-ud", "log-placed-{wood}-ud"],
+    "wall.cellar": ["cobblestone-{rock}"],
+    "stone": ["cobblestone-{rock}", "drystone-{rock}"],
+    "window": ["glass-plain", "planks-{wood}-ud"],
+    "glass": ["glass-plain"],
+    "post": ["log-placed-{wood}-ud", "debarkedlog-{wood}-ud"],
+    "stonefloor": ["cobblestone-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["planks-{wood}-ns", "packeddirt"],
+    "stairs": ["plankstairs-{wood}-up-{side}-free", "cobblestonestairs-{rock}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["cobblestone-{rock}"],
+    "palisade": ["log-placed-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-aged-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-aged-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-aged-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-aged-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-aged-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-aged-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["roughhewnfencegate-{wood}-{n}-closed-free"],
+    "fence": ["roughhewnfence-{wood}-empty-free"],
+    "bed": ["bed-wood-head-{side}", "bed-hay-head-{side}"]
+  },
+  "fronts": [
+    {"name": "round logs", "blocks": {
+
+    }},
+    {"name": "peeled logs", "blocks": {
+      "wall": ["debarkedlog-{wood}-{axis}", "log-placed-{wood}-{axis}", "planks-{wood}-ud"],
+      "wall.corner": ["debarkedlog-{wood}-{axis}"],
+      "wall.gable": ["debarkedlog-{wood}-ud"]
+    }},
+    {"name": "logs below, boards above", "blocks": {
+      "wall.upper": ["planks-{wood}-ud"],
+      "wall.beam": ["log-placed-{wood}-{axis}"]
+    }},
+    {"name": "boards between logs", "frame": [3, 4], "blocks": {
+      "wall": ["planks-{wood}-ud", "log-placed-{wood}-{axis}"],
+      "wall.frame": ["log-placed-{wood}-ud"],
+      "wall.corner": ["log-placed-{wood}-ud"],
+      "wall.beam": ["log-placed-{wood}-{axis}"]
+    }},
+    {"name": "logs down to the ground", "blocks": {
+      "wall.base": ["log-placed-{wood}-{axis}"],
+      "wall.gable": ["planks-{wood}-ns"]
+    }}
+  ]
+}

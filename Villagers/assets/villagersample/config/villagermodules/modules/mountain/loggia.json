@@ -1,0 +1,39 @@
+{
+  "name": "loggia",
+  "category": "mountain",
+  "title": "Loggia over the valley",
+  "good": "An open hall high in the cliff, with pillars and a stone rail. The best view of the village.",
+  "styles": ["all"],
+  "storey": "rock",
+  "sides": "open",
+  "edge": "rock",
+  "holds": {"chair": 2, "table": 1},
+  "signs": {"←": "sconce west", "→": "sconce east", "≡": "parapet", "█": "rock"},
+  "ports": {"1": "door north must"},
+  "ground": [
+    "rrrrrrrrrrr",
+    "...........",
+    "...........",
+    "...........",
+    "...........",
+    ".aaaaaaaaa."
+  ],
+  "levels": [
+    ["████1████",
+     "█.......█",
+     "█.a.t.a.█",
+     "%≡≡%≡%≡≡%"],
+    ["█████████",
+     "█.......█",
+     "█.......█",
+     "%..%.%..%"],
+    ["█████████",
+     "█→.....←█",
+     "█.......█",
+     "%..%.%..%"],
+    ["█████████",
+     "█.......█",
+     "█.......█",
+     "%%%%%%%%%"]
+  ]
+}

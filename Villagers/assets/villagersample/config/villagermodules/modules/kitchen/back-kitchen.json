@@ -5,6 +5,7 @@
   "good": "A cook with a small fire, right behind a cottage.",
   "styles": ["all"],
   "storey": "ground",
+  "underfoot": "stone",
   "holds": {"firepit": 1, "chest": 2, "table": 1, "shelf": 1},
   "roof": {"shape": "gable", "ridge": "north", "width": 5},
   "signs": {"J": "lamp east", "W": "shelf west", "d": "chest west"},

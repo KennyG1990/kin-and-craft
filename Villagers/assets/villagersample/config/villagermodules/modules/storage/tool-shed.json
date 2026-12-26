@@ -1,0 +1,29 @@
+{
+  "name": "tool-shed",
+  "category": "storage",
+  "title": "Tool shed",
+  "good": "Tools hang where everybody sees which one is missing. Every farm and every trade can use one.",
+  "styles": ["all"],
+  "storey": "ground",
+  "holds": {"chest": 2, "barrel": 1, "crate": 1, "rack": 4},
+  "roof": {"shape": "gable", "ridge": "north", "width": 5},
+  "signs": {"(": "rack east", ")": "rack west", "c": "chest east", "d": "chest west"},
+  "ports": {"1": "door south", "2": "door north shut"},
+  "levels": [
+    ["##2##",
+     "#c.d#",
+     "#...#",
+     "#B.K#",
+     "##1##"],
+    ["#####",
+     "#...#",
+     "#(.)#",
+     "o...#",
+     "#####"],
+    ["#####",
+     "#...#",
+     "#(.)#",
+     "#...#",
+     "#####"]
+  ]
+}

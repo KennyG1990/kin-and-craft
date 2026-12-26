@@ -1,0 +1,44 @@
+{
+  "name": "jetty",
+  "category": "gully",
+  "title": "Washing place",
+  "good": "Boards over the water, for buckets, clothes and children with fishing rods.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "yard",
+  "holds": {"barrel": 1},
+  "ports": {"1": "path south path"},
+  "ground": [
+    ".......",
+    ".sssss.",
+    ".......",
+    ".......",
+    ".......",
+    ".......",
+    "......."
+  ],
+  "floor": [
+    "=====",
+    "=====",
+    "=====",
+    "=====",
+    "..1.."
+  ],
+  "levels": [
+    ["fffff",
+     "f...f",
+     "fB..f",
+     "f...f",
+     "....."],
+    [".....",
+     ".....",
+     ".....",
+     ".....",
+     "....."],
+    [".....",
+     ".....",
+     ".....",
+     ".....",
+     "....."]
+  ]
+}

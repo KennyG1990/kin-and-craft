@@ -1,0 +1,87 @@
+House for six with a hallway
+  h=long-hallway, m=mudroom 1 to h.2, k=farm-kitchen 4 to h.1, b=twin-bedroom 4 to h.3, c=twin-bedroom 4 to h.4, d=twin-bedroom 4 to h.5, p=pantry 3 to h.6
+  out m.4
+  for people=6 private=yes trade=cook
+
+House around a short hallway
+  h=short-hallway, x=wind-porch 1 to h.2, a=farm-kitchen 4 to h.1, b=twin-bedroom 4 to h.3, c=bunk-room 2 to h.4
+  out x.2
+
+House around a corner
+  h=corner-hallway, k=farm-kitchen 4 to h.1, b=bedroom-wing 1 to h.2, m=mudroom 1 to h.4, p=pantry 3 to h.3
+  out m.4
+  for people=8 private=yes trade=cook
+
+House with three wings
+  h=branching-hallway, x=wind-porch 1 to h.4, a=farm-kitchen 4 to h.1, b=bunk-hall 1 to h.2, c=twin-bedroom 4 to h.3
+  out x.2
+  for people=6 private=yes trade=cook
+
+Great house with four wings
+  h=crossing-hallways, a=hearth-room 5 to h.1, b=bedroom-wing 1 to h.3, k=farm-kitchen 4 to h.4, m=mudroom 1 to h.2, p=pantry 3 to k.2
+  out m.4
+  for people=8 private=yes trade=cook
+
+House along a garden
+  h=garden-hallway, a=parlour 5 to h.1, b=twin-bedroom 4 to h.2, k=farm-kitchen 4 to h.3
+  out h.4 a.1
+  for people=2 trade=cook
+
+Inn with a wide hallway
+  t=taproom, h=sitting-hallway 2 to t.1, a=bunk-room 2 to h.3, b=bunk-room 2 to h.4, w=bedroom-wing 1 to h.1
+  out t.3
+  for people=8 private=yes
+
+Longhouse with a passage
+  p=cross-passage, a=hearth-room 5 to p.3, s=small-store 2 to p.4, b=bunk-hall 1 to s.1
+  out p.1 p.2
+  for people=2
+
+Great hall with a kitchen behind it
+  a=great-hall, s=screens-passage 1 to a.4, k=farm-kitchen 4 to s.4
+  out s.2 s.3 a.2
+  for trade=cook
+
+Smith's house with a stone passage
+  s=smithy, f=fire-passage 1 to s.1, a=farm-kitchen 4 to f.2, b=twin-bedroom 4 to a.3, k=small-store 2 to f.4
+  out f.3 s.3
+  for people=2 trade=smith
+
+Kitchen and dining room
+  k=farm-kitchen, l=larder-passage 1 to k.4, d=long-table 1 to l.2
+  out k.2 d.5
+  for trade=cook
+
+Bakery beside the home
+  a=bakery, l=link-passage 1 to a.1, b=cottage 1 to l.2
+  out a.3 b.4
+  for people=1 trade=baker
+
+House around a lobby
+  h=hearth-room, l=bedroom-lobby 1 to h.5, a=twin-bedroom 4 to l.3, b=twin-bedroom 4 to l.4, c=master-bedroom 3 to l.2, m=mudroom 1 to h.3
+  out m.4
+  for people=6 private=yes
+
+Farm with a gate passage
+  g=gate-passage, b=barn 3 to g.1, s=storehouse 2 to g.2
+  out b.2
+
+Great hall with an antechamber
+  a=antechamber, h=great-hall 4 to a.1
+  out a.2 a.3 h.2
+
+House around a galleried hall
+  g=galleried-hall, k=farm-kitchen 4 to g.3, h=hearth-room 5 to g.4, a=childrens-room 2 to g.7, b=weaving-room 2 to g.8
+  out g.1
+  for people=3 trade=cook
+
+Three cellars around a lobby
+  s=cellar-steps, l=cellar-lobby 1 to s.1, a=barrel-cellar 2 to l.3, b=barrel-cellar 1 to l.4, c=half-cellar 2 to l.2
+
+Cloister
+  a=cloister-corner, n=cloister-walk 2 to a.1, b=cloister-corner~ 1 to n.1, o=cloister-walk 2 to b.2, c=cloister-corner 2 to o.1, p=cloister-walk 2 to c.1, d=cloister-corner~ 1 to p.1, q=cloister-walk 2 to d.2, s=shrine 1 to o.3, h=bunk-hall 1 to n.3, k=long-table 1 to p.3
+  out q.3
+
+Hall in the rock behind an antechamber
+  a=mountain-gate, v=rock-antechamber 1 to a.1, b=pillared-hall 1 to v.2, c=rock-chamber 2 to v.3, x=crossing-with-a-light-shaft 1 to b.6, d=rock-larder 1 to x.2
+  for people=1 land=cliff

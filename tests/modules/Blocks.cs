@@ -10,7 +10,7 @@ namespace VillageSample.Library
     // The blocks of the installed game, read from its own files. No game is started.
     internal sealed class Blocks
     {
-        internal sealed record Info(string Code,bool Burns,bool Cool,HashSet<string> Solid);
+        internal sealed record Info(string Code,bool Burns,bool Cool,HashSet<string> Solid,int Light);
         readonly Dictionary<string,(JObject File,(string Name,string Value)[] State)> all=new(StringComparer.Ordinal);
         readonly string assets;
         readonly Dictionary<string,Info> known=new();
@@ -62,6 +62,7 @@ namespace VillageSample.Library
 
         internal bool Any(System.Func<string,bool> what) => all.Keys.Any(what);
         internal bool Has(string code) => all.ContainsKey(code);
+        internal IEnumerable<string> Named(string pattern) => all.Keys.Where(k=>Regex.IsMatch(k,pattern)).OrderBy(k=>k,StringComparer.Ordinal);
 
         // How a block looks, for the pictures: its shape and its textures, with the names of its kind filled in.
         internal object Look(string code)
@@ -69,7 +70,10 @@ namespace VillageSample.Library
             var (file,state)=all[code];
             JToken Fill(JToken t) { string text=t.ToString(); foreach (var (name,value) in state) text=text.Replace("{"+name+"}",value); return JToken.Parse(text); }
             var shape=Get(file,"shape",code) as JObject;
-            var textures=(Get(file,"textures",code) as JObject) ?? (Get(file,"texture",code) is JObject one ? new JObject {["all"]=one} : new JObject());
+            // What grass grows on is drawn as it lies in a bag, or the grass would be missing.
+            var textures=(Of(file,"texturesInventory") is JObject bag && (Get(file,"textures",code) as JObject)?["specialSecondTexture"]!=null ? bag : null) ?? (Get(file,"textures",code) as JObject) ?? (Get(file,"texture",code) is JObject one ? new JObject {["all"]=one} : new JObject());
+            foreach (var t in textures.Properties().Select(p=>p.Value).OfType<JObject>())
+                if (Of(t,"baseByType") is JObject by) t["base"]=by.Properties().FirstOrDefault(p=>Like(code,p.Name))?.Value;
             return new {shape=shape==null ? null : Fill(shape),textures=Fill(textures),draw=(string)Get(file,"drawtype",code)};
         }
         internal JObject Shape(string path) => new[] {"survival","game"}.Select(d=>Path.Combine(assets,d,"shapes",path.Replace("game:","").Replace("*","1")+".json")).FirstOrDefault(File.Exists) is { } file ? Read(file) : null;
@@ -84,7 +88,7 @@ namespace VillageSample.Library
                 bool rest=solid==null || ((bool?)Of(solid,"all") ?? true);
                 var sides=new[] {"north","east","south","west","up","down"}.Where(s=>solid==null || ((bool?)Of(solid,s) ?? rest)).ToHashSet();
                 return known[code]=new(code,Get(file,"combustibleProps",code) is JObject,
-                    ((string)Get(file,"blockmaterial",code))?.ToLowerInvariant() is "stone" or "ore" or "soil" or "ceramic",sides);
+                    ((string)Get(file,"blockmaterial",code))?.ToLowerInvariant() is "stone" or "ore" or "soil" or "ceramic",sides,Get(file,"lightHsv",code) is JArray { Count: 3 } hsv ? (int)hsv[2] : 0);
             }
         }
     }

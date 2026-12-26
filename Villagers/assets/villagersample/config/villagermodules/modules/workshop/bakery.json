@@ -5,6 +5,7 @@
   "good": "A baker. Flour on one side, bread on the other, and the counter faces the front door.",
   "styles": ["all"],
   "storey": "ground",
+  "underfoot": "stone",
   "holds": {"vessel": 4, "oven": 1, "table": 5, "chest": 2, "shelf": 2},
   "roof": {"shape": "gable", "ridge": "north", "width": 7},
   "signs": {"$": "oven south", "E": "shelf east", "W": "shelf west", "Z": "lamp west", "c": "chest east", "d": "chest west"},

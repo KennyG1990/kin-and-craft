@@ -1,0 +1,29 @@
+{
+  "name": "winter-garden",
+  "category": "living",
+  "title": "Room of glass",
+  "good": "Sun in the cold months. Plants on both sides and chairs between them.",
+  "styles": ["all"],
+  "storey": "ground",
+  "holds": {"chair": 2, "table": 1},
+  "roof": {"shape": "gable", "ridge": "north", "width": 7},
+  "signs": {"L": "lamp south"},
+  "ports": {"1": "door north", "2": "door west", "3": "door east"},
+  "levels": [
+    ["###1###",
+     "#j...j#",
+     "2.....3",
+     "#a.t.a#",
+     "#######"],
+    ["#o###o#",
+     "#.....#",
+     "#.....#",
+     "o.....o",
+     "#ooooo#"],
+    ["#######",
+     "#.L.L.#",
+     "#.....#",
+     "#.....#",
+     "#ooooo#"]
+  ]
+}

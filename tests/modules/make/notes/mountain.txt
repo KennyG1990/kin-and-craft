@@ -1,0 +1,493 @@
+@@mountain/mountain-gate|Gate in the rock|all|rock
+good The front of a mountain hall: dressed stone around a great gate, and a guard's bench behind it.
+edge rock
+high 4
+ports 1=portal north
+mapground
+rrrrrrrrrr
+..........
+..........
+..........
+..........
+..........
+.aaaaaaaa.
+map
+███11███
+█......█
+█......█
+█a....a█
+%%%|"%%%
+
+y1 o@1,4 o@6,4 "@3-4,4
+y2 "@3-4,4 →@1,1 ←@6,1
+y3 %@3-4,4
+
+@@mountain/pillared-hall|Hall of pillars|all|rock
+good The heart of a mountain village. Pillars of living rock carry the ceiling, and tables stand between them.
+edge rock
+high 5
+ports 1=portal south; 2=portal north; 3=door west; 4=door west; 5=door east; 6=door east
+map
+█████22█████
+█..........█
+3..........5
+█..█....█..█
+█.ata..ata.█
+█.ata..ata.█
+█..█....█..█
+█.ata..ata.█
+█.ata..ata.█
+█..█....█..█
+4..........6
+█..........█
+█████11█████
+
+y1 █@3,3 █@8,3 █@3,6 █@8,6 █@3,9 █@8,9
+y2 █@3,3 █@8,3 █@3,6 █@8,6 █@3,9 █@8,9 →@4,3 ←@7,3 →@4,9 ←@7,9 →@4,6 ←@7,6
+y3 █@3,3 █@8,3 █@3,6 █@8,6 █@3,9 █@8,9
+y4 █@3,3 █@8,3 █@3,6 █@8,6 █@3,9 █@8,9 @@5,2 @@6,7
+
+@@mountain/fire-hall|Hall around a stone chimney|all|rock
+good Everybody eats around a thick chimney in the middle. It carries the ceiling and takes the smoke up through the mountain.
+edge rock
+high 4
+ports 1=portal south; 2=door north; 3=door west; 4=door east
+map
+████2█████
+█........█
+█.ata....█
+█........█
+3...CC.a.4
+█..FCC.t.█
+█......a.█
+█.ata....█
+█........█
+████11████
+
+y1 C@4-5,4-5
+y2 →@1,1 ←@8,1 →@1,8 ←@8,8 C@4-5,4-5 ↓@4,6 ↑@5,3
+y3 C@4-5,4-5
+
+@@mountain/rock-passage|Passage in the rock|all|rock
+good Leads deeper into the mountain. The light on the wall shows the way.
+connects hallway
+edge rock
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+██2██
+█...█
+█...█
+3...4
+█...█
+█...█
+██1██
+
+y2 →@1,1 ←@3,5
+
+@@mountain/crossing-with-a-light-shaft|Crossing under a light shaft|all|rock
+good Four ways meet under a shaft that goes up to the day. Flowers grow in its light.
+connects hallway
+edge rock
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+███2███
+█j...j█
+█.....█
+3.....4
+█.....█
+█j...j█
+███1███
+
+y2 →@1,3 ←@5,3
+above ¤@3,3
+
+@@mountain/rock-chamber|Bedchamber in the rock|all|rock
+good Warm in winter and cool in summer. Two beds and a chest behind thick walls.
+edge rock
+ports 1=door south; 2=door east
+map
+██████
+█b..b█
+█".."█
+█....2
+█k..n█
+██1███
+
+y2 ↓@2,1 ↑@3,4
+
+@@mountain/rock-niches|Sleeping niches|all|rock
+good Four beds in niches cut into the walls, so that the middle stays free.
+edge rock
+ports 1=door south; 2=door north
+map
+█████2█████
+█i"....."z█
+███.....███
+█i"....."z█
+███c...d███
+█████1█████
+
+y2 →@3,2 ←@7,2
+
+@@mountain/rock-kitchen|Kitchen in the rock|all|rock
+good The cook of a mountain hall. The smoke goes up through a shaft of its own.
+trades cook
+edge rock
+ports 1=door south; 2=door north; 3=door east
+map
+███2████
+█B...tt█
+█......█
+CF....d█
+C.....d█
+█...t..3
+█→..a.B█
+███1████
+
+y1 C@0,3-4
+y2 C@0,3-4 ↓@2,1 ←@6,4 →@1,6
+
+@@mountain/rock-larder|Cold store in the rock|all|rock
+good Rock keeps it cold all year. Behind a door it is a real cellar.
+room cellar
+edge rock
+ports 1=door south shut; 2=door north shut
+map
+███2███
+█v...v█
+█v...v█
+█c...d█
+█c...d█
+█B...B█
+███1███
+
+y2 →@1,3 ←@5,3
+
+@@mountain/rock-storehouse|Storehouse in the rock|all|rock
+good The stores of a whole village, dry and safe behind one door.
+edge rock
+high 4
+ports 1=door south; 2=door west; 3=door east
+map
+██████████
+█ee.KK.ee█
+█........█
+█.KK██KK.█
+2.KK██KK.3
+█........█
+█nB....Bn█
+████1█████
+
+y1 █@4-5,3-4 K@4-5,1 B@2,6
+y2 █@4-5,3-4 →@1,5 ←@8,2 ↓@4,5
+y3 █@4-5,3-4
+
+@@mountain/rock-smithy|Smithy in the rock|all|rock
+good Fire and hammer where nothing can burn down. The chimney goes up to the open air.
+trades smith
+edge rock
+high 4
+ports 1=door south; 2=door north; 3=door west
+map
+█████2███
+█R..R...█
+█......G█
+C...█..GC
+█F...A..█
+3......m█
+█......d█
+█c.....d█
+████1████
+
+y1 C@0,3 C@8,3
+y2 C@0,3 C@8,3 →@1,6 ←@7,6 ↓@3,1
+y3 C@0,3 C@8,3
+
+@@mountain/rock-loom|Weaving room in the rock|all|rock
+good Quiet work by lamplight. Cloth keeps its colours down here.
+trades weaver
+edge rock
+ports 1=door south; 2=door north
+map
+███2████
+█uu..uu█
+█......█
+█.ta...█
+█.t....█
+█c....d█
+███1████
+
+y2 ↓@4,1 →@1,3 ←@6,3
+
+@@mountain/rock-steps|Steps up through the rock|all|rock
+good From one level of the mountain to the next, cut out of the rock itself.
+connects stairs
+edge rock
+high 8
+ports 1=door south; 2=door north
+map
+█████
+█████
+█████
+█████
+█████
+██^██
+█...█
+█...█
+██1██
+
+map1
+█████
+█████
+█████
+█████
+██^██
+██.██
+█...█
+█...█
+█████
+
+map2
+█████
+█████
+█████
+██^██
+██.██
+██.██
+█→..█
+█...█
+█████
+
+map3
+█████
+█████
+██^██
+██.██
+██.██
+██.██
+█████
+█████
+█████
+
+map4
+██2██
+█...█
+██.██
+██.██
+██.██
+██.██
+█████
+█████
+█████
+
+map5
+█████
+█...█
+██.██
+██.██
+██.██
+█████
+█████
+█████
+█████
+
+map6
+█████
+█→..█
+██.██
+██.██
+█████
+█████
+█████
+█████
+█████
+
+map7
+█████
+█████
+█████
+█████
+█████
+█████
+█████
+█████
+█████
+
+@@mountain/back-door|Back door of the mountain|all|rock
+good A second way out, small and easy to bar. Nobody wants to be caught in a hall with one door.
+edge rock
+ports 1=door south must; 2=door north must
+mapground
+rrrrrrr
+.......
+.......
+.......
+.......
+.......
+.aaaaa.
+map
+██2██
+█...█
+█B..█
+█...█
+%%1%%
+
+y1 o@1,4 o@3,4
+y2 →@1,1 %@2,4
+
+@@mountain/loggia|Loggia over the valley|all|rock
+good An open hall high in the cliff, with pillars and a stone rail. The best view of the village.
+sides open
+edge rock
+high 4
+ports 1=door north must
+mapground
+rrrrrrrrrrr
+...........
+...........
+...........
+...........
+.aaaaaaaaa.
+map
+████1████
+█.......█
+█.a.t.a.█
+%≡≡%≡%≡≡%
+
+y1 .@1-2,3 .@4,3 .@6-7,3
+y2 .@1-2,3 .@4,3 .@6-7,3 →@1,1 ←@7,1
+y3 %@1-7,3
+
+@@mountain/gallery-hall|Hall with a gallery|all|rock
+good Two storeys in one room. Stairs on both sides climb to a gallery with rooms on the upper level.
+edge rock
+high 8
+ports 1=portal south; 2=door west; 3=door east; 4=door north; 5=door west; 6=door east
+map
+████████████
+█.kk....KK.█
+█..........█
+█.%.█..█.%.█
+2.%..tt..%.3
+█.%.atta.%.█
+█.^.█tt█.^.█
+█..........█
+█..........█
+█████11█████
+
+y1 █@4,3 █@7,3 █@4,6 █@7,6 ^@2,5 ^@9,5 %@2,3-4 %@9,3-4
+y2 █@4,3 █@7,3 █@4,6 █@7,6 ^@2,4 ^@9,4 %@2,3 %@9,3 →@1,6 ←@10,6 ↓@3,1 ↓@8,1 ↓@4,7 ↓@7,7
+y3 █@4,3 █@7,3 █@4,6 █@7,6 ^@2,3 ^@9,3 =@1-10,1-2 =@1,3 =@10,3 =@3,3 =@8,3 =@5-6,3
+map4
+█████4██████
+█..........█
+5..........6
+█f.f█ff█f.f█
+█..........█
+█..........█
+█...█..█...█
+█..........█
+█..........█
+████████████
+
+y5 █@4,3 █@7,3 █@4,6 █@7,6
+y6 █@4,3 █@7,3 █@4,6 █@7,6 ↓@3,1 ↓@8,1 ↓@4,7 ↓@7,7
+y7 █@4,3 █@7,3 █@4,6 █@7,6
+
+@@mountain/rock-antechamber|Antechamber in the rock|all|rock
+good Four pillars and two benches before the great hall. Whoever comes is seen from inside first.
+connects lobby
+edge rock
+high 4
+ports 1=portal south; 2=portal north; 3=door west; 4=door east
+map
+████22████
+█a......a█
+█.█....█.█
+3........4
+█.█....█.█
+█a......a█
+████11████
+
+y1 █@2,2 █@7,2 █@2,4 █@7,4
+y2 █@2,2 █@7,2 █@2,4 █@7,4 →@1,3 ←@8,3
+y3 █@2,2 █@7,2 █@2,4 █@7,4
+
+@@mountain/great-gate|Great gate in the rock|all|rock
+good The front of a mountain town. Twelve blocks of dressed stone, windows above the gate and a hall for the guards behind it.
+edge rock
+high 5
+ports 1=portal north
+mapground
+rrrrrrrrrrrrrr
+..............
+..............
+..............
+..............
+..............
+..............
+.aaaaaaaaaaaa.
+map
+█████11█████
+█..........█
+█K.█....█.B█
+█..........█
+█a.█....█.a█
+%%%%%|"%%%%%
+
+y1 "@5-6,5 █@3,2 █@8,2 █@3,4 █@8,4 o@2,5 o@9,5
+y2 "@5-6,5 █@3,2 █@8,2 █@3,4 █@8,4 →@1,1 ←@10,1 o@2,5 o@9,5
+y3 █@3,2 █@8,2 █@3,4 █@8,4 o@5-6,5
+y4 %@5-6,5 █@3,2 █@8,2 █@3,4 █@8,4
+
+@@mountain/rock-shrine|Shrine in the rock|all|rock
+good The oldest room of a mountain village. Lamps burn on both sides of the altar.
+edge rock
+high 4
+ports 1=door south
+map
+███████
+█j.+.j█
+█.....█
+█.a.a.█
+█.....█
+█.a.a.█
+█.....█
+███1███
+
+y2 →@1,1 ←@5,1 →@1,5 ←@5,5
+y3 ↓@3,1
+
+@@mountain/rock-pool|Cave with a pool|all|rock
+good Water that collects in the mountain. People drink from it, and in summer they bathe in it.
+edge rock
+high 4
+ports 1=door south; 2=door north
+map
+ ██2██ 
+██...██
+█.....█
+█....v█
+█.....█
+██...██
+ ██1██ 
+
+floor w@3,2-4 w@2,3 w@4,3
+y2 →@1,2 ←@5,2 →@1,4 ←@5,4
+
+@@mountain/rock-archive|Archive in the rock|all|rock
+good Books and records of a village, where no fire reaches them. One table for whoever has to look something up.
+edge rock
+ports 1=door south; 2=door north shut
+map
+███2███
+█k...k█
+█k...k█
+█.....█
+█.tt..█
+█.aa..█
+█c...d█
+███1███
+
+y1 k@1,1-2 k@5,1-2
+y2 →@1,3 ←@5,3 ↑@2,6

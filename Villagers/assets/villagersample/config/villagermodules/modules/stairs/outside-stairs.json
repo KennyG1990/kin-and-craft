@@ -6,6 +6,7 @@
   "styles": ["all"],
   "storey": "ground",
   "sides": "yard",
+  "connects": "stairs",
   "signs": {"^": "stairs north"},
   "ports": {"1": "door west must", "2": "door west"},
   "levels": [

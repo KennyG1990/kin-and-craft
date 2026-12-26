@@ -1,0 +1,53 @@
+{
+  "name": "tower-hall",
+  "category": "defence",
+  "title": "Hall of a tower house",
+  "good": "One warm room in the middle of a tower. The family cooks, eats and sits here, and the stairs go on up.",
+  "styles": ["all"],
+  "storey": "upper",
+  "edge": "stone",
+  "holds": {"chest": 1, "table": 1, "chair": 1, "firepit": 1, "barrel": 1, "vessel": 1},
+  "signs": {"<": "stairs west", "J": "lamp east", "e": "chest south"},
+  "ports": {"1": "stairs down west must", "2": "door east shut", "3": "stairs up west must"},
+  "floor": [
+    ".......",
+    "..1111.",
+    ".......",
+    ".......",
+    ".......",
+    ".......",
+    "......."
+  ],
+  "levels": [
+    ["%%%%%%%",
+     "%e....%",
+     "%.fff.%",
+     "%..ta.2",
+     "CF....%",
+     "%B.v<.%",
+     "%%%%%%%"],
+    ["%%%o%%%",
+     "%.....o",
+     "%.....%",
+     "%.....%",
+     "C.....%",
+     "%..<..%",
+     "%%%o%%%"],
+    ["%%%%%%%",
+     "%.....%",
+     "%J....%",
+     "%.....%",
+     "C.....%",
+     "%.<...%",
+     "%%%%%%%"]
+  ],
+  "above": [
+    "       ",
+    "       ",
+    "       ",
+    "       ",
+    "       ",
+    " 3333  ",
+    "       "
+  ]
+}

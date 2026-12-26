@@ -2,33 +2,73 @@
   "name": "timber-stone",
   "title": "Timber frame and slate",
   "good": "A village with a sawyer and a mason: a stone foot, timber at the corners, plaster between and a slate roof.",
-  "any": {"rock": "andesite", "wood": "oak"},
+  "needs": "Sawn timber and clay for the walls, slate or shingles for the roofs.",
+  "any": {"rock": "andesite", "wood": "oak", "clay": "tan", "cover": "slate"},
+  "vary": {"rock": ["andesite", "granite", "limestone", "slate", "shale"], "wood": ["oak", "walnut", "larch", "maple"], "clay": ["tan", "yellow", "brownlight", "browngolden", "ash", "orange"], "cover": ["slate", "slate", "{wood}", "brownclay"]},
+  "village": ["rock", "wood"],
   "overhang": 1,
+  "ends": ["gable", "gable", "half-hip", "hip"],
   "blocks": {
-    "wall": ["daub-tan-normal", "planks-{wood}-ud"],
+    "wall": ["daub-{clay}-normal", "planks-{wood}-ud"],
     "wall.base": ["stonebricks-{rock}", "cobblestone-{rock}"],
     "wall.corner": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
     "wall.band": ["planks-{wood}-ud", "debarkedlog-{wood}-ud"],
-    "wall.gable": ["planks-{wood}-ud", "daub-tan-normal"],
+    "wall.gable": ["planks-{wood}-ud", "daub-{clay}-normal"],
     "wall.cellar": ["stonebricks-{rock}", "cobblestone-{rock}"],
     "stone": ["stonebricks-{rock}", "cobblestone-{rock}"],
     "window": ["glass-plain", "planks-{wood}-ud"],
     "glass": ["glass-plain"],
     "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["stonebricks-{rock}", "cobblestone-{rock}"],
     "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
     "deck": ["planks-{wood}-ns"],
+    "stairs": ["plankstairs-{wood}-up-{side}-free", "stonebrickstairs-{rock}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
     "chimney": ["claybricks-good-fire", "stonebricks-{rock}"],
     "palisade": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
-    "roof": ["slantedroofing-slate-{side}-free", "slantedroofing-{wood}-{side}-free"],
-    "valley": ["slantedroofingcornerinner-slate-{side}-free", "slantedroofingcornerinner-{wood}-{side}-free"],
-    "hip": ["slantedroofingcornerouter-slate-{side}-free", "slantedroofingcornerouter-{wood}-{side}-free"],
-    "ridge": ["slantedroofingridge-slate-{axis}-free", "slantedroofingridge-{wood}-{axis}-free"],
-    "tip": ["slantedroofingtip-slate-free", "slantedroofingtip-{wood}-free"],
-    "stairs": ["plankstairs-{wood}-up-{side}-free", "stonebrickstairs-{rock}-up-{side}-free"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-{wood}-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-{wood}-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-{wood}-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-{wood}-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-{wood}-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-{wood}-free"],
     "door": ["door-solid-{wood}"],
-    "biggate": ["door-2x3gate-{wood}"],
     "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
     "fence": ["woodenfence-{wood}-empty-free"],
     "bed": ["bed-wood-head-{side}", "bed-hay-head-{side}"]
-  }
+  },
+  "fronts": [
+    {"name": "plaster", "blocks": {
+
+    }},
+    {"name": "half timber", "frame": [2, 3], "blocks": {
+      "wall.frame": ["debarkedlog-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"],
+      "wall.gable": ["daub-{clay}-normal"]
+    }},
+    {"name": "stone below", "blocks": {
+      "wall": ["stonebricks-{rock}", "cobblestone-{rock}", "daub-{clay}-normal", "planks-{wood}-ud"],
+      "wall.corner": ["stonebricks-{rock}"],
+      "wall.upper": ["daub-{clay}-normal"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"],
+      "wall.gable": ["daub-{clay}-normal"]
+    }},
+    {"name": "boards", "blocks": {
+      "wall": ["planks-{wood}-ud", "daub-{clay}-normal"],
+      "wall.gable": ["planks-{wood}-we"]
+    }},
+    {"name": "whitewashed", "frame": [0, 3, 4], "blocks": {
+      "wall": ["plaster-plain", "daub-{clay}-normal", "planks-{wood}-ud"],
+      "wall.frame": ["debarkedlog-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"],
+      "wall.gable": ["plaster-plain", "planks-{wood}-ud"]
+    }},
+    {"name": "timber above", "frame": [2, 4], "blocks": {
+      "wall.upper": ["daub-{clay}-normal"],
+      "wall.frame": ["debarkedlog-{wood}-ud"],
+      "wall.gable": ["planks-{wood}-ud"],
+      "wall": ["daub-{clay}-cracked", "daub-{clay}-normal", "planks-{wood}-ud"]
+    }}
+  ]
 }

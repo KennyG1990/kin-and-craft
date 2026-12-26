@@ -1,0 +1,29 @@
+{
+  "name": "window-table",
+  "category": "dining",
+  "title": "Table by the windows",
+  "good": "Breakfast in the sun. A small room beside a kitchen.",
+  "styles": ["all"],
+  "storey": "any",
+  "holds": {"books": 2, "chair": 3, "table": 2},
+  "roof": {"shape": "gable", "ridge": "east", "width": 5},
+  "signs": {"L": "lamp south"},
+  "ports": {"1": "door north", "2": "door west shut", "3": "door east shut"},
+  "levels": [
+    ["###1###",
+     "#k...k#",
+     "2.....3",
+     "#atata#",
+     "#######"],
+    ["#######",
+     "#.....#",
+     "#.....#",
+     "o.....o",
+     "##ooo##"],
+    ["#######",
+     "#.L...#",
+     "#.....#",
+     "#.....#",
+     "#######"]
+  ]
+}

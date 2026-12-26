@@ -1,0 +1,38 @@
+{
+  "name": "fire-passage",
+  "category": "hall",
+  "title": "Passage that stops fire",
+  "good": "Stone walls between a smithy or a kitchen and the beds. Two doors keep out smoke and noise, and water stands ready.",
+  "styles": ["all"],
+  "storey": "ground",
+  "edge": "stone",
+  "connects": "hallway",
+  "holds": {"barrel": 2},
+  "roof": {"shape": "gable", "ridge": "north", "width": 7},
+  "signs": {"L": "lamp south", "M": "lamp north"},
+  "ports": {"1": "door north shut", "2": "door south shut", "3": "door west", "4": "door east"},
+  "floor": [
+    ".......",
+    ".OOOOO.",
+    ".OOOOO.",
+    ".OOOOO.",
+    "......."
+  ],
+  "levels": [
+    ["%%%1%%%",
+     "%.....%",
+     "3.....4",
+     "%B...B%",
+     "%%%2%%%"],
+    ["%%%%%%%",
+     "o.....o",
+     "%.....%",
+     "%.....%",
+     "%%%%%%%"],
+    ["%%%%%%%",
+     "%.L...%",
+     "%.....%",
+     "%...M.%",
+     "%%%%%%%"]
+  ]
+}

@@ -1,0 +1,37 @@
+"""Writes tests/modules/recipes.json from the lists in recipes/. See README.md."""
+import glob, json, os
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+FIRST = 'home workshop storage farm community outdoors defence empty balcony mountain hillside gully levels'.split()
+ORDER = 'name group people private trade style parts out land foot around'.split()
+
+
+def main():
+    groups = [os.path.basename(f)[:-4] for f in glob.glob(HERE + '/recipes/*.txt')]
+    found = []
+    for group in sorted(groups, key=lambda g: (FIRST.index(g) if g in FIRST else len(FIRST), g)):
+        for block in open(f'{HERE}/recipes/{group}.txt', encoding='utf-8').read().split('\n\n'):
+            if not block.strip():
+                continue
+            name, parts, *more = (l.strip() for l in block.strip().split('\n'))
+            r = dict(name=name, group=group, parts=[p.strip() for p in parts.split(',')], out=[])
+            for line in more:
+                key, _, value = line.partition(' ')
+                if key == 'out':
+                    r['out'] = value.split()
+                elif key == 'around':
+                    r['around'] = [p.strip() for p in value.split(',')]
+                elif key == 'for':
+                    for word in value.split():
+                        k, _, v = word.partition('=')
+                        r[k] = int(v) if k == 'people' else True if k == 'private' else v.replace('-', ' ') if k == 'land' else v
+                else:
+                    raise SystemExit(f'{name}: what is "{key}"?')
+            found.append({k: r[k] for k in ORDER if k in r})
+    text = '[\n' + ',\n'.join('  ' + json.dumps(r) for r in found) + '\n]\n'
+    open(HERE + '/../recipes.json', 'w', encoding='utf-8', newline='\n').write(text)
+    print(len(found), 'recipes')
+
+
+if __name__ == '__main__':
+    main()

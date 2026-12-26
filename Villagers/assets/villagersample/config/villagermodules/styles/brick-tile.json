@@ -1,0 +1,63 @@
+{
+  "name": "brick-tile",
+  "title": "Bricks and tiles",
+  "good": "A rich village with a kiln that is never cold: fired bricks, tiles in all the colours of clay and straight walls.",
+  "needs": "Fired clay for bricks and tiles. Stone for the foot of the walls.",
+  "any": {"rock": "granite", "wood": "oak", "brick": "red", "cover": "brownclay", "clay": "yellow"},
+  "vary": {"rock": ["granite", "limestone", "sandstone", "basalt"], "wood": ["oak", "walnut", "maple"], "brick": ["red", "brown", "orange", "tan", "cream", "gray"], "cover": ["redclay", "brownclay", "orangeclay", "grayclay", "blackclay"], "clay": ["ash", "tan", "yellow"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["gable", "gable", "half-hip", "hip"],
+  "blocks": {
+    "wall": ["claybricks-uneven-four-running-{brick}", "brickcourse-four-running-{brick}", "stonebricks-{rock}"],
+    "wall.base": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "wall.beam": ["brickcourse-four-soldier-{brick}"],
+    "wall.corner": ["brickcourse-four-header-{brick}"],
+    "wall.cellar": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "stone": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "window": ["glass-plain", "claybricks-good-fire"],
+    "glass": ["glass-plain"],
+    "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["claybricks-good-fire", "stonebricks-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["planks-{wood}-ns", "packeddirt"],
+    "stairs": ["plankstairs-{wood}-up-{side}-free", "cobblestonestairs-{rock}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["claybricks-good-fire"],
+    "palisade": ["debarkedlog-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-redclay-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-redclay-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-redclay-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-redclay-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-redclay-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-redclay-free"],
+    "door": ["door-sleek-windowed-{wood}", "door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["woodenfence-{wood}-empty-free"],
+    "bed": ["bed-wood-head-{side}"]
+  },
+  "fronts": [
+    {"name": "red bricks", "blocks": {
+
+    }},
+    {"name": "bricks with stone corners", "blocks": {
+      "wall.corner": ["stonebricks-{rock}"],
+      "wall.beam": ["stonebricks-{rock}"]
+    }},
+    {"name": "bricks between timber", "frame": [2, 3], "blocks": {
+      "wall.frame": ["debarkedlog-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"],
+      "wall.corner": ["debarkedlog-{wood}-ud"]
+    }},
+    {"name": "plaster above bricks", "blocks": {
+      "wall.upper": ["daub-{clay}-normal"],
+      "wall.gable": ["daub-{clay}-normal"]
+    }},
+    {"name": "painted", "blocks": {
+      "wall": ["daub-{clay}-normal", "claybricks-uneven-four-running-{brick}", "brickcourse-four-running-{brick}", "stonebricks-{rock}"],
+      "wall.corner": ["brickcourse-four-header-{brick}"],
+      "wall.gable": ["claybricks-uneven-four-running-{brick}"]
+    }}
+  ]
+}

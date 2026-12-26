@@ -2,28 +2,56 @@
   "name": "thatch-cobble",
   "title": "Thatch and cobble",
   "good": "The first houses of a village on stony ground: field stones, dry grass and a few trees.",
-  "any": {"rock": "granite", "wood": "oak"},
+  "needs": "Loose stones and dry grass. Little wood.",
+  "any": {"rock": "granite", "wood": "oak", "cover": "thatch", "clay": "brown"},
+  "vary": {"rock": ["granite", "andesite", "basalt", "limestone", "sandstone", "chert"], "wood": ["oak", "birch", "pine", "maple"], "cover": ["thatch", "thatch", "agedthatch", "sod"], "clay": ["brown", "tan", "brownlight"]},
+  "village": ["rock", "wood"],
   "overhang": 1,
+  "ends": ["gable", "half-hip", "half-hip", "hip"],
   "blocks": {
     "wall": ["cobblestone-{rock}", "drystone-{rock}"],
     "stone": ["cobblestone-{rock}", "drystone-{rock}"],
     "window": ["glass-plain", "cobblestone-{rock}"],
     "glass": ["glass-plain"],
     "post": ["log-placed-{wood}-ud", "debarkedlog-{wood}-ud"],
+    "stonefloor": ["cobblestone-{rock}", "drystone-{rock}"],
     "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
     "deck": ["planks-{wood}-ns", "packeddirt"],
+    "stairs": ["plankstairs-{wood}-up-{side}-free", "cobblestonestairs-{rock}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
     "chimney": ["cobblestone-{rock}"],
     "palisade": ["log-placed-{wood}-ud"],
-    "roof": ["slantedroofing-thatch-{side}-free", "slantedroofing-sod-{side}-free"],
-    "valley": ["slantedroofingcornerinner-thatch-{side}-free", "slantedroofingcornerinner-sod-{side}-free"],
-    "hip": ["slantedroofingcornerouter-thatch-{side}-free", "slantedroofingcornerouter-sod-{side}-free"],
-    "ridge": ["slantedroofingridge-thatch-{axis}-free", "slantedroofingridge-sod-{axis}-free"],
-    "tip": ["slantedroofingtip-thatch-free", "slantedroofingtip-sod-free"],
-    "stairs": ["plankstairs-{wood}-up-{side}-free", "cobblestonestairs-{rock}-up-{side}-free"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-sod-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-sod-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-sod-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-sod-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-sod-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-sod-free"],
     "door": ["door-solid-{wood}"],
-    "biggate": ["door-2x3gate-{wood}"],
     "gate": ["roughhewnfencegate-{wood}-{n}-closed-free"],
     "fence": ["roughhewnfence-{wood}-empty-free"],
     "bed": ["bed-hay-head-{side}", "bed-wood-head-{side}"]
-  }
+  },
+  "fronts": [
+    {"name": "field stones", "blocks": {
+
+    }},
+    {"name": "dry stones", "blocks": {
+      "wall": ["drystone-{rock}", "cobblestone-{rock}"],
+      "wall.base": ["cobblestone-{rock}"],
+      "wall.corner": ["cobblestone-{rock}"],
+      "wall.cellar": ["cobblestone-{rock}"]
+    }},
+    {"name": "boarded gables", "blocks": {
+      "wall.gable": ["planks-{wood}-ud"],
+      "wall.beam": ["log-placed-{wood}-{axis}"]
+    }},
+    {"name": "mud on wattle", "blocks": {
+      "wall": ["daub-{clay}-wattle", "cobblestone-{rock}", "drystone-{rock}"],
+      "wall.base": ["cobblestone-{rock}"],
+      "wall.corner": ["log-placed-{wood}-ud"],
+      "wall.gable": ["daub-{clay}-wattle"]
+    }}
+  ]
 }

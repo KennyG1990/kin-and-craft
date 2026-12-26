@@ -1,0 +1,57 @@
+{
+  "name": "turf-timber",
+  "title": "Turf and timber",
+  "good": "Open country with hardly a tree. The house is half a hill, and only its front is of wood.",
+  "needs": "Earth with grass on it, and loose stones. Boards only for the gables.",
+  "any": {"rock": "basalt", "wood": "birch", "cover": "sod"},
+  "vary": {"wood": ["birch", "pine", "aged"], "rock": ["basalt", "andesite", "granite"], "cover": ["sod", "sod", "sod", "agedthatch"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["gable", "gable", "hip"],
+  "blocks": {
+    "wall": ["cob-normal", "packeddirt"],
+    "wall.base": ["drystone-{rock}", "cobblestone-{rock}"],
+    "wall.front": ["planks-{wood}-ud"],
+    "wall.gable": ["planks-{wood}-ud", "cob-normal"],
+    "wall.cellar": ["cobblestone-{rock}"],
+    "stone": ["cobblestone-{rock}"],
+    "window": ["glass-plain", "planks-{wood}-ud"],
+    "glass": ["glass-plain"],
+    "post": ["log-placed-{wood}-ud"],
+    "stonefloor": ["drystone-{rock}", "cobblestone-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["planks-{wood}-ns", "packeddirt"],
+    "stairs": ["plankstairs-{wood}-up-{side}-free", "cobblestonestairs-{rock}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["drystone-{rock}", "cobblestone-{rock}"],
+    "palisade": ["log-placed-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-thatch-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-thatch-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-thatch-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-thatch-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-thatch-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-thatch-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["roughhewnfencegate-{wood}-{n}-closed-free"],
+    "fence": ["roughhewnfence-{wood}-empty-free"],
+    "bed": ["bed-hay-head-{side}", "bed-wood-head-{side}"]
+  },
+  "fronts": [
+    {"name": "wooden front", "blocks": {
+
+    }},
+    {"name": "turf all around", "blocks": {
+      "wall.front": ["cob-normal"],
+      "wall.gable": ["cob-normal"]
+    }},
+    {"name": "stone front", "blocks": {
+      "wall.front": ["drystone-{rock}"],
+      "wall.corner": ["drystone-{rock}"]
+    }},
+    {"name": "peat blocks", "blocks": {
+      "wall": ["peatbrick", "cob-normal", "packeddirt"],
+      "wall.front": ["planks-{wood}-we"]
+    }}
+  ]
+}

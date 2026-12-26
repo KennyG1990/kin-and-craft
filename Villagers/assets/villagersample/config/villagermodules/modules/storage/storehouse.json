@@ -5,6 +5,7 @@
   "good": "The goods of the whole village. Two carts can stand at the doors, and everything can be reached from an aisle.",
   "styles": ["all"],
   "storey": "ground",
+  "underfoot": "stone",
   "holds": {"crate": 7, "barrel": 3, "chest": 6, "vessel": 3},
   "roof": {"shape": "gable", "ridge": "north", "width": 9},
   "signs": {"J": "lamp east", "L": "lamp south", "Z": "lamp west", "c": "chest east", "d": "chest west"},

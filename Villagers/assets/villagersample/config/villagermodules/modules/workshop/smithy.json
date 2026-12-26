@@ -6,6 +6,7 @@
   "styles": ["all"],
   "storey": "ground",
   "edge": "stone",
+  "underfoot": "stone",
   "holds": {"forge": 1, "firepit": 1, "anvil": 1, "barrel": 1, "mold": 1, "chest": 2, "rack": 2},
   "roof": {"shape": "gable", "ridge": "north", "width": 7},
   "signs": {"(": "rack east", "J": "lamp east", "c": "chest east", "d": "chest west"},

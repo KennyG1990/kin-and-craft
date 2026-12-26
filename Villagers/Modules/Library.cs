@@ -25,18 +25,19 @@ namespace VillageSample.Library
     {
         internal Fill In => Fill switch
         {
-            "solid" or "stairs" => new(false,1), "open" => new(true,float.NaN), "low" => new(false,.9375f), _ => new(false,float.NaN)
+            "solid" or "stairs" or "hatch" => new(false,1), "open" => new(true,float.NaN), "low" => new(false,.9375f), _ => new(false,float.NaN)
         };
         internal bool Shuts(string side,string face) => Fill switch
         {
-            "solid" or "door" => true,
+            "solid" or "door" or "hatch" => true,
             "low" => face!="up",
             "slope" or "stairs" => face=="down" || face==side,
             "valley" => face=="down" || face==side || face==Dir.Turn(side,1),
             "cap" => face=="down",
+            "slab" => face=="down", // The lower half of a block.
             _ => false
         };
-        internal bool Structure => Fill is "solid" or "slope" or "valley" or "cap" or "stairs";
+        internal bool Structure => Fill is "solid" or "slope" or "valley" or "cap" or "stairs" or "slab";
     }
 
     // One thing at its cell. Look says which of several blocks of the same role it is, such as wall.corner.
@@ -50,6 +51,9 @@ namespace VillageSample.Library
             "gate" => from w in Enumerable.Range(0,2) from h in Enumerable.Range(0,3) select Dir.Step(Dir.Step(At,Dir.Turn(Side,3),w),"up",h),
             _ => new[] {At}
         };
+        // A large gate also needs the row behind it, away from the side that it faces: two wide, three high and two deep in
+        // all. Nothing else can be there, but people walk through.
+        internal IEnumerable<Cell> Swings(Role role) => role.Takes=="gate" ? Takes(role).Select(c=>Dir.Step(c,Dir.Back(Side))) : System.Array.Empty<Cell>();
     }
 
     // Where two modules join. Its cells are the ones that open. Closed is what stands there as long as it is not used.
@@ -57,9 +61,11 @@ namespace VillageSample.Library
     {
         internal static readonly IReadOnlyDictionary<string,(int Wide,int High)> Kinds=new Dictionary<string,(int,int)>
         {
-            ["door"]=(1,2), ["wide"]=(2,2), ["arch"]=(3,3), ["gate"]=(1,1), ["walk"]=(2,2), ["stairs"]=(4,0), ["palisade"]=(1,0), ["path"]=(1,0)
+            ["door"]=(1,2), ["wide"]=(2,2), ["arch"]=(3,3), ["portal"]=(2,3), ["gate"]=(1,1), ["walk"]=(2,2), ["stairs"]=(4,0), ["palisade"]=(1,0), ["path"]=(1,0)
         };
         internal bool Upright => Kind!="stairs";
+        // Where feet are when they go through. A path is drawn in the layer under them.
+        internal Cell[] Feet => Kind=="path" ? Cells.Select(c=>c with {Y=c.Y+1}).ToArray() : Cells;
         internal IEnumerable<Cell> Opens => Cells.SelectMany(c=>Enumerable.Range(0,Kinds[Kind].High).Select(h=>c with {Y=c.Y+h}));
         internal bool Meets(Port other) => Kind==other.Kind && (Kind=="stairs" ? Side!=other.Side && Climb==Dir.Back(other.Climb) : Side==Dir.Back(other.Side));
     }
@@ -69,17 +75,24 @@ namespace VillageSample.Library
     internal sealed class Module
     {
         internal string Name,Title,Category,Storey,Room,Good,Edge;
+        internal string Floor; // What people walk on where the ground was: wood, stone or earth. Beside a fire it is always stone.
         internal string[] Styles,Trades;
         internal bool Bare,Shelter,Yard,Carries; // Shelter has a roof but open sides, and a yard has no roof. Carries: a storey stands on it.
         internal int Free,Over;
         internal int Wide,Deep,High;
+        internal string Connects; // What a space is that only leads from one room to others: hallway, lobby, landing and so on. Empty for a room.
+        internal int Level; // Which of its levels is level with the ground outside. A sunken room starts below it.
+        internal Dictionary<(int X,int Z),char> Needs=new(); // Which ground it needs around it and in its place: see Land.Suits.
         internal Dictionary<string,int> Holds;
         internal Put[] Parts,Below; // Below is the layer under the feet.
         internal Port[] Ports;
+        internal Cell[] Shafts=System.Array.Empty<Cell>(); // Where a shaft goes up to the light, in the layer above the walls.
         internal Shape[] Roofs;
         internal HashSet<(int X,int Z)> Ground,Rim; // The whole ground plan, and its outermost cells.
         internal HashSet<Cell> Empty; // Free cells, for a cellar.
         internal bool Closed => !Shelter && !Yard;
+        internal bool Loft => Roofs.Length>0 && High<3 || Parts.Any(p=>p.At.Y>=High && p.Role!="chimney" || p.Role is "floor" or "deck" or "boards" && p.At.Y+4>High); // People live right under the slopes of its roof.
+        internal static readonly string[] Ways={"hallway","lobby","landing","stairs","porch","entrance","gateway","walk"};
         readonly Module[] turned=new Module[8];
 
         internal static Module Read(string file,Shared shared) => Read(Path.GetFileNameWithoutExtension(file),Path.GetFileName(Path.GetDirectoryName(file)),File.ReadAllText(file),shared);
@@ -95,13 +108,17 @@ namespace VillageSample.Library
             foreach (string key in new[] {"title","good"}) Fair(!string.IsNullOrWhiteSpace(Text(key)),$"does not say its {key}");
             string open=Text("sides","closed");
             Fair(open is "closed" or "open" or "yard","has unknown sides");
-            var m=new Module {Name=name,Title=Text("title"),Category=category,Good=Text("good"),Storey=Text("storey","ground"),Room=Text("room",""),
+            var m=new Module {Name=name,Title=Text("title"),Category=category,Good=Text("good"),Storey=Text("storey","ground"),Room=Text("room",""),Connects=Text("connects",""),
                 Styles=Words("styles"),Trades=Words("trades"),Shelter=open=="open",Yard=open=="yard",Edge=Text("edge",open=="yard" ? "fence" : "wall"),
                 Carries=file.TryGetProperty("carries",out var carries) && carries.GetBoolean(),Bare=file.TryGetProperty("empty",out var bare),Over=file.TryGetProperty("over",out var over) ? over.GetInt32() : 0,
                 Holds=file.TryGetProperty("holds",out var holds) ? holds.EnumerateObject().ToDictionary(h=>h.Name,h=>h.Value.GetInt32()) : new()};
             if (m.Bare) m.Free=bare.GetInt32();
+            m.Floor=Text("underfoot",!m.Closed || m.Storey=="rock" ? "earth" : m.Storey=="under" ? "stone" : "wood");
+            Fair(m.Floor is "wood" or "stone" or "earth",$"has a floor of the unknown kind {m.Floor}");
+            Fair(!m.Yard || m.Floor=="earth","is a yard, and has a floor like a house");
+            m.Level=file.TryGetProperty("level",out var level) ? level.GetInt32() : 0;
             Fair(m.Styles.Length>0,"does not say which styles it suits");
-            Fair(m.Storey is "ground" or "upper" or "any" or "under","does not say on which storey it can be");
+            Fair(m.Storey is "ground" or "upper" or "any" or "under" or "rock","does not say on which storey it can be");
 
             var signs=new Dictionary<char,string>(shared.Signs);
             if (file.TryGetProperty("signs",out var own)) foreach (var s in own.EnumerateObject()) signs[s.Name.Single()]=s.Value.GetString();
@@ -114,6 +131,18 @@ namespace VillageSample.Library
             if (floor!=null) layers.Insert(0,(-1,floor));
             if (above!=null) layers.Add((m.High,above));
             Fair(layers.All(l=>l.Map.Length==m.Deep && l.Map.All(r=>r.Length==m.Wide)),"has levels of different sizes");
+
+            // One cell more on every side than the module itself.
+            if (file.TryGetProperty("ground",out var needs))
+            {
+                var rows=needs.EnumerateArray().Select(r=>r.GetString()).ToArray();
+                Fair(rows.Length==m.Deep+2 && rows.All(r=>r.Length==m.Wide+2),"draws the ground in another size than itself and one cell around it");
+                for (int z=0;z<m.Deep+2;z++) for (int x=0;x<m.Wide+2;x++)
+                {
+                    Fair(rows[z][x]=='.' || Land.Needs.ContainsKey(rows[z][x]),$"needs the unknown ground {rows[z][x]}");
+                    if (rows[z][x]!='.') m.Needs[(x-1,z-1)]=rows[z][x];
+                }
+            }
 
             m.Ground=(from z in Enumerable.Range(0,m.Deep) from x in Enumerable.Range(0,m.Wide) where levels[0][z][x]!=' ' select (x,z)).ToHashSet();
             m.Rim=m.Ground.Where(c=>(from dx in new[] {-1,0,1} from dz in new[] {-1,0,1} select (c.X+dx,c.Z+dz)).Any(n=>!m.Ground.Contains(n))).ToHashSet();
@@ -140,7 +169,10 @@ namespace VillageSample.Library
             Fair(taken.Select(t=>t.c).Distinct().Count()==taken.Length,"has two things in one place");
             var second=taken.Where(t=>t.c!=t.p.At).Select(t=>t.c).ToHashSet();
             Fair(second.SetEquals(halves),"does not mark the other half of something with \"");
-            m.Parts=parts.ToArray(); m.Below=below.ToArray();
+            foreach (var p in parts) foreach (var c in p.Swings(shared.Roles[p.Role])) if (taken.FirstOrDefault(t=>t.c==c).p is { } inside) Fair(false,$"has a {inside.Role} right behind its large gate");
+            m.Shafts=parts.Where(p=>p.Role=="shaft").Select(p=>p.At).ToArray();
+            Fair(m.Shafts.All(s=>s.Y==m.High),"has a shaft below its ceiling");
+            m.Parts=parts.Where(p=>p.Role!="shaft").ToArray(); m.Below=below.ToArray();
 
             m.Ports=(file.TryGetProperty("ports",out var ports) ? ports.EnumerateObject().ToArray() : Array.Empty<JsonProperty>()).Select(p=>
             {
@@ -152,7 +184,7 @@ namespace VillageSample.Library
                 string side=words[1];
                 bool must=words.Remove("must"), shut=words.Remove("shut");
                 string climb=kind=="stairs" ? words[2] : "";
-                string closed=words.Skip(kind=="stairs" ? 3 : 2).FirstOrDefault() ?? kind switch {"gate"=>"fence","palisade"=>"palisade","path"=>"","stairs"=>"","walk"=>"stone",_=>m.Edge};
+                string closed=words.Skip(kind=="stairs" ? 3 : 2).FirstOrDefault() ?? kind switch {"gate"=>"fence","door" or "wide" or "arch" or "portal" when m.Storey=="rock"=>"rock","palisade"=>"palisade","path"=>"","stairs"=>"","walk"=>"stone",_=>m.Edge};
                 Fair(closed=="" || shared.Roles.ContainsKey(closed),$"closes port {mark} with the unknown part {closed}");
                 var cells=marks[mark].OrderBy(c=>c.X).ThenBy(c=>c.Z).ToArray();
                 Fair(cells.Length==Port.Kinds[kind].Wide,$"has {cells.Length} cells for port {mark}, a {kind}");
@@ -166,6 +198,15 @@ namespace VillageSample.Library
                 }
                 return new Port(mark,kind,side,climb,must,shut,closed,cells);
             }).ToArray();
+            // What only connects has no other use, so that nobody works or sleeps where everybody walks.
+            Fair(m.Connects=="" || Ways.Contains(m.Connects),$"connects as an unknown {m.Connects}");
+            Fair(m.Connects!="" || category!="hall","lies in the folder hall and does not say what it connects as");
+            if (m.Connects!="")
+            {
+                Fair(m.Ports.Length>1 || !m.Closed,"only connects, and has one doorway");
+                Fair(!m.Closed || parts.Any(p=>p.Role is "window" or "glass" or "shaft" or "lamp" or "sconce" or "chandelier" or "lantern"),"only connects, and is dark");
+                foreach (string what in new[] {"bed","anvil","forge","firepit","oven","bloomery","quern","pit"}) Fair(parts.Concat(below).All(p=>p.Role!=what),$"only connects, and has a {what}");
+            }
             // Whoever comes through a port needs the cell behind it.
             var full=taken.ToDictionary(t=>t.c,t=>t.p);
             foreach (var p in m.Ports.Where(p=>p.Upright && p.Kind is not ("palisade" or "path")))
@@ -188,8 +229,8 @@ namespace VillageSample.Library
                 return new Shape(shape,ridge,wide,from[0],from[1],to[0],to[1],r.TryGetProperty("of",out var of) ? of.GetString() : "");
             }).ToArray();
             Fair(m.Yard==(m.Roofs.Length==0 && m.Yard),"is a yard and has a roof");
-            if (m.Roofs.Length==0 && !m.Yard && m.Storey!="under" && !m.Carries) Fair(m.Ports.Any(p=>p.Kind=="stairs" && p.Side=="up" && p.Must),"has no roof, and nothing says that a storey comes above it");
-            foreach (var p in m.Ports.Where(p=>p.Kind=="stairs" && p.Side=="up")) Fair(p.Must && m.High is 3 or 7,"has stairs up that somebody could leave out");
+            if (m.Roofs.Length==0 && !m.Yard && m.Storey is not ("under" or "rock") && !m.Carries) Fair(m.Ports.Any(p=>p.Kind=="stairs" && p.Side=="up" && p.Must),"has no roof, and nothing says that a storey comes above it");
+            foreach (var p in m.Ports.Where(p=>p.Kind=="stairs" && p.Side=="up")) Fair(p.Must && p.Cells[0].Y==m.High,"has stairs up that somebody could leave out");
 
             var found=m.Parts.Concat(m.Below).GroupBy(p=>p.Role).ToDictionary(g=>g.Key,g=>g.Count());
             foreach (var (what,count) in m.Holds) Fair(found.GetValueOrDefault(what)==count,$"says it holds {count} {what}, and has {found.GetValueOrDefault(what)}");
@@ -232,8 +273,9 @@ namespace VillageSample.Library
             var m=(Module)MemberwiseClone();
             (m.Wide,m.Deep)=quarters%2==0 ? (w,d) : (d,w);
             m.Parts=Parts.Select(P).ToArray(); m.Below=Below.Select(P).ToArray();
+            m.Shafts=Shafts.Select(C).ToArray();
             m.Ports=Ports.Select(p=>p with {Side=S(p.Side),Climb=S(p.Climb),Cells=p.Cells.Select(C).OrderBy(c=>c.X).ThenBy(c=>c.Z).ToArray()}).ToArray();
-            m.Ground=Ground.Select(G).ToHashSet(); m.Rim=Rim.Select(G).ToHashSet(); m.Empty=Empty.Select(C).ToHashSet();
+            m.Ground=Ground.Select(G).ToHashSet(); m.Rim=Rim.Select(G).ToHashSet(); m.Empty=Empty.Select(C).ToHashSet(); m.Needs=Needs.ToDictionary(n=>G(n.Key),n=>n.Value);
             m.Roofs=Roofs.Select(r=>
             {
                 var (a,b)=(C(new(r.X0,0,r.Z0)),C(new(r.X1,0,r.Z1)));
@@ -248,6 +290,7 @@ namespace VillageSample.Library
     {
         internal Dictionary<char,string> Signs;
         internal Dictionary<string,Role> Roles;
+        internal readonly Dictionary<string,Edging> Edgings=new(); // What goes around a house, read with the modules.
         internal static Shared Read(string json)
         {
             var file=JsonDocument.Parse(json).RootElement;
@@ -273,24 +316,48 @@ namespace VillageSample.Library
         internal Dictionary<string,string> Any;
         internal Dictionary<string,string[]> Blocks;
         internal Dictionary<string,string> Roofs;
-        internal int Overhang;
         internal bool Land; // #302. For a village that has nothing but the land around it.
+        internal int Overhang,Frame; // Frame: a post in the wall every so many blocks. 0 for none.
+        // #226. What can differ from house to house: words for its blocks, such as the kind of wood, whole fronts, and the ends of its
+        // roofs. Village has the words that all houses of a village share. Needs says what a village has to have a lot of.
+        internal string Needs="";
+        internal Dictionary<string,string[]> Vary=new();
+        internal string[] Village=Array.Empty<string>(), Ends={"gable"}, Tops={"low"};
+        internal (string Name,int[] Frame,Dictionary<string,string[]> Blocks)[] Fronts=Array.Empty<(string,int[],Dictionary<string,string[]>)>();
+        internal bool Flat => Roofs.GetValueOrDefault("gable")=="flat";
+        // Nobody can sleep under a flat roof where the loft is under the slopes.
+        internal bool Suits(Module m) => (m.Styles.Contains("all") || m.Styles.Contains(Name)) && !(Flat && m.Loft);
+        // The same style with some words and blocks changed.
+        internal Style With(IEnumerable<KeyValuePair<string,string>> any,IEnumerable<KeyValuePair<string,string[]>> blocks,int frame)
+        {
+            var s=(Style)MemberwiseClone(); s.Any=new(Any); s.Blocks=new(Blocks); s.Frame=frame; s.lying=null; // It depends on the blocks.
+            foreach (var (k,v) in any) s.Any[k]=v;
+            foreach (var (k,v) in blocks) s.Blocks[k]=v;
+            return s;
+        }
         internal static Style Read(string file,Shared shared) => Read(Path.GetFileNameWithoutExtension(file),File.ReadAllText(file),shared);
         internal static Style Read(string name,string text,Shared shared)
         {
             var json=JsonDocument.Parse(text).RootElement;
+            Dictionary<string,string[]> L(JsonElement from) => from.EnumerateObject().ToDictionary(p=>p.Name,p=>p.Value.EnumerateArray().Select(e=>e.GetString()).ToArray());
+            string[] W(string key,string[] other) => json.TryGetProperty(key,out var v) ? v.EnumerateArray().Select(e=>e.GetString()).ToArray() : other;
             Dictionary<string,string> D(string key) => json.TryGetProperty(key,out var v) ? v.EnumerateObject().ToDictionary(p=>p.Name,p=>p.Value.GetString()) : new();
             var s=new Style {Name=json.GetProperty("name").GetString(),Title=json.GetProperty("title").GetString(),Any=D("any"),Roofs=D("roofs"),
                 Overhang=json.TryGetProperty("overhang",out var o) ? o.GetInt32() : 1,Land=json.TryGetProperty("land",out var l) && l.GetBoolean(),
-                Blocks=json.GetProperty("blocks").EnumerateObject().ToDictionary(p=>p.Name,p=>p.Value.EnumerateArray().Select(e=>e.GetString()).ToArray())};
+                Frame=json.TryGetProperty("frame",out var every) ? every.GetInt32() : 0,Needs=json.TryGetProperty("needs",out var needs) ? needs.GetString() : "",
+                Vary=json.TryGetProperty("vary",out var vary) ? L(vary) : new(),Village=W("village",Array.Empty<string>()),Ends=W("ends",new[] {"gable"}),Tops=W("tops",new[] {"low"}),
+                Fronts=!json.TryGetProperty("fronts",out var fronts) ? Array.Empty<(string,int[],Dictionary<string,string[]>)>() : fronts.EnumerateArray().Select(f=>
+                    (f.GetProperty("name").GetString(),f.TryGetProperty("frame",out var n) ? n.EnumerateArray().Select(e=>e.GetInt32()).ToArray() : new[] {0},L(f.GetProperty("blocks")))).ToArray(),
+                Blocks=L(json.GetProperty("blocks"))};
+            foreach (string end in s.Ends) if (end is not ("gable" or "half-hip" or "hip")) throw new FormatException($"The style {s.Name} has the unknown roof end {end}.");
             if (s.Name!=name) throw new FormatException($"The style {s.Name} has another name than its file.");
-            foreach (string key in s.Blocks.Keys) if (!shared.Roles.ContainsKey(key.Split('.')[0])) throw new FormatException($"The style {s.Name} has blocks for the unknown part {key}.");
+            foreach (string key in s.Blocks.Keys.Concat(s.Fronts.SelectMany(f=>f.Blocks.Keys))) if (!shared.Roles.ContainsKey(key.Split('.')[0])) throw new FormatException($"The style {s.Name} has blocks for the unknown part {key}.");
             return s;
         }
         // #238. The same for the builder: how the blocks of this style lie in a chest. Any rock and any wood will do.
         Dictionary<string,string[]> lying;
         internal IReadOnlyDictionary<string,string[]> Lying => lying ??= Blocks.ToDictionary(b=>b.Key,b=>b.Value.Select(c=>Material.Lying(b.Key.Split('.')[0],
-            c.Replace("{rock}","*").Replace("{wood}","*"))).Where(c=>c!=null).Distinct().ToArray()).Where(b=>b.Value.Length>0).ToDictionary(b=>b.Key,b=>b.Value);
+            System.Text.RegularExpressions.Regex.Replace(c,@"\{(?!side|back|axis|n\})\w+\}","*"))).Where(c=>c!=null).Distinct().ToArray()).Where(b=>b.Value.Length>0).ToDictionary(b=>b.Key,b=>b.Value);
         // All choices for this part, the best one first.
         internal string[] Choices(Role role,string side,string look)
         {
@@ -299,7 +366,7 @@ namespace VillageSample.Library
         }
         string Code(string block,string side)
         {
-            foreach (var (key,value) in Any) block=block.Replace("{"+key+"}",value);
+            for (int twice=0;twice<2;twice++) foreach (var (key,value) in Any) block=block.Replace("{"+key+"}",value); // A roof can be of the wood of the house.
             return block.Replace("{side}",side).Replace("{back}",Dir.Back(side)).Replace("{axis}",side is "north" or "south" ? "ns" : "we").Replace("{n}",side is "north" or "south" ? "n" : "w");
         }
     }

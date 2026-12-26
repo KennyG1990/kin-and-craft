@@ -1,0 +1,61 @@
+{
+  "name": "mudbrick-flat",
+  "title": "Mudbrick and flat roofs",
+  "good": "A village in dry country. Thick walls of earth keep the heat out, and people use the roofs.",
+  "needs": "Earth, clay and dry grass. Wood only for floors and doors.",
+  "any": {"rock": "sandstone", "wood": "acacia", "mud": "light", "clay": "tan"},
+  "vary": {"wood": ["acacia", "baldcypress", "kapok"], "rock": ["sandstone", "limestone", "claystone"], "mud": ["light", "dark"], "clay": ["yellow", "tan", "orange", "brownlight"]},
+  "village": ["rock", "wood"],
+  "roofs": {"gable": "flat", "hip": "flat", "lean-to": "flat"},
+  "overhang": 0,
+  "ends": ["gable"],
+  "tops": ["low", "high", "corners", "teeth"],
+  "blocks": {
+    "wall": ["mudbrick-{mud}", "packeddirt"],
+    "stone": ["cobblestone-{rock}", "mudbrick-dark"],
+    "window": ["glass-plain", "mudbrick-{mud}"],
+    "glass": ["glass-plain"],
+    "wall.cellar": ["cobblestone-{rock}"],
+    "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["cobblestone-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["planks-{wood}-ns", "packeddirt"],
+    "stairs": ["plankstairs-{wood}-up-{side}-free", "cobblestonestairs-{rock}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "flatroof": ["packeddirt", "planks-{wood}-ns"],
+    "coping": ["mudbrickslab-{mud}-down-free"],
+    "chimney": ["mudbrick-dark", "claybricks-good-fire"],
+    "palisade": ["log-placed-{wood}-ud"],
+    "roof": ["slantedroofing-fireclay-{side}-free", "slantedroofing-thatch-{side}-free"],
+    "lowroof": ["slantedroofingbottom-fireclay-{side}-free", "slantedroofingbottom-thatch-{side}-free"],
+    "valley": ["slantedroofingcornerinner-fireclay-{side}-free", "slantedroofingcornerinner-thatch-{side}-free"],
+    "hip": ["slantedroofingcornerouter-fireclay-{side}-free", "slantedroofingcornerouter-thatch-{side}-free"],
+    "ridge": ["slantedroofingridge-fireclay-{axis}-free", "slantedroofingridge-thatch-{axis}-free"],
+    "tip": ["slantedroofingtip-fireclay-free", "slantedroofingtip-thatch-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["roughhewnfencegate-{wood}-{n}-closed-free"],
+    "fence": ["roughhewnfence-{wood}-empty-free"],
+    "bed": ["bed-hay-head-{side}", "bed-wood-head-{side}"]
+  },
+  "fronts": [
+    {"name": "mudbrick", "blocks": {
+
+    }},
+    {"name": "rammed earth", "blocks": {
+      "wall": ["rammed-light-plain", "mudbrick-{mud}", "packeddirt"],
+      "wall.base": ["rammed-light-thickheavy"],
+      "wall.beam": ["rammed-light-thinheavy"]
+    }},
+    {"name": "smooth clay", "blocks": {
+      "wall": ["daub-{clay}-normal", "mudbrick-{mud}", "packeddirt"],
+      "wall.base": ["mudbrick-{mud}"],
+      "wall.coping": ["daub-{clay}-normal"]
+    }},
+    {"name": "beams", "blocks": {
+      "wall": ["daub-{clay}-cracked", "mudbrick-{mud}", "packeddirt"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"],
+      "wall.corner": ["mudbrick-{mud}"]
+    }}
+  ]
+}

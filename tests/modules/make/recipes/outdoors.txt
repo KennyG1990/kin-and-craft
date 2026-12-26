@@ -1,0 +1,16 @@
+Well
+  a=well
+
+Market
+  s=square, a=path-straight 1 to s.2, b=path-corner 1 to a.2, c=path-straight 1 to s.4, d=bridge 1 to c.2, e=path-straight 1 to s.1, f=market-stall 1 to e.2, g=path-straight 1 to s.3, h=market-stall 1 to g.2, i=market-stall 1 to b.2
+
+Market stall
+  a=market-stall
+
+House around a court
+  a=court, b=hearth-room 5 to a.1, c=farm-kitchen 2 to a.4, d=family-bedroom 3 to a.3, e=small-store 1 to a.2
+  out b.4
+  for people=4 trade=cook
+
+Fire place in the open
+  a=fire-ring

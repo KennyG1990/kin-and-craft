@@ -1,0 +1,26 @@
+{
+  "name": "wind-porch",
+  "category": "hall",
+  "title": "Porch with two doors",
+  "good": "One door is always shut, so the storm stays out while somebody comes in. A bench to take off boots.",
+  "styles": ["all"],
+  "storey": "ground",
+  "connects": "porch",
+  "holds": {"chair": 2},
+  "roof": {"shape": "gable", "ridge": "north", "width": 5},
+  "ports": {"1": "door north", "2": "door south", "3": "door west", "4": "door east"},
+  "levels": [
+    ["##1##",
+     "3...4",
+     "#a.a#",
+     "##2##"],
+    ["#####",
+     "#...#",
+     "o...o",
+     "#o#o#"],
+    ["#####",
+     "#...#",
+     "#...#",
+     "#####"]
+  ]
+}

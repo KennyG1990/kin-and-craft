@@ -1,0 +1,9 @@
+{
+  "name": "gallery",
+  "category": "balcony",
+  "title": "Gallery",
+  "good": "A narrow walk outside the upper rooms, on beams from the wall. The edge of the roof keeps it dry.",
+  "styles": ["all"],
+  "storey": "upper",
+  "edging": {"deep": 2, "floor": "floor", "rail": "fence", "under": "beams"}
+}

@@ -1,0 +1,45 @@
+@@attic/attic-bedroom|Attic bedroom|all|upper
+good Two older children or an apprentice under the roof. Costs few walls.
+roof gable north 7
+high 1
+ports 1=door north; 2=stairs down south must
+map
+###1###
+#....b#
+#.f.."#
+#.f..d#
+#.f.rb#
+#ta.."#
+#######
+
+floor 2@1,1-4
+
+@@attic/attic-store|Attic store|all|upper
+good Things that a family needs once a year, next to an attic bedroom.
+roof gable north 7
+high 1
+ports 1=door north; 2=door south
+map
+###1###
+#K...B#
+#v....#
+#v...K#
+#....K#
+#c....#
+###2###
+
+@@attic/hip-attic|Attic under a hipped roof|all|upper
+good A quiet room to write or to sleep in. The roof comes down on all four sides.
+roof hip 7
+high 1
+ports 1=stairs down south must
+map
+#######
+#....b#
+#.f.."#
+#.f...#
+#.f..k#
+#ta..d#
+#######
+
+floor 1@1,1-4

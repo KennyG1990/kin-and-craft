@@ -1,0 +1,38 @@
+{
+  "name": "mudroom",
+  "category": "hall",
+  "title": "Room for boots and coats",
+  "good": "The back door of a farm. Wet boots stay on the stone floor, firewood lies dry, and water stands at the door.",
+  "styles": ["all"],
+  "storey": "ground",
+  "connects": "entrance",
+  "underfoot": "stone",
+  "holds": {"barrel": 1, "chest": 1, "rack": 1},
+  "roof": {"shape": "gable", "ridge": "north", "width": 5},
+  "signs": {")": "rack west", "L": "lamp south", "d": "chest west"},
+  "ports": {"1": "door north", "2": "door east", "3": "door west", "4": "door south"},
+  "floor": [
+    ".....",
+    ".OOO.",
+    ".OOO.",
+    ".OOO.",
+    "....."
+  ],
+  "levels": [
+    ["##1##",
+     "#T..#",
+     "3...2",
+     "#B.d#",
+     "##4##"],
+    ["#####",
+     "#T.)#",
+     "#...#",
+     "#...#",
+     "#o#o#"],
+    ["#####",
+     "#..L#",
+     "#...#",
+     "#...#",
+     "#####"]
+  ]
+}

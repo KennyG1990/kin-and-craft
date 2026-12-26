@@ -14,7 +14,7 @@ namespace VillageSample.Library
             string Code(Put p) => b.Style.Choices(R(p),p.Side,p.Look).FirstOrDefault();
             var tops=b.Taken.Where(t=>gone?.Invoke(t.Key)!=true && R(t.Value).Structure).GroupBy(t=>(t.Key.X,t.Key.Z)).ToDictionary(t=>t.Key,t=>t.Max(c=>c.Key.Y));
             var dark=b.Taken.Where(t=>gone?.Invoke(t.Key)!=true && R(t.Value).Structure && !R(t.Value).Light).GroupBy(t=>(t.Key.X,t.Key.Z)).ToDictionary(t=>t.Key,t=>t.Max(c=>c.Key.Y));
-            bool Under(Dictionary<(int,int),int> over,Cell c) => c.Y<(over.TryGetValue((c.X,c.Z),out int top) ? top : -1) || c.Y<0 && !b.Dug.Contains(c);
+            bool Under(Dictionary<(int,int),int> over,Cell c) => c.Y<(over.TryGetValue((c.X,c.Z),out int top) ? top : -1) || c.Y<0 && (!b.Dug.Contains(c) || Enumerable.Range(c.Y+1,-1-c.Y).Any(y=>b.Natural(c with {Y=y})));
             return new(c=>P(c) is not { } p ? c.Y>=0 || b.Dug.Contains(c) ? Stuff.Air : Stuff.Wall : R(p).Fill switch
                 {
                     "door" => Stuff.Door, "gate" => Stuff.Gate, "fence" => Stuff.Fence, "stairs" => Stuff.Stairs, "open" => Stuff.Air, "thing" => p.Role=="ladder" ? Stuff.Ladder : Stuff.Thing,
@@ -33,17 +33,41 @@ namespace VillageSample.Library
         // What a person would call the rooms of each module. The first name on the left of a line is never more right than the second.
         static readonly Dictionary<string,string[]> meant=new()
         {
-            ["cottage"]=new[] {"privatebedroom","home"}, ["loft-house"]=new[] {"home","sharedbedroom","couplesbedroom"}, ["entry-hall"]=new[] {"hallway"}, ["stair-hall"]=new[] {"hallway"}, ["landing"]=new[] {"hallway"},
-            ["twin-bedroom"]=new[] {"couplesbedroom","sharedbedroom"}, ["couple-bedroom"]=new[] {"couplesbedroom"}, ["master-bedroom"]=new[] {"couplesbedroom"}, ["childrens-room"]=new[] {"sharedbedroom"},
-            ["attic-bedroom"]=new[] {"sharedbedroom"}, ["bunk-hall"]=new[] {"bunkhouse"}, ["bunk-room"]=new[] {"bunkhouse"}, ["storm-shelter"]=new[] {"sharedbedroom"},
-            ["hearth-room"]=new[] {"livingroom"}, ["parlour"]=new[] {"livingroom"}, ["back-kitchen"]=new[] {"kitchen"}, ["farm-kitchen"]=new[] {"kitchen"}, ["long-table"]=new[] {"diningroom"},
-            ["mezzanine-hall"]=new[] {"diningroom","sharedbedroom"}, ["great-hall"]=new[] {"greathall","kitchen","diningroom"}, ["taproom"]=new[] {"tavern"}, ["school"]=new[] {"diningroom"}, ["shrine"]=new[] {"chapel"},
-            ["pantry"]=new[] {"cellar","storeroom"}, ["cellar-way"]=new[] {"cellar","storeroom"}, ["small-store"]=new[] {"cellar","storeroom"}, ["cold-cellar"]=new[] {"cellar"}, ["barrel-cellar"]=new[] {"barrelroom"},
-            ["storehouse"]=new[] {"storeroom"}, ["granary"]=new[] {"storeroom"}, ["attic-store"]=new[] {"storeroom"}, ["weaving-room"]=new[] {"storeroom"},
-            ["smithy"]=new[] {"smithy"}, ["bakery"]=new[] {"bakery"}, ["pottery"]=new[] {"pottery"}, ["glassworks"]=new[] {"glassworks"}, ["mill-room"]=new[] {"mill"}, ["carpenters-shop"]=new[] {"carpentersshop"},
-            ["barn"]=new[] {"stable","empty","hallway"}, ["side-aisle"]=new[] {"stable"}, ["animal-pen"]=new[] {"animalpen"}, ["hen-yard"]=new[] {"animalpen"}, ["henhouse"]=new[] {"henhouse"}, ["greenhouse"]=new[] {"greenhouse"},
-            ["kitchen-garden"]=new[] {"garden"}, ["herb-garden"]=new[] {"garden"}, ["bee-garden"]=new[] {"beeyard"}, ["market-stall"]=new[] {"shop"},
-            ["empty-small"]=new[] {"empty"}, ["empty-room"]=new[] {"empty"}, ["empty-long"]=new[] {"empty","hallway"}, ["empty-l"]=new[] {"empty"}, ["empty-hall"]=new[] {"empty"}, ["empty-workshop"]=new[] {"empty"}, ["empty-attic"]=new[] {"empty","hallway"}
+            ["cottage"]=new[] {"privatebedroom","home"}, ["loft-house"]=new[] {"home","sharedbedroom","couplesbedroom"}, ["entry-hall"]=new[] {"hallway","entrancehall"},
+            ["stair-hall"]=new[] {"hallway","entrancehall","landing"}, ["landing"]=new[] {"hallway"}, ["twin-bedroom"]=new[] {"couplesbedroom","sharedbedroom"}, ["couple-bedroom"]=new[] {"couplesbedroom"},
+            ["master-bedroom"]=new[] {"couplesbedroom"}, ["childrens-room"]=new[] {"sharedbedroom"}, ["attic-bedroom"]=new[] {"sharedbedroom"}, ["bunk-hall"]=new[] {"bunkhouse"},
+            ["bunk-room"]=new[] {"bunkhouse"}, ["storm-shelter"]=new[] {"sharedbedroom"}, ["hearth-room"]=new[] {"livingroom"}, ["parlour"]=new[] {"livingroom"}, ["back-kitchen"]=new[] {"kitchen"},
+            ["farm-kitchen"]=new[] {"kitchen"}, ["long-table"]=new[] {"diningroom"}, ["mezzanine-hall"]=new[] {"diningroom","sharedbedroom"}, ["great-hall"]=new[] {"greathall","kitchen","diningroom"},
+            ["taproom"]=new[] {"tavern"}, ["school"]=new[] {"diningroom"}, ["shrine"]=new[] {"chapel"}, ["pantry"]=new[] {"cellar","storeroom"}, ["cellar-way"]=new[] {"cellar","storeroom"},
+            ["small-store"]=new[] {"cellar","storeroom"}, ["cold-cellar"]=new[] {"cellar","landing"}, ["barrel-cellar"]=new[] {"barrelroom"}, ["storehouse"]=new[] {"storeroom","cellar"},
+            ["granary"]=new[] {"storeroom"}, ["attic-store"]=new[] {"storeroom"}, ["weaving-room"]=new[] {"storeroom"}, ["smithy"]=new[] {"smithy"}, ["bakery"]=new[] {"bakery"}, ["pottery"]=new[] {"pottery"},
+            ["glassworks"]=new[] {"glassworks"}, ["mill-room"]=new[] {"mill"}, ["carpenters-shop"]=new[] {"carpentersshop"}, ["barn"]=new[] {"stable","empty","hallway"}, ["side-aisle"]=new[] {"stable"},
+            ["animal-pen"]=new[] {"animalpen"}, ["hen-yard"]=new[] {"animalpen"}, ["henhouse"]=new[] {"henhouse"}, ["greenhouse"]=new[] {"greenhouse"}, ["kitchen-garden"]=new[] {"garden"},
+            ["herb-garden"]=new[] {"garden"}, ["bee-garden"]=new[] {"beeyard"}, ["market-stall"]=new[] {"shop"}, ["empty-small"]=new[] {"empty"}, ["empty-room"]=new[] {"empty"},
+            ["empty-long"]=new[] {"empty","hallway"}, ["empty-l"]=new[] {"empty"}, ["empty-hall"]=new[] {"empty"}, ["empty-workshop"]=new[] {"empty"}, ["empty-attic"]=new[] {"empty","hallway"},
+            ["hip-attic"]=new[] {"privatebedroom"}, ["bridge-walk"]=new[] {"walk","balcony"}, ["cloister-corner"]=new[] {"walk","yard","hallway"}, ["cloister-walk"]=new[] {"walk","yard"},
+            ["closed-bridge"]=new[] {"hallway"}, ["covered-walk"]=new[] {"walk"}, ["covered-corner"]=new[] {"walk"}, ["woodcutters-shed"]=new[] {"veranda"}, ["alcove-room"]=new[] {"sharedbedroom"}, ["bedroom-wing"]=new[] {"couplesbedroom","hallway"},
+            ["dormitory"]=new[] {"bunkhouse"}, ["elders-suite"]=new[] {"couplesbedroom","study"}, ["family-bedroom"]=new[] {"sharedbedroom"}, ["guest-room"]=new[] {"privatebedroom"},
+            ["jettied-chamber"]=new[] {"sharedbedroom"}, ["study-bedroom"]=new[] {"privatebedroom"}, ["cellar-lobby"]=new[] {"entrancehall"}, ["cellar-passage"]=new[] {"hallway"},
+            ["cellar-smithy"]=new[] {"smithy"}, ["deep-cellar"]=new[] {"cellar","landing"}, ["half-cellar"]=new[] {"storeroom","cellar"}, ["vaulted-cellar"]=new[] {"cellar"}, ["bath-house"]=new[] {"kitchen"},
+            ["chapel"]=new[] {"chapel"}, ["dais-hall"]=new[] {"livingroom"}, ["infirmary"]=new[] {"home"}, ["market-hall"]=new[] {"shop"}, ["round-hall"]=new[] {"moothall"}, ["sunken-hall"]=new[] {"moothall"},
+            ["refectory"]=new[] {"diningroom"}, ["upper-hall"]=new[] {"diningroom"}, ["window-table"]=new[] {"livingroom"}, ["cider-house"]=new[] {"presshouse"}, ["cow-house"]=new[] {"stable"},
+            ["dovecote"]=new[] {"henhouse"}, ["great-barn"]=new[] {"storeroom"}, ["sheep-shelter"]=new[] {"stable"}, ["stable"]=new[] {"stable"}, ["antechamber"]=new[] {"entrancehall"},
+            ["bedroom-lobby"]=new[] {"hallway"}, ["branching-hallway"]=new[] {"lobby"}, ["corner-hallway"]=new[] {"lobby"}, ["cross-passage"]=new[] {"entrancehall"}, ["crossing-hallways"]=new[] {"lobby"},
+            ["fire-passage"]=new[] {"entrancehall"}, ["galleried-hall"]=new[] {"entrancehall","landing"}, ["garden-hallway"]=new[] {"entrancehall"}, ["gate-passage"]=new[] {"entrancehall"},
+            ["grand-stairs"]=new[] {"entrancehall","landing"}, ["larder-passage"]=new[] {"storeroom"}, ["link-passage"]=new[] {"hallway"}, ["long-hallway"]=new[] {"entrancehall","hallway"},
+            ["mudroom"]=new[] {"entrancehall"}, ["screens-passage"]=new[] {"entrancehall","storeroom","barrelroom","cellar"}, ["short-hallway"]=new[] {"hallway"}, ["sitting-hallway"]=new[] {"entrancehall","lobby"},
+            ["wind-porch"]=new[] {"entrancehall"}, ["dairy"]=new[] {"dairy"}, ["great-kitchen"]=new[] {"kitchen"}, ["open-kitchen"]=new[] {"livingroom"}, ["raised-pantry"]=new[] {"storeroom","landing"},
+            ["summer-kitchen"]=new[] {"shop"}, ["family-house"]=new[] {"sharedbedroom","kitchen"}, ["hall-house"]=new[] {"storeroom","kitchen","sharedbedroom"}, ["inglenook"]=new[] {"livingroom"},
+            ["l-cottage"]=new[] {"home"}, ["library"]=new[] {"library"}, ["longhouse"]=new[] {"entrancehall","stable","home"}, ["narrow-cottage"]=new[] {"home"}, ["raised-floor-house"]=new[] {"home"},
+            ["round-house"]=new[] {"home"}, ["split-house"]=new[] {"storeroom","kitchen","sharedbedroom"}, ["square-cottage"]=new[] {"home"}, ["sunken-hearth"]=new[] {"kitchen"},
+            ["winter-garden"]=new[] {"livingroom"}, ["narrow-house"]=new[] {"kitchen","sharedbedroom"}, ["tower-house"]=new[] {"storeroom","kitchen","sharedbedroom"},
+            ["two-by-two"]=new[] {"sharedbedroom","entrancehall","landing","kitchen"}, ["court"]=new[] {"yard"}, ["corner-stair"]=new[] {"livingroom","landing"}, ["split-stair"]=new[] {"landing","entrancehall"},
+            ["turning-stair"]=new[] {"entrancehall","landing"}, ["upper-stairs"]=new[] {"landing"}, ["apple-store"]=new[] {"storeroom"}, ["cross-store"]=new[] {"storeroom"}, ["hayloft"]=new[] {"storeroom"},
+            ["smokehouse"]=new[] {"kitchen"}, ["tool-shed"]=new[] {"storeroom"}, ["warehouse"]=new[] {"storeroom"}, ["bakers-shop"]=new[] {"bakery"}, ["dye-house"]=new[] {"kitchen"},
+            ["furnace-hall"]=new[] {"glassworks"}, ["hand-mill"]=new[] {"mill"}, ["kiln-shed"]=new[] {"pottery"}, ["loom-gallery"]=new[] {"livingroom"}, ["loom-pit"]=new[] {"diningroom"},
+            ["mill-tower"]=new[] {"storeroom","mill"}, ["oven-house"]=new[] {"bakery"}, ["potters-studio"]=new[] {"storeroom"}, ["shop-front"]=new[] {"shop"}, ["shop-house"]=new[] {"storeroom","sharedbedroom"},
+            ["sunken-smithy"]=new[] {"smithy","landing","entrancehall","cellar"}, ["tailors-room"]=new[] {"livingroom"}, ["tannery"]=new[] {"carpentersshop"}, ["wheelwright"]=new[] {"carpentersshop"}
         };
         // Found by their doors, or by what stands in them.
         static bool Expected(Module m) => meant.ContainsKey(m.Name);
@@ -59,7 +83,13 @@ namespace VillageSample.Library
                     int of=Enumerable.Range(0,b.Modules.Count).OrderByDescending(In).ThenByDescending(m=>b.Modules[m].Y).First();
                     var module=b.Modules[of].M;
                     if (module.Category=="defence") continue;
-                    if (In(of)<room.Floor.Count*.8) yield return $"a room of {room.Floor.Count} is only for {In(of)} in the {module.Name}: {Told(shape,kinds)}";
+                    if (room.Cover!=Cover.Closed && (In(of)==0 || room.Floor.All(c=>c.Y>=b.Modules[of].Ceiling))) // Beside or on top of the rooms: a balcony, or a veranda on the ground.
+                    {
+                        if (kinds.Of(shape,n).FirstOrDefault() is not ("balcony" or "veranda" or "walk" or "yard") and var name) yield return $"what lies around {module.Name} is taken for {name ?? "nothing"}: {Told(shape,kinds)}";
+                        continue;
+                    }
+                    if (room.Cover!=Cover.Closed) seen.UnionWith(Enumerable.Range(0,b.Modules.Count).Where(m=>In(m)>0)); // A court with the walk around it is one yard.
+                    else if (In(of)<room.Floor.Count*.8) yield return $"a room of {room.Floor.Count} is only for {In(of)} in the {module.Name}: {Told(shape,kinds)}";
                     seen.Add(of);
                     string main=kinds.Of(shape,n).FirstOrDefault();
                     if (!meant.TryGetValue(module.Name,out var names)) { if (main!=null) yield return $"{module.Name} is no room, but it was found as {main}"; }
@@ -70,7 +100,7 @@ namespace VillageSample.Library
 
         static string Sum(List<BuildingShape> found,RoomKinds kinds) => string.Join(" | ",found.Select(b=>string.Join(" + ",b.Rooms.Select((r,n)=>$"{kinds.Of(b,n).FirstOrDefault()} {r.Floor.Count} {b.Doors(n)}").OrderBy(r=>r))+$" in {b.Rooms.Count}, {b.Gaps.Count} gaps").OrderBy(b=>b));
 
-        internal static void Check(Action<bool,string,IEnumerable<string>> say,string json,string lang,Recipe[] recipes,Assembler maker,Style[] styles,Shared shared,Blocks blocks)
+        internal static void Check(Action<bool,string,IEnumerable<string>> say,string json,string lang,Recipe[] recipes,Assembler maker,Style[] styles,Shared shared,Blocks blocks,Func<Recipe,Style,bool> fits)
         {
             var kinds=new RoomKinds(json); var bad=new List<string>();
             foreach (var (name,codes) in kinds.Things) foreach (string code in codes) if (!blocks.Any(c=>kinds.Name(c)==name && Fits(c,code))) bad.Add($"no block of the game is {code}, so nothing is a {name}");
@@ -106,7 +136,7 @@ namespace VillageSample.Library
 
             int buildings=0, rooms=0; double slowest=0; var entrances=new List<string>();
             foreach (var r in recipes)
-                foreach (var style in styles.Where(s=>r.Style==null || r.Style==s.Name))
+                foreach (var style in styles.Where(s=>(r.Style==null || r.Style==s.Name) && fits(r,s)))
                 {
                     string first=null;
                     for (int turn=0;turn<4;turn++)
@@ -165,7 +195,7 @@ namespace VillageSample.Library
             foreach (var r in recipes.Where(r=>r.Group is not ("defence" or "outdoors") && r.Name is not ("Pottery" or "Empty shed")))
             {
                 var b=maker.Make(r,styles[dice.Next(styles.Length)],dice.Next(4)); var whole=Look(b,shared,blocks,kinds);
-                var before=Find(b,whole,kinds); string sum=string.Join("+",before.SelectMany(f=>f.Rooms.Select(k=>k.Floor.Count)).OrderBy(n=>n));
+                var before=Find(b,whole,kinds); string sum=string.Join("+",before.SelectMany(f=>f.Rooms.Where(k=>k.Cover==Cover.Closed).Select(k=>k.Floor.Count)).OrderBy(n=>n));
                 var inside=before.SelectMany(f=>f.Rooms.Where(k=>k.Cover==Cover.Closed).SelectMany(k=>k.Floor.SelectMany(c=>Enumerable.Range(0,k.High).Select(y=>View.Up(c,y))))).Where(whole.Airy).ToHashSet();
                 // Parts with the room on one side and the open air on the other.
                 var skin=b.Taken.Keys.Where(c=>whole.At(c)==Stuff.Wall && b.Taken[c].Role!="chimney" && c.Y>=0 && Enumerable.Range(0,5).Any(f=>inside.Contains(View.To(c,View.Back(f))) && whole.Airy(View.To(c,f)) && !inside.Contains(View.To(c,f)) && Free(View.To(c,f)))).OrderBy(c=>(c.X,c.Y,c.Z)).ToArray();
@@ -176,7 +206,7 @@ namespace VillageSample.Library
                     var after=Find(b,Look(b,shared,blocks,kinds,c=>c==gone),kinds);
                     var gaps=after.SelectMany(f=>f.Gaps).ToArray();
                     if (gaps.Length!=1 || Math.Abs(gaps[0].At.X-gone.X)+Math.Abs(gaps[0].At.Y-gone.Y)+Math.Abs(gaps[0].At.Z-gone.Z)>1) bad.Add($"{r.Name}: without {b.Taken[gone].Role} at {gone.X},{gone.Y},{gone.Z} the holes are {string.Join(" ",gaps.Select(g=>$"{g.What} {g.At.X},{g.At.Y},{g.At.Z}"))}");
-                    else if (string.Join("+",after.SelectMany(f=>f.Rooms.Select(k=>k.Floor.Count)).OrderBy(n=>n)) is var now && now!=sum) bad.Add($"{r.Name}: without {b.Taken[gone].Role} at {gone.X},{gone.Y},{gone.Z} the rooms are {now}, not {sum}");
+                    else if (string.Join("+",after.SelectMany(f=>f.Rooms.Where(k=>k.Cover==Cover.Closed).Select(k=>k.Floor.Count)).OrderBy(n=>n)) is var now && now!=sum) bad.Add($"{r.Name}: without {b.Taken[gone].Role} at {gone.X},{gone.Y},{gone.Z} the rooms are {now}, not {sum}");
                 }
             }
             say(bad.Count==0,$"{holes} holes in walls and roofs are found where they are, and the rooms stay what they are",bad);
@@ -192,8 +222,8 @@ namespace VillageSample.Library
             int Of(string what,int other=0) => need.TryGetValue(what,out int n) ? n : other;
             int floor=Of("floor",Math.Max(12,Of("beds of soil"))), wide=kind.Most.TryGetValue("narrow",out int narrow) ? narrow : (int)Math.Ceiling(Math.Sqrt(floor));
             var room=new RoomShape {Cover=Of("walls",1)==0 ? Of("roof",1)==0 ? Cover.Yard : Cover.Shelter : Of("roof",1)==0 ? Cover.Roofless : Cover.Closed,High=3};
-            if (kind.Most.TryGetValue("walls",out int walls) && walls==0) room.Cover=Cover.Shelter;
-            for (int n=0;n<floor;n++) room.Floor.Add(new(n%wide,0,n/wide));
+            if (kind.Most.TryGetValue("walls",out int walls) && walls==0) room.Cover=kind.Most.TryGetValue("roof",out int roof) && roof==0 ? Cover.Yard : Cover.Shelter;
+            for (int n=0;n<floor;n++) room.Floor.Add(new(n%wide,Of("up"),n/wide));
             room.Lit=(Of("sun")*floor+99)/100; room.Cool=Of("cool"); room.Warm=100-room.Cool;
             var first=kinds.Groups.ToDictionary(g=>g.Key,g=>g.Value.FirstOrDefault(n=>!kind.Most.ContainsKey(n) || kind.Most[n]>0));
             int x=0; void Put(string name,int count,int step=2) { for (;count>0;count--) { room.Things.Add((name,new(x,0,0))); x+=step; } }
@@ -206,7 +236,9 @@ namespace VillageSample.Library
                 else if (first.TryGetValue(what,out string name)) Put(name,count-need.Where(n=>kinds.Things.ContainsKey(n.Key) && kinds.Groups[what].Contains(n.Key)).Sum(n=>n.Value));
             var b=new BuildingShape {Rooms={room}};
             for (int n=1;n<(kind.Most.TryGetValue("rooms",out int r) ? r : 2);n++) b.Rooms.Add(new() {Floor={new(50,0,0),new(51,0,0)}});
-            for (int n=0;n<Of("doors",Of("stairs")>0 ? 0 : 1);n++) b.Links.Add(new(0,-1,"door",new(0,0,-1-n)));
+            // Without a word about the outside, one more room is behind each of the doors.
+            int doors=Of("doors",Of("stairs")>0 ? 0 : 1)-(kind.Least.ContainsKey("doors") ? Of("stairs") : 0), outside=need.ContainsKey("outside") ? Of("outside") : kind.Least.ContainsKey("doors") ? 0 : doors;
+            for (int n=0;n<doors;n++) b.Links.Add(new(0,n<outside ? -1 : 1,"door",new(0,0,-1-n)));
             for (int n=0;n<Of("stairs");n++) b.Links.Add(new(0,1,"stairs",new(0,1,-1-n)));
             int children=Of("childbeds");
             return (b,new(c=>children>0,Of("children"),Of("wood"),Of("material"),Of("arms")));

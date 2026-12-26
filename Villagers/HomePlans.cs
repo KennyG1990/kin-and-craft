@@ -17,7 +17,7 @@ namespace VillageSample
     {
         sealed record Books(Shared Shared,Dictionary<string,Module> Modules,Style[] Styles);
         // A house that fits, with the places where somebody can build it.
-        sealed record Thought(string Drawing,string Told,(Plots.Plot Plot,int[] Order,int[] Ground)[] Plots);
+        sealed record Thought(string Drawing,string Told,(Plots.Plot Plot,int[] Order,int[] Ground,string[] Why)[] Plots);
         sealed record Thinking(string Person,int People,Task<Thought[]> Work,bool Land=false)
         {
             internal Building Old {get;init;} // #199. The house that gets one more room.
@@ -84,22 +84,28 @@ namespace VillageSample
             var map=api.World.GetLockFreeBlockAccessor();
             KeepLandOpen(v.Centre);
             var library=ModuleBooks();
-            int height=v.Centre.Y;
+            int height=v.Centre.Y, village=(int)(unchecked((uint)(v.Centre.X*73856093)^(uint)(v.Centre.Z*19349663))%9973), standing=v.Buildings?.Length ?? 0;
             string what=craft==null ? "a house for "+Count(people) : Sheltering(craft);
             builder.Lacking("Thinking about "+what);
+            var likes=new Settling(taste,builder.Nature.Traits.Select(t=>t.Code));
             homeThinking=new(person,people,Task.Run(async ()=>
             {
                 var books=await library;
                 var styles=books.Styles.Where(s=>s.Land==land).ToArray();
-                var style=styles[taste%styles.Length];
+                // Most people build like their village, and some as they like. No two houses look the same.
+                var style=styles[(taste%10<3 ? taste/10 : village)%styles.Length];
+                var look=Library.Look.Of(style,village,taste*16+standing);
                 var ground=new Plain(map,dimension) {Camp=Alone};
                 int? Level(int x,int z) => ground.At(x,z) is { } y && Math.Abs(y-height)<=8 ? y : null;
                 // Nobody thinks on when the world closes.
                 bool Works(Plan plan) => api.Server.IsShuttingDown ? throw new OperationCanceledException() : Buildable(plan);
-                var mind=new Architect(books.Shared,books.Modules,style,land ? Handwork.Can : Material.Known,taste,Works,homePairs.GetOrAdd(style.Name,_=>new()),(plan,old)=>Growth.Can(plan,old,(p,f,more,from)=>Resident.SiteWays(p,f,more,from)));
+                var mind=new Architect(books.Shared,books.Modules,style,land ? Handwork.Can : Material.Known,taste,Works,homePairs.GetOrAdd(style.Name,_=>new()),(plan,old)=>Growth.Can(plan,old,(p,f,more,from)=>Resident.SiteWays(p,f,more,from)),look);
                 var thoughts=new List<Thought>(); int houses=0, places=0;
                 var paths=(from x in Enumerable.Range(centre.X-HomeReach,2*HomeReach+1) from z in Enumerable.Range(centre.Z-HomeReach,2*HomeReach+1) where ground.Paved(x,z) select (x,z)).ToArray();
                 var ways=Resident.Around(map,new(v.Centre.X,v.Centre.Y,v.Centre.Z),dimension,HomeReach+16).Ways;
+                // #250. What this person knows of the land, and what they like about it.
+                var (water,trunks)=ground.Look(centre,HomeReach);
+                var (toWater,toPath,toOthers,woods)=(Settling.Near(water),Settling.Near(paths),Settling.Near(taken),Settling.Woods(trunks));
                 // #466. Where nobody can walk to there is no place. The ground at the door may still get levelled, so a step beside it is enough.
                 // When the middle of the village is shut in by itself nobody knows.
                 bool Gets(Cell door) => ways.Count<400 || Enumerable.Range(0,125).Any(n=>ways.ContainsKey(new(door.X+n%5-2,door.Y+n/5%5-2,door.Z+n/25-2)));
@@ -118,15 +124,22 @@ namespace VillageSample
                     var fill=Resident.FillOf(map,dimension);
                     var free=Resident.Clear(api.World,map,v.Centre,owner);
                     houses++;
-                    var plots=Plots.Find(idea.Plan,centre,HomeReach,Level,taken,paths:paths,soft:ground.Soft,reached:ways.ContainsKey,yards:yards,tills:ground.Tills).Select(p=>
+                    double[] Facts(Plots.Plot p)
                     {
-                        places++;
+                        var plan=idea.Plan.Turned(p.Turn); int x=p.Corner.X+plan.Wide/2, z=p.Corner.Z+plan.Deep/2;
+                        double off=Math.Sqrt((x-centre.X)*(double)(x-centre.X)+(z-centre.Z)*(double)(z-centre.Z));
+                        return new[] {toWater(x,z),toOthers(x,z),Settling.Middle(off,HomeReach),toPath(x,z),(Math.Clamp(p.Corner.Y-height,-8,8)+8)/16.0,woods(x,z)};
+                    }
+                    var liked=Plots.Apart(likes.Order(Plots.All(idea.Plan,centre,HomeReach,Level,taken,paths,ground.Soft,ways.ContainsKey,yards,ground.Tills),Facts),p=>p.Plot,12);
+                    var plots=liked.Select(l=>
+                    {
+                        var p=l.Plot; places++;
                         var there=idea.Plan.Turned(p.Turn).Moved(p.Corner);
                         var level=Plots.Ground(there,Level);
                         there=there.Levelled(level);
-                        if (!Gets(there.Front[1])) return (Plot:p,Order:null,Ground:level);
+                        if (!Gets(there.Front[1])) return (Plot:p,Order:null,Ground:level,l.Why);
                         var order=new Rehearsal(fill,(f,more,from)=>Resident.SiteWays(there,f,more,from),free);
-                        return (Plot:p,Order:order.Build(there,there.Front[1],out _)==null ? order.Order : null,Ground:level);
+                        return (Plot:p,Order:order.Build(there,there.Front[1],out _)==null ? order.Order : null,Ground:level,l.Why);
                     }).Where(p=>p.Order!=null).Take(4).ToArray();
                     if (plots.Length>0) thoughts.Add(new(idea.Drawing,idea.Told,plots));
                     if (thoughts.Any(t=>mind.Tight || t.Plots[0].Plot.Roomy)) break;
@@ -152,6 +165,28 @@ namespace VillageSample
             internal static bool Natural(Block block) => natural.Contains(block.Code.FirstCodePart());
             internal bool Camp {get;init;} // Then the packed earth is what is left of one of their houses.
             internal Plain(IBlockAccessor map,int dimension) { this.map=map; here=new(dimension); }
+            // Where water is, and where trees stand.
+            internal (List<(int X,int Z)> Water,List<(int X,int Z)> Trunks) Look((int X,int Z) middle,int reach)
+            {
+                var water=new List<(int,int)>(); var trunks=new List<(int,int)>();
+                int far=reach+Settling.Far;
+                for (int x=middle.X-far;x<=middle.X+far;x++)
+                    for (int z=middle.Z-far;z<=middle.Z+far;z++)
+                    {
+                        here.Set(x,0,z);
+                        if (map.GetChunkAtBlockPos(here)==null) continue;
+                        int y=map.GetRainMapHeightAt(x,z);
+                        if (map.GetBlock(here.Set(x,y,z),BlockLayersAccess.Fluid).LiquidCode is "water" or "saltwater") { water.Add((x,z)); continue; }
+                        // Under the leaves, down to the ground.
+                        for (int n=0;n<24;n++,y--)
+                        {
+                            var block=map.GetBlock(here.Set(x,y,z));
+                            if (block.Id!=0 && block.BlockMaterial==EnumBlockMaterial.Wood && block.Code.Path.StartsWith("log-grown")) { trunks.Add((x,z)); break; }
+                            if (block.Id!=0 && block.BlockMaterial!=EnumBlockMaterial.Leaves && block.Replaceable<6000 && block.SideSolid[BlockFacing.UP.Index]) break;
+                        }
+                    }
+                return (water,trunks);
+            }
             // Whether a path lies there.
             internal bool Paved(int x,int z)
             {
@@ -209,7 +244,8 @@ namespace VillageSample
         // Beside the game a packed chunk reads as air, and the game packs what nobody used for a while.
         void KeepLandOpen(Site centre)
         {
-            var steps=new[] {-HomeReach,0,HomeReach};
+            // They look a little further than they build, for water and trees.
+            int far=HomeReach+Settling.Far; var steps=new[] {-far,-far/2,0,far/2,far};
             InSight(centre.Dimension,steps.SelectMany(x=>steps.Select(z=>new Cell(centre.X+x,centre.Y,centre.Z+z))));
         }
 
@@ -232,16 +268,17 @@ namespace VillageSample
                 var old=done.Old==null ? null : v.Buildings?.FirstOrDefault(b=>b.Id==done.Old.Id && Extends(b));
                 if (done.Old!=null && old==null) return; // Somebody gave it up meanwhile.
                 foreach (var t in thoughts)
-                    foreach (var (p,known,level) in t.Plots)
+                    foreach (var (p,known,level,why) in t.Plots)
                     {
                         var order=known;
-                        var house=new Building(Guid.NewGuid().ToString("N"),done.Craft?.Name ?? "home",done.Person,new(p.Corner.X,p.Corner.Y,p.Corner.Z,v.Centre.Dimension),p.Turn,new()) {Drawing=t.Drawing,Order=known,Ground=level,Land=done.Land};
-                        if (old!=null) house=house with {Id=old.Id,Plan=old.Plan,Used=old.Used,Was=old with {Order=null}};
+                        var house=new Building(Guid.NewGuid().ToString("N"),done.Craft?.Name ?? "home",done.Person,new(p.Corner.X,p.Corner.Y,p.Corner.Z,v.Centre.Dimension),p.Turn,new()) {Drawing=t.Drawing,Order=known,Ground=level,Land=done.Land,Why=why?.Length>0 ? why : null};
+                        if (old!=null) house=house with {Id=old.Id,Plan=old.Plan,Used=old.Used,Was=old with {Order=null},Why=old.Why};
                         if (Hindrance(v,owner,Standing(house),ref order,old) is { } problem) { api.Logger.VerboseDebug("A house cannot stand at {0}: {1}",Location(Block(house.At)),problem); continue; }
                         Store(v,v.Build(house));
                         if (old!=null) { Say(owner,$"{builder.GetName()}: I will add {t.Told} to {Called(v,old)}. Everybody can go on living there."); return; }
-                        if (done.Craft is { } craft) { Bring(craft); Say(owner,$"{builder.GetName()}: I will build {Sheltering(craft)} at {Location(Front(house,Standing(house)))}."); return; }
-                        Say(owner,$"{builder.GetName()}: I will build a house for {Count(done.People)} with {t.Told}, at {Location(Front(house,Standing(house)))}.{(p.Roomy ? " There is free ground beside it for more rooms later." : "")}");
+                        string like=house.Why!=null ? $" I like it there: {Settling.Told(house.Why)}." : "";
+                        if (done.Craft is { } craft) { Bring(craft); Say(owner,$"{builder.GetName()}: I will build {Sheltering(craft)} at {Location(Front(house,Standing(house)))}.{like}"); return; }
+                        Say(owner,$"{builder.GetName()}: I will build a house for {Count(done.People)} with {t.Told}, at {Location(Front(house,Standing(house)))}.{like}{(p.Roomy ? " There is free ground beside it for more rooms later." : "")}");
                         return;
                     }
                 if (old!=null)

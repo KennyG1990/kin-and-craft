@@ -1,0 +1,9 @@
+{
+  "name": "veranda",
+  "category": "balcony",
+  "title": "Veranda",
+  "good": "A dry place before the house, wide enough to sit and work. It can go all the way around.",
+  "styles": ["all"],
+  "storey": "ground",
+  "edging": {"deep": 3, "every": 4, "floor": "floor", "rail": "fence", "post": "post", "roof": "lowroof"}
+}

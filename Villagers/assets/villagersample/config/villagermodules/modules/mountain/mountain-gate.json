@@ -1,0 +1,43 @@
+{
+  "name": "mountain-gate",
+  "category": "mountain",
+  "title": "Gate in the rock",
+  "good": "The front of a mountain hall: dressed stone around a great gate, and a guard's bench behind it.",
+  "styles": ["all"],
+  "storey": "rock",
+  "edge": "rock",
+  "holds": {"chair": 2},
+  "signs": {"|": "biggate south", "←": "sconce west", "→": "sconce east", "█": "rock"},
+  "ports": {"1": "portal north"},
+  "ground": [
+    "rrrrrrrrrr",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    ".aaaaaaaa."
+  ],
+  "levels": [
+    ["███11███",
+     "█......█",
+     "█......█",
+     "█a....a█",
+     "%%%|\"%%%"],
+    ["████████",
+     "█......█",
+     "█......█",
+     "█......█",
+     "%o%\"\"%o%"],
+    ["████████",
+     "█→....←█",
+     "█......█",
+     "█......█",
+     "%%%\"\"%%%"],
+    ["████████",
+     "█......█",
+     "█......█",
+     "█......█",
+     "%%%%%%%%"]
+  ]
+}

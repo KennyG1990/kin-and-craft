@@ -1,0 +1,36 @@
+{
+  "name": "covered-corner",
+  "category": "balcony",
+  "title": "Covered walk around a corner",
+  "good": "Where two covered walks or two houses meet at an angle.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "open",
+  "connects": "walk",
+  "roof": {"shape": "flat", "width": 5},
+  "ports": {"1": "door north must", "2": "door east must"},
+  "floor": [
+    ".....",
+    ".OOO.",
+    ".OOO.",
+    ".OOO.",
+    "....."
+  ],
+  "levels": [
+    ["##1##",
+     "f...#",
+     "f...2",
+     "f...#",
+     "IfffI"],
+    ["#####",
+     "....#",
+     "....#",
+     "....#",
+     "I...I"],
+    ["#####",
+     "....#",
+     "....#",
+     "....#",
+     "I...I"]
+  ]
+}

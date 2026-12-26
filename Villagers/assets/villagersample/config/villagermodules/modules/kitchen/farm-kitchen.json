@@ -5,6 +5,7 @@
   "good": "A cook for the whole family. People eat here too.",
   "styles": ["all"],
   "storey": "ground",
+  "underfoot": "stone",
   "holds": {"firepit": 1, "table": 2, "chair": 2, "chest": 2, "shelf": 2},
   "roof": {"shape": "gable", "ridge": "north", "width": 7},
   "signs": {"S": "shelf south", "c": "chest east", "d": "chest west"},

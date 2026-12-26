@@ -1,0 +1,30 @@
+{
+  "name": "hip-attic",
+  "category": "attic",
+  "title": "Attic under a hipped roof",
+  "good": "A quiet room to write or to sleep in. The roof comes down on all four sides.",
+  "styles": ["all"],
+  "storey": "upper",
+  "holds": {"bed": 1, "books": 1, "table": 1, "chair": 1, "chest": 1},
+  "roof": {"shape": "hip", "width": 7},
+  "signs": {"b": "bed south", "d": "chest west"},
+  "ports": {"1": "stairs down south must"},
+  "floor": [
+    ".......",
+    ".1.....",
+    ".1.....",
+    ".1.....",
+    ".1.....",
+    ".......",
+    "......."
+  ],
+  "levels": [
+    ["#######",
+     "#....b#",
+     "#.f..\"#",
+     "#.f...#",
+     "#.f..k#",
+     "#ta..d#",
+     "#######"]
+  ]
+}

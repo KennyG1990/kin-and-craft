@@ -11,7 +11,7 @@ namespace VillageSample.Library
     {
         internal static void Check(Action<bool,string,IEnumerable<string>> say,Plan plan)
         {
-            Ways Around(Func<Cell,Fill> f,IEnumerable<Piece> d,Cell s) => Library.Check.Walk(f,d.Where(p=>p.Role=="door").Select(p=>(p.At,p.Side)),s,(-6,-6,plan.Wide+5,plan.Deep+5));
+            Ways Around(Func<Cell,Fill> f,IEnumerable<Piece> d,Cell s) => Library.Check.Walk(f,d.Where(p=>p.Opens).Select(p=>(p.At,p.Side)),s,(-6,-6,plan.Wide+5,plan.Deep+5));
             var mind=new Rehearsal(c=>c.Y<0 ? new(false,1) : new(true,float.NaN),Around);
             if (mind.Build(plan,plan.Front[1],out _) is { } stuck) { say(false,"it can be built",new[] {stuck.ToString()}); return; }
             var blocks=new Dictionary<Cell,Stuff>(); var things=new HashSet<Cell>(); var doors=new HashSet<Cell>(); var bad=new List<string>();
@@ -27,8 +27,8 @@ namespace VillageSample.Library
                 else
                 {
                     var p=plan.Pieces[number];
-                    foreach (var c in p.Takes()) blocks[c]=p.Role switch {"door"=>Stuff.Door,"stairs"=>Stuff.Stairs,"fence"=>Stuff.Fence,_=>p.Stage>0 && !p.Floor ? Stuff.Thing : Stuff.Wall};
-                    if (p.Role=="door") doors.Add(p.At); else if (p.Stage>0 && !p.Floor) things.Add(p.At);
+                    foreach (var c in p.Takes()) blocks[c]=p.Role switch {"door"=>Stuff.Door,"gate"=>Stuff.Gate,"stairs"=>Stuff.Stairs,"fence"=>Stuff.Fence,_=>p.Stage>0 && !p.Floor ? Stuff.Thing : Stuff.Wall};
+                    if (p.Opens) doors.Add(p.At); else if (p.Stage>0 && !p.Floor) things.Add(p.At);
                 }
                 var tops=blocks.GroupBy(b=>(b.Key.X,b.Key.Z)).ToDictionary(g=>g.Key,g=>g.Max(b=>b.Key.Y));
                 bool Open(Cell c) => c.Y>tops.GetValueOrDefault((c.X,c.Z),-1);

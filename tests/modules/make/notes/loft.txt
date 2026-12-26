@@ -1,0 +1,213 @@
+@@loft/loft-house|House with a sleeping loft|all|ground
+good A couple with one child on little ground. They sleep over their store room, near the warm roof.
+roof gable north 7
+high 5
+ports 1=door south; 2=door east; 3=door west
+map
+#######
+#vK..b#
+#...."#
+#.....#
+#....d#
+#k....2
+#^.ta.#
+3....FC
+###1###
+
+y1 o@3,0 ^@1,5 o@6,3 o@0,2 o@2,8 o@4,8
+y2 ^@1,4
+y3 ^@1,3 =@1-5,1-2 =@2-5,3
+y4 i@1,1 "@2,1 z@5,1 "@4,1 e@3,1 f@2-5,3 o@0,2 o@6,2
+
+@@loft/mezzanine-hall|Hall with a mezzanine|all|ground
+good The house of an elder: guests below, three beds and books above, and all of it around one fire.
+roof gable north 9
+high 7
+ports 1=door south; 2=door east; 3=door west; 4=door north; 5=door north
+map
+##4###5##
+#...v...#
+#.B...d.#
+#.......#
+#.......#
+#...ata.#
+#...ata.C
+#B..ata.2
+#^......#
+3.....rr#
+####1####
+
+y1 o@2,0 o@6,0 ^@1,7 o@0,3 o@8,3 o@0,5 o@8,5 o@3,10 o@5,10
+y2 ^@1,6
+y3 ^@1,5 =@1-7,1-4
+map4
+#########
+#b.b.b.k#
+#".".".k#
+#...rr..#
+#.ffffff#
+#.......#
+#.......C
+#.......#
+#.......#
+#.......#
+#########
+
+y5 o@2,0 o@6,0 o@0,2 o@8,2 o@0,7 o@8,8 o@3,10 o@5,10
+
+@@loft/two-by-two|House with two rooms down and two up|all|ground
+good A full house for a family of four. One chimney in the middle warms all the rooms, and the stairs rise in the front hall.
+high 7
+roof gable north 9
+inner walls
+ports 1=door south; 2=door west; 3=door north
+map
+######3##
+#v..#k..#
+#B..#...#
+#...D..a#
+2..FC..t#
+#...#..a#
+##{###{##
+#.......#
+#.......#
+#.>....d#
+#1#######
+
+y1 >@3,9 o@2,0 o@0,2 o@8,2 o@8,5 o@0,7 o@8,7 o@4,10 o@6,10
+y2 >@4,9 J@1,5 J@5,2
+map3
+#########
+#=======#
+#=======#
+#=======#
+#===C===#
+#=======#
+#=======#
+#=======#
+#=======#
+#=...===#
+#########
+
+map4
+#########
+#b.b#b.b#
+#"."#"."#
+#...#...#
+#...C...#
+#c..#..d#
+##{###{##
+#.......#
+#.ff....#
+#f.....k#
+#########
+
+y5 o@2,0 o@6,0 o@0,3 o@8,3 o@0,7 o@8,7 o@2,10 o@4,10 o@6,10
+y6 J@1,4 Z@7,4
+
+@@loft/narrow-house|Narrow house with a shop below|all|ground
+good For a street where ground is dear. A counter at the front, the kitchen behind it, and beds upstairs.
+high 7
+roof gable north 5
+ports 1=door south; 2=door north; 3=door west
+map
+##2##
+CF..#
+#..v#
+#..K#
+#...#
+#...#
+#...#
+#..^#
+3...#
+#tt.#
+###1#
+
+y1 ^@3,6 o@0,3 o@0,5 o@4,2 o@1,10 o@4,9
+y2 ^@3,5 J@1,6
+map3
+#####
+C===#
+#===#
+#===#
+#===#
+#==.#
+#==.#
+#==.#
+#===#
+#===#
+#####
+
+map4
+#####
+Cb.b#
+#"."#
+#c..#
+#...#
+#...#
+#.f.#
+#.f.#
+#..k#
+#i"j#
+#####
+
+y5 o@2,0 o@0,4 o@4,4 o@0,7 o@4,8 o@1,10 o@3,10
+y6 J@1,6
+
+@@loft/tower-house|Tower house|all|ground
+good A house that is also a safe place. Stores behind thick walls below, a hall with a fire above them, and the beds at the top.
+edge stone
+high 11
+roof hip 7
+ports 1=door south; 2=door west
+map
+%%%%%%%
+%v...B%
+%v...B%
+%....K%
+2....^%
+%.....%
+%%%1%%%
+
+y1 ^@5,3
+y2 ^@5,2 J@1,3
+map3
+%%%%%%%
+%=====%
+%====.%
+%====.%
+%=OOO.%
+%=OOO=%
+%%%%%%%
+
+map4
+%%%%%%%
+%....d%
+%V.a..%
+%..tf.%
+%..af.%
+%..F%%%
+%%%C%%%
+
+y5 V@1,3 C@3,6 o@3,0 o@6,3 o@0,1 o@0,5
+y6 V@1,4 C@3,6 M@2,5
+map7
+%%%%%%%
+%=====%
+%.====%
+%.====%
+%.====%
+%=====%
+%%%C%%%
+
+map8
+%%%%%%%
+%fb.b.%
+%.".".%
+%.f...%
+%....d%
+%....k%
+%%%C%%%
+
+y9 C@3,6 o@3,0 o@0,3 o@6,3
+y10 C@3,6 Z@5,3

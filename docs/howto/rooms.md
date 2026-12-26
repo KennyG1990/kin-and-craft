@@ -48,11 +48,11 @@ The page in the handbook is made from this file.
 
 | Group | Rooms |
 | --- | --- |
-| Living | one-room home, private, couple's, shared and children's bedroom, bunkhouse, living room, hallway, empty room |
+| Living | one-room home, private, couple's, shared and children's bedroom, bunkhouse, living room, entrance hall, hallway, landing, lobby, study, balcony, covered walk, veranda, yard, empty room |
 | Food | kitchen, bakery, dining room, tavern, great hall, dairy, press house, distillery |
 | Work | smithy, casting room, glassworks, pottery, mill, carpenter's shop, wood store, builder's yard |
 | Storage | storeroom, cellar, barrel room, armoury |
-| Community | library, school, chapel, shop, guardroom |
+| Community | moot hall, library, school, chapel, shop, guardroom |
 | Farm | greenhouse, stable, animal pen, henhouse, bee yard, garden |
 
 Infirmary, weaver's room and guest room have nothing that shows what they are, so only you can say it.

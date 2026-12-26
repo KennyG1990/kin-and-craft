@@ -1,0 +1,43 @@
+{
+  "name": "antechamber",
+  "category": "hall",
+  "title": "Room before a great hall",
+  "good": "Guests wait on the benches, leave their weapons on the wall and are led in through a wide door.",
+  "styles": ["all"],
+  "storey": "ground",
+  "connects": "lobby",
+  "underfoot": "stone",
+  "holds": {"chair": 4, "rack": 2},
+  "roof": {"shape": "gable", "ridge": "north", "width": 11},
+  "signs": {"L": "lamp south", "R": "rack south"},
+  "ports": {"1": "wide north", "2": "wide south", "3": "door west", "4": "door east"},
+  "floor": [
+    "...........",
+    ".OOOOOOOOO.",
+    ".OOOOOOOOO.",
+    ".OOOOOOOOO.",
+    "..........."
+  ],
+  "levels": [
+    ["####11#####",
+     "#a.......a#",
+     "3.........4",
+     "#a.......a#",
+     "####22#####"],
+    ["###########",
+     "o.R.....R.o",
+     "#.........#",
+     "o.........o",
+     "##o#####o##"],
+    ["###########",
+     "#..L...L..#",
+     "#.........#",
+     "#.........#",
+     "###########"],
+    ["###########",
+     "#.........#",
+     "#.........#",
+     "#.........#",
+     "###########"]
+  ]
+}

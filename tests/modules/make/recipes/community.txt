@@ -1,0 +1,53 @@
+Healer's house
+  a=hearth-room, b=couple-bedroom 3 to a.2, g=herb-garden 2 to a.4
+  out a.5 g.1
+  for people=2
+
+Tavern
+  a=taproom, k=farm-kitchen 4 to a.1, p=parlour 5 to a.2
+  out a.3 a.4
+  for trade=cook
+
+Inn
+  a=taproom, s=stair-hall 3 to a.4, u=landing 4 to s.5, b=bunk-hall 2 to u.1, x=long-table 5 to s.6
+  out a.3 a.2
+  for people=6 trade=cook
+
+Town hall
+  a=great-hall, k=farm-kitchen 4 to a.2, s=school 2 to a.3
+  out a.4
+  for trade=cook
+
+Long hall
+  a=mezzanine-hall, b=side-aisle 1 to a.2, k=farm-kitchen 4 to a.3
+  out a.1
+  for people=3
+
+Shrine
+  a=shrine, p=porch 1 to a.1
+
+School
+  a=school, p=porch 1 to a.2
+
+Market hall
+  a=market-hall
+
+Bath house
+  a=bath-house
+  out a.2
+
+Chapel
+  a=chapel
+  out a.1
+
+Round hall
+  a=round-hall
+  out a.1
+
+House with a sickroom
+  a=infirmary, b=farm-kitchen 4 to a.1, c=couple-bedroom 3 to b.5
+  out a.3
+  for people=2
+
+Wash house
+  a=wash-house

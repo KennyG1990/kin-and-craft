@@ -1,0 +1,9 @@
+{
+  "name": "boardwalk",
+  "category": "balcony",
+  "title": "Boardwalk",
+  "good": "Dry feet around the house, without a roof.",
+  "styles": ["all"],
+  "storey": "ground",
+  "edging": {"deep": 2, "floor": "floor", "post": ""}
+}

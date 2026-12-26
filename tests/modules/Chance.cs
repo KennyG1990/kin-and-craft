@@ -37,7 +37,23 @@ namespace VillageSample.Library
                 if (!Grow(more,0)) continue;
                 if (Whole(more,number) is { } r) { lines=more; now=r; }
             }
-            return now;
+            return now==null || random.Next(3)>0 ? now : Around(now);
+        }
+
+        // Now and then with a balcony, a veranda or a terrace, wherever chance puts it.
+        Recipe Around(Recipe r)
+        {
+            var b=assembler.Make(r,style); var all=assembler.Edgings.OrderBy(e=>e.Name).ToArray();
+            for (int tries=0;tries<6;tries++)
+            {
+                var e=One(all); int y=e.Storey=="ground" ? 0 : One(b.Modules).Y;
+                var doors=(from i in Enumerable.Range(0,b.Modules.Count) where b.Modules[i].Y==y && b.Modules[i].M.Closed from p in b.Modules[i].M.Ports where p.Kind is "door" or "wide" && !b.Joins.Any(j=>j.A==i && j.From.Mark==p.Mark || j.B==i && j.To?.Mark==p.Mark) select $"m{i}.{p.Mark}").ToArray();
+                if (doors.Length==0) continue;
+                string where=e.Name.Contains("terrace") ? $"over m{random.Next(b.Modules.Count)}" : random.Next(4) switch {0=>"all",1=>$"{One(Dir.All)} {One(Dir.All)}",2=>$"{3+random.Next(5)}",_=>One(Dir.All)};
+                var with=r with {Around=new[] {$"{e.Name} {One(doors)} {where}"}};
+                try { assembler.Make(with,style); return with; } catch (Misfit) { Refused++; }
+            }
+            return r;
         }
 
         // The rooms so far without doors to the outside.

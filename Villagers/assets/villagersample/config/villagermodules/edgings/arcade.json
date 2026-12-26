@@ -1,0 +1,9 @@
+{
+  "name": "arcade",
+  "category": "balcony",
+  "title": "Arcade",
+  "good": "A stone walk between pillars, open to the yard. Good for a court, a market or a school.",
+  "styles": ["all"],
+  "storey": "ground",
+  "edging": {"deep": 3, "every": 3, "floor": "cobble", "post": "stone", "roof": "lowroof"}
+}

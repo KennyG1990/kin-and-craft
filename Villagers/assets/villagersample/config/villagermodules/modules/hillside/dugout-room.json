@@ -1,0 +1,43 @@
+{
+  "name": "dugout-room",
+  "category": "hillside",
+  "title": "Dugout room",
+  "good": "Another room beside a dugout: two beds for the children, and stores against the cold back wall.",
+  "styles": ["all"],
+  "storey": "ground",
+  "edge": "stone",
+  "holds": {"chest": 2, "crate": 2, "bed": 2},
+  "roof": {"shape": "flat", "width": 6, "of": "turf"},
+  "signs": {"L": "lamp south", "e": "chest south", "i": "bed east", "z": "bed west"},
+  "ports": {"1": "door west", "2": "door east", "3": "door south"},
+  "ground": [
+    ".hhhhhhh.",
+    ".eeeeeee.",
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    ".aaaaaaa."
+  ],
+  "levels": [
+    ["%%%%%%%",
+     "%eK.Ke%",
+     "%.....%",
+     "1.....2",
+     "%i\".\"z%",
+     "###3###"],
+    ["%%%%%%%",
+     "%.....%",
+     "%.....%",
+     "%.....%",
+     "%.....%",
+     "##o%o##"],
+    ["%%%%%%%",
+     "%..L..%",
+     "%.....%",
+     "%.....%",
+     "%.....%",
+     "###%###"]
+  ]
+}

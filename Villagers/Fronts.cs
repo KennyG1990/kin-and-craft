@@ -31,9 +31,9 @@ namespace VillageSample
         // Guests come into the living room or the workshop. A door of a bedroom or a store is a back door, and so is the gate of a garden.
         static int Rank(string kind,System.Func<string,string> group) => kind switch
         {
-            "home" or "livingroom" or "hallway" or "greathall" or "diningroom" or "tavern" => 0,
+            "home" or "livingroom" or "entrancehall" or "hallway" or "lobby" or "greathall" or "diningroom" or "tavern" => 0,
             "childrensroom" or "couplesbedroom" or "privatebedroom" or "sharedbedroom" => 3,
-            null or "empty" => 2,
+            null or "empty" or "yard" or "balcony" or "veranda" or "walk" => 2,
             _ => group(kind) switch {"community" or "work" => 0, "farm" or "storage" => 2, _ => 1}
         };
     }

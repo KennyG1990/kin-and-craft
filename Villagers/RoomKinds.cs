@@ -36,7 +36,7 @@ namespace VillageSample
             [JsonProperty("rooms")] internal RoomKind[] Rooms=Array.Empty<RoomKind>();
             [JsonProperty("named")] internal string[] Named=Array.Empty<string>();
         }
-        static readonly string[] measures={"floor","doors","side","narrow","high","sun","cool","pairs","childbeds","grownbeds","children","wood","material","arms","casks","rooms","stairs","furniture","walls","roof"};
+        static readonly string[] measures={"floor","doors","outside","side","narrow","high","sun","cool","pairs","childbeds","grownbeds","children","wood","material","arms","casks","rooms","stairs","up","furniture","walls","roof"};
         readonly File file; readonly ConcurrentDictionary<string,string> known=new(); // The village also asks beside the game.
 
         internal RoomKinds(string json)
@@ -78,11 +78,11 @@ namespace VillageSample
             foreach (var (group,names) in file.Groups) facts[group]=names.Sum(name=>facts[name]);
             var (x,z)=room.Size;
             var beds=room.Things.Where(t=>t.Name=="bed").Select(t=>t.At).ToList();
-            facts["floor"]=room.Floor.Count; facts["doors"]=doors; facts["side"]=Math.Max(Math.Max(x,z),room.High); facts["narrow"]=Math.Min(x,z); facts["high"]=room.High;
+            facts["floor"]=room.Floor.Count; facts["doors"]=doors; facts["outside"]=b.Outside(n); facts["side"]=Math.Max(Math.Max(x,z),room.High); facts["narrow"]=Math.Min(x,z); facts["high"]=room.High;
             facts["sun"]=room.Lit*100/room.Floor.Count; facts["cool"]=room.Cool*100/Math.Max(1,room.Cool+room.Warm);
             facts["childbeds"]=life.Child==null ? 0 : beds.Count(life.Child); facts["grownbeds"]=beds.Count-facts["childbeds"];
             facts["children"]=life.Children; facts["wood"]=life.Wood; facts["material"]=life.Material;
-            facts["arms"]=facts["stand"]+life.Weapons; facts["casks"]=facts["barrel"]*100/Math.Max(1,facts["storage"]); facts["rooms"]=b.Rooms.Count; facts["stairs"]=b.Stairs(n);
+            facts["arms"]=facts["stand"]+life.Weapons; facts["casks"]=facts["barrel"]*100/Math.Max(1,facts["storage"]); facts["rooms"]=b.Rooms.Count(r=>r.Cover is Cover.Closed or Cover.Roofless); facts["up"]=room.Floor.Min(f=>f.Y)-b.Rooms.Min(r=>r.Floor.Min(f=>f.Y)); facts["stairs"]=b.Stairs(n);
             facts["furniture"]=room.Things.Count(t=>!file.Groups["ornament"].Contains(t.Name) && t.Name!="soil");
             facts["walls"]=room.Cover is Cover.Closed or Cover.Roofless ? 1 : 0; facts["roof"]=room.Cover is Cover.Closed or Cover.Shelter ? 1 : 0;
             while (beds.Count>0) // Two beds beside each other are for a couple.

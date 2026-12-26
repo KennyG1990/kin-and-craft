@@ -5,6 +5,7 @@
   "good": "Hens sleep here, safe from foxes.",
   "styles": ["all"],
   "storey": "ground",
+  "underfoot": "earth",
   "holds": {"henbox": 4, "hay": 1},
   "roof": {"shape": "gable", "ridge": "north", "width": 5},
   "ports": {"1": "door south", "2": "door west"},

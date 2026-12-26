@@ -1,0 +1,29 @@
+{
+  "name": "tailors-room",
+  "category": "workshop",
+  "title": "Tailor's room",
+  "good": "One table in the bay of the window, cloth on the shelves and a chair for whoever tries something on.",
+  "styles": ["all"],
+  "storey": "any",
+  "holds": {"chest": 2, "chair": 2, "table": 3},
+  "roof": {"shape": "gable", "ridge": "east", "width": 5},
+  "signs": {"L": "lamp south", "e": "chest south", "u": "cloth"},
+  "ports": {"1": "door west", "2": "door east shut", "3": "door north shut"},
+  "levels": [
+    ["###3###",
+     "#ue.eu#",
+     "1.....2",
+     "#attta#",
+     "#######"],
+    ["#######",
+     "ou...uo",
+     "#.....#",
+     "#.....#",
+     "##ooo##"],
+    ["#######",
+     "#..L..#",
+     "#.....#",
+     "#.....#",
+     "#######"]
+  ]
+}

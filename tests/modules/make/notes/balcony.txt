@@ -1,0 +1,102 @@
+@@balcony/covered-walk|Covered walk|all|ground
+good Dry feet from one house to the other, between a kitchen and a hall for example.
+connects walk
+sides open
+roof gable north 5
+ports 1=door north must; 2=door south must
+map
+##1##
+f...f
+I...I
+f...f
+I...I
+f...f
+##2##
+
+floor O@1-3,1-5
+
+@@balcony/covered-corner|Covered walk around a corner|all|ground
+good Where two covered walks or two houses meet at an angle.
+connects walk
+sides open
+roof flat 5
+ports 1=door north must; 2=door east must
+map
+##1##
+f...#
+f...2
+f...#
+IfffI
+
+y1 .@0,1-3 .@1-3,4
+y2 .@0,1-3 .@1-3,4
+floor O@1-3,1-3
+
+@@balcony/bridge-walk|Bridge between two upper floors|all|upper
+good From one upper room to another without going down. Carts pass below it.
+connects walk
+sides open
+over 3
+roof gable north 5
+ports 1=door north must; 2=door south must
+map
+##1##
+f...f
+I...I
+f...f
+f...f
+I...I
+f...f
+##2##
+
+@@balcony/closed-bridge|Closed bridge between two houses|all|upper
+good Joins the upper floors of two houses over a lane. Carts pass below.
+connects hallway
+over 3
+roof gable north 5
+ports 1=door north; 2=door south
+map
+##1##
+#...#
+#...#
+#...#
+#...#
+#...#
+##2##
+
+y1 o@0,2 o@0,4 o@4,2 o@4,4
+
+@@balcony/cloister-walk|Cloister walk|all|ground
+good Rooms on one side and a quiet yard on the other. People walk around it in any weather.
+connects walk
+sides open
+roof lean-to west 4
+ports 1=door north must; 2=door south must; 3=door west
+map
+##1#
+#..f
+#..I
+#a.f
+3...
+#a.f
+#..I
+#..f
+##2#
+
+floor O@1-2,1-7
+
+@@balcony/cloister-corner|Corner of a cloister|all|ground
+good Turns the covered walk around the yard. A bench stands where the sun comes in the morning.
+connects walk
+high 7
+roof hip 5
+ports 1=door north must; 2=door east must
+map
+##1##
+#...#
+#...2
+#a..#
+#####
+
+y1 o@0,1 o@0,3 o@2,4
+floor O@1-3,1-3

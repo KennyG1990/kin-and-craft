@@ -1,0 +1,9 @@
+{
+  "name": "roof-terrace",
+  "category": "balcony",
+  "title": "Roof terrace",
+  "good": "The flat roof of a lower room, with boards and a railing. A door of the upper storey leads there.",
+  "styles": ["all"],
+  "storey": "upper",
+  "edging": {"deep": 2, "floor": "floor", "rail": "fence"}
+}

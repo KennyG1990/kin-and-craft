@@ -1,0 +1,461 @@
+@@stairs/stair-hall|Stair hall|all|ground
+good The way to an upper storey. Barrels and a chest use the space under the stairs.
+connects stairs
+ports 1=door north; 2=door east; 3=door south; 4=door west; 5=stairs up north must; 6=door north
+map
+###6#1#
+#c....#
+#.....#
+#B....2
+#^...j#
+4....a#
+###3###
+
+y1 o@2,0 o@4,0 ^@1,3 o@6,1 o@6,5 o@2,6 o@4,6
+y2 o@0,3 ^@1,2 L@4,1
+above 5@1,1-4
+
+@@stairs/landing|Landing|all|upper
+good Where the stairs arrive. A railing keeps children out of the stairwell, and there is a corner to read.
+connects landing
+roof gable north 7
+ports 1=door north; 2=door east; 3=door south; 4=stairs down south must; 5=door north
+map
+###1#5#
+#.....#
+#.frr.#
+#.frr.2
+#.f..k#
+#k..at#
+###3###
+
+floor 4@1,1-4
+y1 o@2,0 o@4,0 o@0,2-3 o@6,1 o@6,5 o@2,6 o@4,6
+
+@@stairs/cellar-way|Cellar way|all|ground
+good The way down into a cellar, with room for what comes up and goes down.
+underfoot stone
+connects stairs
+roof gable north 7
+ports 1=door north; 2=door east; 3=door south; 4=stairs down south must; 5=door north
+map
+###1#5#
+#.....#
+#.f..v#
+#.f...2
+#.f..B#
+#f...K#
+###3###
+
+floor 4@1,1-4
+y1 o@1,6 o@5,6 o@2,0 o@4,0 o@0,2 o@6,1 W@5,2 W@5,4
+y2 L@2,1
+
+@@stairs/outside-stairs|Outside stairs|all|ground
+good The way to rooms over a shop that have their own front door, and to a granary on posts.
+connects stairs
+sides yard
+high 6
+ports 1=door west must; 2=door west
+map
+..I
+..I
+.%.
+.%.
+.^.
+2..
+...
+
+y1 %@1,2 ^@1,3 I@2,0-1
+y2 ^@1,2 I@2,0-1
+y3 =@1-2,0-1
+y4 1@0,1 f@1,0 f@2,0-1
+y5 .@2,0-1
+
+@@stairs/split-stair|Stairs between half storeys|all|ground
+good The middle of a split house. From the front door it is half a storey down to one room and half a storey up to another.
+connects stairs
+level 2
+high 7
+roof gable north 7
+ports 1=door south; 2=door north; 3=door west; 4=door north; 5=door east; 6=door east; 7=door west
+map
+%2%%%%%
+%.%███%
+3.%███%
+%V%███%
+%█████%
+%█████%
+%█████%
+%█████%
+%%%%%%%
+
+map1
+%%%%%%%
+%.%███%
+%.%███%
+%.%███%
+%V████%
+%█████%
+%█████%
+%█████%
+%%%%%%%
+
+map2
+#######
+#.#%%%#
+#.#.B%#
+#.#..%#
+#.#..^#
+#.....#
+7.....6
+#c...j#
+###1###
+
+map3
+#######
+#.#===#
+#.#===#
+#.#..^#
+#.#...#
+#.....#
+#.....#
+#.....#
+#######
+
+map4
+#####4#
+#.#...5
+#.#ff.#
+#.#...#
+#.#...#
+#.....#
+#.....#
+#.....#
+#######
+
+map5
+#######
+#.#...#
+#.#...#
+#.#...#
+#.#...#
+#.....#
+#.....#
+#.....#
+#######
+
+map6
+#######
+#.#...#
+#.#...#
+#.#...#
+#.#...#
+#.....#
+#.....#
+#.....#
+#######
+
+y3 o@2,8 o@4,8
+y4 J@1,7
+y5 o@3,8 o@0,5 o@6,3
+
+@@stairs/spiral-stair|Spiral stair|all|ground
+good A small tower with a door on every storey, and one halfway up for a room in between. It takes the least ground of all stairs.
+connects stairs
+edge stone
+high 8
+roof hip 5
+ports 1=door south; 2=door west; 3=door south; 4=door west; 5=door east; 6=door north
+map
+%%%%%
+%%%%%
+%^%%%
+2.%%%
+%1%%%
+
+map1
+%%%%%
+%.>%%
+%.%%%
+%.%%%
+%%%%%
+
+map2
+%%%6%
+%...5
+%.%V%
+%.%%%
+%%%%%
+
+map3
+%%%%%
+%...%
+%=%.%
+%=<.%
+%%%%%
+
+map4
+%%%%%
+%...%
+%f%.%
+4...%
+%3%%%
+
+map7
+%%%%%
+%...%
+%.%.%
+%...%
+%%%%%
+
+map5
+%%%%%
+%...%
+%.%.%
+%...%
+%%%%%
+
+map6
+%%%%%
+%...%
+%.%.%
+%...%
+%%%%%
+
+y1 o@0,2
+y3 o@4,2
+y5 o@2,0 o@4,3
+y6 J@1,1
+
+@@stairs/spiral-tower|Spiral stair for three storeys|all|ground
+good The stair tower of a tall house. Two full turns lead past five doorways.
+underfoot stone
+connects stairs
+edge stone
+high 12
+roof hip 5
+ports 1=door south; 2=door west; 3=door south; 4=door west; 5=door south; 6=door west; 7=door east; 8=door east
+map
+%%%%%
+%%%%%
+%^%%%
+2.%%%
+%1%%%
+
+map1
+%%%%%
+%.>%%
+%.%%%
+%.%%%
+%%%%%
+
+map2
+%%%%%
+%...7
+%.%V%
+%.%%%
+%%%%%
+
+map3
+%%%%%
+%...%
+%.%.%
+%=<.%
+%%%%%
+
+map4
+%%%%%
+%%..%
+%^%.%
+4...%
+%3%%%
+
+map5
+%%%%%
+%.>%%
+%.%.%
+%...%
+%%%%%
+
+map6
+%%%%%
+%...8
+%.%V%
+%..%%
+%%%%%
+
+map7
+%%%%%
+%...%
+%=%.%
+%=<.%
+%%%%%
+
+map8
+%%%%%
+%...%
+%f%.%
+6...%
+%5%%%
+
+map11
+%%%%%
+%...%
+%.%.%
+%...%
+%%%%%
+
+map9
+%%%%%
+%...%
+%.%.%
+%...%
+%%%%%
+
+map10
+%%%%%
+%...%
+%.%.%
+%...%
+%%%%%
+
+y1 o@0,2
+y3 o@4,2 o@2,0
+y5 o@0,2
+y7 o@4,2 o@2,0
+y9 o@2,0 o@4,2
+y10 J@1,1
+
+@@stairs/turning-stair|Stairs with a turn|all|ground
+good Up to a landing, around, and up again. The space below holds barrels and crates.
+connects stairs
+high 8
+roof gable north 5
+ports 1=door south; 2=door west; 3=door east; 4=door south; 5=door west; 6=door east
+map
+#####
+###B#
+##..#
+#^#.#
+#.K.#
+2...3
+#1###
+
+map1
+#####
+#===#
+#^#.#
+#.#.#
+#...#
+#...#
+#####
+
+map2
+#####
+#...#
+#.#V#
+#.#.#
+#...#
+#...#
+#####
+
+map3
+#####
+#...#
+#.#.#
+#.#V#
+#===#
+#===#
+#####
+
+map4
+#####
+#...#
+#.f.#
+#.f.#
+#f..#
+5...6
+###4#
+
+y1 o@3,6
+y3 o@2,0
+y5 o@1,0 o@3,0 L@2,1 o@1,6
+
+@@stairs/corner-stair|Stairs around a corner|all|ground
+good A front room with stairs along two of its walls. They end on a gallery with doors to the rooms above.
+connects stairs
+high 7
+roof gable north 7
+ports 1=door south; 2=door west; 3=door east; 4=door north; 5=door north; 6=door east
+map
+###4###
+#%%...#
+#%....#
+#%....#
+#^....3
+2...ta#
+#c...a#
+###1###
+
+map1
+#######
+#%%...#
+#%....#
+#^....#
+#.....#
+#.....#
+#.....#
+#######
+
+map2
+#######
+#%%...#
+#^....#
+#.....#
+#.....#
+#.....#
+#.....#
+#######
+
+map3
+#######
+#.>===#
+#..===#
+#.....#
+#.....#
+#.....#
+#.....#
+#######
+
+map4
+#####5#
+#.....6
+#..fff#
+#.....#
+#.....#
+#.....#
+#.....#
+#######
+
+y1 o@2,7 o@4,7 o@6,5 o@6,2
+y4 J@1,5
+y5 o@3,7 o@6,4 o@0,4 o@2,0
+
+@@stairs/upper-stairs|Middle storey with stairs|all|upper
+good Turns a house of two storeys into one of three. Books and a railing keep children out of the stairwell.
+connects landing
+ports 1=door north; 2=door east; 3=door south; 4=stairs down south must; 5=stairs up north must
+map
+####1##
+#.....#
+#.f...#
+#.f...#
+#.f..^#
+#k....2
+###3###
+
+floor 4@1,1-4
+y1 o@2,0 o@6,1 o@0,3 o@2,6 o@4,6 ^@5,3
+y2 ^@5,2 L@3,1
+above 5@5,1-4

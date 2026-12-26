@@ -7,6 +7,7 @@
   "storey": "ground",
   "sides": "open",
   "edge": "stone",
+  "underfoot": "stone",
   "holds": {"barrel": 1},
   "roof": {"shape": "gable", "ridge": "east", "width": 5},
   "signs": {"?": "biggate north"},

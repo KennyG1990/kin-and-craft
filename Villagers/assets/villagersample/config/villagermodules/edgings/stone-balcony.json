@@ -1,0 +1,9 @@
+{
+  "name": "stone-balcony",
+  "category": "balcony",
+  "title": "Stone balcony",
+  "good": "A short balcony with a stone railing, for a hall or a guard room.",
+  "styles": ["all"],
+  "storey": "upper",
+  "edging": {"deep": 2, "floor": "stone", "rail": "parapet", "under": "beams"}
+}

@@ -5,6 +5,8 @@
   "good": "Joins a house in four directions. Coats and boots go into the chest.",
   "styles": ["all"],
   "storey": "ground",
+  "connects": "entrance",
+  "underfoot": "stone",
   "holds": {"chest": 1},
   "roof": {"shape": "gable", "ridge": "north", "width": 5},
   "signs": {"e": "chest south"},

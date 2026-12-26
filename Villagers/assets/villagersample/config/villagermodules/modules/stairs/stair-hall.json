@@ -5,6 +5,7 @@
   "good": "The way to an upper storey. Barrels and a chest use the space under the stairs.",
   "styles": ["all"],
   "storey": "ground",
+  "connects": "stairs",
   "holds": {"chest": 1, "barrel": 1, "chair": 1},
   "signs": {"L": "lamp south", "^": "stairs north", "c": "chest east"},
   "ports": {"1": "door north", "2": "door east", "3": "door south", "4": "door west", "5": "stairs up north must", "6": "door north"},

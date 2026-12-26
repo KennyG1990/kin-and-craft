@@ -1,0 +1,43 @@
+{
+  "name": "fire-ring",
+  "category": "outdoors",
+  "title": "Fire place in the open",
+  "good": "Stories, songs and roasted meat. Six people sit around it.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "yard",
+  "holds": {"chair": 8, "firepit": 1},
+  "ports": {"1": "path south path"},
+  "floor": [
+    ".......",
+    ".......",
+    "..OOO..",
+    "..OOO..",
+    "..OOO..",
+    "...O...",
+    "...1..."
+  ],
+  "levels": [
+    ["..a.a..",
+     ".......",
+     "a.....a",
+     "...F...",
+     "a.....a",
+     ".......",
+     "..a.a.."],
+    [".......",
+     ".......",
+     ".......",
+     ".......",
+     ".......",
+     ".......",
+     "......."],
+    [".......",
+     ".......",
+     ".......",
+     ".......",
+     ".......",
+     ".......",
+     "......."]
+  ]
+}

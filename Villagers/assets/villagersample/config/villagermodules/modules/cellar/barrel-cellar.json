@@ -7,7 +7,7 @@
   "storey": "under",
   "room": "cellar",
   "holds": {"barrel": 10, "vessel": 2},
-  "signs": {"M": "lamp north"},
+  "signs": {"↑": "sconce north", "↓": "sconce south"},
   "ports": {"1": "door west shut", "2": "door east shut"},
   "levels": [
     ["#######",
@@ -25,11 +25,11 @@
      "#.....#",
      "#######"],
     ["#######",
-     "#.....#",
+     "#...↓.#",
      "#.....#",
      "#.....#",
      "#..%..#",
-     "#.M...#",
+     "#.↑...#",
      "#######"]
   ]
 }

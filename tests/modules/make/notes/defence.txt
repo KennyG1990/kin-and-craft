@@ -1,0 +1,295 @@
+@@defence/tower-foot|Foot of a tower|all|ground
+good The strong ground storey of every tower. Arms and a barrel of water are under the stairs.
+underfoot stone
+sides open
+edge stone
+ports 1=door south; 2=door west; 3=stairs up east must; 4=door east
+map
+%%%%%%%
+%.>KeB%
+%.....%
+2.....4
+%.....%
+%c...d%
+%%%1%%%
+
+y1 >@3,1 (@1,2
+y2 >@4,1 Z@5,4
+above 3@2-5,1
+
+@@defence/guard-room|Guard room|all|upper
+good Two guards on watch. A village wall can meet it on both sides, and the stairs go on up.
+sides open
+edge stone
+ports 1=stairs down west must; 2=walk west; 3=walk east; 4=stairs up west must
+map
+%%%%%%%
+%e....%
+%.fff.%
+2..ta.3
+2.....3
+%Bvn<.%
+%%%%%%%
+
+floor 1@2-5,1
+y1 <@3,5 o@3,0 R@1,1
+y2 <@2,5
+above 4@1-4,5
+
+@@defence/corner-room|Corner tower room|all|upper
+good The top of a corner tower. Both village walls end here, so guards walk around the village without coming down.
+sides open
+edge stone
+roof hip 7
+ports 1=stairs down west must; 2=walk east; 3=walk south; 4=walk west
+map
+%%%%%%%
+%e....%
+%.fff.%
+4.....2
+4.....2
+%c...d%
+%%%33%%
+
+floor 1@2-5,1
+y1 o@3,0 o@0,1 R@1,1
+y2 J@1,2
+
+@@defence/tower-top|Battlements|all|upper
+good From here a guard sees strangers first. The fire basket calls the village together.
+sides yard
+high 2
+ports 1=stairs down west must
+map
+%%%%%%%
+%f....%
+%.fff.%
+%.....%
+%..F..%
+%.....%
+%%%%%%%
+
+floor 1@2-5,1
+y1 .@1,0 .@3,0 .@5,0 .@0,1 .@0,3 .@0,5 .@1,6 .@3,6 .@5,6 .@6,1 .@6,3 .@6,5
+
+@@defence/lookout|Roofed lookout|all|upper
+good A dry post for the watch in bad weather.
+sides open
+roof hip 7
+ports 1=stairs down west must
+map
+I%%I%%I
+%f....%
+%.fff.%
+I.....I
+%.....%
+%c...B%
+I%%I%%I
+
+map1
+I.....I
+.......
+.......
+I.....I
+.......
+.......
+I.....I
+
+map2
+I.....I
+.......
+.......
+I.....I
+.......
+.......
+I.....I
+
+floor 1@2-5,1
+
+@@defence/rampart|Village wall with a walk|all|ground
+good Keeps creatures out, and lets two guards pass each other on top. Carts and wood can stand below.
+sides yard
+edge stone
+high 6
+ports 1=walk west; 2=walk east
+map
+%%%%%%%
+.......
+.......
+I..I..I
+
+y3 =@0-6,1-3
+y4 1@0,1-2 2@6,1-2 f@0-6,3
+y5 %@0,0 %@2,0 %@4,0 %@6,0 .@1,0 .@3,0 .@5,0
+
+@@defence/rampart-stairs|Village wall with stairs|all|ground
+good The way up to the walk. One in every ring is enough, two are better.
+sides yard
+edge stone
+high 6
+ports 1=walk west; 2=walk east
+map
+%%%%%%%
+.......
+.......
+I.....I
+ .>%%% 
+
+y1 >@3,4 %@4-5,4
+y2 .@3,4 >@4,4 %@5,4
+y3 =@0-6,1-3 .@3-4,4 >@5,4
+y4 .@3-5,4 1@0,1-2 2@6,1-2 f@0-4,3 f@6,3
+y5 .@3-5,4 %@0,0 %@2,0 %@4,0 %@6,0 .@1,0 .@3,0 .@5,0
+
+@@defence/gatehouse|Gatehouse|all|ground
+good The only way into a walled village. The walk goes on over the gate, and a guard stands dry above it.
+underfoot stone
+sides open
+edge stone
+high 7
+roof gable east 5
+ports 1=walk west; 2=walk east
+map
+%%"?%%%
+%%..%B%
+%%..%.%
+%%..%.%
+%%..%.%
+
+y1 "@2-3,0 %@1,1-3 %@4,1-3 .@2-3,4 .@5,4
+y2 "@2-3,0 %@1,1-3 %@4,1-3 .@2-3,4 .@5,4
+y3 =@0-6,1-3 =@1-5,4 %@2-3,0
+map4
+%%%%%%%
+1.....2
+1.....2
+%.....%
+IfffffI
+
+y5 o@1,0 o@3,0 o@5,0 .@1-5,4 I@0,4 I@6,4 %@2,0
+y6 %@2-3,0 %@1-5,4 I@0,4 I@6,4
+
+@@defence/palisade|Palisade|all|ground
+good The first wall of a young village: trunks side by side. Costs only wood.
+sides yard
+high 4
+ports 1=palisade west; 2=palisade east
+map
+1PPPPP2
+
+map1
+PPPPPPP
+
+map2
+PPPPPPP
+
+y3 .@1,0 .@3,0 .@5,0 P@0,0 P@2,0 P@4,0 P@6,0
+
+@@defence/palisade-corner|Palisade corner|all|ground
+good Turns a palisade, with a strong post in the corner.
+sides yard
+high 5
+ports 1=palisade south; 2=palisade east
+map
+PPP2
+P   
+P   
+1   
+
+map1
+PPPP
+P   
+P   
+P   
+
+map2
+PPPP
+P   
+P   
+P   
+
+map3
+P.PP
+.   
+P   
+P   
+
+map4
+P...
+.   
+.   
+.
+
+@@defence/palisade-gate|Palisade gate|all|ground
+good A gate for carts in a palisade, between two tall trunks.
+sides yard
+high 5
+ports 1=palisade west; 2=palisade east
+map
+1PP"?PP2
+
+map1
+PPP""PPP
+
+map2
+PPP""PPP
+
+map3
+P.PTTP.P
+
+map4
+..P..P..
+
+@@defence/tower-store|Store of a tower house|all|ground
+good The strong foot of a tower that people live in. Only this door leads in, and food for a siege lies here.
+underfoot stone
+edge stone
+ports 1=door south; 2=door west shut; 3=stairs up east must; 4=door east shut
+map
+%%%%%%%
+%.>KKB%
+%.....%
+2.....4
+%v...B%
+%c...d%
+%%%1%%%
+
+y1 >@3,1
+y2 >@4,1 Z@5,3
+above 3@2-5,1
+
+@@defence/tower-hall|Hall of a tower house|all|upper
+good One warm room in the middle of a tower. The family cooks, eats and sits here, and the stairs go on up.
+edge stone
+ports 1=stairs down west must; 2=door east shut; 3=stairs up west must
+map
+%%%%%%%
+%e....%
+%.fff.%
+%..ta.2
+CF....%
+%B.v<.%
+%%%%%%%
+
+floor 1@2-5,1
+y1 <@3,5 o@3,0 o@6,1 o@3,6
+y2 <@2,5 J@1,2
+above 3@1-4,5
+
+@@defence/tower-chamber|Chamber on top of a tower|all|upper
+good The family sleeps where nobody can surprise them, under a pointed roof.
+edge stone
+roof hip 7
+ports 1=stairs down west must
+map
+%%%%%%%
+%e....%
+%.fff.%
+%.....%
+%b.b.b%
+%"k"."%
+%%%%%%%
+
+floor 1@2-5,1
+y1 o@3,0 o@0,3 o@6,3 o@1,6 o@5,6
+y2 J@1,2

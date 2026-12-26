@@ -1,0 +1,24 @@
+House over the brook
+  a=bridge-hall
+  out a.1 a.2
+  for people=2 land=gully foot=posts
+
+Footbridge over the brook
+  a=footbridge
+  out a.1 a.2
+  for land=gully foot=posts
+
+Covered bridge over the brook
+  a=covered-bridge
+  out a.1 a.2
+  for land=gully foot=posts
+
+Terraces down to the brook
+  a=terrace, b=hill-steps 1 to a.2
+  out a.1 b.2
+  for land=gully-back
+
+Washing place at the brook
+  a=jetty
+  out a.1
+  for land=gully-back foot=posts

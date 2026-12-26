@@ -14,12 +14,13 @@ namespace VillageSample
             string Thing(string what,int count) => say("thing-"+what.Replace(' ','-')+(count==1 ? "" : "-many"));
             string Need(string what,int count) => what switch
             {
-                "floor" or "doors" or "sun" or "cool" or "children" or "wood" or "material" or "casks" or "stairs" => say("guide-"+what,count),
+                "floor" or "doors" or "outside" or "sun" or "cool" or "children" or "wood" or "material" or "casks" or "stairs" or "up" => say("guide-"+what,count),
                 _ => say("guide-count",count,Thing(what,count))
             };
             string Limit(string what,int count) => what switch
             {
-                "side" or "narrow" or "doors" or "rooms" or "floor" or "sun" => say("guide-most-"+what,count),
+                "side" or "narrow" or "doors" or "rooms" or "floor" or "sun" or "up" => say("guide-most-"+what,count),
+                "outside" => say("guide-most-outside"),
                 _ => count==0 ? say("guide-no",Thing(what,2)) : say("guide-most",count,Thing(what,count))
             };
             string Row(RoomKind kind)

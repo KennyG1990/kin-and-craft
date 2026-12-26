@@ -6,6 +6,7 @@
   "styles": ["all"],
   "storey": "ground",
   "edge": "glass",
+  "underfoot": "earth",
   "room": "greenhouse",
   "holds": {"chest": 1, "barrel": 1, "soil": 12},
   "roof": {"shape": "flat", "width": 7, "of": "glass"},

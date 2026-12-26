@@ -5,6 +5,7 @@
   "good": "Feasts, councils and long winter evenings. The fire is in the middle and the elder sits at the end.",
   "styles": ["all"],
   "storey": "ground",
+  "underfoot": "stone",
   "holds": {"chair": 9, "table": 11, "firepit": 1, "chest": 2},
   "roof": {"shape": "gable", "ridge": "north", "width": 11},
   "signs": {"L": "lamp south", "c": "chest east", "d": "chest west"},

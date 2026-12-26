@@ -6,6 +6,7 @@
   "styles": ["all"],
   "storey": "ground",
   "sides": "open",
+  "connects": "porch",
   "holds": {"chair": 1},
   "roof": {"shape": "gable", "ridge": "north", "width": 5},
   "ports": {"1": "door north must"},

@@ -1,0 +1,265 @@
+@@hillside/dugout|Dugout|all|ground
+good A home in the slope for one or two: earth on three sides, a turf roof, and all its light from the front.
+edge stone
+roof flat 6 of=turf
+ports 1=door south; 2=door east; 3=door west
+mapground
+.hhhhhhh.
+.eeeeeee.
+.........
+.........
+.........
+.........
+.........
+.aaaaaaa.
+map
+%%%%%%%
+%b.C.b%
+%".F."%
+3.....2
+%c...d%
+###1###
+
+y1 o@2,5 o@4,5 C@3,1
+y2 C@3,1 L@1,1
+
+@@hillside/root-cellar|Root cellar in the bank|all|ground
+good A store dug into the bank behind the house. Earth keeps it cool, and a turf roof keeps it dry.
+underfoot earth
+edge stone
+roof flat 5 of=turf
+ports 1=door south
+mapground
+.hhhhh.
+.eeeee.
+.......
+.......
+.......
+.......
+.......
+.aaaaa.
+map
+%%%%%
+%v.v%
+%B.B%
+%B.K%
+%...%
+%%1%%
+
+y2 L@2,1
+
+@@hillside/step-house|House that steps down the hill|all|ground
+good One storey for each step of the slope. A tall living room looks over the valley, and the bedroom behind it opens to the hill above.
+high 8
+roof gable north 7
+ports 1=door south; 2=door east; 3=door west; 4=door north; 5=door east; 6=door west
+mapground
+.........
+.eeeeeee.
+.eeeeeee.
+.eeeeeee.
+.eeeeeee.
+.eeeeeee.
+.........
+.........
+.........
+.........
+.........
+.........
+.aaaaaaa.
+map
+%█████%
+%█████%
+%█████%
+%█████%
+%%%%%%%
+#%....#
+#%..ta#
+#^..ta#
+3.....2
+#c...d#
+###1###
+
+map1
+%█████%
+%█████%
+%█████%
+%█████%
+%%%%%%%
+#%....#
+#^....#
+#.....#
+#.....#
+#.....#
+#o###o#
+
+map2
+%█████%
+%█████%
+%█████%
+%█████%
+%%%%%%%
+#^....#
+#.....#
+#.....#
+#.....#
+#.....#
+#o###o#
+
+map3
+%█████%
+%█████%
+%█████%
+%█████%
+%^%%%%%
+#.....#
+#.....#
+#.....#
+#.....#
+#.....#
+#######
+
+map4
+###4###
+#.e..b#
+6...."#
+#.....5
+#.ffff#
+#.....#
+#.....#
+#.....#
+#.....#
+#.....#
+##ooo##
+
+y5 o@1,0 o@5,0 o@2-4,10
+y6 J@1,2 L@4,1
+
+@@hillside/bank-barn|Barn on a bank|all|ground
+good Two barns on top of each other. Animals go in at the bottom of the slope, and hay carts drive in at the top.
+underfoot earth
+high 8
+roof gable north 9
+ports 1=wide south; 2=door east; 3=wide north
+mapground
+...........
+.eeeeeeeee.
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+.aaaaaaaaa.
+map
+%%%%%%%%%
+%..I-I..%
+%y......%
+%y.I.I..%
+%.......2
+%-.I.I.-%
+%.......%
+%h......%
+%%%11%%%%
+
+y1 I@3,1 I@5,1 I@3,3 I@5,3 I@3,5 I@5,5 o@2,8 o@5,8
+y2 I@3,1 I@5,1 I@3,3 I@5,3 I@3,5 I@5,5 J@1,4 Z@7,4
+y3 =@1-7,1-7
+map4
+###33####
+#.......#
+#yy...yy#
+#yy...yy#
+#.......#
+#yy...KK#
+#y....KK#
+#.......#
+####o####
+
+y5 o@4,8 y@1,2-3 y@7,2-3
+y6 J@1,4
+
+@@hillside/terraced-garden|Garden on two terraces|all|ground
+good A steep bank becomes two level beds. A wall holds the earth, and steps join them.
+sides yard
+edge parapet
+trades gardener
+ports 1=gate south; 2=gate north
+high 3
+mapground
+...........
+.eeeeeeeee.
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+map
+%%%%%%%%%
+%███████%
+%███████%
+%███████%
+%███████%
+%%%%^%%%%
+≡..xxxxe≡
+≡..xxxx.≡
+≡.......≡
+≡≡≡1≡≡≡≡≡
+
+map1
+%%%%%%%%%
+%███████%
+%sss█sss%
+%sss█sss%
+%███^███%
+.........
+.........
+.........
+.........
+.........
+
+map2
+≡≡≡2≡≡≡≡≡
+≡.......≡
+≡xxx.xxx≡
+≡xxx.xxx≡
+≡fff.fff≡
+.........
+.........
+.........
+.........
+.........
+
+floor s@3-6,6-7
+
+@@hillside/dugout-room|Dugout room|all|ground
+good Another room beside a dugout: two beds for the children, and stores against the cold back wall.
+edge stone
+roof flat 6 of=turf
+ports 1=door west; 2=door east; 3=door south
+mapground
+.hhhhhhh.
+.eeeeeee.
+.........
+.........
+.........
+.........
+.........
+.aaaaaaa.
+map
+%%%%%%%
+%eK.Ke%
+%.....%
+1.....2
+%i"."z%
+###3###
+
+y1 o@2,5 o@4,5
+y2 L@3,1

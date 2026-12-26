@@ -1,0 +1,42 @@
+{
+  "name": "court",
+  "category": "outdoors",
+  "title": "Court with a basin",
+  "good": "The middle of a house with rooms on all sides. It catches the rain and gives every room light.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "yard",
+  "ports": {"1": "door north", "2": "door south", "3": "door west", "4": "door east"},
+  "floor": [
+    ".......",
+    ".......",
+    "..%%%..",
+    "..%w%..",
+    "..%%%..",
+    ".......",
+    "......."
+  ],
+  "levels": [
+    ["fff1fff",
+     "fj...jf",
+     "f.....f",
+     "3.....4",
+     "f.....f",
+     "fj...jf",
+     "fff2fff"],
+    [".......",
+     ".......",
+     ".......",
+     ".......",
+     ".......",
+     ".......",
+     "......."],
+    [".......",
+     ".......",
+     ".......",
+     ".......",
+     ".......",
+     ".......",
+     "......."]
+  ]
+}

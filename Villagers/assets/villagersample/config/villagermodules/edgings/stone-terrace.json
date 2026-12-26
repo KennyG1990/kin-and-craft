@@ -1,0 +1,9 @@
+{
+  "name": "stone-terrace",
+  "category": "balcony",
+  "title": "Terrace with a stone railing",
+  "good": "The flat roof of a lower room in stone, for a tower, a hall or a house on a slope.",
+  "styles": ["all"],
+  "storey": "upper",
+  "edging": {"deep": 2, "floor": "stone", "rail": "parapet"}
+}

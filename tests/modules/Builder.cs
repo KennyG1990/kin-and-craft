@@ -98,7 +98,7 @@ namespace VillageSample.Library
                 while (true)
                 {
                     missing=Left(house);
-                    var usable=Load.Usable(missing,p=>p.Clears || Load.For(p,pack,house.Used)!=null).Take(12).ToArray();
+                    var usable=Load.Usable(missing,p=>p.Clears || Load.For(p,pack,house.Used)!=null && (p.Floor || p.Takes().All(c=>Now(c).Free))).Take(12).ToArray(); // What goes has to go first, as in Resident.Raise.
                     var work=new Construction(Now,(f,more,from)=>Around(f,stands.Where(p=>p.Opens).Concat(more),from));
                     // The blocks to stand on, as in Resident.Raise.
                     var due=Footholds.Due(house.Order,plan,missing);

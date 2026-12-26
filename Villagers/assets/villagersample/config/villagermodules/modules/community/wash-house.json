@@ -1,0 +1,35 @@
+{
+  "name": "wash-house",
+  "category": "community",
+  "title": "Wash house",
+  "good": "A long basin under a roof. Four people wash here and talk about the rest.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "open",
+  "underfoot": "stone",
+  "roof": {"shape": "gable", "ridge": "east", "width": 5},
+  "floor": [
+    ".......",
+    ".%%%%%.",
+    ".%www%.",
+    ".%%%%%.",
+    "......."
+  ],
+  "levels": [
+    ["I..I..I",
+     ".......",
+     ".......",
+     ".......",
+     "I..I..I"],
+    ["I..I..I",
+     ".......",
+     ".......",
+     ".......",
+     "I..I..I"],
+    ["IIIIIII",
+     "I.....I",
+     "I.....I",
+     "I.....I",
+     "IIIIIII"]
+  ]
+}

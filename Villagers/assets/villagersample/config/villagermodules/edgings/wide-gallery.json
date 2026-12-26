@@ -1,0 +1,9 @@
+{
+  "name": "wide-gallery",
+  "category": "balcony",
+  "title": "Wide gallery",
+  "good": "Room for two to pass and for a chair in the sun. Posts carry it, so there is a dry walk below.",
+  "styles": ["all"],
+  "storey": "upper",
+  "edging": {"deep": 3, "every": 4, "floor": "floor", "rail": "fence", "under": "posts"}
+}
