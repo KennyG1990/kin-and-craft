@@ -78,7 +78,7 @@ namespace VillageSample
         string[] Homes(IEnumerable<Resident> people) => Pack.Homes(people.Where(p=>!p.Guards && p is not Child && Lodging(p)?.Terms.Ends>=Proposal.Never).Select(p=>
         {
             string id=p.Read("identity"); var two=Families.With(id);
-            return (id,two?.Mother ?? id,p.Sheet.Likes=="animals",p.Sheet.Hates=="animals",p.Sheet.Gift("animals"),Families.Kids.Count(k=>k.Age!=Family.Grown && two!=null && (two.Has(k.Mother) || two.Has(k.Father))));
+            return (id,two?.Mother ?? id,p.Sheet.Likes=="animals",p.Sheet.Hates=="animals",p.Sheet.Gift("animals"),Families.Kids.Count(k=>k.Age!=Family.Grown && two!=null && Orphans.Theirs(k,two)));
         }));
         // What the one of their home is called, or null.
         internal string Pet(string id) => pack.FirstOrDefault(w=>w.Alive && Grown(w) && w.WatchedAttributes.GetString(With) is { } whose && (whose==id || Families.With(id)?.Has(whose)==true || Families.Of(id) is { Settled: false } kid && (kid.Mother==whose || kid.Father==whose)))

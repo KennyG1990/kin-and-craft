@@ -19,7 +19,7 @@ import sys
 import time
 
 from newcomers import MIDDLE, World
-from server import FOUNDER, GUEST, ROOT, spot, wait
+from server import FOUNDER, GUEST, ROOT, agree, spot, wait
 
 HOME, PORT = ROOT / "run/camps", 47832
 
@@ -354,15 +354,28 @@ def room(engine, saved, restart=False):
         print(f"PASS {found[1]} and {found[2]} sleep in one house, at {two}. Moved for that: {sorted(moves())}", flush=True)
         homes = {p["Who"]: p["Home"] for p in near(s, at)}
         (s.home / "report.json").write_text(json.dumps(dict(couple=found.groups(), new=new, gone=gone, homes=homes), indent=2), "utf-8")
-        for _ in range(8):
-            if said("was born|is born"):
-                break
-            s.do("time add 1 days", "")
-            time.sleep(25)
+        agree(s, lambda: near(s, at))
+        # Three days until the birth (#459). The last hours go by slowly enough for its mother to walk home.
+        s.do("time add 2 days", "")
+        s.do("time calendarspeedmul 2", "2")
+        last = {}
+
+        def born():
+            for p in near(s, at):
+                now = p["Now"]["activity"] or ""
+                if last.get(p["Name"]) != now and re.search("child|Going home|Staying with|Sitting with", now):
+                    print(f"  {float(s.host('hour')) % 24:4.1f} h  {p['Name']}: {now}", flush=True)
+                last[p["Name"]] = now
+            s.healthy()
+            return said("was born|is born")
+        wait(born, 1500, "the child", 2)
+        s.do("time calendarspeedmul 0.2", "0.2")
+        time.sleep(5)
         child = [p for p in near(s, at) if p["Who"] not in homes]
         assert child and child[0]["Home"], [line for line in s.text().splitlines() if "child" in line][-6:]
         cot = [int(n) for n in child[0]["Home"].split(",")]
         assert min(math.dist(cot, h) for h in there()) < 14, f"The child sleeps at {cot}, and its parents at {there()} (#457)."
+        assert "Its mother is with it." in s.text() or "Its mother sleeps in the same house." in s.text(), "It was born while its mother was somewhere else (#459)."
         print(f"PASS the child {child[0]['Name']} is there and sleeps with its parents, at {child[0]['Home']}", flush=True)
         again(s, at)
         s.healthy()

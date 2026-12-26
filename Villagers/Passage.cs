@@ -239,12 +239,15 @@ namespace VillageSample
             // #71. Reserve the approach as well as the opening. A closed door
             // stops two native paths at the same spot. Only the server tick
             // owns these transient routes, and only within this shared day.
+            // #469. A door belongs to whoever is beside it first. Until then they walk on, and others go through meanwhile.
             bool inside = !g.Crossing && InDoorway(g); // Nobody else gets through before they are out of it.
-            if (peers != null && !g.Reserved)
+            bool ours = peers == null || g.Reserved || inside || Pos.SquareDistanceTo(g.Entry.X + .5, g.Entry.InternalY, g.Entry.Z + .5) < 9;
+            if (peers != null && !g.Reserved && ours)
             {
                 if (!inside) foreach (var peer in peers)
                     if (peer != this && peer.Alive && peer.HoldsDoor(g.At))
                     {
+                        if (path != null) Halt();
                         g.Queued = true;
                         Write("activity","Waiting for the workshop door");
                         return true;
@@ -254,7 +257,7 @@ namespace VillageSample
                 Latch(g);
                 g.Reserved = true;
             }
-            if (a.Crossings >= Doors || a.Time > (a is Execution ? 45 : 25) + a.Length || !AuthorizedDoor(g, owner))
+            if (a.Crossings >= Doors || a.Time > (a is Execution ? 45 : 25) + a.Length || !(ours ? AuthorizedDoor(g, owner) : Allowed(g.Door, owner)))
             {
                 fail("Door unavailable, changed or restricted");
                 return true;
@@ -273,7 +276,7 @@ namespace VillageSample
             }
             // A previous traveller can lose permission while still inside
             // the doorway. Releasing a reservation doesn't clear their body.
-            if (peers != null && !g.Crossing)
+            if (peers != null && ours && !g.Crossing)
             {
                 if (Occupied(g))
                 {

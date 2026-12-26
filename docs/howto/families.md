@@ -6,10 +6,52 @@ Villagers who live together can become a couple, have children, and see them gro
 
 1. **A couple.** A woman and a man who both came to stay, and who have lived in the same village for four days. Not everybody
    likes everybody. It is easier for people who believe the same, and harder for two who are gruff.
-2. **The wish.** Everybody wants between no and four children. Both have to want one.
+2. **The wish.** Everybody wants between no and four children. Both have to want one. Ask one of them "Who do you get along with?", and
+   they also say what they wish for, and what is in the way.
 3. **A bed.** A child needs a free bed of its own under a roof. In your village they tell you when it is missing. Then a
    builder can [add a room to their house](bigger-houses.md). A camp does that by itself.
 4. **Room on the server.** Children count for `MostVillagers`.
+
+## Before the birth
+
+- **They talk about it.** In the evening both go home, and the one who wants more children asks. The answer is yes, or "not yet" with a
+  reason: somebody is hurt, a house is not finished, or the other one wants to think about it. Then they ask again after two or three days.
+  The third time it is a yes.
+- **The last three days.** The mother fells no trees, digs no stone and does not go out for grass. She does what there is to do at home.
+- **The birth.** Two hours before, she goes home and waits beside the bed that is meant for the child. The father comes for the last half
+  hour. When she cannot get there, because of a creature at the door for example, the child comes six hours later all the same.
+
+## Who looks after a child
+
+Somebody sits with a baby about every two and a half hours, and with a small child every six. That is the mother. When she does not come, the
+father goes too, and when she is dead he goes at once. They finish the job they are at, and they take no new one before they have been
+there. At night it is enough that one of them sleeps in the same house. An older child looks after itself.
+
+## What a child needs
+
+| Need | Goes down | Goes up |
+| --- | --- | --- |
+| Food | all day, to nothing in twenty hours | when somebody sits with it, or gives it something |
+| Company | while nobody is near | while somebody is near, you too |
+| Play | while it lies or waits | when it plays, and twice as fast with another child |
+
+A child that can walk goes to its parents when it is hungry or alone, and to other children to play. A baby cries, and somebody comes. The
+window of a child shows the three numbers, and it says itself what it lacks. When it lacks nothing it is happy.
+
+Nobody takes food out of a chest for it yet, because nobody in a village eats yet.
+
+## How it grew up
+
+What a child had much or little of can change what it is like later. With much company many become friendly, and without it many become
+gruff, or work hard and need nobody. Enough to eat makes people quick, and enough play makes them rise early or work hard. Nothing of it
+is certain: brothers and sisters from one house are still different. Ask a grown-up about themselves, and they say how it was.
+
+## When both parents are dead
+
+Somebody of the village takes the child in, most often on the same day. Those who are closest are asked first: grown brothers and sisters,
+and grandparents. Then come couples who want another child and have a bed for it. The longer a child is alone, the fewer reasons people
+need. From then on they look after it, and it moves to their house as soon as it can walk and a bed is free there. The child never forgets
+who its parents were, and who took it in.
 
 ## One house
 
@@ -47,7 +89,7 @@ In your own village nobody takes a house down. You say what becomes of it.
 
 | | From | What it does |
 | --- | --- | --- |
-| Baby | the birth | Lies in its bed. Its parents look after it, every other walk leads them there. |
+| Baby | the birth | Lies in its bed. Its mother comes to it, or its father. |
 | Small child | a quarter of the time | Walks about, plays, and sleeps in its bed at night. |
 | Older child | half of the time | The same, and bigger. |
 | Grown-up | the whole time | Takes up a trade and works like everybody else. |
@@ -77,7 +119,8 @@ The time goes on while nobody is near. What has changed meanwhile shows when som
 ## What is still missing
 
 - The wish for a child is simple. The simulation [may decide it one day](https://github.com/KennyG1990/society-sim/issues/412).
-- Children do not eat, and nobody carries a baby around.
+- Children do not eat out of the chests of the village, and nobody carries a baby around.
+- Somebody who grew up here does not yet like those best who raised them.
 - Children do not go to a school, and do not learn a trade before they are grown up.
 
 ## Check it

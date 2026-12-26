@@ -332,7 +332,7 @@ namespace VillageTestHost
                     tell(api.World.LoadedEntities.Values.Where(e => e.Alive && e.WatchedAttributes.HasAttribute("village:identity")).Select(e => new
                     {
                         Id = e.EntityId.ToString(), Kind = e.Code.Path, Name = e.GetName(), Notice = e.WatchedAttributes.GetString("village:notice"), Village = e.WatchedAttributes.GetString("village:village"), Home = e.WatchedAttributes.GetString("village:home"), Who = e.WatchedAttributes.GetString("village:identity") + " " + e.WatchedAttributes.GetString("village:traits"), X = e.Pos.X, Y = e.Pos.Y, Z = e.Pos.Z,
-                        Now = new[] { "activity", "job", "result", "lacking", "builderProblem", "energy", "goal", "sheet", "trade", "story", "watched" }.ToDictionary(k => k, k => e.WatchedAttributes["village:" + k]?.GetValue()?.ToString()),
+                        Now = new[] { "activity", "job", "result", "lacking", "builderProblem", "energy", "goal", "sheet", "trade", "story", "watched", "family", "needs" }.ToDictionary(k => k, k => e.WatchedAttributes["village:" + k]?.GetValue()?.ToString()),
                         Pack = Pack(e)
                     }).ToArray());
                     return;
@@ -463,7 +463,7 @@ namespace VillageTestHost
                     }, 20);
                     return;
                 case "homes": // #453. In each village the house of every bed, and the couples.
-                case "wed": // id id, a woman and a man. They are a couple from now on.
+                case "wed": // id id [hours], a woman and a man. They are a couple from now on, and in so many hours they have a child.
                 {
                     var all = AppDomain.CurrentDomain.GetAssemblies().Select(l => l.GetType("VillageSample.Villages")).First(f => f != null);
                     var places = ((System.Collections.IEnumerable)all.GetField("all", All).GetValue(all.GetMethods(All).First(m => m.Name == "Of" && m.GetParameters()[0].ParameterType.Name == "ICoreServerAPI").Invoke(null, new object[] { api }))).Cast<object>()
@@ -484,7 +484,12 @@ namespace VillageTestHost
                     var pair = AppDomain.CurrentDomain.GetAssemblies().Select(l => l.GetType("VillageSample.Couple")).First(f => f != null);
                     var home = places.First(v => (bool)v.GetType().GetMethod("LivesHere", All).Invoke(v, new object[] { Who(she) }));
                     var families = home.GetType().GetProperty("Families", All);
-                    var two = pair.GetConstructors(All).First(c => c.GetParameters().Length == 7).Invoke(new object[] { Who(she), Who(he), api.World.Calendar.TotalHours, 0d, 0d, 0, $"{she.GetName()} and {he.GetName()}" });
+                    var make = pair.GetConstructors(All).OrderByDescending(c => c.GetParameters().Length).First();
+                    var two = make.Invoke(make.GetParameters().Select(p => p.Name switch
+                    {
+                        "Mother" => Who(she), "Father" => Who(he), "Since" => api.World.Calendar.TotalHours, "Names" => $"{she.GetName()} and {he.GetName()}",
+                        "Due" => words.Length > 3 ? api.World.Calendar.TotalHours + double.Parse(words[3], System.Globalization.CultureInfo.InvariantCulture) : 0d, _ => p.DefaultValue
+                    }).ToArray());
                     families.SetValue(home, families.PropertyType.GetMethods(All).First(m => m.Name == "Now" && m.GetParameters()[0].ParameterType == pair).Invoke(families.GetValue(home), new[] { two }));
                     tell("done");
                     break;

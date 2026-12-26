@@ -31,7 +31,149 @@ static class FamilyTests
         }
     }
 
+    // #459. What they say before a child is on its way.
+    static void Wishes(Action<bool, string> check)
+    {
+        string Id(int wish) => Enumerable.Range(0, 500).Select(n => "wish" + n).First(i => Family.Wishes(i) == wish);
+        string Says(int mine, int theirs, int has, double hour, string lacks = null) => Family.Wish(new(Id(mine), Id(theirs) is var o && o == Id(mine) ? o + "x" : o, 0, 0, has > 0 ? 1 : 0, has), Id(mine), "Arne", hour, 24, 27, lacks) ?? "";
+        const double Later = 24 * 400;
+        check(Says(0, 3, 0, Later) == "I do not want to have children.", "whoever wants none says so");
+        check(Says(3, 0, 0, Later) == "I would like to have a child, but Arne does not want any.", "and the other one says that it is not up to them: " + Says(3, 0, 0, Later));
+        check(Says(3, 4, 0, 1) == "We want to have a child, but not just yet.", "at first they wait: " + Says(3, 4, 0, 1));
+        check(Says(3, 4, 0, Later).EndsWith("I would like to have a child now."), "then they want one: " + Says(3, 4, 0, Later));
+        check(Says(3, 4, 0, Later, "we have no bed for it").EndsWith("no bed for it."), "and say what is missing: " + Says(3, 4, 0, Later, "we have no bed for it"));
+        check(Says(3, 4, 1, Later).EndsWith("another child now."), "after the first one it is another: " + Says(3, 4, 1, Later));
+        check(Says(1, 4, 1, Later) == "", "whoever has as many as they want says nothing");
+    }
+
+    // #459. One of them asks, and the other one answers.
+    static void Talks(Action<bool, string> check)
+    {
+        const double Day = 24;
+        string Id(int wish, int skip = 0) => Enumerable.Range(0, 900).Select(n => "talk" + n).Where(i => Family.Wishes(i) == wish).Skip(skip).First();
+        var two = new Couple(Id(2), Id(3), 0);
+        double ready = 8 * Day + 18;
+        check(Family.Asks(two) == two.Father && Family.Asks(two with { Father = Id(1) }) == two.Mother, "whoever wants more children asks");
+        check(!Family.Evening(17) && Family.Evening(18) && !Family.Evening(22), "they talk in the evening");
+        check(!Family.Talks(two, 1, Day, 27) && Family.Talks(two, ready, Day, 27), "not before they want a child");
+        check(Family.NotYet(two, true, false).Contains("hurt") && Family.NotYet(two, false, true).Contains("house"), "a reason that everybody can see comes first");
+        var later = two with { Talked = ready, Later = 1 };
+        check(!Family.Talks(later, ready + Day, Day, 27) && Family.Talks(later, ready + 3 * Day, Day, 27), "after a no they wait for two or three days, and ask in the evening again");
+        check(Family.NotYet(two with { Later = 2 }, true, true) == null, "the third time they say yes");
+        var pairs = Enumerable.Range(0, 400).Select(n => new Couple("she" + n, "he" + n, 0)).Where(c => Family.Wishes(c) > 0).ToArray();
+        int no = pairs.Count(c => Family.NotYet(c, false, false) != null);
+        check(no > pairs.Length / 5 && no < pairs.Length / 2, $"{no} of {pairs.Length} couples want to think about it at first");
+        int most = 0;
+        foreach (var pair in pairs)
+        {
+            var c = pair; int evenings = 0;
+            for (double hour = 18; evenings < 60; hour += Day, evenings++)
+            {
+                if (!Family.Talks(c, hour, Day, 27)) continue;
+                if (Family.NotYet(c, true, true) == null) break;
+                c = c with { Talked = hour, Later = c.Later + 1 };
+            }
+            most = Math.Max(most, evenings);
+        }
+        check(most is > 5 and < 15, $"whatever is the matter, everybody who wants a child agrees within {most} evenings");
+        check(System.Text.Json.JsonSerializer.Deserialize<Couple>("{\"Mother\":\"a\",\"Father\":\"b\",\"Since\":5}") is { Later: 0, Talked: 0, Since: 5 }, "couples from before this are read as they were");
+    }
+
+    // #459. The mother is at home when it is born.
+    static void Births(Action<bool, string> check)
+    {
+        check(!Care.Stays(0, 500) && !Care.Comes(0, 500, true), "without a child on its way nobody stays at home");
+        check(!Care.Careful(0, 500, 27, 24) && !Care.Careful(1000, 1000 - 73, 27, 24) && Care.Careful(1000, 1000 - 71, 27, 24), "in the last three days she does no heavy work");
+        check(!Care.Careful(1000, 1000 - 25, 3, 24) && Care.Careful(1000, 1000 - 23, 3, 24), "where it takes three days that is the last of them");
+        check(!Care.Stays(100, 97) && Care.Stays(100, 98.5) && Care.Stays(100, 103), "she goes home two hours before, and waits");
+        check(!Care.Comes(100, 99.9, true) && Care.Comes(100, 100, true), "with her at home it comes in time");
+        check(!Care.Comes(100, 105, false) && Care.Comes(100, 106, false), "without her it waits six hours, and then it comes all the same");
+    }
+
+    // #462. Who takes a child in when both parents are dead.
+    static void Taken(Action<bool, string> check)
+    {
+        Guardian G(string id, bool kin = false, int room = 0, int small = 0, bool couple = false, bool gruff = false, bool bed = false) => new(id, kin, room, small, couple, gruff, bed);
+        check(Orphans.Takes(new[] { G("tala", room: 2, couple: true, bed: true), G("bram", kin: true) }, "kid", 0).Id == "bram", "a grown brother comes before a couple that wants a child");
+        check(Orphans.Takes(new[] { G("tala", room: 2, couple: true, bed: true), G("otto") }, "kid", 0).Id == "tala", "a couple that wants another child and has a bed for it takes it on the first day");
+        var busy = new[] { G("pia", small: 2, couple: true), G("arne", gruff: true) };
+        check(Orphans.Takes(busy, "kid", 0) == null, "whoever has two small ones already does not say yes at once");
+        check(Enumerable.Range(0, 300).All(n => Orphans.Takes(new[] { G("pia" + n, small: 2, gruff: true) }, "kid", 6) != null), "but nobody leaves a child alone for a week");
+        check(Orphans.Takes(Array.Empty<Guardian>(), "kid", 99) == null, "where nobody lives nobody does");
+        int first = Enumerable.Range(0, 400).Count(n => Orphans.Takes(Enumerable.Range(0, 3).Select(k => G($"p{n}.{k}", room: Family.Wishes($"p{n}.{k}"), couple: k < 2)), "kid" + n, 0) != null);
+        check(first > 300, $"with three grown-ups {first} of 400 children have somebody on the same day");
+        // Who comes to it from then on, and where it sleeps.
+        var kid = new Kid("kid", "Ada", true, "she", "he", 0, Family.Small, Of: "She and He");
+        var two = new Households(new[] { new Couple("tala", "otto", 0) }, new[] { kid });
+        check(Orphans.Carers(kid, two).SequenceEqual(new[] { "she", "he" }) && !Orphans.Theirs(kid, two.Couples[0]), "a child belongs to its parents");
+        var taken = two.Now(kid with { Alone = 5, By = "otto", Then = "Otto" });
+        check(Orphans.Carers(taken.Kids[0], taken).SequenceEqual(new[] { "otto", "tala" }) && Orphans.Theirs(taken.Kids[0], two.Couples[0]), "and then to whoever took it in, and to their partner");
+        var beds = new[] { new Sleeper("tala", 1), new Sleeper("otto", 1), new Sleeper("kid", 2, true) };
+        check(VillageSample.OneHouse.Next(beds, new Dictionary<int, int> { [1] = 1 }, taken) == new Move("kid", 1), "it moves into their house when there is a bed");
+        check(VillageSample.OneHouse.Next(beds.Select(b => b with { Stays = b.Child }).ToArray(), new Dictionary<int, int> { [1] = 1 }, taken) == null, "a baby stays in its bed until it can walk");
+        Soul grown = new("kid", true, false, 0, "she", "he", "", false, "otto", "tala"), son = new("son", false, false, 0, "tala", "otto");
+        check(grown.Kin(son) && son.Kin(grown) && grown.Kin(new("otto", false, false, 0)) && !grown.Kin(new("bram", false, false, 0)), "whoever grew up together never becomes a couple");
+        check(grown.Kin(new("tala", true, false, 0)), "nor with the partner of whoever took them in");
+        check(System.Text.Json.JsonSerializer.Deserialize<Kid>("{\"Id\":\"k\",\"Name\":\"K\",\"Mother\":\"a\",\"Father\":\"b\",\"Born\":5}") is { By: "", Of: "", Alone: 0 }, "children from before this are read as they were");
+    }
+
+    // #460. How often somebody comes to a child, and whose turn it is.
+    static void Cares(Action<bool, string> check)
+    {
+        var both = new[] { ("mother", true), ("father", true) };
+        string Who(double late, params (string, bool)[] order) => string.Join(",", Care.Called(order.Length > 0 ? order : both, late));
+        check(Care.Late(Family.Baby, 2.4) < 0 && Care.Late(Family.Baby, 2.6) > 0, "somebody comes to a baby every two and a half hours");
+        check(Care.Late(Family.Small, 5.9) < 0 && Care.Late(Family.Small, 6.1) > 0, "and to a small child every six");
+        check(double.IsNegativeInfinity(Care.Late(Family.Older, 1000)), "an older child looks after itself");
+        check(Who(-1) == "" && Who(0) == "mother" && Who(.7) == "mother", "the mother has the first turn: " + Who(0));
+        check(Who(.8) == "mother,father" && Who(50) == "mother,father", "when she does not come the father goes too: " + Who(.8));
+        check(Who(0, ("mother", false), ("father", true)) == "father", "when she is dead he goes at once");
+        check(Who(9, ("mother", false), ("father", false)) == "", "when both are dead nobody has a turn");
+        // Until they get up, somebody slept in the same house.
+        double cared = 7; int visits = 0;
+        for (double hour = 7; hour < 21; hour += .1) if (Care.Called(both, Care.Late(Family.Baby, hour - cared)).Length > 0) { visits++; cared = hour + .3; }
+        check(visits >= 4, $"a baby is visited {visits} times between seven and nine");
+    }
+
     // #452. Which beds they take along when they have moved into a house.
+    static string Here([System.Runtime.CompilerServices.CallerFilePath] string file = "") => System.IO.Path.GetDirectoryName(file);
+
+    // #461, #463. What a child needs, and what its childhood leaves behind.
+    static void Raised(Action<bool, string> check)
+    {
+        Needs Day(Needs n, Func<double, bool> near, Func<double, int> games, double visit = 0, int hours = 24)
+        {
+            for (double h = 0; h < hours; h += .05)
+            {
+                bool asleep = h % 24 >= 14 && h % 24 < 23; // It gets up at seven.
+                n = n.After(.05, asleep, near(h), games(h));
+                if (visit > 0 && Math.Floor(h / visit) < Math.Floor((h + .05) / visit)) n = n.Visited();
+            }
+            return n;
+        }
+        var alone = Day(Needs.Born, _ => false, _ => 0);
+        check(alone.Lacks.Length == 3 && alone.All.All(l => l.Level is >= 0 and < 35), $"a child that nobody comes to for a day lacks everything ({alone.Save()})");
+        var baby = Day(Needs.Born, h => h % 2.5 < .3, _ => 0, Care.Baby, 24 * 4);
+        check(baby.Lacks.Length == 0, $"a baby that its mother comes to has enough of everything after four days ({baby.Save()})");
+        var (one, two) = (new Needs(50, 50, 20).After(1, false, true, 1), new Needs(50, 50, 20).After(1, false, true, 2));
+        check(one.Play > 20 && two.Play > one.Play, "two who play together gain more than one alone");
+        check(new Needs(40, 90, 90).Wants == "food" && new Needs(90, 40, 90).Wants == "company" && new Needs(90, 90, 40).Wants == "play" && Needs.Born.Wants == null, "it sets off for what it lacks");
+        check(new Needs(10, 5, 90).Lacks.SequenceEqual(new[] { "company", "food" }), "the worst first");
+        check(Needs.Of(alone.Save()) is { } same && same.Save() == alone.Save() && Needs.Of("") == null && Needs.Of("1 2 NaN") == null && Needs.Of("1 2 300") == null, "saved and read again, and never something impossible");
+
+        var list = TraitList.Read(System.IO.File.ReadAllText(System.IO.Path.Combine(Here(), "../Villagers/assets/villagersample/config/villagertraits.json")));
+        Dictionary<string, int> Grown(Needs had, int from) => Enumerable.Range(from, 2000).SelectMany(i => { string id = i.ToString("x32"); return list.Of(new Childhood(0, 0, 0, 0).And(had, 400).Raise(list, list.Choose(id), id)).Traits.Select(t => t.Code); })
+            .GroupBy(c => c).ToDictionary(g => g.Key, g => g.Count());
+        var (good, bad) = (Grown(new(95, 95, 90), 0), Grown(new(30, 15, 20), 0));
+        check(list.All.All(t => good.GetValueOrDefault(t.Code) > 40 && bad.GetValueOrDefault(t.Code) > 40), "every trait still occurs, however somebody grew up");
+        check(good["friendly"] > bad["friendly"] * 1.4 && bad["gruff"] > good["gruff"] * 1.4, $"company makes people friendlier: {good["friendly"]} against {bad["friendly"]} of 2000, and gruff are {good["gruff"]} against {bad["gruff"]}");
+        check(Enumerable.Range(0, 2000).Select(i => i.ToString("x32")).All(id => list.Of(new Childhood(400, 60, 60, 60).Raise(list, list.Choose(id), id)).Traits is { Length: > 0 and <= TraitList.Most } own &&
+            !(own.Any(t => t.Code == "friendly") && own.Any(t => t.Code == "gruff"))), "nobody has two opposites or too many");
+        check(Childhood.None.Raise(list, "slow,gruff", "a") == "slow,gruff" && Childhood.None.Says(true, true) == "" && Childhood.Of("") == Childhood.None, "nothing changes for somebody of whom nobody knows");
+        check(new Childhood(400, 100, 380, 380).Says(false, false) == "I grew up without my parents. There was often too little to eat.", "nobody was left, and nobody took them in");
+        check(new Childhood(400, 380, 380, 380).Says(false, true) == "I grew up without my mother. I had a good childhood." && new Childhood(400, 380, 80, 380).Says(true, true) == "I was often alone as a child.", "they say how it was");
+    }
+
     static void Behind(Action<bool, string> check)
     {
         Site a = new(1, 3, 1, 0), b = new(5, 3, 1, 0), c = new(9, 3, 1, 0), home = new(30, 3, 1, 0);
@@ -125,6 +267,7 @@ static class FamilyTests
 
     internal static void Run(Action<bool, string> check)
     {
+        Raised(check);
         const double day = 24;
         static string Id(int n) => new Guid(n, 7, 9, new byte[8]).ToString("N");
         Soul She(int n, double since = 0) => new(Id(n), true, false, since);
@@ -156,6 +299,11 @@ static class FamilyTests
 
         OneHouse(check);
         Behind(check);
+        Cares(check);
+        Wishes(check);
+        Births(check);
+        Talks(check);
+        Taken(check);
         check(string.Join("", new double[] { 0, 6.7, 6.8, 13.4, 13.6, 26.9, 27, 500 }.Select(d => Family.Age(d, 27))) == "00112233", "a baby, a small child, an older one and a grown-up, each in its time");
 
         Sheet mother = Sheet.Draw(Id(1), "potter"), father = Sheet.Draw(Id(2), "smith");

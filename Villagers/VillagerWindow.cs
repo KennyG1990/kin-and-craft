@@ -154,6 +154,7 @@ namespace VillageSample
             lines.Add(Lang.Get("villagersample:person-bed", page.Home == "" ? Lang.Get("villagersample:person-none") : page.Home));
             lines.Add(Lang.Get("villagersample:person-workplace", page.Workplace == "" ? Lang.Get("villagersample:person-none") : page.Workplace));
             lines.Add(Lang.Get("villagersample:person-sleep", VillagerPage.Clock(page.Rest.Bedtime), VillagerPage.Clock(page.Rest.Bedtime + page.Rest.Length)));
+            if (person is Child child) lines.Add(Lang.Get("villagersample:person-needs", child.Needs.All.Select(n => (object)(int)Math.Round(n.Level)).ToArray()));
             if (page.Story != "") lines.Add("\n<i>" + Plain(page.Story) + "</i>");
             return string.Join("\n", lines);
         }

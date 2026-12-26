@@ -54,10 +54,35 @@ namespace VillageSample
         internal Dictionary<string,int> Watched() => Read("watched").Split(',').Select(p=>p.Split('=')).Where(p=>p.Length==2 && int.TryParse(p[1],out _)).ToDictionary(p=>p[0],p=>int.Parse(p[1]));
         internal override void Beside(Resident other)
         {
+            if (other is not Child && Needs.Wants=="food") Needs=Needs.Fed();
             if (!other.Assigned || Sheet.Field(other.Read("job")) is not { } field) return;
             var seen=Watched();
             seen[field]=seen.GetValueOrDefault(field)+1;
             Write("watched",string.Join(',',seen.Select(s=>s.Key+"="+s.Value)));
+        }
+
+        // #461. How it is doing. Someone who was a child before there were needs begins with everything.
+        internal Needs Needs { get => VillageSample.Needs.Of(Read("needs")) ?? VillageSample.Needs.Born; set => Write("needs",value.Save()); }
+        internal override void Feel()
+        {
+            double hour=World.Calendar.TotalHours, since=Attributes.GetDouble(Key+"felt",-1);
+            if (since<0 || since>hour) since=hour;
+            if (Attributes.HasAttribute(Key+"felt") && hour-since<.04) return;
+            Attributes.SetDouble(Key+"felt",hour);
+            double gone=Math.Min(1,hour-since); // Nobody knows what was while the land was not loaded.
+            bool asleep=Helpless ? Rest.Night(hour,World.Calendar.HoursPerDay,out _)>=0 : InBed;
+            var others=World.GetEntitiesAround(Pos.XYZ,6,3,e=>e!=this && e.Alive && e is Resident or EntityPlayer);
+            bool Plays(Resident who) => who is Child { Helpless: false, InBed: false } && who.Read("activity") is var does && (does.StartsWith("Playing",StringComparison.Ordinal) || does=="Exploring the village");
+            var now=Needs.After(gone,asleep,others.Length>0,!Plays(this) ? 0 : others.OfType<Child>().Any(Plays) ? 2 : 1);
+            Needs=now;
+            Attributes.SetString(Key+"childhood",Childhood.Of(Attributes.GetString(Key+"childhood")).And(now,gone).Save());
+            if (Helpless && (asleep ? "Sleeping" : now.Lacks.Length>0 ? "Crying" : "Looking around") is var does && Read("activity")!=does) Write("activity",does);
+        }
+        // How they were raised shows in what they are like, once they are grown up.
+        internal (string Traits,string Story) Raised(bool mother,bool father)
+        {
+            var was=Childhood.Of(Attributes.GetString(Key+"childhood"));
+            return (was.Raise(Traits(Api),Read("traits"),Read("identity")),(Read("story")+" "+was.Says(mother,father)).Trim());
         }
 
         // Children do other things than grown-ups in the same places. The game has their movements.
@@ -85,6 +110,7 @@ namespace VillageSample
         // Women have clothes of their own.
         internal bool Woman => this is Child ? Code.Path.EndsWith("girl",StringComparison.Ordinal) : Properties.Attributes["outfitConfigFileName"].AsString("").Contains("female");
         internal virtual void Beside(Resident other) { }
+        internal virtual void Feel() { }
         internal virtual string Doing(string label) => label;
         internal virtual string Movement(string wanted) => wanted;
 

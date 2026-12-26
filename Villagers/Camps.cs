@@ -287,7 +287,7 @@ namespace VillageSample
             foreach (var guest in guests.Where(g=>v.Active(g.Person,Hour)==null))
             {
                 if (Loaded(guest.Person) is not { } who || who.Assigned || who.Settling || who.MountedOn!=null) continue;
-                if (Founder.Beside(who,v.Owner) is not { } self || (promised.TryGetValue(guest.Person,out var theirs) && Available(v,self,theirs) ? theirs : Families.Of(guest.Person) is { Settled: false } kid ? Cot(v,self,kid.Mother,kid.Father) : FreeBed(v,self,false)) is not { } best) { nextAsked=Hour+.25; api.Logger.VerboseDebug("Village: there is no bed for {0} in {1}.",who.GetName(),v.Name); return false; }
+                if (Founder.Beside(who,v.Owner) is not { } self || (promised.TryGetValue(guest.Person,out var theirs) && Available(v,self,theirs) ? theirs : Families.Of(guest.Person) is { Settled: false } kid ? Cot(v,self,Orphans.Carers(kid,Families).ElementAtOrDefault(0) ?? "",Orphans.Carers(kid,Families).ElementAtOrDefault(1) ?? "") : FreeBed(v,self,false)) is not { } best) { nextAsked=Hour+.25; api.Logger.VerboseDebug("Village: there is no bed for {0} in {1}.",who.GetName(),v.Name); return false; }
                 var picked=bed; // The one that the founder looked at last.
                 bed=best;
                 try { Handle(self,new[] {"offer",who.EntityId.ToString(),guest.Duty,"stay"}); return true; }

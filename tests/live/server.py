@@ -31,6 +31,38 @@ FOUNDER, GUEST = "Founder", "Guest"
 SIDES = ("north", "east", "south", "west")
 
 
+def agree(s, people, during=None):
+    """#459. A couple talks about a child at home in the evening. After "not yet" they ask again some days later. During: once, in the middle of it."""
+    def spoken():
+        return [line.split("Village: ")[-1] for line in s.text().splitlines() if "Village: " in line and "HOST|" not in line and "I would like to have" in line]
+    for evening in range(4):
+        s.do("time set 18", "time set")
+        before = len(spoken())
+        talks = {}
+
+        def look():
+            nonlocal during
+            for p in people():
+                now = p["Now"]["activity"] or ""
+                if talks.get(p["Name"]) != now and re.search(r"about a child|^Listening|^Spending", now):
+                    print(f"  {float(s.host('hour')) % 24:4.1f} h  {p['Name']}: {now}", flush=True)
+                talks[p["Name"]] = now
+            if during and any("about a child" in t for t in talks.values()):
+                do, during = during, None
+                do()
+                return False
+            s.healthy()
+            return len(spoken()) > before
+        wait(look, 460, "the two to talk about a child", 1)
+        said = spoken()
+        print("PASS they talk about it: " + said[-1], flush=True)
+        assert during is None, "Nobody was seen talking, so the end of the server in the middle of it is not shown."
+        if re.search(r"expect a child", s.text()):
+            return said
+        s.do("time add 2 days", "")
+    raise AssertionError(f"They never agreed: {said}")
+
+
 def spot(at):
     return ",".join(map(str, at))
 
@@ -155,7 +187,7 @@ class Server:
         """But: what a trial has caused itself."""
         # The game itself warns about other things. These are about the village.
         # Now and then two threads of the game read the shape of the same animal at once while it makes new land, and one of them fails.
-        text = re.sub(r"[^\n]*Couldn't add entity type game:[^\n]*\n[^\n]*Index was outside the bounds of the array\.\s*\n(?=[^\n]*AnimationKeyFrame\.Resolve)", "", self.text())
+        text = re.sub(r"(?m)^[^\n]*Couldn't add entity type game:[^\n]*\n[^\n]*Index was outside the bounds of the array\.\s*\n(?=[^\n]*AnimationKeyFrame\.Resolve)", "", self.text())
         bad = [line for line in text.splitlines() if "HOST|" not in line and re.search(r"\[(Error|Fatal)\]|Village .*(suspended|unavailable)|villagers? cannot|could not", line) and not (but and but in line)]
         assert not bad, bad[:5]
 

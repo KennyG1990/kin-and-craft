@@ -18,7 +18,7 @@ namespace VillageSample
             if (mode == EnumInteractMode.Interact && Alive && Api is Vintagestory.API.Client.ICoreClientAPI client &&
                 ReferenceEquals(byEntity, client.World.Player?.Entity))
             {
-                if (Helpless) client.TriggerIngameError(this, "baby", Lang.Get("villagersample:baby", GetName()));
+                if (Helpless) client.TriggerIngameError(this, "baby", ((Child)this).Needs.Lacks.FirstOrDefault() is { } lacks ? Lang.Get("villagersample:baby-" + lacks, GetName()) : Lang.Get("villagersample:baby", GetName()));
                 else client.ModLoader.GetModSystem<Village>()?.Open(this);
             }
         }
@@ -35,8 +35,11 @@ namespace VillageSample
             return new VillagerPage(GetName(), Read("trade"), Read("activity"), Read("story"), Read("opinion"), Read("home"), Read("workplace"),
                 Nature.Traits.Select(t => (Lang.Get("villagersample:trait-" + t.Code), Lang.Get("villagersample:trait-" + t.Code + "-text"), Lang.Get("villagersample:trait-" + t.Code + "-me"))).ToArray(),
                 Rest, (known?.Work ?? Array.Empty<string>()).Select((text, i) => (text, known.Facts?[i]?.Hour)).ToArray(), Able(), Lang.Get("villagersample:trait-faith-" + Sheet.Faith + "-me"), Membership.Say(Read("goal")), Read("family"),
-                Duties.Training(Read("trade")) is { } duty && Read("job") is "" or "done" && Tired(duty) ? Lang.Get("villagersample:worn") : "");
+                this is Child child ? child.Mood() : Duties.Training(Read("trade")) is { } duty && Read("job") is "" or "done" && Tired(duty) ? Lang.Get("villagersample:worn") : "");
         }
+
+        // #461. What a child lacks, or that it is happy.
+        internal string Mood() => ((Child)this).Needs.Lacks is { Length: > 0 } lacks ? string.Join(" ", lacks.Select(l => Lang.Get("villagersample:needs-" + l))) : Lang.Get("villagersample:needs-happy");
 
         // #280. What they say about their character sheet. They name the best and the worst of it, and not a whole list.
         string Able()

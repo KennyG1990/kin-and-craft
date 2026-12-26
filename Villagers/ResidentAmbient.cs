@@ -75,7 +75,7 @@ namespace VillageSample
             ambientLabel = null;
             ambientTravelTime = 0;
             ambientPause = 2.5f;
-            if (ambientVisitingPeer && World.GetNearestEntity(Pos.XYZ, 4, 3, e => e is Resident { Alive: true } && e != this) is Resident peer) Beside(peer);
+            if (ambientVisitingPeer && World.GetNearestEntity(Pos.XYZ, 4, 3, e => e is Resident { Alive: true } && e != this) is Resident peer) { Beside(peer); if (this is Child) OurVillage?.Found(this, peer); }
             Write("ambient", ambientVisitingPeer ? "balanced-nod" : "balanced-idlelook");
             ambientVisitingPeer = false;
         }
@@ -159,7 +159,7 @@ namespace VillageSample
         // One step further on their way, when they walk about, to bed or away from something.
         void AmbientWalk(float dt, Membership authority)
         {
-            if (authority == null || !authority.LivingEnabled && !ambientToBed && !Guest && !flight && foe == null)
+            if (authority == null || !authority.LivingEnabled && !ambientToBed && !Guest && !flight && foe == null && tends == null && Keeps == null)
             {
                 StopAmbient();
                 return;
@@ -241,7 +241,10 @@ namespace VillageSample
                 return;
             }
 
+            if (tends is { Helpless: false } && Beside(tends, 5)) tends.Await(this);
+            if (Awaits(dt)) return;
             if (ambientMoving) { AmbientWalk(dt, authority); return; }
+            if (Tend(dt, authority)) return; // #460
 
             bool living = authority?.LivingEnabled == true || authority != null && Guest;
             var cal = World.Calendar;
@@ -257,6 +260,7 @@ namespace VillageSample
             var visitor = NearestVisitor(30.25);
             if (!living)
             {
+                ambientPause = Math.Max(0, ambientPause - dt);
                 if (visitor != null) FacePoint(visitor.Entity.Pos.XYZ, dt);
                 return;
             }
@@ -328,6 +332,21 @@ namespace VillageSample
                 ambientVisitingPeer = false;
                 ambientLabel = "Looking after " + baby.GetName();
                 ambientRoute = new PassageRoute { Site = cradle };
+                ambientMoving = true;
+                ambientTravelTime = 0;
+                Write("ambient", "");
+                Write("activity", ambientLabel);
+                return;
+            }
+
+            // #461. A child that lacks something goes to somebody.
+            if (!coming && !preferShelter && authority.Wanted(this) is { } to && ResolveWalkableTarget(to.Who.Pos.AsBlockPos) is { } there && !AmbientAtTarget(there))
+            {
+                ambientOwner = owner;
+                ambientVisitingPeer = true;
+                ambientLabel = to.Why;
+                ambientRoute = new PassageRoute { Site = there };
+                authority.Asks(this, to.Who);
                 ambientMoving = true;
                 ambientTravelTime = 0;
                 Write("ambient", "");

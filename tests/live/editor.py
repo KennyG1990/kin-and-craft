@@ -503,6 +503,17 @@ class Session:
         return [name for name in {**self.before, **after} if self.before.get(name) != after.get(name)][:5]
 
 
+def country(source):
+    """The mod together with what makes the new world one with hills and forests. A mod that changes animals of the game cannot join
+    a world that runs already, and the world gets its kind when it begins. So both of them have to be in the first mod."""
+    both = Path(source) / "run/country/Villagers"
+    if both.exists():
+        shutil.rmtree(both)
+    shutil.copytree(Path(source) / "Villagers", both, ignore=shutil.ignore_patterns("bin", "obj"))
+    shutil.copy2(Path(source) / "tests/live/Country/Country.cs", both / "Country.cs")
+    return both
+
+
 def forget(folder):
     """The game copies the player's sign-in into its data folder. Never keep it."""
     for copy in folder.rglob("clientsettings*"):

@@ -4,8 +4,8 @@ using System.Linq;
 
 namespace VillageSample
 {
-    // #315. Who sleeps where. House: which one, or 0 without a roof.
-    internal sealed record Sleeper(string Id, int House, bool Child = false);
+    // #315. Who sleeps where. House: which one, or 0 without a roof. Stays: a baby, that nobody carries to another bed.
+    internal sealed record Sleeper(string Id, int House, bool Child = false, bool Stays = false);
     // Who moves to which house. Swap: whoever gives up a bed there and takes theirs, or null when one is free.
     internal sealed record Move(string Who, int House, string Swap = null);
 
@@ -27,14 +27,14 @@ namespace VillageSample
                 int hers = at.GetValueOrDefault(c.Mother), his = at.GetValueOrDefault(c.Father);
                 if (hers == 0 || his == 0 || hers == his) continue;
                 // Where more of their children are, and rather where nobody else has to move.
-                int Kids(int house) => people.Count(p => p.Child && p.House == house && families.Of(p.Id) is { } k && (c.Has(k.Mother) || c.Has(k.Father)));
+                int Kids(int house) => people.Count(p => p.Child && p.House == house && families.Of(p.Id) is { } k && Orphans.Theirs(k, c));
                 if (new[] { (Move: To(c.Father, hers), House: hers), (Move: To(c.Mother, his), House: his) }.Where(m => m.Move != null)
                     .OrderByDescending(m => Kids(m.House)).ThenBy(m => m.Move.Swap != null).FirstOrDefault().Move is { } move) return move;
             }
-            foreach (var p in people.Where(p => p.Child && p.House != 0).OrderBy(p => p.Id, StringComparer.Ordinal))
+            foreach (var p in people.Where(p => p.Child && !p.Stays && p.House != 0).OrderBy(p => p.Id, StringComparer.Ordinal))
             {
                 if (families.Of(p.Id) is not { } kid) continue;
-                var homes = new[] { kid.Mother, kid.Father }.Select(id => at.GetValueOrDefault(id)).Where(h => h != 0).Distinct().ToArray();
+                var homes = Orphans.Carers(kid, families).Select(id => at.GetValueOrDefault(id)).Where(h => h != 0).Distinct().ToArray();
                 if (homes.Length == 0 || homes.Contains(p.House)) continue;
                 if (homes.Select(h => To(p.Id, h)).FirstOrDefault(m => m != null) is { } move) return move;
             }
@@ -83,7 +83,7 @@ namespace VillageSample
 
         // A couple and those of its children who are not grown up.
         internal static string[] Own(IReadOnlyCollection<Sleeper> people, Households families, Couple c) =>
-            people.Where(p => c.Has(p.Id) || p.Child && families.Of(p.Id) is { } k && (c.Has(k.Mother) || c.Has(k.Father))).Select(p => p.Id).Order(StringComparer.Ordinal).ToArray();
+            people.Where(p => c.Has(p.Id) || p.Child && families.Of(p.Id) is { } k && Orphans.Theirs(k, c)).Select(p => p.Id).Order(StringComparer.Ordinal).ToArray();
 
         // The first couple that sleeps in two houses.
         internal static Couple Apart(IReadOnlyCollection<Sleeper> people, Households families)

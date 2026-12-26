@@ -22,8 +22,9 @@ namespace VillageSample
         // Every place that this villager's running order needs. Nobody else may use them until it ends.
         IEnumerable<BlockPos> HeldPlaces() =>
             // Somebody who fetches things from a store is in nobody's way there.
-            // Many can furnish their rooms out of one chest.
-            OpenOrder is { } note ? note.Places.Where(p=>!note.Aside || p.Key!="from" && !note.Helps && !(note.Furnishes && p.Key!="site") && !(note.Gathers && p.Key!="patch") && note.Makes==null).Select(p=>Block(p.Value)) :
+            // Many can furnish their rooms out of one chest. The chests of a camp are for all of them: whoever is on the way there with
+            // something keeps nobody else from working out of it (#441).
+            OpenOrder is { } note ? note.Places.Where(p=>!note.Aside || p.Key!="from" && !note.Helps && !(note.Furnishes && p.Key!="site") && !(note.Gathers && p.Key!="patch") && note.Makes==null && !(note.Carries!=null && OurVillage?.Shares(p.Value)==true)).Select(p=>Block(p.Value)) :
             Read("job")=="mill" && shipment is { } d ? new[] {d.Source,d.Mill,d.Store} : Enumerable.Empty<BlockPos>();
 
         static string StationKind(BlockEntity be) => be switch { BlockEntityAnvil=>"anvil", BlockEntityForge=>"forge",

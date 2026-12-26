@@ -16,7 +16,7 @@ import re
 import sys
 import time
 
-from editor import ROOT, Refused, Session, wait
+from editor import ROOT, Refused, Session, country, wait
 
 MIDDLE = 512000
 QUIET = ("", "Sleeping", "Strolling", "Greeting", "Visiting", "Sitting", "Watching", "Resting", "Waiting", "Chatting", "Seeking")
@@ -38,7 +38,7 @@ def codes(source):
 
 
 def main(simulation, minutes=90, source=ROOT):
-    with Session(simulation, [source / "tests/live/Country", source / "Villagers", source / "tests/live/Site"]) as s:
+    with Session(simulation, [country(source), source / "tests/live/Site"]) as s:
         s.command("gamemode spectator", "")
         s.api("command", {"text": ".testhud", "wait_ms": 750})
         found = wait(lambda: camps(s), 600, "the mod to choose a place for a camp")

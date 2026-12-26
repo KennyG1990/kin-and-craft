@@ -5,15 +5,17 @@ using System.Linq;
 namespace VillageSample
 {
     // #283. A woman and a man who belong together. Since: the hour in which that began. Due: when their next child comes, or 0.
-    // Last: when the last one came. Children: how many they had.
-    internal sealed record Couple(string Mother, string Father, double Since, double Due = 0, double Last = 0, int Children = 0, string Names = "")
+    // Last: when the last one came. Children: how many they had. Talked: when they last spoke about the next one, and Later: how often
+    // the answer was "not yet" since the last one (#459).
+    internal sealed record Couple(string Mother, string Father, double Since, double Due = 0, double Last = 0, int Children = 0, string Names = "", double Talked = 0, int Later = 0)
     {
         internal bool Has(string id) => Mother == id || Father == id;
     }
 
     // #285. Somebody who was born in the village. Age: which body they have now. Duty: what they do in the village, and Settled when
-    // they are like everybody else who works there. They stay on the list because of their parents.
-    internal sealed record Kid(string Id, string Name, bool Girl, string Mother, string Father, double Born, int Age = 0, string Duty = "home", bool Settled = false);
+    // they are like everybody else who works there. They stay on the list because of their parents. Of: what the parents are called.
+    // Alone: since when both of them are dead, By: who took the child in then, Then: what that one is called, and And: their partner (#462).
+    internal sealed record Kid(string Id, string Name, bool Girl, string Mother, string Father, double Born, int Age = 0, string Duty = "home", bool Settled = false, string Of = "", double Alone = 0, string By = "", string Then = "", string And = "");
 
     internal sealed record Households(Couple[] Couples, Kid[] Kids)
     {
@@ -29,11 +31,12 @@ namespace VillageSample
     }
 
     // What the rules need to know about somebody who lives in a village.
-    internal sealed record Soul(string Id, bool Woman, bool Child, double Since, string Mother = "", string Father = "", string Faith = "", bool Gruff = false)
+    internal sealed record Soul(string Id, bool Woman, bool Child, double Since, string Mother = "", string Father = "", string Faith = "", bool Gruff = false, params string[] Fosters)
     {
-        // Parents, children, brothers and sisters.
+        // Parents, children, brothers and sisters, and the same with those who took somebody in.
         internal bool Kin(Soul other) => Mother == other.Id || Father == other.Id || other.Mother == Id || other.Father == Id ||
-            Mother != "" && Mother == other.Mother || Father != "" && Father == other.Father;
+            Mother != "" && Mother == other.Mother || Father != "" && Father == other.Father ||
+            Fosters.Any(f => f == other.Id || f == other.Mother || f == other.Father || other.Fosters.Contains(f)) || other.Fosters.Any(f => f == Id || f == Mother || f == Father);
     }
 
     // Who becomes a couple, when they have a child, and what becomes of it. KennyG1990/society-sim#412 will decide the wishes one day.
@@ -43,7 +46,7 @@ namespace VillageSample
         internal const double Together = 4; // So long two people live in the same village first.
         internal const int Baby = 0, Small = 1, Older = 2, Grown = 3;
 
-        static int Draw(string what, string id, int of) => TraitList.Draw(id, "family-" + what).Next(of);
+        internal static int Draw(string what, string id, int of) => TraitList.Draw(id, "family-" + what).Next(of);
         static string Both(string a, string b) => string.CompareOrdinal(a, b) < 0 ? a + b : b + a;
 
         // How well they get on, from 0 to 99. Whoever believes the same finds it easier, and two gruff people do not.
@@ -67,6 +70,33 @@ namespace VillageSample
         // Whether they want a child now. Both have to. After one of them they wait until it can walk well.
         internal static bool Wants(Couple c, double hour, double day, double growing) => c.Due == 0 && c.Children < Wishes(c) &&
             hour >= (c.Children == 0 ? c.Since + (2 + Draw("when", c.Mother, 5)) * day : c.Last + growing * day / 2);
+
+        // #459. They talk about it at home in the evening. After "not yet" they wait for two or three days.
+        internal const int Words = 20; // Seconds.
+        internal static bool Evening(double clock) => clock is >= 17.5 and < 22;
+        internal static bool Talks(Couple c, double hour, double day, double growing) => Wants(c, hour, day, growing) &&
+            (c.Later == 0 || hour >= c.Talked + (1.75 + Draw("talk" + c.Later, c.Mother, 2)) * day);
+        // Whoever wants more children than the other one begins.
+        internal static string Asks(Couple c) => Wishes(c.Father) > Wishes(c.Mother) ? c.Father : c.Mother;
+        // The answer when it is no, for now. The third time they say yes, because there is always something.
+        internal static string NotYet(Couple c, bool hurt, bool building) => c.Later >= 2 ? null :
+            hurt ? "Not yet. Let us wait until nobody is hurt." :
+            building ? "Not yet. Let us finish the house first." :
+            Draw("answer" + c.Children + "." + c.Later, Asks(c) == c.Mother ? c.Father : c.Mother, 3) == 0 ? "Not yet. Let me think about it for some days." : null;
+
+        // #459. What somebody of a couple says about it when asked, or nothing. Lacks: what is in the way, or null.
+        internal static string Wish(Couple c, string id, string other, double hour, double day, double growing, string lacks)
+        {
+            int mine = Wishes(id), theirs = Wishes(c.Mother == id ? c.Father : c.Mother);
+            string one = c.Children == 0 ? "a child" : "another child";
+            if (c.Due > 0) return null;
+            if (mine == 0) return "I do not want to have children.";
+            if (c.Children >= mine) return null;
+            if (theirs <= c.Children) return $"I would like to have {one}, but {other} does not want {(c.Children == 0 ? "any" : "any more")}.";
+            if (!Wants(c, hour, day, growing)) return $"We want to have {one}, but not just yet.";
+            if (c.Later > 0 && lacks == null) return $"We talked about having {one}. We will do so again in a few days.";
+            return lacks == null ? $"We have a house and a bed to spare. I would like to have {one} now." : $"I would like to have {one} now, but {lacks}.";
+        }
 
         // How far a child is that came so many days ago.
         internal static int Age(double days, double growing) => days < 0 || growing <= 0 ? Baby : days < growing / 4 ? Baby : days < growing / 2 ? Small : days < growing ? Older : Grown;

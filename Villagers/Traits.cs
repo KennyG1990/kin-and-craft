@@ -116,6 +116,17 @@ namespace VillageSample
             return string.Join(',', own.Select(t => t.Code));
         }
 
+        // #463. This trait instead of its opposite, or beside the others, or instead of the last one when they have enough.
+        internal string Turn(string saved, string code)
+        {
+            if (!traits.TryGetValue(code, out var trait)) return saved;
+            var own = Of(saved).Traits.Where(t => t.Code == code || !apart.Contains((t.Code, code))).ToList();
+            if (own.Contains(trait)) return string.Join(',', own.Select(t => t.Code));
+            if (own.Count >= Most) own.RemoveAt(own.Count - 1);
+            own.Add(trait);
+            return string.Join(',', own.Select(t => t.Code));
+        }
+
         internal static Random Draw(string identity, string purpose) => new(BitConverter.ToInt32(
             SHA256.HashData(Encoding.UTF8.GetBytes(purpose + "/" + identity)), 0));
     }

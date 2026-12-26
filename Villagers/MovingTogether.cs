@@ -62,7 +62,7 @@ namespace VillageSample
             var members = Members(v);
             if (Rights(v) is not { } self || members.Any(g => !g.Current(Hour) || g.AwaitingReceipt || Unsure(g.Terms.Bed))) return false;
             var houses = HouseOfBed(v);
-            var people = members.Select(g => new Sleeper(g.Terms.Person, houses.GetValueOrDefault(g.Terms.Bed), Families.Of(g.Terms.Person) is { Settled: false })).ToArray();
+            var people = members.Select(g => new Sleeper(g.Terms.Person, houses.GetValueOrDefault(g.Terms.Bed), Families.Of(g.Terms.Person) is { Settled: false }, Families.Of(g.Terms.Person) is { Age: Family.Baby, Settled: false })).ToArray();
             var free = houses.Keys.Where(p => !KeptOut(p) && Indoors(p) && Available(v, self, p)).ToArray();
             apart = null;
             var room = free.GroupBy(p => houses[p]).ToDictionary(g => g.Key, g => g.Count());

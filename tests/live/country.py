@@ -13,7 +13,7 @@ import re
 import sys
 import time
 
-from editor import ROOT, Refused, Session
+from editor import ROOT, Refused, Session, country
 from village import begin, delivered, enough, hire, places, settled, work
 
 
@@ -37,7 +37,7 @@ def middle(spot):
 
 def main(simulation, only=None):
     began = time.monotonic()
-    with Session(simulation, [ROOT / "tests/live/Country", ROOT / "Villagers", ROOT / "tests/live/Site"]) as s:
+    with Session(simulation, [country(ROOT), ROOT / "tests/live/Site"]) as s:
         s.command("gamemode creative", "")
         s.command("time set 12", "")
         s.command("time calendarspeedmul 0.1", "")

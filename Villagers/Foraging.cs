@@ -173,8 +173,10 @@ namespace VillageSample
                 around.Select(p=>map.GetBlock(p.DownCopy(),BlockLayersAccess.Fluid).Id!=0 || map.GetBlock(p,BlockLayersAccess.Fluid).Id!=0));
         }
 
+        internal bool Careful; // #459. They expect a child soon.
         internal bool Gather(string duty,IPlayer owner,Site chest,Site patch,string goods,int count)
         {
+            if (Careful) return false;
             StartAside(Society.Actions.GatherJob(duty,NewTicket()),owner,new() {["patch"]=Block(patch),["store"]=Block(chest)},new[] {new Parcel("game:"+goods,count,Find.Name(goods,NameOf(goods)))},null);
             return true;
         }

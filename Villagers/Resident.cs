@@ -14,7 +14,7 @@ namespace VillageSample
     // The game rolls outfit slots on the server once and synchronizes them with the entity.
     public partial class Resident : EntityDressedHumanoid
     {
-        const string Key = "village:";
+        internal const string Key = "village:";
         public string Read(string key) => WatchedAttributes.GetString(Key + key, "");
         internal void Write(string key, string value)
         {
@@ -343,7 +343,7 @@ namespace VillageSample
             if (Helpless)
             {
                 if (!Alive && !buried) { buried = true; OurVillage?.Died(this); }
-                if (Alive && (reportClock += dt) >= 2) { reportClock = 0; OurVillage?.ReportWorkplace(this); }
+                if (Alive && (reportClock += dt) >= 2) { reportClock = 0; OurVillage?.ReportWorkplace(this); Feel(); }
                 return;
             }
             if (WatchedAttributes.HasAttribute("villagerinv") &&
@@ -369,6 +369,7 @@ namespace VillageSample
                 reportClock = 0;
                 authority.Report(this);
                 authority.ReportWorkplace(this);
+                Feel();
                 if (!Afraid) authority.LookForWork(this);
             }
             if (action != null && !PollResult()) return;

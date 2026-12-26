@@ -13,7 +13,7 @@ import re
 import sys
 import time
 
-from server import FOUNDER, ROOT, Server, spot, wait
+from server import FOUNDER, ROOT, Server, agree, spot, wait
 
 HOME, PORT = ROOT / "run/families", 47844
 PEOPLE = [("thea", "builder"), ("arne", "builder"), ("pia", "cook"), ("bram", "cook"), ("greta", "baker"), ("otto", "baker")]
@@ -89,13 +89,26 @@ def main(engine):
         said = s.later(7, "would like to have a child. It needs a bed of its own in a house")
         for x, z in HUTS[3:]:
             s.hut(x, z)
-        said = wait(lambda: s.told("expect a child"), 120, "a couple to expect a child", 1)
+
+        def again():
+            s.healthy(); s.stop(); s.start(); s.join(FOUNDER, (512050, 3, 512026))
+            wait(lambda: len(s.host("people")) == 6, 60, "everybody to be there again", 1)
+        agree(s, lambda: s.host("people"), again)
+        said = wait(lambda: s.told("expect a child"), 60, "the founder to hear of it", 1)
         print("PASS with two more huts:", said, flush=True)
         parents = said.split(" expect")[0]
-        s.healthy(); s.stop(); s.start(); s.join(FOUNDER, (512050, 3, 512026))
-        wait(lambda: len(s.host("people")) == 6, 60, "everybody to be there again", 1)
+        again()
 
-        said = s.later(3, "have a (daughter|son): ")
+        # #459. The mother goes home before the birth. The server ends while she waits there.
+        s.do("time add 71 hours", "")
+        waits = wait(lambda: next((p for p in s.host("people") if p["Now"]["activity"] == "Waiting for the child"), None), 120, "the mother to wait at home", 1)
+        assert waits["Name"] in parents, (waits["Name"], parents)
+        print(f"PASS {waits['Name']} is at home and waits", flush=True)
+        again()
+        said = wait(lambda: s.told("have a (daughter|son): "), 300, "the birth", 1)
+        assert "Its mother is with it." in s.text(), "It was born while its mother was somewhere else (#459)."
+        assert len(s.host("people")) == 7, [p["Name"] for p in s.host("people")]
+        print("PASS", said, flush=True)
         name = said.rstrip(".").split(": ")[1]
         assert said.startswith(parents), (said, parents)
         baby = wait(lambda: (p := s.person(name))["Home"] and p, 60, "the baby to have a home", 1)
@@ -107,15 +120,16 @@ def main(engine):
         print(f"PASS {name} lies in a bed of its own: {baby['Home']}", flush=True)
         visits, end = set(), time.monotonic() + 90
         while time.monotonic() < end and not visits:
-            visits |= {p["Name"] for p in s.host("people") if (p["Now"]["activity"] or "") == "Looking after " + name}
+            visits |= {p["Name"] for p in s.host("people") if (p["Now"]["activity"] or "") == "Sitting with " + name}
             time.sleep(1)
         assert visits and all(v in parents for v in visits), visits
-        print(f"PASS {visits.pop()} looks after {name}", flush=True)
+        print(f"PASS {visits.pop()} sits with {name}", flush=True)
 
         s.later(2, name + " can walk now")
         small = s.person(name)
         assert small["Kind"] == "child-small-" + sex and small["Now"]["sheet"] == baby["Now"]["sheet"] and small["Home"] == baby["Home"], small
         s.do("time set 13", "time set")  # Somebody who goes to bed late and sleeps long gets up at eleven.
+        s.host("rain 0")  # A child stays inside while it rains.
         seen, doing, end = [], set(), time.monotonic() + 100
         while time.monotonic() < end:
             p = s.person(name)
@@ -124,10 +138,10 @@ def main(engine):
         assert max(math.dist(seen[0], at) for at in seen) > 4, (seen[0], seen[-1], doing)
         print(f"PASS {name} walks about, {max(math.dist(seen[0], at) for at in seen):.0f} blocks away from the bed: {sorted(doing)}", flush=True)
         s.do("time set 23", "time set")
-        wait(lambda: s.person(name)["Now"]["activity"] == "Sleeping", 120, "the child to go to bed", 1)
+        wait(lambda: s.person(name)["Now"]["activity"] == "Sleeping", 420, "the child to go to bed", 1)  # Some go to bed at one.
         print(f"PASS at night {name} sleeps", flush=True)
         s.do("time set 9", "time set")
-        wait(lambda: s.person(name)["Now"]["activity"] != "Sleeping", 60, "the child to get up", 1)
+        wait(lambda: s.person(name)["Now"]["activity"] != "Sleeping", 420, "the child to get up", 1)  # Some sleep until eleven.
 
         s.later(2, name + " is getting big")
         s.healthy(); s.stop(); s.start(); s.join(FOUNDER, (512050, 3, 512026))

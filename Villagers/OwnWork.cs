@@ -18,7 +18,7 @@ namespace VillageSample
             if (Duties.Training(who.Read("trade")) is not { } duty || !Trade.All.TryGetValue(duty,out var trade)) return;
             try
             {
-                if (dayActive || who.Fights) return;
+                if (dayActive || who.Fights || Called(who)) return;
                 var v=Read();
                 string id=who.Read("identity");
                 if (v?.Active(id,Hour)?.Terms is not { } terms || terms.Duty!=duty || !Current(who) ||
@@ -30,6 +30,7 @@ namespace VillageSample
                 // Nor while there is a house that they can help with. (#349)
                 bool lend=house==null && !rising && Alone && v.Buildings?.Any(b=>!b.Done && !b.Room && !b.Quit && Many(b))==true;
                 if (!who.MayWork(duty,house!=null || who.Asked>0,rising || lend)) return;
+                who.Careful=Families.With(id) is { } pair && pair.Mother==id && Care.Careful(pair.Due,Hour,Carrying,Day);
                 var home=v.Home(id) is { } own && own.Duty==duty ? own : null;
                 long goods=Goods(home,owner);
                 Parcel logs=null; // To split.
@@ -43,9 +44,10 @@ namespace VillageSample
                     if (house==null && Help(v,who,duty,owner)) { who.Write("lacking",""); return; } // #349
                     if ((rising && duty!="arborist" || lend) && house==null && who.OnBreak) return; // From their own trade they do.
                     if (house==null && Occupy(v,who,duty,home,owner)) return;
-                    if (Catch(who,duty,home,owner)) { who.Write("lacking",""); return; } // #365. It will not be there for long.
+                    if (!who.Careful && Catch(who,duty,home,owner)) { who.Write("lacking",""); return; } // #365. It will not be there for long.
                     if (house==null && Plant(v,who,duty,owner)) { who.Write("lacking",""); return; } // #410
                     if (home==null && house==null && Furnish(v,who,duty,owner)) return;
+                    if (who.Careful && who.Asked==0 && duty=="arborist") return; // #459
                     // #404. The first house of a camp is planned within seconds, and nobody goes for stones just before that.
                     if (house==null && duty=="builder" && who.Asked==0 && (homeThinking!=null || noPlace==0 && !(v.Buildings?.Length>0) && Brings(v))) return;
                     // #318. Whoever has no place for their own trade yet, or nothing to do there, brings home what the land has.
