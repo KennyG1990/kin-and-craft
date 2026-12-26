@@ -28,18 +28,19 @@ namespace VillageSample
             foreach (var c in Families.Couples)
             {
                 if (Loaded(c.Mother) is not { Alive: true } mother || Loaded(c.Father) is not { Alive: true } father) continue;
+                bool Eats(Resident p) => p.Meal!=null || Alone && !Hungry && Hunger.Due(clock,Hour-p.Ate,p.Fed);
                 if (!talks.TryGetValue(c.Mother,out var talk))
                 {
                     // #492. They eat first, and put away what they had for it. At home they would miss the meal.
-                    bool Eats(Resident p) => p.Meal!=null || Alone && !Hungry && Hunger.Due(clock,Hour-p.Ate,p.Fed);
                     if (!room || Eats(mother) || Eats(father) || !Family.Talks(c,Hour,Day,Growing)) continue;
                     talks[c.Mother]=talk=new() {Began=Hour};
                 }
                 var bed=v.Active(c.Mother,Hour)?.Terms.Bed ?? v.Active(c.Father,Hour)?.Terms.Bed;
                 if (bed==null) continue;
                 var (asks,other)=Family.Asks(c)==c.Mother ? (mother,father) : (father,mother);
+                // Whoever is hungry again goes to eat, and comes back.
                 foreach (var (p,with) in new[] {(mother,father),(father,mother)})
-                    Hold(p,bed,talk.Agreed ? "Spending the evening with "+with.GetName() : p==asks || talk.Beside==0 ? $"Talking with {with.GetName()} about a child" : "Listening to "+with.GetName());
+                    if (!Eats(p)) Hold(p,bed,talk.Agreed ? "Spending the evening with "+with.GetName() : p==asks || talk.Beside==0 ? $"Talking with {with.GetName()} about a child" : "Listening to "+with.GetName());
                 if (talk.Agreed) continue;
                 // Whoever cannot get home for some evenings talks about it wherever they are.
                 if (missed.GetValueOrDefault(c.Mother)<3 && !(mother.Stands(bed) && father.Stands(bed))) continue;

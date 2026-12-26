@@ -52,7 +52,7 @@ namespace VillageSample
             if (pack != null) return pack;
             pack = new EntityBehaviorVillagerInv(this);
             pack.Initialize(Properties, JsonObject.FromJson("{\"dropContentsOnDeath\":true}"));
-            AddBehavior(pack);
+            Behaviours.Add(this,pack);
             return pack;
         }
 

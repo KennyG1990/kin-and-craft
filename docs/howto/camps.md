@@ -36,8 +36,8 @@ they dig a [mine](mines.md).
 
 A potter who lives there wants a kiln of their own. Once everybody has a bed in a house and there is blue clay in the chest or close by, the
 builder puts up a small shelter: a wall of boards at the back, a thatch roof on posts, two chests and a pit in the ground, away
-from everything that burns. The potter works there from then on, makes the firestarter by hand and burns bowls from the clay, grass, sticks and
-wood that all of them brought home. An [animal breeder](animals.md) gets a pen in the same way. Other trades have no workplace in a camp yet.
+from everything that burns. The potter works there from then on, makes the firestarter by hand and burns a cooking pot first, and then a bowl for
+each of them, from the clay, grass, sticks and wood that all of them brought home. A pot takes four pieces of clay, and a bowl one. An [animal breeder](animals.md) gets a pen in the same way. Other trades have no workplace in a camp yet.
 
 When all their chests are nearly full, the builder puts up a store: a wall of boards with four chests in front of it, and a
 thatch roof on posts. What they find goes there from then on, and somebody with time carries over what no house needs. A camp has up to
@@ -64,6 +64,10 @@ One of them also goes hunting, with a spear out of the chest or one that they ma
 away, such as hares, deer and sheep, and bring home the meat, the hide and the fat. The last two of a kind stay alive, and nobody touches
 an animal in a pen. The meat goes over the camp fire, six pieces at a time, when it does not rain. They need firewood for it, and a
 torch or a firestarter. Guards, builders and wood cutters do not go hunting, and nobody sets out after four in the afternoon.
+
+With a cooking pot and a bowl they make a stew instead, of red meat or poultry, with mushrooms when they have enough of them. It feeds them half
+as much again as the same meat roasted, and keeps for days. Where a cook lives, the cook comes first at the fire. In the evening each of them
+fills a bowl from the pot, eats at the fire and puts the bowl back into the chest.
 
 Nobody starves. Hungry people walk slower, by a fifth at most, and say so when you ask them what they are doing. When there is nothing to eat
 they go on with their work. Berries do not last through a winter, and meat does when there are enough animals around. Fields [come later](https://github.com/KennyG1990/vs-villagers/issues/136).

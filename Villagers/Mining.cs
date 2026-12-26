@@ -237,7 +237,8 @@ namespace VillageSample
             var service=OurVillage; var map=World.BlockAccessor;
             var pick=b.Pack.FirstOrDefault(s=>IsTool(s,"pickaxe"));
             bool full=b.Pack.All(s=>!s.Empty) && b.Pack.Any(s=>!Kit(SmithCode(s)) && s.StackSize>=s.Itemstack.Collectible.MaxStackSize-4);
-            var next=pick!=null && !full && b.Cuts<Blocks ? service?.Cutting(pick.Itemstack.Collectible.ToolTier,owner,b.Spoken??=service.Reserved()) : null;
+            bool enough=full || service?.Called(this)==true; // #519. When there is something to eat they come out with what they have.
+            var next=pick!=null && !enough && b.Cuts<Blocks ? service?.Cutting(pick.Itemstack.Collectible.ToolTier,owner,b.Spoken??=service.Reserved()) : null;
             if (next is not { } go)
             {
                 // The last piece may have come out of there on the way before. Then they go home with nothing but the tools.

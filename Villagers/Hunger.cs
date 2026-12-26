@@ -25,7 +25,8 @@ namespace VillageSample
         // What spoils first goes first. Eaters: how many still wait for theirs, so that the first one does not take it all.
         internal static (Food What,int Count)? Pick(IReadOnlyList<Food> store,double fed,int eaters)
         {
-            var good=store.Where(f=>f.Count>0 && f.Satiety>0).OrderBy(f=>f.Fresh).ThenBy(f=>f.Code,StringComparer.Ordinal).ToArray();
+            // A stew comes first. The pot is free for the next one then.
+            var good=store.Where(f=>f.Count>0 && f.Satiety>0).OrderByDescending(f=>Stew.Full(f.Code.Split(':')[^1])).ThenBy(f=>f.Fresh).ThenBy(f=>f.Code,StringComparer.Ordinal).ToArray();
             if (good.Length==0) return null;
             var one=good[0];
             int wants=Math.Clamp((int)Math.Ceiling((100-fed)*Meal/100/one.Satiety),1,Most);

@@ -15,9 +15,22 @@ namespace VillageSample
         double nextLarder; Food[] larder=Array.Empty<Food>();
 
         // What there is to eat in the chests that everybody here uses, and in that of the baker. Camps from before #495 have their bread between the tools. What a cook has in a pot comes with #444.
-        internal Food[] Larder(Register v,IPlayer owner) => Kitchen(v).Concat((v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>w.Duty is "baker" or "arborist").Select(w=>w.Places.GetValueOrDefault(w.Duty=="baker" ? "store" : "tools"))).Where(p=>p!=null).Distinct()
+        // A pot counts for as many as can eat from it. Out: only for those for whom a bowl lies beside it.
+        internal Food[] Larder(Register v,IPlayer owner,bool bowls=false) => Kitchen(v).Concat((v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>w.Duty is "baker" or "arborist").Select(w=>w.Places.GetValueOrDefault(w.Duty=="baker" ? "store" : "tools"))).Where(p=>p!=null).Distinct()
             .SelectMany(p=>(ChestAt(p,owner) ?? Enumerable.Empty<ItemSlot>()).Where(s=>!s.Empty).Select(s=>(s.Itemstack.Collectible.Code,Satiety:Resident.Satiety(api.World,s,out double fresh),fresh,s.StackSize))
-                .Where(f=>f.Satiety>0).GroupBy(f=>f.Code.ToString()).Select(g=>new Food(p,g.Key,g.Sum(f=>f.StackSize),g.Average(f=>f.Satiety),g.Min(f=>f.fresh)))).ToArray();
+                .Where(f=>f.Satiety>0).Concat(Pots(ChestAt(p,owner),bowls)).GroupBy(f=>f.Code.ToString()).Select(g=>new Food(p,g.Key,g.Sum(f=>f.StackSize),g.Average(f=>f.Satiety),g.Min(f=>f.fresh)))).ToArray();
+
+        IEnumerable<(AssetLocation Code,double Satiety,double fresh,int StackSize)> Pots(IInventory chest,bool bowls)
+        {
+            int left=chest==null ? 0 : bowls ? chest.Where(s=>!s.Empty && Stew.Bowl(Resident.Plain(s)) && Resident.IsEmptyBowl(s.Itemstack)).Sum(s=>s.StackSize) : int.MaxValue;
+            foreach (var s in chest?.Where(s=>!s.Empty && Stew.Full(Resident.Plain(s))).ToArray() ?? Array.Empty<ItemSlot>())
+            {
+                int feeds=Math.Min(left,Stew.Portions(Resident.Servings(api.World,s),Resident.Serving(api.World,s,out double fresh)));
+                if (feeds<=0) continue;
+                left-=feeds;
+                yield return (s.Itemstack.Collectible.Code,Hunger.Meal,fresh,feeds);
+            }
+        }
 
         internal Resident[] Eaters(Register v) => api.World.LoadedEntities.Values.OfType<Resident>().Where(p=>p is not Child && p.Alive && LivesHere(p.Read("identity")) && Ours(p)).ToArray();
 
@@ -46,13 +59,13 @@ namespace VillageSample
             bool come=false; Table=people.Any(p=>p.Meal!=null && !p.Full);
             if (due.Length==0) { Hungry=false; return; }
             // Somebody may have it with them from a meal that was broken off.
-            if (Hour>=nextLarder || nextLarder-Hour>1) { nextLarder=Hour+.05; larder=Larder(v,self); foreach (var on in people.Select(p=>p.Meal).Where(m=>m?.Chest!=null)) larder=Less(larder,on.Chest,on.Code,on.Count); }
+            if (Hour>=nextLarder || nextLarder-Hour>1) { nextLarder=Hour+.05; larder=Larder(v,self,true); foreach (var on in people.Where(p=>!p.Served).Select(p=>p.Meal).Where(m=>m?.Chest!=null)) larder=Less(larder,on.Chest,on.Code,on.Count); }
             int waiting=due.Length;
             foreach (var p in due)
             {
                 bool own=p.Provisions()!=null;
                 var store=larder.Where(f=>f.Count>0 && Serves(p,f.Chest)).ToArray();
-                if (!own && store.Length==0) { Hungry=larder.All(f=>f.Count<=0); continue; } // Nobody waits at an empty chest. They go on with what they do.
+                if (!own && store.Length==0) { Hungry=larder.All(f=>f.Count<=0) && !people.Any(o=>o.Meal!=null); continue; } // Nobody waits at an empty chest. They go on with what they do.
                 Hungry=false;
                 if (p.Tends!=null || p.Keeps!=null || Shunned(v.Centre.X,v.Centre.Z)) continue;
                 called.Add(p.Read("identity")); // They end what they are at.
@@ -67,6 +80,10 @@ namespace VillageSample
         }
 
         static Food[] Less(Food[] store,Site chest,string code,int count) => store.Select(f=>f.Chest==chest && f.Code==code ? f with {Count=f.Count-count} : f).ToArray();
+
+        // #484. Where a bowl goes after the meal: into the chest that it came from, or another one with room for it.
+        internal Site Rack(Site from,ItemSlot bowl) => Read() is not { } v || Rights(v) is not { } self ? null :
+            Kitchen(v).OrderBy(p=>p!=from).FirstOrDefault(p=>ChestAt(p,self)?.Any(s=>s.Empty || s.CanTakeFrom(bowl))==true);
 
         // Around the fire, not on the seat of somebody else. In the rain they eat at home.
         Site SeatFor(Register v,Resident who,Resident[] people)
@@ -135,6 +152,7 @@ namespace VillageSample
         internal static double Satiety(IWorldAccessor world,ItemSlot slot,out double fresh)
         {
             fresh=double.MaxValue;
+            if (!slot.Empty && Stew.Meal(Plain(slot))) return Serving(world,slot,out fresh)*Servings(world,slot); // #484
             if (slot.Empty || !Wholesome(slot.Itemstack.Collectible)) return 0;
             double left=1; var what=slot.Itemstack.Collectible; double all=what.NutritionProps.Satiety;
             if (what.UpdateAndGetTransitionState(world,slot,EnumTransitionType.Perish) is { } rots) (fresh,left)=(rots.FreshHoursLeft,1-rots.TransitionLevel);
@@ -171,10 +189,12 @@ namespace VillageSample
         }
 
         Meal meal; long mealSince; float eating; bool seated; // Whether they have set out for their seat. Where they end up is good enough.
+        Site rack; long rackSince; // #484. Where they are taking their bowl back to.
         internal bool Full { get; private set; } // They have eaten, and sit with the others.
-        internal Meal Meal { get => meal; set => (meal,mealSince,eating,seated,Full)=(value,World.ElapsedMilliseconds,0,false,false); }
+        internal Meal Meal { get => meal; set => (meal,mealSince,eating,seated,Full,rack,Served)=(value,World.ElapsedMilliseconds,0,false,false,null,false); }
+        internal bool Served { get; private set; } // What they eat is not in the chest any more.
         // Food in their pack, or what is left of it, and nothing else.
-        internal bool Scraps(string duty) => CanTend && Carrier()?.Inventory is { } pack && Pockets(pack,duty).Where(s=>!s.Empty).ToArray() is { Length: >0 } all && all.All(s=>s.Itemstack.Collectible is var c && (c.NutritionProps!=null || c.Code.Path=="rot"));
+        internal bool Scraps(string duty) => CanTend && Carrier()?.Inventory is { } pack && Pockets(pack,duty).Where(s=>!s.Empty).ToArray() is { Length: >0 } all && all.All(s=>s.Itemstack.Collectible is var c && (c.NutritionProps!=null || c.Code.Path=="rot" || Stew.Meal(c.Code.Path) || Stew.Bowl(c.Code.Path)));
         const int Overdue=150000; // So long they take for the way at most.
         internal bool Sits(BlockPos at) => Footing(at);
 
@@ -186,9 +206,10 @@ namespace VillageSample
         {
             if (meal is not { } m) return false;
             if (authority==null || !CanTend) { Meal=null; return false; }
+            if (rack!=null) return ClearUp(authority);
             if (Full)
             {
-                if (!authority.Table || (eating+=dt)>Company) { Write("ambient",""); Write("activity",""); Meal=null; return false; }
+                if (!authority.Table || (eating+=dt)>Company) { Write("ambient",""); Write("activity",""); return ClearUp(authority); }
                 if (authority.Centre is { } warm) FacePoint(new Vec3d(warm.X+.5,warm.Y,warm.Z+.5),dt);
                 Write("activity","Sitting with the others");
                 Write("ambient","balanced-sitfloor");
@@ -201,13 +222,13 @@ namespace VillageSample
                 if (m.Chest==null || eating>0) { Meal=null; return false; } // Somebody took it away.
                 if (Reaches(m.Chest))
                 {
-                    if (Serve(m,authority)) return true;
+                    if (Serve(m,authority)) return Served=true;
                     authority.Unserved(this,m.Chest);
                     Meal=null;
                     return false;
                 }
                 if (ambientPause>0) return false;
-                if (ResolveWalkableTarget(new BlockPos(m.Chest.X,m.Chest.Y,m.Chest.Z,m.Chest.Dimension)) is not { } side || AmbientAtTarget(side)) { authority.Unserved(this,m.Chest); Meal=null; return false; }
+                if (SideOf(m.Chest,authority) is not { } side || AmbientAtTarget(side)) { authority.Unserved(this,m.Chest); Meal=null; return false; }
                 GoTo(side,"Getting something to eat",authority);
                 return true;
             }
@@ -220,20 +241,45 @@ namespace VillageSample
             }
             // There, or as close as they get.
             if (authority.Centre is { } fire) FacePoint(new Vec3d(fire.X+.5,fire.Y,fire.Z+.5),dt);
-            Write("activity","Eating "+Find.Name(SmithCode(food)["game:".Length..],food.Itemstack.GetName().ToLowerInvariant()));
+            Write("activity",Stew.Meal(Plain(food)) ? "Eating stew" : "Eating "+Find.Name(SmithCode(food)["game:".Length..],food.Itemstack.GetName().ToLowerInvariant()));
             Write("ambient","balanced-sitfloor");
             if ((eating+=dt)<Bites) return true;
             double satiety=Satiety(World,food,out _); int takes=Math.Clamp((int)Math.Ceiling((100-Fed)*Hunger.Meal/100/Math.Max(1,satiety)),1,food.StackSize);
-            food.TakeOut(takes); food.MarkDirty(); Carrier().storeInv();
+            if (Stew.Meal(Plain(food))) food.Itemstack=Emptied(World,food.Itemstack); else food.TakeOut(takes);
+            food.MarkDirty(); Carrier().storeInv();
             Fed=Hunger.Fed(Fed,satiety*takes);
             Ate=World.Calendar.TotalHours;
             Write("hungry","");
             if (authority.Centre is { } middle && Math.Abs(middle.X+.5-Pos.X)+Math.Abs(middle.Z+.5-Pos.Z)<8) { Full=true; eating=0; return true; }
             Write("ambient",""); Write("activity","");
-            Meal=null;
-            return false;
+            return ClearUp(authority);
         }
         const float Bites=20, Company=90;
+
+        // #484. The bowl goes back into a chest. True while they are on the way there. When they do not get there, it goes with the next thing that they put away.
+        bool ClearUp(Membership authority)
+        {
+            var pack=Carrier()?.Inventory; var bowl=pack?.FirstOrDefault(s=>!s.Empty && Stew.Bowl(Plain(s)));
+            if (bowl!=null && rack==null) (rack,rackSince)=(authority.Rack(meal?.Chest,bowl),World.ElapsedMilliseconds);
+            if (bowl==null || rack==null || World.ElapsedMilliseconds-rackSince>60000) { Meal=null; return false; }
+            if (Reaches(rack))
+            {
+                if (authority.ResolveOwner() is { } self && authority.ChestAt(rack,self) is { } chest && (chest.FirstOrDefault(s=>!s.Empty && s.CanTakeFrom(bowl)) ?? chest.FirstOrDefault(s=>s.Empty)) is { } to)
+                {
+                    bowl.TryPutInto(World,to,bowl.StackSize);
+                    bowl.MarkDirty(); to.MarkDirty(); Carrier().storeInv();
+                    if (pack.Any(s=>s!=bowl && !s.Empty && Stew.Bowl(Plain(s)))) { rack=null; return true; } // One more, from a meal that something broke off.
+                }
+                Meal=null;
+                return false;
+            }
+            if (ambientPause>0) return false;
+            if (SideOf(rack,authority) is not { } side || AmbientAtTarget(side)) { Meal=null; return false; }
+            GoTo(side,"Putting my bowl back",authority);
+            return true;
+        }
+        // #520. The side of a chest that is closest on foot, and not as the crow flies. Null when they cannot get to any.
+        BlockPos SideOf(Site p,Membership authority) => authority.ResolveOwner() is { } self ? SurveyFloor(self,new[] {new BlockPos(p.X,p.Y,p.Z,p.Dimension)}).Keys.FirstOrDefault() : null;
         bool Reaches(Site p) => p.Dimension==Pos.Dimension && Math.Abs(p.Y-Pos.Y)<1.8 && Math.Pow(p.X+.5-Pos.X,2)+Math.Pow(p.Z+.5-Pos.Z,2)<3.2;
 
         // Out of the chest into their pack. Nothing gets lost when something comes between.
@@ -241,6 +287,7 @@ namespace VillageSample
         {
             if (authority.ResolveOwner() is not { } self || authority.ChestAt(m.Chest,self) is not { } chest || Carrier()?.Inventory is not { } pack) return false;
             var to=Pockets(pack,Duties.Training(Read("trade"))).FirstOrDefault(s=>s.Empty);
+            if (to!=null && Stew.Full(m.Code.Split(':')[^1])) { if (!Ladle(chest,to)) return false; Carrier().storeInv(); return true; } // #484
             if (to==null || chest.FirstOrDefault(s=>!s.Empty && s.Itemstack.Collectible.Code.ToString()==m.Code && Satiety(World,s,out _)>0) is not { } from) return false;
             to.Itemstack=from.TakeOut(Math.Min(m.Count,from.StackSize));
             from.MarkDirty(); to.MarkDirty(); Carrier().storeInv();

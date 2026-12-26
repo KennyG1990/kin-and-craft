@@ -25,6 +25,7 @@ namespace VillageSample
             internal long Hunts, Turned; internal bool Lost; // It got away, or somebody else took it.
             internal bool Catches => Whose==VillageSample.Shelf.Wild;
             internal bool Stalks => Whose==VillageSample.Shelf.Game; internal bool Slain; internal string Name; // #203. They hunt it, and it is dead.
+            internal bool Hung; // #483. The pot was over the fire already.
             internal int Cuts; // #320. How many blocks they have dug.
             internal HashSet<(int X,int Z)> Spoken; // Where nobody digs.
             internal string List => string.Join(" and ",Goods.Select(g=>g.ToString()));
@@ -36,8 +37,9 @@ namespace VillageSample
         internal int Leftovers(string duty) => Carrier()?.Inventory is { } pack ? Pockets(pack,duty).Count(s=>!s.Empty) : 0;
         internal int FreePockets(string duty) => Carrier()?.Inventory is { } pack && Pockets(pack,duty).All(s=>s.Empty) ? Pockets(pack,duty).Count() : 0;
 
+        internal bool Told; // #482. A player gives them this order just now, and a potter who is asked makes a bowl.
         // What one order of this trade needs from its chests now.
-        internal Trade Needs(string duty) => duty=="smith" ? Equipped(Carrier()?.Inventory) : Trade.All[duty];
+        internal Trade Needs(string duty) => duty=="smith" ? Equipped(Carrier()?.Inventory) : duty=="potter" && Asked==0 && !Told && OurVillage?.LacksPot==true ? Pottery.Pot : Trade.All[duty];
         internal static Stock[] Contents(IEnumerable<ItemSlot> chest) => chest.Select(Stocked).ToArray();
 
         // Places that nobody who works in this village can walk to are of no use.
@@ -97,7 +99,7 @@ namespace VillageSample
             "dig" => "Digging in the mine",
             "stow" => "Putting the pickaxe back",
             "take_goods" => $"Getting {b.List}",
-            "make" => b.Makes==Grove ? "Planting trees" : b.Makes==StonePath ? "Laying a stone path" : Meat.Roasted(b.Makes) ? "Roasting "+Meat.Kind(b.Makes) : "Making "+Thing(NameOf(b.Makes)),
+            "make" => b.Makes==Grove ? "Planting trees" : b.Makes==StonePath ? "Laying a stone path" : b.Makes==Stew.Recipe ? "Cooking a stew" : Meat.Roasted(b.Makes) ? "Roasting "+Meat.Kind(b.Makes) : "Making "+Thing(NameOf(b.Makes)),
             _ => b.Lost ? $"Coming home without {(b.Catches || b.Stalks ? "the " : "")}{b.Name ?? b.Goods.FirstOrDefault()?.Name ?? "meat"}" : b.Catches ? $"Carrying a {b.Goods[0].Name} {(Pack.Pup(b.Goods[0].Code) ? "home" : "to the pen")}" : b.Whose==VillageSample.Shelf.Hay ? "Filling the trough" : b.Makes==Grove ? "Coming back from the new trees" : b.Makes==StonePath ? "Coming back from the new path" : b.Goods.Length==0 ? "Coming back from the mine" : b.Whose==null ? $"Storing {b.List}" : b.Stalks ? $"Bringing home {b.List}" : $"Bringing {b.List} from {Shop(b)}"
         };
 
@@ -207,7 +209,7 @@ namespace VillageSample
                     KeepOrder(duty);
                     if (!enough) return;
                 }
-                else if (verb=="make" && Meat.Roasted(b.Makes)) { if (!Roast(a,b,owner)) return; } // #477
+                else if (verb=="make" && (Meat.Roasted(b.Makes) || b.Makes==Stew.Recipe)) { if (!Roast(a,b,owner)) return; } // #477
                 else if (verb=="make") Produce(a,b,owner);
                 else if (b.Catches) { Write("unsettled",a.Intent.Token); b.Lost|=!HasBeast; if (!b.Lost) LetOut(a.Site); }
                 else Carry(a,b,owner,duty,!done);
@@ -217,7 +219,7 @@ namespace VillageSample
                     aside=null;
                     Write("job","done");
                     Write("activity",b.Stalks ? b.Lost ? $"The {b.Name ?? "animal"} got away" : $"Brought home {b.List}" : b.Lost ? b.Catches ? $"The {b.Goods[0].Name} got away" : TookIt+b.Goods[0].Name : b.Catches ? $"Looking at our {b.Goods[0].Name}" : b.Whose==VillageSample.Shelf.Hay ? "The animals have food" : b.Makes==Grove ? "Planted new trees" : b.Makes==StonePath ? "Laid stones on our path" : b.Goods.Length==0 ? "Nothing was left in the mine" : b.Whose==null ? $"Stored {b.List}" : $"Fetched {b.List} from {Shop(b)}");
-                    Write("memory",b.Stalks ? b.Lost ? $"A {b.Name ?? "wild animal"} got away from me." : $"I went hunting, and brought home {b.List}." : Meat.Roasted(b.Makes) ? $"I roasted {b.List} over our fire." : b.Lost ? b.Catches ? $"A {b.Goods[0].Name} got away from me." : $"I went for {b.Goods[0].Name}, and somebody else had taken them." : b.Catches ? Pack.Pup(b.Goods[0].Code) ? $"I took in a {b.Goods[0].Name}. It will watch over us." : $"I caught a {b.Goods[0].Name} for our pen." : b.Whose==VillageSample.Shelf.Hay ? "I gave our animals something to eat." : b.Makes==Grove ? "I planted new trees." : b.Makes==StonePath ? "I laid stones on our path." : b.Goods.Length==0 ? "Our mine was worked out." : b.Job.Procedure=="mining" ? $"I dug out {b.List} in our mine." : b.Places.ContainsKey("patch") ? $"I {Gathered(b).Did} {b.List}{(Gathered(b)==Find.Straw ? " for our next house" : "")}." : b.Makes!=null ? $"I made {b.List} for our next house." : b.Whose==null ? $"I split logs and stored {b.List}." : $"I fetched {b.List} from {Shop(b)}.");
+                    Write("memory",b.Stalks ? b.Lost ? $"A {b.Name ?? "wild animal"} got away from me." : $"I went hunting, and brought home {b.List}." : b.Makes==Stew.Recipe ? "I made a stew over our fire." : Meat.Roasted(b.Makes) ? $"I roasted {b.List} over our fire." : b.Lost ? b.Catches ? $"A {b.Goods[0].Name} got away from me." : $"I went for {b.Goods[0].Name}, and somebody else had taken them." : b.Catches ? Pack.Pup(b.Goods[0].Code) ? $"I took in a {b.Goods[0].Name}. It will watch over us." : $"I caught a {b.Goods[0].Name} for our pen." : b.Whose==VillageSample.Shelf.Hay ? "I gave our animals something to eat." : b.Makes==Grove ? "I planted new trees." : b.Makes==StonePath ? "I laid stones on our path." : b.Goods.Length==0 ? "Our mine was worked out." : b.Job.Procedure=="mining" ? $"I dug out {b.List} in our mine." : b.Places.ContainsKey("patch") ? $"I {Gathered(b).Did} {b.List}{(Gathered(b)==Find.Straw ? " for our next house" : "")}." : b.Makes!=null ? $"I made {b.List} for our next house." : b.Whose==null ? $"I split logs and stored {b.List}." : $"I fetched {b.List} from {Shop(b)}.");
                 }
                 else b.Stage=Society.Actions.OutputOf(b.Job,verb);
                 Acknowledge(true,done);

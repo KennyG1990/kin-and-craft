@@ -24,9 +24,8 @@ namespace VillageSample
         internal static MapChannel On(Entity player)
         {
             if (player.GetBehavior<MapChannel>() is { } here) return here;
-            foreach (var old in player.SidedProperties.Behaviors.ToArray()) if (old.PropertyName()=="villagersample:map") player.RemoveBehavior(old);
             var made=new MapChannel(player);
-            player.AddBehavior(made);
+            Behaviours.Add(player,made,"villagersample:map"); // An old one can be there from before the mod was built again.
             return made;
         }
 

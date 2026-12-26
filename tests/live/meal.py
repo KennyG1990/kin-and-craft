@@ -61,7 +61,7 @@ def talk(engine, saved):
             s.host("fed 45")
             people = {p["Name"] for p in near(s, at)}
             before = {n: v["Ate"] for n, v in s.host("fed").items() if n in people}
-            talked, last = {}, {}
+            talked, last, dug = {}, {}, {}
 
             def over():
                 fed = s.host("fed")
@@ -70,12 +70,16 @@ def talk(engine, saved):
                     if a != last.get(n) and re.search("eat|Eat|Talking|Listening|evening with", a):
                         print(f"  {float(s.host('hour')) % 24:5.2f} h  {n}: {a}", flush=True)
                     last[n] = a
+                    if a == "Digging in the mine" and (hour := float(s.host("hour")) % 24) > 17:
+                        dug[n] = round(hour, 1)  # The last time that they were seen there.
                     if n in before and re.search("about a child|Listening to|evening with", a) and n not in talked:
                         talked[n] = fed[n]["Ate"] > before[n]
                 s.healthy()
                 return float(s.host("hour")) % 24 >= 21
             wait(over, 420, "the end of the evening", 1)
             fed = s.host("fed")
+            if dug:
+                print(f"  In the mine until: {dug}", flush=True)
             assert all(talked.values()), f"They talked before they had eaten: {talked}"
             assert all(fed[n]["Ate"] > before[n] for n in before if n in fed), f"Somebody ate nothing: {before}, {fed}"
             if len(talked) >= 2:
@@ -199,7 +203,9 @@ def main(engine, saved):
         left = {k: int(h) for k, h in (line.split() for line in s.host(f"ripen {area} hours")) if k in bushes}
         assert all(left[k] > 1500 for k in unripe) and all(left[k] < 1500 for k in ripe), ("Somebody picked what was not ripe.", left)
         assert now[next(k for k, v in plants.items() if "deathcap" in v)], "Somebody took the poisonous mushroom."
-        time.sleep(40)  # It goes into the chest.
+        for _ in range(40):  # It goes into the chest. Danger has trials of its own.
+            s.host(f"calm {x},{z} 100")
+            time.sleep(1)
         got = food()
         assert sum(n for c, n in got.items() if "fruit" in c) >= 12 and not any("deathcap" in c for c in got), got
         assert most <= 2, most
@@ -248,7 +254,7 @@ def main(engine, saved):
 
         # Nothing left, and nothing ripe.
         for c in chests:
-            for kind in ("fruit-", "mushroom-", "bread-"):
+            for kind in ("fruit-", "mushroom-", "bread-", "redmeat-", "poultry-", "bushmeat-", "vegetable-"):  # They hunt, too.
                 s.host(f"take {c} {kind}")
         s.host(f"ripen {area} no")
         s.host(f"set air {next(k for k, v in plants.items() if 'deathcap' in v)} {next(k for k, v in plants.items() if 'deathcap' in v)}")

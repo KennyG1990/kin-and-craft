@@ -100,7 +100,8 @@ def arrival(s, middle, known, seconds, who=FOUNDER, words="looks for a home"):
     while True:
         time.sleep(1)
         now = s.people()[name]
-        fastest = max(fastest, math.hypot(now["X"] - last["X"], now["Z"] - last["Z"]))
+        if not any(str(p["Now"]["activity"]).startswith("Running") for p in (last, now)):  # From an animal they run twice as fast.
+            fastest = max(fastest, math.hypot(now["X"] - last["X"], now["Z"] - last["Z"]))
         last = now
         if far(now, middle) <= 6:
             break

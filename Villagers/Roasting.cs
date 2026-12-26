@@ -19,24 +19,57 @@ namespace VillageSample
         {
             int Of(IEnumerable<ItemSlot> slots,bool done) => slots.Where(s=>!s.Empty && s.Itemstack.Collectible.Code.Path is var path && (Meat.Raw(path) || done && Meat.Roasted(path))).Sum(s=>s.StackSize);
             return Kitchen(v).Select(p=>ChestAt(p,owner)).Where(c=>c!=null).Sum(c=>Of(c,false)) + people.Sum(r=>Of(r.Carried,true)) +
-                Hearths(v).Select(p=>Resident.Left(api.World,p)).Where(p=>p!=null).Sum(p=>Of(new[] {p.inputSlot,p.outputSlot},true));
+                Hearths(v).Select(p=>Resident.Left(api.World,p)).Where(p=>p!=null).Sum(p=>Of(p.Inventory,true));
         }
 
         // True when somebody went to roast it, or gets what it needs.
         bool RoastMeat(Register v,Resident who,string duty,IPlayer owner,Resident[] people)
         {
             // One of them does all of it, so that not everybody runs for the same firewood or the same meat.
-            if (duty is "builder" or "guard" || people.Any(r=>r.OpenOrder is { } o && (o.Makes is { } makes && (Meat.Roasted(makes) || makes is "firewood" or "firestarter") || o.Carries?.Any(g=>g.Code is "game:firewood" or "game:firestarter" || Meat.Raw(g.Code.Split(':')[^1]))==true))) return false;
-            var chests=Kitchen(v).Select(p=>(At:p,Whose:Shelf.Common)).Concat(Timbers(v,owner).Select(t=>(At:t.At,Whose:t.Of.Name))).Append((At:Trunk,Whose:Shelf.House)).Where(c=>c.At!=null).DistinctBy(c=>c.At)
-                .Select(c=>(c.At,c.Whose,Chest:ChestAt(c.At,owner))).Where(c=>c.Chest!=null).ToArray();
+            if (duty is "builder" or "guard" || people.Any(r=>r.OpenOrder is { } o && (o.Makes is { } makes && (Meat.Roasted(makes) || makes is Stew.Recipe or "firewood" or "firestarter") ||
+                o.Carries?.Any(g=>g.Code is "game:firewood" or "game:firestarter" || g.Code.Split(':')[^1] is var path && (Meat.Raw(path) || Stew.Pot(path) || Stew.Full(path) || Stew.Bowl(path)))==true))) return false;
+            (Site At,string Whose,IInventory Chest)[] Open(IEnumerable<(Site At,string Whose)> places) => places.Where(c=>c.At!=null).DistinctBy(c=>c.At).Select(c=>(c.At,c.Whose,Chest:ChestAt(c.At,owner))).Where(c=>c.Chest!=null).ToArray();
+            var chests=Open(Kitchen(v).Select(p=>(At:p,Whose:Shelf.Common)).Concat(Timbers(v,owner).Select(t=>(At:t.At,Whose:t.Of.Name))).Append((At:Trunk,Whose:Shelf.House)));
+            // The potter keeps what they have made in a chest of their own, and works out of it. So nobody takes anything else from there.
+            var shelves=chests.Concat(Open((v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>w.Duty is "potter" or "cook").SelectMany(w=>w.Places.Where(p=>p.Key is "store" or "supply").Select(p=>(At:p.Value,Whose:w.Name))))).DistinctBy(c=>c.At).ToArray();
             int Of(IInventory chest,string code) => chest.Where(s=>!s.Empty && Resident.Plain(s)==code).Sum(s=>s.StackSize);
+            if (shelves.Any(c=>c.Chest.Any(s=>!s.Empty && (Stew.Full(Resident.Plain(s)) || Meat.Raw(Resident.Plain(s))))))
+            {
+                // From a chest that they cannot walk to nobody gets anything.
+                var can=Reach(who,owner,v.Centre);
+                (chests,shelves)=(chests.Where(c=>can(c.At)).ToArray(),shelves.Where(c=>can(c.At)).ToArray());
+                if (SetTable(v,who,duty,owner,shelves,Eaters(v).Length)) return true;
+            }
             var (at,_,store)=chests.FirstOrDefault(c=>c.Chest.Any(s=>!s.Empty && Meat.Raw(Resident.Plain(s))));
             bool Forgotten() => Hearths(v).Any(p=>Resident.Left(api.World,p) is { } pit && !pit.IsBurning);
-            if (store==null && !Forgotten() || FireFor(v,who,owner) is not { } fire) return false;
-            // What somebody left over the fire is taken care of, too.
+            if (store==null && !Forgotten()) { waited=-1; return false; }
+            if (FireFor(v,who,owner) is not { } fire || CookComes(who,duty,people)) return false;
+            // What somebody left over the fire is taken care of, too. A pot needs more pockets than a smith has.
+            if (who.FreePockets(duty)<=4 && api.World.BlockAccessor.GetBlockEntity(fire) is BlockEntityFirepit { Inventory: { } hot } && hot.Any(s=>!s.Empty && (Stew.Pot(Resident.Plain(s)) || Stew.Full(Resident.Plain(s))))) return false;
             string raw=store?.Where(s=>!s.Empty).Select(Resident.Plain).First(Meat.Raw); double burns=Resident.Burns(api.World,"firewood");
             if (store==null) { at=Pantry(v,owner); if (at==null) return false; store=ChestAt(at,owner); }
-            int count=raw==null ? 0 : Math.Min(Meat.Batch,Of(store,raw)), wood=Meat.Wood(Math.Max(1,count),burns);
+            // #483. A stew, when there is a pot, and a bowl to eat from.
+            int servings=raw!=null && Stew.Takes(raw) && who.FreePockets(duty)>4 && Resident.Left(api.World,fire)==null ? Stew.Servings(Eaters(v).Length,Of(store,raw)) : 0; string beside=null;
+            // Pot, bowls, wood and something to light it with lie beside the meat. Where they have no room the meat goes elsewhere first, and not after half of it is there.
+            if (raw!=null)
+            {
+                bool Lies(IInventory chest,System.Func<string,bool> what) => chest.Any(s=>!s.Empty && what(Resident.Plain(s) ?? ""));
+                int room=(Of(store,"firewood")==0 ? 1 : 0)+(Of(store,"firestarter")==0 && !store.Any(Resident.Lit) ? 1 : 0)+
+                    (servings>0 && shelves.Any(c=>Lies(c.Chest,Stew.Pot)) && shelves.Any(c=>Lies(c.Chest,Stew.Bowl)) ? (Lies(store,Stew.Pot) ? 0 : 1)+(Lies(store,Stew.Bowl) ? 0 : 1) : 0);
+                if (store.Count(s=>s.Empty)<room && Pantry(v,owner) is { } roomy && roomy!=at && chests.Any(c=>c.At==roomy) && ChestAt(roomy,owner).Count(s=>s.Empty)>=Tight)
+                {
+                    var with=store.Where(s=>!s.Empty && Stew.Beside(Resident.Plain(s)) && Resident.Wholesome(s.Itemstack.Collectible)).Select(Resident.Plain).OrderByDescending(m=>Of(store,m)).FirstOrDefault();
+                    who.StartErrand(duty,owner,new(at,roomy,chests.First(c=>c.At==at).Whose,new[] {new Parcel("game:"+raw,Of(store,raw),"raw meat"),new Parcel("game:"+with,with==null ? 0 : Math.Min(Stew.Most,Of(store,with)),"mushroom")}.Where(g=>g.Count>0).ToArray()));
+                    return true;
+                }
+            }
+            if (servings>0)
+            {
+                if (Dishes(who,duty,owner,at,store,shelves,Eaters(v).Length) is not { } going) servings=0;
+                else if (going) return true;
+                else beside=store.Where(s=>!s.Empty && Stew.Beside(Resident.Plain(s)) && Resident.Wholesome(s.Itemstack.Collectible)).Select(Resident.Plain).FirstOrDefault(m=>Of(store,m)>=servings);
+            }
+            int count=raw==null ? 0 : Math.Min(Meat.Batch,Of(store,raw)), wood=servings>0 ? Stew.Wood(servings,beside!=null,burns) : Meat.Wood(Math.Max(1,count),burns);
             // Wood and something to light it with lie in the same chest, or somebody brings them there first, or makes them.
             foreach (var (code,need) in new[] {("firewood",wood),("firestarter",1)})
             {
@@ -57,11 +90,13 @@ namespace VillageSample
                     who.StartErrand(duty,owner,new(at,other,chests.First(c=>c.At==at).Whose,new[] {new Parcel("game:"+raw,Of(store,raw),"raw meat")}));
                     return true;
                 }
-                // With less wood there is less meat at one time.
+                // With less wood there is less meat at one time, and no stew.
+                servings=0;
                 if (code=="firestarter" || (count=Math.Min(count,Meat.Pieces(Of(store,code),burns)))<1) return false;
                 wood=Meat.Wood(count,burns);
             }
-            return who.Roast(duty,owner,at,fire,raw,count,wood,store.Where(s=>!s.Empty && (Resident.Plain(s)=="firestarter" || Resident.Lit(s))).OrderBy(s=>!Resident.Lit(s)).First());
+            var light=store.Where(s=>!s.Empty && (Resident.Plain(s)=="firestarter" || Resident.Lit(s))).OrderBy(s=>!Resident.Lit(s)).First();
+            return servings>0 ? who.Simmer(duty,owner,at,fire,store,raw,servings,beside,wood,light) : who.Roast(duty,owner,at,fire,raw,count,wood,light);
         }
 
         // The fires of the camp itself. A visitor may have one next to it, and that one is theirs.
@@ -82,7 +117,7 @@ namespace VillageSample
         internal static bool Lit(ItemSlot s) => !s.Empty && s.Itemstack.Collectible.Code is { Domain: "game" } code && code.Path.StartsWith("torch-basic-lit",StringComparison.Ordinal);
         // Built, and with nothing in it but meat, or cold.
         internal static bool Hearth(IWorldAccessor world,BlockPos at) => world.BlockAccessor.GetBlockEntity(at) is BlockEntityFirepit pit && pit.Inventory is InventorySmelting && !world.BlockAccessor.GetBlock(at).Code.Path.StartsWith("firepit-construct",StringComparison.Ordinal) &&
-            pit.Inventory.All(s=>s.Empty || Food(s) || Rotten(s) || s==pit.fuelSlot);
+            pit.Inventory.All(s=>s.Empty || Food(s) || Rotten(s) || s==pit.fuelSlot || Stew.Pot(Plain(s)) || Stew.Full(Plain(s)) || Stew.Beside(Plain(s)));
         // Something that was over the fire is still in there.
         internal static BlockEntityFirepit Left(IWorldAccessor world,BlockPos at) => Hearth(world,at) && world.BlockAccessor.GetBlockEntity(at) is BlockEntityFirepit pit && !(pit.inputSlot.Empty && pit.outputSlot.Empty) ? pit : null;
         static bool Rotten(ItemSlot s) => Plain(s)=="rot";
@@ -119,7 +154,45 @@ namespace VillageSample
             }
             // What was good when they took it may have spoiled since, when the players slept through a night.
             foreach (var s in pockets.Where(s=>!s.Empty).ToArray()) s.Itemstack.Collectible.UpdateAndGetTransitionStates(World,s);
-            foreach (var bad in new[] {pit.inputSlot,pit.outputSlot}.Where(Rotten)) { bad.Itemstack=null; pit.MarkDirty(true); } // Nobody wants that.
+            foreach (var bad in pit.Inventory.Where(Rotten).ToArray()) { bad.Itemstack=null; pit.MarkDirty(true); } // Nobody wants that.
+            // #483. A pot goes over the fire with everything in it, and comes off when it is done. So does one that somebody else has left there.
+            var kettle=Mine(s=>Stew.Pot(Plain(s))); bool hangs=Stew.Pot(Plain(pit.inputSlot)), served=Stew.Full(Plain(pit.outputSlot));
+            if (kettle!=null || hangs || served)
+            {
+                Write("activity","Cooking a stew");
+                var logs=Mine(s=>Plain(s)=="firewood");
+                if (served || hangs && !pit.canSmeltInput())
+                {
+                    Write("unsettled",a.Intent.Token);
+                    // The pot last. Without it the game throws what is in it onto the ground.
+                    foreach (var from in pit.Inventory.Where(s=>!s.Empty && s!=pit.fuelSlot).OrderBy(s=>s==pit.inputSlot).ToArray()) Take(from);
+                    Done();
+                    return false;
+                }
+                if (hangs)
+                {
+                    if (logs!=null && (pit.fuelSlot.Empty || pit.fuelSlot.CanTakeFrom(logs)))
+                    {
+                        Write("unsettled",a.Intent.Token);
+                        logs.TryPutInto(World,pit.fuelSlot,logs.StackSize);
+                        Done();
+                    }
+                    FirepitBurns(a,pit,60,Kindle,b.Hung);
+                    b.Hung|=pit.IsBurning;
+                    return false;
+                }
+                if (Mine(s=>Stew.Takes(Plain(s))) is { StackSize: >1 } meat && pit.inputSlot.Empty && pit.outputSlot.Empty && (logs!=null || Smoulders()))
+                {
+                    if (!Smoulders() && !Dry(a,a.Site,HoursOf(300)) || a.Time<4) return false;
+                    int servings=Math.Min(Stew.Most,meat.StackSize/2); var beside=Mine(s=>Stew.Beside(Plain(s)) && s.StackSize>=servings);
+                    Write("unsettled",a.Intent.Token);
+                    kettle.TryPutInto(World,pit.inputSlot,1);
+                    foreach (var (what,slot) in new[] {(meat,3),(meat,4),(beside,5)}) what?.TryPutInto(World,pit.Inventory[slot],servings);
+                    if (logs!=null) logs.TryPutInto(World,pit.fuelSlot,logs.StackSize);
+                    Done();
+                    return false; // When it is no stew after all, it comes off again with the next look.
+                }
+            }
             var raw=Mine(s=>Meat.Raw(Plain(s))); var wood=Mine(s=>Plain(s)=="firewood"); bool fuel=!pit.fuelSlot.Empty || wood!=null;
             // What is done comes off the spit when all of it is, or when there is nothing more to burn.
             if (Food(pit.outputSlot) && (pit.inputSlot.Empty || Food(pit.inputSlot) && Meat.Raw(Plain(pit.inputSlot)) && Plain(pit.outputSlot)!=Meat.Over(Plain(pit.inputSlot))) || !Smoulders() && !fuel && (Food(pit.outputSlot) || Food(pit.inputSlot)))

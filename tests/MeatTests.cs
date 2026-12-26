@@ -18,6 +18,26 @@ static class MeatTests
         check(Meat.Pieces(8, 24) == 5 && Meat.Pieces(0, 24) == 0 && Enumerable.Range(1, 6).All(n => Meat.Pieces(Meat.Wood(n, 24), 24) >= n), "and with less wood they roast fewer at one time");
         check(Meat.Called("game:redmeat-raw", 8) == "8 pieces of raw meat" && Meat.Called("game:poultry-cooked", 1) == "1 piece of roasted poultry" && Meat.Called("game:hide-raw-large", 2) == "2 large hides" &&
             Meat.Called("game:fat", 1) == "1 lump of fat" && Meat.Called("game:stick", 2) == null && Meat.Called(null, 1) == null && new Parcel("game:redmeat-raw", 7, "raw meat").ToString() == "7 pieces of raw meat", "they say what they carry in plain words");
+        // #482, #483
+        check(Pottery.Of(Pottery.Pot) == "claypot-blue" && Pottery.Of(Trade.All["potter"]) == "bowl-blue" && Pottery.Pot.Goods[0].Count == 4 && Pottery.Pot.Goods.Length == Trade.All["potter"].Goods.Length, "a pot is made like a bowl, with more clay");
+        check(Pottery.Clay(161) == 4 && Pottery.Clay(64) == 1 && Pottery.Clay(65) == 1 && Pottery.Clay(90) == 2 && Pottery.Clay(10) == 1, "how much clay something takes that the game forms out of small pieces");
+        check(Stew.Pot("claypot-blue-fired") && !Stew.Pot("claypot-blue-raw") && Stew.Full("claypot-blue-cooked") && Stew.Bowl("bowl-blue-fired") && Stew.Meal("bowl-red-meal") && !Stew.Bowl(null) && !Stew.Pot("dirtyclaypot-blue-empty"), "which vessels are which");
+        check(Stew.Takes("redmeat-raw") && Stew.Takes("poultry-raw") && !Stew.Takes("bushmeat-raw") && !Stew.Takes("redmeat-cooked") && !Stew.Takes(null), "what the game takes for a stew");
+        check(Stew.Servings(5, 12) == 3 && Stew.Servings(5, 4) == 2 && Stew.Servings(1, 12) == 1 && Stew.Servings(12, 40) == 6 && Stew.Servings(5, 1) == 0, "as many servings as they eat on two evenings, as far as the meat goes");
+        check(Stew.Wood(3, false, 24) * 24 >= 60 + 60 && Stew.Wood(6, true, 24) * 24 >= 160 + 60 && Stew.Wood(1, false, 24) <= 5, "enough firewood until it is done");
+        check(Stew.Portions(3, 840) == 10 && Stew.Portions(0, 840) == 0 && Stew.Portions(1, 0) == 0 && Stew.Portions(.2, 840) == 0 && Stew.Portions(.25, 840) == 1, "how many eat from a pot");
+        double left = 3; int fed = 0;
+        for (; fed < 99 && Stew.Portions(left, 840) > 0; fed++) left -= Stew.Share(left, 840, 40);
+        check(left == 0 && fed is >= 14 and <= 18, $"in the end the pot is empty, after {fed} people");
+        var dice = new Random(4); int stuck = 0, most = 0;
+        for (int pot = 0; pot < 2000; pot++)
+        {
+            double each = pot % 2 == 0 ? 840 : 980, rest = 1 + pot % 6;
+            for (int n = 0; n < 99 && Stew.Portions(rest, each) > 0; n++) { double takes = Stew.Share(rest, each, dice.Next(0, 95)); if (takes > rest || takes <= 0) stuck++; most = Math.Max(most, (int)(takes * 100)); rest -= takes; }
+            if (rest != 0) stuck++;
+        }
+        check(stuck == 0 && most <= 125, $"of 2,000 pots none keeps a rest that nobody gets, and nobody takes more than {most} hundredths of a serving");
+        check(Meat.Called("game:claypot-blue-cooked", 1) == "a pot of stew" && Meat.Called("game:bowl-blue-meal", 1) == "a bowl of stew" && Meat.Called("game:claypot-blue-fired", 1) == null, "what they call it");
         check(Meat.Lacks(2400, 5) == 1000 && Meat.Lacks(2400, 9) < 0, "meat that still has to be roasted counts, so nobody hunts for more");
         // The spear: a stone struck into shape, and a stick.
         var have = new System.Collections.Generic.Dictionary<string, int> { ["flint"] = 2, ["stick"] = 3 };

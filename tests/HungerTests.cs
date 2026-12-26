@@ -23,6 +23,7 @@ static class HungerTests
 
         check(Hunger.Pick(Array.Empty<Food>(),20,3)==null && Hunger.Pick(new[] {Berries(0)},20,3)==null,"nobody goes to an empty chest");
         check(Hunger.Pick(new[] {Bread(4),Berries(20)},40,1) is { } first && first.What.Code.Contains("fruit") && first.Count==2,"what spoils first is eaten first, and no more than they need");
+        check(Hunger.Pick(new[] {Bread(4),Berries(20),new Food(new(0,0,0,0),"game:claypot-blue-cooked",5,Hunger.Meal,500)},40,5) is { } warm && warm.What.Code.Contains("claypot") && warm.Count==1,"a stew is eaten before bread and berries, however long it keeps");
         check(Hunger.Pick(new[] {Berries(6)},0,5) is { } share && share.Count==1,"with little in the chest everybody gets some of it");
         check(Hunger.Pick(new[] {Berries(50)},0,1) is { } much && much.Count==3,"three berries fill somebody who had nothing");
         check(Hunger.Pick(new[] {Bread(1)},90,1) is { } one && one.Count==1,"nobody eats a part of a loaf");

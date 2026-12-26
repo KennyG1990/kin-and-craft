@@ -53,7 +53,7 @@
     <Compile Include="../Villagers/Watch.cs" />
     <Compile Include="../Villagers/Herd.cs" />
     <Compile Include="../Villagers/Grudge.cs" />
-    <Compile Include="../Villagers/Handwork.cs;../Villagers/Paving.cs;../Villagers/Meat.cs" />
+    <Compile Include="../Villagers/Handwork.cs;../Villagers/Paving.cs;../Villagers/Meat.cs;../Villagers/Pottery.cs" />
     <Compile Include="../Villagers/VillageTitles.cs" />
     <Compile Include="../Villagers/VillagerPage.cs" />
     <Compile Include="../Villagers/TalkReplies.cs" />

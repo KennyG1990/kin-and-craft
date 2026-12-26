@@ -39,7 +39,7 @@ namespace VillageSample
             return BlockFacing.HORIZONTALS.Any(f => FootingCell(world, pos.AddCopy(f)));
         }
 
-        static bool IsEmptyBowl(ItemStack stack) =>
+        internal static bool IsEmptyBowl(ItemStack stack) =>
             stack?.Block is BlockLiquidContainerBase liquid && liquid.IsEmpty(stack) &&
             liquid.GetContent(stack) == null && stack.Attributes["contents"] == null &&
             stack.Attributes["ucontents"] == null;

@@ -26,6 +26,12 @@ namespace VillageTestHost
         object leaned;
         readonly Dictionary<string, List<double[]>> tracks = new();
 
+        sealed class Nothing : EntityBehavior
+        {
+            internal Nothing(Entity of) : base(of) { }
+            public override string PropertyName() => "trial";
+        }
+
         public override void StartServerSide(ICoreServerAPI server)
         {
             if (Environment.GetEnvironmentVariable(Asked) != "1") return;
@@ -300,6 +306,29 @@ namespace VillageTestHost
                     var (px, pz, reach) = (double.Parse(words[1].Split(',')[0]), double.Parse(words[1].Split(',')[1]), double.Parse(words[2]));
                     tell(api.World.LoadedEntities.Values.Where(e => e is EntityAgent && e.Alive && Math.Sqrt(Math.Pow(e.Pos.X - px, 2) + Math.Pow(e.Pos.Z - pz, 2)) <= reach)
                         .Select(e => new { Id = e.EntityId, Kind = e.Code.Path, Off = Math.Round(Math.Sqrt(Math.Pow(e.Pos.X - px, 2) + Math.Pow(e.Pos.Z - pz, 2))), Y = Math.Round(e.Pos.Y) }).OrderBy(e => e.Off).ToArray());
+                    return;
+                case "reads": // id times. #517. How often it breaks when a thread reads somebody, as the game does for players, while the mod adds to them.
+                    var readOf = api.World.GetEntityById(long.Parse(words[1]));
+                    var extra = new Nothing(readOf);
+                    var adds = AppDomain.CurrentDomain.GetAssemblies().Select(l => l.GetType("VillageSample.Behaviours")).First(f => f != null).GetMethod("Add", All);
+                    int Broken(Action change)
+                    {
+                        int over = 0, bad = 0;
+                        var reader = new System.Threading.Thread(() =>
+                        {
+                            while (System.Threading.Volatile.Read(ref over) == 0)
+                                try { foreach (var part in readOf.SidedProperties.Behaviors) System.Threading.Thread.SpinWait(20); }
+                                catch (InvalidOperationException) { bad++; }
+                        });
+                        reader.Start();
+                        for (int n = 0; n < int.Parse(words[2]); n++) change();
+                        System.Threading.Volatile.Write(ref over, 1);
+                        reader.Join();
+                        readOf.RemoveBehavior(extra);
+                        return bad;
+                    }
+                    int brokeBefore = Broken(() => { readOf.RemoveBehavior(extra); readOf.AddBehavior(extra); });
+                    tell(new { Before = brokeBefore, Now = Broken(() => adds.Invoke(null, new object[] { readOf, extra, "trial" })) });
                     return;
                 case "gone": // entity. It leaves the world.
                     api.World.GetEntityById(long.Parse(words[1]))?.Die(EnumDespawnReason.Removed);
@@ -591,6 +620,11 @@ namespace VillageTestHost
                         return map.GetBlock(p, BlockLayersAccess.Fluid).Id != 0 || !map.GetBlock(p).SideSolid[BlockFacing.UP.Index] ? null : p.Y;
                     }
                     tell(Enumerable.Range(0, 2 * far / each + 1).Select(z => Enumerable.Range(0, 2 * far / each + 1).Select(x => High(mid[0] - far + x * each, mid[1] - far + z * each)).ToArray()).ToArray());
+                    return;
+                case "ready": // x,z how far. True once all of the land there is loaded. "find" and "cells" see nothing of the rest.
+                    int[] around = Numbers(words[1]); int wider = int.Parse(words[2]);
+                    tell(Enumerable.Range((around[0] - wider) / 32, (around[0] + wider) / 32 - (around[0] - wider) / 32 + 1).All(cx =>
+                        Enumerable.Range((around[1] - wider) / 32, (around[1] + wider) / 32 - (around[1] - wider) / 32 + 1).All(cz => map.GetChunkAtBlockPos(new BlockPos(cx * 32, 0, cz * 32, 0)) != null)));
                     return;
                 case "tops": // x,z how far. The first four blocks from the sky in each column, with the height of the first.
                     int[] top = Numbers(words[1]); int wide = int.Parse(words[2]);

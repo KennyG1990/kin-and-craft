@@ -177,6 +177,7 @@ namespace VillageSample
         {
             var (ways,ground)=Look(owner,Pos.AsBlockPos,new[] {site});
             var way=ways.To(face!=null ? new[] {At(face)} : Faces(site));
+            if (way==null && face==null && Footing(site)) way=ways.To(new[] {At(site)}); // #520. In a niche one step up nothing beside it is level with it.
             if (way==null) return null;
             var paths=Trodden;
             var along=flight ? Ways.Walked(way,ground,paths?.Count>0 ? c=>paths.ContainsKey((c.X,c.Z)) : null) : null;
@@ -198,11 +199,14 @@ namespace VillageSample
 
         // The game's search may repeatedly aim through a corner where two solid blocks meet, and gives up on
         // long ways. They walk in straight lines (#363). After a miss they go from corner to corner of the way that was found here.
+        bool toDoor; // Whether that way ends in front of a door.
         List<Vec3d> ClearApproach(BlockPos station,BlockPos face,IPlayer owner,bool missed=false)
         {
+            toDoor=false;
             var (ways,ground)=Look(owner,Pos.AsBlockPos,new[] {station});
             var way=ways.To(face!=null ? new[] {At(face)} : Faces(station));
             if (way==null) return null;
+            toDoor=way.Skip(1).Any(stop=>stop.Door!=null);
             Vec3d Point(double x,double z,Cell c) => new(x,At(c).InternalY+(float.IsNaN(ground.Feet(c)) ? 0 : ground.Feet(c)-c.Y),z);
             if (!missed)
             {

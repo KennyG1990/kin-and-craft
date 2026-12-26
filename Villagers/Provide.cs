@@ -230,7 +230,7 @@ namespace VillageSample
             VerifyCook(times>0,"There is not enough for it any more");
             var tools=work.Tool==null ? null : Storehouse(World,a.Site,owner);
             var tool=Tool(tools,work.Tool);
-            VerifyCook(work.Tool==null || tool!=null,$"There is no {work.Tool} any more");
+            VerifyCook(work.Tool==null || tool!=null,TookIt+work.Tool);
             // On copies first, so that nothing is lost when a recipe is not what it was.
             var worn=tool?.Itemstack.Clone(); ItemStack made=null; int done=0;
             for (;done<times && (worn==null || worn.Collectible.GetRemainingDurability(worn)>1);done++) made=Try(owner,work,worn) ?? throw new InvalidOperationException("The recipe is another one now");

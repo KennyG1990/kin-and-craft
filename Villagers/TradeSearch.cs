@@ -240,7 +240,7 @@ namespace VillageSample
             var pack=GetBehavior<EntityBehaviorVillagerInv>()?.Inventory;
             if (duty!="smith" && pack!=null && (pack.Count!=6 || pack.Any(s=>!s.Empty)))
                 throw new InvalidOperationException("Need six free pack slots");
-            var trade=Trade.All[duty];
+            var trade=duty=="potter" ? Needs(duty) : Trade.All[duty]; // #482
             var (batch,station,said)=duty switch
             {
                 "smith" => PlanSmith(trade,owner,centre,chosen,pack),

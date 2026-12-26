@@ -171,6 +171,9 @@ namespace VillageSample
             }
             if (action != null && ++action.Replans < BlockFacing.HORIZONTALS.Length)
             {
+                // #515. Somebody may have closed the gap that they went for. Then the next way leads through a door.
+                action.Gate = null;
+                action.Surveyed = false;
                 Write("activity", "Checking another route");
                 return;
             }
@@ -244,6 +247,7 @@ namespace VillageSample
             if ((action!=null && (Read("job")=="builder" || OwnWay(action.Replans) && (action.Replans==0 || Duties.Specialist(Read("job")) || recovery?.Ending==true)) || dayRoute!=null && action==null) &&
                 ClearApproach(station,requiredFace,route.Rights ?? Founder.Beside(this,Attributes.GetString(Key+"owner")),route.Missed>0 || action?.Replans>0) is { } way)
             {
+                if (action!=null && toDoor) { Blocked(); return; } // It was closed between two looks.
                 var walk=path=new WaypointsTraverser(this);
                 if (action?.Replans>0) World.Logger.Notification("Village clear approach {0} to {1} via {2}",EntityId,station,way[0]);
                 if (!Follow(walk,way,Blocked) && path==walk) Blocked();
@@ -338,7 +342,7 @@ namespace VillageSample
                     activeManagedAnim = targetAnim;
                 }
             }
-            if (GetBehavior<PactChannel>() == null) AddBehavior(new PactChannel(this));
+            if (GetBehavior<PactChannel>() == null) Behaviours.Add(this, new PactChannel(this));
             if (Api.Side != EnumAppSide.Server) return;
             if (Helpless)
             {

@@ -423,13 +423,13 @@ namespace VillageSample
             if (!Alive) World.Logger.Notification("{0} is dead, so this ends: {1}", GetName(), reason);
             // A full chest is nothing that the owner of a server has to repair, and neither is a building that somebody stopped.
             else if (Usual(reason) || Afraid || spoiled!=null) World.Logger.Notification("{0} waits: {1}", GetName(), reason);
-            else World.Logger.Warning("Village Society Sim suspended: {0}", reason);
+            else World.Logger.Warning("Village Society Sim suspended: {0}{1}", reason, stopReason==reason ? "" : $" ({GetName()}: {stopReason})");
             ReleaseExecution();
         }
 
         // #372. This happens in every village now and then.
         static bool Usual(string reason) => reason.StartsWith("The chest at ", StringComparison.Ordinal) && reason.Contains(" is full") || reason.StartsWith(TookIt, StringComparison.Ordinal) || reason==Unwanted || reason==WorkSurvey.CutOff ||
-            reason.Contains(Blocking, StringComparison.Ordinal);
+            reason.Contains(Blocking, StringComparison.Ordinal) || reason.StartsWith("There is no ", StringComparison.Ordinal) && reason.Contains(" left in "); // #514
         const string Blocking=" stands where the next ";
         const string TookIt="Somebody else took the ";
 

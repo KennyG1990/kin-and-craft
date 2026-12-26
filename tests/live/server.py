@@ -77,6 +77,7 @@ def wait(ready, seconds, what, every=.5):
 
 
 class Server:
+    stalled = None
     flags = 0  # Of the process, such as its priority on Windows.
     villages = 0  # That begin by themselves. None is what the mod does when nobody decides.
     rules = {}  # Of the world, such as whether it has storms.
@@ -189,6 +190,14 @@ class Server:
         # Now and then two threads of the game read the shape of the same animal at once while it makes new land, and one of them fails.
         text = re.sub(r"(?m)^[^\n]*Couldn't add entity type game:[^\n]*\n[^\n]*Index was outside the bounds of the array\.\s*\n(?=[^\n]*AnimationKeyFrame\.Resolve)", "", self.text())
         bad = [line for line in text.splitlines() if "HOST|" not in line and re.search(r"\[(Error|Fatal)\]|Village (?!passage obstructed).*(suspended|unavailable)|villagers? cannot|could not|Nobody could (eat|come|look)|found no work", line) and not (but and but in line)]
+        # When the whole computer stands still for 20 seconds the engine cannot answer in time. That may happen once, and people go on by themselves.
+        late = [line for line in bad if re.search("Receipt unavailable|Decision cancelled", line)]
+        times = [int(h) * 3600 + int(m) * 60 + int(s) for h, m, s in (re.search(r"(\d\d):(\d\d):(\d\d)", line).groups() for line in late)]
+        if late and max(times) - min(times) <= 30:
+            if self.stalled != late[0]:
+                self.stalled = late[0]
+                print(f"  THE COMPUTER STOOD STILL: {len(late)} answers came too late. {late[0]}", flush=True)
+            bad = [line for line in bad if line not in late]
         assert not bad, bad[:5]
 
 

@@ -49,6 +49,7 @@ def settled(s, at, seconds=180):
         here = near(s, at)
         return here if here and all(p["Village"] and p["Home"] for p in here) else None
     here = wait(all_home, seconds, "everybody to have a bed", 2)
+    wait(lambda: s.host(f"ready {MIDDLE + at[0]},{MIDDLE + at[2]} 48"), 120, "all of the land around the camp", 1)  # Chests elsewhere would be missing.
     assert len({p["Home"] for p in here}) == len(here) and len({p["Village"] for p in here}) == 1, here
     return here
 

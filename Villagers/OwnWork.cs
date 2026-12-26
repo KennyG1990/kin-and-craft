@@ -16,6 +16,7 @@ namespace VillageSample
         internal void LookForWork(Resident who)
         {
             if (Duties.Training(who.Read("trade")) is not { } duty || !Trade.All.TryGetValue(duty,out var trade)) return;
+            if (duty=="potter") trade=who.Needs(duty); // #482. A pot, when nobody has one.
             try
             {
                 if (dayActive || who.Fights || Called(who)) return;
@@ -64,6 +65,7 @@ namespace VillageSample
                         if (Looking(home)) return;
                         int wanted=StockLevel.Wanted(v.Wanted,Usual,duty), there=InStore(trade,home,owner);
                         if (duty=="arborist" && rising) wanted=Math.Max(wanted,Timber); // #317
+                        if (duty=="potter" && trade!=Pottery.Pot) wanted=Math.Max(wanted,there+LacksBowls(v,owner));
                         if (wanted==0) { LayUp(v,who,duty,owner); return; } // They only work when the player asks.
                         // As much as the village wants. If somebody is waiting for something, they make some more.
                         var awaited=duty=="arborist" || there>=wanted ? Awaited(v,trade,home,owner) : new();
@@ -117,7 +119,7 @@ namespace VillageSample
                             .Select(o=>"the "+Spot((o.Name,grown.Places[o.Place]))))} from now on.");
                         return;
                     }
-                    if (who.Lacking(Alone ? Trade.AtCamp(duty,e.Message) : e.Message)) Say(owner,$"{who.GetName()}: {e.Message.TrimEnd('.')}.");
+                    if (who.Lacking(!Alone ? e.Message : duty=="cook" ? CookLacks(v,owner) : Trade.AtCamp(duty,e.Message))) Say(owner,$"{who.GetName()}: {e.Message.TrimEnd('.')}.");
                 }
             }
             catch (Exception ex) { api.Logger.Warning("A villager found no work: {0}",ex.ToString()); }

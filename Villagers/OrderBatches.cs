@@ -29,7 +29,7 @@ namespace VillageSample
                     ("axe",b.StartDurability),("wood",b.WoodBlocks)) with
                     { Wood=b.BaseCode,Tree=b.TreeBlocks.Select(Spot).ToArray(),Drops=b.SpawnedDropIds.Select(id=>new Fallen(id,"",0)).ToArray() },
                 PotterBatch b => Note(b,new[] {("supply",b.SupplyPos),("bench",b.BenchPos),("kiln",b.KilnRimPos),("store",b.StorePos),
-                    ("pit",b.KilnPos),("stand",b.KilnStandPos)},("strokes",b.ClaySteps),("firestarter",b.StartDurability),("recipe",b.RecipeId)),
+                    ("pit",b.KilnPos),("stand",b.KilnStandPos)},("strokes",b.ClaySteps),("firestarter",b.StartDurability),("recipe",b.RecipeId),("clay",b.Clay)),
                 GlassBatch b => Note(b,new[] {("supply",b.SupplyPos),("bloomery",b.BloomeryPos),("store",b.StorePos)},
                     ("firestarter",b.StartFirestarter),("pickaxe",b.StartPickaxe)) with
                     { More=b.Replacement,Drops=b.Drops.Select(d=>new Fallen(d.Item.EntityId,d.Code,d.Count)).ToArray() },
@@ -86,7 +86,7 @@ namespace VillageSample
                     potterBatch=new PotterBatch {Ticket=n.Ticket,Stage=n.Stage,Slots=n.Slots,Pack=pack,SupplyPos=At("supply"),BenchPos=At("bench"),
                         KilnPos=At("pit"),KilnRimPos=At("kiln"),KilnStandPos=At("stand"),StorePos=At("store"),
                         Supply=Chest("supply"),Store=Chest("store"),StartDurability=n.Count("firestarter"),RecipeId=n.Count("recipe"),
-                        ClaySteps=n.Count("strokes")};
+                        ClaySteps=n.Count("strokes"),Clay=Math.Max(1,n.Count("clay")),Vessel=Forming(n.Count("recipe"))};
                     break;
                 case "glass":
                     var glass=new GlassBatch {Ticket=n.Ticket,Stage=n.Stage,Slots=n.Slots,Pack=pack,SupplyPos=At("supply"),BloomeryPos=At("bloomery"),

@@ -32,6 +32,7 @@ def hurry(s, people):
 
 def later(engine, saved):
     """The kiln burns already, and the server starts again."""
+    assert (saved / "data/Saves").is_dir(), f"There is no saved world in {saved / 'data'}."
     s = Wild(engine, HOME.with_name("pottery-next"), PORT + 100)
     try:
         for part in "Saves", "ModData", "ModConfig":
@@ -50,8 +51,13 @@ def later(engine, saved):
         else:
             raise AssertionError("No camp has a potter.")
         x, y, z = MIDDLE + at[0], at[1], MIDDLE + at[2]
-        chests = s.host(f"find {x - 48},{y - 24},{z - 48} {x + 48},{y + 24},{z + 48} chest-")
         began, told = time.time(), None
+
+        def stored():  # Each time anew: after a start not all of the land is loaded at once.
+            goods = collections.Counter()
+            for c in s.host(f"find {x - 48},{y - 24},{z - 48} {x + 48},{y + 24},{z + 48} chest-"):
+                goods.update(s.host("chest " + c))
+            return goods
 
         def burnt():
             nonlocal told
@@ -62,11 +68,9 @@ def later(engine, saved):
                 told = who["Now"]["activity"]
                 print(f"  {time.time() - began:5.0f} s  {who['Name']}: {told}", flush=True)
             s.healthy()
-            goods = collections.Counter()
-            for c in chests:
-                goods.update(s.host("chest " + c))
+            goods = stored()
             return goods if any(k.startswith("bowl-") and k.endswith("fired") for k in goods) else None
-        before = {k for c in chests for k in s.host("chest " + c) if k.startswith("bowl-") and k.endswith("fired")}
+        before = {k for k in stored() if k.startswith("bowl-") and k.endswith("fired")}
         assert not before, ("The bowl was there before.", before)
         goods = wait(burnt, 1500, "a fired bowl in a chest", 2)
         print(f"PASS {time.time() - began:.0f} s after the restart the potter has put a burnt bowl into a chest: {[k for k in goods if 'bowl' in k]}", flush=True)
@@ -102,8 +106,10 @@ def main(engine):
         chests = [tuple(int(n) for n in p.split(",")) for p in s.host(f"find {area} chest-south")]
         assert len(chests) == 4, chests
         inside = lambda c: s.host("chest {},{},{}".format(*c))  # noqa: E731
-        land = lambda c: all(k.startswith(("stone-", "flint", "stick", "nugget-", "clay-", "log-")) for k in inside(c))  # noqa: E731
-        empty = wait(lambda: found if len(found := [c for c in chests if land(c)]) == 2 else None, 180, "the builder to unpack", 2)
+        land = lambda c: all(k.startswith(("stone-", "flint", "stick", "nugget-", "clay-", "log-", "bread-")) for k in inside(c))  # noqa: E731
+        # One of the two has their first bread in it. The building chest is empty until the builder unpacks, and nothing may lie there then.
+        packed = lambda: not any(k.startswith(("packeddirt", "drypackeddirt", "stonebricks", "planks", "daub", "debarkedlog", "slantedroofing", "cobblestone")) for c in chests for k in inside(c))  # noqa: E731
+        empty = wait(lambda: found if not packed() and len(found := [c for c in chests if land(c)]) == 2 else None, 180, "the builder to unpack", 2)
         for c in empty:
             s.host("fill {},{},{} ".format(*c) + " ".join(["log-placed-oak-ud:48"] * 3 + ["drygrass:64"] * 7 + ["stick:32"]))
 
@@ -150,7 +156,7 @@ def main(engine):
             for c in new:
                 goods.update(inside(tuple(int(n) for n in c.split(","))))
             return goods if any(k.startswith("bowl-") and k.endswith("fired") for k in goods) else None
-        goods = wait(burnt, 3600, "a fired bowl in the potter's chest", 3)
+        goods = wait(burnt, 6000, "a fired bowl in the potter's chest", 3)  # The first one is a cooking pot, and each burns for 20 hours.
         print(f"PASS after {(time.time() - began) / 60:.0f} minutes the potter has burnt a bowl under their roof: {dict(goods)}", flush=True)
         s.healthy()
         assert "ide job stopped" not in s.text(), [line for line in s.text().splitlines() if "ide job stopped" in line][:3]

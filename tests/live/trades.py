@@ -95,7 +95,10 @@ def main(simulation, trade):
         assert other is None or chest(s, OTHER) == other, chest(s, OTHER)
         # Everything that is left lies where it was, and nothing was taken that the trade does not need.
         assert all(before.get(slot, (None,))[0] == name for slot, (name, _) in after.items() if name != "burnedbrick-fire"), (before, after)
-        assert all(result == "completed" for *_, result in receipts(s) if result != "interrupted"), receipts(s)
+        # Firing takes a day. When the night comes they put it off, sleep, and go on with it (#502).
+        did = [(verb, result) for _, verb, result in receipts(s) if result != "interrupted"]
+        assert all(result == "completed" or (verb, result) == ("fire", "declined") and ("rest", "completed") in did[n:] and ("fire", "completed") in did[n:]
+                   for n, (verb, result) in enumerate(did)), did
         print(f"PASS {trade} found everything alone and delivered {products}", flush=True)
 
         assert roster() == home, (roster(), home)

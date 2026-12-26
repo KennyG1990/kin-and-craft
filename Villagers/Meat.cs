@@ -14,6 +14,8 @@ namespace VillageSample
         internal static string Called(string code,int count)
         {
             string path=code?.StartsWith("game:",StringComparison.Ordinal)==true ? code["game:".Length..] : "", pieces=count==1 ? "piece" : "pieces", s=count==1 ? "" : "s";
+            if (Stew.Full(path)) return count==1 ? "a pot of stew" : $"{count} pots of stew";
+            if (Stew.Meal(path)) return count==1 ? "a bowl of stew" : $"{count} bowls of stew";
             if (path=="fat") return $"{count} lump{s} of fat";
             if (path.StartsWith("hide-raw-",StringComparison.Ordinal)) return $"{count} {path["hide-raw-".Length..]} hide{s}";
             if (!Raw(path) && !Roasted(path)) return null;

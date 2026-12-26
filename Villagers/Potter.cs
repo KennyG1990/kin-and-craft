@@ -32,7 +32,10 @@ namespace VillageSample
         {
             internal BlockPos SupplyPos, BenchPos, KilnPos, KilnRimPos, KilnStandPos, StorePos;
             internal IInventory Store;
-            internal int StartDurability, RecipeId, ClaySteps;
+            internal int StartDurability, RecipeId, ClaySteps, Clay=1;
+            internal string Vessel="bowl-blue"; // #482. Or a cooking pot.
+            internal string Raw => Vessel+"-raw"; internal string Fired => Vessel+"-fired";
+            internal string Called => Pottery.Called(Vessel);
             internal override string Step => OrderNote.StepOf(Stage, 0, ClaySteps);
         }
         PotterBatch potterBatch;
@@ -104,12 +107,12 @@ namespace VillageSample
             return null;
         }
 
-        ClayFormingRecipe FindBowlRecipe(ItemStack clayStack)
+        ClayFormingRecipe FindClayRecipe(ItemStack clayStack, string vessel)
         {
             if (clayStack == null) return null;
             return ((ICoreServerAPI)Api).GetClayformingRecipes().FirstOrDefault(r =>
                 r.Enabled && r.Ingredient.SatisfiesAsIngredient(clayStack, true) &&
-                r.Output?.ResolvedItemstack?.Collectible?.Code?.ToString() == "game:bowl-blue-raw");
+                r.Output?.ResolvedItemstack is { StackSize: 1 } output && output.Collectible?.Code?.ToString() == "game:" + vessel + "-raw");
         }
 
         static void RequireStack(ItemSlot slot, string code, int minCount, string reason)
@@ -140,8 +143,11 @@ namespace VillageSample
                     BenchPos = Block(at.Places["bench"]), KilnPos = Block(at.Places["kiln"]).DownCopy(), StorePos = Block(at.Places["store"]) };
                 b.Supply = Storehouse(World, b.SupplyPos, owner);
                 b.Store = Storehouse(World, b.StorePos, owner);
-                var recipe = FindBowlRecipe(b.From(0).Itemstack);
-                VerifyPotter(recipe != null, "Missing clayforming bowl recipe");
+                b.Vessel = Pottery.Of(trade);
+                b.Clay = trade.Goods[0].Count;
+                var recipe = FindClayRecipe(b.From(0).Itemstack, b.Vessel);
+                VerifyPotter(recipe != null, "Missing clayforming recipe for a " + b.Called);
+                VerifyPotter(Pottery.Clay(recipe.Voxels.Cast<bool>().Count(v => v)) <= b.Clay, "A " + b.Called + " takes more clay");
                 b.RecipeId = recipe.RecipeId;
                 var starter = b.From(4);
                 VerifyPotter(starter.StackSize == 1, "Place a single firestarter");
@@ -256,10 +262,10 @@ namespace VillageSample
                     if (prior > 0 && Read("work-" + prior) == "") Write("work-" + prior, Read("memory"));
                     Stat("orders", prior + 1);
                     Write("job", "done");
-                    Write("activity", "Delivered fired bowl");
-                    Write("memory", $"I formed a blue clay bowl at {Membership.DisplayLocation(World, b.BenchPos)}, fired it in the pit kiln at {Membership.DisplayLocation(World, b.KilnPos)}, and stored it at {Membership.DisplayLocation(World, b.StorePos)}.");
+                    Write("activity", "Delivered fired " + b.Called);
+                    Write("memory", $"I formed a blue {b.Called} at {Membership.DisplayLocation(World, b.BenchPos)}, fired it in the pit kiln at {Membership.DisplayLocation(World, b.KilnPos)}, and stored it at {Membership.DisplayLocation(World, b.StorePos)}.");
                     Write("work-" + (prior + 1), Read("memory"));
-                    RememberWork("potter","blue-clay-bowl",a.Site,b.Ticket);
+                    RememberWork("potter",b.Vessel == "bowl-blue" ? "blue-clay-bowl" : "blue-clay-pot",a.Site,b.Ticket);
                 }
                 Acknowledge(true, done);
             }
@@ -283,7 +289,7 @@ namespace VillageSample
                     VerifyPotter(KilnCoveredForShift(World, b.KilnPos, a.Engine.Survey.Grant), KilnCoverRequired);
                     var supply = Storehouse(World, b.SupplyPos, owner);
                     VerifyPotter(ReferenceEquals(supply, b.Supply) && pack.All(s => s.Empty), "Check supply chest and pack");
-                    RequireStack(b.From(0), "clay-blue", 1, "Missing clay-blue");
+                    RequireStack(b.From(0), "clay-blue", b.Clay, "Missing clay-blue");
                     RequireStack(b.From(1), "drygrass", 10, "Missing drygrass");
                     RequireStack(b.From(2), "stick", 8, "Missing stick");
                     RequireStack(b.From(3), "firewood", 4, "Missing firewood");
@@ -292,7 +298,7 @@ namespace VillageSample
                         b.From(4).Itemstack.Collectible.GetRemainingDurability(b.From(4).Itemstack) == b.StartDurability,
                         "Firestarter changed before gather");
                     Write("unsettled", a.Intent.Token);
-                    TransferPotter(World, b.From(0), pack[0], 1, "clay-blue", "Cannot take blue clay");
+                    TransferPotter(World, b.From(0), pack[0], b.Clay, "clay-blue", "Cannot take blue clay");
                     TransferPotter(World, b.From(1), pack[1], 10, "drygrass", "Cannot take dry grass");
                     TransferPotter(World, b.From(2), pack[2], 8, "stick", "Cannot take sticks");
                     TransferPotter(World, b.From(3), pack[3], 4, "firewood", "Cannot take firewood");
@@ -323,7 +329,7 @@ namespace VillageSample
                             ?? throw new InvalidOperationException("Failed to initialize clayform block entity");
                         cf.PutClay(pack[0]);
                         cf.OnReceivedClientPacket(owner, 1001, SerializerUtil.Serialize(b.RecipeId));
-                        VerifyPotter(cf.SelectedRecipe?.RecipeId == b.RecipeId, "Failed to bind bowl clayforming recipe");
+                        VerifyPotter(cf.SelectedRecipe?.RecipeId == b.RecipeId, "Failed to bind clayforming recipe");
                         cf.MarkDirty(true);
                         Carrier().storeInv();
                         return false;
@@ -347,6 +353,12 @@ namespace VillageSample
                             }
                             else if (!cf.Voxels[x, layer, z] && recipe.Voxels[x, layer, z])
                             {
+                                if (cf.AvailableVoxels <= 0 && !pack[0].Empty)
+                                {
+                                    Write("unsettled", a.Intent.Token);
+                                    cf.PutClay(pack[0]);
+                                    Carrier().storeInv();
+                                }
                                 VerifyPotter(cf.AvailableVoxels > 0, "Insufficient clay voxels");
                                 VerifyPotter((bool)ClayAddMethod.Invoke(cf, new object[] { layer, new Vec3i(x, layer, z), 0 }),
                                     "Failed adding clay voxel");
@@ -359,17 +371,18 @@ namespace VillageSample
                         layer = (int)ClayNextLayerMethod.Invoke(cf, new object[] { 0 });
                     }
                     Stat("claySteps", b.ClaySteps);
-                    Write("activity", $"Forming clay bowl · step {b.ClaySteps}");
+                    Write("activity", $"Forming {b.Called} · step {b.ClaySteps}");
                     cf.MarkDirty(true);
                     layer = (int)ClayNextLayerMethod.Invoke(cf, new object[] { 0 });
                     if (layer < recipe.Pattern.Length) return false;
 
+                    while (!pack[0].Empty) cf.PutClay(pack[0]); // What is left of it goes in, too.
                     cf.CheckIfFinished(owner, 0);
                     var formed = map.GetBlockEntity(b.BenchPos) as BlockEntityGroundStorage;
                     VerifyPotter(formed != null && !formed.Inventory[0].Empty &&
-                        formed.Inventory[0].Itemstack.Collectible.Code.ToString() == "game:bowl-blue-raw" &&
-                        pack[5].Empty, "Expected finished raw blue bowl");
-                    TransferPotter(World, formed.Inventory[0], pack[5], 1, "bowl-blue-raw", "Cannot collect raw bowl");
+                        formed.Inventory[0].Itemstack.Collectible.Code.ToString() == "game:" + b.Raw &&
+                        pack[5].Empty, "Expected finished raw " + b.Called);
+                    TransferPotter(World, formed.Inventory[0], pack[5], 1, b.Raw, "Cannot collect raw " + b.Called);
                     VerifyPotter(formed.Inventory.All(s => s.Empty), "Bench ground storage not empty");
                     map.SetBlock(0, b.BenchPos);
                     Carrier().storeInv();
@@ -385,7 +398,7 @@ namespace VillageSample
                     RequireStack(pack[2], "stick", 8, "Missing carried sticks");
                     RequireStack(pack[3], "firewood", 4, "Missing carried firewood");
                     RequireStack(pack[4], "firestarter", 1, "Missing carried firestarter");
-                    RequireStack(pack[5], "bowl-blue-raw", 1, "Missing carried raw bowl");
+                    RequireStack(pack[5], b.Raw, 1, "Missing carried raw " + b.Called);
                     VerifyPotter(pack[4].Itemstack.Collectible.GetRemainingDurability(pack[4].Itemstack) == b.StartDurability,
                         "Unexpected firestarter wear before ignition");
 
@@ -394,8 +407,8 @@ namespace VillageSample
                     var rawCombust = rawStack.Collectible.GetCombustibleProperties(World, rawStack, null);
                     VerifyPotter(rawStorage != null && rawStorage.MaxFireable >= 1 &&
                         rawCombust?.SmeltingType == EnumSmeltType.Fire &&
-                        rawCombust.SmeltedStack?.ResolvedItemstack?.Collectible?.Code?.ToString() == "game:bowl-blue-fired",
-                        "Raw bowl firing specification invalid");
+                        rawCombust.SmeltedStack?.ResolvedItemstack?.Collectible?.Code?.ToString() == "game:" + b.Fired,
+                        "Raw " + b.Called + " firing specification invalid");
 
                     var pitBlock = World.GetBlock(new AssetLocation("game:pitkiln")) as BlockPitkiln
                         ?? throw new InvalidOperationException("Missing pit kiln block");
@@ -403,7 +416,7 @@ namespace VillageSample
                     World.BlockAccessor.SetBlock(pitBlock.Id, b.KilnPos);
                     var pk = World.BlockAccessor.GetBlockEntity(b.KilnPos) as BlockEntityPitKiln
                         ?? throw new InvalidOperationException("Missing pit kiln block entity");
-                    TransferPotter(World, pack[5], pk.Inventory[0], 1, "bowl-blue-raw", "Cannot load raw bowl into pit kiln");
+                    TransferPotter(World, pack[5], pk.Inventory[0], 1, b.Raw, "Cannot load raw " + b.Called + " into pit kiln");
                     pk.DetermineStorageProperties(new DummySlot(pk.Inventory[0].Itemstack));
                     pk.DetermineBuildStages();
                     VerifyPotter(pitBlock.BuildStagesByBlock.TryGetValue("*", out var stages) && stages.Length == 11,
@@ -461,27 +474,27 @@ namespace VillageSample
                             activeKiln.IsComplete, "Pit kiln extinguished before firing completed");
                         if (RecheckFiring(a)) return false;
                         double hoursLeft = Math.Max(0, activeKiln.BurningUntilTotalHours - World.Calendar.TotalHours);
-                        Write("activity", $"Firing bowl in pit kiln · {hoursLeft:0.0}h left");
+                        Write("activity", $"Firing {b.Called} in pit kiln · {hoursLeft:0.0}h left");
                         return false;
                     }
                     if (fireBe is BlockEntityGroundStorage firedGround)
                     {
                         VerifyPotter(!firedGround.Inventory[0].Empty && firedGround.Inventory[0].StackSize == 1 &&
-                            firedGround.Inventory[0].Itemstack.Collectible.Code.ToString() == "game:bowl-blue-fired",
-                            "Incomplete or spoiled firing: expected fired blue bowl");
+                            firedGround.Inventory[0].Itemstack.Collectible.Code.ToString() == "game:" + b.Fired,
+                            "Incomplete or spoiled firing: expected fired " + b.Called);
                         Write("activity", "Pit kiln finished firing");
                         return true;
                     }
                     throw new InvalidOperationException("Pit kiln missing or spoiled during firing");
 
                 case "retrieve":
-                    Write("activity", "Retrieving fired bowl from pit kiln");
+                    Write("activity", $"Retrieving fired {b.Called} from pit kiln");
                     if (a.Time < 1f) return false;
                     var doneGround = World.BlockAccessor.GetBlockEntity(b.KilnPos) as BlockEntityGroundStorage;
                     VerifyPotter(doneGround != null && !doneGround.Inventory[0].Empty && pack[5].Empty,
-                        "Missing fired bowl in pit kiln");
+                        "Missing fired " + b.Called + " in pit kiln");
                     Write("unsettled", a.Intent.Token);
-                    TransferPotter(World, doneGround.Inventory[0], pack[5], 1, "bowl-blue-fired", "Cannot retrieve fired bowl");
+                    TransferPotter(World, doneGround.Inventory[0], pack[5], 1, b.Fired, "Cannot retrieve fired " + b.Called);
                     VerifyPotter(doneGround.Inventory.All(s => s.Empty), "Pit kiln storage not emptied");
                     World.BlockAccessor.SetBlock(0, b.KilnPos);
                     Carrier().storeInv();
@@ -504,11 +517,11 @@ namespace VillageSample
                     return true;
 
                 case "deposit":
-                    Write("activity", "Storing fired blue bowl");
+                    Write("activity", "Storing fired " + b.Called);
                     if (a.Time < 1f) return false;
                     var store = Storehouse(World, b.StorePos, owner);
                     VerifyPotter(ReferenceEquals(store, b.Store), "Store chest unavailable");
-                    RequireStack(pack[5], "bowl-blue-fired", 1, "Missing carried fired bowl");
+                    RequireStack(pack[5], b.Fired, 1, "Missing carried fired " + b.Called);
                     Write("unsettled", a.Intent.Token);
                     var dest = store.FirstOrDefault(s => !s.Empty && s.CanTakeFrom(pack[5]) &&
                         s.Itemstack.StackSize < s.Itemstack.Collectible.MaxStackSize)
@@ -519,12 +532,12 @@ namespace VillageSample
                         a.Engine.DestinationFull = true;
                         World.BlockAccessor.GetBlockEntity(b.StorePos).MarkDirty(true);
                         Carrier().storeInv();
-                        Decline("Store full. I still have the fired bowl.");
+                        Decline($"Store full. I still have the fired {b.Called}.");
                         return false;
                     }
                     pack[5].MarkDirty();
                     dest.MarkDirty();
-                    VerifyPotter(pack.All(s => s.Empty), "Pack not emptied after bowl delivery");
+                    VerifyPotter(pack.All(s => s.Empty), "Pack not emptied after delivery");
                     Carrier().storeInv();
                     World.BlockAccessor.GetBlockEntity(b.StorePos).MarkDirty(true);
                     return true;

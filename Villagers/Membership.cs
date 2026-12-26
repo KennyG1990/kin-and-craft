@@ -348,6 +348,12 @@ namespace VillageSample
         // One order for this villager. What happens now, for the player and in their own words.
         (string Text,string Said) TakeOrder(IPlayer who,Register v,Resident worker,string trade)
         {
+            worker.Told=true;
+            try { return Order(who,v,worker,trade); }
+            finally { worker.Told=false; }
+        }
+        (string Text,string Said) Order(IPlayer who,Register v,Resident worker,string trade)
+        {
             // They work at their own workplace. The first order finds what they do not have yet.
             var home=v.Home(worker.Read("identity"));
             var chosen=Pointed(who,worker,trade,home?.Duty==trade ? home : null);
