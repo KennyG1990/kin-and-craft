@@ -12,7 +12,14 @@ namespace VillageSample
     {
         // Where food lies: with what they find, and in the chests of the houses. When the first one is full of stones and earth, it goes into one of those.
         IEnumerable<Site> Kitchen(Register v) => Piles.Concat(Nobodys(v)).Distinct();
-        Site Pantry(Register v,IPlayer owner) => Kitchen(v).Select(p=>(At:p,Free:ChestAt(p,owner)?.Count(s=>s.Empty) ?? 0)).Where(c=>c.Free>1).OrderBy(c=>c.Free<Tight).Select(c=>c.At).FirstOrDefault();
+        Site Pantry(Register v,IPlayer owner) => Kitchen(v).Select(p=>(At:p,Free:ChestAt(p,owner)?.Count(s=>s.Empty) ?? 0)).Where(c=>c.Free>1).OrderBy(c=>c.Free<Tight).ThenBy(c=>ForFood(c.At)).Select(c=>c.At).FirstOrDefault();
+        // #570. Food keeps longest in a cellar. Then comes a pantry, then the room with the fire, then a chest outside. Beside a bed it goes last.
+        int ForFood(Site p)
+        {
+            var at=new Cell(p.X,p.Y,p.Z);
+            if (Map.Buildings.SelectMany(b=>b.Rooms).FirstOrDefault(r=>r.Shape?.Things.Any(t=>t.At==at)==true) is not { } room) return 3;
+            return room.Is("cellar") ? 0 : room.Is("storeroom") ? 1 : room.Shape.Count("fire")>0 ? 2 : room.Shape.Count("bed")>0 ? 4 : 3;
+        }
 
         // How much meat is on its way to be food: raw in the chests, over a fire, and in the pack of whoever brings or roasts it.
         int RawMeat(Register v,IPlayer owner,Resident[] people)

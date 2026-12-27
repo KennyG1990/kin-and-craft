@@ -15,6 +15,10 @@ namespace VillageSample.Library
         internal bool Leads => Needs.Length==0;
         // #227. Above the ground floor. The stairs go up to it.
         internal bool High { get; init; }
+        // #570. Only for food and goods. Nobody comes in there, and no other room lies behind it.
+        internal bool Stores => Name=="pantry";
+        // People come in here, and other rooms open off it.
+        internal bool Meets => Of("bed")==0 && !Stores;
     }
 
     // #197. What a household needs. There are several ways to live, from one room for everything to a room for each pair.
@@ -28,9 +32,10 @@ namespace VillageSample.Library
         {
             Use Of(string name,params (string Kind,int Count)[] needs) => new(name,needs.Where(n=>!plain || n.Kind!="chest").ToArray());
             Use Sleep(int beds) => Bedroom(beds,plain);
-            var live=Of("living room",("firepit",1),("chest",1));
+            // #570. Every house has a place for food: the second chest beside the fire. A pantry can come later.
+            var live=Of("living room",("firepit",1),("chest",2));
             var ways=new List<Use[]>();
-            if (people<=(plain ? 4 : 2)) ways.Add(new[] {Of("room",("bed",people),("firepit",1),("chest",1))});
+            if (people<=(plain ? 4 : 2)) ways.Add(new[] {Of("room",("bed",people),("firepit",1),("chest",2))});
             // Two people share a bedroom, and children sleep by twos and threes.
             foreach (int most in new[] {2,3})
             {
@@ -48,6 +53,7 @@ namespace VillageSample.Library
             }
             return new(people,ways.ToArray());
         }
+        internal static readonly Use Pantry=new("pantry",("chest",2));
         internal static Use Bedroom(int beds,bool plain=false) => plain ? new("bedroom",("bed",beds)) : new("bedroom",("bed",beds),("chest",1));
     }
 
@@ -158,7 +164,7 @@ namespace VillageSample.Library
         {
             var uses=now.Uses.Append(use).ToArray();
             var more=new Dictionary<string,Half>();
-            foreach (var (key,b) in Joined(now.House,use,i=>now.Uses[i].Of("bed")==0 || now.Uses[i].Of("firepit")>0)) more.TryAdd(key,new(b,Cost(b,uses)));
+            foreach (var (key,b) in Joined(now.House,use,i=>now.Uses[i].Meets || now.Uses[i].Of("firepit")>0)) more.TryAdd(key,new(b,Cost(b,uses)));
             var old=now.House.Parts.Values.Where(p=>!Material.Frame(p.Role)).ToArray();
             static bool Wall(string role) => role is "wall" or "window" or "stone" or "cobble" or "glass";
             foreach (var h in more.Values.OrderBy(h=>h.Cost))
@@ -188,7 +194,7 @@ namespace VillageSample.Library
         // for six is large enough.
         double Cramped(Building b,Use[] uses)
         {
-            int free=Enumerable.Range(0,b.Modules.Count).Where(i=>uses[i].Of("bed")==0 || uses[i].Of("firepit")>0).Sum(i=>Free(b,i).Count(p=>p.Kind=="door" && b.Modules[i].Y+p.Cells[0].Y==0))-1;
+            int free=Enumerable.Range(0,b.Modules.Count).Where(i=>uses[i].Meets || uses[i].Of("firepit")>0).Sum(i=>Free(b,i).Count(p=>p.Kind=="door" && b.Modules[i].Y+p.Cells[0].Y==0))-1;
             return 60*Math.Max(0,(b.People<=2 ? 2 : b.People<=4 ? 1 : 0)-free);
         }
         // Rather a house that can grow, even when they would like to live in another way. When none of these can, one of them has to do.
@@ -322,7 +328,7 @@ namespace VillageSample.Library
                         var stairs=Open(b);
                         if (stairs!=null && !use.High) continue;
                         // #236. Nobody walks through a bedroom to get anywhere, so every room opens off one without a bed.
-                        foreach (var (key,more) in Joined(b,use,i=>uses[i].Of("bed")==0)) if (!next.ContainsKey(key)) next[key]=new(more,Cost(more,uses));
+                        foreach (var (key,more) in Joined(b,use,i=>uses[i].Meets)) if (!next.ContainsKey(key)) next[key]=new(more,Cost(more,uses));
                     }
                     // Some of every kind, or all that is left are the same rooms in other corners. What cannot stand is no idea.
                     var kinds=new Dictionary<string,int>();
@@ -392,8 +398,8 @@ namespace VillageSample.Library
             return false;
         }
 
-        // People come in where they live, and not through a bedroom.
-        static IEnumerable<(int At,Port P)> Outs(Building b,Use[] uses) => Enumerable.Range(0,b.Modules.Count).Where(i=>b.Modules[i].Y==0 && (uses[i].Of("bed")==0 || uses.Length==1))
+        // People come in where they live, and not through a bedroom or a pantry.
+        static IEnumerable<(int At,Port P)> Outs(Building b,Use[] uses) => Enumerable.Range(0,b.Modules.Count).Where(i=>b.Modules[i].Y==0 && (uses[i].Meets || uses.Length==1))
             .SelectMany(i=>Free(b,i).Where(p=>p.Kind=="door" && p.Cells[0].Y==0).Select(p=>(i,p)));
 
         Building Whole(Building half,int at,char mark)

@@ -75,6 +75,7 @@
     {"name": "livingroom", "group": "living", "least": {"chair": 2, "table": 1}, "most": {"bed": 0, "workplace": 0}},
     {"name": "livingroom", "group": "living", "least": {"chair": 2, "bookcase": 1}, "most": {"bed": 0, "workplace": 0}},
     {"name": "livingroom", "group": "living", "least": {"chair": 2, "fire": 1}, "most": {"bed": 0, "workplace": 0}},
+    {"name": "storeroom", "group": "storage", "least": {"storage": 2}, "most": {"bed": 0, "workplace": 0, "fire": 0, "chair": 0, "table": 0}},
     {"name": "entrancehall", "group": "living", "least": {"doors": 3, "outside": 1}, "most": {"floor": 90, "bed": 0, "workplace": 0, "table": 0, "fire": 0, "storage": 2}},
     {"name": "entrancehall", "group": "living", "least": {"doors": 2, "outside": 1}, "most": {"narrow": 3, "bed": 0, "workplace": 0, "table": 0, "fire": 0, "storage": 2}},
     {"name": "landing", "group": "living", "least": {"doors": 2, "stairs": 1}, "most": {"floor": 60, "bed": 0, "workplace": 0, "table": 0, "fire": 0, "storage": 2}},

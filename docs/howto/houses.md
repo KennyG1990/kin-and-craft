@@ -30,6 +30,22 @@ and then they say which rooms they have in mind and where the front door will be
 Stairs inside the house lead to the rooms upstairs. The builder puts up blocks to stand on for the higher walls and the roof,
 and takes them away again. Later they can [add a room](bigger-houses.md) on the ground.
 
+### The rules of every house
+
+No two houses need to look alike, but all of them follow the same rules:
+
+- There is a room for everybody, with a fire in it. All other rooms open off this room, a hallway or the stairs.
+- The front door leads into that room or into a hallway, never into a bedroom.
+- Nobody walks through a bedroom or a pantry to get somewhere else.
+- There is one bed for each person, and at most three in a bedroom. A couple sleeps side by side.
+- There is a place for food: two chests in the room with the fire. When the village has a cellar, food goes there first, because it keeps
+  longer there. Then comes a pantry. A chest beside a bed is the last place for it.
+- Two rooms can only be joined at a doorway of the same height.
+- A house for one or two people keeps free ground for two more rooms, and one for three or four keeps some for one, when the place allows it.
+
+Two things are different for people with little. One or two of them live in one room, bed and fire together, and in a camp up to four do. The
+first houses of a camp have no chests, because nobody there has nails for them yet. Food then lies in the store of the camp.
+
 ### The ground
 
 Before the walls go up, the builder makes the ground level (#287). They dig away earth, sand and gravel that sticks out up to

@@ -19,6 +19,7 @@ namespace VillageSample.Library
             var span=tastes.Split('-').Select(int.Parse).ToArray(); var (first,count)=span.Length==1 ? (0,span[0]) : (span[0],span[1]-span[0]+1);
             var jobs=(from people in Enumerable.Range(1,6) from taste in Enumerable.Range(first,count) from s in styles where !s.Land || people<=4 select (people,taste,s)).ToArray();
             var grown=new ConcurrentBag<(int People,int Rooms,double Ms,Idea I)>();
+            var broken=Rules.ToDictionary(r=>r,_=>new ConcurrentBag<string>()); int looked=0, poor=0;
             int couples=0,together=0; var kinds=new ThreadLocal<RoomKinds>(()=>new(rooms));
             var pairs=new ConcurrentDictionary<string,ConcurrentDictionary<string,bool>>();
             Parallel.ForEach(jobs,four,job=>
@@ -46,12 +47,7 @@ namespace VillageSample.Library
                     int beds=b.Parts.Values.Count(p=>p.Role=="bed");
                     var plan=Plan.Read(idea.Drawing);
                     if (plan.Pieces.Length!=b.Parts.Count) bad.Add($"{which}: {plan.Pieces.Length} of {b.Parts.Count} parts are on the drawing");
-                    // #236. From the front door to every room without going through one where somebody sleeps.
-                    bool Sleeps(int m) => b.Modules[m].M.Ground.Any(g=>b.Parts.TryGetValue(b.Modules[m].To(new(g.X,0,g.Z)),out var p) && p.Role=="bed");
-                    var seen=new HashSet<int> {b.Joins.First(j=>j.B<0).A}; var open=new Queue<int>(seen);
-                    while (open.TryDequeue(out int m))
-                        if (b.Modules.Count==1 || !Sleeps(m)) foreach (int to in b.Joins.Where(j=>j.B>=0 && (j.A==m || j.B==m)).Select(j=>j.A==m ? j.B : j.A)) if (seen.Add(to)) open.Enqueue(to);
-                    if (seen.Count<b.Modules.Count) bad.Add($"{which}: {b.Modules.Count-seen.Count} rooms are only reached through a bedroom");
+                    if (Behind(b) is > 0 and var behind) bad.Add($"{which}: {behind} rooms are only reached through a bedroom");
                     // #237. A floor in every room and under every door, and of stone around the fire.
                     var laid=plan.Pieces.Where(p=>p.Floor).Select(p=>p.At).ToHashSet();
                     var bare=plan.Floor.Where(c=>!laid.Contains(c with {Y=-1}) && !plan.Pieces.Any(p=>p.At==c && Material.Frame(p.Role))).ToArray();
@@ -61,6 +57,8 @@ namespace VillageSample.Library
                     // #227. Upstairs is only what they say is upstairs, and there is no other room up there.
                     if (Enumerable.Range(0,b.Modules.Count).Any(m=>b.Modules[m].Y>0!=idea.Uses[m].High)) bad.Add($"{which}: {idea.Told}");
                     if (beds!=job.people) bad.Add($"{which}: {beds} beds");
+                    System.Threading.Interlocked.Increment(ref looked); if (job.s.Land) System.Threading.Interlocked.Increment(ref poor);
+                    foreach (string rule in Breaks(b,idea,job.people,job.s.Land)) broken[rule].Add(which);
                     if (beds>1)
                     {
                         System.Threading.Interlocked.Increment(ref couples);
@@ -74,6 +72,8 @@ namespace VillageSample.Library
                 }
             });
             say(together==couples,$"in {together} of {couples} houses for two and more a couple sleeps side by side",Array.Empty<string>());
+            Broken(shown.Select(s=>(s.People,s.B,s.I)),say);
+            foreach (string rule in Rules) say(broken[rule].IsEmpty,$"{looked} houses: {rule}{(rule==Food ? $". {poor} of them are the first houses of a camp, which has no chests yet" : "")}",broken[rule].OrderBy(b=>b));
             say(bad.IsEmpty,$"{shown.Count} villagers thought of houses for 1 to 6 people, and all can be built and lived in",bad.OrderBy(b=>b));
             var small=grown.Where(g=>g.People<5).ToArray();
             // #227. The stairs take one of the doors of a living room, so a house with rooms upstairs has ground for one more room and not for two.
@@ -90,6 +90,69 @@ namespace VillageSample.Library
             foreach (var g in shown.GroupBy(s=>s.People).OrderBy(g=>g.Key))
                 Console.WriteLine($"     {g.Key} people: {g.Select(s=>string.Join(' ',s.B.Modules.Select(m=>$"{m.M.Name}{m.X},{m.Z}"))).Distinct().Count()} different houses, {g.Min(s=>s.B.Parts.Count)} to {g.Max(s=>s.B.Parts.Count)} parts, half of them within {g.OrderBy(s=>s.Ms).ElementAt(g.Count()/2).Ms:0} ms, slowest {g.Max(s=>s.Ms):0} ms. Such as: {g.OrderBy(s=>s.Taste).First().I.Told}");
             return shown.OrderBy(s=>s.People).ThenBy(s=>s.Taste).GroupBy(s=>s.People).SelectMany(g=>g.DistinctBy(s=>string.Join(' ',s.B.Modules.Select(m=>m.M.Name))).Take(3)).Select(s=>{ s.B.Name=$"Home for {s.People}, villager {s.Taste}"; s.B.Group="thought"; return (s.B,s.C); }).ToList();
+        }
+
+        // #570. The rules of a house, each by itself.
+        const string Food="there is a place for food, and it is not in a bedroom";
+        static readonly string[] Rules={"there is a common room with a fire","the front door leads into the common room or a hallway","no bedroom opens off another one","nobody walks through a pantry","a bedroom has at most three beds","there are as many beds as people",Food};
+        static int In(Building b,int m,string role) => b.Parts.Values.Count(p=>p.Role==role && p.At.Y>=b.Modules[m].Y && p.At.Y<b.Modules[m].Y+3 && b.Modules[m].Over(p.At.X,p.At.Z));
+        // #236. From the front door to every room without going through one where somebody sleeps. How many are left out.
+        static int Behind(Building b)
+        {
+            var seen=new HashSet<int> {b.Joins.First(j=>j.B<0).A}; var open=new Queue<int>(seen);
+            while (open.TryDequeue(out int m))
+                if (b.Modules.Count==1 || In(b,m,"bed")==0) foreach (int to in b.Joins.Where(j=>j.B>=0 && (j.A==m || j.B==m)).Select(j=>j.A==m ? j.B : j.A)) if (seen.Add(to)) open.Enqueue(to);
+            return b.Modules.Count-seen.Count;
+        }
+
+        // Good houses with one thing wrong. A check that never fails proves nothing.
+        static void Broken(IEnumerable<(int People,Building B,Idea I)> houses,Action<bool,string,IEnumerable<string>> say)
+        {
+            const string through="nobody walks through a bedroom"; var bad=new HashSet<string>(); var tried=Rules.Append(through).ToDictionary(r=>r,_=>0);
+            foreach (var (people,good,idea) in houses.Where(h=>h.B.Modules.Count>2).DistinctBy(h=>h.I.Drawing).Take(60))
+            {
+                string which=$"{people} people, {string.Join(" + ",good.Modules.Select(m=>m.M.Name))}"; bool poor=good.Style.Land;
+                IEnumerable<string> Said(Building b,Idea i) => Breaks(b,i,people,poor).Concat(Behind(b)>0 ? new[] {through} : Array.Empty<string>());
+                if (Said(good,idea).Any()) bad.Add($"{which} is wrong before anything was changed");
+                void Try(string rule,Action<Building> change,Use[] uses=null)
+                {
+                    var b=new Building {Name=good.Name,Style=good.Style,Modules=good.Modules,Joins=new(good.Joins),Parts=new(good.Parts)};
+                    change(b); tried[rule]++;
+                    if (!Said(b,uses==null ? idea : idea with {Uses=uses}).Contains(rule)) bad.Add($"{which}: nobody notices that this is broken: {rule}");
+                }
+                void Drop(Building b,Func<Put,bool> what,int keep=0) { foreach (var at in b.Parts.Where(p=>what(p.Value)).Select(p=>p.Key).Skip(keep).ToArray()) b.Parts.Remove(at); }
+                var rooms=Enumerable.Range(0,good.Modules.Count).ToArray(); var sleep=rooms.Where(m=>In(good,m,"bed")>0).ToArray();
+                int door=good.Joins.FindIndex(j=>j.B<0);
+                Try(Rules[0],b=>Drop(b,p=>p.Role=="firepit"));
+                Try(Rules[1],b=>b.Joins[door]=b.Joins[door] with {A=sleep[0]});
+                Try(Rules[5],b=>Drop(b,p=>p.Role=="bed",people-1));
+                if (!poor) Try(Food,b=>Drop(b,p=>p.Role=="chest",1));
+                int middle=rooms.First(m=>good.Joins.Count(j=>j.B>=0 && (j.A==m || j.B==m))>1);
+                Try(Rules[3],_=>{},idea.Uses.Select((u,m)=>m==middle ? new Use("pantry",("chest",1)) : u).ToArray());
+                var free=good.Modules[sleep[0]].M.Ground.Select(g=>good.Modules[sleep[0]].To(new(g.X,0,g.Z))).Where(c=>!good.Parts.ContainsKey(c)).Take(4).ToArray();
+                if (free.Length+In(good,sleep[0],"bed")>3) Try(Rules[4],b=>{ foreach (var c in free) b.Parts[c]=new Put(c,"bed","n"); });
+                if (sleep.Length<2) continue;
+                Try(Rules[2],b=>b.Joins.Add(b.Joins[door] with {A=sleep[0],B=sleep[1]}));
+                // The second bedroom has its door in the first one, and no other.
+                Try(through,b=>{ b.Joins.RemoveAll(j=>j.B>=0 && (j.A==sleep[1] || j.B==sleep[1])); b.Joins.Add(b.Joins.First(j=>j.B<0) with {A=sleep[0],B=sleep[1]}); });
+            }
+            say(bad.Count==0 && tried.Values.All(n=>n>0),$"{tried.Values.Sum()} houses with one thing wrong are noticed, for each of {tried.Count} rules"+(tried.Values.All(n=>n>0) ? "" : ", but none for "+string.Join(", ",tried.Where(t=>t.Value==0).Select(t=>t.Key))),bad.OrderBy(b=>b));
+        }
+
+        static IEnumerable<string> Breaks(Building b,Idea idea,int people,bool poor)
+        {
+            var uses=idea.Uses; bool one=b.Modules.Count==1;
+            int In(int m,string role) => Homes.In(b,m,role);
+            var beds=Enumerable.Range(0,b.Modules.Count).Select(m=>In(m,"bed")).ToArray();
+            var inside=b.Joins.Where(j=>j.B>=0).ToArray(); int door=b.Joins.First(j=>j.B<0).A;
+            if (!Enumerable.Range(0,beds.Length).Any(m=>In(m,"firepit")>0 && (one || beds[m]==0))) yield return Rules[0];
+            if (!one && (beds[door]>0 || uses[door].Stores)) yield return Rules[1];
+            if (inside.Any(j=>beds[j.A]>0 && beds[j.B]>0)) yield return Rules[2];
+            if (Enumerable.Range(0,beds.Length).Any(m=>uses[m].Stores && inside.Count(j=>j.A==m || j.B==m)>1)) yield return Rules[3];
+            if (!one && beds.Any(n=>n>3)) yield return Rules[4];
+            if (beds.Sum()!=people) yield return Rules[5];
+            // The first chest is for other goods.
+            if (!poor && Enumerable.Range(0,beds.Length).Where(m=>one || beds[m]==0).Sum(m=>In(m,"chest"))<2) yield return Rules[6];
         }
 
         const int Growers=4; // Every villager would take long.
