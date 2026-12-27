@@ -140,3 +140,27 @@ Harbor net loft and store
   a=net-loft, s=small-store 1 to a.1
   out a.3
   for trade=weaver
+
+Water-vat fulling mill
+  a=fulling-mill
+  out a.1
+  for trade=weaver
+
+Gabled hoist warehouse
+  a=hoist-warehouse
+  out a.1
+  for trade=carpenter
+
+Stone brick and lime kiln
+  a=lime-kiln-works
+  out a.1
+
+Cable winch and capstan house
+  a=winch-house
+  out a.2
+  for trade=ropemaker
+
+Ropewalk and winch headhouse
+  a=hemp-loft, b=rope-gallery 1 to a.2, c=winch-house 1 to b.2
+  out a.1 c.2
+  for trade=ropemaker

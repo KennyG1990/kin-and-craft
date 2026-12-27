@@ -1,0 +1,8 @@
+# RopeWerks & Iron-and-Axle Mechanical Mills (Batch 23)
+
+Batch 23 expands Kin & Craft's mechanical workshops, port logistics, kiln works, and cordage industry with four vanilla-role buildings that pair directly with earlier **Iron & Axle** and **RopeWerks** modules:
+
+1. **Water-Vat Fulling Mill (`workshop/fulling-mill`):** A high-raftered stone cloth-finishing mill combining recessed soaking vats (`floor w@2-3,2-3`) on the west side with a closed mechanical twin-stamper transmission (`Q -> │ -> ╬ -> ═ -> Φ -> │ -> Q`) down the east nave, framed by drying cloth bolts and tie beams.
+2. **Gabled Hoist Warehouse (`workshop/hoist-warehouse`):** A two-storey Hanseatic/canal-port storage house with wide wagon doors and clerk's tally desk below, climbing via a wall-hugged stair to a railed cargo loft lit by tall twin-tier south gable loading hatches (`o@3-5,10` on `y5..y6`); buildable today.
+3. **Stone Brick & Lime Kiln Shed (`workshop/lime-kiln-works`):** A fireproof stone masonry kiln hall anchored by twin north hearths and dual chimneys (`C@2,0`, `C@6,0`) for burning quicklime, mortar, and fired brick batches, with wide south doors, clay crocks, ash barrels, and cooling benches; buildable today.
+4. **Cable Winch & Capstan House (`workshop/winch-house`):** A 7-wide stone **RopeWerks** headhouse featuring a north arch (`1=arch north`) that snaps flush onto `workshop/rope-gallery`'s south arch (`hemp-loft` -> `rope-gallery` -> `winch-house`), housing a geared twin-drum capstan (`Q -> │ -> ╬ -> ═ -> Φ -> │ -> Q`), tar barrels, coiled cordage, and a wide south hauling gate; buildable today.
