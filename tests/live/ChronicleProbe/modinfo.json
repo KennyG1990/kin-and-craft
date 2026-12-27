@@ -1,0 +1,8 @@
+{
+  "type": "code",
+  "modid": "chronicleprobe",
+  "name": "Village Chronicle dialog trial",
+  "version": "0.1.0",
+  "side": "Universal",
+  "dependencies": { "game": "1.22.0" }
+}
