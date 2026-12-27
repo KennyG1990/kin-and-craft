@@ -23,6 +23,8 @@ void Check(bool ok,string what) { if (!ok) throw new Exception(what); Console.Wr
     Check(Over(wall.With(new[] {new Piece(shaft.At(4) with {Y=2},"wall")})) &&
           !Over(wall.With(new[] {new Piece(shaft.At(4) with {Y=3},"wall")})),"a wall still needs four solid blocks above the tunnel");
 }
+Check(Resident.AtRim(.535,0,-.071) && Resident.AtRim(-.071,0,-.535),"a short step from the firepit rim can reach a neighbouring centre");
+Check(!Resident.AtRim(1,0,0) && !Resident.AtRim(.535,.125,0) && !Resident.AtRim(.55,0,.55),"no rim step from the middle, across a height change or diagonally");
 string Id() => Guid.NewGuid().ToString("N");
 string Folder(string world) => Path.Combine(Environment.GetEnvironmentVariable("VILLAGE_SOCIETY_HOME"),"residents",
     Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(world)))[..24]);

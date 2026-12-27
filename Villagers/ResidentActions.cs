@@ -23,6 +23,7 @@ namespace VillageSample
             internal bool Returning; // On the way back to the station of this step.
             internal int Replans;
             internal int RouteStops;
+            internal bool SteppedBack;
             internal int Ticks;
             internal float? Kindling; // Since when they light a fire again.
             internal bool Rained; // They waited for dry weather in this step.
@@ -340,6 +341,35 @@ namespace VillageSample
             return true;
         }
 
+        // #723. From the rim of a firepit a route through a door is visible, but we
+        // cannot survey the door until both feet are back on solid ground.
+        internal static bool AtRim(double x,double y,double z) =>
+            Math.Abs(y)<.05 && Math.Abs(x)+Math.Abs(z)<=.8 && Math.Max(Math.Abs(x),Math.Abs(z))<=.65;
+
+        bool StepOffRim(Execution a)
+        {
+            if (a.SteppedBack || !Alive || !OnGround || MountedOn!=null || a.Engine.Survey==null ||
+                a.Intent?.Offer.Verb!="walk" || a.Receipt!=null || a.Choice!=null || Read("unsettled")!="" ||
+                a.Identity!=Read("identity") || a.WorldId!=World.SavegameIdentifier) return false;
+            var at=Pos.AsBlockPos;
+            if (!float.IsNaN(Level(at)) || World.BlockAccessor.GetBlock(at).FirstCodePart()!="firepit") return false;
+            foreach (var dir in BlockFacing.HORIZONTALS)
+            {
+                var next=at.AddCopy(dir);
+                if (!AtRim(Pos.X-next.X-.5,Pos.Y-next.Y,Pos.Z-next.Z-.5) || !Footing(next) || Barred(dir)) continue;
+                a.SteppedBack=true;
+                var walk=path=new Walker(this);
+                if (Follow(walk,new() {new(next.X+.5,next.InternalY,next.Z+.5)},Halt))
+                {
+                    Write("activity","Stepping away from the firepit");
+                    return true;
+                }
+                Halt();
+                break;
+            }
+            return false;
+        }
+
         void ObstructWalk(string reason)
         {
             var a = action;
@@ -353,6 +383,7 @@ namespace VillageSample
             a.Crossings = 0;
             a.Face = null;
             a.Replans = 0;
+            if (gate==null && StepOffRim(a)) return;
             if (a.RouteStops < 3 && MeasuredStopPosition(a, gate, out var position))
             {
                 a.RouteStops++;
