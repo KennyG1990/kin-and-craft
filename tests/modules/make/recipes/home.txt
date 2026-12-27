@@ -257,3 +257,28 @@ Fisherman's cottage
   a=fishermans-cottage
   out a.3
   for people=2
+
+Merchant shop-house
+  a=merchant-shophouse
+  out a.1
+  for people=2
+
+Baker's shop-house
+  a=baker-shophouse
+  out a.1
+  for people=2 trade=baker
+
+Corner townhouse with bakery wing
+  a=corner-townhouse, b=baker-shophouse 2 to a.3
+  out a.1 a.2 b.1
+  for people=6 trade=baker
+
+Corner burgher townhouse
+  a=corner-townhouse
+  out a.1 a.2
+  for people=4 private=yes
+
+Three-storey guild rowhouse
+  a=stepped-rowhouse
+  out a.1
+  for people=3
