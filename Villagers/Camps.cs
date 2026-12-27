@@ -203,7 +203,7 @@ namespace VillageSample
             foreach (var (code,count) in goods)
             {
                 var name=new AssetLocation("game",code); int rest=count;
-                if (((CollectibleObject)api.World.GetItem(name) ?? api.World.GetBlock(name)) is not { Id: >0 } what || Sold(what) is not { } kind) { api.Logger.Warning("The game has no {0} for a camp.",code); continue; }
+                if (((CollectibleObject)api.World.GetItem(name) ?? api.World.GetBlock(name)) is not { Id: >0 } what || Sold(api.World,what) is not { } kind) { api.Logger.Warning("The game has no {0} for a camp.",code); continue; }
                 bool Same(ItemSlot s) => !s.Empty && s.Itemstack.Equals(api.World,kind,GlobalConstants.IgnoredStackAttributes);
                 foreach (var slot in box.Inventory.Where(s=>s.Empty || Same(s)).OrderBy(s=>s.Empty).ToArray())
                 {
@@ -221,8 +221,8 @@ namespace VillageSample
         }
 
         // Something as it is new. A chest is more than its name: without what the game adds to it nobody could put it down.
-        ItemStack Sold(CollectibleObject what) => what.CreativeInventoryStacks is not { Length: >0 } all || what.CreativeInventoryTabs?.Length>0 ? new(what) :
-            all.SelectMany(s=>s.Stacks ?? Array.Empty<JsonItemStack>()).Where(s=>s.ResolvedItemstack!=null || s.Resolve(api.World,"camp",false)).Select(s=>s.ResolvedItemstack).FirstOrDefault(s=>s.Collectible==what)?.Clone();
+        internal static ItemStack Sold(IWorldAccessor world,CollectibleObject what) => what.CreativeInventoryStacks is not { Length: >0 } all || what.CreativeInventoryTabs?.Length>0 ? new(what) :
+            all.SelectMany(s=>s.Stacks ?? Array.Empty<JsonItemStack>()).Where(s=>s.ResolvedItemstack!=null || s.Resolve(world,"camp",false)).Select(s=>s.ResolvedItemstack).FirstOrDefault(s=>s.Collectible==what)?.Clone();
     }
 
     // What a village does that belongs to nobody. It acts for itself, by the same rules as a founder in survival mode.

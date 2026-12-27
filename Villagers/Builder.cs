@@ -17,6 +17,7 @@ namespace VillageSample
         sealed class BuilderBatch : TradeBatch
         {
             internal BlockPos SupplyPos, SitePos;
+            internal Load Palette; // Transient choices, never inventory. Rebuilt after loading a save.
             internal bool AtFront; // Stand on the front itself if no side can be reached (#708).
             internal string House;
             internal Cell? Exit; // Where they started. They can always get back to it.
@@ -117,7 +118,9 @@ namespace VillageSample
         internal bool Grows(string wood) => World.GetBlock(new AssetLocation("game",Handwork.Logs.Replace("*",wood)))!=null;
 
         // What somebody already has with them for this house does not have to be made or brought once more. (#349, #350)
-        internal Load LoadFor(Building house,Plan plan,IInventory chest,bool helps=false) => LoadOf(house,plan,OurVillage?.Left(house,Contents(chest),this,(b,p,lies)=>LoadOf(b,p,lies,false)) ?? Contents(chest),helps);
+        internal Load LoadFor(Building house,Plan plan,IInventory chest,bool helps=false) =>
+            OurVillage is { CreativeConstruction:true } village ? village.Palette(house,plan) :
+            LoadOf(house,plan,OurVillage?.Left(house,Contents(chest),this,(b,p,lies)=>LoadOf(b,p,lies,false)) ?? Contents(chest),helps);
         Load LoadOf(Building house,Plan plan,IReadOnlyDictionary<string,int> lies,bool helps)
         {
             var missing=Missing(World,house,plan);
@@ -163,7 +166,7 @@ namespace VillageSample
             // #328. A camp has everything for its house in one chest. They dig first, and that takes nothing out of any chest. Without
             // this they took the closest one for that, and looked there for the walls ever after.
             if (service.Trunk is { } trunk && service.ChestAt(trunk,owner)!=null) chosen["supply"]=trunk;
-            if (chosen.ContainsKey("supply")) trade=trade.With(0,""); // It may be empty. The builder says what the house needs then.
+            if (chosen.ContainsKey("supply") || service.CreativeConstruction) trade=trade.With(0,""); // It may be empty. The builder says what the house needs then.
             BuilderBatch batch=null;
             Search(trade,owner,centre,chosen,at=>
             {
@@ -337,7 +340,8 @@ namespace VillageSample
                 var (house,plan)=service.House(b.House);
                 var load=LoadFor(house,plan,chest,b.Helper!=null && !InCharge(Crew(house.Id)));
                 VerifyCook(load.Goods.Count>0 || b.Helper!=null || Crew(house.Id).Length>0 || Missing(World,house,plan) is var rest && (Spare(house,plan,rest).Length>0 || Load.Bare(house.Order,plan,rest,Steps(World,house,plan))),$"The {plan.Name} still needs {load.Wanting(NameOf)}");
-                foreach (var (code,count) in load.Goods)
+                if (service.CreativeConstruction) b.Palette=load;
+                else foreach (var (code,count) in load.Goods)
                 {
                     int left=count;
                     foreach (var from in chest.Where(s=>Plain(s)==code && Ordinary(s)))
@@ -367,6 +371,14 @@ namespace VillageSample
         static Dictionary<string,int> Packed(BuilderBatch b) => b.Pack.Where(s=>Plain(s)!=null).GroupBy(Plain).ToDictionary(g=>g.Key,g=>g.Sum(s=>s.StackSize));
         ItemSlot MaterialFor(BuilderBatch b,Building house,Piece piece,Piece[] missing=null)
         {
+            // Recheck authority at placement. Nothing from the palette goes into the pack,
+            // even if the founder leaves or switches modes in the middle of this order.
+            if (b.Palette is { } palette)
+            {
+                string chosen=piece.Role==Footholds.Role ? "packeddirt" : Load.For(piece,palette.Goods,palette.Used);
+                if (chosen!=null && Recipes.Find(World,chosen) is { } item && Villages.Sold(World,item) is { } stack)
+                    return new DummySlot(stack);
+            }
             return (piece.Role==Footholds.Role ? Load.Stand(missing,Packed(b),house.Used) : Load.For(piece,Packed(b),house.Used)) is { } code ? b.Pack.First(s=>Plain(s)==code) : null;
         }
 
@@ -374,6 +386,13 @@ namespace VillageSample
         bool Raise(Execution a,BuilderBatch b,Membership service,IPlayer owner,float dt)
         {
             var (house,plan)=service.House(b.House);
+            if (service.CreativeConstruction) b.Palette??=service.Palette(house,plan);
+            else if (b.Palette!=null)
+            {
+                b.Palette=null;
+                b.Move=null;
+                b.Laden=null; // Revisit the supply chest before building in Survival.
+            }
             b.Since+=dt;
             if (b.Move is not { } move)
             {
@@ -580,6 +599,7 @@ namespace VillageSample
             map.SetBlock(0,at);
             map.TriggerNeighbourBlockUpdate(at);
             map.MarkBlockDirty(at);
+            if (OurVillage.CreativeConstruction) return true;
             if (to.Empty) to.Itemstack=stack; else to.Itemstack.StackSize++;
             to.MarkDirty();
             Carrier().storeInv();

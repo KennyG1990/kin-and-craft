@@ -229,7 +229,8 @@ namespace VillageSample
             var map=api.World.GetLockFreeBlockAccessor();
             int further=Groves(v)?.Many ?? 0; // The wood cutter goes there too.
             KeepLandOpen(c,WallReach+Ringwork.Wide+2);
-            var stones=Untold(v); string rock=Masonry.Rock(1,stones);
+            bool creative=CreativeConstruction; // Read the authoritative mode on the server thread.
+            var stones=Untold(v); string rock=Masonry.Rock(1,stones) ?? (creative ? "granite" : null);
             var lying=Look(v); int ropes=Handwork.Reeds.Max(r=>Fetchable(v,lying,r,96))/Handwork.All.First(w=>w.Makes==Handwork.Rope).From[0].Count; // A plant gives one or two.
             api.Logger.VerboseDebug("Village: {0} thinks of a wall with reeds for {1} ropes within reach.",v.Name,ropes);
             var library=ModuleBooks(); int village=(int)(unchecked((uint)(c.X*73856093)^(uint)(c.Z*19349663))%9973);
@@ -245,10 +246,10 @@ namespace VillageSample
                 var paths=(from x in Enumerable.Range(c.X-HomeReach,2*HomeReach+1) from z in Enumerable.Range(c.Z-HomeReach,2*HomeReach+1) where ground.Paved(x,z) select (x,z)).ToArray();
                 if (Ringwork.Find((c.X,c.Z),keep,Level,ground.Loam,WallReach,paths,out string why,Tight,ground.Wild) is not { } ring) return (null,why);
                 var books=await library; string other=null; int trees=ground.Look((c.X,c.Z),HomeReach).Trunks.Count+further;
-                foreach (var (kit,style,made) in FineWalls.Liked(books.Walls,village,rock,ropes))
+                foreach (var (kit,style,made) in FineWalls.Liked(books.Walls,village,rock,creative ? int.MaxValue : ropes))
                 {
                     if (api.Server.IsShuttingDown) throw new OperationCanceledException();
-                    if (FineWalls.Lay(kit,style,made,books.Shared,ring.Line,ring.Gate[0],village,dimension,trees,fill,Level,Tight,ground.Poor,ground.Paved,out string no,stones) is { } fine) return (fine,other);
+                    if (FineWalls.Lay(kit,style,made,books.Shared,ring.Line,ring.Gate[0],village,dimension,trees,fill,Level,Tight,ground.Poor,ground.Paved,out string no,stones,creative) is { } fine) return (fine,other);
                     other=(other==null ? "" : other+"; ")+$"{kit.Name}, because {no}";
                 }
                 return (new(ring.Sections().Select((s,n)=>

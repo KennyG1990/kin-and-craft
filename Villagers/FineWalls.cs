@@ -72,7 +72,7 @@ namespace VillageSample
 
         // The pieces of work in the order in which somebody builds them, or null and why not.
         internal static Wall Lay(Kit kit,Style style,Dictionary<string,string> made,Shared shared,(int X,int Z)[] line,(int X,int Z) gate,int village,int dimension,int trees,Func<Cell,Fill> land,Func<int,int,int?> level,
-            Func<int,int,bool> tight,Func<int,int,int> loam,Func<int,int,bool> paved,out string why,IReadOnlyDictionary<string,int> lies=null)
+            Func<int,int,bool> tight,Func<int,int,int> loam,Func<int,int,bool> paved,out string why,IReadOnlyDictionary<string,int> lies=null,bool creative=false)
         {
             (int Stand,int Water)? Ground(int x,int z) => level(x,z) is { } y ? (y,0) : null; // #543. Nothing goes over water yet.
             if (Ramparts.Lay(kit,shared,line,Ground,gate,village,out why,tight) is not { } ring) return null;
@@ -84,10 +84,10 @@ namespace VillageSample
                 blocks=blocks.ToDictionary(b=>b.Key,b=>b.Value.Except(new[] {Handwork.Packed}).ToArray());
                 if ((made=Made(kit,blocks,made.Values.Select(Handwork.Rock).FirstOrDefault(r=>r!=null)))==null) { why="there is not enough earth for its bank"; return null; }
             }
-            if (Logs(Price(ring,made)) is var logs && logs>trees*Tree) { why=$"it takes {logs} logs, and only {trees} trees stand where their wood cutter goes"; return null; }
+            if (!creative && Logs(Price(ring,made)) is var logs && logs>trees*Tree) { why=$"it takes {logs} logs, and only {trees} trees stand where their wood cutter goes"; return null; }
             // #608. The stones for all of it lie around, or the wall is of something else.
             int stone=ring.Sections.SelectMany(s=>s.Parts).Count(p=>Handwork.Rock(made.GetValueOrDefault(p.Look=="" ? p.Role : p.Role+"."+p.Look) ?? made[p.Role])!=null);
-            if (stone>0 && Masonry.Rock(stone,lies ?? new Dictionary<string,int>())==null) { why=$"it takes {stone} blocks of cobblestone, and there is not enough stone and clay around"; return null; }
+            if (!creative && stone>0 && Masonry.Rock(stone,lies ?? new Dictionary<string,int>())==null) { why=$"it takes {stone} blocks of cobblestone, and there is not enough stone and clay around"; return null; }
             const int around=12; string lost=null;
             var edge=(ring.Line.Min(c=>c.X)-around,ring.Line.Min(c=>c.Z)-around,ring.Line.Max(c=>c.X)+around,ring.Line.Max(c=>c.Z)+around);
             var jobs=WallJobs.Of(ring,shared,land,Ground,edge,new(),no=>lost=no,blocks).ToArray();

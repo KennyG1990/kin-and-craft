@@ -40,6 +40,9 @@ namespace VillageSample
                 who.Careful=Families.With(id) is { } pair && pair.Mother==id && Care.Careful(pair.Due,Hour,Carrying,Day);
                 var home=v.Home(id) is { } own && own.Duty==duty ? own : null;
                 long goods=Goods(home,owner);
+                // Changing modes changes supply even if no chest changed. Don't reuse a
+                // five-minute "missing materials" failure from Survival in Creative.
+                if (house!=null && CreativeConstruction) goods=~goods;
                 Parcel logs=null; // To split.
                 string stuck=null;
                 bool plenty=false;
