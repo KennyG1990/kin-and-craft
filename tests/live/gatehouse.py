@@ -1,11 +1,15 @@
 """#627: a community builds a gatehouse with a draw gate, and works it.
 
-    python -B tests/live/gatehouse.py <engine folder> <saved world>
+    python -B tests/live/gatehouse.py <engine folder> <saved world> [--resume59]
+
+Use --resume59 with a copy of Duckcrest's existing 59-section save including ModData.
+It checks every section for completion after the gate trial. Never prebuild the wall.
 
 Reeds have to grow near that community. A gate takes thirty of them, and where fewer grow the trial plants more next to those. They think that a forest stands around them, and logs and dry grass lie with the wood cutter. Nobody tells them to build a wall, to cut reeds, to twist rope or
 to make a winch. When the bars hang, somebody brings them up by day, and in the evening the gate is shut and barred. In the morning it goes up again, and the builder does not miss a single bar.
 """
 from pathlib import Path
+from uuid import uuid4
 import re
 import shutil
 import sys
@@ -38,8 +42,21 @@ def plant(s, x, y, z, enough=45):
     return stand
 
 
-def main(engine, saved):
-    s = Wild(engine, HOME, PORT)
+def drawgate(ring):
+    # #719. Gate includes pedestrian doors elsewhere in the wall. Only bars move with the winch.
+    gate = sorted(map(tuple, ring["Bars"]))
+    assert gate, ("This gatehouse has doors", ring["Gate"])
+    xs, ys, zs = (sorted(set(axis)) for axis in zip(*gate))
+    assert len(ys) >= 3 and min(len(xs), len(zs)) == 1 and max(len(xs), len(zs)) >= 2, gate
+    assert all(axis[-1] - axis[0] + 1 == len(axis) for axis in (xs, ys, zs)), gate
+    assert gate == [(x, y, z) for x in xs for y in ys for z in zs], gate
+    return gate, len(ys)
+
+
+def main(engine, saved, resume=False):
+    home = HOME.with_name("gatehouse-" + uuid4().hex[:10])
+    print("Trial in", home, flush=True)
+    s = Wild(engine, home, PORT)
     (s.data / "ModConfig").mkdir(parents=True, exist_ok=True)
     (s.data / "ModConfig/villagers.json").write_text('{"Villages": 1, "Newcomers": false}', "utf-8")
     for folder in ("Saves", "ModData"):
@@ -57,7 +74,10 @@ def main(engine, saved):
         s.host("protects 2")
         s.host("forest 1000")
         x, y, z = (m + n for m, n in zip((MIDDLE, 0, MIDDLE), at))
-        print(f"  {plant(s, x, y, z)} reeds stand there now", flush=True)
+        if resume:
+            assert at == (321, 118, -561) and s.host("ring progress")["Count"] == 59
+        else:
+            print(f"  {plant(s, x, y, z)} reeds stand there now", flush=True)
         box = f"{x - 64},{y - 40},{z - 64} {x + 64},{y + 40},{z + 64}"
         trunk = trunk_of(Path(saved), (x, y, z))
         chests = [c for c in s.host(f"find {x - 48},{y - 24},{z - 48} {x + 48},{y + 24},{z + 48} chest-") if c != trunk]
@@ -90,14 +110,13 @@ def main(engine, saved):
             assert gave <= 6, f"They gave up at a part {gave} times"
             s.healthy("I cannot get to the next")
             return True
-        wait(lambda: look() and (" wants a wall" in s.text() or " has no line for a wall" in s.text()), 3000, "them to want a wall", 3)
-        assert " wants a wall (" in s.text(), re.findall(r"wants a wall.*|has no line for a wall.*|cannot have the wall.*", s.text())
+        if not resume:
+            wait(lambda: look() and (" wants a wall" in s.text() or " has no line for a wall" in s.text()), 3000, "them to want a wall", 3)
+            assert " wants a wall (" in s.text(), re.findall(r"wants a wall.*|has no line for a wall.*|cannot have the wall.*", s.text())
         ring = s.host("ring where")
-        gate = sorted(map(tuple, ring["Gate"]))
-        rows = len({b for _, b, _ in gate})
+        gate, rows = drawgate(ring)
         stand = len(s.host(f"cells {x - 38},{y - 20},{z - 38} {x + 38},{y + 20},{z + 38} tallplant-coopersreed"))
         print(f"  {stand} reeds stand there now. " + "; ".join(re.findall(r"thinks of a wall with.*", (s.data / "Logs/server-debug.log").read_text("utf-8", "replace"))), flush=True)
-        assert rows >= 3, ("This gatehouse has doors", gate)
         print(f"PASS after {since()} s they want a wall ({ring['Kit']}) with a draw gate of {len(gate)} bars", flush=True)
 
         reels = lambda: s.host(f"cells {box} gatewinch")  # noqa: E731
@@ -138,6 +157,14 @@ def main(engine, saved):
         s.do("time set 5:48", "time set")
         wait(lambda: look() and know()["Up"], 900, "them to open it in the morning", 1)
         print(f"PASS after {since()} s, at {hour():.1f} h, it is open again", flush=True)
+        if resume:
+            def complete():
+                look()
+                progress = s.host("ring progress")
+                assert progress["Count"] == 59
+                return sorted(progress["Done"]) == list(range(1, 60))
+            wait(complete, 7200, "all 59 sections to be finished", 3)
+            print("PASS all 59 sections finished", flush=True)
         s.do("autosavenow", "")
         time.sleep(5)
     finally:
@@ -146,6 +173,6 @@ def main(engine, saved):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
+    if len(sys.argv) != 3 and not (len(sys.argv) == 4 and sys.argv[3] == "--resume59"):
         raise SystemExit(__doc__)
-    main(Path(sys.argv[1]).resolve(), sys.argv[2])
+    main(Path(sys.argv[1]).resolve(), sys.argv[2], len(sys.argv) == 4)

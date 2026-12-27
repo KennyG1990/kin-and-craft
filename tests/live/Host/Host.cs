@@ -929,9 +929,17 @@ namespace VillageTestHost
                     var pieces = ((System.Collections.IEnumerable)Get(Get(village, "TheirWall"), "Parts")).Cast<object>().ToArray(); bool puts = words.Length < 2; // "ring where" only tells where everything belongs.
                     var buildingKind = mod.GetType("VillageSample.Building"); var materials = mod.GetType("VillageSample.Material");
                     var read_ = village.GetType().GetMethods(All).First(m => m.Name == "Read" && m.GetParameters().Length == 0);
+                    if (words.Length == 2 && words[1] == "progress")
+                    {
+                        var built = village.GetType().GetMethods(All).Single(m => m.Name == "Of" && m.GetParameters().Length == 2 && m.GetParameters()[1].ParameterType.Name == "WallPart");
+                        var state = read_.Invoke(village, null);
+                        var done = pieces.Where(p => built.Invoke(null, new[] { state, p }) is object building && (bool)Get(building, "Done"));
+                        tell(new { Count = pieces.Length, Done = done.Select(p => Number(p, "N") + 1).ToArray() });
+                        return;
+                    }
                     var store_ = village.GetType().GetMethods(All).First(m => m.Name == "Store" && m.GetParameters().Length == 2);
                     var stand_ = village.GetType().GetMethods(All).First(m => m.Name == "Standing" && m.GetParameters().Length == 1);
-                    var trunks = new List<int[]>(); var gates = new List<int[]>(); var walk = new List<int[]>(); var columns = new HashSet<(int, int)>();
+                    var trunks = new List<int[]>(); var gates = new List<int[]>(); var plannedBars = new List<int[]>(); var walk = new List<int[]>(); var columns = new HashSet<(int, int)>();
                     var byHand = mod.GetType("VillageSample.Handwork").GetMethods(All).First(m => m.Name == "For"); // #540. A kit has more than trunks.
                     foreach (var part in pieces)
                     {
@@ -946,6 +954,7 @@ namespace VillageTestHost
                             string kind_ = (string)Get(piece, "Kind"), side_ = (string)Get(piece, "Side");
                             if (!digs && made != "earth") columns.Add((at_.X, at_.Z));
                             if (!digs && made is not ("earth" or "palisade") && !known_.ContainsKey(kind_)) known_[kind_] = (string)byHand.Invoke(null, new[] { kind_, null, Get(plan_, "Style"), "birch", true }.Concat(new object[9]).Take(byHand.GetParameters().Length).ToArray()) ?? throw new Exception("Nobody makes " + kind_);
+                            if (made == "bars") plannedBars.Add(new[] { at_.X, at_.Y, at_.Z });
                             if (!puts) { if (made is "gate" or "door" or "bars") gates.Add(new[] { at_.X, at_.Y, at_.Z }); else if (made == "palisade") trunks.Add(new[] { at_.X, at_.Y, at_.Z }); continue; }
                             if (made == "door")
                             {
@@ -964,7 +973,7 @@ namespace VillageTestHost
                         var before_ = read_.Invoke(village, null);
                         store_.Invoke(village, new[] { before_, before_.GetType().GetMethod("Build", All).Invoke(before_, new[] { building }) });
                     }
-                    tell(new { Gate = gates, Trunks = trunks, Walk = walk, Columns = columns.Select(c => new[] { c.Item1, c.Item2 }), Kit = pieces.Select(p => (string)Get(p, "Kit")).FirstOrDefault() });
+                    tell(new { Gate = gates, Bars = plannedBars, Trunks = trunks, Walk = walk, Columns = columns.Select(c => new[] { c.Item1, c.Item2 }), Kit = pieces.Select(p => (string)Get(p, "Kit")).FirstOrDefault() });
                     return;
                 }
                 case "forest": // n. #540. So many logs they count on for each tree that is near, when they choose a wall. With 0 it is always a bank.
