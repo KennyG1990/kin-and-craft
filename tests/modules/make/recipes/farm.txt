@@ -56,3 +56,19 @@ Orchard press house
 Stone threshing barn
   a=threshing-barn
   out a.1 a.2
+
+Hop and grain oast house
+  a=oast-kiln
+  out a.1
+
+Stone creamery and butterhouse
+  a=creamery-dairy
+  out a.1
+
+Timber hay and root barn
+  a=root-barn
+  out a.1
+
+Village harvest and dairy farmstead
+  a=root-barn, h=entry-hall 3 to a.3, b=oast-kiln 2 to h.4, c=creamery-dairy 1 to a.2
+  out a.1 h.5

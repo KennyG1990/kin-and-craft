@@ -76,3 +76,6 @@ Farmyard on both sides of the way
 
 Barn and threshing floor
   x=winding-way, a=straw-barn 1 to x.1, b=threshing-floor 1 to x.2
+
+Curing smokehouse and brining yard
+  a=smokehouse-yard

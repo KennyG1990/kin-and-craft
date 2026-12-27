@@ -34,4 +34,5 @@ This folder is the per-topic documentation space for expanding the Kin & Craft m
 - [batch-17-fortifications.md](batch-17-fortifications.md) — Fortifications, barbicans & beacons: `defence/{barbican-gate,bastion-tower,garrison-barracks,signal-beacon}` (`29960eb`)
 - [batch-18-world-vernaculars.md](batch-18-world-vernaculars.md) — World vernacular homes: `living/{alpine-chalet,adobe-terrace-house,timber-longhouse,loggia-house}` (`aca53ba`)
 - [batch-19-watershed-settlements.md](batch-19-watershed-settlements.md) — Watershed river, marsh & canal architecture: `bridge/{toll-bridge,marsh-stilt-house}`, `gully/{water-forge,canal-house}` (`7b691eb`)
-- [batch-20-grand-civic.md](batch-20-grand-civic.md) — Grand civic institutions: `community/{thermal-bathhouse,scriptorium-hall}`, `outdoors/village-amphitheatre`, `tower/observatory-tower`
+- [batch-20-grand-civic.md](batch-20-grand-civic.md) — Grand civic institutions: `community/{thermal-bathhouse,scriptorium-hall}`, `outdoors/village-amphitheatre`, `tower/observatory-tower` (`4221ff0`)
+- [batch-21-agricultural-processing.md](batch-21-agricultural-processing.md) — Agricultural processing: `farm/{oast-kiln,creamery-dairy,root-barn}`, `barn/smokehouse-yard`
