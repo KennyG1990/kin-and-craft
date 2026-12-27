@@ -29,21 +29,31 @@ namespace VillageSample
         // Whether the chests, beds and houses of villages that began by themselves are safe from players.
         public bool CampsAreSafe { get; set; }=true;
 
+        // #558. Which of the mods that work with the villagers are switched on. They are all written down here once they have been installed.
+        public System.Collections.Generic.Dictionary<string,bool> Mods { get; set; }=new();
+
         internal static bool MayFound(IPlayer who) => string.Equals(Now.Founders,"everyone",StringComparison.OrdinalIgnoreCase) || who.HasPrivilege(Privilege.controlserver);
 
         internal static Settings Now { get; private set; }=new();
         internal static void Load(ICoreServerAPI api)
         {
-            Now=new();
+            Now=new(); unread=false;
             try
             {
                 Now=api.LoadModConfig<Settings>(File) ?? new();
+                Now.Mods??=new();
             }
             // A typing mistake in it is no reason to lose the file or to stop the server.
-            catch (Exception e) { api.Logger.Error("The settings in ModConfig/{0} cannot be read, so the villagers rest until they can. {1}",File,e.Message); Now.Enabled=false; return; }
+            catch (Exception e) { api.Logger.Error("The settings in ModConfig/{0} cannot be read, so the villagers rest until they can. {1}",File,e.Message); Now.Enabled=false; unread=true; return; }
             // So that new settings are in it too. A folder that cannot be written changes nothing for the village.
-            try { api.StoreModConfig(Now,File); }
-            catch (Exception e) { api.Logger.Warning("ModConfig/{0} cannot be written: {1}",File,e.Message); }
+            Keep(api);
+        }
+        static bool unread;
+        internal static bool Keep(ICoreServerAPI api)
+        {
+            if (unread) { api.Logger.Warning("ModConfig/{0} has a mistake in it, so nothing is written there.",File); return false; }
+            try { api.StoreModConfig(Now,File); return true; }
+            catch (Exception e) { api.Logger.Warning("ModConfig/{0} cannot be written: {1}",File,e.Message); return false; }
         }
 
         // The worlds where villagers live. A trial names its own world, and then no other one is touched.

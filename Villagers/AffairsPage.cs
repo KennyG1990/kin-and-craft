@@ -7,13 +7,13 @@ using Vintagestory.API.Config;
 
 namespace VillageSample
 {
-    // #467. The page for what a player decides about their village, and for the villages that they know.
+    // #467. The page for what a player decides about their village, for the villages that they know, and for the mods that work with villagers (#558).
     internal sealed class AffairsPage
     {
         const int Row=30, Button=150, Listed=10;
         internal const int Wide=660;
         readonly ICoreClientAPI api; readonly Action again;
-        string drawn, chosen="", title, about, begin=""; int first; float wait; bool others; // Whether it shows the villages that they know.
+        string drawn, chosen="", title, about, begin=""; int first; float wait; bool others, mods; // Whether it shows the villages that they know, or the mods.
 
         internal AffairsPage(ICoreClientAPI api,Action again) { this.api=api; this.again=again; }
         MapChannel Channel => MapChannel.On(api.World.Player.Entity);
@@ -21,9 +21,9 @@ namespace VillageSample
         static string Say(string key,params object[] with) => Lang.Get("villagersample:affairs-"+key,with);
         static string Capital(string text) => string.IsNullOrEmpty(text) ? text : char.ToUpper(text[0])+text[1..];
 
-        internal void Open(bool others) { this.others=others; first=0; title=null; Channel.Decide(api,new AffairsAsk(),true); }
+        internal void Open(int page) { others=page==3; mods=page==4; first=0; title=null; Channel.Decide(api,new AffairsAsk(),true); }
         // Where they walk changes how far away everything is. That alone is no reason to draw it all again each second.
-        string Shown() => Reply is not { } r ? "" : !others ? JsonSerializer.Serialize(r with {Places=Array.Empty<AffairsPlace>(),Asked=null}) : r.Problem+r.Note+string.Join("|",r.Places.Skip(first).Take(Listed).Select(p=>p.Id+p.X+p.People+Far(p)));
+        string Shown() => Reply is not { } r ? "" : mods ? r.Problem+r.Admin+first+JsonSerializer.Serialize(r.Mods) : !others ? JsonSerializer.Serialize(r with {Places=Array.Empty<AffairsPlace>(),Asked=null}) : r.Problem+r.Note+string.Join("|",r.Places.Skip(first).Take(Listed).Select(p=>p.Id+p.X+p.People+Far(p)));
         internal bool Changed(GuiComposer composer,float dt)
         {
             if ((wait+=dt)>=2) { wait=0; Channel.Decide(api,new AffairsAsk()); }
@@ -60,6 +60,7 @@ namespace VillageSample
             if (Reply is not { } reply) { Text(Say("look"),normal); return y+20; }
             if (reply.Problem is { } no) { Text(no is "gone" or "nomap" or "marked" ? Say("no-"+no) : no,normal); y+=8; }
 
+            if (mods) { Linked(); return y; }
             if (others) { Known(); return y; }
             if (reply.Id!=about) // What somebody typed for one village is not meant for the next one.
             {
@@ -130,6 +131,45 @@ namespace VillageSample
 
             return y;
 
+            // One row for each mod: what it is called, how things are with it, what it brings, and its switch.
+            void Linked()
+            {
+                const int each=5;
+                Text(Say("mods"),bold);
+                Text(Say(reply.Admin ? "mods-about" : "mods-look"),small); y+=8;
+                var all=reply.Mods ?? Array.Empty<LinkedMod>();
+                if (all.Length==0) Text(Say("mods-none"),small);
+                first=Math.Clamp(first,0,Math.Max(0,all.Length-1)/each*each);
+                foreach (var m in all.Skip(first).Take(each))
+                {
+                    double top=y; string state=Switches.State(m);
+                    double[] colour=state switch { "on" or "always" => GuiStyle.SuccessTextColor, "gone" => GuiStyle.DisabledTextColor, "goes" or "comes" => GuiStyle.WarningTextColor, _ => GuiStyle.DialogDefaultTextColor };
+                    to.AddStaticText(m.Version==null ? m.Name : m.Name+" "+m.Version,state=="gone" ? normal.Clone().WithColor(GuiStyle.DisabledTextColor) : normal,At(0,300,24));
+                    to.AddStaticText(Say("mod-"+state,m.Needs ?? ""),small.Clone().WithColor(colour),At(304,Wide-304-Button-10,24,4));
+                    if (reply.Admin && m.Here && m.Follows) to.AddSmallButton(Say(m.Wanted ? "mod-switch-off" : "mod-switch-on"),()=>Do("switch",m.Id,m.Wanted ? 0 : 1),At(Wide-Button,Button,24),EnumButtonStyle.Small,"switch-"+m.Id);
+                    y=top+26;
+                    if (!string.IsNullOrEmpty(m.About)) Text(m.About,small);
+                    if (m.Trades.Length>0) Text(Say("mod-trades",string.Join(", ",m.Trades.Select(t=>Duties.Role(t) ?? t).Distinct())),small);
+                    if (m.Goods.Length>0) Text(Say("mod-goods",string.Join(", ",m.Goods.Select(Called))),small);
+                    if (m.Fault!=null) Text(Say("mod-fault",m.Fault),small.Clone().WithColor(GuiStyle.ErrorTextColor));
+                    y+=10;
+                }
+                if (all.Length>each) Turns(all.Length,each);
+            }
+            // Its name in the language of the player. A mod that is not there has only its code.
+            string Called(string code)
+            {
+                var at=new AssetLocation(code);
+                CollectibleObject thing=(CollectibleObject)api.World.GetItem(at) ?? api.World.GetBlock(at);
+                return thing==null || thing.IsMissing ? code : new ItemStack(thing).GetName();
+            }
+            void Turns(int count,int each)
+            {
+                to.AddSmallButton("<",()=>{ first-=each; again(); return true; },At(0,40,24),EnumButtonStyle.Small,"before");
+                to.AddSmallButton(">",()=>{ if (first+each<count) first+=each; again(); return true; },At(50,40,24),EnumButtonStyle.Small,"after");
+                y+=30;
+            }
+
             void Known()
             {
                 Text(Say("places"),bold);
@@ -143,12 +183,7 @@ namespace VillageSample
                     to.AddSmallButton(Say("mark"),()=>Do("mark",place.X+","+place.Z),At(Wide-Button,Button,24),EnumButtonStyle.Small,"mark-"+place.X+","+place.Z);
                     y+=Row;
                 }
-                if (reply.Places.Length>Listed)
-                {
-                    to.AddSmallButton("<",()=>{ first-=Listed; again(); return true; },At(0,40,24),EnumButtonStyle.Small,"before");
-                    to.AddSmallButton(">",()=>{ if (first+Listed<reply.Places.Length) first+=Listed; again(); return true; },At(50,40,24),EnumButtonStyle.Small,"after");
-                    y+=30;
-                }
+                if (reply.Places.Length>Listed) Turns(reply.Places.Length,Listed);
                 if (reply.Note!=null && reply.Places.Length>0) Text(Say("places-more-"+reply.Note),small);
             }
         }

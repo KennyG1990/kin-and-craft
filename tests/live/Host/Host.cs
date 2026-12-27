@@ -32,6 +32,11 @@ namespace VillageTestHost
             public override string PropertyName() => "trial";
         }
 
+        // #558. What another mod hears when it asks in its Start whether it is switched on.
+        static string[] early;
+        static string[] Resting(ICoreAPI api) => api.ObjectCache.TryGetValue("villagers.off", out var off) ? off as string[] : null;
+        public override void Start(ICoreAPI api) { if (api.Side == EnumAppSide.Server) early = Resting(api); }
+
         public override void StartServerSide(ICoreServerAPI server)
         {
             if (Environment.GetEnvironmentVariable(Asked) != "1") return;
@@ -435,6 +440,10 @@ namespace VillageTestHost
                         freeSlot.MarkDirty();
                     }
                     tell("filled");
+                    return;
+                case "rests": // The mods that are switched off, as they hear it themselves, and how many recipes of the ropes are left.
+                    tell(new { Early = early, Note = Resting(api), World = api.World.Config.GetString("villagersOff"),
+                        Recipes = api.World.GridRecipes.Count(r => r.Enabled && r.Output?.Code?.Domain == "villagetestropes") });
                     return;
                 case "wear": // x,y,z code. What is left of each tool of this kind in a chest.
                     tell(((IBlockEntityContainer)map.GetBlockEntity(At(words[1]))).Inventory.Where(s => !s.Empty && s.Itemstack.Collectible.Code.Path.StartsWith(words[2])).Select(s => s.Itemstack.Collectible.GetRemainingDurability(s.Itemstack)).ToArray());

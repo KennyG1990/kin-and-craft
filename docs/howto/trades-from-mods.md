@@ -71,6 +71,45 @@ What is wrong with one product does not stop the others. People cannot follow a 
 - that asks for more than the kind of a thing, such as what is in a jar,
 - or that needs in the end what it makes.
 
+## The switch of your mod
+
+An admin can switch your mod off, on the page *Mods* of the village window. Then it has to rest for everybody: villagers do not use it, and
+players cannot make anything new with it. What is built already stays. That only works when your mod asks for its switch, and it takes three
+small steps.
+
+1. **Say that you ask.** Put a file into `assets/<your mod>/config/villagerlink.json`. The text is what players read on the page, in up to
+   160 letters. A mod that brings no trade can have this file too, such as one that other mods stand on.
+
+   ```json
+   { "about": "Ropes, chains and winches with real weight." }
+   ```
+
+2. **Ask in your code**, in `Start` or later, on both sides. You need no reference to this mod. Without it nothing is there to ask, and
+   your mod is on.
+
+   ```csharp
+   static bool Rests(ICoreAPI api) => api.ObjectCache.TryGetValue("villagers.off", out var off) && off is string[] mods && mods.Contains("yourmod");
+   ```
+
+   Register your blocks, items and entities all the same, or what stands in the world would be lost. Leave out what makes them do
+   something: forces, ticks and what happens at a click.
+
+3. **Take your recipes away** with a patch. While your mod rests, the world has the setting `villagersOff-<your mod>`.
+
+   ```json
+   [ { "op": "add", "path": "/0/enabled", "value": false, "file": "yourmod:recipes/grid/coil.json",
+       "condition": { "when": "villagersOff-yourmod", "isValue": "true" },
+       "dependsOn": [ { "modid": "villagersample" } ] } ]
+   ```
+
+   The number in `path` counts the recipes in that file, from 0. For a file with only one recipe that is not in `[ ]` the path is `/enabled`.
+
+- A change counts from the next start of the server. Until then everything goes on as before.
+- When your mod needs another one that is switched off, yours is off too, and the page says why.
+- Without the file from step 1 your mod has no switch. It is always on, and the page says so.
+- The id of your mod and the name of its folder in `assets` have to be the same.
+- When something in your files is wrong, the page shows it in red.
+
 ## Without your mod
 
 When a server takes your mod out, whoever has your trade goes on living in the village and helps the others. When it comes back they

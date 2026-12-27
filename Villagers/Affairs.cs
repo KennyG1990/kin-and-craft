@@ -9,14 +9,15 @@ using Vintagestory.GameContent;
 namespace VillageSample
 {
     // #467. The third page of the window of the village: what its founder decides, and the villages that a player knows. Nobody types anything for it.
-    // Of: the village that the player saw. What: found, name, open, close, keep, help, unhelp or mark.
+    // Of: the village that the player saw. What: found, name, open, close, keep, help, unhelp, mark or switch.
     internal sealed record AffairsAsk(string Of=null,string What=null,string Value=null,int Count=0);
     // A place where nobody has been yet has no name.
     internal sealed record AffairsPlace(string Id,string Name,int People,int X,int Y,int Z,int Dimension,bool Mine);
     // Founds: they can begin a village of their own. Chief: they founded it, so they choose who helps. Comes: this server lets people come by themselves.
     // Camp: it belongs to the people who live there. Asked: what the player did. An answer without it only tells how things are now.
     internal sealed record AffairsReply(string Id,string Village,bool Mine,bool Chief,bool Comes,bool Open,string News,Dictionary<string,int> Keeps,string[] Helpers,string[] Players,
-        AffairsPlace[] Places,string Note=null,string Problem=null,bool Founds=false,bool Camp=false,string Asked=null)
+        AffairsPlace[] Places,string Note=null,string Problem=null,bool Founds=false,bool Camp=false,string Asked=null,
+        LinkedMod[] Mods=null,bool Admin=false)
     {
         internal static readonly AffairsReply Nothing=new(null,null,false,false,false,false,null,new(),Array.Empty<string>(),Array.Empty<string>(),Array.Empty<AffairsPlace>());
     }
@@ -103,14 +104,14 @@ namespace VillageSample
         internal AffairsReply Affairs(IServerPlayer who,AffairsAsk ask)
         {
             // A village that changed while the page was open is not changed by a click that was meant for another one.
-            string problem=ask.What==null ? Broken==null ? null : Membership.Unread : ask.What=="mark" ? OnMap(who,ask.Value) : ask.What=="found" ? Next.Decide(who,ask) : With(ask.Of) is { } seen ? seen.Decide(who,ask) : Membership.Unread;
+            string problem=ask.What==null ? Broken==null ? null : Membership.Unread : ask.What=="mark" ? OnMap(who,ask.Value) : ask.What=="switch" ? LinkedMods.Switch(api,who,ask.Value,ask.Count>0) : ask.What=="found" ? Next.Decide(who,ask) : With(ask.Of) is { } seen ? seen.Decide(who,ask) : Membership.Unread;
             var mine=Founded.Where(v=>v.Manages(who)).ToArray();
             var here=At(who.Entity.Pos);
             var about=here!=null && mine.Contains(here) ? here : mine.Where(v=>v.Centre.Dimension==who.Entity.Pos.Dimension).MinBy(v=>Far(v.Centre,who.Entity.Pos.X,who.Entity.Pos.Z)) ?? here ?? mine.FirstOrDefault();
             // Whoever has a village sees that they can begin another one only where there is room for it.
             bool founds=Settings.MayFound(who) && Broken==null && Founded.Count()<Settings.Now.MostVillages &&
                 (who.HasPrivilege(Privilege.controlserver) || Founded.All(v=>v.Begun!=who.PlayerUID)) && (mine.Length==0 || At(who.Entity.Pos,Apart)==null);
-            return (about?.Affairs(who) ?? AffairsReply.Nothing) with {Places=Places(who),Note=Searching(who),Problem=problem,Founds=founds,Asked=ask.What};
+            return (about?.Affairs(who) ?? AffairsReply.Nothing) with {Places=Places(who),Note=Searching(who),Problem=problem,Founds=founds,Asked=ask.What,Mods=LinkedMods.All(api),Admin=who.HasPrivilege(Privilege.controlserver)};
         }
 
         internal bool Helps(IPlayer who) => Founded.Any(v=>v.Manages(who));

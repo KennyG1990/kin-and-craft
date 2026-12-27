@@ -5,6 +5,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
+using Vintagestory.API.Server;
 
 namespace VillageSample
 {
@@ -26,16 +27,18 @@ namespace VillageSample
             if (api is ICoreClientAPI { IsSinglePlayer: true }) return;
             bool server=api.Side==EnumAppSide.Server;
             void Wrong(string text) { if (server) api.Logger.Warning("Villagers: {0}.",text); }
-            var files=new List<TradeFile>();
+            var files=new List<TradeFile>(); var bad=new List<(string Mod,string What)>();
             Crafters.Take(files,Duties.Own); Handwork.Learn(Array.Empty<Craft>());
             foreach (var asset in api.Assets.GetMany(Folder).OrderBy(a=>a.Location.ToString(),StringComparer.Ordinal)) Safely(api,asset.Location.ToString(),()=>
             {
                 string at=asset.Location.ToString(), text=asset.ToText();
                 // The game reads its own files more kindly than the rule for JSON is: names without quotes are fine there, so they are here.
                 try { text=JToken.Parse(text).ToString(Formatting.Indented); } catch (JsonException) { }
-                if (TradeFile.Read(text,asset.Location.Domain,w=>Wrong($"{at} {w}")) is { } file) files.Add(file);
+                if (TradeFile.Read(text,asset.Location.Domain,w=>{ Wrong($"{at} {w}"); bad.Add((asset.Location.Domain,$"{asset.Location.GetName()} {w}")); }) is { } file) files.Add(file);
             });
-            Crafters.Take(files,Duties.Own,Wrong);
+            Crafters.Take(LinkedMods.Sort(api,files),Duties.Own,Wrong);
+            foreach (var (mod,what) in bad) LinkedMods.Fault(mod,what);
+            if (api is ICoreServerAPI with) LinkedMods.Remember(with);
             Trade.Add(Crafters.Known);
         }
 
@@ -48,7 +51,11 @@ namespace VillageSample
                 try { return (Recipes.Of(api.World,code,out string why),why); }
                 catch (Exception e) { api.Logger.Error("Villagers: {0}",e.ToString()); return (Array.Empty<Craft>(),"its recipe cannot be read"); }
             }
-            Handwork.Learn(Crafts.Chain(trades.SelectMany(Crafters.Makes).Select(m=>Codes.Short(m.Code)),Ways,(code,why)=>api.Logger.Warning("Villagers: nobody can make {0}, because {1}.",code,why)));
+            Handwork.Learn(Crafts.Chain(trades.SelectMany(Crafters.Makes).Select(m=>Codes.Short(m.Code)),Ways,(code,why)=>
+            {
+                api.Logger.Warning("Villagers: nobody can make {0}, because {1}.",code,why);
+                LinkedMods.Fault(new AssetLocation(Codes.Full(code)).Domain,$"nobody can make {code}, because {why}");
+            }));
             Crafters.Keep(code=>Handwork.Of(Codes.Short(code))!=null);
             foreach (string trade in trades.Where(t=>!Duties.Specialist(t)))
                 api.Logger.Warning("Villagers: a mod gives work to the trade {0}, and nobody makes such things in this trade yet.",trade);

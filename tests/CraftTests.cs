@@ -165,6 +165,15 @@ static class CraftTests
             check(Find.For("cattailtops") is { Again: true, Digs: false } && Find.Of("tallplant-coopersreed-water-normal-free", "cattailtops") != null && Find.Of("tallplant-coopersreed-land-harvested-free", "cattailroot") == null, "reeds are cut, and the root stays");
             Crafters.Take(new[] { Read("""{ "trade": "ropemaker", "makes": ["coil-reed"] }""") }, Duties.Own);
             check(Crafters.Uses("ropemaker", new[] { null, "game:rope" }) && Crafters.Uses("ropemaker", new[] { "ropewerks:coil-reed" }) && !Crafters.Uses("ropemaker", new[] { "game:stick", null }), "a chest with rope in it is one to work at");
+            // #558. One switch for each mod, and whatever stands on one that is off is off too.
+            var mods = new[] { ("physics", new[] { "game" }), ("ropes", new[] { "game", "physics" }), ("ships", new[] { "physics", "ropes" }), ("lamps", new[] { "game" }), ("a", new[] { "b" }), ("b", new[] { "a" }) };
+            string Off(params (string Id, bool On)[] set) => string.Join(",", Switches.Off(mods, set.ToDictionary(p => p.Id, p => p.On)));
+            check(Switches.Off(mods, null).Length == 0 && Off() == "" && Off(("ropes", true), ("gone", false)) == "", "every mod is on as long as nobody has switched it off");
+            check(Off(("ropes", false)) == "ropes,ships" && Off(("physics", false), ("ships", true)) == "physics,ropes,ships" && Off(("lamps", false)) == "lamps", "a mod that needs one that is off is off too, and no other one");
+            check(Off(("b", false)) == "a,b", "two mods that need each other do not go on for ever");
+            LinkedMod Row(bool here = true, bool works = true, bool next = true, bool follows = true, string needs = null) => new("x", "X", "1", here, works, true, next, follows, null, Array.Empty<string>(), Array.Empty<string>(), needs);
+            check(new[] { Row(), Row(next: false), Row(works: false), Row(works: false, next: false), Row(here: false), Row(follows: false), Row(works: false, next: false, needs: "Y"), Row(needs: "Y", next: false) }
+                .Select(Switches.State).SequenceEqual(new[] { "on", "goes", "comes", "off", "gone", "always", "needs", "goes" }), "the page says how it stands with each mod");
             int own = Trade.All.Count;
             Trade.Add(Crafters.All);
             check(Trade.All["ropemaker"] is { Place: Trade.Chest, Stores: false, Supply: Trade.Chest } bench && bench.Keeps.Single() == (Trade.Chest, "chest", "work chest") && Trade.All.Count == own + 1, "whoever makes them works at one chest");

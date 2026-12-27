@@ -11,6 +11,12 @@ namespace VillageSample
 {
     public class Village : ModSystem
     {
+        // #558. Other mods ask from Start on whether they are switched on.
+        public override void StartPre(ICoreAPI api)
+        {
+            if (api is ICoreServerAPI server) { Settings.Load(server); LinkedMods.Decide(server); } else LinkedMods.Hear(api);
+        }
+
         public override void Start(ICoreAPI api)
         {
             CampBeds.Keep(api);

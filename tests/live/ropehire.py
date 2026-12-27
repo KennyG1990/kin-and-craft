@@ -21,7 +21,20 @@ FLAX = "coil-flax"
 
 
 class Hires(Boards, Untyped):
-    pass
+    def take_on(self, trade, middle):
+        """Asks for somebody on the hiring board, and hires whoever comes. Their name."""
+        began = time.monotonic()
+        self.board(FOUNDER, put=notice(trade))
+        name, person = applicant(self, middle, 300)
+        self.person = person["Id"]
+        self.identity = self.host("identity " + self.person)
+        self.meet(FOUNDER)
+        offer = self.talk(FOUNDER, "work")
+        wait(lambda: self.talk(FOUNDER, "review", offer["Ticket"])["State"] == "review", 30, "an answer to the offer", .5)
+        self.talk(FOUNDER, "confirm", offer["Ticket"])
+        wait(lambda: "leave" in self.replies(FOUNDER), 30, "them to join", 1)
+        print(f"PASS {name} was asked for on the board and lives here {time.monotonic() - began:.0f} s later", flush=True)
+        return name
 
 
 def main(engine):

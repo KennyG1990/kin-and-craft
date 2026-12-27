@@ -10,6 +10,7 @@ namespace VillageSample
 {
     // #173. Everybody who lives in the village, in a list like the one of the handbook. A click shows more about them.
     // #217. The second page shows the buildings. #467. The third one is for what the player decides about the village, and the fourth one lists the villages that they know.
+    // #558. The fifth one shows the mods that work with the villagers.
     internal sealed class VillageWindow : GuiDialog
     {
         internal const string Key = "village", Colours = "village-rooms";
@@ -47,7 +48,7 @@ namespace VillageSample
             if (!IsOpened()) TryOpen(); else { Opened(); Compose(); }
         }
 
-        void Opened() { if (page == 1) buildings.Open(); else if (page > 1) affairs.Open(page == 3); }
+        void Opened() { if (page == 1) buildings.Open(); else if (page > 1) affairs.Open(page); }
 
         public override string ToggleKeyCombinationCode => Key;
 
@@ -100,7 +101,8 @@ namespace VillageSample
                 .AddDialogTitleBar(Lang.Get("villagersample:village-title"), () => TryClose())
                 .BeginChildElements(background)
                 .AddHorizontalTabs(new GuiTab[] { new() { Name = Lang.Get("villagersample:map-tab-people"), DataInt = 0 }, new() { Name = Lang.Get("villagersample:map-tab-buildings"), DataInt = 1 },
-                    new() { Name = Lang.Get("villagersample:map-tab-affairs"), DataInt = 2 }, new() { Name = Lang.Get("villagersample:map-tab-places"), DataInt = 3 } },
+                    new() { Name = Lang.Get("villagersample:map-tab-affairs"), DataInt = 2 }, new() { Name = Lang.Get("villagersample:map-tab-places"), DataInt = 3 },
+                    new() { Name = Lang.Get("villagersample:map-tab-mods"), DataInt = 4 } },
                     tabs, Turn, font, font.Clone().WithColor(GuiStyle.ActiveButtonTextColor), "tabs");
             made.GetHorizontalTabs("tabs").activeElement = page;
             return made;
