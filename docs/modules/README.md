@@ -18,4 +18,5 @@ This folder is the per-topic documentation space for expanding the Kin & Craft m
 - [batch-01-horizons-sail-and-shipwright.md](batch-01-horizons-sail-and-shipwright.md) — Horizons & Hulls: `workshop/sail-loft`, `workshop/shipwright-shed` (`fb5014f`)
 - [batch-02-residential-variety.md](batch-02-residential-variety.md) — Live-builder residential variety: `living/{hearth-alcove,stove-hall,veranda-cottage}`, `bedroom/{corner-bedroom,bay-bedroom}`, `empty/empty-t` (`68ed0d5`)
 - [batch-03-missing-vs-craft-rooms.md](batch-03-missing-vs-craft-rooms.md) — Missing Vintage Story craft rooms: `workshop/{casting-room,cooperage,brewhouse}`, `community/apothecary` (`d8697b9`)
-- [batch-04-horizons-airshipyard.md](batch-04-horizons-airshipyard.md) — Horizons & Hulls airshipyard: `workshop/{balloon-hall,rigging-store,propeller-shop}`, `tower/mooring-tower`
+- [batch-04-horizons-airshipyard.md](batch-04-horizons-airshipyard.md) — Horizons & Hulls airshipyard: `workshop/{balloon-hall,rigging-store,propeller-shop}`, `tower/mooring-tower` (`cf9e159`)
+- [batch-05-attics-lofts-dining.md](batch-05-attics-lofts-dining.md) — Multi-storey residential variety: `attic/{dormer-bedroom,gable-study}`, `dining/{hearth-dining,bay-dining}`, `loft/chalet-loft`, `kitchen/hearth-scullery`

@@ -1,0 +1,30 @@
+{
+  "name": "dormer-bedroom",
+  "category": "attic",
+  "title": "Cross-gable attic bedroom",
+  "good": "Two beds tucked under a cross-gable roof over the stairs, with an east door for a neighbouring chamber.",
+  "styles": ["all"],
+  "storey": "upper",
+  "holds": {"chest": 1, "bed": 2, "table": 1, "chair": 1},
+  "roof": {"shape": "gable", "ridge": "east", "width": 7},
+  "signs": {"b": "bed south", "e": "chest south", "q": "bed north"},
+  "ports": {"1": "door east", "2": "stairs down south must"},
+  "floor": [
+    ".......",
+    ".2.....",
+    ".2.....",
+    ".2.....",
+    ".2.....",
+    ".......",
+    "......."
+  ],
+  "levels": [
+    ["#######",
+     "#...eb#",
+     "#.f..\"#",
+     "#.f.r.1",
+     "#.f..\"#",
+     "#ta..q#",
+     "#######"]
+  ]
+}

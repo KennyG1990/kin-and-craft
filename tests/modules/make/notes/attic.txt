@@ -43,3 +43,33 @@ map
 #######
 
 floor 1@1,1-4
+
+@@attic/dormer-bedroom|Cross-gable attic bedroom|all|upper
+good Two beds tucked under a cross-gable roof over the stairs, with an east door for a neighbouring chamber.
+roof gable east 7
+high 1
+ports 1=door east; 2=stairs down south must
+map
+#######
+#...eb#
+#.f.."#
+#.f.r.1
+#.f.."#
+#ta..q#
+#######
+
+floor 2@1,1-4
+
+@@attic/gable-study|Gable attic study|all|upper
+good A quiet book-lined room under the rafters with a single bed and writing desk, linking off a landing or attic bedroom.
+roof gable north 7
+high 1
+ports 1=door north; 2=door south
+map
+###1###
+#k...b#
+#t..."#
+#a.r..#
+#k.r.d#
+#j...k#
+###2###

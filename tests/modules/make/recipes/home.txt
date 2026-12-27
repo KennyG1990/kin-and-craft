@@ -199,3 +199,23 @@ Stove hall with twin wings
   a=stove-hall, b=corner-bedroom 3 to a.4, c=bay-bedroom 2 to a.1
   out a.2
   for people=5 private=yes
+
+Wide chalet cottage
+  a=chalet-loft
+  out a.1
+  for people=2
+
+Chalet with baking scullery
+  a=chalet-loft, k=hearth-scullery 2 to a.3
+  out a.1 k.3
+  for people=2 trade=cook
+
+Hearth dining cottage
+  a=hearth-dining, k=hearth-scullery 3 to a.1, b=couple-bedroom 3 to a.2
+  out a.3
+  for people=2 trade=cook private=yes
+
+Bay dining house
+  a=bay-dining, k=hearth-scullery 3 to a.1, b=master-bedroom 3 to a.2
+  out a.3
+  for people=2 trade=cook private=yes

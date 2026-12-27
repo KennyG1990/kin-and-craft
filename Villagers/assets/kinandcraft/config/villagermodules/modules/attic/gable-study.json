@@ -1,0 +1,21 @@
+{
+  "name": "gable-study",
+  "category": "attic",
+  "title": "Gable attic study",
+  "good": "A quiet book-lined room under the rafters with a single bed and writing desk, linking off a landing or attic bedroom.",
+  "styles": ["all"],
+  "storey": "upper",
+  "holds": {"books": 3, "bed": 1, "table": 1, "chair": 1, "chest": 1},
+  "roof": {"shape": "gable", "ridge": "north", "width": 7},
+  "signs": {"b": "bed south", "d": "chest west"},
+  "ports": {"1": "door north", "2": "door south"},
+  "levels": [
+    ["###1###",
+     "#k...b#",
+     "#t...\"#",
+     "#a.r..#",
+     "#k.r.d#",
+     "#j...k#",
+     "###2###"]
+  ]
+}

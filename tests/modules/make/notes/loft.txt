@@ -211,3 +211,39 @@ map8
 
 y9 C@3,6 o@3,0 o@0,3 o@6,3
 y10 C@3,6 Z@5,3
+
+@@loft/chalet-loft|Wide chalet with a sleeping gallery|all|ground
+good A broad-fronted timber home whose stairs climb straight to an eastern sleeping gallery overlooking the hearth below.
+roof gable east 7
+high 5
+ports 1=door south; 2=door east; 3=door west
+map
+#########
+#.>=Kv..#
+#....k..#
+3..at...2
+#c.at..B#
+#F.....d#
+#C#1#####
+
+y1 >@3,1 o@2,0 o@6,0 o@0,1 o@8,1 o@8,5 o@5,6 o@7,6
+y2 >@4,1 J@1,2 Z@7,2
+map3
+#########
+#....>==#
+#....===#
+#....===#
+#....===#
+#....===#
+#C#######
+
+map4
+#########
+#......b#
+#....f."#
+#....f.d#
+#....f."#
+#....f.q#
+#C#######
+
+y4 o@8,3 o@0,3 o@2,0 o@6,0 o@5,6 o@7,6

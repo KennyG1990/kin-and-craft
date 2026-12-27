@@ -185,3 +185,20 @@ I.....I
 
 y1 o@1,0 o@5,0
 y2 I@0-6,7
+
+@@kitchen/hearth-scullery|Hearth and baking scullery|all|ground
+good A stone-floored household kitchen with a firepit, clay baking oven and grain quern so bread and stew come from one warm room.
+underfoot stone
+roof gable north 7
+ports 1=door north; 2=door east; 3=door south; 4=door west
+map
+###1#C#
+#v..Q$#
+#.....#
+4..t..2
+CF...B#
+#v...d#
+###3###
+
+y1 S@1,1 W@5,4 W@5,5 o@1,0 o@0,2 o@6,2 o@6,5 o@1,6 o@5,6
+y2 J@1,2 Z@5,2

@@ -106,3 +106,13 @@ Tall house with a stair tower
   s=spiral-tower, a=hearth-room 3 to s.2, b=upper-hall 2 to s.4, c=master-bedroom 2 to s.6
   out s.1
   for people=2
+
+House with cross-gable attic
+  a=stair-hall, k=hearth-scullery 3 to a.6, b=dormer-bedroom 2 to a.5, c=hearth-dining 4 to a.2
+  out a.3
+  for people=2 trade=cook
+
+House with attic study
+  a=stair-hall, k=farm-kitchen 4 to a.6, c=hearth-dining 4 to a.2, b=landing 4 to a.5, d=gable-study 2 to b.1, e=gable-study 2 to b.2
+  out a.3
+  for people=2 trade=cook
