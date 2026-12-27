@@ -105,7 +105,7 @@ namespace VillageSample
             var parts=trade.Kind switch
             {
                 "tree" => (trade.Reach==Trade.Afar ? Trees(owner,trade.Only) : Best(Trunks(floor.Keys).Where(p=>Of(p,trade.Only)),24,Walk)).Select(p=>(At:p,Logs:TrunkSize(p)))
-                    .Select(t=>Main(t.At,t.Logs>MaxTrunk ? "too big for one order" : null,trade.Fell(t.Logs))).ToList(),
+                    .Select(t=>Main(t.At,null,trade.Fell(Math.Min(MaxTrunk,t.Logs)))).ToList(),
                 "pit" => Best(KilnPits(floor.Keys),12,Walk).Select(p=>Main(p,Shut(p.DownCopy()) ?? KilnBusy(p.DownCopy(),owner))).ToList(),
                 "spent" => LastBloomery() is { } p && Inside(p) && SpentSite(p,owner) && Reached(p) ? new List<Part> {Main(p,null)} : new(),
                 "site" => chosen.Select(Block).Where(p=>Inside(p) && World.BlockAccessor.GetBlockEntity(p)==null)

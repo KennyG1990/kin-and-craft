@@ -27,7 +27,8 @@ namespace VillageSample
             internal HashSet<long> SpawnedDropIds = new();
         }
         ArboristBatch arboristBatch;
-        const int MaxTrunk = 32;
+        const int MaxTrunk = 32; // As much of a trunk as one goes home with. A bigger tree is felled in several goes. (#554)
+        const int MaxTree = 2500; // The game follows a tree no further.
 
         static bool IsMarkedWood(Block block) =>
             block?.Code?.Domain == "game" &&
@@ -54,9 +55,11 @@ namespace VillageSample
                 axeStack.StackSize == 1, "Need a copper felling axe");
             var found = axe.FindTree(World, basePos, out _, out int woodTier);
             int toolTier = axe.GetToolTier(new DummySlot(axeStack));
-            VerifyArborist(found.Count > 0 && found.Count <= 250 && toolTier >= woodTier - 3 && toolTier >= baseBlock.RequiredMiningTier,
-                "Tree or axe tier invalid");
-            var blocks = found.Distinct().Select(p => p.Copy()).ToArray();
+            VerifyArborist(found.Count is > 0 and <= MaxTree, "This tree is too big for us");
+            VerifyArborist(toolTier >= woodTier - 3 && toolTier >= baseBlock.RequiredMiningTier, "Our axe is too soft for this tree");
+            // The outermost pieces come first. All the leaves go at once, and as much wood as somebody can carry.
+            int limbs = 0;
+            var blocks = found.Distinct().Where(p => !IsMarkedWood(map.GetBlock(p)) || limbs++ < MaxTrunk).Select(p => p.Copy()).ToArray();
             int woodBlocks = 0;
             foreach (var p in blocks)
             {
@@ -271,6 +274,22 @@ namespace VillageSample
             }
         }
 
+        // #554. The crown of a tree that is too big for one go. The game does the same when an axe breaks halfway: leaves fall, and the rest of the
+        // trunk stays. Every piece of wood wears the axe once.
+        void Lop(BlockPos[] pieces, ItemSlot axe)
+        {
+            float leaves = 1, twigs = .8f;
+            foreach (var at in pieces)
+            {
+                var block = World.BlockAccessor.GetBlock(at);
+                bool leaf = block.BlockMaterial == EnumBlockMaterial.Leaves, twig = block.Code.Path.Contains("branchy");
+                World.BlockAccessor.BreakBlock(at, null, leaf ? leaves : twig ? twigs : 1);
+                if (leaf && leaves > .03f) leaves *= .85f;
+                if (twig && twigs > .015f) twigs *= .7f;
+                if (block.BlockMaterial == EnumBlockMaterial.Wood) axe.Itemstack?.Collectible.DamageItem(World, this, axe, 1);
+            }
+        }
+
         bool WorkArborist(Execution a, ArboristBatch b, IPlayer owner)
         {
             var pack = b.Pack;
@@ -320,8 +339,9 @@ namespace VillageSample
                         Block = World.BlockAccessor.GetBlock(b.TreePos)
                     };
                     Write("unsettled", a.Intent.Token);
-                    bool felled = ((ItemAxe)b.Axe.Item).OnBlockBrokenWith(World, this, pack[0], sel, 1f);
-                    VerifyArborist(felled, "Axe failed to fell tree");
+                    if (b.TreeBlocks.Contains(b.TreePos))
+                        VerifyArborist(((ItemAxe)b.Axe.Item).OnBlockBrokenWith(World, this, pack[0], sel, 1f), "Axe failed to fell tree");
+                    else Lop(b.TreeBlocks, pack[0]);
                     foreach (var pos in b.TreeBlocks)
                         VerifyArborist(World.BlockAccessor.GetBlock(pos).Id == 0, "Tree block remained after felling at " + pos);
                     VerifyArborist(!pack[0].Empty && pack[0].StackSize == 1 &&
@@ -329,11 +349,13 @@ namespace VillageSample
                         pack[0].Itemstack.Collectible.GetRemainingDurability(pack[0].Itemstack) == b.StartDurability - b.WoodBlocks,
                         "Expected exact felling axe wear");
                     b.Axe = pack[0].Itemstack;
+                    int Far(System.Func<BlockPos, int> along) => b.TreeBlocks.Max(p => Math.Abs(along(p) - along(b.TreePos)));
+                    int wide = Math.Max(8, Math.Max(Far(p => p.X), Far(p => p.Z)) + 3), high = Math.Max(12, Far(p => p.Y) + 3);
                     b.SpawnedDropIds = entities.Values.OfType<EntityItem>()
                         .Where(e => e.Alive && !beforeIds.Contains(e.EntityId) && e.Pos.Dimension == 0 &&
-                            Math.Abs(e.ServerPos.X - (b.TreePos.X + .5)) <= 8 &&
-                            Math.Abs(e.ServerPos.Z - (b.TreePos.Z + .5)) <= 8 &&
-                            Math.Abs(e.ServerPos.Y - b.TreePos.Y) <= 12)
+                            Math.Abs(e.ServerPos.X - (b.TreePos.X + .5)) <= wide &&
+                            Math.Abs(e.ServerPos.Z - (b.TreePos.Z + .5)) <= wide &&
+                            Math.Abs(e.ServerPos.Y - b.TreePos.Y) <= high)
                         .Select(e => e.EntityId)
                         .ToHashSet();
                     pack[0].MarkDirty();
@@ -367,7 +389,7 @@ namespace VillageSample
                     }
                     VerifyArborist(logs >= 1, "No log drops collected");
                     b.CollectedLogs = logs;
-                    if (Replant(b.TreePos, b.Pack, owner)) Write("activity", "Planting a new tree");
+                    if (!IsMarkedWood(World.BlockAccessor.GetBlock(b.TreePos)) && Replant(b.TreePos, b.Pack, owner)) Write("activity", "Planting a new tree");
                     Carrier().storeInv();
                     return true;
 
