@@ -26,4 +26,5 @@ This folder is the per-topic documentation space for expanding the Kin & Craft m
 - [batch-09-civic-landmarks.md](batch-09-civic-landmarks.md) — Civic landmarks: `community/{guildhall,market-arcade,alms-hall}`, `tower/bell-tower` (`7e8e23d`)
 - [batch-10-deep-craft-cellars.md](batch-10-deep-craft-cellars.md) — Fracture & Foundry deep craft & cellars: `workshop/{assay-office,clockwork-study}`, `cellar/{cheese-cave,wine-vault}` (`437126c`)
 - [batch-11-orchards-conservatories.md](batch-11-orchards-conservatories.md) — Orchards, apiaries & conservatories: `glasshouse/herb-conservatory`, `farm/{apiary-house,orchard-press-house,threshing-barn}` (`9709c59`)
-- [batch-12-terrain-and-crossings.md](batch-12-terrain-and-crossings.md) — Bridges, hillside cottages, cliff refuge & road outpost: `bridge/shop-bridge`, `hillside/terraced-cottage`, `mountain/rock-refuge`, `outpost/customs-gatehouse`
+- [batch-12-terrain-and-crossings.md](batch-12-terrain-and-crossings.md) — Bridges, hillside cottages, cliff refuge & road outpost: `bridge/shop-bridge`, `hillside/terraced-cottage`, `mountain/rock-refuge`, `outpost/customs-gatehouse` (`dd895c2`)
+- [batch-13-courtyards-cloisters.md](batch-13-courtyards-cloisters.md) — Courtyards, colonnades, U-villa & banquet hall: `outdoors/pergola-court`, `hall/colonnade-gallery`, `living/courtyard-villa`, `community/banquet-hall`

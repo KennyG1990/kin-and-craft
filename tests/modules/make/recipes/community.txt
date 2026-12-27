@@ -86,3 +86,12 @@ Village alms hall
   a=alms-hall
   out a.1
   for people=4
+
+Village banquet hall
+  a=banquet-hall
+  out a.1
+
+Banquet hall with colonnade
+  a=banquet-hall, g=colonnade-gallery 1 to a.2, k=farm-kitchen 4 to g.2
+  out a.1 k.2
+  for trade=cook

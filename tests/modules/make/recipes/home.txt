@@ -248,3 +248,7 @@ Burgher townhouse with alcove wing
   a=narrow-townhouse, b=alcove-bedroom 2 to a.1
   out a.2
   for people=4 private=yes
+
+Courtyard family villa
+  a=courtyard-villa
+  for people=4 private=yes

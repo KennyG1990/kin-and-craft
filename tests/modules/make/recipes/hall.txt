@@ -85,3 +85,7 @@ Cloister
 Hall in the rock behind an antechamber
   a=mountain-gate, v=rock-antechamber 1 to a.1, b=pillared-hall 1 to v.2, c=rock-chamber 2 to v.3, x=crossing-with-a-light-shaft 1 to b.6, d=rock-larder 1 to x.2
   for people=1 land=cliff
+
+Civic colonnade square
+  a=colonnade-gallery, b=guildhall 2 to a.1, c=apothecary 1 to a.2, d=pergola-court 3 to a.3
+  out b.1 c.3

@@ -571,3 +571,25 @@ CF.t#
 y1 o@1,0 o@3,0 o@0,2 o@4,2 o@4,6 o@1,8 o@3,8
 y2 o@1,0 o@3,0 o@1,8 o@3,8 J@1,3 Z@3,3
 y3 T@1-3,3 T@1-3,6
+
+@@living/courtyard-villa|Courtyard family villa|all|ground
+good A three-wing home built around a sheltered garden court: a bright hearth parlour across the north wing and two private sleeping wings left and right, each with its own door onto the court.
+sides open
+inner walls
+roof gable east 5 from=0,0 to=12,4;gable north 5 from=0,4 to=4,10;gable north 5 from=8,4 to=12,10
+ports 1=door north; 2=door west; 3=door east
+map
+###C##1######
+#c.F..r....d#
+2..ta...at..3
+#k...rrr...k#
+######{######
+#b.b#   #b.b#
+#"."#   #"."#
+#...D   D...#
+#c..#   #..d#
+#..k#   #k..#
+#####   #####
+
+y1 o@1,0 o@8,0 o@10,0 o@5,4 o@7,4 o@0,6 o@0,8 o@4,5 o@4,9 o@2,10 o@12,6 o@12,8 o@8,5 o@8,9 o@10,10
+y2 J@1,1 Z@11,1 L@8,1 J@1,7 Z@11,7

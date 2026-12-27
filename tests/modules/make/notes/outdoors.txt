@@ -133,3 +133,24 @@ a.....a
 ..a.a..
 
 floor O@2-4,2-4 1@3,6 O@3,5
+
+@@outdoors/pergola-court|Pergola fountain court|all|ground
+good A paved village garden court framed by corner timber trellises, four herb and flower beds, benches and a central stone fountain basin with rooms opening on all four sides.
+sides yard
+high 4
+ports 1=door north; 2=door south; 3=door west; 4=door east
+map
+ffff1ffff
+fIja.ajIf
+fh.....lf
+f..%%%..f
+3..%w%..4
+f..%%%..f
+fl.....hf
+fIja.ajIf
+ffff2ffff
+
+floor O@1-7,1-7 s@1,2 s@7,2 s@1,6 s@7,6
+y1 I@1,1 I@7,1 I@1,7 I@7,7 ,@3,3 ,@5,3 ,@3,5 ,@5,5
+y2 I@1,1 I@7,1 I@1,7 I@7,7
+y3 T@1-7,1 T@1-7,7 T@1,2-6 T@7,2-6
