@@ -17,6 +17,7 @@ namespace VillageSample
         sealed class BuilderBatch : TradeBatch
         {
             internal BlockPos SupplyPos, SitePos;
+            internal bool AtFront; // Stand on the front itself if no side can be reached (#708).
             internal string House;
             internal Cell? Exit; // Where they started. They can always get back to it.
             internal Construction.Move? Move;
@@ -218,7 +219,8 @@ namespace VillageSample
                     a.Surveyed=false;
                     a.Crossings=0;
                     a.Face=null;
-                    a.Returning=a.Intent.Offer.Verb!="walk" && !(Footing(Pos.AsBlockPos) && Adjacent(a.Site));
+                    if (b.AtFront && a.Intent.Target=="site") a.Face=(a.Site,a.Site.Copy());
+                    a.Returning=a.Intent.Offer.Verb!="walk" && !(Footing(Pos.AsBlockPos) && (b.AtFront && a.Intent.Target=="site" ? Pos.AsBlockPos.Equals(a.Site) : Adjacent(a.Site)));
                     b.Last=0;
                     b.Exit=null;
                     b.Move=null;
@@ -235,7 +237,13 @@ namespace VillageSample
                     Write("activity",(a.Intent.Target=="site",b.Trade==null) switch { (true,true) => "Walking to the building site", (false,true) => b.Full.Count>0 ? "Carrying the rest to another chest" : "Walking to the building materials",
                         (true,false) => $"Going into the room for my {Furnishing.Rooms[b.Trade]}", _ => $"Walking to the chest with the things for my {Furnishing.Rooms[b.Trade]}" });
                     if (PassageStep(a,owner,dt)) return;
-                    if (!Footing(Pos.AsBlockPos) || !Adjacent(a.Site)) { b.Last=0; Approach(a.Site,dt); return; }
+                    var front=b.AtFront && a.Intent.Target=="site" ? a.Site : null;
+                    if (!Footing(Pos.AsBlockPos) || !(front!=null ? Pos.AsBlockPos.Equals(front) : Adjacent(a.Site)))
+                    {
+                        b.Last=0;
+                        Approach(a.Site,dt,front);
+                        return;
+                    }
                     Halt();
                     if (b.Last==0) b.Last=a.Time;
                     if (a.Time-b.Last>=.25f) Arrive(a,b);

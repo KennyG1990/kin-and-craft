@@ -40,6 +40,17 @@ namespace VillageSample
                 var p=pair.Value;
                 var key=pair.Key;
                 int steps=Steps(floor,p);
+                // A building front is a meeting point, not a solid workstation. On a slope
+                // the front itself may be the only reachable cell on its level (#708).
+                if (key=="site" && builderBatch is { Trade:null } builder && p.Equals(builder.SitePos))
+                {
+                    builder.AtFront=false;
+                    if (steps<0 && Footing(p) && Survey(p,p,owner) is { } route)
+                    {
+                        steps=route.Length;
+                        builder.AtFront=true;
+                    }
+                }
                 // #360. They dug the first place away, and more of it lies further on. The order keeps the place that it began with.
                 if (steps<0 && key=="patch" && aside is { Stage: "gather" } dug && service.Onward(this,owner,dug.Goods[0].Code["game:".Length..],new Site(p.X,p.Y,p.Z,p.dimension)) is { } on)
                 {
