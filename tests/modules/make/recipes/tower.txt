@@ -67,3 +67,6 @@ Village bell tower
 
 Scholar's observatory tower
   a=observatory-tower
+
+Guild clock belfry
+  a=clock-belfry

@@ -5,6 +5,7 @@ sign π halfboard
 sign λ logs north
 sign Γ gate north
 sign τ track
+sign Φ gear north
 
 @@bridge/ditch-planks|Planks over a ditch|all|ground
 good The smallest bridge of all. Two rows of boards, and nobody has to jump.
@@ -2087,4 +2088,136 @@ C.....#
 #.....#
 #.....#
 #######
+
+@@bridge/covered-footbridge|Covered lattice footbridge|all|ground
+good A timber-truss footbridge on stone abutments spanning the stream beneath a broad gable roof, with boarded waist panels, side viewing bays, central benches and hanging chandeliers.
+sides open
+spans
+level 1
+high 6
+roof gable north 7
+ports 1=path north floor; 2=path south floor
+mapground
+.........
+..bbb....
+.........
+.........
+.........
+..www....
+..www....
+..www....
+.........
+.........
+.........
+..bbb....
+.........
+map
+%TT%TT%
+.......
+.......
+%TT%TT%
+.......
+.......
+.......
+%TT%TT%
+.......
+.......
+%TT%TT%
+
+map1
+===1===
+=======
+=======
+=======
+=======
+=======
+=======
+=======
+=======
+=======
+===2===
+
+map2
+%f...f%
+f.....f
+f.....f
+I.....I
+'.....'
+'a...a'
+'.....'
+I.....I
+f.....f
+f.....f
+%f...f%
+
+y3 I@0,0 I@6,0 I@0,3 I@6,3 I@0,7 I@6,7 I@0,10 I@6,10
+y4 I@0,0 I@6,0 I@0,3 I@6,3 I@0,7 I@6,7 I@0,10 I@6,10 @@3,3 @@3,7
+y5 I@0-6,0 I@0-6,10 I@0,0-10 I@6,0-10 T@1-5,3 T@1-5,7
+
+@@bridge/mill-bridge|Bridge watermill|all|ground
+good A river-spanning bridge mill inspired by medieval ponts-moulins: an open timber footway runs along the west flank while twin millstones driven by an overhead bevel-gear train grind grain over the current.
+trades miller
+sides open
+spans
+level 1
+high 7
+roof gable north 9
+ports 1=path north floor; 2=path south floor
+mapground
+...........
+..bbb......
+...........
+...........
+...........
+...www.....
+...www.....
+...www.....
+...........
+...........
+...........
+..bbb......
+...........
+map
+%TTT%TTT%
+.........
+.........
+%TTT%TTT%
+.........
+.........
+.........
+%TTT%TTT%
+.........
+.........
+%TTT%TTT%
+
+map1
+==1======
+=========
+=========
+=========
+=========
+=========
+=========
+=========
+=========
+=========
+==2======
+
+map2
+I...I###%
+f...#v.K%
+f...#c..%
+I...#..d%
+f.....Q.%
+fa......%
+f.....Q.%
+I...#..B%
+f...#...%
+f...#Bta%
+I...I###%
+
+y3 I@0,0 I@0,3 I@0,7 I@0,10 I@4,0 I@4,10 #@4,1-3 #@4,7-9 #@5-7,0 #@5-7,10 %@8,0-10 o@6,0 o@6,10 o@8,2 o@8,5 o@8,8 │@6,4 │@6,6
+y4 I@0,0 I@0,3 I@0,7 I@0,10 I@4,0 I@4,10 #@4,1-3 #@4,7-9 #@5-7,0 #@5-7,10 %@8,0-10 │@6,4 │@6,6 J@5,2 Z@7,5 L@6,1
+y5 I@0,0 I@0,3 I@0,7 I@0,10 I@4,0-10 #@5-7,0 #@5-7,10 %@8,0-10 ╬@6,4 ═@6,5 Φ@6,6 @@2,3 @@2,7
+y6 I@0-8,0 I@0-8,10 I@0,0-10 %@8,0-10 T@1-7,3 T@1-7,7
 

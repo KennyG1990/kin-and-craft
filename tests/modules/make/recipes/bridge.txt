@@ -167,3 +167,13 @@ Marshland stilt house
   a=marsh-stilt-house
   out a.1
   for people=2 land=marsh foot=posts
+
+Covered lattice footbridge
+  a=covered-footbridge
+  out a.1 a.2
+  for land=stream foot=posts
+
+Bridge watermill
+  a=mill-bridge
+  out a.1 a.2
+  for trade=miller land=stream foot=posts

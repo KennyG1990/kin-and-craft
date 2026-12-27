@@ -52,3 +52,13 @@ Waterside canal merchant house
   a=canal-house
   out a.1
   for people=2 land=bay foot=posts
+
+Covered boathouse slipway
+  a=boathouse-slip
+  out a.1
+  for land=bay foot=posts
+
+Harbor boathouse and net loft
+  a=boathouse-slip, b=net-loft 1 to a.2
+  out a.1
+  for land=bay foot=posts
