@@ -9,8 +9,8 @@ What we took from it:
 - Storeys that step back give everybody a terrace.
 - A dry country with little wood spends it on roofs only.
 
-Modules: [roof-terrace](../../Villagers/assets/villagersample/config/villagermodules/edgings/roof-terrace.json), [stone-terrace](../../Villagers/assets/villagersample/config/villagermodules/edgings/stone-terrace.json), [two-by-two](../../Villagers/assets/villagersample/config/villagermodules/modules/loft/two-by-two.json).
+Modules: [roof-terrace](../../Villagers/assets/kinandcraft/config/villagermodules/edgings/roof-terrace.json), [stone-terrace](../../Villagers/assets/kinandcraft/config/villagermodules/edgings/stone-terrace.json), [two-by-two](../../Villagers/assets/kinandcraft/config/villagermodules/modules/loft/two-by-two.json).
 
-Style: [mudbrick-flat](../../Villagers/assets/villagersample/config/villagermodules/styles/mudbrick-flat.json).
+Style: [mudbrick-flat](../../Villagers/assets/kinandcraft/config/villagermodules/styles/mudbrick-flat.json).
 
 Read: [whc.unesco.org](https://whc.unesco.org/en/list/492), [nps.gov](https://www.nps.gov/articles/000/taos-pueblo-world-heritage-site.htm), [wikipedia.org](https://www.wikipedia.org/wiki/Taos_Pueblo).

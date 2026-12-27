@@ -10,24 +10,6 @@ namespace VillageSample
 {
     public partial class Resident
     {
-        // Copper hammer head only. Move the outside edges of a 7x3x2 ingot into the
-        // 5x4x2 pattern. No voxel writes. The anvil decides whether the shape passes.
-        static readonly (int x,int y,int z,BlockFacing side)[] HammerBlows={
-            (9,1,8,BlockFacing.SOUTH),(10,1,8,BlockFacing.WEST),(5,1,8,BlockFacing.SOUTH),
-            (4,1,8,BlockFacing.EAST),(5,1,8,BlockFacing.SOUTH),(4,0,8,BlockFacing.EAST),
-            (9,1,8,BlockFacing.SOUTH),(10,0,8,BlockFacing.WEST),(5,1,9,BlockFacing.EAST),
-            (5,1,8,BlockFacing.SOUTH),(5,1,7,BlockFacing.SOUTH),(4,1,7,BlockFacing.EAST),
-            (5,1,9,BlockFacing.EAST),(5,1,8,BlockFacing.SOUTH),(5,1,7,BlockFacing.SOUTH),
-            (4,0,7,BlockFacing.EAST),(9,1,9,BlockFacing.WEST),(9,1,8,BlockFacing.SOUTH),
-            (9,1,7,BlockFacing.SOUTH),(10,1,7,BlockFacing.WEST),(9,1,9,BlockFacing.WEST),
-            (9,1,8,BlockFacing.SOUTH),(9,1,7,BlockFacing.SOUTH),(10,0,7,BlockFacing.WEST),
-            (6,1,9,BlockFacing.EAST),(5,1,9,BlockFacing.EAST),(5,1,8,BlockFacing.SOUTH),
-            (5,1,7,BlockFacing.SOUTH),(5,1,6,BlockFacing.SOUTH),(4,1,6,BlockFacing.EAST),
-            (6,1,9,BlockFacing.EAST),(5,1,9,BlockFacing.EAST),(5,1,8,BlockFacing.SOUTH),
-            (5,1,7,BlockFacing.SOUTH),(5,1,6,BlockFacing.SOUTH),(4,0,6,BlockFacing.EAST),
-            (10,1,6,null),(10,0,6,null)
-        };
-
         static readonly MethodInfo AnvilClear=typeof(BlockEntityAnvil).GetMethod("clearWorkSpace",BindingFlags.Instance|BindingFlags.NonPublic);
 
         bool StrikeCopper(SmithBatch b)
@@ -56,7 +38,7 @@ namespace VillageSample
                     ingot.CanWork(metal) && ingot.GetRequiredAnvilTier(metal)<=anvil.OwnMetalTier,
                     "Need an empty anvil and workable copper");
                 var recipe=ingot.GetMatchingRecipes(metal).Single(r=>
-                    r.Output.ResolvedItemstack?.Collectible.Code.ToString()=="game:hammerhead-copper");
+                    r.Output.ResolvedItemstack?.Collectible.Code.ToString()=="game:"+b.Makes.Head);
                 // The native interaction requires an EntityPlayer. Bind the native work
                 // item directly instead of borrowing the player's active slot.
                 var field=typeof(BlockEntityAnvil).GetField("workItemStack",BindingFlags.Instance|BindingFlags.NonPublic);
@@ -73,32 +55,39 @@ namespace VillageSample
                 b.Part++;
             }
             VerifySmith(ReferenceEquals(anvil.WorkItemStack,b.Metal) && anvil.CanWorkCurrent &&
-                anvil.SelectedRecipe?.Output.ResolvedItemstack?.Collectible.Code.ToString()=="game:hammerhead-copper",
+                anvil.SelectedRecipe?.Output.ResolvedItemstack?.Collectible.Code.ToString()=="game:"+b.Makes.Head,
                 "Check workpiece, heat and pattern");
-            var hit=HammerBlows[b.Blows];
-            VerifySmith(anvil.Voxels[hit.x,hit.y,hit.z]==1,"Unexpected copper shape at blow "+(b.Blows+1));
-            var p=new Vec3i(hit.x,hit.y,hit.z);
-            UseTool(pack[0],"hammer-copper");
-            if (hit.side==null) anvil.OnSplit(p); else anvil.OnUpset(p,hit.side);
-            anvil.MarkDirty(true);
-            b.Blows++;
-            Stat("blows",b.Blows);
-            Write("activity",$"Smithing copper · blow {b.Blows}/{HammerBlows.Length}");
-            if (b.Blows<HammerBlows.Length) return false;
+            // No piece of metal is set by hand. The anvil of the game moves it, and decides whether the shape is right.
+            b.Plan??=Hammering.Plan(anvil.Voxels,anvil.recipeVoxels) ?? throw new InvalidOperationException("I cannot forge that out of one ingot");
+            if (b.Plan.Count>0)
+            {
+                var hit=b.Plan[0]; var after=(byte[,,])anvil.Voxels.Clone();
+                VerifySmith(Hammering.Hit(after,hit),"Unexpected copper shape at blow "+(b.Blows+1));
+                var p=new Vec3i(hit.X,hit.Y,hit.Z);
+                UseTool(pack[0],"hammer-copper");
+                if (hit.Splits) anvil.OnSplit(p); else anvil.OnUpset(p,BlockFacing.HORIZONTALS.First(f=>f.Normali.X==hit.East && f.Normali.Z==hit.South));
+                anvil.MarkDirty(true);
+                b.Plan.RemoveAt(0);
+                b.Blows++;
+                Stat("blows",b.Blows);
+                Write("activity",$"Forging a {b.Makes.Called} · blow {b.Blows}/{b.Blows+b.Plan.Count}");
+                VerifySmith(anvil.Voxels.Cast<byte>().SequenceEqual(after.Cast<byte>()),"Unexpected copper shape after blow "+b.Blows);
+                if (b.Plan.Count>0) return false;
+            }
             var entities=((ICoreServerAPI)Api).World.LoadedEntities;
             var before=entities.Values.OfType<EntityItem>().Select(e=>e.EntityId).ToHashSet();
             anvil.CheckIfFinished(null);
-            VerifySmith(anvil.WorkItemStack==null,"Anvil rejected the hammer pattern");
+            VerifySmith(anvil.WorkItemStack==null,"The anvil does not take this shape");
             var item=entities.Values.OfType<EntityItem>().Single(e=>e.Alive && !before.Contains(e.EntityId) &&
-                e.Pos.SquareDistanceTo(headSite)<.1 && SmithCode(e.Slot)=="game:hammerhead-copper");
+                e.Pos.SquareDistanceTo(headSite)<.1 && SmithCode(e.Slot)=="game:"+b.Makes.Head);
             TransferGoods(item.Slot,pack[2]);
             if (item.Slot.Empty) item.Die(EnumDespawnReason.Removed);
             return true;
         }
 
-        void HaftHammer(IInventory pack,ItemSlot place,ItemSlot handles,IPlayer who)
+        void FitHandle(Forging makes,IInventory pack,ItemSlot place,ItemSlot handles,IPlayer who)
         {
-            RequireGoods(pack[2],"hammerhead-copper");
+            RequireGoods(pack[2],makes.Head);
             RequireGoods(handles,"stick");
             RequireGoods(pack[0],"hammer-copper");
             VerifySmith(place.Empty,"Check the tool bench");
@@ -106,10 +95,10 @@ namespace VillageSample
             handle.StackSize=1;
             ItemSlot[] grid={new DummySlot(pack[2].Itemstack.Clone()),new DummySlot(handle)};
             var recipe=World.GridRecipes.Single(r=>r.Enabled && r.Width==1 && r.Height==2 &&
-                r.Output?.Code?.ToString()=="game:hammer-copper" && r.Output.Quantity==1 &&
+                r.Output?.Code?.ToString()=="game:"+makes.Tool && r.Output.Quantity==1 &&
                 r.RequiresTrait==null && r.Matches(who,World,grid,1));
             var output=recipe.Output.ResolvedItemStack.Clone();
-            VerifySmith(output.StackSize==1 && output.Collectible.Code.ToString()=="game:hammer-copper" &&
+            VerifySmith(output.StackSize==1 && output.Collectible.Code.ToString()=="game:"+makes.Tool &&
                 recipe.ConsumeInput(who,grid,1) && grid.All(s=>s.Empty),"Handle recipe changed");
             TransferGoods(pack[0],place);
             handles.TakeOut(1);

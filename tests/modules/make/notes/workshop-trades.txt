@@ -1,0 +1,145 @@
+@@workshop/windmill|Windmill|all|ground
+good A round tower where the wind is. The sails turn the shaft, the shaft turns the stone, and the miller only has to pour.
+trades miller
+sides open
+underfoot stone
+edge stone
+high 10
+roof hip 7 from=0,0 to=6,6
+ports 1=door north shut; 2=wide south must
+map
+ %%1%% 
+%%c.d%%
+%v...K%
+%..Q..%
+%v...B%
+%%...%%
+ %22%% 
+°°°°°°°
+°°°°°°°
+
+y1 o@0,3 o@6,3 E@1,2 E@1,4
+y2 J@1,3 Z@5,3
+y4 o@0,3 o@6,3 o@3,0
+y6 o@0,3 o@6,3
+y7 ╬@3,3 ═@3,4-7 ✳@3,8
+y8 T@1-5,3
+y1 │@3,3
+y2 │@3,3
+y3 │@3,3
+y4 │@3,3
+y5 │@3,3
+y6 │@3,3
+
+@@workshop/fish-kitchen|Fish kitchen|all|ground
+good Whatever the boats bring in is cleaned, cooked and salted here. The fire burns in the wind from the lake, and salt and barrels stay dry behind the door.
+trades cook
+sides open
+inner walls
+roof gable east 7
+ports 1=door west shut; 2=gate south
+map
+#####I....I
+#K.v#...B..
+#...#..a...
+1...D.aF..t
+#...#..a..t
+#c.d#......
+#####I..2.I
+
+y1 I@5,0 I@10,0 I@5,6 I@10,6 S@3,1
+y2 I@5-10,0 I@5-10,6 I@10,0-6 J@1,2
+
+@@workshop/fish-deck|Deck with drying racks|all|ground
+good Fish hang in rows over the water until the wind has dried them. The cats of the village know this place well.
+trades cook
+sides yard
+ports 1=gate north
+mapground
+...........
+...........
+...........
+...........
+.sssssssss.
+.sssssssss.
+.sssssssss.
+...........
+map
+ffff1ffff
+f.......f
+f.ff.ff.f
+f.......f
+fB.....Bf
+fffffffff
+
+floor =@0-8,3-5
+y1 f@2-3,2 f@5-6,2
+
+@@workshop/butchers-shop|Butcher's shop|all|ground
+good The whole front is a window, and what hangs in it sells itself. At the back it smokes over a small fire behind walls of stone.
+trades butcher
+underfoot stone
+edge stone
+roof gable north 9
+ports 1=door south; 2=door north; 3=door west shut
+map
+####2##C%
+#c.....F%
+#c......%
+#v.....B%
+#v.tt..B#
+3..tt...#
+#.......#
+#Yt...tY#
+%%%%1%%%%
+
+floor O@5-7,1-3
+y1 .@4,1 )@7,3 g@1-3,8 g@5-7,8 o@8,6 o@0,3 .@1,5
+y2 J@1,4 Z@7,6 L@2,1 g@1-3,8 g@5-7,8
+
+@@workshop/hemp-loft|Hemp store|all|ground
+good Hemp lies here up to the beams, in a tower that everybody sees from far away. It is combed and spun by the window before it goes down the walk.
+trades ropemaker
+underfoot stone
+edge stone
+high 6
+roof gable north 7
+ports 1=door north; 2=arch south
+map
+%%%1%%%
+%y...y%
+%y...y%
+%c...d%
+%.....%
+%K...v%
+%.a.a.%
+%.....%
+%%222%%
+
+y1 y@1,1-2 y@5,1-2 o@0,4 o@6,4 (@1,5
+y2 J@1,4 Z@5,4
+y3 o@3,0 o@0,4 o@6,4
+y4 o@0,4 o@6,4
+
+@@workshop/rope-gallery|Rope gallery|all|ground
+good A house that is nothing but long. Window after window, and between them a rope that grows by the hour, dry in every weather.
+trades ropemaker
+underfoot stone
+edge stone
+high 4
+roof gable north 7
+ports 1=arch north; 2=arch south; 3=door east shut
+map
+%%111%%
+%.....%
+%..f..%
+%.....%
+%c....3
+%v....%
+%K.f.a%
+%.....%
+%%222%%
+
+y1 o@0,2 o@0,4 o@0,6 o@6,2 o@6,6
+y2 J@1,3 Z@5,5 o@0,2 o@0,4 o@0,6 o@6,2 o@6,6
+

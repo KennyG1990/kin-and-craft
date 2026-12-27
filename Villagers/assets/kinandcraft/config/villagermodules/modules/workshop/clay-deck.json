@@ -1,0 +1,40 @@
+{
+  "name": "clay-deck",
+  "category": "workshop",
+  "title": "Clay pit at the water",
+  "good": "A deck over the shallow water, with clay heaped up to drain and barrels to wash it in.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "yard",
+  "holds": {"barrel": 2},
+  "signs": {"◦": "clay"},
+  "ports": {"1": "path north path"},
+  "ground": [
+    "...........",
+    "...........",
+    ".sssssssss.",
+    ".sssssssss.",
+    ".sssssssss.",
+    "..........."
+  ],
+  "floor": [
+    "====1====",
+    "=========",
+    "=========",
+    "========="
+  ],
+  "levels": [
+    ["f.......f",
+     "f◦....◦Bf",
+     "f◦◦....Bf",
+     "fffffffff"],
+    [".........",
+     ".........",
+     ".........",
+     "........."],
+    [".........",
+     ".........",
+     ".........",
+     "........."]
+  ]
+}

@@ -1,0 +1,614 @@
+kit rammed-earth-wall | Chinese city wall of rammed earth | wall-rammed-earth
+good Thick, sloping at the foot, with low grey battlements, halls with two roofs over the gate and the corners, and a round door.
+needs Earth for the core, stone for the foot, fired grey bricks and tiles, and red wood for the halls.
+walk 5
+lane 1
+foot stone
+line 1
+-- One block wide: like the wall of a courtyard, with tiles along the top.
+column r S *R b | Z
+column q S *b b | Z
+column s S *R b | -
+column p S *b b | b -
+narrow straight=rrrrq slant=s bend=p
+sign X firepit; Z ridge east; R wall; b wall.band; F wall.top; W wall.upper; S stone; T logs east; t logs north; V stairs south; f fence
+
+-- Rows from the outside to the inside: the slope at the foot, the battlements, the walk of two, and the low wall towards the village.
+slice p
+.-...
+.b...
+.b..b
+.bFFb
+.RRRR
+VRRRR
+SRRRS
+SRRRS
+
+slice c
+.b..b
+.bFFb
+.RRRR
+VRRRR
+SRRRS
+SRRRS
+
+-- A stone gutter carries the rain away from the wall.
+slice v
+.-...
+.b...
+.b..b
+.bFFb
+sRRRR
+VRRRR
+SRRRS
+SRRRS
+
+-- A niche in the inner face, where soldiers sleep.
+slice nw
+.-...
+.b...
+.b..b
+.bFFb
+.RRRR
+VRRRw
+SRRR.
+SRRR.
+
+slice no
+.b..b
+.bFFb
+.RRRR
+VRRR.
+SRRR.
+SRRR.
+
+slice ne
+.-...
+.b...
+.b..b
+.bFFb
+.RRRR
+VRRRe
+SRRR.
+SRRR.
+
+-- Over the water: j is the pier on the bank, g and k are the sides of the arch, h is its middle.
+slice j
+.-...
+.b...
+.b..b
+.bFFb
+SSSSS
+SSSSS
+SSSSS
+SSSSS
+
+slice g
+.-...
+.b...
+.b..b
+.bFFb
+.SSSS
+.wwww
+.+...
+.+...
+
+slice k
+.-...
+.b...
+.b..b
+.bFFb
+.SSSS
+.eeee
+.+...
+.+...
+
+slice h
+.b..b
+.bFFb
+.SSSS
+.+...
+.+...
+.+...
+
+@@rammed-1|Rammed earth, to fill a gap|straight
+run p p
+ports 1 west y5 0,2-3; 2 east y5 1,2-3
+
+@@rammed-2|Rammed earth, two long|straight
+run p c p
+ports 1 west y5 0,2-3; 2 east y5 2,2-3
+
+@@rammed-3|Rammed earth, three long|straight
+run p v c p
+ports 1 west y5 0,2-3; 2 east y5 3,2-3
+
+@@rammed-5a|Rammed earth with a gutter|straight
+run p v c p p p
+ports 1 west y5 0,2-3; 2 east y5 5,2-3
+
+@@rammed-5b|Rammed earth with a niche|straight
+good Soldiers and goods stay dry in the niche.
+run p p nw no ne p
+ports 1 west y5 0,2-3; 2 east y5 5,2-3
+
+@@rammed-5c|Rammed earth that was mended with bricks|straight
+run p c p p c p
+y3 b@1-4,1
+y2 b@2-4,1
+y1 b@3,1
+y3 b@2-3,4
+ports 1 west y5 0,2-3; 2 east y5 5,2-3
+
+@@rammed-8a|Rammed earth, eight long|straight
+run p p c p v p c p p
+ports 1 west y5 0,2-3; 2 east y5 8,2-3
+
+@@rammed-8b|Rammed earth with a guard hut|straight
+good A small tiled roof on the walk, where the watch waits out the rain.
+run p p c p p p c p p
+y5 I@2,4 I@6,4 W@3-5,4
+y6 I@2,4 I@6,4 f@3-5,4 b@2,1 b@6,1
+y7 T@2-6,4 T@2-6,1
+gable y7 2-6,0-5 east
+ports 1 west y5 0,2-3; 2 east y5 8,2-3
+
+@@rammed-up-1|Rammed earth, one step up|up1
+run p c p+1 c+1 p+1
+ports 1 west y5 0,2-3; 2 east y6 4,2-3
+
+@@rammed-up-1-steep|Rammed earth, one step up on a steep slope|up1
+run p c p+1 p+1
+ports 1 west y5 0,2-3; 2 east y6 3,2-3
+
+@@rammed-up-2|Rammed earth, two steps up|up2
+run p c p+1 c+1 p+2 c+2 p+2
+ports 1 west y5 0,2-3; 2 east y7 6,2-3
+
+@@rammed-up-2-steep|Rammed earth, two steps up on a steep slope|up2
+run p p p+1 c+2 p+2
+ports 1 west y5 0,2-3; 2 east y7 4,2-3
+
+@@rammed-corner-out|Corner of the rammed earth wall|corner-out
+map y0-1
+SSSSSSS
+RRRRRRS
+RRRRRRS
+RRRRRRS
+SSSRRRS
+  SRRRS
+  SRRRS
+
+map y2
+VVVVVV.
+RRRRRR<
+RRRRRR<
+RRRRRR<
+RRRRRR<
+  RRRR<
+  RRRR<
+
+map y3
+.......
+RRRRRR.
+RRRRRR.
+RRRRRR.
+RRRRRR.
+  RRRR.
+  RRRR.
+
+map y4
+.......
+bbbbbb.
+FFFFFb.
+FFFFFb.
+bbbFFb.
+  bFFb.
+  bFFb.
+
+y5 b@0-5,1 b@5,2-6 b@0-2,4 b@2,5-6
+y6 b@0-1,1 b@3-5,1 b@5,2-3 b@5,5-6
+y7 -@0-1,1 -@3-5,1 -@5,2-3 -@5,5-6
+ports 1 west y5 0,2-3; 2 south y5 3-4,6
+
+@@rammed-corner-in|Inner corner of the rammed earth wall|corner-in
+map y0-1
+  SRRRS
+  SRRRS
+SSSRRRS
+RRRRRRS
+RRRRRRS
+RRRRRRS
+SSSSSSS
+
+map y2
+  >RRRR
+  >RRRR
+VVSRRRR
+RRRRRRR
+RRRRRRR
+RRRRRRR
+RRRRRRR
+
+map y3
+  .RRRR
+  .RRRR
+...RRRR
+RRRRRRR
+RRRRRRR
+RRRRRRR
+RRRRRRR
+
+map y4
+  .bFFb
+  .bFFb
+...bFFb
+bbbbFFb
+FFFFFFb
+FFFFFFb
+bbbbbbb
+
+y5 b@3,0-3 b@0-2,3 b@6,0-6 b@0-5,6
+y6 b@3,0 b@3,2-3 b@2,3 b@0,3
+y7 -@3,0 -@3,2-3 -@2,3 -@0,3
+ports 1 west y5 0,4-5; 2 north y5 4-5,0
+
+@@rammed-bastion|Bastion with a pavilion|tower
+good It stands out three blocks, so that guards see along the wall. The roof on red posts keeps them dry.
+at 3
+run p
+run east 8,3 p
+y0-1 S@1-7,0 S@1-7,1 S@1,2-3 S@7,2-3 R@2-6,2-3 R@1-7,4-6 S@1-7,7
+y2 V@1-7,0
+y2-3 R@1-7,1-7
+y4 b@1-7,1 b@1,2-3 b@7,2-3 F@2-6,2-3 F@1-7,4-6 b@1-7,7
+y3 s@2,0 s@6,0
+y5 b@1-7,1 b@1,2-4 b@7,2-4 b@1-7,7
+y6 b@1-2,1 b@4,1 b@6-7,1 b@1,3-4 b@7,3-4
+y5-7 I@2,2 I@6,2 I@2,6 I@6,6
+y8 T@2-6,2 T@2-6,6 t@2,3-5 t@6,3-5
+hip y8 1-7,1-7
+ports 1 west y5 0,5-6; 2 east y5 8,5-6
+
+@@rammed-corner-tower|Corner bastion with a hall|corner-tower
+good A hall with white walls, red posts and two roofs, one over the other. Below it is a room for soldiers.
+at 3
+run p p
+run south 8,10 p p
+y0-1 S@2-10,0 S@11,1-9 S@2-10,1 S@10,2-9 S@2,2-9 S@2-9,9 R@3,2-8 R@9,2-8 R@4-8,2 R@4-8,8
+y2 V@2-10,0 <@11,1-9
+y2-3 R@2-10,1 R@10,2-9 R@2,2-9 R@2-9,9 R@3,2-8 R@9,2-8 R@4-8,2 R@4-8,8
+y0-1 ,@2-3,8 .@1-3,8
+y0-3 .@4-8,3-7
+level 1:3,8:8 0:0,8:8
+y4 F@2-10,1-9 b@2-10,1 b@10,2-9 b@2,2-3 b@8-9,9 b@2,7-9 b@3-4,9
+y5 b@2-10,1 b@10,2-9 b@2,2-4 b@7-9,9 b@2,7-9 b@3-4,9
+y6 b@2-4,1 b@6,1 b@8-10,1 b@10,2-3 b@10,5 b@10,7-9 b@2,2 b@2,4 b@7,9 b@9,9
+y7 -@2-4,1 -@6,1 -@8-10,1 -@10,2-3 -@10,5 -@10,7-9 -@2,2 -@2,4 -@7,9 -@9,9
+map y5 4,3
+IWWWI
+W...W
+....W
+....W
+I..WI
+
+map y6 4,3
+IfWfI
+f...f
+....W
+....f
+I..WI
+
+map y7 4,3
+IWWWI
+W...W
+W...W
+W...W
+IWWWI
+
+map y8 4,3
+TTTTT
+t...t
+t...t
+t...t
+TTTTT
+
+map y9-10 4,3
+IWIWI
+W...W
+I...I
+W...W
+IWIWI
+
+y10 f@5,3 f@7,3 f@5,7 f@7,7 f@4,4 f@4,6 f@8,4 f@8,6
+map y11 4,3
+TTTTT
+t...t
+t...t
+t...t
+TTTTT
+
+hip y8 3-9,2-8 levels=1
+hip y11 3-9,2-8
+ports 1 west y5 0,5-6; 2 south y5 5-6,11
+
+@@rammed-beacon|Beacon tower|lookout
+good Eleven blocks over the ground, with a fire on top that the next village sees.
+at 3
+run p
+run east 8,3 p
+y0-1 S@1-7,0
+y2 V@1-7,0
+ring y0-1 1-7,1-7 S inside=.
+ring y2-3 1-7,1-7 R
+ring y4 1-7,1-7 b inside=F
+ring y5-8 1-7,1-7 R
+ring y9 1-7,1-7 b
+y5-6 ,@1,5-6 ,@7,5-6
+y0-1 ,@4,7
+level 4:4,7:9
+y0 .@4,8
+y6 ,@4,1
+y8 ,@4,1 ,@4,7 ,@1,4 ,@7,4
+y5 ^@2,4
+y6 ^@2,3
+y7 ^@2,2
+y8 >@3,2
+y9 >@4,2
+ring y10 1-7,1-7 b inside=F
+y10 ,@2-4,2
+ring y11 1-7,1-7 b
+ring y12 1-7,1-7 b odd=0
+ring y13 1-7,1-7 - odd=0
+y11 X@4,4
+ports 1 west y5 0,5-6; 2 east y5 8,5-6
+
+@@rammed-gate|Gate under a great hall|gate
+good A long tunnel with doors at both ends, and a hall with two roofs on top, from which the whole road is seen.
+at 2
+run p
+run east 13,2 p
+y0-1 S@1-12,0 S@1-12,1 R@1-12,2-6 S@1-12,7 S@5,1-7 S@8,1-7
+y2 V@1-12,0
+y2-3 R@1-12,1-7 b@5-8,1 b@5-8,7
+y0-2 ,@6-7,0-7 .@6-7,0-8
+y2 w@6,1-7 e@7,1-7 b@6-7,3 b@6-7,7
+y0 }@6-7,3 }@6-7,7
+level 6:7,-1:9
+y4 F@1-12,2-6 b@1-12,1 b@1-12,7 b@1,2-3 b@12,2-3
+y3 s@3,0 s@10,0
+y5 b@1-12,1 b@1-12,7 b@1,2-3 b@12,2-3
+y6 b@1-2,1 b@4,1 b@6-7,1 b@9,1 b@11-12,1 b@1,3 b@12,3
+y7 -@1-2,1 -@11-12,1 -@1,3 -@12,3
+map y5 3,2
+IWIWWIWI
+W......W
+........
+........
+I.I..I.I
+
+map y6 3,2
+IfIffIfI
+f......f
+........
+........
+I.I..I.I
+
+map y7 3,2
+IWIWWIWI
+W......W
+W......W
+W......W
+IWIWWIWI
+
+map y8 3,2
+TTTTTTTT
+t......t
+t......t
+t......t
+TTTTTTTT
+
+map y9 3,2
+IWIWWIWI
+W......W
+I......I
+W......W
+IWIWWIWI
+
+map y10 3,2
+IfIffIfI
+f......f
+I......I
+f......f
+IfIffIfI
+
+map y11 3,2
+TTTTTTTT
+t......t
+t......t
+t......t
+TTTTTTTT
+
+hip y8 2-11,1-7 levels=1
+hip y11 2-11,1-7
+ports 1 west y5 0,4-5; 2 east y5 13,4-5
+
+@@rammed-gate-small|Gate under a small hall|gate
+good For a short piece of wall: an arch with doors at both ends, and a hall with one roof.
+at 2
+run p
+run east 7,2 p
+y0-1 S@1-6,0 S@1-6,1 S@1-2,2-7 S@5-6,2-7
+y2 V@1-6,0 R@1-6,1-7 b@1-6,1 b@1-6,7
+y3 b@1-6,1 R@1-6,2-6 b@1-6,7
+y0-2 ,@3-4,0-7 .@3-4,0-8
+y2 w@3,1-7 e@4,1-7 b@3-4,3 b@3-4,7
+y0 }@3-4,3 }@3-4,7
+level 3:4,-1:9
+y4 F@1-6,2-6 b@1-6,1 b@1-6,7 b@1,2-3 b@6,2-3
+y5 b@1-6,1 b@1-6,7 b@1,2-3 b@6,2-3
+y6 b@1-2,1 b@5-6,1 b@1,3 b@6,3
+y5-7 I@1,2 I@6,2 I@1,6 I@6,6
+y5 W@2-5,2
+y6 f@2-5,2
+y7 W@2-5,2 f@2-5,6
+y8 T@1-6,2 T@1-6,6 t@1,3-5 t@6,3-5
+hip y8 0-7,1-7
+ports 1 west y5 0,4-5; 2 east y5 7,4-5
+
+@@rammed-moon-door|Round door|postern
+good A round opening with a door for one person inside. It brings luck, and an ox does not fit through.
+run p p c p c p p
+y0-1 S@1-5,0
+y0-3 b@1-5,1
+y0-1 b@1-5,4
+y2-3 b@1-5,4
+y0-2 ,@2-4,0-1 .@2-4,0-1 ,@3,2-3 ,@2-4,4
+y2 V@1,0 V@5,0
+y0 <@2,1 >@4,1 <@2,4 >@4,4
+y2 w@2,1 e@4,1 w@2,4 e@4,4 R@3,2-3
+y0 }@3,2
+level 3:3,-1:5
+ports 1 west y5 0,2-3; 2 east y5 6,2-3
+
+@@rammed-ramp|Stairs for men and horses|stairs
+good Two blocks wide, so that somebody comes down while others go up.
+run p p c p v p p c p
+y0 S@1-6,5-6 >@1,5-6
+y1 >@2,5-6 R@3-6,5-6
+y2 >@3,5-6 R@4-6,5-6
+y3 >@4,5-6 R@5-6,5-6
+y4 >@5,5-6 b@6,5-6
+y5 ,@5-6,4 b@6,6
+ports 1 west y5 0,2-3; 2 east y5 8,2-3
+
+@@rammed-brook|Water pass for a brook|brook
+good A stone arch with bars from its top down to the bed. The water runs through, and nobody swims or dives through.
+run p j g h h k j p
+y-1 ~@0-7,4-6
+ports 1 west y5 0,2-3; 2 east y5 7,2-3
+
+@@rammed-river|One arch over a river|river
+good Piers of stone in the river, with bars between them.
+run p g h k p
+y-1 ~@0-4,4-6
+ports 1 west y5 0,2-3; 2 east y5 4,2-3
+
+-- Down behind the wall, one stair for each block, with a low wall beside it.
+slice d5
+.-...
+.b...
+.b..b
+.b<<b
+.RRRR
+VRRRR
+SRRRS
+SRRRS
+
+slice d4
+.b...
+.b...
+.b..b
+.R<<R
+VRRRR
+SRRRS
+SRRRS
+
+slice d3
+.-...
+.b...
+.b...
+.b...
+.R..b
+VR<<R
+SRRRS
+SRRRS
+
+slice d2
+.b...
+.b...
+.b...
+.R...
+VR..b
+SR<<S
+SRRRS
+
+slice d1
+.-...
+.b...
+.b...
+.b...
+.R...
+VR...
+SR..S
+SR<<S
+
+slice q
+.-..-
+.b..b
+.bbbb
+.bFFb
+.RRRR
+VRRRR
+SRRRS
+SRRRS
+
+@@rammed-end|End of the wall walk|end
+good Bricks close the walk where the wall becomes narrow.
+run p c q
+ports 1 west y5 0,2-3
+
+@@rammed-end-steps|Stairs down behind the wall|end
+good From the walk to the ground, between the wall and a low one beside it.
+run p c d5 d4 d3 d2 d1
+ports 1 west y5 0,2-3
+
+@@rammed-stub-3|Small bastion|stub
+good Three blocks long, open at the top, with its own stairs.
+run p c p
+y5 b@0,1-4 b@2,1-3 ,@2,4
+y6 b@0,1 b@2,1 b@0,4
+y4 F@2,4
+y0 S@1-2,6 >@0,6 S@2,5
+y1 >@1,6 S@2,6 S@2,5
+y2 >@2,6 R@2,5
+y3 ^@2,5
+
+@@rammed-stub-4|Watch pavilion|stub
+good Four blocks long, with a tiled roof on red posts.
+run p c c p
+y5-7 I@0,1 I@3,1 I@0,4 I@3,4
+y5 b@1-2,1 b@0,2-3 b@3,2-3 b@1,4 ,@2,4
+y6 ,@1-2,1
+y4 F@1-2,4
+y0 S@1-2,6 >@0,6 S@2,5
+y1 >@1,6 S@2,6 S@2,5
+y2 >@2,6 R@2,5
+y3 ^@2,5
+hip y8 0-3,1-4
+
+@@rammed-narrow-gate|Gate in the courtyard wall|narrow-gate
+good Two red doors under a row of tiles.
+row 0
+map y0-2 0,0
+b,,b
+
+y2 T@1-2,0
+y3 b@0-3,0
+y4 Z@0-3,0
+y0 {@1-2,0
+level 1:2,-2:2
+
+@@rammed-narrow-gate-roof|Gate under a tiled roof|narrow-gate
+good Red posts and a roof with wide eaves, like the gate of a rich house.
+row 1
+map y0-2 0,0
+....
+I,,I
+....
+
+y2-3 T@0-3,1
+y4 T@0-3,1
+y0 {@1-2,1
+gable y4 0-3,0-2 east
+level 1:2,-1:3

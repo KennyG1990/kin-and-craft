@@ -18,7 +18,7 @@ namespace VillageSample
         internal int Shown {get; private set;} // Which building, or -1 for all of them.
         internal bool On => Shown!=0;
 
-        internal MapOverlay(ICoreClientAPI api,System.Func<string,string> group) { this.api=api; this.group=group; api.Event.RegisterRenderer(this,EnumRenderStage.Ortho,"villagersample-map"); }
+        internal MapOverlay(ICoreClientAPI api,System.Func<string,string> group) { this.api=api; this.group=group; api.Event.RegisterRenderer(this,EnumRenderStage.Ortho,"kinandcraft-map"); }
 
         public double RenderOrder => .4;
         public int RenderRange => 999;

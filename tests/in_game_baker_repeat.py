@@ -11,7 +11,7 @@ from in_game_cooking import (world, h, load, save, guard, command, read, tool, p
 from in_game_overnight import clock
 from drop_condition import observer_digest, check_observer
 
-CODE = "villagersample:resident-otto"
+CODE = "kinandcraft:resident-otto"
 BED = k.abs_pos(52, 4, 5)
 RESERVE = r"""
         if (op == "swap-reserve" || op == "restore-reserve" || op == "exchange")
@@ -73,7 +73,7 @@ def install():
     opened = h.editor("open", dict(mod=str(mod)))
     save("villagers-open", opened)
     assert opened.get("joined") and not opened["engineRelaunched"], str(opened)[:900]
-    target = mod / "assets/villagersample/config/arrivals.json"
+    target = mod / "assets/kinandcraft/config/arrivals.json"
     data = json.loads(target.read_text(encoding="utf8"))
     assert data["otto"] == 90 and not h.api("entities?code=" + CODE)["server"]
     data["otto"] = 32
@@ -85,7 +85,7 @@ def install():
         result = tool("vs_compile", mod="Villagers")
         save("energy-compile", result)
         row, = result["mods"]
-        assert result["ok"] and row["content"]["files"] == ["villagersample/config/arrivals.json"]
+        assert result["ok"] and row["content"]["files"] == ["kinandcraft/config/arrivals.json"]
         assert row["content"]["server"] == row["content"]["client"] == "applied"
     finally:
         guard()

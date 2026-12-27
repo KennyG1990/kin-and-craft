@@ -429,7 +429,7 @@ namespace VillageSample
 
         // #372. This happens in every village now and then.
         static bool Usual(string reason) => reason.StartsWith("The chest at ", StringComparison.Ordinal) && reason.Contains(" is full") || reason.StartsWith(TookIt, StringComparison.Ordinal) || reason==Unwanted || reason==OtherTree || reason==WorkSurvey.CutOff ||
-            reason.Contains(Blocking, StringComparison.Ordinal) || reason.StartsWith("There is no", StringComparison.Ordinal) && reason.Contains(" left in ") || reason.Contains(StillNeeds, StringComparison.Ordinal); // #514, #534, #535
+            reason.Contains(Blocking, StringComparison.Ordinal) || (reason.StartsWith("There is no", StringComparison.Ordinal) || reason.StartsWith("There are no", StringComparison.Ordinal)) && reason.Contains(" left in ") || reason.Contains(StillNeeds, StringComparison.Ordinal); // #514, #534, #535
         const string StillNeeds=" still needs ";
         const string Blocking=" stands where the next ";
         const string TookIt="Somebody else took the ";

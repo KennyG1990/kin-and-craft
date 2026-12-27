@@ -1,0 +1,37 @@
+{
+  "name": "curtain-wall",
+  "title": "European curtain wall",
+  "good": "Cut stone with battlements on corbels, round towers, and a gatehouse between two turrets.",
+  "needs": "Cut stone and mortar for the faces, rubble for the core, slates for the roofs, and planks for the doors.",
+  "style": "wall-curtain",
+  "walk": 5,
+  "lane": 1,
+  "foot": "stone",
+  "rows": {"curtain-stub-3": 1, "curtain-stub-4": 1, "curtain-narrow-gate": 0},
+  "narrow": {
+    "columns": {
+      "m": {"up": ["stone.base", "*stone", "stone"], "crown": ["stone"]},
+      "n": {"up": ["stone.base", "*stone", "stone"], "crown": ["coping"]},
+      "p": {"up": ["stone.base", "*stone", "stone"], "crown": ["stone", "coping"]}
+    },
+    "straight": "mmn", "slant": "mn", "bend": "p"
+  },
+  "pieces": {
+    "straight": ["curtain-1", "curtain-2", "curtain-3", "curtain-5a", "curtain-5b", "curtain-5c", "curtain-8a", "curtain-8b"],
+    "up1": ["curtain-up-1", "curtain-up-1-steep"],
+    "up2": ["curtain-up-2", "curtain-up-2-steep"],
+    "corner-out": ["curtain-corner-out"],
+    "corner-in": ["curtain-corner-in"],
+    "tower": ["curtain-tower"],
+    "corner-tower": ["curtain-corner-tower"],
+    "lookout": ["curtain-lookout"],
+    "gate": ["curtain-draw-gate", "curtain-gatehouse"],
+    "postern": ["curtain-postern"],
+    "stairs": ["curtain-stairs"],
+    "brook": ["curtain-brook"],
+    "river": ["curtain-river"],
+    "end": ["curtain-end", "curtain-end-steps"],
+    "stub": ["curtain-stub-3", "curtain-stub-4"],
+    "narrow-gate": ["curtain-narrow-gate"]
+  }
+}

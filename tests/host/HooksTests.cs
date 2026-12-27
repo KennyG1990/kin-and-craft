@@ -30,7 +30,7 @@ byte[] Pointer(string world) => File.ReadAllBytes(Path.Combine(Folder(world),"la
     Check(await Society.Try()==null && Society.Trouble==null,"until it runs again");
 }
 bool Is(byte[] a,byte[] b) => a!=null && b!=null && a.AsSpan().SequenceEqual(b);
-const string Record="villagersample:simulation", Content="villagersample:checkpoint";
+const string Record="kinandcraft:simulation", Content="kinandcraft:checkpoint";
 string Generation(string world,byte[] mark) => Path.Combine(Folder(world),JsonDocument.Parse(mark).RootElement.GetProperty("Digest").GetString()+".sim");
 Environment.SetEnvironmentVariable("VSLIVE_TEST_WORLD","vs-live-test-hooks");
 
@@ -263,6 +263,8 @@ sealed class Game
         "get_Side" => EnumAppSide.Server,
         "LoadModConfig" when Off => new Settings { Enabled=false },
         "GetOrCreateDataPath" => Path.GetTempPath(),
+        "GetMany" when method.DeclaringType==typeof(IAssetManager) => new List<IAsset>(),
+        "get_Mods" when method.DeclaringType==typeof(IModLoader) => Array.Empty<Mod>(),
         "get_EntityTypes" => new List<EntityProperties>(), // Nobody hunts anybody here.
         var n when n.StartsWith("add_") => Hook(n[4..],h=>h.Add((Delegate)args[0])),
         var n when n.StartsWith("remove_") => Hook(n[7..],h=>h.Remove((Delegate)args[0])),

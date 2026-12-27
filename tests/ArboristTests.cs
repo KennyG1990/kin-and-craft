@@ -4,6 +4,14 @@ internal static class ArboristTests
 {
     internal static async Task Run(Action<bool, string> check)
     {
+        // #691. Another tree on the same walk.
+        bool Another(int carried, int logs, int left = 300, int pack = 5, int store = 10, int things = 1) => Trade.Another(carried, logs, left, pack, store, things, 32);
+        check(Another(7, 6) && Another(26, 6) && !Another(27, 6) && !Another(7, 0), "somebody goes on to the next tree until they carry a load");
+        check(Another(7, 6, left: 15) && !Another(7, 6, left: 14), "not with an axe that is nearly worn out");
+        check(Another(7, 6, pack: 2) && !Another(7, 6, pack: 1) && !Another(7, 20, pack: 2), "not without room in the pack for its wood and for twigs and seeds");
+        check(Another(12, 4, store: 3) && !Another(12, 5, store: 3), "and not when the chest at home has no room for all of it");
+        check(Another(7, 6, store: 5, things: 3) && !Another(7, 6, store: 4, things: 3), "where other wood, twigs and seeds take places of their own");
+        check(Trade.Felled(1, 7, "A", "B") == "I felled marked timber (7 logs) at A and delivered it to B." && Trade.Felled(4, 27, "A", "B") == "I felled 4 trees (27 logs), the last one at A, and delivered the wood to B.", "they tell how many trees it was");
         string Id() => Guid.NewGuid().ToString("N");
         string ticket = Id();
 

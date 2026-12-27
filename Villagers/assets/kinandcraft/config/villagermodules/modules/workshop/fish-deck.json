@@ -1,0 +1,50 @@
+{
+  "name": "fish-deck",
+  "category": "workshop",
+  "title": "Deck with drying racks",
+  "good": "Fish hang in rows over the water until the wind has dried them. The cats of the village know this place well.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "yard",
+  "trades": ["cook"],
+  "holds": {"barrel": 2},
+  "ports": {"1": "gate north"},
+  "ground": [
+    "...........",
+    "...........",
+    "...........",
+    "...........",
+    ".sssssssss.",
+    ".sssssssss.",
+    ".sssssssss.",
+    "..........."
+  ],
+  "floor": [
+    ".........",
+    ".........",
+    ".........",
+    "=========",
+    "=========",
+    "========="
+  ],
+  "levels": [
+    ["ffff1ffff",
+     "f.......f",
+     "f.ff.ff.f",
+     "f.......f",
+     "fB.....Bf",
+     "fffffffff"],
+    [".........",
+     ".........",
+     "..ff.ff..",
+     ".........",
+     ".........",
+     "........."],
+    [".........",
+     ".........",
+     ".........",
+     ".........",
+     ".........",
+     "........."]
+  ]
+}

@@ -10,13 +10,13 @@ namespace VillageSample
     internal sealed partial class Membership
     {
         Dictionary<string,int> usual;
-        Dictionary<string,int> Usual => usual ??= api.Assets.Get("villagersample:config/villagerstock.json").ToObject<Dictionary<string,int>>();
+        Dictionary<string,int> Usual => usual ??= api.Assets.Get("kinandcraft:config/villagerstock.json").ToObject<Dictionary<string,int>>();
 
         // Somebody who lives here and is free sees for themselves what has to be done in their trade.
         internal void LookForWork(Resident who)
         {
             if (Duties.Training(who.Read("trade")) is not { } duty || !Trade.All.TryGetValue(duty,out var trade)) return;
-            if (duty=="potter") trade=who.Needs(duty); // #482. A pot, when nobody has one.
+            if (duty is "potter" or "smith") trade=who.Needs(duty); // #482, #639. A pot or a tool, when nobody has one.
             try
             {
                 if (dayActive || who.Fights || Called(who)) return;
@@ -24,7 +24,7 @@ namespace VillageSample
                 string id=who.Read("identity");
                 if (v?.Active(id,Hour)?.Terms is not { } terms || terms.Duty!=duty || !Current(who) ||
                     Rights(v) is not { } owner || who.Pos.Dimension!=v.Centre.Dimension) return;
-                var house=duty=="builder" ? v.Buildings?.FirstOrDefault(b=>!b.Done && !b.Room && b.Person==id) : null;
+                var house=duty=="builder" ? (Alone ? Own(v,who) : null) ?? v.Buildings?.FirstOrDefault(b=>!b.Done && !b.Room && b.Person==id) : null;
                 if (duty=="builder" && house==null && !Alone)
                 {
                     // #425. In a player's village a builder waits for orders, and makes what a mod gives them until then.
@@ -35,7 +35,7 @@ namespace VillageSample
                 // #302. While a camp gathers for a house, nobody takes a break between two jobs.
                 bool rising=Rising(v)!=null || Saving(v,owner);
                 // Nor while there is a house that they can help with. (#349)
-                bool lend=house==null && !rising && Alone && v.Buildings?.Any(b=>!b.Done && !b.Room && !b.Quit && Many(b))==true;
+                bool lend=house==null && !rising && Alone && Open(v).Any(Many);
                 if (!who.MayWork(duty,house!=null || who.Asked>0,rising || lend)) return;
                 who.Careful=Families.With(id) is { } pair && pair.Mother==id && Care.Careful(pair.Due,Hour,Carrying,Day);
                 var home=v.Home(id) is { } own && own.Duty==duty ? own : null;
@@ -51,12 +51,33 @@ namespace VillageSample
                     if (house==null && Tend(v,who,duty,owner)) { who.Write("lacking",""); return; } // #486
                     if (house==null && Kindle(v,who,duty,owner,api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray())) { who.Write("lacking",""); return; } // #526
                     if (duty=="arborist" && (NewAxe(v,who,duty,home,owner) || RoomForTrees(v,who,duty,home,owner))) { who.Write("lacking",""); return; } // #640, #645
-                    if (Provide(v,who,duty,home,owner)) { who.Write("lacking",""); return; } // What their own trade has no place for does not matter now.
+                    if (Provide(v,who,duty,home,owner)) { who.Write("errand",who.Read(duty+"Order")); who.Write("lacking",""); return; } // What their own trade has no place for does not matter now.
+                    if (house==null && BurnCoal(v,who,duty,owner)) { who.Write("lacking",""); return; } // #638
+                    if (house==null && duty=="glass" && api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray() is var peers && (Glaze(v,who,duty,owner,peers) || Clear(v,who,duty,home,owner,peers))) { who.Write("lacking",""); return; } // #661, #673
                     if (house==null && Help(v,who,duty,owner)) { who.Write("lacking",""); return; } // #349
                     if ((rising && duty!="arborist" || lend) && house==null && who.OnBreak) return; // From their own trade they do.
                     if (house==null && Occupy(v,who,duty,home,owner)) return;
+                    if (house==null && ForBread(v,who,duty,home,owner)) { who.Write("lacking",""); return; } // #622
+                    if (house==null && ForForge(v,who,duty,home,owner)) { who.Write("lacking",""); return; } // #639
+                    if (house==null && ForGlass(v,who,duty,home,owner)) { who.Write("lacking",""); return; } // #661
                     if (!who.Careful && Catch(who,duty,home,owner)) { who.Write("lacking",""); return; } // #365. It will not be there for long.
                     if (house==null && Plant(v,who,duty,owner)) { who.Write("lacking",""); return; } // #410
+                    if (duty=="farmer") // #620
+                    {
+                        if (Alone) LayUp(v,who,duty,owner);
+                        else if (!who.Careful && !who.Tried(goods))
+                        {
+                            if (Till(v,who,duty,home,owner)) who.Started();
+                            who.Write("lacking","");
+                        }
+                        return;
+                    }
+                    if (duty=="butcher") // #205
+                    {
+                        if (Alone) LayUp(v,who,duty,owner);
+                        else if (!who.Tried(goods)) { Butchery(v,who,duty,home,owner); who.Write("lacking",""); }
+                        return;
+                    }
                     if (home==null && house==null && Furnish(v,who,duty,owner)) return;
                     if (who.Careful && who.Asked==0 && duty=="arborist") return; // #459
                     // #425. What a mod gives them to make. For whoever has a trade of our own it comes on top.
@@ -68,7 +89,15 @@ namespace VillageSample
                     if (house==null && (home==null || duty=="builder")) { if (LayUp(v,who,duty,owner) || duty=="builder") return; }
                     if (house!=null)
                     {
-                        if (!StillToBuild(who,house,home,owner)) return;
+                        // #528. Whoever can do nothing for their own building gathers for the others.
+                        try { if (!StillToBuild(who,house,home,owner)) return; }
+                        catch (InvalidOperationException) when (Alone)
+                        {
+                            if (!Provide(v,who,duty,home,owner,true)) throw;
+                            who.Write("errand",who.Read(duty+"Order"));
+                            who.Write("lacking","");
+                            return;
+                        }
                     }
                     // What the player asked for comes first, unless it does not work now.
                     else if (who.Asked==0 || duty=="arborist" && who.Tried(goods))
@@ -76,7 +105,11 @@ namespace VillageSample
                         // Somebody has the chest open. It may be full.
                         if (Looking(home)) return;
                         int wanted=StockLevel.Wanted(v.Wanted,Usual,duty), there=InStore(trade,home,owner);
-                        if (duty=="arborist" && rising) wanted=Math.Max(wanted,Timber); // #317
+                        if (duty=="baker") wanted=BreadFor(v); // #622
+                        if (duty=="smith" && Alone) wanted=Forges!=null ? there+1 : 0; // #639
+                        if (duty=="glass" && Alone) wanted=WantsGlass(v,owner) ? there+1 : 0; // #661
+                        // #317. #692. Whoever found no tree looks again until there is enough to begin something. Until then nobody begins anything.
+                        if (duty=="arborist" && (rising || Alone && who.Read("treeless")=="yes")) wanted=Math.Max(wanted,Timber);
                         if (duty=="arborist" && (WoodWanted!=null || SticksWanted)) wanted=Math.Max(wanted,there+1); // #604, #659
                         if (duty=="potter" && trade!=Pottery.Pot) wanted=Math.Max(wanted,there+LacksBowls(v,owner));
                         if (wanted==0) { LayUp(v,who,duty,owner); return; } // They only work when the player asks.
@@ -97,8 +130,10 @@ namespace VillageSample
                     if (plenty) throw new InvalidOperationException(stuck);
                     if (who.GaveUp(duty) is { } reason)
                     {
-                        if (who.Fetched is { } last && last.Ticket==who.Read(duty+"Order")) goods=last.Goods; // Another errand may still work.
-                        throw new InvalidOperationException(reason);
+                        bool theirs=who.Fetched is { } last && last.Ticket==who.Read(duty+"Order");
+                        if (theirs) goods=who.Fetched.Value.Goods; // Another errand may still work.
+                        // #696. What they could not bring for a building says nothing about their own trade.
+                        if (theirs || who.Read("errand")!=who.Read(duty+"Order")) throw new InvalidOperationException(reason);
                     }
                     if (errand!=null || logs!=null)
                     {
@@ -152,7 +187,7 @@ namespace VillageSample
             return all;
         }
 
-        bool Looking(Workshop home) => home?.Places.TryGetValue("store",out var at)==true &&
+        bool Looking(Workshop home,string place="store") => home?.Places.TryGetValue(place,out var at)==true &&
             api.World.BlockAccessor.GetBlockEntity(new BlockPos(at.X,at.Y,at.Z,at.Dimension)) is IBlockEntityContainer box &&
             api.World.AllOnlinePlayers.Any(p=>box.Inventory.HasOpened(p));
 
@@ -310,6 +345,7 @@ namespace VillageSample
         // Orders of the player that came while they were busy.
         internal int Asked => Stat("asked");
         internal void Ask() => Stat("asked",Math.Min(Asked+1,9));
+        void Count(int many) { if (Asked>0 && many>0) Stat("asked",Math.Max(0,Asked-many)); }
         internal void Forget() { if (Asked>0) Stat("asked",0); }
 
         // Free, awake, and not asked about it all the time. Their own work leaves them a break and the evening.
@@ -331,7 +367,7 @@ namespace VillageSample
 
         internal void Started()
         {
-            if (Asked>0) Stat("asked",Asked-1);
+            Count(1);
             failed.Clear();
             Write("lacking","");
         }

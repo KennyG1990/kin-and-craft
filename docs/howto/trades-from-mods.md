@@ -102,7 +102,7 @@ small steps.
    ```json
    [ { "op": "add", "path": "/0/enabled", "value": false, "file": "yourmod:recipes/grid/coil.json",
        "condition": { "when": "villagersOff-yourmod", "isValue": "true" },
-       "dependsOn": [ { "modid": "villagersample" } ] } ]
+       "dependsOn": [ { "modid": "kinandcraft" } ] } ]
    ```
 
    The number in `path` counts the recipes in that file, from 0. For a file with only one recipe that is not in `[ ]` the path is `/enabled`.

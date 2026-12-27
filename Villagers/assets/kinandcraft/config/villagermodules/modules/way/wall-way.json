@@ -1,0 +1,39 @@
+{
+  "name": "wall-way",
+  "category": "way",
+  "title": "Way between low walls",
+  "good": "Dry stone walls from the fields beside it. No mortar holds them, only patience.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "yard",
+  "signs": {"τ": "track", "≡": "parapet"},
+  "ports": {"1": "path north track", "2": "path south track"},
+  "floor": [
+    ".τ1τ.",
+    ".τττ.",
+    ".τττ.",
+    ".τττ.",
+    ".τττ.",
+    ".τ2τ."
+  ],
+  "levels": [
+    ["≡...≡",
+     "≡...≡",
+     "≡...≡",
+     "≡...≡",
+     "≡...≡",
+     "≡...≡"],
+    [".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     "....."],
+    [".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     "....."]
+  ]
+}

@@ -33,6 +33,7 @@ if __name__ == "__main__":
                 name = says.split(",")[0]
                 if at == max(camps(s), key=lambda c: int((re.search(r"(\d+) people", c[1]) or [0, 0])[1]))[0]:
                     (ROOT / "run/lands").mkdir(parents=True, exist_ok=True)
+                    (ROOT / "run/lands").mkdir(parents=True, exist_ok=True)
                     print("  lands", s.host(f"land {ROOT / 'run/lands' / (Path(saved).name + '.json')}", 60), flush=True)
                 answer = s.host("line", 60)[name]
                 assert isinstance(answer, int) and answer > 4, f"{name} has no line for a wall, because {answer}"

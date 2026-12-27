@@ -1,0 +1,101 @@
+"""#529: a community grows past twelve people, as long as it has food for them.
+
+    python -B tests/live/bigger.py <engine folder> <saved world> [<people>]
+
+The timber and the grass for the houses lie there, and food for some days. Somebody comes for every free bed. When eleven live there somebody takes all of their food away. From then on they begin no
+house, and they say why. Then the food is back, and they build on until as many live there as asked for, 14 without a number. Everybody has a bed of their own then, and work.
+"""
+from collections import Counter
+from pathlib import Path
+import re
+import sys
+import time
+
+from camps import near
+from newcomers import MIDDLE
+from server import ROOT, wait
+from walls import trunk_of
+from works import Site
+
+HOME, PORT = ROOT / "run/bigger", 48094
+ORDER = "builder arborist cook guard breeder farmer potter builder guard smith baker glass builder guard arborist cook breeder farmer potter".split()
+
+
+def main(engine, saved, people=14):
+    c = Site(engine, saved, HOME, PORT, True)
+    (c.s.data / "ModConfig/villagers.json").write_text('{"Villages": 1, "MostVillagers": 40, "Children": false}', "utf-8")
+    s = c.s
+    try:
+        c.begin()
+        chests = lambda: s.host(f"find {c.x - 48},{c.y - 24},{c.z - 48} {c.x + 48},{c.y + 24},{c.z + 48} chest-")
+        told, called, stocked, work = 0, 0, 0, Counter()
+        bread, larder = "bread-spelt-perfect", trunk_of(Path(saved), (c.x, c.y, c.z), "Heap")
+
+        def food(much=True):
+            """They always have some of it, or none at all."""
+            nonlocal stocked
+            if time.time() - stocked < 45:
+                return
+            stocked = time.time()
+            if not much:
+                for x in chests():
+                    for what in {re.match("[a-z]+-", k)[0] for k in s.host(f"chest {x}") if k.startswith(("bread-", "fruit-", "vegetable-", "redmeat-", "bushmeat-", "poultry-", "grain-", "mushroom-", "bowl-", "fish-"))}:
+                        s.host(f"take {x} {what}")
+            elif sum(s.host(f"chest {x}").get(bread, 0) for x in chests()) < 48:
+                if s.host(f"stuff {larder} 99 {bread}:32") < 4:  # Nothing goes in yet. It says how many places are free.
+                    for what in ("drygrass", "stick", "stone-"):
+                        s.host(f"take {larder} {what}")
+                s.host(f"stuff {larder} {max(0, s.host(f'stuff {larder} 99 {bread}:32') - 3)} {bread}:32")
+
+        def look(eat=True):
+            nonlocal told, called
+            c.look()
+            food(eat)
+            here = near(s, c.at)
+            lives = [p for p in here if p["Village"]]
+            for p in lives:
+                work[p["Name"]] += not p["Now"]["activity"].startswith(("Strolling", "Resting", "Sleeping", "Visiting", "Greeting"))
+            if len(lives) != told:
+                told = len(lives)
+                print(f"  {c.since():>5} s  {told} people live there: {', '.join(sorted(p['Name'] + ' ' + p['Now']['trade'].lower() for p in lives))}", flush=True)
+            # Nobody waits a whole day for the next one.
+            state = s.host("arrivals")[0]
+            if state["Goal"] == "guest" and not state["Waiting"] and len(here) == len(lives) and time.time() - called > 60:
+                called = time.time()
+                trades = Counter(p["Now"]["trade"].lower() for p in lives)
+                print(f"  {c.since():>5} s  There is a free bed. {s.host(f'call {ORDER[len(lives) % len(ORDER)]} {c.x},{c.z}')} comes. {dict(trades)}", flush=True)
+            return len(lives)
+
+        def text():
+            return [l for l in s.text().splitlines() if re.search(r"Village: .* wants a house for", l)]
+        wait(lambda: look() >= 11, 14400, "eleven people", 5)
+        print(f"PASS after {c.since()} s eleven people live there", flush=True)
+        # What they have begun they finish. After that nothing new.
+        wait(lambda: look(False) and s.host("arrivals")[0]["Goal"] == "food", 5400, "them to say that they want more food", 5)
+        before, since = len(text()), time.time()
+        while time.time() - since < 780:  # Longer than a quarter of a day, which is how often they think of a house.
+            look(False)
+            assert len(text()) == before, text()[-1]
+            time.sleep(5)
+        print(f"PASS after {c.since()} s they have no food, say so, and begin no house", flush=True)
+        wait(lambda: look() and len(text()) > before, 1800, "a house for more people", 5)
+        print(f"PASS after {c.since()} s the food is there, and they want a house for more: {text()[-1].split('] ')[-1]}", flush=True)
+        wait(lambda: look() >= people, 3600 * (people - 11), f"{people} people", 5)
+        beds = [p["Home"] for p in near(s, c.at) if p["Village"]]
+        assert len(set(beds)) == len(beds) and all(beds), beds
+        s.host("pace start")
+        for _ in range(12):
+            look()
+            time.sleep(5)
+        pace = s.host("pace stop")
+        print(f"PASS after {c.since()} s {people} people live there, each with a bed. Looks at which they were at work: {dict(work)}. {pace}", flush=True)
+        s.healthy()
+    finally:
+        s.stop()
+    print("PASS the server ends and leaves no engine behind", flush=True)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) not in (3, 4):
+        raise SystemExit(__doc__)
+    main(sys.argv[1], sys.argv[2], *map(int, sys.argv[3:]))

@@ -21,6 +21,8 @@ namespace VillageSample
         public int MostVillages { get; set; }=8;
         // How many villagers there can be in all villages together, with those who wait to be hired. Nobody more comes by themselves.
         public int MostVillagers { get; set; }=20;
+        // How many people one village gets that began by itself. With more than twelve it only grows while there is food for all of them. (#529)
+        public int MostTogether { get; set; }=24;
         // Whether villagers who live together become couples and have children.
         public bool Children { get; set; }=true;
         // How many days of the world it takes until a child is born, and until it has grown up. With 0 each takes a season.

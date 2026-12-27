@@ -1,0 +1,38 @@
+{
+  "name": "hill-fort",
+  "title": "Japanese hill fort",
+  "good": "A wall of boards on a low bank of earth, with a small roof along its top. Guards look out below the roof and stay dry.",
+  "needs": "Planks and logs, dry grass for the roofs, and a little earth.",
+  "style": "wall-hill-fort",
+  "walk": 3,
+  "lane": 1,
+  "foot": "wall",
+  "rows": {"yamajiro-stub-3": 0, "yamajiro-stub-4": 0, "yamajiro-narrow-gate": 0, "yamajiro-narrow-gate-roof": 1},
+  "narrow": {
+    "columns": {
+      "p": {"up": ["palisade", "*palisade", "palisade"], "crown": ["ridge east"]},
+      "r": {"up": ["wall", "*wall.front", "wall.front"], "crown": ["ridge east"]},
+      "s": {"up": ["palisade", "*palisade", "palisade"], "crown": ["palisade"]},
+      "u": {"up": ["palisade", "*palisade", "palisade"]}
+    },
+    "straight": "prr", "slant": "su", "bend": "s"
+  },
+  "pieces": {
+    "straight": ["yamajiro-1", "yamajiro-2", "yamajiro-3", "yamajiro-5a", "yamajiro-5b", "yamajiro-5c", "yamajiro-8"],
+    "up1": ["yamajiro-up-1", "yamajiro-up-1-steep"],
+    "up2": ["yamajiro-up-2-steep", "yamajiro-up-2"],
+    "corner-out": ["yamajiro-corner-out"],
+    "corner-in": ["yamajiro-corner-in"],
+    "tower": ["yamajiro-watch-house"],
+    "corner-tower": ["yamajiro-corner-house"],
+    "lookout": ["yamajiro-scaffold"],
+    "gate": ["yamajiro-draw-gate", "yamajiro-gatehouse"],
+    "postern": ["yamajiro-postern"],
+    "stairs": ["yamajiro-steps"],
+    "brook": ["yamajiro-brook"],
+    "river": ["yamajiro-river"],
+    "end": ["yamajiro-end", "yamajiro-end-steps"],
+    "stub": ["yamajiro-stub-3", "yamajiro-stub-4"],
+    "narrow-gate": ["yamajiro-narrow-gate", "yamajiro-narrow-gate-roof"]
+  }
+}

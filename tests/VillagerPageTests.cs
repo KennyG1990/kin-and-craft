@@ -30,7 +30,7 @@ static class VillagerPageTests
         Same(Says("Baker",true,false)+Says("Baker",true,false,"baker"),"","the village of somebody else");
         Same(Says("Baker",true,true,null,true),"","while they move in");
         Same(TalkReplies.Offered("begin","Baker")+TalkReplies.Offered("home","Baker")+TalkReplies.Offered("order","Baker"),"bakerhome","what is offered");
-        foreach (string duty in new[] {"mill","garden","smith","carpentry","weave","arborist","potter","glass","cook","baker","builder","breeder"})
+        foreach (string duty in new[] {"mill","garden","smith","carpentry","weave","arborist","potter","glass","cook","baker","builder","breeder","farmer","butcher"})
             check(Duties.Role(duty)!=null && TalkReplies.Terms(duty,"right here").Contains("your "+Duties.Role(duty)+"."),"the terms name the work of a "+Duties.Role(duty));
         check(!TalkReplies.Terms("home","right here").Contains("work"),"a home without work");
         Same(TalkReplies.Side(.5,1),"right here","a bed beside the player");

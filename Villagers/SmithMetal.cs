@@ -55,7 +55,7 @@ namespace VillageSample
                     if (a.Time<1) return false;
                     var hammer=box[b.Slots[6]];
                     RequireGoods(hammer,"hammer-copper");
-                    VerifySmith(hammer.Itemstack.Collectible.GetRemainingDurability(hammer.Itemstack)>38,
+                    VerifySmith(hammer.Itemstack.Collectible.GetRemainingDurability(hammer.Itemstack)>b.Makes.Uses,
                         "Need a serviceable smith hammer");
                     TransferGoods(hammer,pack[0]);
                     break;
@@ -64,12 +64,12 @@ namespace VillageSample
                 case "haft":
                     Write("activity","Fitting the copper head to a handle");
                     if (a.Time<2) return false;
-                    HaftHammer(pack,box[b.Slots[6]],box[b.Slots[7]],who);
+                    FitHandle(b.Makes,pack,box[b.Slots[6]],box[b.Slots[7]],who);
                     break;
                 case "deposit":
-                    Write("activity","Storing the new hammer");
+                    Write("activity","Storing the new "+b.Makes.Called);
                     if (a.Time<1) return false;
-                    RequireGoods(pack[2],"hammer-copper");
+                    RequireGoods(pack[2],b.Makes.Tool);
                     var destination=box.FirstOrDefault(s=>s.Empty && s.CanTakeFrom(pack[2]));
                     VerifySmith(destination!=null,"Need a free hammer slot");
                     TransferGoods(pack[2],destination);
@@ -239,7 +239,7 @@ namespace VillageSample
                 return false;
             }
             // Copper cools below its working heat in half a game hour. Take it out at
-            // nearly the full heat of the forge, so 38 blows fit in on a short day too.
+            // nearly the full heat of the forge, so all the blows fit in on a short day too.
             if (temp<Math.Min(740,forge.MaxTemperature-10)) return false;
             if (!Dry(a,anvil,HoursOf(45))) return false; // It stays warm in the forge. On the anvil the rain would cool it.
             UseTool(pack[4],"tongs");

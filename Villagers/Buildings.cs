@@ -25,6 +25,9 @@ namespace VillageSample
         // The ground has been level. What somebody digs there or puts there since is theirs.
         [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
         public bool Evened {get;init;}
+        // #602. A piece of the wall that stood already, and has a hole now.
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+        public bool Mends {get;init;}
         // #225. The blocks that a builder stands on, with the numbers of Footholds. Only these are ever taken away again.
         [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
         public int[] Steps {get;init;}
@@ -86,7 +89,7 @@ namespace VillageSample
     // Which blocks a part can be made of. In a chest they have one direction, and in a house the one of the plan.
     internal static class Material
     {
-        static readonly string[] walls={"cobblestone-","planks-*-ud","log-placed-*-ud","debarkedlog-*-ud","stonebricks-","drystone-","mudbrick-","packeddirt","daub-*-normal"};
+        static readonly string[] walls={"cobblestone-","planks-*-ud","log-placed-*-ud","debarkedlog-*-ud","stonebricks-","drystone-","mudbrick-","packeddirt","daub-*-normal","cob-"};
 
         static readonly string[] paved={"stonebricks-","cobblestone-","polishedrock-","drystone-"};
 
@@ -148,7 +151,7 @@ namespace VillageSample
                 return own.Length==words.Length && own.Zip(words).All(w=>w.First==w.Second || w.First=="*" || ways.Contains(w.Second)) ? string.Join('-',own.Zip(words,(o,w)=>o=="*" ? w : o)) : null;
             }).FirstOrDefault(p=>p!=null);
         }
-        static readonly HashSet<string> ways=new() {"{side}","{back}","{axis}","{n}","ns","we","ud","ew","empty"};
+        static readonly HashSet<string> ways=new() {"{side}","{back}","{axis}","{n}","ns","we","ud","ew","empty","up","down"};
 
         // #238. Everything else that rooms are made of. Faces says which word of its name turns with it, and where to: its
         // side, its back, or along its side. The last one holds how it lies in a chest.
@@ -174,7 +177,12 @@ namespace VillageSample
             ["henbox"]=new("hen box","hen boxes","","henbox"), ["trough"]=new("small trough","small troughs","ns>along","trough-genericwood-small-ns"), ["manger"]=new("large trough","large troughs","north>side","trough-genericwood-large-head-north"), ["planter"]=new("planter","planters","","clayplanter-*-fired"),
             ["display"]=new("display case","display cases","","displaycase-"), ["altar"]=new("altar","altars","north>side","altar-north"), ["sign"]=new("sign","signs","ground-north>wall-back","sign-ground-north"),
             ["press"]=new("fruit press","fruit presses","ns>along","fruitpress-ns"), ["churn"]=new("churn","churns","west>side","churn-west-closed"), ["skep"]=new("skep","skeps","east>side","skep-*-empty-east"),
-            ["quern"]=new("quern","querns","","quern-"), ["flue"]=new("bloomery chimney","bloomery chimneys","","bloomerychimney")
+            // #627. A draw gate. Both are blocks of this mod, and their codes say so.
+            ["bars"]=new("gate bar","gate bars","we>over",DrawGate.Bar), ["winch"]=new("gate winch","gate winches","north>side",DrawGate.Winch),
+            ["quern"]=new("quern","querns","","quern-"), ["flue"]=new("bloomery chimney","bloomery chimneys","","bloomerychimney"),
+            // #540. For walls: bars that let water through, a plank just above the water, and stairs upside down under what stands out.
+            ["grate"]=new("grate","grates","ew>empty","roughhewnfence-*-ew-free","woodenfence-*-ew-free"), ["ledge"]=new("ledge of planks","ledges of planks","down>up","plankslab-*-down-free"),
+            ["corbel"]=new("corbel","corbels","up-north>down-side","stonebrickstairs-*-up-north-free","cobblestonestairs-*-up-north-free","plankstairs-*-up-north-free")
         };
         // The game keeps more than a name of these, such as the wood of a crate. What else somebody has made special, such as
         // something with a label or something inside, is not for a builder.
@@ -182,14 +190,14 @@ namespace VillageSample
         internal static bool Adorned(string code) => adorned.Any(a=>Like(code,a));
         internal static bool Plainly(string code,IEnumerable<string> more) => Fits("chest",code) || (Adorned(code) ? more.All(m=>m is "type" or "lidState" or "material" or "lining" or "glass") : !more.Any());
         // What nobody misses when it is not there. A builder cannot put these down yet.
-        internal static bool Spare(string role) => role is "rug" or "cloth" or "flower";
+        internal static bool Spare(string role) => role is "rug" or "cloth" or "flower" or "bellows" or "coal" or "clay" or "sand" or "stand" or "hide" or "sail" or "axle" or "spindle" or "gear";
 
         // The walls, the roof and whatever else holds a house together, from the ground up. The rest comes when it stands.
-        static readonly HashSet<string> frame=new() {"wall","window","roof","ridge","valley","hip","stone","cobble","glass","post","palisade","logs","floor","deck","boards","chimney","lowroof","tip","stairs","fence","parapet","gate","flatroof","coping"};
+        static readonly HashSet<string> frame=new() {"wall","window","roof","ridge","valley","hip","stone","cobble","glass","post","palisade","logs","floor","deck","boards","chimney","lowroof","tip","stairs","fence","parapet","gate","flatroof","coping","grate","ledge","corbel"};
         internal static bool Frame(string role) => role==Footholds.Role || frame.Contains(role);
         internal static bool Roof(string role) => role is "roof" or "ridge" or "valley" or "hip" or "lowroof" or "tip";
         // Somebody can stand on it.
-        internal static bool Firm(string role) => role is "wall" or "window" or "stone" or "cobble" or "glass" or "post" or "palisade" or "logs" or "floor" or "deck" or "boards" or "chimney" or "stairs" or "hay" or "flatroof" or Footholds.Role;
+        internal static bool Firm(string role) => role is "wall" or "window" or "stone" or "cobble" or "glass" or "post" or "palisade" or "logs" or "floor" or "deck" or "boards" or "chimney" or "stairs" or "hay" or "flatroof" or "ledge" or "corbel" or Footholds.Role;
         internal static bool Pane(string role) => role is "window" or "glass";
 
         internal static string Turned(string faces,string code,string side)
@@ -198,7 +206,7 @@ namespace VillageSample
             if (side=="") side="north";
             bool upright=side is "north" or "south";
             var word=faces.Split('>');
-            string to=word[1].Replace("side",side).Replace("back",side switch {"north"=>"south","south"=>"north","east"=>"west",_=>"east"}).Replace("along",upright ? "ns" : "we").Replace("across",upright ? "n" : "w");
+            string to=word[1].Replace("side",side).Replace("back",side switch {"north"=>"south","south"=>"north","east"=>"west",_=>"east"}).Replace("along",upright ? "ns" : "we").Replace("across",upright ? "n" : "w").Replace("over",upright ? "we" : "ns");
             int at=("-"+code+"-").LastIndexOf("-"+word[0]+"-",StringComparison.Ordinal);
             return at<0 ? code : code[..at]+to+code[(at+word[0].Length)..];
         }
@@ -227,6 +235,7 @@ namespace VillageSample
         {
             "roof" or "valley" or "hip" => code.Replace("-east-free",$"-{side}-free"),
             "ridge" => side is "north" or "south" ? code : code.Replace("-ns-free","-we-free"),
+            "wall" when side!="" && Log(code) => Turned("ud>along",code,side), // #689. In a wall of logs they lie on each other.
             "bed" => code.Replace("-head-north","-head-"+side),
             "chest" => "chest-"+side,
             "oven" => "clayoven-"+side,
@@ -236,10 +245,11 @@ namespace VillageSample
             _ => more.TryGetValue(role,out var part) ? Turned(part.Faces,code,side) : code
         };
 
+        static bool Log(string code) => Like(code,"log-placed-") || Like(code,"debarkedlog-");
         // Whether this part is there already, also when somebody else put it there, of something else or with snow on it.
         internal static bool Stands(string role,string code) => role switch
         {
-            "wall" => Fits("wall",code),
+            "wall" => Fits("wall",code) || Log(code),
             "window" => Fits("window",code) || Fits("wall",code),
             "roof" => Like(code,"slantedroofing-"),
             "ridge" => Like(code,"slantedroofingridge-"),
@@ -250,6 +260,7 @@ namespace VillageSample
             "logs" => Like(code,"log-placed-") || Like(code,"debarkedlog-") || Fits("wall",code) || Like(code,"planks-"),
             "stone" or "cobble" or "post" or "palisade" or "chimney" or "floor" or "deck" or "boards" or "flatroof" => Fits("wall",code) || Fits("chimney",code) || Like(code,"planks-") || more[role].From.Any(p=>Like(code,p)),
             "glass" => Fits("window",code) || Fits("wall",code),
+            "bars" => Like(code,DrawGate.Bars), "winch" => Like(code,DrawGate.Winches), // As they hang.
             _ => more.TryGetValue(role,out var part) ? Same(part,code) : Like(code,role+"-")
         };
 
@@ -281,6 +292,8 @@ namespace VillageSample
         const int Slots=6; // Of their pack. Whoever lays a floor has the earth to carry too.
         const string Closed="pane"; // In Used when they close windows with wall blocks, because there is not enough glass.
         internal Dictionary<string,string> Kinds {get;private init;} // What is in the chest for the parts that are still to come.
+        internal Dictionary<string,int> Left {get;private init;} // What nothing of this building takes, also not later. (#528)
+        internal int Spoil {get;private init;} // Earth that they still dig out there themselves, beside what fills a hollow. (#689)
 
         // The parts come in the order in which they are built. Where something is missing for the walls or the roof they stop,
         // because what comes after it may have to lean on it, or be in the way. Furniture can wait for a later round.
@@ -292,6 +305,7 @@ namespace VillageSample
             var goods=new Dictionary<string,int>();
             var made=new Dictionary<string,string>(used);
             var (lacks,meant)=(new Dictionary<string,int>(),new Dictionary<string,string>()); // Meant: what they would take if there was more of it. A camp only means what it can make more of.
+            var panes=new Dictionary<string,string>(); // What windows are made of as long as there is some. It settles nothing, because glass may run out.
             var left=new Dictionary<string,int>(chest);
             bool full=false, digs=false, closes=false;
             int spoil=soil ?? missing.Count(p=>p.Digs); // Earth that they will have when they have dug.
@@ -311,12 +325,14 @@ namespace VillageSample
                 if (piece.Role=="earth" && spoil>0 && (missed.Length>0 || !Loose(takes[0].Code))) { spoil--; full=true; continue; }
                 foreach (var (role,count,code) in missed) { lacks[role]=lacks.GetValueOrDefault(role)+count; if (code!=null && grows?.Invoke(code)!=false) meant[role]=code; }
                 if (missed.Length>0) { full|=!piece.Last; bare|=piece.Floor; continue; }
+                if (piece.Role=="winch" && lacks.ContainsKey("bars")) continue; // #662
                 var more=new Dictionary<string,int>(goods);
                 foreach (var (role,count,code) in takes)
                 {
                     left[code]-=count;
                     if (role==Footholds.Role) stood+=count;
-                    if (!Material.Pane(role) && role!=Footholds.Role && role!="earth") made[role]=code; // They stand on anything.
+                    if (Material.Pane(role)) panes[role]=code;
+                    else if (role!=Footholds.Role && role!="earth") made[role]=code; // They stand on anything.
                     more[code]=more.GetValueOrDefault(code)+count;
                 }
                 if (full || bare && piece.Last && !piece.Floor) continue;
@@ -326,7 +342,7 @@ namespace VillageSample
             // Nothing is settled about what they do not take along.
             var settled=made.Where(m=>m.Key!=Closed && (used.ContainsKey(m.Key) || kinds.Contains(m.Value))).ToDictionary(m=>m.Key,m=>m.Value);
             if (closes) settled[Closed]=made["wall"];
-            return new(goods,settled,lacks) {Kinds=meant.Concat(made).GroupBy(k=>k.Key).ToDictionary(k=>k.Key,k=>k.Last().Value)};
+            return new(goods,settled,lacks) {Spoil=spoil,Left=left,Kinds=panes.Concat(meant).Concat(made).GroupBy(k=>k.Key).ToDictionary(k=>k.Key,k=>k.Last().Value)};
 
             // What is left of it when everything else stands.
             int Over(string code) => chest.GetValueOrDefault(code)-need.Where(n=>n.Key!=Footholds.Role).Sum(n=>Material.Takes(n.Key).Where(t=>Choose(t.Item1)==code).Sum(t=>t.Item2)*n.Value);
@@ -343,7 +359,12 @@ namespace VillageSample
                 string role=kind.Split('.')[0];
                 string roof=role is "ridge" or "valley" or "hip" or "tip" or "lowroof" && made.TryGetValue("roof",out string r) ? r.Split('-')[1] : null;
                 bool Goes(string what,string code) => left.GetValueOrDefault(code)>0 && Material.Fits(what,code) && (roof==null || code.Split('-')[1]==roof);
-                foreach (string like in style?.GetValueOrDefault(kind) ?? style?.GetValueOrDefault(role) ?? Array.Empty<string>())
+                var likes=style?.GetValueOrDefault(kind) ?? style?.GetValueOrDefault(role) ?? Array.Empty<string>();
+                // #599. The earth for a bank comes out of its ditch. As long as they dig, or when there is enough soil for it, they take no logs instead.
+                if (likes.Length>0 && likes[0]==Handwork.Packed && grows?.Invoke(Handwork.Packed)==true && Free(Handwork.Packed) is var packed && packed<count && (missing.Any(p=>p.Digs) || packed+Handwork.Loam(left)>=count)) return null;
+                // #689. A wall that is meant to be of logs is of logs, also when the boards for the floor lie there already. Where there are no more trees there are no boards either.
+                if (kind=="wall" && grows!=null && likes.Length>0 && likes[0]==Handwork.Logs) return left.Keys.Where(c=>Material.Like(c,Handwork.Logs) && Free(c)>0).OrderByDescending(Free).ThenBy(c=>c,StringComparer.Ordinal).FirstOrDefault();
+                foreach (string like in likes)
                     if (left.Keys.Where(c=>Material.Like(c,like) && Goes(role,c) && Free(c)>=count).OrderByDescending(Free).ThenBy(c=>c,StringComparer.Ordinal).FirstOrDefault() is { } liked) return liked;
                 // Then a corner or a base is made of the same as the rest of the wall.
                 if (kind!=role) return Choose(role,count);
@@ -460,6 +481,9 @@ namespace VillageSample
             }
             return true;
         }
+
+        // #662. A winch looks for its bars as soon as it stands, and then it knows how large the gate is. So the last bar comes before it.
+        internal static bool Early(Piece piece,IEnumerable<Piece> missing) => piece.Role=="winch" && missing.Any(p=>p.Role=="bars");
 
         // The parts that can come now with what is in their pack, the next one first. They keep to the order for the same
         // reason as above. Furniture waits for the whole floor. Lost says that somebody else built where a floor should be.

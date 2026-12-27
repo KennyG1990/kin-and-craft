@@ -161,7 +161,7 @@ static class FamilyTests
         check(new Needs(10, 5, 90).Lacks.SequenceEqual(new[] { "company", "food" }), "the worst first");
         check(Needs.Of(alone.Save()) is { } same && same.Save() == alone.Save() && Needs.Of("") == null && Needs.Of("1 2 NaN") == null && Needs.Of("1 2 300") == null, "saved and read again, and never something impossible");
 
-        var list = TraitList.Read(System.IO.File.ReadAllText(System.IO.Path.Combine(Here(), "../Villagers/assets/villagersample/config/villagertraits.json")));
+        var list = TraitList.Read(System.IO.File.ReadAllText(System.IO.Path.Combine(Here(), "../Villagers/assets/kinandcraft/config/villagertraits.json")));
         Dictionary<string, int> Grown(Needs had, int from) => Enumerable.Range(from, 2000).SelectMany(i => { string id = i.ToString("x32"); return list.Of(new Childhood(0, 0, 0, 0).And(had, 400).Raise(list, list.Choose(id), id)).Traits.Select(t => t.Code); })
             .GroupBy(c => c).ToDictionary(g => g.Key, g => g.Count());
         var (good, bad) = (Grown(new(95, 95, 90), 0), Grown(new(30, 15, 20), 0));

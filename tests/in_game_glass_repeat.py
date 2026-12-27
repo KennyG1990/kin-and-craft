@@ -61,9 +61,9 @@ def install():
     assert joined.get("joined") and not joined["engineRelaunched"]
     assert all(f.read_bytes()==(mod/f.relative_to(g.MOD/"Villagers")).read_bytes()
                for f in (g.MOD/"Villagers").rglob("*") if f.is_file())
-    target=mod/"assets/villagersample/config/arrivals.json"
+    target=mod/"assets/kinandcraft/config/arrivals.json"
     initial=json.loads(target.read_text(encoding="utf8"))
-    assert initial["enno"]==90 and not h.api("entities?code=villagersample:resident-enno")["server"]
+    assert initial["enno"]==90 and not h.api("entities?code=kinandcraft:resident-enno")["server"]
     initial["enno"]=32
     mode=h.api("compile")["applyOnSave"]
     try:
@@ -73,7 +73,7 @@ def install():
         report=tool("vs_compile",mod="Villagers")
         save("energy-compile",report)
         row,=report["mods"]
-        assert report["ok"] and row["content"]["files"]==["villagersample/config/arrivals.json"]
+        assert report["ok"] and row["content"]["files"]==["kinandcraft/config/arrivals.json"]
         assert row["content"]["server"]==row["content"]["client"]=="applied"
     finally:
         guard()
@@ -103,7 +103,7 @@ def setup():
     command("testdoor equip","Equipped 12")
     command("time calendarspeedmul 0.01","")
     command("time set 20","")
-    spawn=tool("vs_spawn_entity",code="villagersample:resident-enno",**dict(zip("xyz",ENNO_SPAWN)))
+    spawn=tool("vs_spawn_entity",code="kinandcraft:resident-enno",**dict(zip("xyz",ENNO_SPAWN)))
     time.sleep(1)
     actor=read("enno")[0]
     assert actor["id"]==spawn["id"] and actor["watched"]["village:energy"]=="32"

@@ -20,7 +20,7 @@ from timber import STAND
 BOARD = (512064, 3, 512012)
 # In the order of the list on the board.
 TRADES = ["", *re.findall(r'\("(\w+)","\w+","\w+"\)', (ROOT / "Villagers/Arrivals.cs").read_text("utf-8-sig"))]
-TRAITS = [t["code"] for t in json.loads((ROOT / "Villagers/assets/villagersample/config/villagertraits.json").read_text("utf-8-sig"))["traits"]]
+TRAITS = [t["code"] for t in json.loads((ROOT / "Villagers/assets/kinandcraft/config/villagertraits.json").read_text("utf-8-sig"))["traits"]]
 
 
 def board(s, what="", row="", answer=None):
@@ -118,11 +118,11 @@ def main(simulation):
 
         # Somebody comes for the first of them.
         s.command("villagepact newcomer call", "is on the way.")
-        who = wait(lambda: next((e for e in s.api("entities?code=villagersample:resident-viggo")["server"]), None), 10, "a man who is a smith")
+        who = wait(lambda: next((e for e in s.api("entities?code=kinandcraft:resident-viggo")["server"]), None), 10, "a man who is a smith")
         assert "nightowl" in who["watched"]["village:traits"] and "gruff" not in who["watched"]["village:traits"], who
-        wait(lambda: max(abs(now[0] - BOARD[0]), abs(now[1] - BOARD[2])) < 7 if (now := next((e["x"], e["z"]) for e in s.api("entities?code=villagersample:resident-viggo")["server"])) else None, 120, "them at the board")
+        wait(lambda: max(abs(now[0] - BOARD[0]), abs(now[1] - BOARD[2])) < 7 if (now := next((e["x"], e["z"]) for e in s.api("entities?code=kinandcraft:resident-viggo")["server"])) else None, 120, "them at the board")
         s.photo("at-the-board")
-        meet(s, "villagersample:resident-viggo")
+        meet(s, "kinandcraft:resident-viggo")
         words = heard(s)
         assert "I read the notice on your board. You look for this: smith, night owl. Here I am." in words, words
         s.photo("applies")

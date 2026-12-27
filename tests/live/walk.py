@@ -74,7 +74,7 @@ def main(simulation):
         s.aim((FIRE[0] + .5, 4, FIRE[2] + .5), (FIRE[0] - 5.5, 3, FIRE[2] - 9.5))
         s.command("testsite floors", "Site ready.")
         s.photo("floors")
-        cook = arrive(s, "villagersample:resident-pia", LOW_BED[0] + 3.5, LOW_BED[2] - 2.5)
+        cook = arrive(s, "kinandcraft:resident-pia", LOW_BED[0] + 3.5, LOW_BED[2] - 2.5)
         join(s, cook, "cook day", "Cooking", LOW_BED, (LOW_BED[0] + .5, 3, LOW_BED[2] - 2.5))
         kitchen = lambda: re.search(r"\(cooking\): (.*)", s.command("villagepact workplace", ""))
         wait(kitchen, 20, "the cook to get a workplace")

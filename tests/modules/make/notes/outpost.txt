@@ -1,0 +1,447 @@
+sign ⇑ roof north
+sign ⇒ roof east
+sign ⇓ roof south
+sign ⇐ roof west
+sign ║ ridge north
+sign ═ ridge east
+sign ◆ tip
+sign ◤ hip east
+sign ◥ hip south
+sign ◢ hip west
+sign ◣ hip north
+sign η hedge
+sign ω hurdle
+
+@@outpost/listening-post|Listening post|all|under
+good A small round room at the end of a tunnel, outside the wall. A shaft leads up to the grass, and through it one hears feet and voices long before the enemy is at the gate.
+edge rock
+underfoot earth
+high 3
+above ¤@3,3
+ports 1=door south shut; 2=door east shut
+map
+  ███
+ █...█
+█.a.a.█
+█..r..2
+█.....█
+ █...█
+  █1█
+
+map1
+  ███
+ █...█
+█.....█
+█.....█
+█.....█
+ █...█
+  ███
+
+map2
+  ███
+ █.↓.█
+█....←█
+█.....█
+█→....█
+ █...█
+  ███
+
+@@outpost/buried-armoury|Armoury below ground|all|under
+good Weapons, tools and shields hang along both walls, and one table stands in the middle to mend them on. Fire cannot reach it here. The door shuts, and only one tunnel leads to it.
+edge stone
+underfoot stone
+high 3
+ports 1=door south shut
+map
+%%%%%%%%%
+%%..e..%%
+%v.....B%
+%...Ka..%
+%..at...%
+%.......%
+%K.....K%
+%%.....%%
+%%%%1%%%%
+
+map1
+%%%%%%%%%
+%%RR.RR%%
+%.......%
+%(.....)%
+%.......%
+%(.....)%
+%.......%
+%%&...&%%
+%%%%%%%%%
+
+map2
+%%%%%%%%%
+%%..↓..%%
+%.......%
+%.......%
+%→.....←%
+%.......%
+%.......%
+%%.↑...%%
+%%%%%%%%%
+
+@@outpost/sunken-guardroom|Sunken guard room|all|ground
+good Only a low mound of turf with dark slits shows above the ground. Inside stand the guards of the night with a fire to warm them, and they see feet before they see faces.
+sides yard
+level 2
+covered
+high 6
+floor O@7,2 O@7,3 O@8,2 O@8,3
+ports 1=path south path
+map
+███████████
+█%%%%%%%C%█
+█%B....aF%█
+█%..a....%█
+█%.at...a%█
+█%.......%█
+█%K......%█
+█%%%%{%%%%█
+████%V%████
+████%%%████
+███████████
+
+map1
+███████████
+█%%%%%%%C%█
+█%.......%█
+█%.......%█
+█%→......%█
+█%.......%█
+█%.....&&%█
+█%%%%"%%%%█
+████%.%████
+████%V%████
+█████1█████
+
+map2
+▓▓▓▓▓▓▓▓▓▓▓
+▓%%f%f%fC%▓
+▓%.......%▓
+▓f.......f▓
+▓%.......%▓
+▓f.......f▓
+▓%.......%▓
+▓%%f%%%f%%▓
+....f.f....
+...........
+...........
+
+map3
+...........
+.▓▓▓▓▓▓▓C▓.
+.▓TTTTTTT▓.
+.▓TTTTTTT▓.
+.▓TTTTTTT▓.
+.▓TTTTTTT▓.
+.▓TTTTTTT▓.
+.▓▓▓▓▓▓▓▓▓.
+...........
+...........
+...........
+
+map4
+...........
+.▓▓▓▓▓▓▓C▓.
+.▓▓▓▓▓▓▓▓▓.
+.▓▓▓▓▓▓▓▓▓.
+.▓▓▓▓▓▓▓▓▓.
+.▓▓▓▓▓▓▓▓▓.
+.▓▓▓▓▓▓▓▓▓.
+.▓▓▓▓▓▓▓▓▓.
+...........
+...........
+...........
+
+map5
+...........
+........C..
+...........
+...▓▓▓▓▓...
+...▓▓▓▓▓...
+...▓▓▓▓▓...
+...........
+...........
+...........
+...........
+...........
+
+@@outpost/covered-trench|Trench with a covered part|all|ground
+good A walk two blocks deep, bent twice so that no arrow flies far along it. Woven hurdles shield it, and the middle has a roof of logs. Guards cross open ground in it without being seen.
+sides yard
+level 2
+covered
+high 4
+floor =@1,4 =@2,4 =@3,4 =@4,4 =@5,2 =@5,3 =@5,4 =@6,2 =@7,2 =@8,2 =@9,2 =@10,2 =@11,2 =@11,3 =@11,4 =@12,4 =@13,4 =@14,4 =@15,4
+ports 1=path west path; 2=path east path
+map
+█████████████████
+█████████████████
+█████.......█████
+█%%██.█████.██%%█
+█%<...█████...>%█
+█%%███████████%%█
+█████████████████
+
+map1
+█████████████████
+█████████████████
+█████.......█████
+█%%██.█████.██%%█
+1<....█████....>2
+█%%███████████%%█
+█████████████████
+
+map2
+.................
+....ωωωωωωωωω....
+....ω.TTTTT.ω....
+.ωωωω.ωωωωω.ωωωω.
+......ω...ω......
+.ωωωωωω...ωωωωωω.
+.................
+
+map3
+.................
+.................
+......▓▓▓▓▓......
+.................
+.................
+.................
+.................
+
+@@outpost/barred-passage|Passage past a guard|all|under
+good Whoever comes through this tunnel has to turn twice and walk past two barred openings, and behind them sits a guard with a light. One brave person holds it against many.
+edge stone
+underfoot stone
+high 3
+ports 1=door north; 2=door south
+map
+%1%%%%%%%
+%.%c....%
+%.≡.a...%
+%.≡.ta..%
+%.%....v%
+%.%%≡%{%%
+%.......%
+%%%%%%%.%
+%B....D.%
+%..Kv.%.%
+%%%%%%%2%
+
+map1
+%%%%%%%%%
+%.%...RR%
+%.f.....%
+%.f.....%
+%.%.....%
+%.%%f%"%%
+%.......%
+%%%%%%%.%
+%.....".%
+%.....%.%
+%%%%%%%%%
+
+map2
+%%%%%%%%%
+%→%.↓...%
+%.%.....%
+%.%....←%
+%.%.....%
+%→%%%%%%%
+%..↓....%
+%%%%%%%←%
+%.....%.%
+%..↑..%↑%
+%%%%%%%%%
+
+@@outpost/long-shelter|Shelter for many|all|under
+good Eight beds in a long vault deep below the grass. When the storm comes, or the enemy, families wait here until it is over. It has a way out at each end, so nobody is ever shut in.
+edge stone
+underfoot stone
+high 3
+ports 1=door north shut; 2=door south shut
+map
+%%%1%%%
+%c...K%
+%b...b%
+%"..."%
+%.....%
+%b...b%
+%"..."%
+%.....%
+%b...b%
+%"..."%
+%.....%
+%b...b%
+%"..."%
+%..t..%
+%B...v%
+%B...v%
+%%%2%%%
+
+map1
+%%%%%%%
+%.....%
+%.....%
+%.....%
+%→...←%
+%.....%
+%.....%
+%→...←%
+%.....%
+%.....%
+%→...←%
+%.....%
+%.....%
+%→...←%
+%.....%
+%.....%
+%%%%%%%
+
+map2
+%%%%%%%
+%%.↓.%%
+%%...%%
+%%...%%
+%%...%%
+%%...%%
+%%...%%
+%%...%%
+%%...%%
+%%...%%
+%%...%%
+%%...%%
+%%...%%
+%%...%%
+%%...%%
+%%.↑.%%
+%%%%%%%
+
+@@outpost/water-store|Water store on pillars|all|under
+good Rain and spring water lie still between four pillars, and a dry walk goes all around. As long as this is full, nobody can make the village give up by waiting outside.
+edge stone
+underfoot stone
+high 3
+floor O@3,3 O@3,5 O@5,3 O@5,5
+floor w@2,2 w@2,3 w@2,4 w@2,5 w@2,6 w@3,2 w@3,4 w@3,6 w@4,2 w@4,3 w@4,4 w@4,5 w@4,6 w@5,2 w@5,4 w@5,6 w@6,2 w@6,3 w@6,4 w@6,5 w@6,6
+above ¤@4,4
+ports 1=door north shut; 2=door south shut
+map
+%%%%1%%%%
+%.......%
+%.......%
+%..%.%..%
+%.......%
+%..%.%..%
+%.......%
+%.......%
+%%%%%%2%%
+
+map1
+%%%%%%%%%
+%.......%
+%.......%
+%..%.%..%
+%.......%
+%..%.%..%
+%.......%
+%.......%
+%%%%%%%%%
+
+map2
+%%%%%%%%%
+%...↓...%
+%.......%
+%..%.%..%
+%→.....←%
+%..%.%..%
+%.......%
+%...↑...%
+%%%%%%%%%
+
+@@outpost/thicket-exit|Way out in a thicket|all|ground
+good A tunnel comes up between thick bushes. From outside one sees only a hedge, and the gap in it lies behind a second row. Nobody needs a key, but one has to know which way to turn.
+sides yard
+level 4
+high 6
+ports 1=door north; 2=path south path
+map
+███1███
+██%.%██
+██%.%██
+██%V%██
+██%█%██
+██%█%██
+███████
+███████
+███████
+███████
+███████
+███████
+███████
+
+map1
+███████
+██%.%██
+██%.%██
+██%.%██
+██%V%██
+██%█%██
+███████
+███████
+███████
+███████
+███████
+███████
+███████
+
+map2
+███████
+██%↓%██
+██%.%██
+██%.%██
+██%.%██
+██%V%██
+███████
+███████
+███████
+███████
+███████
+███████
+███████
+
+map3
+███████
+██%█%██
+██%█%██
+██%.%██
+██%.%██
+██%.%██
+███V███
+███████
+███████
+███████
+███████
+███████
+█2█████
+
+map4-5
+ηηηηηηη
+ηηηηηηη
+ηηηηηηη
+ηηη.ηηη
+ηηη.ηηη
+ηηη.ηηη
+ηηη.ηηη
+ηηη..ηη
+ηηηη.ηη
+η.....η
+η.ηηηηη
+.......
+.......

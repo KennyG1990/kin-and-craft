@@ -218,7 +218,7 @@ namespace VillageTestSite
         // #286. The player puts down a hiring board, which then looks at them. It says what a board is made of, and whether it is two blocks high.
         static TextCommandResult Board(ICoreServerAPI api, IPlayer player, int[] n)
         {
-            var block = api.World.GetBlock(new AssetLocation("villagersample:hiringboard-north"));
+            var block = api.World.GetBlock(new AssetLocation("kinandcraft:hiringboard-north"));
             var at = new BlockSelection { Position = new BlockPos(n[0], n[1], n[2], 0), Face = BlockFacing.UP, HitPosition = new Vec3d(.5, 0, .5), DidOffset = true };
             string why = "";
             if (!block.TryPlaceBlock(api.World, player, new ItemStack(block), at, ref why)) return TextCommandResult.Error("It cannot stand there: " + why);

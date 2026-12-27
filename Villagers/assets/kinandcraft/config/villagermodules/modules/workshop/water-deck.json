@@ -1,0 +1,34 @@
+{
+  "name": "water-deck",
+  "category": "workshop",
+  "title": "Deck at the water",
+  "good": "Boards over the water behind a workshop, with barrels to fill. A smith cools iron here, and a dyer or a tanner washes.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "yard",
+  "holds": {"barrel": 2},
+  "ports": {"1": "door north"},
+  "ground": [
+    "...........",
+    "...........",
+    ".sssssssss.",
+    ".sssssssss.",
+    "..........."
+  ],
+  "floor": [
+    "=========",
+    "=========",
+    "========="
+  ],
+  "levels": [
+    ["f...1...f",
+     "fB.....Bf",
+     "fffffffff"],
+    [".........",
+     ".........",
+     "........."],
+    [".........",
+     ".........",
+     "........."]
+  ]
+}

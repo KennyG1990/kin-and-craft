@@ -23,6 +23,8 @@ namespace VillageSample
             internal IInventory Store;
             internal ItemStack Axe;
             internal int StartDurability, WoodBlocks, CollectedLogs;
+            // #691. Goes: they may go on to another tree. Again: they are on their way to it. Before: the wood of those that lie already.
+            internal bool Goes, Again; internal int Before, Trees = 1; internal BlockPos Next, Was; internal BlockPos Trunk => Next ?? TreePos; internal bool Through => !Again && WoodBlocks == 0 && Before > 0; internal float Spent, Since;
             internal BlockPos[] TreeBlocks;
             internal bool Built; // Something that somebody built touches the tree, and the player chose it anyway.
             internal HashSet<long> SpawnedDropIds = new();
@@ -83,9 +85,9 @@ namespace VillageSample
         const string OtherTree = "The tree that I chose is another one now";
         void CheckTree(ArboristBatch b, IPlayer owner, ItemStack axe)
         {
-            var now = InspectMarkedTree(owner, b.TreePos, axe);
+            var now = InspectMarkedTree(owner, b.Trunk, axe);
             VerifyArborist(now.BaseCode == b.BaseCode && (b.Built || !now.Built), OtherTree);
-            VerifyArborist(b.Store.Count(s => s.Empty) >= Trade.All["arborist"].Fell(now.WoodBlocks).Free,
+            VerifyArborist(b.Store.Count(s => s.Empty) >= Trade.All["arborist"].Fell(b.Before + now.WoodBlocks).Free,
                 $"The chest at {Membership.DisplayLocation(World, b.StorePos)} is full"); // Somebody else has put something in it since.
             (b.TreeBlocks, b.WoodBlocks) = (now.Blocks, now.WoodBlocks);
         }
@@ -154,6 +156,7 @@ namespace VillageSample
                 Anywhere();
             }
             dared = OurVillage?.Haunted(batch.TreePos.X, batch.TreePos.Z) == true;
+            batch.Goes = Asked == 0 && !Told && !chosen.ContainsKey("tree") && !dared;
             return (batch, batch.TreePos, "Timber harvest ordered.");
         }
 
@@ -222,12 +225,12 @@ namespace VillageSample
                         return;
                     }
                     if (!AcceptChoice(a)) return;
-                    a.Site = a.Intent.Target=="bed" ? AssignedBed(a) : ArboristSite(b, a.Intent.Target);
+                    a.Site = a.Intent.Target=="bed" ? AssignedBed(a) : a.Intent.Target=="tree" ? b.Trunk : ArboristSite(b, a.Intent.Target);
                     a.Gate = null;
                     a.Surveyed = false;
                     a.Crossings = 0;
                     a.Face = null;
-                    a.Returning = a.Intent.Offer.Verb != "walk" && !(a.Intent.Target=="bed" ? Adjacent(a.Site) : Adjacent(a.Site) && Footing(Pos.AsBlockPos));
+                    a.Returning = a.Intent.Offer.Verb != "walk" && !b.Through && !(a.Intent.Target=="bed" ? Adjacent(a.Site) : Adjacent(a.Site) && Footing(Pos.AsBlockPos));
                     b.Last = 0;
                 }
                 a.Time += dt * Pace(a);
@@ -241,7 +244,9 @@ namespace VillageSample
                     if (Adjacent(a.Site) && Footing(Pos.AsBlockPos))
                     {
                         Halt();
-                        if (a.Time >= .25f) Arrive(a, b);
+                        if (a.Time < .25f) return;
+                        if (b.Again) b.Spent += a.Time;
+                        Arrive(a, b);
                     }
                     else
                     {
@@ -251,14 +256,15 @@ namespace VillageSample
                     return;
                 }
                 VerifyArborist(verb == b.Stage, "Unexpected step at " + a.Intent.Target);
-                if (Pushed(a, Adjacent(a.Site) && Footing(Pos.AsBlockPos), b)) return;
+                if (!(verb == "collect" && b.Through) && Pushed(a, Adjacent(a.Site) && Footing(Pos.AsBlockPos), b)) return;
                 Pos.Yaw = (float)Math.Atan2(a.Site.X + .5 - Pos.X, a.Site.Z + .5 - Pos.Z);
                 if (a.Time - b.Last < .3f) return;
                 b.Last = a.Time;
                 if (!WorkArborist(a, b, owner)) return;
                 bool done = verb == "deposit";
                 b.Stage = Society.Actions.ArboristOutput(verb);
-                a.Ticks = Math.Max(1, (int)(a.Time * 4));
+                a.Ticks = Math.Clamp((int)((a.Time + b.Spent) * 4), 1, 1190);
+                b.Spent = 0;
                 if (done)
                 {
                     arboristBatch = null;
@@ -267,7 +273,7 @@ namespace VillageSample
                     Stat("orders", prior + 1);
                     Write("job", "done");
                     Write("activity", "Delivered harvested timber");
-                    Write("memory", $"I felled marked timber ({b.WoodBlocks} logs) at {Membership.DisplayLocation(World, b.TreePos)} and delivered it to {Membership.DisplayLocation(World, b.StorePos)}.");
+                    Write("memory", Trade.Felled(b.Trees, b.Before + b.WoodBlocks, Membership.DisplayLocation(World, b.Trunk), Membership.DisplayLocation(World, b.StorePos)));
                     Write("work-" + (prior + 1), Read("memory"));
                     RememberWork("arborist","logs",a.Site,b.Ticket);
                 }
@@ -331,44 +337,26 @@ namespace VillageSample
                 case "fell":
                     Write("activity", "Felling marked timber");
                     if (a.Time < 1.5f) return false;
-                    VerifyArborist(ReferenceEquals(pack[0].Itemstack, b.Axe) && pack[0].StackSize == 1 &&
-                        ReferenceEquals(Storehouse(World, b.StorePos, owner), b.Store), "Check equipped axe and store");
-                    CheckTree(b, owner, pack[0].Itemstack);
-                    var entities = ((ICoreServerAPI)Api).World.LoadedEntities;
-                    var beforeIds = entities.Values.OfType<EntityItem>().Select(e => e.EntityId).ToHashSet();
-                    var sel = new BlockSelection
-                    {
-                        Position = b.TreePos.Copy(),
-                        Face = BlockFacing.UP,
-                        HitPosition = new Vec3d(.5, .5, .5),
-                        Block = World.BlockAccessor.GetBlock(b.TreePos)
-                    };
-                    Write("unsettled", a.Intent.Token);
-                    if (b.TreeBlocks.Contains(b.TreePos))
-                        VerifyArborist(((ItemAxe)b.Axe.Item).OnBlockBrokenWith(World, this, pack[0], sel, 1f), "Axe failed to fell tree");
-                    else Lop(b.TreeBlocks, pack[0]);
-                    foreach (var pos in b.TreeBlocks)
-                        VerifyArborist(World.BlockAccessor.GetBlock(pos).Id == 0, "Tree block remained after felling at " + pos);
-                    VerifyArborist(Fells(pack[0].Itemstack) &&
-                        pack[0].Itemstack.Collectible.GetRemainingDurability(pack[0].Itemstack) == b.StartDurability - b.WoodBlocks,
-                        "Expected exact felling axe wear");
-                    b.Axe = pack[0].Itemstack;
-                    int Far(System.Func<BlockPos, int> along) => b.TreeBlocks.Max(p => Math.Abs(along(p) - along(b.TreePos)));
-                    int wide = Math.Max(8, Math.Max(Far(p => p.X), Far(p => p.Z)) + 3), high = Math.Max(12, Far(p => p.Y) + 3);
-                    b.SpawnedDropIds = entities.Values.OfType<EntityItem>()
-                        .Where(e => e.Alive && !beforeIds.Contains(e.EntityId) && e.Pos.Dimension == 0 &&
-                            Math.Abs(e.ServerPos.X - (b.TreePos.X + .5)) <= wide &&
-                            Math.Abs(e.ServerPos.Z - (b.TreePos.Z + .5)) <= wide &&
-                            Math.Abs(e.ServerPos.Y - b.TreePos.Y) <= high)
-                        .Select(e => e.EntityId)
-                        .ToHashSet();
-                    pack[0].MarkDirty();
-                    Carrier().storeInv();
+                    FellTree();
                     return true;
 
                 case "collect":
+                    if (b.Through) return true; // They have left the last tree alone, wherever they stand now.
+                    if (a.Time < b.Since) b.Since = 0; // Somebody has pushed them.
+                    if (b.Again)
+                    {
+                        Write("activity", "Felling marked timber");
+                        if (a.Time - b.Since < 1.5f) return false;
+                        try { CheckTree(b, owner, pack[0].Itemstack); }
+                        catch (InvalidOperationException e) { LeaveIt(b, e.Message); return true; }
+                        FellTree();
+                        (b.Again, b.Since) = (false, a.Time);
+                        Write("unsettled", "");
+                        Remember(Describe("arborist"));
+                        return false;
+                    }
                     Write("activity", "Collecting felled timber drops");
-                    if (a.Time < 1f) return false;
+                    if (a.Time - b.Since < 1f) return false;
                     var worldEntities = ((ICoreServerAPI)Api).World.LoadedEntities;
                     int logs = 0;
                     Write("unsettled", a.Intent.Token);
@@ -391,11 +379,48 @@ namespace VillageSample
                         target.MarkDirty();
                         ei.Die(EnumDespawnReason.PickedUp);
                     }
-                    VerifyArborist(logs >= 1, "No log drops collected");
-                    b.CollectedLogs = logs;
-                    if (Replant(b.TreePos, b.Pack, owner)) Write("activity", "Planting a new tree");
+                    VerifyArborist(logs >= 1 || b.CollectedLogs + b.Before > 0, "No log drops collected");
+                    b.CollectedLogs += logs;
+                    if (Replant(b.Trunk, b.Pack, owner)) Write("activity", "Planting a new tree");
                     Carrier().storeInv();
-                    return true;
+                    return !GoOn(a, b, owner);
+
+                void FellTree()
+                {
+                    VerifyArborist(ReferenceEquals(pack[0].Itemstack, b.Axe) && pack[0].StackSize == 1 &&
+                        ReferenceEquals(Storehouse(World, b.StorePos, owner), b.Store), "Check equipped axe and store");
+                    CheckTree(b, owner, pack[0].Itemstack);
+                    var entities = ((ICoreServerAPI)Api).World.LoadedEntities;
+                    var beforeIds = entities.Values.OfType<EntityItem>().Select(e => e.EntityId).ToHashSet();
+                    var sel = new BlockSelection
+                    {
+                        Position = b.Trunk.Copy(),
+                        Face = BlockFacing.UP,
+                        HitPosition = new Vec3d(.5, .5, .5),
+                        Block = World.BlockAccessor.GetBlock(b.Trunk)
+                    };
+                    Write("unsettled", a.Intent.Token);
+                    if (b.TreeBlocks.Contains(b.Trunk))
+                        VerifyArborist(((ItemAxe)b.Axe.Item).OnBlockBrokenWith(World, this, pack[0], sel, 1f), "Axe failed to fell tree");
+                    else Lop(b.TreeBlocks, pack[0]);
+                    foreach (var pos in b.TreeBlocks)
+                        VerifyArborist(World.BlockAccessor.GetBlock(pos).Id == 0, "Tree block remained after felling at " + pos);
+                    VerifyArborist(Fells(pack[0].Itemstack) &&
+                        pack[0].Itemstack.Collectible.GetRemainingDurability(pack[0].Itemstack) == b.StartDurability - b.Before - b.WoodBlocks,
+                        "Expected exact felling axe wear");
+                    b.Axe = pack[0].Itemstack;
+                    int Far(System.Func<BlockPos, int> along) => b.TreeBlocks.Max(p => Math.Abs(along(p) - along(b.Trunk)));
+                    int wide = Math.Max(8, Math.Max(Far(p => p.X), Far(p => p.Z)) + 3), high = Math.Max(12, Far(p => p.Y) + 3);
+                    b.SpawnedDropIds = entities.Values.OfType<EntityItem>()
+                        .Where(e => e.Alive && !beforeIds.Contains(e.EntityId) && e.Pos.Dimension == 0 &&
+                            Math.Abs(e.ServerPos.X - (b.Trunk.X + .5)) <= wide &&
+                            Math.Abs(e.ServerPos.Z - (b.Trunk.Z + .5)) <= wide &&
+                            Math.Abs(e.ServerPos.Y - b.Trunk.Y) <= high)
+                        .Select(e => e.EntityId)
+                        .ToHashSet();
+                    pack[0].MarkDirty();
+                    Carrier().storeInv();
+                }
 
                 case "stow_tool":
                     Write("activity", "Returning the felling axe");
@@ -408,7 +433,7 @@ namespace VillageSample
                     VerifyArborist(pack[0].TryPutInto(World, b.From(0), 1) == 1 &&
                         Fells(b.From(0).Itemstack) &&
                         pack[0].Empty &&
-                        b.From(0).Itemstack.Collectible.GetRemainingDurability(b.From(0).Itemstack) == b.StartDurability - b.WoodBlocks,
+                        b.From(0).Itemstack.Collectible.GetRemainingDurability(b.From(0).Itemstack) == b.StartDurability - b.Before - b.WoodBlocks,
                         "Unconfirmed axe return");
                     b.Axe = b.From(0).Itemstack;
                     pack[0].MarkDirty();

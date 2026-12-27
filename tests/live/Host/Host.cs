@@ -190,6 +190,36 @@ namespace VillageTestHost
                     guests[words[1]].Click(words[2] == "me" ? guests[words[1]].Player.Entity.EntityId : long.Parse(words[2]), int.Parse(words[3]), words.Length == 5 && words[4] == "long" ? new byte[5000] : System.Text.Encoding.UTF8.GetBytes(line[Math.Min(line.Length, words.Take(4).Sum(w => w.Length) + 4)..]));
                     tell("clicked");
                     return;
+                case "press": // name x,y,z seconds [shift]. A player holds the right mouse button on a block.
+                {
+                    var (presser, pressed) = (guests[words[1]].Player, At(words[2]));
+                    var press = new BlockSelection { Position = pressed, Face = BlockFacing.NORTH, HitPosition = new Vec3d(.5, .5, .5) };
+                    var since = api.World.ElapsedMilliseconds; var until = since + (long)(1000 * double.Parse(words[3], System.Globalization.CultureInfo.InvariantCulture));
+                    bool shift = presser.Entity.Controls.ShiftKey = words.Length > 4;
+                    guests[words[1]].Heard.Clear();
+                    bool took = map.GetBlock(pressed).OnBlockInteractStart(api.World, presser, press);
+                    presser.Entity.Controls.ShiftKey = false;
+                    long hold = 0;
+                    if (took && !shift) hold = api.Event.RegisterGameTickListener(_ =>
+                    {
+                        if (api.World.ElapsedMilliseconds >= until) { api.Event.UnregisterGameTickListener(hold); map.GetBlock(pressed).OnBlockInteractStop((api.World.ElapsedMilliseconds - since) / 1000f, api.World, presser, press); }
+                        else map.GetBlock(pressed).OnBlockInteractStep(1, api.World, presser, press);
+                    }, 50);
+                    tell(took);
+                    return;
+                }
+                case "owner": // x,y,z name. This player has put up that winch.
+                    map.GetBlockEntity(At(words[1])).GetType().GetMethod("PutBy", All).Invoke(map.GetBlockEntity(At(words[1])), new object[] { guests[words[2]].Player });
+                    tell(words[2]);
+                    return;
+                case "winch": // x,y,z. What a gate winch knows about its gate.
+                {
+                    var reel = map.GetBlockEntity(At(words[1]));
+                    object Part(string name) => reel.GetType().GetProperty(name, All).GetValue(reel);
+                    var axle = Part("Axle");
+                    tell(new { Known = Part("Known"), Raised = Part("Raised"), Up = Part("Up"), Down = Part("Down"), Barred = Part("Barred"), Wants = Part("Wants"), Stuck = Part("Stuck"), Speed = axle?.GetType().GetProperty("TrueSpeed").GetValue(axle), Block = reel.Block.Code.Path });
+                    return;
+                }
                 case "typed": // The commands that the mod brings, and those of this trial. The mod must have none (#467).
                     var ours = api.ModLoader.Systems.Select(s => s.GetType()).First(t => t.Namespace == "VillageSample").Assembly;
                     var typed = ((System.Collections.IEnumerable)api.ChatCommands).Cast<object>().Select(c => (Name: c.GetType().GetProperty("Key")?.GetValue(c)?.ToString(), Is: c.GetType().GetProperty("Value")?.GetValue(c) ?? c)).ToArray();
@@ -277,6 +307,15 @@ namespace VillageTestHost
                     return;
                 case "there": // entity. Whether it is in the world, and where.
                     tell(api.World.GetEntityById(long.Parse(words[1])) is { } thing ? new { thing.Alive, thing.Pos.X, thing.Pos.Y, thing.Pos.Z, Health = thing.WatchedAttributes.GetTreeAttribute("health")?.GetFloat("currenthealth"), Pack = Pack(thing) } : null);
+                    return;
+                case "strange": // word. #707. Blocks and things that the game does not know, whoever carries this word in what is saved of them, and codes that begin with it.
+                    System.Collections.Generic.IEnumerable<string> Texts(Vintagestory.API.Datastructures.ITreeAttribute tree) => tree.SelectMany(t => t.Value is Vintagestory.API.Datastructures.ITreeAttribute inner ? Texts(inner) : new[] { t.Key + "=" + t.Value?.GetValue() });
+                    tell(new
+                    {
+                        Blocks = api.World.Blocks.Where(b => b?.Code != null && (b.IsMissing || b.Code.Domain == words[1])).Select(b => b.Code.ToString()).Take(20).ToArray(),
+                        Items = api.World.Items.Where(i => i?.Code != null && (i.IsMissing || i.Code.Domain == words[1])).Select(i => i.Code.ToString()).Take(20).ToArray(),
+                        Creatures = api.World.LoadedEntities.Values.Where(e => e.Code.Domain == words[1] || Texts(e.WatchedAttributes).Concat(Texts(e.Attributes)).Any(t => t.Contains(words[1]))).Select(e => e.Code + " " + e.GetName() + ": " + string.Join("; ", Texts(e.WatchedAttributes).Concat(Texts(e.Attributes)).Where(t => t.Contains(words[1])))).ToArray()
+                    });
                     return;
                 case "herd": // x,z reach. Every animal there: how tame it is, what it has eaten, and whether it will have young.
                     var (yard, about) = (Numbers(words[1]), double.Parse(words[2], System.Globalization.CultureInfo.InvariantCulture));
@@ -447,6 +486,17 @@ namespace VillageTestHost
                     tell(new { Who = free_.Select(e => e.EntityId.ToString()), Goal = new[] { goal.X, goal.Y, goal.Z }, Way = way_.Code });
                     return;
                 }
+                case "windows": // x,z. #661. The windows of the community around that place that are closed with its wall.
+                {
+                    var all_ = AppDomain.CurrentDomain.GetAssemblies().Select(l => l.GetType("VillageSample.Villages")).First(f => f != null);
+                    var near_ = words[1].Split(',').Select(int.Parse).ToArray();
+                    int Away(object v, string axis, int from) => v.GetType().GetProperty("Centre", All).GetValue(v) is var c ? Math.Abs((int)c.GetType().GetProperty(axis, All).GetValue(c) - from) : 0;
+                    object Reads_(object v) => v.GetType().GetMethod("Read", All, Type.EmptyTypes).Invoke(v, null);
+                    var ours_ = ((System.Collections.IEnumerable)all_.GetField("all", All).GetValue(all_.GetMethods(All).First(m => m.Name == "Of" && m.GetParameters()[0].ParameterType.Name == "ICoreServerAPI").Invoke(null, new object[] { api })))
+                        .Cast<object>().Where(v => Reads_(v) != null).OrderBy(v => Away(Reads_(v), "X", near_[0]) + Away(Reads_(v), "Z", near_[1])).First();
+                    tell(((System.Collections.IEnumerable)ours_.GetType().GetProperty("Shut", All).GetValue(ours_)).Cast<object>().Select(w => string.Join(",", new[] { "X", "Y", "Z" }.Select(n => w.GetType().GetProperty(n, All).GetValue(w)))).ToArray());
+                    return;
+                }
                 case "doorway": // x,y,z. A door on the ground there, if there is room for one.
                     var sill = At(words[1]);
                     bool room = map.GetBlock(sill.DownCopy()).SideSolid.All && map.GetBlock(sill).Replaceable >= 6000 && map.GetBlock(sill.UpCopy()).Replaceable >= 6000;
@@ -458,6 +508,19 @@ namespace VillageTestHost
                     return;
                 case "chest": // x,y,z
                     tell(((IBlockEntityContainer)map.GetBlockEntity(At(words[1]))).Inventory.Where(s => !s.Empty).GroupBy(s => s.Itemstack.Collectible.Code.Path).ToDictionary(g => g.Key, g => g.Sum(s => s.StackSize)));
+                    return;
+                case "dig": // x,y,z x,y,z. Beds, as after a hoe.
+                    var (digFrom, digTo) = (At(words[1]), At(words[2]));
+                    var (turned, field) = (api.World.GetBlock(new AssetLocation("soil-medium-none")), api.World.GetBlock(new AssetLocation("farmland-dry-medium")));
+                    for (int digX = digFrom.X; digX <= digTo.X; digX++)
+                        for (int digZ = digFrom.Z; digZ <= digTo.Z; digZ++)
+                        {
+                            var bedAt = new BlockPos(digX, digFrom.Y, digZ, 0);
+                            map.SetBlock(field.Id, bedAt);
+                            (map.GetBlockEntity(bedAt) as Vintagestory.GameContent.BlockEntityFarmland)?.OnCreatedFromSoil(turned, null);
+                            map.SetBlock(0, bedAt.UpCopy());
+                        }
+                    tell("dug");
                     return;
                 case "ripen": // x,y,z x,y,z [yes|no|hours]. Every berry bush there is ripe now, or none is. Which ones are, or how long it takes until the next change of each.
                     var (bushFrom, bushTo, bushes) = (At(words[1]), At(words[2]), new List<string>());
@@ -491,8 +554,38 @@ namespace VillageTestHost
                     tell(new { Early = early, Note = Resting(api), World = api.World.Config.GetString("villagersOff"),
                         Recipes = api.World.GridRecipes.Count(r => r.Enabled && r.Output?.Code?.Domain == "villagetestropes") });
                     return;
+                case "hammering": // What comes of the blows that the mod has thought of, on an anvil of the game, for each shape of copper out of one ingot.
+                    var shaped = new SortedDictionary<string, string>();
+                    var copperBar = new ItemStack(api.World.GetItem(new AssetLocation("game:ingot-copper")));
+                    foreach (var recipe in ((Vintagestory.GameContent.ItemIngot)copperBar.Item).GetMatchingRecipes(copperBar).Where(r => r.Voxels.Cast<bool>().Count(v => v) <= 42))
+                    {
+                        var onAnvil = new Vintagestory.GameContent.BlockEntityAnvil();
+                        Vintagestory.GameContent.ItemIngot.CreateVoxelsFromIngot(api, ref onAnvil.Voxels);
+                        var planner = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("VillageSample.Hammering")).Last(t => t != null);
+                        var blows = ((System.Collections.IEnumerable)planner.GetMethod("Plan", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).Invoke(null, new object[] { onAnvil.Voxels, recipe.Voxels }))?.Cast<object>().ToArray();
+                        foreach (var stroke in blows ?? Array.Empty<object>())
+                        {
+                            int Number(string what) => (int)stroke.GetType().GetProperty(what).GetValue(stroke);
+                            var hitAt = new Vec3i(Number("X"), Number("Y"), Number("Z"));
+                            if (Number("East") == 0 && Number("South") == 0) onAnvil.OnSplit(hitAt); else onAnvil.OnUpset(hitAt, BlockFacing.HORIZONTALS.First(f => f.Normali.X == Number("East") && f.Normali.Z == Number("South")));
+                        }
+                        shaped[recipe.Output.ResolvedItemstack.Collectible.Code.Path + (shaped.ContainsKey(recipe.Output.ResolvedItemstack.Collectible.Code.Path) ? "+" + shaped.Count : "")] = blows == null ? "no way" :
+                            recipe.Voxels.Cast<bool>().SequenceEqual(onAnvil.Voxels.Cast<byte>().Select(v => v == 1)) ? $"ok, {blows.Length} blows" : "another shape";
+                    }
+                    tell(shaped);
+                    return;
                 case "wear": // x,y,z code. What is left of each tool of this kind in a chest.
                     tell(((IBlockEntityContainer)map.GetBlockEntity(At(words[1]))).Inventory.Where(s => !s.Empty && s.Itemstack.Collectible.Code.Path.StartsWith(words[2])).Select(s => s.Itemstack.Collectible.GetRemainingDurability(s.Itemstack)).ToArray());
+                    return;
+                case "mark": // x,y,z code name number. The mod of these things has written this number on them. How many of them there are.
+                    var marked = 0;
+                    foreach (var slot in ((IBlockEntityContainer)map.GetBlockEntity(At(words[1]))).Inventory.Where(s => s.Itemstack?.Collectible.Code.Path.StartsWith(words[2]) == true))
+                    {
+                        slot.Itemstack.Attributes.SetDouble(words[3], double.Parse(words[4], System.Globalization.CultureInfo.InvariantCulture));
+                        slot.MarkDirty();
+                        marked += slot.StackSize;
+                    }
+                    tell(marked);
                     return;
                 case "awake": // id [hours]. How long somebody has not slept.
                     var tired = api.World.GetEntityById(long.Parse(words[1])).Attributes;
@@ -510,6 +603,18 @@ namespace VillageTestHost
                     var arrive = village.GetType().GetMethods(All).First(m => m.Name == "Arrive");
                     var given = new[] { Reads(village), words[1] }.Concat(arrive.GetParameters().Skip(2).Select(p => p.DefaultValue)).ToArray();
                     tell((arrive.Invoke(village, given) as Entity)?.GetName());
+                    return;
+                }
+                case "style": // #689. name. From now on the houses that people make of what the land gives are all of this style.
+                {
+                    var lib = AppDomain.CurrentDomain.GetAssemblies().Select(l => l.GetType("VillageSample.Villages")).First(f => f != null); int changed = 0;
+                    foreach (var v in (System.Collections.IEnumerable)lib.GetField("all", All).GetValue(lib.GetMethods(All).First(m => m.Name == "Of" && m.GetParameters()[0].ParameterType.Name == "ICoreServerAPI").Invoke(null, new object[] { api })))
+                    {
+                        var books = v.GetType().GetMethod("ModuleBooks", All, Type.EmptyTypes).Invoke(v, null); var read = books.GetType().GetProperty("Result").GetValue(books);
+                        foreach (var style in (Array)read.GetType().GetProperty("Styles", All).GetValue(read))
+                            if (style.GetType().GetField("Land", All) is var land && (bool)land.GetValue(style) && (string)style.GetType().GetField("Name", All).GetValue(style) != words[1]) { land.SetValue(style, false); changed++; }
+                    }
+                    tell(changed);
                     return;
                 }
                 case "trade": // id name. As if they had learned that.
@@ -620,7 +725,7 @@ namespace VillageTestHost
                         break;
                     }
                     var (she, he) = (api.World.GetEntityById(long.Parse(words[1])), api.World.GetEntityById(long.Parse(words[2])));
-                    string Who(Vintagestory.API.Common.Entities.Entity e) => e.WatchedAttributes.GetString("villagersample:identity") ?? (string)e.GetType().GetMethod("Read", All).Invoke(e, new object[] { "identity" });
+                    string Who(Vintagestory.API.Common.Entities.Entity e) => e.WatchedAttributes.GetString("kinandcraft:identity") ?? (string)e.GetType().GetMethod("Read", All).Invoke(e, new object[] { "identity" });
                     var pair = AppDomain.CurrentDomain.GetAssemblies().Select(l => l.GetType("VillageSample.Couple")).First(f => f != null);
                     var home = places.First(v => (bool)v.GetType().GetMethod("LivesHere", All).Invoke(v, new object[] { Who(she) }));
                     var families = home.GetType().GetProperty("Families", All);
@@ -679,7 +784,7 @@ namespace VillageTestHost
                     guests[words[1]].Player.WorldData.CurrentGameMode = Enum.Parse<EnumGameMode>(words[2]);
                     tell(guests[words[1]].Player.WorldData.CurrentGameMode.ToString());
                     return;
-                case "claim": // x,y,z x,y,z [name]. Land of somebody who is not here, or of that player. Without places it is given up again.
+                case "claim": // x,y,z x,y,z [name]. Land of somebody who is not here, or of that player. As in the game the second corner lies just outside of it. Without places it is given up again.
                     foreach (var lot in api.World.Claims.All.Where(c => c.LastKnownOwnerName == "Neighbour").ToArray()) api.World.Claims.Remove(lot);
                     if (words.Length > 1)
                     {
@@ -712,6 +817,11 @@ namespace VillageTestHost
                     }
                     tell(Enumerable.Range(0, 2 * far / each + 1).Select(z => Enumerable.Range(0, 2 * far / each + 1).Select(x => High(mid[0] - far + x * each, mid[1] - far + z * each)).ToArray()).ToArray());
                     return;
+                case "roofed": // x,y,z. How high the land is there by the map of the game, how high whatever keeps the rain off, and the same around it, 8 blocks away.
+                    var under = At(words[1]);
+                    tell(new[] { (0, 0), (8, 0), (6, 6), (0, 8), (-6, 6), (-8, 0), (-6, -6), (0, -8), (6, -6) }.Select(o => under.AddCopy(o.Item1, 0, o.Item2))
+                        .Select(p => new[] { p.X, p.Z, map.GetTerrainMapheightAt(p), map.GetRainMapHeightAt(p) }).ToArray());
+                    return;
                 case "bright": // x,z. How high the sun is there. Below 0 it has set.
                     int[] sky = Numbers(words[1]);
                     tell(api.World.Calendar.GetSunPosition(new Vec3d(sky[0], 110, sky[1]), api.World.Calendar.TotalDays).Y);
@@ -721,6 +831,29 @@ namespace VillageTestHost
                     api.Event.RegisterGameTickListener(_ => journal.Look(), 1000);
                     tell("begun");
                     return;
+                case "works": // #528. What each village builds now, in the order in which it matters, and how many parts are missing.
+                {
+                    var mod = AppDomain.CurrentDomain.GetAssemblies().First(l => l.GetType("VillageSample.Villages") != null);
+                    var owners = mod.GetType("VillageSample.Villages");
+                    var lacking = mod.GetType("VillageSample.Resident").GetMethods(All | BindingFlags.Static).First(m => m.Name == "Missing" && m.GetParameters().Length == 3);
+                    var open = new List<object>();
+                    foreach (var v in ((System.Collections.IEnumerable)owners.GetField("all", All).GetValue(owners.GetMethods(All).First(m => m.Name == "Of" && m.GetParameters()[0].ParameterType.Name == "ICoreServerAPI").Invoke(null, new object[] { api }))).Cast<object>())
+                    {
+                        if (v.GetType().GetMethods(All).First(m => m.Name == "Read" && m.GetParameters().Length == 0).Invoke(v, null) is not { } holds) continue;
+                        foreach (var building in (System.Collections.IEnumerable)v.GetType().GetMethods(All).First(m => m.Name == "Open" && m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType == holds.GetType()).Invoke(v, new[] { holds }))
+                        {
+                            object Part(string name) => building.GetType().GetProperty(name, All).GetValue(building);
+                            var shape = v.GetType().GetMethods(All | BindingFlags.Static).First(m => m.Name == "Standing" && m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType == building.GetType()).Invoke(v, new[] { building });
+                            open.Add(new { Id = (string)Part("Id"), Plan = (string)Part("Plan"), Person = (string)Part("Person"), Mends = (bool)Part("Mends"),
+                                // Who is at it as a builder, and not as a helper.
+                                By = api.World.LoadedEntities.Values.Where(e => { object of = e; var kind = e.GetType(); while (kind != null && kind.Name != "Resident") kind = kind.BaseType; var order = kind?.GetProperty("OpenOrder", All)?.GetValue(of);
+                                    return order != null && Equals(order.GetType().GetProperty("House", All).GetValue(order), Part("Id")) && Equals(order.GetType().GetProperty("Duty", All).GetValue(order), "builder") && !(bool)order.GetType().GetProperty("Helps", All).GetValue(order); })
+                                    .Select(e => e.WatchedAttributes.GetString("village:identity")).ToArray(), Left = ((Array)lacking.Invoke(null, new[] { api.World, building, shape })).Length, At = Part("At"), Used = Part("Used") });
+                        }
+                    }
+                    tell(open);
+                    return;
+                }
                 case "line": // Every village thinks at once of where its wall would go, also a small one that wants none yet. In how many pieces, or why there is no line.
                 {
                     var mod = AppDomain.CurrentDomain.GetAssemblies().First(l => l.GetType("VillageSample.Villages") != null);
@@ -793,32 +926,51 @@ namespace VillageTestHost
                     var owners = mod.GetType("VillageSample.Villages");
                     var its = ((System.Collections.IEnumerable)owners.GetField("all", All).GetValue(owners.GetMethods(All).First(m => m.Name == "Of" && m.GetParameters()[0].ParameterType.Name == "ICoreServerAPI").Invoke(null, new object[] { api }))).Cast<object>();
                     var village = its.First(v => Get(v, "TheirWall") != null);
-                    var pieces = ((System.Collections.IEnumerable)Get(Get(village, "TheirWall"), "Parts")).Cast<object>().ToArray();
+                    var pieces = ((System.Collections.IEnumerable)Get(Get(village, "TheirWall"), "Parts")).Cast<object>().ToArray(); bool puts = words.Length < 2; // "ring where" only tells where everything belongs.
                     var buildingKind = mod.GetType("VillageSample.Building"); var materials = mod.GetType("VillageSample.Material");
                     var read_ = village.GetType().GetMethods(All).First(m => m.Name == "Read" && m.GetParameters().Length == 0);
                     var store_ = village.GetType().GetMethods(All).First(m => m.Name == "Store" && m.GetParameters().Length == 2);
                     var stand_ = village.GetType().GetMethods(All).First(m => m.Name == "Standing" && m.GetParameters().Length == 1);
-                    var trunks = new List<int[]>(); var gates = new List<int[]>(); var walk = new List<int[]>();
+                    var trunks = new List<int[]>(); var gates = new List<int[]>(); var walk = new List<int[]>(); var columns = new HashSet<(int, int)>();
+                    var byHand = mod.GetType("VillageSample.Handwork").GetMethods(All).First(m => m.Name == "For"); // #540. A kit has more than trunks.
                     foreach (var part in pieces)
                     {
                         var building = Activator.CreateInstance(buildingKind, Guid.NewGuid().ToString("N"), Get(part, "Name"), Guid.NewGuid().ToString("N"), Get(part, "At"), 0, new Dictionary<string, string>());
                         foreach (var (name, value) in new[] { ("Drawing", Get(part, "Drawing")), ("Ground", Get(part, "Ground")), ("Land", true), ("Done", true), ("Evened", true) }) buildingKind.GetProperty(name, All).SetValue(building, value);
-                        foreach (var piece in ((System.Collections.IEnumerable)Get(stand_.Invoke(village, new[] { building }), "Pieces")).Cast<object>())
+                        var plan_ = stand_.Invoke(village, new[] { building }); var known_ = new Dictionary<string, string>();
+                        foreach (var piece in ((System.Collections.IEnumerable)Get(plan_, "Pieces")).Cast<object>())
                         {
                             var cell = Get(piece, "At"); var at_ = new BlockPos(Number(cell, "X"), Number(cell, "Y"), Number(cell, "Z"), 0);
                             string made = (string)Get(piece, "Role"); bool digs = (bool)Get(piece, "Digs");
-                            var above = at_.UpCopy(); if (map.GetBlock(above).Replaceable >= 6000 && map.GetBlock(above).Id != 0) map.SetBlock(0, above);
-                            string code = digs ? "air" : made switch { "earth" => "soil-medium-none", "palisade" => "log-placed-birch-ud", _ => (string)materials.GetMethod("Placed", All).Invoke(null, new[] { made, "roughhewnfencegate-pine-n-closed-free", Get(piece, "Side") }) };
+                            var above = at_.UpCopy(); if (puts && map.GetBlock(above).Replaceable >= 6000 && map.GetBlock(above).Id != 0) map.SetBlock(0, above);
+                            string kind_ = (string)Get(piece, "Kind"), side_ = (string)Get(piece, "Side");
+                            if (!digs && made != "earth") columns.Add((at_.X, at_.Z));
+                            if (!digs && made is not ("earth" or "palisade") && !known_.ContainsKey(kind_)) known_[kind_] = (string)byHand.Invoke(null, new[] { kind_, null, Get(plan_, "Style"), "birch", true }.Concat(new object[9]).Take(byHand.GetParameters().Length).ToArray()) ?? throw new Exception("Nobody makes " + kind_);
+                            if (!puts) { if (made is "gate" or "door" or "bars") gates.Add(new[] { at_.X, at_.Y, at_.Z }); else if (made == "palisade") trunks.Add(new[] { at_.X, at_.Y, at_.Z }); continue; }
+                            if (made == "door")
+                            {
+                                var hung = new ItemStack(api.World.GetBlock(new AssetLocation(known_[kind_]))); map.SetBlock(hung.Block.Id, at_, hung);
+                                var hinge = map.GetBlockEntity(at_).GetBehavior<Vintagestory.GameContent.BEBehaviorDoor>(); var me = api.World.AllOnlinePlayers[0]; var n_ = BlockFacing.FromCode(side_).Normali;
+                                hinge.OnBlockPlaced(hung, me, new BlockSelection { Position = at_, HitPosition = new Vec3d(me.Entity.Pos.X - at_.X - n_.X, 0, me.Entity.Pos.Z - at_.Z - n_.Z) });
+                                hinge.doorBh.placeMultiblockParts(api.World, at_); hinge.Blockentity.MarkDirty(true);
+                                gates.Add(new[] { at_.X, at_.Y, at_.Z });
+                                continue;
+                            }
+                            string code = digs ? "air" : made switch { "earth" => "soil-medium-none", "palisade" => "log-placed-birch-ud", _ => (string)materials.GetMethod("Placed", All).Invoke(null, new[] { made, known_[kind_], side_ }) };
                             map.SetBlock(digs ? 0 : api.World.GetBlock(new AssetLocation(code)).Id, at_);
                             if (made == "gate") gates.Add(new[] { at_.X, at_.Y, at_.Z }); else if (made == "palisade") trunks.Add(new[] { at_.X, at_.Y, at_.Z });
                         }
-                        walk.Add((int[])Get(part, "Walk"));
+                        walk.Add((int[])Get(part, "Walk")); if (!puts) continue;
                         var before_ = read_.Invoke(village, null);
                         store_.Invoke(village, new[] { before_, before_.GetType().GetMethod("Build", All).Invoke(before_, new[] { building }) });
                     }
-                    tell(new { Gate = gates, Trunks = trunks, Walk = walk });
+                    tell(new { Gate = gates, Trunks = trunks, Walk = walk, Columns = columns.Select(c => new[] { c.Item1, c.Item2 }), Kit = pieces.Select(p => (string)Get(p, "Kit")).FirstOrDefault() });
                     return;
                 }
+                case "forest": // n. #540. So many logs they count on for each tree that is near, when they choose a wall. With 0 it is always a bank.
+                    AppDomain.CurrentDomain.GetAssemblies().Select(l => l.GetType("VillageSample.FineWalls")).First(f => f != null).GetField("Tree", All).SetValue(null, int.Parse(words[1]));
+                    tell(true);
+                    return;
                 case "protects": // n. So many people of a camp want a wall.
                     AppDomain.CurrentDomain.GetAssemblies().Select(l => l.GetType("VillageSample.Membership")).First(f => f != null).GetField("Protects", All).SetValue(null, int.Parse(words[1]));
                     tell(true);

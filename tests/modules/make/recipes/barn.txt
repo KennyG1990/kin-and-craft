@@ -1,0 +1,78 @@
+Hay barrack
+  a=hay-barrack
+
+Hayrack
+  a=hayrack
+
+Double hayrack
+  a=double-hayrack
+
+Barn of two log cribs
+  a=crib-barn
+
+Granary on pillars
+  a=pillar-granary
+
+Store with a jutting loft
+  a=loft-store
+
+Rice store on posts
+  a=rice-store
+
+Round granary
+  a=round-granary
+
+Granary with a saddle roof
+  a=saddle-granary
+
+Corn crib
+  a=corn-crib
+
+Cart shed with a granary
+  a=cart-shed
+
+Round dovecote
+  a=round-dovecote
+
+Pigeon tower
+  a=pigeon-tower
+
+Stable around a court
+  a=caravan-stable
+
+Stable with a hay loft
+  a=elk-stable
+
+Barn under a steep straw roof
+  a=straw-barn
+
+Round threshing floor
+  a=threshing-floor
+
+Hay yard
+  a=hay-yard
+
+Cellar in a mound
+  a=mound-cellar
+
+Dairy over a spring
+  a=spring-house
+  out a.1
+
+Compost bays
+  a=compost-bays
+
+Lean-to for the plough
+  a=tool-leanto
+
+Wall with niches for bees
+  a=bee-wall
+
+Butcher's yard
+  a=butchers-yard
+
+Farmyard on both sides of the way
+  x=cobbled-crossing, a=elk-stable 1 to x.1, b=cart-shed 1 to x.2, w=cobbled-way 1 to x.3, v=cobbled-way 1 to x.4
+
+Barn and threshing floor
+  x=winding-way, a=straw-barn 1 to x.1, b=threshing-floor 1 to x.2

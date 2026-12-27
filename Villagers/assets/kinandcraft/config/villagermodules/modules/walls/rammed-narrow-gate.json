@@ -1,0 +1,24 @@
+{
+  "name": "rammed-narrow-gate",
+  "category": "walls",
+  "title": "Gate in the courtyard wall",
+  "good": "Two red doors under a row of tiles.",
+  "styles": ["wall-rammed-earth"],
+  "storey": "ground",
+  "sides": "yard",
+  "holds": {},
+  "signs": {"T": "logs east", "Z": "ridge east", "b": "wall.band", "{": "door south"},
+  "ports": {},
+  "ground": [
+    "..ll..",
+    "..ll..",
+    "..ll.."
+  ],
+  "levels": [
+    ["b{{b"],
+    ["b\"\"b"],
+    ["bTTb"],
+    ["bbbb"],
+    ["ZZZZ"]
+  ]
+}

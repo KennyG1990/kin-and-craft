@@ -1,0 +1,28 @@
+Glass hut
+  a=glass-hut
+  out a.1
+
+Cottage with a glasshouse on its wall
+  a=cottage, b=leaning-glasshouse 1 to a.4
+  out a.1
+  for people=1
+
+Long glasshouse
+  a=long-glasshouse
+  out a.1 a.2
+
+Round glasshouse
+  a=glass-dome
+  out a.1
+
+Glasshouse with a wall of earth
+  a=earth-wall-glasshouse
+  out a.1
+
+Glasshouse in a pit
+  a=pit-glasshouse
+  out a.1
+
+Tall house of glass and stone
+  a=orangery
+  out a.1

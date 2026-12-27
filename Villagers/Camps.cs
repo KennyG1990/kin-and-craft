@@ -23,7 +23,7 @@ namespace VillageSample
     // when a player first comes near, because until then nobody keeps the land loaded, and nobody could see it.
     internal sealed partial class Villages
     {
-        const string CampsKey="villagersample:camps";
+        const string CampsKey="kinandcraft:camps";
         const int InSightOf=160; // Blocks between a player and a camp that begins.
         Camps camps; bool looking; long pause;
 
@@ -262,7 +262,7 @@ namespace VillageSample
             if (TakeIn(v,Coming.Waiting) || MoveIn(v) || MoveTogether(v)) return;
             if (Retire(v)) return;
             WatchWall();
-            WantRoofs(v);
+            WantRoofs(Read() ?? v); // #694. With the piece of the wall that they have just begun.
         }
 
         // Whoever is here without a home gets the best free bed. True while somebody thinks about it.
@@ -318,36 +318,49 @@ namespace VillageSample
             return false;
         }
 
+        int rising; // How many houses they were building at the last look.
         // The first goal of a village: a roof over everybody. What comes after it is #279.
         void WantRoofs(Register v)
         {
             // Two small houses find a place where a large one does not.
             bool smaller=noPlace>1;
             var members=Members(v);
-            if (v.Buildings?.FirstOrDefault(b=>!b.Done && !b.Room && !b.Quit) is { } begun)
+            var open=Open(v); int homes=open.Count(Works.Home);
+            if (homes<rising) nextHouse=Hour+1; // Now that it stands, somebody has to find the free beds in it first. Then comes the next one.
+            rising=homes;
+            Forget(open);
+            void Again() => rising=Open(Read() ?? v).Count(Works.Home); // What they give up is not finished, and they think again at once.
+            foreach (var begun in open)
             {
-                nextHouse=Hour+1; // Once it stands, somebody has to find the free beds in it first. Then comes the next one.
                 // Nobody brings anything for this one, and nobody gathers for it. So they think again (#341).
                 if (!begun.Land && !begun.Razes && Villages.Of(api)?.CampOf(v.Id) is { People: >0, House: { } last } && last!=begun.Id && Unpacked(v))
                 {
                     api.Logger.Notification("Village: {0} gives up a house for which nobody brings anything.",v.Name);
                     GiveUp(v,begun);
-                    nextHouse=Hour;
+                    nextHouse=Hour; Again();
                     return;
                 }
-                if (begun.Razes && Stuck(v,begun) || !begun.Razes && (HeldUp(v,begun) || CutOff(v,begun))) return;
+                if (begun.Razes && Stuck(v,begun) || !begun.Razes && (HeldUp(v,begun) || CutOff(v,begun))) { Again(); return; }
                 // Whoever began it is gone. The next builder goes on with it.
-                if (v.Active(begun.Person,Hour)==null && members.FirstOrDefault(g=>g.Terms.Duty=="builder" && g.Current(Hour)) is { } next) Keep(begun with {Person=next.Terms.Person});
-                return;
+                if (v.Active(begun.Person,Hour)==null && members.Where(g=>g.Terms.Duty=="builder" && g.Current(Hour)).OrderBy(g=>open.Count(b=>b.Person==g.Terms.Person)).FirstOrDefault() is { } next) { Keep(begun with {Person=next.Terms.Person}); return; }
             }
-            if (Hour<nextHouse && !smaller || homeThinking!=null) return;
+            // #602. A hole in the wall does not wait for a house. Whoever has nothing to build mends it, and else whoever builds what matters least.
+            var idle=members.FirstOrDefault(g=>g.Terms.Duty=="builder" && open.All(b=>b.Person!=g.Terms.Person) && Loaded(g.Terms.Person)!=null);
+            if (open.Length>0)
+            {
+                if (open.All(b=>!b.Mends) && Loaded(idle?.Terms.Person ?? open[^1].Person) is { } mason && Mend(v,mason)) return;
+                if (idle==null) { nextHouse=homes>0 ? Hour+1 : Hour; return; } // #693. After a piece of the wall nobody has to look for beds first.
+                if (!Unpacked(v)) return; // #528. What they brought along is for their first houses, and all of them build those.
+            }
+            bool housed=homes>0; // A house is on its way, and nobody thinks of one more before it stands.
+            if (Hour<nextHouse && !smaller || homeThinking!=null || wallThinking!=null) return; // The same builder cannot begin both.
             if (members.Any(g=>Unsure(g.Terms.Bed))) return;
-            int without=members.Count(g=>!Indoors(g.Terms.Bed));
+            int without=Math.Max(0,members.Count(g=>!Indoors(g.Terms.Bed))-open.Where(b=>Works.Home(b) && b.Was==null).Sum(b=>Standing(b).Pieces.Count(p=>p.Role=="bed")));
             if (Coming.Waiting.Any(g=>v.Active(g.Person,Hour)==null)) return;
             // #399. Whoever could not move in at first is on no list until the next look at who waits.
             if (api.World.LoadedEntities.Values.OfType<Resident>().Any(r=>r.Alive && r.Read("came")!="" && Ours(r) && members.All(g=>g.Terms.Person!=r.Read("identity")))) return;
-            if (members.FirstOrDefault(g=>g.Terms.Duty=="builder") is not { } builds || Loaded(builds.Terms.Person) is not { } builder || Founder.Beside(builder,v.Owner) is not { } self || BuilderFor(v,self) is not { } ready) return;
-            if (Mend(v,ready)) return;
+            if ((idle ?? members.FirstOrDefault(g=>g.Terms.Duty=="builder")) is not { } builds || Loaded(builds.Terms.Person) is not { } builder || Founder.Beside(builder,v.Owner) is not { } self || BuilderFor(v,self) is not { } ready) return;
+            if (open.All(b=>!b.Mends) && Mend(v,ready)) return;
             // #326. Everybody sleeps under a roof. Whoever has no place for their trade gets one, when the land gives what it takes.
             if (without==0 && Gatherers(v,self) && Craft(v,members,self) is { } craft)
             {
@@ -357,15 +370,19 @@ namespace VillageSample
                 return;
             }
             int free=FreeBeds(v,self)-Expected;
+            // Somebody has only not moved in yet, or somebody new can come. The bed of a child to come is not free. While a house is on its way only the wall is left to think of, and that needs no bed.
             // #676. Where nobody can come any more, a free bed holds nobody up.
-            if (free>0 && (without>0 || RoomForMore(v,members,self))) // Somebody has only not moved in yet, or somebody new can come. The bed of a child to come is not free.
+            if (free>0 && !(housed && without==0) && (without>0 || MayGrow(v,members,self)))
             {
-                if (without>0 || Hour<nextAhead) return;
+                if (without>0) return;
+                // #686. The wall does not wait for whoever may come some day.
+                if (!open.Any(b=>Ringwork.OfWall(b.Plan)) && WantWall(v,members,ready,self)) return;
+                if (Hour<nextAhead) return;
                 if (!Ahead(v,members,builder,self,free)) { nextAhead=Hour+.25; return; } // That look over the land takes a while.
             }
             // #199. A couple that wants a child gets another room at the house where it lives, if there is space for it.
             // The same for a couple that sleeps in two houses with no bed to change that (#315).
-            if (without==0 && Gatherers(v,self) && (Longing(v,self) ?? apart) is { } family && HouseOf(v,family) is { } home)
+            if (without==0 && !housed && Gatherers(v,self) && (Longing(v,self) ?? apart) is { } family && HouseOf(v,family) is { } home)
             {
                 nextHouse=Hour+Day/4;
                 api.Logger.Notification("Village: {0} in {1} want another room.",Both(family),v.Name);
@@ -373,17 +390,18 @@ namespace VillageSample
                 return;
             }
             // #453. When theirs cannot grow they get a new house, and the old one is free for somebody else.
-            if (without==0 && (Hour>=nextLarger || nextLarger-Hour>Day*2) && Gatherers(v,self) && (Longing(v,self) ?? apart) is { } large && Beds(members,large)+(Family.Wants(large,Hour,Day,Growing) ? 1 : 0) is var size && size<=Largest)
+            if (without==0 && !housed && (Hour>=nextLarger || nextLarger-Hour>Day*2) && Gatherers(v,self) && (Longing(v,self) ?? apart) is { } large && Beds(members,large)+(Family.Wants(large,Hour,Day,Growing) ? 1 : 0) is var size && size<=Largest)
             {
                 (nextLarger,nextHouse,noPlace)=(Hour+Day*2,Hour+Day/4,0);
                 api.Logger.Notification("Village: {0} in {1} want a house for {2}, because no room can be added to theirs.",Both(large),v.Name,Count(size));
                 ThinkOfHome(v,ready,size,true,null,true);
                 return;
             }
-            // #524. A wall comes before a house for somebody who is not there yet.
-            if (without==0 && WantWall(v,members,ready,self)) return;
+            // #524. A wall comes before a house for somebody who is not there yet. Two pieces of it lean on each other, so there is one at a time, and the other builder helps with it or builds a house.
+            if (without==0 && !open.Any(b=>Ringwork.OfWall(b.Plan)) && WantWall(v,members,ready,self)) return;
             // #302. They gather for this one, because nobody brought anything along for it. The same for whoever came later (#341).
             bool more=without==0, land=more || !Brings(v);
+            if (more && housed) return;
             if (more ? !RoomForMore(v,members,self) : land && !Gatherers(v,self)) return;
             nextHouse=Hour+Day/4; // Whatever comes of it, not at once again.
             int people=more ? smaller ? 1 : 2 : Math.Min(land ? smaller ? 1 : 2 : smaller ? (noPlace+1)/2 : MostPeople,without);

@@ -21,13 +21,13 @@ namespace VillageSample
             // Worlds whose record is not restored yet, with the reason. Nobody acts there until it is.
             // A rebuilt mod is a new assembly in the same process and must not forget this.
             static readonly ConcurrentDictionary<string,(byte[] Mark,string Reason)> waiting=
-                Shared<ConcurrentDictionary<string,(byte[],string)>>("villagersample:unrestored");
+                Shared<ConcurrentDictionary<string,(byte[],string)>>("kinandcraft:unrestored");
             // How many times a world was opened. A call left over from an earlier opening must not act in this one.
-            static readonly StrongBox<int> openings=Shared<StrongBox<int>>("villagersample:openings");
+            static readonly StrongBox<int> openings=Shared<StrongBox<int>>("kinandcraft:openings");
             // The checkpoint that came with a record, found by that exact record.
-            static readonly ConditionalWeakTable<byte[],byte[]> contents=Shared<ConditionalWeakTable<byte[],byte[]>>("villagersample:contents");
+            static readonly ConditionalWeakTable<byte[],byte[]> contents=Shared<ConditionalWeakTable<byte[],byte[]>>("kinandcraft:contents");
             // Checkpoints that a save was seen to know only by name. An older version of the mod wrote it.
-            static readonly ConcurrentDictionary<string,string> named=Shared<ConcurrentDictionary<string,string>>("villagersample:named");
+            static readonly ConcurrentDictionary<string,string> named=Shared<ConcurrentDictionary<string,string>>("kinandcraft:named");
             static T Shared<T>(string key) where T:class,new()
             {
                 lock (AppDomain.CurrentDomain)

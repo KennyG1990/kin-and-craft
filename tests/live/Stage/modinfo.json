@@ -1,0 +1,8 @@
+{
+  "type": "code",
+  "modid": "villageteststage",
+  "name": "Village test stage",
+  "version": "0.1.0",
+  "side": "Universal",
+  "dependencies": { "game": "1.22.0", "kinandcraft": "*" }
+}

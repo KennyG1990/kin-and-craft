@@ -9,6 +9,6 @@ What we took from it:
 - The byre has a floor of stone and its own door.
 - Hay lies above the animals that eat it.
 
-Modules: [longhouse](../../Villagers/assets/villagersample/config/villagermodules/modules/living/longhouse.json), [cow-house](../../Villagers/assets/villagersample/config/villagermodules/modules/farm/cow-house.json), [stable](../../Villagers/assets/villagersample/config/villagermodules/modules/farm/stable.json), [hayloft](../../Villagers/assets/villagersample/config/villagermodules/modules/storage/hayloft.json), [porch](../../Villagers/assets/villagersample/config/villagermodules/modules/outdoors/porch.json).
+Modules: [longhouse](../../Villagers/assets/kinandcraft/config/villagermodules/modules/living/longhouse.json), [cow-house](../../Villagers/assets/kinandcraft/config/villagermodules/modules/farm/cow-house.json), [stable](../../Villagers/assets/kinandcraft/config/villagermodules/modules/farm/stable.json), [hayloft](../../Villagers/assets/kinandcraft/config/villagermodules/modules/storage/hayloft.json), [porch](../../Villagers/assets/kinandcraft/config/villagermodules/modules/outdoors/porch.json).
 
 Read: [wikipedia.org](https://en.wikipedia.org/wiki/Dartmoor_longhouse), [legendarydartmoor.co.uk](https://www.legendarydartmoor.co.uk/2016/03/21/long_house/), [intarch.ac.uk](https://intarch.ac.uk/journal/issue47/4/3-1.html).

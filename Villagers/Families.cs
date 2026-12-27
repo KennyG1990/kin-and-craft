@@ -169,7 +169,7 @@ namespace VillageSample
                 if ((cots.TryGetValue(c.Mother,out var ready) && Available(v,self,ready) ? ready : Cot(v,self,c.Mother,c.Father)) is not { } cot || !Indoors(cot)) continue; // It comes as soon as there is one.
                 string id=Guid.NewGuid().ToString("N"); bool girl=TraitList.Draw(id,"family-girl").Next(2)==0;
                 var father=Loaded(c.Father);
-                var type=api.World.GetEntityType(new AssetLocation("villagersample","baby-"+(girl ? "girl" : "boy")));
+                var type=api.World.GetEntityType(new AssetLocation("kinandcraft","baby-"+(girl ? "girl" : "boy")));
                 if (type==null || api.World.ClassRegistry.CreateEntity(type) is not Child baby) throw new InvalidOperationException("The game knows no baby.");
                 baby.Lie(cot,api.World);
                 baby.Begin(id,Family.Child(id,mother.Sheet,father?.Sheet),$"I was born in {v.Name}. My parents are {Both(c)}.");
@@ -226,7 +226,7 @@ namespace VillageSample
         // The same person in another body.
         Resident Become(Child before,string code,bool grown)
         {
-            var type=api.World.GetEntityType(new AssetLocation("villagersample",code));
+            var type=api.World.GetEntityType(new AssetLocation("kinandcraft",code));
             if (type==null || api.World.ClassRegistry.CreateEntity(type) is not Resident after) throw new InvalidOperationException("The game knows no "+code+".");
             string id=before.Read("identity");
             after.Follow(before,grown);

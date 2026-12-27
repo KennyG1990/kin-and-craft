@@ -1,0 +1,731 @@
+@@workshop/coal-loft-smithy|Smithy on two floors|all|ground
+good Carts bring coal and iron to the upper door on the hill. The smith works below, in a tall room that opens to the valley.
+trades smith
+underfoot stone
+edge stone
+high 7
+roof gable north 9
+ports 1=wide south; 2=wide north; 3=door east
+mapground
+...........
+...hhhhh...
+...hhhhh...
+...hhhhh...
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+...aaaaa...
+map
+%███████%
+%███████%
+%███████%
+%███████%
+%%%%%%%%%
+%%.....FC
+%%....⇒GC
+%^..A...%
+%.....m.%
+%c.....d%
+%%%11%%%%
+
+map1
+%███████%
+%███████%
+%███████%
+%███████%
+%%%%%%%%%
+%%......C
+%^......C
+%.......%
+%.......%
+%.......%
+%o%%%%o%%
+
+map2
+%███████%
+%███████%
+%███████%
+%███████%
+%%%%%%%%%
+%^......C
+%.......C
+%.......%
+%.......%
+%.......%
+%o%%%%o%%
+
+map3
+%███████%
+%███████%
+%███████%
+%███████%
+%^%%%%%%%
+%.......C
+%.......C
+%.......%
+%.......%
+%.......%
+%%%%%%%%%
+
+map4
+###22####
+#▪▪..K.K#
+#▪......3
+#.......#
+#.ffffff#
+#.......C
+#.......C
+#.......#
+#.......#
+#.......#
+#########
+
+map5
+#########
+#.......#
+#.......#
+#.......#
+#.......#
+#.......C
+#.......C
+#.......#
+#.......#
+#.......#
+##oo#oo##
+
+y3 J@1,8
+y5 Z@7,3
+
+@@workshop/bank-smithy|Smithy in the bank|all|ground
+good Pushed into the slope, with turf on the roof. From above it is a piece of meadow with a chimney.
+trades smith
+underfoot stone
+edge stone
+high 4
+roof flat 8 of=turf
+ports 1=wide south
+mapground
+...hhhhh...
+...hhhhh...
+...hhhhh...
+...........
+...........
+...........
+...........
+...........
+...aaaaa...
+...aaaaa...
+map
+%C%%%%%%%
+%FG⇐.v.K%
+%.......%
+%m.A....%
+%......d%
+%c.....T%
+%B.....T%
+%%%11%%%%
+
+floor O@1-7,1-6
+y1 R@6,1 T@7,5 o@1,7 o@6,7
+y2 J@1,4 Z@7,3 o@1,7 o@6,7 o@3-4,7
+
+@@workshop/split-bakery|Bakery on half floors|all|ground
+good The shop opens to the street on the hill. Two steps down stand the oven and the trough, with a door to the wood pile in the valley.
+trades baker
+underfoot stone
+edge stone
+high 6
+roof gable north 9
+ports 1=door south; 2=door north; 3=door east
+mapground
+...........
+.eeeeeeeee.
+.eeeeeeeee.
+.eeeeeeeee.
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+....aaa....
+map
+%%%%%%%%%
+%███████%
+%███████%
+%███████%
+%█████^█%
+C$..v..v%
+%.......%
+%..ttt..%
+%......B%
+%T......%
+%T.c.d..%
+%%%%1%%%%
+
+map1
+%%%%%%%%%
+%███████%
+%███████%
+%█████^█%
+%█████.█%
+C.......%
+%.......%
+%.......%
+%.......%
+%.......%
+%T......%
+%%o%%%o%%
+
+map2
+####2####
+#K......#
+#.......3
+#.tttt..#
+#fffff.f#
+C.......#
+#.......#
+#.......#
+#.......#
+#.......#
+#.......#
+#########
+
+y1 o@8,7
+y2 E@1,8 o@8,7
+y3 o@2,0 o@6,0 E@1,1 o@2-3,11 o@5-6,11
+y4 Z@7,2 J@1,7 :@2,1 o@2-3,11 o@5-6,11
+
+@@workshop/climbing-kiln|Chamber of a climbing kiln|all|ground
+good A roof that climbs the hill in steps. Each chamber stands above the last one, and there is always room for one more at the top.
+trades potter
+sides open
+underfoot stone
+edge stone
+high 7
+roof gable north 9
+ports 1=path south path; 2=path north path
+mapground
+...........
+.eeeeeeeee.
+.eeeeeeeee.
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+map
+%███████%
+%███████%
+%c....v█%
+%.....v█%
+.......█%
+%......^%
+%c......%
+%.......%
+
+map1
+%███████%
+%███████%
+%......█%
+%......█%
+.......^%
+%.......%
+.........
+%.......%
+
+map2
+%███████%
+%███████%
+%......█%
+%......^%
+.........
+.........
+.........
+%.......%
+
+map3
+%███████%
+%███████%
+%......^%
+%.......%
+.........
+.........
+.........
+%.......%
+
+map4
+%.......%
+%ffffff.%
+%.......%
+.........
+.........
+.........
+.........
+%.......%
+
+map5
+%.......%
+.........
+.........
+.........
+.........
+.........
+.........
+%.......%
+
+map6
+%%%%%%%%%
+%.......%
+%.......%
+%.......%
+%.......%
+%.......%
+%.......%
+%%%%%%%%%
+
+floor 1@4,7 X@3,5
+y4 2@4,0
+
+@@workshop/slope-glasshouse|Glasshouse on a slope|all|ground
+good Sand and ash come in on the upper floor and go down to the furnace. Its chimney stands in the middle and carries the great roof.
+trades glass
+underfoot stone
+edge stone
+high 7
+roof hip 11
+ports 1=door south; 2=door north; 3=door east
+mapground
+.............
+...hhhhhhh...
+...hhhhhhh...
+...hhhhhhh...
+.............
+.............
+.............
+.............
+.............
+.............
+.............
+.............
+....aaaaa....
+map
+%%%%%%%%%%%
+%█████████%
+%█████████%
+%████C████%
+%%...!...K%
+%%........%
+%%........%
+%^..ttt..d%
+%........B%
+%c........%
+%%%%%1%%%%%
+
+map1
+%%%%%%%%%%%
+%█████████%
+%█████████%
+%████C████%
+%%........%
+%%........%
+%^........%
+%.........%
+%.........%
+%.........%
+%ggg%%%ggg%
+
+map2
+%%%%%%%%%%%
+%█████████%
+%█████████%
+%████C████%
+%%........%
+%^........%
+%.........%
+%.........%
+%.........%
+%.........%
+%ggg%%%ggg%
+
+map3
+%%%%%%%%%%%
+%█████████%
+%█████████%
+%████C████%
+%^........%
+%.........%
+%.........%
+%.........%
+%.........%
+%.........%
+%%%%%%%%%%%
+
+map4
+#####2#####
+#▫▫...K.K.#
+#▫........3
+#.fffCffff#
+#.........#
+#.........#
+#.........#
+#.........#
+#.........#
+#.........#
+###########
+
+y1 U@5,4
+y3 J@1,8 Z@9,7
+y5 o@2,0 o@8,0 J@1,2 o@0,6 o@10,6 o@4-6,10
+y6 C@5,3
+
+@@workshop/saw-bank|Saw bench in the bank|all|ground
+good Trunks roll down from the wood onto the bench, and nobody has to lift them. One saws from above and one from below, and the boards go out to the valley.
+trades carpenter woodcutter
+sides open
+edge stone
+high 6
+roof gable north 9
+ports 1=path south path; 2=gate north
+mapground
+...........
+...hhhhh...
+...hhhhh...
+...hhhhh...
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+...aaaaa...
+map
+%███████%
+%███████%
+%███████%
+%%%%%%%%%
+Ic.....dI
+.........
+.'.....T.
+I''.f.TTI
+.........
+I.......I
+
+map1
+%███████%
+%███████%
+%███████%
+%%%%%%%%%
+I.......I
+.........
+.'.....T.
+I'..f..TI
+.........
+I.......I
+
+map2
+%███████%
+%███████%
+%███████%
+%%%%%%%%%
+I.......I
+.........
+.........
+I...f...I
+.........
+I.......I
+
+map3
+Iff2ffffI
+#.....TT#
+#...╤.TT#
+#fff╤fff#
+I...╤...I
+....╤....
+....╤....
+I...╤...I
+.........
+I.......I
+
+map4
+I.......I
+#......T#
+#.......#
+#.......#
+I.......I
+.........
+.........
+I.......I
+.........
+I.......I
+
+map5
+IIIIIIIII
+#.......#
+#.......#
+#.......#
+I.......I
+I.......I
+I.......I
+I.......I
+I.......I
+IIIIIIIII
+
+floor 1@4,9
+
+@@workshop/smoke-bank|Smokehouse in the bank|all|ground
+good The fire is below and the hams are above, as smoke likes it. They come in through the door on the hill and are cut at the table in the valley.
+trades butcher
+underfoot stone
+edge stone
+high 7
+roof gable north 7
+ports 1=door south; 2=door north
+mapground
+.........
+..hhhhh..
+..hhhhh..
+..hhhhh..
+.........
+.........
+.........
+.........
+.........
+.........
+.........
+...aaa...
+map
+%█████%
+%█████%
+%█████%
+%█████%
+%%%%%%%
+%B.F..%
+%B...T%
+%c...t%
+%....t%
+%%%1%%%
+
+map1
+%█████%
+%█████%
+%█████%
+%█████%
+%%%%%%%
+%.....%
+%.....%
+%.....%
+%.....%
+%%%%%%%
+
+map2
+%█████%
+%█████%
+%█████%
+%█████%
+%%%%%%%
+%.....%
+%.....%
+%.....%
+%.....%
+%%%%%%%
+
+map3
+%█████%
+%█████%
+%█████%
+%█████%
+%%%%%%%
+%.....%
+%.....%
+%.....%
+%.....%
+%%%%%%%
+
+map4
+###2###
+#c...K#
+#....v#
+#.....#
+#fffff#
+#.....#
+#.....#
+#.....#
+#.....#
+#######
+
+y1 o@2,9 o@4,9 o@6,7 )@5,8
+y2 J@1,7 Z@5,7
+y5 T@1-5,6 T@1-5,8 J@1,2 o@0,3 o@6,3
+y6 o@3,9
+
+@@workshop/loom-bank|Weavers' house on a slope|all|ground
+good Weavers live by daylight, so both floors look into the valley through one long row of windows. Wool comes in from the hill and cloth goes out below.
+trades weaver tailor
+underfoot stone
+edge stone
+high 7
+roof gable east 9
+ports 1=door south; 2=door north; 3=door west
+mapground
+.............
+.....hhh.....
+.....hhh.....
+.............
+.............
+.............
+.............
+.............
+.............
+.............
+.....aaa.....
+map
+%█████████%
+%█████████%
+%█████████%
+%%%%%%%%%%%
+%c..uuu..d%
+%.........%
+%.......v.%
+%ta.t....t%
+%%%%%1%%%%%
+
+map1
+%█████████%
+%█████████%
+%█████████%
+%%%%%%%%%%%
+%.........%
+%.........%
+%.........%
+%.........%
+%ggggg%ggg%
+
+map2
+%█████████%
+%█████████%
+%█████████%
+%%%%%%%%%%%
+%.........%
+%.........%
+%.........%
+%.........%
+%ggggg%ggg%
+
+map3
+%█████████%
+%█████████%
+%█████████%
+%%%%%%%%%%%
+%=========%
+%=========%
+%=========%
+%=========%
+%%%%%%%%%%%
+
+map4
+#####2#####
+#uuu...yyy#
+#........v#
+3.........#
+#K........#
+#K........#
+#.........#
+#.t..ta..t#
+###########
+
+y2 L@3,4 L@7,4
+y5 o@1-9,8 J@1,4 Z@9,4 u@1,1 y@9,1 o@2,0 o@8,0 S@6,1
+y6 o@3,8 o@5,8 o@7,8
+
+@@workshop/guard-bank|Guard house on a slope|all|ground
+good From the room above one sees everybody who comes up the valley. Below it, behind walls of stone and a single door, lie the weapons.
+trades guard
+underfoot stone
+edge stone
+high 7
+roof hip 9
+ports 1=door south; 2=door north; 3=door west shut
+mapground
+...........
+....hhh....
+....hhh....
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+....aaa....
+map
+%███████%
+%███████%
+%███████%
+%%%%%%%%%
+%†..†..†%
+%.......%
+%c.....d%
+%K.....K%
+%%%%1%%%%
+
+map1
+%███████%
+%███████%
+%███████%
+%%%%%%%%%
+%"..".."%
+%.......%
+%.......%
+%.......%
+%%%%%%%%%
+
+map2
+%███████%
+%███████%
+%███████%
+%%%%%%%%%
+%.......%
+%.......%
+%.......%
+%.......%
+%%%%%%%%%
+
+map3
+%███████%
+%███████%
+%███████%
+%%%%%%%%%
+%=====%%%
+%=====%%%
+%=======%
+%=======%
+%%%%%%%%%
+
+map4
+####2####
+#†......#
+#.......#
+3.......#
+#..t...FC
+#..a....#
+#.......#
+#..a.a..#
+#########
+
+y1 (@1,5 )@7,5
+y2 L@3,4 L@5,4
+y5 "@1,1 o@2-3,8 o@5-6,8 o@0,5 o@8,6 o@0,1 (@1,2 J@1,6 Z@7,2 C@8,4
+y6 C@8,4
+

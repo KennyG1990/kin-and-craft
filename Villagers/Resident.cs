@@ -30,7 +30,7 @@ namespace VillageSample
         }
         public override string GetName() => Read("name") == "" ? base.GetName() : Read("name");
         public override string GetInfoText() =>
-            $"{Read("trade")} · {Read("activity")}\n{TraitNames()}\n{Read("story")}\n{(Read("trade")=="Miller" ? $"Milling {Stat("milling")}/10 · " : "")}{Read("memory")}{Read("smithProblem")}{Read("arboristProblem")}{Read("potterProblem")}{Read("glassProblem")}{Read("cookProblem")}{Read("bakerProblem")}{Read("builderProblem")}{Read("breederProblem")}";
+            $"{Read("trade")} · {Read("activity")}\n{TraitNames()}\n{Read("story")}\n{(Read("trade")=="Miller" ? $"Milling {Stat("milling")}/10 · " : "")}{Read("memory")}{Read("smithProblem")}{Read("arboristProblem")}{Read("potterProblem")}{Read("glassProblem")}{Read("cookProblem")}{Read("bakerProblem")}{Read("builderProblem")}{Read("breederProblem")}{Read("farmerProblem")}{Read("butcherProblem")}";
 
         public override void OnEntitySpawn()
         {
@@ -61,7 +61,7 @@ namespace VillageSample
         }
 
         public BlockPos Station => new BlockPos(Stat("x"), Stat("y"), Stat("z"), Stat("dimension"));
-        public bool Assigned => Read("job") is "mill" or "workshop" or "garden" or "weave" or "carpentry" or "smith" or "arborist" or "potter" or "glass" or "cook" or "baker" or "builder" or "breeder" || Crafters.Has(Read("job"));
+        public bool Assigned => Read("job") is "mill" or "workshop" or "garden" or "weave" or "carpentry" or "smith" or "arborist" or "potter" or "glass" or "cook" or "baker" or "builder" or "breeder" or "farmer" or "butcher" || Crafters.Has(Read("job"));
         internal Witness Capture()
         {
             int count = Stat("orders");
@@ -114,7 +114,7 @@ namespace VillageSample
             Attributes.SetString(Key + "ticket", permit);
             Write("assignedDuty", duty);
             Write("job", duty);
-            Write("activity", duty=="smith" ? "Checking the workshop" : duty=="builder" ? "Looking at the building site" : duty=="arborist" ? "Inspecting timber and tools" : duty=="potter" ? "Preparing clay and pit kiln" : duty=="glass" ? "Checking quartz and bloomery" : duty=="cook" ? "Checking pot and hearth" : duty=="baker" ? "Checking flour, water and oven" : duty=="breeder" ? "Looking after the animals" : Crafters.Has(duty) ? "Looking at what is needed" : "Checking the quern");
+            Write("activity", duty=="smith" ? "Checking the workshop" : duty=="builder" ? "Looking at the building site" : duty=="arborist" ? "Inspecting timber and tools" : duty=="potter" ? "Preparing clay and pit kiln" : duty=="glass" ? "Checking quartz and bloomery" : duty=="cook" ? "Checking pot and hearth" : duty=="baker" ? "Checking flour, water and oven" : duty=="breeder" ? "Looking after the animals" : duty=="farmer" ? "Looking at the beds" : duty=="butcher" ? "Sharpening the knife" : Crafters.Has(duty) ? "Looking at what is needed" : "Checking the quern");
         }
 
         public void Pause(bool pause)
@@ -305,7 +305,8 @@ namespace VillageSample
                      (Read("trade") == "Glassmaker" && Read("glassOrder") != "") ||
                      (Read("trade") == "Cook" && Read("cookOrder") != "") ||
                      (Read("trade") == "Baker" && Read("bakerOrder") != "") ||
-                     (Read("trade") == "Breeder" && Read("breederOrder") != "") || Crafters.Duty(Read("trade")) is { } made && Read(made+"Order") != "" ||
+                     (Read("trade") == "Breeder" && Read("breederOrder") != "") ||
+                     (Read("trade") == "Farmer" && Read("farmerOrder") != "") || (Read("trade") == "Butcher" && Read("butcherOrder") != "") || Crafters.Duty(Read("trade")) is { } made && Read(made+"Order") != "" ||
                      (Read("trade") == "Builder" && Read("builderOrder") != "")) || Read("trade") == Guard;
                 if (showHeld && WatchedAttributes.HasAttribute("villagerinv"))
                 {

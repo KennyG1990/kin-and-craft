@@ -40,7 +40,7 @@ def validate_roster():
         assert len(pairs) == len(dict(pairs)), "Duplicate roster key"
         return dict(pairs)
     def asset(path):
-        return json.loads((MOD/"Villagers/assets/villagersample"/path).read_text(), object_pairs_hook=unique)
+        return json.loads((MOD/"Villagers/assets/kinandcraft"/path).read_text(), object_pairs_hook=unique)
     names = {name.lower() for name,*_ in SITES}
     variants = asset("entities/resident.json")["variantgroups"][0]["states"]
     assert len(variants) == len(names) == len(SITES) and set(variants) == names
@@ -59,7 +59,7 @@ def bind():
     assert result["joined"] and not result["engineRelaunched"], result
     save("source36", check_source())
     assert nav.block((512042,2,512006))["block"].startswith("game:soil-")
-    spawn = tool("vs_spawn_entity",code="villagersample:resident-orin", x=512042.5,y=3.1,z=512006.5)
+    spawn = tool("vs_spawn_entity",code="kinandcraft:resident-orin", x=512042.5,y=3.1,z=512006.5)
     time.sleep(1.5)
     assert read("orin")[0]["id"] == spawn["id"]
     nav.join()
@@ -77,7 +77,7 @@ def roster(label):
     save(label+"-entities",entities)
     expected = {name:role for name,role,*_ in SITES}
     def people(side):
-        return [e for e in entities[side] if e["code"].startswith("villagersample:resident-")]
+        return [e for e in entities[side] if e["code"].startswith("kinandcraft:resident-")]
     views = []
     for side in ("server","client"):
         residents = people(side)
@@ -104,7 +104,7 @@ def populate():
             trades.check_identity(nav.block((a,y,b)),code)
     for person,role,x,z,_ in SITES[1:]:
         guard()
-        code = "villagersample:resident-"+person.lower()
+        code = "kinandcraft:resident-"+person.lower()
         assert not h.api("entities?code="+code)["server"]
         result = tool("vs_spawn_entity",code=code,x=512000+x+.5,y=4.1,z=512000+z+.5)
         print(person,role,result["id"],flush=True)

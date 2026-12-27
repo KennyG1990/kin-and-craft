@@ -44,7 +44,7 @@ namespace VillageSample
         BuilderBatch builderBatch;
 
         internal static string Plain(ItemSlot slot) => slot.Empty ? null : Plain(slot.Itemstack.Collectible.Code);
-        static string Plain(AssetLocation code) => code?.Domain=="game" ? code.Path : null;
+        static string Plain(AssetLocation code) => code?.Domain=="game" ? code.Path : code?.ToString() is { } own && (Material.Like(own,DrawGate.Bars) || Material.Like(own,DrawGate.Winches)) ? own : null;
 
         // Whether something stands in this cell of a building. Grass, flowers, snow and a torch on a wall give way to it.
         internal static bool Built(IBlockAccessor map,BlockPos p)
@@ -65,7 +65,16 @@ namespace VillageSample
                 return house.InOrder(plan).Where(p=>p.Goes ? Still(p) : !floor && !Built(world.BlockAccessor,at.Set(p.At.X,p.At.Y,p.At.Z))).ToArray();
             }
             return house.InOrder(plan).Where(p=>p.Goes ? Still(p) : p.Ground ? !house.Evened && p.Digs==Earth(world.BlockAccessor.GetBlock(at.Set(p.At.X,p.At.Y,p.At.Z))) && (p.Digs || !Built(world.BlockAccessor,at)) :
-                p.Floor ? Bare(world.BlockAccessor,at.Set(p.At.X,p.At.Y,p.At.Z)) : !Stands(world.BlockAccessor.GetBlock(at.Set(p.At.X,p.At.Y,p.At.Z)),p.Role)).ToArray();
+                p.Floor ? Bare(world.BlockAccessor,at.Set(p.At.X,p.At.Y,p.At.Z)) : !Stands(world.BlockAccessor.GetBlock(at.Set(p.At.X,p.At.Y,p.At.Z)),p.Role) && !(p.Role=="bars" && Hangs(p))).ToArray();
+            // #627. The gate is up most of the day, and then its bars hang above the places where somebody put them.
+            bool Hangs(Piece p)
+            {
+                var column=plan.Pieces.Where(o=>o.Role=="bars" && o.At.X==p.At.X && o.At.Z==p.At.Z).ToArray();
+                int low=column.Min(o=>o.At.Y);
+                string State(int y) => world.BlockAccessor.GetBlock(at.Set(p.At.X,y,p.At.Z)) is BlockGateBars bars ? bars.Variant["state"] : null;
+                // #664. One that lacks a bar comes down on its winch. Nobody puts anything below it until then.
+                return DrawGate.Hangs(low,column.Length,State) || DrawGate.Partly(low,column.Length,State) && plan.Pieces.Any(o=>o.Role=="winch" && Stands(world.BlockAccessor.GetBlock(at.Set(o.At.X,o.At.Y,o.At.Z)),o.Role));
+            }
         }
 
         // #237. Ground that nobody made and that somebody digs out with a shovel. Rock stays as it is.
@@ -103,26 +112,27 @@ namespace VillageSample
         internal int StackOf(string code) => Material.Adorned(code) ? 1 : Recipes.Find(World,code)?.MaxStackSize ?? 1;
 
         // #302. What people can make of what grows. There are boards of old oak, and no such trees.
-        internal bool Makes(string code) => Handwork.Of(code)!=null && (Handwork.Wood(code) is not { Length: >0 } wood || Grows(wood));
+        internal bool Makes(string code,IReadOnlyDictionary<string,string[]> style) => Handwork.Of(code)!=null && Handwork.Suits(code,style) && Handwork.Rock(code)==null && (Handwork.Wood(code) is not { Length: >0 } wood || Grows(wood));
         internal bool Grows(string wood) => World.GetBlock(new AssetLocation("game",Handwork.Logs.Replace("*",wood)))!=null;
 
         // What somebody already has with them for this house does not have to be made or brought once more. (#349, #350)
-        internal Load LoadFor(Building house,Plan plan,IInventory chest,bool helps=false)
+        internal Load LoadFor(Building house,Plan plan,IInventory chest,bool helps=false) => LoadOf(house,plan,OurVillage?.Left(house,Contents(chest),this,(b,p,lies)=>LoadOf(b,p,lies,false)) ?? Contents(chest),helps);
+        Load LoadOf(Building house,Plan plan,IReadOnlyDictionary<string,int> lies,bool helps)
         {
             var missing=Missing(World,house,plan);
             var crew=Crew(house.Id);
             var carried=crew.SelectMany(r=>r.Packed()).ToArray();
             int most=crew.Length>0 || OurVillage?.Many(house)==true ? Together.Lot : int.MaxValue;
             Load Of(IReadOnlyDictionary<string,int> goods,int standing) => Together.Take(house,plan,missing,carried,standing,goods,StackOf,
-                missing.Count(p=>p.Digs && Soil(World.BlockAccessor.GetBlock(At(p.At)))),house.Land ? Makes : null,most,!helps);
-            if (helps) return Of(Contents(chest),0);
+                missing.Count(p=>p.Digs && Soil(World.BlockAccessor.GetBlock(At(p.At)))),house.Land ? c=>Makes(c,plan.Style) : null,most,!helps);
+            if (helps) return Of(lies,0);
             Construction work=null; Cell front=default;
             bool Comes(Cell c)
             {
                 if (work==null) (work,front)=(new(FillOf(World.BlockAccessor,house.At.Dimension),(fill,more,from)=>SiteWays(plan,fill,more,from)),At(OurVillage.Front(house,plan)));
                 return work.Take(front,new[] {c},front)!=null;
             }
-            return Load.OrSwap(Contents(chest),Steps(World,house,plan).Select(c=>(c,Plain(World.BlockAccessor.GetBlock(At(c)).Code))).ToArray(),missing,
+            return Load.OrSwap(lies,Steps(World,house,plan).Select(c=>(c,Plain(World.BlockAccessor.GetBlock(At(c)).Code))).ToArray(),missing,
                 Of,Comes);
         }
 
@@ -362,19 +372,19 @@ namespace VillageSample
                 if (World.ElapsedMilliseconds<b.Again) return false;
                 b.Again=World.ElapsedMilliseconds+500;
                 if (b.Exit==null) PullWeeds(plan,house.At.Dimension);
-                b.Exit??=At(b.Trade==null ? Pos.AsBlockPos : b.SitePos);
                 var missing=Missing(World,house,plan);
                 // #349. Who else builds here, and what they are on the way to.
                 var crew=b.Trade==null ? Crew(house.Id) : Array.Empty<Resident>(); bool lead=b.Helper==null || InCharge(crew);
                 var claimed=crew.Select(r=>r.builderBatch?.Move?.What).Where(p=>p!=null).ToArray();
                 var work=Site(house,plan,owner,crew);
+                b.Exit??=b.Trade==null ? work.WayOut(plan,At(Pos.AsBlockPos),At(b.SitePos)) : At(b.SitePos);
                 // #395. Nobody gives up while the others get on with it.
                 if (crew.Length>0 && missing.Length<b.Left) b.Since=Math.Min(b.Since,Patient);
                 b.Left=missing.Length;
                 b.Clearing=missing.Length==0;
                 bool Has(Piece p) => p.Clears || MaterialFor(b,house,p)!=null;
                 bool Lost(Piece p) => Room(p).Any(c=>Built(World.BlockAccessor,At(c)));
-                bool Can(Piece p) => Has(p) && !Lost(p) && (!p.Floor && !p.Clears || Holds(b.Pack,Earth(At(p.At),owner)));
+                bool Can(Piece p) => Has(p) && !Lost(p) && !Load.Early(p,missing) && (!p.Floor && !p.Clears || Holds(b.Pack,Earth(At(p.At),owner)));
                 var able=crew.Length==0 && lead ? Load.Usable(missing,Can,Lost,Ringwork.OfWall(house.Plan)) : Together.Usable(Together.Section(house.Order,plan,missing,claimed),Can,Has,crew.SelectMany(r=>r.Packed()),house.Used,Lost,Ringwork.OfWall(house.Plan));
                 // One after the other. When somebody stands in the way for a while, they think of an order in which others come first. (#373, #227)
                 var usable=(house.Order==null ? able : able.Take(crew.Length==0 ? 1 : 12)).ToArray();
@@ -528,13 +538,13 @@ namespace VillageSample
                 var steps=Steps(World,house,plan);
                 var exit=b.Exit.Value; bool adds=house.Was!=null; var before=house.Razes ? service.Before(house) : null;
                 var free=Clear(World,World.GetLockFreeBlockAccessor(),house.At,Founder.Beside(this,Attributes.GetString(Key+"owner")));
-                bool ring=Ringwork.OfWall(house.Plan);
+                var (rows,steady)=Ringwork.OfWall(house.Plan) ? service.WallRows(house,plan) : (p=>p.Stage,true);
                 b.Rethought=Task.Run(()=>
                 {
                     if (before!=null) return Growth.Raze(plan,before,standing,exit,fill,(f,more,from)=>SiteWays(plan,f,more,from),free,steps);
                     foreach (int wait in later==null ? new[] {0} : Rehearsal.Waits)
                     {
-                        var mind=new Rehearsal(fill,(p,f,more,from)=>SiteWays(p,f,more,from),ring ? _=>false : free) {Later=later,Wait=wait,Rank=ring ? Ringwork.Rows(plan) : p=>p.Stage};
+                        var mind=new Rehearsal(fill,(p,f,more,from)=>SiteWays(p,f,more,from),steady ? free : _=>false) {Later=later,Wait=wait,Rank=rows};
                         if ((adds ? Growth.Order(plan,standing,exit,fill,(p,f,more,from)=>SiteWays(p,f,more,from),free,steps,later,wait) : mind.Build(plan,exit,out _,standing,steps)==null ? mind.Order : null) is { } order) return order;
                     }
                     return null;
@@ -554,7 +564,7 @@ namespace VillageSample
         {
             var map=World.BlockAccessor;
             var block=map.GetBlock(at);
-            var stack=new ItemStack(block);
+            var stack=new ItemStack(Material.Like(block.Code.Path,"cob-") ? World.GetBlock(new AssetLocation("game",Handwork.Cob)) : block); // #689. Grass grows on it in the rain.
             if (Plain(block.Code) is not { } code || !Material.Fits(Footholds.Role,code) || !Holds(Carrier().Inventory,new[] {stack}) ||
                 World.Claims.TestAccess(owner,at,EnumBlockAccessFlags.BuildOrBreak)!=EnumWorldAccessResponse.Granted) return false;
             var to=Carrier().Inventory.FirstOrDefault(s=>!s.Empty && s.Itemstack.Equals(World,stack,GlobalConstants.IgnoredStackAttributes) && s.StackSize<s.Itemstack.Collectible.MaxStackSize) ?? Carrier().Inventory.First(s=>s.Empty);
@@ -620,7 +630,7 @@ namespace VillageSample
             VerifyCook((piece.Floor || cells.All(c=>!Built(map,c))) && cells.All(c=>World.Claims.TestAccess(owner,c,EnumBlockAccessFlags.BuildOrBreak)==EnumWorldAccessResponse.Granted),
                 "Something stands in the way of the building");
             string code=Material.Placed(piece.Role,Plain(slot),piece.Side);
-            Block Find(string name) => World.GetBlock(new AssetLocation("game",name)) ?? throw new InvalidOperationException("Unknown building part "+name);
+            Block Find(string name) => World.GetBlock(new AssetLocation(Codes.Full(name))) ?? throw new InvalidOperationException("Unknown building part "+name);
             var (block,at)=(Find(code),cells[0]);
             var other=piece.Role is "bed" or "manger" ? Find(code.Replace("-head-","-feet-")) : null;
             var dug=piece.Floor && Earth(map.GetBlock(at)) ? Earth(at,owner) : Array.Empty<ItemStack>();

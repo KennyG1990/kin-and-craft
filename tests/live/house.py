@@ -16,7 +16,7 @@ import time
 from editor import ROOT, Refused, Session, wait
 from timber import entity, hire, resident
 
-THEA = "villagersample:resident-thea"
+THEA = "kinandcraft:resident-thea"
 YARD, DOOR = (512060, 3, 512026), (512044, 3, 512030)
 GIVEN = {"cobblestone-granite": 64, "slantedroofing-thatch-east-free": 60, "slantedroofingridge-thatch-ns-free": 10, "glass-plain": 3,
          "bed-wood-head-north": 1, "chest-east": 1, "door-solid-oak": 1, "planks-oak-ud": 20}
@@ -27,7 +27,7 @@ SIDES = ["north", "east", "south", "west"]
 
 def plan(turns=0):
     """Every part of the small house: where, what, and which way. The door looks south, and each turn takes it a quarter to the right."""
-    drawn = json.loads((ROOT / "Villagers/assets/villagersample/config/villagerplans/small-house.json").read_text("utf-8"))
+    drawn = json.loads((ROOT / "Villagers/assets/kinandcraft/config/villagerplans/small-house.json").read_text("utf-8"))
     deep, wide = len(drawn["levels"][0]), len(drawn["levels"][0][0])
     parts = [(x, y, z, *(drawn["signs"][sign] + " ").split(" ")[:2]) for y, level in enumerate(drawn["levels"])
              for z, row in enumerate(level) for x, sign in enumerate(row) if sign not in '."']
@@ -41,7 +41,7 @@ def plan(turns=0):
 def flooring(turns=0):
     """Every cell of its floor, one block below the feet. Only for a door that looks south."""
     assert turns == 0, turns
-    drawn = json.loads((ROOT / "Villagers/assets/villagersample/config/villagerplans/small-house.json").read_text("utf-8"))
+    drawn = json.loads((ROOT / "Villagers/assets/kinandcraft/config/villagerplans/small-house.json").read_text("utf-8"))
     door = next((x, z) for z, row in enumerate(drawn["levels"][0]) for x, sign in enumerate(row) if drawn["signs"].get(sign, "").startswith("door"))
     return [(DOOR[0] + x - door[0], DOOR[1] - 1, DOOR[2] + z - door[1]) for z, row in enumerate(drawn["ground"]) for x, sign in enumerate(row) if sign == "="]
 

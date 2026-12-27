@@ -17,7 +17,7 @@ namespace VillageSample
         const int Leads=3000, Porch=20, Raised=8;
         Entity[] pack=Array.Empty<Entity>(); long led=long.MinValue/2; double healed;
 
-        internal static bool Tame(Entity e) => e.Code.Domain=="villagersample" && e.Code.Path.StartsWith("tamewolf-",StringComparison.Ordinal);
+        internal static bool Tame(Entity e) => e.Code.Domain=="kinandcraft" && e.Code.Path.StartsWith("tamewolf-",StringComparison.Ordinal);
         static bool Grown(Entity wolf) => wolf.Code.Path.Contains("-adult-",StringComparison.Ordinal);
         // Once it has left the fight it stays out of it until it is nearly well.
         internal static bool Strong(Entity wolf)
@@ -139,7 +139,7 @@ namespace VillageSample
         internal bool Adopt(string pup,BlockPos at)
         {
             string sex=Herd.Female(pup)==true ? "female" : "male";
-            if (api.World.GetEntityType(new AssetLocation("villagersample:tamewolf-baby-"+sex)) is not { } kind || api.World.ClassRegistry.CreateEntity(kind) is not { } wolf) return false;
+            if (api.World.GetEntityType(new AssetLocation("kinandcraft:tamewolf-baby-"+sex)) is not { } kind || api.World.ClassRegistry.CreateEntity(kind) is not { } wolf) return false;
             wolf.Pos.SetPos(at.X+.5,at.Y+.05,at.Z+.5);
             wolf.Pos.Dimension=at.dimension;
             wolf.WatchedAttributes.SetInt("generation",10);
@@ -195,13 +195,13 @@ namespace VillageSample
     {
         long told;
         public EntityBehaviorVillageWolf(Entity entity) : base(entity) {}
-        public override string PropertyName() => "villagersample.wolf";
+        public override string PropertyName() => "kinandcraft.wolf";
         // Bramble, tame wolf (female).
         public override string GetName(ref EnumHandling handled)
         {
             if (!entity.Alive || entity.WatchedAttributes.GetString(Membership.PetName) is not { Length: >0 } name) return null;
             handled=EnumHandling.PreventDefault;
-            return Vintagestory.API.Config.Lang.Get("villagersample:wolf-called",name,Vintagestory.API.Config.Lang.GetMatching("villagersample:item-creature-"+entity.Code.Path));
+            return Vintagestory.API.Config.Lang.Get("kinandcraft:wolf-called",name,Vintagestory.API.Config.Lang.GetMatching("kinandcraft:item-creature-"+entity.Code.Path));
         }
         public override void AfterInitialized(bool first) {} // The server says whom it follows. On the other side that one may be too far away to be known.
         bool Listens(Entity to) => to is EntityPlayer who && who.PlayerUID==entity.WatchedAttributes.GetString(Membership.Friend);

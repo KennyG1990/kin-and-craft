@@ -126,7 +126,7 @@ says so, and finishes the inside when the rest lies in the chest.
 
 ## Drawing another plan
 
-A plan is a JSON file in `assets/villagersample/config/villagerplans`. `levels` are the floors from the bottom to the
+A plan is a JSON file in `assets/kinandcraft/config/villagerplans`. `levels` are the floors from the bottom to the
 top, each with one line of signs per row from north to south. `signs` says what each sign means: a part from the table,
 how it looks (`wall.base`, `wall.corner`), and the side it faces. `style` lists the blocks for each of these, the best
 first. A dot is empty, and `"` is the other half of a bed or a door. `ground` is a map of what lies under their feet:
@@ -148,6 +148,6 @@ gives up a second house while the builder works on it. In the second one the pla
 and stops the builder. In the third one the builder thinks of a house for four and builds it. In the last one the
 builder puts up a house from the library with rooms under the roof. Its drawing comes from `--drawings <folder>` instead
 of `--homes 3` below. Without the game, `dotnet run --project tests/modules -c Release --
-Villagers/assets/villagersample/config/villagermodules --homes 3` lets three villagers of every style think of houses
+Villagers/assets/kinandcraft/config/villagermodules --homes 3` lets three villagers of every style think of houses
 for one to six people, and checks each of them. With `--thinking 30`
 instead it measures how long they think: nobody may build more than 25 houses in their head before one works.

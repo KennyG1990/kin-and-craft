@@ -1,6 +1,6 @@
 # Two loaves with a measured water reserve
 
-[Bakery trial #125](https://github.com/KennyG1990/vs-villagers/issues/125) uses Otto, a bed,
+[Bakery trial #125](https://github.com/KennyG1990/kin-and-craft/issues/125) uses Otto, a bed,
 an accessible clay oven and two separate closed chests. An order makes one spelt loaf.
 The second order must name the previous ticket. It keeps the original agreement and fatigue.
 

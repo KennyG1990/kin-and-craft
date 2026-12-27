@@ -45,7 +45,7 @@ def run(label):
     assert not any(h.OUT.glob(label+"*"))
     before = inspect(label+"-before")
     live = [e for e in load(label+"-before-agents-entities")["server"]
-            if e["code"].startswith("villagersample:resident-")]
+            if e["code"].startswith("kinandcraft:resident-")]
     residents = {e["watched"]["village:trade"]: (e["id"],e["watched"]["village:identity"]) for e in live}
     assert set(residents) == {r for _, r, *_ in SITES}
     folder = root/"RouteProbe"

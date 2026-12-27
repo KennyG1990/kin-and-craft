@@ -157,11 +157,11 @@ def village():
 def tired():
     # Exercise the editor on the isolated mod copy before any resident exists.
     root=guard()
-    path=root/"Villagers/assets/villagersample/config/arrivals.json"
+    path=root/"Villagers/assets/kinandcraft/config/arrivals.json"
     assert path.resolve()==path and root.is_relative_to(h.OUT.resolve())
     assert path.read_bytes()==(MOD/path.relative_to(root)).read_bytes()
     assert not (h.OUT/"tired-compile.json").exists()
-    assert not any(i["code"].startswith("villagersample:resident-") for i in h.api("entities")["server"])
+    assert not any(i["code"].startswith("kinandcraft:resident-") for i in h.api("entities")["server"])
     data=json.loads(path.read_text(encoding="utf8"))
     assert all(data[name]==90 for name in crew)
     data.update({name:32 for name in crew})
@@ -187,7 +187,7 @@ def arrival_energy():
     row,=report["mods"]
     assert report["ok"] and row["mod"]=="Villagers" and row["result"]=="applied"
     assert row["inWorld"] and row["code"]["result"]=="up to date"
-    assert row["content"]["files"]==["villagersample/config/arrivals.json"]
+    assert row["content"]["files"]==["kinandcraft/config/arrivals.json"]
     assert all(row["content"][key]=="applied" for key in ("result","server","client"))
     assert row["pending"]==dict(code=[],content=[],rebuild=False)
     return 32
@@ -212,8 +212,8 @@ def hire():
         if (h.OUT/("hire-"+who+".json")).exists():
             actor=load("hire-"+who)
         else:
-            assert not h.api("entities?code=villagersample:resident-"+who)["server"]
-            actor=tool("vs_spawn_entity",code="villagersample:resident-"+who,
+            assert not h.api("entities?code=kinandcraft:resident-"+who)["server"]
+            actor=tool("vs_spawn_entity",code="kinandcraft:resident-"+who,
                        x=spawn[0],y=spawn[1],z=spawn[2])
             time.sleep(1)
             save("hire-"+who,read(who)[0])
@@ -315,7 +315,7 @@ def snapshot():
     both=h.api("entities")
     result={}
     for side in ("server","client"):
-        people={i["code"].split("resident-")[-1]:i for i in both[side] if i["code"].startswith("villagersample:resident-")}
+        people={i["code"].split("resident-")[-1]:i for i in both[side] if i["code"].startswith("kinandcraft:resident-")}
         assert set(people)==set(crew)
         for name,person in people.items():
             assert person["alive"] and person["id"]==load("hire-"+name)["id"]

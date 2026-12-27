@@ -1,0 +1,955 @@
+sign α stonesteps north
+sign ν pathsteps north
+sign φ pathhalf
+sign σ halfstone
+sign λ logs north
+sign η hedge
+sign τ track
+sign ρ gravel
+sign κ stonefloor
+sign Γ gate north
+sign υ trunk
+sign ψ straw
+sign ¹ sign north
+sign ² sign east
+sign ³ sign west
+sign © coping
+
+@@way/cobbled-way|Cobbled way|all|ground
+good A stone path between two rows of cobbles, wide enough for a cart.
+sides yard
+ports 1=path north path; 2=path south path
+map
+...
+...
+...
+...
+...
+...
+
+floor O@0,0-5 O@2,0-5 p@1,1-4 1@1,0 2@1,5
+
+@@way/cobbled-bend|Cobbled way, a bend|all|ground
+good The cobbled way turns. Flowers grow on the inside, where no wheel goes.
+sides yard
+ports 1=path north path; 2=path east path
+map
+  ...
+ .....
+......
+......
+.....
+ ..jl
+
+floor O@2,0 1@3,0 O@4,0 O@1,1 p@2-3,1 O@4-5,1 O@0-1,2 p@2-4,2 2@5,2 O@1-2,3 O@3-5,3 p@2,3
+
+@@way/cobbled-fork|Cobbled way, a fork|all|ground
+good A side way leaves here. The stone at the corner keeps wheels away from the flowers.
+sides yard
+ports 1=path north path; 2=path south path; 3=path east path
+map
+...  
+...% 
+.....
+.....
+.....
+...l 
+...  
+
+floor O@0,0-6 O@2,0-1 O@2,5-6 1@1,0 p@1,1-5 2@1,6 O@2-4,2 p@2-3,3 3@4,3 O@2-4,4
+
+@@way/cobbled-crossing|Crossing with a signpost|all|ground
+good Four ways meet around a post with four boards, one for each of them.
+sides yard
+high 5
+ports 1=path north path; 2=path south path; 3=path west path; 4=path east path
+map
+  ...  
+ .....
+.......
+...I...
+.......
+ .....
+  ...
+
+floor O@2,0 1@3,0 O@4,0 O@1-5,1 O@0,2 p@1-5,2 O@6,2 3@0,3 p@1-2,3 O@3,3 p@4-5,3 4@6,3 O@0,4 p@1-5,4 O@6,4 O@1-5,5 O@2,6 2@3,6 O@4,6 p@3,1 p@3,5
+y1 I@3,3
+y2 I@3,3 ¹@3,2 :@3,4 ³@2,3 ²@4,3
+y3 ,@3,3
+
+@@way/hedge-way|Way between hedges|all|ground
+good Hedges on both sides keep the wind out and the sheep off the way.
+sides yard
+ports 1=path north gravel; 2=path south gravel
+map
+η...η
+η...η
+η...η
+η...η
+η...η
+η...η
+
+floor ρ@1-3,0-5 1@2,0 2@2,5
+y1 η@0,1-4 η@4,1-4
+y2 η@0,1 η@4,4
+
+@@way/hedge-bend|Way between hedges, a bend|all|ground
+good The hedge turns with the way. Somebody has cut its corner round.
+sides yard
+high 4
+ports 1=path north gravel; 2=path east gravel
+map
+η...η
+η...η
+η....
+η....
+ηηηηη
+
+floor ρ@1-3,0-3 ρ@4,1-3 1@2,0 2@4,2
+y0 η@4,0-1 .@4,1 η@4,0
+y1 η@0,3-4 η@1,4
+y2 η@0,4
+
+@@way/wall-way|Way between low walls|all|ground
+good Dry stone walls from the fields beside it. No mortar holds them, only patience.
+sides yard
+ports 1=path north track; 2=path south track
+map
+≡...≡
+≡...≡
+≡...≡
+≡...≡
+≡...≡
+≡...≡
+
+floor τ@1-3,0-5 1@2,0 2@2,5
+
+@@way/wall-bend|Way between low walls, a bend|all|ground
+good The walls turn with the way. A pillar with a lantern stands at the corner.
+sides yard
+ports 1=path north track; 2=path east track
+map
+≡...≡
+≡....
+≡....
+≡....
+%≡≡≡≡
+
+floor τ@1-3,0-3 τ@4,1-3 1@2,0 2@4,2
+y1 %@0,4
+y2 ,@0,4
+
+@@way/lamp-way|Way with lamps|all|ground
+good A lantern on each side, so that nobody loses the way home from the inn.
+sides yard
+high 4
+ports 1=path north path; 2=path south path
+map
+...
+f..
+...
+...
+...
+..f
+...
+
+floor 1@1,0 p@1,1-5 2@1,6
+y1 f@0,1 f@2,5
+y2 ,@0,1 ,@2,5
+
+@@way/bench-bay|Bay with a bench|all|ground
+good A half round place beside the way. The hedge behind the bench keeps the wind off old backs.
+sides yard
+ports 1=path north path; 2=path south path
+map
+...  
+...ηη
+....aη
+....aη
+....aη
+...ηη
+...
+
+floor O@0,0-6 O@2,0-6 1@1,0 p@1,1-5 2@1,6 p@3-4,2-4
+y0 f@3,1 f@3,5 .@2,3
+y1 ,@3,1 ,@3,5 η@5,2-4
+
+@@way/winding-way|Winding way|all|ground
+good It takes its time. After every turn there is something else to look at.
+sides yard
+ports 1=path north path; 2=path south path
+map
+.....
+...ll
+...l.
+..l..
+.....
+.l...
+.ll..
+ll...
+.....
+
+floor 1@2,0 p@2,1 p@1-2,2 p@1,3 p@1-3,4 p@3,5 p@3,6 p@2-3,7 2@2,8
+y0 ≡@4,3 ≡@0,5
+
+@@way/way-to-door|Front garden|all|ground
+good The last steps to a house: flowers and herbs left and right, and a low fence that hens respect.
+sides yard
+ports 1=door north must; 2=path south path
+map
+..1..
+l...h
+j...h
+l...h
+ff.ff
+.....
+
+floor p@2,0-4 2@2,5
+y1 ,@1,4
+
+@@way/sunken-lane-ramp|Sunken lane, the way down|all|ground
+good A gentle slope from the fields down into the lane, without a single step. A barrow rolls down by itself.
+sides yard
+level 2
+high 5
+ports 1=path north path; 2=path south path
+map
+▒▒▒▒▒
+%▒▒▒%
+%ppp%
+%φφφ%
+%...%
+%...%
+%...%
+
+map1
+pp1pp
+%φφφ%
+%...%
+%...%
+%...%
+%...%
+%...%
+
+map2
+.....
+η...η
+η...η
+η...η
+η...η
+η...η
+η...η
+
+floor p@1-3,4-5 p@1,6 2@2,6 p@3,6
+
+@@way/sunken-lane|Sunken lane|all|ground
+good Feet and rain have worn it down over a hundred years. The hedges on its banks close above it.
+sides yard
+level 2
+high 6
+ports 1=path north path; 2=path south path
+map
+%...%
+%...%
+%...%
+%...%
+%...%
+%...%
+%...%
+
+map1
+%...%
+%...%
+%...%
+%...%
+%...%
+%...%
+%...%
+
+map2
+η...η
+η...η
+η...η
+η...η
+η...η
+η...η
+η...η
+
+y3 η@0,1-5 η@4,1-5
+y4 η@0-4,2 η@0-4,4 η@1-3,3
+floor p@1-3,1-5 p@1,0 1@2,0 p@3,0 p@1,6 2@2,6 p@3,6
+
+@@way/sunken-lane-bend|Sunken lane, a bend|all|ground
+good The lane turns, and a lamp in the wall shows where.
+sides yard
+level 2
+high 5
+ports 1=path north path; 2=path east path
+map
+%...%
+%....
+%....
+%....
+%%%%%
+
+map1
+%...%
+%....
+%....
+%....
+%%%%%
+
+map2
+η...η
+η....
+η....
+η....
+ηηηηη
+
+y1 J@1,2
+y3 η@0,3-4 η@1,4
+floor p@1-3,1-3 p@1,0 1@2,0 p@3,0 p@4,1 2@4,2 p@4,3
+
+@@way/broad-steps|Broad steps|all|ground
+good Two flights of stone with a landing between them, wide enough for a wedding. Lanterns stand on the walls beside them.
+sides yard
+high 5
+ports 1=path north cobble; 2=path south cobble
+mapground
+.........
+.eeeeeee.
+.........
+.........
+.........
+.........
+.........
+.........
+.........
+map
+▒▒▒▒▒▒▒
+%▒▒▒▒▒%
+%OOOOO%
+%ααααα%
+%.....%
+.......
+.......
+
+map1
+OOO1OOO
+%ααααα%
+%.....%
+%.....%
+j.....j
+.......
+.......
+
+map2
+.......
+%.....%
+≡.....≡
+.......
+.......
+.......
+.......
+
+y3 ,@0,1 ,@6,1
+floor O@1-5,4-5 O@1-2,6 2@3,6 O@4-5,6
+
+@@way/turning-steps|Steps with a turn|all|ground
+good Up to a landing, across it, and up again. The bank gets two walls, and each of them is low enough to build by hand.
+sides yard
+high 7
+ports 1=path north path; 2=path south path
+mapground
+.........
+.eeeeeee.
+.........
+.........
+.........
+.........
+.........
+.........
+.........
+.........
+.........
+.........
+map
+▒▒▒▒▒▒▒
+▒▒▒▒▒▒▒
+▒▒▒▒▒▒▒
+▒▒▒▒▒▒▒
+%▒▒▒▒▒%
+%O%%%%%
+%ν%lhlh
+.......
+.......
+.......
+
+map1
+▒▒▒▒▒▒▒
+▒▒▒▒▒▒▒
+▒▒▒▒▒▒▒
+▒▒▒▒▒▒▒
+%OOOOO%
+%ν%%%%%
+≡.≡....
+.......
+.......
+.......
+
+map2
+▒▒▒▒▒▒▒
+▒▒▒▒▒▒▒
+▒▒▒▒%O%
+%%%%%ν%
+%.....%
+≡.≡≡≡≡≡
+.......
+.......
+.......
+.......
+
+map3
+▓▓▓▓O1O
+▓▓▓▓%p%
+%%%%%ν%
+j.j.%.%
+≡.....≡
+.......
+.......
+.......
+.......
+.......
+
+y4 ≡@4,1-2 ≡@6,1-2 ≡@0-3,2
+y5 ,@4,1
+floor p@1,6-8 2@1,9
+
+@@way/steps-of-logs|Steps of logs|all|ground
+good A log lies across at every step and holds the earth behind it. A camp can build it in one morning.
+sides yard
+high 6
+ports 1=path north track; 2=path south track
+mapground
+.......
+.eeeee.
+.......
+.......
+.......
+.......
+.......
+.......
+.......
+.......
+.......
+.......
+map
+▒▒▒▒▒
+▒▒▒▒▒
+▒▒▒▒▒
+▒▒▒▒▒
+▒▒▒▒▒
+▒τττ▒
+TTTTT
+.....
+.....
+.....
+
+map1
+▒▒▒▒▒
+▒▒▒▒▒
+▒▒▒▒▒
+▒τττ▒
+TTTTT
+f...f
+f...f
+.....
+.....
+.....
+
+map2
+ττ1ττ
+▒τττ▒
+TTTTT
+f...f
+f...f
+.....
+.....
+.....
+.....
+.....
+
+y3 f@0,1-2 f@4,1-2
+floor τ@1-3,7-8 τ@1,9 2@2,9 τ@3,9
+
+@@way/slab-ramp|Ramp for barrows|all|ground
+good Half a block at a time up the bank, so that wheels get up too.
+sides yard
+high 4
+ports 1=path north path; 2=path south path
+mapground
+.......
+.eeeee.
+.......
+.......
+.......
+.......
+.......
+.......
+.......
+.......
+.......
+.......
+map
+▒▒▒▒▒
+%▒▒▒%
+%▒▒▒%
+%ppp%
+%ppp%
+%φφφ%
+≡φφφ≡
+.....
+.....
+.....
+
+map1
+pp1pp
+%φφφ%
+%φφφ%
+≡...≡
+≡...≡
+.....
+.....
+.....
+.....
+.....
+
+y2 ≡@0,1-2 ≡@4,1-2
+floor p@1-3,7-8 p@1,9 2@2,9 p@3,9
+
+@@way/torii-gate|Gate with two beams|all|ground
+good Two posts and two beams. There is no door in it: whoever walks through knows that a quiet place begins.
+sides yard
+high 7
+ports 1=path north gravel; 2=path south gravel
+map
+.........
+.........
+..I...I..
+.........
+.........
+
+floor ρ@3-5,0-4 1@4,0 2@4,4 O@2,2 O@6,2
+y1 I@2,2 I@6,2
+y2 I@2,2 I@6,2
+y3 T@1-7,2
+y4 I@2,2 I@6,2 '@4,2
+y5 T@0-8,2
+y6 ©@0-8,2
+
+@@way/moon-gate|Moon gate|all|ground
+good A round opening in a garden wall. It makes a picture of whatever lies behind it.
+sides yard
+high 7
+ports 1=path north stonefloor; 2=path south stonefloor
+map
+.........
+lh.....hl
+###...###
+hl.....lh
+.........
+
+floor κ@3-5,1-3 κ@3,0 1@4,0 κ@5,0 κ@3,4 2@4,4 κ@5,4
+y1 #@0-1,2 #@7-8,2
+y2 #@0-1,2 #@7-8,2
+y3 #@0-1,2 #@7-8,2
+y4 #@0-2,2 #@6-8,2
+y5 #@0-8,2
+y6 ©@0-8,2
+
+@@way/lych-gate|Gate with a roof|all|ground
+good A gate under its own little roof, with a bench on each side. People wait here for each other, dry.
+sides open
+roof gable north 5
+ports 1=path north stonefloor; 2=path south stonefloor
+map
+I...I
+a...a
+IfΓfI
+a...a
+I...I
+
+floor κ@0-4,0-4 1@2,0 2@2,4 O@0,0 O@4,0 O@0-4,2 O@0,4 O@4,4
+y1 I@0,0 I@4,0 I@0,2 I@4,2 I@0,4 I@4,4
+y2 I@0,0 I@4,0 I@0,2 I@4,2 I@0,4 I@4,4
+
+@@way/honour-gate|Gate of honour|all|ground
+good Three openings and three small roofs, the middle one the highest. The village built it for somebody whom it wants to remember.
+sides yard
+high 9
+ports 1=path north stonefloor; 2=path south stonefloor
+map
+...........
+%..%...%..%
+I..I...I..I
+%..%...%..%
+...........
+
+floor κ@1-9,1-3 O@3,1-3 O@7,1-3 κ@4,0 1@5,0 κ@6,0 κ@4,4 2@5,4 κ@6,4
+y1 I@0,2 I@3,2 I@7,2 I@10,2
+y2 I@0,2 I@3,2 I@7,2 I@10,2
+y3 T@0-2,2 I@3,2 I@7,2 T@8-10,2
+y4 '@0-2,2 I@3,2 T@4-6,2 I@7,2 '@8-10,2
+y5 ©@0-2,2 I@3,2 '@4-6,2 I@7,2 ©@8-10,2 ©@0-2,1 ©@0-2,3 ©@8-10,1 ©@8-10,3
+y6 T@2-8,2
+y7 '@2-8,1-3
+y8 ©@3-7,2
+
+@@way/stone-arch|Old arch|all|ground
+good Nobody knows any more what it belonged to. Ivy holds it together, and the way goes through.
+sides yard
+high 6
+ports 1=path north cobble; 2=path south cobble
+map
+.......
+%%...%%
+%%...%%
+.......
+
+floor O@2-4,0-3 1@3,0 2@3,3
+y1 %@0-1,1-2 %@5-6,1-2
+y2 %@1,1-2 %@5-6,1-2 η@0,1
+y3 %@1-2,1-2 %@4-5,1-2 η@6,2 η@6,1
+y4 %@1-5,1-2
+y5 ≡@1-2,1 ≡@4,1 η@3,1-2 ≡@5,2
+
+@@way/field-gate|Gate in the hedge|all|ground
+good A small gate between two hedges. Shut it behind you, says the shepherd.
+sides yard
+ports 1=path north track; 2=path south track
+map
+.......
+.......
+ηηfΓfηη
+.......
+.......
+
+floor 1@3,0 τ@3,1-3 2@3,4
+y1 η@0-1,2 η@5-6,2 f@2,2 f@4,2
+y2 ,@2,2
+
+@@way/pergola-way|Pergola|all|ground
+good Stone pillars carry beams, and vines cover them. In August it is the coolest place of the village.
+sides yard
+high 6
+ports 1=path north stonefloor; 2=path south stonefloor
+map
+.....
+%...%
+h...l
+%...%
+l...h
+%...%
+.....
+
+floor κ@1-3,1-5 κ@1,0 1@2,0 κ@3,0 κ@1,6 2@2,6 κ@3,6
+y1 %@0,1 %@4,1 %@0,3 %@4,3 %@0,5 %@4,5
+y2 %@0,1 %@4,1 %@0,3 %@4,3 %@0,5 %@4,5
+y3 λ@0,1-5 λ@4,1-5
+y4 T@0-4,1 η@0-4,2 T@0-4,3 η@0-4,4 T@0-4,5
+y5 η@0,1 η@1,2 η@3,4 η@4,5
+
+@@way/covered-way|Covered way|all|ground
+good A roof over the way from house to house. Bread and babies stay dry.
+sides open
+roof gable north 5
+ports 1=path north stonefloor; 2=path south stonefloor
+map
+I...I
+.....
+.....
+I...I
+.....
+.....
+I...I
+
+floor κ@0-4,0-6 1@2,0 2@2,6 O@0,0 O@4,0 O@0,3 O@4,3 O@0,6 O@4,6
+y1 I@0,0 I@4,0 I@0,3 I@4,3 I@0,6 I@4,6
+y2 I@0,0 I@4,0 I@0,3 I@4,3 I@0,6 I@4,6 λ@0,1-2 λ@0,4-5 λ@4,1-2 λ@4,4-5
+
+@@way/tree-way|Way under trees|all|ground
+good A tree on each side, planted by grandparents. The next piece has two more.
+sides yard
+high 7
+ports 1=path north path; 2=path south path
+map
+.......
+.......
+.......
+.υ...υ.
+.......
+.......
+.......
+
+floor O@2,0-6 O@4,0-6 1@3,0 p@3,1-5 2@3,6
+y1 υ@1,3 υ@5,3
+y2 υ@1,3 υ@5,3
+y3 η@0-2,3 η@1,2 η@1,4 υ@1,3 η@4-6,3 η@5,2 η@5,4 υ@5,3
+y4 η@0-2,2-4 η@4-6,2-4
+y5 η@0-2,3 η@1,2 η@1,4 η@4-6,3 η@5,2 η@5,4
+y6 η@1,3 η@5,3
+
+@@way/old-tree|The old tree|all|ground
+good The way was here first, or the tree was. Now the way goes around it on both sides, and a round bench of stone lies at its foot.
+sides yard
+high 9
+ports 1=path north path; 2=path south path
+map
+  .....  
+ .......
+..l...h..
+...σσσ...
+...συσ...
+...σσσ...
+..h...l..
+ .......
+  .....
+
+floor O@3,0 1@4,0 O@5,0 p@1-7,1 p@1,2-6 p@7,2-6 p@1-7,7 O@3,8 2@4,8 O@5,8
+y1 υ@4,4
+y2 υ@4,4
+y3 υ@4,4
+y4 η@2-6,3-5 η@3-5,2 η@3-5,6 υ@4,4
+y5 η@1-7,3-5 η@2-6,2 η@2-6,6 η@3-5,1 η@3-5,7 υ@4,4
+y6 η@2-6,3-5 η@3-5,2 η@3-5,6 υ@4,4
+y7 η@3-5,4 η@4,3 η@4,5
+
+@@way/round-place|Round place with a fountain|all|ground
+good Four ways meet at a fountain. Water runs all day, and so does the talk.
+sides yard
+high 5
+ports 1=path north stonefloor; 2=path south stonefloor; 3=path west stonefloor; 4=path east stonefloor
+map
+   .....   
+ .........
+ ..a...a..
+...........
+....%%%....
+...%www%...
+...%w%w%...
+...%www%...
+....%%%....
+...........
+ ..a...a..
+ .........
+   .....
+
+floor O@4,0 1@5,0 O@6,0 κ@3-7,1 κ@2-8,2-10 O@3-7,4-8 κ@1,4-8 κ@9,4-8 κ@3-7,11 O@4,12 2@5,12 O@6,12 O@0,5 3@0,6 O@0,7 O@10,5 4@10,6 O@10,7
+y1 %@5,6
+y2 ≡@5,6
+y3 ,@5,6
+
+@@way/market-cross|Market cross|all|ground
+good Steps around a tall stone in the middle of a paved place. Whoever has news stands on them, and whoever has eggs sits on them.
+sides yard
+high 7
+ports 1=path north cobble; 2=path south cobble; 3=path west cobble; 4=path east cobble
+map
+.........
+.........
+..σσσσσ..
+..σOOOσ..
+..σO%Oσ..
+..σOOOσ..
+..σσσσσ..
+.........
+.........
+
+floor O@0-8,0-8 1@4,0 2@4,8 3@0,4 4@8,4
+y1 %@4,4
+y2 %@4,4
+y3 %@4,4
+y4 T@3-5,4
+y5 ≡@4,4
+y6 ,@4,4
+
+@@way/council-place|Council place|all|ground
+good A ring of stools around a fire, and a fence of poles against the wind. Everybody can speak, and nobody sits higher than the others.
+sides yard
+ports 1=path north track; 2=path south track
+map
+   ...   
+ PP...PP
+PP.a.a.PP
+P.......P
+P.a.F.a.P
+P.......P
+PP.a.a.PP
+ PP...PP
+   ...
+
+floor τ@3,0 1@4,0 τ@5,0 τ@3-5,1 τ@2-6,2 τ@1-7,3-5 τ@2-6,6 τ@3-5,7 τ@3,8 2@4,8 τ@5,8 κ@4,4
+y1 P@0,3-5 P@8,3-5 P@0,2 P@8,2 P@0,6 P@8,6
+
+@@way/talking-house|Talking house|all|ground
+good A thick roof of straw on eight posts, so low that nobody jumps up in anger. The old people of the village meet below it.
+sides yard
+high 6
+ports 1=path north track; 2=path south track
+map
+.......
+.I...I.
+.......
+.Ia.aI.
+.......
+.I...I.
+.......
+
+floor τ@2-4,0-6 1@3,0 2@3,6 τ@1,1-5 τ@5,1-5
+y1 I@1,1 I@5,1 I@1,3 I@5,3 I@1,5 I@5,5
+y2 T@1-5,1 T@1-5,3 T@1-5,5 λ@1,2 λ@1,4 λ@5,2 λ@5,4 T@2-4,2 T@2-4,4
+y3 ψ@0-6,0-6
+y4 ψ@1-5,1-5
+y5 ψ@2-4,2-4
+
+@@way/wayside-shrine|Wayside shrine|all|ground
+good A niche with a light that somebody always looks after. Travellers leave flowers, and sometimes an apple.
+sides yard
+high 5
+ports 1=path north path; 2=path south path
+map
+.....
+...h.
+..j%%
+...%%
+..j%%
+...h.
+.....
+
+floor 1@1,0 p@1,1-5 2@1,6 O@2,2-4
+y1 %@3,2 ,@3,3 %@3,4 %@4,2-4
+y2 '@3-4,2-4
+y3 ©@3-4,2 '@3-4,3 ©@3-4,4
+y4 ©@3-4,3
+
+@@way/wayside-fountain|Wayside fountain|all|ground
+good Water runs from a hollow log into a long basin. Cows drink at one end and people at the other.
+sides yard
+high 4
+ports 1=path north path; 2=path south path
+map
+......
+..%%%.
+..%w%.
+..%w%I
+..%w%.
+..%%%.
+......
+
+floor 1@1,0 p@1,1-5 2@1,6 O@0,2-4 O@2-4,0 O@2,6
+y1 I@5,3 j@2,1
+y2 T@4-5,3 T@3,3
+
+@@way/stepping-path|Garden path of flat stones|all|ground
+good Flat stones through raked gravel, laid so that people look where they put their feet. A stone lantern stands at the turn.
+sides yard
+high 4
+ports 1=path north stonefloor; 2=path south stonefloor
+map
+.......
+f.....f
+f.....f
+f.h...f
+f%....f
+f...hhf
+f.....f
+f.....f
+.......
+
+floor ρ@1-5,1-7 1@3,0 κ@3,1 κ@3-4,2 κ@4,3 κ@3-4,4 κ@2-3,5 κ@2,6 κ@2-3,7 2@3,8 ▓@1,3-5 ▓@2,3 ▓@4-5,5
+y1 ≡@1,4
+y2 ,@1,4
+y0 η@5,1 η@1,7
+
+@@way/corduroy-way|Way of logs|all|ground
+good Logs side by side across soft ground. It shakes every wheel, and none of them sinks in.
+sides yard
+ports 1=path north track; 2=path south track
+map
+.....
+.....
+.....
+.....
+.....
+.....
+.....
+
+floor τ@1-3,0-6 1@2,0 T@0-4,1-5 2@2,6
+
+@@way/plank-way|Way of planks|all|ground
+good Two boards beside each other on pegs, as people laid them through wet meadows thousands of years ago.
+sides yard
+ports 1=path north floor; 2=path south floor
+map
+....
+f...
+...f
+....
+f...
+...f
+....
+
+floor 1@1,0 =@1,1-5 =@2,0-6 2@1,6
+
+@@way/cairn-way|Way with cairns|all|ground
+good Heaps of stones show the way when there is snow or fog. Whoever passes adds one.
+sides yard
+high 4
+ports 1=path north track; 2=path south track
+map
+.....
+.....
+.%...
+.....
+.....
+...%.
+.....
+.....
+
+floor 1@2,0 τ@2,1-2 τ@2-3,3 τ@3,4 τ@2-3,4 τ@2,5-6 2@2,7
+y0 ≡@0,2 ≡@4,5
+y1 %@1,2 ≡@3,5
+y2 ≡@1,2
+
+@@way/cart-bay|Place for carts to pass|all|ground
+good The way gets wider, so that two carts pass each other without a quarrel. One of them has left its load here.
+sides yard
+ports 1=path north path; 2=path south path
+map
+...   
+....  
+....BB
+.....K
+.....y
+....yy
+....  
+...
+
+floor O@0,0-7 1@1,0 p@1,1-6 2@1,7 O@2,0 O@2,7 p@2,1-6 O@3,1-6 O@4-5,2-5
+y1 K@5,3
+
+@@way/lookout-place|Lookout|all|ground
+good Here the way ends, for no other reason than the view.
+sides yard
+ports 1=path north path
+map
+  ...  
+ .....
+%.....%
+≡.....≡
+≡.....≡
+%.a.a.%
+ ≡≡≡≡≡
+
+floor O@2,0 1@3,0 O@4,0 O@1-2,1 p@3,1-3 O@4-5,1 κ@1-5,2-5 p@3,2
+y1 ,@0,2 ,@6,2

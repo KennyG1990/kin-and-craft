@@ -33,6 +33,11 @@ static class HungerTests
         check(got.All(n=>n>0) && left>=0,$"nine berries for six people: {string.Join(", ",got)}");
 
         check(Hunger.Lacks(Array.Empty<Food>(),5)==2400 && Hunger.Lacks(new[] {Bread(10)},5)<=0,"a camp of five lays by food for three days: thirty berries, or eight loaves");
+        // #529. Up to twelve any land will do. After that they look into the larder first.
+        check(Hunger.Enough(Array.Empty<Food>(),0,12) && !Hunger.Enough(Array.Empty<Food>(),0,14),"twelve may be hungry for a while, and nobody comes to fourteen who have nothing");
+        int need=(int)Math.Ceiling(14*Hunger.Daily*Hunger.Secure/Bread(1).Satiety);
+        check(!Hunger.Enough(new[] {Bread(need-1)},0,14) && Hunger.Enough(new[] {Bread(need)},0,14) && Hunger.Enough(new[] {Bread(need-1)},Bread(1).Satiety,14),$"{need} loaves, or one less and a meal in the pot, are enough for fourteen");
+        check(new[] {1,12,13,24,25}.Select(Hunger.Beds).SequenceEqual(new[] {1,1,2,2,3}),"a second garden with the thirteenth of them, and a third one with the twenty-fifth");
         check(Find.For("fruit-blueberry") is { Eaten: true,Ripens: true } && Find.For("mushroom-fieldmushroom-normal") is { Eaten: true,Ripens: false } && Find.All.Where(f=>f.Eaten).All(f=>f.Lays==0),"berries and mushrooms are food, and nobody lays them by like stones");
     }
 }

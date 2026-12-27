@@ -30,6 +30,16 @@ namespace VillageSample
             var own=pen.Where(p=>Kind(p)==Kind(path)).ToArray();
             return own.Count(p=>Female(p)==female)<(female ? Females : Males);
         }
+
+        // #205. One of the animals in a pen. Kept: it stays in any case.
+        internal readonly record struct Head(string Path,bool Kept,double Weight);
+        static bool Grown(string path) => !path.Contains("-baby",StringComparison.Ordinal);
+        // Whether a butcher may take this one. A male and two females stay for good, so that there are always young ones.
+        internal static bool Spares(IReadOnlyList<Head> pen,int one) => one>=0 && pen[one] is { Kept: false } head && Meat.Game(head.Path) && Female(head.Path) is { } female &&
+            pen.Count(h=>Grown(h.Path) && Kind(h.Path)==Kind(head.Path) && Female(h.Path)==female)>(female ? Females : Males);
+        // The one that they take, or -1. With enough to eat they wait until the pen is full, because then no more young ones come. Males first.
+        internal static int Spare(IReadOnlyList<Head> pen,bool hungry) => !hungry && pen.Count<Most ? -1 :
+            Enumerable.Range(0,pen.Count).Where(n=>Spares(pen,n)).OrderBy(n=>Female(pen[n].Path)).ThenByDescending(n=>pen[n].Weight).DefaultIfEmpty(-1).First();
     }
 
     // #368. Tame wolves guard the village together with its guards. They begin as pups that an animal breeder takes home. Nobody trusts

@@ -16,7 +16,7 @@ from server import FOUNDER, ROOT, Server, wait
 
 HOME, PORT = ROOT / "run/outofreach", 48012
 ROCK, TOP, GROUND = (512042, 512020), 8, "512044,3,512028"  # Seven blocks beside their round.
-load.TRADES["guard"] = ("villagersample:resident-halvar", "guard", "Keeping watch")
+load.TRADES["guard"] = ("kinandcraft:resident-halvar", "guard", "Keeping watch")
 
 
 def main(engine):

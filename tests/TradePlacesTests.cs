@@ -232,12 +232,13 @@ static class TradePlacesTests
             foreach (var gone in trade.Goods.Where(g=>g.Count>0))
             {
                 Stock All(Good g) => g.Count<=0 ? default : new("game:"+g.Code,g.Count,g.Uses+1,g.Holds);
-                string still=$"still needs {gone.Count} {gone.Name}.";
+                string what=gone.Fits!=null ? gone.Name : $"{gone.Count} {gone.Name}"; // Any kind of flour will do.
+                string still=$"still needs {what}.";
                 bool alone=trade.Goods.Count(g=>g.Place==gone.Place && g.Count>0)==1;
                 var problem=Look(Place(trade,main,g=>g==gone ? default : All(g))).Problem;
-                check(problem.Contains(alone ? $"has no chest with {gone.Count} {gone.Name}" : still) && problem.Contains(Where(main)),$"{duty} without {gone.Code}: {problem}");
+                check(problem.Contains(alone ? $"has no chest with {what}" : still) && problem.Contains(Where(main)),$"{duty} without {gone.Code}: {problem}");
                 string plain=Trade.AtCamp(duty,problem); // #444
-                check(duty is "cook" or "baker" or "potter" or "smith" or "glass" ? plain==$"I still need {gone.Count} {gone.Name} for my trade, so I help where I can." : plain==problem,$"{duty} in a camp without {gone.Code}: {plain}");
+                check(duty is "cook" or "baker" or "potter" or "smith" or "glass" ? plain==$"I still need {what} for my trade, so I help where I can." : plain==problem,$"{duty} in a camp without {gone.Code}: {plain}");
                 if (gone.Uses>0)
                 {
                     problem=Look(Place(trade,main,g=>g==gone ? All(g) with {Left=gone.Uses} : All(g))).Problem;

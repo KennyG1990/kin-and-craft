@@ -54,10 +54,17 @@ namespace VillageSample.Library
             there=Walk(In,b.Parts.Values.Where(p=>ways.Contains(p.Role)).Select(p=>(p.At,p.Side)),start,edge).Everywhere();
             var ladders=b.Parts.Values.Where(p=>p.Role=="ladder").Select(p=>p.At).ToHashSet();
             climb=ladders.Count==0 ? there : Walk(In,b.Parts.Values.Where(p=>ways.Contains(p.Role)).Select(p=>(p.At,p.Side)),start,edge,ladders.Concat(b.Parts.Values.Where(p=>p.Role=="hatch").Select(p=>p.At)).ToHashSet()).Everywhere();
-            foreach (var l in ladders.Where(l=>!ladders.Contains(Dir.Step(l,"down")))) if (!there.ContainsKey(l)) Bad("nobody gets to the foot of the ladder",l); else if (climb.Count==there.Count) Bad("the ladder leads nowhere",l);
+            foreach (var l in ladders.Where(l=>!ladders.Contains(Dir.Step(l,"down")))) if (!there.ContainsKey(l)) Bad("nobody gets to the foot of the ladder",l); else if (climb.Count==there.Count && !Top(l)) Bad("the ladder leads nowhere",l);
+            // #569. A room below a trapdoor has a second way in, so both ends of its ladder can be reached without it. Then the ladder has to go all the way up.
+            bool Top(Cell l)
+            {
+                while (ladders.Contains(Dir.Step(l,"up"))) l=Dir.Step(l,"up");
+                return b.Taken.TryGetValue(Dir.Step(l,"up"),out var lid) && lid.Role=="hatch" && Dir.All.Any(d=>there.ContainsKey(Dir.Step(Dir.Step(Dir.Step(l,"up"),"up"),d)));
+            }
             if (climb.Count>there.Count) Notes.Add("a loft can only be reached by a ladder, which villagers do not climb yet");
 
             Floors(); Floor(); Edges(); Doorways(); Stairs(); Things(); Stands(); Roof(); Closed(); Digging(); Deep(); Smoke(); Private(); Work();
+            foreach (var (what,at) in Mills.Wrong(b,shared)) Bad(what,at);
         }
 
         // Every free cell of floor in every room.
@@ -71,7 +78,8 @@ namespace VillageSample.Library
                     {
                         if (Stand(x,y,z) is not { } c) continue;
                         bool on=b.Taken.TryGetValue(new(x,y-1,z),out var under) ? under.Role is "floor" or "woodfloor" or "stonefloor" or "path" or "soil" or "cobble" or "turf" or "earth" : b.Natural(new(x,y-1,z));
-                        if (!on || under?.Role=="soil") continue;
+                        if (m.M.Covered && under?.Role=="turf" && !Enumerable.Range(y+1,24).Any(h=>b.Taken.TryGetValue(new(x,h,z),out var lid) && R(lid).Structure)) continue; // Grass on its roof.
+                        if (!on || under?.Role=="soil" || under==null && m.M.Spans) continue; // The bank under a bridge.
                         free++;
                         if (!climb.ContainsKey(c)) lost.Add(c);
                     }
@@ -97,12 +105,13 @@ namespace VillageSample.Library
         // get to the whole balcony, through a door from inside.
         void Edges()
         {
-            foreach (var c in climb.Keys.OrderBy(c=>c.Y).ThenBy(c=>c.X).ThenBy(c=>c.Z))
+            var berths=b.Joins.Where(j=>j.B==-1 && j.From.Kind=="berth").SelectMany(j=>j.From.Cells).ToHashSet(); // #591. Open on purpose, for a bridge.
+            foreach (var c in climb.Keys.Where(c=>!berths.Contains(c)).OrderBy(c=>c.Y).ThenBy(c=>c.X).ThenBy(c=>c.Z))
             {
                 // Not on steps, and not where somebody would have to climb onto a wall or a pile of logs.
                 // Nor out on the land, where it is as steep as it is.
                 if (b.Taken.TryGetValue(Dir.Step(c,"down"),out var on) ? on.Role is not ("floor" or "woodfloor" or "stonefloor" or "deck" or "cobble" or "turf") && !b.Steps.Contains(on.At) && !b.Edges.Any(e=>e.Y==c.Y && e.Walk.Contains((c.X,c.Z))) :
-                    !b.Modules.Any(m=>m.Y<=c.Y && m.Ceiling>c.Y && m.Over(c.X,c.Z))) continue;
+                    !b.Modules.Any(m=>!m.M.Spans && m.Y<=c.Y && m.Ceiling>c.Y && m.Over(c.X,c.Z))) continue;
                 float feet=ground.Feet(c);
                 foreach (string d in Dir.All)
                 {
@@ -133,13 +142,13 @@ namespace VillageSample.Library
                 if (j.From.Kind is "stairs" or "palisade" or "path") continue;
                 string between=$"{b.Modules[j.A].M.Name} and {(j.B==-1 ? "the outside" : j.B<0 ? "a balcony" : b.Modules[j.B].M.Name)}";
                 foreach (var c in j.From.Cells)
-                    foreach (string side in new[] {j.From.Side,Dir.Back(j.From.Side)})
+                    foreach (string side in j.B==-1 && j.From.Kind=="berth" ? new[] {Dir.Back(j.From.Side)} : new[] {j.From.Side,Dir.Back(j.From.Side)}) // The bridge is not there yet.
                     {
                         var n=Dir.Step(c,side);
                         if (Stand(n.X,n.Y,n.Z)==null) Bad($"the doorway between {between} is blocked by {(b.Taken.TryGetValue(n,out var p) || b.Taken.TryGetValue(Dir.Step(n,"up"),out p) ? p.Role : "a drop")}",n);
                         else if (!Reached(n)) Bad($"nobody gets to the doorway between {between}",n);
                     }
-                if (j.B==-1)
+                if (j.B==-1 && j.From.Kind!="berth")
                     foreach (var c in j.From.Cells) if (Dir.Step(c,j.From.Side,2) is var f && !Reached(f) && !Reached(Dir.Step(f,"up")) && !Reached(Dir.Step(f,"down"))) Bad($"there is no room in front of the door of {b.Modules[j.A].M.Name}",Dir.Step(c,j.From.Side,2));
             }
             // The game sets a gate two wide, three high and two deep. The second row lies behind it and has to be free.
@@ -159,7 +168,7 @@ namespace VillageSample.Library
                 var on=Dir.Step(s.At,"up");
                 if (float.IsNaN(ground.Feet(on))) { Bad("nobody can stand on the stairs, there is no headroom",on); continue; }
                 if (!there.ContainsKey(on)) { Bad("nobody gets onto the stairs",on); continue; }
-                bool Next(int up,bool ahead) => Dir.All.Any(d=>(ahead ? d!=Dir.Back(s.Side) : d!=s.Side) && Dir.Step(on,d) is var n && Reached(n.X,n.Y+up,n.Z));
+                bool Next(int up,bool ahead) => Dir.All.Any(d=>(ahead ? d!=Dir.Back(s.Side) : d!=s.Side) && Dir.Step(on,d) is var n && (Reached(n.X,n.Y+up,n.Z) || b.Taken.TryGetValue(n with {Y=n.Y+up},out var p) && p.Role=="door" && Reached(Dir.Step(p.At,d)))); // Also straight through a door.
                 if (!Next(-1,false)) Bad("the stairs do not start on a floor or a lower step",s.At);
                 if (!Next(0,true) && !Next(1,true)) Bad("the stairs lead nowhere",s.At);
                 // Room to rise to the next step.
@@ -194,9 +203,11 @@ namespace VillageSample.Library
         {
             var flame=Dir.Step(pit,"up");
             if (!b.Dug.Contains(pit) || b.Taken.ContainsKey(flame)) { Bad("the kiln pit is not free",pit); return; }
-            foreach (string d in Dir.All.Append("down")) if (!Shut(Dir.Step(pit,d),"up") && In(Dir.Step(pit,d)).Open) Bad("the kiln pit has an open side",Dir.Step(pit,d));
+            // #638. Pits that touch each other are for charcoal. Earth lies on them while it burns, so they need no roof.
+            bool coal=Dir.All.Any(d=>b.Pits.Contains(Dir.Step(pit,d)));
+            foreach (string d in Dir.All.Append("down").Where(d=>!b.Pits.Contains(Dir.Step(pit,d)))) if (!Shut(Dir.Step(pit,d),"up") && In(Dir.Step(pit,d)).Open) Bad("the kiln pit has an open side",Dir.Step(pit,d));
             if (!Dir.All.Any(d=>Reached(Dir.Step(flame,d)) && Reached(Dir.Step(flame,d,2)))) Bad("nobody can stand at the kiln pit",pit);
-            if (!Enumerable.Range(1,12).Any(h=>b.Taken.TryGetValue(Dir.Step(flame,"up",h),out var r) && R(r).Structure)) Bad("rain falls into the kiln pit",pit);
+            if (!coal && !Enumerable.Range(1,12).Any(h=>b.Taken.TryGetValue(Dir.Step(flame,"up",h),out var r) && R(r).Structure)) Bad("rain falls into the kiln pit",pit);
             var six=Dir.All.Append("up").Append("down").ToArray();
             foreach (var c in six.Select(d=>Dir.Step(flame,d)).Append(flame).Where(c=>c!=pit).SelectMany(c=>six.Select(d=>Dir.Step(c,d))).Where(c=>c!=pit).Distinct())
                 if (b.Taken.TryGetValue(c,out var p) && Burns(p)) { Bad($"the {p.Role} would catch fire from the kiln",c); break; }
@@ -222,6 +233,12 @@ namespace VillageSample.Library
             if (loose.Length>0) Bad($"{loose.Length} parts float, such as {loose[0].Role}",loose[0].At);
             foreach (var p in b.Parts.Values.Where(p=>!R(p).Structure && R(p).Fill is not ("door" or "gate" or "hatch")))
             {
+                if (R(p).Turns) continue; // See Mills.
+                if (p.Role is "vines" or "vinetip") // #569. They hang on a wall or from each other. The game takes them away otherwise.
+                {
+                    if (!Shut(Dir.Step(p.At,Dir.Back(p.Side)),p.Side) && !(b.Taken.TryGetValue(Dir.Step(p.At,"up"),out var vine) && vine.Role=="vines")) Bad("the vines hang on nothing",p.At);
+                    continue;
+                }
                 if (R(p).Hangs)
                 {
                     var wall=p.Side=="" ? Dir.Step(p.At,"up") : Dir.Step(p.At,Dir.Back(p.Side));
@@ -229,24 +246,26 @@ namespace VillageSample.Library
                     continue;
                 }
                 foreach (var c in p.Takes(R(p)).Select(c=>Dir.Step(c,"down")))
-                    if (b.Taken.TryGetValue(c,out var under) ? R(under).Fill is not ("solid" or "low" or "thing" or "fence") : !b.Natural(c)) Bad($"the {p.Role} stands on nothing",c);
+                    if (p.Role=="lily" ? b.Taken.GetValueOrDefault(c)?.Role!="water" : b.Taken.TryGetValue(c,out var under) ? R(under).Fill is not ("solid" or "low" or "thing" or "fence") : !b.Natural(c)) Bad($"the {p.Role} stands on nothing",c);
             }
         }
 
         // A roof covers rooms and nothing else, every room has one, and something carries it.
         void Roof()
         {
-            var rooms=b.Modules.Where((m,i)=>!m.M.Yard && b.On[i] is not ("under" or "rock")).ToArray();
+            // A room in the rock has a roof only where the mountain does not reach. Everywhere else the mountain is its ceiling. (#568)
+            var under=b.Modules.Where((m,i)=>!m.M.Yard && b.On[i]!="under").ToArray();
+            var roofed=under.Where(m=>m.M.Storey!="rock" || m.M.Roofs.Length>0).Concat(b.Modules.Where(m=>m.M.Yard && m.M.Covered)).ToArray(); under=under.Where(m=>!m.M.Covered).ToArray(); // #542. Those that draw their own roof are looked at in Closed.
             foreach (var p in b.Parts.Values.Where(p=>R(p).Fill is "slope" or "valley" or "cap" || p.Role=="deck"))
-                if (!rooms.Any(m=>m.Y<=p.At.Y && (from dx in new[] {-1,0,1} from dz in new[] {-1,0,1} select (p.At.X+dx,p.At.Z+dz)).Any(c=>m.Over(c.Item1,c.Item2))) && !b.Edges.Any(e=>e.All.Contains((p.At.X,p.At.Z))))
+                if (!roofed.Any(m=>m.Y<=p.At.Y && (from dx in new[] {-1,0,1} from dz in new[] {-1,0,1} select (p.At.X+dx,p.At.Z+dz)).Any(c=>m.Over(c.Item1,c.Item2))) && !b.Edges.Any(e=>e.All.Contains((p.At.X,p.At.Z))))
                 { Bad("the roof covers nothing",p.At); break; }
-            foreach (var m in rooms)
+            foreach (var m in under)
             {
                 var climbs=b.Joins.Where(j=>j.From.Kind=="stairs").SelectMany(j=>j.From.Cells).Where(c=>c.Y==m.Ceiling).Select(c=>(c.X,c.Z)).ToHashSet();
-                var open=m.M.Ground.Select(g=>(X:g.X+m.X,Z:g.Z+m.Z)).Where(g=>!climbs.Contains(g) && !Enumerable.Range(m.Y+1,24).Any(y=>b.Taken.TryGetValue(new(g.X,y,g.Z),out var p) && R(p).Structure && y>=m.Ceiling-1)).ToArray();
+                var open=m.M.Ground.Select(g=>(X:g.X+m.X,Z:g.Z+m.Z)).Where(g=>!climbs.Contains(g) && !Enumerable.Range(m.Y+1,24).Any(y=>b.Taken.TryGetValue(new(g.X,y,g.Z),out var p) && R(p).Structure && y>=m.Ceiling-1) && !b.Natural(new(g.X,m.Ceiling,g.Z))).ToArray();
                 if (open.Length>0) Bad($"{open.Length} cells of {m.M.Name} have no roof, such as",new(open[0].X,m.Ceiling,open[0].Z));
                 // Something carries the edge of a roof at least every five blocks.
-                var held=m.M.Rim.Select(g=>(X:g.X+m.X,Z:g.Z+m.Z)).Where(g=>b.Taken.TryGetValue(new(g.X,m.Ceiling-1,g.Z),out var p) && R(p).Fill is "solid" or "slope").ToArray();
+                var held=m.M.Rim.Select(g=>(X:g.X+m.X,Z:g.Z+m.Z)).Where(g=>b.Taken.TryGetValue(new(g.X,m.Ceiling-1,g.Z),out var p) ? R(p).Fill is "solid" or "slope" : b.Natural(new(g.X,m.Ceiling-1,g.Z))).ToArray();
                 var free=m.M.Rim.Select(g=>(X:g.X+m.X,Z:g.Z+m.Z)).Where(g=>!held.Any(h=>Math.Abs(h.X-g.X)+Math.Abs(h.Z-g.Z)<=3)).ToArray();
                 if (free.Length>0) Bad($"nothing carries the roof of {m.M.Name}",new(free[0].X,m.Ceiling,free[0].Z));
             }
@@ -263,6 +282,8 @@ namespace VillageSample.Library
                 foreach (var from in Enumerable.Range(m.Y,m.M.High).SelectMany(y=>m.M.Ground.Where(g=>!m.M.Rim.Contains(g)).OrderBy(g=>g.X).ThenBy(g=>g.Z).Select(g=>new Cell(g.X+m.X,y,g.Z+m.Z))))
                 {
                     if (b.Natural(from)) continue;
+                    bool Hard(int y) => b.Taken.TryGetValue(new(from.X,y,from.Z),out var part) && R(part).Structure;
+                    if (m.M.Covered && (!Enumerable.Range(from.Y+1,24).Any(Hard) || Enumerable.Range(m.Y+2,Math.Max(0,from.Y-m.Y-2)).Any(Hard))) continue; // Above the steps of its roof.
                     if (b.Taken.TryGetValue(from,out var full) && (R(full).Structure || R(full).Fill=="door") || !seen.Add(from)) continue;
                     var room=new List<Cell>(); int cool=0,warm=0; Cell? leak=null;
                     var queue=new Queue<Cell>(new[] {from});
@@ -289,7 +310,7 @@ namespace VillageSample.Library
                     if (large) Notes.Add("a room is larger than 14 blocks, so the game does not keep it warm");
                     var columns=room.GroupBy(c=>(c.X,c.Z)).Select(c=>c.MaxBy(r=>r.Y)).ToArray();
                     int sky=columns.Count(c=>Enumerable.Range(c.Y+1,Math.Max(0,roof-c.Y+1)).All(y=>!b.Taken.TryGetValue(c with {Y=y},out var p) && !b.Natural(c with {Y=y}) || p!=null && (R(p).Light || R(p).Fill=="open")));
-                    if (m.M.Room=="cellar" && room.All(b.Land.Solid))
+                    if (m.M.Room=="cellar" && (m.M.Farm || room.All(b.Land.Solid))) // A cellar of a farm can lie in a heap of earth.
                     {
                         cellars.Add(m);
                         bool small=w<=7 && h<=7 && d2<=7 || room.Count<=150 && h<=9 && w<=9 && d2<=9 && new[] {w,h,d2}.Count(n=>n>7)==1;
@@ -317,7 +338,7 @@ namespace VillageSample.Library
                 if (Dir.All.Append("up").Append("down").Select(d=>Dir.Step(c,d)).FirstOrDefault(n=>b.Land.Wet(n) && !b.Taken.ContainsKey(n)) is var wet && b.Land.Wet(wet)) { Bad("water runs in",wet); break; }
             }
             foreach (var m in b.Modules.Where(m=>!m.M.Yard))
-                if (m.M.Ground.SelectMany(g=>Enumerable.Range(m.Y,m.M.High).Select(y=>new Cell(g.X+m.X,y,g.Z+m.Z))).FirstOrDefault(c=>b.Land.Wet(c) && !b.Taken.ContainsKey(c)) is var flood && b.Land.Wet(flood) && !b.Taken.ContainsKey(flood)) Bad($"{m.M.Name} stands in water",flood);
+                if (m.M.Ground.SelectMany(g=>Enumerable.Range(m.Y,m.M.High).Skip(m.M.Spans ? m.M.Level : 0).Select(y=>new Cell(g.X+m.X,y,g.Z+m.Z))).FirstOrDefault(c=>b.Land.Wet(c) && !b.Taken.ContainsKey(c)) is var flood && b.Land.Wet(flood) && !b.Taken.ContainsKey(flood)) Bad($"{m.M.Name} stands in water",flood);
             foreach (var c in b.Dug.Concat(b.Taken.Where(t=>!R(t.Value).Structure).Select(t=>t.Key)))
                 if (Dir.Step(c,"up") is var over && b.Natural(over) && b.Land.Kind(over)=="gravel") { Bad("gravel would fall down",over); break; }
             // The game only lets rock cave in when that is switched on. It counts four solid blocks on top of each other as a support,
@@ -328,16 +349,24 @@ namespace VillageSample.Library
                 { Bad("nothing carries the rock above",c); break; }
         }
 
-        // Rooms in the mountain, and cellars: light enough that nothing comes out of the dark, and never only one way out when it is far.
-        void Deep()
+        // How bright each free cell is at night, by the lamps of the building alone.
+        Dictionary<Cell,int> Lit()
         {
-            var deep=b.Modules.Where((m,i)=>b.On[i] is "rock" or "under").ToArray();
-            if (deep.Length==0) return;
             var light=new Dictionary<Cell,int>(); var queue=new PriorityQueue<Cell,int>();
             foreach (var p in b.Parts.Values) if (blocks.Has(Code(p)) && blocks[Code(p)].Light is var l and >0) { light[p.At]=l; queue.Enqueue(p.At,-l); }
             while (queue.TryDequeue(out var c,out int l))
                 if (light[c]==-l && -l>1) foreach (string d in Dir.All.Append("up").Append("down"))
                     if (Dir.Step(c,d) is var n && !b.Natural(n) && !(b.Taken.TryGetValue(n,out var p) && R(p).Structure) && light.GetValueOrDefault(n)<-l-1) { light[n]=-l-1; queue.Enqueue(n,l+1); }
+            return light;
+        }
+        internal static IReadOnlyDictionary<Cell,int> Lit(Building b,Shared shared,Blocks blocks) => new Check(b,shared,blocks).Lit();
+
+        // Rooms in the mountain, and cellars: light enough that nothing comes out of the dark, and never only one way out when it is far.
+        void Deep()
+        {
+            var deep=b.Modules.Where((m,i)=>b.On[i] is "rock" or "under").ToArray();
+            if (deep.Length==0) return;
+            var light=Lit();
             foreach (var m in deep)
             {
                 var dark=there.Keys.Where(c=>m.Over(c.X,c.Z) && c.Y>=m.Y && c.Y<m.Ceiling && light.GetValueOrDefault(c)<8 && !(b.Taken.TryGetValue(Dir.Step(c,"down"),out var on) && on.Role=="stairs")).OrderBy(c=>c.X).ThenBy(c=>c.Z).ToArray();
@@ -352,13 +381,14 @@ namespace VillageSample.Library
         // has no chimney yet, and its owner opens a window.
         void Smoke()
         {
-            foreach (var p in b.Parts.Values.Where(p=>p.Role is "firepit" or "forge" or "oven"))
+            // A pit kiln smokes too. The smoke of a bloomery leaves at the top of its own short chimney, and has to get out from there.
+            foreach (var p in b.Parts.Values.Where(p=>p.Role is "firepit" or "forge" or "oven" or "flue").Concat(b.Pits.Select(c=>new Put(Dir.Step(c,"up"),"kiln"))))
             {
                 if (b.Modules.FirstOrDefault(m=>m.M.Closed && m.M.Category!="empty" && m.Over(p.At.X,p.At.Z) && p.At.Y>=m.Y && p.At.Y<m.Ceiling) is not { } room) continue;
-                bool Flue(Cell c) => b.Taken.TryGetValue(c,out var f) && f.Role is "chimney" or "flue";
+                bool Flue(Cell c) => c!=p.At && b.Taken.TryGetValue(c,out var f) && f.Role is "chimney" or "flue";
                 int up=1; while (up<20 && !(b.Taken.TryGetValue(Dir.Step(p.At,"up",up),out var lid) && R(lid).Structure) && !b.Natural(Dir.Step(p.At,"up",up))) up++;
                 if ((from dx in new[] {-1,0,1} from dz in new[] {-1,0,1} select new Cell(p.At.X+dx,p.At.Y,p.At.Z+dz)).Any(Flue) || Flue(Dir.Step(p.At,"up",up)) || up>5 && b.On[b.Modules.IndexOf(room)] is not ("under" or "rock")) continue;
-                Bad($"the smoke of the {p.Role} stays in {room.M.Name}",p.At);
+                Bad($"the smoke of the {(p.Role=="flue" ? "bloomery" : p.Role)} stays in {room.M.Name}",p.At);
             }
         }
 
@@ -381,7 +411,10 @@ namespace VillageSample.Library
 
         static readonly Dictionary<string,(string Role,int Count)[]> others=new()
         {
-            ["miller"]=new[] {("quern",1),("chest",2)}, ["weaver"]=new[] {("chest",2)}, ["carpenter"]=new[] {("chest",2)}, ["builder"]=new[] {("chest",1)}, ["gardener"]=new[] {("soil",6),("chest",1)}
+            ["miller"]=new[] {("quern",1),("chest",2)}, ["weaver"]=new[] {("chest",2)}, ["carpenter"]=new[] {("chest",2)}, ["builder"]=new[] {("chest",1)}, ["gardener"]=new[] {("soil",6),("chest",1)},
+            // #568. Trades that the mod does not know yet. This is what we think they need.
+            ["woodcutter"]=new[] {("logs",3),("chest",1)}, ["butcher"]=new[] {("table",1),("chest",2)}, ["ropemaker"]=new[] {("chest",2)}, ["tanner"]=new[] {("barrel",2),("chest",2)},
+            ["tailor"]=new[] {("table",1),("chest",2)}, ["guard"]=new[] {("rack",2)}
         };
         internal static IEnumerable<string> Trades => Trade.All.Keys.Concat(others.Keys);
 

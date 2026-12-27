@@ -9,6 +9,7 @@ namespace VillageSample
     // #318. How they find it and take it home.
     internal sealed partial class Membership
     {
+        const int Outlying=24; // #689. Earth is everywhere. So nobody digs it out between the houses.
         const int Wide=HomeReach, Hop=16; // How far around the middle they look for it, and how far they go on from one place to the next, also when home is closer.
 
         // For each block of the game what it is to them, and what it gives.
@@ -23,8 +24,8 @@ namespace VillageSample
                     // #472. The game keeps apart what a plant gives when it is picked and when it is torn out.
                     if (b?.Code is { Domain: "game" } plant && Find.All.FirstOrDefault(f=>f.Eaten && plant.Path.StartsWith(f.Blocks,StringComparison.Ordinal)) is { } eaten)
                     {
-                        string fruit=eaten.Ripens ? "fruit-"+b.Variant["type"] : eaten.Grown ? b.CropProps is { } grows && b.LastCodePart()==grows.GrowthStages.ToString() ? b.Drops?.Select(d=>d.ResolvedItemstack?.Collectible.Code.Path).FirstOrDefault(p=>p?.StartsWith("vegetable-",StringComparison.Ordinal)==true) : null : plant.Path.EndsWith("-normal",StringComparison.Ordinal) ? plant.Path : null;
-                        if (fruit!=null && Resident.Wholesome(eaten.Ripens || eaten.Grown ? api.World.GetItem(new AssetLocation("game",fruit)) : b)) all[b.Id]=(eaten,fruit);
+                        string fruit=eaten.Ripens ? "fruit-"+b.Variant["type"] : eaten.Grown ? b.CropProps is { } grows && b.LastCodePart()==grows.GrowthStages.ToString() ? b.Drops?.Select(d=>d.ResolvedItemstack?.Collectible.Code.Path).FirstOrDefault(p=>p!=null && Find.All.Any(f=>f.Grown && Material.Like(p,f.Goods))) : null : plant.Path.EndsWith("-normal",StringComparison.Ordinal) ? plant.Path : null;
+                        if (fruit!=null && Resident.Wholesome(eaten.Ripens || eaten.Grown ? api.World.GetItem(new AssetLocation("game",fruit)) : b)) all[b.Id]=(eaten.Grown ? Find.All.First(f=>f.Grown && Material.Like(fruit,f.Goods)) : eaten,fruit);
                         continue;
                     }
                     if (b?.Code is { Domain: "game" } code && Find.All.Any(f=>code.Path.StartsWith(f.Blocks,StringComparison.Ordinal)))
@@ -39,7 +40,16 @@ namespace VillageSample
         // What lies in the land around the middle of the village, by the height of each column. 0 where there is nothing of it.
         sealed record Lying(Dictionary<string,int[,]> High)
         {
-            internal int Count(string goods) => High.TryGetValue(goods,out var all) ? all.Cast<int>().Count(y=>y!=0) : 0;
+            internal Dictionary<string,int> Much {get;init;}=new(); // How many of it all of that gives. A boulder gives several stones. (#608)
+            readonly Dictionary<string,int> counted=new();
+            internal int Count(string goods)
+            {
+                if (!High.TryGetValue(goods,out var all)) return 0;
+                if (counted.TryGetValue(goods,out int known)) return known;
+                int count=0;
+                foreach (int y in all) if (y!=0) count++;
+                return counted[goods]=count;
+            }
         }
         // How many places with it somebody finds who goes on from this one, as far as they go for more before they walk home.
         static int Around(Lying land,Register v,string goods,Site from,Site home)
@@ -52,7 +62,7 @@ namespace VillageSample
 
         Lying Look(Register v)
         {
-            var map=api.World.BlockAccessor; var at=new BlockPos(v.Centre.Dimension); var high=new Dictionary<string,int[,]>();
+            var map=api.World.BlockAccessor; var at=new BlockPos(v.Centre.Dimension); var high=new Dictionary<string,int[,]>(); var much=new Dictionary<string,int>();
             for (int x=0;x<=2*Wide;x++) for (int z=0;z<=2*Wide;z++)
             {
                 int y=map.GetRainMapHeightAt(v.Centre.X-Wide+x,v.Centre.Z-Wide+z);
@@ -61,10 +71,10 @@ namespace VillageSample
                     if (Math.Abs(y+up-v.Centre.Y)>8 || Gives(map.GetBlock(at.Set(v.Centre.X-Wide+x,y+up,v.Centre.Z-Wide+z))) is not { Find: { } find } it) continue;
                     if (!high.TryGetValue(it.Goods,out var there)) high[it.Goods]=there=new int[2*Wide+1,2*Wide+1];
                     // Whoever digs stands beside the place above it.
-                    there[x,z]=find.Digs ? y+up+1 : y+up;
+                    there[x,z]=find.Digs ? y+up+1 : y+up; much[it.Goods]=much.GetValueOrDefault(it.Goods)+Math.Max(1,find.Gives);
                 }
             }
-            return new(high);
+            return new(high) {Much=much};
         }
 
         // Within one look around they ask many times where they can walk to, and the answer takes a while.
@@ -80,6 +90,26 @@ namespace VillageSample
         readonly Dictionary<(string Who,string What),long> beyond=new();
         bool Beyond(Resident who,string what) => beyond.GetValueOrDefault((who.Read("identity"),what))>api.World.ElapsedMilliseconds;
         void Beyond(Resident who,string what,int until) => beyond[(who.Read("identity"),what)]=api.World.ElapsedMilliseconds+until;
+        // #608. Stones or clay that lie there although nobody gets to them, since when, and when somebody looked last. After the second look nobody counts on them for a day.
+        readonly Dictionary<string,(double First,double Last)> barren=new();
+        bool Barren(string goods) => barren.TryGetValue(goods,out var b) && b.Last-b.First>=.5 && Hour-b.Last is >=0 and <24;
+        void InReach(string goods,bool can)
+        {
+            if (!Stony(goods) && !Handwork.Earth(goods)) return;
+            if (can) barren.Remove(goods);
+            else barren[goods]=(barren.TryGetValue(goods,out var b) && Hour-b.Last is >=0 and <24 ? b.First : Hour,Hour);
+        }
+
+        // #663. In how many places with it somebody of them can take it. It counts no further than that many.
+        int Fetchable(Register v,Lying land,string goods,int most)
+        {
+            if (!land.High.TryGetValue(goods,out var all) || Find.For(goods) is not { } find || Rights(v) is not { } owner ||
+                api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r.Alive && Ours(r) && r is not Child && r.MountedOn==null).OrderBy(r=>r.EntityId).FirstOrDefault() is not { } who) return 0;
+            var can=Reach(who,owner,v.Centre); int count=0;
+            for (int x=0;x<=2*Wide;x++) for (int z=0;z<=2*Wide;z++)
+                if (all[x,z] is > 0 and var y && new Site(v.Centre.X-Wide+x,y,v.Centre.Z-Wide+z,v.Centre.Dimension) is var at && !Shunned(at.X,at.Z) && can(at) && who.MayTake(Block(at),find,owner,null) && ++count>=most) return count;
+            return count;
+        }
 
         // The closest place with enough of it that they can walk to, and not where somebody else is at work. From: where they
         // go on from, and otherwise where they bring it.
@@ -89,25 +119,27 @@ namespace VillageSample
             var (cx,cz)=(v.Centre.X,v.Centre.Z);
             const int wide=Wide, side=2*wide+1, near=Resident.Swath;
             var busy=people.Where(r=>r.OpenOrder?.Gathers==true).SelectMany(r=>new[] {r.OpenOrder.Places["patch"],r.Headed,Place(r.Pos.AsBlockPos)}).Where(p=>p!=null).ToArray();
-            var spots=new List<(Site At,int Count,double Cost)>();
+            var spots=new List<(Site At,int Count,double Cost)>(); bool taken=false, earth=find.Digs && Handwork.Earth(goods);
+            var spoken=find.Digs ? Spoken(v) : null;
             for (int x=near;x<side-near;x++) for (int z=near;z<side-near;z++)
             {
-                if (all[x,z]==0) continue;
+                if (all[x,z]==0 || earth && (x%3!=0 || z%3!=0 || Math.Max(Math.Abs(x-wide),Math.Abs(z-wide))<Outlying)) continue; // #689. It lies nearly everywhere, and all sides get a look.
                 double far=Math.Sqrt(Math.Pow(cx-wide+x-from.X,2)+Math.Pow(cz-wide+z-from.Z,2));
-                if (far>within) continue;
+                if (far>within || spoken?.Contains((cx-wide+x,cz-wide+z))==true) continue;
                 int count=0;
                 for (int i=-near;i<=near;i++) for (int j=-near;j<=near;j++) if (i*i+j*j<=near*near && all[x+i,z+j] is >0 and var y && Math.Abs(y-all[x,z])<=1) count++;
                 if (count<find.Least) continue;
                 var spot=new Site(cx-wide+x,all[x,z],cz-wide+z,v.Centre.Dimension);
-                if (busy.Any(b=>Math.Abs(b.X-spot.X)+Math.Abs(b.Z-spot.Z)<=2*near+1) || Shunned(spot.X,spot.Z)) continue;
+                if (busy.Any(b=>Math.Abs(b.X-spot.X)+Math.Abs(b.Z-spot.Z)<=2*near+1)) { taken=true; continue; }
+                if (Shunned(spot.X,spot.Z)) continue;
                 spots.Add((spot,count,(far+12)/count));
             }
+            if (spots.Count==0 && within==int.MaxValue && !taken) InReach(goods,false);
             if (spots.Count==0 || within==int.MaxValue && Beyond(who,goods)) return null;
             var walkable=Reach(who,owner,v.Centre);
-            var spoken=find.Digs ? Spoken(v) : null;
             foreach (var s in spots.OrderBy(s=>s.Cost).Take(400))
-                if (walkable(s.At) && who.MayTake(new BlockPos(s.At.X,s.At.Y,s.At.Z,s.At.Dimension),find,owner,spoken)) return (s.At,s.Count);
-            if (within==int.MaxValue) Beyond(who,goods,InVain);
+                if (walkable(s.At) && who.MayTake(new BlockPos(s.At.X,s.At.Y,s.At.Z,s.At.Dimension),find,owner,spoken)) { InReach(goods,true); return (s.At,s.Count); }
+            if (within==int.MaxValue) { Beyond(who,goods,InVain); if (!taken) InReach(goods,false); }
             return null;
         }
         // Somebody who has cleared one place goes on to the next one. Whoever comes too late for the first one looks everywhere.
@@ -115,6 +147,27 @@ namespace VillageSample
             Patch(Find.For(goods)?.Eaten==true ? Fruits(v) : Look(v),v,who,owner,goods,from,api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray(),home==null ? int.MaxValue : OnTheWay(from,home))?.At : null;
 
         internal HashSet<(int X,int Z)> Reserved() => Read() is { } v ? Spoken(v) : new();
+        // #689. Whether the land around has what a house of this style takes. Not every land has earth that a roof of sod can be made of.
+        const int Turfs=120, Mown=60;
+        // In how many places it lies where they dig for it.
+        static int Faraway(Lying land,string goods)
+        {
+            if (!land.High.TryGetValue(goods,out var all)) return 0;
+            int count=0; for (int x=0;x<=2*Wide;x++) for (int z=0;z<=2*Wide;z++) if (all[x,z]!=0 && Math.Max(Math.Abs(x-Wide),Math.Abs(z-Wide))>=Outlying) count++;
+            return count;
+        }
+        bool Dug(Lying land,string soil) => !Barren(soil) && Faraway(land,soil)>=Find.For(soil).Least;
+        // Whether they still get earth and grass for more of this, out of the land or out of what lies there.
+        bool Earthy(Lying land,string block,System.Func<string,int> has)
+        {
+            var soils=block==Handwork.Cob ? Handwork.Soils : new[] {Handwork.Turf};
+            return soils.Any(s=>has(s)>=4 || Dug(land,s)) && (has(Handwork.Grass)>=5 || land.Count(Handwork.Grass)>=12);
+        }
+        System.Func<Library.Style,bool> Given(Register v)
+        {
+            var land=Look(v); int turf=Faraway(land,Handwork.Turf), earth=land.High.Keys.Where(Handwork.Earth).Sum(g=>Faraway(land,g)), grass=land.Count(Handwork.Grass)+(Rights(v) is { } self ? Stores(v,self).Sum(s=>s.Goods.Where(g=>g.Code==Codes.Full(Handwork.Grass)).Sum(g=>g.Count)) : 0);
+            return s=>(!s.Takes(Handwork.Cob) || earth>=Turfs && grass>=Mown) && (!s.Takes("slantedroofing-sod-") || turf>=Turfs && grass>=Mown);
+        }
         // Where nobody digs: houses and the ground that they keep for more rooms, paths, and around the fire.
         HashSet<(int X,int Z)> Spoken(Register v)
         {
@@ -160,6 +213,7 @@ namespace VillageSample
             var chests=Piles.Select(h=>(At:h,Chest:ChestAt(h,owner),Room:2)).Concat(Timbers(v,owner).Select(t=>(t.At,t.Chest,Room:4))).Where(c=>c.Chest!=null).GroupBy(c=>c.At).Select(g=>g.MaxBy(c=>c.Room)).ToArray();
             if (chests.Length==0) return false;
             var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray();
+            if (Glaze(v,who,duty,owner,people)) return true; // #661
             var land=Look(v); int plenty=Plenty;
             uint taste=Convert.ToUInt32(who.Read("identity")[..8],16);
             foreach (string goods in land.High.Keys.Where(g=>Find.For(g).Lays>0).OrderBy(g=>g,StringComparer.Ordinal).ToArray() is { Length: >0 } all ? all.Skip((int)(taste%all.Length)).Concat(all.Take((int)(taste%all.Length))) : Array.Empty<string>())
@@ -186,12 +240,16 @@ namespace VillageSample
         internal bool MayTake(BlockPos at,Find find,IPlayer owner,HashSet<(int X,int Z)> spoken)
         {
             // What grows in the field of a player is theirs.
-            if (find.Grown && Tilled(World.BlockAccessor.GetBlock(at.DownCopy())) && OurVillage?.OurBed(at)!=true) return false;
+            if (find.Grown && Tilled(World.BlockAccessor.GetBlock(at.DownCopy())) && OurVillage is var village && (village?.OurBed(at)!=true || !village.Harvests(this))) return false;
             if (!find.Digs) return MayBreak(World,at,owner);
-            var map=World.BlockAccessor;
-            if (spoken?.Contains((at.X,at.Z))==true || !MayBreak(World,at.DownCopy(),owner)) return false;
+            if (find.Goods=="soil-*-none" && !Empty(World.BlockAccessor.GetBlock(at))) return false; // #689. A bush or a mushroom does not outlive that.
+            return spoken?.Contains((at.X,at.Z))!=true && MayBreak(World,at.DownCopy(),owner) && Diggable(World.BlockAccessor,at,b=>OurVillage?.Gives(b).Find);
+        }
+        // Nothing stands on it, and no water runs in.
+        internal static bool Diggable(IBlockAccessor map,BlockPos at,System.Func<Block,Find> gives)
+        {
             var around=(from x in new[] {0,-1,1} from z in new[] {0,-1,1} select at.AddCopy(x,0,z)).ToArray();
-            return Find.Shallow(around.Select(p=>map.GetBlock(p) is var b && (Empty(b) || OurVillage?.Gives(b).Find is { Digs: false })),
+            return Find.Shallow(around.Select(p=>map.GetBlock(p) is var b && (Empty(b) || gives(b) is { Digs: false })),
                 around.Select(p=>map.GetBlock(p.DownCopy(),BlockLayersAccess.Fluid).Id!=0 || map.GetBlock(p,BlockLayersAccess.Fluid).Id!=0));
         }
 
@@ -211,7 +269,7 @@ namespace VillageSample
             return true;
         }
         internal Site Headed => action?.Site is { } to && aside?.Places.ContainsKey("patch")==true ? Spot(to) : null; // Where they are on their way to.
-        static Find Gathered(SideJob b) => Find.For(Codes.Short(b.Goods[0].Code)) ?? Find.Straw;
+        static Find Gathered(SideJob b) => b.Whose==VillageSample.Shelf.Oven ? Find.Oven : b.Whose==VillageSample.Shelf.Furnace ? Find.Furnace : Find.For(Codes.Short(b.Goods[0].Code)) ?? Find.Straw;
 
         // For the simulation it is one and the same place, so the place in their order stays as it is.
         static void MoveOn(Execution a,BlockPos to)
@@ -238,7 +296,7 @@ namespace VillageSample
             // Whoever is out for loose things takes along what else lies there. A boulder gives up to eight stones.
             bool Loose(Find f) => f.Lays>0 && !f.Digs;
             bool Fits(string code) => bag.Any(s=>s.Empty || SmithCode(s)==Codes.Full(code) && s.StackSize+(find.Grown ? 16 : 8)<=s.Itemstack.Collectible.MaxStackSize);
-            string Lies(BlockPos p) => map.GetChunkAtBlockPos(p)!=null && service?.Gives(map.GetBlock(p)) is { Find: { } } it && (it.Goods==goods || Loose(find) && Loose(it.Find)) && Fits(it.Goods) && (!it.Find.Grown || Fits("seeds-"+it.Goods["vegetable-".Length..])) && Ready(World,p,it.Find) ? it.Goods : null;
+            string Lies(BlockPos p) => map.GetChunkAtBlockPos(p)!=null && service?.Gives(map.GetBlock(p)) is { Find: { } } it && (it.Goods==goods || Loose(find) && Loose(it.Find)) && Fits(it.Goods) && (!it.Find.Grown || Fits("seeds-"+it.Goods[(it.Goods.IndexOf('-')+1)..])) && Ready(World,p,it.Find) ? it.Goods : null;
             var next=(from x in Enumerable.Range(-Swath,2*Swath+1) from z in Enumerable.Range(-Swath,2*Swath+1) from y in new[] {0,-1,1} where x*x+z*z<=Swath*Swath
                 select a.Site.AddCopy(x,y,z)).Where(p=>Lies(find.Digs ? p.DownCopy() : p)!=null &&
                     !(find.Digs && p.X==feet.X && p.Z==feet.Z) && MayTake(p,find,owner,spoken)).OrderBy(p=>Pos.SquareDistanceTo(p.X+.5,p.Y,p.Z+.5)).FirstOrDefault();

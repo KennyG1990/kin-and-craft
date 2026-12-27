@@ -22,14 +22,14 @@ def main(engine, times="25"):
         s.start()
         s.join(FOUNDER, (512050, 3, 512010), "admin")
         s.host("peace")
-        people = [s.host(f"spawn villagersample:resident-{who} {512046 + n},3,512014") for n, who in enumerate(WHO)]
+        people = [s.host(f"spawn kinandcraft:resident-{who} {512046 + n},3,512014") for n, who in enumerate(WHO)]
         for n in range(int(times)):
             s.join(GUEST, (512050, 3, 512012))
             time.sleep(1.5)
             s.host(f"leave {GUEST}")
             # They are new to the game as well: it reads them for everybody, and the mod adds to them.
             s.host(f"gone {people.pop(0)}")
-            people.append(s.host(f"spawn villagersample:resident-{WHO[n % len(WHO)]} {512046 + n % 8},3,512015"))
+            people.append(s.host(f"spawn kinandcraft:resident-{WHO[n % len(WHO)]} {512046 + n % 8},3,512015"))
         assert "Collection was modified" not in s.text(), "The game gave up telling a player about others."
         print(f"PASS {times} times somebody joined and heard about all of them", flush=True)
         broke = s.host(f"reads {people[-1]} 20000", 60)

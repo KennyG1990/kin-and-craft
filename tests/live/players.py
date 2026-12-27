@@ -60,7 +60,7 @@ def main(engine):
         s.do("time set 12", "time set")  # Some get up at eleven.
         s.do("time calendarspeedmul 0.1", "0.1")
         s.do("testsite home", "Site ready.")
-        s.person = s.host("spawn villagersample:resident-thea 512066,3,512019")
+        s.person = s.host("spawn kinandcraft:resident-thea 512066,3,512019")
         s.identity = wait(lambda: s.host("identity " + s.person), 10, "the villager to be somebody")
         s.meet(GUEST)
         assert s.replies(GUEST) == [], "A guest can found a village."
@@ -191,7 +191,7 @@ def main(engine):
         (s.data / "Mods" / s.package.name).rename(away)
         s.start()
         s.join(GUEST, (512050, 3, 512010))
-        report["without"] = [s.host("people"), [line for line in s.text().splitlines() if "[Error]" in line or "villagersample" in line][:20]]
+        report["without"] = [s.host("people"), [line for line in s.text().splitlines() if "[Error]" in line or "kinandcraft" in line][:20]]
         assert s.host("tally 511990,1,511990 512110,20,512090") == stands, "Without the mod the world is another one."
         s.stop()
         away.rename(s.data / "Mods" / s.package.name)

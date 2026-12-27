@@ -64,7 +64,7 @@ namespace VillageSample
             var dialog = ElementStdBounds.AutosizedMainDialog.WithAlignment(EnumDialogArea.RightMiddle)
                 .WithFixedAlignmentOffset(-GuiStyle.DialogToScreenPadding, 0);
             // Talking takes both of them in the same place.
-            var tabs = TabNames.Select((name, i) => new GuiTab { Name = Lang.Get("villagersample:tab-" + name.ToLowerInvariant()), DataInt = i })
+            var tabs = TabNames.Select((name, i) => new GuiTab { Name = Lang.Get("kinandcraft:tab-" + name.ToLowerInvariant()), DataInt = i })
                 .Where(t => !far || t.DataInt > 0).ToArray();
             var font = CairoFont.WhiteSmallText();
 
@@ -102,8 +102,8 @@ namespace VillageSample
             if (tab == Self && person.Read("patron") == Resident.Mark(capi.World.Player.PlayerUID, person.Read("identity")))
             {
                 var later = right.FixedUnder(under, 20);
-                c.AddSmallButton(Lang.Get("villagersample:bed-later"), () => Shift(.5), later);
-                c.AddSmallButton(Lang.Get("villagersample:bed-earlier"), () => Shift(-.5), later.FlatCopy().WithFixedAlignmentOffset(-170, 0));
+                c.AddSmallButton(Lang.Get("kinandcraft:bed-later"), () => Shift(.5), later);
+                c.AddSmallButton(Lang.Get("kinandcraft:bed-earlier"), () => Shift(-.5), later.FlatCopy().WithFixedAlignmentOffset(-170, 0));
             }
             SingleComposer = c.EndChildElements().Compose();
             Size();
@@ -126,7 +126,7 @@ namespace VillageSample
             foreach (var (who, line) in said)
                 parts.AddRange(VtmlUtil.Richtextify(capi, $"<strong>{Plain(who)}:</strong> {Plain(line)}\n\n", font));
             if (request != null && doing != "replies")
-                parts.AddRange(VtmlUtil.Richtextify(capi, "<i>" + Plain(Lang.Get("villagersample:say-thinking", person.GetName())) + "</i>\n\n", font));
+                parts.AddRange(VtmlUtil.Richtextify(capi, "<i>" + Plain(Lang.Get("kinandcraft:say-thinking", person.GetName())) + "</i>\n\n", font));
             int number = 1;
             var choices = Choices().ToArray();
             string now = string.Join("\n", choices.Select(c => c.Text));
@@ -150,11 +150,11 @@ namespace VillageSample
         {
             var lines = new List<string> { $"<font size=\"24\"><strong>{Plain(page.Name)}</strong></font>", Plain(page.Trade), "" };
             foreach (var (name, text, _) in page.Traits) lines.Add($"<strong>{Plain(name)}</strong>\n{Plain(text)}\n");
-            lines.Add(Lang.Get("villagersample:person-doing", Plain(page.Doing)));
-            lines.Add(Lang.Get("villagersample:person-bed", page.Home == "" ? Lang.Get("villagersample:person-none") : page.Home));
-            lines.Add(Lang.Get("villagersample:person-workplace", page.Workplace == "" ? Lang.Get("villagersample:person-none") : page.Workplace));
-            lines.Add(Lang.Get("villagersample:person-sleep", VillagerPage.Clock(page.Rest.Bedtime), VillagerPage.Clock(page.Rest.Bedtime + page.Rest.Length)));
-            if (person is Child child) lines.Add(Lang.Get("villagersample:person-needs", child.Needs.All.Select(n => (object)(int)Math.Round(n.Level)).ToArray()));
+            lines.Add(Lang.Get("kinandcraft:person-doing", Plain(page.Doing)));
+            lines.Add(Lang.Get("kinandcraft:person-bed", page.Home == "" ? Lang.Get("kinandcraft:person-none") : page.Home));
+            lines.Add(Lang.Get("kinandcraft:person-workplace", page.Workplace == "" ? Lang.Get("kinandcraft:person-none") : page.Workplace));
+            lines.Add(Lang.Get("kinandcraft:person-sleep", VillagerPage.Clock(page.Rest.Bedtime), VillagerPage.Clock(page.Rest.Bedtime + page.Rest.Length)));
+            if (person is Child child) lines.Add(Lang.Get("kinandcraft:person-needs", child.Needs.All.Select(n => (object)(int)Math.Round(n.Level)).ToArray()));
             if (page.Story != "") lines.Add("\n<i>" + Plain(page.Story) + "</i>");
             return string.Join("\n", lines);
         }
@@ -165,7 +165,7 @@ namespace VillageSample
             var sheet = person.Sheet;
             double y = 34; const int from = Portrait + 20, wide = Wide - Portrait + 10, half = 150;
             void Lines(string text, double x, double width) => c.AddRichtext(VtmlUtil.Richtextify(capi, text, font), ElementBounds.Fixed(x, y, width, High));
-            static string Say(string key) => Plain(Lang.Get("villagersample:" + key));
+            static string Say(string key) => Plain(Lang.Get("kinandcraft:" + key));
             static string Trait(string code) => $"<strong>{Say("trait-" + code)}</strong>\n{Say("trait-" + code + "-text")}\n";
             Lines(Trait("hand-" + Sheet.Hands[sheet.Hand]) + "\n" + Trait("wits-" + Sheet.Heads[sheet.Wits]), from, wide);
             y += 100;
@@ -181,7 +181,7 @@ namespace VillageSample
         string Remembered(VillagerPage page)
         {
             var all = page.Memories(Now, Day).ToArray();
-            return all.Length == 0 ? Lang.Get("villagersample:memories-none") :
+            return all.Length == 0 ? Lang.Get("kinandcraft:memories-none") :
                 string.Join("\n\n", all.Select(m => $"<font color=\"#C1A77C\">{Plain(m.When)}</font>\n{Plain(m.Text)}"));
         }
 

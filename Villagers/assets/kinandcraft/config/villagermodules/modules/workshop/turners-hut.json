@@ -1,0 +1,31 @@
+{
+  "name": "turners-hut",
+  "category": "workshop",
+  "title": "Turner's hut",
+  "good": "A roof that nearly touches the ground, deep in the woods. Bowls and chair legs are turned here from wood that was cut the same day.",
+  "styles": ["all"],
+  "storey": "ground",
+  "trades": ["carpenter"],
+  "holds": {"chest": 2, "table": 2, "crate": 1, "chair": 1, "rack": 2},
+  "roof": {"shape": "gable", "ridge": "north", "width": 7},
+  "signs": {")": "rack west", "J": "lamp east", "d": "chest west"},
+  "ports": {"1": "door south", "2": "door north shut"},
+  "levels": [
+    ["###2###",
+     "#T...d#",
+     "#T....#",
+     "#t....#",
+     "#t...K#",
+     "#....d#",
+     "#a....#",
+     "###1###"],
+    ["#######",
+     "#T...)#",
+     "#.....#",
+     "o.....#",
+     "o.....#",
+     "#....)#",
+     "#J....#",
+     "#######"]
+  ]
+}

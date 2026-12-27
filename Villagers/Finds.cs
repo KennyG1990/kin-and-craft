@@ -27,6 +27,7 @@ namespace VillageSample
             new("looseores-","nugget-*","Picking up ore","picked up","balanced-tinkering-floor",1.5f,32,64) {Dear=true},
             new("looseores-","ore-*","Picking up ore","picked up","balanced-tinkering-floor",1.5f,32,32) {Dear=true},
             new("rawclay-","clay-*","Digging clay","dug up","balanced-mattock-till",3,64,128) {Digs=true},
+            new("soil-","soil-*-none","Digging earth","dug up","balanced-mattock-till",2,64,0,12) {Digs=true}, // #689. For walls of cob and roofs of sod.
             new("looseboulders-","stone-*","Picking up stones","picked up","balanced-tinkering-floor",3,64,128) {Gives=4},
             new("looseflints-","flint","Picking up flint","picked up","balanced-tinkering-floor",1.5f,16,32),
             new("loosestones-","stone-*","Picking up stones","picked up","balanced-tinkering-floor",1.5f,64,128),
@@ -36,22 +37,34 @@ namespace VillageSample
             new("tallplant-papyrus-","papyrustops","Cutting papyrus","cut","balanced-knife-cutgrass",2,64,0) {Again=true},
             new("fruitingbush-wild-","fruit-*","Picking berries","picked","balanced-tinkering-floor",3,32,0) {Eaten=true,Ripens=true},
             new("mushroom-","mushroom-*","Picking mushrooms","picked","balanced-tinkering-floor",1.5f,24,0) {Eaten=true},
-            new("crop-","vegetable-*","Harvesting vegetables","harvested","balanced-tinkering-floor",2,96,0) {Eaten=true,Grown=true}
+            new("crop-","vegetable-*","Harvesting vegetables","harvested","balanced-tinkering-floor",2,96,0) {Eaten=true,Grown=true},
+            // #620
+            new("crop-","grain-*","Harvesting grain","harvested","balanced-knife-cutgrass",2,128,0) {Eaten=true,Grown=true},
+            new("crop-","legume-*","Harvesting beans","harvested","balanced-tinkering-floor",2,96,0) {Eaten=true,Grown=true}
         };
 
         // #452. It does not lie in the land, so nobody comes across it.
         internal const string Bedding="bed-hay-head-north";
         internal static readonly Find Bed=new("bed-hay-head-",Bedding,"Taking up an old bed","took up","balanced-tinkering-floor",2,1,0);
 
+        // #638. It lies in the pit where they burnt it.
+        internal static readonly Find Coals=new("charcoalpile-",Coal.Good,"Taking out charcoal","took out","balanced-mattock-till",1.5f,32,0);
+
+        // #622. What somebody left behind in an oven.
+        internal static readonly Find Oven=new("clayoven-","bread-*","Emptying the oven","took out of the oven","balanced-tinkering-floor",2,1,0);
+
+        // #673. A furnace that somebody left behind, with everything in it.
+        internal static readonly Find Furnace=new("bloomerybase-","glass-*","Taking down the old furnace","took out of the old furnace","balanced-tinkering-floor",4,1,0);
+
         // By a block of the land that gives these goods, or by the goods alone.
         internal static Find Of(string block,string goods) => block.StartsWith("tallgrass-eaten",StringComparison.Ordinal) ? null :
             All.FirstOrDefault(f=>block.StartsWith(f.Blocks,StringComparison.Ordinal) && Material.Like(goods,f.Goods));
-        internal static Find For(string goods) => goods==Bedding ? Bed : All.FirstOrDefault(f=>Material.Like(goods,f.Goods));
+        internal static Find For(string goods) => goods==Bedding ? Bed : goods==Coal.Good ? Coals : All.FirstOrDefault(f=>Material.Like(goods,f.Goods));
 
         // How people call it. The game says "Nugget (Native copper)" and "Granite stone".
         internal static string Name(string goods,string game) =>
             goods==Handwork.Grass ? "dry grass" : goods=="nugget-nativecopper" ? "copper nuggets" : goods.StartsWith("nugget-",StringComparison.Ordinal) ? goods[7..]+" nuggets" :
-            goods=="stick" ? "sticks" : game.ToLowerInvariant()+(goods.StartsWith("stone-",StringComparison.Ordinal) ? "s" : "");
+            goods=="stick" ? "sticks" : goods.StartsWith("soil-",StringComparison.Ordinal) ? "earth" : game.ToLowerInvariant()+(goods.StartsWith("stone-",StringComparison.Ordinal) ? "s" : "");
 
         // Nobody digs a hole that they or somebody else cannot walk out of. Above: what stands on this level around the place, itself
         // first. All of it has to be free, so the ground around is nowhere higher than what they dig away. Beside: what lies around it.

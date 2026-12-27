@@ -11,28 +11,38 @@ namespace VillageSample
 {
     public class Village : ModSystem
     {
+        public override bool ShouldLoad(ICoreAPI api) => !OldId.Twice(api);
+
         // #558. Other mods ask from Start on whether they are switched on.
         public override void StartPre(ICoreAPI api)
         {
+            if (api is ICoreServerAPI world) OldId.Read(world);
             if (api is ICoreServerAPI server) { Settings.Load(server); LinkedMods.Decide(server); } else LinkedMods.Hear(api);
         }
 
         public override void Start(ICoreAPI api)
         {
             CampBeds.Keep(api);
-            api.RegisterEntity("villagersample.Resident", typeof(Resident));
-            api.RegisterEntity("villagersample.Child", typeof(Child));
-            api.RegisterEntityBehaviorClass("villagersample.wolf", typeof(EntityBehaviorVillageWolf));
-            Vintagestory.GameContent.AiTaskRegistry.Register<AiTaskVillageHunt>("villagersample.hunt");
-            Vintagestory.GameContent.AiTaskRegistry.Register<AiTaskVillageBite>("villagersample.bite");
-            api.RegisterBlockClass("villagersample.HiringBoard", typeof(BlockHiringBoard));
+            // #707. A saved world names the class of everybody in it. The name that comes last is the one that is written.
+            foreach (string id in new[] {OldId.Was,OldId.Is})
+            {
+                api.RegisterEntity(id+".Resident", typeof(Resident));
+                api.RegisterEntity(id+".Child", typeof(Child));
+                api.RegisterBlockEntityClass(id+".GateWinch", typeof(GateWinch));
+            }
+            api.RegisterEntityBehaviorClass("kinandcraft.wolf", typeof(EntityBehaviorVillageWolf));
+            Vintagestory.GameContent.AiTaskRegistry.Register<AiTaskVillageHunt>("kinandcraft.hunt");
+            Vintagestory.GameContent.AiTaskRegistry.Register<AiTaskVillageBite>("kinandcraft.bite");
+            api.RegisterBlockClass("kinandcraft.HiringBoard", typeof(BlockHiringBoard));
+            api.RegisterBlockClass("kinandcraft.GateBars", typeof(BlockGateBars));
+            api.RegisterBlockClass("kinandcraft.GateWinch", typeof(BlockGateWinch));
             api.Event.OnTestBlockAccess += (IPlayer who, BlockSelection at, EnumBlockAccessFlags what, ref string claimant, EnumWorldAccessResponse said) => BlockHiringBoard.Reads(api, at, what, said);
         }
 
         // Read when an arrival is created. Reopening a world must not replace earned energy.
         internal static int ArrivalEnergy(ICoreAPI api, string person)
         {
-            var asset = api.Assets.TryGet(new AssetLocation("villagersample:config/arrivals.json"));
+            var asset = api.Assets.TryGet(new AssetLocation("kinandcraft:config/arrivals.json"));
             try
             {
                 var token = asset?.ToObject<JObject>()?[person];
@@ -105,7 +115,7 @@ namespace VillageSample
             Settings.Load(api);
             TradeShelf.Load(api);
             if (api.Server.CurrentRunPhase == EnumServerRunPhase.RunGame) TradeShelf.Learn(api); else api.Event.ServerRunPhase(EnumServerRunPhase.WorldReady, () => TradeShelf.Learn(api));
-            Society.Settle(api.GetOrCreateDataPath("ModData/villagersample"), Mod?.GetType().GetProperty("FolderPath")?.GetValue(Mod) as string ?? Mod?.SourcePath);
+            Society.Settle(OldId.Folder(api), Mod?.GetType().GetProperty("FolderPath")?.GetValue(Mod) as string ?? Mod?.SourcePath);
             api.Event.SaveGameLoaded += Opened;
             api.Event.GameWorldSave += Saving;
             api.Event.PlayerNowPlaying += Explain;
@@ -166,8 +176,8 @@ namespace VillageSample
             }
         }
 
-        const string RecordKey = "villagersample:simulation";
-        const string ContentKey = "villagersample:checkpoint";
+        const string RecordKey = "kinandcraft:simulation";
+        const string ContentKey = "kinandcraft:checkpoint";
         void Opened() => Pair(true);
 
         // Before any villager acts, put the simulation back to the moment this world was saved.
@@ -189,7 +199,7 @@ namespace VillageSample
             {
                 if (await System.Threading.Tasks.Task.Run(Society.Try) is not { } why) return;
                 server.Logger.Error("The simulation of the villagers does not run, so they make no decisions. {0}", why);
-                server.Event.EnqueueMainThreadTask(() => { foreach (var player in server.World.AllOnlinePlayers.OfType<IServerPlayer>().Where(Founder.Here)) Explain(player); }, "villagersample:simulation");
+                server.Event.EnqueueMainThreadTask(() => { foreach (var player in server.World.AllOnlinePlayers.OfType<IServerPlayer>().Where(Founder.Here)) Explain(player); }, "kinandcraft:simulation");
             }
             catch (Exception e) { server.Logger.Error("The simulation of the villagers could not be tried. {0}", e); }
         }

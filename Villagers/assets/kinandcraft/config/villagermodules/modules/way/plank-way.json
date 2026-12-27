@@ -1,0 +1,42 @@
+{
+  "name": "plank-way",
+  "category": "way",
+  "title": "Way of planks",
+  "good": "Two boards beside each other on pegs, as people laid them through wet meadows thousands of years ago.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "yard",
+  "ports": {"1": "path north floor", "2": "path south floor"},
+  "floor": [
+    ".1=.",
+    ".==.",
+    ".==.",
+    ".==.",
+    ".==.",
+    ".==.",
+    ".2=."
+  ],
+  "levels": [
+    ["....",
+     "f...",
+     "...f",
+     "....",
+     "f...",
+     "...f",
+     "...."],
+    ["....",
+     "....",
+     "....",
+     "....",
+     "....",
+     "....",
+     "...."],
+    ["....",
+     "....",
+     "....",
+     "....",
+     "....",
+     "....",
+     "...."]
+  ]
+}

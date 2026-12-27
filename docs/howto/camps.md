@@ -20,10 +20,12 @@ know. Everybody does some of it, also those who do not like it. The same for the
 The builder builds as long as there is something to build with, and gathers with the others when there is not. Up to two others help:
 they bring a load to the house and put it down there. Two people take a little more than half as long as one. With a new room for a house one other helps. Whoever
 has helped with a house once goes on with it when the builder is away or hurt. The guard keeps watch. Between two houses
-the wood cutter fells enough for the next one, and the others lay by grass for its roof. A house for two takes about 40 logs and
-400 dry grass. Where less grass grows around, the roof is of boards, and then it takes about 80 logs. It has no windows and no
-chests, because nobody there makes glass or nails.
+the wood cutter fells enough for the next one, and the others lay by grass for its roof. When a second builder comes to live there, each of them has
+a building of their own at the same time. What they began first gets first what lies in the chest, and the others gather for all of it in that order. A house for two takes about 40 logs and
+400 dry grass. Where less grass grows around, the roof is of boards, and then it takes about 80 logs. Its windows are
+closed with the wall and it has no chests, because they begin without glass and nails. A [glassmaker](glassworks.md) puts glass in later.
 
+On one walk they fell one tree after the other, as long as the next one stands within 20 blocks, until they carry up to 32 logs.
 When the trees within 48 blocks are gone, the wood cutter walks on to the next ones, up to 88 blocks from the middle. Where a tree
 falls 24 blocks or more from the middle, they put up to two of its seeds into the ground, and after about 16 days other trees stand there.
 Seeds that came home with the timber go into open ground inside the village as soon as three lie in a chest. A sapling
@@ -37,16 +39,17 @@ they dig a [mine](mines.md).
 A potter who lives there wants a kiln of their own. Once everybody has a bed in a house and there is blue clay in the chest or close by, the
 builder puts up a small shelter: a wall of boards at the back, a thatch roof on posts, two chests and a pit in the ground, away
 from everything that burns. The potter works there from then on, makes the firestarter by hand and burns a cooking pot first, and then a bowl for
-each of them, from the clay, grass, sticks and wood that all of them brought home. A pot takes four pieces of clay, and a bowl one. An [animal breeder](animals.md) gets a pen in the same way. Other trades have no workplace in a camp yet.
+each of them, from the clay, grass, sticks and wood that all of them brought home. A pot takes four pieces of clay, and a bowl one. An [animal breeder](animals.md) gets a pen in the same way, a [baker](baking.md) a bakehouse, a [smith](smithy.md) a smithy and a [glassmaker](glassworks.md) a glassworks. Other trades have no workplace in a camp yet.
 
 When all their chests are nearly full, the builder puts up a store: a wall of boards with four chests in front of it, and a
 thatch roof on posts. What they find goes there from then on, and somebody with time carries over what no house needs. A camp has up to
-three of them, and with each one they lay by as much again of everything.
+three of them, and with each one they lay by as much again of everything. For more than twelve people they put up a second garden and a second field.
 
 While no more than two beds are free and everything for the next house lies there, they build that house already. With more free beds they wait for people.
 
 Somebody new comes to them when there is a free bed in a house, or a couple there has a [child](families.md). The more beds stand
-empty, the sooner somebody comes: one a day with one empty bed, two with two of them. That goes on until twelve people live there, or as many as the server allows.
+empty, the sooner somebody comes: one a day with one empty bed, two with two of them. That goes on until twelve people live there. After that they
+only build for more people while nobody goes hungry and food for two days lies in their chests, up to 24 people or as many as [the server](server.md#put-it-on) allows.
 
 You can talk to them. The camp belongs to nobody, so you cannot hire them away or give them work.
 
@@ -68,18 +71,25 @@ When everybody has a bed in a house, the camp lays out a vegetable garden: two r
 in, and the path keeps their feet off the beds. They have eight seeds each of two vegetables with them, such as turnips and carrots, and choose
 them by the climate of the place. Somebody makes a hoe of flint and a stick, turns the soil and sows. They only sow what still gets ripe before the
 frost, and where another vegetable grew before. What is ripe stays in its bed until they need the bed or want to eat, or until frost comes. The
-seeds go into the next beds. The soil needs rain or water close by, as in your own fields.
+seeds go into the next beds. The soil needs rain or water close by, as in your own fields. A [farmer](farming.md) among them gets a field for
+grain, too, and then looks after all beds.
 
 Once six people live there and all of them have a bed in a house, they put a wall around everything that they have. They think of the whole line
 first: around water, rocks and trees, and with a gate two blocks wide where they walk most. Then the builder does one piece of about eight blocks
 after the other, and begins with the gate. They dig a ditch three blocks wide and two to four deep. Its earth becomes a bank behind the ditch, with
 logs standing on its outer edge. Guards walk along on the bank, and there are ramps up to it. It takes one or two logs for each block of the way
-around. A roof that somebody needs comes before the next piece. When something is in the way, they go on elsewhere and try that place again later.
+around. A roof that somebody needs comes before the next piece. With two builders one goes on with the wall while the other one puts up a house.
+Where reeds grow by the water, the gatehouse of a finer wall gets a [draw gate](draw-gate.md): bars that go straight up, with a winch for the guard.
+When somebody knocks a hole into the wall, they close it before they go on with a house, unless somebody has no roof. Until then a guard stays
+up at night and walks to and fro at the hole. When something is in the way, they go on elsewhere and try that place again later.
 New houses come inside as long as there is room. Where water or rock leaves no line all around, there is no wall.
 
 When there is less than three days of food, up to two people go for more, before they look for stones. They pick berries
 that are ripe, and the bush stays and has new ones after some months. They also bring mushrooms, and leave the poisonous ones where they are.
-A baker in the camp adds bread.
+A [butcher](animals.md#a-butcher) among them slaughters what the pen can spare, and hunts. Without one the cook does that.
+A [baker](baking.md) among them gets a bakehouse as soon as there is grain, and bakes for everybody.
+A [smith](smithy.md) among them gets a smithy as soon as there is copper for a tool, and the wood cutter [burns charcoal](charcoal.md) for it.
+A [glassmaker](glassworks.md) among them gets a glassworks as soon as there is quartz, and then the houses get glass in their windows.
 
 One of them also goes hunting, with a spear out of the chest or one that they make of flint and a stick. They go for animals that run
 away, such as hares, deer and sheep, and bring home the meat, the hide and the fat. The last two of a kind stay alive, and nobody touches
@@ -123,10 +133,27 @@ stay. Their people count for `MostVillagers`.
 Ask anybody "What does this village need?", or press **K**: they say what they are working toward. For example: "We are building
 a house for two more. We need logs and dry grass for it."
 
+## What their houses are made of
+
+They bring the first house along. Everything after that they make by hand, of what the land has:
+
+| House | Walls | Roof | Takes for one to four people |
+|---|---|---|---|
+| Boards and thatch | boards | dry grass | 40 logs, 385 to 457 dry grass |
+| Cob and thatch | earth and dry grass, pressed | dry grass | 17 logs, 420 to 492 dry grass, 28 earth |
+| Cob and sod | earth and dry grass, pressed | grass and earth on boards | 24 logs, 105 to 177 dry grass, 49 earth |
+| Laid logs and sod | logs that lie on each other | grass and earth on boards | 106 logs, 70 to 142 dry grass, 21 earth |
+
+Which one it is depends on the village and on the taste of whoever plans the house. They only choose what the land can feed: laid logs need 48 trees
+that somebody can get to, and cob and sod need earth and grass. A roof of sod takes soil of medium fertility.
+
+About half of the earth for a house of cob and sod is what they dig out for its floor. They fetch the rest at least 24 blocks away from the middle of the village, and not below a
+bush, on a path, in a yard or on land that somebody has claimed. When there is no more earth or grass, they go on with boards.
+
 ## What they cannot do yet
 
-- They build of wood and thatch. Stones they only use for paths, and clay for pots and bowls. [Houses of other materials](https://github.com/KennyG1990/vs-villagers/issues/249) come later.
-- They plan a roof for everybody, food for some days, and a bed for the next one. [Larger goals](https://github.com/KennyG1990/vs-villagers/issues/279) come later.
+- Their walls are of boards, logs or cob, and their roofs of thatch, sod or boards. Only the lowest row of the walls and the floor under a fire are of cobblestone, where enough stones of one rock and enough clay lie around: they press two blocks of eight stones and one clay by hand. Nobody goes for stones while somebody still sleeps without a roof. Where there is too little of either, both are of planks. [Houses of brick, stone and daub](https://github.com/KennyG1990/kin-and-craft/issues/249) come later.
+- They plan a roof for everybody, food for some days, and a bed for the next one. [Larger goals](https://github.com/KennyG1990/kin-and-craft/issues/279) come later.
 - They rest while nobody is near, as [every villager does](server.md#who-has-to-be-there).
 
 ## Watch one

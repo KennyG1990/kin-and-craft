@@ -29,7 +29,7 @@ WALLS = ("stonebricks-granite", "debarkedlog-oak-ud", "daub-tan-normal", "planks
 
 
 def parts():
-    drawn = json.loads((ROOT / f"tests/live/Site/assets/villagersample/config/villagerplans/{PLAN}.json").read_text("utf-8"))
+    drawn = json.loads((ROOT / f"tests/live/Site/assets/kinandcraft/config/villagerplans/{PLAN}.json").read_text("utf-8"))
     found = [(x, y, z, *(drawn["signs"][sign] + " ").split(" ")[:2]) for y, level in enumerate(drawn["levels"])
              for z, row in enumerate(level) for x, sign in enumerate(row) if sign not in '."']
     found += [(x, -1, z, "woodfloor" if sign == "=" else "stonefloor", "") for z, row in enumerate(drawn["ground"])

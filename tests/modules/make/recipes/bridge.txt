@@ -1,0 +1,154 @@
+Planks over a ditch
+  a=ditch-planks
+  out a.1 a.2
+  for land=ditch foot=posts
+
+Log over the brook
+  a=log-bridge
+  out a.1 a.2
+  for land=brook foot=posts
+
+Turf bridge over the brook
+  a=turf-bridge
+  out a.1 a.2
+  for land=brook foot=posts
+
+Bridge of slabs over the stream
+  a=clapper-bridge
+  out a.1 a.2
+  for land=stream foot=posts
+
+Little footbridge over the brook
+  a=garden-footbridge
+  out a.1 a.2
+  for land=brook foot=posts
+
+Packhorse bridge over the stream
+  a=packhorse-bridge
+  out a.1 a.2
+  for land=stream foot=posts
+
+Stone bridge with one arch
+  a=stone-bridge-ramp, b=stone-bridge-arch 1 to a.2, c=stone-bridge-ramp 2 to b.2
+  out a.1 c.1
+  for land=river foot=posts
+
+Stone bridge with three arches
+  a=stone-bridge-ramp, b=stone-bridge-arch 1 to a.2, c=stone-bridge-arch 1 to b.2, d=stone-bridge-arch 1 to c.2, e=stone-bridge-ramp 2 to d.2
+  out a.1 e.1
+  for land=broad-river foot=posts
+
+Bridge on piles
+  a=pile-bridge-end, b=pile-bridge-span 1 to a.2, c=pile-bridge-span 1 to b.2, d=pile-bridge-end 2 to c.2
+  out a.1 d.1
+  for land=river foot=posts
+
+Long bridge on piles with a resting place
+  a=pile-bridge-end, b=pile-bridge-span 1 to a.2, c=pile-bridge-bay 1 to b.2, d=pile-bridge-span 1 to c.2, e=pile-bridge-span 1 to d.2, f=pile-bridge-end 2 to e.2
+  out a.1 f.1
+  for land=broad-river foot=posts
+
+Trestle over the gully
+  a=trestle-bridge
+  out a.1 a.2
+  for land=gully foot=posts
+
+Bridge with walls and a roof
+  a=boarded-bridge
+  out a.1 a.2
+  for land=river foot=posts
+
+Bridge with walls and a roof over the gully
+  a=boarded-bridge
+  out a.1 a.2
+  for land=gully foot=posts
+
+Wind and rain bridge
+  a=rain-bridge-head, b=rain-bridge-walk 1 to a.2, c=rain-bridge-pavilion 1 to b.2, d=rain-bridge-walk 1 to c.2, e=rain-bridge-head 2 to d.2
+  out a.1 e.1
+  for land=broad-river foot=posts
+
+Bridge with a gate
+  a=gate-bridge
+  out a.1 a.2
+  for land=stream foot=posts
+
+Drum bridge
+  a=drum-bridge
+  out a.1 a.2
+  for land=stream foot=posts
+
+Zigzag to the pavilion in the pond
+  a=plank-zigzag, b=pond-pavilion 1 to a.2
+  out a.1
+  for land=pond foot=posts
+
+Zigzag planks over the stream
+  a=plank-zigzag
+  out a.1 a.2
+  for land=stream foot=posts
+
+Stepping stones through the stream
+  a=stepping-stones
+  out a.1 a.2
+  for land=stream foot=posts
+
+Causeway through the marsh
+  a=causeway, b=causeway 1 to a.2, c=causeway 1 to b.2
+  out a.1 c.2
+  for land=marsh foot=posts
+
+Boardwalk through the marsh
+  a=boardwalk, b=boardwalk-fork 1 to a.2, c=boardwalk 1 to b.2, d=boardwalk 1 to c.2, e=boardwalk-bend 1 to b.3, f=marsh-shelter 1 to e.2
+  out a.1 d.2
+  for land=marsh foot=posts
+
+Landing stage at the lake
+  a=landing-stage
+  out a.1
+  for land=lake foot=posts
+
+Boat house at the lake
+  a=boat-house
+  out a.1
+  for land=lake foot=posts
+
+Steps down to the water
+  a=water-steps
+  out a.1
+  for land=high-shore foot=posts
+
+Hanging bridge over the gully
+  a=rope-bridge
+  out a.1 a.2
+  for land=gully foot=posts
+
+Bridge on arms of timber
+  a=cantilever-bridge
+  out a.1 a.2
+  for land=gully foot=posts
+
+Bridge to a higher bank
+  a=slanting-bridge
+  out a.1 a.2
+  for land=brook-with-a-higher-bank foot=posts
+
+Bridge with steps to a high bank
+  a=stair-bridge
+  out a.1 a.2
+  for land=brook-with-a-high-bank foot=posts
+
+Village way over the packhorse bridge
+  b=packhorse-bridge, a=cobbled-way 1 to b.2, c=cobbled-fork 2 to b.1, d=lych-gate 1 to a.2
+  out d.2 c.1
+  for land=stream foot=posts
+
+Garden with a drum bridge
+  b=drum-bridge, a=stepping-path 1 to b.2, c=torii-gate 2 to b.1, d=moon-gate 1 to a.2
+  out d.2 c.1
+  for land=stream foot=posts
+
+Field way to the slab bridge
+  b=clapper-bridge, a=wall-way 1 to b.2, c=old-tree 2 to b.1
+  out a.2 c.1
+  for land=stream foot=posts

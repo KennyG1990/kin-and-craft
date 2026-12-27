@@ -224,7 +224,7 @@ namespace VillageSample
             var owner=Founder.Beside(this,Attributes.GetString(Key+"owner"));
             var gone=note.Places.Where(p=>World.BlockAccessor.GetChunkAtBlockPos(Block(p.Value))==null).Select(p=>p.Key).ToArray();
             // #417. The wood and the stones of a camp can be far from its middle, where no player is near. Others need the tools meanwhile.
-            bool outside=gone.Length>0 && gone.All(p=>p is "tree" or "patch");
+            bool outside=gone.Length>0 && gone.All(p=>p is "tree" or "next" or "patch");
             r.Away=outside ? r.Away+dt : 0;
             if (service==null || owner==null || !InVillageWorld() || !Society.Installed || gone.Length>0 && r.Away<Lonely)
             {
@@ -327,6 +327,7 @@ namespace VillageSample
                     foreach (var crate in pack.Where(Holds)) { crate.Itemstack=null; crate.MarkDirty(); }
                     Carrier().storeInv();
                 }
+            if (note.Duty=="glass") TakeApart(pack);
             int carried=note.NextToPutAway(pack.Select(SmithCode).ToArray());
             if (carried<0)
             {

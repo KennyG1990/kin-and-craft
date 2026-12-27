@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Vintagestory.API.Common;
+using Vintagestory.API.Config;
 
 namespace VillageSample
 {
@@ -15,12 +16,25 @@ namespace VillageSample
             if (Find(world,product)==null) { why=$"there is no {product} in the game"; return Array.Empty<Craft>(); }
             var all=world.GridRecipes.Where(r=>r.Enabled && r.Output?.ResolvedItemStack is { } o && o.Collectible.Code.ToString()==full).ToArray();
             if (all.Length==0) { why=$"no recipe of the crafting grid makes {product}"; return Array.Empty<Craft>(); }
-            var ways=new List<Craft>();
+            var ways=new List<Craft>(); var looks=new List<Dictionary<string,double>>();
             foreach (var recipe in all)
-                if (Read(world,recipe,product,out string no) is { } way) ways.Add(way); else why??=no;
+                if (Read(world,recipe,product,out string no) is { } way) { ways.Add(way); looks.Add(Numbers(recipe.Output.ResolvedItemStack)); } else why??=no;
+            Recipes.looks[full]=(looks,new());
             if (ways.Count>0) why=null;
             return ways.ToArray();
         }
+
+        // #607. How a new one looks: the numbers that its recipes write on it, and what else is on it when somebody has made one here. Some mods keep a number on a thing that is used up bit by bit,
+        // such as the rest of a coil.
+        static readonly Dictionary<string,(List<Dictionary<string,double>> New,HashSet<string> Marks)> looks=new();
+        static Dictionary<string,double> Numbers(ItemStack stack) => stack.Attributes==null ? new() : stack.Attributes.Where(a=>a.Key!="durability" && !GlobalConstants.IgnoredStackAttributes.Contains(a.Key))
+            .Select(a=>(a.Key,Value:a.Value?.GetValue())).Where(a=>a.Value is int or long or float or double).ToDictionary(a=>a.Key,a=>Convert.ToDouble(a.Value));
+        internal static void Made(ItemStack stack)
+        {
+            if (looks.TryGetValue(stack.Collectible.Code.ToString(),out var look)) look.Marks.UnionWith(Numbers(stack).Keys);
+        }
+        internal static bool Rest(ItemStack stack) => stack!=null && looks.TryGetValue(stack.Collectible.Code.ToString(),out var look) && Craft.Rest(Numbers(stack),look.New,look.Marks);
+        internal static void Forget() => looks.Clear();
 
         static Craft Read(IWorldAccessor world,GridRecipe recipe,string product,out string why)
         {

@@ -47,11 +47,12 @@ namespace VillageSample
                 var whole=map.GetBlock(at.AddCopy(part.OffsetInv));
                 return whole.HasBehavior<BlockBehaviorDoor>() ? (Stuff.Door,null,false) : (Stuff.Thing,null,false);
             }
-            string name=block.Code?.Domain is "game" or "villagersample" ? kinds.Name(block.Code.Path) : null;
+            string name=block.Code?.Domain is "game" or "kinandcraft" ? kinds.Name(block.Code.Path) : null;
             if (block.HasBehavior<BlockBehaviorDoor>() || block is BlockBaseDoor && !Resident.Leaf.IsGate(block)) return (Stuff.Door,null,false);
             if (Resident.Leaf.IsGate(block)) return (Stuff.Gate,null,false);
             if (block.HasBehavior<BlockBehaviorLadder>()) return (Stuff.Ladder,null,false);
             if (block is BlockStairs) return (Stuff.Stairs,null,Cools(block,at));
+            if (block.Code?.Path is "woodenaxle-ns" or "woodenaxle-we") return (Stuff.Wall,null,false); // #568. It fills the hole in the wall of a mill.
             if (name=="soil") return (Stuff.Wall,name,true);
             if (name!=null || block.Code?.Path.StartsWith("hay-")==true) return (Stuff.Thing,name,false);
             if (block is BlockFence || block.Attributes?["isFence"].AsBool()==true) return (Stuff.Fence,null,false);

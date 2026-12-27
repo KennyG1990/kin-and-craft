@@ -8,7 +8,8 @@ namespace VillageSample
     // before anybody makes something the recipe of the game has to agree. The star is the kind of wood, the same on both sides.
     internal static class Handwork
     {
-        internal const string Logs="log-placed-*-ud", Grass="drygrass", Torch="torch-basic-extinct-up", FlintAxe="axe-flint";
+        internal const string Logs="log-placed-*-ud", Packed="packeddirt", Soil="soil-*-none", Grass="drygrass", Torch="torch-basic-extinct-up", FlintAxe="axe-flint", FlintKnife="knife-generic-flint", Cobble="cobblestone-*", Rope="rope", Cob="cob-none", Turf="soil-medium-none"; // #689. Cob is earth and dry grass. For a roof of sod the game takes only this earth.
+        internal static readonly string[] Reeds={"cattailtops","papyrustops"}; // What grows by the water, for rope.
         internal sealed record Work(string Makes,int Count,string Tool,params (string Code,int Count)[] From)
         {
             public bool Knaps {get;init;} // A stone struck with another one, and not on the grid.
@@ -23,16 +24,33 @@ namespace VillageSample
             new("spearhead-flint",1,null,("flint",1)) {Knaps=true}, new("spear-generic-flint",1,null,("spearhead-flint",1),("stick",1)), // #203
             new("hoehead-flint",1,null,("flint",1)) {Knaps=true}, new("hoe-flint",1,null,("hoehead-flint",1),("stick",1)), // #486
             new("axehead-flint",1,null,("flint",1)) {Knaps=true}, new(FlintAxe,1,null,("axehead-flint",1),("stick",1)), // #640
+            new("knifeblade-flint",1,null,("flint",1)) {Knaps=true}, new(FlintKnife,1,null,("knifeblade-flint",1),("stick",1)), // #205
             new("hay-normal-ud",1,null,(Grass,8)), new("bed-hay-head-north",1,null,("hay-normal-ud",3)),
             new("slantedroofing-thatch-east-free",4,null,("hay-normal-ud",2)), new("slantedroofingridge-thatch-ns-free",4,null,("hay-normal-ud",3)),
             new("slantedroofingcornerinner-thatch-east-free",4,null,("hay-normal-ud",3)), new("slantedroofingcornerouter-thatch-east-free",4,null,("hay-normal-ud",3)),
             new("slantedroofingtip-thatch-free",4,null,("hay-normal-ud",4)),
+            // #689. Before the roofs of boards, because sod is no kind of wood.
+            new(Cob,10,null,(Soil,4),(Grass,5)),
+            new("slantedroofing-sod-east-free",4,null,(Grass,2),("plank-*",4),(Turf,1)), new("slantedroofingridge-sod-ns-free",4,null,(Grass,3),("plank-*",6),(Turf,1)),
+            new("slantedroofingcornerinner-sod-east-free",4,null,(Grass,3),("plank-*",6),(Turf,1)), new("slantedroofingcornerouter-sod-east-free",4,null,(Grass,3),("plank-*",2),(Turf,1)),
+            new("slantedroofingtip-sod-free",4,null,(Grass,4),("plank-*",4),(Turf,1)),
             new("slantedroofing-*-east-free",1,null,("plank-*",6)), new("slantedroofingridge-*-ns-free",1,null,("plank-*",6)),
             new("slantedroofingcornerinner-*-east-free",1,null,("plank-*",6)), new("slantedroofingcornerouter-*-east-free",1,null,("plank-*",6)),
             new("slantedroofingtip-*-free",1,null,("plank-*",8)),
             // #366. A pen for animals.
-            new("roughhewnfence-*-ew-free",8,"axe",(Logs,2),("stick",2)), new("roughhewnfencegate-*-n-closed-free",2,"axe",(Logs,4),("stick",4)), new("trough-genericwood-large-head-north",1,null,("plank-*",5))
+            new("roughhewnfence-*-ew-free",8,"axe",(Logs,2),("stick",2)), new("roughhewnfencegate-*-n-closed-free",2,"axe",(Logs,4),("stick",4)), new("trough-genericwood-large-head-north",1,null,("plank-*",5)),
+            new("plankslab-*-down-free",1,null,("plank-*",2)), // #540. A ledge above the water.
+            new(Packed,6,null,(Soil,6)), // #599. For a bank.
+            new(Rope,1,null,(Reeds[0],6)), new(DrawGate.Bar,3,null,("plank-*",8),(Rope,1)), new(DrawGate.Winch,1,null,("plank-*",4),(Logs,1),(Rope,2)), // #627. A smith would take nails instead of the rope.
+            new(Cobble,2,null,("stone-*",8),("clay-blue",1)) // #608. Any clay will do.
         };
+        // Fire clay comes last, because an oven and a crucible take it. Of other rocks the game makes none.
+        internal static readonly string[] Clays={"clay-blue","clay-red","clay-fire"};
+        static readonly HashSet<string> rocks=new() {"andesite","chalk","chert","conglomerate","limestone","claystone","granite","sandstone","shale","basalt","peridotite","phyllite","slate","bauxite","suevite","whitemarble","greenmarble","redmarble","kimberlite"};
+        // The rock of a block of cobblestone that somebody can make, or null.
+        internal static string Rock(string code) => Star(code,Cobble) is { Length: >0 } rock && rocks.Contains(rock) ? rock : null;
+        static string Clay(int count,IReadOnlyDictionary<string,int> have,Func<string,bool> lies) => Clays.OrderByDescending(c=>(have?.GetValueOrDefault(c) ?? 0)>=count).ThenByDescending(c=>lies?.Invoke(c)==true).First();
+        static string Reed(int count,IReadOnlyDictionary<string,int> have,Func<string,bool> lies) => Reeds.OrderByDescending(c=>(have?.GetValueOrDefault(c) ?? 0)>=count).ThenByDescending(c=>lies?.Invoke(c)==true).First();
         internal static IEnumerable<Work> All => all;
 
         // #425. What the files of the mods add to that, by the recipes of the game.
@@ -46,15 +64,33 @@ namespace VillageSample
         // Have is what they could take for it, when there is a choice, and Lies says what the land around has.
         internal static Work Of(string code,string any="oak",IReadOnlyDictionary<string,int> have=null,Func<string,bool> lies=null)
         {
-            foreach (var w in all)
-                if (Star(code,w.Makes) is { } wood) { string of=wood=="" ? Lying(w,have,any) : wood; return w with {Makes=code,From=w.From.Select(f=>(f.Code.Replace("*",of),f.Count)).ToArray()}; }
+            foreach (var w in all.Where(w=>(w.Makes!=Cobble || Rock(code)!=null) && (w.Makes!=Rope || learned.All(c=>c.Makes!=Rope)))) // A maker of rope knows more ways to it.
+                if (Star(code,w.Makes) is { } wood) { string of=wood=="" ? Lying(w,have,any,lies) : wood; return w with {Makes=code,From=w.From.Select(f=>(Clays.Contains(f.Code) ? Clay(f.Count,have,lies) : Reeds.Contains(f.Code) ? Reed(f.Count,have,lies) : f.Code.Replace("*",of),f.Count)).ToArray()}; }
             return learned.Where(c=>c.Makes==code).Select(c=>c.With(have,any)).OrderBy(w=>Craft.Lacks(w,have))
                 .ThenBy(w=>w.From.Count(f=>(have?.GetValueOrDefault(f.Code) ?? 0)<f.Count && lies?.Invoke(f.Code)!=true && !Known(f.Code))).ThenBy(w=>w.From.Count(f=>Find.For(f.Code)==null)).FirstOrDefault();
         }
+        static readonly string[] Loams={"medium","low","verylow"};
+        internal static bool Poor(string soil) => soil==null || Loams.Contains(soil);
+        // How much packed dirt they get out of the soil that lies there.
+        internal static int Loam(IReadOnlyDictionary<string,int> lies) => Loams.Sum(l=>lies.GetValueOrDefault(Soil.Replace("*",l))/6*6);
+        // Only for a bank of earth, which has a ditch beside it. Nobody digs soil for anything else.
+        internal static bool Bank(IReadOnlyDictionary<string,string[]> style) => style?.GetValueOrDefault("wall") is [Packed,..];
+        // #689. Nobody makes a wall of earth where the house is meant to be of something else.
+        internal static bool Suits(string code,IReadOnlyDictionary<string,string[]> style) => code==Packed ? Bank(style) : !OfEarth(code) || style?.Values.Any(b=>b.Any(c=>code==Cob ? c==Cob : c.Contains(Sod)))==true;
+        internal static readonly string[] Soils=Loams.Select(l=>Soil.Replace("*",l)).ToArray();
+        internal static bool OfEarth(string block) => block==Cob || block?.Contains(Sod)==true;
+        const string Sod="-sod-"; internal const string Turfed="slantedroofing-sod-east-free";
+        internal static bool Earth(string code) => Loams.Any(l=>code==Soil.Replace("*",l));
         // #603. Any wood does for firewood and for a trough. So they take what lies there.
-        static string Lying(Work w,IReadOnlyDictionary<string,int> have,string any)
+        static string Lying(Work w,IReadOnlyDictionary<string,int> have,string any,Func<string,bool> lies)
         {
-            if (have==null || w.From.FirstOrDefault(f=>f.Code.Contains('*')) is not { Code: { } } part || have.GetValueOrDefault(part.Code.Replace("*",any))>=part.Count) return any;
+            if (w.Makes==Cob) return Loams.OrderByDescending(l=>(have?.GetValueOrDefault(Soil.Replace("*",l)) ?? 0)>=w.From[0].Count).ThenByDescending(l=>lies?.Invoke(Soil.Replace("*",l))==true).First();
+            if (w.Makes==Packed) return have==null ? Loams[0] : Loams.OrderByDescending(l=>Math.Min(6,have.GetValueOrDefault(Soil.Replace("*",l)))).First(); // Good earth is too good for it, and the game does not take it.
+            // #667. A winch takes boards and a log. They choose a wood of which both are there.
+            bool Whole(string wood) => w.From.Where(f=>f.Code.Contains('*')).All(f=>have.GetValueOrDefault(f.Code.Replace("*",wood))>=f.Count);
+            if (have==null || w.From.FirstOrDefault(f=>f.Code.Contains('*')) is not { Code: { } } part || Whole(any)) return any;
+            if (have.Select(h=>(Wood:Star(h.Key,part.Code),h.Value)).Where(h=>!string.IsNullOrEmpty(h.Wood) && Whole(h.Wood)).OrderByDescending(h=>h.Value).ThenBy(h=>h.Wood,StringComparer.Ordinal).Select(h=>h.Wood).FirstOrDefault() is { } both) return both;
+            if (have.GetValueOrDefault(part.Code.Replace("*",any))>=part.Count) return any;
             return have.Where(h=>h.Value>=part.Count).Select(h=>(Wood:Star(h.Key,part.Code),h.Value)).Where(h=>!string.IsNullOrEmpty(h.Wood)).OrderByDescending(h=>h.Value).ThenBy(h=>h.Wood,StringComparer.Ordinal).Select(h=>h.Wood).FirstOrDefault() ?? any;
         }
         // The same out of what somebody carries. Firewood does not say which wood it comes from, and neither does a trough.
@@ -64,17 +100,18 @@ namespace VillageSample
             if (all.FirstOrDefault(w=>Star(code,w.Makes)!=null) is not { } known) return Of(code,have:pack); // Of several ways it is the one that they carry enough for.
             var carried=pack.Keys;
             var of=known.From.Select(f=>f.Code).Where(f=>f.Contains('*')).ToArray();
-            return Of(code,carried.SelectMany(c=>of.Select(f=>Star(c,f))).FirstOrDefault(w=>!string.IsNullOrEmpty(w)) ?? "oak");
+            if (code is Packed or Rope or Cob || Rock(code)!=null) return Of(code,have:pack);
+            return Of(code,carried.SelectMany(c=>of.Select(f=>Star(c,f))).FirstOrDefault(w=>!string.IsNullOrEmpty(w)) ?? "oak",of.Length>1 ? pack : null);
         }
         // The wood that something is made of, or null.
-        internal static string Wood(string code) => Star(code,Logs) ?? all.Where(w=>w.Makes.Contains('*') && !code.Contains("-thatch-")).Select(w=>Star(code,w.Makes)).FirstOrDefault(s=>s!=null);
+        internal static string Wood(string code) => Star(code,Logs) ?? all.Where(w=>w.Makes.Contains('*') && w.Makes!=Cobble && !code.Contains("-thatch-") && !code.Contains("-sod-")).Select(w=>Star(code,w.Makes)).FirstOrDefault(s=>s!=null);
 
         // The parts of a house that need nothing else.
-        static readonly HashSet<string> parts=new() {"wall","window","glass","post","logs","floor","deck","boards","roof","ridge","valley","hip","tip","door","bed","firepit","woodfloor","stonefloor","fence","gate","manger","palisade"};
+        static readonly HashSet<string> parts=new() {"wall","window","glass","post","logs","floor","deck","boards","roof","ridge","valley","hip","tip","door","bed","firepit","woodfloor","stonefloor","fence","gate","manger","palisade","grate","ledge"};
         internal static bool Can(string role) => parts.Contains(role.Split('.')[0]);
 
-        // Of what somebody makes this part: what the builder uses already, or the first that the style asks for.
-        internal static string For(string kind,IReadOnlyDictionary<string,string> made,IReadOnlyDictionary<string,string[]> style,string wood,bool thatch=true)
+        // Of what somebody makes this part: what the builder uses already, or the first that the style asks for. Rock: what they make cobblestone of. Without it they make none.
+        internal static string For(string kind,IReadOnlyDictionary<string,string> made,IReadOnlyDictionary<string,string[]> style,string wood,bool thatch=true,string rock=null,Func<string,bool> can=null)
         {
             string role=kind.Split('.')[0];
             if (made?.GetValueOrDefault(kind) is { } known) return known;
@@ -84,10 +121,11 @@ namespace VillageSample
             string roof=role is "ridge" or "valley" or "hip" or "tip" ? made?.GetValueOrDefault("roof")?.Split('-')[1] : null;
             if (roof!=null) wood=roof; // Whatever else they build with.
             var liked=(style?.GetValueOrDefault(kind) ?? Array.Empty<string>()).Concat(style?.GetValueOrDefault(role) ?? Array.Empty<string>()).Concat(Material.Kinds(role));
-            foreach (string like in liked.Where(l=>thatch || roof=="thatch" || !l.Contains("-thatch-")))
-                if (like.Replace("*",wood) is var code && !code.EndsWith('-') && (code==Logs.Replace("*",wood) || Of(code)!=null) && (roof==null || code.Split('-')[1]==roof)) return code;
-            if (role=="stonefloor") return For("woodfloor",made,style,wood,thatch); // Any floor is better than earth.
-            return kind!=role ? For(role,made,style,wood,thatch) : null;
+            foreach (string like in liked.Where(l=>(thatch || roof=="thatch" || !l.Contains("-thatch-")) && can?.Invoke(l)!=false))
+                if (Star(like,Cobble)!=null) { if (rock!=null) return Masonry.Block(rock); }
+                else if (like.Replace("*",wood) is var code && !code.EndsWith('-') && (code==Logs.Replace("*",wood) || Of(code)!=null && Suits(code,style)) && (roof==null || code.Split('-')[1]==roof)) return code;
+            if (role=="stonefloor") return For("woodfloor",made,style,wood,thatch,rock,can); // Any floor is better than earth.
+            return kind!=role ? For(role,made,style,wood,thatch,rock,can) : null;
         }
 
         // #437. How much dry grass one of so many people goes for. Nobody walks far for a handful, or carries more than two stacks.

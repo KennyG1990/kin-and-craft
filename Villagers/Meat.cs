@@ -14,8 +14,8 @@ namespace VillageSample
         internal static string Called(string code,int count)
         {
             string path=code?.StartsWith("game:",StringComparison.Ordinal)==true ? code["game:".Length..] : "", pieces=count==1 ? "piece" : "pieces", s=count==1 ? "" : "s";
-            if (Stew.Full(path)) return count==1 ? "a pot of stew" : $"{count} pots of stew";
-            if (Stew.Meal(path)) return count==1 ? "a bowl of stew" : $"{count} bowls of stew";
+            if (Stew.Full(path)) return count==1 ? "a pot of food" : $"{count} pots of food";
+            if (Stew.Meal(path)) return count==1 ? "a bowl of food" : $"{count} bowls of food";
             if (path=="fat") return $"{count} lump{s} of fat";
             if (path.StartsWith("hide-raw-",StringComparison.Ordinal)) return $"{count} {path["hide-raw-".Length..]} hide{s}";
             if (!Raw(path) && !Roasted(path)) return null;
@@ -48,11 +48,14 @@ namespace VillageSample
             // With a spear out of the chest to the animal, and back with the meat.
             static readonly (string verb,string result,string site)[] HuntOps = { ("take_spear","hunt","tools"), ("hunt","stow","patch"), ("stow","deposit","tools") };
             internal static Job HuntJob(string duty,string order) => new(order,duty,"hunting","take_spear",HuntOps);
+            // #205. The same way, with a knife, and into the pen.
+            internal static Job SlaughterJob(string duty,string order) => new(order,duty,"slaughtering","take_spear",HuntOps);
         }
     }
 
     internal sealed partial record OrderNote
     {
-        internal bool Stalks => Gathers && Whose==Shelf.Game;
+        internal bool Stalks => Gathers && Whose is Shelf.Game or Shelf.Stock && Gathers;
+        internal bool Slaughters => Gathers && Whose==Shelf.Stock; // #205
     }
 }

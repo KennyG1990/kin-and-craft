@@ -47,6 +47,9 @@ namespace VillageSample
                 "halvar" => ("Halvar", Guard, "I walked beside the salt carts and kept the wolves off them. I still wake up at every sound."),
                 "hilda" => ("Hilda", "Breeder", "We had goats on a steep farm. I knew each of them by the way she coughed."),
                 "olaf" => ("Olaf", "Breeder", "I raised a fawn by hand when I was nine. It followed me to the well every morning for a year."),
+                "ylva" => ("Ylva", "Butcher", "My mother taught me to be quick with the knife, so that no animal is afraid."),
+                "torben" => ("Torben", "Butcher", "I waste nothing. From one sheep come six meals, a rug and the fat for a lamp."),
+                "anders" => ("Anders", "Farmer", "My father measured a year by its rye. I still taste a grain before I say that it is ripe."),
                 "ida" => ("Ida", "Beekeeper", "I moved my first colony from a hollow tree to a skep."),
                 _ => (null, null, null)
             };

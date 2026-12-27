@@ -74,7 +74,7 @@ def baseline():
 
 
 def sample(at,rows):
-    people=h.api("entities?code=villagersample:resident-orin")["server"]
+    people=h.api("entities?code=kinandcraft:resident-orin")["server"]
     seen=[]
     for row in rows:
         p=next(p for p in people if p["id"]==row["id"] and p["alive"])
@@ -173,7 +173,7 @@ def changed():
     assert all(r["opened"] for r in trace[first_open:])
     guard()
     pair=day.observe()
-    save("changed-residents",h.api("entities?code=villagersample:resident-orin"))
+    save("changed-residents",h.api("entities?code=kinandcraft:resident-orin"))
     mark,actors=day.read_checkpoint(load("timeline"),"changed")
     save("changed",dict(mark=mark,actors=actors,residents=pair))
     print(pair)
@@ -190,7 +190,7 @@ def settled(label):
     command("villagepact daystatus","Active agreements 1.")
     command("testdoor inspect","Door closed")
     pair=day.observe()
-    people=h.api("entities?code=villagersample:resident-orin")
+    people=h.api("entities?code=kinandcraft:resident-orin")
     save(label+"-residents",people)
     mark,actors=day.read_checkpoint(load("timeline"),label)
     save(label,dict(mark=mark,actors=actors,residents=pair))

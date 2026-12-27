@@ -77,7 +77,7 @@ def check(pair, rows):
     command("time calendarspeedmul 0.5","")
     day.guard()
     label = "comparison-final"
-    people = h.api("entities?code=villagersample:resident-orin")
+    people = h.api("entities?code=kinandcraft:resident-orin")
     save(label+"-residents",people)
     mark,actors = day.read_checkpoint(directory,label)
     assert 56<=mark["Tick"]<60

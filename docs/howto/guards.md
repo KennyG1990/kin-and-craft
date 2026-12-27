@@ -75,10 +75,12 @@ guards should sleep at the same time, one of them waits, and sleeps ten hours la
 
 Talk to them, and they say why they are still up. The founder and the helpers read it once when a guard stays up.
 
+**The gate is their job.** They open a [draw gate](draw-gate.md) in the morning, and shut and bar it in the evening.
+
 ## What does not work yet
 
 - Better weapons and armour out of a chest. They fight with what they brought.
-- A gate or a tower to stand at, and a bow.
+- A tower to stand at, and a bow.
 - In a temporal storm they stay inside like everybody else, and only fight what is right beside them.
 
 ## Check it

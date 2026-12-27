@@ -20,11 +20,11 @@ namespace VillageSample
         internal bool Goes => Role==Growth.Role;
         internal bool Clears => Digs || Goes;
         // The ground first, then the walls and the roof, then the floor, and what stands on it at the end.
-        internal int Stage => Digs ? -2 : Ground ? -1 : Goes || Material.Frame(Role) ? 0 : Floor ? 1 : 2;
-        internal bool Opens => Role is "door" or "gate"; // Villagers walk through it when it stands.
+        internal int Stage => Digs ? -2 : Ground ? -1 : Goes || Material.Frame(Role) ? 0 : Floor ? 1 : Role=="winch" ? 3 : 2; // #627. As soon as the winch stands somebody pulls up what hangs there.
+        internal bool Opens => Role is "door" or "gate" or "bars"; // Villagers walk through it when it stands.
         internal bool Last => Stage>0; // Put in when the house stands.
         // #238. Somebody can live there without it.
-        internal bool Comfort => Stage>0 && Role is not ("door" or "bed" or "chest" or "firepit" or "manger");
+        internal bool Comfort => Stage>0 && Role is not ("door" or "bed" or "chest" or "firepit" or "manger" or "bars" or "winch");
         internal IEnumerable<Cell> Takes() => Role switch
         {
             "door" => new[] {At,At with {Y=At.Y+1}},
@@ -145,8 +145,10 @@ namespace VillageSample
             {
                 var door=pieces.FirstOrDefault(p=>p.Role=="door" && p.At==new Cell(e[0],e[1],e[2]));
                 string open=file.TryGetProperty("way",out var towards) ? towards.GetString() : null; // Without a door.
-                Fair(door!=null || sides.Contains(open),"has no door at its exit");
+                Fair(door!=null || open==Here || sides.Contains(open),"has no door at its exit");
                 plan.exit=door!=null ? (door.At,door.Side) : (new(e[0],e[1],e[2]),open);
+                // #626. Whoever builds a piece of the wall stands on the ground there, and on a slope that is higher than the lowest log.
+                if (Ringwork.OfWall(name)) plan.floor=plan.floor?.Select(c=>c with {Y=e[1]}).ToArray();
             }
             return plan;
         }
@@ -180,7 +182,7 @@ namespace VillageSample
             floor=floor?.Select(Turn).ToArray(), exit=exit is { } e ? (Turn(e.At),Turn(e.Side)) : null
         };
         Cell Turn(Cell c) => new(Deep-1-c.Z,c.Y,c.X);
-        static string Turn(string side) => side=="" ? "" : sides[(Array.IndexOf(sides,side)+1)%4];
+        static string Turn(string side) => Array.IndexOf(sides,side) is var n and >=0 ? sides[(n+1)%4] : side;
         // The same building with its corner here.
         // #343. On its ground, or on the one block around it.
         internal bool Beside(int x,int z) => x>=Corner.X-1 && x<=Corner.X+Wide && z>=Corner.Z-1 && z<=Corner.Z+Deep;
@@ -202,11 +204,14 @@ namespace VillageSample
                     select new Cell(x,low,z)).ToArray();
             }
         }
+        internal const string Here="here"; // #540. As the way out: no door and no two steps, the builder starts right there, such as on the walk of a wall.
+        internal bool Anywhere => exit is { Item2: Here };
         // Two steps in front of the door. That place stays free, and the builder starts and ends there.
         internal Cell[] Front
         {
             get
             {
+                if (exit is { Item2: Here } start) return new[] {start.Item1,start.Item1};
                 var (at,side)=exit ?? Pieces.Where(p=>p.Role=="door").Select(p=>(p.At,p.Side)).First();
                 var step=Beside(at,side);
                 return new[] {step,Beside(step,side)};
@@ -437,6 +442,19 @@ namespace VillageSample
         // The next row of a roof is one higher or lower, and that is enough to hold on to.
         static IEnumerable<Cell> Slope(Cell c) => from y in new[] {-1,1} from x in new[] {-1,0,1} from z in new[] {-1,0,1} select new Cell(c.X+x,c.Y+y,c.Z+z);
         static IEnumerable<Cell> Around(Cell c) => Ways.Sides(c).Append(c with {Y=c.Y-1}).Append(c with {Y=c.Y+1});
+
+        // #706. Where they get back to at the end. That is where they have stopped. When something in front of the building lies in their way, this can be a place where a part
+        // of it goes, and then that part could never come. Then it is the nearest place to the front that stays free.
+        internal Cell WayOut(Plan plan,Cell me,Cell front)
+        {
+            var goes=plan.Pieces.SelectMany(p=>p.Takes()).ToHashSet();
+            bool Stays(Cell c) => !goes.Contains(c) && !goes.Contains(c with {Y=c.Y+1}) && !(plan.Pieces.Any(p=>p.Digs && p.At==c with {Y=c.Y-1}));
+            if (Stays(me)) return me;
+            var ground=new Ground(fill);
+            int Off(Cell c) => Math.Abs(c.X-front.X)+Math.Abs(c.Y-front.Y)+Math.Abs(c.Z-front.Z);
+            var near=ways(fill,Array.Empty<Piece>(),me).Nearest().Where(c=>Stays(c) && !float.IsNaN(ground.Feet(c))).ToArray();
+            return near.Length==0 ? me : near.MinBy(Off);
+        }
 
         // The piece with the shortest way to it, or null. Afterwards they can still get to the exit.
         internal Move? Next(Cell me,IEnumerable<Piece> missing,Cell exit)

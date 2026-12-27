@@ -23,7 +23,7 @@ so once, and look again when the chests change or after five minutes.
 Press **K** and choose **Village**. Beside everything that the village keeps are two buttons for more and for less. With none of it
 they work only when you ask them, and forget what you asked for before.
 
-The usual numbers are in `assets/villagersample/config/villagerstock.json`, so a content mod can patch them.
+The usual numbers are in `assets/kinandcraft/config/villagerstock.json`, so a content mod can patch them.
 
 ## Asking for something
 

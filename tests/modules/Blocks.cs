@@ -12,20 +12,20 @@ namespace VillageSample.Library
     {
         internal sealed record Info(string Code,bool Burns,bool Cool,HashSet<string> Solid,int Light);
         readonly Dictionary<string,(JObject File,(string Name,string Value)[] State)> all=new(StringComparer.Ordinal);
-        readonly string assets;
+        readonly string assets, own; // Own: the blocks of this mod (#627).
         readonly Dictionary<string,Info> known=new();
         internal int Count => all.Count;
         internal string[] Names => all.Keys.ToArray();
 
-        internal Blocks(string game)
+        internal Blocks(string game,string own=null)
         {
-            assets=Path.Combine(game,"assets");
+            assets=Path.Combine(game,"assets"); this.own=own;
             string[] Property(string path)
             {
                 var file=new[] {"survival","game"}.Select(d=>Path.Combine(assets,d,"worldproperties",path+".json")).FirstOrDefault(File.Exists);
                 return file==null ? Array.Empty<string>() : Read(file)["variants"].Select(v=>(string)Of((JObject)v,"code")).ToArray();
             }
-            foreach (var file in Directory.EnumerateFiles(Path.Combine(assets,"survival","blocktypes"),"*.json",SearchOption.AllDirectories))
+            foreach (var file in Directory.EnumerateFiles(Path.Combine(assets,"survival","blocktypes"),"*.json",SearchOption.AllDirectories).Concat(own==null ? Array.Empty<string>() : Directory.GetFiles(Path.Combine(own,"blocktypes"),"*.json")))
             {
                 var type=Read(file);
                 if ((bool?)Of(type,"enabled")==false) continue; // Such as the workbench, which only has a file.
@@ -43,7 +43,7 @@ namespace VillageSample.Library
                 foreach (var state in states)
                 {
                     string code=string.Join('-',state.Select(s=>s.Item2).Prepend((string)Of(type,"code")));
-                    if ((allow.Length==0 || allow.Any(a=>Like(code,a))) && !skip.Any(s=>Like(code,s))) all.TryAdd(code,(type,state));
+                    if ((allow.Length==0 || allow.Any(a=>Like(code,a))) && !skip.Any(s=>Like(code,s))) all.TryAdd(own!=null && file.StartsWith(own,StringComparison.Ordinal) ? "kinandcraft:"+code : code,(type,state));
                 }
             }
         }
@@ -76,7 +76,38 @@ namespace VillageSample.Library
                 if (Of(t,"baseByType") is JObject by) t["base"]=by.Properties().FirstOrDefault(p=>Like(code,p.Name))?.Value;
             return new {shape=shape==null ? null : Fill(shape),textures=Fill(textures),draw=(string)Get(file,"drawtype",code)};
         }
-        internal JObject Shape(string path) => new[] {"survival","game"}.Select(d=>Path.Combine(assets,d,"shapes",path.Replace("game:","").Replace("*","1")+".json")).FirstOrDefault(File.Exists) is { } file ? Read(file) : null;
+        internal JObject Shape(string path) => new[] {"survival","game"}.Select(d=>Path.Combine(assets,d)).Append(own ?? "").Select(d=>Path.Combine(d,"shapes",path.Replace("game:","").Replace("kinandcraft:","").Replace("*","1")+".json")).FirstOrDefault(File.Exists) is { } file ? Read(file) : null;
+
+        // #542. The bodies of a block that nobody walks through, as the game turns them, and whether an animal can step onto it.
+        internal sealed record Body(double X1,double Y1,double Z1,double X2,double Y2,double Z2);
+        readonly System.Collections.Concurrent.ConcurrentDictionary<string,(Body[] All,bool Step)> bodies=new();
+        internal (Body[] All,bool Step) Bodies(string code) => bodies.GetOrAdd(code,_=>
+        {
+            var file=all[code].File;
+            bool step=(bool?)((Of(file,"attributes") as JObject)?["canStep"]) ?? true;
+            foreach (string name in new[] {"collisionSelectionBoxes","collisionSelectionBox","collisionBoxes","collisionBox"})
+            {
+                var by=(Of(file,name+"ByType") as JObject)?.Properties().FirstOrDefault(p=>Like(code,p.Name))?.Value;
+                if ((by ?? Of(file,name)) is not { } there) continue;
+                if (there.Type==JTokenType.Null) return (Array.Empty<Body>(),step);
+                return ((there is JArray many ? many.OfType<JObject>() : new[] {(JObject)there}).Select(o=>
+                {
+                    double At(string key) => (double?)Of(o,key) ?? 0;
+                    var b=new Body(At("x1"),At("y1"),At("z1"),At("x2"),At("y2"),At("z2"));
+                    for (int turn=(((int)Math.Round((double?)Get(o,"rotateY",code) ?? 0)/90)%4+4)%4;turn>0;turn--) b=new(b.Z1,b.Y1,1-b.X2,b.Z2,b.Y2,1-b.X1);
+                    return b;
+                }).ToArray(),step);
+            }
+            return (new[] {new Body(0,0,0,1,1,1)},step);
+        });
+        // The sizes of a kind of animal, and how high it steps: the narrowest and the broadest, with the longest legs that one of them has.
+        internal (double Wide,double Tall,double Step)[] Beast(string path)
+        {
+            var file=Read(Path.Combine(assets,"survival","entities","animal",path+".json"));
+            var sizes=((Of(file,"hitboxSizeByType") as JObject)?.Properties().Select(p=>p.Value) ?? new[] {Of(file,"hitboxSize")}).OfType<JObject>().Select(o=>((double)Of(o,"x"),(double)Of(o,"y"))).ToArray();
+            var steps=file.Descendants().OfType<JProperty>().Where(p=>p.Name.StartsWith("stepHeight",StringComparison.OrdinalIgnoreCase)).SelectMany(p=>p.Value is JObject by ? by.Properties().Select(q=>(double)q.Value) : new[] {(double)p.Value}).ToArray();
+            return sizes.OrderBy(s=>s.Item1).ThenBy(s=>s.Item2).Select(s=>(s.Item1,s.Item2,steps.Max())).ToArray();
+        }
 
         internal Info this[string code]
         {

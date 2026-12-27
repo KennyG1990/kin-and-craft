@@ -29,6 +29,8 @@ namespace VillageSample
             internal BlockPos At(string site) => Block(Places[site]);
             internal int Part,Blows; // Within one step. Goods are already at the station then.
             internal ItemStack Metal;
+            internal Forging Makes=Forging.All[0];
+            internal List<Blow> Plan; // The blows that are left. After a restart they think of them again.
             internal override string Step => OrderNote.StepOf(Stage,Part,Blows);
         }
         SmithBatch smithBatch;
@@ -84,22 +86,26 @@ namespace VillageSample
         }
 
         // They carry their own tools from one order to the next, and need no others then.
-        static Trade Equipped(IInventory pack) => pack is {Count:>3} && !pack[3].Empty ?
-            Trade.All["smith"].With(-1,"firestarter","tongs","crucible-blue-fired") : Trade.All["smith"];
+        static Trade Equipped(IInventory pack,Forging makes=null)
+        {
+            var trade=(makes ?? Forging.All[0]).From(Trade.All["smith"]);
+            return pack is {Count:>3} && !pack[3].Empty ? trade.With(-1,"firestarter","tongs","crucible-blue-fired") : trade;
+        }
 
         (TradeBatch,BlockPos,string) PlanSmith(Trade trade,IPlayer owner,Site centre,Chosen chosen,IInventory pack)
         {
             CheckSmithPack(pack);
-            trade=Equipped(pack);
+            var makes=Forging.Of(trade.Makes[0]);
+            trade=Equipped(pack,makes);
             SmithBatch batch=null;
             Search(trade,owner,centre,chosen,at=>
             {
-                var b=new SmithBatch { Stage="gather",Places=at.Places,Slots=at.Slots };
+                var b=new SmithBatch { Stage="gather",Places=at.Places,Slots=at.Slots,Makes=makes };
                 b.Stations=InspectSmith(b,owner);
                 CheckSmithBatch(b,owner,pack);
                 batch=b;
             });
-            return (batch,batch.At("anvil"),"Copper hammer ordered.");
+            return (batch,batch.At("anvil"),char.ToUpperInvariant(makes.Called[0])+makes.Called[1..]+" ordered.");
         }
 
         // Before the forge, when its working face touches the anvil. After the anvil, when leaving it.
@@ -203,7 +209,7 @@ namespace VillageSample
                 }
                 if (path!=null) Halt();
                 Pos.Yaw=(float)Math.Atan2(a.Site.X+.5-Pos.X,a.Site.Z+.5-Pos.Z);
-                if (a.Time-b.Last<(verb=="shape" ? .5f : .3f)) return;
+                if (a.Time-b.Last<(verb=="shape" ? Math.Min(.5f,19f/Math.Max(38,b.Blows+(b.Plan?.Count ?? 0))) : .3f)) return; // Copper gets cold.
                 b.Last=a.Time;
                 VerifySmith(InspectSmith(b,owner).SequenceEqual(b.Stations),"Workshop changed");
                 Write("unsettled",a.Intent.Token);
@@ -218,11 +224,11 @@ namespace VillageSample
                 if (done)
                 {
                     Stat("orders",Stat("orders")+1);
-                    Write("memory","I made a copper hammer and delivered it to "+Membership.DisplayLocation(World,a.Site)+".");
+                    Write("memory",$"I made a {b.Makes.Called} and delivered it to "+Membership.DisplayLocation(World,a.Site)+".");
                     Write("work-"+Stat("orders"),Read("memory"));
-                    RememberWork("smith","hammer-copper",a.Site,b.Ticket);
+                    RememberWork("smith",b.Makes.Tool,a.Site,b.Ticket);
                     Write("job","done");
-                    Write("activity","Delivered one copper hammer");
+                    Write("activity","Delivered one "+b.Makes.Called);
                 }
                 Acknowledge(true,done);
             }

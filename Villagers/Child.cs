@@ -117,7 +117,7 @@ namespace VillageSample
         // Its parents choose a name that nobody else has.
         internal void Christen()
         {
-            var list=Api.Assets.Get(new AssetLocation("villagersample","config/villagernames.json")).ToObject<string[]>();
+            var list=Api.Assets.Get(new AssetLocation("kinandcraft","config/villagernames.json")).ToObject<string[]>();
             Write("name",list[TraitList.Draw(Read("identity"),"family-name").Next(list.Length)]);
             OwnName();
             DrawTraits();

@@ -73,7 +73,7 @@ namespace VillageSample
 
     internal sealed partial class Villages
     {
-        const string Visited="villagersample:villages";
+        const string Visited="kinandcraft:villages";
         const int Met=96, Shown=60;
 
         // Whoever has been close to a village knows where it is from then on.

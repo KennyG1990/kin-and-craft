@@ -66,6 +66,11 @@ namespace VillageSample
         // A tree wears the axe once and gives one log for each piece of its trunk. They lie on the ground beside
         // sticks and seeds. When the axe does not last for the whole trunk, they do the rest another time. (#640)
         internal const int Worn=8;
+        // #691. Whether somebody who carries so many logs goes on to a tree with so many more. Left: what the axe still lasts for. Pack and store: the empty places there. Things: how many kinds of things they carry, because each may take a place of its own at home.
+        internal static bool Another(int carried,int logs,int left,int pack,int store,int things,int most) =>
+            logs>0 && carried+logs<=most && left-logs>Worn && pack>(logs+15)/16 && store>=Math.Max(All["arborist"].Fell(carried+logs).Free,things+(logs+15)/16+1);
+        internal static string Felled(int trees,int logs,string at,string to) =>
+            trees<2 ? $"I felled marked timber ({logs} logs) at {at} and delivered it to {to}." : $"I felled {trees} trees ({logs} logs), the last one at {at}, and delivered the wood to {to}.";
         internal Trade Fell(int logs) => this with {Free=Math.Max(Free,(logs+15)/16+2),
             Goods=Goods.Select(g=>g with {Uses=Math.Min(logs,Worn)}).ToArray()};
 
@@ -84,7 +89,7 @@ namespace VillageSample
                 new("yard","firewood",1,"firewood"), new("yard","charcoal",10,"charcoal"),
                 new("yard","nugget-nativecopper",20,"copper nuggets") {Or="metalbit-copper"}, new("yard","firestarter",1,"firestarter",2),
                 new("yard","tongs",1,"pair of tongs",2), new("yard","crucible-blue-fired",1,"crucible"),
-                new("bench","hammer-copper",1,"copper hammer",38), new("bench","stick",1,"stick")},"hammer-copper")
+                new("bench","hammer-copper",1,"copper hammer",45), new("bench","stick",1,"stick")},"hammer-copper")
                 { Stations=new[] {("fire","firepit","firepit"),("mold","mold","ingot mold"),("forge","forge","forge")}, Owns=true },
             ["arborist"]=new("tree","tree","grown tree",new Good[] {
                 new("tools","axe-felling-copper",1,"copper felling axe",1) {Or=Handwork.FlintAxe}},"log-placed-","stick","treeseed-","firewood")
@@ -101,11 +106,16 @@ namespace VillageSample
                 new("supply","grain-spelt",4,"spelt grain"), new("supply","firewood",3,"firewood"),
                 new("supply","firestarter",1,"firestarter",1)},"bowl-blue-meal","claypot-blue-cooked") { Free=2 },
             ["baker"]=new("oven","oven","clay oven",new Good[] {
-                new("supply","flour-spelt",1,"spelt flour"), new("supply","woodbucket",1,"bucket with a litre of water",99,"waterportion"),
-                new("supply","firewood",4,"firewood"), new("supply","firestarter",1,"firestarter",1)},"bread-spelt-"),
+                new("supply","flour-spelt",1,"flour") {Fits=Bread.Flour}, new("supply","woodbucket",1,"bucket with a litre of water",99,"waterportion"),
+                new("supply","firewood",4,"firewood"), new("supply","firestarter",1,"firestarter",1)},"bread-"),
             // #366. They have no goods to make. What stands in the store is what the animals have in front of them.
             ["breeder"]=new("trough","trough","trough",new Good[] {
                 new("supply","drygrass",Fodder.Portion,"dry grass")}) { Stores=false },
+            // #620. The seeds lie in the same chest that the harvest goes into.
+            ["farmer"]=new("field","farmland","field with dug beds",new Good[] {
+                new("supply","",1,"seeds") {Fits=c=>c.StartsWith("seeds-",StringComparison.Ordinal)}}) { Stores=false },
+            // #205. The knife lies in the same chest that the meat goes into.
+            ["butcher"]=new(Chest,"chest","work chest",Array.Empty<Good>(),"redmeat-raw","hide-raw-") {Duty="butcher",Stores=false},
             // Which materials and how many depends on the building.
             ["builder"]=new("site","site","building site",new Good[] {
                 new("supply","",1,"building materials") {Fits=Material.Any}}) { Reach=Anywhere, Climb=48, Stores=false }

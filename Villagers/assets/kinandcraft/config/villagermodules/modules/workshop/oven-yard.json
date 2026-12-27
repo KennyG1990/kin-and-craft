@@ -1,0 +1,42 @@
+{
+  "name": "oven-yard",
+  "category": "workshop",
+  "title": "Yard with two ovens",
+  "good": "The ovens stand in the open, where their heat bothers nobody. A low wall keeps the goats out.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "yard",
+  "edge": "stone",
+  "trades": ["baker"],
+  "holds": {"oven": 2},
+  "signs": {"$": "oven south"},
+  "ports": {"1": "path north path", "2": "path south path"},
+  "floor": [
+    "....1....",
+    "....p....",
+    "....p....",
+    "....p....",
+    "....p....",
+    "....2...."
+  ],
+  "levels": [
+    ["%.......%",
+     "%$.....$%",
+     "%.......%",
+     "%.......%",
+     "%T.....T%",
+     "%%%...%%%"],
+    ["%.......%",
+     "%.......%",
+     "%.......%",
+     "%.......%",
+     "%......T%",
+     "%%%...%%%"],
+    ["%.......%",
+     "%.......%",
+     "%.......%",
+     "%.......%",
+     "%.......%",
+     "%%%...%%%"]
+  ]
+}

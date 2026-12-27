@@ -20,7 +20,7 @@ from village import TRADES
 
 HOME, PORT = ROOT / "run/growth", 47856
 FIELD = "512010,1,511990 512110,14,512080"
-TRADES["builder"] = ("villagersample:resident-thea", "builder", "Building")
+TRADES["builder"] = ("kinandcraft:resident-thea", "builder", "Building")
 
 
 def main(engine, rooms="2"):

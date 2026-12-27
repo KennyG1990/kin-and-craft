@@ -1,12 +1,12 @@
 # Building modules
 
-The library of [#200](https://github.com/KennyG1990/vs-villagers/issues/200). A module is one room, yard, stair or piece of wall.
+The library of [#200](https://github.com/KennyG1990/kin-and-craft/issues/200). A module is one room, yard, stair or piece of wall.
 A recipe joins modules at matching doorways, and the check says whether people can live and work in the result.
 Villagers choose from it when they [think of a house](houses.md). They take only modules whose parts a builder knows.
 
 | Where | What |
 |---|---|
-| `Villagers/assets/villagersample/config/villagermodules/modules/<category>/<name>.json` | one module |
+| `Villagers/assets/kinandcraft/config/villagermodules/modules/<category>/<name>.json` | one module |
 | `.../villagermodules/edgings/<name>.json` | what goes along the outside of a house: balconies, verandas, terraces |
 | `.../villagermodules/styles/<style>.json` | which blocks a village builds with |
 | `.../villagermodules/shared.json` | signs that every map may use, and what each part (role) does |
@@ -14,11 +14,13 @@ Villagers choose from it when they [think of a house](houses.md). They take only
 | `tests/modules/` | check, pictures, villages, and `recipes.json` with the named buildings |
 | `tests/modules/make/` | the short notes that all modules and recipes are written from, see its README |
 
+Whole walls around a village have their own page: [wall kits](wall-kits.md).
+
 What we learned from real buildings is in [docs/architecture](../architecture), one short file for each tradition, with the modules that came from it.
 
 ## A module
 
-Look at [bakery.json](../../Villagers/assets/villagersample/config/villagermodules/modules/workshop/bakery.json) first.
+Look at [bakery.json](../../Villagers/assets/kinandcraft/config/villagermodules/modules/workshop/bakery.json) first.
 
 - `levels`: one map per level from the ground up, rows north to south, x to the east. A room has three levels, one level makes an
   attic, seven make a hall with a mezzanine. `floor` is the layer under the feet where it is not plain ground.
@@ -26,7 +28,7 @@ Look at [bakery.json](../../Villagers/assets/villagersample/config/villagermodul
 - `.` is free, a space is outside the module, `"` is the other half of a bed or door, and a digit is a port. Other signs are in
   `shared.json`, or in the module's own `signs`, such as `"c": "chest east"`. The side is where the front looks.
 - `holds` counts beds, chests and work stations. The reader compares it with the map.
-- `storey`: `ground`, `upper`, `any`, `under` (a cellar) or `rock` (cut out of a mountain). `sides`: `open` for a shed, `yard` for something without a roof. Default is a closed room.
+- `storey`: `ground`, `upper`, `any`, `under` (a cellar) or `rock` (cut out of a mountain). `sides`: `open` for a shed (a wall inside it that reaches the ceiling goes up to the roof by itself, so a shed can hold a closed room), `yard` for something without a roof. Default is a closed room.
 - `room`: `cellar` or `greenhouse` turns on the rules below. `empty` gives the free floor of a room to furnish, and `trades` names the
   trades that fit in.
 
@@ -119,10 +121,24 @@ A module can say what it needs under and around itself: `ground` is a map one ce
 | `r` | rock | `a` | open air |
 | `e` | earth or rock | `d` | a drop of at least three below the floor |
 | `h` | earth up to the roof | `w` | water somewhere below |
-| | | `s` | water within reach |
+| `b` | a dry bank to step onto, at most one block higher or lower | `s` | water within reach |
+| `B` | a bank that is one or two blocks higher | | |
 
-In a `rock` module, `█` stays living rock where there is rock and becomes a stone wall where there is none. `¤` in `above` is a shaft for light,
+In a `rock` module, `█` stays living rock where there is rock and becomes a stone wall where there is none. If the module has a `roof`, it gets that
+roof wherever the mountain does not cover it. [workshops.md](workshops.md) says how a room fits into a cliff that is not straight. `¤` in `above` is a shaft for light,
 up to 14 blocks high. A chimney goes up through the mountain, up to 16.
+
+## Bridges and ways
+
+Everything in the category `bridge` has `spans`: it leads over something, so the ground and the water below it stay as they are. What it draws in its lowest map goes on
+down to the bed, at most nine blocks: posts, stone, cobble, earth. Water has to find its way between them. Banks may differ in height, and `ground` says at which end.
+
+The pieces in `way` join with ports of the kind `path`, one block wide, in the layer under the feet. Where two pieces share a row, the paving of the first one stays, low
+walls and hedges go on, and flowers make room. A piece keeps the row of its port free, and steps and ramps have two level rows at their foot, so that the
+roof of the next piece is not in the way. Steps are drawn from below: `level` is 0 at their foot.
+
+The check has land for them in `Waters.cs`: `ditch`, `brook`, `stream`, `river`, `broad river`, `brook with a higher bank`, `brook with a high bank`, `marsh`, `pond`, `lake`,
+`high shore`, `meadow`, `low bank`, `bank` and `high bank`. North is on the other side of the water or up the slope.
 
 What the game does with the ground, from its own files (1.22.7):
 
@@ -131,6 +147,38 @@ What the game does with the ground, from its own files (1.22.7):
   wilderness survival preset. Four solid blocks on top of each other carry the rock around them: 2 blocks far for soft stone such as limestone,
   4 for slate and 6 for granite. The check asks for a support within 3.
 - Drifters appear at light 7 or less. Light loses 1 per block: an oil lamp gives 11, a torch holder 14.
+
+## Farms
+
+The categories `pen`, `barn`, `field` and `glasshouse` are for animals and the harvest. Nobody thinks up a home from them. `"keeps": ["sheep","goat"]` names the animals that
+live in a module, and `"covered": true` says that it draws its roof in its own levels.
+
+What the game does with animals and plants, from its own files (1.22.7):
+
+- Hens, pigs, wolves and hares step up one block, sheep two, goats, deer and elk three. None of them steps onto a fence, a gate, a palisade or a trough, so one fence
+  holds a goat. But a rock, hay, a low roof or a wall of whole blocks near it lets the goat out. A wolf that leaps needs two blocks and a door.
+- Grown sheep, elk and wolves are more than one block wide. They get through an opening between two fences, but not between two walls.
+- A bed is moist when water lies at its own level at most three blocks away, also around a corner. Rain only counts under the open sky, so glass and the edge of a roof keep a bed dry.
+- The sun gives 22 and loses one with each block that it goes sideways. Below 19 a crop grows more slowly.
+- A greenhouse is a closed room of at most 14 blocks each way, with more places under glass than under a roof.
+
+## Towers, cellars, tunnels, mazes and secret rooms
+
+The categories `spiral`, `tower`, `hearth`, `basement`, `tunnel`, `outpost`, `maze`, `secret` and `antechamber`. They join at doorways like all others, but nobody thinks up a
+home from them yet: a planner has to know first when a village wants a tower or a tunnel.
+
+- A stair that winds needs two free blocks above each step and three where the next step is higher. It has `connects` and doorways at two heights at least.
+- Below ground the map draws no wall where the earth is the wall (`edge rock`). Every free cell needs light 8, from the lamps of the room itself and beside any
+  neighbour, because the next room may have no lamp near the door. In a passage one block wide a lamp hangs on level 2, and not over
+  the place before a step.
+- A basement joins with `stairs down`, a tunnel with `door`. All of them lie four below the ground, and `tunnel-steps` leads one storey deeper.
+- A way out below the open sky, such as `hill-mouth` or `thicket-exit`, is a ground module with `level 4` and the tunnel in its lower maps.
+- A maze has a way in and another way out. No bed, no workplace and no food lies in it or behind it.
+- A secret room has two ways. Nothing in the game looks like a wall and opens, so what hides a way in is what stands before it. Villagers do not climb ladders, so a room below a
+  trapdoor needs a tunnel too. New ones have to be named in `Passages.Secrets`: where everybody is, where the hidden room is, and which cells are its ways.
+- `berth east` is a port of 3 x 3 in the railing of a platform in the sky. Unused it is railing. `out a.2` opens it for a bridge that comes later. `sky-keep`, `sky-stave` and
+  `sky-spiral` have one.
+- From the second floor up a visible piece of wall of one block is never larger than 4 x 3. A band of beams, a corner post or a window breaks it up.
 
 ## A style
 
@@ -146,8 +194,22 @@ It gives blocks for roles, the best first. Later ones are for villages without t
 | `fronts` | ways to build the walls: boards over stone, dark posts with daub, and so on. Each changes some of the blocks |
 | `ends` | how a gable may end: `gable`, `half-hip`, `hip` |
 | `overhang`, `roofs`, `tops` | how far a roof stands out, whether roofs are flat, and what is around a flat roof |
+| `land` | `true` when a community can make all of it by hand from what the land gives. Their houses are only of such styles, except for the first one, which they bring along |
 
-There are eight. A village in a forest takes `log-shingle`, one on bare rock `dressed-stone`, one without wood `mudbrick-flat`.
+A village in a forest takes `log-shingle`, one on bare rock `dressed-stone`, one without wood `mudbrick-flat`.
+
+### Styles from the land
+
+| Style | Walls | Roof | It takes a lot of |
+|---|---|---|---|
+| `log-thatch` | boards | thatch | grass |
+| `cob-thatch` | cob | thatch | grass |
+| `cob-sod` | cob | sod | earth |
+| `laid-logs` | logs that lie along the wall | sod | wood |
+
+A community takes the one that it likes best among those that its land has enough of. `laid-logs` takes over a hundred logs, so it needs a forest.
+A new one needs `"land": true`, and people have to know the recipe of each of its blocks (`Handwork.cs`). The part `making` of the check tells
+when they do not. A wall block with `{axis}` in its name lies along the wall, also at a corner and in a gable.
 
 ## The same rooms, another house
 
@@ -181,23 +243,38 @@ dotnet run -c Release --project tests/modules -- --build "a=cottage, b=pantry~ 2
 dotnet run -c Release --project tests/modules -- --build "a=cottage" --out "a.1" --look 3:17 --pictures one.json
 dotnet run -c Release --project tests/modules -- --do level --one --only "Hall house|Longhouse"
 dotnet run -c Release --project tests/modules -- --do fit --land gully --why
+dotnet run -c Release --project tests/modules -- --do faces --face hollow
+dotnet run -c Release --project tests/modules -- --do poor
+dotnet run -c Release --project tests/modules -- --do cross,ways,handmade --why
+dotnet run -c Release --project tests/modules -- --do herds,fields
+dotnet run -c Release --project tests/modules -- --do passages,skies,bare
 ```
 
 The first line is the full check and takes about four minutes. `--do` runs only parts of it, such as `--do level,used`. `--one` takes each recipe in one style only,
 and `--only` takes the recipes with these names. `--build` tries one building, and `--levels` prints it as maps.
 `--do fit` tries every building for level ground in another place, and `--why` says what stands in the way.
+`--do faces` tries cliffs and slopes that are round, hollow, ragged or slanting. `--do poor` looks whether people who own nothing can build the recipes
+that say `hand=yes`.
+`--do cross` walks over every bridge, `--do ways` joins every end of a way to every other one, and `--do handmade` counts how many modules of each kind a camp could make by hand.
+`--do herds` lets the animals of each pen and stable look for a way out, and `--do fields` looks at every bed, tree, channel and glasshouse.
+`--do passages` walks through every maze, tunnel and secret room, `--do skies` climbs the towers with a platform, and `--do bare` looks for bare walls on upper floors.
 Set `VINTAGE_STORY` if the game is not in its usual folder.
 
 ## What the check refuses
 
 It looks only at the finished building: a free cell, bed, chest or station that nobody reaches on foot from outside, a blocked doorway,
 stairs without headroom or that lead nowhere, parts in one place or in the air, a roof over nothing, a room with a hole, too few beds, and
-a workplace that the mod's own trade rules would refuse. Smoke has to get out: a fire in a closed room needs a chimney beside or above it, or
+a workplace that the mod's own trade rules would refuse. Smoke has to get out: a fire, a glass furnace or a kiln in a closed room needs a chimney beside or above it, or
 six blocks of height, or a pipe through a flat roof. A floor under a wall is refused. Rooms below ground need light 8 on every free cell. `Wrong.cs` holds examples that must be refused, each for its own reason.
 
 On uneven ground also: water that runs in, a house in water, gravel over a room, rock that nothing carries, digging into another building or
 right below one, a dark cell in the mountain, a hall more than 24 steps deep without a shaft or a second way out, and an edge without a
 railing over a drop of more than one block.
+
+A bridge that nobody crosses on nothing but the bridge, that leads over dry land, that dams the water, or that somebody falls off is refused (`Crossings.cs`). So is a piece
+of a way that does not join another one, or whose paving stops (`Meetings.cs`). A gate has to shut the way that leads through it. Both files hold their own broken examples.
+A maze without a way through, a tunnel that has fallen in, a secret room that somebody sees from afar or that has only one way, and two flights that should not meet but do are
+refused in `Passages.cs`. A platform in the sky that nobody reaches, or with a gap in its railing, is refused in `Skies.cs`.
 
 Cellars and greenhouses follow the game's room rules, as the wiki pages [Room](https://wiki.vintagestory.at/Room) and
 [Greenhouse](https://wiki.vintagestory.at/Greenhouse) and the game's room code give them. In short:

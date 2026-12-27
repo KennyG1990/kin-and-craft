@@ -18,7 +18,7 @@ namespace VillageSample
         internal AffairsPage(ICoreClientAPI api,Action again) { this.api=api; this.again=again; }
         MapChannel Channel => MapChannel.On(api.World.Player.Entity);
         AffairsReply Reply => Channel.Affairs;
-        static string Say(string key,params object[] with) => Lang.Get("villagersample:affairs-"+key,with);
+        static string Say(string key,params object[] with) => Lang.Get("kinandcraft:affairs-"+key,with);
         static string Capital(string text) => string.IsNullOrEmpty(text) ? text : char.ToUpper(text[0])+text[1..];
 
         internal void Open(int page) { others=page==3; mods=page==4; first=0; title=null; Channel.Decide(api,new AffairsAsk(),true); }

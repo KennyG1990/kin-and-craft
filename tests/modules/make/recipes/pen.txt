@@ -1,0 +1,59 @@
+Pen for a herd
+  a=breeding-pen
+
+Fold of hurdles
+  a=hurdle-fold
+
+Round fold of loose stones
+  a=stone-stell
+
+Fold for four families
+  a=sorting-fold
+
+Goats with a rock
+  a=goat-rock
+
+Round sty
+  a=round-sty
+
+Row of sties
+  a=sty-row
+
+Pigs under the oaks
+  a=oak-pannage
+
+Hens with an ark of straw
+  a=hen-ark
+
+Henhouse on posts
+  a=coop-on-posts
+
+Deer behind a pale
+  a=deer-pale
+
+Kennels of the guard
+  a=wolf-run
+
+Ring for riding elk
+  a=elk-ring
+
+Shearing place
+  a=shearing-place
+
+Pen of thorns
+  a=thorn-pen
+
+Lambing shed
+  a=lambing-shed
+
+Pen with a roof
+  a=roofed-pen
+
+Round pen of rails
+  a=round-pen
+
+Pen around a corner
+  a=corner-pen
+
+Pen behind a wind wall
+  a=wind-wall-pen

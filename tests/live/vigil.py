@@ -18,8 +18,8 @@ from server import FOUNDER, ROOT, Server, wait
 
 HOME, PORT = ROOT / "run/vigil", {"": 47988, "two": 48020, "week": 48002, "skip": 48004, "tired": 48008}
 HUT = (512040, 512008)
-load.TRADES["guard"] = ("villagersample:resident-halvar", "guard", "Keeping watch")
-load.TRADES["guard2"] = ("villagersample:resident-sigrun", "guard", "Keeping watch")
+load.TRADES["guard"] = ("kinandcraft:resident-halvar", "guard", "Keeping watch")
+load.TRADES["guard2"] = ("kinandcraft:resident-sigrun", "guard", "Keeping watch")
 
 
 def main(engine, how=""):

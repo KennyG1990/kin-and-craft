@@ -1,0 +1,40 @@
+{
+  "name": "compost-bays",
+  "category": "barn",
+  "title": "Compost bays",
+  "good": "Three boxes of logs. The first one is being filled, the second one rests, and the third one is ready for the beds.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "yard",
+  "holds": {"hay": 2, "barrel": 1, "vessel": 1},
+  "signs": {"λ": "logs north", "▒": "earth"},
+  "ports": {"1": "path south"},
+  "floor": [
+    ".............",
+    ".............",
+    ".............",
+    ".............",
+    "ppppppppppppp",
+    "......1......"
+  ],
+  "levels": [
+    ["TTTTTTTTTTTTT",
+     "λ...λ▒▒▒λ▒▒▒λ",
+     "λyy.λ▒▒▒λ▒▒▒λ",
+     "λ...λ.▒▒λ▒..λ",
+     ".............",
+     ".B........v.."],
+    ["TTTTTTTTTTTTT",
+     "λ...λ▒▒▒λ...λ",
+     "λ...λ.▒.λ...λ",
+     ".............",
+     ".............",
+     "............."],
+    [".............",
+     ".............",
+     ".............",
+     ".............",
+     ".............",
+     "............."]
+  ]
+}

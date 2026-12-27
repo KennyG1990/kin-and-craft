@@ -1,0 +1,15 @@
+Two houses joined by a tunnel
+  a=cellar-way, b=cold-cellar 1 to a.4, t=propped-tunnel 1 to b.2, u=tunnel-bend 1 to t.2, v=vaulted-tunnel 1 to u.2, w=tunnel-bend 1 to v.2, x=propped-tunnel 1 to w.2, c=cold-cellar 2 to x.2, d=cellar-way 4 to c.1
+  out a.3 d.3
+
+Tunnels that meet in a round room
+  a=cellar-way, b=cold-cellar 1 to a.4, m=meeting-room 1 to b.2, t=propped-tunnel 1 to m.3, f=tunnel-fork 1 to t.2, p=barrel-cellar 1 to f.3, q=barrel-cellar 1 to f.4, r=well-room 1 to m.4, s=vaulted-cellar 3 to r.2, d=drain-tunnel 1 to m.2, e=barrel-cellar 1 to d.2, g=barrel-cellar 1 to f.2
+  out a.3
+
+Way below a wall
+  a=cellar-way, b=cold-cellar 1 to a.4, s=tunnel-steps 1 to b.2, p=wall-passage 1 to s.2, u=tunnel-steps 2 to p.2, x=thicket-exit 1 to u.1
+  out a.3
+
+Way out in a hillside
+  m=hill-mouth, t=propped-tunnel 2 to m.2, r=meeting-room 2 to t.1, a=barrel-cellar 1 to r.1
+  for land=steep-slope

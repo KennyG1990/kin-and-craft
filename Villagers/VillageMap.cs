@@ -38,7 +38,7 @@ namespace VillageSample
         long nextMapLook, lastMapLook=-LookAnyway; double lookTime;
         internal int MapRevision {get; private set;}
 
-        internal RoomKinds RoomKinds => roomKinds ??= new(api.Assets.Get("villagersample:config/villagerrooms.json").ToText());
+        internal RoomKinds RoomKinds => roomKinds ??= new(api.Assets.Get("kinandcraft:config/villagerrooms.json").ToText());
         internal MapBook Map => book ??= MapBook.Read(save.GetData(MapKey));
 
         internal void BlocksChanged(Vec3i chunk,EnumChunkDirtyReason reason)
@@ -154,7 +154,7 @@ namespace VillageSample
                 var codes=slots.Where(s=>!s.Empty).Select(s=>s.Itemstack.Collectible).ToArray();
                 if (rack) { if (codes.Any(c=>c.Tool is EnumTool.Sword or EnumTool.Spear or EnumTool.Bow or EnumTool.Club or EnumTool.Shield or EnumTool.Mace or EnumTool.Halberd or EnumTool.Javelin)) weapons++; continue; }
                 int logs=codes.Count(c=>c.Code.Path.StartsWith("log-") || c.Code.Path.StartsWith("firewood"));
-                int parts=codes.Count(c=>new[] {"plank","cobble","stonebrick","brick-","claybrick","supportbeam","slantedroofing","daub","drystone","mortar","glasspane"}.Any(c.Code.Path.StartsWith));
+                int parts=codes.Count(c=>new[] {"plank","cobble","cob-","stonebrick","brick-","claybrick","supportbeam","slantedroofing","daub","drystone","mortar","glasspane"}.Any(c.Code.Path.StartsWith));
                 if (logs*2>codes.Length) wood++; else if (parts*2>codes.Length) material++;
             }
             return new(null,0,wood,material,weapons);
@@ -221,7 +221,7 @@ namespace VillageSample
         // The room that a trade works in.
         static readonly Dictionary<string,string> workrooms=new()
         {
-            ["smith"]="smithy", ["glass"]="glassworks", ["potter"]="pottery", ["cook"]="kitchen", ["baker"]="bakery", ["mill"]="mill", ["carpentry"]="carpentersshop", ["weave"]="weaversroom", ["arborist"]="woodstore", ["breeder"]="animalpen"
+            ["smith"]="smithy", ["glass"]="glassworks", ["potter"]="pottery", ["cook"]="kitchen", ["baker"]="bakery", ["mill"]="mill", ["carpentry"]="carpentersshop", ["weave"]="weaversroom", ["arborist"]="woodstore", ["breeder"]="animalpen", ["farmer"]="garden", ["butcher"]="kitchen"
         };
 
         // What the player said about the room at a place. Better is a room that is meant for this trade.
@@ -288,9 +288,9 @@ namespace VillageSample
     // The words for buildings and rooms, for both sides.
     internal static class MapText
     {
-        internal static string Kind(string kind) => Lang.Get("villagersample:room-"+(kind ?? "none"));
-        internal static string Gap(string what) => Lang.Get("villagersample:gap-"+what);
-        static string And(IReadOnlyList<string> names) => names.Count<2 ? names.FirstOrDefault() ?? "" : Lang.Get("villagersample:map-and",string.Join(", ",names.Take(names.Count-1)),names[^1]);
+        internal static string Kind(string kind) => Lang.Get("kinandcraft:room-"+(kind ?? "none"));
+        internal static string Gap(string what) => Lang.Get("kinandcraft:gap-"+what);
+        static string And(IReadOnlyList<string> names) => names.Count<2 ? names.FirstOrDefault() ?? "" : Lang.Get("kinandcraft:map-and",string.Join(", ",names.Take(names.Count-1)),names[^1]);
 
         // The name from the player, or else who lives or works there, or what it is.
         internal static string Title(MapBuilding b)
@@ -298,37 +298,37 @@ namespace VillageSample
             if (b.Name!=null) return b.Name;
             var lives=b.Rooms.SelectMany(r=>r.Lives).Distinct().ToArray();
             var works=b.Rooms.SelectMany(r=>r.Works).Distinct().ToArray();
-            if (lives.Length is >0 and <4) return Lang.Get("villagersample:map-house-of",And(lives));
+            if (lives.Length is >0 and <4) return Lang.Get("kinandcraft:map-house-of",And(lives));
             var main=b.Rooms.Where(r=>r.Kinds.Length>0 || r.Use!=null).OrderByDescending(r=>r.Rows.Where((_,n)=>n%4==3).Sum()).FirstOrDefault();
-            if (lives.Length==0 && works.Length==0 && b.Rooms.Any(r=>r.Beds>0)) return Lang.Get("villagersample:map-house-empty"); // #453
-            if (b.Rooms.Any(r=>r.Beds>0) && b.Rooms.Length>1) return Lang.Get("villagersample:map-house");
-            return works.Length==1 && main?.Works.Length==1 ? Lang.Get("villagersample:map-place-of",works[0],Kind(What(main)).ToLowerInvariant()) : Kind(What(main));
+            if (lives.Length==0 && works.Length==0 && b.Rooms.Any(r=>r.Beds>0)) return Lang.Get("kinandcraft:map-house-empty"); // #453
+            if (b.Rooms.Any(r=>r.Beds>0) && b.Rooms.Length>1) return Lang.Get("kinandcraft:map-house");
+            return works.Length==1 && main?.Works.Length==1 ? Lang.Get("kinandcraft:map-place-of",works[0],Kind(What(main)).ToLowerInvariant()) : Kind(What(main));
         }
         // A door, by the room behind it and the side that it is on.
-        internal static string Door(MapBuilding b,MapDoor d) => Lang.Get("villagersample:map-door",Room(b.Rooms.First(r=>r.Id==d.Room)),Lang.Get("villagersample:map-side-"+d.Side));
-        internal static string Front(MapBuilding b) => Lang.Get("villagersample:map-front-is",Door(b,b.Doors[0]));
+        internal static string Door(MapBuilding b,MapDoor d) => Lang.Get("kinandcraft:map-door",Room(b.Rooms.First(r=>r.Id==d.Room)),Lang.Get("kinandcraft:map-side-"+d.Side));
+        internal static string Front(MapBuilding b) => Lang.Get("kinandcraft:map-front-is",Door(b,b.Doors[0]));
         internal static string What(MapRoom r) => r==null ? null : r.Use ?? r.Kinds.FirstOrDefault();
         internal static string Room(MapRoom r) => r.Name!=null ? $"{r.Name} ({Kind(What(r)).ToLowerInvariant()})" : Kind(What(r));
 
-        internal static string Lack(MapLack l) => l.Over ? Lang.Get("villagersample:lack-over",Thing(l.What,2)) : l.What is "walls" or "roof" ? Lang.Get("villagersample:lack-"+l.What) :
-            Lang.HasTranslation("villagersample:need-"+l.What) ? Lang.Get("villagersample:need-"+l.What,l.Need,l.Have) : Lang.Get("villagersample:lack",l.Need-l.Have,Thing(l.What,l.Need-l.Have));
-        static string Thing(string what,int count) => Lang.Get("villagersample:thing-"+what.Replace(' ','-')+(count==1 ? "" : "-many"));
+        internal static string Lack(MapLack l) => l.Over ? Lang.Get("kinandcraft:lack-over",Thing(l.What,2)) : l.What is "walls" or "roof" ? Lang.Get("kinandcraft:lack-"+l.What) :
+            Lang.HasTranslation("kinandcraft:need-"+l.What) ? Lang.Get("kinandcraft:need-"+l.What,l.Need,l.Have) : Lang.Get("kinandcraft:lack",l.Need-l.Have,Thing(l.What,l.Need-l.Have));
+        static string Thing(string what,int count) => Lang.Get("kinandcraft:thing-"+what.Replace(' ','-')+(count==1 ? "" : "-many"));
 
         internal static IEnumerable<string> Users(string[] lives,string[] works,int beds)
         {
-            if (lives.Length>0) yield return Lang.Get(lives.Length==1 ? "villagersample:map-lives" : "villagersample:map-live",And(lives));
-            if (beds>lives.Length) yield return Lang.Get(beds-lives.Length==1 ? "villagersample:map-bed" : "villagersample:map-beds",beds-lives.Length);
-            if (works.Length>0) yield return Lang.Get(works.Length==1 ? "villagersample:map-works" : "villagersample:map-work",And(works));
+            if (lives.Length>0) yield return Lang.Get(lives.Length==1 ? "kinandcraft:map-lives" : "kinandcraft:map-live",And(lives));
+            if (beds>lives.Length) yield return Lang.Get(beds-lives.Length==1 ? "kinandcraft:map-bed" : "kinandcraft:map-beds",beds-lives.Length);
+            if (works.Length>0) yield return Lang.Get(works.Length==1 ? "kinandcraft:map-works" : "kinandcraft:map-work",And(works));
         }
 
         // Everything else about a room, a line each.
         internal static IEnumerable<string> About(MapRoom r)
         {
-            if (r.Use==null && r.Kinds.Length>1) yield return Lang.Get("villagersample:map-also",And(r.Kinds.Skip(1).Select(k=>Kind(k).ToLowerInvariant()).ToArray()));
-            if (r.Keep) yield return Lang.Get("villagersample:map-kept");
+            if (r.Use==null && r.Kinds.Length>1) yield return Lang.Get("kinandcraft:map-also",And(r.Kinds.Skip(1).Select(k=>Kind(k).ToLowerInvariant()).ToArray()));
+            if (r.Keep) yield return Lang.Get("kinandcraft:map-kept");
             foreach (string line in Users(r.Lives,r.Works,r.Beds)) yield return line;
-            if (r.Lacks.Length>0) yield return Lang.Get("villagersample:map-lacks",Kind(r.Use).ToLowerInvariant(),And(r.Lacks.Select(Lack).ToArray()));
-            else foreach (var wish in r.Nearly) yield return Lang.Get("villagersample:map-wish",And(wish.Lacks.Select(Lack).ToArray()),Kind(wish.Kind).ToLowerInvariant());
+            if (r.Lacks.Length>0) yield return Lang.Get("kinandcraft:map-lacks",Kind(r.Use).ToLowerInvariant(),And(r.Lacks.Select(Lack).ToArray()));
+            else foreach (var wish in r.Nearly) yield return Lang.Get("kinandcraft:map-wish",And(wish.Lacks.Select(Lack).ToArray()),Kind(wish.Kind).ToLowerInvariant());
         }
     }
 }

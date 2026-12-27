@@ -81,7 +81,7 @@ namespace VillageSample
             {
                 Coming=Coming with {Next=Hour+1}; // Whatever goes wrong is not tried again each second.
                 // Whom a notice asks for comes because of it.
-                Arrive(v,Arrivals.Lacks(members.Select(g=>g.Terms.Duty).Concat(Postings.Select(p=>p.Duty))));
+                Arrive(v,Arrivals.Lacks(members.Select(g=>g.Terms.Duty).Concat(Postings.Select(p=>p.Duty)),Alone));
             }
             WatchBoard(v);
         }
@@ -136,7 +136,7 @@ namespace VillageSample
             string from=Arrivals.From(edge.X-meet.X,edge.Z-meet.Z);
             api.Logger.Notification("Village: {0} ({1}) comes to {2} from the {3}, {4} steps away.",who.GetName(),duty,v.Name,from,ways[edge]);
             if (read!=null) who.Write("notice",string.Join(",",read.Must.Prepend(read.Duty)) is { Length: >0 } text ? text : ",");
-            string like=read is { Must.Length: >0 } ? " "+string.Join(", ",read.Must.Select(t=>Lang.Get("villagersample:trait-"+t)))+"." : "";
+            string like=read is { Must.Length: >0 } ? " "+string.Join(", ",read.Must.Select(t=>Lang.Get("kinandcraft:trait-"+t)))+"." : "";
             Tell(v,read==null ? $"{who.GetName()}, {Duties.A(duty)}, comes to {v.Name} from the {from} and looks for a home. Talk to them to hire them. They need a bed." :
                 $"{who.GetName()}, {Duties.A(duty)}, has read the notice of {v.Name} and comes from the {from}.{like} Talk to them to hire them. They need a bed.");
             return who;
@@ -145,7 +145,7 @@ namespace VillageSample
         // Somebody of this kind stands there, and the place where they meet others is over there.
         Resident Bring(string kind,Cell at,Cell meet,int dimension,string id=null)
         {
-            var type=api.World.GetEntityType(new AssetLocation("villagersample","resident-"+kind));
+            var type=api.World.GetEntityType(new AssetLocation("kinandcraft","resident-"+kind));
             if (type==null || api.World.ClassRegistry.CreateEntity(type) is not Resident who) throw new InvalidOperationException("There is nobody of this kind.");
             who.Born=id;
             who.Pos.SetPos(at.X+.5,at.Y,at.Z+.5);
@@ -183,7 +183,7 @@ namespace VillageSample
             Require(who.HasPrivilege(Privilege.controlserver),"Only an admin of this server can call somebody.");
             Require(people<Settings.Now.MostVillagers,$"This server allows no more than {(Settings.Now.MostVillagers==1 ? "one villager" : Settings.Now.MostVillagers+" villagers")}.");
             string duty=words.Length==3 ? words[2] : Arrivals.Lacks(Members(v).Select(g=>g.Terms.Duty).Concat(Coming.Waiting.Select(g=>g.Duty)));
-            Require(Arrivals.Works(duty),"Choose builder, arborist, cook, guard, breeder, potter, smith, baker or glass.");
+            Require(Arrivals.Works(duty),"Choose builder, arborist, cook, guard, breeder, farmer, potter, smith, baker, butcher or glass.");
             // Whoever does not say a trade means the next one that the board looks for.
             var guest=words.Length==2 && Hanging!=null && Postings.FirstOrDefault(p=>p.Applicant==null) is { } notice ? Answers(v,notice) : Arrive(v,duty);
             Require(guest!=null,"There is no way to the middle of "+v.Name+".");
@@ -224,7 +224,7 @@ namespace VillageSample
         }
 
         // Whether they came by themselves and do not live here yet.
-        bool Guest => Read("came")!="" && Read("job") is "" or "done" && OurVillage?.Lodging(this)==null;
+        internal bool Guest => Read("came")!="" && Read("job") is "" or "done" && OurVillage?.Lodging(this)==null;
         BlockPos Meeting => Read("came").Split(',') is { Length: 3 } at && int.TryParse(at[0],out int x) && int.TryParse(at[1],out int y) && int.TryParse(at[2],out int z) ? new BlockPos(x,y,z,Pos.Dimension) : null;
 
         // Where somebody goes who has just come, or who finds nothing to look at.

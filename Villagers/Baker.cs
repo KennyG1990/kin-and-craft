@@ -19,9 +19,9 @@ namespace VillageSample
         static readonly FieldInfo OvenBakingData = typeof(BlockEntityOven)
             .GetField("bakingData", BindingFlags.Instance | BindingFlags.NonPublic);
 
-        const string OvenCold = "The oven went cold before I could bake", Charred = "game:bread-spelt-charred";
-        static string Lost(string code) => code == Charred ? "The bread burned while I was away" :
-            code is "game:dough-spelt" or "game:bread-spelt-partbaked" ? "The oven went cold before the bread was done" : null;
+        const string OvenCold = "The oven went cold before I could bake";
+        static string Lost(string code) => Bread.Burnt(code) ? "The bread burned while I was away" :
+            Bread.Raw(code) ? "The oven went cold before the bread was done" : null;
 
         static void VerifyBaker(bool ok, string reason)
         {
@@ -33,8 +33,14 @@ namespace VillageSample
             internal BlockPos SupplyPos, OvenPos, StorePos;
             internal IInventory Store;
             internal int StartWaterCount, StartFirestarter;
-            internal int ReserveCount;
+            internal int ReserveCount, Loaves = 1;
             internal ItemStack Working, Reserve;
+            // What they bake it from, wherever it is just now.
+            internal string Kind { get; private set; }
+            internal string Grain(BlockEntityOven oven = null) => Kind ??= Bread.Kind(Code(Pack[0])) ?? (oven == null ? null : Bread.Kind(Code(oven.Inventory[0]))) ??
+                Bread.Kind(Code(From(0))) ?? throw new InvalidOperationException("The flour is gone");
+            static string Code(ItemSlot s) => s.Itemstack?.Collectible.Code.ToString();
+            internal int Water => Loaves * Bread.Litre;
         }
         BakerBatch bakerBatch;
 
@@ -68,9 +74,10 @@ namespace VillageSample
 
         static void TransferBaker(IWorldAccessor world, ItemSlot from, ItemSlot to, int count, string expectedCode, string reason)
         {
-            VerifyBaker(!from.Empty && from.StackSize >= count && to.Empty &&
+            int before = to.StackSize;
+            VerifyBaker(!from.Empty && from.StackSize >= count && (to.Empty || to.CanTakeFrom(from)) &&
                 from.TryPutInto(world, to, count) == count &&
-                !to.Empty && to.StackSize == count &&
+                !to.Empty && to.StackSize == before + count &&
                 to.Itemstack.Collectible.Code.ToString() == "game:" + expectedCode, reason);
             from.MarkDirty();
             to.MarkDirty();
@@ -90,7 +97,7 @@ namespace VillageSample
 
         static void CheckBakerSupplies(BakerBatch b)
         {
-            RequireBakerStack(b.From(0), "flour-spelt", 1, "Missing spelt flour");
+            VerifyBaker(!b.From(0).Empty && Bread.Flour(SmithCode(b.From(0))) && b.From(0).StackSize >= b.Loaves, "Missing flour");
             RequireBakerStack(b.From(1), "woodbucket", 1, "Missing water bucket");
             RequireBakerStack(b.From(2), "firewood", 4, "Missing firewood");
             RequireBakerStack(b.From(3), "firestarter", 1, "Missing firestarter");
@@ -103,7 +110,7 @@ namespace VillageSample
         {
             var supply = Storehouse(World, b.SupplyPos, owner);
             VerifyBaker(ReferenceEquals(supply, b.Supply) && !supply.PutLocked && !supply.TakeLocked &&
-                b.Pack.All(s => s.Empty) && b.ReserveCount >= 100 && ReserveWater(b.From(4)) == b.ReserveCount &&
+                b.Pack.All(s => s.Empty) && b.ReserveCount >= b.Water && ReserveWater(b.From(4)) == b.ReserveCount &&
                 ReferenceEquals(b.From(4).Itemstack, b.Reserve) && ReferenceEquals(b.From(1).Itemstack, b.Working) &&
                 b.Working.StackSize == 1 && VerifyWaterCount(b.Working, 0), "Check bakery water reserve and working bucket");
             CheckBakerSupplies(b);
@@ -111,11 +118,11 @@ namespace VillageSample
             // Run both native operations on copies before committing either side.
             var from = b.Reserve.Clone();
             var to = b.Working.Clone();
-            var water = ((BlockLiquidContainerBase)from.Block).TryTakeContent(from, 100);
-            VerifyBaker(water?.StackSize == 100 && water.Collectible?.Code?.ToString() == "game:waterportion" &&
-                ((BlockLiquidContainerBase)to.Block).TryPutLiquid(to, water, 1f) == 100 &&
-                VerifyWaterCount(from, b.ReserveCount - 100) && VerifyWaterCount(to, 100),
-                "Cannot measure one litre of bakery water");
+            var water = ((BlockLiquidContainerBase)from.Block).TryTakeContent(from, b.Water);
+            VerifyBaker(water?.StackSize == b.Water && water.Collectible?.Code?.ToString() == "game:waterportion" &&
+                ((BlockLiquidContainerBase)to.Block).TryPutLiquid(to, water, b.Loaves) == b.Water &&
+                VerifyWaterCount(from, b.ReserveCount - b.Water) && VerifyWaterCount(to, b.Water),
+                "Cannot measure the bakery water");
             Write("unsettled", a.Intent.Token);
             b.From(4).Itemstack = from;
             b.From(1).Itemstack = to;
@@ -123,8 +130,8 @@ namespace VillageSample
             b.From(4).MarkDirty();
             b.From(1).MarkDirty();
             World.BlockAccessor.GetBlockEntity(b.SupplyPos).MarkDirty(true);
-            VerifyBaker(VerifyWaterCount(b.From(4).Itemstack, b.ReserveCount - 100) &&
-                VerifyWaterCount(b.From(1).Itemstack, 100), "Unconfirmed bakery refill");
+            VerifyBaker(VerifyWaterCount(b.From(4).Itemstack, b.ReserveCount - b.Water) &&
+                VerifyWaterCount(b.From(1).Itemstack, b.Water), "Unconfirmed bakery refill");
         }
 
         (TradeBatch, BlockPos, string) PlanBaker(Trade trade, IPlayer owner, Site centre, Chosen chosen)
@@ -146,7 +153,10 @@ namespace VillageSample
                 b.ReserveCount = working < 0 ? 0 : ReserveWater(b.From(4));
                 VerifyBaker(bucket.StackSize == 1 && bucket.Itemstack.Block is BlockLiquidContainerBase &&
                     (working < 0 || b.ReserveCount > 0), "Check the water buckets");
-                b.StartWaterCount = working < 0 ? ((BlockLiquidContainerBase)bucket.Itemstack.Block).GetContent(bucket.Itemstack).StackSize : 100;
+                b.StartWaterCount = working < 0 ? ((BlockLiquidContainerBase)bucket.Itemstack.Block).GetContent(bucket.Itemstack).StackSize : 0;
+                // Bread is made from what there is most of on that place, and as much at one time as the oven holds.
+                b.Loaves = Bread.Loaves(b.From(0).StackSize, working < 0 ? b.StartWaterCount : b.ReserveCount, Asked > 0 ? Asked : Bread.Oven);
+                if (working >= 0) b.StartWaterCount = b.Water;
                 VerifyBaker(b.From(2).Itemstack.Collectible.Attributes?.IsTrue("isClayOvenFuel") == true, "The firewood is not clay oven fuel");
                 VerifyBaker(starter.StackSize == 1, "Place a single firestarter");
                 VerifyBaker(ValidOven(World, b.OvenPos, owner), "Choose an empty, unlit clay oven with standing room");
@@ -243,10 +253,10 @@ namespace VillageSample
                     if (prior > 0 && Read("work-" + prior) == "") Write("work-" + prior, Read("memory"));
                     Stat("orders", prior + 1);
                     Write("job", "done");
-                    Write("activity", "Delivered baked spelt bread");
-                    Write("memory", $"I baked spelt bread in the clay oven at {Membership.DisplayLocation(World, b.OvenPos)} and delivered it to {Membership.DisplayLocation(World, b.StorePos)}.");
+                    Write("activity", $"Delivered baked {b.Kind} bread");
+                    Write("memory", $"I baked {(b.Loaves == 1 ? "" : $"{b.Loaves} loaves of ")}{b.Kind} bread in the clay oven at {Membership.DisplayLocation(World, b.OvenPos)} and delivered it to {Membership.DisplayLocation(World, b.StorePos)}.");
                     Write("work-" + (prior + 1), Read("memory"));
-                    RememberWork("baker","spelt-bread",a.Site,b.Ticket);
+                    RememberWork("baker",b.Kind+"-bread",a.Site,b.Ticket);
                 }
                 Acknowledge(true, done);
             }
@@ -265,7 +275,7 @@ namespace VillageSample
             switch (b.Stage)
             {
                 case "refill":
-                    Write("activity", "Measuring one litre of bakery water");
+                    Write("activity", b.Loaves == 1 ? "Measuring one litre of bakery water" : $"Measuring {b.Loaves} litres of bakery water");
                     if (a.Time < 1f) return false;
                     try
                     {
@@ -279,12 +289,12 @@ namespace VillageSample
                         Decline(ex.Message);
                         return false;
                     }
-                    World.Logger.Notification("Bakery refill confirmed: 100 water portions transferred, {0} in reserve",
-                        b.ReserveCount - 100);
+                    World.Logger.Notification("Bakery refill confirmed: {0} water portions transferred, {1} in reserve",
+                        b.Water, b.ReserveCount - b.Water);
                     return true;
 
                 case "gather":
-                    Write("activity", "Gathering spelt flour, water bucket and firewood");
+                    Write("activity", "Gathering flour, water bucket and firewood");
                     if (a.Time < 1f) return false;
                     var supply = Storehouse(World, b.SupplyPos, owner);
                     VerifyBaker(ReferenceEquals(supply, b.Supply) && pack.All(s => s.Empty), "Check supply chest and pack");
@@ -295,7 +305,8 @@ namespace VillageSample
                         liquid.GetContent(b.From(1).Itemstack)?.StackSize == b.StartWaterCount,
                         "Water bucket changed before gather");
                     Write("unsettled", a.Intent.Token);
-                    TransferBaker(World, b.From(0), pack[0], 1, "flour-spelt", "Cannot take spelt flour");
+                    TransferBaker(World, b.From(0), pack[0], b.Loaves, "flour-" + b.Grain(), "Cannot take flour");
+                    Count(b.Loaves - 1); // The first one counted when the order began.
                     TransferBaker(World, b.From(1), pack[1], 1, "woodbucket", "Cannot take water bucket");
                     TransferBaker(World, b.From(2), pack[2], 4, "firewood", "Cannot take firewood");
                     TransferBaker(World, b.From(3), pack[3], 1, "firestarter", "Cannot take firestarter");
@@ -310,29 +321,32 @@ namespace VillageSample
                     return true;
 
                 case "mix_dough":
-                    Write("activity", "Mixing spelt dough with water");
-                    if (a.Time < 1f) return false;
-                    RequireBakerStack(pack[0], "flour-spelt", 1, "Missing carried spelt flour");
+                    string grain = b.Grain();
+                    Write("activity", $"Mixing {grain} dough with water");
+                    if (a.Time < b.Loaves) return false;
+                    RequireBakerStack(pack[0], "flour-" + grain, b.Loaves, "Missing carried flour");
                     RequireBakerStack(pack[1], "woodbucket", 1, "Missing carried water bucket");
                     VerifyBaker(pack[1].Itemstack.Block is BlockLiquidContainerBase bucket &&
                         bucket.GetContent(pack[1].Itemstack)?.Collectible?.Code?.ToString() == "game:waterportion" &&
                         bucket.GetContent(pack[1].Itemstack)?.StackSize == b.StartWaterCount,
                         "Carried water changed before mixing");
                     ItemSlot[] grid = { new DummySlot(pack[1].Itemstack.Clone()), new DummySlot(pack[0].Itemstack.Clone()) };
+                    string mixed = "game:dough-" + grain;
                     var recipes = World.GridRecipes.Where(r => r.Enabled && r.Width == 2 && r.Height == 1 && r.Shapeless &&
-                        r.RequiresTrait == null && r.Output?.Code?.ToString() == "game:dough-spelt" && r.Output.Quantity == 1 &&
+                        r.RequiresTrait == null && r.Output?.ResolvedItemStack?.Collectible.Code.ToString() == mixed && r.Output.ResolvedItemStack.StackSize == 1 &&
                         r.ResolvedIngredients?.Length == 2 && r.Matches(owner, World, grid, 2)).Take(2).ToArray();
-                    VerifyBaker(recipes.Length == 1, $"Expected one spelt dough recipe, found {recipes.Length}");
+                    VerifyBaker(recipes.Length > 0, $"There is no recipe for {grain} dough");
                     var outSlot = new DummySlot();
                     recipes[0].GenerateOutputStack(grid, outSlot);
                     var dough = outSlot.Itemstack;
-                    VerifyBaker(dough != null && dough.StackSize == 1 && dough.Collectible.Code.ToString() == "game:dough-spelt",
+                    VerifyBaker(dough != null && dough.StackSize == 1 && dough.Collectible.Code.ToString() == mixed,
                         "Invalid dough recipe output");
+                    dough.StackSize = b.Loaves;
                     Write("unsettled", a.Intent.Token);
-                    VerifyBaker(recipes[0].ConsumeInput(owner, grid, 2) && grid[1].Empty && !grid[0].Empty &&
+                    VerifyBaker(Enumerable.Range(0, b.Loaves).All(_ => recipes[0].ConsumeInput(owner, grid, 2)) && grid[1].Empty && !grid[0].Empty &&
                         grid[0].Itemstack.Collectible.Code.ToString() == "game:woodbucket" &&
-                        VerifyWaterCount(grid[0].Itemstack, b.StartWaterCount - 100),
-                        "Dough recipe consumption did not deduct 1 L water cleanly");
+                        VerifyWaterCount(grid[0].Itemstack, b.StartWaterCount - b.Water),
+                        "Dough recipe consumption did not deduct the water cleanly");
                     pack[1].Itemstack = grid[0].Itemstack;
                     pack[0].Itemstack = dough;
                     pack[0].MarkDirty();
@@ -382,18 +396,19 @@ namespace VillageSample
                     return true;
 
                 case "load_dough":
-                    Write("activity", "Placing spelt dough inside clay oven");
+                    Write("activity", $"Placing {b.Grain()} dough inside clay oven");
                     if (a.Time < 0.5f) return false;
                     var putOven = map.GetBlockEntity(b.OvenPos) as BlockEntityOven
                         ?? throw new InvalidOperationException("Clay oven destroyed before loading dough");
                     if (!putOven.IsBurning && putOven.ovenTemperature < 165f) { Spoil(OvenCold); return false; }
                     VerifyBaker(!putOven.IsBurning && !putOven.HasFuel && !putOven.HasBakeables && putOven.ovenTemperature >= 165f,
                         "Clay oven not ready for dough");
-                    RequireBakerStack(pack[0], "dough-spelt", 1, "Missing carried spelt dough");
+                    string raised = "dough-" + b.Grain();
+                    RequireBakerStack(pack[0], raised, b.Loaves, "Missing carried dough");
                     Write("unsettled", a.Intent.Token);
-                    VerifyBaker(OvenTryPut.Invoke(putOven, new object[] { pack[0] }) is true && pack[0].Empty &&
-                        putOven.HasBakeables && putOven.Inventory[0].Itemstack?.Collectible?.Code?.ToString() == "game:dough-spelt",
-                        "Clay oven rejected spelt dough");
+                    VerifyBaker(Enumerable.Range(0, b.Loaves).All(_ => OvenTryPut.Invoke(putOven, new object[] { pack[0] }) is true) && pack[0].Empty &&
+                        putOven.HasBakeables && putOven.Inventory.Take(b.Loaves).All(s => SmithCode(s) == "game:" + raised),
+                        "Clay oven rejected the dough");
                     putOven.MarkDirty(true);
                     Carrier().storeInv();
                     return true;
@@ -404,31 +419,32 @@ namespace VillageSample
                     // #301. Whoever had to leave may come back too late. They take out what is there, and the oven is free again.
                     if (bakeOven.Inventory[0].Empty && Lost(SmithCode(pack[0])) is { } before) { Spoil(before); return false; }
                     VerifyBaker(!bakeOven.Inventory[0].Empty, "Dough vanished from clay oven");
-                    string loafCode = bakeOven.Inventory[0].Itemstack.Collectible.Code.ToString();
-                    if (Lost(loafCode) is { } lost && (loafCode == Charred || !bakeOven.IsBurning && bakeOven.ovenTemperature < 155f) && pack[0].Empty)
+                    string kind = b.Grain(bakeOven), loafCode = bakeOven.Inventory[0].Itemstack.Collectible.Code.ToString();
+                    var loaves = bakeOven.Inventory.Take(b.Loaves).Where(s => !s.Empty).ToArray();
+                    void TakeOut(string what, string why)
                     {
-                        TransferBaker(World, bakeOven.Inventory[0], pack[0], 1, loafCode["game:".Length..], "Cannot take what is left in the oven");
-                        if (OvenBakingData.GetValue(bakeOven) is OvenItemData[] { Length: > 0 } old && old[0] != null) old[0].CurHeightMul = 1f;
+                        foreach (var from in loaves) TransferBaker(World, from, pack[0], 1, what, why);
+                        if (OvenBakingData.GetValue(bakeOven) is OvenItemData[] data) foreach (var one in data) if (one != null) one.CurHeightMul = 1f;
                         bakeOven.MarkDirty(true);
                         Carrier().storeInv();
+                    }
+                    if (loaves.Any(s => SmithCode(s) != loafCode)) return false; // They are done one after the other.
+                    if (Lost(loafCode) is { } lost && (Bread.Burnt(loafCode) || !bakeOven.IsBurning && bakeOven.ovenTemperature < 155f) && pack[0].Empty)
+                    {
+                        TakeOut(loafCode["game:".Length..], "Cannot take what is left in the oven");
                         Spoil(lost);
                         return false;
                     }
-                    if (loafCode is "game:dough-spelt" or "game:bread-spelt-partbaked")
+                    if (Bread.Raw(loafCode))
                     {
                         VerifyBaker(bakeOven.ovenTemperature >= 155f,
                             $"Clay oven cooled to {bakeOven.ovenTemperature:0} C before bread finished");
-                        Write("activity", $"Baking spelt bread · {bakeOven.ovenTemperature:0} C");
+                        Write("activity", $"Baking {kind} bread · {bakeOven.ovenTemperature:0} C");
                         return false;
                     }
-                    VerifyBaker(loafCode == "game:bread-spelt-perfect" && pack[0].Empty,
-                        $"Unexpected oven product {loafCode}");
+                    VerifyBaker(Bread.Done(loafCode) && pack[0].Empty, $"Unexpected oven product {loafCode}");
                     Write("unsettled", a.Intent.Token);
-                    TransferBaker(World, bakeOven.Inventory[0], pack[0], 1, "bread-spelt-perfect", "Cannot take baked loaf from oven");
-                    if (OvenBakingData.GetValue(bakeOven) is OvenItemData[] data && data.Length > 0 && data[0] != null)
-                        data[0].CurHeightMul = 1f;
-                    bakeOven.MarkDirty(true);
-                    Carrier().storeInv();
+                    TakeOut($"bread-{kind}-perfect", "Cannot take baked loaf from oven");
                     return true;
 
                 case "stow_tool":
@@ -444,7 +460,7 @@ namespace VillageSample
                     TransferBaker(World, pack[1], b.From(1), 1, "woodbucket", "Cannot return water bucket");
                     TransferBaker(World, pack[3], b.From(3), 1, "firestarter", "Cannot return firestarter");
                     VerifyBaker(pack[1].Empty && pack[3].Empty &&
-                        VerifyWaterCount(b.From(1).Itemstack, b.StartWaterCount - 100) &&
+                        VerifyWaterCount(b.From(1).Itemstack, b.StartWaterCount - b.Water) &&
                         b.From(3).Itemstack.Collectible.GetRemainingDurability(b.From(3).Itemstack) == b.StartFirestarter - 1,
                         "Unconfirmed water bucket or firestarter state on return");
                     Carrier().storeInv();
@@ -452,12 +468,14 @@ namespace VillageSample
                     return true;
 
                 case "deposit":
-                    Write("activity", "Storing baked spelt bread");
+                    string baked = $"bread-{b.Grain()}-perfect";
+                    Write("activity", $"Storing baked {b.Kind} bread");
                     if (a.Time < 1f) return false;
                     var store = Storehouse(World, b.StorePos, owner);
                     VerifyBaker(ReferenceEquals(store, b.Store), "Store chest unavailable");
-                    RequireBakerStack(pack[0], "bread-spelt-perfect", 1, "Missing carried baked spelt bread");
-                    var free = store.FirstOrDefault(s => s.Empty && s.CanTakeFrom(pack[0]));
+                    RequireBakerStack(pack[0], baked, b.Loaves, "Missing carried baked bread");
+                    var free = store.FirstOrDefault(s => !s.Empty && s.CanTakeFrom(pack[0]) && s.StackSize + b.Loaves <= s.Itemstack.Collectible.MaxStackSize) ??
+                        store.FirstOrDefault(s => s.Empty && s.CanTakeFrom(pack[0]));
                     if (free == null)
                     {
                         a.Engine.DestinationFull = true;
@@ -467,7 +485,7 @@ namespace VillageSample
                         return false;
                     }
                     Write("unsettled", a.Intent.Token);
-                    TransferBaker(World, pack[0], free, 1, "bread-spelt-perfect", "Cannot store baked bread");
+                    TransferBaker(World, pack[0], free, b.Loaves, baked, "Cannot store baked bread");
                     VerifyBaker(pack.All(s => s.Empty), "Pack not emptied after bread delivery");
                     Carrier().storeInv();
                     map.GetBlockEntity(b.StorePos).MarkDirty(true);

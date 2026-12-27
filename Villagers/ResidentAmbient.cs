@@ -293,6 +293,8 @@ namespace VillageSample
             ambientClock = 0;
             ambientPhase++;
 
+            if (!coming && !Guest && AtTheGate(authority, authority.ResolveOwner())) return; // #593
+
             if (preferShelter && IsUnderRoof() && !coming)
             {
                 Write("activity", night ? "Resting indoors" : "Waiting out the rain");

@@ -1,0 +1,25 @@
+{
+  "name": "curtain-narrow-gate",
+  "category": "walls",
+  "title": "Gate between two pillars",
+  "good": "An arch two blocks wide in a wall that has no room for a gatehouse.",
+  "styles": ["wall-curtain"],
+  "storey": "ground",
+  "sides": "yard",
+  "holds": {},
+  "signs": {"#": "stone", "%": "stone.base", "-": "coping", "e": "corbel east", "w": "corbel west", "{": "door south"},
+  "ports": {},
+  "ground": [
+    "..ll..",
+    "..ll..",
+    "..ll.."
+  ],
+  "levels": [
+    ["%{{%"],
+    ["#\"\"#"],
+    ["#we#"],
+    ["####"],
+    ["#--#"],
+    ["-..-"]
+  ]
+}

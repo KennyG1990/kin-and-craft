@@ -1,0 +1,29 @@
+Hall with a round room before it
+  h=great-hall, a=round-anteroom 1 to h.5
+  out a.2
+
+Chapel with a porch hall
+  c=chapel, a=chapel-porch 1 to c.1
+  out a.2
+
+House with a cold room before its cellar
+  a=cellar-way, b=cold-cellar 1 to a.4, l=cold-lock 1 to b.2, v=vaulted-cellar 1 to l.2
+  out a.3
+
+Room at a gate
+  a=toll-room
+  out a.1 a.2
+
+Mine with a lamp room
+  g=mountain-gate, a=lamp-room 1 to g.1, k=rock-chamber 2 to a.2
+  for land=cliff
+
+House where the shoes stay at the door
+  a=shoe-room, h=hearth-room 5 to a.2
+  out a.1
+
+House behind a great arch
+  h=hearth-room, a=open-arch 1 to h.5
+
+House behind a screen
+  h=hearth-room, a=screen-court 1 to h.5

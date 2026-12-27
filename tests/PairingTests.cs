@@ -238,7 +238,7 @@ static class PairingTests
             var restoring=Open(t.World,before,true);
             await Task.Delay(60);
             var requests=(System.Collections.Concurrent.ConcurrentDictionary<string,(byte[] Mark,string Reason)>)
-                AppDomain.CurrentDomain.GetData("villagersample:unrestored");
+                AppDomain.CurrentDomain.GetData("kinandcraft:unrestored");
             requests[t.World]=(requests[t.World].Mark,"The other copy could not open it.");
             used.Dispose();
             check(await restoring==null,"a finished restore is not repeated because another copy failed");

@@ -18,7 +18,7 @@ namespace VillageSample
         long outlineEnds;
         Dictionary<string,Plan> plans;
 
-        Dictionary<string,Plan> Plans => plans ??= api.Assets.GetMany("config/villagerplans/","villagersample")
+        Dictionary<string,Plan> Plans => plans ??= api.Assets.GetMany("config/villagerplans/","kinandcraft")
             .ToDictionary(a=>a.Name.Replace(".json",""),a=>Plan.Read(a.ToText()));
 
         // #199. A house that was to have another room and stays as it was needs nobody any more.
@@ -34,7 +34,7 @@ namespace VillageSample
         internal (Building,Plan) HouseFor(Resident who)
         {
             string id=who.Read("identity");
-            var house=chosenHouse ?? Read()?.Buildings?.Where(b=>!b.Done && !b.Room && (b.Person==id || Loaded(b.Person)?.OpenOrder==null))
+            var house=chosenHouse ?? (Alone && Read() is { } v ? Own(v,who) : null) ?? Read()?.Buildings?.Where(b=>!b.Done && !b.Room && (b.Person==id || Loaded(b.Person)?.OpenOrder==null))
                 .OrderBy(b=>b.Person!=id).ThenBy(b=>who.Pos.SquareDistanceTo(b.At.X,b.At.Y,b.At.Z)).FirstOrDefault() ??
                 throw new InvalidOperationException("Show the builder first where the door should be.");
             var plan=Standing(house);
@@ -218,7 +218,7 @@ namespace VillageSample
                 if (map.GetBlock(p,BlockLayersAccess.Fluid).Id!=0) return $"There is water at {Location(p)}.";
                 if (api.World.Claims.TestAccess(owner,p,EnumBlockAccessFlags.BuildOrBreak)!=EnumWorldAccessResponse.Granted) return $"{Location(p)} is not yours to build on.";
             }
-            foreach (var c in plan.Floor.Concat(plan.Front).Where(c=>!inside.Contains(c)))
+            foreach (var c in plan.Anywhere ? Array.Empty<Cell>() : plan.Floor.Concat(plan.Front).Where(c=>!inside.Contains(c)))
                 if (!filled.Contains(c with {Y=c.Y-1}) && !map.GetBlock(At(c with {Y=c.Y-1})).SideSolid[BlockFacing.UP.Index]) return $"The ground at {Location(At(c with {Y=c.Y-1}))} is not level or not firm.";
             var has=ring ? plan.Pieces.Where(p=>!p.Ground && !p.Digs && Resident.Stands(map.GetBlock(At(p.At)),p.Role)).Select(p=>p.At).Concat(filled).ToHashSet() : new();
             foreach (var p in cells.Where(c=>!dug.Contains(c) && !has.Contains(c)).Select(At))

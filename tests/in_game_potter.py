@@ -394,7 +394,7 @@ def run():
     command("time set 10", "")
     command("time calendarspeedmul 0.1", "")
 
-    spawn = tool("vs_spawn_entity", code="villagersample:resident-tala", x=TALA_SPAWN[0], y=TALA_SPAWN[1], z=TALA_SPAWN[2])
+    spawn = tool("vs_spawn_entity", code="kinandcraft:resident-tala", x=TALA_SPAWN[0], y=TALA_SPAWN[1], z=TALA_SPAWN[2])
     time.sleep(1.5)
     tala = read("tala")[0]
     assert tala["id"] == spawn["id"] and tala["watched"]["village:trade"] == "Potter"

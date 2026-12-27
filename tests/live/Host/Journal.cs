@@ -6,17 +6,21 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using Vintagestory.API.Common;
+using Vintagestory.API.Common.Entities;
+using Vintagestory.API.Datastructures;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
+using Vintagestory.GameContent;
 
 namespace VillageTestHost
 {
     // #530. Writes down what stands around a village and who is where, again and again, so that somebody can make a film of it afterwards.
-    // It only reads. One line of the file is one moment. "Whole" is every block, and "Changed" only what is new since the line before.
+    // It only reads. One line of the file is one moment. "Whole" is every block, and "Changed" only what is new since the line before. "Things" is what else a block
+    // looks like, such as a door that stands open, and "Looks" what somebody wears and holds. Both only when they are new.
     sealed class Journal
     {
         readonly ICoreServerAPI api; readonly string file; readonly BlockPos low; readonly int wide, tall; readonly double each;
-        readonly HashSet<int> known = new(); int[] last; double next;
+        readonly HashSet<int> known = new(); int[] last; double next; readonly Dictionary<BlockPos, string> things = new(); readonly Dictionary<long, string> looks = new();
 
         internal Journal(ICoreServerAPI api, string file, BlockPos middle, int reach, int below, int above, double each)
         {
@@ -26,11 +30,38 @@ namespace VillageTestHost
         }
 
         void Write(object line) => File.AppendAllText(file, JsonSerializer.Serialize(line) + "\n");
-        static string Packed(int[] numbers)
+        static string Packed(int[] numbers) => Packed(MemoryMarshal.AsBytes(numbers.AsSpan()));
+        static string Packed(ReadOnlySpan<byte> data)
         {
             using var all = new MemoryStream();
-            using (var zip = new ZLibStream(all, CompressionLevel.Fastest)) zip.Write(MemoryMarshal.AsBytes(numbers.AsSpan()));
+            using (var zip = new ZLibStream(all, CompressionLevel.Fastest)) zip.Write(data);
             return Convert.ToBase64String(all.ToArray());
+        }
+        // Only when it is not the same as last time.
+        static string New<T>(Dictionary<T, string> before, T of, byte[] data)
+        {
+            string packed = Packed(data);
+            if (before.GetValueOrDefault(of) == packed) return null;
+            return before[of] = packed;
+        }
+        // Long texts are what somebody has gone through. Nobody sees them.
+        static byte[] Seen(Entity e)
+        {
+            var tree = (TreeAttribute)e.WatchedAttributes.Clone();
+            foreach (string key in tree.Where(a => a.Value is StringAttribute { value.Length: > 300 }).Select(a => a.Key).ToArray()) tree.RemoveAttribute(key);
+            return tree.ToBytes();
+        }
+        // What lies in a chest does not show.
+        IEnumerable<object> Things()
+        {
+            for (int x = low.X >> 5; x <= low.X + wide - 1 >> 5; x++) for (int y = low.Y >> 5; y <= low.Y + tall - 1 >> 5; y++) for (int z = low.Z >> 5; z <= low.Z + wide - 1 >> 5; z++)
+                foreach (var (at, thing) in api.World.BlockAccessor.GetChunk(x, y, z)?.BlockEntities.ToArray() ?? Array.Empty<KeyValuePair<BlockPos, BlockEntity>>())
+                {
+                    int dx = at.X - low.X, dy = at.Y - low.Y, dz = at.Z - low.Z;
+                    if (dx < 0 || dy < 0 || dz < 0 || dx >= wide || dy >= tall || dz >= wide || thing is BlockEntityGenericTypedContainer) continue;
+                    var tree = new TreeAttribute(); thing.ToTreeAttributes(tree);
+                    if (New(things, at.Copy(), tree.ToBytes()) is { } packed) yield return new { At = (dy * wide + dz) * wide + dx, Tree = packed };
+                }
         }
 
         // Each second. True when it has written something.
@@ -51,10 +82,11 @@ namespace VillageTestHost
             Write(new
             {
                 Hour = Math.Round(hour, 3), Light = Math.Round(api.World.Calendar.GetDayLightStrength(low.X + wide / 2, low.Z + wide / 2), 3), Codes = codes,
+                Things = Things().ToArray(),
                 Whole = last == null ? Packed(now) : null, Changed = last == null || changed.Count == 0 ? null : Packed(changed.ToArray()),
                 Alive = api.World.LoadedEntities.Values.Where(e => e is EntityAgent and not EntityPlayer && e.Alive && Math.Abs(e.Pos.X - low.X - wide / 2) <= wide / 2 && Math.Abs(e.Pos.Z - low.Z - wide / 2) <= wide / 2).Select(e => new
                 {
-                    e.Code.Path, Name = e.GetName(), At = new[] { Math.Round(e.Pos.X, 2), Math.Round(e.Pos.Y, 2), Math.Round(e.Pos.Z, 2), Math.Round(e.Pos.Yaw, 2) },
+                    Id = e.EntityId, Looks = New(looks, e.EntityId, Seen(e)), Lies = (e as EntityAgent).MountedOn != null, e.Code.Path, Name = e.GetName(), At = new[] { Math.Round(e.Pos.X, 2), Math.Round(e.Pos.Y, 2), Math.Round(e.Pos.Z, 2), Math.Round(e.Pos.Yaw, 2) },
                     Trade = e.WatchedAttributes.GetString("village:trade"), Does = e.WatchedAttributes.GetString("village:activity"), Moves = e.AnimManager?.ActiveAnimationsByAnimCode?.Keys.ToArray()
                 }).ToArray()
             });

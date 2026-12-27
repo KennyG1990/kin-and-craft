@@ -151,7 +151,7 @@ ROUTE_HELPER = r"""
         Vintagestory.API.Common.Entities.Entity bera = null;
         foreach (var e in w.LoadedEntities.Values)
         {
-            if (e != null && e.Alive && e.Code != null && e.Code.ToString() == "villagersample:resident-bera")
+            if (e != null && e.Alive && e.Code != null && e.Code.ToString() == "kinandcraft:resident-bera")
             {
                 bera = e;
                 break;
@@ -438,8 +438,8 @@ def setup_world():
 
     # Spawn & contract Bera inside the smithy.
     aim((512052.5, 3.75, 512034.5), (512051.5, 4, 512032.5))
-    assert not h.api("entities?code=villagersample:resident-bera")["server"]
-    spawned = tool("vs_spawn_entity", code="villagersample:resident-bera", x=512050.5, y=4.1, z=512030.5)
+    assert not h.api("entities?code=kinandcraft:resident-bera")["server"]
+    spawned = tool("vs_spawn_entity", code="kinandcraft:resident-bera", x=512050.5, y=4.1, z=512030.5)
     time.sleep(1.0)
     bera = read("bera")[0]
     assert bera["id"] == spawned["id"] and bera["watched"]["village:trade"] == "Smith"
@@ -743,8 +743,8 @@ def scenario_d_shared_doorway(pid, bera_ticket):
     command("testdoor restock", "Fresh timber")
 
     # Spawn & hire Arborist Ivo equidistant outside Door 1 so both converge on closed Door 1 simultaneously.
-    assert not h.api("entities?code=villagersample:resident-ivo")["server"]
-    ivo_spawn = tool("vs_spawn_entity", code="villagersample:resident-ivo", x=512049.5, y=4.1, z=512024.5)
+    assert not h.api("entities?code=kinandcraft:resident-ivo")["server"]
+    ivo_spawn = tool("vs_spawn_entity", code="kinandcraft:resident-ivo", x=512049.5, y=4.1, z=512024.5)
     time.sleep(1.0)
     ivo = read("ivo")[0]
     assert ivo["id"] == ivo_spawn["id"]

@@ -17,7 +17,7 @@ import time
 from editor import ROOT, Refused, Session, wait
 from timber import STAND, arrive, beside, hire, join, picture, receipts, resident
 
-PERSON = "villagersample:resident-bera"
+PERSON = "kinandcraft:resident-bera"
 # Site.cs builds the workshops at these places. The second is near enough to be seen from the first (#156).
 STORES = (512078, 3, 512017), (512068, 3, 512030)
 STANDS = (512072.5, 3, 512024.5), (512069.5, 3, 512025.5)

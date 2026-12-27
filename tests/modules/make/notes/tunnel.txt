@@ -1,0 +1,478 @@
+sign ⇑ roof north
+sign ⇒ roof east
+sign ⇓ roof south
+sign ⇐ roof west
+sign ║ ridge north
+sign ═ ridge east
+sign ◆ tip
+sign ◤ hip east
+sign ◥ hip south
+sign ◢ hip west
+sign ◣ hip north
+sign η hedge
+sign ς vines south
+sign ϛ vinetip south
+
+@@tunnel/propped-tunnel|Tunnel with props|all|under
+good The first tunnel of a poor village: posts on both sides, a log across each pair, and bare earth between them. It needs a spade and some wood.
+edge rock
+underfoot earth
+high 3
+ports 1=door north; 2=door south
+map
+██1██
+█I.I█
+█...█
+█...█
+█I.I█
+█...█
+█...█
+█I.I█
+██2██
+
+map1
+█████
+█I.I█
+█...█
+█→..█
+█I.I█
+█...█
+█..←█
+█I.I█
+█████
+
+map2
+█████
+█TTT█
+█...█
+█...█
+█TTT█
+█...█
+█...█
+█TTT█
+█████
+
+@@tunnel/vaulted-tunnel|Tunnel with a vault|all|under
+good Lined with stone and rounded above, with a rib every four blocks. It carries a street or a wall on its back and stays dry for a hundred years.
+edge stone
+underfoot stone
+high 3
+ports 1=door north; 2=door south
+map
+%%1%%
+%...%
+%...%
+%...%
+%...%
+%%.%%
+%...%
+%...%
+%...%
+%...%
+%%2%%
+
+map1
+%%%%%
+%...%
+%→..%
+%...%
+%..←%
+%%.%%
+%...%
+%→..%
+%...%
+%..←%
+%%%%%
+
+map2
+%%%%%
+%%.%%
+%%.%%
+%%.%%
+%%.%%
+%%%%%
+%%.%%
+%%.%%
+%%.%%
+%%.%%
+%%%%%
+
+@@tunnel/tunnel-bend|Bend of a tunnel|all|under
+good A tunnel turns here. The corner is cut off, so a barrel can be carried around it, and nobody sees a light behind the bend.
+edge rock
+underfoot earth
+high 3
+ports 1=door south; 2=door east
+map
+█████
+██..█
+█...2
+█..I█
+██1██
+
+map1
+█████
+██..█
+█...█
+█..I█
+█████
+
+map2
+█████
+██↓.█
+█...█
+█..I█
+█████
+
+@@tunnel/tunnel-fork|Fork of a tunnel|all|under
+good Three ways meet around a pillar of earth. A lamp hangs on each side of it, and a stone in the wall marks the way that leads home.
+edge rock
+underfoot earth
+high 3
+ports 1=door south; 2=door west; 3=door north; 4=door east
+map
+███3███
+██...%█
+█.....█
+2..%..4
+█.....█
+██...██
+███1███
+
+map1
+███████
+██...%█
+█.....█
+█..%..█
+█.....█
+██...██
+███████
+
+map2
+███████
+██...%█
+█..↑..█
+█.←%→.█
+█..↓..█
+██...██
+███████
+
+@@tunnel/tunnel-steps|Steps in a tunnel|all|under
+good Four broad steps lead down to a tunnel that lies one storey deeper. That deep it can pass below a wall, a moat or a cellar.
+connects stairs
+edge stone
+underfoot stone
+high 7
+ports 1=door north; 2=door south
+map
+%%%%%
+%%%%%
+%%%%%
+%%%%%
+%%%%%
+%%%%%
+%^^^%
+%...%
+%%2%%
+
+map1
+%%%%%
+%%%%%
+%%%%%
+%%%%%
+%%%%%
+%^^^%
+%...%
+%...%
+%%%%%
+
+map2
+%%%%%
+%%%%%
+%%%%%
+%%%%%
+%^^^%
+%...%
+%...%
+%..←%
+%%%%%
+
+map3
+%%%%%
+%%%%%
+%%%%%
+%^^^%
+%...%
+%...%
+%...%
+%...%
+%%%%%
+
+map4
+%%1%%
+%...%
+%...%
+%...%
+%...%
+%...%
+%...%
+%%%%%
+%%%%%
+
+map5
+%%%%%
+%...%
+%...%
+%...%
+%...%
+%...%
+%%%%%
+%%%%%
+%%%%%
+
+map6
+%%%%%
+%→..%
+%...%
+%...%
+%...%
+%%%%%
+%%%%%
+%%%%%
+%%%%%
+
+@@tunnel/meeting-room|Round room where tunnels meet|all|under
+good Four tunnels end in one round room, and a pillar in the middle carries its roof. There is a bench, some water and a lamp above every way, so nobody takes the wrong one in the dark.
+edge stone
+underfoot stone
+high 3
+ports 1=door north; 2=door south; 3=door west; 4=door east
+map
+  %%1%%
+ %.....%
+%.a...a.%
+%.......%
+3...%...4
+%.......%
+%.v...B.%
+ %.....%
+  %%2%%
+
+map1
+  %%%%%
+ %.....%
+%.......%
+%.......%
+%...%...%
+%.......%
+%.......%
+ %.....%
+  %%%%%
+
+map2
+  %%%%%
+ %..↓..%
+%.......%
+%.......%
+%→..%..←%
+%.......%
+%.......%
+ %..↑..%
+  %%%%%
+
+@@tunnel/well-room|Room around a well|all|under
+good A shaft from the village above goes down to water, and the tunnel leads around it. People draw water here while there is an enemy at the gate, and the shaft brings air and daylight.
+edge stone
+underfoot stone
+high 3
+floor w@3,3
+above ¤@3,3
+ports 1=door north; 2=door south; 3=door west
+map
+%%%1%%%
+%%...%%
+%.....%
+3.....%
+%.....%
+%%...%%
+%%%2%%%
+
+map1
+%%%%%%%
+%%...%%
+%.....%
+%.....%
+%.....%
+%%...%%
+%%%%%%%
+
+map2
+%%%%%%%
+%%...%%
+%→....%
+%.....%
+%....←%
+%%...%%
+%%%%%%%
+
+@@tunnel/wall-passage|Passage below a wall|all|under
+good The strongest piece of a tunnel, for the place where it runs below a wall or a moat. It has a door at each end and stone ribs between them, and a niche where a guard sits with a lamp.
+edge stone
+underfoot stone
+high 3
+ports 1=door north shut; 2=door south shut
+map
+%%%1%%%
+%%%.%%%
+%%...%%
+%%...%%
+%%%.%%%
+%%v..a%
+%%%.%%%
+%%...%%
+%%...%%
+%%%.%%%
+%%%2%%%
+
+map1
+%%%%%%%
+%%%.%%%
+%%...%%
+%%...%%
+%%%.%%%
+%%...←%
+%%%.%%%
+%%...%%
+%%...%%
+%%%.%%%
+%%%%%%%
+
+map2
+%%%%%%%
+%%%.%%%
+%%%→%%%
+%%%.%%%
+%%%.%%%
+%%%.%%%
+%%%.%%%
+%%%.%%%
+%%%←%%%
+%%%.%%%
+%%%%%%%
+
+@@tunnel/drain-tunnel|Tunnel with a drain|all|under
+good Water from the cellars and the streets runs through the middle, and there is a dry path on each side. Bars close the drain at both ends, but a person can walk through.
+edge stone
+underfoot stone
+high 3
+floor O@3,1 O@3,4 O@3,7
+floor w@3,2 w@3,3 w@3,5 w@3,6
+ports 1=door north; 2=door south
+map
+%%1%%%%
+%..≡..%
+%.....%
+%.....%
+%.....%
+%.....%
+%.....%
+%..≡..%
+%%%%2%%
+
+map1
+%%%%%%%
+%.....%
+%....←%
+%.....%
+%.....%
+%.....%
+%→....%
+%.....%
+%%%%%%%
+
+map2
+%%%%%%%
+%%...%%
+%%→..%%
+%%...%%
+%%...%%
+%%...%%
+%%..←%%
+%%...%%
+%%%%%%%
+
+@@tunnel/hill-mouth|Way out in a hillside|all|ground
+good A tunnel ends in the side of a hill. Wild vines hang over the opening from the turf above it and hide it. They are the only thing in the way, so anybody who knows the place walks right through them.
+sides yard
+high 5
+floor 1@2,8
+floor O@1,1 O@1,2 O@1,3 O@1,4 O@2,1 O@2,2 O@2,3 O@2,4 O@2,5 O@3,1 O@3,2 O@3,3 O@3,4
+floor p@2,6 p@2,7
+ports 1=path south path; 2=door north
+mapground
+.hhhhh.
+.eeeee.
+.......
+.......
+.......
+.......
+.......
+.......
+.......
+.......
+.aaaaa.
+
+map
+%%2%%
+%...%
+%...%
+%...%
+▓...▓
+▓▓.▓▓
+.ϛϛϛ.
+.....
+.....
+
+map1
+%%%%%
+%...%
+%...%
+%...%
+▓...▓
+▓▓.▓▓
+.ςςς.
+.....
+.....
+
+map2
+%%%%%
+%...%
+%→..%
+%...%
+▓...▓
+▓%%%▓
+ςςςςς
+.....
+.....
+
+map3
+▓▓▓▓▓
+▓▓▓▓▓
+▓▓▓▓▓
+▓▓▓▓▓
+▓▓▓▓▓
+▓▓▓▓▓
+.....
+.....
+.....
+
+map4
+.....
+.....
+.....
+.....
+.....
+ηηηηη
+.....
+.....
+.....

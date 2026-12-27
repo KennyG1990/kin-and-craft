@@ -2,7 +2,7 @@
 
 Several players can use one village. This guide is for whoever runs the server or opens their world to others.
 
-> There are only [release candidates](https://github.com/KennyG1990/vs-villagers/releases) so far. Try one on a copy of your world first. See [what is proven and what is not](https://github.com/KennyG1990/vs-villagers/issues/253).
+> There are only [release candidates](https://github.com/KennyG1990/kin-and-craft/releases) so far. Try one on a copy of your world first. See [what is proven and what is not](https://github.com/KennyG1990/kin-and-craft/issues/253).
 
 ## Put it on
 
@@ -17,7 +17,7 @@ There is one file for the server and for the players. The game starts the right 
 The server and all players need the same version.
 
 1. **Keep a copy of your save.** The mod changes blocks and chests in your world.
-2. Get the newest `villagersample_….zip` from the [releases](https://github.com/KennyG1990/vs-villagers/releases). To make it yourself from the source,
+2. Get the newest `kinandcraft_….zip` from the [releases](https://github.com/KennyG1990/kin-and-craft/releases). To make it yourself from the source,
    with the [simulation at the pinned revision](../../README.md#development-setup) already built:
 
    ```powershell
@@ -38,6 +38,7 @@ The server and all players need the same version.
    | `MostVillages` | How many villages there can be, with the camps. `8` at first. Everybody but an admin can found one. |
    | `Newcomers` | `true`: people come to the village on foot and look for a home. `false`: nobody comes by themselves. |
    | `MostVillagers` | How many villagers there can be in all villages together, with those who wait to be hired. `20` at first. Fewer cost the server less. |
+   | `MostTogether` | How many people one camp gets by itself. `24` at first. With more than twelve it only grows while there is food for all of them. |
    | `Children` | `true`: villagers become couples and have [children](families.md). `false`: nobody is born. |
    | `DaysToBirth`, `DaysToGrowUp` | How many days of the world each takes. `0` at first: a season. |
    | `CampsAreSafe` | `true`: nobody can open chests, sleep in beds, or break or build anything in a camp or its houses. `false`: camps are open to everybody. |
@@ -88,6 +89,16 @@ too. The number in its name is another one, so both could lie there by mistake. 
 
 There may be no way back: an older version cannot read what a newer one wrote. The villagers then stand still, look at them
 to read why, and their record stays as it is. Put the newer file back, or your copy.
+
+## From an older version
+
+Up to 0.3.0-rc.6 the file was called `villagersample_….zip`. The world is converted by itself when it opens with a newer one:
+
+1. Stop the server, and make a copy of its data folder.
+2. Take `villagersample_….zip` out of the `Mods` folder of the server and of every player. With both files there the older version goes on alone, and `server-main.log` says so.
+3. Put the new file in, and start the server. Everybody keeps their place, their house, their agreements and their work.
+
+An older version cannot read the world afterwards. To go back, take the copy. The folder `ModData/villagersample` stays for that, and the new version does not use it.
 
 ## What stays off
 

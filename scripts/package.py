@@ -44,7 +44,7 @@ def names(data, person=Path.home().name):
     return sorted(found)
 
 
-def compiled(game, folder, mod=MOD, name="villagersample", more=()):
+def compiled(game, folder, mod=MOD, name="kinandcraft", more=()):
     """The library of a mod, from its sources."""
     folder.mkdir(parents=True, exist_ok=True)
     project = folder / f"{name}.csproj"
@@ -79,9 +79,10 @@ def package(engine, game, to=ROOT / "run/package"):
                 raise SystemExit(f"{path} names folders of this computer, and everybody would get it: {told}")
             out.writestr(entry, data)
         add(MOD / "modinfo.json", "modinfo.json")
+        add(MOD / "modicon.png", "modicon.png")
         add(ROOT / "LICENSE", "LICENSE.txt")
         add(ROOT / "NOTICE", "NOTICE.txt")
-        add(compiled(game, Path(temp)), "villagersample.dll")
+        add(compiled(game, Path(temp)), "kinandcraft.dll")
         for path in sorted((MOD / "assets").rglob("*")):
             if path.is_file():
                 add(path, path.relative_to(MOD).as_posix())

@@ -132,8 +132,12 @@ internal static class DayTests
         foreach (var mode in new[]{"early","waiting","active","forged","wrong floor","endpoint","conflict"})
         {
             roster=Register.Found(Id(),"owner","Oak",new Site(0,4,0,0));
-            var first=Enroll(1,0);
-            var peer=Enroll(3,8);
+            // Both millers start by their beds, with work due now, so each has a real walk to interrupt.
+            DayResident AcrossRoom(DayResident resident) => resident with {
+                Start=resident.Terms.Bed, Windows=new[] {new DayWindow("mill",0,20)}
+            };
+            var first=AcrossRoom(Enroll(1,0));
+            var peer=AcrossRoom(Enroll(3,8));
             var pair=new DayPlan(roster.World,12,new[]{first,peer});
             var run=await Society.Day.Open(pair,roster,12);
             try

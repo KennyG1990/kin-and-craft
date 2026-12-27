@@ -1,0 +1,620 @@
+sign ω hurdle
+sign Λ gate east
+sign Γ gate north
+sign μ manger south
+sign ξ manger east
+sign ψ straw
+sign η hedge
+sign υ trunk
+sign λ logs north
+sign π halfboard
+sign τ track
+sign ⇑ roof north
+sign ⇒ roof east
+sign ⇓ roof south
+sign ⇐ roof west
+sign ║ ridge north
+sign ═ ridge east
+sign ◆ tip
+sign ◤ hip east
+sign ◥ hip south
+sign ◢ hip west
+sign ◣ hip north
+
+@@pen/hurdle-fold|Fold of hurdles|all|ground
+good A ring of woven hazel and a roof of straw on four logs. Two people put it up in a day, and move it when the grass is eaten.
+keeps sheep
+sides yard
+high 4
+ports 1=path south
+map
+  ωωωωωωω  
+ ωωI...Iωω 
+ωω.......ωω
+ω..I...I..ω
+ω.........ω
+ω....ξ"...ω
+ωω.......ωω
+ ωω.....ωω 
+  ωωωΓωωω  
+     .     
+
+y1 I@3,1 I@7,1 I@3,3 I@7,3
+y2 ψ@3-7,1-3
+y3 ψ@3-7,2
+floor 1@5,9
+
+@@pen/stone-stell|Round fold of loose stones|all|ground
+good Snow cannot gather in a ring, so the flock stands behind the wall in a storm. The wings at the gate lead it in.
+keeps sheep
+sides yard
+high 3
+ports 1=path south
+map
+    ≡≡≡≡≡    
+  ≡≡≡I.I≡≡≡  
+ ≡≡.......≡≡ 
+ ≡..I...I..≡ 
+≡≡.........≡≡
+≡...........≡
+≡.....μ.....≡
+≡≡...."....≡≡
+ ≡.........≡ 
+ ≡≡.......≡≡ 
+  ≡≡≡...≡≡≡  
+    ≡≡Γ≡≡    
+   ≡≡...≡≡   
+  ≡≡.....≡≡  
+
+y1 I@5,1 I@7,1 I@4,3 I@8,3
+y2 ▓@4-8,1-3
+floor 1@6,13 p@6,12
+
+@@pen/sorting-fold|Fold with four cells|all|ground
+good Four families drive their sheep in together and part them again. Everybody has a cell, and the passage between them leads from gate to gate.
+keeps sheep
+sides yard
+high 3
+ports 1=path south
+map
+≡≡≡≡≡≡≡≡≡≡≡≡≡≡≡
+≡I..I≡...≡I..I≡
+≡....≡...≡....≡
+≡I..I≡...≡I..I≡
+≡....≡...≡....≡
+≡.ξ".Λ...Λ.ξ".≡
+≡....≡...≡....≡
+≡≡≡≡≡≡...≡≡≡≡≡≡
+≡....≡...≡....≡
+≡.ξ".Λ...Λ.ξ".≡
+≡....≡...≡....≡
+≡I..I≡...≡I..I≡
+≡....≡...≡....≡
+≡I..I≡...≡I..I≡
+≡≡≡≡≡≡...≡≡≡≡≡≡
+  ≡.........≡  
+  ≡.........≡  
+  ≡≡.......≡≡  
+   ≡≡≡≡Γ≡≡≡≡   
+       .       
+
+y1 I@1,1 I@4,1 I@10,1 I@13,1 I@1,3 I@4,3 I@10,3 I@13,3 I@1,11 I@4,11 I@10,11 I@13,11 I@1,13 I@4,13 I@10,13 I@13,13
+y2 T@1-4,1-3 T@10-13,1-3 T@1-4,11-13 T@10-13,11-13
+floor 1@7,19 p@7,8-17 p@6,5-9 p@8,5-9 p@7,5-7
+
+@@pen/goat-rock|Goats with a rock|all|ground
+good Goats climb three blocks, so their rock lies far from the fence, and their roof is higher than they get.
+keeps goat
+sides yard
+high 5
+ports 1=path south
+map
+ffffffffffffffff
+f..............f
+f.I..I.........f
+f..............f
+f...ξ"...███...f
+f........███...f
+f.I..I...███...f
+f..............f
+f..............f
+f..............f
+fffffffΓffffffff
+       .        
+
+y1 I@2,2 I@5,2 I@2,6 I@5,6 █@10-11,5 █@10,4
+y2 I@2,2 I@5,2 I@2,6 I@5,6
+y3 '@1-6,2-6
+y4 ψ@2-5,3-5
+floor 1@7,11 p@7,7-9
+
+@@pen/round-sty|Round sty|all|ground
+good A dome of stones laid one over the other, with a yard before it. A pig finds no corner to dig in.
+keeps pig
+sides yard
+high 5
+ports 1=path south
+map
+  %%%  ≡≡≡≡≡ 
+ %...%≡≡ξ".≡≡
+%.....%.....≡
+%...........≡
+%...........≡
+ %...%≡≡...≡≡
+  %%%  ≡Γ≡≡≡ 
+        .    
+
+map1
+  %%%        
+ %...%.......
+%.....%......
+%............
+%............
+ %...%.......
+  %%%        
+        .    
+
+map2
+  %%%        
+ %%%%%.......
+%%...%%......
+%%...%%......
+%%...%%......
+ %%%%%.......
+  %%%        
+        .    
+
+y3 %@2-4,1 %@1-5,2-4 %@2-4,5
+y4 %@3,2 %@2-4,3 %@3,4
+floor 1@8,7
+
+@@pen/sty-row|Three sties in a row|all|ground
+good Three sows under one roof, and none of them gets at the trough of another. The way along the front is for whoever feeds them.
+keeps pig
+sides yard
+covered
+high 4
+ports 1=path west path; 2=path east path
+map
+%%%%%%%%%%%%%
+%...%...%...%
+%...%...%...%
+%..%%..%%..%%
+≡...≡...≡...≡
+≡...≡...≡...≡
+≡~..≡~..≡~..≡
+≡≡Γ≡≡≡Γ≡≡≡Γ≡≡
+.............
+
+map1
+%%%%%%%%%%%%%
+%...%...%...%
+%...%...%...%
+%..%%..%%..%%
+.............
+.............
+.............
+.............
+.............
+
+map2
+⇓⇓⇓⇓⇓⇓⇓⇓⇓⇓⇓⇓⇓
+%...........%
+%...........%
+⇑⇑⇑⇑⇑⇑⇑⇑⇑⇑⇑⇑⇑
+.............
+.............
+.............
+.............
+.............
+
+y3 ⇓@0-12,1 ⇑@0-12,2
+floor p@1-11,8 1@0,8 2@12,8
+
+@@pen/oak-pannage|Pigs under the oaks|all|ground
+good Pigs look for acorns below two oaks and lie in the mud. Their hut is a heap of logs with straw on it.
+keeps pig
+sides yard
+high 6
+ports 1=path south
+map
+fffffffffffffff
+f.λTTTλ.......f
+f.λ...λ....υ..f
+f.λ...λ.......f
+f.............f
+f......-......f
+f.............f
+f..υ..........f
+f.............f
+f.............f
+ffffffffΓffffff
+        .      
+
+y1 λ@2,1-3 λ@6,1-3 T@3-5,1 υ@11,2 υ@3,7
+y2 ψ@2-6,1-3 υ@11,2 υ@3,7
+y3 ψ@3-5,2 υ@11,2 υ@3,7 η@10,1-3 η@12,1-3 η@11,1 η@11,3 η@2,6-8 η@4,6-8 η@3,6 η@3,8 η@9,2 η@13,2
+y4 υ@11,2 υ@3,7 η@9-10,1-3 η@12-13,1-3 η@11,1 η@11,3 η@1-2,6-8 η@4-5,6-8 η@3,6 η@3,8 η@11,4 η@3,5
+y5 η@10-12,1-3 η@2-4,6-8
+floor w@9-11,7-8 ▒@8,7-8 ▒@12,7-8 ▒@9-11,6 ▒@9-11,9 1@8,11
+
+@@pen/hen-ark|Hens with an ark of straw|all|ground
+good The smallest house for hens: bales on both sides and one row on top. It stands in the middle, because a hen flies from its ridge over any fence that is near.
+keeps hen
+sides yard
+ports 1=path east
+map
+ωωωωωωωωωωωω 
+ω..........ω 
+ω..ψψψ.....ω 
+ω...H...-..Λ.
+ω..ψψψ.....ω 
+ω..........ω 
+ωωωωωωωωωωωω 
+
+y1 ψ@3-5,3
+floor 1@12,3
+
+@@pen/coop-on-posts|Henhouse on posts|all|ground
+good Hens sleep high above the wet ground and the fox, and walk up a plank. The nests are in the wall, and a child on the stone before it can take the eggs.
+keeps hen
+sides yard
+covered
+high 5
+ports 1=path south
+map
+fffffffffffff
+f...........f
+f...........f
+f..I..I.....f
+f......λλπ..f
+f..........-f
+f..I..I.....f
+f...OO......f
+f...........f
+ffffffffΓffff
+        .    
+
+y1 '@3-6,3-6 π@7,4
+y2 #@3-6,3 #@3,4-5 #@6,5 #@3,6 #@6,6 H@4-5,6
+cap gable north 3-6,3-6 3 #
+floor 1@8,10
+
+@@pen/deer-pale|Deer behind a pale|all|ground
+good A park in small: a fence twice as high as for sheep, a pond, a tree for the shade, and a high roof for the snow. Deer have long legs, so no log and no hay lies near the fence or the roof.
+keeps deer
+sides yard
+high 6
+ports 1=path south
+map
+fffffffffffffffff
+f...............f
+f..I...I........f
+f...............f
+f...............f
+f...............f
+f....ξ".........f
+f..I...I....υ...f
+f...............f
+f...............f
+f...............f
+ffffffffΓffffffff
+        .        
+
+map1
+fffffffffffffffff
+f...............f
+f..I...I........f
+f...............f
+f...............f
+f...............f
+f...............f
+f..I...I....υ...f
+f...............f
+f...............f
+f...............f
+ffffffff.ffffffff
+        .        
+
+y2 I@3,2 I@7,2 I@3,7 I@7,7 υ@12,7
+y3 T@2-8,2-7 υ@12,7 η@11,6-8 η@13,6-8 η@12,6 η@12,8
+y4 ψ@3-7,3-6 υ@12,7 η@10-11,6-8 η@13-14,6-8 η@12,5-6 η@12,8-9
+y5 η@11-13,6-8
+floor w@11-13,2-3 1@8,12 p@8,8-10
+
+@@pen/wolf-run|Kennels and a run|all|ground
+good For the tame wolves of the guards. A pale two blocks high and a real door, because a wolf leaps higher than a fence.
+keeps wolf
+sides yard
+high 4
+ports 1=path south
+map
+PPPPPPPPPPPPP
+P...#...#...P
+P...#...#...P
+P..##..##..#P
+P...........P
+P...........P
+P...........P
+P...........P
+P...........P
+PPPPPP{PPPPPP
+      .      
+
+map1
+PPPPPPPPPPPPP
+P...#...#...P
+P...#...#...P
+P..##..##..#P
+P...........P
+P...........P
+P...........P
+P...........P
+P...........P
+PPPPPP"PPPPPP
+      .      
+
+map2
+TTTTTTTTTTTTT
+TTTTTTTTTTTTT
+TTTTTTTTTTTTT
+TTTTTTTTTTTTT
+.............
+.............
+.............
+.............
+.............
+......T......
+      .      
+
+y3 ▓@0-12,0-2
+floor 1@6,10 w@10,7
+
+@@pen/elk-ring|Ring for riding elk|all|ground
+good Elk are tamed on the long rope here, and stand under the roof at night. The gate is two wide, because an elk with a rider does not get through a smaller one.
+keeps elk
+sides yard
+covered
+high 3
+ports 1=path south
+map
+   fffffffffff   
+ fff.........fff 
+ff...I.....I...ff
+f...............f
+f...............f
+f....ξ"...ξ"....f
+f....I.....I....f
+f...............f
+f...............f
+ff.............ff
+ fff...O.....fff 
+   ffffΓΓfffff   
+       ..        
+
+y1 I@5,2 I@11,2 I@5,6 I@11,6
+y2 I@5,2 I@11,2 I@5,6 I@11,6
+cap gable east 4-12,2-6 3 #
+floor 1@7,12 p@8,12
+
+@@pen/shearing-place|Shearing place|all|ground
+good The flock waits on one side, and one sheep after the other comes through the gate onto the boards. Wool goes straight into the crates.
+keeps sheep
+sides yard
+high 4
+ports 1=path east
+map
+fffffffff.......
+f.......I..I..I.
+f.......f....K..
+f..I..I.f....K..
+f.......Λ....K..
+f....ξ".f......1
+f..I..I.f...t...
+f.......f....c..
+f.......I..I..I.
+fffffffff.......
+
+y1 I@8,1 I@11,1 I@14,1 I@3,3 I@6,3 I@3,6 I@6,6 I@8,8 I@11,8 I@14,8 K@13,2-3
+y2 I@8,1 I@11,1 I@14,1 I@8,8 I@11,8 I@14,8 T@3-6,3-6
+cap hip 8-14,1-8 3
+floor =@9-13,2-7
+
+@@pen/thorn-pen|Pen of thorns|all|ground
+good Whoever has no fence cuts thorn bushes and heaps them up in a ring, as high as a man. It lasts one winter.
+keeps pig hen
+sides yard
+high 4
+ports 1=path south
+map
+   ηηηηηηη  
+ ηηη.....ηη 
+ηη...I..I.ηη
+η..........η
+η..........η
+η....I..I..η
+η..-......ηη
+ηη.H.....ηη 
+ ηηη....ηη  
+   ηηIΓIη   
+      .     
+
+map1
+   ηηηηηηη  
+ ηηη.....ηη 
+ηη...I..I.ηη
+η..........η
+η..........η
+η....I..I..η
+η.........ηη
+ηη.......ηη 
+ ηηη....ηη  
+   ηηI.Iη   
+      .     
+
+y2 ψ@5-8,2-5 η@4-5,0 η@8,0 η@0,3 η@11,4-5 η@1,7 η@2,8 η@10,7
+y3 ψ@6-7,3-4
+floor 1@6,10
+
+@@pen/lambing-shed|Lambing shed|all|ground
+good Each ewe has a small pen of her own for the first days, under the roof and out of the wind. The rest of the flock is in the yard before it.
+keeps sheep
+sides yard
+covered
+high 5
+ports 1=path south
+map
+%%%%%%%%%%%%%%%%%
+%...f...f...f...%
+%-..f-..f-..f-..%
+%...f...f...f...%
+IfΓffffΓfffΓffΓfI
+%...............%
+%...............%
+I...I...I...I...I
+f...............f
+f......ξ".......f
+f...............f
+f...............f
+ffffffffΓffffffff
+        .        
+
+map1
+%%%%%%%%%%%%%%%%%
+%...............%
+%...............%
+%...............%
+I...............I
+%...............%
+%...............%
+I...I...I...I...I
+.................
+.................
+.................
+.................
+.................
+        .        
+
+map2
+⇓⇓⇓⇓⇓⇓⇓⇓⇓⇓⇓⇓⇓⇓⇓⇓⇓
+#...............#
+#...............#
+#...............#
+#...............#
+#...............#
+#...............#
+⇑⇑⇑⇑⇑⇑⇑⇑⇑⇑⇑⇑⇑⇑⇑⇑⇑
+.................
+.................
+.................
+.................
+.................
+        .        
+
+y3 ⇓@0-16,1 ⇑@0-16,6 #@0,2-5 #@16,2-5
+y4 ⇓@0-16,2 ⇑@0-16,5 T@0-16,3-4
+floor 1@8,13
+
+@@pen/roofed-pen|Pen with a roof in the middle|all|ground
+good For a camp that means to stay. The herd eats in the dry, and the roof is too high even for a deer.
+keeps sheep goat deer
+sides yard
+covered
+high 5
+ports 1=path east
+map
+ffffffffff..
+f........f..
+f..I..I..f..
+f........f..
+f...ξ"...f..
+f..I..I..Λ.1
+f........fc.
+f........f..
+ffffffffff..
+
+y1 I@3,2 I@6,2 I@3,5 I@6,5
+y2 I@3,2 I@6,2 I@3,5 I@6,5
+cap gable north 3-6,2-5 3
+
+@@pen/round-pen|Round pen of rails|all|ground
+good A ring needs less wood than a square for the same ground, and no animal gets caught in a corner.
+keeps sheep goat deer
+sides yard
+high 5
+ports 1=path east
+map
+  fffff  ..
+ ff...ff ..
+ff.I.I.ff..
+f.......f..
+f..ξ"...Λ.1
+f.......fc.
+ff.I.I.ff..
+ ff...ff ..
+  fffff  ..
+
+y1 I@3,2 I@5,2 I@3,6 I@5,6
+y2 I@3,2 I@5,2 I@3,6 I@5,6
+y3 T@2-6,2-6
+y4 '@3-5,3-5
+
+@@pen/corner-pen|Pen around a corner|all|ground
+good It goes around a tree, a rock or the corner of a field. The roof is in the bend, where both arms meet.
+keeps sheep goat deer
+sides yard
+high 4
+ports 1=path east
+map
+ffffff     
+f....f     
+f....f     
+f....ffff..
+f.I..I..fc.
+f..ξ"...Λ.1
+f.......f..
+f.I..I..f..
+fffffffff..
+
+y1 I@2,4 I@5,4 I@2,7 I@5,7
+y2 I@2,4 I@5,4 I@2,7 I@5,7
+y3 I@2,4 I@5,4 I@2,7 I@5,7
+cap hip 1-6,3-8 3
+
+@@pen/wind-wall-pen|Pen behind a wind wall|all|ground
+good A wall against the north wind, a roof along it, and a run in the sun before it. The animals choose for themselves.
+keeps sheep goat deer
+sides yard
+high 4
+ports 1=path east
+map
+#########..
+#.......#..
+#..ξ"...#..
+I...I...I..
+f.......f..
+f.......fc.
+f.......Λ.1
+fffffffff..
+
+map1
+#########..
+#.......#..
+#.......#..
+I...I...I..
+...........
+...........
+...........
+...........
+
+map2
+#########..
+#.......#..
+#.......#..
+I...I...I..
+...........
+...........
+...........
+...........
+
+cap gable east 0-8,0-3 3 #

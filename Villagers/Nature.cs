@@ -17,7 +17,7 @@ namespace VillageSample
         internal static TraitList Traits(ICoreAPI api)
         {
             if (traitList != null) return traitList;
-            try { return traitList = TraitList.Read(api.Assets.TryGet(new AssetLocation("villagersample:config/villagertraits.json")).ToText()); }
+            try { return traitList = TraitList.Read(api.Assets.TryGet(new AssetLocation("kinandcraft:config/villagertraits.json")).ToText()); }
             catch (Exception ex)
             {
                 api.Logger.Error("Villagers have no traits. Check villagertraits.json: {0}", ex.Message);
@@ -91,6 +91,6 @@ namespace VillageSample
             return (float)(Nature.Work(awake) * Skill());
         }
 
-        internal string TraitNames() => string.Join(" · ", Nature.Traits.Select(t => Lang.Get("villagersample:trait-" + t.Code)));
+        internal string TraitNames() => string.Join(" · ", Nature.Traits.Select(t => Lang.Get("kinandcraft:trait-" + t.Code)));
     }
 }

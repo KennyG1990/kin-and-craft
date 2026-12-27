@@ -108,7 +108,7 @@ namespace VillageSample.Library
             this.built=built; this.shared=shared; this.style=look?.Style ?? style; plain=style; this.look=look; // #226. How this house differs from others with the same rooms.
             this.can=can; this.taste=taste;
             assembler=new(shared,all);
-            modules=all.Values.Where(m=>style.Suits(m) && m.Closed && m.Storey is "ground" or "any" or "upper" && m.Parts.Concat(m.Below).All(p=>can(p.Role))).OrderBy(m=>m.Name,StringComparer.Ordinal).ToArray();
+            modules=all.Values.Where(m=>style.Suits(m) && m.Closed && !m.Apart && m.Storey is "ground" or "any" or "upper" && m.Parts.Concat(m.Below).All(p=>can(p.Role))).OrderBy(m=>m.Name,StringComparer.Ordinal).ToArray();
         }
 
         // In an empty room they need space to walk. In a furnished one everything is there, and little that nobody asked for.
@@ -118,7 +118,8 @@ namespace VillageSample.Library
         static bool Lies(Module m,Use use) => use.Name=="stairs" ? m.Connects=="stairs" && m.Storey=="ground" && m.Below.Length==0 && !m.Ports.Any(p=>p.Must && !Up(p)) && m.Ports.Any(p=>Up(p) || p.Kind=="door" && p.Cells[0].Y>0) :
             use.High ? m.Storey is "upper" or "any" && !m.Ports.Any(Up) : m.Storey is "ground" or "any" && m.Below.Length==0 && m.Roofs.Length>0 && !m.Ports.Any(p=>p.Must);
         static bool Up(Port p) => p.Kind=="stairs" && p.Side=="up";
-        static bool Holds(Module m,Use use) => use.Name is "stairs" or "landing" ? m.Connects==use.Name : use.Leads ? m.Connects is "hallway" or "lobby" or "entrance" : m.Connects!="" ? false : m.Bare ? m.Free>=use.Cells+3 && m.Free<=use.Cells*6+12 :
+        // A furnished room for a trade is a place to work, and nobody lives in it. (#568)
+        static bool Holds(Module m,Use use) => use.Name is "stairs" or "landing" ? m.Connects==use.Name : use.Leads ? m.Connects is "hallway" or "lobby" or "entrance" : m.Connects!="" || m.Trades.Length>0 && !m.Bare ? false : m.Bare ? m.Free>=use.Cells+3 && m.Free<=use.Cells*6+12 :
             use.Needs.All(n=>m.Holds.GetValueOrDefault(n.Kind)>=n.Count) && m.Holds.GetValueOrDefault("bed")==use.Of("bed") &&
             // A bedroom is not another whole house with a kitchen of its own.
             (m.Category=="bedroom" || use.Of("firepit")>0 || !m.Holds.ContainsKey("firepit") && !m.Holds.ContainsKey("oven"));
@@ -232,7 +233,7 @@ namespace VillageSample.Library
         internal IEnumerable<Idea> Shelters(Use use)
         {
             foreach (var m in all.Where(m=>(m.Shelter || m.Yard) && style.Suits(m) && m.Storey=="ground" && m.Ports.Any(p=>p.Kind=="path") && m.Below.All(p=>p.Role is "pit" or "tilth") &&
-                use.Needs.All(n=>m.Holds.GetValueOrDefault(n.Kind)>=n.Count) && m.Parts.All(p=>can(p.Role) || use.Of(p.Role)>0)).OrderBy(m=>40*Like(use.Name+m.Name)))
+                use.Needs.All(n=>m.Holds.GetValueOrDefault(n.Kind)>=n.Count) && (use.Of("tilth")==0 || m.Holds.GetValueOrDefault("tilth")<2*use.Of("tilth")) /* A garden is no field. */ && m.Parts.All(p=>can(p.Role) || use.Of(p.Role)>0)).OrderBy(m=>40*Like(use.Name+m.Name)))
             {
                 var b=new Building {Name=m.Title.ToLowerInvariant(),Style=style,Modules={new Placed(m,0,0,0)}};
                 try { assembler.Finish(b); } catch (Misfit) { continue; }

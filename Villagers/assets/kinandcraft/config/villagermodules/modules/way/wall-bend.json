@@ -1,0 +1,35 @@
+{
+  "name": "wall-bend",
+  "category": "way",
+  "title": "Way between low walls, a bend",
+  "good": "The walls turn with the way. A pillar with a lantern stands at the corner.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "yard",
+  "signs": {",": "lantern", "τ": "track", "≡": "parapet"},
+  "ports": {"1": "path north track", "2": "path east track"},
+  "floor": [
+    ".τ1τ.",
+    ".ττττ",
+    ".τττ2",
+    ".ττττ",
+    "....."
+  ],
+  "levels": [
+    ["≡...≡",
+     "≡....",
+     "≡....",
+     "≡....",
+     "%≡≡≡≡"],
+    [".....",
+     ".....",
+     ".....",
+     ".....",
+     "%...."],
+    [".....",
+     ".....",
+     ".....",
+     ".....",
+     ",...."]
+  ]
+}

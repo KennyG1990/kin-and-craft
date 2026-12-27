@@ -1,0 +1,38 @@
+{
+  "name": "rammed-earth-wall",
+  "title": "Chinese city wall of rammed earth",
+  "good": "Thick, sloping at the foot, with low grey battlements, halls with two roofs over the gate and the corners, and a round door.",
+  "needs": "Earth for the core, stone for the foot, fired grey bricks and tiles, and red wood for the halls.",
+  "style": "wall-rammed-earth",
+  "walk": 5,
+  "lane": 1,
+  "foot": "stone",
+  "rows": {"rammed-stub-3": 1, "rammed-stub-4": 1, "rammed-narrow-gate": 0, "rammed-narrow-gate-roof": 1},
+  "narrow": {
+    "columns": {
+      "r": {"up": ["stone", "*wall", "wall.band"], "crown": ["ridge east"]},
+      "q": {"up": ["stone", "*wall.band", "wall.band"], "crown": ["ridge east"]},
+      "s": {"up": ["stone", "*wall", "wall.band"], "crown": ["coping"]},
+      "p": {"up": ["stone", "*wall.band", "wall.band"], "crown": ["wall.band", "coping"]}
+    },
+    "straight": "rrrrq", "slant": "s", "bend": "p"
+  },
+  "pieces": {
+    "straight": ["rammed-1", "rammed-2", "rammed-3", "rammed-5a", "rammed-5b", "rammed-5c", "rammed-8a", "rammed-8b"],
+    "up1": ["rammed-up-1", "rammed-up-1-steep"],
+    "up2": ["rammed-up-2", "rammed-up-2-steep"],
+    "corner-out": ["rammed-corner-out"],
+    "corner-in": ["rammed-corner-in"],
+    "tower": ["rammed-bastion"],
+    "corner-tower": ["rammed-corner-tower"],
+    "lookout": ["rammed-beacon"],
+    "gate": ["rammed-draw-gate", "rammed-gate", "rammed-gate-small"],
+    "postern": ["rammed-moon-door"],
+    "stairs": ["rammed-ramp"],
+    "brook": ["rammed-brook"],
+    "river": ["rammed-river"],
+    "end": ["rammed-end", "rammed-end-steps"],
+    "stub": ["rammed-stub-3", "rammed-stub-4"],
+    "narrow-gate": ["rammed-narrow-gate", "rammed-narrow-gate-roof"]
+  }
+}

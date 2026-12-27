@@ -32,7 +32,7 @@ def verify(label,sleep):
     command("villagepact roster","population 1")
     pair=day.observe()
     a,b=pair
-    people=h.api("entities?code=villagersample:resident-orin")
+    people=h.api("entities?code=kinandcraft:resident-orin")
     save(label+"-residents",people)
     mark,actors=day.read_checkpoint(load("timeline"),label)
     save(label,dict(mark=mark,actors=actors,residents=pair))
@@ -102,7 +102,7 @@ def interrupt():
             time.sleep(.8)
             day.guard()
             command("villagepact daystatus","Active agreements 1.")
-            people=h.api("entities?code=villagersample:resident-orin")
+            people=h.api("entities?code=kinandcraft:resident-orin")
             save("interrupt-residents",people)
             mark,actors=day.read_checkpoint(load("timeline"),"interrupt")
             a,b=day.observe()
@@ -131,7 +131,7 @@ def close_remaining():
     command("villagepact daystatus","Active agreements 0.")
     day.guard()
     pair=day.observe()
-    save("closed-residents",h.api("entities?code=villagersample:resident-orin"))
+    save("closed-residents",h.api("entities?code=kinandcraft:resident-orin"))
     mark,actors=day.read_checkpoint(load("timeline"),"closed")
     save("closed",dict(mark=mark,actors=actors,residents=pair))
     assert mark["Tick"]>before["Tick"] and mark["Context"]==before["Context"]

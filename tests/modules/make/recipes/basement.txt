@@ -1,0 +1,32 @@
+House over a full basement
+  a=cellar-way, b=full-basement 1 to a.4, c=hearth-room 5 to a.2, e=couple-bedroom 3 to a.5
+  out a.3
+  for people=2
+
+House over a bright basement
+  a=cellar-way, b=bright-basement 1 to a.4, c=hearth-room 5 to a.1
+  out a.3
+
+House over a deep vault
+  a=cellar-way, b=deep-vault 1 to a.4, c=hearth-room 5 to a.2, e=couple-bedroom 3 to a.5
+  out a.3
+  for people=2
+
+Shop below the street
+  a=street-cellar
+
+Two houses over one cellar
+  a=cellar-way, b=shared-cellar 1 to a.4, c=cellar-way 4 to b.2, d=hearth-room 5 to a.1, e=hearth-room 5 to c.1
+  out a.3 c.3
+
+House with a wine cellar
+  a=cellar-way, b=cold-cellar 1 to a.4, n=niche-cellar 1 to b.2, c=hearth-room 5 to a.1
+  out a.3
+
+House with a summer room below the garden
+  a=cellar-way, b=cold-cellar 1 to a.4, n=summer-room 1 to b.2, c=hearth-room 5 to a.1
+  out a.3
+
+Homes around a sunken court
+  c=sunken-court, a=cave-room 1 to c.2, b=cave-room 1 to c.3, d=cave-room 1 to c.4
+  for people=6

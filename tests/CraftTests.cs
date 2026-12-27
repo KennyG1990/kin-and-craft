@@ -92,7 +92,7 @@ static class CraftTests
         said.Clear();
         Crafters.Take(new[] { Read("""{ "trade": "farrier", "name": "smith", "makes": ["shoe"] }"""), Read("""{ "trade": "smith", "makes": ["shoe"] }""") }, Duties.Own, (mod, what) => said.Add(mod + " " + what));
         check(said.Count == 1 && Crafters.Of("farrier") is { Title: "Farrier" } && !Crafters.Has("smith") && Duties.Training("Smith") == "smith" && Duties.Training("Farrier") == "farrier", "a trade with the name of another one goes by its own word: " + string.Join("; ", said));
-        check(new[] { "smith", "home", "guard", "workshop", "breeder" }.All(Duties.Own) && !Duties.Own("farrier") && !Duties.Own("ropemaker"), "this mod knows which trades are its own");
+        check(new[] { "smith", "home", "guard", "workshop", "breeder", "farmer", "butcher" }.All(Duties.Own) && !Duties.Own("farrier") && !Duties.Own("ropemaker"), "this mod knows which trades are its own");
         Crafters.Take(Array.Empty<TradeFile>(), _ => false);
 
         // Every name is there once, also between two mods.
@@ -165,6 +165,13 @@ static class CraftTests
             check(Find.For("cattailtops") is { Again: true, Digs: false } && Find.Of("tallplant-coopersreed-water-normal-free", "cattailtops") != null && Find.Of("tallplant-coopersreed-land-harvested-free", "cattailroot") == null, "reeds are cut, and the root stays");
             Crafters.Take(new[] { Read("""{ "trade": "ropemaker", "makes": ["coil-reed"] }""") }, Duties.Own);
             check(Crafters.Uses("ropemaker", new[] { null, "game:rope" }) && Crafters.Uses("ropemaker", new[] { "ropewerks:coil-reed" }) && !Crafters.Uses("ropemaker", new[] { "game:stick", null }), "a chest with rope in it is one to work at");
+            // #607. What is left of a coil is no coil.
+            Dictionary<string, double> Has(params (string, double)[] all) => all.ToDictionary(a => a.Item1, a => a.Item2);
+            bool Left(Dictionary<string, double> has, Dictionary<string, double>[] fresh, params string[] marks) => Craft.Rest(has, fresh, marks);
+            check(!Left(Has(), new[] { Has() }) && Left(Has(("blocks", 6.6)), new[] { Has() }), "a coil with a number on it is the rest of one, when a new one has none");
+            check(Left(Has(("blocks", 3)), new[] { Has(("blocks", 10)) }) && !Left(Has(("blocks", 10)), new[] { Has(("blocks", 10)) }) && !Left(Has(("blocks", 20)), new[] { Has(("blocks", 10)) }), "and so is one with less on it than a new one");
+            check(!Left(Has(("quality", .4)), new[] { Has() }, "quality") && Left(Has(("quality", .4), ("blocks", 2)), new[] { Has() }, "quality"), "what every new one here carries does not make it a rest");
+            check(!Left(Has(("blocks", 5)), new[] { Has(("blocks", 10)), Has(("blocks", 5)) }) && !Left(Has(("blocks", 5)), Array.Empty<Dictionary<string, double>>()), "one that some recipe gives is a new one");
             // #558. One switch for each mod, and whatever stands on one that is off is off too.
             var mods = new[] { ("physics", new[] { "game" }), ("ropes", new[] { "game", "physics" }), ("ships", new[] { "physics", "ropes" }), ("lamps", new[] { "game" }), ("a", new[] { "b" }), ("b", new[] { "a" }) };
             string Off(params (string Id, bool On)[] set) => string.Join(",", Switches.Off(mods, set.ToDictionary(p => p.Id, p => p.On)));

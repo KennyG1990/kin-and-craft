@@ -1,0 +1,510 @@
+kit log-stockade | Log stockade | wall-logs
+good Trunks side by side with a walk of planks behind them. Watch posts under thatched roofs look over it.
+needs Logs, dry grass for the roofs, and a few planks. No stone at all.
+walk 3
+lane 1
+foot palisade
+line 0
+-- One block wide: trunks, tied together where the line is straight. Trunks of two heights take turns, and where the line turns one is higher.
+column a P *P T P | P
+column b P *P T P
+column c P *P | P
+column d P *P
+column p P *P | P P
+narrow straight=abaabb slant=cd bend=p
+sign B wall.front
+
+-- Trunks outside, two planks to walk on, and a rail. A log lies across at the height of the walk and binds the trunks.
+slice a
+P...
+P..f
+T===
+P..I
+P..I
+
+slice b
+P..f
+T===
+P...
+P...
+
+slice c
+P...
+P..f
+T===
+P...
+P...
+
+slice d
+P...
+P...
+P..f
+T===
+P...
+P...
+
+-- The same without a trunk below the walk, over water.
+slice g
+P...
+P..f
+T===
++...
++...
+
+slice h
+P..f
+T===
++...
++...
+
+@@log-wall-1|Stockade, to fill a gap|straight
+run a a
+ports 1 west y3 0,1-2; 2 east y3 1,1-2
+
+@@log-wall-2|Stockade, two long|straight
+run a b a
+ports 1 west y3 0,1-2; 2 east y3 2,1-2
+
+@@log-wall-3|Stockade, three long|straight
+run a b d a
+ports 1 west y3 0,1-2; 2 east y3 3,1-2
+
+@@log-wall-5a|Stockade, five long|straight
+run a b c d b a
+ports 1 west y3 0,1-2; 2 east y3 5,1-2
+
+@@log-wall-5b|Stockade with a bundle of spare trunks|straight
+run a d b b d a
+y0 T@1-3,3
+y1 T@1-2,3
+ports 1 west y3 0,1-2; 2 east y3 5,1-2
+
+@@log-wall-5c|Stockade with a screen of planks|straight
+run a b d d b a
+y4 B@2-3,0
+ports 1 west y3 0,1-2; 2 east y3 5,1-2
+
+@@log-wall-8|Stockade, eight long|straight
+run a b c b d b c b a
+ports 1 west y3 0,1-2; 2 east y3 8,1-2
+
+@@log-up-1|Stockade, one step up|up1
+run a b c+1 b+1 a+1
+ports 1 west y3 0,1-2; 2 east y4 4,1-2
+
+@@log-up-1-steep|Stockade, one step up on a steep slope|up1
+run a b c+1 a+1
+ports 1 west y3 0,1-2; 2 east y4 3,1-2
+
+@@log-up-2-steep|Stockade, two steps up on a steep slope|up2
+run a b c+1 d+2 a+2
+ports 1 west y3 0,1-2; 2 east y5 4,1-2
+
+@@log-up-2|Stockade, two steps up|up2
+run a b c+1 b+1 d+2 b+2 a+2
+ports 1 west y3 0,1-2; 2 east y5 6,1-2
+
+@@log-corner-out|Corner of the stockade|corner-out
+map y0-1
+PPPPP
+....P
+....P
+I...P
+ I..P
+
+map y2
+TTTTP
+====t
+====t
+====t
+ ===t
+
+y3 P@0-4,0 P@4,1-4 f@0-1,3 f@1,4
+y4 P@0,0 P@2,0 P@4,0 P@4,2 P@4,4
+y5 P@4,0
+ports 1 west y3 0,1-2; 2 south y3 2-3,4
+
+@@log-corner-in|Inner corner of the stockade|corner-in
+map y0-1
+  P..I
+  P...
+PPP...
+......
+......
+I....I
+
+map y2
+  t===
+  t===
+TTP===
+======
+======
+======
+
+y3 P@2,0-1 P@0-2,2 f@5,0-5 f@0-4,5
+y4 P@2,0 P@0,2 P@2,2
+y5 P@2,2
+ports 1 west y3 0,3-4; 2 north y3 3-4,0
+
+@@log-watch-post|Watch post with a thatched roof|tower
+good A roofed platform that stands out over the wall, so that guards see the foot of it.
+at 2
+run a a a a a a a
+map y0-1 0,0
+,,,,,,,
+,I,,,I,
+P,,,,,P
+,,,,,,,
+,,,,,,,
+II...II
+.......
+
+y0-1 P@1-5,2
+map y2 0,0
+.......
+.TTTTT.
+T=====T
+.=====.
+.=====.
+.=====.
+.......
+
+map y3 0,0
+.......
+.ITTTI.
+PT...TP
+.......
+.......
+fIf,fIf
+.......
+
+map y4 0,0
+.......
+.I.,.I.
+P.,,,.P
+.......
+.......
+.I...I.
+.......
+
+y5-6 I@1,1 I@5,1 I@1,5 I@5,5
+y4 I@3,1
+y5-6 I@3,1
+hip y7 0-6,0-6
+y7 I@1,1 I@5,1 I@1,5 I@5,5
+ports 1 west y3 0,3-4; 2 east y3 6,3-4
+
+@@log-lookout|Lookout tower of logs|lookout
+good A platform eight blocks up, over the trees. The guard climbs steps of logs behind the wall.
+at 2
+run a a a a a a a a a
+map y0-1 0,0
+.........
+.........
+PPPPPPPPP
+.........
+.........
+I,,,,,,,I
+.I..I..I.
+.........
+
+map y2 0,0
+.........
+.........
+TTTTTTTTT
+=========
+=========
+=========
+.I..I..I.
+.........
+
+map y3 0,0
+.........
+.........
+PITTTTTIP
+.........
+.........
+f,ttfffff
+.I..I..I.
+.........
+
+map y4 0,0
+.........
+.........
+PITT,TTIP
+.........
+.........
+...tt....
+.I..I..I.
+.........
+
+map y5 0,0
+.........
+.........
+.ITTTTTI.
+.........
+.........
+....tt...
+.I..I..I.
+.........
+
+map y6 0,0
+.........
+.t..t..t.
+.tTTTTTt.
+.t.....t.
+.t.....t.
+.t...tt..
+.TTTTTTT.
+.........
+
+map y7 0,0
+.........
+.=======.
+.=======.
+.=======.
+.=======.
+.=....t=.
+.=======.
+.........
+
+map y8 0,0
+.........
+.ITTITTI.
+.t.....t.
+.t.....t.
+.t.....t.
+.t.....t.
+.IffIffI.
+.........
+
+y9 I@1,1 I@4,1 I@7,1 I@1,6 I@4,6 I@7,6
+y10 T@1-7,1 T@1-7,6 t@1,2-5 t@7,2-5
+hip y10 0-8,0-7
+ports 1 west y3 0,3-4; 2 east y3 8,3-4
+
+@@log-corner-tower|Block house on a corner|corner-tower
+good Four walls of lying logs with slits, under a wide roof. Below it is a dry place for a store.
+map y0-1
+..........
+..TTTTTTT.
+..t.....t.
+PPP.....t.
+........t.
+.....I..t.
+I.......t.
+..I...TTT.
+......P...
+...I..P...
+
+y0 T@8,1
+y1 t@2,1 t@8,1 t@8,7
+map y2
+..........
+..TTTTTTT.
+..t=====t.
+TTT=====t.
+========t.
+========t.
+========t.
+..====tTT.
+...===t...
+...===t...
+
+map y3
+..........
+..tTTTTTt.
+..t.....t.
+PPt.....t.
+........t.
+........t.
+fff.....t.
+..If..tTt.
+...f..P...
+...f..P...
+
+map y4
+..........
+..TT.T.TT.
+..t.....t.
+P.t.......
+........t.
+..........
+..I.....t.
+..I...TTT.
+..........
+......P...
+
+map y5
+..........
+..tTTTTTt.
+..t.....t.
+..t.....t.
+........t.
+........t.
+..I.....t.
+..I...tTt.
+..........
+..........
+
+y6 T@2-8,1 T@2-8,7 t@2,2-6 t@8,2-6
+hip y6 1-9,0-8
+ports 1 west y3 0,4-5; 2 south y3 4-5,9
+
+@@log-gatehouse|Gatehouse of logs|gate
+good Two doors side by side, and a room over them that stands out, so that nobody waits there unseen.
+at 2
+run a a a a a a a a
+map y0-1 0,0
+........
+..I..I..
+PPP,,PPP
+..t..t..
+..t..t..
+I,I,,I,I
+........
+
+y0 {@3-4,2
+map y2 0,0
+........
+.TTTTTT.
+T======T
+========
+========
+========
+........
+
+map y3 0,0
+........
+.ITTTTI.
+Pt,,,,tP
+........
+........
+fIffffIf
+........
+
+map y4 0,0
+........
+.I.TT.I.
+Pt,,,,tP
+........
+........
+.I....I.
+........
+
+map y5 0,0
+........
+.TTTTTT.
+.t....t.
+.t....t.
+.t....t.
+.TTTTTT.
+........
+
+y6 t@1,2-4 t@6,2-4
+gable y6 0-7,0-6 north B
+y7-8 ,@3-4,1 ,@3-4,5
+level 3:4,-1:7
+ports 1 west y3 0,3-4; 2 east y3 7,3-4
+
+@@log-postern|Small door in the stockade|postern
+good A door for one person, with a roofed post over it.
+at 1
+run a a a a a
+y0-1 I@1,1 I@3,1 ,@2,1
+y0 {@2,1
+y3 I@1,1 T@2,1 I@3,1 I@1,4 I@3,4
+y4 I@1,1 ,@2,1 I@3,1 I@1,4 I@3,4
+y5 T@1-3,1 T@1-3,4
+gable y5 1-3,0-5 east
+level 2:2,-1:6
+ports 1 west y3 0,2-3; 2 east y3 4,2-3
+
+@@log-steps|Steps of logs up to the walk|stairs
+run a b d d b a
+y0 t@1-3,4-5
+y1 t@2-3,4-5
+y2 t@3,4-5
+y3 ,@3,3
+ports 1 west y3 0,1-2; 2 east y3 5,1-2
+
+@@log-brook|Water gate for a brook|brook
+good Bars from the walk down to the bed. The water runs through, and nobody swims or dives through.
+run a b g h h g b a
+y-1 ~@0-7,2-4
+ports 1 west y3 0,1-2; 2 east y3 7,1-2
+
+@@log-river|One bay of the stockade over a river|river
+good Trunks in the bed every four blocks, with bars between them.
+run a g h g a
+y-1 ~@0-4,2-4
+ports 1 west y3 0,1-2; 2 east y3 4,1-2
+
+@@log-end|End of the stockade walk|end
+good A rail closes the walk where the wall goes on without one.
+run a b a
+y3 f@2,1-2
+ports 1 west y3 0,1-2
+
+@@log-end-steps|Steps down behind the stockade|end
+good The walk goes down to the ground behind the trunks, one step for each block.
+run a b b a
+y0-1 T@2-3,1-2
+y2-3 ,@2-3,1-3
+y1 ,@3,1-2 ,@2-3,3
+y0 ,@2-3,3
+ports 1 west y3 0,1-2
+
+@@log-stub-3|Platform of logs|stub
+good For three free blocks between two trees. Somebody gets up there and looks over the trunks.
+run a b a
+y0 t@0,3 t@1,3
+y1 ,@0,3 t@1,3
+y2 ,@0-1,3 =@2,3
+y3 ,@0-1,3 f@0,1-2 f@2,1
+
+@@log-stub-4|Watch hut of logs|stub
+good Four blocks long, with a roof of grass over the guard.
+run a b b a
+y0-4 I@0,3 I@3,3
+y2-3 ,@1-2,3
+y0 t@1,3 t@2,3
+y1 t@2,3
+y3 P@0-3,0 f@0,1-2 f@3,1-2
+y4 P@0,0 ,@1-2,0 P@3,0
+y5 ,@0,0 ,@3,0
+gable y5 0-3,0-3 east
+
+@@log-narrow-gate|Gate between two trunks|narrow-gate
+good Two doors where nothing else has room.
+row 0
+map y0-1 0,0
+P,,P
+
+map y2 0,0
+PTTP
+
+map y3 0,0
+PTTP
+
+y4 P@0,0 P@3,0
+y0 {@1-2,0
+level 1:2,-2:2
+
+@@log-narrow-gate-roof|Gate under a small roof|narrow-gate
+good A roof of grass keeps whoever knocks out of the rain.
+row 1
+map y0-1 0,0
+....
+I,,I
+....
+
+map y2-3 0,0
+....
+ITTI
+....
+
+y4 T@0-3,1
+y0 {@1-2,1
+gable y4 0-3,0-2 east
+level 1:2,-1:3

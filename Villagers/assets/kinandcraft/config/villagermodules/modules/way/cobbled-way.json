@@ -1,0 +1,38 @@
+{
+  "name": "cobbled-way",
+  "category": "way",
+  "title": "Cobbled way",
+  "good": "A stone path between two rows of cobbles, wide enough for a cart.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "yard",
+  "ports": {"1": "path north path", "2": "path south path"},
+  "floor": [
+    "O1O",
+    "OpO",
+    "OpO",
+    "OpO",
+    "OpO",
+    "O2O"
+  ],
+  "levels": [
+    ["...",
+     "...",
+     "...",
+     "...",
+     "...",
+     "..."],
+    ["...",
+     "...",
+     "...",
+     "...",
+     "...",
+     "..."],
+    ["...",
+     "...",
+     "...",
+     "...",
+     "...",
+     "..."]
+  ]
+}

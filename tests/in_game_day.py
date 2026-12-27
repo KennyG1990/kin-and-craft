@@ -68,7 +68,7 @@ def fixture():
         foot=(bed[0]-1,y,bed[2]) if dx<0 else (bed[0],y,bed[2]+1)
         for at,code in [(q,"quern-granite"),(bed,"bed-wood-head-"+face),(foot,"bed-wood-feet-"+face)]:
             set_block(at,"game:"+code)
-        eid=tool("vs_spawn_entity",code="villagersample:resident-orin",x=q[0]+.5,y=y+.1,z=z+1.5)["id"]
+        eid=tool("vs_spawn_entity",code="kinandcraft:resident-orin",x=q[0]+.5,y=y+.1,z=z+1.5)["id"]
         rows.append(dict(id=eid,bed=bed,q=q))
     save("layout",dict(rows=rows,player=pos))
     command("villagepact found Oak","Founded Oak.")
@@ -120,7 +120,7 @@ def hire(short_first=False):
 
 def observe():
     rows=load("layout")["rows"]
-    people=h.api("entities?code=villagersample:resident-orin")
+    people=h.api("entities?code=kinandcraft:resident-orin")
     current=[]
     for person in rows:
         s,c=[next(r for r in people[side] if r["id"]==person["id"] and r["alive"]) for side in ("server","client")]
@@ -159,7 +159,7 @@ def denials():
     # A third, uncontracted resident occupies the actual seat. The probe can only
     # seat its own adjacent guest on this disposable bed, then release that guest.
     assert nav.block((x+1,y,z))["block"]=="game:air"
-    guest=tool("vs_spawn_entity",code="villagersample:resident-nell",x=x+1.5,y=y+.1,z=z+.5)["id"]
+    guest=tool("vs_spawn_entity",code="kinandcraft:resident-nell",x=x+1.5,y=y+.1,z=z+.5)["id"]
     assert type(guest) is int and guest>0
     source="""
 using System;
@@ -181,7 +181,7 @@ public sealed class GuestProbe : ModSystem
                     w.AllOnlinePlayers.Length!=1 || w.Claims.TestAccess(args.Caller.Player,p,EnumBlockAccessFlags.Use)!=EnumWorldAccessResponse.Granted ||
                     w.BlockAccessor.GetBlockEntity(p) is not BlockEntityBed bed ||
                     w.GetEntityById(@GUEST@) is not EntityAgent r || !r.Alive ||
-                    r.Code.ToString()!="villagersample:resident-nell" || r.Pos.SquareDistanceTo(p.X+.5,p.Y,p.Z+.5)>4)
+                    r.Code.ToString()!="kinandcraft:resident-nell" || r.Pos.SquareDistanceTo(p.X+.5,p.Y,p.Z+.5)>4)
                     return TextCommandResult.Error("Wrong guest fixture.");
                 if ((string)args[0]=="seat" && bed.MountedBy==null && r.MountedOn==null &&
                     r.TryMount(bed) && bed.MountedBy==r) return TextCommandResult.Success("Guest seated.");
@@ -250,7 +250,7 @@ def inspect(label,sleep):
     guard()
     snapshot=observe()
     save(label,snapshot)
-    both=h.api("entities?code=villagersample:resident-orin")
+    both=h.api("entities?code=kinandcraft:resident-orin")
     save(label+"-residents",both)
     for row,r in zip(load("layout")["rows"],snapshot,strict=True):
         assert int(r["occupant"])==(row["id"] if sleep else 0)

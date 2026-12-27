@@ -2,7 +2,7 @@
 
 Closing the game, a break, a blocked path or a full chest can interrupt any of the six trades.
 The villager then picks the order up again by themselves. See
-[#155](https://github.com/KennyG1990/vs-villagers/issues/155).
+[#155](https://github.com/KennyG1990/kin-and-craft/issues/155).
 
 ## What the villager does
 

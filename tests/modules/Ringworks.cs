@@ -150,6 +150,8 @@ namespace VillageSample.Library
                                     (x,z)==(part.Exit.X,part.Exit.Z) ? " @" : (x,z)==(what.At.X,what.At.Z) ? " *" : part.Digs.Any(c=>(c.X,c.Z)==(x,z)) ? " v" : part.Pieces.Any(c=>(c.At.X,c.At.Z)==(x,z)) ? " P" : part.Fills.Where(c=>(c.X,c.Z)==(x,z)).ToArray() is { Length: >0 } f ? $" {f.Length}" : now.TryGetValue((x,z),out int y) ? $"{y,2}".Replace(" ","'") : Level(x,z) is null ? " t" : " .")));
                             }
                         }
+                        // #626. As the mod looks at the place before it begins: only what the piece digs away may be there.
+                        if (Rings.InTheWay(bare.Levelled(level),c=>c.Y<(Now(c.X,c.Z) ?? 99) ? new(false,1) : new(true,float.NaN)) is { } lies) bad.Add($"{where}: {lies} is in the way of part {k} of {parts.Count}, which they begin at {part.Exit}");
                         if (slow && look) Console.WriteLine($"{where}: part {k} of {parts.Count} with {plan.Pieces.Length} pieces, {watch.ElapsedMilliseconds} ms since the beginning");
                         foreach (var g in part.Digs.GroupBy(c=>(c.X,c.Z))) now[g.Key]=g.Min(c=>c.Y);
                         foreach (var g in part.Fills.Concat(part.Pieces.Where(p=>p.Role!="gate").Select(p=>p.At)).GroupBy(c=>(c.X,c.Z))) now[g.Key]=g.Max(c=>c.Y)+1;

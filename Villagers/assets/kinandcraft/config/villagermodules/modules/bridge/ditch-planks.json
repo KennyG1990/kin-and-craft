@@ -1,0 +1,38 @@
+{
+  "name": "ditch-planks",
+  "category": "bridge",
+  "title": "Planks over a ditch",
+  "good": "The smallest bridge of all. Two rows of boards, and nobody has to jump.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "yard",
+  "spans": true,
+  "level": 1,
+  "ports": {"1": "path north floor", "2": "path south floor"},
+  "ground": [
+    "....",
+    ".bb.",
+    "....",
+    ".ww.",
+    "....",
+    ".bb.",
+    "...."
+  ],
+  "levels": [
+    ["1=",
+     "==",
+     "==",
+     "==",
+     "2="],
+    ["..",
+     "..",
+     "..",
+     "..",
+     ".."],
+    ["..",
+     "..",
+     "..",
+     "..",
+     ".."]
+  ]
+}

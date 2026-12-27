@@ -1,0 +1,35 @@
+{
+  "name": "fire-bay",
+  "category": "hearth",
+  "title": "Bay for a fire",
+  "good": "A small bay of stone with a broad fire in it and a bench on each side. Any hall with a wide opening can get one later. People sit inside the chimney, the warmest place of all.",
+  "styles": ["all"],
+  "storey": "ground",
+  "holds": {"firepit": 2, "chair": 2},
+  "roof": {"shape": "gable", "ridge": "north", "width": 6},
+  "ports": {"1": "wide south must"},
+  "floor": [
+    "......",
+    ".OOOO.",
+    ".OOOO.",
+    ".OOOO.",
+    "......"
+  ],
+  "levels": [
+    ["%%CC%%",
+     "%TFFT%",
+     "%a..a%",
+     "%....%",
+     "%%11%%"],
+    ["%%CC%%",
+     "%....%",
+     "o....o",
+     "%....%",
+     "%%%%%%"],
+    ["%%CC%%",
+     "%....%",
+     "%....%",
+     "%....%",
+     "%%%%%%"]
+  ]
+}

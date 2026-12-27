@@ -10,7 +10,7 @@ namespace VillageSample
     // Only this world and this listener own these transcripts. Never replay text as a command.
     internal sealed class VillageChat : IDisposable
     {
-        const string Key = "villagersample-talk";
+        const string Key = "kinandcraft-talk";
         readonly ICoreClientAPI api;
         readonly Conversation talk;
         readonly Dictionary<string, Thread> threads = new();

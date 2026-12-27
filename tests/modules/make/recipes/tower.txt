@@ -1,0 +1,56 @@
+Border keep
+  a=border-keep
+  for people=2
+
+Broch
+  a=broch
+  out a.1
+  for people=3
+
+Pagoda
+  a=pagoda
+  for people=2
+
+Slim tower with a crown
+  a=slim-tower
+  for people=2
+
+House with a round turret on its corner
+  s=stair-hall, l=landing 4 to s.5, a=turret-foot 1 to s.2, b=turret-room 1 to l.2, k=farm-kitchen 4 to s.6, c=childrens-room 2 to l.1
+  out s.3
+  for people=4
+
+Signal tower
+  a=signal-tower
+
+Stone tower with a platform in the sky
+  a=sky-keep
+
+Stone tower open for a bridge
+  a=sky-keep
+  out a.2
+
+Timber tower with a platform in the sky
+  a=sky-stave
+
+Timber tower open for a bridge
+  a=sky-stave
+  out a.2
+
+Brick tower with the way up outside
+  a=sky-spiral
+
+Brick tower open for a bridge
+  a=sky-spiral
+  out a.2
+
+Drum tower
+  a=drum-tower
+
+House with a wind tower
+  a=wind-tower
+  for people=1
+
+House with a lookout in its middle
+  a=lookout-house
+  for people=2

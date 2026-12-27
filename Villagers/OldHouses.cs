@@ -31,7 +31,6 @@ namespace VillageSample
         double NoGround { get => Empties.Asked; set => Empties=Empties with {Asked=value}; }
         double nextOld;
         (Building House,bool Floored,string Person,Task<int[]> Order)? razing;
-        (string House,int Left,double Since,double Next) falling; // How far they are with one, and since when.
 
         // True while they think about it, or when somebody begins.
         bool Retire(Register v)
@@ -53,7 +52,7 @@ namespace VillageSample
             }
             if (since.Count!=Empties.Since.Count || since.Any(s=>Empties.Since.GetValueOrDefault(s.Key,-1)!=s.Value)) Empties=Empties with {Since=since};
             if (empty.Count==0) return false;
-            bool expects=RoomForMore(v,members,self) || Expected>0;
+            bool expects=MayGrow(v,members,self) || Expected>0; // Food comes and goes, and nobody takes a house down for that.
             if (Moved.Down(empty,FreeBeds(v,self)-Expected,expects,Hour-NoGround is >=0 and var ago && ago<Day*4) is not { } id) return false;
             if (members.FirstOrDefault(g=>g.Terms.Duty=="builder") is not { } builds || Loaded(builds.Terms.Person) is not { } builder || Founder.Beside(builder,v.Owner) is not { } founder || BuilderFor(v,founder) is not { } ready) return false;
             var old=v.Buildings.Single(b=>b.Id==id); var before=Drawn(old);
@@ -132,15 +131,15 @@ namespace VillageSample
         }
 
         // #466. Nobody gets to the place, and nothing of the house stands. So they think of another one.
-        (string House,double Since) shutOut;
+        readonly Dictionary<string,double> shutOut=new(); // Since when.
         bool CutOff(Register v,Building house)
         {
             bool says=Loaded(house.Person)?.Read("lacking") is { } lacks && lacks.Contains("building site") && lacks.Contains("out of reach");
-            if (!says) { shutOut=default; return false; }
-            if (shutOut.House!=house.Id || Hour<shutOut.Since) shutOut=(house.Id,Hour);
-            if (Hour-shutOut.Since<Day/4) return false;
+            if (!says) { shutOut.Remove(house.Id); return false; }
+            if (!shutOut.TryGetValue(house.Id,out double since) || Hour<since) shutOut[house.Id]=since=Hour;
+            if (Hour-since<Day/4) return false;
             var plan=Standing(house);
-            shutOut=(house.Id,Hour);
+            shutOut[house.Id]=Hour;
             if (Resident.Missing(api.World,house,plan).Length<plan.Pieces.Length) return false;
             if (Ringwork.OfWall(house.Plan)) { Leave(v,house,"nobody gets there"); return true; }
             api.Logger.Notification("Village: {0} gives up a house at {1}, because nobody gets there.",v.Name,Location(Front(house,plan)));
@@ -152,11 +151,7 @@ namespace VillageSample
         // They cannot finish it, for more than a day. What is left of it stays there, so that they can build again. True when they gave up.
         bool Stuck(Register v,Building house)
         {
-            if (falling.House==house.Id && Hour<falling.Next && falling.Next-Hour<1) return false;
-            int left=Resident.Missing(api.World,house,Standing(house)).Length;
-            if (falling.House!=house.Id || left!=falling.Left || Hour<falling.Since) falling=(house.Id,left,Hour,0);
-            falling.Next=Hour+.25;
-            if (Hour-falling.Since<Day*1.5) return false;
+            if (Halted(v,house) is not { } left) return false;
             api.Logger.Notification("Village: {0} leaves an old house as it is. {1} parts of it still stand.",v.Name,left);
             GiveUp(v,house);
             return true;

@@ -6,7 +6,7 @@ static class VillageTitlesTests
 {
     internal static void Run(Action<bool,string> check)
     {
-        var titles=JsonSerializer.Deserialize<VillageTitles>(File.ReadAllText("Villagers/assets/villagersample/config/villagertowns.json"),new JsonSerializerOptions{PropertyNameCaseInsensitive=true});
+        var titles=JsonSerializer.Deserialize<VillageTitles>(File.ReadAllText("Villagers/assets/kinandcraft/config/villagertowns.json"),new JsonSerializerOptions{PropertyNameCaseInsensitive=true});
         string[][] lands={Array.Empty<string>(),new[]{"water"},new[]{"wood"},new[]{"hill"},new[]{"hill","water","wood"}};
         var names=Enumerable.Range(0,1000).Select(n=>titles.Name("world "+n,lands[n%lands.Length])).ToArray();
         check(names.All(n=>VillageTitles.Allowed(n) && n.Length is >=4 and <=VillageTitles.Longest),"a name that the window has room for: "+string.Join(", ",names.Where(n=>!VillageTitles.Allowed(n) || n.Length is <4 or >VillageTitles.Longest)));

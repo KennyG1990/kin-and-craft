@@ -38,7 +38,7 @@ namespace VillageSample
         {
             if (capi.Input.GetHotKeyByCode(code) != null) return;
             bool taken = capi.Input.HotKeys.Values.Any(k => k.CurrentMapping is { } m && m.KeyCode == (int)key && !m.Ctrl && !m.Alt && m.Shift == shift);
-            capi.Input.RegisterHotKey(code, Lang.Get("villagersample:" + code + "-key"), taken ? GlKeys.Unknown : key, HotkeyType.GUIOrOtherControls, false, false, shift);
+            capi.Input.RegisterHotKey(code, Lang.Get("kinandcraft:" + code + "-key"), taken ? GlKeys.Unknown : key, HotkeyType.GUIOrOtherControls, false, false, shift);
         }
 
         // For trials and for the button in other windows.
@@ -98,11 +98,11 @@ namespace VillageSample
             background.BothSizing = ElementSizing.FitToChildren;
             var font = CairoFont.WhiteSmallText();
             var made = capi.Gui.CreateCompo("village-people", ElementStdBounds.AutosizedMainDialog.WithAlignment(EnumDialogArea.CenterMiddle)).AddShadedDialogBG(background)
-                .AddDialogTitleBar(Lang.Get("villagersample:village-title"), () => TryClose())
+                .AddDialogTitleBar(Lang.Get("kinandcraft:village-title"), () => TryClose())
                 .BeginChildElements(background)
-                .AddHorizontalTabs(new GuiTab[] { new() { Name = Lang.Get("villagersample:map-tab-people"), DataInt = 0 }, new() { Name = Lang.Get("villagersample:map-tab-buildings"), DataInt = 1 },
-                    new() { Name = Lang.Get("villagersample:map-tab-affairs"), DataInt = 2 }, new() { Name = Lang.Get("villagersample:map-tab-places"), DataInt = 3 },
-                    new() { Name = Lang.Get("villagersample:map-tab-mods"), DataInt = 4 } },
+                .AddHorizontalTabs(new GuiTab[] { new() { Name = Lang.Get("kinandcraft:map-tab-people"), DataInt = 0 }, new() { Name = Lang.Get("kinandcraft:map-tab-buildings"), DataInt = 1 },
+                    new() { Name = Lang.Get("kinandcraft:map-tab-affairs"), DataInt = 2 }, new() { Name = Lang.Get("kinandcraft:map-tab-places"), DataInt = 3 },
+                    new() { Name = Lang.Get("kinandcraft:map-tab-mods"), DataInt = 4 } },
                     tabs, Turn, font, font.Clone().WithColor(GuiStyle.ActiveButtonTextColor), "tabs");
             made.GetHorizontalTabs("tabs").activeElement = page;
             return made;
@@ -116,7 +116,7 @@ namespace VillageSample
             buildings.Compose(made, tabs);
             var close = ElementBounds.Fixed(EnumDialogArea.RightFixed, 0, 30 + BuildingPage.High, 0, 0).WithFixedPadding(20, 4).FixedUnder(tabs);
             var guide = ElementBounds.Fixed(0, 30 + BuildingPage.High, 0, 0).WithFixedPadding(20, 4).FixedUnder(tabs);
-            SingleComposer = made.AddSmallButton(Lang.Get("villagersample:map-guide"), () => TryClose() && Handbook.Open(capi, Handbook.Rooms), guide, EnumButtonStyle.Normal, "guide")
+            SingleComposer = made.AddSmallButton(Lang.Get("kinandcraft:map-guide"), () => TryClose() && Handbook.Open(capi, Handbook.Rooms), guide, EnumButtonStyle.Normal, "guide")
                 .AddSmallButton(Lang.Get("general-close"), TryClose, close).EndChildElements().Compose();
             buildings.Composed(SingleComposer);
         }
@@ -128,6 +128,11 @@ namespace VillageSample
             var made = Begin(background, tabs);
             double high = affairs.Compose(made, tabs);
             var close = ElementBounds.Fixed(EnumDialogArea.RightFixed, 0, high + 12, 0, 0).WithFixedPadding(20, 4).FixedUnder(tabs);
+            if (page == 2)
+            {
+                var guide = ElementBounds.Fixed(0, high + 12, 0, 0).WithFixedPadding(20, 4).FixedUnder(tabs);
+                made.AddSmallButton(Lang.Get("kinandcraft:map-start-guide"), () => TryClose() && Handbook.Open(capi, Handbook.First), guide, EnumButtonStyle.Normal, "guide");
+            }
             SingleComposer = made.AddSmallButton(Lang.Get("general-close"), TryClose, close).EndChildElements().Compose();
             affairs.Composed(SingleComposer);
         }
@@ -150,7 +155,7 @@ namespace VillageSample
                 .BeginClip(clip).AddInset(inset, 3)
                 .AddInteractiveElement(new GuiElementFlatList(capi, list, n => about(((Row)rows[n]).Person), rows) { unscaledCellHeight = Cell }, "people")
                 .EndClip().AddVerticalScrollbar(Scroll, scroll, "scrollbar")
-                .AddStaticText(rows.Count == 0 ? Lang.Get("villagersample:village-empty") : Lang.Get("villagersample:village-count", rows.Count),
+                .AddStaticText(rows.Count == 0 ? Lang.Get("kinandcraft:village-empty") : Lang.Get("kinandcraft:village-count", rows.Count),
                     CairoFont.WhiteDetailText(), count)
                 .AddSmallButton(Lang.Get("general-close"), TryClose, close)
                 .EndChildElements().Compose();

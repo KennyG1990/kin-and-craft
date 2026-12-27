@@ -20,12 +20,14 @@ namespace VillageSample.Library
     }
 
     // What a part does: whether somebody can stand on it, which of its faces close a room, how it is used, and its blocks.
-    // Fill: solid, open, thing (furniture), slope, valley, cap, stairs, low (a little lower than a block), door, gate.
-    internal sealed record Role(string Name,string Fill,string Use,string Takes,bool Hangs,bool Light,string[] Blocks)
+    // Turns: a part of a machine, which hangs on the parts beside it.
+    // Fill: solid, open, thing (furniture), slope, valley, cap, stairs, low (a little lower than a block), door, gate, half, corbel, ledge.
+    internal sealed record Role(string Name,string Fill,string Use,string Takes,bool Hangs,bool Light,string[] Blocks,bool Turns=false)
     {
-        internal Fill In => Fill switch
+        internal float Top {get;init;} // How high somebody stands on it, when that is not what its fill says.
+        internal Fill In => Top>0 ? new(false,Top) : Fill switch
         {
-            "solid" or "stairs" or "hatch" => new(false,1), "open" => new(true,float.NaN), "low" => new(false,.9375f), _ => new(false,float.NaN)
+            "solid" or "stairs" or "hatch" or "corbel" or "ledge" => new(false,1), "open" => new(true,float.NaN), "low" => new(false,.9375f), "half" => new(false,.5f), _ => new(false,float.NaN)
         };
         internal bool Shuts(string side,string face) => Fill switch
         {
@@ -34,10 +36,12 @@ namespace VillageSample.Library
             "slope" or "stairs" => face=="down" || face==side,
             "valley" => face=="down" || face==side || face==Dir.Turn(side,1),
             "cap" => face=="down",
-            "slab" => face=="down", // The lower half of a block.
+            "slab" or "half" => face=="down", // The lower half of a block. People walk on a half.
+            "corbel" => face=="up" || face==side, // Stairs upside down, under something that stands out.
+            "ledge" => face=="up", // The upper half of a block, so that water runs through below it.
             _ => false
         };
-        internal bool Structure => Fill is "solid" or "slope" or "valley" or "cap" or "stairs" or "slab";
+        internal bool Structure => Fill is "solid" or "slope" or "valley" or "cap" or "stairs" or "slab" or "half" or "corbel" or "ledge";
     }
 
     // One thing at its cell. Look says which of several blocks of the same role it is, such as wall.corner.
@@ -61,7 +65,8 @@ namespace VillageSample.Library
     {
         internal static readonly IReadOnlyDictionary<string,(int Wide,int High)> Kinds=new Dictionary<string,(int,int)>
         {
-            ["door"]=(1,2), ["wide"]=(2,2), ["arch"]=(3,3), ["portal"]=(2,3), ["gate"]=(1,1), ["walk"]=(2,2), ["stairs"]=(4,0), ["palisade"]=(1,0), ["path"]=(1,0)
+            ["door"]=(1,2), ["wide"]=(2,2), ["arch"]=(3,3), ["portal"]=(2,3), ["gate"]=(1,1), ["walk"]=(2,2), ["stairs"]=(4,0), ["palisade"]=(1,0), ["path"]=(1,0),
+            ["berth"]=(3,3) // #591. A gap in the railing of a platform, where a bridge to a ship begins.
         };
         internal bool Upright => Kind!="stairs";
         // Where feet are when they go through. A path is drawn in the layer under them.
@@ -77,6 +82,12 @@ namespace VillageSample.Library
         internal string Name,Title,Category,Storey,Room,Good,Edge;
         internal string Floor; // What people walk on where the ground was: wood, stone or earth. Beside a fire it is always stone.
         internal string[] Styles,Trades;
+        internal bool Spans; // #541. It leads over something: see Spans.
+        internal string[] Keeps; // #542. The animals that live in it.
+        internal bool Covered; // It draws its roof itself, in its own levels.
+        internal bool Farm => Category is "pen" or "barn" or "field" or "glasshouse"; // For animals and the harvest.
+        // #569. Towers, tunnels, mazes and the like. Nobody thinks up a home from these or from a farm.
+        internal bool Apart => Farm || Category is "spiral" or "tower" or "hearth" or "basement" or "tunnel" or "maze" or "secret" or "outpost" or "antechamber";
         internal bool Bare,Shelter,Yard,Carries; // Shelter has a roof but open sides, and a yard has no roof. Carries: a storey stands on it.
         internal int Free,Over;
         internal int Wide,Deep,High;
@@ -109,13 +120,14 @@ namespace VillageSample.Library
             string open=Text("sides","closed");
             Fair(open is "closed" or "open" or "yard","has unknown sides");
             var m=new Module {Name=name,Title=Text("title"),Category=category,Good=Text("good"),Storey=Text("storey","ground"),Room=Text("room",""),Connects=Text("connects",""),
-                Styles=Words("styles"),Trades=Words("trades"),Shelter=open=="open",Yard=open=="yard",Edge=Text("edge",open=="yard" ? "fence" : "wall"),
+                Styles=Words("styles"),Trades=Words("trades"),Shelter=open=="open",Yard=open=="yard",Spans=file.TryGetProperty("spans",out var spans) && spans.GetBoolean(),Keeps=Words("keeps"),Covered=file.TryGetProperty("covered",out var lid) && lid.GetBoolean(),Edge=Text("edge",open=="yard" ? "fence" : "wall"),
                 Carries=file.TryGetProperty("carries",out var carries) && carries.GetBoolean(),Bare=file.TryGetProperty("empty",out var bare),Over=file.TryGetProperty("over",out var over) ? over.GetInt32() : 0,
                 Holds=file.TryGetProperty("holds",out var holds) ? holds.EnumerateObject().ToDictionary(h=>h.Name,h=>h.Value.GetInt32()) : new()};
             if (m.Bare) m.Free=bare.GetInt32();
             m.Floor=Text("underfoot",!m.Closed || m.Storey=="rock" ? "earth" : m.Storey=="under" ? "stone" : "wood");
             Fair(m.Floor is "wood" or "stone" or "earth",$"has a floor of the unknown kind {m.Floor}");
             Fair(!m.Yard || m.Floor=="earth","is a yard, and has a floor like a house");
+            Fair(!m.Spans || !m.Closed && m.Storey=="ground","leads over something, and is a room");
             m.Level=file.TryGetProperty("level",out var level) ? level.GetInt32() : 0;
             Fair(m.Styles.Length>0,"does not say which styles it suits");
             Fair(m.Storey is "ground" or "upper" or "any" or "under" or "rock","does not say on which storey it can be");
@@ -155,15 +167,17 @@ namespace VillageSample.Library
                         char sign=map[z][x];
                         var at=new Cell(x,y,z);
                         if (sign==' ') continue;
-                        Fair(m.Ground.Contains((x,z)),$"has {sign} outside its ground plan at {x},{y},{z}");
+                        // The sails of a mill turn before its wall.
+                        Fair(m.Ground.Contains((x,z)) || y>1 && signs.TryGetValue(sign,out var turning) && shared.Roles.TryGetValue(turning.Split(' ')[0],out var part) && part.Turns,$"has {sign} outside its ground plan at {x},{y},{z}");
                         if (sign=='.') { if (y>=0) m.Empty.Add(at); continue; }
                         if (sign=='"') { halves.Add(at); continue; }
                         if (char.IsDigit(sign)) { if (!marks.TryGetValue(sign,out var l)) marks[sign]=l=new(); l.Add(at); continue; }
                         Fair(signs.ContainsKey(sign),$"does not explain {sign}");
                         var words=signs[sign].Split(' ');
-                        Fair(shared.Roles.ContainsKey(words[0]),$"uses the unknown part {words[0]}");
+                        var kind=words[0].Split('.'); // Such as wall.base, when a piece says itself which blocks of the wall it wants there.
+                        Fair(shared.Roles.ContainsKey(kind[0]),$"uses the unknown part {words[0]}");
                         Fair(words.Length==1 || Dir.All.Contains(words[1]),$"has the unknown side {words[^1]}");
-                        (y<0 ? below : parts).Add(new(at,words[0],words.ElementAtOrDefault(1) ?? ""));
+                        (y<0 ? below : parts).Add(new(at,kind[0],words.ElementAtOrDefault(1) ?? "",kind.ElementAtOrDefault(1) ?? ""));
                     }
             var taken=parts.Concat(below).SelectMany(p=>p.Takes(shared.Roles[p.Role]).Select(c=>(c,p))).ToArray();
             Fair(taken.Select(t=>t.c).Distinct().Count()==taken.Length,"has two things in one place");
@@ -184,7 +198,7 @@ namespace VillageSample.Library
                 string side=words[1];
                 bool must=words.Remove("must"), shut=words.Remove("shut");
                 string climb=kind=="stairs" ? words[2] : "";
-                string closed=words.Skip(kind=="stairs" ? 3 : 2).FirstOrDefault() ?? kind switch {"gate"=>"fence","door" or "wide" or "arch" or "portal" when m.Storey=="rock"=>"rock","palisade"=>"palisade","path"=>"","stairs"=>"","walk"=>"stone",_=>m.Edge};
+                string closed=words.Skip(kind=="stairs" ? 3 : 2).FirstOrDefault() ?? kind switch {"gate" or "berth"=>"fence","door" or "wide" or "arch" or "portal" when m.Storey=="rock"=>"rock","palisade"=>"palisade","path"=>"","stairs"=>"","walk"=>"stone",_=>m.Edge};
                 Fair(closed=="" || shared.Roles.ContainsKey(closed),$"closes port {mark} with the unknown part {closed}");
                 var cells=marks[mark].OrderBy(c=>c.X).ThenBy(c=>c.Z).ToArray();
                 Fair(cells.Length==Port.Kinds[kind].Wide,$"has {cells.Length} cells for port {mark}, a {kind}");
@@ -229,7 +243,7 @@ namespace VillageSample.Library
                 return new Shape(shape,ridge,wide,from[0],from[1],to[0],to[1],r.TryGetProperty("of",out var of) ? of.GetString() : "");
             }).ToArray();
             Fair(m.Yard==(m.Roofs.Length==0 && m.Yard),"is a yard and has a roof");
-            if (m.Roofs.Length==0 && !m.Yard && m.Storey is not ("under" or "rock") && !m.Carries) Fair(m.Ports.Any(p=>p.Kind=="stairs" && p.Side=="up" && p.Must),"has no roof, and nothing says that a storey comes above it");
+            if (m.Roofs.Length==0 && !m.Yard && m.Storey is not ("under" or "rock") && !m.Carries && !m.Covered) Fair(m.Ports.Any(p=>p.Kind=="stairs" && p.Side=="up" && p.Must),"has no roof, and nothing says that a storey comes above it");
             foreach (var p in m.Ports.Where(p=>p.Kind=="stairs" && p.Side=="up")) Fair(p.Must && p.Cells[0].Y==m.High,"has stairs up that somebody could leave out");
 
             var found=m.Parts.Concat(m.Below).GroupBy(p=>p.Role).ToDictionary(g=>g.Key,g=>g.Count());
@@ -250,17 +264,19 @@ namespace VillageSample.Library
         // How it was turned, and back again.
         internal string Way => Array.FindIndex(turned,t=>ReferenceEquals(t,this)) is var n and >=0 ? $"{n%4}{(n>3 ? "~" : "")}" : "0";
         internal Module In(string way) => way=="0" ? this : Turned(way[0]-'0',way.EndsWith('~'));
+        // Where a cell of this module is after that.
+        internal Cell To(Cell c,int quarters,bool flip)
+        {
+            if (flip) c=c with {X=Wide-1-c.X};
+            for (int q=0,deep=Deep,wide=Wide;q<quarters;q++,(deep,wide)=(wide,deep)) c=new(deep-1-c.Z,c.Y,c.X);
+            return c;
+        }
         internal Module Turned(int quarters,bool flip)
         {
             int n=quarters+(flip ? 4 : 0);
             if (turned[n]!=null) return turned[n];
             int w=Wide,d=Deep;
-            Cell C(Cell c)
-            {
-                if (flip) c=c with {X=w-1-c.X};
-                for (int q=0,deep=d,wide=w;q<quarters;q++,(deep,wide)=(wide,deep)) c=new(deep-1-c.Z,c.Y,c.X);
-                return c;
-            }
+            Cell C(Cell c) => To(c,quarters,flip);
             string S(string s) => Dir.Turn(flip ? Dir.Flip(s) : s,quarters);
             Put P(Put p)
             {
@@ -302,7 +318,7 @@ namespace VillageSample.Library
                     string T(string key) => r.Value.TryGetProperty(key,out var v) ? v.GetString() : "";
                     bool B(string key) => r.Value.TryGetProperty(key,out var v) && v.GetBoolean();
                     return new Role(r.Name,T("fill"),T("use"),T("takes"),B("hangs"),B("light"),
-                        r.Value.TryGetProperty("blocks",out var b) ? b.EnumerateArray().Select(e=>e.GetString()).ToArray() : Array.Empty<string>());
+                        r.Value.TryGetProperty("blocks",out var b) ? b.EnumerateArray().Select(e=>e.GetString()).ToArray() : Array.Empty<string>(),B("turns")) {Top=r.Value.TryGetProperty("top",out var top) ? top.GetSingle() : 0};
                 })
             };
         }
@@ -317,6 +333,7 @@ namespace VillageSample.Library
         internal Dictionary<string,string[]> Blocks;
         internal Dictionary<string,string> Roofs;
         internal bool Land; // #302. For a village that has nothing but the land around it.
+        internal bool Walls; // #540. Only for the walls around a village. Nobody builds a house with it.
         internal int Overhang,Frame; // Frame: a post in the wall every so many blocks. 0 for none.
         // #226. What can differ from house to house: words for its blocks, such as the kind of wood, whole fronts, and the ends of its
         // roofs. Village has the words that all houses of a village share. Needs says what a village has to have a lot of.
@@ -327,6 +344,16 @@ namespace VillageSample.Library
         internal bool Flat => Roofs.GetValueOrDefault("gable")=="flat";
         // Nobody can sleep under a flat roof where the loft is under the slopes.
         internal bool Suits(Module m) => (m.Styles.Contains("all") || m.Styles.Contains(Name)) && !(Flat && m.Loft);
+        // #689. Whether it is made of this, as its own choice and not only when something else runs out.
+        internal bool Takes(string block) => Blocks.Values.Any(b=>b.Length>0 && b[0].StartsWith(block,StringComparison.Ordinal));
+        internal bool Stacks => Blocks.GetValueOrDefault("wall") is [var logs,..] && logs.StartsWith("log-placed-",StringComparison.Ordinal);
+        // Out of those that the land has everything for, and always the same one for the same number. When there is a new style nobody else changes to another old one.
+        internal static Style Chosen(IEnumerable<Style> styles,int number,Func<Style,bool> given=null)
+        {
+            var all=styles.OrderBy(s=>s.Name,StringComparer.Ordinal).ToArray(); var some=given==null ? all : all.Where(given).ToArray();
+            return given==null || some.Length==0 ? all[number%all.Length] : some.MinBy(s=>Mixed(s.Name,number));
+            static uint Mixed(string name,int number) { uint h=2166136261; foreach (char c in name+"/"+number) h=unchecked((h^c)*16777619); h^=h>>15; h=unchecked(h*2246822519); return h^h>>13; }
+        }
         // The same style with some words and blocks changed.
         internal Style With(IEnumerable<KeyValuePair<string,string>> any,IEnumerable<KeyValuePair<string,string[]>> blocks,int frame)
         {
@@ -343,7 +370,7 @@ namespace VillageSample.Library
             string[] W(string key,string[] other) => json.TryGetProperty(key,out var v) ? v.EnumerateArray().Select(e=>e.GetString()).ToArray() : other;
             Dictionary<string,string> D(string key) => json.TryGetProperty(key,out var v) ? v.EnumerateObject().ToDictionary(p=>p.Name,p=>p.Value.GetString()) : new();
             var s=new Style {Name=json.GetProperty("name").GetString(),Title=json.GetProperty("title").GetString(),Any=D("any"),Roofs=D("roofs"),
-                Overhang=json.TryGetProperty("overhang",out var o) ? o.GetInt32() : 1,Land=json.TryGetProperty("land",out var l) && l.GetBoolean(),
+                Overhang=json.TryGetProperty("overhang",out var o) ? o.GetInt32() : 1,Land=json.TryGetProperty("land",out var l) && l.GetBoolean(),Walls=json.TryGetProperty("walls",out var walls) && walls.GetBoolean(),
                 Frame=json.TryGetProperty("frame",out var every) ? every.GetInt32() : 0,Needs=json.TryGetProperty("needs",out var needs) ? needs.GetString() : "",
                 Vary=json.TryGetProperty("vary",out var vary) ? L(vary) : new(),Village=W("village",Array.Empty<string>()),Ends=W("ends",new[] {"gable"}),Tops=W("tops",new[] {"low"}),
                 Fronts=!json.TryGetProperty("fronts",out var fronts) ? Array.Empty<(string,int[],Dictionary<string,string[]>)>() : fronts.EnumerateArray().Select(f=>
@@ -357,7 +384,7 @@ namespace VillageSample.Library
         // #238. The same for the builder: how the blocks of this style lie in a chest. Any rock and any wood will do.
         Dictionary<string,string[]> lying;
         internal IReadOnlyDictionary<string,string[]> Lying => lying ??= Blocks.ToDictionary(b=>b.Key,b=>b.Value.Select(c=>Material.Lying(b.Key.Split('.')[0],
-            System.Text.RegularExpressions.Regex.Replace(c,@"\{(?!side|back|axis|n\})\w+\}","*"))).Where(c=>c!=null).Distinct().ToArray()).Where(b=>b.Value.Length>0).ToDictionary(b=>b.Key,b=>b.Value);
+            System.Text.RegularExpressions.Regex.Replace(c,@"\{(?!side|back|axis|across|n\})\w+\}","*"))).Where(c=>c!=null).Distinct().ToArray()).Where(b=>b.Value.Length>0).ToDictionary(b=>b.Key,b=>b.Value);
         // All choices for this part, the best one first.
         internal string[] Choices(Role role,string side,string look)
         {
@@ -367,7 +394,7 @@ namespace VillageSample.Library
         string Code(string block,string side)
         {
             for (int twice=0;twice<2;twice++) foreach (var (key,value) in Any) block=block.Replace("{"+key+"}",value); // A roof can be of the wood of the house.
-            return block.Replace("{side}",side).Replace("{back}",Dir.Back(side)).Replace("{axis}",side is "north" or "south" ? "ns" : "we").Replace("{n}",side is "north" or "south" ? "n" : "w");
+            return block.Replace("{side}",side).Replace("{back}",Dir.Back(side)).Replace("{first}",side=="" ? "" : side[..1]).Replace("{axis}",side is "north" or "south" ? "ns" : "we").Replace("{n}",side is "north" or "south" ? "n" : "w").Replace("{across}",side is "north" or "south" ? "we" : "ns");
         }
     }
 }

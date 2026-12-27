@@ -20,7 +20,7 @@ import load
 from server import FOUNDER, ROOT, Server, wait
 
 HOME, PORT = ROOT / "run/breeder", 47886
-load.TRADES["breeder"] = ("villagersample:resident-hilda", "breeder", "Looking after animals")
+load.TRADES["breeder"] = ("kinandcraft:resident-hilda", "breeder", "Looking after animals")
 X, Z, WIDE = 512034, 512014, 9  # The north-western corner of the pen.
 
 

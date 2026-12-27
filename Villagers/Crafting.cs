@@ -28,7 +28,7 @@ namespace VillageSample
             bool server=api.Side==EnumAppSide.Server;
             void Wrong(string text) { if (server) api.Logger.Warning("Villagers: {0}.",text); }
             var files=new List<TradeFile>(); var bad=new List<(string Mod,string What)>();
-            Crafters.Take(files,Duties.Own); Handwork.Learn(Array.Empty<Craft>());
+            Crafters.Take(files,Duties.Own); Handwork.Learn(Array.Empty<Craft>()); Recipes.Forget();
             var all=api.Assets.GetMany(Folder).OrderBy(a=>a.Location.ToString(),StringComparer.Ordinal).ToArray();
             var ours=all.Select(a=>a.Location.Domain).Distinct().Where(mod=>LinkedMods.Ours(api,mod)).ToHashSet();
             foreach (string mod in all.Select(a=>a.Location.Domain).Distinct().Where(mod=>!ours.Contains(mod))) if (server) api.Logger.Notification("Villagers: they do not work with {0}, because it is not by the maker of this mod.",mod);
@@ -94,13 +94,13 @@ namespace VillageSample
             var chests=new[] {mine}.Concat(Piles).Concat(Stores(v,owner).Select(s=>s.At)).Concat((v.Workplaces ?? Array.Empty<Workshop>()).Select(w=>w.Places.GetValueOrDefault("tools"))).Concat(Alone ? Nobodys(v) : Array.Empty<Site>()).Where(p=>p!=null).Distinct().Select(p=>(At:p,Chest:ChestAt(p,owner))).Where(c=>c.Chest!=null).ToArray();
             if (chests.Length==0) return false;
             var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray();
-            int Stock(string code) => chests.Sum(c=>Resident.Contents(c.Chest).Where(s=>s.Code==code && s.Holds==null).Sum(s=>s.Count));
+            int Stock(string code) => chests.Sum(c=>Resident.Contents(c.Chest.Where(s=>!Recipes.Rest(s.Itemstack))).Where(s=>s.Code==code && s.Holds==null).Sum(s=>s.Count)); // #607
             var lacks=Crafters.Short(duty,Stock);
             var to=chests[0].At; // Their own, when they have one.
             foreach (var (code,count) in lacks)
                 if (!people.Any(r=>r.OpenOrder?.Makes==Codes.Short(code)) && Prepare(who,duty,owner,chests,Codes.Short(code),v,count,to)) return true;
             // Then they fetch what grows in the land, for the first of it.
-            var all=chests.SelectMany(c=>Resident.Contents(c.Chest)).Where(s=>s.Code!=null).GroupBy(s=>Codes.Short(s.Code)).ToDictionary(g=>g.Key,g=>g.Sum(s=>s.Count));
+            var all=chests.SelectMany(c=>Resident.Contents(c.Chest.Where(s=>!Recipes.Rest(s.Itemstack)))).Where(s=>s.Code!=null).GroupBy(s=>Codes.Short(s.Code)).ToDictionary(g=>g.Key,g=>g.Sum(s=>s.Count));
             string missing=null; var land=lacks.Length>0 ? Look(v) : null; var coming=OnTheWay(people,to);
             foreach (var (code,count) in lacks)
             {

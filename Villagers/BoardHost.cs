@@ -160,7 +160,7 @@ namespace VillageSample
         }
 
         public override WorldInteraction[] GetPlacedBlockInteractionHelp(IWorldAccessor world,BlockSelection at,IPlayer who) =>
-            new[] {new WorldInteraction {ActionLangCode="villagersample:board-read",MouseButton=EnumMouseButton.Right}}.Concat(base.GetPlacedBlockInteractionHelp(world,at,who) ?? Array.Empty<WorldInteraction>()).ToArray();
+            new[] {new WorldInteraction {ActionLangCode="kinandcraft:board-read",MouseButton=EnumMouseButton.Right}}.Concat(base.GetPlacedBlockInteractionHelp(world,at,who) ?? Array.Empty<WorldInteraction>()).ToArray();
     }
 
     public partial class Resident

@@ -35,7 +35,7 @@ Glassworks
 Wood cutter's yard
   a=woodcutters-shed, b=cottage 1 to a.1
   out b.4
-  for people=1 trade=arborist
+  for people=1 trade=arborist hand=yes
 
 Mill
   a=mill-room, b=storehouse~ 1 to a.1
@@ -45,7 +45,7 @@ Mill
 Weaver's house
   a=weaving-room, b=couple-bedroom 2 to a.1
   out a.2
-  for people=2 trade=weaver
+  for people=2 trade=weaver hand=yes
 
 Carpenter's house
   a=carpenters-shop, b=hearth-room 5 to a.4, c=couple-bedroom 3 to b.2
@@ -98,7 +98,7 @@ Joiner's house
 Cart maker's hall
   a=wheelwright
   out a.1
-  for trade=carpenter
+  for trade=carpenter hand=yes
 
 Weavers' house
   a=long-hallway, b=loom-gallery 1 to a.1, c=long-table 1 to a.2
@@ -122,7 +122,7 @@ Tannery
 Hand mill
   a=hand-mill
   out a.2
-  for trade=miller
+  for trade=miller hand=yes
 
 Mill tower
   a=mill-tower

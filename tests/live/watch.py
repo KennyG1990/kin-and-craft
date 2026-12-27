@@ -32,7 +32,7 @@ def codes(source):
     """Every kind of villager and child, as the game knows them."""
     kinds = []
     for name in ("resident", "child", "baby"):
-        kind = json.loads((source / f"Villagers/assets/villagersample/entities/{name}.json").read_text("utf-8"))
+        kind = json.loads((source / f"Villagers/assets/kinandcraft/entities/{name}.json").read_text("utf-8"))
         kinds += ["-".join((kind["code"], *states)) for states in product(*(g["states"] for g in kind["variantgroups"]))]
     return kinds
 
@@ -53,7 +53,7 @@ def main(simulation, minutes=90, source=ROOT):
             every = time.monotonic() - asked[0] > 30
             if every:
                 asked[0] = time.monotonic()
-            found = {k: s.api("entities?code=villagersample:" + k)["server"] for k in (kinds if every or not known else sorted(known))}
+            found = {k: s.api("entities?code=kinandcraft:" + k)["server"] for k in (kinds if every or not known else sorted(known))}
             known.update(k for k, e in found.items() if e)
             return [e for some in found.values() for e in some]
         crowd = wait(people, 240, "the people of the camp")

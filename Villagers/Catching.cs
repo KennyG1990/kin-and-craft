@@ -96,7 +96,7 @@ namespace VillageSample
             // #203. Nobody follows it to the end of the world. What they have killed waits for them.
             else if (!there || !b.Beast.Alive && !b.Slain || b.Beast.Alive && OurVillage?.Within(b.Beast.Pos.AsBlockPos,2*Outing)!=true)
             {
-                b.Beast=OurVillage?.Prey(this,owner);
+                b.Beast=NextBeast(b.Slaughters,owner);
                 (b.Slain,b.Hops,b.Name,b.Last)=(b.Beast is { Alive: false },0,null,a.Time);
             }
             // Whoever is hurt goes home.

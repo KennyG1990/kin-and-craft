@@ -70,7 +70,7 @@ def shift(v):
     return m
 
 
-def quads(shape, turned):
+def quads(shape, turned, x=0, z=0):
     """The faces of a shape: corner, two edges, texture name, the part of the texture and its turn."""
     out = []
     def get(o, name, other=None):
@@ -95,12 +95,13 @@ def quads(shape, turned):
                         (get(face, 'texture') or '').lstrip('#'), get(face, 'uv') or [0, 0, 16, 16], get(face, 'rotation') or 0, f))
         for k in get(e, 'children') or []:
             walk(k, m)
-    m = shift([8, 0, 8]) @ turn('y', turned) @ shift([-8, 0, -8])
+    m = shift([8, 8, 8]) @ turn('x', x) @ turn('y', turned) @ turn('z', z) @ shift([-8, -8, -8])
     for e in get(shape, 'elements') or []:
         walk(e, m)
     return out
 
 
+MILL = 'block/wood/mechanics/windmill-4blade'
 CUBE = {'elements': [{'from': [0, 0, 0], 'to': [16, 16, 16], 'faces': {f: {'texture': '#' + f, 'uv': [0, 0, 16, 16]} for f in FACES}}]}
 
 
@@ -111,26 +112,31 @@ def sprite(code, extra=0):
         return _sprites[key]
     look = DATA['looks'].get(code) or {'textures': {}, 'shape': None}
     names = {k.lower(): v for k, v in (look.get('textures') or {}).items()}
-    shape = CUBE; turned = extra; own = {}; wide = high = 16; sizes = {}
+    shape = CUBE; turned = extra; own = {}; wide = high = 16; sizes = {}; lying = 0, 0
     if code.startswith('crate'):
         shape = {'elements': [{'from': [1, 0, 1], 'to': [15, 14, 15], 'faces': {f: {'texture': '#side'} for f in FACES}}]}
         names = {'side': {'base': 'block/wood/crate/aged-sides'}}
     elif look.get('shape'):
         base = look['shape'].get('base')
+        lying = look['shape'].get('rotateX') or 0, look['shape'].get('rotateZ') or 0
+        if code.startswith('windmillrotor'):
+            base = MILL  # The game puts the sails on when somebody brings them.
         if base and DATA['shapes'].get(base):
             shape = DATA['shapes'][base]
             turned += look['shape'].get('rotateY') or 0
             own = {k.lower(): {'base': v} for k, v in (shape.get('textures') or {}).items()}
             wide, high = shape.get('textureWidth') or 16, shape.get('textureHeight') or 16
             sizes = {k.lower(): v for k, v in (shape.get('textureSizes') or {}).items()}
-    w, h, at, up = 5 * A * 2, 6 * C, 5 * A, 4 * C
+    size = 9 if code.startswith('windmillrotor') else 5
+    w, h, at, up = size * A * 2, (2 * size - 4) * C, size * A, (size - 1) * C
     colour, depth = np.zeros((h, w, 3), np.float32), np.full((h, w), -1e9, np.float32)
-    for p, u, v, n, name, uv, spin, face in quads(shape, turned):
+    for p, u, v, n, name, uv, spin, face in quads(shape, turned, *lying):
         if n @ VIEW <= 1e-4:
             continue
         t = names.get(name.lower()) or names.get('all') or own.get(name.lower())
         if name in FACES or name == 'all':
-            t = names.get(face) or names.get('verticals' if face in ('up', 'down') else 'horizontals') or names.get('sides' if face not in ('up', 'down') else 'all') or names.get('all') or t
+            t = names.get(face) or names.get('verticals' if face in ('up', 'down') else 'horizontals') or names.get('sides') or names.get('all') or t
+        t = t or (next(iter(names.values())) if len(names) == 1 else None)  # Steps and slabs have one texture for all of them.
         im = texture(t)
         flat = lambda q: np.array([(q[0] - q[2]) * A, (q[0] + q[2]) * B - q[1] * C])
         p0, pu, pv = flat(p) + (at, up), flat(u), flat(v)
@@ -216,7 +222,7 @@ def picture(parts, ground=(), scale=1.0, back=(247, 245, 240)):
 def joined(c, q):
     """A fence turned: the letters of its ends change."""
     for i, end in enumerate(ENDS):
-        if '-' + end + '-' in c and 'fence' in c and 'gate' not in c:
+        if '-' + end + '-' in c and ('fence' in c or c.startswith('wattle')) and 'gate' not in c:
             n = ((i << q) | (i >> (4 - q))) & 15
             return c.replace('-' + end + '-', '-' + ENDS[n] + '-')
     return c
@@ -235,7 +241,7 @@ def rotated(b, q):
         return x, z
     order = ['north', 'east', 'south', 'west']
     def code(c):
-        if 'fence' in c and 'gate' not in c:
+        if ('fence' in c or c.startswith('wattle')) and 'gate' not in c:
             return joined(c, q)
         for a in order:
             if c.endswith('-' + a) or '-' + a + '-' in c:
@@ -246,7 +252,7 @@ def rotated(b, q):
                     return c.replace(a, o)
         return c
     return dict(b, parts=[[*(lambda t: (t[0], p[1], t[1]))(at(p[0], p[2])), p[3], order[(order.index(p[4]) + q) % 4] if p[4] else '', code(p[5])] for p in b['parts']],
-                room=[at(*r) for r in b['room']], plan={y: [at(*c) for c in cells] for y, cells in b['plan'].items()}, dug=[[*(lambda t: (t[0], d[1], t[1]))(at(d[0], d[2]))] for d in b['dug']],
+                room=[at(*r) for r in b['room']], plan={y: [at(*c) for c in cells] for y, cells in b['plan'].items()}, dug=[[*(lambda t: (t[0], d[1], t[1]))(at(d[0], d[2]))] for d in b['dug']], green=[[*(lambda t: (t[0], d[1], t[1]))(at(d[0], d[2]))] for d in b['green']],
                 land=b.get('land') and [[*at(c[0], c[1]), *c[2:]] for c in b['land']], loose=b.get('loose') and [[*(lambda t: (t[0], c[1], t[1]))(at(c[0], c[2]))] for c in b['loose']] or [])
 
 
@@ -256,8 +262,18 @@ def sprites(p):
         yield x, y, z, sprite(code, TURN[side] + 180)
     elif role == 'turf':
         yield x, y, z, clod(True, (x * 7 + z * 13 + y) % 5)
-    elif role == 'gate':
-        yield x, y, z, sprite(code)
+    elif role in ('water', 'hedge'):  # Both get their colour only in the game.
+        yield x, y, z, pond() if role == 'water' else leaves((x * 7 + z * 13 + y * 5) % 4)
+    elif role in ('vines', 'vinetip'):  # Flat against the wall behind them. The two sides away from us do not show.
+        if side in ('south', 'east'):
+            yield x - (side == 'east'), y, z - (side == 'south'), curtain(side, role == 'vinetip', (x * 7 + z * 13 + y) % 4)
+    elif role == 'lily':
+        yield x, y, z, pads((x * 7 + z * 13) % 4)
+    elif role == 'fruittree':  # A cutting today, and this in some years.
+        yield x, y, z, sprite('log-placed-oak-ud')
+        yield x, y + 1, z, sprite('log-placed-oak-ud')
+        for a, h, c in ((0, 2, 0), (1, 2, 0), (-1, 2, 0), (0, 2, 1), (0, 2, -1), (0, 3, 0)):
+            yield x + a, y + h, z + c, leaves((x * 7 + z * 13 + h * 5 + a + 2 * c) % 4)
     elif role == 'bed':
         yield x, y, z, sprite(code)
         dx, dz = STEP[side]
@@ -272,7 +288,7 @@ def hill(b, keep=lambda x, z: True, low=None):
     full = {(p[0], p[1], p[2]) for p in b['parts'] if p[3] in SOLID}
     top = {(c[0], c[1]): c for c in b['land']}
     loose = {tuple(c) for c in b['loose']}
-    room = {(c[0], int(y) - 1, c[1]) for y, cells in b['plan'].items() for c in cells}
+    room = {(c[0], int(y) - 1, c[1]) for y, cells in b['plan'].items() for c in cells} - {tuple(c) for c in b['green']}
     low = min(c[2] for c in b['land']) - 1 if low is None else low
     rock = 'rock-andesite' if b['style'] == 'timber-stone' else 'rock-granite'
     def solid(x, y, z):
@@ -286,8 +302,9 @@ def hill(b, keep=lambda x, z: True, low=None):
                 continue
             grass = y == t and (x, y + 1, z) not in taken and soil > 0 and (x, y, z) not in room
             out.append((x, y, z, sprite('gravel-granite') if (x, y, z) in loose else sprite(rock) if y <= t - soil else clod(grass, (x * 7 + z * 13 + y) % 5)))
-        if water > t and (x, water, z) not in taken:
-            out.append((x, water, z, pond()))
+        # Water: its surface, and all of it where the picture cuts through.
+        cut = not all(keep(*n) and n in top for n in ((x + 1, z), (x, z + 1)))
+        out += [(x, y, z, pond()) for y in range(t + 1 if cut else max(water, t + 1), water + 1) if (x, y, z) not in taken]
     return out
 
 
@@ -315,6 +332,40 @@ def pond():
     return _sprites['pond']
 
 
+def leaves(seed):
+    if ('leaves', seed) not in _sprites:
+        c, d, x, y = sprite('rock-granite')
+        spots = np.random.default_rng(seed).choice((.62, .8, 1, 1.18), (c.shape[0] // 2 + 1, c.shape[1] // 2 + 1)).repeat(2, 0).repeat(2, 1)[:c.shape[0], :c.shape[1], None]
+        ys, xs = np.mgrid[0:c.shape[0], 0:c.shape[1]]
+        up = np.abs(ys + y + C - B + .5) / B + np.abs(xs + x + .5) / A <= 1.02
+        _sprites['leaves', seed] = np.where(up[..., None], 1.15, np.where((xs + x < 0)[..., None], .95, .72)) * np.array((78, 112, 46)) * spots, d, x, y
+    return _sprites['leaves', seed]
+
+
+def curtain(side, tip, seed):
+    """Vines on a wall."""
+    key = ('curtain', side, tip, seed)
+    if key not in _sprites:
+        c, d, x, y = leaves(seed)
+        ys, xs = np.mgrid[0:c.shape[0], 0:c.shape[1]]
+        up = np.abs(ys + y + C - B + .5) / B + np.abs(xs + x + .5) / A <= 1.02
+        strands = np.random.default_rng(seed).random(c.shape[1] // 3 + 1).repeat(3)[:c.shape[1]]
+        low = (ys + y + C - np.abs(xs + x + .5) * B / A) / C  # From 0 at the top of the side to 1 at its foot.
+        shown = ~up & ((xs + x < 0) == (side == 'south')) & (strands > .18) & (low < (strands if tip else 2))
+        _sprites[key] = c, np.where(shown, d + .4, -1e9).astype(np.float32), x, y
+    return _sprites[key]
+
+
+def pads(seed):
+    """Leaves that lie on the water."""
+    if ('pads', seed) not in _sprites:
+        c, d, x, y = sprite('soil-medium-normal') or sprite('rock-granite')
+        ys, xs = np.mgrid[0:c.shape[0], 0:c.shape[1]]; low = ys + y + .5
+        spots = [((xs + x + .5 - a * A) / (A * .42)) ** 2 + ((low - B + b * B) / (B * .42)) ** 2 <= 1 for a, b in (((-.3, .2), (.35, -.1)), ((0, .4), (.1, -.4)), ((.3, .3), (-.35, -.2)), ((-.1, 0), (.5, .1)))[seed]]
+        _sprites['pads', seed] = np.broadcast_to(np.array((70., 118., 52.), np.float32), c.shape).copy(), np.where(spots[0] | spots[1], d.max(), -1e9).astype(np.float32), x, y
+    return _sprites['pads', seed]
+
+
 GRASS, EARTH, FLOOR = (118, 145, 78), (120, 92, 66), (150, 118, 84)
 
 
@@ -327,7 +378,16 @@ def ground(b, level, margin=2):
             if (x, -1, z) not in dug and (x, z) not in below]
 
 
+def flat(b):
+    """The same building on level ground that has a depth."""
+    xs = [p[0] for p in b['parts']]; zs = [p[2] for p in b['parts']]
+    return dict(b, land=[[x, z, -1, 3, -999] for x in range(min(xs) - 2, max(xs) + 3) for z in range(min(zs) - 2, max(zs) + 3)], loose=[])
+
+
 def outside(b, scale=1.0):
+    roofed = {(p[0], p[2]) for p in b['parts'] if p[1] >= -1}
+    if not b.get('land') and sum(d[1] == -1 and (d[0], d[2]) not in roofed for d in b['dug']) > 3:  # A pit under the open sky.
+        return picture([s for p in b['parts'] for s in sprites(p)], hill(flat(b), low=min(d[1] for d in b['dug']) - 2), scale)
     solid = {(p[0], p[1], p[2]) for p in b['parts'] if p[3] in ('wall', 'stone', 'floor', 'woodfloor', 'stonefloor', 'flatroof', 'chimney')}
     parts = [s for p in b['parts'] if (p[1] >= -1 or b.get('land')) and not all(q in solid for q in ((p[0] + 1, p[1], p[2]), (p[0], p[1], p[2] + 1), (p[0], p[1] + 1, p[2]))) for s in sprites(p)]
     return picture(parts, hill(b) if b.get('land') else ground(b, 0), scale)
@@ -365,9 +425,7 @@ def cut(b, axis, at, scale=1.0):
     low = min([p[1] for p in b['parts']] + [d[1] for d in b['dug']]) - 2
     if b.get('land'):
         return picture(parts, hill(b, keep, low), scale)
-    xs = [p[0] for p in b['parts']]; zs = [p[2] for p in b['parts']]
-    flat = dict(b, land=[[x, z, -1, 3, -999] for x in range(min(xs) - 2, max(xs) + 3) for z in range(min(zs) - 2, max(zs) + 3)], loose=[])
-    return picture(parts, hill(flat, keep, low), scale)
+    return picture(parts, hill(flat(b), keep, low), scale)
 
 
 def storey(b, level, top, scale=1.0, ports=()):

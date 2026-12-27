@@ -1,0 +1,40 @@
+{
+  "name": "hedge-bend",
+  "category": "way",
+  "title": "Way between hedges, a bend",
+  "good": "The hedge turns with the way. Somebody has cut its corner round.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "yard",
+  "signs": {"η": "hedge", "ρ": "gravel"},
+  "ports": {"1": "path north gravel", "2": "path east gravel"},
+  "floor": [
+    ".ρ1ρ.",
+    ".ρρρρ",
+    ".ρρρ2",
+    ".ρρρρ",
+    "....."
+  ],
+  "levels": [
+    ["η...η",
+     "η....",
+     "η....",
+     "η....",
+     "ηηηηη"],
+    [".....",
+     ".....",
+     ".....",
+     "η....",
+     "ηη..."],
+    [".....",
+     ".....",
+     ".....",
+     ".....",
+     "η...."],
+    [".....",
+     ".....",
+     ".....",
+     ".....",
+     "....."]
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "name": "camp-forge",
+  "category": "workshop",
+  "title": "Forge under a lean-to",
+  "good": "The first forge of a village: a wall of wood against the wind, a slanting roof, and open air on three sides. It takes no stone and no chimney.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "open",
+  "trades": ["smith"],
+  "holds": {"chest": 2, "crate": 1, "firepit": 1, "forge": 1, "anvil": 1, "mold": 1, "rack": 1},
+  "roof": {"shape": "lean-to", "ridge": "north", "width": 5},
+  "signs": {"R": "rack south", "c": "chest east", "d": "chest west"},
+  "ports": {"1": "door north shut"},
+  "levels": [
+    ["####1####",
+     "#c...T.K#",
+     "I........",
+     "...FG.A..",
+     "I..m..d.I"],
+    ["#########",
+     "#.....R.#",
+     "I........",
+     ".........",
+     "I.......I"],
+    ["#########",
+     "#.......#",
+     "I.......I",
+     "I.......I",
+     "IIIIIIIII"]
+  ]
+}

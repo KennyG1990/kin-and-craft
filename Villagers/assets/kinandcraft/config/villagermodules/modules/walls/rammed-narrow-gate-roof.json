@@ -1,0 +1,39 @@
+{
+  "name": "rammed-narrow-gate-roof",
+  "category": "walls",
+  "title": "Gate under a tiled roof",
+  "good": "Red posts and a roof with wide eaves, like the gate of a rich house.",
+  "styles": ["wall-rammed-earth"],
+  "storey": "ground",
+  "sides": "yard",
+  "holds": {},
+  "signs": {"A": "roof north", "B": "roof south", "I": "post", "T": "logs east", "Z": "ridge east", "{": "door south"},
+  "ports": {},
+  "ground": [
+    "..ll..",
+    "..ll..",
+    "..ll..",
+    "..ll..",
+    "..ll.."
+  ],
+  "levels": [
+    ["....",
+     "I{{I",
+     "...."],
+    ["....",
+     "I\"\"I",
+     "...."],
+    ["....",
+     "TTTT",
+     "...."],
+    ["....",
+     "TTTT",
+     "...."],
+    ["BBBB",
+     "TTTT",
+     "AAAA"],
+    ["....",
+     "ZZZZ",
+     "...."]
+  ]
+}

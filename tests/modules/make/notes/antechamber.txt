@@ -1,0 +1,400 @@
+sign ⇑ roof north
+sign ⇒ roof east
+sign ⇓ roof south
+sign ⇐ roof west
+sign ║ ridge north
+sign ═ ridge east
+sign ◆ tip
+sign ◤ hip east
+sign ◥ hip south
+sign ◢ hip west
+sign ◣ hip north
+sign ψ straw
+sign τ track
+sign η hedge
+
+@@antechamber/round-anteroom|Round room before a hall|all|ground
+good Guests wait here before they are called in. It is round, with a bench along its wall and a lamp above, and its doors lead to four sides. Whoever stands in the middle hears every word that is spoken at the wall.
+connects lobby
+underfoot stone
+roof hip 9
+high 3
+ports 1=door north; 2=door south; 3=door west; 4=door east
+map
+  %%1%%
+ %.....%
+%.a...a.%
+%.......%
+3...r...4
+%.......%
+%.a...a.%
+ %.....%
+  %%2%%
+
+map1
+  #o#o#
+ #.....#
+#.......#
+o.......o
+#.......#
+o.......o
+#.......#
+ #.....#
+  #o#o#
+
+map2
+  #####
+ #.L...#
+#.......#
+#.......#
+#.......#
+#.......#
+#.......#
+ #...M.#
+  #####
+
+@@antechamber/chapel-porch|Porch hall before a chapel|all|ground
+good A broad low hall lies across the front of the chapel. People leave their tools and their quarrels here. It has a door for everybody in the middle, a table for gifts, and a bench for those who come late.
+connects lobby
+underfoot stone
+roof gable east 5
+high 3
+ports 1=door north; 2=door south
+map
+I%%%I%1%I%%%I
+%aaa.....ttv%
+%...........%
+%j.........j%
+I%%%I%2%I%%%I
+
+map1
+I###I###I###I
+#...........#
+o...........o
+#...........#
+I#ooI###Ioo#I
+
+map2
+I###I###I###I
+#....L......#
+#...........#
+#........M..#
+I###I###I###I
+
+@@antechamber/cold-lock|Cold room before a cellar|all|under
+good Two doors stand four steps apart, and straw fills the walls between them. Who goes to the cellar closes the first door before opening the second, and the warm air stays behind.
+connects lobby
+edge stone
+underfoot stone
+high 3
+ports 1=door north shut; 2=door south shut
+map
+%%%1%%%
+%ψv..ψ%
+%ψ...ψ%
+%ψ...ψ%
+%ψ...ψ%
+%ψ..Kψ%
+%%%2%%%
+
+map1
+%%%%%%%
+%ψ...ψ%
+%ψ...ψ%
+%ψ...ψ%
+%ψ...ψ%
+%ψ...ψ%
+%%%%%%%
+
+map2
+%%%%%%%
+%ψ..↓ψ%
+%ψ...ψ%
+%ψ...ψ%
+%ψ...ψ%
+%ψ↑..ψ%
+%%%%%%%
+
+@@antechamber/toll-room|Room at a gate|all|ground
+good Everybody who comes in passes this room. A counter bars half of it, and behind it sits somebody who asks where from and what for. Goods are weighed here, and wet cloaks hang by the fire.
+underfoot stone
+roof gable north 9
+high 3
+floor O@6,1 O@6,2 O@6,3 O@7,1 O@7,2 O@7,3
+ports 1=wide north; 2=wide south
+map
+I%%11%%%I
+%K.....k%
+%B...t.FC
+%....ta.%
+%....t..%
+%.......%
+%a....c.%
+%a.....v%
+I%%22%%%I
+
+map1
+I######oI
+#.......#
+o.......C
+#.......#
+#(......o
+#.......#
+o.......o
+#.......#
+I#####o#I
+
+map2
+I#######I
+#.L.....#
+#.......C
+#.......#
+#.......#
+#J......#
+#......Z#
+#.......#
+I#######I
+
+@@antechamber/lamp-room|Lamp room of a mine|all|rock
+good The last room before the dark. Picks hang on the walls and a cart stands on its track. Everybody takes a lamp from the shelf and puts it back in the evening, so one empty place tells who is still below.
+connects lobby
+edge rock
+underfoot stone
+high 3
+floor τ@4,1 τ@4,2 τ@4,3 τ@4,4 τ@4,5 τ@4,6 τ@4,7 τ@5,5 τ@5,6 τ@5,7
+ports 1=portal south; 2=door north; 3=door west; 4=door east
+map
+████2████
+█v....e.█
+█.......█
+█.......4
+█..%..%.█
+3.......█
+█.....KB█
+█.a....K█
+███11████
+
+map1
+█████████
+█.S.....█
+█.......█
+█(......█
+█(.%..%.█
+█.......█
+█.......█
+█.......█
+█████████
+
+map2
+█████████
+█...↓...█
+█→......█
+█.......█
+█..%..%.█
+█......←█
+█.......█
+█.↑.....█
+█████████
+
+@@antechamber/shoe-room|Entrance where shoes stay|all|ground
+good The front half has a floor of stone, and there the shoes stay. One step up lies the wooden floor of the house, and nobody treads on it with mud. A shelf on the side has a place for each pair.
+connects lobby
+roof gable north 7
+high 3
+floor O@1,3 O@1,4 O@1,5 O@2,3 O@2,4 O@2,5 O@3,3 O@3,4 O@3,5 O@4,3 O@4,4 O@4,5 O@5,3 O@5,4 O@5,5
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+I%%2%%I
+3..r..4
+%.....%
+%k...a%
+%.....%
+%j....%
+I%%1%%I
+
+map1
+I####oI
+#.S...#
+#.....#
+#.....#
+o....W#
+#....W#
+Io###oI
+
+map2
+I#####I
+#....L#
+#TTTTT#
+#.....#
+#.....#
+#.....#
+I#####I
+
+@@antechamber/open-arch|Great open arch before a house|all|ground
+good One tall arch, open to the yard on its whole front, stands before the door. In a hot country the family lives in its shade by day. It is taller than the house behind it and is seen from the end of the road.
+sides yard
+covered
+high 9
+floor 2@5,6
+floor O@1,1 O@1,2 O@1,3 O@1,4 O@1,5 O@2,1 O@2,2 O@2,3 O@2,4 O@2,5 O@3,1 O@3,2 O@3,3 O@3,4 O@3,5 O@4,1 O@4,2 O@4,3 O@4,4 O@4,5 O@5,1 O@5,2 O@5,3 O@5,4 O@6,1 O@6,2 O@6,3 O@6,4 O@6,5 O@7,1 O@7,2 O@7,3 O@7,4 O@7,5 O@8,1 O@8,2 O@8,3 O@8,4 O@8,5 O@9,1 O@9,2 O@9,3 O@9,4 O@9,5
+floor p@5,5
+ports 1=door north shut; 2=path south path
+map
+%%%%%1%%%%%
+%a.......a%
+%a...r...a%
+%a.......a%
+%.........%
+%%j.....j%%
+...........
+
+map1
+%%%#%%%#%%%
+%.........%
+%.........%
+%.........%
+%.........%
+o#.......#o
+...........
+
+map2
+%%o#%%%#o%%
+%.........%
+o.........o
+%.........%
+%.........%
+%#.......#%
+...........
+
+map3
+%%%#%%%#%%%
+%..L...L..%
+%.........%
+%.........%
+%.........%
+%#%.....%#%
+...........
+
+map4
+%%%#ooo#%%%
+%.........%
+o.........o
+%.........%
+%.........%
+o#%%...%%#o
+...........
+
+map5
+%%%#%%%#%%%
+%%.......%%
+%%.......%%
+%%.......%%
+%%.......%%
+%#%%%.%%%#%
+...........
+
+map6
+%%%%%%%%%%%
+%%%%%%%%%%%
+%%%%%%%%%%%
+%%%%%%%%%%%
+%%%%%%%%%%%
+%%%%%%%%%%%
+...........
+
+map7
+%≡≡≡≡≡≡≡≡≡%
+≡.........≡
+≡.........≡
+≡.........≡
+≡.........≡
+%≡≡%%%%%≡≡%
+...........
+
+map8
+...........
+...........
+...........
+...........
+...........
+...≡≡≡≡≡...
+...........
+
+@@antechamber/screen-court|Court with a screen behind its gate|all|ground
+good Right behind the gate stands a free wall. Whoever looks in from the street sees only that wall and the flowers before it, and whoever enters has to walk around it. Then the court lies open before the house.
+sides yard
+high 5
+floor 2@5,11
+floor O@1,1 O@1,2 O@1,3 O@1,4 O@1,5 O@1,6 O@1,7 O@1,8 O@1,9 O@2,1 O@2,2 O@2,3 O@2,4 O@2,5 O@2,6 O@2,7 O@2,8 O@2,9 O@3,1 O@3,2 O@3,3 O@3,4 O@3,5 O@3,6 O@3,7 O@3,8 O@3,9 O@4,1 O@4,2 O@4,3 O@4,4 O@4,5 O@4,7 O@4,8 O@4,9 O@5,1 O@5,2 O@5,3 O@5,4 O@5,5 O@5,7 O@5,8 O@5,9 O@6,1 O@6,2 O@6,3 O@6,4 O@6,5 O@6,7 O@6,8 O@6,9 O@7,1 O@7,2 O@7,3 O@7,4 O@7,5 O@7,6 O@7,7 O@7,8 O@7,9 O@8,1 O@8,2 O@8,3 O@8,4 O@8,5 O@8,6 O@8,7 O@8,8 O@8,9 O@9,1 O@9,2 O@9,3 O@9,4 O@9,5 O@9,6 O@9,7 O@9,8 O@9,9
+floor p@5,10
+floor s@4,6 s@5,6 s@6,6
+ports 1=door north; 2=path south path
+map
+I%%%%1%%%%I
+%j.......j%
+%.........%
+%.........%
+%a.......a%
+%.........%
+%...lll...%
+%..I%%%I..%
+%.........%
+%j.......j%
+I%%I%.%I%%I
+     .
+
+map1
+I#########I
+#.........#
+#.........#
+#.........#
+#.........#
+#.........#
+#.........#
+#..I###I..#
+#.........#
+#.........#
+I##I#.#I##I
+     .
+
+map2
+I#########I
+#.........#
+#.........#
+#.........#
+#.........#
+#.........#
+#.........#
+#..I###I..#
+#.........#
+#.........#
+I##I###I##I
+     .
+
+map3
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+...≡≡≡≡≡...
+...........
+...........
+...TTTTT...
+     .
+
+map4
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+     .

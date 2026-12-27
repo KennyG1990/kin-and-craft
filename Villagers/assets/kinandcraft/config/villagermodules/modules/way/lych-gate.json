@@ -1,0 +1,37 @@
+{
+  "name": "lych-gate",
+  "category": "way",
+  "title": "Gate with a roof",
+  "good": "A gate under its own little roof, with a bench on each side. People wait here for each other, dry.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "open",
+  "holds": {"chair": 4},
+  "roof": {"shape": "gable", "ridge": "north", "width": 5},
+  "signs": {"Γ": "gate north", "κ": "stonefloor"},
+  "ports": {"1": "path north stonefloor", "2": "path south stonefloor"},
+  "floor": [
+    "Oκ1κO",
+    "κκκκκ",
+    "OOOOO",
+    "κκκκκ",
+    "Oκ2κO"
+  ],
+  "levels": [
+    ["I...I",
+     "a...a",
+     "IfΓfI",
+     "a...a",
+     "I...I"],
+    ["I...I",
+     ".....",
+     "I...I",
+     ".....",
+     "I...I"],
+    ["I...I",
+     ".....",
+     "I...I",
+     ".....",
+     "I...I"]
+  ]
+}

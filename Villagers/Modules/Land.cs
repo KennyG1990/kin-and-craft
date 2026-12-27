@@ -34,8 +34,10 @@ namespace VillageSample.Library
             return c.Y>a.Top ? c.Y<=a.Water ? "water" : "air" : loose(c) ? "gravel" : c.Y>a.Top-a.Soil ? "earth" : "rock";
         }
         // What a module can ask for in a column, seen from the cell one above its floor. A bridge needs air or water under it.
-        internal static readonly IReadOnlyDictionary<char,string> Needs=new Dictionary<char,string> {['r']="rock",['e']="earth or rock",['a']="open air",['h']="earth up to its roof",['d']="a drop",['w']="water",['s']="water within reach"};
-        internal bool Suits(char need,Cell c) => need switch { 'a'=>!Solid(c), 'r'=>Rock(c), 'e'=>Solid(c), 'h'=>Solid(c with {Y=c.Y+2}), 'd'=>Top(c.X,c.Z)<c.Y-4, 'w'=>At(c.X,c.Z) is var a && a.Water>a.Top && a.Water<c.Y-1, 's'=>At(c.X,c.Z) is var a && a.Water>a.Top && c.Y-a.Water is 2 or 3, _=>true };
+        internal static readonly IReadOnlyDictionary<char,string> Needs=new Dictionary<char,string> {['r']="rock",['e']="earth or rock",['a']="open air",['h']="earth up to its roof",['d']="a drop",['w']="water",['s']="water within reach",['l']="level ground",['b']="a bank to step onto",['B']="a higher bank"};
+        internal bool Suits(char need,Cell c) => need switch { 'a'=>!Solid(c), 'r'=>Rock(c), 'e'=>Solid(c), 'h'=>Solid(c with {Y=c.Y+2}), 'd'=>Top(c.X,c.Z)<c.Y-4, 'w'=>At(c.X,c.Z) is var a && a.Water>a.Top && a.Water<c.Y-1, 's'=>At(c.X,c.Z) is var a && a.Water>a.Top && c.Y-a.Water is 2 or 3, 'l'=>Top(c.X,c.Z)==c.Y-2,
+            // #541. Where a bridge ends: ground at the level of its feet, give or take one, or one to two blocks above that.
+            'b'=>At(c.X,c.Z) is var a && a.Water<=a.Top && a.Top-c.Y is >-4 and <0, 'B'=>At(c.X,c.Z) is var a && a.Water<=a.Top && a.Top-c.Y is -1 or 0, _=>true };
         internal bool Rock(Cell c) => Kind(c)=="rock";
 
         // The same land seen from a building that stands so far away, or that is turned the other way around.
@@ -50,14 +52,14 @@ namespace VillageSample.Library
         internal Land With(Func<Cell,bool> other) => new(Name,top,soil,water,loose,other);
 
         // ---- Ground to test on. South is downhill. A little noise keeps them from being ruled with a ruler.
-        static double Noise(int x,int z,int size,int seed)
+        internal static double Noise(int x,int z,int size,int seed)
         {
             double At(int i,int k) { uint h=(uint)(i*374761393+k*668265263+seed*144665); h=(h^(h>>13))*1274126177; return ((h^(h>>16))&1023)/1023.0; }
             int x0=(int)Math.Floor((double)x/size), z0=(int)Math.Floor((double)z/size); double u=(double)x/size-x0, v=(double)z/size-z0;
             return (At(x0,z0)*(1-u)+At(x0+1,z0)*u)*(1-v)+(At(x0,z0+1)*(1-u)+At(x0+1,z0+1)*u)*v;
         }
-        static int Down(double h) => (int)Math.Floor(h);
-        static bool Lens(Cell c,int top) => c.Y<top && c.Y>top-6 && Noise(c.X,c.Z,7,5)>.78;
+        internal static int Down(double h) => (int)Math.Floor(h);
+        internal static bool Lens(Cell c,int top) => c.Y<top && c.Y>top-6 && Noise(c.X,c.Z,7,5)>.78;
 
         internal static readonly IReadOnlyList<Land> Grounds=new Land[]
         {

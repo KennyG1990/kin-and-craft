@@ -17,8 +17,8 @@ namespace VillageSample
 
         internal static string Field(string duty) => duty switch
         {
-            "builder" or "carpentry" => "building", "arborist" => "wood", "garden" => "farming", "cook" or "baker" or "mill" => "kitchen",
-            "potter" => "clay", "smith" => "metal", "glass" => "glass", "weave" => "cloth", "guard" => "fighting", "breeder" => "animals", _ => Crafters.Of(duty)?.Skill
+            "builder" or "carpentry" => "building", "arborist" => "wood", "garden" or "farmer" => "farming", "cook" or "baker" or "mill" => "kitchen",
+            "potter" => "clay", "smith" => "metal", "glass" => "glass", "weave" => "cloth", "guard" => "fighting", "breeder" => "animals", "butcher" => "hunting", _ => Crafters.Of(duty)?.Skill
         };
 
         internal int Gift(string field) => Gifts.TryGetValue(field ?? "", out int own) ? own : Average;

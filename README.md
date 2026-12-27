@@ -1,14 +1,16 @@
-# VS Villagers
+# Kin & Craft
 
 A development mod for **Vintage Story** about residents who have their own lives. Nell prefers
 gardening even though she is the better miller. Orin can choose to rest before finishing your
 order. Neither owes you a shift just because you found them.
 
-[Project board](https://github.com/users/KennyG1990/projects/66) · [Milestones](https://github.com/KennyG1990/vs-villagers/issues/1) · [Editor](https://github.com/KennyG1990/vs-live) · [Society Sim](https://github.com/KennyG1990/society-sim) · [Glossary](GLOSSARY.md)
+[Project board](https://github.com/users/KennyG1990/projects/66) · [Milestones](https://github.com/KennyG1990/kin-and-craft/issues/1) · [Editor](https://github.com/KennyG1990/vs-live) · [Society Sim](https://github.com/KennyG1990/society-sim) · [Glossary](GLOSSARY.md)
 
 **Private development build.** Tested on Windows with Vintage Story 1.22.7 and 1.22.8, in single-player worlds and
 [on a dedicated server](docs/howto/server.md). It runs in every world, and there are
-[release candidates](https://github.com/KennyG1990/vs-villagers/releases) for a server: keep a copy of your save. Keep the internal ID `villagersample` intact when testing a previous fixture.
+[release candidates](https://github.com/KennyG1990/kin-and-craft/releases) for a server: keep a copy of your save. The internal ID is `kinandcraft`. Up to 0.3.0-rc.6 it was `villagersample`, and worlds of that time are [converted when they open](docs/howto/server.md#from-an-older-version).
+
+In the game, open the handbook (H) and search for **How to start a village**, or press **K → Village → How to start a village**.
 
 ## What you can try
 
@@ -16,10 +18,10 @@ order. Neither owes you a shift just because you found them.
 | --- | --- | --- |
 | People | All 30 residents kept distinct bed assignments across a save and reopen. In a separate [two-miller trial](docs/howto/simulation-boundary.md#two-millers-on-one-clock), both slept in their assigned beds, woke at different times and returned to work. | Voluntary [requests to the player](https://github.com/KennyG1990/society-sim/issues/74) and independent daily routines for the whole village |
 | Conversation | Address a nearby resident by name or through a chat panel | Sustained dialogue across changing world conditions |
-| Membership | A resident can refuse or counter an offer. In [two-worker trials](docs/howto/simulation-boundary.md#check-withdrawal-and-expiry), one agreement expired or ended during sleep while the other worker finished their shift. | [New offers during a shared day](https://github.com/KennyG1990/vs-villagers/issues/68), long-term contracts and management across villages |
-| Work | Orin carried grain, milled it and delivered flour. Two millers [shared a workshop door](https://github.com/KennyG1990/vs-villagers/issues/71). After one lost work access, the other returned and made another flour. | Autonomous planning across trades, changing terrain and recovery at every stage |
-| Smith | [Bera in Oak](https://github.com/KennyG1990/vs-villagers/issues/23) collected supplies, smelted copper, cast an ingot, worked the hot metal on the anvil, fitted a handle and stored a usable hammer. | Sourcing raw inputs, and work in normal worlds |
-| Trades | [Populated trial](https://github.com/KennyG1990/vs-villagers/issues/36) with two flour deliveries, an oak planted from seed, one linen from flax and 12 boards from an oak log with one point of saw wear | Tree survival, complete workshop equipment and [remaining orders](https://github.com/KennyG1990/vs-villagers/issues/38) |
+| Membership | A resident can refuse or counter an offer. In [two-worker trials](docs/howto/simulation-boundary.md#check-withdrawal-and-expiry), one agreement expired or ended during sleep while the other worker finished their shift. | [New offers during a shared day](https://github.com/KennyG1990/kin-and-craft/issues/68), long-term contracts and management across villages |
+| Work | Orin carried grain, milled it and delivered flour. Two millers [shared a workshop door](https://github.com/KennyG1990/kin-and-craft/issues/71). After one lost work access, the other returned and made another flour. | Autonomous planning across trades, changing terrain and recovery at every stage |
+| Smith | [Bera in Oak](https://github.com/KennyG1990/kin-and-craft/issues/23) collected supplies, smelted copper, cast an ingot, worked the hot metal on the anvil, fitted a handle and stored a usable hammer. | Sourcing raw inputs, and work in normal worlds |
+| Trades | [Populated trial](https://github.com/KennyG1990/kin-and-craft/issues/36) with two flour deliveries, an oak planted from seed, one linen from flax and 12 boards from an oak log with one point of saw wear | Tree survival, complete workshop equipment and [remaining orders](https://github.com/KennyG1990/kin-and-craft/issues/38) |
 | Builder | [Thea](docs/howto/houses.md) put up a small stone house with a thatched roof from a plan, went on after the game was closed, and asked for the door that was missing. | Other plans, uneven ground in normal worlds, and houses that the village needs by itself |
 | Playing together | [On a dedicated server](docs/howto/server.md) a village belongs to its founder and the helpers they choose. A house was finished while the founder was away, and the server was stopped and killed on the way. Nobody was lost, not even when the world was opened once without the mod. | Players who really join from another computer, and Linux |
 | Living here | A world begins with a couple of small [camps](docs/howto/camps.md) that build a house by themselves, gather what lies around and dig a [mine](docs/howto/mines.md). You found a village of your own, and [people come on foot](docs/howto/first-evening.md) who look for a home, or because of a notice on your [hiring board](docs/howto/hiring-board.md). You hire them by [talking to them](docs/howto/talking.md). They stay for good and [choose their own work](docs/howto/own-work.md). Seven of them found work without an order, and stopped when there was enough. They [fetch what they need](docs/howto/shared-goods.md) from each other, and the wood cutter splits firewood for the village. They [run from drifters and wolves](docs/howto/danger.md), go inside before a storm, and finish their work later. Couples have [children](docs/howto/families.md) who grow up and take up a trade. An [animal breeder](docs/howto/animals.md) catches young animals for a pen and feeds them. | Clay, grain and ore that they find themselves, and a village that nobody looks after |

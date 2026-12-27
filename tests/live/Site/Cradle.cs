@@ -23,7 +23,7 @@ namespace VillageTestSite
                     if (world.GetBlock(new AssetLocation($"bed-{wood}-{part}-{side.Code}")) is not { } block) return TextCommandResult.Error($"No bed-{wood}-{part}-{side.Code}.");
                     world.BlockAccessor.SetBlock(block.Id, at);
                 }
-                var type = world.GetEntityType(new AssetLocation("villagersample", n % 2 == 0 ? "baby-girl" : "baby-boy"));
+                var type = world.GetEntityType(new AssetLocation("kinandcraft", n % 2 == 0 ? "baby-girl" : "baby-boy"));
                 Entity baby = world.ClassRegistry.CreateEntity(type);
                 var lie = baby.GetType().GetMethod("Lie", Inside);
                 lie.Invoke(baby, new[] { Activator.CreateInstance(lie.GetParameters()[0].ParameterType, head.X, head.Y, head.Z, 0), world });
