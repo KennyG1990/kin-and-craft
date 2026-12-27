@@ -121,7 +121,18 @@ def main(engine, saved, resume=False):
             assert " wants a wall (" in s.text(), re.findall(r"wants a wall.*|has no line for a wall.*|cannot have the wall.*", s.text())
         ring = s.host("ring where")
         gate, rows = drawgate(ring)
-        stand = len(s.host(f"cells {x - 38},{y - 20},{z - 38} {x + 38},{y + 20},{z + 38} tallplant-coopersreed"))
+        reeds = f"cells {x - 38},{y - 20},{z - 38} {x + 38},{y + 20},{z + 38} tallplant-coopersreed"
+        plants = s.host(reeds)
+        if resume:
+            # #727. Each replay breaks another bar. Restore the fixture's previously
+            # cut crop in place. Villagers must still harvest, craft and install it.
+            cut = [at_ for at_, code in plants.items() if code == "tallplant-coopersreed-land-harvested-free"]
+            for at_ in cut:
+                s.host(f"set tallplant-coopersreed-land-normal-free {at_} {at_}")
+            print("Restored", len(cut), "harvested reed plants in this copy", flush=True)
+            plants = s.host(reeds)
+            assert all(plants.get(at_) == "tallplant-coopersreed-land-normal-free" for at_ in cut)
+        stand = sum("-normal-" in code for code in plants.values())
         print(f"  {stand} reeds stand there now. " + "; ".join(re.findall(r"thinks of a wall with.*", (s.data / "Logs/server-debug.log").read_text("utf-8", "replace"))), flush=True)
         print(f"PASS after {since()} s they want a wall ({ring['Kit']}) with a draw gate of {len(gate)} bars", flush=True)
 
