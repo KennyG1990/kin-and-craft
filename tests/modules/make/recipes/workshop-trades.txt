@@ -98,3 +98,18 @@ Iron and axle works
   a=millwright-hall, b=stamp-mill 1 to a.3, c=freight-depot 2 to a.1
   out a.2 b.2 c.1
   for trade=carpenter
+
+Assay office
+  a=assay-office
+  out a.3
+  for trade=glass
+
+Clockwork study
+  a=clockwork-study
+  out a.3
+  for trade=carpenter
+
+Assay office and clockwork study
+  a=assay-office, b=clockwork-study 1 to a.3
+  out b.3
+  for trade=glass

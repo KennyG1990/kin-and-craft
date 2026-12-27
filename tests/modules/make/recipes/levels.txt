@@ -116,3 +116,11 @@ House with attic study
   a=stair-hall, k=farm-kitchen 4 to a.6, c=hearth-dining 4 to a.2, b=landing 4 to a.5, d=gable-study 2 to b.1, e=gable-study 2 to b.2
   out a.3
   for people=2 trade=cook
+
+Farmhouse with cheese cave
+  a=cellar-way, c=cold-cellar 1 to a.4, d=cheese-cave 1 to c.2, k=farm-kitchen 4 to a.1, h=hearth-room 5 to a.2
+  out a.3
+  for trade=cook
+
+Vintner's vaulted cellar
+  a=cellar-steps, b=wine-vault 1 to a.1

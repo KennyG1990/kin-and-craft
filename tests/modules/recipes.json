@@ -205,6 +205,8 @@
   {"name": "Tall house with a stair tower", "group": "levels", "people": 2, "parts": ["s=spiral-tower", "a=hearth-room 3 to s.2", "b=upper-hall 2 to s.4", "c=master-bedroom 2 to s.6"], "out": ["s.1"]},
   {"name": "House with cross-gable attic", "group": "levels", "people": 2, "trade": "cook", "parts": ["a=stair-hall", "k=hearth-scullery 3 to a.6", "b=dormer-bedroom 2 to a.5", "c=hearth-dining 4 to a.2"], "out": ["a.3"]},
   {"name": "House with attic study", "group": "levels", "people": 2, "trade": "cook", "parts": ["a=stair-hall", "k=farm-kitchen 4 to a.6", "c=hearth-dining 4 to a.2", "b=landing 4 to a.5", "d=gable-study 2 to b.1", "e=gable-study 2 to b.2"], "out": ["a.3"]},
+  {"name": "Farmhouse with cheese cave", "group": "levels", "trade": "cook", "parts": ["a=cellar-way", "c=cold-cellar 1 to a.4", "d=cheese-cave 1 to c.2", "k=farm-kitchen 4 to a.1", "h=hearth-room 5 to a.2"], "out": ["a.3"]},
+  {"name": "Vintner's vaulted cellar", "group": "levels", "parts": ["a=cellar-steps", "b=wine-vault 1 to a.1"], "out": []},
   {"name": "Hall with a round room before it", "group": "antechamber", "parts": ["h=great-hall", "a=round-anteroom 1 to h.5"], "out": ["a.2"]},
   {"name": "Chapel with a porch hall", "group": "antechamber", "parts": ["c=chapel", "a=chapel-porch 1 to c.1"], "out": ["a.2"]},
   {"name": "House with a cold room before its cellar", "group": "antechamber", "parts": ["a=cellar-way", "b=cold-cellar 1 to a.4", "l=cold-lock 1 to b.2", "v=vaulted-cellar 1 to l.2"], "out": ["a.3"]},
@@ -498,5 +500,8 @@
   {"name": "Sawmill shed", "group": "workshop", "trade": "carpenter", "parts": ["a=sawmill-shed"], "out": []},
   {"name": "Stamp mill and foundry", "group": "workshop", "trade": "smith", "parts": ["a=stamp-mill"], "out": ["a.2"]},
   {"name": "Millwright's hall", "group": "workshop", "trade": "carpenter", "parts": ["a=millwright-hall"], "out": ["a.1", "a.2"]},
-  {"name": "Iron and axle works", "group": "workshop", "trade": "carpenter", "parts": ["a=millwright-hall", "b=stamp-mill 1 to a.3", "c=freight-depot 2 to a.1"], "out": ["a.2", "b.2", "c.1"]}
+  {"name": "Iron and axle works", "group": "workshop", "trade": "carpenter", "parts": ["a=millwright-hall", "b=stamp-mill 1 to a.3", "c=freight-depot 2 to a.1"], "out": ["a.2", "b.2", "c.1"]},
+  {"name": "Assay office", "group": "workshop", "trade": "glass", "parts": ["a=assay-office"], "out": ["a.3"]},
+  {"name": "Clockwork study", "group": "workshop", "trade": "carpenter", "parts": ["a=clockwork-study"], "out": ["a.3"]},
+  {"name": "Assay office and clockwork study", "group": "workshop", "trade": "glass", "parts": ["a=assay-office", "b=clockwork-study 1 to a.3"], "out": ["b.3"]}
 ]
