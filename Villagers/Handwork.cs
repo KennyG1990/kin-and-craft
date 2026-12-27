@@ -46,9 +46,15 @@ namespace VillageSample
         internal static Work Of(string code,string any="oak",IReadOnlyDictionary<string,int> have=null,Func<string,bool> lies=null)
         {
             foreach (var w in all)
-                if (Star(code,w.Makes) is { } wood) return w with {Makes=code,From=w.From.Select(f=>(f.Code.Replace("*",wood=="" ? any : wood),f.Count)).ToArray()};
+                if (Star(code,w.Makes) is { } wood) { string of=wood=="" ? Lying(w,have,any) : wood; return w with {Makes=code,From=w.From.Select(f=>(f.Code.Replace("*",of),f.Count)).ToArray()}; }
             return learned.Where(c=>c.Makes==code).Select(c=>c.With(have,any)).OrderBy(w=>Craft.Lacks(w,have))
                 .ThenBy(w=>w.From.Count(f=>(have?.GetValueOrDefault(f.Code) ?? 0)<f.Count && lies?.Invoke(f.Code)!=true && !Known(f.Code))).ThenBy(w=>w.From.Count(f=>Find.For(f.Code)==null)).FirstOrDefault();
+        }
+        // #603. Any wood does for firewood and for a trough. So they take what lies there.
+        static string Lying(Work w,IReadOnlyDictionary<string,int> have,string any)
+        {
+            if (have==null || w.From.FirstOrDefault(f=>f.Code.Contains('*')) is not { Code: { } } part || have.GetValueOrDefault(part.Code.Replace("*",any))>=part.Count) return any;
+            return have.Where(h=>h.Value>=part.Count).Select(h=>(Wood:Star(h.Key,part.Code),h.Value)).Where(h=>!string.IsNullOrEmpty(h.Wood)).OrderByDescending(h=>h.Value).ThenBy(h=>h.Wood,StringComparer.Ordinal).Select(h=>h.Wood).FirstOrDefault() ?? any;
         }
         // The same out of what somebody carries. Firewood does not say which wood it comes from, and neither does a trough.
         internal static Work With(string code,IEnumerable<string> carried) => With(code,carried.Distinct().ToDictionary(c=>c,_=>int.MaxValue/2));
@@ -75,6 +81,7 @@ namespace VillageSample
             if (role is "firewood") return role;
             if (role is "window" or "glass") role=kind="wall"; // Nobody makes glass there, so the wall is closed.
             string roof=role is "ridge" or "valley" or "hip" or "tip" ? made?.GetValueOrDefault("roof")?.Split('-')[1] : null;
+            if (roof!=null) wood=roof; // Whatever else they build with.
             var liked=(style?.GetValueOrDefault(kind) ?? Array.Empty<string>()).Concat(style?.GetValueOrDefault(role) ?? Array.Empty<string>()).Concat(Material.Kinds(role));
             foreach (string like in liked.Where(l=>thatch || roof=="thatch" || !l.Contains("-thatch-")))
                 if (like.Replace("*",wood) is var code && !code.EndsWith('-') && (code==Logs.Replace("*",wood) || Of(code)!=null) && (roof==null || code.Split('-')[1]==roof)) return code;
@@ -91,8 +98,9 @@ namespace VillageSample
 
         // What is still missing from the land for all of this, what somebody can make right now, and what is not worth it yet.
         // Near is what lies in other chests. Nobody makes such a thing once more, and Fetch then says what they have to bring.
+        // Idle is what nothing of all this takes.
         internal static (Dictionary<string,int> Raw,Step Now,Step Little) Plan(IEnumerable<KeyValuePair<string,int>> codes,IReadOnlyDictionary<string,int> have,Func<Work,bool> tool=null,string any="oak",Func<string,bool> lies=null,
-            IReadOnlyDictionary<string,int> near=null,Dictionary<string,int> fetch=null)
+            IReadOnlyDictionary<string,int> near=null,Dictionary<string,int> fetch=null,Dictionary<string,int> idle=null)
         {
             var left=new Dictionary<string,int>(have); var spare=new Dictionary<string,int>(); var raw=new Dictionary<string,int>(); Step now=null, little=null;
             var other=near==null ? null : new Dictionary<string,int>(near); var within=new HashSet<string>();
@@ -127,6 +135,7 @@ namespace VillageSample
                 within.Remove(code);
             }
             foreach (var (code,count) in codes) Need(code,count);
+            if (idle!=null) foreach (var (code,count) in left) idle[code]=count;
             return (raw,now,little);
         }
     }

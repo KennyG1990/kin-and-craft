@@ -150,6 +150,27 @@ static class ErrandTests
         check(Material.Surplus(new[] {("cobblestone-coral",64),("planks-maple-ud",10)},new[] {("wall",10,(string)null)},c=>c=="planks-maple-ud").Single().Code=="cobblestone-coral","what the builder takes next stays there");
         check(Material.Surplus(new[] {("packeddirt",64),("stonebricks-suevite",41),("daub-tan-normal",40),("debarkedlog-aged-ud",17)},new[] {("wall",38,"daub-tan-normal"),("wall.corner",17,"debarkedlog-aged-ud"),("wall.base",41,"stonebricks-suevite")},c=>false)
             .Single().Code=="packeddirt","each part of a wall keeps what was chosen for it, and only the earth goes");
+        // #513. A roof of birch lacks its ridge. The chest of the house is full of grass, and the boards lie in another one.
+        const string top="slantedroofingridge-birch-ns-free";
+        check(Material.Surplus(crammed,new[] {("ridge",11,top)},c=>false).Any(g=>g.Code.Contains("ridge-thatch")),"no ridge of thatch waits for a roof of boards");
+        check(Material.Surplus(crammed.Append((top,4)),new[] {("ridge",11,top)},c=>false).All(g=>g.Code!=top),"and one of boards does");
+        (Dictionary<string,int> Raw,Dictionary<string,int> Fetch,Dictionary<string,int> Idle) Ridge(Dictionary<string,int> there,Dictionary<string,int> near)
+        {
+            var fetch=new Dictionary<string,int>(); var idle=new Dictionary<string,int>();
+            return (Handwork.Plan(new[] {KeyValuePair.Create(top,11)},there,any:"birch",near:near,fetch:fetch,idle:idle).Raw,fetch,idle);
+        }
+        var rich=Ridge(new() {["drygrass"]=230,["hay-normal-ud"]=3,["plank-birch"]=6},new() {["plank-birch"]=240});
+        check(rich.Raw.Count==0 && rich.Fetch.Single() is { Key: "plank-birch",Value: 60 },"boards from another chest are brought, and nobody cuts new ones");
+        check(rich.Idle["drygrass"]==230 && rich.Idle["hay-normal-ud"]==3 && rich.Idle["plank-birch"]==0,"grass is of no use for such a roof, and the boards are");
+        check(Ridge(new() {["log-placed-maple-ud"]=50},new()).Raw is var bare && bare.Single() is { Key: "log-placed-birch-ud",Value: 6 },"and no maple makes a ridge of birch");
+        // The wood that lies there does for firewood, whatever they build with.
+        var fire=new Dictionary<string,int>();
+        check(Handwork.Plan(new[] {KeyValuePair.Create("firewood",4)},new Dictionary<string,int> {["log-placed-maple-ud"]=1},any:"birch") is { Raw.Count: 0,Now: { Work: { } splits } } && splits.From.Single().Code=="log-placed-maple-ud","any log does for firewood");
+        check(Handwork.Plan(new[] {KeyValuePair.Create("firewood",4)},new Dictionary<string,int>(),any:"birch",near:new Dictionary<string,int> {["log-placed-maple-ud"]=18},fetch:fire).Raw.Count==0 && fire.Single() is { Key: "log-placed-maple-ud",Value: 1 },"and they bring the one that there is");
+        check(Handwork.Plan(new[] {KeyValuePair.Create("planks-birch-ud",4)},new Dictionary<string,int> {["log-placed-maple-ud"]=9},any:"maple").Raw.ContainsKey("log-placed-birch-ud"),"but not for planks of birch");
+        var roof=new Dictionary<string,string> {["roof"]="slantedroofing-birch-east-free"};
+        Same(Handwork.For("ridge",roof,null,"oak"),top,"the ridge is of the wood of the roof");
+        Same(Handwork.For("ridge",new Dictionary<string,string> {["roof"]="slantedroofing-thatch-east-free"},null,"oak"),"slantedroofingridge-thatch-ns-free","and of thatch on a roof of thatch");
         check(Find.For("nugget-nativecopper").Worth(1,1),"a single nugget is worth the walk, because it shows where the copper is");
         check(Find.Shallow(Enumerable.Repeat(true,9),Enumerable.Repeat(false,9)) && !Find.Shallow(new[] {true,false,true},new[] {false}) && !Find.Shallow(new[] {true},new[] {false,true}),"nobody digs under a higher edge or beside water");
         Same(new Parcel("game:stone-granite",12,"granite stones").ToString(),"12 granite stones","one s is enough");

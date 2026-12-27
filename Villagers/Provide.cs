@@ -101,34 +101,71 @@ namespace VillageSample
             var there=Resident.Contents(chest).Where(s=>s.Code!=null).GroupBy(s=>Codes.Short(s.Code)).ToDictionary(g=>g.Key,g=>g.Sum(s=>s.Count));
             var logs=stores.SelectMany(s=>s.Goods.Where(g=>g.Code!=null && Handwork.Star(Codes.Short(g.Code),Handwork.Logs) is { Length: >0 }).Select(g=>(Shelf:s,Code:Codes.Short(g.Code),g.Count))).ToArray();
 
+            // #513. What lies in their other chests, and what somebody is bringing or making. Nobody makes that again. (#355, #473: also in the chest of a house.)
+            // Sticks from the trees lie with the logs of the wood cutter (#491). The logs and the grass there have their own turn below.
+            string straw=Codes.Full(Handwork.Grass);
+            var cut=stores.Select(s=>s.At).Except(Piles).ToHashSet(); var coming=OnTheWay(people,trunk);
+            foreach (var note in people.Select(r=>r.OpenOrder).Where(o=>o is { Carries: { Length: >0 },Makes: { } } && o.Places.GetValueOrDefault("store")==trunk))
+            {
+                var takes=note.Carries.GroupBy(c=>Codes.Short(c.Code)).ToDictionary(g=>g.Key,g=>g.Sum(c=>c.Count)); string made=Codes.Short(note.Makes);
+                if (Handwork.With(made,takes) is not { From: { Length: >0 } } work || work.From.Min(f=>takes.GetValueOrDefault(f.Code)/f.Count) is not (> 0 and var times)) continue;
+                coming[made]=coming.GetValueOrDefault(made)+times*work.Count;
+                // Before they have taken it out it still lies there, and it is spoken for.
+                if (note.Stage==note.Job.First && note.Places.GetValueOrDefault("goods")==trunk) foreach (var (part,n) in takes) there[part]=Math.Max(0,there.GetValueOrDefault(part)-n);
+            }
+            bool Turn(string code) => code==Handwork.Grass || Handwork.Star(code,Handwork.Logs)!=null;
+            var shelves=Piles.Concat(cut).Concat(Nobodys(v)).Distinct().Where(p=>p!=trunk).Select(p=>(At:p,Chest:ChestAt(p,owner))).Where(c=>c.Chest!=null)
+                .Select(c=>(c.At,Lies:Resident.Contents(c.Chest).Where(s=>s.Code!=null && s.Holds==null).GroupBy(s=>Codes.Short(s.Code)).Where(g=>!(cut.Contains(c.At) && Turn(g.Key)))
+                    .Select(g=>(g.Key,Left:g.Sum(s=>s.Count)-people.Sum(r=>r.Promised(c.At,Codes.Full(g.Key))))).Where(g=>g.Left>0).ToDictionary(g=>g.Key,g=>g.Left))).ToArray();
+            var near=shelves.SelectMany(s=>s.Lies).Concat(coming.Where(c=>!Turn(c.Key) && Find.For(c.Key)==null)).GroupBy(g=>g.Key).ToDictionary(g=>g.Key,g=>g.Sum(c=>c.Value));
+
             // They keep to one kind of wood as long as there is some. A forest is mixed, so the next wall may be of another one.
             var woods=there.Select(t=>(Wood:Handwork.Wood(t.Key),Of:t.Value*(Handwork.Star(t.Key,Handwork.Logs)!=null ? 12 : t.Key.StartsWith("planks-",StringComparison.Ordinal) ? 4 : 1)))
-                .Concat(logs.Select(l=>(Wood:Handwork.Wood(l.Code),Of:l.Count*12))).Where(w=>!string.IsNullOrEmpty(w.Wood) && who.Grows(w.Wood)).GroupBy(w=>w.Wood).ToDictionary(g=>g.Key,g=>g.Sum(w=>w.Of));
+                .Concat(logs.Where(l=>cut.Contains(l.Shelf.At)).Select(l=>(Wood:Handwork.Wood(l.Code),Of:l.Count*12))).Concat(near.Select(n=>(Wood:Handwork.Wood(n.Key),Of:n.Value*(Handwork.Star(n.Key,Handwork.Logs)!=null ? 12 : 1)))).Where(w=>!string.IsNullOrEmpty(w.Wood) && who.Grows(w.Wood)).GroupBy(w=>w.Wood).ToDictionary(g=>g.Key,g=>g.Sum(w=>w.Of));
             string most=woods.OrderByDescending(w=>w.Value).ThenBy(w=>w.Key,StringComparer.Ordinal).Select(w=>w.Key).FirstOrDefault();
             // Nor to what nobody can make more of, such as packed dirt. As long as the builder is there with a load it stays as it is.
             bool built=who.Shared(house.Id) || people.Any(r=>r.OpenOrder is { Duty: "builder", Furnishes: false });
-            var over=built ? Array.Empty<string>() : house.Used.Where(u=>load.Short(u.Key,house.Used) && (!who.Makes(u.Value) || Handwork.Wood(u.Value) is { Length: >0 } wood && !woods.ContainsKey(wood) && most!=null)).Select(u=>u.Key).ToArray();
+            var over=built ? Array.Empty<string>() : house.Used.Where(u=>load.Short(u.Key,house.Used) && (!who.Makes(u.Value) || Handwork.Wood(u.Value) is { Length: >0 } wood && woods.GetValueOrDefault(wood)<12 && most!=null && most!=wood)).Select(u=>u.Key).ToArray();
             if (over.Length>0)
             {
                 Keep(house with {Used=house.Used.Where(u=>!over.Contains(u.Key)).ToDictionary(u=>u.Key,u=>u.Value)});
                 return false; // With the next look.
             }
             bool Has(string tool) => ToolChest(v,tool,owner)!=null; bool HasFor(Handwork.Work work) => ToolChest(v,work,owner)!=null;
-            (Dictionary<string,int> Raw,Handwork.Step Now,Handwork.Step Little) Reckon(bool thatch)
+            var fetch=new Dictionary<string,int>(); var idle=new Dictionary<string,int>();
+            // The logs of the wood cutters, and those that somebody is bringing.
+            var timber=logs.Where(l=>cut.Contains(l.Shelf.At)).GroupBy(l=>(l.Shelf.At,l.Code)).Select(g=>(g.Key.Code,Count:Math.Max(0,g.Sum(l=>l.Count)-people.Sum(r=>r.Promised(g.Key.At,Codes.Full(g.Key.Code))))))
+                .Concat(coming.Where(c=>Handwork.Star(c.Key,Handwork.Logs)!=null).Select(c=>(Code:c.Key,Count:c.Value))).ToArray();
+            // Any: the wood that they take where they may choose. Trees: which of these logs they take. Without it they are not counted.
+            (Dictionary<string,int> Raw,Handwork.Step Now,Handwork.Step Little) Reckon(bool thatch,string any,Dictionary<string,int> trees=null)
             {
-                var needs=new Dictionary<string,int>();
+                var needs=new Dictionary<string,int>(); var lie=near; any??="oak";
+                if (trees==null) { fetch.Clear(); idle.Clear(); }
+                else { lie=new(near); trees.Clear(); foreach (var (code,count) in timber) lie[code]=lie.GetValueOrDefault(code)+count; }
                 foreach (var (kind,count) in load.Lacks)
-                    if (Handwork.For(kind,load.Kinds,plan.Style,most ?? "oak",thatch) is { } code)
+                    // Nobody makes earth or a bed. So any that lies there will do.
+                    if ((Handwork.For(kind,load.Kinds,plan.Style,any,thatch) ?? near.Where(n=>Material.Fits(kind.Split('.')[0],n.Key)).OrderByDescending(n=>n.Value).ThenBy(n=>n.Key,StringComparer.Ordinal).FirstOrDefault().Key) is { } code)
                         needs[code]=(needs.TryGetValue(code,out int some) ? some : there.GetValueOrDefault(code))+count; // What is there of it already is meant for other parts.
-                return Handwork.Plan(needs,there,HasFor,most ?? "oak");
+                return Handwork.Plan(needs,there,HasFor,any,near:lie,fetch:trees ?? fetch,idle:trees==null ? idle : null);
             }
             // Where too little grass grows the roof is of boards. They decide that before the first piece of it.
             Lying land=null;
-            string straw=Codes.Full(Handwork.Grass);
-            int laid=stores.Sum(s=>s.Goods.Where(g=>g.Code==straw).Sum(g=>g.Count));
+            int laid=stores.Where(s=>cut.Contains(s.At)).Sum(s=>s.Goods.Where(g=>g.Code==straw).Sum(g=>g.Count))+coming.GetValueOrDefault(Handwork.Grass);
             bool open=!house.Used.ContainsKey("roof") && !there.Keys.Any(k=>k.StartsWith("slantedroofing-thatch",StringComparison.Ordinal));
-            var (raw,now,little)=Reckon(true); bool thatch=true;
-            if (open && raw.TryGetValue(Handwork.Grass,out int much) && (there.Keys.Any(k=>k.StartsWith("slantedroofing",StringComparison.Ordinal)) || (land=Look(v)).Count(Handwork.Grass)+laid<much*3/4)) (raw,now,little)=Reckon(thatch=false);
+            bool boards=there.Keys.Any(k=>k.StartsWith("slantedroofing",StringComparison.Ordinal)), thatch=true;
+            var (raw,now,little)=Reckon(true,most);
+            if (open && raw.TryGetValue(Handwork.Grass,out int much) && (boards || (land=Look(v)).Count(Handwork.Grass)+laid<much*3/4)) thatch=false;
+            // Of the woods that they have they take the one that is enough, and else the one of which the fewest logs are missing.
+            int Logs(Dictionary<string,int> of) => of.Where(r=>Handwork.Star(r.Key,Handwork.Logs)!=null).Sum(r=>r.Value);
+            var trees=new Dictionary<string,int>();
+            if (woods.Count>1) most=woods.OrderBy(w=>Logs(Reckon(thatch,w.Key,trees).Raw)).ThenByDescending(w=>w.Value).ThenBy(w=>w.Key,StringComparer.Ordinal).First().Key;
+            Reckon(thatch,most,trees);
+            (raw,now,little)=Reckon(thatch,most);
+            if (open && !boards) idle.Remove(Handwork.Grass); // The roof may still be of thatch.
+
+            // Nothing else gets in there as long as it is full of what nobody needs.
+            if (Clear(v,who,duty,owner,people,idle)) return true;
+            bool Fits(string code) => chest.Any(s=>s.Empty || s.Itemstack.Collectible.Code.ToString()==code && s.StackSize<s.Itemstack.Collectible.MaxStackSize);
 
             // One of them makes something at the chest, and the others gather. Nobody waits for somebody who sleeps.
             bool Made(Handwork.Step what) => what!=null && !people.Any(r=>r.OpenOrder?.Makes is not (null or Resident.Grove or Resident.StonePath or Garden.Work or Campfire.Order) && r.MountedOn==null) && (what.Work.Tool==null ? trunk : ToolChest(v,what.Work,owner)) is { } bench && who.Make(duty,owner,trunk,bench,what);
@@ -136,23 +173,20 @@ namespace VillageSample
             wood-=Bringing(people,trunk,c=>Handwork.Star(Codes.Short(c),Handwork.Logs)!=null);
             // Nobody else can fell a tree. So whoever knows wood does that first, as long as there are trees.
             if (duty=="arborist" && people.Length>0 && wood>logs.Sum(l=>l.Count) && !who.Tried(Goods(home,owner))) return false;
-            // #355. What lies in the stores already is not made again.
-            var ready=load.Lacks.SelectMany(l=>new[] {Handwork.For(l.Key,load.Kinds,plan.Style,most ?? "oak",thatch),load.Kinds?.GetValueOrDefault(l.Key)}.Where(c=>c!=null).Distinct().Select(c=>(Code:c,l.Value))).Concat(raw.Select(r=>(Code:r.Key,r.Value))).Where(l=>l.Code!=null).GroupBy(l=>Codes.Full(l.Code))
-                .ToDictionary(g=>g.Key,g=>g.Sum(l=>l.Value)-Bringing(people,trunk,c=>c==g.Key));
-            // #473. Nor what somebody put into a chest of a house, because there was no room in the others.
-            // #491. Sticks from the trees lie with the logs of the wood cutter. The logs and the grass there have their own turn below.
-            var cut=stores.Select(s=>s.At).Except(Piles).ToHashSet();
-            bool Turn(string code) => code==straw || Handwork.Star(Codes.Short(code),Handwork.Logs)!=null;
-            foreach (var p in ready.Values.Any(n=>n>0) ? Piles.Concat(cut).Concat(Nobodys(v)) : Array.Empty<Site>())
-                if (ChestAt(p,owner) is { } heaped && Resident.Contents(heaped).Where(s=>s.Code!=null && ready.GetValueOrDefault(s.Code)>0 && !(cut.Contains(p) && Turn(s.Code))).GroupBy(s=>s.Code).Select(g=>(g.Key,Left:g.Sum(s=>s.Count)-people.Sum(r=>r.Promised(p,g.Key)))).FirstOrDefault(g=>g.Left>0) is { Key: { } good } some)
-                {
-                    who.StartErrand(duty,owner,new(p,trunk,cut.Contains(p) ? stores.First(s=>s.At==p).Owner : Shelf.Common,new[] {new Parcel(good,Math.Min(Math.Min(some.Left,ready[good]),good==straw ? Sheaf : Heap),who.NameOf(Codes.Short(good)).ToLowerInvariant())}));
-                    return true;
-                }
+            // What lies there already comes first.
+            foreach (var (at,lies) in shelves)
+                foreach (var (good,left) in lies)
+                    if (Math.Min(left,fetch.GetValueOrDefault(good)-coming.GetValueOrDefault(good)) is > 0 and var some && Codes.Full(good) is var full && Fits(full))
+                    {
+                        who.StartErrand(duty,owner,new(at,trunk,cut.Contains(at) ? stores.First(s=>s.At==at).Owner : Shelf.Common,new[] {new Parcel(full,Math.Min(some,full==straw ? Sheaf : Heap),who.NameOf(good).ToLowerInvariant())}));
+                        return true;
+                    }
             if (Made(now)) return true;
-            if (wood>0 && logs.Where(l=>people.Sum(r=>r.Promised(l.Shelf.At,Codes.Full(l.Code)))<l.Count).OrderByDescending(l=>Handwork.Wood(l.Code)==most).ThenByDescending(l=>l.Count).FirstOrDefault() is { Shelf: { } } pile)
+            // #603. Only what they can use: a ridge on a roof of birch takes no maple, and for firewood any wood will do.
+            int Takes(string code) => trees.GetValueOrDefault(code)-coming.GetValueOrDefault(code);
+            if (wood>0 && logs.Where(l=>Takes(l.Code)>0 && Fits(Codes.Full(l.Code)) && people.Sum(r=>r.Promised(l.Shelf.At,Codes.Full(l.Code)))<l.Count).OrderByDescending(l=>Handwork.Wood(l.Code)==most).ThenByDescending(l=>l.Count).FirstOrDefault() is { Shelf: { } } pile)
             {
-                who.StartErrand(duty,owner,new(pile.Shelf.At,trunk,pile.Shelf.Owner,new[] {new Parcel(Codes.Full(pile.Code),Math.Min(Math.Min(wood,Heap),pile.Count),"logs")}));
+                who.StartErrand(duty,owner,new(pile.Shelf.At,trunk,pile.Shelf.Owner,new[] {new Parcel(Codes.Full(pile.Code),Math.Min(Math.Min(Takes(pile.Code),Heap),pile.Count),"logs")}));
                 return true;
             }
             // Whoever knows wood fells the next tree instead.
@@ -160,6 +194,7 @@ namespace VillageSample
 
             int needed=raw.GetValueOrDefault(Handwork.Grass), grass=needed-Bringing(people,trunk,c=>c==straw);
             // What they laid by comes first.
+            if (grass>0 && !Fits(straw)) grass=0;
             if (grass>0 && stores.Select(s=>(Of:s,Left:s.Goods.Where(g=>g.Code==straw).Sum(g=>g.Count)-people.Sum(r=>r.Promised(s.At,straw)))).FirstOrDefault(s=>s.Left>0) is { Of: { } } heap)
             {
                 who.StartErrand(duty,owner,new(heap.Of.At,trunk,heap.Of.Owner,new[] {new Parcel(straw,Math.Min(Math.Min(grass,Sheaf),heap.Left),"dry grass")}));
@@ -172,7 +207,7 @@ namespace VillageSample
             if (grass>0 && Patch(land ?? Look(v),v,who,owner,Handwork.Grass,trunk,people) is { } patch) return who.Gather(duty,owner,trunk,patch.At,Handwork.Grass,Math.Min(grass,share));
             // #491. What else is missing and lies around in the land, such as sticks for a fence.
             foreach (var (code,count) in raw.Where(r=>r.Key!=Handwork.Grass))
-                if (Find.For(code) is { Digs: false, Eaten: false } find && count-Bringing(people,trunk,c=>c==Codes.Full(code)) is > 0 and var lack && Patch(land ?? Look(v),v,who,owner,code,trunk,people) is { } lies)
+                if (Find.For(code) is { Digs: false, Eaten: false } find && Fits(Codes.Full(code)) && count-Bringing(people,trunk,c=>c==Codes.Full(code)) is > 0 and var lack && Patch(land ?? Look(v),v,who,owner,code,trunk,people) is { } lies)
                     return who.Gather(duty,owner,trunk,lies.At,code,Math.Min(lack,find.Trip));
             return Made(little); // There is nothing else to do.
         }

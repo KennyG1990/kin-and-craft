@@ -110,6 +110,8 @@ namespace VillageSample
         };
         static string[] From(string role) => first.TryGetValue(role,out var list) ? list : more.TryGetValue(role,out var part) ? part.From : Array.Empty<string>();
         internal static IEnumerable<string> Kinds(string role) => From(role);
+        // The parts of a roof that have to be of the same material as the rest of it.
+        internal static bool Topped(string role) => role is "ridge" or "valley" or "hip" or "tip";
         internal static IEnumerable<string> All => first.Keys.Concat(more.Keys).Except(new[] {"firewood","grass","earth",Footholds.Role});
         // Whether something from a chest will do for this part.
         internal static bool Fits(string role,string code) => From(role).Any(p=>Like(code,p));
@@ -124,7 +126,8 @@ namespace VillageSample
             foreach (var (kind,count,code) in missing.OrderBy(m=>m.Code==null))
             {
                 int left=count; string role=kind.Split('.')[0];
-                foreach (int n in order.Where(n=>all[n].Code==code).Concat(order.Where(n=>all[n].Code!=code && Fits(role,all[n].Code))))
+                bool same=code!=null && Topped(role); // #513. No ridge of thatch lies on a roof of boards.
+                foreach (int n in order.Where(n=>all[n].Code==code).Concat(order.Where(n=>!same && all[n].Code!=code && Fits(role,all[n].Code))))
                 {
                     int some=Math.Min(left,free[n]);
                     if (some<=0) continue;
