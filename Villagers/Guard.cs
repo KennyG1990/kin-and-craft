@@ -276,9 +276,18 @@ namespace VillageSample
         BlockPos NextCorner(SettlementSnapshot snap)
         {
             if (snap==null) return null;
-            var round=Watch.Round((snap.CentreX,snap.CentreZ),snap.Features.Select(f=>(f.X,f.Z)).ToArray());
             int first=(Read("identity").GetHashCode()&0xffff);
-            if (corner<0) corner=first%round.Length;
+            if (OurVillage?.Beat() is { Length: >0 } beat)
+            {
+                if (corner<0 || corner>=beat.Length) corner=Array.IndexOf(beat,beat.OrderBy(b=>Pos.SquareDistanceTo(b.X+.5,b.Y,b.Z+.5)).First());
+                for (int tries=0;tries<beat.Length;tries++)
+                {
+                    corner=(corner+(first%2==0 ? 1 : beat.Length-1))%beat.Length;
+                    if (Footing(beat[corner]) && !AmbientAtTarget(beat[corner])) return beat[corner];
+                }
+            }
+            var round=Watch.Round((snap.CentreX,snap.CentreZ),snap.Features.Select(f=>(f.X,f.Z)).ToArray());
+            if (corner<0 || corner>=round.Length) corner=first%round.Length;
             for (int tries=0;tries<round.Length;tries++)
             {
                 corner=(corner+(first/round.Length%2==0 ? 1 : round.Length-1))%round.Length;

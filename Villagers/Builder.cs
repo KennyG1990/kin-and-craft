@@ -85,7 +85,7 @@ namespace VillageSample
         ItemStack[] Earth(BlockPos p,IPlayer owner) => World.BlockAccessor.GetBlock(p) is {Id: >0} block ? block.GetDrops(World,p,owner) ?? Array.Empty<ItemStack>() : Array.Empty<ItemStack>();
         bool Holds(IInventory pack,ItemStack[] more) => more.All(m=>pack.Any(s=>s.Empty || s.Itemstack.Equals(World,m,GlobalConstants.IgnoredStackAttributes) && s.StackSize+m.StackSize<=m.Collectible.MaxStackSize));
         // A wall may be of any firm block that somebody builds with.
-        static bool Stands(Block block,string role) => block.Id!=0 && (Material.Stands(role,Plain(block.Code) ?? "") ||
+        internal static bool Stands(Block block,string role) => block.Id!=0 && (Material.Stands(role,Plain(block.Code) ?? "") ||
             role is "wall" or "window" && block.SideSolid.All && block.BlockMaterial is EnumBlockMaterial.Stone or EnumBlockMaterial.Wood or
                 EnumBlockMaterial.Brick or EnumBlockMaterial.Ceramic or EnumBlockMaterial.Glass or EnumBlockMaterial.Metal);
         // Something else in the place of a part.
@@ -375,7 +375,7 @@ namespace VillageSample
                 bool Has(Piece p) => p.Clears || MaterialFor(b,house,p)!=null;
                 bool Lost(Piece p) => Room(p).Any(c=>Built(World.BlockAccessor,At(c)));
                 bool Can(Piece p) => Has(p) && !Lost(p) && (!p.Floor && !p.Clears || Holds(b.Pack,Earth(At(p.At),owner)));
-                var able=crew.Length==0 && lead ? Load.Usable(missing,Can,Lost) : Together.Usable(Together.Section(house.Order,plan,missing,claimed),Can,Has,crew.SelectMany(r=>r.Packed()),house.Used,Lost);
+                var able=crew.Length==0 && lead ? Load.Usable(missing,Can,Lost,Ringwork.OfWall(house.Plan)) : Together.Usable(Together.Section(house.Order,plan,missing,claimed),Can,Has,crew.SelectMany(r=>r.Packed()),house.Used,Lost,Ringwork.OfWall(house.Plan));
                 // One after the other. When somebody stands in the way for a while, they think of an order in which others come first. (#373, #227)
                 var usable=(house.Order==null ? able : able.Take(crew.Length==0 ? 1 : 12)).ToArray();
                 // Before the next part there may be blocks to put down to stand on, or to take away.
@@ -528,12 +528,13 @@ namespace VillageSample
                 var steps=Steps(World,house,plan);
                 var exit=b.Exit.Value; bool adds=house.Was!=null; var before=house.Razes ? service.Before(house) : null;
                 var free=Clear(World,World.GetLockFreeBlockAccessor(),house.At,Founder.Beside(this,Attributes.GetString(Key+"owner")));
+                bool ring=Ringwork.OfWall(house.Plan);
                 b.Rethought=Task.Run(()=>
                 {
                     if (before!=null) return Growth.Raze(plan,before,standing,exit,fill,(f,more,from)=>SiteWays(plan,f,more,from),free,steps);
                     foreach (int wait in later==null ? new[] {0} : Rehearsal.Waits)
                     {
-                        var mind=new Rehearsal(fill,(p,f,more,from)=>SiteWays(p,f,more,from),free) {Later=later,Wait=wait};
+                        var mind=new Rehearsal(fill,(p,f,more,from)=>SiteWays(p,f,more,from),ring ? _=>false : free) {Later=later,Wait=wait,Rank=ring ? Ringwork.Rows(plan) : p=>p.Stage};
                         if ((adds ? Growth.Order(plan,standing,exit,fill,(p,f,more,from)=>SiteWays(p,f,more,from),free,steps,later,wait) : mind.Build(plan,exit,out _,standing,steps)==null ? mind.Order : null) is { } order) return order;
                     }
                     return null;

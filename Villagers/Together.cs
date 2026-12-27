@@ -31,7 +31,7 @@ namespace VillageSample
                 for (int short_=Footholds.Due(house.Order,plan,missing).Length-standing-all.Count(p=>p.Role==Footholds.Role);short_>0;short_--) all.Insert(0,Footholds.Piece(default));
                 open=all;
             }
-            return Load.Of(open,house.Used,chest,stack,plan.Style,soil,grows,most);
+            return Load.Of(open,house.Used,chest,stack,plan.Style,soil,grows,most,Ringwork.OfWall(house.Plan));
         }
 
         // The parts that can come before somebody needs other blocks to stand on, without those that somebody goes for.
@@ -52,13 +52,13 @@ namespace VillageSample
 
         const int Ahead=16; // So many parts somebody leaves out for whoever has what they are made of.
         // Of those the ones that somebody can put down with what they have. They leave out what the others have with them.
-        internal static IEnumerable<Piece> Usable(Piece[] section,System.Func<Piece,bool> can,System.Func<Piece,bool> has,IEnumerable<KeyValuePair<string,int>> carried,IReadOnlyDictionary<string,string> used,System.Func<Piece,bool> lost=null)
+        internal static IEnumerable<Piece> Usable(Piece[] section,System.Func<Piece,bool> can,System.Func<Piece,bool> has,IEnumerable<KeyValuePair<string,int>> carried,IReadOnlyDictionary<string,string> used,System.Func<Piece,bool> lost=null,bool kept=false)
         {
             var pack=new Dictionary<string,int>();
             foreach (var (code,count) in carried) pack[code]=pack.GetValueOrDefault(code)+count;
             var theirs=new HashSet<Piece>();
             if (pack.Count>0) foreach (var p in section.Where(p=>!p.Last && !p.Clears && !has(p)).Take(Ahead)) if (!Load.Spend(p,pack,used)) break; else theirs.Add(p);
-            return Load.Usable(section.Where(p=>!theirs.Contains(p)),can,lost);
+            return Load.Usable(section.Where(p=>!theirs.Contains(p)),can,lost,kept);
         }
     }
 

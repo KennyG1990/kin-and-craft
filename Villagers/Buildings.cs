@@ -60,7 +60,7 @@ namespace VillageSample
         internal Cell Corner => new(At.X,At.Y,At.Z);
         internal bool Valid(Site centre) => Guid.TryParseExact(Id,"N",out _) && Guid.TryParseExact(Person,"N",out _) && !string.IsNullOrEmpty(Plan) &&
             At!=null && Turn is >=0 and <4 && Used!=null && (!Room || From!=null && Places!=null && Furnishing.For(Plan)!=null &&
-                Things.All(t=>t?.Role!=null && Material.Known(t.Role))) && (Drawing==null || Drawn(Drawing)!=null) && (Was==null || Was.Id==Id && Was.Was==null && !Room && !Was.Room && Was.Valid(centre)) && SettlementLogic.InBounds(centre,At.Dimension,At.X,At.Y,At.Z);
+                Things.All(t=>t?.Role!=null && Material.Known(t.Role))) && (Drawing==null || Drawn(Drawing)!=null) && (Was==null || Was.Id==Id && Was.Was==null && !Room && !Was.Room && Was.Valid(centre)) && SettlementLogic.InBounds(centre,At.Dimension,At.X,At.Y,At.Z,Ringwork.Outward(Plan));
 
         // The plan of a drawing, or null when nobody can read it.
         static readonly System.Collections.Concurrent.ConcurrentDictionary<string,Plan> drawn=new();
@@ -192,7 +192,7 @@ namespace VillageSample
         internal static bool Firm(string role) => role is "wall" or "window" or "stone" or "cobble" or "glass" or "post" or "palisade" or "logs" or "floor" or "deck" or "boards" or "chimney" or "stairs" or "hay" or "flatroof" or Footholds.Role;
         internal static bool Pane(string role) => role is "window" or "glass";
 
-        static string Turned(string faces,string code,string side)
+        internal static string Turned(string faces,string code,string side)
         {
             if (faces=="") return code;
             if (side=="") side="north";
@@ -285,7 +285,7 @@ namespace VillageSample
         // The parts come in the order in which they are built. Where something is missing for the walls or the roof they stop,
         // because what comes after it may have to lean on it, or be in the way. Furniture can wait for a later round.
         internal static Load Of(IEnumerable<Piece> missing,IReadOnlyDictionary<string,string> used,IReadOnlyDictionary<string,int> chest,
-            System.Func<string,int> stack,IReadOnlyDictionary<string,string[]> style=null,int? soil=null,System.Func<string,bool> grows=null,int most=int.MaxValue)
+            System.Func<string,int> stack,IReadOnlyDictionary<string,string[]> style=null,int? soil=null,System.Func<string,bool> grows=null,int most=int.MaxValue,bool kept=false)
         {
             missing=missing.ToArray();
             var need=missing.GroupBy(p=>p.Kind).ToDictionary(g=>g.Key,g=>g.Count());
@@ -300,7 +300,7 @@ namespace VillageSample
             int stood=0; // How many blocks they take along to stand on.
             int parts=0; // Most: so many of them at one time, when others build here too. (#349)
             bool Carried(Dictionary<string,int> pack) => pack.Sum(g=>(g.Value+stack(g.Key)-1)/stack(g.Key))<=Slots-(digs ? 1 : 0);
-            foreach (var piece in missing.OrderBy(p=>p.Stage))
+            foreach (var piece in missing.OrderBy(p=>kept ? 0 : p.Stage)) // Kept: they keep to the order in which the parts come here. (#524)
             {
                 bool dug=digs;
                 // A wall closes the opening of a window as long as nobody makes glass.
@@ -464,10 +464,10 @@ namespace VillageSample
         // The parts that can come now with what is in their pack, the next one first. They keep to the order for the same
         // reason as above. Furniture waits for the whole floor. Lost says that somebody else built where a floor should be.
         // Then nothing waits for that one.
-        internal static IEnumerable<Piece> Usable(IEnumerable<Piece> missing,System.Func<Piece,bool> can,System.Func<Piece,bool> lost=null)
+        internal static IEnumerable<Piece> Usable(IEnumerable<Piece> missing,System.Func<Piece,bool> can,System.Func<Piece,bool> lost=null,bool kept=false)
         {
             bool bare=false;
-            foreach (var piece in missing.OrderBy(p=>p.Stage))
+            foreach (var piece in missing.OrderBy(p=>kept ? 0 : p.Stage))
                 if (bare && piece.Last && !piece.Floor) yield break;
                 else if (can(piece)) yield return piece;
                 else if (piece.Floor) bare|=lost?.Invoke(piece)!=true;
@@ -476,7 +476,7 @@ namespace VillageSample
 
         // True when the next thing to do takes nothing along: a part that goes, with every block there that they stand on for it.
         internal static bool Bare(int[] order,Plan plan,Piece[] missing,IEnumerable<Cell> standing) =>
-            !Footholds.Due(order,plan,missing).Except(standing).Any() && Usable(missing,p=>p.Clears).Any();
+            !Footholds.Due(order,plan,missing).Except(standing).Any() && Usable(missing,p=>p.Clears,null,Ringwork.OfWall(plan.Name)).Any();
 
         // In words, with the name of the block where it has to match.
         internal string Wanting(System.Func<string,string> name)

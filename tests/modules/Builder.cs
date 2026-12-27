@@ -43,8 +43,8 @@ namespace VillageSample.Library
 
         // The same on ground that is not flat. Level is where somebody stands at a place.
         internal static bool Can(Plan plan,System.Func<int,int,int?> level,(int West,int North,int East,int South) edge) => Stuck(plan,level,edge,out _)==null;
-        internal static Piece Stuck(Plan plan,System.Func<int,int,int?> level,(int West,int North,int East,int South) edge,out int left) =>
-            new Rehearsal(c=>c.Y<(level(c.X,c.Z) ?? 99) ? new(false,1) : new(true,float.NaN),Beside).Build(plan,plan.Front[1],out left);
+        internal static Piece Stuck(Plan plan,System.Func<int,int,int?> level,(int West,int North,int East,int South) edge,out int left,System.Predicate<Cell> free=null,System.Func<Piece,int> rank=null) =>
+            new Rehearsal(c=>c.Y<(level(c.X,c.Z) ?? 99) ? new(false,1) : new(true,float.NaN),Beside,free) {Rank=rank ?? (p=>p.Stage)}.Build(plan,plan.Front[1],out left);
         static Ways Beside(Plan p,System.Func<Cell,Fill> f,IEnumerable<Piece> d,Cell s) => From(f,d,s,(p.Corner.X-6,p.Corner.Z-6,p.Corner.X+p.Wide+5,p.Corner.Z+p.Deep+5));
 
         // #379. What somebody sees does not depend on the compass. Everything around them turned or mirrored, they see the same.

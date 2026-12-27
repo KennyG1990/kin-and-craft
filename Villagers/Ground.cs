@@ -88,13 +88,14 @@ namespace VillageSample
             if (float.IsNaN(level)) (level,floor)=((float)Pos.Y,ground.Landing(start)); // In a doorway, on an edge, or in the middle of a jump.
             var ends=places.Append(from).ToArray();
             var centre=OurVillage?.Centre;
-            if (beyond || !ends.All(p=>SettlementLogic.InBounds(centre,p.dimension,p.X,p.Y,p.Z))) centre=null;
-            if (centre==null && !beyond) limit*=2; // #413. A tree outside, and around whatever is on the way to it.
+            int more=OurVillage?.Walks ?? 0; // #524. As far as the wall, and around it.
+            if (beyond || !ends.All(p=>SettlementLogic.InBounds(centre,p.dimension,p.X,p.Y,p.Z,more))) centre=null;
+            if ((centre==null || more>0) && !beyond) limit*=2; // #413. A tree outside, and around whatever is on the way to it.
             var (west,east,north,south)=(ends.Min(p=>p.X)-margin,ends.Max(p=>p.X)+margin,ends.Min(p=>p.Z)-margin,ends.Max(p=>p.Z)+margin);
             // A path is worth a way that is a little longer.
             var paths=Trodden; int rough=paths?.Count>0 ? 3 : 0;
             int Rough(Cell c) => rough==0 || paths.ContainsKey((c.X,c.Z)) ? 0 : rough;
-            bool Inside(Cell c) => centre!=null ? SettlementLogic.InBounds(centre,from.dimension,c.X,c.Y,c.Z) :
+            bool Inside(Cell c) => centre!=null ? SettlementLogic.InBounds(centre,from.dimension,c.X,c.Y,c.Z,more) :
                 c.X>=west && c.X<=east && c.Z>=north && c.Z<=south;
             // #403. Whoever is pushed against a fence stands in its cell. They only get out on their own side of it.
             bool leans=float.IsNaN(ground.Feet(start)) && from.Equals(Pos.AsBlockPos) && BlockFacing.HORIZONTALS.Any(f=>!Barred(f));

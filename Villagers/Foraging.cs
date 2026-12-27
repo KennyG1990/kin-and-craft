@@ -122,6 +122,7 @@ namespace VillageSample
             foreach (var plan in (v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Room).Select(Standing)) all.UnionWith(plan.Space.Concat(plan.Yard).Select(c=>(c.X,c.Z)));
             var near=all.SelectMany(c=>from i in Enumerable.Range(-2,5) from j in Enumerable.Range(-2,5) select (c.X+i,c.Z+j)).ToHashSet();
             near.UnionWith(Paths.Keys);
+            near.UnionWith(WallGround);
             const int fire=10;
             for (int i=-fire;i<=fire;i++) for (int j=-fire;j<=fire;j++) near.Add((v.Centre.X+i,v.Centre.Z+j));
             return near;

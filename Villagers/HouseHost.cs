@@ -193,33 +193,35 @@ namespace VillageSample
             int dimension=v.Centre.Dimension;
             BlockPos At(Cell c) => new(c.X,c.Y,c.Z,dimension);
             var own=old==null ? null : Drawn(old);
+            bool ring=Ringwork.OfWall(plan.Name); // #524. What stands already of a piece of the wall is not in its own way.
             var (space,inside)=(own?.Space.ToHashSet() ?? new(),own?.Floor.Concat(own.Front).ToHashSet() ?? new());
             var cells=plan.Space.Where(c=>!space.Contains(c)).ToArray();
-            if (cells.Select(At).FirstOrDefault(p=>!SettlementLogic.InBounds(v.Centre,dimension,p.X,p.Y,p.Z)) is { } far) return $"{Location(far)} is outside the village.";
+            if (cells.Select(At).FirstOrDefault(p=>!SettlementLogic.InBounds(v.Centre,dimension,p.X,p.Y,p.Z,Ringwork.Outward(plan.Name))) is { } far) return $"{Location(far)} is outside the village.";
             if (cells.Select(At).FirstOrDefault(p=>map.GetChunkAtBlockPos(p)==null) is { } unseen) return $"{Location(unseen)} is too far away to see.";
             foreach (var other in (v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Quit && b.Id!=old?.Id && (b.Drawing!=null || Plans.ContainsKey(b.Plan))))
             {
                 var there=Standing(other);
-                if (!there.Space.Intersect(cells).Any()) continue;
+                if (ring && Ringwork.OfWall(other.Plan) || !there.Space.Intersect(cells).Any()) continue; // Two pieces of the wall belong beside each other.
                 if (!other.Done) return $"The {there.Name} at {Location(Front(other,there))} will stand here. If you do not want it any more, tell the builder.";
                 // One that somebody pulled down does not count.
                 if (Resident.Missing(api.World,other,there).Length<there.Pieces.Length/2) return $"That is too close to the {there.Name} at {Location(Front(other,there))}.";
             }
-            if (Mines.All.FirstOrDefault(p=>p.Way.Ground.Intersect(cells.Select(c=>(c.X,c.Z))).Any()) is { } pit) return $"There is a mine at {Location(Block(pit.Mouth))}.";
+            if (Mines.All.FirstOrDefault(p=>ring ? cells.Any(p.Way.Below) : p.Way.Ground.Intersect(cells.Select(c=>(c.X,c.Z))).Any()) is { } pit) return $"There is a mine at {Location(Block(pit.Mouth))}.";
             // #287. Where they level the ground first, it only has to be earth, and there has to be something below what they fill in.
             var (dug,filled)=(plan.Pieces.Where(p=>p.Digs).Select(p=>p.At).ToHashSet(),plan.Pieces.Where(p=>p.Role=="earth").Select(p=>p.At).ToHashSet());
             foreach (var c in dug.Concat(filled))
             {
                 var p=At(c);
                 if (map.GetChunkAtBlockPos(p)==null) return $"{Location(p)} is too far away to see.";
-                if (dug.Contains(c) ? !Resident.Earth(map.GetBlock(p)) : Resident.Built(map,p)) return $"The ground at {Location(p)} has changed.";
+                if (dug.Contains(c) ? !Resident.Earth(map.GetBlock(p)) && !(ring && !Resident.Built(map,p)) : Resident.Built(map,p) && !(ring && Resident.Earth(map.GetBlock(p)))) return $"The ground at {Location(p)} has changed.";
                 if (filled.Contains(c) && !filled.Contains(c with {Y=c.Y-1}) && !map.GetBlock(p.DownCopy()).SideSolid[BlockFacing.UP.Index]) return $"The ground at {Location(p)} is not firm.";
                 if (map.GetBlock(p,BlockLayersAccess.Fluid).Id!=0) return $"There is water at {Location(p)}.";
                 if (api.World.Claims.TestAccess(owner,p,EnumBlockAccessFlags.BuildOrBreak)!=EnumWorldAccessResponse.Granted) return $"{Location(p)} is not yours to build on.";
             }
             foreach (var c in plan.Floor.Concat(plan.Front).Where(c=>!inside.Contains(c)))
                 if (!filled.Contains(c with {Y=c.Y-1}) && !map.GetBlock(At(c with {Y=c.Y-1})).SideSolid[BlockFacing.UP.Index]) return $"The ground at {Location(At(c with {Y=c.Y-1}))} is not level or not firm.";
-            foreach (var p in cells.Where(c=>!dug.Contains(c)).Select(At))
+            var has=ring ? plan.Pieces.Where(p=>!p.Ground && !p.Digs && Resident.Stands(map.GetBlock(At(p.At)),p.Role)).Select(p=>p.At).Concat(filled).ToHashSet() : new();
+            foreach (var p in cells.Where(c=>!dug.Contains(c) && !has.Contains(c)).Select(At))
             {
                 var block=map.GetBlock(p);
                 if (Resident.Built(map,p) || map.GetBlock(p,BlockLayersAccess.Fluid).Id!=0) return $"{new ItemStack(block).GetName()} at {Location(p)} is in the way.";

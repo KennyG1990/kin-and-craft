@@ -79,7 +79,8 @@ namespace VillageSample
             int taste=(int)(Convert.ToUInt32(person[..8],16)%1000), dimension=v.Centre.Dimension;
             var centre=(v.Centre.X,v.Centre.Z);
             var taken=Map.Standing.SelectMany(s=>s.Room.Shape.Floor).Select(c=>(c.X,c.Z))
-                .Concat((v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Room).SelectMany(b=>Standing(b).Space).Select(c=>(c.X,c.Z))).Concat(Mines.All.SelectMany(p=>p.Way.Ground)).Distinct().ToArray();
+                .Concat((v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Room).SelectMany(b=>Standing(b).Space).Select(c=>(c.X,c.Z))).Concat(Mines.All.SelectMany(p=>p.Way.Ground)).Concat(WallGround).Distinct().ToArray();
+            var within=Within(v); // #524. Everything new comes behind the wall, as long as there is room.
             var yards=(v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Room && !b.Quit).SelectMany(b=>Standing(b).Yard).Select(c=>(c.X,c.Z)).Distinct().ToArray();
             var map=api.World.GetLockFreeBlockAccessor();
             KeepLandOpen(v.Centre);
@@ -96,7 +97,7 @@ namespace VillageSample
                 var style=styles[(taste%10<3 ? taste/10 : village)%styles.Length];
                 var look=Library.Look.Of(style,village,taste*16+standing);
                 var ground=new Plain(map,dimension) {Camp=Alone};
-                int? Level(int x,int z) => ground.At(x,z) is { } y && Math.Abs(y-height)<=8 ? y : null;
+                int? Level(int x,int z) => within?.Contains((x,z))!=false && ground.At(x,z) is { } y && Math.Abs(y-height)<=8 ? y : null;
                 // Nobody thinks on when the world closes.
                 bool Works(Plan plan) => api.Server.IsShuttingDown ? throw new OperationCanceledException() : Buildable(plan);
                 var mind=new Architect(books.Shared,books.Modules,style,land ? Handwork.Can : Material.Known,taste,Works,homePairs.GetOrAdd(style.Name,_=>new()),(plan,old)=>Growth.Can(plan,old,(p,f,more,from)=>Resident.SiteWays(p,f,more,from)),look);
@@ -117,6 +118,8 @@ namespace VillageSample
                     int most=mind.Under=least; mind.Tight=true;
                     foreach (var idea in mind.Think(Library.Wish.Home(people,land)).Where(i=>i.Plan.Wide*i.Plan.Deep<most).Take(2*Ideas)) yield return idea;
                 }
+                for (;;within=null)
+                {
                 foreach (var idea in (craft==null ? mind.Lasting(Library.Wish.Home(people,land),land) : mind.Shelters(craft)).Take(Ideas).Concat(Narrow()))
                 {
                     least=Math.Min(least,idea.Plan.Wide*idea.Plan.Deep);
@@ -143,6 +146,9 @@ namespace VillageSample
                     }).Where(p=>p.Order!=null).Take(4).ToArray();
                     if (plots.Length>0) thoughts.Add(new(idea.Drawing,idea.Told,plots));
                     if (thoughts.Any(t=>mind.Tight || t.Plots[0].Plot.Roomy)) break;
+                }
+                if (thoughts.Count>0 || within==null) break;
+                (mind.Under,mind.Tight,least)=(int.MaxValue,false,int.MaxValue);
                 }
                 thoughts=thoughts.OrderByDescending(t=>t.Plots[0].Plot.Roomy).ToList();
                 if (thoughts.Count==0)
@@ -209,6 +215,14 @@ namespace VillageSample
                 while (deep<=Plots.Deepest && Resident.Earth(map.GetBlock(here.Set(x,y-1-deep,z)))) deep++;
                 return new(deep,fills);
             }
+            // How many blocks of soil lie there, from the top. Sand, gravel and clay do not hold a bank.
+            internal int Loam(int x,int z)
+            {
+                if (At(x,z) is not { } y) return 0;
+                int deep=0;
+                while (deep<Ringwork.Deepest && Resident.Soil(map.GetBlock(here.Set(x,y-1-deep,z)))) deep++;
+                return deep;
+            }
             // Below the eaves of a house, where somebody stands at most one block lower than inside.
             internal int? Under(int x,int z,int y)
             {
@@ -221,6 +235,36 @@ namespace VillageSample
                     return map.GetBlock(here,BlockLayersAccess.Fluid).Id==0 && block.SideSolid[BlockFacing.UP.Index] && block.Code.Domain=="game" && (natural.Contains(block.Code.FirstCodePart()) || Camp && block.Code.Path=="packeddirt") ? y-down : null;
                 }
                 return null;
+            }
+            // #524. Where somebody stands under the crown of a tree, with room above for a palisade. Not where its trunk is.
+            internal int? Beneath(int x,int z)
+            {
+                here.Set(x,0,z);
+                if (map.GetChunkAtBlockPos(here)==null) return null;
+                bool leaves=false; int free=0;
+                for (int y=map.GetRainMapHeightAt(x,z),n=0;n<40;n++,y--)
+                {
+                    var block=map.GetBlock(here.Set(x,y,z));
+                    if (map.GetBlock(here,BlockLayersAccess.Fluid).Id!=0) return null;
+                    if (block.Id==0 || block.Replaceable>=6000 && block.BlockMaterial!=EnumBlockMaterial.Leaves || Resident.Weed(block)) { free++; continue; }
+                    if (block.BlockMaterial==EnumBlockMaterial.Leaves) { leaves=true; free=0; continue; }
+                    return leaves && free>=Ringwork.Tallest && block.SideSolid[BlockFacing.UP.Index] && block.Code.Domain=="game" && natural.Contains(block.Code.FirstCodePart()) ? y+1 : null;
+                }
+                return null;
+            }
+            // Water or the trunk of a tree. Nobody gets over a wall from there.
+            internal bool Wild(int x,int z)
+            {
+                here.Set(x,0,z);
+                if (map.GetChunkAtBlockPos(here)==null) return false;
+                for (int y=map.GetRainMapHeightAt(x,z),n=0;n<40;n++,y--)
+                {
+                    var block=map.GetBlock(here.Set(x,y,z));
+                    if (map.GetBlock(here,BlockLayersAccess.Fluid).LiquidCode is "water" or "saltwater") return true;
+                    if (block.Id==0 || block.Replaceable>=6000 || block.BlockMaterial==EnumBlockMaterial.Leaves || Resident.Weed(block)) continue;
+                    return block.BlockMaterial==EnumBlockMaterial.Wood && block.Code.Path.StartsWith("log-grown");
+                }
+                return false;
             }
             internal int? At(int x,int z)
             {
@@ -242,10 +286,10 @@ namespace VillageSample
         }
 
         // Beside the game a packed chunk reads as air, and the game packs what nobody used for a while.
-        void KeepLandOpen(Site centre)
+        void KeepLandOpen(Site centre,int reach=HomeReach+Settling.Far)
         {
             // They look a little further than they build, for water and trees.
-            int far=HomeReach+Settling.Far; var steps=new[] {-far,-far/2,0,far/2,far};
+            var steps=Enumerable.Range(-2,5).Select(n=>n*reach/2).ToArray();
             InSight(centre.Dimension,steps.SelectMany(x=>steps.Select(z=>new Cell(centre.X+x,centre.Y,centre.Z+z))));
         }
 

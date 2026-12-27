@@ -66,6 +66,13 @@ them by the climate of the place. Somebody makes a hoe of flint and a stick, tur
 frost, and where another vegetable grew before. What is ripe stays in its bed until they need the bed or want to eat, or until frost comes. The
 seeds go into the next beds. The soil needs rain or water close by, as in your own fields.
 
+Once six people live there and all of them have a bed in a house, they put a wall around everything that they have. They think of the whole line
+first: around water, rocks and trees, and with a gate two blocks wide where they walk most. Then the builder does one piece of about eight blocks
+after the other, and begins with the gate. They dig a ditch three blocks wide and two to four deep. Its earth becomes a bank behind the ditch, with
+logs standing on its outer edge. Guards walk along on the bank, and there are ramps up to it. It takes one or two logs for each block of the way
+around. A roof that somebody needs comes before the next piece. When something is in the way, they go on elsewhere and try that place again later.
+New houses come inside as long as there is room. Where water or rock leaves no line all around, there is no wall.
+
 When there is less than three days of food, up to two people go for more, before they look for stones. They pick berries
 that are ripe, and the bush stays and has new ones after some months. They also bring mushrooms, and leave the poisonous ones where they are.
 A baker in the camp adds bread.

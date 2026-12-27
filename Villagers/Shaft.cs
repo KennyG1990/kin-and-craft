@@ -24,6 +24,10 @@ namespace VillageSample
         internal Cell Lamp(int n) => Up(At(n),High-1);
         internal IEnumerable<(int X,int Z)> Ground => Enumerable.Range(0,Places+1).Select(n=>(Mouth.X+Dx*n,Mouth.Z+Dz*n));
 
+        // #524. Whether something that stands in this place, or is dug out down to it, is too close above the way. With so many blocks between them it does not matter.
+        internal const int Roof=4;
+        internal bool Below(Cell c) => Enumerable.Range(0,Places+1).Select(At).Any(p=>p.X==c.X && p.Z==c.Z && c.Y-(p.Y+High)<Roof);
+
         internal readonly record struct Cut(int From,Cell What);
 
         // What comes next: the ore that somebody on the stairway sees and can reach, and otherwise the next piece of the way. Null when

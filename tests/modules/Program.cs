@@ -159,6 +159,14 @@ if (args.Contains("--paths"))
     return failed;
 }
 
+if (args.Contains("--land")) { Ringworks.Lands(Option("--land",null)); return failed; }
+
+if (args.Contains("--walls"))
+{
+    Ringworks.Try(Say,four,int.Parse(Option("--walls","12")),Option("--pictures",null),int.Parse(Option("--each","5")));
+    return failed;
+}
+
 // ---- Buildings
 var assembler=new Assembler(shared,modules);
 var recipes=JsonSerializer.Deserialize<Recipe[]>(File.ReadAllText(Path.Combine(here,"tests","modules","recipes.json")),new JsonSerializerOptions {PropertyNameCaseInsensitive=true,ReadCommentHandling=JsonCommentHandling.Skip})

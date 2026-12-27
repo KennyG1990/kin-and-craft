@@ -41,10 +41,11 @@ namespace VillageSample
         };
 
         /// <summary>Checks whether block coordinates lie within the founded village perimeter.</summary>
-        internal static bool InBounds(Site centre, int dimension, int x, int y, int z) =>
+        // More: how far outside of the border it may be.
+        internal static bool InBounds(Site centre, int dimension, int x, int y, int z, int more = 0) =>
             centre != null && dimension == centre.Dimension &&
-            Math.Abs(x - centre.X) <= HorizontalRadius &&
-            Math.Abs(z - centre.Z) <= HorizontalRadius &&
+            Math.Abs(x - centre.X) <= HorizontalRadius + more &&
+            Math.Abs(z - centre.Z) <= HorizontalRadius + more &&
             Math.Abs(y - centre.Y) <= VerticalRadius;
 
         /// <summary>Maps a Vintage Story block code to a known settlement feature kind.</summary>

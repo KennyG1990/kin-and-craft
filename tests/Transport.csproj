@@ -16,6 +16,7 @@
     <Compile Include="../Villagers/MillOrder.cs" />
     <Compile Include="../Villagers/Crafts.cs" />
     <Compile Include="../Villagers/TradeFiles.cs" />
+    <Compile Include="../Villagers/Ringwork.cs" />
     <Compile Include="../Villagers/SmithOrder.cs" />
     <Compile Include="../Villagers/ArboristOrder.cs" />
     <Compile Include="../Villagers/PotterOrder.cs" />

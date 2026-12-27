@@ -1,0 +1,173 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Threading.Tasks;
+
+namespace VillageSample.Library
+{
+    // #524. Walls around many villages, on flat ground and between hills, with ponds beside them and trees around.
+    internal static class Ringworks
+    {
+        const int Reach=64, Far=Reach+24;
+        // Where they get in, and what is around there: height before, kind and height after, for the columns next to it.
+        static string Hole(Ringwork w,int cx,int cz)
+        {
+            var (from,high,to,there)=w.Hole.Value;
+            string Tell((int X,int Z) c) => w.Cells.TryGetValue(c,out var k) ? $"{k.Kind}{(w.Narrow.Contains(c) ? "*" : "")} {k.Ground}>{k.Level}+{k.Tall}" : w.Inside.Contains(c) ? "in" : "out";
+            return $"{from.X-cx},{from.Z-cz} at {high} ({Tell(from)}) to {to.X-cx},{to.Z-cz} at {there} ({Tell(to)})";
+        }
+
+        // The land around real communities, written down by a test server (/host land). Says for each of them whether there is a line, and what is in the way.
+        internal static void Lands(string files)
+        {
+            foreach (string file in files.Split(';'))
+                foreach (var l in JsonDocument.Parse(File.ReadAllText(file)).RootElement.EnumerateArray())
+                {
+                    int span=l.GetProperty("Wide").GetInt32(), cx=l.GetProperty("Centre")[0].GetInt32(), cy=l.GetProperty("Centre")[1].GetInt32(), cz=l.GetProperty("Centre")[2].GetInt32();
+                    var rows=l.GetProperty("Rows"); int size=2*span+1;
+                    var level=new int?[size,size]; var loam=new int[size,size]; var under=new int[size,size]; var tree=new bool[size,size]; var top=new string[size,size]; var mine=new bool[size,size]; var beneath=new int?[size,size]; var wild=new bool[size,size];
+                    for (int z=0;z<size;z++) for (int x=0;x<size;x++)
+                    {
+                        var c=rows[z][x];
+                        level[x,z]=c[0].ValueKind==JsonValueKind.Null ? null : c[0].GetInt32(); loam[x,z]=c[1].GetInt32(); under[x,z]=c[2].GetInt32(); tree[x,z]=c[3].GetInt32()==1; top[x,z]=c[4].GetString() ?? ""; mine[x,z]=c[5].GetInt32()==1;
+                        // What the mod itself says about the ground under a tree. Files from before do not have it.
+                        beneath[x,z]=c.GetArrayLength()<8 ? top[x,z].StartsWith("leaves") && !tree[x,z] ? under[x,z] : null : c[6].ValueKind==JsonValueKind.Null ? null : c[6].GetInt32();
+                        wild[x,z]=c.GetArrayLength()<8 ? top[x,z]=="water" || tree[x,z] : c[7].GetInt32()==1;
+                    }
+                    bool Has(int x,int z) => Math.Abs(x-cx)<=span && Math.Abs(z-cz)<=span;
+                    var keep=l.GetProperty("Keep").EnumerateArray().Select(k=>(k[0].GetInt32(),k[1].GetInt32())).ToArray();
+                    var why=new Dictionary<string,int>(); int free=0;
+                    for (int z=0;z<size;z++) for (int x=0;x<size;x++) if (level[x,z]!=null) free++; else { string k=top[x,z].StartsWith("leaves") || top[x,z].StartsWith("log-grown") ? "tree" : top[x,z].Split('-')[0]; why[k]=why.GetValueOrDefault(k)+1; }
+                    int? At(int x,int z,bool crowns)
+                    {
+                        if (!Has(x,z)) return null;
+                        int i=x-cx+span, k=z-cz+span;
+                        int? y=level[i,k] ?? (crowns ? beneath[i,k] : null);
+                        return y is { } g && Math.Abs(g-cy)<=18 ? g : null;
+                    }
+                    // Whoever wants to get in also goes where a tree hangs low.
+                    int? Walked(int x,int z) => !Has(x,z) ? null : level[x-cx+span,z-cz+span] ?? (top[x-cx+span,z-cz+span].StartsWith("leaves") && !tree[x-cx+span,z-cz+span] ? under[x-cx+span,z-cz+span] : null);
+                    bool Mine(int x,int z) => Has(x,z) && mine[x-cx+span,z-cz+span];
+                    bool Crown(int x,int z) => Has(x,z) && level[x-cx+span,z-cz+span]==null;
+                    Console.WriteLine($"{Path.GetFileNameWithoutExtension(file)}, {l.GetProperty("Name").GetString()}: {free} of {size*size} columns are free. In the way: {string.Join(", ",why.OrderByDescending(p=>p.Value).Take(6).Select(p=>p.Key+" "+p.Value))}");
+                    foreach (var (what,crowns,over) in new[] {("the narrow kind too",false,false),("and over the mines",false,true),("and under the crowns",true,true)})
+                    {
+                        var clock=Stopwatch.StartNew();
+                        var w=Ringwork.Find((cx,cz),keep,(x,z)=>!over && Mine(x,z) ? null : At(x,z,crowns),(x,z)=>Has(x,z) ? loam[x-cx+span,z-cz+span] : 0,58,null,out string no,(x,z)=>Mine(x,z) || Crown(x,z),(x,z)=>Has(x,z) && wild[x-cx+span,z-cz+span]);
+                        if (w!=null) foreach (var part in w.Sections())
+                        {
+                            var (plan,_)=part.Draw(); // As it is saved and read again.
+                            var front=plan.Front[0]; // One step from where the builder stands before.
+                            if (front.Y!=part.Exit.Y || Math.Abs(front.X-part.Exit.X)+Math.Abs(front.Z-part.Exit.Z)!=1 || plan.Pieces.Count(p=>p.Role=="palisade")!=part.Pieces.Count(p=>p.Role=="palisade") || !plan.Pieces.All(p=>part.Pieces.Any(q=>q.At==p.At))) Console.WriteLine($"  A PIECE IS ANOTHER ONE AFTER IT WAS SAVED, exit {part.Exit}, and one step from there {front}");
+                        }
+                        Console.WriteLine($"  {what}: {(w==null ? no : $"a line of {w.Line.Length}, {w.Narrow.Count} of it narrow, {w.Wood} logs, {w.Sections().Count} pieces, gate {(w.Narrow.Contains(w.Gate[0]) ? "narrow" : "wide")}{(w.Keeps((cx,cz),62,Walked,false,2) ? "" : $", SOMEBODY GETS IN: {Hole(w,cx,cz)}")}")}. {clock.ElapsedMilliseconds} ms");
+                    }
+                }
+        }
+
+        internal static void Try(Action<bool,string,IEnumerable<string>> say,ParallelOptions four,int villages,string pictures,int each=5)
+        {
+            var bad=new ConcurrentBag<string>(); var drawn=new ConcurrentBag<(int Number,object Picture)>(); var none=new ConcurrentBag<string>(); var told=new ConcurrentBag<(int N,string Text)>();
+            double slowest=0; int less=0, built=0; var gate=new object();
+            bool slow=Environment.GetEnvironmentVariable("SLOW")!=null;
+            Parallel.For(0,villages,four,n=>
+            {
+                var dice=new Random(524+n); bool flat=n%4==0, steep=n%4==3;
+                var hills=flat ? Array.Empty<(int X,int Z,int High,int Wide)>() : Enumerable.Range(0,9).Select(_=>(X:dice.Next(-70,70),Z:dice.Next(-70,70),High:dice.Next(3,steep ? 16 : 9),Wide:dice.Next(14,30))).ToArray();
+                var ponds=Enumerable.Range(0,3).Select(_=>(X:dice.Next(-60,60),Z:dice.Next(-60,60),Wide:dice.Next(3,8))).ToArray();
+                int High(int x,int z) => hills.Length==0 ? 0 : hills.Max(h=>Math.Max(0,(int)(h.High*(1.2-Math.Sqrt((x-h.X)*(x-h.X)+(z-h.Z)*(z-h.Z))/h.Wide))));
+                bool Wet(int x,int z) => ponds.Any(p=>(x-p.X)*(x-p.X)+(z-p.Z)*(z-p.Z)<p.Wide*p.Wide);
+                var trees=Enumerable.Range(0,90).Select(_=>(X:dice.Next(-Reach,Reach),Z:dice.Next(-Reach,Reach))).Where(t=>!Wet(t.X,t.Z)).ToHashSet();
+                var keep=new HashSet<(int X,int Z)>(); var houses=new List<int[]>(); int many=dice.Next(3,14);
+                for (int tries=0;houses.Count<many && tries<400;tries++)
+                {
+                    int w=dice.Next(6,12), d=dice.Next(6,12), far=10+houses.Count*2, x=dice.Next(-far,far)-w/2, z=dice.Next(-far,far)-d/2;
+                    var mine=(from a in Enumerable.Range(x,w) from b in Enumerable.Range(z,d) select (a,b)).ToArray();
+                    if (mine.Any(c=>Wet(c.a,c.b)) || (from a in Enumerable.Range(x-3,w+6) from b in Enumerable.Range(z-3,d+6) select (a,b)).Any(keep.Contains)) continue;
+                    keep.UnionWith(mine); houses.Add(new[] {x,z,w,d});
+                }
+                foreach (var t in trees.Where(t=>keep.Contains(t)).ToArray()) trees.Remove(t);
+                var land=new int?[2*Far+1,2*Far+1]; // The builder asks for each of them millions of times.
+                for (int x=-Far;x<=Far;x++) for (int z=-Far;z<=Far;z++) land[x+Far,z+Far]=Wet(x,z) || trees.Contains((x,z)) ? null : High(x,z);
+                int? Level(int x,int z) => Math.Abs(x)>Far || Math.Abs(z)>Far ? null : land[x+Far,z+Far];
+                string where=$"village {n}{(flat ? ", flat" : steep ? ", steep" : ", hills")}, {houses.Count} houses";
+                var watch=Stopwatch.StartNew();
+                var wall=Ringwork.Find((0,0),keep,Level,(_,_)=>4,Reach,null,out string why);
+                lock (gate) slowest=Math.Max(slowest,watch.Elapsed.TotalMilliseconds);
+                if (slow) Console.WriteLine($"{where}: the line took {watch.ElapsedMilliseconds} ms");
+                if (wall==null) none.Add($"{where}: {why}");
+                else
+                {
+                    foreach (var c in keep) if (!wall.Inside.Contains(c) || wall.Cells.ContainsKey(c)) { bad.Add($"{where}: {c} is not inside"); break; }
+                    if (!wall.Keeps((0,0),Reach+Ringwork.Wide+3,Level,false,2)) bad.Add($"{where}: somebody gets in with the gate shut");
+                    if (wall.Keeps((0,0),Reach+Ringwork.Wide+3,Level,true)) bad.Add($"{where}: nobody gets in with the gate open");
+                    foreach (var (c,w) in wall.Cells) if (Level(c.X,c.Z)!=w.Ground) { bad.Add($"{where}: something stands at {c}"); break; }
+                    // A guard walks all around, from the ground inside, and past nothing.
+                    int? Stand((int X,int Z) c) => wall.Cells.TryGetValue(c,out var w) ? w.Kind is Ringwork.Kind.Walk or Ringwork.Kind.Ramp ? w.Level : w.Kind==Ringwork.Kind.Gate ? w.Level : null : wall.Inside.Contains(c) && !keep.Contains(c) ? Level(c.X,c.Z) : null;
+                    var from=wall.Cells.First(c=>c.Value.Kind==Ringwork.Kind.Gate).Key; var seen=new HashSet<(int X,int Z)> {from}; var todo=new Queue<(int X,int Z)>(seen);
+                    while (todo.TryDequeue(out var c)) foreach (var o in new[] {(c.X+1,c.Z),(c.X-1,c.Z),(c.X,c.Z+1),(c.X,c.Z-1)}) if (Stand(o) is { } h && Math.Abs(h-Stand(c).Value)<=1 && seen.Add(o)) todo.Enqueue(o);
+                    var walk=wall.Cells.Where(c=>c.Value.Kind==Ringwork.Kind.Walk).Select(c=>c.Key).ToArray();
+                    if (walk.Count(c=>!seen.Contains(c)) is > 0 and var lost) bad.Add($"{where}: nobody gets to {lost} of {walk.Length} blocks of the way on the bank, such as {walk.First(c=>!seen.Contains(c))}");
+                    // In the game a fence gate of the kind "n" closes the way from north to south, and one of the kind "w" the way from east to west.
+                    foreach (var g in wall.Sections().SelectMany(p=>p.Pieces).Where(p=>p.Role=="gate"))
+                        if (Material.Turned("n>across","fencegate-n-closed-free",g.Side).Contains(wall.Out.X!=0 ? "-w-" : "-n-")==false) bad.Add($"{where}: the way leads to {wall.Out}, and the gate stands along it ({g.Side})");
+                    // The land that they keep for it is closed, and all that they have is within.
+                    var land_=wall.Sections().Select(p=>p.Draw()).SelectMany(d=>d.Plan.Pieces.Select(p=>(p.At.X,p.At.Z)).Concat(d.Ground.Select(k=>Footholds.Place(d.Plan,-Math.Abs(k))).Select(c=>(c.X,c.Z)))).ToHashSet();
+                    if (Ringwork.Within(land_,(0,0),Reach+Ringwork.Wide+3) is not { } room) bad.Add($"{where}: the land kept for the wall is open somewhere");
+                    else if (keep.Any(c=>!room.Contains(c))) bad.Add($"{where}: a house stands outside of the land that the wall keeps");
+                    // The builder puts up one piece after the other, and stands on the ground inside when they begin.
+                    var now=new Dictionary<(int X,int Z),int>(); var parts=wall.Sections(); int stuck=0;
+                    int? Now(int x,int z) => now.TryGetValue((x,z),out int y) ? y : Level(x,z);
+                    foreach (var (wish,k) in parts.Select((p,k)=>(p,k)))
+                    {
+                        // The gate, and one piece of several. Each of them takes a second or two.
+                        Plan plan=null; Piece what=null; int left=0; var part=wish; var (bare,level)=wish.Draw();
+                        if (!level.Where(q=>q>0).Select(q=>Footholds.Place(bare,-q)).ToHashSet().SetEquals(wish.Digs) || !level.Where(q=>q<0).Select(q=>Footholds.Place(bare,q)).ToHashSet().SetEquals(wish.Fills)) bad.Add($"{where}: the ground of part {k} is another one after it was saved");
+                        // What no trunk stands on can stay away. A narrow piece has little of that, or none.
+                        var stems=bare.Pieces.Where(q=>q.Role=="palisade").Select(q=>(q.At.X,q.At.Z)).ToHashSet(); int spare=wish.Fills.Count(q=>!stems.Contains((q.X,q.Z)));
+                        foreach (int less in new[] {5,20})
+                            if (Ringwork.Lower(bare,level,less) is var thin && (Ringwork.Lacks(thin)!=Ringwork.Lacks(level)-Math.Min(less,spare) || bare.Pieces.Any(q=>q.Role=="palisade" && wish.Fills.Contains(q.At with {Y=q.At.Y-1}) && !thin.Contains(Footholds.Number(bare,q.At with {Y=q.At.Y-1})))))
+                                bad.Add($"{where}: with {less} blocks of earth less the trunks of part {k} have nothing to stand on");
+                         bool look=k==0 || k%each==n%each;
+                        if (look) lock (gate) built++;
+                        if (!look) { }
+                        else if (Ringwork.Rehearse(bare,level,p=>{ long since=watch.ElapsedMilliseconds; what=Builder.Stuck(plan=p,Now,(-Reach,-Reach,Reach,Reach),out left,_=>false,Ringwork.Rows(p)); if (slow) Console.WriteLine($"{where}: part {k}, {p.Pieces.Length} pieces, {watch.ElapsedMilliseconds-since} ms, {(what==null ? "done" : $"{left} left, stuck at {what.At} {what.Role}")}"); return (null,what); }) is { } way)
+                        {
+                            part=wish with {Digs=way.Ground.Where(q=>q>0).Select(q=>Footholds.Place(bare,-q)).ToArray()};
+                            lock (gate) less+=wish.Digs.Length-part.Digs.Length;
+                        }
+                        else
+                        {
+                            stuck++; bad.Add($"{where}: nobody can build part {k} of {parts.Count}, at {what.At} ({what.Kind}), {left} of {plan.Pieces.Length} left");
+                            if (Environment.GetEnvironmentVariable("SHOW")!=null) lock (gate)
+                            {
+                                Console.WriteLine($"{where}, part {k}, from {part.Exit} {part.Way}, stuck at {what.At} {what.Kind}");
+                                for (int z=plan.Corner.Z-6;z<plan.Corner.Z+plan.Deep+7;z++) Console.WriteLine("   "+string.Concat(Enumerable.Range(plan.Corner.X-6,plan.Wide+13).Select(x=>
+                                    (x,z)==(part.Exit.X,part.Exit.Z) ? " @" : (x,z)==(what.At.X,what.At.Z) ? " *" : part.Digs.Any(c=>(c.X,c.Z)==(x,z)) ? " v" : part.Pieces.Any(c=>(c.At.X,c.At.Z)==(x,z)) ? " P" : part.Fills.Where(c=>(c.X,c.Z)==(x,z)).ToArray() is { Length: >0 } f ? $" {f.Length}" : now.TryGetValue((x,z),out int y) ? $"{y,2}".Replace(" ","'") : Level(x,z) is null ? " t" : " .")));
+                            }
+                        }
+                        if (slow && look) Console.WriteLine($"{where}: part {k} of {parts.Count} with {plan.Pieces.Length} pieces, {watch.ElapsedMilliseconds} ms since the beginning");
+                        foreach (var g in part.Digs.GroupBy(c=>(c.X,c.Z))) now[g.Key]=g.Min(c=>c.Y);
+                        foreach (var g in part.Fills.Concat(part.Pieces.Where(p=>p.Role!="gate").Select(p=>p.At)).GroupBy(c=>(c.X,c.Z))) now[g.Key]=g.Max(c=>c.Y)+1;
+                    }
+                    // The way behind them can wait for earth. What the trunks stand on comes out of the ditch of the same piece.
+                    int lacks=parts.Max(p=>p.Pieces.Where(q=>q.Role=="palisade").Select(q=>(q.At.X,q.At.Z)).ToHashSet() is var under ? p.Fills.Count(q=>under.Contains((q.X,q.Z)))-p.Digs.Length : 0);
+                    if (lacks>0) bad.Add($"{where}: the trunks of a piece take {lacks} blocks of earth more than its ditch gives");
+                    told.Add((n,$"{where}: {parts.Count} pieces of work, at most {lacks} earth to bring for one, {wall.Line.Length} long, {wall.Wood} logs, {parts.Sum(p=>p.Digs.Length)} to dig, {parts.Sum(p=>p.Fills.Length)} to fill up, {wall.Cells.Count(c=>c.Value.Kind==Ringwork.Kind.Ramp)} for ramps, highest {wall.Cells.Values.Max(c=>c.Level-c.Ground)}"));
+                }
+                drawn.Add((n,new {number=n,where,why,reach=Reach,heights=Enumerable.Range(-Reach,2*Reach+1).Select(z=>Enumerable.Range(-Reach,2*Reach+1).Select(x=>Wet(x,z) ? -99 : High(x,z))),trees=trees.Select(t=>new[] {t.X,t.Z}),houses,
+                    cells=wall?.Cells.Select(c=>new[] {c.Key.X,c.Key.Z,(int)c.Value.Kind,c.Value.Ground,c.Value.Level})}));
+            });
+            foreach (var t in told.OrderBy(t=>t.N).Take(14)) Console.WriteLine("     "+t.Text);
+            Console.WriteLine($"     {none.Count} of {villages} find no line: "+string.Join("; ",none.GroupBy(x=>x[(x.LastIndexOf(':')+2)..]).Select(g=>$"{g.Count()} times {g.Key}")));
+            say(bad.IsEmpty,$"{told.Count} villages have a closed wall with everything inside, a gate that lets people in, and a way on it for guards. The slowest took {slowest:0} ms",bad.OrderBy(b=>b));
+            Console.WriteLine($"     {built} pieces were built. {less} blocks of the ditch stay, because nobody gets to them");
+            say(none.Count<=villages/5,$"at least four of five villages find a line for it",none);
+            if (pictures!=null) File.WriteAllText(pictures,JsonSerializer.Serialize(drawn.OrderBy(d=>d.Number).Select(d=>d.Picture)));
+        }
+    }
+}

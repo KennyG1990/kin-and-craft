@@ -261,6 +261,7 @@ namespace VillageSample
             Unpack(v);
             if (TakeIn(v,Coming.Waiting) || MoveIn(v) || MoveTogether(v)) return;
             if (Retire(v)) return;
+            WatchWall();
             WantRoofs(v);
         }
 
@@ -334,7 +335,7 @@ namespace VillageSample
                     nextHouse=Hour;
                     return;
                 }
-                if (begun.Razes && Stuck(v,begun) || !begun.Razes && CutOff(v,begun)) return;
+                if (begun.Razes && Stuck(v,begun) || !begun.Razes && (HeldUp(v,begun) || CutOff(v,begun))) return;
                 // Whoever began it is gone. The next builder goes on with it.
                 if (v.Active(begun.Person,Hour)==null && members.FirstOrDefault(g=>g.Terms.Duty=="builder" && g.Current(Hour)) is { } next) Keep(begun with {Person=next.Terms.Person});
                 return;
@@ -346,6 +347,7 @@ namespace VillageSample
             // #399. Whoever could not move in at first is on no list until the next look at who waits.
             if (api.World.LoadedEntities.Values.OfType<Resident>().Any(r=>r.Alive && r.Read("came")!="" && Ours(r) && members.All(g=>g.Terms.Person!=r.Read("identity")))) return;
             if (members.FirstOrDefault(g=>g.Terms.Duty=="builder") is not { } builds || Loaded(builds.Terms.Person) is not { } builder || Founder.Beside(builder,v.Owner) is not { } self || BuilderFor(v,self) is not { } ready) return;
+            if (Mend(v,ready)) return;
             // #326. Everybody sleeps under a roof. Whoever has no place for their trade gets one, when the land gives what it takes.
             if (without==0 && Gatherers(v,self) && Craft(v,members,self) is { } craft)
             {
@@ -377,6 +379,8 @@ namespace VillageSample
                 ThinkOfHome(v,ready,size,true,null,true);
                 return;
             }
+            // #524. A wall comes before a house for somebody who is not there yet.
+            if (without==0 && WantWall(v,members,ready,self)) return;
             // #302. They gather for this one, because nobody brought anything along for it. The same for whoever came later (#341).
             bool more=without==0, land=more || !Brings(v);
             if (more ? !RoomForMore(v,members,self) : land && !Gatherers(v,self)) return;
