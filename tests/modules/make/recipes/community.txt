@@ -51,3 +51,12 @@ House with a sickroom
 
 Wash house
   a=wash-house
+
+Apothecary
+  a=apothecary
+  out a.3
+
+Apothecary and herb garden
+  h=infirmary, a=apothecary 1 to h.2, g=herb-garden 2 to a.3
+  out h.3 g.1
+  for people=3
