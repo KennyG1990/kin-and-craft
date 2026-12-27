@@ -445,3 +445,43 @@ map4-5
 η.ηηηηη
 .......
 .......
+
+@@outpost/customs-gatehouse|Roadside customs gatehouse|all|ground
+good A stone drive-through inspection lodge astride the village approach, with opposite wide cart gates, a toll clerk's desk, guard hearth, display bench and strongboxes.
+underfoot stone
+edge stone
+high 3
+roof gable north 9
+ports 1=wide north; 2=wide south; 3=door west; 4=door east
+map
+%%%11%%%%
+%K.....B%
+%.......%
+%..ta..k%
+3.......4
+%.......%
+CF..Y..K%
+%c.....d%
+%%%22%%%%
+
+map1
+%o%%%%%o%
+%.......%
+o.......o
+%.......%
+%.......%
+%.......o
+C.......%
+%E.....W%
+%o%%%%%o%
+
+map2
+%%%%%%%%%
+%.......%
+%.......%
+%.......%
+%J......%
+%......Z%
+C.......%
+%.......%
+%%%%%%%%%

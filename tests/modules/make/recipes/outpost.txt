@@ -19,3 +19,7 @@ Guarded way out of the village
 Shelter for many below a house
   a=cellar-way, b=cold-cellar 1 to a.4, l=long-shelter 1 to b.2, w=water-store 1 to l.2, x=thicket-exit 1 to w.2
   out a.3
+
+Roadside customs gatehouse
+  a=customs-gatehouse
+  out a.1 a.2

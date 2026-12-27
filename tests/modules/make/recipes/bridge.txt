@@ -152,3 +152,8 @@ Field way to the slab bridge
   b=clapper-bridge, a=wall-way 1 to b.2, c=old-tree 2 to b.1
   out a.2 c.1
   for land=stream foot=posts
+
+Covered merchant bridge
+  a=shop-bridge
+  out a.1 a.2
+  for land=stream foot=posts

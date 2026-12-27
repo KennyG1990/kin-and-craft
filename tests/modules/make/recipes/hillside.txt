@@ -36,3 +36,8 @@ Cottage on posts
 Farmhouse on a stone base
   a=hearth-room, b=couple-bedroom 3 to a.2, p=porch 1 to a.5
   for people=2 land=gentle-slope
+
+Two-level hillside bank cottage
+  a=terraced-cottage
+  out a.1 a.2
+  for people=2 land=steep-slope
