@@ -291,11 +291,15 @@ namespace VillageSample
             for (int tries=0;tries<round.Length;tries++)
             {
                 corner=(corner+(first/round.Length%2==0 ? 1 : round.Length-1))%round.Length;
-                var (x,z)=round[corner];
-                var ground=new BlockPos(x,World.BlockAccessor.GetTerrainMapheightAt(new BlockPos(x,0,z,Pos.Dimension))+1,z,Pos.Dimension);
-                for (int aside=0;aside<9;aside++)
-                    foreach (int up in new[] {0,1,-1,2,-2,3})
-                        if (ground.AddCopy(aside%3*(aside/3%2==0 ? 1 : -1),up,aside/3) is var spot && Footing(spot) && !AmbientAtTarget(spot)) return spot;
+                // #630. A corner may lie in a house, or under its eaves. Then they walk about behind it, and not into it.
+                for (int further=0;further<=Watch.Behind;further+=2)
+                {
+                    var (x,z)=Watch.Outward((snap.CentreX,snap.CentreZ),round[corner],further);
+                    var ground=new BlockPos(x,World.BlockAccessor.GetTerrainMapheightAt(new BlockPos(x,0,z,Pos.Dimension))+1,z,Pos.Dimension);
+                    for (int aside=0;aside<9;aside++)
+                        foreach (int up in new[] {0,1,-1,2,-2,3})
+                            if (ground.AddCopy(aside%3*(aside/3%2==0 ? 1 : -1),up,aside/3) is var spot && Footing(spot) && World.BlockAccessor.GetRainMapHeightAt(spot)<spot.Y && !AmbientAtTarget(spot)) return spot;
+                }
             }
             return null;
         }

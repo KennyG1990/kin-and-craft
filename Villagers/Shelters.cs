@@ -52,8 +52,10 @@ namespace VillageSample
                 return (v.Buildings ?? Array.Empty<Building>()).Where(b=>b.Plan==Barn && b.Done && !b.Quit).SelectMany(b=>Standing(b).Pieces.Where(p=>p.Role=="chest").Select(p=>new Site(p.At.X,p.At.Y,p.At.Z,b.At.Dimension))).Prepend(heap).ToArray();
             }
         }
-        // #441. Everybody in a camp works out of these, also at once.
-        internal bool Shares(Site chest) => Trunk==chest || Piles.Contains(chest);
+        // #441. Everybody in a camp works out of these, also at once. #631: and out of those in their houses that nobody works from. With all
+        // others full they stood in front of the last one with room, as long as somebody carried something there.
+        internal bool Shares(Site chest) => Trunk==chest || Piles.Contains(chest) || Alone && Read() is { } v && v.Workplaces?.Any(w=>w.Places.ContainsValue(chest))!=true &&
+            api.World.BlockAccessor.GetBlockEntity(new BlockPos(chest.X,chest.Y,chest.Z,chest.Dimension)) is Vintagestory.GameContent.BlockEntityGenericTypedContainer;
         // Also those of a store that is not finished. Nobody makes a workplace of them.
         internal Site[] Shelves => Read() is not { } v ? Array.Empty<Site>() : (v.Buildings ?? Array.Empty<Building>()).Where(b=>b.Plan==Barn && !b.Done && !b.Quit)
             .SelectMany(b=>Standing(b).Pieces.Where(p=>p.Role=="chest").Select(p=>new Site(p.At.X,p.At.Y,p.At.Z,b.At.Dimension))).Concat(Piles.Where(p=>v.Workplaces?.Any(w=>w.Places.ContainsValue(p))!=true)).ToArray();

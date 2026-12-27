@@ -97,6 +97,14 @@ namespace VillageSample
         // Whether something that only frightens somebody counts as well. By day a wolf goes past every camp.
         internal static bool Dark(double hour) => hour is <6 or >=20;
 
+        // A corner that lies in a house moves out from the middle, at most so far.
+        internal const int Behind=14;
+        internal static (int X,int Z) Outward((int X,int Z) middle,(int X,int Z) corner,int further)
+        {
+            double x=corner.X-middle.X, z=corner.Z-middle.Z, far=Math.Sqrt(x*x+z*z);
+            return far<1 ? corner : (corner.X+(int)Math.Round(x/far*further),corner.Z+(int)Math.Round(z/far*further));
+        }
+
         // The corners of a round that has every house, bed and fire inside.
         internal static (int X,int Z)[] Round((int X,int Z) middle,IReadOnlyCollection<(int X,int Z)> things) => Enumerable.Range(0,Corners).Select(n=>
         {

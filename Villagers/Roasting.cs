@@ -77,14 +77,17 @@ namespace VillageSample
                 else beside=store.Where(s=>!s.Empty && Stew.Beside(Resident.Plain(s)) && Resident.Wholesome(s.Itemstack.Collectible)).Select(Resident.Plain).FirstOrDefault(m=>Of(store,m)>=servings);
             }
             int count=raw==null ? 0 : Math.Min(Meat.Batch,Of(store,raw)), wood=servings>0 ? Stew.Wood(servings,beside!=null,burns) : Meat.Wood(Math.Max(1,count),burns);
+            // #628. The wood for the hearth of a house that is not done stays with the building materials.
+            int hearths=Rising(v) is { } house ? 4*Standing(house).Pieces.Count(p=>p.Role=="firepit") : 0;
+            int Free(Site at,IInventory chest,string code) => Math.Max(0,Of(chest,code)-(code=="firewood" && at==Trunk ? hearths : 0));
             // Wood and something to light it with lie in the same chest, or somebody brings them there first, or makes them.
             foreach (var (code,need) in new[] {("firewood",wood),("firestarter",1)})
             {
-                int lacks=need-Of(store,code);
+                int lacks=need-Free(at,store,code);
                 if (lacks<=0 || code=="firestarter" && store.Any(Resident.Lit)) continue;
                 if (Fits(store,code))
                 {
-                    if (chests.Where(c=>c.At!=at).OrderByDescending(c=>Of(c.Chest,code)).FirstOrDefault() is { Chest: { } } other && Of(other.Chest,code) is >0 and var there)
+                    if (chests.Where(c=>c.At!=at).OrderByDescending(c=>Free(c.At,c.Chest,code)).FirstOrDefault() is { Chest: { } } other && Free(other.At,other.Chest,code) is >0 and var there)
                     {
                         who.StartErrand(duty,owner,new(other.At,at,other.Whose,new[] {new Parcel("game:"+code,Math.Min(lacks,there),code)}));
                         return true;
@@ -99,7 +102,7 @@ namespace VillageSample
                 }
                 // With less wood there is less meat at one time, and no stew.
                 servings=0;
-                if (code=="firestarter" || (count=Math.Min(count,Meat.Pieces(Of(store,code),burns)))<1) return false;
+                if (code=="firestarter" || (count=Math.Min(count,Meat.Pieces(Free(at,store,code),burns)))<1) return false;
                 wood=Meat.Wood(count,burns);
             }
             var light=store.Where(s=>!s.Empty && (Resident.Plain(s)=="firestarter" || Resident.Lit(s))).OrderBy(s=>!Resident.Lit(s)).First();

@@ -32,6 +32,7 @@ if __name__ == "__main__":
                 s.host("peace")
                 name, seen = says.split(",")[0], len(s.text())
                 if at == max(camps(s), key=lambda c: int((re.search(r"(\d+) people", c[1]) or [0, 0])[1]))[0]:
+                    (ROOT / "run/lands").mkdir(parents=True, exist_ok=True)
                     print("  lands", s.host(f"land {ROOT / 'run/lands' / (Path(saved).name + '.json')}", 60), flush=True)
                 s.host("line")
                 answer = wait(lambda: re.search(re.escape(name) + r" (wants a wall|has no line for a wall).*|Nobody could think of a wall[\s\S]{0,900}", s.text()[seen:]), 90, "an answer", 1)
