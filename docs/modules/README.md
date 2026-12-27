@@ -37,4 +37,5 @@ This folder is the per-topic documentation space for expanding the Kin & Craft m
 - [batch-20-grand-civic.md](batch-20-grand-civic.md) — Grand civic institutions: `community/{thermal-bathhouse,scriptorium-hall}`, `outdoors/village-amphitheatre`, `tower/observatory-tower` (`4221ff0`)
 - [batch-21-agricultural-processing.md](batch-21-agricultural-processing.md) — Agricultural processing: `farm/{oast-kiln,creamery-dairy,root-barn}`, `barn/smokehouse-yard` (`e569820`)
 - [batch-22-styles-and-cottages.md](batch-22-styles-and-cottages.md) — 4 new architectural house styles (`laid-logs-thatch`, `log-sod`, `plaster-terracotta`, `copper-ashlar`) & 4 `Handwork.Can` survival cottages (`empty/empty-u-nook`, `living/{peat-crofters-hut,twin-gable-cottage}`, `bedroom/double-alcove-bedroom`) (`0ad46e2`)
-- [batch-23-ropewerks-mills.md](batch-23-ropewerks-mills.md) — RopeWerks & Iron-and-Axle mechanical mills: `workshop/{fulling-mill,hoist-warehouse,lime-kiln-works,winch-house}`
+- [batch-23-ropewerks-mills.md](batch-23-ropewerks-mills.md) — RopeWerks & Iron-and-Axle mechanical mills: `workshop/{fulling-mill,hoist-warehouse,lime-kiln-works,winch-house}` (`6fc728d`)
+- [batch-24-subterranean-vaults.md](batch-24-subterranean-vaults.md) — Subterranean vaults, crypts & cisterns: `cellar/{ice-house,smugglers-vault}`, `basement/stone-ossuary`, `tunnel/cistern-gallery`

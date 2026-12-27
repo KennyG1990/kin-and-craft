@@ -124,3 +124,10 @@ Farmhouse with cheese cave
 
 Vintner's vaulted cellar
   a=cellar-steps, b=wine-vault 1 to a.1
+
+Sunken stone ice house
+  a=cellar-steps, b=ice-house 1 to a.1
+
+Hidden treasury cellar
+  a=cellar-way, b=cold-cellar 1 to a.4, v=smugglers-vault 1 to b.2, c=hearth-room 5 to a.1
+  out a.3
