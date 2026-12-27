@@ -107,7 +107,7 @@ namespace VillageSample
             }
             internal bool Paved(int x,int z) => paved.Contains((x,z));
         }
-        internal static bool IsPath(Block block) => block.FirstCodePart() is "stonepath" or "stonepathfullblock" or "woodenpath" or "packeddirt";
+        internal static bool IsPath(Block block) => block.FirstCodePart() is "stonepath" or "stonepathstairs" or "stonepathfullblock" or "woodenpath" or "packeddirt";
 
         // Somebody who lives here comes onto another block.
         internal void Tread(BlockPos at,IPlayer owner)

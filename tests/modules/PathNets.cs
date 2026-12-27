@@ -16,6 +16,47 @@ namespace VillageSample.Library
         sealed record House(Cell Step,HashSet<(int X,int Z)> Walls,Cell Corner,int Wide,int Deep);
         const int Reach=40;
 
+        // #629. Front doors here and there on the ground of real communities, written down by a test server (/host land). Where their paths go up
+        // there is one stair, and it faces the way that they go.
+        internal static void Real(string files,Action<bool,string,IEnumerable<string>> say)
+        {
+            int all=0, along=0, other=0, nets=0; var bad=new List<string>(); var wrong=new List<string>(); var seen=new HashSet<string>();
+            foreach (string file in files.Split(';'))
+                foreach (var l in JsonDocument.Parse(File.ReadAllText(file)).RootElement.EnumerateArray())
+                {
+                    string name=l.GetProperty("Name").GetString();
+                    if (!seen.Add(name)) continue;
+                    int span=l.GetProperty("Wide").GetInt32(), before=all; var rows=l.GetProperty("Rows");
+                    var high=new int?[2*span+1,2*span+1];
+                    for (int z=0;z<=2*span;z++) for (int x=0;x<=2*span;x++) high[x,z]=rows[z][x][0].ValueKind==JsonValueKind.Null ? null : rows[z][x][0].GetInt32();
+                    int? Level(int x,int z) => Math.Abs(x)>span || Math.Abs(z)>span ? null : high[x+span,z+span];
+                    for (int seed=0;seed<12;seed++)
+                    {
+                        var dice=new Random(629+seed); var doors=new List<Cell>();
+                        for (int n=0;n<400 && doors.Count<8;n++)
+                            if ((dice.Next(-34,35),dice.Next(-34,35)) is var (x,z) && Level(x,z) is { } y && doors.All(d=>Math.Abs(d.X-x)+Math.Abs(d.Z-z)>8)) doors.Add(new(x,y,z));
+                        if (doors.Count<4) continue;
+                        var net=PathNet.Plan(doors,Level,(_,_)=>false,(-46,-46,46,46)); nets++;
+                        // In the middle of a path more people walk than at its ends.
+                        var steps=net.Cells.Keys.ToDictionary(c=>c,c=>200-Math.Min(150,Math.Abs(c.X)+Math.Abs(c.Z))); int? On((int X,int Z) c) => net.Cells.TryGetValue(c,out int y) ? y : null;
+                        var stairs=net.Cells.Keys.Select(c=>(At:c,Way:Paving.Rise(steps,On,c))).Where(c=>c.Way!=null).ToDictionary(c=>c.At,c=>c.Way.Value);
+                        foreach (var (at,way) in stairs) if (On((at.X-way.X,at.Z-way.Z))!=net.Cells[at]-1) bad.Add($"{name} {seed}: the stair at {at} faces {way}, and nobody comes up there");
+                        foreach (var ((x,z),y) in net.Cells)
+                            foreach (var (dx,dz) in new[] {(1,0),(-1,0),(0,1),(0,-1)})
+                                if (On((x+dx,z+dz))==y+1)
+                                {
+                                    all++;
+                                    if (!stairs.TryGetValue((x+dx,z+dz),out var way)) bad.Add($"{name} {seed}: no stair at {(x+dx,z+dz)}");
+                                    else if (way==(dx,dz)) along++;
+                                    else { other++; wrong.Add($"{name} {seed}: at {(x+dx,z+dz)} the stair faces {way}, and somebody also comes up from {(x,z)}"); }
+                                }
+                    }
+                    Console.WriteLine($"     {name}: the paths go up at {all-before} places");
+                }
+            say(bad.Count==0,$"on the ground of {seen.Count} real communities every place where a path goes up has a stair, and somebody comes up it",bad.Take(10));
+            say(all>200 && along>=.9*all,$"{along} of {all} of these places in {nets} nets of paths have a stair that they go straight up. At {other} two ways come up to the same block",wrong.Take(12));
+        }
+
         internal static void Try(Plan[] homes,Action<bool,string,IEnumerable<string>> say,ParallelOptions four,int villages,string pictures)
         {
             // Signs of a small map: # wall, = floor of a porch, , ground in a yard, + gate, . open ground. They begin at the first row.
@@ -32,7 +73,7 @@ namespace VillageSample.Library
             };
             say(starts.All(s=>s.Want==s.Got),"a path begins below the porch and outside the gate",starts.Where(s=>s.Want!=s.Got).Select(s=>$"{s.What}: {s.Got} instead of {s.Want}"));
             var bad=new ConcurrentBag<string>(); var drawn=new ConcurrentBag<(int Number,object Picture)>(); var told=new ConcurrentBag<(int Number,string Text)>();
-            int all=0, loops=0; double slowest=0; var gate=new object();
+            int all=0, loops=0, rises=0, stairs=0; var sideways=new ConcurrentBag<string>(); double slowest=0; var gate=new object();
             Parallel.For(0,villages,four,n=>
             {
                 var dice=new Random(230+n); bool flat=n%4==0;
@@ -74,6 +115,16 @@ namespace VillageSample.Library
                 if (houses.Count<5) { if (flat) bad.Add($"{where}: only {houses.Count} houses found a place"); return; }
                 foreach (var a in net.Apart) bad.Add($"{where}: nobody gets to the door at {a}");
                 foreach (var (c,y) in net.Cells) if (Level(c.X,c.Z)!=y) bad.Add($"{where}: the path at {c} goes through something or through the air");
+                // #629. Where the path goes up there is one stair, and it faces the way that they go.
+                var trodden=net.Cells.Keys.ToDictionary(c=>c,_=>0); int? On((int X,int Z) c) => net.Cells.TryGetValue(c,out int y) ? y : null;
+                foreach (var ((x,z),y) in net.Cells)
+                    foreach (var (dx,dz) in new[] {(1,0),(-1,0),(0,1),(0,-1)})
+                        if (On((x+dx,z+dz))==y+1)
+                        {
+                            System.Threading.Interlocked.Increment(ref rises);
+                            var way=Paving.Rise(trodden,On,(x+dx,z+dz));
+                            if (way==(dx,dz)) System.Threading.Interlocked.Increment(ref stairs); else if (way==null) bad.Add($"{where}: no stair at {(x+dx,z+dz)}"); else sideways.Add($"{where}: at {(x+dx,z+dz)} the stair faces {way}, and somebody comes up from {(x,z)}");
+                        }
                 var ends=houses.Select(h=>(h.Step.X,h.Step.Z)).ToArray();
                 foreach (var a in ends) foreach (var b in ends.Where(b=>b.CompareTo(a)>0))
                 {
@@ -108,6 +159,7 @@ namespace VillageSample.Library
                     houses=houses.Select(h=>new {walls=h.Walls.Select(c=>new[] {c.X,c.Z}),door=new[] {h.Step.X,h.Step.Z}}),path=net.Cells.Keys.Select(c=>new[] {c.X,c.Z})}));
             });
             say(bad.IsEmpty,$"{all} front doors in {told.Count} villages are joined by paths that go around houses, fields and water, and stay where they are when the village grows. The slowest took {slowest:0} ms",bad.OrderBy(b=>b));
+            say(rises==0 || stairs>=.9*rises,$"where a path goes up there is a stair along it at {stairs} of {rises} places",sideways.OrderBy(b=>b).Take(12));
             foreach (var t in told.OrderBy(t=>t.Number)) Console.WriteLine("     "+t.Text);
             if (pictures!=null) File.WriteAllText(pictures,JsonSerializer.Serialize(drawn.OrderBy(d=>d.Number).Select(d=>d.Picture)));
         }

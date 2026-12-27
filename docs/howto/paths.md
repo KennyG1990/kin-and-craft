@@ -27,6 +27,15 @@ In a camp, somebody who has nothing else to do lays stones where people walk mos
 begins at a door and goes on from there, so it becomes one piece. For each block they take four stones of one kind and one block of soil
 out of the chests, as in the recipe of the game, and bring the trampled earth back. Sixteen stones always stay for something else.
 
+## Stairs where it goes up or down
+
+Where a path goes up by one block, they lay a stair of the same stone (#629). It costs as much as a flat piece. It lies in the upper
+block, with its low side to the lower one, so it faces the way the path runs and never to the side. Where two ways come up to the same
+block, it faces the one that more people take.
+
+Stairs come first. Nobody waits until such a place is as worn as the others, and a flat piece that lies there already is taken out for a
+stair. When nobody comes up there any more, for example because a house was built below, a flat piece takes its place.
+
 In a village of your own, laying stones is up to you.
 
 ## Where they go
@@ -42,7 +51,7 @@ They keep to a path when it is not much longer than the straight way. A house th
 themselves](houses.md) stands beside a path, with its front door to it. They open the gate of a fence and close it
 behind them. Nobody gets through a gate with a padlock.
 
-Laying gravel and stone, steps on a slope and bridges are not there yet.
+Gravel and bridges are not there yet.
 
 ## Trying it
 

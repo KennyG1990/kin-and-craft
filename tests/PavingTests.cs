@@ -39,6 +39,22 @@ static class PavingTests
         check(longest == Paving.Load && trips <= 8, $"nobody comes home with half of the stones on a long path ({trips} trips)");
         check(Next(null) == null && Paving.Next(new Dictionary<(int, int), int>(), _ => true, _ => true, Array.Empty<(int, int)>()) == null, "and then there is nothing left to do");
 
+        // #629. A way from the west that goes up twice, turns to the south and goes up once more there. From the east somebody comes up to the same block.
+        var high = new Dictionary<(int X, int Z), int> { [(0, 0)] = 0, [(1, 0)] = 0, [(2, 0)] = 1, [(3, 0)] = 2, [(4, 0)] = 2, [(5, 0)] = 2, [(5, 1)] = 2, [(5, 2)] = 3, [(5, 3)] = 3, [(6, 0)] = 1, [(7, 0)] = 1 };
+        var walked = high.Keys.ToDictionary(c => c, c => c.X > 5 ? 30 : 100);
+        (int X, int Z)? Rise((int X, int Z) c, (int X, int Z)? lies = null) => Paving.Rise(walked, o => high.TryGetValue(o, out int y) ? y : null, c, lies);
+        check(Rise((2, 0)) == (1, 0) && Rise((3, 0)) == (1, 0) && Rise((5, 2)) == (0, 1) && Rise((5, 0)) == (-1, 0), "a stair faces the way that they go up, also behind a bend");
+        check(high.Keys.Where(c => c != (2, 0) && c != (3, 0) && c != (5, 2) && c != (5, 0)).All(c => Rise(c) == null) && Rise((9, 9)) == null, "and there is none where the path is level or goes down, or where no path is");
+        high[(2, 1)] = 0; walked[(2, 1)] = 60;
+        check(Rise((2, 0)) == (1, 0) && Rise((2, 0), (0, -1)) == (0, -1) && Rise((2, 0), (0, 1)) == (1, 0), "of two ways up the one that goes straight on counts, and a stair that somebody comes up stays as it is");
+        walked[(2, 1)] = 400;
+        check(Rise((2, 0)) == (0, -1), "unless far more people take the other one");
+        high[(3, 0)] = 3; high[(4, 0)] = 4;
+        check(Rise((3, 0)) == null, "a wall of two blocks gets no stair");
+        var level = new Dictionary<(int X, int Z), int> { [(0, 0)] = 300, [(1, 0)] = 300, [(8, 0)] = 25, [(9, 0)] = 25 };
+        check(Paving.Next(level, _ => true, _ => false, new[] { (0, 0) }, null, c => c.X == 8) == (8, 0) && Paving.Next(level, _ => true, _ => false, new[] { (0, 0) }, null, c => c.X == 7) == (0, 0),
+            "stairs come before level ground, and where fewer people walk");
+
         var goods = Paving.Goods(new[] { ("stone-granite", 70), ("stone-chalk", 9), ("soil-medium-none", 20), ("flint", 30) }, 4);
         check(goods.SequenceEqual(new[] { ("stone-granite", 32), ("soil-medium-none", 8) }), "for eight cells 32 stones and 8 soil");
         goods = Paving.Goods(new[] { ("stone-granite", 23), ("stone-chalk", 23), ("soil-low-none", 3), ("soil-medium-none", 30) }, 4);

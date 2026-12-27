@@ -21,8 +21,8 @@ namespace VillageSample
             int pockets=who.FreePockets(duty);
             if (NextStone(owner,null,Reach(who,owner,v.Centre)) is not { } at) return false;
             int cells=StonesFrom(at,owner);
-            // The earth that comes out needs a place, too.
-            var from=Piles.Select(p=>(At:p,Chest:ChestAt(p,owner))).Where(c=>Fits(c.Chest,"packeddirt-trampledearth"))
+            // The earth that comes out needs a place, too. So does a flat piece that makes room for a step.
+            var from=Piles.Select(p=>(At:p,Chest:ChestAt(p,owner))).Where(c=>Fits(c.Chest,"packeddirt-trampledearth") && (Resident.PathWay(api.World.BlockAccessor.GetBlock(new BlockPos(at.X,at.Y-1,at.Z,at.Dimension)),out _)==false || c.Chest.Count(s=>s.Empty)>1))
                 .Select(c=>(c.At,Goods:Paving.Goods(Resident.Contents(c.Chest).Where(s=>s.Code?.StartsWith("game:",StringComparison.Ordinal)==true).Select(s=>(s.Code["game:".Length..],s.Count)),pockets,cells))).OrderByDescending(c=>c.Goods.Sum(g=>g.Count)).FirstOrDefault();
             if (from.Goods is not { Length: >0 } goods) return FetchEarth(v,who,duty,owner);
             if (!who.Pave(duty,owner,from.At,at,goods)) return false;
@@ -51,7 +51,7 @@ namespace VillageSample
             if (Read() is not { } v) return null;
             var (bare,stone,at)=PathCells(v,owner,from,can);
             var doors=(v.Buildings ?? Array.Empty<Building>()).Where(b=>b.Done && !b.Room && !b.Quit).Select(b=>Standing(b).Front[0]).Select(c=>(c.X,c.Z));
-            if (Paving.Next(Paths,bare,stone,doors,from==null ? null : (from.X,from.Z)) is not { } next || at(next) is not { } to) return null;
+            if (Paving.Next(Paths,bare,stone,doors,from==null ? null : (from.X,from.Z),c=>Paving.Rise(Paths,o=>at(o)?.Y,c)!=null) is not { } next || at(next) is not { } to) return null;
             if (from!=null) { begun.Remove((from.X,from.Z)); begun[next]=api.World.ElapsedMilliseconds+Rested; }
             return to;
         }
@@ -65,9 +65,19 @@ namespace VillageSample
             bool Beside(Site c) => BlockFacing.HORIZONTALS.Any(f=>Resident.Footing(map,new BlockPos(c.X+f.Normali.X,c.Y,c.Z+f.Normali.Z,c.Dimension)));
             bool Needed(Site c) => BlockFacing.HORIZONTALS.Select(f=>new BlockPos(c.X+f.Normali.X,c.Y,c.Z+f.Normali.Z,c.Dimension))
                 .Any(p=>map.GetBlockEntity(p)!=null && BlockFacing.HORIZONTALS.Count(f=>Resident.Footing(map,p.AddCopy(f)))<=1);
-            return (c=>To(c) is { } to && (from==null || Math.Abs(to.Y-from.Y)<=2) && !Shunned(c.X,c.Z) && Trampled(map.GetBlock(at.Set(c.X,to.Y-1,c.Z))) && Mine(at,owner) && Resident.MayBreak(api.World,at,owner) &&
+            return (c=>To(c) is { } to && (from==null || Math.Abs(to.Y-from.Y)<=2) && !Shunned(c.X,c.Z) && Lacks(c,to,map.GetBlock(at.Set(c.X,to.Y-1,c.Z)),To) && Mine(at,owner) && Resident.MayBreak(api.World,at,owner) &&
                     begun.GetValueOrDefault(c)<=now && Beside(to) && !Needed(to) && can?.Invoke(to)!=false,
-                c=>To(c) is { } to && map.GetBlock(at.Set(c.X,to.Y-1,c.Z)).FirstCodePart()==Resident.StonePath,To);
+                c=>To(c) is { } to && Resident.PathWay(map.GetBlock(at.Set(c.X,to.Y-1,c.Z)),out _),To);
+        }
+        // Bare earth, or #629 a flat piece where the path goes up, or a stair that nobody comes up any more.
+        bool Lacks((int X,int Z) c,Site to,Block lies,System.Func<(int X,int Z),Site> on) => Trampled(lies) ||
+            Resident.PathWay(lies,out var faces) && Paving.Rise(Paths,o=>o==c ? to.Y : on(o)?.Y,c,faces)!=faces;
+        // Which way a stair has to face there. Null for a flat piece.
+        internal (int X,int Z)? RiseAt(BlockPos cell)
+        {
+            if (Read() is not { } v) return null;
+            var map=api.World.BlockAccessor; var land=new Land(map,v.Centre,new());
+            return Paving.Rise(Paths,o=>o==(cell.X,cell.Z) ? cell.Y : land.At(o.X,o.Z),(cell.X,cell.Z),Resident.PathWay(map.GetBlock(cell.DownCopy()),out var faces) ? faces : null);
         }
         // Only what their own feet made of the grass.
         internal static bool Trampled(Block block) => block.Code?.Domain=="game" && block.Code.Path=="packeddirt-trampledearth";
@@ -75,13 +85,23 @@ namespace VillageSample
 
     public partial class Resident
     {
-        internal const string StonePath="stonepath"; // What they make when they lay stones.
+        internal const string StonePath="stonepath", PathStair="stonepathstairs"; // What they make when they lay stones, and #629 where the path goes up.
+        const string Stair=PathStair+"-up-north-free";
+        static readonly (string Name,(int X,int Z) Way)[] facings={("north",(0,-1)),("east",(1,0)),("south",(0,1)),("west",(-1,0))};
+        // True for a flat piece of a stone path or a stair of it. Faces: which way somebody goes up over it.
+        internal static bool PathWay(Block block,out (int X,int Z)? faces)
+        {
+            faces=null;
+            if (block.Code?.Domain!="game" || block.FirstCodePart() is not (StonePath or PathStair)) return false;
+            if (block.FirstCodePart()==PathStair) faces=facings.Where(f=>f.Name==block.Variant["horizontalorientation"]).Select(f=>((int,int)?)f.Way).FirstOrDefault();
+            return true;
+        }
 
         internal bool Pave(string duty,IPlayer owner,Site chest,Site first,(string Code,int Count)[] goods)
         {
             // By the recipe of the game, for each kind of stone. In a world that has another one they leave it.
             var soil=goods[^1].Code;
-            if (goods[..^1].Any(g=>Try(owner,Slab(g.Code,soil),null)==null)) return false;
+            if (goods[..^1].Any(g=>Try(owner,Slab(g.Code,soil),Array.Empty<ItemStack>())==null || Try(owner,Slab(g.Code,soil) with {Makes=Stair},Array.Empty<ItemStack>())==null)) return false;
             StartAside(Society.Actions.MakeJob(duty,NewTicket()),owner,new() {["goods"]=Block(chest),["tools"]=Block(first),["store"]=Block(chest)},
                 goods.Select(g=>new Parcel("game:"+g.Code,g.Count,Thing(NameOf(g.Code)))).ToArray(),null,StonePath);
             return true;
@@ -99,10 +119,13 @@ namespace VillageSample
             var bag=Pockets(b.Pack,b.Job.Duty).ToArray();
             ItemSlot Stones() => bag.FirstOrDefault(s=>Plain(s)?.StartsWith("stone-",StringComparison.Ordinal)==true && s.StackSize>=Paving.Stones);
             ItemSlot Soil() => bag.FirstOrDefault(s=>Plain(s)?.StartsWith("soil-",StringComparison.Ordinal)==true);
-            if (Stones() is { } stones && Soil() is { } soil && Membership.Trampled(map.GetBlock(under)) && MayBreak(World,under,owner) && World.GetBlock(new AssetLocation("game","stonepath-free")) is { Id: >0 } path)
+            var lies=map.GetBlock(under); bool paved=PathWay(lies,out var faced); var rise=OurVillage?.RiseAt(here);
+            if (Stones() is { } stones && Soil() is { } soil && (Membership.Trampled(lies) || paved && rise!=faced) && MayBreak(World,under,owner) &&
+                World.GetBlock(new AssetLocation("game",rise is { } up ? $"{PathStair}-up-{facings.First(f=>f.Way==up).Name}-free" : "stonepath-free")) is { Id: >0 } path)
             {
-                var earth=new ItemStack(map.GetBlock(under));
+                var earth=new ItemStack(!paved ? lies : World.GetBlock(new AssetLocation("game",faced==null ? "stonepath-free" : Stair)));
                 var room=bag.FirstOrDefault(s=>!s.Empty && SmithCode(s)=="game:"+earth.Collectible.Code.Path && s.StackSize<earth.Collectible.MaxStackSize) ?? bag.FirstOrDefault(s=>s.Empty);
+                if (room==null && paved) return true; // They come back for it with an emptier pack.
                 VerifyCook(room!=null,"My pack is full");
                 map.SetBlock(path.Id,under);
                 map.TriggerNeighbourBlockUpdate(under);

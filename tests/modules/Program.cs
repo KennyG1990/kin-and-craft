@@ -155,7 +155,8 @@ if (args.Contains("--paths"))
 {
     var plans=new List<Plan>();
     foreach (int people in new[] {1,2,3,4}) plans.AddRange(new Architect(shared,modules,styles[people%styles.Length],Material.Known,people,Builder.Can,new()).Think(Wish.Home(people)).Take(2).Select(i=>i.Plan));
-    PathNets.Try(plans.ToArray(),Say,four,int.Parse(Option("--paths","12")),Option("--pictures",null));
+    if (Option("--real",null) is { } real) PathNets.Real(real,Say);
+    else PathNets.Try(plans.ToArray(),Say,four,int.Parse(Option("--paths","12")),Option("--pictures",null));
     return failed;
 }
 
