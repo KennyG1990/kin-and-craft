@@ -371,7 +371,7 @@ namespace VillageTestHost
                     {
                         Id = e.EntityId.ToString(), Kind = e.Code.Path, Name = e.GetName(), Notice = e.WatchedAttributes.GetString("village:notice"), Village = e.WatchedAttributes.GetString("village:village"), Home = e.WatchedAttributes.GetString("village:home"), Who = e.WatchedAttributes.GetString("village:identity") + " " + e.WatchedAttributes.GetString("village:traits"), X = e.Pos.X, Y = e.Pos.Y, Z = e.Pos.Z,
                         Now = new[] { "activity", "job", "result", "lacking", "builderProblem", "energy", "goal", "sheet", "trade", "story", "watched", "family", "needs", "helped", "duty" }.ToDictionary(k => k, k => e.WatchedAttributes["village:" + k]?.GetValue()?.ToString()),
-                        Pack = Pack(e)
+                        Light = e.LightHsv?[2] ?? 0, Pack = Pack(e) // #687. The game of a player asks for it all the time.
                     }).ToArray());
                     return;
                 case "tally": // x,y,z x,y,z. How many there are of each block.

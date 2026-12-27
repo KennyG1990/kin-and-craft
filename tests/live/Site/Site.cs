@@ -27,6 +27,7 @@ namespace VillageTestSite
         // What a player does with a right click on a villager, and with the tabs of the window that opens.
         public override void StartClientSide(Vintagestory.API.Client.ICoreClientAPI api)
         {
+            api.ChatCommands.Create("testlamp").WithDescription("What light somebody gives.").WithArgs(api.ChatCommands.Parsers.Long("id")).HandleWith(args => Lamp.Shine(api.World, (long)args[0]));
             api.ChatCommands.Create("testhud").WithDescription("Hide or show what lies over the picture.").HandleWith(_ =>
             {
                 api.Input.GetHotKeyByCode("togglehud").Handler(new Vintagestory.API.Client.KeyCombination());
@@ -150,6 +151,7 @@ namespace VillageTestSite
             if (op == "steps") return Forms.Steps(api);
             if (op.StartsWith("room:", StringComparison.Ordinal)) return Room(api.World, player, op[5..]);
             if (op.StartsWith("again:", StringComparison.Ordinal)) return Again(api.World, op[6..]);
+            if (op is "lamp" or "lampinbed") return Lamp.Lie(api.World, op == "lampinbed");
             if (op == "lawn") return Trodden.Lawn(api.World, player);
             if (op == "paths") return Trodden.Tell(api);
             if (op.StartsWith("cradle:", StringComparison.Ordinal)) return Cradle.Lay(api.World, int.Parse(op[7..].Split(',')[0]), int.Parse(op[7..].Split(',')[1]));

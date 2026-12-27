@@ -1,0 +1,10 @@
+# Put out a release candidate
+
+A candidate is a version that somebody can install on a server and play. It goes out as a pre-release on GitHub.
+
+1. The version in `Villagers/modinfo.json` goes up, and everything is committed.
+2. All tests that need no game pass, and so does the check of the texts.
+3. Every trial that the change touches passes with this exact code: on a server, and in the game of a player when it changes what a player sees.
+4. A fresh camp with a guard lives in the game of a player from one morning to the next, with this exact code. Some faults only show there: a server never draws anything (#687).
+5. Publish `main`, build the file with `scripts/package.py`, and put it out with notes that say what is new, what is corrected and what is still open.
+6. When a fault turns up that ends the game or damages a world, the candidate gets a warning at the top of its notes, and a corrected one comes before anything else.

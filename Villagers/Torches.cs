@@ -117,7 +117,12 @@ namespace VillageSample
         // What burns in their hand gives light, as with a player. Not while they lie in bed.
         public override byte[] LightHsv
         {
-            get => OtherHand?.Itemstack?.Block is not { } torch || !Shines(torch) ? base.LightHsv : InBed ? null : torch.LightHsv; // The game would take the brightest thing in their pack.
+            get
+            {
+                if (OtherHand?.Itemstack?.Block is not { } torch || !Shines(torch)) return base.LightHsv;
+                if (InBed) return null; // #687. On its own: beside the light of a block in one expression the null becomes such a light first, and the game ends.
+                return torch.LightHsv; // The game would take the brightest thing in their pack.
+            }
             set => base.LightHsv=value;
         }
 
