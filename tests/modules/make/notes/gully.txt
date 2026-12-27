@@ -470,3 +470,43 @@ floor =@0-8,5 =@0-2,6-10 =@6-8,6-10
 y1 (@1,2 )@7,2 I@0,5 I@8,5 I@0,8 I@8,8 I@0,10 I@8,10 o@1,0 o@7,0 o@2,4 o@6,4
 y2 I@0,5 I@8,5 I@0,8 I@8,8 I@0,10 I@8,10 L@2,1 L@6,1 ↓@4,5 J@1,8 Z@7,8
 y3 I@0,5-10 I@8,5-10 I@0-8,10 T@1-7,7 T@1-7,10
+
+@@gully/harbor-crane-wharf|Harbor cargo crane wharf|all|ground
+good A timber harbor quay and customs shed extending over the bay on pilings: an enclosed north weighing room opens onto a roofed cargo wharf spanned by heavy overhead gantry hoist beams.
+sides open
+inner walls
+high 5
+roof gable north 9
+ports 1=wide north; 2=door west; 3=door east
+mapground
+...........
+...bbb.....
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+...www.....
+...www.....
+...www.....
+...........
+map
+###11####
+#c.....d#
+#B.ta..K#
+2.......3
+####{####
+I.......I
+fK.....Bf
+fK.....Bf
+I.......I
+fB.....Kf
+I..fff..I
+
+floor =@0-8,5-10
+y1 K@1,6 B@7,6 (@1,2 )@7,2 I@0,5 I@8,5 I@0,8 I@8,8 I@0,10 I@8,10 o@1,0 o@7,0 o@2,4 o@6,4
+y2 I@0,5 I@8,5 I@0,8 I@8,8 I@0,10 I@8,10 L@2,1 L@6,1 ↓@4,5 J@1,8 Z@7,8
+y3 I@0,5 I@8,5 I@0,8 I@8,8 I@0,10 I@8,10 @@4,8
+y4 I@0,5-10 I@8,5-10 I@0-8,10 T@1-7,6 T@1-7,8

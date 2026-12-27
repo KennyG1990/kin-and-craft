@@ -143,3 +143,7 @@ Tailor's house
   a=hearth-room, b=tailors-room 1 to a.3, c=couple-bedroom 3 to a.2
   out a.5
   for people=2 trade=weaver
+
+Navigator's compass shop
+  a=compass-maker
+  out a.1

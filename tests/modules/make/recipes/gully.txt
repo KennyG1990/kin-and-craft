@@ -62,3 +62,8 @@ Harbor boathouse and net loft
   a=boathouse-slip, b=net-loft 1 to a.2
   out a.1
   for land=bay foot=posts
+
+Harbor crane wharf
+  a=harbor-crane-wharf
+  out a.1
+  for land=bay foot=posts

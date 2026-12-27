@@ -70,3 +70,6 @@ Scholar's observatory tower
 
 Guild clock belfry
   a=clock-belfry
+
+Coastal fire-beacon spire
+  a=beacon-spire

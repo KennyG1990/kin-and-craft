@@ -46,3 +46,11 @@ Freight depot with sawmill
 
 Pelt curing and drying shed
   a=fur-drying-shed
+
+Sail and rigging warehouse
+  a=sail-warehouse
+  out a.1
+
+Harbor sail and compass depot
+  a=sail-warehouse, b=compass-maker 2 to a.3
+  out a.1
