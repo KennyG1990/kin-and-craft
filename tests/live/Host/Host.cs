@@ -426,20 +426,37 @@ namespace VillageTestHost
                     if (words.Length > 1) foreach (var e in eaters) { e.Attributes.SetDouble("village:fed", double.Parse(words[1])); e.Attributes.SetDouble("village:ate", -1000); }
                     tell(eaters.ToDictionary(e => e.GetName(), e => new { Fed = Math.Round(e.Attributes.GetDouble("village:fed", 100), 1), Ate = Math.Round(e.Attributes.GetDouble("village:ate", -1), 2), Says = e.WatchedAttributes.GetString("village:hungry") }));
                     return;
-                case "fill": // x,y,z code:count ... Things for the free places of a chest.
-                    foreach (var (stuffCode, howMany) in words.Skip(2).Select(w => w.Split(':')).Select(w => (new AssetLocation(w[0]), int.Parse(w[1]))))
+                case "fill": // x,y,z code:count[:what is left of the tool] ... Things (mod=code for one of another mod) for the free places of a chest.
+                    foreach (var (stuffCode, howMany, sharp) in words.Skip(2).Select(w => w.Split(':')).Select(w => (new AssetLocation(w[0].Replace("=", ":")), int.Parse(w[1]), w.Length > 2 ? int.Parse(w[2]) : 0)))
                     {
                         var freeSlot = ((IBlockEntityContainer)map.GetBlockEntity(At(words[1]))).Inventory.First(s => s.Empty);
                         freeSlot.Itemstack = api.World.GetItem(stuffCode) is { } stuff ? new ItemStack(stuff, howMany) : new ItemStack(api.World.GetBlock(stuffCode), howMany);
+                        if (sharp > 0) freeSlot.Itemstack.Attributes.SetInt("durability", sharp);
                         freeSlot.MarkDirty();
                     }
                     tell("filled");
+                    return;
+                case "wear": // x,y,z code. What is left of each tool of this kind in a chest.
+                    tell(((IBlockEntityContainer)map.GetBlockEntity(At(words[1]))).Inventory.Where(s => !s.Empty && s.Itemstack.Collectible.Code.Path.StartsWith(words[2])).Select(s => s.Itemstack.Collectible.GetRemainingDurability(s.Itemstack)).ToArray());
                     return;
                 case "awake": // id [hours]. How long somebody has not slept.
                     var tired = api.World.GetEntityById(long.Parse(words[1])).Attributes;
                     if (words.Length > 2) tired.SetDouble("village:awake", double.Parse(words[2], System.Globalization.CultureInfo.InvariantCulture));
                     tell(tired.GetDouble("village:awake"));
                     return;
+                case "call": // duty x,z. Somebody with this trade comes to the village around this place, as if it was their turn.
+                {
+                    var kinds = AppDomain.CurrentDomain.GetAssemblies().Select(l => l.GetType("VillageSample.Villages")).First(f => f != null);
+                    var aimed = words[2].Split(',').Select(int.Parse).ToArray();
+                    int Off(object v, string axis, int from) => v.GetType().GetProperty("Centre", All).GetValue(v) is var c ? Math.Abs((int)c.GetType().GetProperty(axis, All).GetValue(c) - from) : 0;
+                    object Reads(object v) => v.GetType().GetMethod("Read", All, Type.EmptyTypes).Invoke(v, null);
+                    var village = ((System.Collections.IEnumerable)kinds.GetField("all", All).GetValue(kinds.GetMethods(All).First(m => m.Name == "Of" && m.GetParameters()[0].ParameterType.Name == "ICoreServerAPI").Invoke(null, new object[] { api })))
+                        .Cast<object>().Where(v => Reads(v) != null).OrderBy(v => Off(Reads(v), "X", aimed[0]) + Off(Reads(v), "Z", aimed[1])).First();
+                    var arrive = village.GetType().GetMethods(All).First(m => m.Name == "Arrive");
+                    var given = new[] { Reads(village), words[1] }.Concat(arrive.GetParameters().Skip(2).Select(p => p.DefaultValue)).ToArray();
+                    tell((arrive.Invoke(village, given) as Entity)?.GetName());
+                    return;
+                }
                 case "trade": // id name. As if they had learned that.
                     api.World.GetEntityById(long.Parse(words[1])).WatchedAttributes.SetString("village:trade", words[2]);
                     tell("set");

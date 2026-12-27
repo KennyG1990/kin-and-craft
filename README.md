@@ -97,7 +97,8 @@ checkout. Move each one to `tests/live` when its trade is next worked on.
 
 To try things by hand, make the file for the `Mods` folder with `python scripts/package.py ./run/local-01/engine`, and
 use a world that you can lose. Keep the repository itself outside the game's Mods directory. The
-[server guide](docs/howto/server.md) says how to play with others.
+[server guide](docs/howto/server.md) says how to play with others, and [a trade from your own mod](docs/howto/trades-from-mods.md)
+how another mod brings goods and a trade that villagers work in.
 
 Villages begin by themselves in every world, and the mod has no chat commands. Press **K** and choose **Village** to found one of
 your own. The trials bring a command of their own in `tests/live/Site`, so that they can give an order in one line.

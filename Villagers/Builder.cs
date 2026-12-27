@@ -97,10 +97,9 @@ namespace VillageSample
         // Whether the rest of their load goes back into a chest that has no empty slot.
         bool TakesBack(IEnumerable<ItemSlot> box,IEnumerable<ItemSlot> load) => load.Where(s=>!s.Empty).GroupBy(Plain).All(g=>
             box.Where(s=>!s.Empty && s.CanTakeFrom(g.First())).Sum(s=>s.Itemstack.Collectible.MaxStackSize-s.StackSize)>=g.Sum(s=>s.StackSize));
-        internal string NameOf(string code) => World.GetBlock(new AssetLocation("game",code)) is { } block ? new ItemStack(block).GetName() :
-            World.GetItem(new AssetLocation("game",code)) is { } item ? new ItemStack(item).GetName() : code;
+        internal string NameOf(string code) => Recipes.Find(World,code) is { } what ? new ItemStack(what).GetName() : code;
         // Crates of different wood do not go into one slot.
-        int StackOf(string code) => Material.Adorned(code) ? 1 : (World.GetBlock(new AssetLocation("game",code)) as CollectibleObject ?? World.GetItem(new AssetLocation("game",code)))?.MaxStackSize ?? 1;
+        internal int StackOf(string code) => Material.Adorned(code) ? 1 : Recipes.Find(World,code)?.MaxStackSize ?? 1;
 
         // #302. What people can make of what grows. There are boards of old oak, and no such trees.
         internal bool Makes(string code) => Handwork.Of(code)!=null && (Handwork.Wood(code) is not { Length: >0 } wood || Grows(wood));

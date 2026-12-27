@@ -75,7 +75,7 @@ namespace VillageSample
             foreach (string reply in replies)
             {
                 string text = reply == "order" ? Line("say-order-" + duty) :
-                    Lang.Get("villagersample:say-" + reply, duty == null ? "" : Line("role-" + duty));
+                    Lang.Get("villagersample:say-" + reply, duty == null ? "" : Crafters.Of(duty)?.Name ?? Line("role-" + duty));
                 yield return (text, reply is "leave" or "stophouse" ? () => { sure = reply; Told(text, Line($"say-{reply}-sure")); } : () => Send(reply, text));
             }
         }

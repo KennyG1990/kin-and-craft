@@ -14,6 +14,6 @@ namespace VillageSample
             Math.Clamp(said?.TryGetValue(duty,out int n)==true ? n : usual.GetValueOrDefault(duty),0,Most);
         // What they make first is what they work for. The rest comes with it.
         internal static int Count(Trade trade,IEnumerable<(string Code,int Count)> store) =>
-            trade.Makes.Length==0 ? 0 : store.Where(s=>s.Code?.StartsWith("game:"+trade.Makes[0],StringComparison.Ordinal)==true).Sum(s=>s.Count);
+            trade.Makes.Length==0 ? 0 : store.Where(s=>s.Code?.StartsWith(Codes.Full(trade.Makes[0]),StringComparison.Ordinal)==true).Sum(s=>s.Count);
     }
 }

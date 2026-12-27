@@ -9,7 +9,12 @@ namespace VillageSample
     internal static class Handwork
     {
         internal const string Logs="log-placed-*-ud", Grass="drygrass", Torch="torch-basic-extinct-up";
-        internal sealed record Work(string Makes,int Count,string Tool,params (string Code,int Count)[] From) { public bool Knaps {get;init;} } // Knaps: a stone struck with another one, and not on the grid.
+        internal sealed record Work(string Makes,int Count,string Tool,params (string Code,int Count)[] From)
+        {
+            public bool Knaps {get;init;} // A stone struck with another one, and not on the grid.
+            public int Wear {get;init;}=1; // What each of the tools loses.
+            internal string[] Tools => Tool?.Split('+') ?? Array.Empty<string>(); // #425. A recipe can take a hammer and a chisel.
+        }
         static readonly Work[] all=
         {
             new("plank-*",12,"saw",(Logs,1)), new("firewood",4,"axe",(Logs,1)),
@@ -29,18 +34,29 @@ namespace VillageSample
         };
         internal static IEnumerable<Work> All => all;
 
+        // #425. What the files of the mods add to that, by the recipes of the game.
+        static Craft[] learned=Array.Empty<Craft>();
+        internal static void Learn(IEnumerable<Craft> crafts) => learned=crafts.ToArray();
+        static bool Known(string code) => all.Any(w=>Star(code,w.Makes)!=null) || learned.Any(c=>c.Makes==code);
+        internal static bool Takes(string makes,string part) => learned.Any(c=>c.Makes==makes && c.From.Any(p=>p.Any.Contains(part)));
+
         // What stands for the star, "" where the pattern has none, and null when it is something else.
         internal static string Star(string code,string pattern) => !Material.Like(code,pattern) ? null : pattern.IndexOf('*') is >=0 and var at ? code[at..(code.Length-(pattern.Length-at-1))] : "";
-        internal static Work Of(string code,string any="oak")
+        // Have is what they could take for it, when there is a choice, and Lies says what the land around has.
+        internal static Work Of(string code,string any="oak",IReadOnlyDictionary<string,int> have=null,Func<string,bool> lies=null)
         {
             foreach (var w in all)
                 if (Star(code,w.Makes) is { } wood) return w with {Makes=code,From=w.From.Select(f=>(f.Code.Replace("*",wood=="" ? any : wood),f.Count)).ToArray()};
-            return null;
+            return learned.Where(c=>c.Makes==code).Select(c=>c.With(have,any)).OrderBy(w=>Craft.Lacks(w,have))
+                .ThenBy(w=>w.From.Count(f=>(have?.GetValueOrDefault(f.Code) ?? 0)<f.Count && lies?.Invoke(f.Code)!=true && !Known(f.Code))).ThenBy(w=>w.From.Count(f=>Find.For(f.Code)==null)).FirstOrDefault();
         }
         // The same out of what somebody carries. Firewood does not say which wood it comes from, and neither does a trough.
-        internal static Work With(string code,IEnumerable<string> carried)
+        internal static Work With(string code,IEnumerable<string> carried) => With(code,carried.Distinct().ToDictionary(c=>c,_=>int.MaxValue/2));
+        internal static Work With(string code,IReadOnlyDictionary<string,int> pack)
         {
-            var of=all.FirstOrDefault(w=>Star(code,w.Makes)!=null)?.From.Select(f=>f.Code).Where(f=>f.Contains('*')).ToArray() ?? Array.Empty<string>();
+            if (all.FirstOrDefault(w=>Star(code,w.Makes)!=null) is not { } known) return Of(code,have:pack); // Of several ways it is the one that they carry enough for.
+            var carried=pack.Keys;
+            var of=known.From.Select(f=>f.Code).Where(f=>f.Contains('*')).ToArray();
             return Of(code,carried.SelectMany(c=>of.Select(f=>Star(c,f))).FirstOrDefault(w=>!string.IsNullOrEmpty(w)) ?? "oak");
         }
         // The wood that something is made of, or null.
@@ -74,9 +90,19 @@ namespace VillageSample
         const int Worth=4; // Nobody walks to the chest for less, as long as there is something else to do.
 
         // What is still missing from the land for all of this, what somebody can make right now, and what is not worth it yet.
-        internal static (Dictionary<string,int> Raw,Step Now,Step Little) Plan(IEnumerable<KeyValuePair<string,int>> codes,IReadOnlyDictionary<string,int> have,Func<string,bool> tool=null,string any="oak")
+        // Near is what lies in other chests. Nobody makes such a thing once more, and Fetch then says what they have to bring.
+        internal static (Dictionary<string,int> Raw,Step Now,Step Little) Plan(IEnumerable<KeyValuePair<string,int>> codes,IReadOnlyDictionary<string,int> have,Func<Work,bool> tool=null,string any="oak",Func<string,bool> lies=null,
+            IReadOnlyDictionary<string,int> near=null,Dictionary<string,int> fetch=null)
         {
             var left=new Dictionary<string,int>(have); var spare=new Dictionary<string,int>(); var raw=new Dictionary<string,int>(); Step now=null, little=null;
+            var other=near==null ? null : new Dictionary<string,int>(near); var within=new HashSet<string>();
+            IReadOnlyDictionary<string,int> There()
+            {
+                if (other==null) return left;
+                var all=new Dictionary<string,int>(left);
+                foreach (var (code,count) in other) all[code]=all.GetValueOrDefault(code)+count;
+                return all;
+            }
             void Need(string code,int count)
             {
                 int there=Math.Min(left.GetValueOrDefault(code),count);
@@ -85,11 +111,20 @@ namespace VillageSample
                 int more=Math.Min(spare.GetValueOrDefault(code),count); // Left over from what they will have made by then.
                 spare[code]=spare.GetValueOrDefault(code)-more;
                 if ((count-=more)==0) return;
-                if (Of(code,any) is not { } work || work.Tool!=null && tool?.Invoke(work.Tool)==false) { raw[code]=raw.GetValueOrDefault(code)+count; return; }
+                if (other?.GetValueOrDefault(code) is >0 and var lie)
+                {
+                    int come=Math.Min(lie,count);
+                    other[code]=lie-come; fetch[code]=fetch.GetValueOrDefault(code)+come;
+                    if ((count-=come)==0) return;
+                }
+                // What is made out of itself in a roundabout way is made by nobody.
+                if (within.Contains(code) || Of(code,any,There(),lies) is not { } work || work.Tool!=null && tool?.Invoke(work)==false) { raw[code]=raw.GetValueOrDefault(code)+count; return; }
                 int times=(count+work.Count-1)/work.Count, ready=work.From.Min(f=>left.GetValueOrDefault(f.Code)/f.Count);
                 if (ready>=Math.Min(times,Worth)) now??=new(work,Math.Min(times,ready)); else if (ready>0) little??=new(work,ready);
                 spare[code]+=times*work.Count-count;
+                within.Add(code);
                 foreach (var (from,each) in work.From) Need(from,times*each);
+                within.Remove(code);
             }
             foreach (var (code,count) in codes) Need(code,count);
             return (raw,now,little);

@@ -13,6 +13,7 @@ namespace VillageSample
         public bool Ripens {get;init;} // Only when it is ripe, and it stays.
         public bool Grown {get;init;} // #486. Out of a bed, with the seeds for the next one.
         public int Gives {get;init;}=1; // So many pieces of it, or more.
+        public bool Again {get;init;} // The root stays in the ground.
         public bool Dear {get;init;} // They go for a single piece of it, because it also tells them where to dig.
 
         // #443. What they lay by has to be worth the walk: room for a load of it, and more than a piece or two on the way.
@@ -30,6 +31,9 @@ namespace VillageSample
             new("looseflints-","flint","Picking up flint","picked up","balanced-tinkering-floor",1.5f,16,32),
             new("loosestones-","stone-*","Picking up stones","picked up","balanced-tinkering-floor",1.5f,64,128),
             new("loosestick-","stick","Gathering sticks","gathered","balanced-tinkering-floor",1.5f,32,64),
+            // #425. For rope. It lies by the water, and grows again where somebody has cut it.
+            new("tallplant-coopersreed-","cattailtops","Cutting reeds","cut","balanced-knife-cutgrass",2,64,0) {Again=true},
+            new("tallplant-papyrus-","papyrustops","Cutting papyrus","cut","balanced-knife-cutgrass",2,64,0) {Again=true},
             new("fruitingbush-wild-","fruit-*","Picking berries","picked","balanced-tinkering-floor",3,32,0) {Eaten=true,Ripens=true},
             new("mushroom-","mushroom-*","Picking mushrooms","picked","balanced-tinkering-floor",1.5f,24,0) {Eaten=true},
             new("crop-","vegetable-*","Harvesting vegetables","harvested","balanced-tinkering-floor",2,96,0) {Eaten=true,Grown=true}

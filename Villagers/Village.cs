@@ -48,6 +48,7 @@ namespace VillageSample
         internal void Read(Site at) => board?.Open(at);
         public override void StartClientSide(ICoreClientAPI api)
         {
+            TradeShelf.Load(api);
             conversation = new Conversation(api);
             window = new VillageWindow(api, conversation.About);
             board = new BoardWindow(api);
@@ -96,6 +97,8 @@ namespace VillageSample
         {
             server = api;
             Settings.Load(api);
+            TradeShelf.Load(api);
+            if (api.Server.CurrentRunPhase == EnumServerRunPhase.RunGame) TradeShelf.Learn(api); else api.Event.ServerRunPhase(EnumServerRunPhase.WorldReady, () => TradeShelf.Learn(api));
             Society.Settle(api.GetOrCreateDataPath("ModData/villagersample"), Mod?.GetType().GetProperty("FolderPath")?.GetValue(Mod) as string ?? Mod?.SourcePath);
             api.Event.SaveGameLoaded += Opened;
             api.Event.GameWorldSave += Saving;

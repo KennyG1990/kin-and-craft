@@ -15,7 +15,8 @@ namespace VillageSample
     internal sealed record BoardAsk(Site At,Posting Put=null,string Down=null);
     // Hours: until somebody comes, and 0 for soon. Who: the name of somebody who came for it.
     internal sealed record BoardNote(Posting Notice,double Hours,string Who=null);
-    internal sealed record BoardReply(string Village,bool Mine,BoardNote[] Notes,string Problem=null);
+    // Trades: whom it can ask for. Only the server knows which trades of other mods have something to make. (#425)
+    internal sealed record BoardReply(string Village,bool Mine,BoardNote[] Notes,string Problem=null,string[] Trades=null);
     // What a village keeps: its first board, its notices, and its other boards.
     internal sealed record Boarded(Site At,Posting[] Notices,Site[] More=null);
 
@@ -72,7 +73,7 @@ namespace VillageSample
             string problem=null;
             if (ask?.Down!=null || ask?.Put!=null) problem=mine ? Put(ask) : "owner";
             problem??=!Settings.Now.Newcomers ? "off" : Everybody>=Settings.Now.MostVillagers ? "full" : null;
-            return new(v.Name,mine,Postings.Select(p=>new BoardNote(p,Math.Max(0,p.Ready-Hour),Coming.Waiting.FirstOrDefault(g=>g.Person==p.Applicant)?.Name)).ToArray(),problem);
+            return new(v.Name,mine,Postings.Select(p=>new BoardNote(p,Math.Max(0,p.Ready-Hour),Coming.Waiting.FirstOrDefault(g=>g.Person==p.Applicant)?.Name)).ToArray(),problem,Arrivals.Trades.ToArray());
         }
 
         string Put(BoardAsk ask)

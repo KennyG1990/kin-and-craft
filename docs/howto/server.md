@@ -27,6 +27,7 @@ The server and all players need the same version.
    Then it lies in `run/package`.
 3. Put it into the `Mods` folder of the server, and into the `Mods` folder of every player.
    It needs nothing else: the simulation is inside, and it runs with the same .NET as the game.
+   Villagers also work in the trades of other mods that [bring a file for them](trades-from-mods.md).
 4. Start the server. Everything begins by itself, and there is nothing to type. It writes `ModConfig/villagers.json` into its data folder:
 
    | Setting | What it does |

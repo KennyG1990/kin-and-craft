@@ -41,7 +41,8 @@ namespace VillageSample
         public int Climb {get;init;}=3;
         public bool Stores {get;init;}=true; // What they make goes to another chest.
         public bool Owns {get;init;} // A chest near another place of this kind belongs to that one.
-        internal string Supply => Goods[0].Place;
+        internal string Supply => Goods.Length==0 ? Place : Goods[0].Place;
+        public string Duty {get;init;} // Only for a trade out of a file. The others are known by their station.
         internal static string Without(string name) => $"This village has no {name}.";
         // #444. Nobody fills the chests of a camp for them, so they do not say where a chest should stand. They say what they are missing.
         internal static string AtCamp(string duty,string problem)
@@ -67,9 +68,15 @@ namespace VillageSample
             Goods=Goods.Select(g=>g with {Uses=logs}).ToArray()};
 
         // #419. A smith keeps these in the last three pockets from one order to the next. Sticks and everything else in there came from the land.
-        internal static bool Stays(string duty,int pocket,string code) => duty=="smith" && pocket>=3 && All["smith"].Goods.Skip(3).Take(3).Any(g=>"game:"+g.Code==code);
+        internal static bool Stays(string duty,int pocket,string code) => duty=="smith" && pocket>=3 && All["smith"].Goods.Skip(3).Take(3).Any(g=>Codes.Full(g.Code)==code);
 
-        internal static readonly IReadOnlyDictionary<string,Trade> All=new Dictionary<string,Trade>
+        internal static IReadOnlyDictionary<string,Trade> All => all;
+        // #425. Whoever makes things by a file of a mod works at a chest: with what lies in it, and with what they fetch for it.
+        internal const string Chest="bench";
+        static Trade From(TradeFile file) => new(Chest,"chest","work chest",Array.Empty<Good>(),file.Makes.Select(m=>Codes.Short(m.Code)).ToArray()) {Duty=file.Trade,Stores=false};
+        internal static void Add(IEnumerable<TradeFile> files) => all=files.Select(f=>KeyValuePair.Create(f.Trade,From(f))).Concat(own).ToDictionary(t=>t.Key,t=>t.Value);
+
+        static readonly Dictionary<string,Trade> own=new()
         {
             ["smith"]=new("anvil","anvil","anvil",new Good[] {
                 new("yard","firewood",1,"firewood"), new("yard","charcoal",10,"charcoal"),
@@ -101,6 +108,7 @@ namespace VillageSample
             ["builder"]=new("site","site","building site",new Good[] {
                 new("supply","",1,"building materials") {Fits=Material.Any}}) { Reach=Anywhere, Climb=48, Stores=false }
         };
+        static IReadOnlyDictionary<string,Trade> all=own;
     }
 
     // Slots says in which slot of its chest each of the goods lies, in the order of the trade, or -1.
@@ -118,7 +126,7 @@ namespace VillageSample
         static bool SameFloor(Part a,Part b) => a.At.Y<b.At.Y ? b.At.Y<=a.Roof : a.At.Y<=b.Roof;
         static bool Near(Trade trade,Part a,Part main) => Near(trade,a.At,main.At) && SameFloor(a,main);
 
-        internal static bool Is(Stock s,Good g) => (g.Fits==null ? s.Code=="game:"+g.Code || g.Or!=null && s.Code=="game:"+g.Or :
+        internal static bool Is(Stock s,Good g) => (g.Fits==null ? s.Code==Codes.Full(g.Code) || g.Or!=null && s.Code==Codes.Full(g.Or) :
             s.Code?.StartsWith("game:",StringComparison.Ordinal)==true && g.Fits(s.Code["game:".Length..])) && s.Holds==g.Holds;
 
         static int[] Slots(Stock[] chest,Good[] wanted) => wanted.Select(g=>
@@ -274,7 +282,7 @@ namespace VillageSample
             }
             // A chest with nothing but earlier products comes first, so they do not end up among someone's supplies.
             var used=trade.Goods.Select(g=>places[g.Place]).ToHashSet();
-            bool Clear(Part p) => p.Goods.All(s=>s.Code==null || trade.Makes.Any(m=>s.Code.StartsWith("game:"+m,StringComparison.Ordinal)));
+            bool Clear(Part p) => p.Goods.All(s=>s.Code==null || trade.Makes.Any(m=>s.Code.StartsWith(Codes.Full(m),StringComparison.Ordinal)));
             int Space(Part p) => p.Goods.Count(s=>s.Code==null);
             var stores=For("store","chest","store chest",out problem);
             if (problem!=null) return null;

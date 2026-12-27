@@ -1,0 +1,8 @@
+{
+  // The trade itself. Names without quotes are fine, as in the other files of the game.
+  trade: "ropemaker",
+  name: "rope maker",
+  doing: "making rope",
+  skill: "cloth",
+  makes: [ { code: "coil-reed", keep: 2 }, { code: "coil-flax", keep: 3 } ]
+}

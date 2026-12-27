@@ -19,15 +19,17 @@ namespace VillageSample
             {("builder","thea","arne"),("arborist","frida","ivo"),("cook","pia","bram"),("guard","sigrun","halvar"),("breeder","hilda","olaf"),("potter","tala","linus"),("smith","bera","viggo"),("baker","greta","otto"),("glass","astrid","enno")};
 
         internal static Arrivals Begin(double hour) => new(hour+First,Array.Empty<Guest>());
-        internal static IEnumerable<string> Trades => trades.Select(t=>t.Duty);
-        internal static bool Works(string duty) => trades.Any(t=>t.Duty==duty);
-        internal static string Kind(string duty,string sex) => trades.FirstOrDefault(t=>t.Duty==duty) is var trade && sex=="man" ? trade.Man : trade.Woman;
+        // #425. Those of other mods come last. Two people stand for all of them, and each is dressed and named on their own.
+        static IEnumerable<(string Duty,string Woman,string Man)> All => trades.Concat(Crafters.All.Select(t=>(t.Trade,"elsa","nico")));
+        internal static IEnumerable<string> Trades => All.Select(t=>t.Duty);
+        internal static bool Works(string duty) => All.Any(t=>t.Duty==duty);
+        internal static string Kind(string duty,string sex) => All.FirstOrDefault(t=>t.Duty==duty) is var trade && sex=="man" ? trade.Man : trade.Woman;
 
         // What the village has the fewest of. KennyG1990/society-sim#309 will decide this one day.
         internal static string Lacks(IEnumerable<string> duties)
         {
             var there=duties.ToArray();
-            return trades.OrderBy(t=>there.Count(d=>d==t.Duty)).First().Duty; // Of equal ones the first one in the list.
+            return All.OrderBy(t=>there.Count(d=>d==t.Duty)).First().Duty; // Of equal ones the first one in the list.
         }
 
         // Nobody travels at night.

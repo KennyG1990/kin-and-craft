@@ -8,7 +8,9 @@ namespace VillageSample
     internal sealed record Parcel(string Code,int Count,string Name,string Holds=null)
     {
         static readonly string[] Uncounted={"firewood","charcoal","clay","grass","quartz","grain","flour","bricks","nuggets","sticks","logs","hay","planks","stones","flint","seeds"};
-        public override string ToString() => Meat.Called(Code,Count) ?? $"{Count} {Name}{(Count==1 || Uncounted.Any(Name.EndsWith) ? "" : "s")}".Replace("berrys","berries");
+        static readonly string[] Several={"bricks","nuggets","sticks","logs","planks","stones","seeds"}; // Of these there can be a single one.
+        string Called => Count==1 && Several.Any(Name.EndsWith) ? Name[..^1] : Name;
+        public override string ToString() => Meat.Called(Code,Count) ?? $"{Count} {Called}{(Count==1 || Uncounted.Any(Name.EndsWith) ? "" : "s")}".Replace("berrys","berries");
     }
 
     // The store chest of one workplace, or the chest that somebody's furniture was in.
@@ -45,7 +47,7 @@ namespace VillageSample
             IEnumerable<Shelf> stores,Func<Site,string,int> promised,int pockets,Func<string,int> others=null)
         {
             var shelves=stores.ToArray();
-            int Free(Shelf shelf,Good g) => g.Holds!=null && shelf.Owner!=Shelf.Moved ? 0 : Math.Max(0,Of(shelf.Goods,g).Sum(s=>s.Count)-promised(shelf.At,"game:"+g.Code));
+            int Free(Shelf shelf,Good g) => g.Holds!=null && shelf.Owner!=Shelf.Moved ? 0 : Math.Max(0,Of(shelf.Goods,g).Sum(s=>s.Count)-promised(shelf.At,Codes.Full(g.Code)));
             var found=new List<(Errand Way,int Kinds,int Far)>();
             foreach (var need in Missing(trade,own,true).GroupBy(m=>m.Place))
             {
@@ -68,7 +70,7 @@ namespace VillageSample
                         int count=(int)Math.Min(Math.Min(g.Uses>0 ? g.Count : g.Count*Orders,fair),
                             Math.Min((long)hands*stack,beside+(long)empty*stack));
                         if (count<=0) continue;
-                        load.Add(new("game:"+g.Code,count,g.Name,g.Holds));
+                        load.Add(new(Codes.Full(g.Code),count,g.Name,g.Holds));
                         hands-=(count+stack-1)/stack;
                         empty-=Math.Max(0,count-beside+stack-1)/stack;
                     }

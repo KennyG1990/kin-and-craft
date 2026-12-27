@@ -668,7 +668,7 @@ namespace VillageSample
             string until = words.Length==4 ? words[3] : "";
             if (words.Length is 3 or 4 && words[0] == "offer" && (words.Length==3 || until is "day" or "stay") && Duties.Lasts(words[2],until))
             {
-                Require(long.TryParse(words[1], out long id) && words[2] is "home" or "mill" or "garden" or "workshop" or "weave" or "carpentry" or "smith" or "arborist" or "potter" or "glass" or "cook" or "baker" or "builder" or "guard" or "breeder",
+                Require(long.TryParse(words[1], out long id) && words[2] is "home" or "mill" or "garden" or "workshop" or "weave" or "carpentry" or "smith" or "arborist" or "potter" or "glass" or "cook" or "baker" or "builder" or "guard" or "breeder" || Crafters.Has(words[2]),
                     "Choose a nearby resident and home, mill, garden, workshop, weave, carpentry, smith, arborist, potter, glass, cook, baker, builder, guard or breeder.");
                 var r = api.World.GetEntityById(id) as Resident;
                 Require(Near(who,r) && !r.Assigned && !r.Settling && v.Active(r.Read("identity"),Hour)==null,
@@ -760,7 +760,7 @@ namespace VillageSample
                     "builder" => "Building in exchange for lodging.",
                     "guard" => "Keeping watch in exchange for lodging.",
                     "breeder" => "Looking after animals in exchange for lodging.",
-                    _ => "Workshop duty in exchange for lodging."
+                    _ => Crafters.Of(t.Duty) is { } file ? char.ToUpperInvariant(file.Doing[0])+file.Doing[1..]+" in exchange for lodging." : "Workshop duty in exchange for lodging."
                 };
                 string bedAt = Location(new BlockPos(t.Bed.X,t.Bed.Y,t.Bed.Z,t.Bed.Dimension));
                 if (t.Stays) return $"{pnd.Person.GetName()} accepts your offer in {v.Name}.\n{duty} No pay or meals.\n" +

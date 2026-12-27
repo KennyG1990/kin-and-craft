@@ -147,7 +147,7 @@ namespace VillageSample
         {
             foreach (var (place,good,_) in Errand.Missing(who.Needs(duty),Supplies(who.Needs(duty),home,owner)))
                 if (Handwork.Of(good.Code) is { Tool: null } work && home.Places[place] is var at && ChestAt(at,owner) is { } chest &&
-                    work.From.All(f=>Resident.Contents(chest).Where(s=>s.Code=="game:"+f.Code).Sum(s=>s.Count)>=f.Count) && who.Make(duty,owner,at,at,new(work,1))) return true;
+                    work.From.All(f=>Resident.Contents(chest).Where(s=>s.Code==Codes.Full(f.Code)).Sum(s=>s.Count)>=f.Count) && who.Make(duty,owner,at,at,new(work,1))) return true;
             return false;
         }
         static bool Fits(IInventory chest,string goods) => chest?.Any(s=>s.Empty || s.Itemstack.Collectible.Code.Path==goods && s.StackSize<s.Itemstack.Collectible.MaxStackSize)==true;
@@ -163,7 +163,7 @@ namespace VillageSample
             uint taste=Convert.ToUInt32(who.Read("identity")[..8],16);
             foreach (string goods in land.High.Keys.Where(g=>Find.For(g).Lays>0).OrderBy(g=>g,StringComparer.Ordinal).ToArray() is { Length: >0 } all ? all.Skip((int)(taste%all.Length)).Concat(all.Take((int)(taste%all.Length))) : Array.Empty<string>())
             {
-                var find=Find.For(goods); string code="game:"+goods;
+                var find=Find.For(goods); string code=Codes.Full(goods);
                 int lack=find.Lays*plenty-chests.Sum(c=>Resident.Contents(c.Chest).Where(s=>s.Code==code).Sum(s=>s.Count)+Bringing(people,c.At,x=>x==code));
                 if (!find.Worth(lack,land.Count(goods)*find.Gives) || Beyond(who,goods) || chests.FirstOrDefault(c=>c.Chest.Count(s=>s.Empty)>c.Room || c.Chest.Any(s=>!s.Empty && s.Itemstack.Collectible.Code.Path==goods && s.StackSize+find.Trip<=s.Itemstack.Collectible.MaxStackSize)) is not { Chest: { } } to) continue;
                 if (Patch(land,v,who,owner,goods,to.At,people) is not { } patch) continue;
@@ -198,7 +198,7 @@ namespace VillageSample
         internal bool Gather(string duty,IPlayer owner,Site chest,Site patch,string goods,int count)
         {
             if (Careful) return false;
-            StartAside(Society.Actions.GatherJob(duty,NewTicket()),owner,new() {["patch"]=Block(patch),["store"]=Block(chest)},new[] {new Parcel("game:"+goods,count,Find.Name(goods,NameOf(goods)))},null);
+            StartAside(Society.Actions.GatherJob(duty,NewTicket()),owner,new() {["patch"]=Block(patch),["store"]=Block(chest)},new[] {new Parcel(Codes.Full(goods),count,Find.Name(goods,NameOf(goods)))},null);
             return true;
         }
         // #419. What is still in their pack goes into this chest, and all that they have to do for it is to walk there.
@@ -210,7 +210,7 @@ namespace VillageSample
             return true;
         }
         internal Site Headed => action?.Site is { } to && aside?.Places.ContainsKey("patch")==true ? Spot(to) : null; // Where they are on their way to.
-        static Find Gathered(SideJob b) => Find.For(b.Goods[0].Code["game:".Length..]) ?? Find.Straw;
+        static Find Gathered(SideJob b) => Find.For(Codes.Short(b.Goods[0].Code)) ?? Find.Straw;
 
         // For the simulation it is one and the same place, so the place in their order stays as it is.
         static void MoveOn(Execution a,BlockPos to)
@@ -230,18 +230,18 @@ namespace VillageSample
         // One piece after the other, the closest one first. True when there is nothing left to take, or enough.
         bool Take(Execution a,SideJob b,IPlayer owner)
         {
-            var map=World.BlockAccessor; var find=Gathered(b); string goods=b.Goods[0].Code["game:".Length..]; var bag=Bag(b).ToArray();
+            var map=World.BlockAccessor; var find=Gathered(b); string goods=Codes.Short(b.Goods[0].Code); var bag=Bag(b).ToArray();
             if (find==Find.Bed) return TakeBed(a,b,owner);
             var service=OurVillage; var feet=Pos.AsBlockPos;
             var spoken=find.Digs && service!=null ? b.Spoken??=service.Reserved() : null;
             // Whoever is out for loose things takes along what else lies there. A boulder gives up to eight stones.
             bool Loose(Find f) => f.Lays>0 && !f.Digs;
-            bool Fits(string code) => bag.Any(s=>s.Empty || SmithCode(s)=="game:"+code && s.StackSize+(find.Grown ? 16 : 8)<=s.Itemstack.Collectible.MaxStackSize);
+            bool Fits(string code) => bag.Any(s=>s.Empty || SmithCode(s)==Codes.Full(code) && s.StackSize+(find.Grown ? 16 : 8)<=s.Itemstack.Collectible.MaxStackSize);
             string Lies(BlockPos p) => map.GetChunkAtBlockPos(p)!=null && service?.Gives(map.GetBlock(p)) is { Find: { } } it && (it.Goods==goods || Loose(find) && Loose(it.Find)) && Fits(it.Goods) && (!it.Find.Grown || Fits("seeds-"+it.Goods["vegetable-".Length..])) && Ready(World,p,it.Find) ? it.Goods : null;
             var next=(from x in Enumerable.Range(-Swath,2*Swath+1) from z in Enumerable.Range(-Swath,2*Swath+1) from y in new[] {0,-1,1} where x*x+z*z<=Swath*Swath
                 select a.Site.AddCopy(x,y,z)).Where(p=>Lies(find.Digs ? p.DownCopy() : p)!=null &&
                     !(find.Digs && p.X==feet.X && p.Z==feet.Z) && MayTake(p,find,owner,spoken)).OrderBy(p=>Pos.SquareDistanceTo(p.X+.5,p.Y,p.Z+.5)).FirstOrDefault();
-            int has=bag.Where(s=>!s.Empty && SmithCode(s)=="game:"+goods).Sum(s=>s.StackSize); bool some=bag.Any(s=>!s.Empty);
+            int has=bag.Where(s=>!s.Empty && SmithCode(s)==Codes.Full(goods)).Sum(s=>s.StackSize); bool some=bag.Any(s=>!s.Empty);
             if (next!=null && has<b.Goods[0].Count)
             {
                 Pos.Yaw=(float)Math.Atan2(next.X+.5-Pos.X,next.Z+.5-Pos.Z);
@@ -251,7 +251,8 @@ namespace VillageSample
                 var plant=find.Eaten && !find.Ripens && !find.Grown ? new ItemStack(map.GetBlock(from)) : null;
                 var all=find.Grown ? map.GetBlock(from).GetDrops(World,from,null)?.Where(s=>s is { StackSize: >0 }).OrderByDescending(s=>s.Collectible.Code.Path==what).ToArray() ?? Array.Empty<ItemStack>() : null;
                 var gives=find.Grown ? all.FirstOrDefault() : find.Ripens ? Harvest(World,from) : plant ?? map.GetBlock(from).Drops?.FirstOrDefault(d=>d.Tool is null or EnumTool.Knife && d.ResolvedItemstack?.Collectible.Code.Path==what)?.GetNextItemStack();
-                if (!find.Ripens) map.BreakBlock(from,null,0);
+                if (find.Again && map.GetBlock(from) is var reed && World.GetBlock(reed.CodeWithVariants(new[] {"habitat","state"},new[] {"land","harvested"})) is { } cut) map.SetBlock(cut.Id,from);
+                else if (!find.Ripens) map.BreakBlock(from,null,0);
                 if (find.Eaten) service?.Eaten(goods,from);
                 if (gives is not { StackSize: >0 }) return false;
                 var slots=(all ?? new[] {gives}).Select(g=>new DummySlot(g)).ToArray();
@@ -269,8 +270,8 @@ namespace VillageSample
                 return false;
             }
             if (!some) return b.Lost=true; // #372. Somebody else was there before them.
-            b.Goods=bag.Where(s=>!s.Empty).GroupBy(SmithCode).OrderByDescending(g=>g.Key=="game:"+goods)
-                .Select(g=>new Parcel(g.Key,g.Sum(s=>s.StackSize),Find.Name(g.Key["game:".Length..],NameOf(g.Key["game:".Length..])))).ToArray();
+            b.Goods=bag.Where(s=>!s.Empty).GroupBy(SmithCode).OrderByDescending(g=>g.Key==Codes.Full(goods))
+                .Select(g=>new Parcel(g.Key,g.Sum(s=>s.StackSize),Find.Name(Codes.Short(g.Key),NameOf(Codes.Short(g.Key))))).ToArray();
             return true;
         }
     }

@@ -108,15 +108,15 @@ namespace VillageSample
             note.Stalks ? Carrier()?.Inventory.Any(s=>!s.Empty)==true || OurVillage?.Prey(this,owner)!=null ? null : "No animal is left that I could hunt" :
             note.Catches ? HasBeast || OurVillage?.Quarry(this,owner,Block(note.Places["store"]),note.Carries[0].Code)!=null ? null : $"The {note.Carries[0].Name} got away" : note.Gathers ?
             OurVillage?.Shunned(note.Places["patch"].X,note.Places["patch"].Z)==true ? "It is not safe there" :
-            note.Carries[0].Code=="game:"+Find.Bedding ? OurVillage?.LeftBehind(note.Places["patch"])==true ? null : "Somebody else took the old bed" :
-            OurVillage?.Onward(this,owner,note.Carries[0].Code["game:".Length..],note.Places["patch"])==null ? $"Somebody else took the {note.Carries[0].Name}" : null :
+            note.Carries[0].Code==Codes.Full(Find.Bedding) ? OurVillage?.LeftBehind(note.Places["patch"])==true ? null : "Somebody else took the old bed" :
+            OurVillage?.Onward(this,owner,Codes.Short(note.Carries[0].Code),note.Places["patch"])==null ? $"Somebody else took the {note.Carries[0].Name}" : null :
             Storehouse(World,Block(note.Places[note.Job.Operations[0].site]),owner) is { } chest &&
             (!chest.Any(s=>!s.Empty && note.Carries.Any(g=>g.Code==SmithCode(s))) ? note.Carries[0] : TooFew(note.Makes,note.Carries,chest)) is { } taken ? $"Somebody else took the {taken.Name}" : null;
 
         // #534. What is not there any more to make this even once, or null. With only a part of it nobody can begin.
         static Parcel TooFew(string makes,Parcel[] goods,IEnumerable<ItemSlot> chest) =>
-            (makes==null ? null : Handwork.With(makes,goods.Select(g=>g.Code["game:".Length..])))?.From is not { } from ? null :
-            goods.FirstOrDefault(g=>chest.Where(s=>!s.Empty && SmithCode(s)==g.Code).Sum(s=>s.StackSize)<from.Where(f=>"game:"+f.Code==g.Code).Sum(f=>f.Count));
+            (makes==null ? null : Handwork.With(makes,goods.GroupBy(g=>Codes.Short(g.Code)).ToDictionary(g=>g.Key,g=>g.Sum(p=>p.Count))))?.From is not { } from ? null :
+            goods.FirstOrDefault(g=>chest.Where(s=>!s.Empty && SmithCode(s)==g.Code).Sum(s=>s.StackSize)<from.Where(f=>Codes.Full(f.Code)==g.Code).Sum(f=>f.Count));
 
         void SideTick(float dt)
         {
@@ -216,7 +216,7 @@ namespace VillageSample
                 }
                 else if (verb=="make" && (Meat.Roasted(b.Makes) || b.Makes==Stew.Recipe)) { if (!Roast(a,b,owner)) return; } // #477
                 else if (verb=="make" && b.Makes==Campfire.Order) { if (!Light(a,b)) return; } // #506
-                else if (verb=="make") Produce(a,b,owner);
+                else if (verb=="make") { if (!Produce(a,b,owner)) return; }
                 else if (b.Catches) { Write("unsettled",a.Intent.Token); b.Lost|=!HasBeast; if (!b.Lost) LetOut(a.Site); }
                 else Carry(a,b,owner,duty,!done);
                 a.Ticks=Math.Max(1,(int)(a.Time*4));

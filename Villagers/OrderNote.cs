@@ -59,7 +59,7 @@ namespace VillageSample
             if (Gathers) return (Stalks && code.StartsWith("game:spear-") || Mines && (code.StartsWith("game:pickaxe-") || code.StartsWith("game:hammer-") || code.StartsWith("game:torch-")) ? "tools" : "store",-1);
             if (Carries!=null) return Carries.Any(g=>g.Code==code) ? (Job.Operations[0].site,-1) : null;
             var goods=Trade.All[Duty].Goods;
-            int i=Array.FindIndex(goods,g=>"game:"+g.Code==code || g.Or!=null && "game:"+g.Or==code); // #303
+            int i=Array.FindIndex(goods,g=>Codes.Full(g.Code)==code || g.Or!=null && Codes.Full(g.Or)==code); // #303
             // The smith makes the same kind of hammer that they borrowed.
             return i<0 || (Duty=="smith" && code=="game:hammer-copper" && carried!=0) ? null : (goods[i].Place,Slots[i]);
         }
@@ -68,7 +68,7 @@ namespace VillageSample
         internal int NextToPutAway(IReadOnlyList<string> pack)
         {
             bool keeps=Duty=="smith" && pack.Count==6;
-            for (int i=3;keeps && i<6;i++) keeps=pack[i]=="game:"+Trade.All["smith"].Goods[i].Code;
+            for (int i=3;keeps && i<6;i++) keeps=pack[i]==Codes.Full(Trade.All["smith"].Goods[i].Code);
             for (int i=0;i<(keeps ? 3 : pack.Count);i++) if (pack[i]!=null) return i;
             return -1;
         }

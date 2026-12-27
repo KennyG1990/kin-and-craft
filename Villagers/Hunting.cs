@@ -46,34 +46,55 @@ namespace VillageSample
             return Prepare(who,duty,owner,chests,"spear-generic-flint",v);
         }
 
-        // Somebody makes a thing for which there is everything in one chest, or first a part of it.
+        // Somebody makes a thing for which there is everything in one chest, or first a part of it, or brings together what lies in several.
+        // Count is how many more of it there have to be, so what is finished already does not count. (#425)
         bool Prepare(Resident who,string duty,IPlayer owner,(Site At,IInventory Chest)[] chests,string code,Register v,int count=1,Site to=null)
         {
             var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray();
-            var all=chests.Select(c=>(c.At,c.Chest,Name:c.At==Trunk ? Shelf.House : Shelf.Common)).Concat(Timbers(v,owner).Select(t=>(t.At,Chest:t.Chest,Name:t.Of.Name))).DistinctBy(c=>c.At).ToArray();
-            int Has(IInventory chest,string part) => Resident.Contents(chest).Where(s=>s.Code=="game:"+part).Sum(s=>s.Count);
-            foreach (var (at,chest) in chests)
+            var all=chests.Select(c=>(c.At,c.Chest,Name:c.At==Trunk ? Shelf.House : Shelf.Common)).Concat(Timbers(v,owner).Select(t=>(t.At,Chest:t.Chest,Name:t.Of.Name))).DistinctBy(c=>c.At)
+                .Select(c=>(c.At,c.Name,Lies:Resident.Contents(c.Chest).Where(s=>s.Code!=null && s.Holds==null).GroupBy(s=>s.Code).Select(g=>(Code:Codes.Short(g.Key),Count:g.Sum(s=>s.Count)-people.Sum(r=>r.Promised(c.At,g.Key))))
+                    .Where(g=>g.Count>0 && g.Code!=code).ToDictionary(g=>g.Code,g=>g.Count))).ToArray();
+            // What this chest lacks for so many of them, what somebody can do at it now, and what they have to bring from the other chests.
+            (Dictionary<string,int> Raw,Handwork.Step Step,Dictionary<string,int> Fetch) Planned(Site at,int many,bool coming)
             {
-                var have=Resident.Contents(chest).Where(s=>s.Code?.StartsWith("game:",StringComparison.Ordinal)==true).GroupBy(s=>s.Code["game:".Length..]).ToDictionary(g=>g.Key,g=>g.Sum(s=>s.Count));
-                string wood=have.Keys.Select(k=>Handwork.Star(k,Handwork.Logs)).FirstOrDefault(w=>!string.IsNullOrEmpty(w)) ?? "oak";
-                var (_,now,little)=Handwork.Plan(new[] {KeyValuePair.Create(code,count)},have,t=>ToolChest(v,t,owner)!=null,wood);
-                // A part that lies in another chest already, or that somebody is making, is not made once more.
-                if ((now ?? little) is { } part && part.Work.Makes!=code && (all.Any(c=>Has(c.Chest,part.Work.Makes)>0) || people.Any(r=>r.OpenOrder?.Makes==part.Work.Makes))) continue;
-                if ((now ?? little) is { } step && (step.Work.Tool==null ? at : ToolChest(v,step.Work.Tool,owner)) is { } bench && who.Make(duty,owner,at,bench,step,step.Work.Makes==code && to!=null ? to : at)) return true;
+                var have=new Dictionary<string,int>(all.First(c=>c.At==at).Lies); var near=new Dictionary<string,int>(); var fetch=new Dictionary<string,int>();
+                if (coming) foreach (var (part,n) in OnTheWay(people,at)) have[part]=have.GetValueOrDefault(part)+n;
+                foreach (var c in all.Where(c=>c.At!=at)) foreach (var (part,n) in c.Lies) near[part]=near.GetValueOrDefault(part)+n;
+                string wood=have.Keys.Concat(near.Keys).Select(k=>Handwork.Star(k,Handwork.Logs)).FirstOrDefault(w=>!string.IsNullOrEmpty(w)) ?? "oak";
+                var (raw,now,little)=Handwork.Plan(new[] {KeyValuePair.Create(code,many)},have,w=>ToolChest(v,w,owner)!=null,wood,near:near,fetch:fetch);
+                return (raw,now ?? little,fetch);
             }
-            // #493. The parts of it lie in different chests, such as the head of a hoe and a stick. They bring together what is there, where the least is missing.
-            foreach (var (at,lacks) in chests.Where(c=>c.Chest.Any(s=>s.Empty)).Select(c=>(c.At,Handwork.Plan(new[] {KeyValuePair.Create(code,count)},
-                Resident.Contents(c.Chest).Where(s=>s.Code?.StartsWith("game:",StringComparison.Ordinal)==true).GroupBy(s=>s.Code["game:".Length..]).ToDictionary(g=>g.Key,g=>g.Sum(s=>s.Count)),t=>ToolChest(v,t,owner)!=null).Raw)).OrderBy(c=>c.Raw.Values.Sum()).ThenByDescending(c=>c.At==to))
+            // When their own chest is full it stays where its parts were, because these leave room behind.
+            var keeps=to!=null && chests.FirstOrDefault(c=>c.At==to).Chest is { } own && Space(own,code)>0 ? to : null;
+            foreach (var (at,_) in chests)
             {
-                var ways=lacks.Select(l=>(Part:l.Key,Count:l.Value,From:all.FirstOrDefault(c=>c.At!=at && Has(c.Chest,l.Key)-people.Sum(r=>r.Promised(c.At,"game:"+l.Key))>=l.Value))).ToArray();
-                if (ways.Length==0 || ways.Any(w=>w.From.Chest==null && Bringing(people,at,c=>c=="game:"+w.Part)<w.Count)) continue;
-                if (ways.Any(w=>Bringing(people,at,c=>c=="game:"+w.Part)>=w.Count)) return false; // Somebody is on the way with it.
-                var way=ways[0];
-                who.StartErrand(duty,owner,new(way.From.At,at,way.From.Name,new[] {new Parcel("game:"+way.Part,way.Count,Find.Name(way.Part,who.NameOf(way.Part)))}));
-                return true;
+                // A part that somebody is making is not made once more.
+                if (Planned(at,count,false).Step is not { } step || step.Work.Makes!=code && people.Any(r=>r.OpenOrder?.Makes==step.Work.Makes)) continue;
+                if ((step.Work.Tool==null ? at : ToolChest(v,step.Work,owner)) is { } bench && who.Make(duty,owner,at,bench,step,step.Work.Makes==code ? keeps ?? at : at)) return true;
             }
+            // #493. The parts of it lie in different chests, such as the head of a hoe and a stick. They bring together what is there, where the
+            // least is missing. When there is not enough for all of them, then at least for one.
+            int free=who.FreePockets(duty);
+            if (free==0) return false;
+            foreach (int many in new[] {count,1}.Distinct())
+                foreach (var (at,chest,plan) in chests.Select(c=>(c.At,c.Chest,Plan:Planned(c.At,many,true)))
+                    .Where(c=>c.Plan.Raw.Count==0).OrderBy(c=>c.Plan.Fetch.Values.Sum()).ThenByDescending(c=>c.At==to))
+                {
+                    if (plan.Fetch.Count==0) return false; // Somebody is on the way with the last of it.
+                    // A chest without a free slot still takes more of what lies in it.
+                    var (part,lack)=plan.Fetch.FirstOrDefault(f=>Space(chest,f.Key)>0);
+                    if (part==null) continue;
+                    var from=all.Where(c=>c.At!=at).OrderByDescending(c=>Math.Min(lack,c.Lies.GetValueOrDefault(part))).First();
+                    int load=Math.Min(Math.Min(lack,from.Lies[part]),Math.Min(free*who.StackOf(part),Space(chest,part)));
+                    who.StartErrand(duty,owner,new(from.At,at,from.Name,new[] {new Parcel(Codes.Full(part),load,Find.Name(part,who.NameOf(part)))}));
+                    return true;
+                }
             return false;
+            int Space(IInventory chest,string part) => chest.Sum(s=>s.Empty ? who.StackOf(part) : s.Itemstack.Collectible.Code.ToString()==Codes.Full(part) ? Math.Max(0,s.Itemstack.Collectible.MaxStackSize-s.StackSize) : 0);
         }
+        // What the others are bringing to this chest. What somebody takes along to make something of it is not for the chest.
+        static Dictionary<string,int> OnTheWay(Resident[] people,Site chest) => people.Where(r=>r.OpenOrder is { Carries: { },Makes: null } note && note.Places["store"]==chest).SelectMany(r=>r.OpenOrder.Carries)
+            .GroupBy(c=>Codes.Short(c.Code)).ToDictionary(g=>g.Key,g=>g.Sum(c=>c.Count));
     }
 
     public partial class Resident

@@ -67,6 +67,7 @@ namespace VillageSample
         public override void OnEntityLoaded()
         {
             base.OnEntityLoaded();
+            Practised();
             DrawTraits();
             DrawSheet();
             if (Api is Vintagestory.API.Server.ICoreServerAPI server) server.Event.EnqueueMainThreadTask(() => { if (Alive && Villages.Of(server) is { } villages) foreach (var village in villages.Founded.ToArray()) village.OnlyOne(this); },"village-only-one");

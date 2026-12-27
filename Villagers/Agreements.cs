@@ -17,7 +17,7 @@ namespace VillageSample
         // Long enough to sleep in the bed.
         internal bool Nights => Ends - Starts > 8.01;
 
-        internal bool Valid => Duty is "home" or "mill" or "workshop" or "garden" or "weave" or "carpentry" or "smith" or "arborist" or "potter" or "glass" or "cook" or "baker" or "builder" or "guard" or "breeder" &&
+        internal bool Valid => Duties.Word(Duty) &&
             Guid.TryParseExact(Person, "N", out _) && Guid.TryParseExact(Ticket, "N", out _) &&
             Bed != null && double.IsFinite(Starts) && double.IsFinite(Ends) && Ends > Starts && (Ends - Starts <= 24 || Stays);
 
@@ -103,6 +103,8 @@ namespace VillageSample
                 Overlap(v.History,g=>g.Terms.Person) || Overlap(v.History,g=>g.Terms.Bed))
                 throw new InvalidDataException("Unrecognized village save.");
             if (v.Helpers!=null) v=v.Helped(v.Helpers);
+            // #425. A trade whose mod is not there any more stays a trade, so that these people keep their home, their chest and their order.
+            foreach (string duty in v.History.Where(g=>!g.Released).Select(g=>g.Terms.Duty).Distinct()) Crafters.Remember(duty);
             return v.Workplaces==null && v.Buildings==null ? v :
                 v with { Workplaces = Workshop.Usable(v.Workplaces,v.Centre), Buildings = Building.Usable(v.Buildings,v.Centre) };
         }
@@ -130,7 +132,7 @@ namespace VillageSample
 
         internal bool Allows(string actor, string person, string duty, double hour, string ticket)
         {
-            if (actor != Owner || duty is not ("mill" or "workshop" or "garden" or "weave" or "carpentry" or "smith" or "arborist" or "potter" or "glass" or "cook" or "baker" or "builder" or "breeder")) return false;
+            if (actor != Owner || duty is not ("mill" or "workshop" or "garden" or "weave" or "carpentry" or "smith" or "arborist" or "potter" or "glass" or "cook" or "baker" or "builder" or "breeder") && !Crafters.Has(duty)) return false;
             var grant = Active(person, hour);
             return grant != null && grant.Terms.Duty == duty && grant.Terms.Ticket == ticket;
         }

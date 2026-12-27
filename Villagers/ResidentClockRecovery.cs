@@ -27,6 +27,7 @@ namespace VillageSample
                 ("baker",false) => new(order,duty,"baking","gather",BakerOps),
                 ("breeder",false) => FetchJob(duty,order), // #366. They only carry food to the trough.
                 ("baker",true) => new(order,duty,"baking-refill","refill",RefillOps),
+                (_,false) when Duties.Word(duty) => MakeJob(duty,order), // #425. Also of a mod that is not there any more.
                 _ => throw new System.ArgumentException("Unknown trade "+duty)
             };
             // #322. The strength that a step takes, so that a night gives enough for a whole day. Taking something out of a chest, putting it

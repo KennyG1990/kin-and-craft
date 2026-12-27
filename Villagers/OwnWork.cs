@@ -25,7 +25,13 @@ namespace VillageSample
                 if (v?.Active(id,Hour)?.Terms is not { } terms || terms.Duty!=duty || !Current(who) ||
                     Rights(v) is not { } owner || who.Pos.Dimension!=v.Centre.Dimension) return;
                 var house=duty=="builder" ? v.Buildings?.FirstOrDefault(b=>!b.Done && !b.Room && b.Person==id) : null;
-                if (duty=="builder" ? house==null && !Alone : !terms.Stays && who.Asked==0) return;
+                if (duty=="builder" && house==null && !Alone)
+                {
+                    // #425. In a player's village a builder waits for orders, and makes what a mod gives them until then.
+                    if (terms.Stays && Crafters.Makes(duty).Any() && who.MayWork(duty,false,false)) Craft(v,who,duty,v.Home(id) is { } place && place.Duty==duty ? place : null,owner);
+                    return;
+                }
+                if (duty!="builder" && !terms.Stays && who.Asked==0) return;
                 // #302. While a camp gathers for a house, nobody takes a break between two jobs.
                 bool rising=Rising(v)!=null || Saving(v,owner);
                 // Nor while there is a house that they can help with. (#349)
@@ -51,6 +57,9 @@ namespace VillageSample
                     if (house==null && Plant(v,who,duty,owner)) { who.Write("lacking",""); return; } // #410
                     if (home==null && house==null && Furnish(v,who,duty,owner)) return;
                     if (who.Careful && who.Asked==0 && duty=="arborist") return; // #459
+                    // #425. What a mod gives them to make. For whoever has a trade of our own it comes on top.
+                    if (house==null && Craft(v,who,duty,home,owner)) { who.Write("lacking",""); return; }
+                    if (Crafters.Has(duty)) { LayUp(v,who,duty,owner); return; }
                     // #404. The first house of a camp is planned within seconds, and nobody goes for stones just before that.
                     if (house==null && duty=="builder" && who.Asked==0 && (homeThinking!=null || noPlace==0 && !(v.Buildings?.Length>0) && Brings(v))) return;
                     // #318. Whoever has no place for their own trade yet, or nothing to do there, brings home what the land has.

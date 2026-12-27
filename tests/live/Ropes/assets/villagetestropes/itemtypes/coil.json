@@ -1,0 +1,7 @@
+{
+  code: "coil",
+  variantgroups: [ { code: "type", states: ["reed", "flax", "tarred"] } ],
+  maxstacksize: 16,
+  shape: { base: "game:item/rope" },
+  creativeinventory: { "general": ["*"] }
+}

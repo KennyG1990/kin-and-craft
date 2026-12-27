@@ -130,7 +130,7 @@ namespace VillageSample
                 Coming=Coming with {Next=Hour+Day/4}; noWay=true;
                 return null;
             }
-            var who=Bring(Arrivals.Kind(duty,sex!="" ? sex : Posting.Sexes[api.World.Rand.Next(2)]),edge,meet,dimension,id);
+            var who=Bring(Arrivals.Kind(duty,sex!="" ? sex : Posting.Sexes[api.World.Rand.Next(2)]),edge,meet,dimension,id); who.Practise(duty);
             who.Write("coming","1");
             Coming=Coming.Come(new(who.Read("identity"),who.GetName(),duty,Hour,Noticed:read!=null));
             string from=Arrivals.From(edge.X-meet.X,edge.Z-meet.Z);

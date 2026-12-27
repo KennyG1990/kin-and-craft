@@ -35,12 +35,12 @@ static class OrderNoteTests
             var sites=job.Operations.Select(o=>o.site).ToHashSet();
             // An order from before #158. Its goods came from the first slots of each chest.
             var old=OrderNote.Load((n with {Slots=null}).Save());
-            check(old!=null && Trade.All[duty].Goods.GroupBy(g=>g.Place).All(box=>box.Select((g,i)=>old.Home(0,"game:"+g.Code)==(g.Place,i)).All(x=>x)),
+            check(old!=null && Trade.All[duty].Goods.GroupBy(g=>g.Place).All(box=>box.Select((g,i)=>old.Home(0,Codes.Full(g.Code))==(g.Place,i)).All(x=>x)),
                 duty+" goes on with an older order");
             if (duty=="builder") { check((n with {House=note.Ticket}).Save().Contains(note.Ticket) && n.Home(2,"game:door-solid-oak")==null,"a builder's note names the house"); continue; }
             var goods=Trade.All[duty].Goods;
-            check(goods.Select((g,i)=>n.Home(0,"game:"+g.Code)==(g.Place,n.Slots[i]) && sites.Contains(g.Place)).All(x=>x),duty+" knows where each supply came from");
-            check(goods.All(g=>(n with {Slots=new[]{-1,-1,-1,-1,-1,-1,-1,-1}}).Home(0,"game:"+g.Code)==(g.Place,-1)),duty+" puts what they brought along with the other supplies");
+            check(goods.Select((g,i)=>n.Home(0,Codes.Full(g.Code))==(g.Place,n.Slots[i]) && sites.Contains(g.Place)).All(x=>x),duty+" knows where each supply came from");
+            check(goods.All(g=>(n with {Slots=new[]{-1,-1,-1,-1,-1,-1,-1,-1}}).Home(0,Codes.Full(g.Code))==(g.Place,-1)),duty+" puts what they brought along with the other supplies");
             string made=duty switch {"smith"=>"hammer-copper","arborist"=>"log-placed-pine-ud","potter"=>"bowl-blue-fired","glass"=>"glass-plain",
                 "cook"=>"bowl-blue-meal",_=>"bread-spelt-perfect"};
             check(n.Home(2,"game:"+made)==null,duty+" has no old place for what they made");

@@ -245,7 +245,7 @@ namespace VillageSample
             {
                 if (ways.Count==0) break;
                 var at=ways[api.World.Rand.Next(ways.Count)]; ways.Remove(at);
-                var who=Bring(Arrivals.Kind(duty,sex),at,middle,fire.Dimension);
+                var who=Bring(Arrivals.Kind(duty,sex),at,middle,fire.Dimension); who.Practise(duty);
                 Coming=Coming.Come(new(who.Read("identity"),who.GetName(),duty,Hour));
             }
             Coming=Coming with {Next=Hour+Day*4}; // For a while they are among themselves.

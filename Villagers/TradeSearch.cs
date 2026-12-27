@@ -71,7 +71,7 @@ namespace VillageSample
             var floor=SurveyFloor(owner,centre);
             // #219. The player says which rooms are for what, and which are for nobody.
             var village=OurVillage;
-            string duty=trade.Kind switch { "anvil"=>"smith","pit"=>"potter","bloomery" or "spent"=>"glass","firepit"=>"cook","oven"=>"baker","tree"=>"arborist","trough"=>"breeder",_=>"" };
+            string duty=trade.Kind switch { "anvil"=>"smith","pit"=>"potter","bloomery" or "spent"=>"glass","firepit"=>"cook","oven"=>"baker","tree"=>"arborist","trough"=>"breeder",_=>trade.Duty ?? "" };
             Membership.Wish Said(BlockPos p,bool chest=false) => village?.Wanted(new(p.X,p.Y,p.Z),duty,chest) ?? default;
             int Rank(BlockPos p,bool chest=false) => Said(p,chest) switch { Membership.Wish.Better=>-1,Membership.Wish.Closed=>1,_=>0 };
             string Shut(BlockPos p) => running.Contains(Spot(p)) ? "in use by another villager" : Said(p)==Membership.Wish.Kept ? "in a room that nobody may use" :
@@ -129,8 +129,10 @@ namespace VillageSample
                 string never=(s.Kind==trade.Kind || trade.Kind=="tree") && Shuns?.Contains(s.At)==true ? "where they work now" : taken ? (s.Kind==trade.Kind ? "the workplace of " : "part of the workplace of ")+who.Name :
                     Shut(p) ?? (!open && s.Kind=="chest" && Storehouse(World,p,owner)==null ? "a kind that villagers cannot use yet" :
                     Reached(p) ? null : "out of reach. Something may stand in the way, or it is too high to climb");
-                return new Part(s.Kind,s.At,never ?? (open ? "open" : StationBusy(World,s.Entity)),
-                    s.Kind=="chest" ? box.Select(Stocked).ToArray() : null,Rank:Rank(p,s.Kind=="chest"),Barred:never!=null,Theirs:taken && who.Waits,Roof:Roof(p));
+                var goods=s.Kind=="chest" ? box.Select(Stocked).ToArray() : null;
+                // #425. Whoever works at a chest takes one with something that they need in it, or else an empty one. They choose no chest of the player.
+                if (trade.Duty!=null && s.Kind==trade.Kind && !chosen.Contains(s.At) && goods.Any(g=>g.Code!=null) && !Crafters.Uses(trade.Duty,goods.Select(g=>g.Code))) never??="full of other things";
+                return new Part(s.Kind,s.At,never ?? (open ? "open" : StationBusy(World,s.Entity)),goods,Rank:2*Rank(p,s.Kind=="chest")+(trade.Duty!=null && goods?.All(g=>g.Code==null)==true ? 1 : 0),Barred:never!=null,Theirs:taken && who.Waits,Roof:Roof(p));
             }));
             // Stations of other trades matter too, because chests stand around them.
             parts.AddRange(others.Where(o=>o.Value.Kind!="chest" && !parts.Any(p=>p.At==o.Key))

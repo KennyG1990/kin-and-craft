@@ -78,7 +78,8 @@ def wait(ready, seconds, what, every=.5):
 
 class Server:
     stalled = None
-    flags = 0  # Of the process, such as its priority on Windows.
+    # Of the process. On Windows everything else on the computer goes first, and the simulation inherits that.
+    flags = getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)
     villages = 0  # That begin by themselves. None is what the mod does when nobody decides.
     rules = {}  # Of the world, such as whether it has storms.
 
@@ -117,14 +118,32 @@ class Server:
     def log(self):
         return self.data / "Logs/server-main.log"
 
+    # What was read of the log already, all of it and without the answers of the host, which can be very long.
+    _read, _told, _plain = 0, "", ""
+
     def text(self):
-        return self.log.read_text("utf-8-sig", errors="replace") if self.log.exists() else ""
+        """The log so far. Only what is new is read again, because a long trial asks for it thousands of times."""
+        if not self.log.exists():
+            return ""
+        if self.log.stat().st_size < self._read:
+            self._read, self._told, self._plain = 0, "", ""  # Another one.
+        with self.log.open("rb") as log:
+            log.seek(self._read)
+            new = log.read()
+        whole = new.rfind(b"\n") + 1
+        if whole:
+            lines = new[:whole].decode("utf-8", errors="replace").removeprefix("\ufeff").replace("\r\n", "\n")
+            self._read += whole
+            self._told += lines
+            self._plain += "".join(line for line in lines.splitlines(True) if "HOST|" not in line)
+        return self._told + new[whole:].decode("utf-8", errors="replace") if new[whole:] else self._told
 
     def start(self):
         self.starts += 1
         if self.log.exists():
             shutil.copy(self.log, self.home / f"server-main-{self.starts - 1}.log")
             self.log.unlink()
+        self._read, self._told, self._plain = 0, "", ""
         self.process, began = self.run(), time.monotonic()
 
         def up():
@@ -140,8 +159,10 @@ class Server:
 
         def told():
             assert self.process.poll() is None, "The server ended. " + self.text()[-1500:]
-            return re.search(rf"HOST\|{self.asked}\|(.*)\n", self.text())  # Half of a line may be there already.
-        answer = json.loads(wait(told, seconds, "an answer to " + line, .2)[1])
+            text = self.text()
+            at, end = text.rfind(f"HOST|{self.asked}|"), text.rfind("\n")
+            return text[at:text.index("\n", at)] if 0 <= at < end else None  # Half of a line may be there already.
+        answer = json.loads(wait(told, seconds, "an answer to " + line, .2).split("|", 2)[2])
         assert answer["ok"], answer["answer"]
         return answer["answer"]
 
@@ -186,11 +207,12 @@ class Server:
 
     def healthy(self, but=None):
         """But: what a trial has caused itself."""
+        self.text()
         # The game itself warns about other things. These are about the village.
         # Now and then two threads of the game read the shape of the same animal at once while it makes new land, and one of them fails.
-        text = re.sub(r"(?m)^[^\n]*Couldn't add entity type game:[^\n]*\n[^\n]*Index was outside the bounds of the array\.\s*\n(?=[^\n]*AnimationKeyFrame\.Resolve)", "", self.text())
+        text = re.sub(r"(?m)^[^\n]*Couldn't add entity type game:[^\n]*\n[^\n]*Index was outside the bounds of the array\.\s*\n(?=[^\n]*AnimationKeyFrame\.Resolve)", "", self._plain)
         # And while it is busy, one thread of it tells the players about the animals in a list that another one is just filling anew. It does so again a moment later.
-        text = re.sub(r"[^\n]*Object reference not set to an instance of an object\.\s*\n(?=[^\n]* at Vintagestory\.Server\.PhysicsManager\.SendAttributesViaTCP)", "", text)
+        text = re.sub(r"(?m)^[^\n]*Object reference not set to an instance of an object\.\s*\n(?=[^\n]* at Vintagestory\.Server\.PhysicsManager\.SendAttributesViaTCP)", "", text)
         bad = [line for line in text.splitlines() if "HOST|" not in line and re.search(r"\[(Error|Fatal)\]|Village (?!passage obstructed).*(suspended|unavailable)|villagers? cannot|could not|Nobody could (eat|come|look)|found no work", line) and not (but and but in line)]
         # When the whole computer stands still for 20 seconds the engine cannot answer in time. That may happen once, and people go on by themselves.
         late = [line for line in bad if re.search("Receipt unavailable|Decision cancelled", line)]

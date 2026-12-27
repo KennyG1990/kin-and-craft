@@ -99,7 +99,7 @@ namespace VillageSample
                         else c.AddMultiSelectDropDown(values,names,-1,(_,_)=>Weigh(),place,key);
                         y+=Row;
                     }
-                    var trades=Arrivals.Trades.Prepend("").ToArray();
+                    var trades=(reply.Trades ?? Arrivals.Trades).Where(t=>Duties.Role(t)!=null).Prepend("").ToArray();
                     Pick("trade",trades,trades.Select(t=>t=="" ? Say("any") : Capital(Duties.Role(t))).ToArray(),Array.IndexOf(trades,trade),v=>trade=v);
                     var sexes=Posting.Sexes.Prepend("").ToArray();
                     Pick("sex",sexes,sexes.Select(s=>s=="" ? Say("either") : Capital(Say(s))).ToArray(),Array.IndexOf(sexes,sex),v=>sex=v);
