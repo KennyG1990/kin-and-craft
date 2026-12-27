@@ -546,3 +546,50 @@ y1 k@1,2 k@9,2 k@1,4 k@9,4 k@1,8-9 k@9,8-9 E@1,11 W@9,11 o@7,0 o@0,3 o@10,3 o@0,
 y2 J@1,5 Z@9,5 J@1,7 Z@9,7 o@7,0 o@0,3 o@10,3 o@0,5 o@10,5 o@0,7 o@10,7 o@2,12 o@8,12
 y3 @@5,4 @@5,9 o@4,0 o@7,0 o@0,5 o@10,5 o@0,7 o@10,7 o@4-6,12
 y4 T@1-9,4 T@1-9,9
+
+@@community/town-court|Village courthouse|all|ground
+good A lofty stone-walled village courthouse and council hall with a magistrate's north bench, two-tier statute shelves, opposing counsel desks, public seating, a warming hearth and twin chandeliers.
+underfoot stone
+edge stone
+high 5
+roof hip 11
+ports 1=door south; 2=door west; 3=door east
+map
+%C%%%%%%%%%
+%F...a...k%
+%k..ttt..k%
+%.........%
+%..a...a..%
+2..t.r.t..3
+%....r....%
+%..a.r.a..%
+%..a...a..%
+%c.......d%
+%%%%%1%%%%%
+
+y1 k@1,2 k@9,1-2 o@3,0 o@5,0 o@7,0 o@9,0 o@0,3 o@0,7 o@10,3 o@10,7 o@2,10 o@8,10
+y2 J@1,4 Z@9,4 J@1,6 Z@9,6 o@3,0 o@5,0 o@7,0 o@9,0 o@0,3 o@0,7 o@10,3 o@10,7 o@2,10 o@8,10
+y3 @@5,3 @@5,7 o@5,0 o@0,5 o@10,5 o@5,10
+y4 T@1-9,3 T@1-9,7
+
+@@community/music-pavilion|Bandstand music pavilion|all|ground
+good An open-sided pillared village bandstand under a broad hipped roof, with a raised boarded stage, perimeter balustrades, four cardinal entrances, benches, corner lanterns and a central chandelier.
+sides open
+high 4
+roof hip 9
+ports 1=path south path; 2=path north path; 3=path west path; 4=path east path
+map
+Iff...ffI
+f.......f
+I.a...a.I
+.........
+....r....
+.........
+I.a...a.I
+f.......f
+Iff...ffI
+
+floor O@0-8,0-8 =@1-7,1-7 2@4,0 1@4,8 3@0,4 4@8,4
+y1 I@0,0 I@8,0 I@0,8 I@8,8 I@0,2 I@8,2 I@0,6 I@8,6 ,@2,0 ,@6,0 ,@2,8 ,@6,8
+y2 I@0,0 I@8,0 I@0,8 I@8,8 I@0,2 I@8,2 I@0,6 I@8,6 @@4,4
+y3 I@0-8,0 I@0-8,8 I@0,0-8 I@8,0-8 T@1-7,4

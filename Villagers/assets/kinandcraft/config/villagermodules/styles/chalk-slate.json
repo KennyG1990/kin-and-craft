@@ -1,0 +1,58 @@
+{
+  "name": "chalk-slate",
+  "title": "Whitewashed chalk and coastal slate",
+  "good": "Bright maritime and chalk-downs settlements: whitewashed plaster and sea-blue tinted daub walls over pale chalk masonry beneath cool slate and grey clay roofs.",
+  "needs": "Chalk or limestone masonry, lime plaster or blue-grey daub, pale birch or oak wood, and slate or grey clay tiles.",
+  "any": {"rock": "chalk", "wood": "birch", "cover": "slate", "clay": "blue"},
+  "vary": {"rock": ["chalk", "limestone", "granite", "slate"], "wood": ["birch", "oak", "pine", "maple"], "cover": ["slate", "grayclay", "birch", "blackclay"], "clay": ["blue", "ash", "green", "tan"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["gable", "half-hip", "hip"],
+  "blocks": {
+    "wall": ["plaster-plain", "daub-{clay}-normal", "planks-{wood}-ud"],
+    "wall.base": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "wall.corner": ["stonebricks-{rock}", "plaster-square"],
+    "wall.beam": ["plaster-stripes-we", "debarkedlog-{wood}-{axis}"],
+    "wall.gable": ["plaster-plain", "daub-{clay}-normal"],
+    "wall.cellar": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "stone": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "window": ["glass-plain", "plaster-plain"],
+    "glass": ["glass-plain"],
+    "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["stonebricks-{rock}", "planks-{wood}-ns"],
+    "stairs": ["stonebrickstairs-{rock}-up-{side}-free", "plankstairs-{wood}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "palisade": ["debarkedlog-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-slate-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-slate-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-slate-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-slate-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-slate-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-slate-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["woodenfence-{wood}-empty-free"],
+    "bed": ["bed-wood-head-{side}", "bed-hay-head-{side}"]
+  },
+  "fronts": [
+    {"name": "whitewashed", "blocks": {}},
+    {"name": "coastal blue", "blocks": {
+      "wall": ["daub-{clay}-normal", "plaster-plain", "planks-{wood}-ud"],
+      "wall.corner": ["stonebricks-{rock}"],
+      "wall.gable": ["plaster-plain"]
+    }},
+    {"name": "chalk ashlar", "blocks": {
+      "wall": ["stonebricks-{rock}", "plaster-plain", "planks-{wood}-ud"],
+      "wall.upper": ["plaster-plain"],
+      "wall.gable": ["plaster-plain"]
+    }},
+    {"name": "framed chalk", "frame": [3, 4], "blocks": {
+      "wall.frame": ["plaster-stripes-ud"],
+      "wall.corner": ["plaster-square"]
+    }}
+  ]
+}

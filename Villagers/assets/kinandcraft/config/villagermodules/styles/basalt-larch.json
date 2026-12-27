@@ -1,0 +1,59 @@
+{
+  "name": "basalt-larch",
+  "title": "Nordic basalt and golden larch",
+  "good": "Highland and coastal northern villages: dark volcanic basalt foundations and stone masonry paired with warm golden larch timber and dark slate, larch shingle or sod roofs.",
+  "needs": "Dark basalt or slate stone, golden larch or pine timber, and shingles, slate or sod for roofs.",
+  "any": {"rock": "basalt", "wood": "larch", "cover": "larch"},
+  "vary": {"rock": ["basalt", "slate", "granite", "andesite"], "wood": ["larch", "pine", "oak", "birch"], "cover": ["larch", "slate", "sod", "ebony"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["gable", "gable", "half-hip"],
+  "blocks": {
+    "wall": ["planks-{wood}-ud", "log-placed-{wood}-ud", "cobblestone-{rock}"],
+    "wall.base": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "wall.corner": ["stonebricks-{rock}", "log-placed-{wood}-ud"],
+    "wall.beam": ["debarkedlog-{wood}-{axis}", "planks-{wood}-we"],
+    "wall.gable": ["planks-{wood}-ud", "debarkedlog-{wood}-{axis}"],
+    "wall.cellar": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "stone": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "window": ["glass-plain", "planks-{wood}-ud"],
+    "glass": ["glass-plain"],
+    "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["planks-{wood}-ns", "packeddirt"],
+    "stairs": ["plankstairs-{wood}-up-{side}-free", "stonebrickstairs-{rock}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "palisade": ["log-placed-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-slate-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-slate-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-slate-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-slate-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-slate-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-slate-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["woodenfence-{wood}-empty-free"],
+    "bed": ["bed-wood-head-{side}", "bed-hay-head-{side}"]
+  },
+  "fronts": [
+    {"name": "golden larch", "blocks": {}},
+    {"name": "framed basalt", "frame": [3, 4], "blocks": {
+      "wall": ["stonebricks-{rock}", "planks-{wood}-ud"],
+      "wall.frame": ["debarkedlog-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"]
+    }},
+    {"name": "basalt below", "blocks": {
+      "wall": ["stonebricks-{rock}", "planks-{wood}-ud"],
+      "wall.upper": ["planks-{wood}-ud"],
+      "wall.gable": ["planks-{wood}-ud"]
+    }},
+    {"name": "nordic logs", "blocks": {
+      "wall": ["debarkedlog-{wood}-{axis}", "planks-{wood}-ud"],
+      "wall.corner": ["stonebricks-{rock}"],
+      "wall.gable": ["planks-{wood}-ud"]
+    }}
+  ]
+}
