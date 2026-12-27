@@ -249,3 +249,64 @@ map
 
 y1 E@1,4 W@5,6 o@5,0 o@0,3 o@6,3 o@0,7 o@6,7 o@1,10 o@5,10
 y2 J@1,4 Z@5,4 J@1,8
+
+@@workshop/balloon-hall|Balloon sewing hall|all|ground
+good A tall, bright hall for stitching airship envelopes and great sails. Overhead tie beams carry lanterns while wide doors open at both ends.
+trades weaver
+high 5
+roof gable north 9
+ports 1=wide south; 2=wide north; 3=door west; 4=door east
+map
+###22####
+#u.....u#
+#u.....u#
+#......t#
+#.....at#
+3.......4
+#.....at#
+#......t#
+#K.....K#
+#c.....d#
+###11####
+
+y1 u@1,1 u@7,1 (@1,2 E@1,8 W@7,8 o@1,0 o@7,0 o@0,3-4 o@0,6-7 o@8,3-4 o@8,6-7 o@1,10 o@7,10
+y2 J@1,2 J@1,8 Z@7,2 Z@7,8 o@1,0 o@3-4,0 o@7,0 o@0,3-4 o@0,6-7 o@8,3-4 o@8,6-7 o@1,10 o@3-4,10 o@7,10
+y3 @@4,3 @@4,7 o@2,0 o@6,0 o@0,3-4 o@0,6-7 o@8,3-4 o@8,6-7 o@2,10 o@6,10
+y4 T@1-7,3 T@1-7,7
+
+@@workshop/rigging-store|Rigging and canvas store|all|any
+good Coils of rope, spare canvas bolts, tar barrels and pulley crates kept dry beside the shipyard or ropewalk.
+trades ropemaker
+roof gable north 7
+ports 1=door north; 2=door south; 3=door east; 4=door west
+map
+###1###
+#u...B#
+#K...K#
+4.....3
+#y...u#
+#c...d#
+###2###
+
+y1 u@1,1 K@1,2 (@1,4 )@5,4 E@1,5 W@5,5 o@1,0 o@5,0 o@0,2 o@6,2 o@1,6 o@5,6
+y2 J@1,1 Z@5,1
+
+@@workshop/propeller-shop|Propeller and gear shop|all|ground
+good A shipwright's carving shop: seasoned timber blanks, laminated boards, long benches for blades and rudders, and chests for fittings.
+trades carpenter
+underfoot stone
+roof gable north 7
+ports 1=door north; 2=door west; 3=wide south; 4=door east
+map
+###1###
+#T...T#
+#'...K#
+#..tt.#
+2..tt.4
+#..a..#
+#B...Y#
+#c...d#
+##33###
+
+y1 T@1,1 (@1,2 )@5,2 E@1,6 W@5,6 o@1,0 o@5,0 o@0,3 o@6,3 o@0,5 o@6,5 o@1,8 o@5,8
+y2 J@1,2 Z@5,2

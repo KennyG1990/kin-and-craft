@@ -64,3 +64,18 @@ Brewhouse
 Brewhouse with barrel cellar
   a=cellar-way, c=cold-cellar 1 to a.4, d=barrel-cellar 1 to c.2, b=brewhouse 1 to a.2
   out a.3 b.3
+
+Balloon sewing hall
+  a=balloon-hall
+  out a.1 a.2
+  for trade=weaver
+
+Airship rigging yard
+  a=balloon-hall, b=rigging-store 1 to a.3, c=propeller-shop 1 to a.4
+  out a.1 c.3
+  for trade=carpenter
+
+Propeller and sail shop
+  a=propeller-shop, b=rigging-store 2 to a.1
+  out a.3
+  for trade=carpenter

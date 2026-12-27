@@ -54,3 +54,10 @@ House with a wind tower
 House with a lookout in its middle
   a=lookout-house
   for people=2
+
+Airship mooring tower
+  a=mooring-tower
+
+Airship mooring tower open for a berth
+  a=mooring-tower
+  out a.2
