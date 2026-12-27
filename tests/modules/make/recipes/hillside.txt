@@ -41,3 +41,13 @@ Two-level hillside bank cottage
   a=terraced-cottage
   out a.1 a.2
   for people=2 land=steep-slope
+
+Hillside vineyard press
+  a=vineyard-press
+  out a.1 a.2
+  for land=steep-slope
+
+Stepped hillside granary
+  a=stepped-granary
+  out a.1 a.2
+  for land=steep-slope

@@ -23,3 +23,15 @@ Mountain town
 Mountain refuge hall
   a=mountain-gate, b=rock-refuge 1 to a.1, e=crossing-with-a-light-shaft 1 to b.2, k=rock-larder 1 to e.3
   for people=4 land=cliff
+
+Cliff monastery
+  a=mountain-gate, b=cliff-monastery 1 to a.1, c=rock-archive 1 to b.2, d=rock-chamber 1 to b.3
+  for people=2 land=cliff
+
+Mountain mining gallery
+  a=mountain-gate, b=ore-gallery 1 to a.1, c=rock-smithy 1 to b.2, s=crossing-with-a-light-shaft 1 to b.3, k=rock-larder 1 to s.3, e=rock-chamber 1 to b.4
+  for people=2 trade=smith land=cliff
+
+Grand mountain cloister
+  a=mountain-gate, b=cliff-monastery 1 to a.1, c=crossing-with-a-light-shaft 1 to b.2, d=rock-larder 1 to c.2, p=rock-passage 1 to b.3, e=ore-gallery 2 to p.2
+  for land=cliff
