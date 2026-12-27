@@ -49,7 +49,9 @@ namespace VillageSample.Library
                 if (hand.Pack==null)
                 {
                     // At the chest. The builder brings what they all stand on.
-                    var load=Together.Take(house,plan,missing,others.Where(o=>o.Pack!=null).SelectMany(o=>o.Pack),steps.Count,chest,_=>64,null,null,Together.Lot,lead);
+                    Load Of(IReadOnlyDictionary<string,int> goods,int standing) => Together.Take(house,plan,missing,others.Where(o=>o.Pack!=null).SelectMany(o=>o.Pack),standing,goods,_=>64,null,null,Together.Lot,lead);
+                    // #308. What they stand on may be what the next part is made of.
+                    var load=lead ? Load.OrSwap(chest,steps.Select(s=>(s.Key,s.Value)).ToArray(),missing,Of,c=>At(hand).Take(exit,new[] {c},exit)!=null) : Of(chest,0);
                     if (load.Goods.Count==0 && !(lead && Load.Bare(house.Order,plan,missing,steps.Keys)) && !(lead && steps.Keys.Except(Footholds.Due(house.Order,plan,missing)).Any())) // What they stood on may be all the wood that is left.
                     {
                         if (later.Count>0 && others.All(o=>o.Pack==null)) { foreach (var (code,count) in later) chest[code]=chest.GetValueOrDefault(code)+count; later.Clear(); continue; }
@@ -102,6 +104,7 @@ namespace VillageSample.Library
                 {
                     var due=Footholds.Due(house.Order,plan,missing);
                     var away=steps.Keys.Except(due).ToArray(); var up=due.Where(c=>!steps.ContainsKey(c)).Select(Footholds.Piece).ToArray();
+                    if (away.Length+up.Length+usable.Length==0 && Load.Swap(steps.Select(s=>(s.Key,s.Value)),missing,pack,house.Used,c=>work.Take(hand.Me,new[] {c},exit)!=null) is { } lent) away=new[] {lent};
                     if (away.Length>0) next=work.Take(hand.Me,away,exit);
                     if (next==null && up.Length>0) usable=Load.Stand(missing,pack,house.Used)!=null && !up[0].Takes().Any(c=>others.Any(o=>o.Me==c || o.Me with {Y=o.Me.Y+1}==c)) ? up[..1] : usable[..0];
                 }

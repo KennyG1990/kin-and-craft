@@ -76,6 +76,7 @@ namespace VillageSample
                         if (Looking(home)) return;
                         int wanted=StockLevel.Wanted(v.Wanted,Usual,duty), there=InStore(trade,home,owner);
                         if (duty=="arborist" && rising) wanted=Math.Max(wanted,Timber); // #317
+                        if (duty=="arborist" && WoodWanted!=null) wanted=Math.Max(wanted,there+1); // #604
                         if (duty=="potter" && trade!=Pottery.Pot) wanted=Math.Max(wanted,there+LacksBowls(v,owner));
                         if (wanted==0) { LayUp(v,who,duty,owner); return; } // They only work when the player asks.
                         // As much as the village wants. If somebody is waiting for something, they make some more.

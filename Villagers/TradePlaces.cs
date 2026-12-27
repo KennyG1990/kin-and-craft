@@ -38,6 +38,7 @@ namespace VillageSample
         // #413. And as far as the wood cutters of a camp walk when no other tree is left.
         internal const int Afar=2*(Wilds.Afar+48);
         public int Reach {get;init;}=Around;
+        public string Only {get;init;} // #604. The one wood that somebody fells just now.
         public int Climb {get;init;}=3;
         public bool Stores {get;init;}=true; // What they make goes to another chest.
         public bool Owns {get;init;} // A chest near another place of this kind belongs to that one.

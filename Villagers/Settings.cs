@@ -56,6 +56,20 @@ namespace VillageSample
             catch (Exception e) { api.Logger.Warning("ModConfig/{0} cannot be written: {1}",File,e.Message); return false; }
         }
 
+        // One thing in the file as it is by now. What an admin has written there since the start stays, and counts from the next start as well.
+        internal static bool Change(ICoreServerAPI api,Action<Settings> what)
+        {
+            try
+            {
+                var file=api.LoadModConfig<Settings>(File) ?? new(); file.Mods??=new();
+                what(file);
+                api.StoreModConfig(file,File);
+                Now.Mods=file.Mods;
+                return true;
+            }
+            catch (Exception e) { api.Logger.Warning("ModConfig/{0} cannot be read or written, so nothing is changed there: {1}",File,e.Message); return false; }
+        }
+
         // The worlds where villagers live. A trial names its own world, and then no other one is touched.
         internal static bool Here(ISaveGame game) => game!=null && Now.Enabled &&
             (Environment.GetEnvironmentVariable("VSLIVE_TEST_WORLD") is not { } trial || game.WorldName==trial && trial.StartsWith("vs-live-test-",StringComparison.Ordinal));

@@ -61,7 +61,7 @@ namespace VillageSample
         static ILookup<string,TradeFile.Product> products=Array.Empty<(string,TradeFile.Product)>().ToLookup(p=>p.Item1,p=>p.Item2);
 
         // Later files add to a trade that an earlier one made. Exists says which ones this mod has itself.
-        internal static void Take(IEnumerable<TradeFile> files,Func<string,bool> exists,Action<string> wrong=null)
+        internal static void Take(IEnumerable<TradeFile> files,Func<string,bool> exists,Action<string,string> wrong=null)
         {
             // Two trades with one name would be one for everybody who reads it, and for the villagers too.
             var all=new List<TradeFile>();
@@ -69,10 +69,10 @@ namespace VillageSample
             {
                 bool Free(TradeFile n) => !Duties.Named(n.Name) && !all.Any(o=>o.Trade!=n.Trade && o.Title.Equals(n.Title,StringComparison.OrdinalIgnoreCase));
                 if (exists(f.Trade) || all.Any(o=>o.Trade==f.Trade)) all.Add(f);
-                else if (Duties.Taken(f.Trade)) wrong?.Invoke($"{f.Mod} has the trade {f.Trade}, and this word means something else here. It is left out");
+                else if (Duties.Taken(f.Trade)) wrong?.Invoke(f.Mod,$"has the trade {f.Trade}, and this word means something else here. It is left out");
                 else if (Free(f)) all.Add(f);
-                else if (Free(f with {Name=f.Trade})) { wrong?.Invoke($"{f.Mod} calls its {f.Trade} a {f.Name}, and there is one already"); all.Add(f with {Name=f.Trade}); }
-                else wrong?.Invoke($"{f.Mod} calls its {f.Trade} a {f.Name}, and there is one already. It is left out until it has another name");
+                else if (Free(f with {Name=f.Trade})) { wrong?.Invoke(f.Mod,$"calls its {f.Trade} a {f.Name}, and there is one already"); all.Add(f with {Name=f.Trade}); }
+                else wrong?.Invoke(f.Mod,$"calls its {f.Trade} a {f.Name}, and there is one already. It is left out until it has another name");
             }
             products=all.SelectMany(f=>f.Makes.Select(m=>(f.Trade,m))).GroupBy(p=>(p.Trade,p.m.Code)).Select(g=>g.OrderByDescending(p=>p.m.Keep).First()).ToLookup(p=>p.Trade,p=>p.m);
             trades=all.Where(f=>!exists(f.Trade)).GroupBy(f=>f.Trade).ToDictionary(g=>g.Key,g=>g.First());

@@ -21,7 +21,7 @@ namespace VillageSample
         }
 
         // What the page says about it, without the word for a mod that it needs.
-        internal static string State(LinkedMod m) => !m.Here ? "gone" : !m.Follows ? "always" :
+        internal static string State(LinkedMod m) => !m.Here ? "gone" : !m.Follows && m.Works && m.Next ? "always" :
             m.Works ? m.Next ? "on" : "goes" : m.Next ? "comes" : m.Needs!=null ? "needs" : "off";
     }
 }

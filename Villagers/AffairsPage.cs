@@ -144,10 +144,10 @@ namespace VillageSample
                 {
                     double top=y; string state=Switches.State(m);
                     double[] colour=state switch { "on" or "always" => GuiStyle.SuccessTextColor, "gone" => GuiStyle.DisabledTextColor, "goes" or "comes" => GuiStyle.WarningTextColor, _ => GuiStyle.DialogDefaultTextColor };
-                    to.AddStaticText(m.Version==null ? m.Name : m.Name+" "+m.Version,state=="gone" ? normal.Clone().WithColor(GuiStyle.DisabledTextColor) : normal,At(0,300,24));
-                    to.AddStaticText(Say("mod-"+state,m.Needs ?? ""),small.Clone().WithColor(colour),At(304,Wide-304-Button-10,24,4));
-                    if (reply.Admin && m.Here && m.Follows) to.AddSmallButton(Say(m.Wanted ? "mod-switch-off" : "mod-switch-on"),()=>Do("switch",m.Id,m.Wanted ? 0 : 1),At(Wide-Button,Button,24),EnumButtonStyle.Small,"switch-"+m.Id);
+                    to.AddStaticText(m.Version==null ? m.Name : m.Name+" "+m.Version,state=="gone" ? normal.Clone().WithColor(GuiStyle.DisabledTextColor) : normal,At(0,Wide-Button-10,24));
+                    if (reply.Admin && m.Here && (m.Follows || !m.Wanted)) to.AddSmallButton(Say(m.Wanted ? "mod-switch-off" : "mod-switch-on"),()=>Do("switch",m.Id,m.Wanted ? 0 : 1),At(Wide-Button,Button,24),EnumButtonStyle.Small,"switch-"+m.Id);
                     y=top+26;
+                    Text(Say("mod-"+state,m.Needs ?? ""),small.Clone().WithColor(colour));
                     if (!string.IsNullOrEmpty(m.About)) Text(m.About,small);
                     if (m.Trades.Length>0) Text(Say("mod-trades",string.Join(", ",m.Trades.Select(t=>Duties.Role(t) ?? t).Distinct())),small);
                     if (m.Goods.Length>0) Text(Say("mod-goods",string.Join(", ",m.Goods.Select(Called))),small);

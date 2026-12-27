@@ -10,14 +10,14 @@ namespace VillageSample
     // #413. A camp fells the trees around it within a few days. Then its wood cutters go on to the next ones outside.
     internal sealed partial class Membership
     {
-        const int Enough=12; // Trees in each quarter that are looked at more closely.
-        Task<(Site[] Trees,bool Whole)> grove;
+        const int Enough=12, Each=4; // Trees in each quarter that are looked at more closely, and of each wood at least.
+        Task<(Site[] Trees,bool Whole,int Many)> grove;
         long groveUntil;
-        (Site[] Trees,bool Whole)? known;
+        (Site[] Trees,bool Whole,int Many)? known;
 
-        // The trees outside that stand closest to the village, and whether all the land there was loaded. Null while nobody has looked yet.
-        internal (Site[] Trees,bool Whole)? Groves() => Read() is { } v ? Groves(v) : (Array.Empty<Site>(),true);
-        (Site[] Trees,bool Whole)? Groves(Register v)
+        // The trees outside that stand closest to the village, whether all the land there was loaded, and how many there are in all. Null while nobody has looked yet.
+        internal (Site[] Trees,bool Whole,int Many)? Groves() => Read() is { } v ? Groves(v) : (Array.Empty<Site>(),true,0);
+        (Site[] Trees,bool Whole,int Many)? Groves(Register v)
         {
             long now=api.World.ElapsedMilliseconds;
             if (grove?.IsCompleted==true)
@@ -36,16 +36,16 @@ namespace VillageSample
             return known;
         }
 
-        (Site[] Trees,bool Whole) Around(System.Func<int,int,Look> land,Site c,Site[] others)
+        (Site[] Trees,bool Whole,int Many) Around(System.Func<int,int,Look> land,Site c,Site[] others)
         {
             var watch=System.Diagnostics.Stopwatch.StartNew();
             var map=api.World.BlockAccessor;
-            // Of a wide tree only the trunk counts.
-            var (trees,whole)=Wilds.Trees((x,z)=>map.GetMapChunkAtBlockPos(new BlockPos(x,c.Y,z,c.Dimension))==null ? null :
-                land(x,z) is var there && there is { Tree: true, Ground: { } y } && !Resident.Stem(map,new BlockPos(x,y,z,c.Dimension)) ? there with { Tree=false } : there,
-                (c.X,c.Y,c.Z),SettlementLogic.HorizontalRadius+1,Wilds.Afar,SettlementLogic.VerticalRadius,Enough);
-            api.Logger.VerboseDebug("Village: {0} trees further away{1}, after {2} ms.",trees.Count,whole ? "" : ", and some land is not loaded",watch.ElapsedMilliseconds);
-            return (trees.Select(t=>new Site(t.X,t.Y,t.Z,c.Dimension)).Where(t=>!others.Any(o=>SettlementLogic.InBounds(o,t.Dimension,t.X,t.Y,t.Z))).ToArray(),whole);
+            // Of a wide tree only the trunk counts. What stands in another village is theirs.
+            var (trees,whole,many)=Wilds.Trees((x,z)=>map.GetMapChunkAtBlockPos(new BlockPos(x,c.Y,z,c.Dimension))==null ? null :
+                land(x,z) is var there && there is { Tree: true, Ground: { } y } && (!Resident.Stem(map,new BlockPos(x,y,z,c.Dimension)) || others.Any(o=>SettlementLogic.InBounds(o,c.Dimension,x,y,z))) ? there with { Tree=false } : there,
+                (c.X,c.Y,c.Z),SettlementLogic.HorizontalRadius+1,Wilds.Afar,SettlementLogic.VerticalRadius,Enough,(x,y,z)=>map.GetBlock(new BlockPos(x,y,z,c.Dimension)).Variant?["wood"],Each);
+            api.Logger.VerboseDebug("Village: {0} trees further away{1}, after {2} ms.",many,whole ? "" : ", and some land is not loaded",watch.ElapsedMilliseconds);
+            return (trees.Select(t=>new Site(t.X,t.Y,t.Z,c.Dimension)).ToArray(),whole,many);
         }
 
         // #410. Seeds that came home with the timber go back into the ground, away from the houses. Every five minutes at most.
@@ -134,12 +134,12 @@ namespace VillageSample
 
         internal const string Looking="I still look for trees outside the village.";
         // Up to three of them that somebody can walk to, the shortest way first.
-        IEnumerable<BlockPos> Trees(IPlayer owner)
+        IEnumerable<BlockPos> Trees(IPlayer owner,string only)
         {
             if (OurVillage is not { Alone: true } village) yield break;
             if (village.Groves() is not { } far) throw new InvalidOperationException(Looking);
             var map=World.BlockAccessor;
-            var left=far.Trees.Select(Block).Where(p=>Stem(map,p) && !village.Shunned(p.X,p.Z) && (brave || !village.Haunted(p.X,p.Z))).ToDictionary(p=>p,Faces);
+            var left=far.Trees.Select(Block).Where(p=>Stem(map,p) && Of(p,only) && !village.Shunned(p.X,p.Z) && (brave || !village.Haunted(p.X,p.Z))).ToDictionary(p=>p,Faces);
             if (left.Count==0) yield break;
             var ways=Look(owner,Pos.AsBlockPos,left.Keys).Ways;
             for (int n=0;n<3 && left.Count>0;n++)

@@ -35,7 +35,8 @@ namespace VillageSample
         // On the players' side. The windows there must not offer the trades of a mod that rests.
         internal static void Hear(ICoreAPI api) => api.ObjectCache[Note]=off=(api.World.Config?.GetString(Setting) ?? "").Split(',',StringSplitOptions.RemoveEmptyEntries);
 
-        static bool Rests(string id) => off.Contains(id) && links.ContainsKey(id);
+        // Also one without a switch of its own, when it is written down as off or needs one that is: then the villagers do without it.
+        static bool Rests(string id) => off.Contains(id);
 
         // Which of these files count. What is in the others is kept for the page.
         internal static TradeFile[] Sort(ICoreAPI api,IEnumerable<TradeFile> files)
@@ -53,6 +54,11 @@ namespace VillageSample
             return all.Where(f=>!Rests(f.Mod)).ToArray();
         }
         internal static void Fault(string mod,string what) => faults.TryAdd(mod,what);
+        // Whoever asks for this product in a file. What a file asks for can come from any mod, or from the game itself.
+        internal static void Asked(string code,string what)
+        {
+            foreach (var mod in brings.Where(b=>b.Value.Any(f=>f.Makes.Any(m=>Codes.Short(m.Code)==code)))) Fault(mod.Key,what);
+        }
 
         // A mod that has been here once keeps its place on the page, and its switch.
         internal static void Remember(ICoreServerAPI api)
@@ -74,10 +80,10 @@ namespace VillageSample
                 var files=brings.GetValueOrDefault(id) ?? Array.Empty<TradeFile>();
                 string needs=info?.Dependencies?.Select(d=>d.ModID).FirstOrDefault(d=>next.Contains(d));
                 bool works=info!=null && !Rests(id);
-                string fault=faults.GetValueOrDefault(id) ?? (!follows && off.Contains(id) ? "it needs another mod that is off, and has no switch of its own" : null);
-                return new LinkedMod(id,info?.Name ?? id,info?.Version,info!=null,works,Settings.Now.Mods.GetValueOrDefault(id,true),info!=null && !(follows && next.Contains(id)),follows,
+                string fault=works ? faults.GetValueOrDefault(id) : info!=null && !follows ? "it does not ask for its switch, so it works on without the villagers" : null;
+                return new LinkedMod(id,info?.Name ?? id,info?.Version,info!=null,works,Settings.Now.Mods.GetValueOrDefault(id,true),info!=null && !next.Contains(id),follows,
                     links.GetValueOrDefault(id),files.Select(f=>Duties.Own(f.Trade) ? f.Trade : f.Name).Distinct().ToArray(),files.SelectMany(f=>f.Makes).Select(m=>m.Code).Distinct().Take(12).ToArray(),
-                    needs==null ? null : here[needs].Name ?? needs,works ? fault : null);
+                    needs==null ? null : here[needs].Name ?? needs,fault);
             }).OrderByDescending(m=>m.Here).ThenBy(m=>m.Name,StringComparer.OrdinalIgnoreCase).ToArray();
         }
 
@@ -85,10 +91,10 @@ namespace VillageSample
         internal static string Switch(ICoreServerAPI api,IPlayer who,string id,bool on)
         {
             if (!who.HasPrivilege(Privilege.controlserver)) return "Only an admin of this server can change that.";
-            if (id==null || !links.ContainsKey(id)) return "This mod has no switch.";
-            if (Settings.Now.Mods.GetValueOrDefault(id,true)==on) return null;
-            Settings.Now.Mods[id]=on;
-            if (!Settings.Keep(api)) { Settings.Now.Mods[id]=!on; return "This cannot be saved. The log of the server says why."; }
+            bool was=id==null || Settings.Now.Mods.GetValueOrDefault(id,true);
+            if (id==null || !links.ContainsKey(id) && was) return "This mod has no switch."; // What is off can always be switched on.
+            if (was==on) return null;
+            if (!Settings.Change(api,s=>s.Mods[id]=on)) return "This cannot be saved. The log of the server says why.";
             api.Logger.Notification("Villagers: {0} has switched {1} {2}. It counts from the next start of the server.",who.PlayerName,id,on ? "on" : "off");
             return null;
         }

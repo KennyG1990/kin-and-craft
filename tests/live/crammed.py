@@ -1,10 +1,13 @@
 """Live trial: the chest of a house is full of what that house does not take, and what it lacks lies in another one (#513).
 
-    python -B tests/live/crammed.py <folder with SocietySim.Cli.dll> <saved world>
+    python -B tests/live/crammed.py <folder with SocietySim.Cli.dll> <saved world> [wood]
 
 In the saved world everybody walks to and fro with ten logs of maple. The house lacks a ridge of birch, earth and a floor. Its chest is
 full of dry grass, and the boards and the earth lie in the chest next to it. Nobody helps them. They make room, bring what is there,
 and the house gets done.
+
+With "wood" nobody has any birch left, and plenty of maple lies there instead. The ridge has to be of birch like the roof, so the wood
+cutter goes for a birch although their store is full enough (#604).
 """
 from collections import Counter
 import re
@@ -20,8 +23,8 @@ from server import FOUNDER, ROOT, wait
 HOME, PORT = ROOT / "run/crammed", 48058
 
 
-def main(engine, saved):
-    s = Wild(engine, HOME, PORT)
+def main(engine, saved, wood=False):
+    s = Wild(engine, HOME.with_name("crammed-wood") if wood else HOME, PORT + 4 * wood)
     (s.data / "ModConfig").mkdir(parents=True, exist_ok=True)
     (s.data / "ModConfig/villagers.json").write_text('{"Villages": 1, "Newcomers": false}', "utf-8")
     for folder in ("Saves", "ModData"):
@@ -44,9 +47,33 @@ def main(engine, saved):
             """All that lies in their chests or is in their packs, and where the grass lies."""
             lies = {c: Counter(s.host(f"chest {c}")) for c in chests}
             return sum(lies.values(), Counter()) + sum((Counter(p["Pack"] or {}) for p in near(s, at)), Counter()), lies
+        if wood:
+            for c in chests:
+                has = s.host(f"chest {c}")
+                for start in ("plank-birch", "planks-birch", "log-placed-birch"):
+                    if any(code.startswith(start) for code in has):
+                        s.host(f"take {c} {start}")
+                if has.get("log-placed-maple-ud"):
+                    s.host(f"stuff {c} 2 log-placed-maple-ud:32")
+            # They have felled all that grew around. One birch stands there again, about 30 blocks away.
+            planted = None
+            for a, b in ((30, 0), (-30, 0), (0, 30), (0, -30), (24, 24), (-24, 24), (24, -24), (-24, -24)):
+                level = set()
+                for column in sum(s.host(f"tops {x + a},{z + b} 2"), []):
+                    high, *codes = column.split(" ")
+                    soil = next((n for n, code in enumerate(codes) if code.startswith("soil-")), None)
+                    level.add(int(high) - soil if soil is not None and all(code.startswith(("tallgrass", "flower", "air")) for code in codes[:soil]) else None)
+                ground = level.pop() if len(level) == 1 else None
+                if ground:
+                    s.host(f"set leaves-grown1-birch {x + a - 1},{ground + 7},{z + b - 1} {x + a + 1},{ground + 9},{z + b + 1}")
+                    s.host(f"set log-grown-birch-ud {x + a},{ground + 1},{z + b} {x + a},{ground + 8},{z + b}")  # Eight logs are enough for the whole ridge.
+                    planted = (x + a, ground + 1, z + b)
+                    break
+            assert planted, "There is no level ground for a tree."
+            print("A birch stands at {},{},{}".format(*planted), flush=True)
         before, lies = goods()
         house = max(lies, key=lambda c: lies[c]["slantedroofing-birch-east-free"])
-        assert lies[house]["drygrass"] > 200 and not lies[house]["plank-birch"] and before["plank-birch"] > 200, lies
+        assert (wood or lies[house]["drygrass"] > 200) and not lies[house]["plank-birch"] and (before["log-placed-maple-ud"] >= 48 and not before["plank-birch"] if wood else before["plank-birch"] > 200), lies
         beds = lambda: sum(1 for v in s.host("homes") for home in v["Beds"].values() if home)
         had = beds()
         print(f"The chest of the house is {house}: {dict(lies[house])}", flush=True)
@@ -68,6 +95,12 @@ def main(engine, saved):
             return has.get("drygrass", 0) <= 64 and "slantedroofingridge-thatch-ns-free" not in has
         wait(roomy, 400, "the grass to go out of that chest", 1)
         print(f"PASS after {time.monotonic() - began:.0f} s {lies[house]['drygrass'] - s.host(f'chest {house}').get('drygrass', 0)} grass and the ridges of thatch are out of the chest of the house", flush=True)
+        if wood:
+            def birch():
+                look()
+                return goods()[0]["log-placed-birch-ud"]
+            wait(birch, 1800, "somebody to bring birch", 2)
+            print(f"PASS after {time.monotonic() - began:.0f} s there is birch again: {goods()[0]['log-placed-birch-ud']} logs, and {goods()[0]['log-placed-maple-ud']} of maple lay there all the time", flush=True)
         maple = 0
 
         def done():
@@ -78,7 +111,10 @@ def main(engine, saved):
         now, _ = goods()
         lost = {c: (before[c], now[c]) for c in ("stone-granite", "stone-peridotite", "flint", "slantedroofingridge-thatch-ns-free", "seeds-cabbage", "seeds-carrot") if now[c] < before[c]}
         assert not lost and now["drygrass"] > before["drygrass"] - 24, (lost, before["drygrass"], now["drygrass"])
-        assert maple <= 2 and len(full) <= 3, (maple, full)
+        assert len(full) <= 3 and (maple <= 2 or wood), (maple, full)
+        if wood:
+            ridges = s.host(f"find {x - 48},{y - 24},{z - 48} {x + 48},{y + 24},{z + 48} slantedroofingridge-maple")
+            assert not ridges, ridges
         print(f"PASS after {time.monotonic() - began:.0f} s the house is done, out of boards that lay there: {before['plank-birch']} before, {now['plank-birch']} now. "
               f"Nothing is lost, nobody brought maple for a roof of birch, and somebody stood at a full chest {len(full)} times", flush=True)
     finally:
@@ -87,6 +123,6 @@ def main(engine, saved):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
+    if len(sys.argv) not in (3, 4):
         sys.exit("Give the folder that holds SocietySim.Cli.dll, and the saved world.")
-    main(Path(sys.argv[1]).resolve(), sys.argv[2])
+    main(Path(sys.argv[1]).resolve(), sys.argv[2], sys.argv[3:] == ["wood"])

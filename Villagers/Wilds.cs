@@ -27,17 +27,22 @@ namespace VillageSample
         // #413. The trees between two distances from a place, those of the nearest ring first. It looks no further once there are enough
         // in each quarter, because nobody may get to those on one side.
         // Look says null for a column that is not loaded, and Whole that there was none.
-        internal static (List<(int X,int Y,int Z)> Trees,bool Whole) Trees(System.Func<int,int,Look?> look,(int X,int Y,int Z) c,int from,int to,int climb,int enough)
+        // #604. Wood: of what wood a tree is. Then it looks at all of the land, and the nearest few of each wood are always among them, however many others stand before
+        // them. Many is how many trees it saw.
+        internal static (List<(int X,int Y,int Z)> Trees,bool Whole,int Many) Trees(System.Func<int,int,Look?> look,(int X,int Y,int Z) c,int from,int to,int climb,int enough,System.Func<int,int,int,string> wood=null,int each=0)
         {
-            var trees=new List<(int X,int Y,int Z)>(); bool whole=true; var side=new int[4];
+            var trees=new List<(int X,int Y,int Z)>(); bool whole=true; var side=new int[4]; int many=0; var kinds=new Dictionary<(int,string),int>();
             void At(int x,int z)
             {
-                if (look(x,z) is not { } there) whole=false;
-                else if (there is { Tree: true, Ground: { } y } && Math.Abs(y-c.Y)<=climb && side[(x<c.X ? 0 : 1)+(z<c.Z ? 0 : 2)]++<enough) trees.Add((x,y,z));
+                if (look(x,z) is not { } there) { whole=false; return; }
+                if (there is not { Tree: true, Ground: { } y } || Math.Abs(y-c.Y)>climb) return;
+                int quarter=(x<c.X ? 0 : 1)+(z<c.Z ? 0 : 2); bool takes=side[quarter]++<enough; many++;
+                if (wood?.Invoke(x,y,z) is { } kind) takes|=(kinds[(quarter,kind)]=kinds.GetValueOrDefault((quarter,kind))+1)<=each;
+                if (takes) trees.Add((x,y,z));
             }
-            for (int r=from;r<=to && side.Any(n=>n<enough);r++)
+            for (int r=from;r<=to && (wood!=null || side.Any(n=>n<enough));r++)
                 for (int n=-r;n<r;n++) { At(c.X+n,c.Z-r); At(c.X+r,c.Z+n); At(c.X-n,c.Z+r); At(c.X-r,c.Z-n); }
-            return (trees,whole);
+            return (trees,whole,many);
         }
 
         // The best middle for a camp close to a place, or null when nobody would live there. Look is asked for columns within Reach

@@ -113,6 +113,16 @@ namespace VillageSample
             });
             void Anywhere()
             {
+                // #604. The house is of this wood and waits for it. Without such a tree it is any other one.
+                if (trade.Only == null && !chosen.ContainsKey("tree") && OurVillage?.WoodWanted is { } wood)
+                {
+                    var any = trade;
+                    trade = trade with { Only = wood };
+                    try { Anywhere(); return; }
+                    catch (InvalidOperationException none) when (none.Message != Looking) { if (NoTree || None(none.Message)) OurVillage.NothingOf(wood); }
+                    finally { trade = any; }
+                    looked = 0; NoTree = false;
+                }
                 try { Find(trade); }
                 catch (InvalidOperationException near) when (OurVillage?.Alone == true && !chosen.ContainsKey("tree"))
                 {
@@ -153,6 +163,8 @@ namespace VillageSample
             return floor.SelectMany(stand => BlockFacing.HORIZONTALS.Select(f => stand.AddCopy(f))).Distinct()
                 .Where(p => Stem(map, p) && OurVillage?.Shunned(p.X, p.Z) != true && (brave || OurVillage?.Haunted(p.X, p.Z) != true)).ToArray();
         }
+        // #604. Whether this trunk is of that wood. Without one any will do.
+        bool Of(BlockPos p, string wood) => wood == null || World.BlockAccessor.GetBlock(p).Variant?["wood"] == wood;
         bool brave, dared; // Dared: they know what lives beside the tree that they chose.
         internal static bool Stem(IBlockAccessor map, BlockPos p) => IsMarkedWood(map.GetBlock(p)) &&
             map.GetBlock(p.DownCopy()).BlockMaterial is EnumBlockMaterial.Soil or EnumBlockMaterial.Sand or EnumBlockMaterial.Gravel;

@@ -116,8 +116,8 @@ def main(engine, saved, afar=None):
             young = wait(lambda: brought() and s.host(land, 60), 900, "a new tree", 15)
             print(f"PASS they planted {young}", flush=True)
             left = lambda: s.host(f"chest {seeds}").get("treeseed-birch", 0)  # noqa: E731
-            before = len(young)
-            young = wait(lambda: brought() and left() < 3 and len(t := s.host(land, 60)) >= before + 2 and t, 900, "the seeds in the chest to be planted too", 5)
+            # They may have planted some of these already.
+            young = wait(lambda: brought() and left() < 3 and len(t := s.host(land, 60)) >= 4 and t, 900, "the seeds in the chest to be planted too", 5)
             print(f"PASS {left()} of the six seeds in the chest are left, and {len(young)} young trees stand there", flush=True)
             assert len(young) >= 4, young
             assert all(max(abs(int(k.split(",")[0]) - x), abs(int(k.split(",")[2]) - z)) >= 21 for k in young), young

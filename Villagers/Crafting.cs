@@ -36,7 +36,7 @@ namespace VillageSample
                 try { text=JToken.Parse(text).ToString(Formatting.Indented); } catch (JsonException) { }
                 if (TradeFile.Read(text,asset.Location.Domain,w=>{ Wrong($"{at} {w}"); bad.Add((asset.Location.Domain,$"{asset.Location.GetName()} {w}")); }) is { } file) files.Add(file);
             });
-            Crafters.Take(LinkedMods.Sort(api,files),Duties.Own,Wrong);
+            Crafters.Take(LinkedMods.Sort(api,files),Duties.Own,(mod,what)=>{ Wrong($"{mod} {what}"); bad.Add((mod,what)); });
             foreach (var (mod,what) in bad) LinkedMods.Fault(mod,what);
             if (api is ICoreServerAPI with) LinkedMods.Remember(with);
             Trade.Add(Crafters.Known);
@@ -54,7 +54,7 @@ namespace VillageSample
             Handwork.Learn(Crafts.Chain(trades.SelectMany(Crafters.Makes).Select(m=>Codes.Short(m.Code)),Ways,(code,why)=>
             {
                 api.Logger.Warning("Villagers: nobody can make {0}, because {1}.",code,why);
-                LinkedMods.Fault(new AssetLocation(Codes.Full(code)).Domain,$"nobody can make {code}, because {why}");
+                LinkedMods.Asked(code,$"nobody can make {code}, because {why}");
             }));
             Crafters.Keep(code=>Handwork.Of(Codes.Short(code))!=null);
             foreach (string trade in trades.Where(t=>!Duties.Specialist(t)))

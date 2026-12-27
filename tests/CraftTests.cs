@@ -90,7 +90,7 @@ static class CraftTests
 
         // The name of a trade is what everybody reads, so two of them cannot have the same.
         said.Clear();
-        Crafters.Take(new[] { Read("""{ "trade": "farrier", "name": "smith", "makes": ["shoe"] }"""), Read("""{ "trade": "smith", "makes": ["shoe"] }""") }, Duties.Own, said.Add);
+        Crafters.Take(new[] { Read("""{ "trade": "farrier", "name": "smith", "makes": ["shoe"] }"""), Read("""{ "trade": "smith", "makes": ["shoe"] }""") }, Duties.Own, (mod, what) => said.Add(mod + " " + what));
         check(said.Count == 1 && Crafters.Of("farrier") is { Title: "Farrier" } && !Crafters.Has("smith") && Duties.Training("Smith") == "smith" && Duties.Training("Farrier") == "farrier", "a trade with the name of another one goes by its own word: " + string.Join("; ", said));
         check(new[] { "smith", "home", "guard", "workshop", "breeder" }.All(Duties.Own) && !Duties.Own("farrier") && !Duties.Own("ropemaker"), "this mod knows which trades are its own");
         Crafters.Take(Array.Empty<TradeFile>(), _ => false);
@@ -98,7 +98,7 @@ static class CraftTests
         // Every name is there once, also between two mods.
         said.Clear();
         Crafters.Take(new[] { Read("""{ "trade": "ropemaker", "name": "rope maker", "makes": ["a"] }"""), Read("""{ "trade": "roper", "name": "Rope maker", "makes": ["b"] }""", "ships"), Read("""{ "trade": "carpenter", "makes": ["c"] }"""),
-            Read("""{ "trade": "child", "makes": ["d"] }"""), Read("""{ "trade": "feller", "name": "wood cutter", "makes": ["e"] }"""), Read("""{ "trade": "shipwright", "name": "ship's carpenter", "makes": ["f"] }""") }, Duties.Own, said.Add);
+            Read("""{ "trade": "child", "makes": ["d"] }"""), Read("""{ "trade": "feller", "name": "wood cutter", "makes": ["e"] }"""), Read("""{ "trade": "shipwright", "name": "ship's carpenter", "makes": ["f"] }""") }, Duties.Own, (mod, what) => said.Add(mod + " " + what));
         check(Crafters.Known.Select(t => t.Trade).OrderBy(t => t).SequenceEqual(new[] { "feller", "ropemaker", "roper", "shipwright" }) && Crafters.Known.Select(t => t.Title).Distinct().Count() == 4 && Crafters.Of("roper").Title == "Roper",
             "no two trades have the same name: " + string.Join(" / ", said));
         check(Crafters.Known.All(t => Duties.Training(t.Title) == t.Trade), "and everybody with one of them finds their work by it");
@@ -172,8 +172,8 @@ static class CraftTests
             check(Off(("ropes", false)) == "ropes,ships" && Off(("physics", false), ("ships", true)) == "physics,ropes,ships" && Off(("lamps", false)) == "lamps", "a mod that needs one that is off is off too, and no other one");
             check(Off(("b", false)) == "a,b", "two mods that need each other do not go on for ever");
             LinkedMod Row(bool here = true, bool works = true, bool next = true, bool follows = true, string needs = null) => new("x", "X", "1", here, works, true, next, follows, null, Array.Empty<string>(), Array.Empty<string>(), needs);
-            check(new[] { Row(), Row(next: false), Row(works: false), Row(works: false, next: false), Row(here: false), Row(follows: false), Row(works: false, next: false, needs: "Y"), Row(needs: "Y", next: false) }
-                .Select(Switches.State).SequenceEqual(new[] { "on", "goes", "comes", "off", "gone", "always", "needs", "goes" }), "the page says how it stands with each mod");
+            check(new[] { Row(), Row(next: false), Row(works: false), Row(works: false, next: false), Row(here: false), Row(follows: false), Row(works: false, next: false, needs: "Y"), Row(needs: "Y", next: false), Row(works: false, next: false, follows: false), Row(works: false, follows: false) }
+                .Select(Switches.State).SequenceEqual(new[] { "on", "goes", "comes", "off", "gone", "always", "needs", "goes", "off", "comes" }), "the page says how it stands with each mod");
             int own = Trade.All.Count;
             Trade.Add(Crafters.All);
             check(Trade.All["ropemaker"] is { Place: Trade.Chest, Stores: false, Supply: Trade.Chest } bench && bench.Keeps.Single() == (Trade.Chest, "chest", "work chest") && Trade.All.Count == own + 1, "whoever makes them works at one chest");

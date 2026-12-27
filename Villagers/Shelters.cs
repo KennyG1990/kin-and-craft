@@ -119,17 +119,20 @@ namespace VillageSample
                 takes=load.Goods.Keys.Concat(house.Used.Values).Select(Short).ToHashSet();
             }
             var free=Material.Surplus(chest.Where(s=>!s.Empty && Resident.Plain(s)!=null).Select(s=>(Resident.Plain(s),s.StackSize)),needs,takes.Contains).ToList();
-            // Raw goods stay as long as this house can take them. Nothing is made for one that they brought along.
+            // Raw goods stay as long as this house can take them, and where they gather everything themselves so does all that somebody can make something of. Nothing is made for one that they brought along.
             if (rising is { Land: false }) idle??=chest.Where(s=>!s.Empty && Resident.Plain(s)!=null).GroupBy(Resident.Plain).ToDictionary(g=>g.Key,g=>g.Sum(s=>s.StackSize));
             bool Goes(string code,int count)
             {
                 bool raw=Raw.Any(r=>code.StartsWith(r,StringComparison.Ordinal));
+                raw|=rising is { Land: true };
                 if (raw && !(idle?.GetValueOrDefault(code)>=count) || !free.Remove((code,count))) return false;
                 if (raw) idle[code]-=count;
                 return true;
             }
-            var stacks=chest.Where(s=>!s.Empty && s.Itemstack.Collectible.Tool==null && Resident.Plain(s)!=null && Resident.Stocked(s).Holds==null).Select(s=>(Code:Resident.Plain(s),s.StackSize,Name:s.Itemstack.GetName())).Where(s=>Goes(s.Code,s.StackSize)).ToArray();
+            var stacks=chest.Where(s=>!s.Empty && s.Itemstack.Collectible.Tool==null && Resident.Plain(s)!=null && Resident.Stocked(s).Holds==null).Select(s=>(Code:Resident.Plain(s),s.StackSize,Name:s.Itemstack.GetName(),Lights:Resident.Lights(s))).Where(s=>Goes(s.Code,s.StackSize)).ToArray();
             if (stacks.Length==0 || Aside(v,owner) is not { } aside) return false;
+            if (!Piles.Contains(aside.At)) stacks=stacks.Where(s=>!s.Lights).ToArray(); // The guards look for torches where everybody's things lie, and not in the houses.
+            if (stacks.Length==0) return false;
             var goods=stacks.GroupBy(s=>s.Code).OrderByDescending(g=>g.Count()).ThenBy(g=>g.Key,StringComparer.Ordinal).SelectMany(g=>g).Take(Math.Min(who.FreePockets(duty),aside.Room))
                 .GroupBy(s=>s.Code).Select(g=>new Parcel("game:"+g.Key,g.Sum(s=>s.StackSize),g.First().Name.ToLowerInvariant())).ToArray();
             who.StartErrand(duty,owner,new(trunk,aside.At,Shelf.House,goods));

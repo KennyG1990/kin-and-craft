@@ -44,7 +44,7 @@ def main(engine):
     write(ropes / f"assets/{ROPES}/config/villagerlink.json", {"about": "Ropes that hold."})
     write(ropes / f"assets/{ROPES}/patches/rest.json", [
         {"op": "add", "path": f"/{n}/enabled", "value": False, "file": f"{ROPES}:recipes/grid/coil.json",
-         "condition": {"when": f"villagersOff-{ROPES}", "isValue": "true"}} for n in (0, 1)])
+         "condition": {"when": f"villagersOff-{ROPES}", "isValue": "true"}} for n in range(4)])
     content(s.data / "Mods/knots", KNOTS, "Knots for a trial", [ROPES])
     write(s.data / f"Mods/knots/assets/{KNOTS}/config/villagerlink.json", {"about": "Knots for those ropes."})
     content(s.data / "Mods/loose", LOOSE, "Baskets for a trial")
@@ -89,10 +89,11 @@ def main(engine):
         assert set(seen) == {ROPES, KNOTS, LOOSE} and all(m["Works"] and m["Next"] and m["Here"] for m in seen.values()), seen
         assert seen[ROPES]["Trades"] == ["rope maker"] and len(seen[ROPES]["Goods"]) == 2 and seen[ROPES]["About"] == "Ropes that hold.", seen
         assert not seen[LOOSE]["Follows"] and seen[KNOTS]["Trades"] == [] and all(m["Fault"] is None for m in seen.values()), seen
-        assert s.host("rests") == {"Early": [], "Note": [], "World": None, "Recipes": 2}, s.host("rests")
+        assert s.host("rests") == {"Early": [], "Note": [], "World": None, "Recipes": 4}, s.host("rests")
         assert json.loads(config.read_text("utf-8"))["Mods"] == {ROPES: True, KNOTS: True, LOOSE: True}
         s.join(GUEST, middle)
-        assert "Only an admin" in flip(GUEST, ROPES, False) and s.page(GUEST)["Admin"] is False and mods()[ROPES]["Wanted"]
+        assert s.page(GUEST)["Admin"] is False  # Who has only just come hears nothing yet, and the page asks again.
+        assert "Only an admin" in flip(GUEST, ROPES, False) and mods()[ROPES]["Wanted"]
         assert "no switch" in flip(FOUNDER, LOOSE, False)
         print(f"PASS after {since()} the page lists three mods and what they bring, and only an admin can switch one that has a switch", flush=True)
 
@@ -144,7 +145,7 @@ def main(engine):
         s.stop()
         begin()
         s.do("time set 9", "time set")
-        assert s.host("rests") == {"Early": [], "Note": [], "World": None, "Recipes": 2} and all(m["Works"] for m in mods().values()), (s.host("rests"), s.seen_mods)
+        assert s.host("rests") == {"Early": [], "Note": [], "World": None, "Recipes": 4} and all(m["Works"] for m in mods().values()), (s.host("rests"), s.seen_mods)
         for _ in range(2):
             s.host(f"take {at} coil-")
         wait(lambda: busy() and s.host(f"chest {at}").get(FLAX, 0) >= 1, 600, "a new coil", 1)

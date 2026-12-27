@@ -61,13 +61,17 @@ static class WildsTests
 
         // #413. Where the wood cutters of a camp find the next trees.
         Look? Wood(int x,int z) => new(100+(x>70 ? 40 : 0),Tree:x%10==0 && z%10==0);
-        var (trees,whole)=Wilds.Trees(Wood,(0,100,0),49,88,24,5);
+        var (trees,whole,_)=Wilds.Trees(Wood,(0,100,0),49,88,24,5);
         check(whole && trees.Count==20 && trees.All(t=>Math.Max(Math.Abs(t.X),Math.Abs(t.Z))==50 && t.Y==100) && trees.Distinct().Count()==20,"the nearest trees outside, and no more than that");
         // On one side a whole wood that nobody may get to.
-        check(Wilds.Trees((x,z)=>new(100,Tree:x is >50 and <60 || x==-80 && z==-80),(0,100,0),49,88,24,5) is var (both,_) && both.Contains((-80,100,-80)) && both.Count==11,"trees on the other side too, further away");
-        check(Wilds.Trees(Wood,(0,100,0),49,88,24,1000) is var (every,_) && every.Any(t=>t.X==-80) && every.All(t=>t.X<=70),"none that stands far above them");
+        check(Wilds.Trees((x,z)=>new(100,Tree:x is >50 and <60 || x==-80 && z==-80),(0,100,0),49,88,24,5) is var (both,_,_) && both.Contains((-80,100,-80)) && both.Count==11,"trees on the other side too, further away");
+        check(Wilds.Trees(Wood,(0,100,0),49,88,24,1000) is var (every,_,_) && every.Any(t=>t.X==-80) && every.All(t=>t.X<=70),"none that stands far above them");
         check(Wilds.Trees((x,z)=>z<0 ? null : new(100),(0,100,0),49,60,24,5) is { Trees.Count: 0, Whole: false },"nobody says that there are none while some of the land is not loaded");
         check(Wilds.Trees((x,z)=>new(100),(0,100,0),49,60,24,5) is { Trees.Count: 0, Whole: true },"no tree far and wide");
+
+        // #604. Behind a wood of maple stands one birch. Whoever needs birch has to hear of it.
+        string Kind(int x,int y,int z) => (x,z)==(-80,-80) ? "birch" : "maple";
+        check(Wilds.Trees(Wood,(0,100,0),49,88,24,5) is var (near,_,_) && !near.Contains((-80,100,-80)) && Wilds.Trees(Wood,(0,100,0),49,88,24,5,Kind,2) is var (kinds,_,many) && kinds.Contains((-80,100,-80)) && kinds.Count==21 && many>150,"the nearest trees of each wood, and how many there are");
 
         // Who lives there.
         var draw=new Random(3);

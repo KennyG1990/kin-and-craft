@@ -43,6 +43,8 @@ namespace VillageSample
                 if (part.Attributes!=null || part.RecipeAttributes!=null) { why=$"the recipe of {product} asks for more of {part} than its kind"; return null; }
                 var any=fits.Select(f=>Codes.Short(f.Code.ToString())).Distinct().OrderBy(c=>c,StringComparer.Ordinal).ToArray();
                 string key=string.Join('|',any); int n=parts.FindIndex(p=>p.Key==key);
+                // The game wants a stack of its own for each of them, and people carry one.
+                if (n>=0 && recipe.Shapeless && part.MatchingType!=EnumRecipeMatchType.Exact) { why=$"the recipe of {product} has no pattern and asks for {part} twice"; return null; }
                 if (n<0) parts.Add((key,any,part.Quantity)); else parts[n]=parts[n] with {Count=parts[n].Count+part.Quantity};
             }
             if (parts.Count==0) { why=$"the recipe of {product} uses nothing up"; return null; }
