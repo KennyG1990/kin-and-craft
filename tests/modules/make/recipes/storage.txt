@@ -35,3 +35,11 @@ Trader's store
 
 Cellar on pillars
   a=cellar-steps, b=vaulted-cellar 1 to a.1
+
+Freight depot
+  a=freight-depot
+  out a.1 a.2
+
+Freight depot with sawmill
+  a=freight-depot, b=sawmill-shed 1 to a.3
+  out a.1 a.2

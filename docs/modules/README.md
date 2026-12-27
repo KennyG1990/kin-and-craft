@@ -20,4 +20,5 @@ This folder is the per-topic documentation space for expanding the Kin & Craft m
 - [batch-03-missing-vs-craft-rooms.md](batch-03-missing-vs-craft-rooms.md) — Missing Vintage Story craft rooms: `workshop/{casting-room,cooperage,brewhouse}`, `community/apothecary` (`d8697b9`)
 - [batch-04-horizons-airshipyard.md](batch-04-horizons-airshipyard.md) — Horizons & Hulls airshipyard: `workshop/{balloon-hall,rigging-store,propeller-shop}`, `tower/mooring-tower` (`cf9e159`)
 - [batch-05-attics-lofts-dining.md](batch-05-attics-lofts-dining.md) — Multi-storey residential variety: `attic/{dormer-bedroom,gable-study}`, `dining/{hearth-dining,bay-dining}`, `loft/chalet-loft`, `kitchen/hearth-scullery` (`b6fd3a2`)
-- [batch-06-watershed-and-frontier.md](batch-06-watershed-and-frontier.md) — Watershed & Wild Pulse: `gully/{watermill-house,wharf-store}`, `community/coaching-inn`, `living/hunters-lodge`, `storage/game-larder`
+- [batch-06-watershed-and-frontier.md](batch-06-watershed-and-frontier.md) — Watershed & Wild Pulse: `gully/{watermill-house,wharf-store}`, `community/coaching-inn`, `living/hunters-lodge`, `storage/game-larder` (`fd57cd0`)
+- [batch-07-iron-and-axle.md](batch-07-iron-and-axle.md) — Iron & Axle industrial halls: `workshop/{sawmill-shed,stamp-mill,millwright-hall}`, `storage/freight-depot`

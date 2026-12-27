@@ -241,3 +241,27 @@ map
 
 y1 (@1,1 (@1,2 W@3,1 W@3,2 o@4,3
 y2 J@1,4
+
+@@storage/freight-depot|Stone freight depot|all|ground
+good A drive-through stone logistics hall where wagons roll from gate to gate past stacked crate and barrel bays and the weigh-in clerk's counter.
+underfoot stone
+edge stone
+high 4
+roof gable north 9
+ports 1=wide south; 2=wide north; 3=door west; 4=door east
+map
+%%%22%%%%
+%K.....B%
+%K.....B%
+%v.....v%
+%.......%
+3.......4
+%K..tt.B%
+%K..a..B%
+%c.....d%
+%v.....v%
+%%%11%%%%
+
+y1 K@1,1 K@1,6 B@7,1 B@7,6 E@1,8 W@7,8 o@1,0 o@7,0 o@0,2 o@8,2 o@0,8 o@8,8 o@1,10 o@7,10
+y2 J@1,4 Z@7,4 o@0,3-4 o@8,3-4 o@0,6-7 o@8,6-7
+y3 T@1-7,4 T@1-7,7 o@2,0 o@6,0 o@2,10 o@6,10
