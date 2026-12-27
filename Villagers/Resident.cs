@@ -248,7 +248,7 @@ namespace VillageSample
                 ClearApproach(station,requiredFace,route.Rights ?? Founder.Beside(this,Attributes.GetString(Key+"owner")),route.Missed>0 || action?.Replans>0) is { } way)
             {
                 if (action!=null && toDoor) { Blocked(); return; } // It was closed between two looks.
-                var walk=path=new WaypointsTraverser(this);
+                var walk=path=new Walker(this);
                 if (action?.Replans>0) World.Logger.Notification("Village clear approach {0} to {1} via {2}",EntityId,station,way[0]);
                 if (!Follow(walk,way,Blocked) && path==walk) Blocked();
                 return;
@@ -262,7 +262,7 @@ namespace VillageSample
                 if (requiredFace != null && !next.Equals(requiredFace)) continue;
                 if (!Footing(next))
                     continue;
-                var candidate = new WaypointsTraverser(this);
+                var candidate = new Walker(this);
                 var destination = new Vec3d(next.X + .5, next.InternalY, next.Z + .5);
                 if (action != null)
                 {

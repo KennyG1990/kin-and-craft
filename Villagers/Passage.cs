@@ -308,7 +308,7 @@ namespace VillageSample
                 else
                 {
                     Write("activity", flight ? ambientLabel : g.Crossing ? "Crossing the doorway" : "Approaching the door");
-                    var walk = path = new WaypointsTraverser(this);
+                    var walk = path = new Walker(this);
                     void Fail()
                     {
                         if (path != walk) return;

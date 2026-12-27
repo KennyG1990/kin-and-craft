@@ -9,7 +9,7 @@ import sys
 
 from camps import Wild, camps, near, settled, visit
 from newcomers import MIDDLE
-from server import FOUNDER, ROOT, wait
+from server import FOUNDER, ROOT
 
 if __name__ == "__main__":
     engine, bad = Path(sys.argv[1]).resolve(), 0
@@ -30,13 +30,13 @@ if __name__ == "__main__":
                 visit(s, at)
                 settled(s, at)
                 s.host("peace")
-                name, seen = says.split(",")[0], len(s.text())
+                name = says.split(",")[0]
                 if at == max(camps(s), key=lambda c: int((re.search(r"(\d+) people", c[1]) or [0, 0])[1]))[0]:
                     (ROOT / "run/lands").mkdir(parents=True, exist_ok=True)
                     print("  lands", s.host(f"land {ROOT / 'run/lands' / (Path(saved).name + '.json')}", 60), flush=True)
-                s.host("line")
-                answer = wait(lambda: re.search(re.escape(name) + r" (wants a wall|has no line for a wall).*|Nobody could think of a wall[\s\S]{0,900}", s.text()[seen:]), 90, "an answer", 1)
-                print(f"{Path(saved).name}: {answer[0]} They are {sorted(p['Now']['trade'] or '' for p in near(s, at))}", flush=True)
+                answer = s.host("line", 60)[name]
+                assert isinstance(answer, int) and answer > 4, f"{name} has no line for a wall, because {answer}"
+                print(f"PASS {Path(saved).name}: the wall of {name} takes {answer} pieces of work. They are {sorted(p['Now']['trade'] or '' for p in near(s, at))}", flush=True)
         except Exception as e:  # The next world can still tell something.
             bad += 1
             print(f"{Path(saved).name}: {type(e).__name__} {str(e)[:300]}", flush=True)

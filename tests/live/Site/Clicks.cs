@@ -78,10 +78,10 @@ namespace VillageTestSite
         {
             const System.Reflection.BindingFlags inside = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
             GuiDialog Open() => api.Gui.OpenedGuis.FirstOrDefault(g => g.GetType().Name == "VillageWindow");
-            if (what is "open" or "places")
+            if (what is "open" or "places" or "mods")
             {
                 if (Open() == null) api.Input.HotKeys["village"].Handler(null);
-                Open().GetType().GetMethod("Show", inside).Invoke(Open(), new object[] { what == "places" ? 3 : 2 });
+                Open().GetType().GetMethod("Show", inside).Invoke(Open(), new object[] { what == "places" ? 3 : what == "mods" ? 4 : 2 });
                 return TextCommandResult.Success("Opened.");
             }
             if (Open() is not { } window) return TextCommandResult.Error("The window is closed.");

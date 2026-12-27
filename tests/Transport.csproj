@@ -62,6 +62,7 @@
     <Compile Include="../Villagers/VillagerPage.cs" />
     <Compile Include="../Villagers/TalkReplies.cs" />
     <Compile Include="../Villagers/Ways.cs" />
+    <Compile Include="../Villagers/Course.cs" />
     <Compile Include="../Villagers/Climb.cs" />
     <Compile Include="../Villagers/OrderNote.cs" />
   </ItemGroup>

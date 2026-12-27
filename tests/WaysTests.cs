@@ -66,6 +66,13 @@ static class WaysTests
 
     internal static void Run(Action<bool,string> check)
     {
+        // #632. A point counts as reached by whoever goes past it, not by whoever still comes, stands, or is too far to the side.
+        check(Course.Passed((0,0),(1,0),(.6,.1),.25),"Somebody went past a point, and it does not count");
+        check(!Course.Passed((0,0),(.5,0),(.6,.1),.25),"A point counts although they have not come to it yet");
+        check(!Course.Passed((0,0),(1,0),(.6,.4),.25),"A point counts that they only saw from afar");
+        check(!Course.Passed((.6,.1),(.6,.1),(.6,.1),.25),"Somebody who stands still went past a point");
+        check(Course.Passed((.1,0),(1,0),(0,0),.25),"The point that they start from still holds them back");
+        for (double turn=0;turn<6.2;turn+=.4) check(Course.Passed((.15*Math.Cos(turn),.15*Math.Sin(turn)),(.15*Math.Cos(turn+.5),.15*Math.Sin(turn+.5)),(0,0),.25),"Somebody can still run around a point");
         void Same<T>(T found,T wanted,string message) => check(Equals(found,wanted),Equals(found,wanted) ? message : $"{message}. Expected {wanted}, found {found}");
 
         // Flat ground, walls and long ways

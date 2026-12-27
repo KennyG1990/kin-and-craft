@@ -207,7 +207,7 @@ namespace VillageSample
                 CancelAmbientMove();
                 return;
             }
-            var candidate = new WaypointsTraverser(this);
+            var candidate = new Walker(this);
             var dest = new Vec3d(spot.X + .5, spot.InternalY, spot.Z + .5);
             path = candidate;
             if (OwnWay(ambientRoute.Missed) && !(ambientRoute.Lost && ambientRoute.Missed == 0) && ClearApproach(spot, spot, ambientOwner, ambientRoute.Missed > 0) is { } way)

@@ -16,7 +16,7 @@ from editor import ROOT, Refused, Session, wait
 from house import DOOR, THEA, YARD, block, follow, goods
 from timber import hire, resident
 
-STONE, OTHER, FLOWER = "cobblestone-granite", "cobblestone-andesite", "flower-cornflower-free"
+STONE, OTHER, MUSHROOM = "cobblestone-granite", "cobblestone-andesite", "mushroom-fieldmushroom-normal"
 
 
 def parts(away=0):
@@ -59,15 +59,15 @@ def main(simulation):
         s.command(f"testsite add:{STONE}:64,{STONE}:16,door-solid-oak:1,door-solid-oak:1", "Added ")
         given = goods(s)
 
-        # Flowers close to the high part, so that the best places are taken.
+        # Mushrooms close to the high part, so that the best places are taken. They are worth something and stay, wild mushrooms do not (#287).
         shed = parts()
         west, north = min(p[0] for p in shed), min(p[2] for p in shed)
-        flowers = [(west - 1, 3, north), (west, 3, north - 1), (west - 1, 3, north - 1), (west - 1, 3, north + 1), (west + 1, 3, north - 1), (west - 2, 3, north)]
-        for at in flowers:
-            put(s, at, FLOWER)
+        mushrooms = [(west - 1, 3, north), (west, 3, north - 1), (west - 1, 3, north - 1), (west - 1, 3, north + 1), (west + 1, 3, north - 1), (west - 2, 3, north)]
+        for at in mushrooms:
+            put(s, at, MUSHROOM)
         plan = order(s)
         places = [tuple(p) for p in plan["places"]]
-        assert places and not set(places) & set(flowers) and not set(places) & shed, plan
+        assert places and not set(places) & set(mushrooms) and not set(places) & shed, plan
         # The lowest place gets a stone that is not theirs, and another column a chest.
         low = sorted({p for p in places if p[1] == 3})
         mine = {low[0]: OTHER}
@@ -86,10 +86,10 @@ def main(simulation):
         s.aim((west, 7, north), (west - 7, 8, north + 9))
         s.photo("shed")
         assert max(most) > 0, most
-        for at, code in {**mine, **{f: FLOWER for f in flowers}}.items():
+        for at, code in {**mine, **{f: MUSHROOM for f in mushrooms}}.items():
             assert block(s, *at)["block"] == "game:" + code, (at, code, block(s, *at)["block"])
         blocks = count(s, around(shed))
-        assert blocks == len(shed) + len(mine) + len(flowers), (blocks, len(shed), mine, flowers)
+        assert blocks == len(shed) + len(mine) + len(mushrooms), (blocks, len(shed), mine, mushrooms)
         used = given - goods(s)
         assert used == Counter({STONE: len(shed) - 2, "door-solid-oak": 1}), used
         print(f"PASS the shed stands after {report['seconds']:.0f} seconds. They stood on up to {max(most)} blocks of their own, and what the player put there is still there", flush=True)

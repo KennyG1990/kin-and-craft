@@ -14,6 +14,7 @@ namespace VillageTestHost
     // does nothing on a server that no trial started.
     public sealed class Host : ModSystem
     {
+        int slower; long slowing; // See "slow".
         const string Asked = "VILLAGE_TRIAL_SERVER";
         static string noBed; // Who found no bed because of the command refuse.
         static bool refusing;
@@ -606,6 +607,11 @@ namespace VillageTestHost
                     api.ModLoader.GetModSystem<Vintagestory.GameContent.WeatherSystemServer>().OverridePrecipitation = float.Parse(words[1], System.Globalization.CultureInfo.InvariantCulture);
                     tell("so be it");
                     return;
+                case "slow": // How many milliseconds each step of the server takes longer, as with many players.
+                    slower = int.Parse(words[1]);
+                    if (slowing == 0) slowing = api.Event.RegisterGameTickListener(_ => { if (slower > 0) System.Threading.Thread.Sleep(slower); }, 1);
+                    tell(slower);
+                    return;
                 case "speed": // of the calendar. 1 makes a day of 24 minutes.
                     api.World.Calendar.CalendarSpeedMul = float.Parse(words[1], System.Globalization.CultureInfo.InvariantCulture);
                     tell(api.World.Calendar.CalendarSpeedMul);
@@ -670,19 +676,23 @@ namespace VillageTestHost
                     api.Event.RegisterGameTickListener(_ => journal.Look(), 1000);
                     tell("begun");
                     return;
-                case "line": // Every village thinks at once of where its wall would go. The server log tells what comes out.
+                case "line": // Every village thinks at once of where its wall would go, also a small one that wants none yet. In how many pieces, or why there is no line.
                 {
                     var mod = AppDomain.CurrentDomain.GetAssemblies().First(l => l.GetType("VillageSample.Villages") != null);
                     var owners = mod.GetType("VillageSample.Villages");
-                    int asked = 0;
+                    var answers = new Dictionary<string, object>();
                     foreach (var v in ((System.Collections.IEnumerable)owners.GetField("all", All).GetValue(owners.GetMethods(All).First(m => m.Name == "Of" && m.GetParameters()[0].ParameterType.Name == "ICoreServerAPI").Invoke(null, new object[] { api }))).Cast<object>())
                     {
                         var lives = v.GetType().GetMethods(All).First(m => m.Name == "Read" && m.GetParameters().Length == 0).Invoke(v, null);
                         if (lives == null || v.GetType().GetField("lining", All).GetValue(v) != null) continue;
                         v.GetType().GetMethod("DrawLine", All).Invoke(v, new[] { lives });
-                        asked++;
+                        var drawn = v.GetType().GetField("lining", All).GetValue(v);
+                        ((System.Threading.Tasks.Task)drawn).Wait();
+                        var found_ = drawn.GetType().GetProperty("Result").GetValue(drawn);
+                        var ring = found_.GetType().GetField("Item1").GetValue(found_);
+                        answers[(string)lives.GetType().GetProperty("Name", All).GetValue(lives)] = ring == null ? found_.GetType().GetField("Item2").GetValue(found_) : ((Array)ring.GetType().GetProperty("Parts", All).GetValue(ring)).Length;
                     }
-                    tell(asked);
+                    tell(answers);
                     return;
                 }
                 case "land": // file. Writes down the land around every village as whoever draws the wall sees it, and what is in the way.

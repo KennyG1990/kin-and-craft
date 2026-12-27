@@ -4,10 +4,12 @@
     python -B tests/live/page.py run/local-01/engine
 
 A player founds a village, gives it another name, and says who may come and how much is kept. What they type stays while the page is
-drawn again. Then a camp appears on the list, and a click puts it on the map.
+drawn again. Then a camp appears on the list, and a click puts it on the map. The page of the mods shows three that work with villagers
+(#558), and a click rests one of them together with the one that needs it.
 """
 import json
 from pathlib import Path
+import shutil
 import sys
 import time
 
@@ -26,9 +28,34 @@ def shown(s):
     return page(s, answer="Shown: ").removeprefix("Shown: ").split(" // ")
 
 
+LINKED = {"villagetestropes": ("Ropes for a trial", "Rope makers twist rope into coils and lay them out on a rope walk. They hang bridges, wells and lifts from what they make.", ()),
+          "villagetestships": ("Ships for a trial", "Shipwrights build hulls out of planks and rope.", ("villagetestropes",)),
+          "villagetestbells": ("Bells for a trial", "A bell in the middle of a village calls everybody.", ())}
+
+
+def linked(folder):
+    """Three mods that say what villagers do with them."""
+    for mod, (name, about, needs) in LINKED.items():
+        for path, what in (("modinfo.json", dict(type="content", modid=mod, name=name, version="1.0.0", side="Universal", dependencies={"game": "", **{n: "" for n in needs}})),
+                           (f"assets/{mod}/config/villagerlink.json", dict(about=about))):
+            (folder / mod / path).parent.mkdir(parents=True, exist_ok=True)
+            (folder / mod / path).write_text(json.dumps(what), "utf-8")
+
+
 def main(simulation):
     began = time.monotonic()
-    with Session(simulation, [ROOT / "Villagers", ROOT / "tests/live/Site"]) as s:
+    session = Session(simulation, [ROOT / "Villagers", ROOT / "tests/live/Site"])
+    guests = session.out / "data/Mods"
+    linked(guests)
+    try:
+        look(session, began)
+    finally:
+        for mod in LINKED:
+            shutil.rmtree(guests / mod, ignore_errors=True)
+
+
+def look(session, began):
+    with session as s:
         s.command("time set 10", "")
         s.command("time calendarspeedmul 0.1", "")
         page(s, "open", answer="Opened.")
@@ -68,6 +95,17 @@ def main(simulation):
         time.sleep(1)
         assert "It is on your map." in shown(s)[0], shown(s)
         s.photo("marked")
+        page(s, "mods", answer="Opened.")
+        wait(lambda: LINKED["villagetestships"][0] in shown(s)[0], 15, "the mods that work with villagers")
+        time.sleep(1)
+        s.photo("mods")
+        print("The page of the mods:", shown(s), flush=True)
+        before = shown(s)[0]
+        page(s, "switch-villagetestropes", answer="Clicked.")
+        wait(lambda: "switch-villagetestropes" in shown(s)[1].split() and shown(s)[0] != before, 15, "an answer to the switch")
+        time.sleep(1)
+        s.photo("mods-switched")
+        print("PASS one click rests a mod, and the one that needs it:", shown(s)[0], flush=True)
         page(s, "close", answer="Clicked.")
         s.healthy()
         s.stop()
