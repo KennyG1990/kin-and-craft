@@ -130,3 +130,13 @@ Wainwright's hall and yard
   a=wheelwright, b=cartwright-yard 1 to a.1
   out a.4
   for trade=carpenter
+
+Net and cordage loft
+  a=net-loft
+  out a.3
+  for trade=weaver
+
+Harbor net loft and store
+  a=net-loft, s=small-store 1 to a.1
+  out a.3
+  for trade=weaver

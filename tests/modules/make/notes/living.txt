@@ -593,3 +593,21 @@ map
 
 y1 o@1,0 o@8,0 o@10,0 o@5,4 o@7,4 o@0,6 o@0,8 o@4,5 o@4,9 o@2,10 o@12,6 o@12,8 o@8,5 o@8,9 o@10,10
 y2 J@1,1 Z@11,1 L@8,1 J@1,7 Z@11,7
+
+@@living/fishermans-cottage|Fisherman's cottage|all|ground
+good A snug coastal cottage for two fishers, with warm beds tucked away from the sea wind, a corner hearth for chowder, crocks and salt barrels by the door and a table by the bright window.
+roof gable north 7
+ports 1=door north; 2=door west; 3=door south; 4=door east
+map
+###1###
+#b...b#
+#"..."#
+2..r..4
+CF.ta.#
+#..ta.#
+#B...v#
+#c...d#
+###3###
+
+y1 E@1,6 W@5,6 E@1,7 W@5,7 o@1,0 o@5,0 o@0,2 o@6,2 o@6,5 o@1,8 o@5,8
+y2 J@1,5 Z@5,4 L@2,1

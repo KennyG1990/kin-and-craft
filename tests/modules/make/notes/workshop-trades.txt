@@ -485,3 +485,22 @@ I.......I
 y1 T@1-2,1 '@6-7,1 (@1,4 )@7,4 I@0,5 I@8,5 I@0,8 I@8,8 o@1,0 o@7,0 o@0,2 o@8,2
 y2 I@0,5 I@8,5 I@0,8 I@8,8 J@1,2 Z@7,2
 y3 I@0,5-8 I@8,5-8 I@0-8,8 T@1-7,5
+
+@@workshop/net-loft|Net and cordage loft|all|ground
+good A coastal net-mender's shop smelling of hemp and pine tar: folded nets and canvas bolts along the back, tar barrels, broad mending tables beneath bright windows and chests of floats and twine.
+trades weaver
+roof gable north 7
+ports 1=door north; 2=door west; 3=door south; 4=door east
+map
+###1###
+#u...u#
+#B...K#
+2.....4
+#.tt..#
+#.aa..#
+#Y...B#
+#c...d#
+###3###
+
+y1 u@1,1 u@5,1 E@1,7 W@5,7 (@1,2 )@5,4 o@2,0 o@4,0 o@0,5 o@6,2 o@0,6 o@6,6 o@1,8 o@5,8
+y2 J@1,5 Z@5,5 L@2,1

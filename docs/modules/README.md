@@ -28,4 +28,5 @@ This folder is the per-topic documentation space for expanding the Kin & Craft m
 - [batch-11-orchards-conservatories.md](batch-11-orchards-conservatories.md) — Orchards, apiaries & conservatories: `glasshouse/herb-conservatory`, `farm/{apiary-house,orchard-press-house,threshing-barn}` (`9709c59`)
 - [batch-12-terrain-and-crossings.md](batch-12-terrain-and-crossings.md) — Bridges, hillside cottages, cliff refuge & road outpost: `bridge/shop-bridge`, `hillside/terraced-cottage`, `mountain/rock-refuge`, `outpost/customs-gatehouse` (`dd895c2`)
 - [batch-13-courtyards-cloisters.md](batch-13-courtyards-cloisters.md) — Courtyards, colonnades, U-villa & banquet hall: `outdoors/pergola-court`, `hall/colonnade-gallery`, `living/courtyard-villa`, `community/banquet-hall` (`6195cd6`)
-- [batch-14-artisan-guilds.md](batch-14-artisan-guilds.md) — Specialized artisan guilds & archive: `workshop/{bookbindery,chandlery,cartwright-yard}`, `community/village-archive`
+- [batch-14-artisan-guilds.md](batch-14-artisan-guilds.md) — Specialized artisan guilds & archive: `workshop/{bookbindery,chandlery,cartwright-yard}`, `community/village-archive` (`5dce516`)
+- [batch-15-harbor-and-coast.md](batch-15-harbor-and-coast.md) — Harbor, headland lighthouse & fishing quarter: `tower/harbor-lighthouse`, `gully/drydock-slip`, `workshop/net-loft`, `living/fishermans-cottage`

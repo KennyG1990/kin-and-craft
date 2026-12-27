@@ -252,3 +252,8 @@ Burgher townhouse with alcove wing
 Courtyard family villa
   a=courtyard-villa
   for people=4 private=yes
+
+Fisherman's cottage
+  a=fishermans-cottage
+  out a.3
+  for people=2

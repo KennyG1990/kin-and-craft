@@ -32,3 +32,13 @@ Riverside wharf store
   a=wharf-store
   out a.1
   for land=bay foot=posts
+
+Harbor lighthouse
+  a=harbor-lighthouse
+  out a.1
+  for land=high-shore
+
+Harbor drydock and slipway
+  a=drydock-slip
+  out a.1
+  for trade=carpenter land=bay foot=posts

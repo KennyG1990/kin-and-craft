@@ -281,3 +281,43 @@ IfffffffI
 floor =@0-8,5-6
 y1 I@0,6 I@8,6 K@1,2 E@1,1 W@7,1 o@1,0 o@7,0 o@0,2 o@8,2 o@2,4 o@6,4
 y2 I@0-8,6 I@0,5-6 I@8,5-6 J@1,2 Z@7,2 ↓@4,5
+
+@@gully/drydock-slip|Harbor drydock and slipway|all|ground
+good A timber shipwright's repair slipway extending over the bay on pilings: an enclosed north tackle and caulking bay on the bank opening onto a wide roofed work deck above the water.
+trades carpenter
+sides open
+inner walls
+high 4
+roof gable north 9
+ports 1=wide north; 2=door west; 3=door east
+mapground
+...........
+...bbb.....
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+...www.....
+...www.....
+...www.....
+...........
+map
+###11####
+#T.....'#
+#B.ta..K#
+2.......3
+####{####
+I.......I
+fT.....Tf
+fB.....Kf
+I.......I
+fc.....df
+I.......I
+
+floor =@0-8,5-10
+y1 T@1,1 '@7,1 (@1,2 )@7,2 I@0,5 I@8,5 I@0,8 I@8,8 I@0,10 I@8,10 o@1,0 o@7,0 o@2,4 o@6,4
+y2 I@0,5 I@8,5 I@0,8 I@8,8 I@0,10 I@8,10 L@2,1 L@6,1 ↓@4,5
+y3 I@0,5-10 I@8,5-10 I@0-8,10 T@1-7,8
