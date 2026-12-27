@@ -61,3 +61,6 @@ Airship mooring tower
 Airship mooring tower open for a berth
   a=mooring-tower
   out a.2
+
+Village bell tower
+  a=bell-tower

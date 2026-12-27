@@ -70,3 +70,19 @@ Coaching inn with baking scullery
   a=coaching-inn, k=hearth-scullery 3 to a.2
   out a.1 a.4
   for people=4 trade=cook
+
+Craft guildhall
+  a=guildhall
+  out a.1
+
+Guildhall with apothecary wing
+  a=guildhall, b=apothecary 2 to a.4
+  out a.1 b.3
+
+Covered market arcade
+  a=market-arcade
+
+Village alms hall
+  a=alms-hall
+  out a.1
+  for people=4

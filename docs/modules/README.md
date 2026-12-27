@@ -22,4 +22,5 @@ This folder is the per-topic documentation space for expanding the Kin & Craft m
 - [batch-05-attics-lofts-dining.md](batch-05-attics-lofts-dining.md) — Multi-storey residential variety: `attic/{dormer-bedroom,gable-study}`, `dining/{hearth-dining,bay-dining}`, `loft/chalet-loft`, `kitchen/hearth-scullery` (`b6fd3a2`)
 - [batch-06-watershed-and-frontier.md](batch-06-watershed-and-frontier.md) — Watershed & Wild Pulse: `gully/{watermill-house,wharf-store}`, `community/coaching-inn`, `living/hunters-lodge`, `storage/game-larder` (`fd57cd0`)
 - [batch-07-iron-and-axle.md](batch-07-iron-and-axle.md) — Iron & Axle industrial halls: `workshop/{sawmill-shed,stamp-mill,millwright-hall}`, `storage/freight-depot` (`30a0e40`)
-- [batch-08-compact-vernacular.md](batch-08-compact-vernacular.md) — Compact live-builder vernacular homes & empty shells: `empty/{empty-corner,empty-bay}`, `living/{stave-cottage,engawa-house,narrow-townhouse}`, `bedroom/alcove-bedroom`
+- [batch-08-compact-vernacular.md](batch-08-compact-vernacular.md) — Compact live-builder vernacular homes & empty shells: `empty/{empty-corner,empty-bay}`, `living/{stave-cottage,engawa-house,narrow-townhouse}`, `bedroom/alcove-bedroom` (`936f9ba`)
+- [batch-09-civic-landmarks.md](batch-09-civic-landmarks.md) — Civic landmarks: `community/{guildhall,market-arcade,alms-hall}`, `tower/bell-tower`
