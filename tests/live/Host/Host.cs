@@ -625,6 +625,35 @@ namespace VillageTestHost
                     api.World.GetEntityById(long.Parse(words[1])).WatchedAttributes.SetString("village:bedtime", words[2]);
                     tell("set");
                     return;
+                case "wallstock": // #726. Supplied trial only. Repack the two fixture inputs, reserving delivery space.
+                {
+                    var box_ = ((IBlockEntityContainer)map.GetBlockEntity(At(words[1]))).Inventory;
+                    var logs_ = api.World.GetBlock(new AssetLocation("game:log-placed-birch-ud"));
+                    var grass_ = api.World.GetItem(new AssetLocation("game:drygrass"));
+                    if (logs_ == null || grass_ == null) throw new Exception("Missing fixture inputs");
+                    var room_ = box_.Where(q => q.Empty || q.Itemstack.Block == logs_ || q.Itemstack.Item == grass_).ToArray();
+                    var resize_ = words.Length == 3 && words[2] == "setup";
+                    var stacks_ = new List<ItemStack>();
+                    foreach (var (supply_, amount_) in new[] { ((CollectibleObject)logs_, 64), (grass_, 128) })
+                    {
+                        if (supply_.MaxStackSize <= 0) throw new Exception("No stack size for " + supply_.Code);
+                        // Only the initial conversion of legacy test stock may reduce the amount.
+                        int held_ = room_.Where(q => !q.Empty && q.Itemstack.Collectible == supply_).Sum(q => q.Itemstack.StackSize);
+                        for (int left_ = resize_ ? amount_ : Math.Max(amount_, held_); left_ > 0; left_ -= supply_.MaxStackSize)
+                        {
+                            int size_ = Math.Min(left_, supply_.MaxStackSize);
+                            stacks_.Add(supply_ is Block block_ ? new ItemStack(block_, size_) : new ItemStack(grass_, size_));
+                        }
+                    }
+                    if (room_.Length < stacks_.Count + 3) throw new Exception("No room for the gatehouse fixture and three deliveries");
+                    for (int i_ = 0; i_ < room_.Length; i_++)
+                    {
+                        room_[i_].Itemstack = stacks_.ElementAtOrDefault(i_);
+                        room_[i_].MarkDirty();
+                    }
+                    tell(new { Free = box_.Count(q => q.Empty), Logs = logs_.MaxStackSize, Grass = grass_.MaxStackSize });
+                    return;
+                }
                 case "stuff": // x,y,z free code:count. As many of these as leave so many places free.
                     var stuffed = ((IBlockEntityContainer)map.GetBlockEntity(At(words[1]))).Inventory;
                     var (padCode, padCount) = (new AssetLocation(words[3].Split(':')[0]), int.Parse(words[3].Split(':')[1]));

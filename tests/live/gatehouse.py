@@ -53,6 +53,14 @@ def drawgate(ring):
     return gate, len(ys)
 
 
+def supply(s, store, setup=False):
+    # #726. A treeless camp needs at least 48 logs to start another section.
+    # Resize legacy fixture stacks once. Later deliveries must survive a refill.
+    limits = s.host(f"wallstock {store}" + (" setup" if setup else ""))
+    assert limits["Free"] >= 3, limits
+    print("Gatehouse supplies", store, limits, flush=True)
+
+
 def main(engine, saved, resume=False):
     home = HOME.with_name("gatehouse-" + uuid4().hex[:10])
     print("Trial in", home, flush=True)
@@ -86,6 +94,7 @@ def main(engine, saved, resume=False):
             for at_ in [trunk, *chests]:
                 stock = s.host(f"chest {at_}")
                 print("Initial stock", at_, {k: n for k, n in stock.items() if k.startswith(("log-", "saw-"))}, flush=True)
+            supply(s, store, setup=True)
         began, told, seen = time.monotonic(), {}, 0
         since = lambda: round(time.monotonic() - began)  # noqa: E731
         hour = lambda: s.host("arrivals")[0]["Now"] % 24  # noqa: E731
@@ -96,12 +105,14 @@ def main(engine, saved, resume=False):
             nonlocal seen
             s.host(f"calm {x},{z} 100")
             has = s.host(f"chest {store}")
-            # #726. After the last tree falls, a camp waits for the 48-log reserve
-            # before starting another section. Keep three free slots as before.
-            if has.get("log-placed-birch-ud", 0) < (48 if resume else 16):
-                s.host(f"stuff {store} 3 log-placed-birch-ud:32")
-            if has.get("drygrass", 0) < 32:
-                s.host(f"stuff {store} 3 drygrass:64")
+            if resume:
+                if has.get("log-placed-birch-ud", 0) < 48 or has.get("drygrass", 0) < 32:
+                    supply(s, store)
+            else:
+                if has.get("log-placed-birch-ud", 0) < 16:
+                    s.host(f"stuff {store} 3 log-placed-birch-ud:32")
+                if has.get("drygrass", 0) < 32:
+                    s.host(f"stuff {store} 3 drygrass:64")
             for p in near(s, at):
                 does = p["Now"]["activity"] or ""
                 if told.get(p["Name"]) != does and (p["Now"]["trade"] == "Builder" or re.search(said, does)):
