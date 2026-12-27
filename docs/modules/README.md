@@ -24,4 +24,5 @@ This folder is the per-topic documentation space for expanding the Kin & Craft m
 - [batch-07-iron-and-axle.md](batch-07-iron-and-axle.md) — Iron & Axle industrial halls: `workshop/{sawmill-shed,stamp-mill,millwright-hall}`, `storage/freight-depot` (`30a0e40`)
 - [batch-08-compact-vernacular.md](batch-08-compact-vernacular.md) — Compact live-builder vernacular homes & empty shells: `empty/{empty-corner,empty-bay}`, `living/{stave-cottage,engawa-house,narrow-townhouse}`, `bedroom/alcove-bedroom` (`936f9ba`)
 - [batch-09-civic-landmarks.md](batch-09-civic-landmarks.md) — Civic landmarks: `community/{guildhall,market-arcade,alms-hall}`, `tower/bell-tower` (`7e8e23d`)
-- [batch-10-deep-craft-cellars.md](batch-10-deep-craft-cellars.md) — Fracture & Foundry deep craft & cellars: `workshop/{assay-office,clockwork-study}`, `cellar/{cheese-cave,wine-vault}`
+- [batch-10-deep-craft-cellars.md](batch-10-deep-craft-cellars.md) — Fracture & Foundry deep craft & cellars: `workshop/{assay-office,clockwork-study}`, `cellar/{cheese-cave,wine-vault}` (`437126c`)
+- [batch-11-orchards-conservatories.md](batch-11-orchards-conservatories.md) — Orchards, apiaries & conservatories: `glasshouse/herb-conservatory`, `farm/{apiary-house,orchard-press-house,threshing-barn}`

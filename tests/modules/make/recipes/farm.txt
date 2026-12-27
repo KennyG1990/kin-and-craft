@@ -45,3 +45,14 @@ Press house
 
 Shelter for sheep
   a=sheep-shelter
+
+Beemaster's apiary house
+  a=apiary-house
+
+Orchard press house
+  a=orchard-press-house
+  out a.1
+
+Stone threshing barn
+  a=threshing-barn
+  out a.1 a.2

@@ -449,3 +449,57 @@ mapfloor
 .............
 
 cap glass east 0-12,0-6 4
+
+@@glasshouse/herb-conservatory|Square herb conservatory|all|ground
+good Four beds of healing herbs, flowers, greens and berries wrap around a central lily watering basin under a stepped glass roof, with doors at both ends to join an apothecary or garden.
+underfoot earth
+room greenhouse
+covered
+high 4
+ports 1=door south shut; 2=door north shut
+trades gardener
+map
+%%%%2%%%%
+%hh...ll%
+%h.....l%
+%.......%
+%t..◌..d%
+%.......%
+%γ.....δ%
+%γγ...δδ%
+%%%%1%%%%
+
+map1
+IgIgggIgI
+g.......g
+g.......g
+g.......g
+I.......I
+g.......g
+g.......g
+g.......g
+IgIgggIgI
+
+map2
+IgIgggIgI
+g.......g
+g.......g
+g.......g
+I.......I
+g.......g
+g.......g
+g.......g
+IgIgggIgI
+
+mapfloor
+.........
+.ss...ss.
+.s.....s.
+.........
+....w....
+.........
+.s.....s.
+.ss...ss.
+.........
+
+cap glass north 0-8,0-8 3

@@ -26,3 +26,11 @@ Glasshouse in a pit
 Tall house of glass and stone
   a=orangery
   out a.1
+
+Herb conservatory
+  a=herb-conservatory
+  out a.1
+
+Apothecary with herb conservatory
+  a=herb-conservatory, b=apothecary 3 to a.2
+  out a.1 b.1
