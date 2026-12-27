@@ -157,3 +157,13 @@ Covered merchant bridge
   a=shop-bridge
   out a.1 a.2
   for land=stream foot=posts
+
+Fortified toll bridge
+  a=toll-bridge
+  out a.1 a.2
+  for land=stream foot=posts
+
+Marshland stilt house
+  a=marsh-stilt-house
+  out a.1
+  for people=2 land=marsh foot=posts

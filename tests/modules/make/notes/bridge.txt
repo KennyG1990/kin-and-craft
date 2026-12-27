@@ -1939,3 +1939,152 @@ y3 I@0,0 I@8,0 I@0,3 I@8,3 I@0,7 I@8,7 I@0,10 I@8,10
 y4 I@0,0 I@8,0 I@0,3 I@8,3 I@0,7 I@8,7 I@0,10 I@8,10 @@4,3 @@4,7
 y5 I@0-8,0 I@0-8,10 I@0,0-10 I@8,0-10 T@1-7,3 T@1-7,7
 
+@@bridge/toll-bridge|Fortified toll bridge|all|ground
+good A stout stone-piered crossing spanning a stream beneath one long roof, with stone parapets along the approaches and a central gatehouse toll booth astride the road.
+sides open
+spans
+level 1
+high 6
+roof gable north 9
+ports 1=path north floor; 2=path south floor
+mapground
+...........
+...bbb.....
+...........
+...........
+...........
+...........
+...www.....
+...www.....
+...www.....
+...........
+...........
+...........
+...........
+...bbb.....
+...........
+map
+%TTT%TTT%
+.........
+.........
+%TTT%TTT%
+.........
+.........
+.........
+.........
+%TTT%TTT%
+.........
+.........
+.........
+%TTT%TTT%
+
+map1
+====1====
+=========
+=========
+=========
+=========
+=========
+=========
+=========
+=========
+=========
+=========
+=========
+====2====
+
+map2
+%≡≡...≡≡%
+≡.......≡
+≡.......≡
+%≡≡...≡≡%
+%c.....d%
+%t.....B%
+%a.....K%
+%.......%
+%≡≡...≡≡%
+≡.......≡
+≡.......≡
+≡.......≡
+%≡≡...≡≡%
+
+y3 %@0,0 %@8,0 %@0,3-8 %@8,3-8 %@0,12 %@8,12 o@0,5-6 o@8,5-6
+y4 %@0,0 %@8,0 %@0,3-8 %@8,3-8 %@0,12 %@8,12 o@0,5-6 o@8,5-6 @@4,3 @@4,8
+y5 I@0-8,0 I@0-8,12 I@0,0-12 I@8,0-12 T@1-7,3 T@1-7,8
+
+@@bridge/marsh-stilt-house|Marshland stilt house|all|ground
+good A two-bed reed-gatherer's dwelling raised high on timber pilings above the wetland, with a front entry deck, stone-padded corner hearth, dry reed store and wide marsh views.
+sides open
+inner walls
+spans
+level 2
+high 5
+roof hip 7
+ports 1=path north floor
+mapground
+.........
+.........
+.........
+.........
+...www...
+...www...
+.........
+.........
+.........
+.........
+.........
+map
+I.....I
+.......
+.......
+.......
+I.....I
+.......
+.......
+.......
+I.....I
+
+map1
+===1===
+=======
+=======
+=OOO===
+=OOO===
+=OOO===
+=======
+=======
+=======
+
+map2
+Iff.ffI
+f.....f
+###{###
+#y....#
+CF..ta#
+#c...v#
+#b...b#
+#"..."#
+#######
+
+map3
+I.....I
+.......
+#o#"#o#
+#.....#
+C.....#
+#.....#
+o.....o
+#.....#
+##o#o##
+
+map4
+IIIIIII
+I.....I
+#######
+#.....#
+C.....#
+#J...Z#
+#.....#
+#.....#
+#######
+

@@ -32,4 +32,5 @@ This folder is the per-topic documentation space for expanding the Kin & Craft m
 - [batch-15-harbor-and-coast.md](batch-15-harbor-and-coast.md) — Harbor, headland lighthouse & fishing quarter: `tower/harbor-lighthouse`, `gully/drydock-slip`, `workshop/net-loft`, `living/fishermans-cottage` (`80fe1dc`)
 - [batch-16-urban-townhouses.md](batch-16-urban-townhouses.md) — Multi-storey townhouses & shop-houses: `loft/{merchant-shophouse,baker-shophouse,corner-townhouse,stepped-rowhouse}` (`2295be3`)
 - [batch-17-fortifications.md](batch-17-fortifications.md) — Fortifications, barbicans & beacons: `defence/{barbican-gate,bastion-tower,garrison-barracks,signal-beacon}` (`29960eb`)
-- [batch-18-world-vernaculars.md](batch-18-world-vernaculars.md) — World vernacular homes: `living/{alpine-chalet,adobe-terrace-house,timber-longhouse,loggia-house}`
+- [batch-18-world-vernaculars.md](batch-18-world-vernaculars.md) — World vernacular homes: `living/{alpine-chalet,adobe-terrace-house,timber-longhouse,loggia-house}` (`aca53ba`)
+- [batch-19-watershed-settlements.md](batch-19-watershed-settlements.md) — Watershed river, marsh & canal architecture: `bridge/{toll-bridge,marsh-stilt-house}`, `gully/{water-forge,canal-house}`

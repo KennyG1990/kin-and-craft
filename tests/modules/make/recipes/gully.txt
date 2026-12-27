@@ -42,3 +42,13 @@ Harbor drydock and slipway
   a=drydock-slip
   out a.1
   for trade=carpenter land=bay foot=posts
+
+Water-powered brook smithy
+  a=water-forge
+  out a.1 a.2
+  for trade=smith land=gully foot=posts
+
+Waterside canal merchant house
+  a=canal-house
+  out a.1
+  for people=2 land=bay foot=posts
