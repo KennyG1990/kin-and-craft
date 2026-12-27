@@ -341,6 +341,7 @@ namespace VillageSample
                     }
                     activeManagedAnim = targetAnim;
                 }
+                HoldTorch();
             }
             if (GetBehavior<PactChannel>() == null) Behaviours.Add(this, new PactChannel(this));
             if (Api.Side != EnumAppSide.Server) return;

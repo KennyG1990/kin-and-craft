@@ -28,6 +28,7 @@ namespace VillageSample
             internal bool Tired, Raised, Clearing, Resumed; // Resumed: after a break nobody knows how much of this load stands already.
             // Raised: something that a house cannot do without came with this load. Clearing: nothing is left to build.
             internal int Taken; // Blocks to stand on that they took away.
+            internal int? Laden; // #559. How many parts were missing when they took this load. Null when somebody else was building too, and the load counts on them.
             internal readonly HashSet<Cell> Vain=new(); // The parts that they found no way to since then.
             internal (int Put,int Times) Turned; // #349. How often somebody closed their way since they last put something in.
             internal string Trade; // #202. They furnish a room for this trade of theirs. Null when a builder builds.
@@ -45,11 +46,11 @@ namespace VillageSample
         internal static string Plain(ItemSlot slot) => slot.Empty ? null : Plain(slot.Itemstack.Collectible.Code);
         static string Plain(AssetLocation code) => code?.Domain=="game" ? code.Path : null;
 
-        // Whether something stands in this cell of a building. Grass, flowers and snow give way to it.
+        // Whether something stands in this cell of a building. Grass, flowers, snow and a torch on a wall give way to it.
         internal static bool Built(IBlockAccessor map,BlockPos p)
         {
             var block=map.GetBlock(p);
-            return block.Id!=0 && block.Replaceable<6000 && !Weed(block);
+            return block.Id!=0 && block.Replaceable<6000 && !Weed(block) && !Hung(block);
         }
         internal static Piece[] Missing(IWorldAccessor world,Building house,Plan plan)
         {
@@ -327,6 +328,7 @@ namespace VillageSample
                     VerifyCook(left==0,"Cannot carry the building materials");
                 }
                 service.Keep(house with {Used=load.Used});
+                b.Laden=Crew(house.Id).Length==0 ? Missing(World,house,plan).Length : null;
             }
             else if (!Unload())
             {
@@ -402,7 +404,8 @@ namespace VillageSample
                         bool used=!b.Tired && away.Length>0 && crew.Length>0 && Site(house,plan,owner,Array.Empty<Resident>()).Take(At(Pos.AsBlockPos),away,b.Exit.Value)!=null;
                         if (used && b.Since<30) { Write("activity",Others); return false; }
                         if (!b.Tired && away.Length>0 && !used) { service.Leave(this,house,plan,away); b.Taken++; }
-                        if (b.Put+b.Taken==0 && !b.Tired && !b.Resumed && !b.Another && missing.Length>0 && b.Helper==null && crew.Length==0) VerifyCook(false,$"I cannot get any further with the {plan.Name}. {Hindrance(b,house,missing,up)}");
+                        // #559. When others have built here since they loaded up, or were going to, they only fetch the right things.
+                        if (b.Put+b.Taken==0 && !b.Tired && !b.Resumed && !b.Another && missing.Length>0 && b.Helper==null && crew.Length==0 && b.Laden==missing.Length) VerifyCook(false,$"I cannot get any further with the {plan.Name}. {Hindrance(b,house,missing,up)}");
                         return true;
                     }
                     b.Move=new(null,b.Exit.Value);

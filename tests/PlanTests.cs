@@ -77,6 +77,10 @@ static class PlanTests
         Same(poor.Wanting(c=>c),"1 wall block (cobblestone-granite), 3 ridge blocks of the same material as the roof, 1 roof block (slantedroofing-thatch-east-free) and 1 solid door","the builder names all that is missing");
         Same(Goods(Take(Of("#"),"cobblestone-granite:1 planks-oak-ud:5",new() {["wall"]="cobblestone-granite"})),"cobblestone-granite:1","a wall goes on with what it is made of");
         Same(Goods(Take(Of(string.Join('/',Enumerable.Repeat("#####",8))),"cobblestone-granite:99")),"cobblestone-granite:24","nobody carries more than their pack holds");
+        // #564. A camp begins with nothing that runs out before the end, but a bank takes any earth.
+        Load Bank(int many,string chest) => Load.Of(Enumerable.Range(0,many).Select(n=>new Piece(new(n,0,0),"earth")).ToArray(),new Dictionary<string,string>(),Chest(chest),_=>64,null,0,_=>false);
+        Same(Goods(Bank(25,"soil-low-none:1 soil-medium-none:24")),"soil-low-none:1 soil-medium-none:24","earth of two kinds is enough together");
+        Same(Goods(Bank(25,"soil-low-none:3 soil-medium-none:20")),"soil-low-none:3 soil-medium-none:20","and what there is of it goes in when it is not enough");
         var dark=Plan.Read("""{"name":"dark","signs":{"o":"window"},"levels":[["oo"]]}""");
         Same(Goods(Take(dark,"glass-plain:1 cobblestone-granite:3")),"cobblestone-granite:1 glass-plain:1","windows are made of glass as long as there is some");
         Same(Goods(Take(dark,"cobblestone-granite:3")),"cobblestone-granite:2","without glass a wall takes its place");

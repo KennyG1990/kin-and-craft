@@ -652,6 +652,15 @@ namespace VillageTestHost
                     }
                     tell(Enumerable.Range(0, 2 * far / each + 1).Select(z => Enumerable.Range(0, 2 * far / each + 1).Select(x => High(mid[0] - far + x * each, mid[1] - far + z * each)).ToArray()).ToArray());
                     return;
+                case "bright": // x,z. How high the sun is there. Below 0 it has set.
+                    int[] sky = Numbers(words[1]);
+                    tell(api.World.Calendar.GetSunPosition(new Vec3d(sky[0], 110, sky[1]), api.World.Calendar.TotalDays).Y);
+                    return;
+                case "journal": // file x,y,z reach below above hours. From now on it writes down what stands there and who is there, each so many hours.
+                    var journal = new Journal(api, string.Join(' ', words[1..^5]), At(words[^5]), int.Parse(words[^4]), int.Parse(words[^3]), int.Parse(words[^2]), double.Parse(words[^1], System.Globalization.CultureInfo.InvariantCulture));
+                    api.Event.RegisterGameTickListener(_ => journal.Look(), 1000);
+                    tell("begun");
+                    return;
                 case "ready": // x,z how far. True once all of the land there is loaded. "find" and "cells" see nothing of the rest.
                     int[] around = Numbers(words[1]); int wider = int.Parse(words[2]);
                     tell(Enumerable.Range((around[0] - wider) / 32, (around[0] + wider) / 32 - (around[0] - wider) / 32 + 1).All(cx =>

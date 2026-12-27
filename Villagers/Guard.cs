@@ -125,6 +125,7 @@ namespace VillageSample
             if (Api.Side!=EnumAppSide.Server || Carrier().Inventory[0] is not { Empty: true } hand || World.GetItem(new AssetLocation("game:spear-generic-copper")) is not { } spear) return;
             hand.Itemstack=new ItemStack(spear);
             hand.MarkDirty();
+            Carrier().storeInv(); // Else the players around do not see it before the next save.
         }
 
         internal void Engage(Entity what)

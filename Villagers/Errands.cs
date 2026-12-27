@@ -10,7 +10,14 @@ namespace VillageSample
         static readonly string[] Uncounted={"firewood","charcoal","clay","grass","quartz","grain","flour","bricks","nuggets","sticks","logs","hay","planks","stones","flint","seeds"};
         static readonly string[] Several={"bricks","nuggets","sticks","logs","planks","stones","seeds"}; // Of these there can be a single one.
         string Called => Count==1 && Several.Any(Name.EndsWith) ? Name[..^1] : Name;
-        public override string ToString() => Meat.Called(Code,Count) ?? $"{Count} {Called}{(Count==1 || Uncounted.Any(Name.EndsWith) ? "" : "s")}".Replace("berrys","berries");
+        public override string ToString() => Meat.Called(Code,Count) ?? $"{Count} {(Count==1 ? Called : Uncounted.Any(Name.EndsWith) ? Name : Many(Name))}";
+        // Two torches (extinguished).
+        internal static string Many(string name)
+        {
+            int at=name.IndexOf(" (",StringComparison.Ordinal);
+            var (what,more)=at<0 ? (name,"") : (name[..at],name[at..]);
+            return (what.EndsWith("berry",StringComparison.Ordinal) ? what[..^1]+"ies" : what.EndsWith("ch",StringComparison.Ordinal) || what.EndsWith("sh",StringComparison.Ordinal) || what.EndsWith('x') ? what+"es" : what+"s")+more;
+        }
     }
 
     // The store chest of one workplace, or the chest that somebody's furniture was in.

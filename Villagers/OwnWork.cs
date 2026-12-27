@@ -49,6 +49,7 @@ namespace VillageSample
                     if (house==null && TakeUp(v,who,duty,owner)) { who.Write("lacking",""); return; } // #452
                     if (house==null && Provision(v,who,duty,owner)) { who.Write("lacking",""); return; } // #472
                     if (house==null && Tend(v,who,duty,owner)) { who.Write("lacking",""); return; } // #486
+                    if (house==null && Kindle(v,who,duty,owner,api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray())) { who.Write("lacking",""); return; } // #526
                     if (Provide(v,who,duty,home,owner)) { who.Write("lacking",""); return; } // What their own trade has no place for does not matter now.
                     if (house==null && Help(v,who,duty,owner)) { who.Write("lacking",""); return; } // #349
                     if ((rising && duty!="arborist" || lend) && house==null && who.OnBreak) return; // From their own trade they do.

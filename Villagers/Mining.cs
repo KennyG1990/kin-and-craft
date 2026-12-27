@@ -134,11 +134,7 @@ namespace VillageSample
         bool Torches(Register v,Resident who,string duty,IPlayer owner,Site tools,Pit pit,int front,Resident[] people)
         {
             int dark=Enumerable.Range(0,front+2).Count(n=>Shaft.Lit(n) && !Resident.Shines(At(pit.Way.Lamp(n),pit.Mouth.Dimension)));
-            if (dark==0 || ChestAt(tools,owner) is not { } chest || chest.Any(s=>!s.Empty && Resident.Lights(s)) || !chest.Any(s=>s.Empty)) return false;
-            var work=Handwork.Of(Handwork.Torch);
-            int Enough(Site at) => ChestAt(at,owner) is { } c && Resident.Contents(c).ToArray() is var all ? work.From.Min(f=>all.Where(s=>s.Code=="game:"+f.Code).Sum(s=>s.Count)/f.Count) : 0;
-            return Piles.Concat(Timbers(v,owner).Select(t=>t.At)).Select(p=>(At:p,Times:Math.Min(Enough(p),Math.Max(2,Math.Min(dark,4))))).FirstOrDefault(p=>p.Times>0) is { At: { } from, Times: var times } &&
-                who.Make(duty,owner,from,from,new(work,times),tools);
+            return dark>0 && ChestAt(tools,owner) is { } chest && !chest.Any(s=>!s.Empty && Resident.Lights(s)) && MakeTorches(v,who,duty,owner,tools,dark,people);
         }
 
         // Nobody else has anything for them to do. True when somebody went to dig.

@@ -351,7 +351,7 @@ namespace VillageSample
                 // begin with nothing that runs out before the end, such as the planks of a ruin.
                 // What is of logs in any case, such as beams, they do not wait for boards for. A gable is of the same as the
                 // rest of the wall, so what runs out has to be enough for both. (#354)
-                bool Lasts(string what,string code) => grows==null || (Material.Kinds(what).FirstOrDefault()==Handwork.Logs || !Material.Like(code,Handwork.Logs)) &&
+                bool Lasts(string what,string code) => grows==null || what=="earth" || (Material.Kinds(what).FirstOrDefault()==Handwork.Logs || !Material.Like(code,Handwork.Logs)) &&
                     (grows(code) || Free(code)>=Math.Max(count,need.Where(n=>n.Key==what || Follows(n.Key,what) && !made.ContainsKey(n.Key) && style?.ContainsKey(n.Key)!=true).Sum(n=>n.Value)));
                 string Most(string what) => left.Where(c=>Goes(what,c.Key) && Lasts(what,c.Key))
                     .OrderByDescending(c=>what=="earth" && Loose(c.Key)).ThenByDescending(c=>c.Value).ThenBy(c=>c.Key,StringComparer.Ordinal).Select(c=>c.Key).FirstOrDefault();

@@ -18,6 +18,9 @@ A [camp](camps.md) of four or more people has a guard too.
   They follow it for up to 40 blocks, but not out of the village. Once a guard has hit it, it lets go of whom it was after
   and goes for the guard.
 - **The news.** The founder and the helpers read what a guard has killed, and where.
+- **Light.** In a [camp](camps.md) a guard who is up in the dark carries a burning torch beside the spear. On the way they light one beside each
+  front door, for up to six houses, and in the morning they put the rest back into a chest. The others make torches of two dry grass and a stick
+  each, once everybody has a roof. A torch on a wall burns for two days. Rain puts out those that hang in it, and the guard lights them again.
 
 Leather takes more than half off every bite and blow. A guard who knows how to fight hits harder: that is *Fighting* on the
 character sheet.
