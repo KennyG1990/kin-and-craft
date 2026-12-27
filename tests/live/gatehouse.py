@@ -82,6 +82,10 @@ def main(engine, saved, resume=False):
         trunk = trunk_of(Path(saved), (x, y, z))
         chests = [c for c in s.host(f"find {x - 48},{y - 24},{z - 48} {x + 48},{y + 24},{z + 48} chest-") if c != trunk]
         store = max(chests, key=lambda c: sum(n for k, n in s.host(f"chest {c}").items() if k.startswith("log-")))
+        if resume:
+            for at_ in [trunk, *chests]:
+                stock = s.host(f"chest {at_}")
+                print("Initial stock", at_, {k: n for k, n in stock.items() if k.startswith(("log-", "saw-"))}, flush=True)
         began, told, seen = time.monotonic(), {}, 0
         since = lambda: round(time.monotonic() - began)  # noqa: E731
         hour = lambda: s.host("arrivals")[0]["Now"] % 24  # noqa: E731
@@ -92,7 +96,9 @@ def main(engine, saved, resume=False):
             nonlocal seen
             s.host(f"calm {x},{z} 100")
             has = s.host(f"chest {store}")
-            if has.get("log-placed-birch-ud", 0) < 16:
+            # #726. After the last tree falls, a camp waits for the 48-log reserve
+            # before starting another section. Keep three free slots as before.
+            if has.get("log-placed-birch-ud", 0) < (48 if resume else 16):
                 s.host(f"stuff {store} 3 log-placed-birch-ud:32")
             if has.get("drygrass", 0) < 32:
                 s.host(f"stuff {store} 3 drygrass:64")
