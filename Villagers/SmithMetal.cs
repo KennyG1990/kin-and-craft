@@ -42,18 +42,18 @@ namespace VillageSample
                 case "gather":
                     Write("activity","Collecting firewood, charcoal and copper");
                     if (a.Time<2) return false;
-                    string[] codes={"firewood","charcoal",Copper(box[b.Slots[2]]),"firestarter","tongs","crucible-blue-fired"};
+                    string[] codes={"firewood","charcoal",Copper(b.From(2,box)),"firestarter","tongs","crucible-blue-fired"};
                     int[] counts={1,10,20,1,1,1};
                     int needed=pack[3].Empty ? 6 : 3;
-                    for(int i=0;i<needed;i++) RequireGoods(box[b.Slots[i]],codes[i],counts[i]);
-                    for(int i=0;i<needed;i++) TransferGoods(box[b.Slots[i]],pack[i],counts[i]);
+                    for(int i=0;i<needed;i++) RequireGoods(b.From(i,box),codes[i],counts[i]);
+                    for(int i=0;i<needed;i++) TransferGoods(b.From(i,box),pack[i],counts[i]);
                     break;
                 case "smelt": return SmeltCopper(a,b);
                 case "cast": return CastCopper(b);
                 case "equip":
                     Write("activity","Taking the workshop hammer");
                     if (a.Time<1) return false;
-                    var hammer=box[b.Slots[6]];
+                    var hammer=b.From(6,box);
                     RequireGoods(hammer,"hammer-copper");
                     VerifySmith(hammer.Itemstack.Collectible.GetRemainingDurability(hammer.Itemstack)>b.Makes.Uses,
                         "Need a serviceable smith hammer");
@@ -64,7 +64,7 @@ namespace VillageSample
                 case "haft":
                     Write("activity","Fitting the copper head to a handle");
                     if (a.Time<2) return false;
-                    FitHandle(b.Makes,pack,box[b.Slots[6]],box[b.Slots[7]],who);
+                    FitHandle(b.Makes,pack,b.From(6,box),b.From(7,box),who);
                     break;
                 case "deposit":
                     Write("activity","Storing the new "+b.Makes.Called);

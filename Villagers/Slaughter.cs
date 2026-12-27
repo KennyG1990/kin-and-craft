@@ -63,7 +63,7 @@ namespace VillageSample
             var chests=(Alone ? Kitchen(v).Append(Trunk).Append(ToolChest(v,"knife",owner)) : new[] {own}).Where(p=>p!=null).Distinct().Select(p=>(At:p,Chest:ChestAt(p,owner))).Where(c=>c.Chest!=null).ToArray();
             var knives=chests.FirstOrDefault(c=>c.Chest.Any(Resident.Knife));
             bool Has(IInventory chest,string code) => chest.Any(s=>Resident.Plain(s)==code);
-            if (knives.Chest==null && !chests.Any(c=>Has(c.Chest,"stick") && (Has(c.Chest,"flint") || Has(c.Chest,"knifeblade-flint"))))
+            if (!CreativeConstruction && knives.Chest==null && !chests.Any(c=>Has(c.Chest,"stick") && (Has(c.Chest,"flint") || Has(c.Chest,"knifeblade-flint"))))
                 return Alone ? false : throw new InvalidOperationException($"I need a knife in my work chest{Named(own)}");
             if ((Alone ? Pantry(v,owner) : own) is not { } store || ChestAt(store,owner)?.Count(s=>s.Empty)<4) return Alone ? false : throw new InvalidOperationException($"I need four free slots in my work chest{Named(own)}");
             if (Surplus(who,owner,hungry) is not { } beast) { Beyond(who,stock,InVain); return false; } // The search costs a lot. They look again after a while.

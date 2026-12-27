@@ -68,6 +68,7 @@ namespace VillageSample
                 var b = new CookBatch { Stage = "gather", Slots = at.Slots, SupplyPos = Block(at.Places["supply"]),
                     FirepitPos = Block(at.Places["firepit"]), StorePos = Block(at.Places["store"]) };
                 b.Supply = Storehouse(World, b.SupplyPos, owner);
+                ProductionInputs(b,trade);
                 b.Store = Storehouse(World, b.StorePos, owner);
                 ItemSlot pot = b.From(0), bowl = b.From(1), fuel = b.From(3), starter = b.From(4);
                 VerifyCook(pot.Itemstack.Block is BlockCookingContainer, "The clay pot is not a cooking pot");

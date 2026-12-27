@@ -42,7 +42,7 @@ namespace VillageSample
                 long goods=Goods(home,owner);
                 // Changing modes changes supply even if no chest changed. Don't reuse a
                 // five-minute "missing materials" failure from Survival in Creative.
-                if (house!=null && CreativeConstruction) goods=~goods;
+                if (CreativeConstruction) goods^=long.MinValue;
                 Parcel logs=null; // To split.
                 string stuck=null;
                 bool plenty=false;
@@ -53,7 +53,7 @@ namespace VillageSample
                     if (house==null && Provision(v,who,duty,owner)) { who.Write("lacking",""); return; } // #472
                     if (house==null && Tend(v,who,duty,owner)) { who.Write("lacking",""); return; } // #486
                     if (house==null && Kindle(v,who,duty,owner,api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray())) { who.Write("lacking",""); return; } // #526
-                    if (duty=="arborist" && (NewAxe(v,who,duty,home,owner) || RoomForTrees(v,who,duty,home,owner))) { who.Write("lacking",""); return; } // #640, #645
+                    if (duty=="arborist" && (!CreativeConstruction && NewAxe(v,who,duty,home,owner) || RoomForTrees(v,who,duty,home,owner))) { who.Write("lacking",""); return; } // #640, #645
                     if (Provide(v,who,duty,home,owner)) { who.Write("errand",who.Read(duty+"Order")); who.Write("lacking",""); return; } // What their own trade has no place for does not matter now.
                     if (house==null && BurnCoal(v,who,duty,owner)) { who.Write("lacking",""); return; } // #638
                     if (house==null && duty=="glass" && api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray() is var peers && (Glaze(v,who,duty,owner,peers) || Clear(v,who,duty,home,owner,peers))) { who.Write("lacking",""); return; } // #661, #673
@@ -61,8 +61,8 @@ namespace VillageSample
                     if ((rising && duty!="arborist" || lend) && house==null && who.OnBreak) return; // From their own trade they do.
                     if (house==null && Occupy(v,who,duty,home,owner)) return;
                     if (house==null && ForBread(v,who,duty,home,owner)) { who.Write("lacking",""); return; } // #622
-                    if (house==null && ForForge(v,who,duty,home,owner)) { who.Write("lacking",""); return; } // #639
-                    if (house==null && ForGlass(v,who,duty,home,owner)) { who.Write("lacking",""); return; } // #661
+                    if (!CreativeConstruction && house==null && ForForge(v,who,duty,home,owner)) { who.Write("lacking",""); return; } // #639
+                    if (!CreativeConstruction && house==null && ForGlass(v,who,duty,home,owner)) { who.Write("lacking",""); return; } // #661
                     if (!who.Careful && Catch(who,duty,home,owner)) { who.Write("lacking",""); return; } // #365. It will not be there for long.
                     if (house==null && Plant(v,who,duty,owner)) { who.Write("lacking",""); return; } // #410
                     if (duty=="farmer") // #620
@@ -123,7 +123,7 @@ namespace VillageSample
                         if (plenty && stuck==null) { LayUp(v,who,duty,owner); return; }
                     }
                     if (logs!=null || plenty) goods=~goods;
-                    var errand=house==null && logs==null && !plenty ? ErrandFor(v,who,duty,home,owner,ways=>
+                    var errand=!CreativeConstruction && house==null && logs==null && !plenty ? ErrandFor(v,who,duty,home,owner,ways=>
                     {
                         foreach (var way in ways) goods=goods*31+way.From.GetHashCode()+way.Goods.Sum(g=>g.Count);
                         return !who.Tried(goods); // Looking for a way costs a lot more than all of this.
@@ -145,7 +145,7 @@ namespace VillageSample
                         who.Fetched=(who.Read(duty+"Order"),goods);
                         return;
                     }
-                    if (house==null && FromTheLand(v,who,duty,home,owner)) { who.Write("lacking",""); return; } // #318
+                    if (!CreativeConstruction && house==null && FromTheLand(v,who,duty,home,owner)) { who.Write("lacking",""); return; } // #318
                     if (duty=="breeder") { Feed(who,duty,home,owner); who.Started(); return; } // #366
                     var waiting=chosenHouse; // For somebody else.
                     chosenHouse=null;

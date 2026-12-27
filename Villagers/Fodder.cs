@@ -25,7 +25,7 @@ namespace VillageSample
             }
             var hay=home.Places["supply"];
             if (ChestAt(hay,owner) is not { } chest) throw new InvalidOperationException($"I cannot open the chest at {Location(new BlockPos(hay.X,hay.Y,hay.Z,hay.Dimension))}");
-            int load=Fodder.Load(InTrough(home,owner),Resident.Contents(chest).Where(s=>s.Code=="game:drygrass").Sum(s=>s.Count));
+            int load=Fodder.Load(InTrough(home,owner),CreativeConstruction ? Fodder.Full : Resident.Contents(chest).Where(s=>s.Code=="game:drygrass").Sum(s=>s.Count));
             if (load==0) throw new InvalidOperationException($"I need {Fodder.Portion} dry grass for the animals in the chest at {Location(new BlockPos(hay.X,hay.Y,hay.Z,hay.Dimension))}");
             who.StartErrand(duty,owner,new(hay,home.Places["trough"],Shelf.Hay,new[] {new Parcel("game:drygrass",load,"dry grass")}));
         }

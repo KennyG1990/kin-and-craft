@@ -58,7 +58,7 @@ namespace VillageSample
 
         ItemStack SoilRecipe(IInventory slots, IPlayer owner)
         {
-            var soil = slots[1].Itemstack;
+            var soil = FreeProduction ? Ingredient("soil-medium-none",6) : slots[1].Itemstack;
             if (!slots[2].Empty || soil == null || soil.StackSize < 6 ||
                 soil.Block?.Code.ToString() != "game:soil-medium-none") return null;
             ItemSlot[] grid = Enumerable.Range(0, 6).Select(i =>
@@ -150,7 +150,7 @@ namespace VillageSample
                 var product = SoilRecipe(slots, owner);
                 if (product == null || !ClearSite(at, owner)) { Decline("Recipe or building site changed"); return; }
                 Write("unsettled", intent.Token);
-                if (slots[1].TakeOut(6)?.StackSize != 6) { StopForReview("Soil debit uncertain"); return; }
+                if (!FreeProduction && slots[1].TakeOut(6)?.StackSize != 6) { StopForReview("Soil debit uncertain"); return; }
                 slots[2].Itemstack = product;
                 slots[1].MarkDirty();
                 slots[2].MarkDirty();

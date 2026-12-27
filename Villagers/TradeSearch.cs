@@ -154,6 +154,7 @@ namespace VillageSample
         // Chooses the places for one order. Check gets each complete workplace and throws if it will not do.
         Found Search(Trade trade,IPlayer owner,Site centre,Chosen chosen,Action<Found> check)
         {
+            trade=Production(trade);
             var parts=Parts(trade,owner,centre,chosen.Values.ToArray());
             var (found,problem)=TradePlaces.Find(Spot(Pos.AsBlockPos),trade,parts,Named(parts,chosen),chosen,at=>
             {
@@ -177,6 +178,7 @@ namespace VillageSample
             var here=Spot(Pos.AsBlockPos);
             (Dictionary<string,Site> Places,string Problem) Look(Trade trade)
             {
+                trade=Production(trade);
                 var parts=Parts(trade,owner,centre,chosen.Values.ToArray());
                 return TradePlaces.Home(here,trade,parts,Named(parts,chosen),chosen);
             }
@@ -192,6 +194,7 @@ namespace VillageSample
         internal string Refused(string duty,IPlayer owner,Site centre,Chosen chosen)
         {
             var trade=duty=="smith" ? Equipped(Carrier()?.Inventory) : Trade.All[duty];
+            trade=Production(trade);
             var parts=Parts(trade,owner,centre,chosen.Values.ToArray());
             return TradePlaces.Find(Spot(Pos.AsBlockPos),trade,parts,Named(parts,chosen),chosen).Problem;
         }

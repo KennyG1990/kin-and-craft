@@ -29,10 +29,20 @@ namespace VillageSample
             internal string Ticket,Stage;
             internal IInventory Pack,Supply;
             internal int[] Slots; // Where the goods of the trade lie, in its order.
-            internal ItemSlot From(int good) => Supply[Slots[good]];
+            internal InventoryGeneric Inputs;
+            internal Func<bool> MaySupply;
+            internal ItemSlot From(int good,IInventory chest=null)
+            {
+                if (Inputs==null) return (chest ?? Supply)[Slots[good]];
+                // Recheck the founder at pickup, including after loading an order.
+                if (!Inputs[good].Empty && Stage is ("gather" or "take_bricks" or "equip" or "haft") && !MaySupply())
+                    throw new InvalidOperationException("Creative supplies are no longer available");
+                return Inputs[good];
+            }
             // #361. A tool goes back to where it lay. When something else lies there now, any free place will do.
             internal void Clear(params int[] goods)
             {
+                if (Inputs!=null) return;
                 foreach (int good in goods)
                 {
                     int free=From(good).Empty ? -1 : Enumerable.Range(0,Supply.Count).FirstOrDefault(n=>Supply[n].Empty && !Slots.Contains(n),-1);

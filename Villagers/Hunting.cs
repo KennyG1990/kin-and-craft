@@ -40,7 +40,7 @@ namespace VillageSample
             var chests=Kitchen(v).Append(Trunk).Where(p=>p!=null).Distinct().Select(p=>(At:p,Chest:ChestAt(p,owner))).Where(c=>c.Chest!=null).ToArray();
             var arms=chests.FirstOrDefault(c=>c.Chest.Any(Resident.Spear));
             bool Has(IInventory chest,string code) => chest.Any(s=>Resident.Plain(s)==code);
-            if (arms.Chest==null && !chests.Any(c=>Has(c.Chest,"stick") && (Has(c.Chest,"flint") || Has(c.Chest,"spearhead-flint"))) || Pantry(v,owner) is not { } home) return false;
+            if (!CreativeConstruction && arms.Chest==null && !chests.Any(c=>Has(c.Chest,"stick") && (Has(c.Chest,"flint") || Has(c.Chest,"spearhead-flint"))) || Pantry(v,owner) is not { } home) return false;
             if (Prey(who,owner) is not { } beast) { Beyond(who,game,InVain); return false; } // The search costs a lot. They look again after a while.
             if (arms.Chest!=null) return who.Stalk(duty,owner,arms.At,home,arms.Chest.Where(Resident.Spear).OrderByDescending(Resident.Bite).First(),beast);
             return Prepare(who,duty,owner,chests,"spear-generic-flint",v);
@@ -50,6 +50,11 @@ namespace VillageSample
         // Count is how many more of it there have to be, so what is finished already does not count. (#425)
         bool Prepare(Resident who,string duty,IPlayer owner,(Site At,IInventory Chest)[] chests,string code,Register v,int count=1,Site to=null)
         {
+            if (CreativeConstruction && count>0 && chests.Length>0 && Handwork.Of(code) is { } recipe)
+            {
+                var bench=chests[0].At;
+                return who.Make(duty,owner,bench,bench,new(recipe,(count+recipe.Count-1)/recipe.Count),to);
+            }
             var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray();
             var all=chests.Select(c=>(c.At,c.Chest,Name:c.At==Trunk ? Shelf.House : Shelf.Common)).Concat(Timbers(v,owner).Select(t=>(t.At,Chest:t.Chest,Name:t.Of.Name))).DistinctBy(c=>c.At)
                 .Select(c=>(c.At,c.Name,Lies:Resident.Contents(c.Chest.Where(s=>!Recipes.Rest(s.Itemstack))).Where(s=>s.Code!=null && s.Holds==null).GroupBy(s=>s.Code).Select(g=>(Code:Codes.Short(g.Key),Count:g.Sum(s=>s.Count)-people.Sum(r=>r.Promised(c.At,g.Key))))

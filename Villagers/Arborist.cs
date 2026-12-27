@@ -106,6 +106,7 @@ namespace VillageSample
                 var b = new ArboristBatch { Stage = "equip", Slots = at.Slots, ToolsPos = Block(at.Places["tools"]),
                     TreePos = Block(at.Places["tree"]), StorePos = Block(at.Places["store"]) };
                 b.Supply = Storehouse(World, b.ToolsPos, owner);
+                ProductionInputs(b,trade);
                 b.Store = Storehouse(World, b.StorePos, owner);
                 b.Axe = b.From(0).Itemstack;
                 b.StartDurability = b.Axe.Collectible.GetRemainingDurability(b.Axe);

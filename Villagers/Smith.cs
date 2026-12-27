@@ -68,11 +68,11 @@ namespace VillageSample
             var bench=Storehouse(World,b.At("bench"),owner);
             var store=Storehouse(World,b.At("store"),owner);
             // They carry their own tools from one order to the next.
-            var tools=pack==null || pack[3].Empty ? Enumerable.Range(3,3).Select(i=>yard[b.Slots[i]]).ToArray() : pack.Skip(3).ToArray();
+            var tools=pack==null || pack[3].Empty ? Enumerable.Range(3,3).Select(i=>b.From(i,yard)).ToArray() : pack.Skip(3).ToArray();
             SmithTool(tools[0],"firestarter",2);
             SmithTool(tools[1],"tongs",2);
             RequireGoods(tools[2],"crucible-blue-fired");
-            VerifySmith(store.Any(s=>s.Empty && s.CanTakeFrom(bench[b.Slots[6]])),"Need a free hammer slot");
+            VerifySmith(store.Any(s=>s.Empty && s.CanTakeFrom(b.From(6,bench))),"Need a free hammer slot");
             foreach (var site in new[] {"fire","mold","forge","anvil"})
                 VerifySmith(StationBusy(World,World.BlockAccessor.GetBlockEntity(b.At(site)))==null,"Check the "+site);
             VerifySmith(ForgeStand(b,owner).Face!=null,"Clear a place to stand at the forge");
@@ -102,6 +102,7 @@ namespace VillageSample
             {
                 var b=new SmithBatch { Stage="gather",Places=at.Places,Slots=at.Slots,Makes=makes };
                 b.Stations=InspectSmith(b,owner);
+                ProductionInputs(b,trade);
                 CheckSmithBatch(b,owner,pack);
                 batch=b;
             });

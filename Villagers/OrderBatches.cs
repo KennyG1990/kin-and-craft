@@ -21,7 +21,7 @@ namespace VillageSample
         {
             OrderNote Note(TradeBatch b,(string,BlockPos)[] places,params (string,int)[] counts) => new(duty,b.Ticket,b.Stage,
                 places.ToDictionary(p=>p.Item1,p=>Spot(p.Item2)),counts.ToDictionary(c=>c.Item1,c=>c.Item2)) {Slots=b.Slots};
-            return Batch(duty) switch
+            var order=Batch(duty) switch
             {
                 SmithBatch b => new OrderNote(duty,b.Ticket,b.Stage,b.Places.ToDictionary(p=>p.Key,p=>p.Value),
                     new() {["part"]=b.Part,["strokes"]=b.Blows}) {Slots=b.Slots,Makes=b.Makes.Tool},
@@ -41,6 +41,8 @@ namespace VillageSample
                 SideJob b => Note(b,b.Places.Select(p=>(p.Key,p.Value)).ToArray()) with { Carries=b.Goods,Whose=b.Whose,Makes=b.Makes },
                 _ => throw new InvalidOperationException("No running order.")
             };
+            if (Batch(duty)?.Inputs!=null) order.Counts["creative"]=1;
+            return order;
         }
 
         void Restore(OrderNote n,IPlayer owner)
@@ -78,7 +80,7 @@ namespace VillageSample
                     var tools=Chest("tools");
                     arboristBatch=new ArboristBatch {Ticket=n.Ticket,Stage=n.Stage,Slots=n.Slots,Pack=pack,ToolsPos=At("tools"),TreePos=At("tree"),
                         StorePos=At("store"),Supply=tools,Store=Chest("store"),
-                        Axe=n.Stage is "equip" or "deposit" ? tools[n.Slots[0]].Itemstack : pack[0].Itemstack,
+                        Axe=n.Stage is "equip" or "deposit" ? n.Count("creative")==1 ? null : tools[n.Slots[0]].Itemstack : pack[0].Itemstack,
                         StartDurability=n.Count("axe"),WoodBlocks=n.Count("wood"),Built=n.Count("built")>0,BaseCode=n.Wood,
                         Next=n.Places.ContainsKey("next") ? At("next") : null,Before=n.Count("before"),Trees=Math.Max(1,n.Count("trees")),Again=n.Count("again")>0,Goes=n.Count("goes")>0,
                         TreeBlocks=n.Tree.Select(Block).ToArray(),SpawnedDropIds=n.Drops.Select(d=>d.Id).ToHashSet()};
@@ -109,10 +111,11 @@ namespace VillageSample
                     var supply=Chest("supply");
                     bakerBatch=new BakerBatch {Ticket=n.Ticket,Stage=n.Stage,Slots=n.Slots,Pack=pack,SupplyPos=At("supply"),OvenPos=At("oven"),
                         StorePos=At("store"),Supply=supply,Store=Chest("store"),StartFirestarter=n.Count("firestarter"),
-                        StartWaterCount=n.Count("water"),ReserveCount=n.Count("reserve"),Loaves=Math.Max(1,n.Count("loaves")),Working=supply[n.Slots[1]].Itemstack,
+                        StartWaterCount=n.Count("water"),ReserveCount=n.Count("reserve"),Loaves=Math.Max(1,n.Count("loaves")),Working=n.Count("creative")==1 ? null : supply[n.Slots[1]].Itemstack,
                         Reserve=n.More ? supply[n.Slots[4]].Itemstack : null};
                     break;
             }
+            if (n.Count("creative")==1) RestoreInputs(Batch(n.Duty),n);
         }
     }
 }

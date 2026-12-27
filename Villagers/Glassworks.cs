@@ -36,7 +36,7 @@ namespace VillageSample
         internal Site Furnace => Alone && Read()?.Buildings?.LastOrDefault(b=>b.Plan==Glassworks && b.Done && !b.Quit) is { } works ?
             Standing(works).Pieces.Where(p=>p.Role=="bloomery").Select(p=>new Site(p.At.X,p.At.Y,p.At.Z,works.At.Dimension)).FirstOrDefault() : null;
         // #675. The game gives back fewer bricks than a furnace takes. Without enough of them there is no next one.
-        bool Builds(Register v,IPlayer self) => Furnace is not { } at || api.World.BlockAccessor.GetBlockEntity(Block(at)) is Vintagestory.GameContent.BlockEntityBloomery || InChests(v,self,Glazing.Brick)>=Glazing.Bricks;
+        bool Builds(Register v,IPlayer self) => CreativeConstruction || Furnace is not { } at || api.World.BlockAccessor.GetBlockEntity(Block(at)) is Vintagestory.GameContent.BlockEntityBloomery || InChests(v,self,Glazing.Brick)>=Glazing.Bricks;
         // Whether the glassmaker makes more. Some lies ready for the next house.
         bool WantsGlass(Register v,IPlayer self) => Rounds(v,self)>0;
         int Rounds(Register v,IPlayer self) => Shut.Length is var windows and >0 && Builds(v,self) && InChests(v,self,Glazing.Glass) is { } ready ? Glazing.Rounds(windows,ready+OnTheWay(Glazing.Glass)) : 0;

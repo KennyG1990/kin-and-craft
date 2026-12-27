@@ -7,14 +7,15 @@ namespace VillageSample
 {
     public partial class Resident
     {
-        sealed record Timber(IInventory Slots, ItemStack Saw, int Life, ItemStack Log);
+        sealed record Timber(IInventory Slots, ItemSlot Tool, ItemSlot Wood, ItemStack Saw, int Life, ItemStack Log);
         Timber lumber;
 
         bool ValidTimber(Timber t)
         {
             var slots = t.Slots;
             return t.Saw != null && t.Log != null && t.Saw.StackSize==1 && t.Log.StackSize==1 &&
-                ReferenceEquals(slots[0].Itemstack,t.Saw) && ReferenceEquals(slots[3].Itemstack,t.Log) &&
+                (t.Tool is not DummySlot || FreeProduction) &&
+                ReferenceEquals(t.Tool.Itemstack,t.Saw) && ReferenceEquals(t.Wood.Itemstack,t.Log) &&
                 t.Saw.Collectible.Code.ToString()=="game:saw-copper" &&
                 t.Log.Block?.Code.ToString()=="game:log-placed-oak-ud" &&
                 t.Life>1 && t.Life<=t.Saw.Collectible.Durability &&
@@ -26,8 +27,11 @@ namespace VillageSample
             if (!InVillageWorld() || !Alive || Assigned || HasDelivery || Settling || Read("trade")!="Carpenter" ||
                 slots == null || slots.Count<5 || !ReferenceEquals(Storehouse(World,chest,owner),slots))
                 throw new InvalidOperationException("Carpenter or chest unavailable.");
-            var saw = slots[0].Itemstack;
-            var t = new Timber(slots,saw,saw?.Collectible.GetRemainingDurability(saw) ?? 0,slots[3].Itemstack);
+            bool creative=FreeProduction;
+            var tool=creative ? new DummySlot(Ingredient("saw-copper",1)) : slots[0];
+            var wood=creative ? new DummySlot(Ingredient("log-placed-oak-ud",1)) : slots[3];
+            var saw=tool.Itemstack;
+            var t = new Timber(slots,tool,wood,saw,saw?.Collectible.GetRemainingDurability(saw) ?? 0,wood.Itemstack);
             if (!ValidTimber(t)) throw new InvalidOperationException("Need a copper saw, an oak log and free output.");
             AssignDuty(chest,owner,"carpentry");
             lumber=t;
@@ -65,13 +69,15 @@ namespace VillageSample
             Write("unsettled",a.Intent.Token);
             try
             {
-                if (t.Slots[3].TakeOut(1)?.StackSize!=1) { StopForReview("Log changed"); return; }
-                t.Slots[0].Itemstack=grid[0].Itemstack;
+                if (t.Wood.TakeOut(1)?.StackSize!=1) { StopForReview("Log changed"); return; }
+                t.Tool.Itemstack=grid[0].Itemstack;
                 t.Slots[4].Itemstack=output;
-                foreach (int index in new[]{0,3,4}) t.Slots[index].MarkDirty();
+                t.Tool.MarkDirty();
+                t.Wood.MarkDirty();
+                t.Slots[4].MarkDirty();
                 World.BlockAccessor.GetBlockEntity(a.Site).MarkDirty(true);
-                if (!t.Slots[3].Empty || t.Slots[4].StackSize!=12 || !ReferenceEquals(t.Slots[4].Itemstack,output) ||
-                    t.Saw.Collectible.GetRemainingDurability(t.Slots[0].Itemstack)!=t.Life-1)
+                if (!t.Wood.Empty || t.Slots[4].StackSize!=12 || !ReferenceEquals(t.Slots[4].Itemstack,output) ||
+                    t.Saw.Collectible.GetRemainingDurability(t.Tool.Itemstack)!=t.Life-1)
                 {
                     StopForReview("Inspect saw and boards");
                     return;

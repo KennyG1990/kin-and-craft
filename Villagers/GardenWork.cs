@@ -169,13 +169,13 @@ namespace VillageSample
             var map=api.World.BlockAccessor;
             if (grows.Length==0 || beds.Where(b=>Open(b,owner)).ToArray() is not { Length: >0 } open) return false;
             int Of(IInventory chest,string code) => chest.Where(s=>!s.Empty && Resident.Plain(s)==code).Sum(s=>s.StackSize);
-            var from=chests.Select(c=>(c.At,c.Chest,Seeds:grows.Select(g=>(Crop:g,Seeds:Garden.Spares(Of(c.Chest,"seeds-"+g.Kind)))).Where(s=>s.Seeds>0).ToArray())).OrderByDescending(c=>c.Seeds.Sum(s=>s.Seeds)).FirstOrDefault();
+            var from=chests.Select(c=>(c.At,c.Chest,Seeds:grows.Select(g=>(Crop:g,Seeds:CreativeConstruction ? open.Length : Garden.Spares(Of(c.Chest,"seeds-"+g.Kind)))).Where(s=>s.Seeds>0).ToArray())).OrderByDescending(c=>c.Seeds.Sum(s=>s.Seeds)).FirstOrDefault();
             if (from.Seeds is not { Length: >0 } seeds) return false;
             var reach=Reach(who,owner,v.Centre);
             if ((open=open.Where(b=>reach(Place(b))).ToArray()).Length==0) return false;
             ItemSlot Hoe(IInventory chest) => chest.FirstOrDefault(s=>!s.Empty && Resident.Hoe(s));
-            var hoe=Hoe(from.Chest);
-            if (hoe==null && open.Any(b=>!Resident.Tilled(map.GetBlock(b.DownCopy()))))
+            var hoe=CreativeConstruction ? null : Hoe(from.Chest);
+            if (!CreativeConstruction && hoe==null && open.Any(b=>!Resident.Tilled(map.GetBlock(b.DownCopy()))))
             {
                 var other=chests.FirstOrDefault(c=>Hoe(c.Chest)!=null);
                 if (other.Chest!=null && from.Chest.Any(s=>s.Empty))
@@ -189,7 +189,8 @@ namespace VillageSample
             }
             var goods=Garden.Sow(open.Select(Soil),seeds.Select(s=>(s.Crop,s.Seeds)),RipensNow).Where(c=>c!=null).GroupBy(c=>c.Kind).Select(g=>new Parcel("game:seeds-"+g.Key,g.Count(),g.Key+" seeds")).OrderByDescending(g=>g.Count).Take(who.FreePockets(duty)-1).ToList();
             if (goods.Count==0) return false;
-            if (hoe!=null) goods.Add(new("game:"+Resident.Plain(hoe),1,"hoe"));
+            if (CreativeConstruction && open.Any(b=>!Resident.Tilled(map.GetBlock(b.DownCopy())))) goods.Add(new("game:"+Garden.Tool,1,"hoe"));
+            else if (hoe!=null) goods.Add(new("game:"+Resident.Plain(hoe),1,"hoe"));
             who.Farm(duty,owner,from.At,Place(open[0]),goods.ToArray());
             return true;
         }

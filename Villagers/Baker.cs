@@ -144,11 +144,12 @@ namespace VillageSample
                 var supply = Storehouse(World, Block(at.Places["supply"]), owner);
                 // An empty bucket in front of the one with water is the working bucket. It gets one litre from the other.
                 int water = at.Slots[1];
-                int working = supply.Take(water).ToList().FindIndex(s => SmithCode(s) == "game:woodbucket" &&
+                int working = FreeProduction ? -1 : supply.Take(water).ToList().FindIndex(s => SmithCode(s) == "game:woodbucket" &&
                     s.StackSize == 1 && VerifyWaterCount(s.Itemstack, 0));
                 var b = new BakerBatch { SupplyPos = Block(at.Places["supply"]), OvenPos = Block(at.Places["oven"]),
                     StorePos = Block(at.Places["store"]), Supply = supply, Store = Storehouse(World, Block(at.Places["store"]), owner),
                     Slots = new[] { at.Slots[0], working < 0 ? water : working, at.Slots[2], at.Slots[3], working < 0 ? -1 : water } };
+                ProductionInputs(b,trade);
                 ItemSlot bucket = b.From(1), starter = b.From(3);
                 b.ReserveCount = working < 0 ? 0 : ReserveWater(b.From(4));
                 VerifyBaker(bucket.StackSize == 1 && bucket.Itemstack.Block is BlockLiquidContainerBase &&

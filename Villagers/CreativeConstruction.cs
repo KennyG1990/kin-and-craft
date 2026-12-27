@@ -7,7 +7,7 @@ namespace VillageSample
 {
     internal sealed partial class Membership
     {
-        // #710. Only the source of building blocks changes. Founder.Of still supplies
+        // #710, #713. Free materials only. Founder.Of still supplies
         // the survival-mode identity for claims, stations and every placement (#267).
         internal bool CreativeConstruction
         {

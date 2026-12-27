@@ -29,6 +29,7 @@ namespace VillageSample
     internal sealed record Trade(string Place,string Kind,string Name,Good[] Goods,params string[] Makes)
     {
         public (string Place,string Kind,string Name)[] Stations {get;init;}=Array.Empty<(string,string,string)>();
+        internal bool FreeInputs {get;init;}
         public int Free {get;init;}=1; // Empty slots in the store.
         internal const int Around=12; // How far the things of one workplace stand from its station.
         // #305. A house stands up to 40 blocks from the middle of a village in each direction, and a chest up to 48. Both are counted in steps.
@@ -266,9 +267,12 @@ namespace VillageSample
             foreach (var group in trade.Goods.GroupBy(g=>g.Place))
             {
                 var wanted=group.ToArray();
+                // Virtual indices refer only to the batch. Leave real room for output and recovered bricks.
+                int[] Inputs(Stock[] stock) => trade.FreeInputs ? wanted.Select((g,i)=>g.Count<0 ? -1 :
+                    g.Room>0 && !stock.Any(s=>s.Code==null || Is(s,g) && s.Room>=g.Room) ? -1 : i).ToArray() : Slots(stock,wanted);
                 string name=trade.Keeps.First(o=>o.Place==group.Key).Name;
                 bool Lacks(int slot,int i) => slot<0 && wanted[i].Count>=0;
-                var chests=For(group.Key,"chest",name,out problem).Select(p=>(Part:p,Slots:Slots(p.Goods,wanted))).ToArray();
+                var chests=For(group.Key,"chest",name,out problem).Select(p=>(Part:p,Slots:Inputs(p.Goods))).ToArray();
                 if (problem!=null) return null;
                 var full=chests.Where(c=>!c.Slots.Where(Lacks).Any()).ToArray();
                 if (full.Length==0)
@@ -277,7 +281,7 @@ namespace VillageSample
                     int Some(Part p) => wanted.Count(g=>p.Goods.Any(s=>Is(s,g)));
                     var (best,own)=chests.Where(c=>!c.Part.Barred || chosen.ContainsKey(group.Key)).OrderByDescending(c=>c.Slots.Where((slot,i)=>slot>=0 && wanted[i].Count>0).Count())
                         .ThenByDescending(c=>Some(c.Part)).FirstOrDefault();
-                    problem=parts.Any(p=>p.At==kept && p.Kind=="chest" && !Slots(p.Goods,wanted).Where(Lacks).Any()) ?
+                    problem=parts.Any(p=>p.At==kept && p.Kind=="chest" && !Inputs(p.Goods).Where(Lacks).Any()) ?
                         $"The {where} has no other {name} than {chosen.Name("store","store chest")} at {location(kept)}." :
                         best==null || (Some(best)==0 && !chosen.ContainsKey(group.Key)) ? $"The {where} has no chest with {List(wanted)} {around}." :
                         $"The {where} has no complete {name}. The chest at {location(best.At)} still needs {List(wanted.Where((g,i)=>Lacks(own[i],i)),best.Goods)}.";

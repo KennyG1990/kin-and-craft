@@ -19,6 +19,7 @@ namespace VillageSample
             internal IInventory Stock, Quern, Destination;
             internal EntityBehaviorVillagerInv Pack;
             internal ItemStack Batch;
+            internal ItemSlot Spelt;
             internal ItemSlot Hand => Pack.Inventory[0];
             internal BlockPos Target => Stage == "fetch" ? Source : Stage == "deposit" ? Store : Mill;
         }
@@ -69,7 +70,8 @@ namespace VillageSample
             var dest = Storehouse(World,store,owner);
             if (slots == null || !slots[0].Empty || !slots[1].Empty || stock == null || dest == null)
                 throw new InvalidOperationException("Need an empty quern and accessible chests.");
-            var batch = stock[0].Itemstack;
+            var spelt = FreeProduction ? new DummySlot(Ingredient("grain-spelt",1)) : stock[0];
+            var batch = spelt.Itemstack;
             var product = batch?.Collectible.GetGrindingProperties(World,batch)?.GroundStack?.ResolvedItemstack;
             if (batch?.Collectible.Code.ToString() != "game:grain-spelt" || batch.StackSize < 1 ||
                 product?.Collectible.Code.ToString() != "game:flour-spelt" || product.StackSize != 1)
@@ -82,7 +84,7 @@ namespace VillageSample
             shipment = new Shipment {
                 Order = Guid.NewGuid().ToString("N"), Person = Read("identity"), Save = World.SavegameIdentifier,
                 Owner = owner.PlayerUID, Ticket = Attributes.GetString(Key+"ticket"), Stage = "fetch",
-                Source = source.Copy(), Mill = mill.Copy(), Store = store.Copy(), Stock = stock,
+                Source = source.Copy(), Mill = mill.Copy(), Store = store.Copy(), Stock = stock, Spelt = spelt,
                 Quern = slots, Destination = dest, Pack = pack, Batch = batch,
                 Grain = batch.Collectible.Code.ToString(), Flour = product.Collectible.Code.ToString()
             };
@@ -144,13 +146,14 @@ namespace VillageSample
                 return "Delivery identity or location changed";
             if (!ReferenceEquals(Storehouse(World,d.Store,owner),d.Destination))
                 return "Store changed or unavailable";
+            if (d.Stage == "fetch" && d.Spelt is DummySlot && !FreeProduction) return "Creative supply ended";
             if (d.Stage == "fetch" && !ReferenceEquals(Storehouse(World,d.Source,owner),d.Stock))
                 return "Supply chest changed or unavailable";
             if (d.Stage != "deposit" && (!MayHandle(World,d.Mill,owner) ||
                 !ReferenceEquals(Quern(World,d.Mill,owner),d.Quern))) return "Quern changed or unavailable";
             bool carried = d.Stage is "load" or "deposit";
             var current = d.Stage switch {
-                "fetch" => d.Stock[0], "grind" => d.Quern[0], "collect" => d.Quern[1],
+                "fetch" => d.Spelt, "grind" => d.Quern[0], "collect" => d.Quern[1],
                 "load" or "deposit" => d.Hand, _ => null
             };
             if (current == null || !ReferenceEquals(current.Itemstack,d.Batch) ||
@@ -309,7 +312,7 @@ namespace VillageSample
             if (!near || verb != d.Stage) { Decline("Position or delivery step changed"); return; }
             switch (verb)
             {
-                case "fetch": Transfer(d.Stock[0],d.Hand,d.Source,"load"); break;
+                case "fetch": Transfer(d.Spelt,d.Hand,d.Source,"load"); break;
                 case "load": Transfer(d.Hand,d.Quern[0],d.Mill,"grind"); break;
                 case "grind":
                     var product = d.Batch.Collectible.GetGrindingProperties(World,d.Batch)?.GroundStack?.ResolvedItemstack;

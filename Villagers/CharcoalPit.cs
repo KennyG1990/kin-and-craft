@@ -53,11 +53,12 @@ namespace VillageSample
             // The earth for the cover, in as few kinds as there are, because each kind takes a pocket. Without it they do not begin.
             int open=Coal.Cover(pit).Count(c=>!Resident.Seals(api.World.BlockAccessor.GetBlock(new BlockPos(c.X,c.Y,c.Z,d)))), kinds=who.FreePockets(duty)-(lit ? 0 : 3);
             var soils=new List<(string Code,int Count)>();
+            if (CreativeConstruction && open>0 && kinds>0) soils.Add(("soil-medium-none",open));
             foreach (var g in heaps.SelectMany(c=>c.Chest).Where(s=>!s.Empty && Resident.Plain(s)!=null && Resident.Seals(s.Itemstack.Block)).GroupBy(Resident.Plain).Select(g=>(Code:g.Key,Count:g.Sum(s=>s.StackSize))).OrderByDescending(g=>g.Count).Take(kinds))
                 if (open-soils.Sum(s=>s.Count) is > 0 and var more) soils.Add((g.Code,Math.Min(more,g.Count)));
             if (soils.Sum(s=>s.Count)<open) return false;
             int lacks=next==Coal.Next.Fill ? wood.Sum(w=>Coal.Pile-w) : Coal.Kindling;
-            if (unused && chests.Sum(c=>c.Chest.Where(s=>!s.Empty && Handwork.Star(Resident.Plain(s) ?? "",Handwork.Logs)!=null).Sum(s=>s.StackSize))<Coal.Timber) return false;
+            if (!CreativeConstruction && unused && chests.Sum(c=>c.Chest.Where(s=>!s.Empty && Handwork.Star(Resident.Plain(s) ?? "",Handwork.Logs)!=null).Sum(s=>s.StackSize))<Coal.Timber) return false;
             // Everything for one way has to lie in the same chest.
             var (from,store)=lit ? heaps.OrderByDescending(c=>soils.Sum(s=>Math.Min(s.Count,Of(c.Chest,s.Code)))).First() :
                 chests.OrderByDescending(c=>Math.Min(lacks,Of(c.Chest,"firewood"))).ThenByDescending(c=>c.Chest.Count(s=>s.Empty)).First();
@@ -74,12 +75,12 @@ namespace VillageSample
             if (!lit)
             {
                 int trip=Math.Min(lacks,Coal.Pile*2);
-                if (Of(store,"firewood")<trip) return Bring("firewood",trip,"firewood",chests);
-                if (next==Coal.Next.Fill) return who.Burn(duty,owner,from,at,new Parcel("game:firewood",Math.Min(Math.Min(lacks,Of(store,"firewood")),Coal.Pile*who.FreePockets(duty)),"firewood")) && Went();
-                if (Of(store,Handwork.Grass)<1) return Bring(Handwork.Grass,1,"dry grass",chests);
-                if (Of(store,"firestarter")<1) return Bring("firestarter",1,"firestarter",chests);
+                if (!CreativeConstruction && Of(store,"firewood")<trip) return Bring("firewood",trip,"firewood",chests);
+                if (next==Coal.Next.Fill) return who.Burn(duty,owner,from,at,new Parcel("game:firewood",Math.Min(CreativeConstruction ? lacks : Math.Min(lacks,Of(store,"firewood")),Coal.Pile*who.FreePockets(duty)),"firewood")) && Went();
+                if (!CreativeConstruction && Of(store,Handwork.Grass)<1) return Bring(Handwork.Grass,1,"dry grass",chests);
+                if (!CreativeConstruction && Of(store,"firestarter")<1) return Bring("firestarter",1,"firestarter",chests);
             }
-            foreach (var (code,count) in soils) if (Of(store,code)<count) return Bring(code,count,"earth",heaps);
+            foreach (var (code,count) in soils) if (!CreativeConstruction && Of(store,code)<count) return Bring(code,count,"earth",heaps);
             var takes=soils.Select(s=>new Parcel("game:"+s.Code,s.Count,"earth"));
             if (!lit) takes=new[] {new Parcel("game:firewood",Coal.Kindling,"firewood"),new Parcel("game:"+Handwork.Grass,1,"dry grass"),new Parcel("game:firestarter",1,"firestarter")}.Concat(takes);
             return who.Burn(duty,owner,from,at,takes.ToArray()) && Went();

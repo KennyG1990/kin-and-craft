@@ -87,6 +87,7 @@ namespace VillageSample
                 var b = new GlassBatch { Replacement = rebuild, Stage = rebuild ? "take_bricks" : "gather", Slots = at.Slots,
                     SupplyPos = Block(at.Places["supply"]), BloomeryPos = Block(at.Places["bloomery"]), StorePos = Block(at.Places["store"]) };
                 b.Supply = Storehouse(World, b.SupplyPos, owner);
+                ProductionInputs(b,rebuild ? Rebuild : trade);
                 b.Store = Storehouse(World, b.StorePos, owner);
                 ItemSlot quartz = b.From(0), fuel = b.From(1), starter = b.From(2), pick = b.From(3), bricks = b.From(4);
                 var quartzCombust = quartz.Itemstack.Collectible.GetCombustibleProperties(World, quartz.Itemstack, null);
@@ -394,15 +395,19 @@ namespace VillageSample
                     RequireGlassStack(pack[3], "pickaxe-copper", 1, "Missing carried copper pickaxe");
                     var bricks = pack[5].StackSize;
                     RequireGlassStack(pack[5],"burnedbrick-fire",1,"Missing recovered firebricks");
-                    int priorBricks=b.From(4).StackSize;
-                    VerifyGlass(b.From(4).CanTakeFrom(pack[5]) &&
-                        b.From(4).GetRemainingSlotSpace(pack[5].Itemstack)>=bricks,
+                    // The furnace was real even when its charge came from Creative.
+                    var salvage=b.Inputs==null ? b.From(4) : destSupply.FirstOrDefault(s=>
+                        s.CanTakeFrom(pack[5]) && s.GetRemainingSlotSpace(pack[5].Itemstack)>=bricks)
+                        ?? throw new InvalidOperationException("No room to return the firebricks");
+                    int priorBricks=salvage.StackSize;
+                    VerifyGlass(salvage.CanTakeFrom(pack[5]) &&
+                        salvage.GetRemainingSlotSpace(pack[5].Itemstack)>=bricks,
                         "No room to return the firebricks");
                     Write("unsettled", a.Intent.Token);
-                    VerifyGlass(pack[5].TryPutInto(World,b.From(4),bricks)==bricks && pack[5].Empty &&
-                        b.From(4).StackSize==priorBricks+bricks,"Check recovered brick transfer");
+                    VerifyGlass(pack[5].TryPutInto(World,salvage,bricks)==bricks && pack[5].Empty &&
+                        salvage.StackSize==priorBricks+bricks,"Check recovered brick transfer");
                     pack[5].MarkDirty();
-                    b.From(4).MarkDirty();
+                    salvage.MarkDirty();
                     Stat("glassBricks",bricks);
                     TransferGlass(World, pack[2], b.From(2), 1, "firestarter", "Cannot return firestarter");
                     TransferGlass(World, pack[3], b.From(3), 1, "pickaxe-copper", "Cannot return copper pickaxe");

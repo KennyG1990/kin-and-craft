@@ -114,6 +114,7 @@ namespace VillageSample
             note.Carries[0].Code=="game:"+Coal.Good ? OurVillage?.CoalNext==Coal.Next.Open ? null : "Somebody else took the charcoal" : // #638
             note.Carries[0].Code==Codes.Full(Find.Bedding) ? OurVillage?.LeftBehind(note.Places["patch"])==true ? null : "Somebody else took the old bed" :
             OurVillage?.Onward(this,owner,Codes.Short(note.Carries[0].Code),note.Places["patch"])==null ? $"Somebody else took the {note.Carries[0].Name}" : null :
+            FreeProduction && ProductionParcel(note.Makes,note.Whose,note.Carries) ? null :
             Storehouse(World,Block(note.Places[note.Job.Operations[0].site]),owner) is { } chest &&
             (!chest.Any(s=>!s.Empty && note.Carries.Any(g=>g.Code==SmithCode(s))) ? note.Carries[0] : TooFew(note.Makes,note.Carries,chest)) is { } taken ? $"Somebody else took the {taken.Name}" : null;
 
@@ -265,6 +266,7 @@ namespace VillageSample
         {
             var at=a.Site;
             var chest=(take ? Storehouse(World,at,owner) : Takes(World,at,owner)) ?? throw new InvalidOperationException($"I cannot {(b.Whose==VillageSample.Shelf.Hay && !take ? "get to the trough" : "open the chest")} at {Membership.DisplayLocation(World,at)}");
+            if (take && FreeProduction && ProductionParcel(b.Makes,b.Whose,b.Goods)) chest=Ingredients(b.Goods);
             var room=Trough(World,at,owner)==chest ? chest.Take(1).ToArray() : chest.ToArray(); // #366. The food in a trough lies in its first slot.
             var pockets=(b.Places.ContainsKey("patch") ? Bag(b) : Pockets(b.Pack,duty)).ToArray();
             bool Has(ItemSlot s,Parcel g) => !s.Empty && SmithCode(s)==g.Code && Stocked(s).Holds==g.Holds;

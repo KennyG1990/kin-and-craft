@@ -25,7 +25,7 @@ namespace VillageSample
             // Somebody who died or went away has left something in the oven, and nobody bakes in a full one.
             if (home.Places.GetValueOrDefault("oven") is { } stands && home.Places.GetValueOrDefault("store") is { } shelf && Resident.Leftover(api.World,Block(stands)) is { } left && ChestAt(shelf,owner)?.Any(s=>s.Empty)==true &&
                 !api.World.LoadedEntities.Values.OfType<Resident>().Any(r=>r!=who && r.Alive && r.Uses(stands))) { who.Unbake(duty,owner,stands,shelf,left); return true; }
-            if (InStore(Trade.All[duty],home,owner)>=BreadFor(v)) return false;
+            if (CreativeConstruction || InStore(Trade.All[duty],home,owner)>=BreadFor(v)) return false;
             var can=Reach(who,owner,v.Centre);
             // The bucket came with the things for the bakehouse, so it can still lie with those of the builder.
             var others=Kitchen(v).Select(p=>(At:p,Whose:Shelf.Common)).Append((At:Trunk,Whose:Shelf.House)).Where(p=>p.At!=null && p.At!=at && can(p.At))

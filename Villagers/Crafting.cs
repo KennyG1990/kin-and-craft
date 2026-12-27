@@ -97,6 +97,13 @@ namespace VillageSample
             int Stock(string code) => chests.Sum(c=>Resident.Contents(c.Chest.Where(s=>!Recipes.Rest(s.Itemstack))).Where(s=>s.Code==code && s.Holds==null).Sum(s=>s.Count)); // #607
             var lacks=Crafters.Short(duty,Stock);
             var to=chests[0].At; // Their own, when they have one.
+            if (CreativeConstruction)
+            {
+                foreach (var (code,count) in lacks)
+                    if (!people.Any(r=>r.OpenOrder?.Makes==Codes.Short(code)) && Handwork.Of(Codes.Short(code)) is { } work &&
+                        who.Make(duty,owner,to,to,new(work,(count+work.Count-1)/work.Count),to)) return true;
+                return false;
+            }
             foreach (var (code,count) in lacks)
                 if (!people.Any(r=>r.OpenOrder?.Makes==Codes.Short(code)) && Prepare(who,duty,owner,chests,Codes.Short(code),v,count,to)) return true;
             // Then they fetch what grows in the land, for the first of it.

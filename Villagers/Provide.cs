@@ -46,7 +46,7 @@ namespace VillageSample
             return thrives.Yes;
         }
         // Somebody who fells trees, and a saw.
-        bool Gatherers(Register v,IPlayer self) => Members(v).Any(g=>g.Terms.Duty=="arborist") && ToolChest(v,"saw",self)!=null && !Bare(v,self);
+        bool Gatherers(Register v,IPlayer self) => CreativeConstruction || Members(v).Any(g=>g.Terms.Duty=="arborist") && ToolChest(v,"saw",self)!=null && !Bare(v,self);
         // #409. No tree stands there, or no wood cutter got to one at the last look, and too little timber lies in their chests.
         // Whatever they began now would stand unfinished.
         bool Bare(Register v,IPlayer self) => (!Wooded(v) || Members(v).Where(g=>g.Terms.Duty=="arborist").All(g=>Loaded(g.Terms.Person)?.Read("treeless")=="yes")) &&
@@ -65,6 +65,7 @@ namespace VillageSample
         bool Ahead(Register v,Grant[] members,Resident builder,IPlayer self,int free)
         {
             if (free>Spare || members.Length+free+2>Settings.Now.MostTogether || Everybody+Expected+free+2>Settings.Now.MostVillagers || !RoomForMore(v,members,self)) return false;
+            if (CreativeConstruction) return true;
             var stores=Timbers(v,self).ToArray();
             var goods=stores.SelectMany(s=>Resident.Contents(s.Chest)).Where(g=>g.Code!=null).Select(g=>(Code:Codes.Short(g.Code),g.Count)).ToArray();
             int logs=goods.Where(g=>Handwork.Star(g.Code,Handwork.Logs) is { Length: >0 }).Sum(g=>g.Count), grass=goods.Where(g=>g.Code==Handwork.Grass).Sum(g=>g.Count);
@@ -124,6 +125,7 @@ namespace VillageSample
         bool Provide(Register v,Resident who,string duty,Workshop home,IPlayer owner,bool others=false)
         {
             if (Alone && Rising(v)==null && Clear(v,who,duty,owner,api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray())) return true;
+            if (CreativeConstruction) return false;
             if (LayBy(v,who,duty,home,owner)) return true;
             if (Rising(v)==null || Trunk is not { } trunk || ChestAt(trunk,owner) is not { } chest || who.FreePockets(duty)==0) return false;
             var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray();
@@ -341,7 +343,7 @@ namespace VillageSample
             int free=FreePockets(duty), times=Math.Min(step.Times,64);
             int Stacks(string code,int count) => (count+StackOf(code)-1)/StackOf(code);
             while (times>1 && (work.From.Sum(f=>Stacks(f.Code,f.Count*times))>free || Stacks(work.Makes,work.Count*times)>free)) times--;
-            if (work.From.Sum(f=>Stacks(f.Code,f.Count*times))>free || Try(owner,work,Tools(Storehouse(World,Block(bench),owner),work)?.Select(s=>s.Itemstack.Clone()).ToArray(),Storehouse(World,Block(chest),owner)?.Select(s=>s.Itemstack))==null) return false;
+            if (work.From.Sum(f=>Stacks(f.Code,f.Count*times))>free || Try(owner,work,ProductionTools(Storehouse(World,Block(bench),owner),work)?.Select(s=>s.Itemstack.Clone()).ToArray(),Storehouse(World,Block(chest),owner)?.Select(s=>s.Itemstack))==null) return false;
             StartAside(Society.Actions.MakeJob(duty,NewTicket()),owner,new() {["goods"]=Block(chest),["tools"]=Block(bench),["store"]=Block(to ?? chest)},
                 work.From.Select(f=>new Parcel(Codes.Full(f.Code),f.Count*times,Thing(NameOf(f.Code)))).ToArray(),null,work.Makes);
             return true;
@@ -416,7 +418,7 @@ namespace VillageSample
             int times=work.From.Min(f=>Has(f.Code)/f.Count);
             VerifyCook(times>0,"There is not enough for it any more");
             var chest=work.Tool==null ? null : Storehouse(World,a.Site,owner);
-            var tools=Tools(chest,work);
+            var tools=ProductionTools(chest,work);
             VerifyCook(tools!=null,TookIt+string.Join(" or the ",work.Tools));
             // On copies first, so that nothing is lost when a recipe is not what it was.
             var worn=tools.Select(t=>t.Itemstack.Clone()).ToArray(); var made=new List<ItemStack>(); int done=0;
