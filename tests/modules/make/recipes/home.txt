@@ -282,3 +282,25 @@ Three-storey guild rowhouse
   a=stepped-rowhouse
   out a.1
   for people=3
+
+Alpine timber chalet
+  a=alpine-chalet
+  for people=3
+
+Alpine chalet with dairy larder
+  a=alpine-chalet, s=game-larder 2 to a.1
+  for people=3
+
+Stepped rooftop terrace house
+  a=adobe-terrace-house
+  out a.1
+  for people=2
+
+Great timber longhouse
+  a=timber-longhouse
+  out a.1
+  for people=6
+
+Mediterranean loggia house
+  a=loggia-house
+  for people=2
