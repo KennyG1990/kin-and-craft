@@ -29,3 +29,8 @@ Frontier timber watchpost
 
 Wayside lantern shrine
   a=wayfarers-shrine
+
+Alpine pass stone waystation
+  a=mountain-waystation
+  out a.1
+  for people=2

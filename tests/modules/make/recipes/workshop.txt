@@ -151,3 +151,11 @@ Navigator's compass shop
 Desert spice bazaar
   a=spice-bazaar
   out a.1
+
+Fletcher and bowyer lodge
+  a=fletchers-lodge
+  out a.1
+
+Charcoal burner's lodge
+  a=charcoal-burners-hut
+  out a.1

@@ -710,3 +710,38 @@ map
 y1 k@1,3 k@7,3 E@1,7 W@7,7 o@1,0 o@7,0 o@0,2 o@8,2 o@0,6 o@8,6 o@1,8 o@7,8
 y2 J@1,3 Z@7,3 J@1,5 Z@7,5 @@4,4 o@1,0 o@7,0 o@0,2 o@8,2 o@0,6 o@8,6 o@1,8 o@7,8
 y3 T@1-7,4
+
+@@workshop/fletchers-lodge|Fletcher and bowyer studio|all|ground
+good A bright timber bowyer and fletcher's lodge stacked with seasoned bow-staves, cured bowstring hides, feather and arrow crates, tool racks, a fletching bench and bow display stand.
+roof gable north 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#T...Y#
+#▧....#
+#..ta.#
+3.....4
+#K...B#
+#k...K#
+#c...d#
+###1###
+
+y1 (@1,1 (@1,2 )@5,5 E@1,7 W@5,7 o@1,0 o@5,0 o@0,3 o@6,3 o@0,6 o@6,6 o@1,8 o@5,8
+y2 J@1,3 Z@5,2 L@2,1
+
+@@workshop/charcoal-burners-hut|Charcoal burner's lodge|all|ground
+good A sturdy stone-floored woodland charcoal burner's lodge with a corner warming hearth, charcoal piles, stacked firewood logs, tool rack, tally bench and fuel barrels.
+underfoot stone
+roof gable north 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+#C#2###
+#F...▪#
+#....T#
+3.ta..4
+#B...K#
+#c...d#
+###1###
+
+y1 C@1,0 )@5,2 E@1,5 W@5,5 o@4,0 o@0,2 o@6,1 o@0,5 o@6,5 o@1,6 o@5,6
+y2 C@1,0 J@1,4 Z@5,4

@@ -363,3 +363,13 @@ Two-storey desert riad
   a=courtyard-riad
   out a.1
   for people=3
+
+Woodland forester's stead
+  a=foresters-stead
+  out a.1
+  for people=3
+
+Forester's stead with bowyer lodge
+  a=foresters-stead, b=fletchers-lodge 2 to a.3
+  out a.1 b.1
+  for people=3
