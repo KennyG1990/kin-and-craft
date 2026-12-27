@@ -22,6 +22,8 @@ namespace VillageSample
         // The ground first, then the walls and the roof, then the floor, and what stands on it at the end.
         internal int Stage => Digs ? -2 : Ground ? -1 : Goes || Material.Frame(Role) ? 0 : Floor ? 1 : Role=="winch" ? 3 : 2; // #627. As soon as the winch stands somebody pulls up what hangs there.
         internal bool Opens => Role is "door" or "gate" or "bars"; // Villagers walk through it when it stands.
+        // #711. Hang high bars from temporary steps before fitting the winch from the ground.
+        internal bool NeedsClearFloor => Last && Role!="bars";
         internal bool Last => Stage>0; // Put in when the house stands.
         // #238. Somebody can live there without it.
         internal bool Comfort => Stage>0 && Role is not ("door" or "bed" or "chest" or "firepit" or "manger" or "bars" or "winch");
@@ -330,7 +332,7 @@ namespace VillageSample
             }
             while ((left=missing.Count)>0)
             {
-                if (high.Count>0 && missing.All(p=>p.Last) && !Down()) return missing[0];
+                if (high.Count>0 && missing.All(p=>p.NeedsClearFloor) && !Down()) return missing[0];
                 if (work.Next(me,wait>0 ? missing.Where(p=>!after.Contains(p)) : missing,exit) is not { } move)
                 {
                     if (wait==Wait && wait>0) return missing[0]; // Nothing else can come before it.
@@ -338,7 +340,7 @@ namespace VillageSample
                     var ready=work.Ready(missing).ToArray();
                     var stuck=ready.FirstOrDefault() ?? missing[0];
                     own??=plan.Pieces.Where(p=>!p.Clears).SelectMany(p=>p.Takes()).ToHashSet();
-                    if (climbed || ready.Length==0 || stuck.Last || !Down() || work.Climb(ready,exit,c=>!own.Contains(c) && free(c)) is not { } up) return stuck;
+                    if (climbed || ready.Length==0 || stuck.NeedsClearFloor || !Down() || work.Climb(ready,exit,c=>!own.Contains(c) && free(c)) is not { } up) return stuck;
                     foreach (var step in up)
                     {
                         if (work.Next(me,new[] {Footholds.Piece(step)},exit) is not { } lay) return stuck;
