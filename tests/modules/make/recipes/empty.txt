@@ -37,3 +37,11 @@ House with an empty attic
 Empty T-shape
   a=empty-t
   out a.2
+
+Empty compact corner
+  a=empty-corner
+  out a.2
+
+Empty bay room
+  a=empty-bay
+  out a.2

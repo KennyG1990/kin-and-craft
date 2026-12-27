@@ -229,3 +229,22 @@ Hunter's lodge with game larder
   a=hunters-lodge, s=game-larder 2 to a.1
   out a.2
   for people=2
+
+Nordic stave cottage
+  a=stave-cottage
+  out a.2
+  for people=2
+
+Engawa veranda house
+  a=engawa-house
+  for people=2
+
+Narrow burgher townhouse
+  a=narrow-townhouse
+  out a.2
+  for people=2
+
+Burgher townhouse with alcove wing
+  a=narrow-townhouse, b=alcove-bedroom 2 to a.1
+  out a.2
+  for people=4 private=yes
