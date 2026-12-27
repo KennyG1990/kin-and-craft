@@ -19,3 +19,6 @@ Estate around a pergola court
   a=pergola-court, b=hearth-alcove 2 to a.1, c=hearth-scullery 3 to a.4, d=corner-bedroom 3 to a.3, e=small-store 1 to a.2
   out b.1
   for people=2 trade=cook private=yes
+
+Village stone amphitheatre
+  a=village-amphitheatre

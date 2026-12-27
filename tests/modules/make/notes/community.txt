@@ -493,3 +493,56 @@ map
 y1 k@1,1-2 k@7,1-2 k@1,8 k@7,8 E@1,9 W@7,9 o@2,0 o@6,0 o@0,3 o@8,3 o@0,6-7 o@8,6-7 o@2,10 o@6,10
 y2 J@1,5 Z@7,5 @@4,3 @@4,7 o@2,0 o@6,0 o@0,3 o@8,3 o@0,6-7 o@8,6-7 o@2,10 o@6,10
 y3 T@1-7,3 T@1-7,7 o@4,0 o@4,10
+
+@@community/thermal-bathhouse|Grand thermal bathhouse|all|ground
+good A vaulted hip-roofed stone bath hall built around a broad steaming central pool framed by four tall stone columns, a warming stove hearth, resting benches and a central chandelier.
+underfoot stone
+edge stone
+high 5
+roof hip 11
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%%C%2%%%%%
+%..F...v..%
+%.........%
+%a.%...%.a%
+%.........%
+3.........4
+%.........%
+%a.%...%.a%
+%.........%
+%c.......d%
+%%%%%1%%%%%
+
+floor %@2-8,2-8 w@3-7,3-7 %@3,3 %@7,3 %@3,7 %@7,7
+y1 %@3,3 %@7,3 %@3,7 %@7,7 o@1,0 o@7,0 o@0,3 o@0,7 o@10,3 o@10,7 o@3,10 o@7,10
+y2 %@3,3 %@7,3 %@3,7 %@7,7 J@1,4 Z@9,4 J@1,6 Z@9,6 o@1,0 o@7,0 o@0,3 o@0,7 o@10,3 o@10,7 o@3,10 o@7,10
+y3 %@3,3 %@7,3 %@3,7 %@7,7 @@5,5 o@4,0 o@6,0 o@0,4 o@0,6 o@10,4 o@10,6 o@4,10 o@6,10
+y4 %@3,3 %@7,3 %@3,7 %@7,7 T@3-7,3 T@3-7,7 T@1-9,5
+
+@@community/scriptorium-hall|College scriptorium hall|all|ground
+good A lofty stone-walled collegiate hall lined with two-tier bookshelves, six scholar copying desks down the clerestory nave, a master's north lectern, warming hearth and twin hanging chandeliers.
+underfoot stone
+edge stone
+high 5
+roof gable north 11
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%C%%%2%%%%%
+%F..a....Y%
+%k..ttt..k%
+%.........%
+%k.at.ta.k%
+%..at.ta..%
+3.........4
+%..at.ta..%
+%k.......k%
+%k..rrr..k%
+%Y.......Y%
+%c.......d%
+%%%%%1%%%%%
+
+y1 k@1,2 k@9,2 k@1,4 k@9,4 k@1,8-9 k@9,8-9 E@1,11 W@9,11 o@7,0 o@0,3 o@10,3 o@0,5 o@10,5 o@0,7 o@10,7 o@2,12 o@8,12
+y2 J@1,5 Z@9,5 J@1,7 Z@9,7 o@7,0 o@0,3 o@10,3 o@0,5 o@10,5 o@0,7 o@10,7 o@2,12 o@8,12
+y3 @@5,4 @@5,9 o@4,0 o@7,0 o@0,5 o@10,5 o@0,7 o@10,7 o@4-6,12
+y4 T@1-9,4 T@1-9,9

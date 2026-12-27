@@ -64,3 +64,6 @@ Airship mooring tower open for a berth
 
 Village bell tower
   a=bell-tower
+
+Scholar's observatory tower
+  a=observatory-tower
