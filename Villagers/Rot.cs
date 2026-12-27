@@ -7,6 +7,7 @@ namespace VillageSample
 {
     // #503. Food that spoils becomes rot. In a chest it takes the room of something else for ever, and whoever has some in their pockets
     // cannot carry anything. So somebody of the camp takes it out of there and throws it away, off the paths and away from the houses.
+    // #640. The same goes for an axe of flint that is worn out.
     internal sealed partial class Membership
     {
         const double Sniffs=.25; // Hours of the world from one look into the chests to the next.
@@ -46,7 +47,9 @@ namespace VillageSample
 
     public partial class Resident
     {
-        internal static bool IsRot(ItemSlot s) => !s.Empty && s.Itemstack.Collectible.Code.ToString()==Meal.Rot;
+        internal static bool IsRot(ItemSlot s) => !s.Empty && (s.Itemstack.Collectible.Code.ToString()==Meal.Rot || Done(s));
+        static bool Done(ItemSlot s) => Plain(s)==FlintAxe && s.Itemstack.Collectible.GetRemainingDurability(s.Itemstack)<=Trade.Worn;
+        internal bool CarriesAxe => Carrier()?.Inventory?.Any(s=>Fells(s,Trade.Worn))==true;
         internal bool CarriesRot => Carrier()?.Inventory?.Any(IsRot)==true;
 
         // True while they are at it.
@@ -72,14 +75,14 @@ namespace VillageSample
                 }
                 if (ambientPause>0) return false;
                 if (ResolveWalkableTarget(new BlockPos(m.Chest.X,m.Chest.Y,m.Chest.Z,m.Chest.Dimension)) is not { } side || AmbientAtTarget(side)) { authority.Unserved(this,m.Chest); return Ends(); }
-                GoTo(side,"Clearing out what has rotted",authority);
+                GoTo(side,authority.ResolveOwner() is { } keeper && authority.ChestAt(m.Chest,keeper)?.FirstOrDefault(IsRot) is { } first && Done(first) ? "Fetching a worn-out axe" : "Clearing out what has rotted",authority);
                 return true;
             }
             if (!seated && !Near(m.Seat))
             {
                 seated=true;
                 ambientPause=0;
-                GoTo(new BlockPos(m.Seat.X,m.Seat.Y,m.Seat.Z,m.Seat.Dimension),"Throwing away what has rotted",authority);
+                GoTo(new BlockPos(m.Seat.X,m.Seat.Y,m.Seat.Z,m.Seat.Dimension),Carrier().Inventory.Where(IsRot).All(Done) ? "Throwing away a worn-out axe" : "Throwing away what has rotted",authority);
                 return true;
             }
             // There, or as close as they got. In the middle of the camp they keep it, and try again later.

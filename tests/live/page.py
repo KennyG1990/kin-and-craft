@@ -36,7 +36,7 @@ LINKED = {"villagetestropes": ("Ropes for a trial", "Rope makers twist rope into
 def linked(folder):
     """Three mods that say what villagers do with them."""
     for mod, (name, about, needs) in LINKED.items():
-        for path, what in (("modinfo.json", dict(type="content", modid=mod, name=name, version="1.0.0", side="Universal", dependencies={"game": "", **{n: "" for n in needs}})),
+        for path, what in (("modinfo.json", dict(type="content", modid=mod, name=name, version="1.0.0", side="Universal", authors=["Moshine"], dependencies={"game": "", **{n: "" for n in needs}})),
                            (f"assets/{mod}/config/villagerlink.json", dict(about=about))):
             (folder / mod / path).parent.mkdir(parents=True, exist_ok=True)
             (folder / mod / path).write_text(json.dumps(what), "utf-8")

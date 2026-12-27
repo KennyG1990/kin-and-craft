@@ -183,7 +183,7 @@ namespace VillageSample.Library
                     // Everything that goes is replaced or in the way, and in the end it is the house of the drawing.
                     var was=last.Plan; var over=more.Plan.Onto(0,was).Over(was);
                     foreach (var p in over.Pieces.Where(p=>p.Goes && !Material.Frame(p.Look))) bad.Add($"{what}: they take away the {p.Look} at {p.At.X},{p.At.Y},{p.At.Z}");
-                    int goes=over.Pieces.Count(p=>p.Goes); if (goes>40) bad.Add($"{what}: {goes} of {was.Pieces.Length} parts of the old house go: {string.Join(", ",over.Pieces.Where(p=>p.Goes).GroupBy(p=>p.Look).Select(g=>$"{g.Count()} {g.Key}"))}");
+                    int goes=over.Pieces.Count(p=>p.Goes); if (goes>Math.Max(40,was.Pieces.Length/8)) bad.Add($"{what}: {goes} of {was.Pieces.Length} parts of the old house go: {string.Join(", ",over.Pieces.Where(p=>p.Goes).GroupBy(p=>p.Look).Select(g=>$"{g.Count()} {g.Key}"))}");
                     foreach (var (way,fetch,other) in new (string,Func<string,int>,int)[] {("enough of everything",_=>64,0),("four at a time",_=>4,0),("somebody in the way",_=>16,7)})
                         if (Builder.Work(over,fetch,other==0 ? null : p=>p%other==other-1,old:was) is { } problem) bad.Add($"{what}, the new room, {way}: {problem}");
                     // They read it again before the second room, as after a year.

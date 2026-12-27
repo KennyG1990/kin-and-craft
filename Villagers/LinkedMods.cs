@@ -19,6 +19,13 @@ namespace VillageSample
         static readonly Dictionary<string,TradeFile[]> brings=new();
         static readonly Dictionary<string,string> faults=new();
 
+        // #646. Villagers work with the mods of their own maker, and with nobody else's. A new one needs nothing here, only the same author in its modinfo.json.
+        const string Maker="Moshine";
+        static readonly string[] first={"atlasphysics","ropewerks","horizonshulls"};
+        static bool Ours(ModInfo info) => info?.ModID!=null && (first.Contains(info.ModID) || info.Authors?.Contains(Maker,StringComparer.OrdinalIgnoreCase)==true);
+        // For the files of a mod. The game has some of its own under names that are no mod.
+        internal static bool Ours(ICoreAPI api,string mod) => Ours(api.ModLoader.Mods.Select(m=>m.Info).FirstOrDefault(i=>i?.ModID==mod));
+
         static (string Id,string[] Needs)[] Mods(ICoreAPI api) => api.ModLoader.Mods.Where(m=>m.Info?.ModID!=null)
             .Select(m=>(m.Info.ModID,(m.Info.Dependencies ?? Array.Empty<ModDependency>()).Select(d=>d.ModID).ToArray())).ToArray();
 
@@ -42,7 +49,7 @@ namespace VillageSample
         internal static TradeFile[] Sort(ICoreAPI api,IEnumerable<TradeFile> files)
         {
             links=new(); brings.Clear(); faults.Clear();
-            foreach (var asset in api.Assets.GetMany(Link))
+            foreach (var asset in api.Assets.GetMany(Link).Where(a=>Ours(api,a.Location.Domain)))
             {
                 string about=null;
                 try { about=JToken.Parse(asset.ToText()) is JObject o ? (string)o["about"] : null; }
@@ -74,7 +81,7 @@ namespace VillageSample
         {
             var here=api.ModLoader.Mods.Where(m=>m.Info?.ModID!=null).GroupBy(m=>m.Info.ModID).ToDictionary(g=>g.Key,g=>g.First().Info);
             var next=Switches.Off(Mods(api),Settings.Now.Mods);
-            return Settings.Now.Mods.Keys.Concat(links.Keys).Concat(brings.Keys).Distinct().Select(id=>
+            return Settings.Now.Mods.Keys.Concat(links.Keys).Concat(brings.Keys).Distinct().Where(id=>here.GetValueOrDefault(id) is not { } info || Ours(info)).Select(id=>
             {
                 var info=here.GetValueOrDefault(id); bool follows=links.ContainsKey(id);
                 var files=brings.GetValueOrDefault(id) ?? Array.Empty<TradeFile>();

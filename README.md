@@ -6,7 +6,7 @@ order. Neither owes you a shift just because you found them.
 
 [Project board](https://github.com/users/KennyG1990/projects/66) · [Milestones](https://github.com/KennyG1990/vs-villagers/issues/1) · [Editor](https://github.com/KennyG1990/vs-live) · [Society Sim](https://github.com/KennyG1990/society-sim) · [Glossary](GLOSSARY.md)
 
-**Private development build.** Tested on Windows with Vintage Story 1.22.7, in single-player worlds and
+**Private development build.** Tested on Windows with Vintage Story 1.22.7 and 1.22.8, in single-player worlds and
 [on a dedicated server](docs/howto/server.md). It runs in every world, and there are
 [release candidates](https://github.com/KennyG1990/vs-villagers/releases) for a server: keep a copy of your save. Keep the internal ID `villagersample` intact when testing a previous fixture.
 
@@ -98,7 +98,7 @@ checkout. Move each one to `tests/live` when its trade is next worked on.
 To try things by hand, make the file for the `Mods` folder with `python scripts/package.py ./run/local-01/engine`, and
 use a world that you can lose. Keep the repository itself outside the game's Mods directory. The
 [server guide](docs/howto/server.md) says how to play with others, and [a trade from your own mod](docs/howto/trades-from-mods.md)
-how another mod brings goods and a trade that villagers work in.
+how the other mods by the same maker bring goods and a trade that villagers work in.
 
 Villages begin by themselves in every world, and the mod has no chat commands. Press **K** and choose **Village** to found one of
 your own. The trials bring a command of their own in `tests/live/Site`, so that they can give an order in one line.

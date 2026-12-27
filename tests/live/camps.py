@@ -555,6 +555,7 @@ def main(engine, house=None, saved=None, *more):
                 out = [p["Name"] for p in here if p["Who"] in began_here and p["Home"] in first]
                 assert not (late and out), f"{late} came later and got a bed in the house. {out} waited for it and still sleep outside (#406)."
                 return (beds, homes) if len(here) >= len(began_here) and beds >= 2 * len(here) and not any(h in first for h in homes) else None  # The camp's own are left.
+            s.host(f"mode {FOUNDER} Spectator")  # The house may go where they stand, and then nobody could go on.
             first, began_here = {p["Home"] for p in here}, {p["Who"] for p in here}
             beds, homes = wait(housed, 2700, "everybody to live in the house", 5)
             print(f"PASS after {(time.monotonic() - began) / 60:.0f} minutes there is a house, {beds} beds in all, and everybody has moved in: {homes}", flush=True)

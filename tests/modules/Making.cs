@@ -28,7 +28,7 @@ internal static class Making
                     int times=pattern.Count(c=>c.ToString()==p.Name);
                     if ((bool?)p.Value["isTool"]==true) { tool=string.Join(' ',(p.Value["tags"] as JArray ?? new()).Select(t=>(string)t)); continue; }
                     string code=(string)p.Value["code"];
-                    if (code is "spearhead-*" or "hoehead-*" && (p.Value["allowedVariants"] is not JArray kinds || kinds.Any(k=>(string)k=="flint"))) (code,flint)=(code.Replace("*","flint"),(string)p.Value["name"]);
+                    if (code is "spearhead-*" or "hoehead-*" or "axehead-*" && (p.Value["allowedVariants"] is not JArray kinds || kinds.Any(k=>(string)k=="flint"))) (code,flint)=(code.Replace("*","flint"),(string)p.Value["name"]);
                     if (code!=null) takes[code]=takes.GetValueOrDefault(code)+times*((int?)p.Value["quantity"] ?? 1);
                 }
                 known.Add((((string)made).Replace("{wood}","*").Replace("{"+flint+"}","flint"),(int?)r["output"]["quantity"] ?? 1,tool,takes));

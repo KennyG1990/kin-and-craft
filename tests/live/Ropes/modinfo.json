@@ -3,6 +3,7 @@
   "modid": "villagetestropes",
   "name": "Ropes for a trial",
   "version": "0.1.0",
+  "authors": ["Moshine"],
   "description": "Two coils of rope, and what villagers have to know about them. Only for the trials.",
   "side": "Universal",
   "dependencies": { "game": "1.22.7" }

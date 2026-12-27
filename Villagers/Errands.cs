@@ -45,7 +45,8 @@ namespace VillageSample
             // What they bring goes on the biggest stack.
             .Select(g=>(g.Place,g,g.Count-(g.Uses>0 ? 0 : own[g.Place].Where(s=>TradePlaces.Is(s,g)).Select(s=>s.Count).DefaultIfEmpty().Max()))).ToArray();
 
-        static IEnumerable<Stock> Of(Stock[] goods,Good g) => goods.Where(s=>TradePlaces.Is(s,g with {Or=null}) && s.Left>g.Uses);
+        // Another tool does as well (#640). Of goods an order takes one kind.
+        static IEnumerable<Stock> Of(Stock[] goods,Good g) => goods.Where(s=>TradePlaces.Is(s,g.Uses>0 ? g : g with {Or=null}) && s.Left>g.Uses);
 
         // The best way for one villager. Promised is what others are already on their way for. Pockets is how many
         // stacks they can carry. Others is what their neighbours lack for one order, which they leave there if there is
@@ -54,7 +55,7 @@ namespace VillageSample
             IEnumerable<Shelf> stores,Func<Site,string,int> promised,int pockets,Func<string,int> others=null)
         {
             var shelves=stores.ToArray();
-            int Free(Shelf shelf,Good g) => g.Holds!=null && shelf.Owner!=Shelf.Moved ? 0 : Math.Max(0,Of(shelf.Goods,g).Sum(s=>s.Count)-promised(shelf.At,Codes.Full(g.Code)));
+            int Free(Shelf shelf,Good g) => g.Holds!=null && shelf.Owner!=Shelf.Moved ? 0 : Of(shelf.Goods,g).GroupBy(s=>s.Code).Select(k=>Math.Max(0,k.Sum(s=>s.Count)-promised(shelf.At,k.Key))).DefaultIfEmpty().Max();
             var found=new List<(Errand Way,int Kinds,int Far)>();
             foreach (var need in Missing(trade,own,true).GroupBy(m=>m.Place))
             {
@@ -69,15 +70,15 @@ namespace VillageSample
                     {
                         int free=Free(shelf,g);
                         if (free==0 || hands==0) continue;
-                        var one=Of(shelf.Goods,g).First();
+                        var one=Of(shelf.Goods,g).GroupBy(s=>s.Code).OrderByDescending(k=>k.Sum(s=>s.Count)-promised(shelf.At,k.Key)).First().First();
                         int stack=Math.Max(1,(int)Math.Min(int.MaxValue,(long)one.Count+one.Room));
-                        int beside=chest.Where(s=>TradePlaces.Is(s,g with {Or=null}) && s.Left==one.Left).Sum(s=>s.Room);
+                        int beside=chest.Where(s=>s.Code==one.Code && s.Holds==one.Holds && s.Left==one.Left).Sum(s=>s.Room);
                         // One good tool is enough.
                         int fair=others==null ? free : Math.Min(free,Math.Max(lack,free-others(g.Code)));
                         int count=(int)Math.Min(Math.Min(g.Uses>0 ? g.Count : g.Count*Orders,fair),
                             Math.Min((long)hands*stack,beside+(long)empty*stack));
                         if (count<=0) continue;
-                        load.Add(new(Codes.Full(g.Code),count,g.Name,g.Holds));
+                        load.Add(new(one.Code,count,one.Code==Codes.Full(g.Code) ? g.Name : Named(one.Code),g.Holds));
                         hands-=(count+stack-1)/stack;
                         empty-=Math.Max(0,count-beside+stack-1)/stack;
                     }
@@ -87,6 +88,8 @@ namespace VillageSample
             }
             return found.OrderByDescending(f=>f.Kinds).ThenBy(f=>f.Far).ThenByDescending(f=>f.Way.Goods.Sum(g=>g.Count)).FirstOrDefault().Way;
         }
+
+        static string Named(string code) => string.Join(' ',Codes.Short(code).Split('-').Reverse()); // "axe-flint" is a flint axe.
 
         // How many logs to take, so that all their firewood goes back into the same chest. The smallest stacks go first.
         internal static int Splits(IEnumerable<int> stacks,int most,int empty,int beside,int each,int stack)

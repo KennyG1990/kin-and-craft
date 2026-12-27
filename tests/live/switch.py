@@ -21,6 +21,7 @@ from untyped import GUEST
 
 HOME, PORT = ROOT / "run/switch", 48054
 ROPES, KNOTS, LOOSE = "villagetestropes", "villagetestknots", "villagetestloose"
+THEIRS = "villagetesttheirs"  # By somebody else (#646).
 FLAX = "coil-flax"
 
 
@@ -29,8 +30,8 @@ def write(path, what):
     path.write_text(what if isinstance(what, str) else json.dumps(what), "utf-8")
 
 
-def content(folder, mod, name, needs=()):
-    write(folder / "modinfo.json", {"type": "content", "modid": mod, "name": name, "version": "1.2.0", "side": "Universal",
+def content(folder, mod, name, needs=(), by="Moshine"):
+    write(folder / "modinfo.json", {"type": "content", "modid": mod, "name": name, "version": "1.2.0", "side": "Universal", "authors": [by],
                                     "dependencies": {"game": "1.22.7", **{n: "*" for n in needs}}})
 
 
@@ -49,6 +50,9 @@ def main(engine):
     write(s.data / f"Mods/knots/assets/{KNOTS}/config/villagerlink.json", {"about": "Knots for those ropes."})
     content(s.data / "Mods/loose", LOOSE, "Baskets for a trial")
     write(s.data / f"Mods/loose/assets/{LOOSE}/config/villagertrades/basket.json", {"trade": "basketmaker", "name": "basket maker", "makes": ["game:rope"]})
+    content(s.data / "Mods/theirs", THEIRS, "Mats by somebody else", by="Somebody")
+    write(s.data / f"Mods/theirs/assets/{THEIRS}/config/villagerlink.json", {"about": "Mats of reed."})
+    write(s.data / f"Mods/theirs/assets/{THEIRS}/config/villagertrades/mat.json", {"trade": "matmaker", "name": "mat maker", "makes": ["game:rope"]})
     began, told = time.monotonic(), []
 
     def since():
@@ -129,7 +133,7 @@ def main(engine):
         seen = mods()
         assert not seen[ROPES]["Works"] and not seen[KNOTS]["Works"] and seen[LOOSE]["Works"] and seen[ROPES]["Trades"] == ["rope maker"], seen
         trades = s.board(FOUNDER)["Trades"]
-        assert "ropemaker" not in trades and "basketmaker" in trades, trades
+        assert "ropemaker" not in trades and "basketmaker" in trades and "matmaker" not in trades, trades
         coils = s.host(f"chest {at}").get(FLAX, 0)
         wait(lambda: busy() and not s.people()[name]["Pack"], 300, "them to put back what they carry", 1)
         until = time.monotonic() + 90

@@ -15,7 +15,7 @@ of the chest. Each one must be a single stack.
 | Order | Works at | Supply chest | Free slots in the store |
 | --- | --- | --- | --- |
 | Copper hammer | Anvil, with a firepit, an ingot mold and a forge | 1 firewood, 10 charcoal, 20 native copper nuggets, firestarter, tongs, fired crucible. The tool chest holds a copper hammer and 1 stick. Both may be the same chest | 1 |
-| Logs | A grown tree anywhere in the village | Copper felling axe that lasts for the whole trunk | 3, or 4 for more than 16 logs |
+| Logs | A grown tree anywhere in the village | Felling axe of copper, or an axe of flint. When it does not last for the whole trunk, they do the rest with the next one | 3, or 4 for more than 16 logs |
 | Fired bowls | A pit of one block with a stone surround and a roof, and clear floor to work on | 1 blue clay, 10 dry grass, 8 sticks, 4 firewood, firestarter | 1 |
 | Glass | Bloomery with a chimney | 4 quartz, 1 charcoal, firestarter, copper pickaxe, and room for 12 firebricks | 1 |
 | A meal | Firepit | Fired clay pot, empty fired bowl, 4 spelt grain, 3 firewood, firestarter | 2 |

@@ -88,8 +88,19 @@ namespace VillageSample
             get => wanted.Wood!=null && Hour<wanted.Until && !NoSuchTree(wanted.Wood) ? wanted.Wood : null;
             private set => wanted=(value,Hour+2);
         }
+        // #659. Sticks come out of the crown of a tree. When a part waits for them and none lie around any more, the wood cutter fells one, however much wood lies there.
+        double sticksUntil;
+        internal bool SticksWanted
+        {
+            get => Hour<sticksUntil && sticksUntil-Hour<=2;
+            private set => sticksUntil=value ? Hour+2 : 0;
+        }
         internal void NothingOf(string wood) => gone[wood]=Hour+Day*2;
         bool NoSuchTree(string wood) => gone.TryGetValue(wood,out double until) && Hour<until && until-Hour<=Day*2;
+
+        // #645. What a building waits for or is about to take, until somebody looks again. Nobody takes that for a torch.
+        readonly Dictionary<string,double> meantFor=new();
+        bool Meant(string part) => meantFor.TryGetValue(part,out double until) && Hour<until && until-Hour<=2;
 
         // The house that they gather for.
         Building Rising(Register v) => Alone ? v.Buildings?.FirstOrDefault(b=>b.Land && !b.Done && !b.Room && !b.Quit) : null;
@@ -133,11 +144,15 @@ namespace VillageSample
             var woods=there.Select(t=>(Wood:Handwork.Wood(t.Key),Of:t.Value*(Handwork.Star(t.Key,Handwork.Logs)!=null ? 12 : t.Key.StartsWith("planks-",StringComparison.Ordinal) ? 4 : 1)))
                 .Concat(logs.Where(l=>cut.Contains(l.Shelf.At)).Select(l=>(Wood:Handwork.Wood(l.Code),Of:l.Count*12))).Concat(near.Select(n=>(Wood:Handwork.Wood(n.Key),Of:n.Value*(Handwork.Star(n.Key,Handwork.Logs)!=null ? 12 : 1)))).Where(w=>!string.IsNullOrEmpty(w.Wood) && who.Grows(w.Wood)).GroupBy(w=>w.Wood).ToDictionary(g=>g.Key,g=>g.Sum(w=>w.Of));
             string most=woods.OrderByDescending(w=>w.Value).ThenBy(w=>w.Key,StringComparer.Ordinal).Select(w=>w.Key).FirstOrDefault();
+            // #644. Only what they can still make anything of. Out of the planks of a floor nobody makes a ridge.
+            var loose=there.Select(t=>(Code:t.Key,Count:t.Value)).Concat(near.Select(n=>(Code:n.Key,Count:n.Value))).Concat(logs.Where(l=>cut.Contains(l.Shelf.At)).Select(l=>(l.Code,l.Count)))
+                .Where(g=>Handwork.Star(g.Code,Handwork.Logs)!=null || g.Code.StartsWith("plank-",StringComparison.Ordinal)).GroupBy(g=>Handwork.Wood(g.Code)).ToDictionary(g=>g.Key,g=>g.Sum(c=>c.Count*(Handwork.Star(c.Code,Handwork.Logs)!=null ? 12 : 1)));
+            int Left(string wood) => (NoSuchTree(wood) ? loose : woods).GetValueOrDefault(wood);
             // Nor to what nobody can make more of, such as packed dirt. As long as the builder is there with a load it stays as it is.
             bool built=who.Shared(house.Id) || people.Any(r=>r.OpenOrder is { Duty: "builder", Furnishes: false });
             // #604. A ridge is made of the wood of its roof. When no such tree grows here any more it may be of another one.
-            bool Ends(string kind,string of) => kind=="roof" && load.Lacks.Keys.Any(k=>Material.Topped(k.Split('.')[0])) && Handwork.Wood(of) is { Length: >0 } wood && NoSuchTree(wood) && woods.GetValueOrDefault(wood)<12 && most!=null && most!=wood;
-            var over=built ? Array.Empty<string>() : house.Used.Where(u=>Ends(u.Key,u.Value) || load.Short(u.Key,house.Used) && (!who.Makes(u.Value) || Handwork.Wood(u.Value) is { Length: >0 } wood && woods.GetValueOrDefault(wood)<12 && most!=null && most!=wood)).Select(u=>u.Key).ToArray();
+            bool Ends(string kind,string of) => kind=="roof" && load.Lacks.Keys.Any(k=>Material.Topped(k.Split('.')[0])) && Handwork.Wood(of) is { Length: >0 } wood && NoSuchTree(wood) && Left(wood)<12 && most!=null && most!=wood;
+            var over=built ? Array.Empty<string>() : house.Used.Where(u=>Ends(u.Key,u.Value) || load.Short(u.Key,house.Used) && (!who.Makes(u.Value) || Handwork.Wood(u.Value) is { Length: >0 } wood && Left(wood)<12 && most!=null && most!=wood)).Select(u=>u.Key).ToArray();
             if (over.Length>0)
             {
                 Keep(house with {Used=house.Used.Where(u=>!over.Contains(u.Key)).ToDictionary(u=>u.Key,u=>u.Value)});
@@ -179,6 +194,8 @@ namespace VillageSample
             // #604. What stands already is of this wood, and all that lies there is not enough.
             WoodWanted=fell.Where(r=>Handwork.Star(r.Key,Handwork.Logs) is { Length: >0 } wood && house.Used.Values.Any(u=>Handwork.Wood(u)==wood) && !NoSuchTree(wood)).OrderByDescending(r=>r.Value).Select(r=>Handwork.Star(r.Key,Handwork.Logs)).FirstOrDefault();
             (raw,now,little)=Reckon(thatch,most);
+            foreach (string part in raw.Keys.Concat(fetch.Keys)) meantFor[part]=Hour+2;
+            if (!raw.ContainsKey("stick")) SticksWanted=false;
             if (open && !boards) idle.Remove(Handwork.Grass); // The roof may still be of thatch.
 
             // Nothing else gets in there as long as it is full of what nobody needs.
@@ -227,12 +244,31 @@ namespace VillageSample
             foreach (var (code,count) in raw.Where(r=>r.Key!=Handwork.Grass))
                 if (Find.For(code) is { Digs: false, Eaten: false } find && Fits(Codes.Full(code)) && count-Bringing(people,trunk,c=>c==Codes.Full(code)) is > 0 and var lack && Patch(land ?? Look(v),v,who,owner,code,trunk,people) is { } lies)
                     return who.Gather(duty,owner,trunk,lies.At,code,Math.Min(lack,find.Trip));
+            if (raw.GetValueOrDefault("stick")-Bringing(people,trunk,c=>c==Codes.Full("stick"))>0 && Fits(Codes.Full("stick"))) SticksWanted=true;
             return Made(little); // There is nothing else to do.
+        }
+
+        // #640. The axe that they brought along lasts for 250 logs, and nobody in a camp makes one of metal yet. So they make one of flint.
+        bool NewAxe(Register v,Resident who,string duty,Workshop home,IPlayer owner)
+        {
+            var tools=home?.Places.GetValueOrDefault("tools");
+            if (!Alone || tools!=null && ChestAt(tools,owner)?.Any(s=>Resident.Fells(s,Trade.Worn))==true || api.World.LoadedEntities.Values.OfType<Resident>().Any(r=>r.Alive && Ours(r) && r.CarriesAxe)) return false;
+            var chests=new[] {tools}.Concat(Kitchen(v)).Append(Trunk).Concat(SettlementScan.Stations(api,v.Centre).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityGenericTypedContainer && Grounds(s.At)).Select(s=>Place(s.At)))
+                .Where(p=>p!=null).Distinct().Select(p=>(At:p,Chest:ChestAt(p,owner))).Where(c=>c.Chest!=null).ToArray();
+            // One in a store they can fetch, and nobody works out of the trunk or a heap. So one in there is of no use to somebody who still looks for a workplace.
+            var stores=Stores(v,owner).Select(s=>s.At).ToHashSet();
+            bool Bench(Site p) => p!=null && p!=Trunk && !Piles.Contains(p);
+            if (chests.Any(c=>(tools==null ? Bench(c.At) : stores.Contains(c.At)) && c.Chest.Any(s=>Resident.Fells(s,Trade.Worn)))) return false;
+            // It goes where they take it from: to the old one, or to the saw when that is gone. With a full chest it waits in a store.
+            var to=new[] {tools,chests.FirstOrDefault(c=>Bench(c.At) && c.Chest.Any(s=>Resident.Fells(s,0))).At,ToolChest(v,"saw",owner)}.FirstOrDefault(Bench);
+            bool room=to!=null && ChestAt(to,owner)?.Any(s=>s.Empty)==true;
+            if (!room) chests=tools==null ? Array.Empty<(Site,IInventory)>() : chests.Where(c=>stores.Contains(c.At)).ToArray();
+            return chests.Length>0 && Prepare(who,duty,owner,chests,Handwork.FlintAxe,v,1,room ? to : null);
         }
 
         Site ToolChest(Register v,Handwork.Work work,IPlayer owner) => ToolChest(v,work.Tool,owner,work.Wear);
         Site ToolChest(Register v,string tool,IPlayer owner,int wear=1) => (v.Workplaces ?? Array.Empty<Workshop>()).Select(w=>w.Places.GetValueOrDefault("tools")).Append(Trunk).Where(p=>p!=null)
-            .Concat(SettlementScan.Stations(api,v.Centre).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityGenericTypedContainer).Select(s=>Place(s.At)))
+            .Concat(SettlementScan.Stations(api,v.Centre).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityGenericTypedContainer && (!Alone || Grounds(s.At))).Select(s=>Place(s.At))) // Not what a visitor put down beside a camp.
             .Distinct().FirstOrDefault(p=>ChestAt(p,owner) is { } c && tool.Split('+').All(t=>c.Any(s=>Resident.IsTool(s,t,wear)))); // #425. All of them in one chest.
 
     }

@@ -14,7 +14,7 @@ import time
 
 from editor import ROOT, Refused, Session, wait
 from house import DOOR, THEA, YARD, block, follow, goods
-from timber import hire, resident
+from timber import beside, hire, resident
 
 STONE, OTHER, MUSHROOM = "cobblestone-granite", "cobblestone-andesite", "mushroom-fieldmushroom-normal"
 
@@ -48,6 +48,7 @@ def steps(s):
 def order(s, away=0):
     s.choose((DOOR[0] + away, DOOR[1] - .45, DOOR[2]), (DOOR[0] + away + .5, 3, DOOR[2] + 3.5), "villagepact house tall-shed", "can stand here")
     s.choose(YARD, (YARD[0] + 2.5, 3, YARD[2] - 3), "villagepact supply", "Selected supply")
+    beside(s, THEA)  # Whoever has nothing to do goes for a walk, and only somebody close by takes an order.
     s.command("villagepact build", "Building the tall shed.")
     return steps(s)
 

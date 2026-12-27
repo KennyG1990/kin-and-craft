@@ -1,9 +1,10 @@
 """#524: a community that lives by itself puts a wall with a gate around its houses.
 
-    python -B tests/live/walls.py <engine folder> <saved world> [pieces | whole]
+    python -B tests/live/walls.py <engine folder> <saved world> [pieces | whole | full]
 
 Nobody asks for it. Everybody needs a roof first, and six people have to live there. Here it is as many as there are. Once they want it the trial lays logs into the chest of the builder, so that
-it does not have to wait for trees, and watches until so many pieces stand (3). The gate is the first one. With "whole" the server puts up
+it does not have to wait for trees, and watches until so many pieces stand (3). The gate is the first one. With "full" nobody new can come and one bed is
+free, and they still want a wall (#676). With "whole" the server puts up
 all of it as they have drawn it. Then the wood cutter has to go out and in through the gate, and a guard goes around on it.
 """
 from pathlib import Path
@@ -126,11 +127,12 @@ def pieces_of(folder):
 
 
 def main(engine, saved, pieces=3):
+    full = pieces == "full"
     already = 0 if pieces == "whole" else pieces_of(saved)
-    s = Wild(engine, ROOT / f"run/walls{'-whole' if pieces == 'whole' else ''}", PORT + (pieces == "whole") * 4)
+    s = Wild(engine, ROOT / f"run/walls{'-whole' if pieces == 'whole' else '-full' if full else ''}", PORT + (pieces == "whole") * 4 + full * 176)
     config = s.data / "ModConfig/villagers.json"
     config.parent.mkdir(parents=True, exist_ok=True)
-    config.write_text('{"Villages": 1}', "utf-8")
+    config.write_text('{"Villages": 1, "Newcomers": false}' if full else '{"Villages": 1}', "utf-8")
     for folder in ("Saves", "ModData"):
         shutil.copytree(Path(saved) / folder, s.data / folder, dirs_exist_ok=True)
     try:
@@ -183,6 +185,9 @@ def main(engine, saved, pieces=3):
             round_it(s, (x, y, z), near, look, began)
             pieces = 0
 
+        if full:
+            pieces = 0
+
         def begun():
             look()
             stock()
@@ -200,4 +205,4 @@ def main(engine, saved, pieces=3):
 if __name__ == "__main__":
     if len(sys.argv) < 3:
         sys.exit("Give the folder that holds SocietySim.Cli.dll and a saved world.")
-    main(Path(sys.argv[1]).resolve(), sys.argv[2], *(a if a == "whole" else int(a) for a in sys.argv[3:4]))
+    main(Path(sys.argv[1]).resolve(), sys.argv[2], *(a if a in ("whole", "full") else int(a) for a in sys.argv[3:4]))

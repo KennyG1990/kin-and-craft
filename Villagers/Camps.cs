@@ -357,7 +357,8 @@ namespace VillageSample
                 return;
             }
             int free=FreeBeds(v,self)-Expected;
-            if (free>0) // Somebody has only not moved in yet, or somebody new can come. The bed of a child to come is not free.
+            // #676. Where nobody can come any more, a free bed holds nobody up.
+            if (free>0 && (without>0 || RoomForMore(v,members,self))) // Somebody has only not moved in yet, or somebody new can come. The bed of a child to come is not free.
             {
                 if (without>0 || Hour<nextAhead) return;
                 if (!Ahead(v,members,builder,self,free)) { nextAhead=Hour+.25; return; } // That look over the land takes a while.

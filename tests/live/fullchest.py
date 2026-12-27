@@ -150,7 +150,7 @@ def day(engine, saved):
                     s.host(f"stuff {c} 0 rope:1")
             return len(waits) >= 2
         wait(met, 1500, "two of them to come to a full chest", 1)
-        assert max(w for _, w, _ in waits) <= 20, waits
+        assert max(w for _, w, _ in waits) <= 30, waits  # Room for a moment makes them try a second time.
         print(f"PASS whoever comes to a full chest has their hands free soon. Who, how many seconds, and what they had: {waits}", flush=True)
 
         # The server ends while somebody stands there.

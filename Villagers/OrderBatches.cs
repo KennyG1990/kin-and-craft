@@ -26,7 +26,7 @@ namespace VillageSample
                 SmithBatch b => new OrderNote(duty,b.Ticket,b.Stage,b.Places.ToDictionary(p=>p.Key,p=>p.Value),
                     new() {["part"]=b.Part,["strokes"]=b.Blows}) {Slots=b.Slots},
                 ArboristBatch b => Note(b,new[] {("tools",b.ToolsPos),("tree",b.TreePos),("store",b.StorePos)},
-                    ("axe",b.StartDurability),("wood",b.WoodBlocks)) with
+                    ("axe",b.StartDurability),("wood",b.WoodBlocks),("built",b.Built ? 1 : 0)) with
                     { Wood=b.BaseCode,Tree=b.TreeBlocks.Select(Spot).ToArray(),Drops=b.SpawnedDropIds.Select(id=>new Fallen(id,"",0)).ToArray() },
                 PotterBatch b => Note(b,new[] {("supply",b.SupplyPos),("bench",b.BenchPos),("kiln",b.KilnRimPos),("store",b.StorePos),
                     ("pit",b.KilnPos),("stand",b.KilnStandPos)},("strokes",b.ClaySteps),("firestarter",b.StartDurability),("recipe",b.RecipeId),("clay",b.Clay)),
@@ -79,7 +79,7 @@ namespace VillageSample
                     arboristBatch=new ArboristBatch {Ticket=n.Ticket,Stage=n.Stage,Slots=n.Slots,Pack=pack,ToolsPos=At("tools"),TreePos=At("tree"),
                         StorePos=At("store"),Supply=tools,Store=Chest("store"),
                         Axe=n.Stage is "equip" or "deposit" ? tools[n.Slots[0]].Itemstack : pack[0].Itemstack,
-                        StartDurability=n.Count("axe"),WoodBlocks=n.Count("wood"),BaseCode=n.Wood,
+                        StartDurability=n.Count("axe"),WoodBlocks=n.Count("wood"),Built=n.Count("built")>0,BaseCode=n.Wood,
                         TreeBlocks=n.Tree.Select(Block).ToArray(),SpawnedDropIds=n.Drops.Select(d=>d.Id).ToHashSet()};
                     break;
                 case "potter":

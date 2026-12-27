@@ -131,13 +131,27 @@ namespace VillageSample
                 if (raw) idle[code]-=count;
                 return true;
             }
-            var stacks=chest.Where(s=>!s.Empty && s.Itemstack.Collectible.Tool==null && Resident.Plain(s)!=null && Resident.Stocked(s).Holds==null).Select(s=>(Code:Resident.Plain(s),s.StackSize,Name:s.Itemstack.GetName(),Lights:Resident.Lights(s))).Where(s=>Goes(s.Code,s.StackSize)).ToArray();
-            if (stacks.Length==0 || Aside(v,owner) is not { } aside) return false;
+            return CarryOver(v,who,duty,owner,trunk,Shelf.House,chest,Goes);
+        }
+
+        // #645. The next tree needs room in the chest of the wood cutter. In a camp from before there was a chest for what they find, that one
+        // holds everything. Without room nobody fells a tree, and without a tree nobody has sticks for a fence. So what is no wood goes somewhere else.
+        bool RoomForTrees(Register v,Resident who,string duty,Workshop home,IPlayer owner)
+        {
+            if (!Alone || home?.Places.GetValueOrDefault("store") is not { } store || store==Trunk || ChestAt(store,owner) is not { } chest || chest.Count(s=>s.Empty)>=Tight || who.FreePockets(duty)==0) return false;
+            return CarryOver(v,who,duty,owner,store,home.Name,chest,(code,_)=>Handwork.Star(code,Handwork.Logs)==null && code is not ("stick" or "firewood" or Handwork.Grass) && !code.StartsWith("treeseed-",StringComparison.Ordinal));
+        }
+
+        // What takes the most room goes first. True when they began.
+        bool CarryOver(Register v,Resident who,string duty,IPlayer owner,Site from,string whose,IInventory chest,System.Func<string,int,bool> goes)
+        {
+            var stacks=chest.Where(s=>!s.Empty && s.Itemstack.Collectible.Tool==null && Resident.Plain(s)!=null && Resident.Stocked(s).Holds==null).Select(s=>(Code:Resident.Plain(s),s.StackSize,Name:s.Itemstack.GetName(),Lights:Resident.Lights(s))).Where(s=>goes(s.Code,s.StackSize)).ToArray();
+            if (stacks.Length==0 || Aside(v,owner) is not { } aside || aside.At==from) return false;
             if (!Piles.Contains(aside.At)) stacks=stacks.Where(s=>!s.Lights).ToArray(); // The guards look for torches where everybody's things lie, and not in the houses.
             if (stacks.Length==0) return false;
             var goods=stacks.GroupBy(s=>s.Code).OrderByDescending(g=>g.Count()).ThenBy(g=>g.Key,StringComparer.Ordinal).SelectMany(g=>g).Take(Math.Min(who.FreePockets(duty),aside.Room))
                 .GroupBy(s=>s.Code).Select(g=>new Parcel("game:"+g.Key,g.Sum(s=>s.StackSize),g.First().Name.ToLowerInvariant())).ToArray();
-            who.StartErrand(duty,owner,new(trunk,aside.At,Shelf.House,goods));
+            who.StartErrand(duty,owner,new(from,aside.At,whose,goods));
             return true;
         }
 

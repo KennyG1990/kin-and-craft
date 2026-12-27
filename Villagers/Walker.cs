@@ -28,7 +28,8 @@ namespace VillageSample
             if (Active && target!=null)
             {
                 double far=Course.Gap(here,(target.X,target.Z));
-                curTurnRadPerSec=far<Near ? usual*Quick : usual;
+                // The game turns whoever stands right on a point to the south. They go straight on instead, and turn to the next one in the next step.
+                curTurnRadPerSec=far<.1 ? 0 : far<Near ? usual*Quick : usual;
                 passed=exact<Reach && before is { } from && Course.Passed(from,here,(target.X,target.Z),Reach);
                 if (passed) TargetDistance=(float)far+.01f; // For this look only.
             }

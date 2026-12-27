@@ -52,7 +52,10 @@ def main(engine, saved):
         return Counter({k: n for k, n in all_.items() if k.startswith(("stone-", "soil-")) or k in (EARTH, STONE)})
 
     def ground():
-        return Counter(s.host(f"tally {x - 48},{y - 24},{z - 48} {x + 48},{y + 24},{z + 48}"))
+        """What the ground is made of. A stair of the path counts like a flat piece (#629)."""
+        all_ = Counter(s.host(f"tally {x - 48},{y - 24},{z - 48} {x + 48},{y + 24},{z + 48}"))
+        all_[STONE] += sum(n for k, n in all_.items() if k.startswith("stonepathstairs-"))
+        return all_
 
     def length():
         """How many blocks the paths have, and how many doors have none."""
@@ -94,11 +97,12 @@ def main(engine, saved):
         def even(when):
             """Four stones and one soil are in each new block, and its earth is somewhere."""
             now, land = goods(), ground()
-            laid = land[STONE] - blocks[STONE]
+            new = land[STONE] - blocks[STONE]
+            laid = new + now[STONE] - had[STONE]  # A flat piece that made room for a stair lies in a chest now.
             stones = [sum(n for k, n in g.items() if k.startswith("stone-")) for g in (had, now)]
             soil = [sum(n for k, n in g.items() if k.startswith("soil-")) for g in (had, now)]
             print(f"  {when}: {laid} blocks with stones. Stones {stones}, soil {soil}, earth {had[EARTH]} and {now[EARTH]}", flush=True)
-            return laid, stones[1] - stones[0] >= -4 * laid and soil[1] - soil[0] >= -laid and now[EARTH] - had[EARTH] >= laid
+            return laid, stones[1] - stones[0] >= -4 * laid and soil[1] - soil[0] >= -laid and now[EARTH] - had[EARTH] >= new
         who = wait(look, 1500, "somebody to lay stones", 1)
         print(f"PASS after {time.monotonic() - began:.0f} s {who} lay stones, and nobody told them to", flush=True)
         wait(lambda: look() and ground()[STONE] >= blocks[STONE] + 2, 120, "the first stones", .5)

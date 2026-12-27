@@ -187,6 +187,14 @@ namespace VillageSample
             return chosen.GetValueOrDefault("bloomery")==Spot(last) && NoRoom(last,owner) is { } full ? (null,full) : home;
         }
 
+        // #642. What is wrong with the places that a player picked. They may have found another one for it since, and then nothing is missing there.
+        internal string Refused(string duty,IPlayer owner,Site centre,Chosen chosen)
+        {
+            var trade=duty=="smith" ? Equipped(Carrier()?.Inventory) : Trade.All[duty];
+            var parts=Parts(trade,owner,centre,chosen.Values.ToArray());
+            return TradePlaces.Find(Spot(Pos.AsBlockPos),trade,parts,Named(parts,chosen),chosen).Problem;
+        }
+
         // Something that belongs to a workplace is not there any more. It counts as there while nobody can see it.
         internal bool Lost(string kind,Site at)
         {

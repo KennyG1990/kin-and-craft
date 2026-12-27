@@ -34,7 +34,8 @@ namespace VillageSample
             if (!steps.ContainsKey(at) || level(at) is not { } here) return null;
             (int X,int Z) Below((int X,int Z) way) => (at.X-way.X,at.Z-way.Z);
             bool Up((int X,int Z) way) => steps.ContainsKey(Below(way)) && level(Below(way))==here-1;
-            if (lies is { } now && Up(now)) return now;
+            // It also stays while nobody can say how high it is in front of it, because something stands there.
+            if (lies is { } now && steps.ContainsKey(Below(now)) && (level(Below(now)) ?? here-1)==here-1) return now;
             // Where they come up from two sides the stair is for those who go straight on, and then for the side that more people take.
             bool Straight((int X,int Z) way) => (at.X+way.X,at.Z+way.Z) is var next && steps.ContainsKey(next) && level(next) is { } y && y>=here && y<=here+1;
             return sides.Where(Up).OrderByDescending(way=>(long)steps[Below(way)]*(Straight(way) ? 2 : 1)).ThenByDescending(Straight).Select(way=>((int,int)?)way).FirstOrDefault();

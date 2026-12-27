@@ -109,7 +109,7 @@ namespace VillageSample
             r.GetUp(); // They look for the way from where they stand.
             var (places,problem)=r.Settle(duty,As(who,v),v.Centre,chosen);
             // They keep what they have if they cannot use everything that the player chose.
-            Require(trade.Keeps.All(o=>!chosen.TryGetValue(o.Place,out var at) || places?.GetValueOrDefault(o.Place)==at),problem ?? "That place cannot be used.");
+            if (!trade.Keeps.All(o=>!chosen.TryGetValue(o.Place,out var at) || places?.GetValueOrDefault(o.Place)==at)) Require(false,problem ?? r.Refused(duty,As(who,v),v.Centre,chosen) ?? "That place cannot be used.");
             string said=Settle(r,duty,places) ?? r.GetName()+" keeps this workplace.";
             Deselect(r);
             return $"{said} {problem}".TrimEnd();

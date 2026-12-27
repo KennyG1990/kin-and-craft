@@ -121,6 +121,7 @@ def main(engine, saved, roast=False):
             open_fires = s.host(f"find {area} firepit-")
             assert fire in open_fires, (fire, open_fires)
             s.host("rain 1")
+            s.host(f"take {finds} stone-")  # By now it can be full.
             s.host(f"fill {finds} redmeat-raw:11 spear-generic-flint:1")
             end = time.monotonic() + 120
             while time.monotonic() < end:

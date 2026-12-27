@@ -8,7 +8,7 @@ namespace VillageSample
     // before anybody makes something the recipe of the game has to agree. The star is the kind of wood, the same on both sides.
     internal static class Handwork
     {
-        internal const string Logs="log-placed-*-ud", Grass="drygrass", Torch="torch-basic-extinct-up";
+        internal const string Logs="log-placed-*-ud", Grass="drygrass", Torch="torch-basic-extinct-up", FlintAxe="axe-flint";
         internal sealed record Work(string Makes,int Count,string Tool,params (string Code,int Count)[] From)
         {
             public bool Knaps {get;init;} // A stone struck with another one, and not on the grid.
@@ -22,6 +22,7 @@ namespace VillageSample
             new("firestarter",1,null,(Grass,1),("stick",2)), new(Torch,1,null,(Grass,2),("stick",1)), // #408
             new("spearhead-flint",1,null,("flint",1)) {Knaps=true}, new("spear-generic-flint",1,null,("spearhead-flint",1),("stick",1)), // #203
             new("hoehead-flint",1,null,("flint",1)) {Knaps=true}, new("hoe-flint",1,null,("hoehead-flint",1),("stick",1)), // #486
+            new("axehead-flint",1,null,("flint",1)) {Knaps=true}, new(FlintAxe,1,null,("axehead-flint",1),("stick",1)), // #640
             new("hay-normal-ud",1,null,(Grass,8)), new("bed-hay-head-north",1,null,("hay-normal-ud",3)),
             new("slantedroofing-thatch-east-free",4,null,("hay-normal-ud",2)), new("slantedroofingridge-thatch-ns-free",4,null,("hay-normal-ud",3)),
             new("slantedroofingcornerinner-thatch-east-free",4,null,("hay-normal-ud",3)), new("slantedroofingcornerouter-thatch-east-free",4,null,("hay-normal-ud",3)),

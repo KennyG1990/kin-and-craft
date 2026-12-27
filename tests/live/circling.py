@@ -1,4 +1,4 @@
-"""Live trial: nobody runs around a point on their way, also on a busy server (#632).
+"""Live trial: nobody runs around a point on their way, or twitches at it, also on a busy server (#632).
 
     python -B tests/live/circling.py <folder with SocietySim.Cli.dll> <saved world> [minutes] [count]
 
@@ -38,9 +38,11 @@ def main(engine, saved, minutes=8, count=False):
         settled(s, at)
         began, rings, track, walked, last, rains = time.monotonic(), [], {}, {}, {}, None
         s.host("trace")
+        s.host("twitches")
+        twitches = {}
         for slow in (0, 80):
             s.host(f"slow {slow}")
-            until = time.monotonic() + minutes * 30
+            until, before = time.monotonic() + minutes * 30, sum(walked.values())
             while time.monotonic() < until:
                 if (wet := int(time.monotonic() - began) // 40 % 2) != rains:
                     s.host(f"rain {wet}")
@@ -61,10 +63,13 @@ def main(engine, saved, minutes=8, count=False):
                     track[name] = old[-120:]
                 s.healthy()
                 time.sleep(.5)
+            twitches[slow] = round(100 * sum(s.host("twitches").values()) / max(1, sum(walked.values()) - before), 1)
+            print(f"  With {slow} ms more for each step they turned away and back {twitches[slow]} times on 100 blocks", flush=True)
         far = round(sum(walked.values()))
         assert far > 300, ("They hardly walked, so this shows nothing.", walked)
         if not count:
             assert not rings, ("Somebody ran in circles.", len(rings), far)
+            assert max(twitches.values()) < 5, ("They twitch.", twitches)
         print(f"PASS {len(walked)} people walked {far} blocks and ran in a circle {len(rings)} times", flush=True)
     finally:
         s.stop()

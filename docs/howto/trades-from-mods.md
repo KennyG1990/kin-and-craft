@@ -3,6 +3,9 @@
 Your mod adds things to the game, and villagers can make them. All it needs is one small file in your mod. You write no code, and
 your mod works the same without this one.
 
+This is for the mods by the maker of this one: Atlas Core, RopeWerks, Horizons & Hulls, and every later one with `"authors": ["Moshine"]` in
+its `modinfo.json`. Villagers leave the files of all other mods alone, and the log of the server says so.
+
 ## The file
 
 Put it into `assets/<your mod>/config/villagertrades/`. The name of the file is up to you.

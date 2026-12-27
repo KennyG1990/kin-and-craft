@@ -66,6 +66,12 @@ static class ErrandTests
         var arborist=Trade.All["arborist"];
         IReadOnlyDictionary<string,Stock[]> Own(params Stock[] goods) => new Dictionary<string,Stock[]> {["supply"]=Chest(goods)};
         string Asked(Trade maker,Trade user,IReadOnlyDictionary<string,Stock[]> own,params Shelf[] stores) => string.Join(" ",Errand.Wanted(maker,user,own,stores));
+        // #640. An axe of flint lies in a store, because the tool chest was full when somebody made it.
+        string Axe(Stock[] own,params Stock[] goods) => Way(arborist,Chest(own),new[] {Wood(Near,goods)},place:"tools");
+        Same(Axe(Array.Empty<Stock>(),Lies(Handwork.FlintAxe,1,0,60)),"1 flint axe from Ivo at 10 to 2","an axe of flint is an axe");
+        Same(Axe(Array.Empty<Stock>(),Lies("axe-felling-copper",1,0,200)),"1 copper felling axe from Ivo at 10 to 2","and so is one of copper");
+        Same(Axe(new[] {Lies(Handwork.FlintAxe,1,0,60)},Lies("axe-felling-copper",1,0,200)),null,"nobody needs two");
+        Same(Axe(Array.Empty<Stock>(),Lies(Handwork.FlintAxe,1,0,1)),null,"one that is worn out stays there");
         Same(Asked(arborist,potter,Own(clay),Wood(Near,Lies("stick",2))),"stick firewood","the wood cutter is asked for sticks and firewood");
         Same(Asked(arborist,potter,Own(clay),stack),"firewood","but not for what lies in a store");
         Same(Asked(cook,potter,Own(clay)),"","nor is anybody who does not make them");

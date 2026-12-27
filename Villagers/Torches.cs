@@ -74,6 +74,8 @@ namespace VillageSample
             int wants=people.Append(who).Count(r=>r.Guards && r.OtherHand?.Empty==true)+Lamps.Count(l=>!Shines(l.At));
             // A roof takes all the dry grass first.
             if (wants==0 || Rising(v)!=null && !Members(v).All(g=>Indoors(g.Terms.Bed))) return false;
+            // #645. A fence takes the sticks first. Dry grass there is again tomorrow.
+            if (Handwork.Of(Handwork.Torch).From.Any(f=>f.Code!=Handwork.Grass && Meant(f.Code))) return false;
             // Those that burn count too, without the one that stays there to light the others.
             bool sparks=Sparks(owner);
             int lie=TorchChests(v,owner).Select(p=>ChestAt(p,owner)).Where(c=>c!=null).Sum(c=>c.Where(s=>!s.Empty && Resident.Lights(s)).Sum(s=>s.StackSize)-

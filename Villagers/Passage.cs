@@ -31,7 +31,7 @@ namespace VillageSample
             internal BlockPos Entry, At, Exit;
             internal BlockFacing Direction, Facing;
             internal Leaf Door;
-            internal bool InitiallyOpen, Crossing, OpenedHere, Reserved, Queued;
+            internal bool InitiallyOpen, Crossing, OpenedHere, Reserved, Queued, Back; // Back: they are stepping away from it.
             internal float Wait;
             internal int Missed;
             internal Vec3d Aim; // Where they walk while somebody is after them.
@@ -145,6 +145,22 @@ namespace VillageSample
             (action?.Gate is { Reserved: true } e && e.At.Equals(at)) ||
             (ambientRoute?.Gate is { Reserved: true } m && m.At.Equals(at));
 
+        // #670. Whoever waits right at a door has a shoulder in the doorway, and the one whose turn it is waits for that. So they step back from
+        // it, half a block. True while they do that.
+        bool StepBack(Passage g, float dt)
+        {
+            bool alongZ = g.Direction.Axis == EnumAxis.Z; int way = alongZ ? g.Direction.Normali.Z : g.Direction.Normali.X;
+            double before = -way * (alongZ ? Pos.Z - g.At.Z - .5 : Pos.X - g.At.X - .5), beside = Math.Abs(alongZ ? Pos.X - g.At.X - .5 : Pos.Z - g.At.Z - .5); // From the middle of the doorway.
+            // Only who stands right in front of it. From round a corner a straight step back leads anywhere.
+            if (before > .55 + CollisionBox.XSize / 2 || before < 0 || beside > .5 + CollisionBox.XSize / 2 || float.IsNaN(Level(g.Entry))) { g.Back = false; return false; }
+            if (g.Back && path != null) { path.OnGameTick(dt); return true; }
+            Halt();
+            var walk = path = new Walker(this);
+            double to = (alongZ ? g.At.Z : g.At.X) + .5 - way * 1.1, y = g.Entry.InternalY + Level(g.Entry) - g.Entry.Y;
+            g.Back = walk.WalkTowards(alongZ ? new Vec3d(Pos.X, y, to) : new Vec3d(to, y, Pos.Z), Stride, .09f, Halt, Halt);
+            return g.Back;
+        }
+
         bool PassageStep(Execution a, IPlayer owner, float dt)
         {
             IEnumerable<Resident> peers = Api is ICoreServerAPI sapi
@@ -255,7 +271,7 @@ namespace VillageSample
                 if (!inside) foreach (var peer in peers)
                     if (peer != this && peer.Alive && peer.HoldsDoor(g.At))
                     {
-                        if (path != null) Halt();
+                        if (!StepBack(g, dt) && path != null) Halt();
                         g.Queued = true;
                         Write("activity","Waiting for the workshop door");
                         return true;
@@ -263,6 +279,8 @@ namespace VillageSample
                 // A peer may have opened and closed this same door on our way
                 // here. Confirm its identity and facing before taking a turn.
                 Latch(g);
+                if (g.Back) Halt(); // They do not walk away from it any more.
+                g.Back = false;
                 g.Reserved = true;
             }
             if (a.Crossings >= Doors || a.Time > (a is Execution ? 45 : 25) + a.Length || !(ours ? AuthorizedDoor(g, owner) : Allowed(g.Door, owner)))

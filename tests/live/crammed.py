@@ -46,7 +46,10 @@ def main(engine, saved, wood=False):
         def goods():
             """All that lies in their chests or is in their packs, and where the grass lies."""
             lies = {c: Counter(s.host(f"chest {c}")) for c in chests}
-            return sum(lies.values(), Counter()) + sum((Counter(p["Pack"] or {}) for p in near(s, at)), Counter()), lies
+            has = sum(lies.values(), Counter()) + sum((Counter(p["Pack"] or {}) for p in near(s, at)), Counter())
+            # What they made of it is not lost: four stones for each place of a path (#629), and a flint for an axe (#640).
+            paved = len(s.host(f"find {x - 48},{y - 24},{z - 48} {x + 48},{y + 24},{z + 48} stonepath"))
+            return has + Counter({"stone-granite": 4 * paved, "flint": has["axe-flint"] + has["axehead-flint"]}), lies
         if wood:
             for c in chests:
                 has = s.host(f"chest {c}")

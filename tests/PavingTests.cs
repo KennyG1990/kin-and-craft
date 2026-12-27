@@ -47,6 +47,9 @@ static class PavingTests
         check(high.Keys.Where(c => c != (2, 0) && c != (3, 0) && c != (5, 2) && c != (5, 0)).All(c => Rise(c) == null) && Rise((9, 9)) == null, "and there is none where the path is level or goes down, or where no path is");
         high[(2, 1)] = 0; walked[(2, 1)] = 60;
         check(Rise((2, 0)) == (1, 0) && Rise((2, 0), (0, -1)) == (0, -1) && Rise((2, 0), (0, 1)) == (1, 0), "of two ways up the one that goes straight on counts, and a stair that somebody comes up stays as it is");
+        high.Remove((1, 0));
+        check(Rise((2, 0), (1, 0)) == (1, 0), "a stair also stays while something stands in front of it, so nobody knows how high it is there");
+        high[(1, 0)] = 0;
         walked[(2, 1)] = 400;
         check(Rise((2, 0)) == (0, -1), "unless far more people take the other one");
         high[(3, 0)] = 3; high[(4, 0)] = 4;

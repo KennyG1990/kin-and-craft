@@ -64,9 +64,10 @@ namespace VillageSample
         internal Trade With(int count,params string[] codes) =>
             this with {Goods=Goods.Select(g=>codes.Contains(g.Code) ? g with {Count=count} : g).ToArray()};
         // A tree wears the axe once and gives one log for each piece of its trunk. They lie on the ground beside
-        // sticks and seeds.
+        // sticks and seeds. When the axe does not last for the whole trunk, they do the rest another time. (#640)
+        internal const int Worn=8;
         internal Trade Fell(int logs) => this with {Free=Math.Max(Free,(logs+15)/16+2),
-            Goods=Goods.Select(g=>g with {Uses=logs}).ToArray()};
+            Goods=Goods.Select(g=>g with {Uses=Math.Min(logs,Worn)}).ToArray()};
 
         // #419. A smith keeps these in the last three pockets from one order to the next. Sticks and everything else in there came from the land.
         internal static bool Stays(string duty,int pocket,string code) => duty=="smith" && pocket>=3 && All["smith"].Goods.Skip(3).Take(3).Any(g=>Codes.Full(g.Code)==code);
@@ -86,7 +87,7 @@ namespace VillageSample
                 new("bench","hammer-copper",1,"copper hammer",38), new("bench","stick",1,"stick")},"hammer-copper")
                 { Stations=new[] {("fire","firepit","firepit"),("mold","mold","ingot mold"),("forge","forge","forge")}, Owns=true },
             ["arborist"]=new("tree","tree","grown tree",new Good[] {
-                new("tools","axe-felling-copper",1,"copper felling axe",1)},"log-placed-","stick","treeseed-","firewood")
+                new("tools","axe-felling-copper",1,"copper felling axe",1) {Or=Handwork.FlintAxe}},"log-placed-","stick","treeseed-","firewood")
                 { Free=3, Reach=Wood, Climb=24 },
             ["potter"]=new("kiln","pit","kiln pit",new Good[] {
                 new("supply","clay-blue",1,"blue clay"), new("supply","drygrass",10,"dry grass"), new("supply","stick",8,"sticks"),

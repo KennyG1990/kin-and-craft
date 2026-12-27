@@ -26,6 +26,9 @@ namespace VillageTestHost
         int leans;
         object leaned;
         readonly Dictionary<string, List<double[]>> tracks = new();
+        long twitch;
+        readonly Dictionary<string, List<double>> yaws = new();
+        readonly Dictionary<string, int> twitches = new();
 
         sealed class Nothing : EntityBehavior
         {
@@ -402,6 +405,48 @@ namespace VillageTestHost
                             }
                     tell(filling.Id);
                     return;
+                case "jam": // x,y,z. #670. Two stand side by side against the shut door there, and want to go through. Who they are, and where they want to go. The same two each time, and they begin no new work. While one of them is still at work it says so.
+                {
+                    var shut = At(words[1]); var mod = AppDomain.CurrentDomain.GetAssemblies().First(l => l.GetType("VillageSample.Resident") != null); var kin_ = mod.GetType("VillageSample.Resident");
+                    var footing = kin_.GetMethods(All).First(m => m.Name == "Footing" && m.IsStatic);
+                    bool Stands(BlockPos p) => (bool)footing.Invoke(null, new object[] { map, p });
+                    var panel = (map.GetBlock(shut).GetCollisionBoxes(map, shut) ?? Array.Empty<Cuboidf>()).First(); bool z_ = panel.XSize > panel.ZSize;
+                    double middle_ = z_ ? (panel.Z1 + panel.Z2) / 2 : (panel.X1 + panel.X2) / 2;
+                    var way_ = z_ ? (middle_ < .5 ? BlockFacing.SOUTH : BlockFacing.NORTH) : middle_ < .5 ? BlockFacing.EAST : BlockFacing.WEST; // They come from the side where the shut door is.
+                    var goal = Enumerable.Range(1, 6).Select(n => shut.AddCopy(way_, n)).TakeWhile(Stands).LastOrDefault();
+                    if (goal == null) { tell($"no room at {words[1]}: {way_.Code}"); return; }
+                    object Holds_(object of, string name) => kin_.GetField(name, All) is { } field ? field.GetValue(of) : kin_.GetProperty(name, All).GetValue(of);
+                    var free_ = api.World.LoadedEntities.Values.Where(e => e.GetType() == kin_ && e.Alive && e.WatchedAttributes.GetString("village:job") != "guard" && e.Pos.DistanceTo(shut.ToVec3d()) < 90).OrderBy(e => e.EntityId).Take(2).ToArray();
+                    foreach (var held_ in free_) kin_.GetField("nextLook", All).SetValue(held_, api.World.ElapsedMilliseconds + 60000);
+                    if (free_.Length < 2 || free_.Any(e => Holds_(e, "action") != null || Holds_(e, "MountedOn") != null)) { tell("busy: " + string.Join(", ", free_.Select(e => e.GetName() + " " + e.WatchedAttributes.GetString("village:activity")))); return; }
+                    // There may be a step or a path in front of it.
+                    var height_ = kin_.GetMethods(All).First(m => m.Name == "Level" && m.ReturnType == typeof(float) && m.GetParameters() is { Length: 1 } only_ && only_[0].ParameterType == typeof(BlockPos));
+                    float ground_ = new[] { 0, -1, 1 }.Select(n => (float)height_.Invoke(height_.IsStatic ? null : free_[0], new object[] { shut.AddCopy(way_.Opposite).Add(0, n, 0) })).Append(float.NaN).FirstOrDefault(n => !float.IsNaN(n), float.NaN);
+                    if (float.IsNaN(ground_)) { tell($"no room at {words[1]}: {way_.Code}, nobody can stand in front of it"); return; }
+                    int k_ = 0;
+                    foreach (var somebody_ in free_)
+                    {
+                        double aside_ = k_++ == 0 ? .21 : .62, near_ = -.009 * (way_.Normali.X + way_.Normali.Z) + (way_.Normali.X + way_.Normali.Z < 0 ? 1 : 0);
+                        kin_.GetMethod("StopAmbient", All).Invoke(somebody_, null);
+                        somebody_.TeleportToDouble(shut.X + (z_ ? aside_ : near_), ground_, shut.Z + (z_ ? near_ : aside_), () => { });
+                        var service = Holds_(somebody_, "OurVillage"); var route_ = Activator.CreateInstance(kin_.GetNestedType("PassageRoute", All), true);
+                        route_.GetType().GetField("Site", All).SetValue(route_, goal);
+                        kin_.GetField("ambientOwner", All).SetValue(somebody_, service.GetType().GetMethods(All).First(m => m.Name == "ResolveOwner" && m.GetParameters().Length == 0).Invoke(service, null));
+                        kin_.GetField("ambientLabel", All).SetValue(somebody_, "Trying the door");
+                        kin_.GetField("ambientRoute", All).SetValue(somebody_, route_);
+                        kin_.GetField("ambientMoving", All).SetValue(somebody_, true);
+                    }
+                    // Whoever has an order does not step aside when somebody asks, and it is about those. So for 20 seconds none of the two asks.
+                    long asks_ = 0, until_ = api.World.ElapsedMilliseconds + 20000;
+                    void Silent_()
+                    {
+                        foreach (var both_ in free_) kin_.GetField("askedForRoom", All).SetValue(both_, api.World.ElapsedMilliseconds);
+                        if (api.World.ElapsedMilliseconds > until_) api.Event.UnregisterGameTickListener(asks_);
+                    }
+                    Silent_(); asks_ = api.Event.RegisterGameTickListener(_ => Silent_(), 100);
+                    tell(new { Who = free_.Select(e => e.EntityId.ToString()), Goal = new[] { goal.X, goal.Y, goal.Z }, Way = way_.Code });
+                    return;
+                }
                 case "doorway": // x,y,z. A door on the ground there, if there is room for one.
                     var sill = At(words[1]);
                     bool room = map.GetBlock(sill.DownCopy()).SideSolid.All && map.GetBlock(sill).Replaceable >= 6000 && map.GetBlock(sill.UpCopy()).Replaceable >= 6000;
@@ -810,6 +855,27 @@ namespace VillageTestHost
                     }, 100);
                     tell(tracks.ToDictionary(t => t.Key, t => t.Value.ToArray()));
                     tracks.Clear();
+                    return;
+                case "twitches": // How often everybody turned by more than 15 degrees in one step of the server, and back again within the next eight, since the last call.
+                    if (twitch == 0) twitch = api.Event.RegisterGameTickListener(_ =>
+                    {
+                        foreach (var e in api.World.LoadedEntities.Values.Where(e => e.Alive && e.WatchedAttributes.HasAttribute("village:identity")))
+                        {
+                            static double Off(double a, double b) => Math.Abs(Math.IEEERemainder(a - b, 2 * Math.PI));
+                            if (!yaws.TryGetValue(e.GetName(), out var seen)) yaws[e.GetName()] = seen = new();
+                            seen.Add(e.Pos.Yaw);
+                            if (seen.Count < 10) continue;
+                            double jump = Off(seen[1], seen[0]);
+                            if (jump > .26 && Enumerable.Range(2, 8).Any(n => Off(seen[n], seen[0]) < jump / 3))
+                            {
+                                twitches[e.GetName()] = twitches.GetValueOrDefault(e.GetName()) + 1;
+                                seen.RemoveRange(0, 8);
+                            }
+                            else seen.RemoveAt(0);
+                        }
+                    }, 1);
+                    tell(new Dictionary<string, int>(twitches));
+                    twitches.Clear();
                     return;
                 case "pace": // start, or how many ms each step of the server took since then. It has 33 for one.
                     if (words[1] == "start")

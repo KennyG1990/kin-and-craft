@@ -24,6 +24,7 @@ namespace VillageSample
             internal ItemStack Axe;
             internal int StartDurability, WoodBlocks, CollectedLogs;
             internal BlockPos[] TreeBlocks;
+            internal bool Built; // Something that somebody built touches the tree, and the player chose it anyway.
             internal HashSet<long> SpawnedDropIds = new();
         }
         ArboristBatch arboristBatch;
@@ -41,7 +42,7 @@ namespace VillageSample
             (block.Code.Path.StartsWith("leaves-", StringComparison.Ordinal) ||
              block.Code.Path.StartsWith("leavesbranchy-", StringComparison.Ordinal));
 
-        (BlockPos[] Blocks, int WoodBlocks, string BaseCode) InspectMarkedTree(IPlayer owner, BlockPos basePos, ItemStack axeStack)
+        (BlockPos[] Blocks, int WoodBlocks, string BaseCode, bool Built) InspectMarkedTree(IPlayer owner, BlockPos basePos, ItemStack axeStack)
         {
             var map = World.BlockAccessor;
             VerifyArborist(basePos != null && basePos.dimension == 0 && map.GetChunkAtBlockPos(basePos) != null &&
@@ -51,29 +52,30 @@ namespace VillageSample
             var baseBlock = map.GetBlock(basePos);
             VerifyArborist(IsMarkedWood(baseBlock), "Target block is not a natural tree trunk");
             var axe = axeStack?.Item as ItemAxe;
-            VerifyArborist(axe != null && axeStack.Collectible.Code.ToString() == "game:axe-felling-copper" &&
-                axeStack.StackSize == 1, "Need a copper felling axe");
-            var found = axe.FindTree(World, basePos, out _, out int woodTier);
+            VerifyArborist(Fells(axeStack), "Need a copper felling axe");
+            var found = axe.FindTree(World, basePos, out _, out int woodTier).Distinct().Select(p => p.Copy()).ToArray();
             int toolTier = axe.GetToolTier(new DummySlot(axeStack));
-            VerifyArborist(found.Count is > 0 and <= MaxTree, "This tree is too big for us");
+            VerifyArborist(found.Length is > 0 and <= MaxTree, "This tree is too big for us");
             VerifyArborist(toolTier >= woodTier - 3 && toolTier >= baseBlock.RequiredMiningTier, "Our axe is too soft for this tree");
-            // The outermost pieces come first. All the leaves go at once, and as much wood as somebody can carry.
-            int limbs = 0;
-            var blocks = found.Distinct().Where(p => !IsMarkedWood(map.GetBlock(p)) || limbs++ < MaxTrunk).Select(p => p.Copy()).ToArray();
-            int woodBlocks = 0;
-            foreach (var p in blocks)
+            // They look at the whole tree, also when they fell only a part of it now. Nobody takes the crown off a tree that they may not finish.
+            int trunk = 0;
+            foreach (var p in found)
             {
-                VerifyArborist(p.dimension == 0 && map.GetChunkAtBlockPos(p) != null && MayHandle(World, p, owner) &&
+                var block = map.GetBlock(p);
+                bool wood = IsMarkedWood(block);
+                VerifyArborist(p.dimension == 0 && map.GetChunkAtBlockPos(p) != null && (!wood || MayHandle(World, p, owner)) &&
                     World.Claims.TestAccess(owner, p, EnumBlockAccessFlags.BuildOrBreak) == EnumWorldAccessResponse.Granted,
                     "Check tree block permissions");
-                var block = map.GetBlock(p);
-                if (IsMarkedWood(block)) woodBlocks++;
+                if (wood) trunk++;
                 else VerifyArborist(IsMarkedLeaf(block), "Unexpected non-tree block inside tree boundary");
             }
-            VerifyArborist(woodBlocks is >= 1 and <= MaxTrunk, "Unexpected trunk block count");
-            VerifyArborist(axe.GetRemainingDurability(axeStack) > woodBlocks, "Replace worn axe-felling-copper");
+            // The outermost pieces come first. All the leaves go at once, and as much wood as somebody can carry and as the axe lasts for.
+            int most = Math.Min(Math.Min(trunk, MaxTrunk), axe.GetRemainingDurability(axeStack) - 1), woodBlocks = 0;
+            VerifyArborist(trunk >= 1, "Unexpected trunk block count");
+            VerifyArborist(most >= Math.Min(trunk, Trade.Worn), "Our axe is worn out");
+            var blocks = found.Where(p => !IsMarkedWood(map.GetBlock(p)) || woodBlocks < most && ++woodBlocks > 0).ToArray();
             VerifyArborist(BlockFacing.HORIZONTALS.Any(face => Footing(basePos.AddCopy(face))), "No standing space at tree base");
-            return (blocks, woodBlocks, baseBlock.Code.ToString());
+            return (blocks, woodBlocks, baseBlock.Code.ToString(), found.Any(TouchesBuilding));
         }
 
         // #327. A tree can be another one by the time somebody stands before it. Leaves come and go, the wood of a neighbour
@@ -82,7 +84,7 @@ namespace VillageSample
         void CheckTree(ArboristBatch b, IPlayer owner, ItemStack axe)
         {
             var now = InspectMarkedTree(owner, b.TreePos, axe);
-            VerifyArborist(now.BaseCode == b.BaseCode && (b.TreeBlocks.Any(TouchesBuilding) || !now.Blocks.Any(TouchesBuilding)), OtherTree);
+            VerifyArborist(now.BaseCode == b.BaseCode && (b.Built || !now.Built), OtherTree);
             VerifyArborist(b.Store.Count(s => s.Empty) >= Trade.All["arborist"].Fell(now.WoodBlocks).Free,
                 $"The chest at {Membership.DisplayLocation(World, b.StorePos)} is full"); // Somebody else has put something in it since.
             (b.TreeBlocks, b.WoodBlocks) = (now.Blocks, now.WoodBlocks);
@@ -106,8 +108,8 @@ namespace VillageSample
                 b.Axe = b.From(0).Itemstack;
                 b.StartDurability = b.Axe.Collectible.GetRemainingDurability(b.Axe);
                 looked++;
-                (b.TreeBlocks, b.WoodBlocks, b.BaseCode) = InspectMarkedTree(owner, b.TreePos, b.Axe);
-                VerifyArborist(at.Places["tree"] == chosen.GetValueOrDefault("tree") || !b.TreeBlocks.Any(TouchesBuilding),
+                (b.TreeBlocks, b.WoodBlocks, b.BaseCode, b.Built) = InspectMarkedTree(owner, b.TreePos, b.Axe);
+                VerifyArborist(at.Places["tree"] == chosen.GetValueOrDefault("tree") || !b.Built,
                     "It is part of a building");
                 fit++;
                 VerifyArborist(b.Store.Count(s => s.Empty) >= trade.Fell(b.WoodBlocks).Free,
@@ -154,6 +156,11 @@ namespace VillageSample
             dared = OurVillage?.Haunted(batch.TreePos.X, batch.TreePos.Z) == true;
             return (batch, batch.TreePos, "Timber harvest ordered.");
         }
+
+        // #640. The axe that a camp brought along, or one of flint that they made themselves.
+        internal const string FlintAxe = Handwork.FlintAxe;
+        internal static bool Fells(ItemStack s) => s is { StackSize: 1, Item: ItemAxe } && s.Collectible.Code.ToString() is "game:axe-felling-copper" or "game:" + FlintAxe;
+        internal static bool Fells(ItemSlot s, int uses) => Fells(s.Itemstack) && s.Itemstack.Collectible.GetRemainingDurability(s.Itemstack) > uses;
 
         // How many trunk blocks fall with the one at this place.
         int TrunkSize(BlockPos at) => World.GetItem(new AssetLocation("game:axe-felling-copper")) is ItemAxe axe ?
@@ -296,15 +303,14 @@ namespace VillageSample
             switch (b.Stage)
             {
                 case "equip":
-                    Write("activity", "Taking copper felling axe");
+                    Write("activity", "Taking the felling axe");
                     if (a.Time < 1f) return false;
                     var tools = Storehouse(World, b.ToolsPos, owner);
                     VerifyArborist(ReferenceEquals(tools, b.Supply) && pack.All(s => s.Empty), "Check felling axe and pack");
                     // #415. A camp has one axe. Somebody else may have made something with it, and put it back a little more worn.
-                    static bool Fells(ItemSlot s) => !s.Empty && s.StackSize == 1 && s.Itemstack.Collectible.Code.ToString() == "game:axe-felling-copper";
-                    if (!Fells(b.From(0)))
+                    if (!Fells(b.From(0), 1))
                     {
-                        int there = Enumerable.Range(0, tools.Count).FirstOrDefault(n => Fells(tools[n]), -1);
+                        int there = Enumerable.Range(0, tools.Count).FirstOrDefault(n => Fells(tools[n], Trade.Worn), -1);
                         VerifyArborist(there >= 0, TookIt + "copper felling axe");
                         b.Slots = new[] { there };
                     }
@@ -312,8 +318,7 @@ namespace VillageSample
                     b.StartDurability = b.Axe.Collectible.GetRemainingDurability(b.Axe);
                     CheckTree(b, owner, b.From(0).Itemstack);
                     Write("unsettled", a.Intent.Token);
-                    VerifyArborist(b.From(0).TryPutInto(World, pack[0], 1) == 1 && !pack[0].Empty &&
-                        pack[0].StackSize == 1 && pack[0].Itemstack.Collectible.Code.ToString() == "game:axe-felling-copper" &&
+                    VerifyArborist(b.From(0).TryPutInto(World, pack[0], 1) == 1 && Fells(pack[0].Itemstack) &&
                         pack[0].Itemstack.Collectible.GetRemainingDurability(pack[0].Itemstack) == b.StartDurability &&
                         b.From(0).Empty, "Cannot equip copper felling axe");
                     b.Axe = pack[0].Itemstack;
@@ -344,8 +349,7 @@ namespace VillageSample
                     else Lop(b.TreeBlocks, pack[0]);
                     foreach (var pos in b.TreeBlocks)
                         VerifyArborist(World.BlockAccessor.GetBlock(pos).Id == 0, "Tree block remained after felling at " + pos);
-                    VerifyArborist(!pack[0].Empty && pack[0].StackSize == 1 &&
-                        pack[0].Itemstack.Collectible.Code.ToString() == "game:axe-felling-copper" &&
+                    VerifyArborist(Fells(pack[0].Itemstack) &&
                         pack[0].Itemstack.Collectible.GetRemainingDurability(pack[0].Itemstack) == b.StartDurability - b.WoodBlocks,
                         "Expected exact felling axe wear");
                     b.Axe = pack[0].Itemstack;
@@ -389,12 +393,12 @@ namespace VillageSample
                     }
                     VerifyArborist(logs >= 1, "No log drops collected");
                     b.CollectedLogs = logs;
-                    if (!IsMarkedWood(World.BlockAccessor.GetBlock(b.TreePos)) && Replant(b.TreePos, b.Pack, owner)) Write("activity", "Planting a new tree");
+                    if (Replant(b.TreePos, b.Pack, owner)) Write("activity", "Planting a new tree");
                     Carrier().storeInv();
                     return true;
 
                 case "stow_tool":
-                    Write("activity", "Returning copper felling axe");
+                    Write("activity", "Returning the felling axe");
                     if (a.Time < 1f) return false;
                     var destTools = Storehouse(World, b.ToolsPos, owner);
                     b.Clear(0);
@@ -402,8 +406,7 @@ namespace VillageSample
                         ReferenceEquals(pack[0].Itemstack, b.Axe), "Tool slot unavailable for return");
                     Write("unsettled", a.Intent.Token);
                     VerifyArborist(pack[0].TryPutInto(World, b.From(0), 1) == 1 &&
-                        !b.From(0).Empty && b.From(0).StackSize == 1 &&
-                        b.From(0).Itemstack.Collectible.Code.ToString() == "game:axe-felling-copper" &&
+                        Fells(b.From(0).Itemstack) &&
                         pack[0].Empty &&
                         b.From(0).Itemstack.Collectible.GetRemainingDurability(b.From(0).Itemstack) == b.StartDurability - b.WoodBlocks,
                         "Unconfirmed axe return");

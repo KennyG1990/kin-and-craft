@@ -130,7 +130,17 @@ def main(engine, saved, most=8):
         x, y, z = begin()
         assert even("After the end of the server in the middle of it"), "Something is gone."
         want = min(most, max(4, len(up) // 2))
-        wait(lambda: look() and len(stairs()) >= want and not any("stone path" in (a or "") for a in told.values()), 2400, f"{want} stairs", 3)
+
+        def supplied():
+            """Which cells they pave first depends on where they walk. The stones may be gone before enough stairs lie there."""
+            now = goods()
+            if sum(n for k, n in now.items() if k.startswith("stone-")) < 32 and len(stairs()) < want and len(s.host(f"chest {chest}")) < 14:
+                s.host(f"fill {chest} stone-granite:64 soil-medium-none:16")
+                had["stone-granite"] += 64
+                had["soil-medium-none"] += 16
+                print("  They have used up the stones, and get 64 more", flush=True)
+            return True
+        wait(lambda: look() and supplied() and len(stairs()) >= want and not any("stone path" in (a or "") for a in told.values()), 2400, f"{want} stairs", 3)
         assert even("Then"), "Something is gone."
         ground = land()
         assert not (wrong := right(ground)), ("These face another way than the path.", wrong)

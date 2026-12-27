@@ -50,6 +50,10 @@ empty, the sooner somebody comes: one a day with one empty bed, two with two of 
 
 You can talk to them. The camp belongs to nobody, so you cannot hire them away or give them work.
 
+When a fence waits for sticks and none lie around any more, the wood cutter fells a tree for them, also when there is plenty of wood.
+Their felling axe is of copper and lasts for 250 logs. When it is worn out, one of them makes an axe of flint and a stick. That one lasts for 60 logs, and then they throw
+it away and make the next one. They pick up the flint for it wherever it lies.
+
 ## What they eat
 
 Between half past five and half past eight in the evening, whoever is free takes something out of the chests, sits down at the fire

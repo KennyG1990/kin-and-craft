@@ -29,7 +29,10 @@ namespace VillageSample
             void Wrong(string text) { if (server) api.Logger.Warning("Villagers: {0}.",text); }
             var files=new List<TradeFile>(); var bad=new List<(string Mod,string What)>();
             Crafters.Take(files,Duties.Own); Handwork.Learn(Array.Empty<Craft>());
-            foreach (var asset in api.Assets.GetMany(Folder).OrderBy(a=>a.Location.ToString(),StringComparer.Ordinal)) Safely(api,asset.Location.ToString(),()=>
+            var all=api.Assets.GetMany(Folder).OrderBy(a=>a.Location.ToString(),StringComparer.Ordinal).ToArray();
+            var ours=all.Select(a=>a.Location.Domain).Distinct().Where(mod=>LinkedMods.Ours(api,mod)).ToHashSet();
+            foreach (string mod in all.Select(a=>a.Location.Domain).Distinct().Where(mod=>!ours.Contains(mod))) if (server) api.Logger.Notification("Villagers: they do not work with {0}, because it is not by the maker of this mod.",mod);
+            foreach (var asset in all.Where(a=>ours.Contains(a.Location.Domain))) Safely(api,asset.Location.ToString(),()=>
             {
                 string at=asset.Location.ToString(), text=asset.ToText();
                 // The game reads its own files more kindly than the rule for JSON is: names without quotes are fine there, so they are here.

@@ -34,7 +34,8 @@ block, with its low side to the lower one, so it faces the way the path runs and
 block, it faces the one that more people take.
 
 Stairs come first. Nobody waits until such a place is as worn as the others, and a flat piece that lies there already is taken out for a
-stair. When nobody comes up there any more, for example because a house was built below, a flat piece takes its place.
+stair. When nobody comes up there any more, for example because a house was built below, a flat piece takes its place. A stair that you
+laid stays the way you laid it.
 
 In a village of your own, laying stones is up to you.
 
