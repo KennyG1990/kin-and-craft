@@ -33,3 +33,7 @@ Cottage with a workroom
 House with an empty attic
   a=stair-hall, b=empty-attic 2 to a.5, c=empty-l 2 to a.6
   out a.3
+
+Empty T-shape
+  a=empty-t
+  out a.2

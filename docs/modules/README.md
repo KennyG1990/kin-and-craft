@@ -15,4 +15,5 @@ This folder is the per-topic documentation space for expanding the Kin & Craft m
 
 ## Completed & Active Batch Notes
 
-- [batch-01-horizons-sail-and-shipwright.md](batch-01-horizons-sail-and-shipwright.md) — Horizons & Hulls: `workshop/sail-loft` and `workshop/shipwright-shed`
+- [batch-01-horizons-sail-and-shipwright.md](batch-01-horizons-sail-and-shipwright.md) — Horizons & Hulls: `workshop/sail-loft`, `workshop/shipwright-shed` (`fb5014f`)
+- [batch-02-residential-variety.md](batch-02-residential-variety.md) — Live-builder residential variety: `living/{hearth-alcove,stove-hall,veranda-cottage}`, `bedroom/{corner-bedroom,bay-bedroom}`, `empty/empty-t`

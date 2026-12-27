@@ -178,3 +178,24 @@ Summer kitchen behind a cottage
   a=narrow-cottage, b=summer-kitchen 1 to a.2
   out a.1
   for people=2
+
+Corner hearth house for four
+  a=hearth-alcove, b=corner-bedroom 1 to a.1, c=twin-bedroom 4 to a.3
+  out a.2
+  for people=4 private=yes
+
+Izba with a sunlit bay
+  a=stove-hall, b=bay-bedroom 1 to a.1, c=pantry 2 to a.4
+  out a.2
+  for people=3 private=yes
+
+Couple's veranda cottage
+  a=veranda-cottage
+  out a.2
+  around veranda a south
+  for people=2
+
+Stove hall with twin wings
+  a=stove-hall, b=corner-bedroom 3 to a.4, c=bay-bedroom 2 to a.1
+  out a.2
+  for people=5 private=yes
