@@ -140,3 +140,16 @@ Village harvest hall
 Harvest festival hall and cider mill
   a=harvest-hall, h=entry-hall 4 to a.4, b=cider-mill 2 to h.3
   out a.1 b.1
+
+Desert caravanserai gatehouse
+  a=caravanserai-gate
+  out a.1
+
+Desert oasis garden court
+  a=oasis-court, b=caravanserai-gate 2 to a.2, c=spice-bazaar 1 to a.1
+  out b.1
+
+Grand caravanserai oasis compound
+  a=oasis-court, b=caravanserai-gate 2 to a.2, c=courtyard-riad 1 to a.1, d=spice-bazaar 4 to a.3
+  out b.1
+  for people=3

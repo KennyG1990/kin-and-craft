@@ -221,3 +221,26 @@ y1 I@5,5 ,@1,1 ,@9,1 ,@1,9 ,@9,9
 y2-4 I@5,5
 y5 I@5,5 T@4,5 T@6,5 ╤@5,4 ╤@5,6
 y6 ,@5,5 ,@4,5 ,@6,5 ,@5,4 ,@5,6
+
+@@outdoors/oasis-court|Persian oasis garden court|all|ground
+good A walled oasis courtyard built around a central stone fountain basin and four radiating water channels, shaded by corner timber trellises, flower beds, benches and lantern plinths.
+sides yard
+high 4
+ports 1=door north; 2=door south; 3=door west; 4=door east
+map
+fffff1fffff
+fIja...ajIf
+fh.......lf
+f..%...%..f
+f...%%%...f
+3...%w%...4
+f...%%%...f
+f..%...%..f
+fl.......hf
+fIja...ajIf
+fffff2fffff
+
+floor O@1-9,1-9 w@5,3 w@5,7 w@3,5 w@7,5 s@1,2 s@9,2 s@1,8 s@9,8
+y1 I@1,1 I@9,1 I@1,9 I@9,9 ,@3,3 ,@7,3 ,@3,7 ,@7,7
+y2 I@1,1 I@9,1 I@1,9 I@9,9
+y3 T@1-9,1 T@1-9,9 T@1,2-8 T@9,2-8

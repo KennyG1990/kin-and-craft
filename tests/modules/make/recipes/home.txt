@@ -358,3 +358,8 @@ Long croft family homestead
 Long croft homestead with porch
   a=long-croft-cottage, b=hearth-side-bedroom 3 to a.4, p=porch 1 to a.1
   for people=4 private=yes
+
+Two-storey desert riad
+  a=courtyard-riad
+  out a.1
+  for people=3

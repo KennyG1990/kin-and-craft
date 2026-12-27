@@ -870,3 +870,53 @@ map
 
 y1 o@2,0 o@6,0 o@0,1 o@8,1 o@0,5 o@8,5 o@2,6 o@6,6
 
+@@living/courtyard-riad|Two-storey courtyard riad|all|ground
+good An enclosed two-storey Mediterranean and desert riad built around a soaring central atrium light-well: a shaded stone hearth salon below and a railed three-bed upper gallery above.
+underfoot stone
+high 7
+roof hip 11
+ports 1=door south; 2=door north; 3=door east
+map
+%%C%%2%%%%%
+%vF......v%
+%.........%
+%..%...%..%
+%....r....%
+%...rrr...3
+%^...r..ta%
+%..%...%..%
+%B.......K%
+%c.......d%
+%%%%%1%%%%%
+
+y1 ^@1,5 C@2,0 %@3,3 %@7,3 %@3,7 %@7,7 o@4,0 o@7,0 o@0,2 o@0,8 o@10,2 o@10,8 o@2,10 o@8,10
+y2 ^@1,4 C@2,0 %@3,3 %@7,3 %@3,7 %@7,7 J@1,8 Z@9,3 L@6,1
+map3
+%%C%%%%%%%%
+%=========%
+%=========%
+%^========%
+%.==...===%
+%.==...===%
+%.==...===%
+%=========%
+%=========%
+%=========%
+%%%%%%%%%%%
+
+map4
+##C########
+#..i".."z.#
+#.........#
+#.fIfffI..#
+#.ff...f.t#
+#.ff...f.a#
+#.ff...f.k#
+#ffIfffI..#
+#c........#
+#j..i"...d#
+###########
+
+y5 C@2,0 I@3,3 I@7,3 I@3,7 I@7,7 o@1,0 o@5,0 o@8,0 o@0,2 o@0,8 o@10,2 o@10,4 o@10,7 o@2,10 o@5,10 o@8,10
+y6 C@2,0 I@3,3 I@7,3 I@3,7 I@7,7 J@1,8 Z@9,3 L@6,1 M@6,9
+

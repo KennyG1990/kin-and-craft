@@ -147,3 +147,7 @@ Tailor's house
 Navigator's compass shop
   a=compass-maker
   out a.1
+
+Desert spice bazaar
+  a=spice-bazaar
+  out a.1
