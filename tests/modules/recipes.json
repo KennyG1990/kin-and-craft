@@ -131,6 +131,8 @@
   {"name": "Village alms hall", "group": "community", "people": 4, "parts": ["a=alms-hall"], "out": ["a.1"]},
   {"name": "Village banquet hall", "group": "community", "parts": ["a=banquet-hall"], "out": ["a.1"]},
   {"name": "Banquet hall with colonnade", "group": "community", "trade": "cook", "parts": ["a=banquet-hall", "g=colonnade-gallery 1 to a.2", "k=farm-kitchen 4 to g.2"], "out": ["a.1", "k.2"]},
+  {"name": "Village archive", "group": "community", "parts": ["a=village-archive"], "out": ["a.1"]},
+  {"name": "Village archive and bookbindery", "group": "community", "parts": ["a=village-archive", "b=bookbindery 1 to a.2"], "out": ["a.1", "b.3"]},
   {"name": "Well", "group": "outdoors", "parts": ["a=well"], "out": []},
   {"name": "Market", "group": "outdoors", "parts": ["s=square", "a=path-straight 1 to s.2", "b=path-corner 1 to a.2", "c=path-straight 1 to s.4", "d=bridge 1 to c.2", "e=path-straight 1 to s.1", "f=market-stall 1 to e.2", "g=path-straight 1 to s.3", "h=market-stall 1 to g.2", "i=market-stall 1 to b.2"], "out": []},
   {"name": "Market stall", "group": "outdoors", "parts": ["a=market-stall"], "out": []},
@@ -517,5 +519,9 @@
   {"name": "Iron and axle works", "group": "workshop", "trade": "carpenter", "parts": ["a=millwright-hall", "b=stamp-mill 1 to a.3", "c=freight-depot 2 to a.1"], "out": ["a.2", "b.2", "c.1"]},
   {"name": "Assay office", "group": "workshop", "trade": "glass", "parts": ["a=assay-office"], "out": ["a.3"]},
   {"name": "Clockwork study", "group": "workshop", "trade": "carpenter", "parts": ["a=clockwork-study"], "out": ["a.3"]},
-  {"name": "Assay office and clockwork study", "group": "workshop", "trade": "glass", "parts": ["a=assay-office", "b=clockwork-study 1 to a.3"], "out": ["b.3"]}
+  {"name": "Assay office and clockwork study", "group": "workshop", "trade": "glass", "parts": ["a=assay-office", "b=clockwork-study 1 to a.3"], "out": ["b.3"]},
+  {"name": "Bookbindery", "group": "workshop", "parts": ["a=bookbindery"], "out": ["a.3"]},
+  {"name": "Beeswax chandlery", "group": "workshop", "parts": ["a=chandlery"], "out": ["a.3"]},
+  {"name": "Apiary and beeswax chandlery", "group": "workshop", "parts": ["a=chandlery", "b=apiary-house 1 to a.1"], "out": ["a.3"]},
+  {"name": "Wainwright's hall and yard", "group": "workshop", "trade": "carpenter", "parts": ["a=wheelwright", "b=cartwright-yard 1 to a.1"], "out": ["a.4"]}
 ]

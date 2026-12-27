@@ -95,3 +95,11 @@ Banquet hall with colonnade
   a=banquet-hall, g=colonnade-gallery 1 to a.2, k=farm-kitchen 4 to g.2
   out a.1 k.2
   for trade=cook
+
+Village archive
+  a=village-archive
+  out a.1
+
+Village archive and bookbindery
+  a=village-archive, b=bookbindery 1 to a.2
+  out a.1 b.3

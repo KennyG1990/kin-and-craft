@@ -469,3 +469,27 @@ y1 I@1,4 I@9,4 I@1,10 I@9,10 o@5-6,0 o@0,2 o@0,5-6 o@0,8-9 o@0,12 o@10,2 o@10,5-
 y2 I@1,4 I@9,4 I@1,10 I@9,10 J@1,5 Z@9,5 J@1,9 Z@9,9 o@5-6,0 o@0,2 o@0,5-6 o@0,8-9 o@0,12 o@10,2 o@10,5-6 o@10,8-9 o@10,12 o@2,14 o@8,14
 y3 I@1,4 I@9,4 I@1,10 I@9,10 @@5,4 @@5,7 @@5,10 o@5-6,0 o@0,5-6 o@0,8-9 o@10,5-6 o@10,8-9 o@4-6,14
 y4 I@1,4 I@9,4 I@1,10 I@9,10 T@2-8,4 T@1-9,7 T@2-8,10
+
+@@community/village-archive|Village archive and charter house|all|ground
+good A fireproof stone registry for village charters, maps and ledgers, with two-tier bookshelves in quiet alcoves, broad reading tables under high windows and hanging chandeliers.
+underfoot stone
+edge stone
+high 4
+roof gable north 9
+ports 1=door south; 2=door north shut; 3=door west; 4=door east
+map
+%%%%2%%%%
+%k.....k%
+%k.....k%
+%..ttt..%
+3..aaa..4
+%.......%
+%Y.ttt.Y%
+%..aaa..%
+%k.....k%
+%c..r..d%
+%%%%1%%%%
+
+y1 k@1,1-2 k@7,1-2 k@1,8 k@7,8 E@1,9 W@7,9 o@2,0 o@6,0 o@0,3 o@8,3 o@0,6-7 o@8,6-7 o@2,10 o@6,10
+y2 J@1,5 Z@7,5 @@4,3 @@4,7 o@2,0 o@6,0 o@0,3 o@8,3 o@0,6-7 o@8,6-7 o@2,10 o@6,10
+y3 T@1-7,3 T@1-7,7 o@4,0 o@4,10

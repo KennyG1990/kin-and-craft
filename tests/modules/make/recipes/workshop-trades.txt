@@ -113,3 +113,20 @@ Assay office and clockwork study
   a=assay-office, b=clockwork-study 1 to a.3
   out b.3
   for trade=glass
+
+Bookbindery
+  a=bookbindery
+  out a.3
+
+Beeswax chandlery
+  a=chandlery
+  out a.3
+
+Apiary and beeswax chandlery
+  a=chandlery, b=apiary-house 1 to a.1
+  out a.3
+
+Wainwright's hall and yard
+  a=wheelwright, b=cartwright-yard 1 to a.1
+  out a.4
+  for trade=carpenter
