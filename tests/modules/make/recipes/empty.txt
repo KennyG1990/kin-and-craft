@@ -49,3 +49,7 @@ Empty bay room
 Empty cross-nook room
   a=empty-u-nook
   out a.2
+
+Empty L-wing room
+  a=empty-l-wing
+  out a.2

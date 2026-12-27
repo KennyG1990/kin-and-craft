@@ -334,3 +334,27 @@ Frontier trapping camp
   a=trappers-cabin, b=fur-drying-shed 1 to a.2
   out a.1
   for people=1
+
+Long croft survival cottage
+  a=long-croft-cottage
+  out a.1
+  for people=2
+
+East-gable pioneer cabin
+  a=porch-cabin
+  out a.1
+  for people=1
+
+Pioneer cabin with side bedroom
+  a=porch-cabin, b=hearth-side-bedroom 3 to a.4
+  out a.1
+  for people=3 private=yes
+
+Long croft family homestead
+  a=long-croft-cottage, b=hearth-side-bedroom 3 to a.4
+  out a.1
+  for people=4 private=yes
+
+Long croft homestead with porch
+  a=long-croft-cottage, b=hearth-side-bedroom 3 to a.4, p=porch 1 to a.1
+  for people=4 private=yes

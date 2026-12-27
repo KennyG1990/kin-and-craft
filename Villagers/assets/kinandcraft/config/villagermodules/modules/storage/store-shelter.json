@@ -3,7 +3,7 @@
   "category": "storage",
   "title": "Store",
   "good": "A camp whose chests are full. Four chests at a wall of boards, with a roof over them, and open to the front.",
-  "styles": ["log-thatch", "cob-sod", "cob-thatch", "laid-logs", "laid-logs-thatch", "log-sod"],
+  "styles": ["log-thatch", "cob-sod", "cob-thatch", "laid-logs", "laid-logs-thatch", "log-sod", "laid-logs-wood", "cob-wood"],
   "storey": "ground",
   "sides": "open",
   "holds": {"chest": 4},

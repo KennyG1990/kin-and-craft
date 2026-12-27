@@ -314,3 +314,16 @@ map
 ##1##
 
 y1 o@2,0 o@0,1 o@4,1 o@0,5 o@4,5 o@1,6 o@3,6
+
+@@bedroom/hearth-side-bedroom|East-gable couple bedroom|all|any
+good A compact five-deep east-west gabled couple bedroom built purely from hand-worked blocks, with side-by-side beds tucked into the east end and three doors for low-churn wing growth.
+roof gable east 5
+ports 1=door south; 2=door north; 3=door west
+map
+###2###
+#...bb#
+3...""#
+#.....#
+###1###
+
+y1 o@1,0 o@5,0 o@6,1 o@6,3 o@1,4 o@5,4
