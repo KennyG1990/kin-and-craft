@@ -60,3 +60,13 @@ Apothecary and herb garden
   h=infirmary, a=apothecary 1 to h.2, g=herb-garden 2 to a.3
   out h.3 g.1
   for people=3
+
+Coaching inn
+  a=coaching-inn
+  out a.1 a.2
+  for people=4 trade=cook
+
+Coaching inn with baking scullery
+  a=coaching-inn, k=hearth-scullery 3 to a.2
+  out a.1 a.4
+  for people=4 trade=cook

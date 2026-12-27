@@ -223,3 +223,21 @@ map
 
 y1 K@1,1 K@7,1 o@2,0 o@6,0 o@0,2 o@8,2 o@0,6 o@8,6 o@2,8 o@6,8
 y2 L@4,1 J@1,5 Z@7,5
+
+@@storage/game-larder|Cool game larder|all|any
+good A stone-walled store for salted venison, crocks and cured hides, sized to join a hunter's lodge, butcher's shop or farm kitchen.
+underfoot stone
+edge stone
+roof gable north 5
+ports 1=door north; 2=door south shut; 3=door west shut
+map
+%%1%%
+%B.v%
+%B.v%
+3...%
+%▧.K%
+%c.d%
+%%2%%
+
+y1 (@1,1 (@1,2 W@3,1 W@3,2 o@4,3
+y2 J@1,4

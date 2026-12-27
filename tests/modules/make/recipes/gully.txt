@@ -22,3 +22,13 @@ Washing place at the brook
   a=jetty
   out a.1
   for land=gully-back foot=posts
+
+Watermill over the brook
+  a=watermill-house
+  out a.1 a.2
+  for trade=miller land=gully foot=posts
+
+Riverside wharf store
+  a=wharf-store
+  out a.1
+  for land=bay foot=posts

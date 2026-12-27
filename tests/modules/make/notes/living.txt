@@ -494,3 +494,21 @@ CF..nn#
 
 y1 C@0,5 o@1,0 o@5,0 o@6,1-2 o@0,2 o@6,5 o@1,6 o@5,6
 y2 C@0,5 L@4,1 Z@5,4
+
+@@living/hunters-lodge|Hunter's lodge|all|ground
+good A timber frontier cabin for two hunters, with a hearth, skinning bench, cured hides, salted meat barrels and racks for gear.
+roof gable north 7
+ports 1=door north; 2=door south; 3=door east; 4=door west
+map
+###1###
+#b...b#
+#"..."#
+#..r..#
+4.....3
+CF..ta#
+#B...▧#
+#c...d#
+###2###
+
+y1 (@1,6 )@5,6 E@1,7 W@5,7 o@1,0 o@5,0 o@0,2 o@6,2 o@6,5 o@1,8 o@5,8
+y2 J@1,3 Z@5,3
