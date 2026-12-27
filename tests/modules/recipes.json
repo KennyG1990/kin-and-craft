@@ -577,5 +577,10 @@
   {"name": "Gabled hoist warehouse", "group": "workshop", "trade": "carpenter", "parts": ["a=hoist-warehouse"], "out": ["a.1"]},
   {"name": "Stone brick and lime kiln", "group": "workshop", "parts": ["a=lime-kiln-works"], "out": ["a.1"]},
   {"name": "Cable winch and capstan house", "group": "workshop", "trade": "ropemaker", "parts": ["a=winch-house"], "out": ["a.2"]},
-  {"name": "Ropewalk and winch headhouse", "group": "workshop", "trade": "ropemaker", "parts": ["a=hemp-loft", "b=rope-gallery 1 to a.2", "c=winch-house 1 to b.2"], "out": ["a.1", "c.2"]}
+  {"name": "Ropewalk and winch headhouse", "group": "workshop", "trade": "ropemaker", "parts": ["a=hemp-loft", "b=rope-gallery 1 to a.2", "c=winch-house 1 to b.2"], "out": ["a.1", "c.2"]},
+  {"name": "Street herbalist's stall", "group": "workshop", "parts": ["a=herbalists-stall"], "out": []},
+  {"name": "Village cobbler's shop", "group": "workshop", "parts": ["a=cobblers-shop"], "out": ["a.1"]},
+  {"name": "Silversmith's lapidary bench", "group": "workshop", "parts": ["a=jewelers-bench"], "out": ["a.1"]},
+  {"name": "Two-storey inn guest wing", "group": "workshop", "people": 2, "parts": ["a=inn-wing"], "out": ["a.1"]},
+  {"name": "Market street cobbler and inn", "group": "workshop", "people": 2, "parts": ["a=inn-wing", "c=cobblers-shop 1 to a.2", "j=jewelers-bench 3 to a.4"], "out": ["a.1", "c.2"]}
 ]

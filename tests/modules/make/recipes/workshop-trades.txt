@@ -164,3 +164,24 @@ Ropewalk and winch headhouse
   a=hemp-loft, b=rope-gallery 1 to a.2, c=winch-house 1 to b.2
   out a.1 c.2
   for trade=ropemaker
+
+Street herbalist's stall
+  a=herbalists-stall
+
+Village cobbler's shop
+  a=cobblers-shop
+  out a.1
+
+Silversmith's lapidary bench
+  a=jewelers-bench
+  out a.1
+
+Two-storey inn guest wing
+  a=inn-wing
+  out a.1
+  for people=2
+
+Market street cobbler and inn
+  a=inn-wing, c=cobblers-shop 1 to a.2, j=jewelers-bench 3 to a.4
+  out a.1 c.2
+  for people=2

@@ -458,3 +458,46 @@ map8
 
 y9 C@3,0 o@1,0 o@5,0 o@0,2 o@6,2 o@0,6 o@6,6 o@1,8 o@3,8 o@5,8
 y10 C@3,0 J@1,2 Z@5,3 o@1,0 o@5,0 o@0,2 o@6,2 o@0,6 o@6,6 o@1,8 o@3,8 o@5,8
+
+@@loft/inn-wing|Two-storey inn guest wing|all|ground
+good A modular two-storey village inn wing: a warm hearth taproom with barrels and tables below, and an indoor stair rising to a bright two-bed guest chamber and reading nook above.
+high 7
+roof gable north 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#B...B#
+#c...d#
+CF....#
+3..ta.#
+#....^#
+#.at..4
+#Y....#
+###1###
+
+y1 ^@5,4 E@1,2 W@5,2 o@1,0 o@5,0 o@0,2 o@6,2 o@0,6 o@6,4 o@1,8 o@5,8
+y2 ^@5,3 J@1,5 Z@5,2
+map3
+#######
+#=====#
+#=====#
+C====.#
+#====.#
+#====.#
+#=====#
+#=====#
+#######
+
+map4
+#######
+#bb..d#
+#""...#
+C...f.#
+#...f.#
+#...f.#
+#..atf#
+#k...d#
+#######
+
+y5 C@0,3 o@1,0 o@5,0 o@0,2 o@6,2 o@0,6 o@6,6 o@1,8 o@3,8 o@5,8
+y6 C@0,3 J@1,4 Z@5,1 o@1,0 o@5,0 o@0,2 o@6,2 o@0,6 o@6,6 o@1,8 o@3,8 o@5,8

@@ -618,3 +618,54 @@ y1 │@3,3 │@3,5 y@1,1 u@5,1 E@1,7 W@5,7 o@0,2 o@6,2 o@0,5 o@6,5
 y2 │@3,3 │@3,5 J@1,4 Z@5,4 o@0,2 o@6,2 o@0,5 o@6,5
 y3 ╬@3,3 ═@3,4 Φ@3,5 o@0,4 o@6,4
 y4 T@1-5,2 T@1-5,6
+
+@@workshop/herbalists-stall|Street herbalist's stall|all|ground
+good An open-fronted market pavilion backed by dry apothecary shelves and sealed crocks, displaying dried herbs, flower planters and remedies on a bright timber counter.
+sides open
+roof gable north 7
+ports 1=door north shut
+map
+###1###
+#v...v#
+#c...d#
+I.....I
+.j.tt.j
+...a...
+I..I..I
+
+y1 I@0,3 I@6,3 I@0,6 I@3,6 I@6,6 E@1,1 W@5,1 o@1,0 o@5,0 ,@3,4
+y2 I@0,3-6 I@6,3-6 I@0-6,6 L@3,1
+
+@@workshop/cobblers-shop|Village cobbler's shop|all|ground
+good A compact street-corner leatherworker and shoemaker's shop with glazed display windows, cured hides, tanning barrel, stitching bench and boot display stands.
+roof gable north 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#▧...B#
+#.....#
+3.ta..4
+#Y...Y#
+#c...d#
+###1###
+
+y1 E@1,5 W@5,5 g@1-2,6 g@4-5,6 o@1,0 o@5,0 o@0,2 o@6,2 o@0,4 o@6,4
+y2 J@1,3 Z@5,3 L@3,1
+
+@@workshop/jewelers-bench|Silversmith's lapidary bench|all|any
+good A narrow fireproof stone studio for cutting gems and chasing silver, fitted with a lantern-lit display stand, reference shelf, chasing desk and locked strongboxes.
+underfoot stone
+edge stone
+roof gable north 5
+ports 1=door south; 2=door north; 3=door west
+map
+%%2%%
+%k.Y%
+%...%
+3.ta%
+%...%
+%c.d%
+%%1%%
+
+y1 k@1,1 ,@3,1 E@1,5 W@3,5 o@1,0 o@3,0 o@0,2 o@4,2 o@4,4 o@1,6 o@3,6
+y2 J@1,3 Z@3,2

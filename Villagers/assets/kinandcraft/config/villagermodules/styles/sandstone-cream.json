@@ -1,0 +1,56 @@
+{
+  "name": "sandstone-cream",
+  "title": "Carved sandstone and cream clay",
+  "good": "Sunlit oasis and bazaar towns built of golden carved sandstone, pale limestone and cream-tiled roofs with acacia woodwork.",
+  "needs": "Cut sandstone or limestone masonry, cream and tan clay tiles, and acacia or oak joinery.",
+  "any": {"rock": "sandstone", "wood": "acacia", "cover": "creamclay", "clay": "tan"},
+  "vary": {"rock": ["sandstone", "limestone", "chalk", "andesite"], "wood": ["acacia", "oak", "baldcypress", "walnut"], "cover": ["creamclay", "tanclay", "fireclay", "orangeclay"], "clay": ["tan", "yellow", "ash", "brownlight"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["hip", "hip", "half-hip", "gable"],
+  "blocks": {
+    "wall": ["stonebricks-{rock}", "rockpolished-{rock}", "cobblestone-{rock}"],
+    "wall.base": ["polishedrockold-cobbled-{rock}", "cobblestone-{rock}"],
+    "wall.corner": ["rockpolished-{rock}", "stonebricks-{rock}"],
+    "wall.beam": ["rockpolished-{rock}", "stonebricks-{rock}"],
+    "wall.gable": ["daub-{clay}-normal", "stonebricks-{rock}"],
+    "wall.cellar": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "stone": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "window": ["glass-plain", "stonebricks-{rock}"],
+    "glass": ["glass-plain"],
+    "post": ["rockpolished-{rock}", "debarkedlog-{wood}-ud"],
+    "stonefloor": ["rockpolished-{rock}", "stonebricks-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["stonebricks-{rock}", "planks-{wood}-ns"],
+    "stairs": ["stonebrickstairs-{rock}-up-{side}-free", "plankstairs-{wood}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["stonebricks-{rock}", "claybricks-good-fire"],
+    "palisade": ["debarkedlog-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-creamclay-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-creamclay-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-creamclay-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-creamclay-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-creamclay-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-creamclay-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["drystonefence-{rock}-empty-free"],
+    "bed": ["bed-wood-head-{side}", "bed-hay-head-{side}"]
+  },
+  "fronts": [
+    {"name": "carved sandstone", "blocks": {}},
+    {"name": "banded stone", "blocks": {
+      "wall.beam": ["rockpolished-{rock}"],
+      "wall.corner": ["rockpolished-{rock}"]
+    }},
+    {"name": "stucco crown", "blocks": {
+      "wall.upper": ["daub-{clay}-normal"],
+      "wall.gable": ["daub-{clay}-normal"]
+    }},
+    {"name": "colonnette pillars", "frame": [3, 4], "blocks": {
+      "wall.frame": ["rockpolished-{rock}"],
+      "wall": ["stonebricks-{rock}", "cobblestone-{rock}"]
+    }}
+  ]
+}
