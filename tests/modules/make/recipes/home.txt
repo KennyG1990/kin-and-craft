@@ -324,3 +324,13 @@ Cross-wing family cottage
   a=twin-gable-cottage, b=double-alcove-bedroom 1 to a.2
   out a.1
   for people=4 private=yes
+
+Frontier trapper's cabin
+  a=trappers-cabin
+  out a.1
+  for people=1
+
+Frontier trapping camp
+  a=trappers-cabin, b=fur-drying-shed 1 to a.2
+  out a.1
+  for people=1

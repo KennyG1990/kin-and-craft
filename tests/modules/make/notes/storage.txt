@@ -265,3 +265,24 @@ map
 y1 K@1,1 K@1,6 B@7,1 B@7,6 E@1,8 W@7,8 o@1,0 o@7,0 o@0,2 o@8,2 o@0,8 o@8,8 o@1,10 o@7,10
 y2 J@1,4 Z@7,4 o@0,3-4 o@8,3-4 o@0,6-7 o@8,6-7
 y3 T@1-7,4 T@1-7,7 o@2,0 o@6,0 o@2,10 o@6,10
+
+@@storage/fur-drying-shed|Pelt curing and drying shed|all|ground
+good An airy open-sided frontier timber shed with drying racks for stretching hides, a fleshing table, salt barrels and supply chests under a sheltered gable roof.
+sides open
+high 4
+roof gable north 7
+ports 1=door north shut
+map
+###1###
+#B...B#
+#K...v#
+I.....I
+.f.▧.f.
+I.....I
+.f.t.f.
+.c...d.
+I..I..I
+
+y1 I@0,3 I@6,3 I@0,5 I@6,5 I@0,8 I@3,8 I@6,8 f@1,4 f@5,4 f@1,6 f@5,6 o@1,0 o@5,0
+y2 I@0,3 I@6,3 I@0,5 I@6,5 I@0,8 I@3,8 I@6,8 L@3,1
+y3 I@0,3-8 I@6,3-8 I@0-6,8

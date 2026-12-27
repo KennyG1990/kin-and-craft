@@ -43,3 +43,6 @@ Freight depot
 Freight depot with sawmill
   a=freight-depot, b=sawmill-shed 1 to a.3
   out a.1 a.2
+
+Pelt curing and drying shed
+  a=fur-drying-shed

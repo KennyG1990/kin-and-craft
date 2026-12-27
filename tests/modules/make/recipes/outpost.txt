@@ -23,3 +23,9 @@ Shelter for many below a house
 Roadside customs gatehouse
   a=customs-gatehouse
   out a.1 a.2
+
+Frontier timber watchpost
+  a=ranger-watchpost
+
+Wayside lantern shrine
+  a=wayfarers-shrine

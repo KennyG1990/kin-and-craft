@@ -485,3 +485,128 @@ map2
 C.......%
 %.......%
 %%%%%%%%%
+
+@@outpost/ranger-watchpost|Frontier timber watchpost|all|ground
+good A two-storey wilderness lookout: a warm timber-and-stone supply blockhouse below, and an indoor stair climbing to a fenced open-air watching gallery under a steep hip roof.
+sides yard
+covered
+high 11
+cap hip 1-7,0-7 7
+floor 1@4,8 O@2-6,1-6
+ports 1=path south path
+map
+.#%%C%%#.
+.#..F.B#.
+.#....K#.
+.#..a..#.
+.#..t..#.
+.#^...K#.
+.#....d#.
+.#%%{%%#.
+.........
+
+map1
+.#o#C#o#.
+.#.....#.
+.#.....#.
+.o.....o.
+.#^....#.
+.#.....o.
+.#.....#.
+.#o#"#o#.
+.........
+
+map2
+.###C###.
+.#.....#.
+.#.....#.
+.#^....#.
+.#....Z#.
+.#.....#.
+.#J....#.
+.#######.
+.........
+
+map3
+.===C===.
+.=======.
+.=.=====.
+.=.=====.
+.=.=====.
+.=.=====.
+.=======.
+.=======.
+.........
+
+map4
+.IffCffI.
+.f.....f.
+.f.f..af.
+.f.f..tf.
+.f.f...f.
+.f.f...f.
+.fff...f.
+.IfffffI.
+.........
+
+map5
+.I..C..I.
+.........
+.........
+......,..
+.I.....I.
+.........
+.........
+.I.....I.
+.........
+
+map6
+.ITTCTTI.
+.T.....T.
+.T.....T.
+.T.....T.
+.I.....I.
+.T.....T.
+.T.....T.
+.ITTTTTI.
+.........
+
+y3 ^@2,2
+y7 C@4,0
+y8 C@4,0
+y9 C@4,0
+
+@@outpost/wayfarers-shrine|Wayside lantern shrine|all|ground
+good A four-pillared stone pavilion at the village road junction, sheltering a glowing lantern altar, stone resting benches and flower planters under a hip roof.
+sides yard
+covered
+high 6
+cap hip 1-5,1-5 3
+floor O@1-5,1-5 p@3,6 1@3,6
+ports 1=path south path
+map
+.......
+.%j.j%.
+.......
+.a.t.a.
+.......
+.%...%.
+.......
+
+map1
+.......
+.%...%.
+.......
+...,...
+.......
+.%...%.
+.......
+
+map2
+.......
+.%TTT%.
+.T...T.
+.T...T.
+.T...T.
+.%TTT%.
+.......
