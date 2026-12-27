@@ -3,7 +3,7 @@
   "category": "workshop",
   "title": "Kiln shelter",
   "good": "The potter of a camp. A pit under a roof, open on three sides, and nothing that burns close to the fire.",
-  "styles": ["log-thatch", "cob-sod", "cob-thatch", "laid-logs"],
+  "styles": ["log-thatch", "cob-sod", "cob-thatch", "laid-logs", "laid-logs-thatch", "log-sod"],
   "storey": "ground",
   "sides": "open",
   "holds": {"chest": 2, "pit": 1},

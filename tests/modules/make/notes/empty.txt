@@ -205,3 +205,22 @@ map
 ###2###
 
 y1 o@1,0 o@5,0 o@0,2 o@0,6 o@1,8 o@5,8 o@7,2 o@8,3-5 o@7,6
+
+@@empty/empty-u-nook|Empty cross-nook room|all|ground
+good Four sunlit cross-gabled alcoves opening off a shared heart, giving early survival cottages and craft rooms a distinctive cruciform plan with doorways on every side.
+roof gable north 5 from=2,0 to=6,8;gable east 5 from=0,2 to=8,6
+empty 33
+trades builder arborist weaver carpenter miller cook baker smith glass potter
+ports 1=door north; 2=door south; 3=door east; 4=door west
+map
+  ##1##  
+  #...#  
+###...###
+#.......#
+4.......3
+#.......#
+###...###
+  #...#  
+  ##2##  
+
+y1 o@2,1 o@6,1 o@1,2 o@7,2 o@1,6 o@7,6 o@2,7 o@6,7

@@ -3,7 +3,7 @@
   "category": "workshop",
   "title": "Glassworks",
   "good": "The glassmaker of a camp. The furnace stands free in the middle under a roof on posts, with a chest for quartz and coal and one for the glass.",
-  "styles": ["log-thatch", "cob-sod", "cob-thatch", "laid-logs"],
+  "styles": ["log-thatch", "cob-sod", "cob-thatch", "laid-logs", "laid-logs-thatch", "log-sod"],
   "storey": "ground",
   "sides": "open",
   "trades": ["glass"],

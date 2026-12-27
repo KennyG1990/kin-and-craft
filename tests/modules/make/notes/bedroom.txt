@@ -299,3 +299,18 @@ map
 
 y1 W@3,5 o@0,2 o@4,2 o@0,4 o@4,4
 y2 L@2,1
+
+@@bedroom/double-alcove-bedroom|Two-bed sleeping alcove|all|any
+good A compact five-wide two-bed chamber built entirely from hand-worked materials, with a side-by-side double bed, bedside nook and three doorways for clean ground or upper-storey growth.
+roof gable north 5
+ports 1=door south; 2=door west; 3=door east
+map
+#####
+#bb.#
+#"".#
+2...3
+#...#
+#...#
+##1##
+
+y1 o@2,0 o@0,1 o@4,1 o@0,5 o@4,5 o@1,6 o@3,6
