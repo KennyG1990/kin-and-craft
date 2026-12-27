@@ -92,7 +92,7 @@ namespace VillageSample
                 Box(390,14,1,H-38,0x977451);
                 Text("VILLAGE   CHRONICLE",40,41,12,Rust);
                 Text(view?.Village ?? "Kin & Craft",413,42,17,Ink,184,false,true);
-                Text(view==null ? "KIN & CRAFT" : Date(view.Now),652,41,13,Shadow,94,true);
+                Text(view==null ? "" : Date(view.Now),652,41,13,Shadow,94,true);
                 Text("×",732,44,24,Rust,32,true);
                 Link(711,16,44,36,()=>TryClose());
                 for (int i=0;i<4;i++)
@@ -120,13 +120,17 @@ namespace VillageSample
                 else if (tab==2) Census();
                 else Memorials();
                 Box(40,392,328,1,Faint); Box(410,392,328,1,Faint);
-                Text("1–4   Chapters     •     Esc   Close",42,418,13,Shadow);
+                if (tab==1 && almanacDay is long day)
+                    Button(40,399,177,"‹  Back to almanac",()=>OpenDay(day,returnPage));
+                else if (almanacDay==null) Text("1–4   Chapters     •     Esc   Close",42,418,13,Shadow);
                 if (pages>1)
                 {
                     Button(410,399,85,"‹  Prev",()=>Turn(-1));
-                    Text($"{page+1}  /  {pages}",574,419,14,Pine,140,true);
+                    if (tab==0 && almanacDay is long picked) AlmanacFooter(picked);
+                    else Text($"{page+1}  /  {pages}",574,419,14,Pine,140,true);
                     Button(652,399,85,"Next  ›",()=>Turn(1));
                 }
+                else if (tab==0 && almanacDay is long selected) AlmanacFooter(selected);
                 else Text(view?.Limited==true ? "Partial village records" : "Kin & Craft",574,418,14,Shadow,310,true,true);
             }
             finally { ctx.Restore(); pen=null; }

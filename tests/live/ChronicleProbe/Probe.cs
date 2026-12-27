@@ -36,7 +36,10 @@ namespace ChronicleTrial
                     int Count(string name)=>view==null ? -1 : ((Array)Read(view,name)).Length;
                     int Matching(string name,string field,object test)=>view==null ? -1 :
                         ((Array)Read(view,name)).Cast<object>().Count(e=>Equals(Read(e,field),test));
-                    return TextCommandResult.Success($"Chronicle tab {Field("tab")} page {Field("page")} selected {Field("focus")} people {Count("People")} links {Count("Links")} lines {Count("Lines")} present {Matching("People","Present",true)} deaths {Matching("Lines","Kind","death")} births {Matching("Lines","Kind","birth")}");
+                    long day=Field("almanacDay") is long selected ? selected : -1L;
+                    int dated=day<0 || view==null ? 0 : ((Array)Read(view,"Lines")).Cast<object>()
+                        .Count(e=>(long)Math.Floor((double)Read(e,"Hour")/(double)Read(view,"Day"))==day);
+                    return TextCommandResult.Success($"Chronicle tab {Field("tab")} page {Field("page")} selected {Field("focus")} people {Count("People")} links {Count("Links")} lines {Count("Lines")} present {Matching("People","Present",true)} deaths {Matching("Lines","Kind","death")} births {Matching("Lines","Kind","birth")} date {day} dated {dated}");
                 });
         }
     }

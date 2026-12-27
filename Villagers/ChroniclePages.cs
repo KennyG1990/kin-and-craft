@@ -18,17 +18,23 @@ namespace VillageSample
         static string Population(int n) => n==1 ? "1 resident" : $"{n} residents";
         void History()
         {
+            if (almanacDay is long date) { Almanac(date); return; }
             Heading("Village history","From the records");
-            Landscape(49,152);
+            Landscape(49,152,Illustration(Today/MonthLength));
             Text(view.Village,203,287,26,Pine,315,true,true);
             string builds=view.Finished==1 ? "1 completed build" : $"{view.Finished} completed builds";
             Text($"{Population(view.People.Count(p=>p.Present))}   •   {builds}",203,317,15,Ink,320,true);
-            Text("Recorded here in the village.",203,354,14,Shadow,320,true);
-            Text(view.Limited ? "Only part of the register is shown." : "Select an entry to trace a family.",203,375,14,Shadow,320,true);
+            Button(77,337,250,"Open the almanac  ›",()=>OpenDay(Today));
+            Link(49,152,308,102,()=>OpenDay(Today));
+            Text(view.Limited ? "Only part of the register is shown." : "Select an entry to trace a family.",203,384,13,Shadow,320,true);
             if (view.Lines.Length==0) Text("No dated entries yet.",418,176,16,Shadow);
-            Count(view.Lines.Length,5);
+            Entries(view.Lines,false);
+        }
+        void Entries(ChronicleLine[] lines,bool clock)
+        {
+            Count(lines.Length,5);
             int y=144;
-            foreach (var line in view.Lines.Skip(page*5).Take(5))
+            foreach (var line in lines.Skip(page*5).Take(5))
             {
                 var p=Who(line.Who);
                 string detail=line.Kind switch
@@ -39,7 +45,7 @@ namespace VillageSample
                     _ => "Joined the village  ·  "+Trade(line.Detail)
                 };
                 Disc(421,y+13,4,line.Kind=="death" ? Rust : Pine);
-                Text(Date(line.Hour),432,y+18,13,Rust,85);
+                Text(clock ? TimeOf(line.Hour) : Date(line.Hour),432,y+18,13,Rust,85);
                 Text(p.Name,520,y+18,16,Ink,204,false,true);
                 Text(detail,432,y+37,14,Shadow,298);
                 Link(411,y,326,45,()=>Find(p.Ref));
@@ -58,7 +64,7 @@ namespace VillageSample
                 if (marked) Box(40,y,325,35,Pine);
                 Text(p.Name,51,y+23,16,marked ? Ivory : Ink,170,false,true);
                 Text(p.Present ? Stage(p) : "Past record",230,y+22,14,marked ? Ivory : Shadow,125);
-                Link(40,y,325,36,()=>{ if (tab==2) Find(p.Ref); else Change(tab,page,p.Ref); });
+                Link(40,y,325,36,()=>{ if (tab==2) Find(p.Ref); else Change(tab,page,p.Ref,true); });
                 y+=40;
             }
         }

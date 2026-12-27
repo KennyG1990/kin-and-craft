@@ -44,6 +44,7 @@ namespace VillageSample
         public override void OnGuiOpened()
         {
             base.OnGuiOpened();
+            almanacDay=null;
             page=tab=leaf=focus=0;
             notice="Opening the village records…";
             asked=capi.ElapsedMilliseconds;
@@ -88,8 +89,9 @@ namespace VillageSample
             }
             base.OnRenderGUI(dt);
         }
-        void Change(int chapter,int index=0,int person=0)
+        void Change(int chapter,int index=0,int person=0,bool keepDate=false)
         {
+            if (!keepDate) almanacDay=null;
             tab=chapter;
             page=index;
             focus=person;
@@ -98,12 +100,14 @@ namespace VillageSample
         }
         void Turn(int step)
         {
-            if (pages>1) Change(tab,(page+step+pages)%pages);
+            if (pages>1) Change(tab,(page+step+pages)%pages,keepDate:true);
         }
         public override void OnKeyDown(KeyEvent args)
         {
             int number=args.KeyCode-(int)GlKeys.Number1;
-            if (number>=0 && number<4) Change(number);
+            if (tab==0 && almanacDay.HasValue && (args.KeyCode==(int)GlKeys.Left || args.KeyCode==(int)GlKeys.Right))
+                FlipMonth(args.KeyCode==(int)GlKeys.Left ? -1 : 1);
+            else if (number>=0 && number<4) Change(number);
             else if (args.KeyCode==(int)GlKeys.Left) Change((tab+3)%4);
             else if (args.KeyCode==(int)GlKeys.Right) Change((tab+1)%4);
             else if (args.KeyCode==(int)GlKeys.PageUp) Turn(-1);
@@ -123,7 +127,6 @@ namespace VillageSample
         ChroniclePerson Who(int id) => view.People.First(p=>p.Ref==id);
         ChroniclePerson[] FamilyIndex() => view.People.OrderByDescending(p=>view.Links.Any(l=>l.From==p.Ref))
             .ThenByDescending(p=>p.Present).ThenBy(p=>p.Name).ToArray();
-        void Find(int id) => Change(1,Math.Max(0,Array.FindIndex(FamilyIndex(),p=>p.Ref==id))/6,id);
         static string Trade(string duty) => duty switch
         {
             "" => "No trade recorded", "home" => "At home",
