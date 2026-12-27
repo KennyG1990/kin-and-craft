@@ -457,3 +457,37 @@ map4
 
 y5 o@2,0 o@6,0 o@0,3 o@0,7 o@8,3 o@8,7 o@2,10 o@6,10
 y6 J@1,8 Z@7,5
+
+@@farm/cider-mill|Two-storey cider mill|all|ground
+good A stone-walled orchard pressing room with twin fruit presses, must vessels and aging casks below, and an indoor stair climbing to a bright timber apple-curing loft above.
+underfoot stone
+high 7
+roof gable north 9
+ports 1=door south; 2=door north; 3=door east
+map
+%%%%2%%%%
+%.....//%
+%.......%
+%..ta..K%
+%.......3
+%^.....B%
+%v.....B%
+%c.....d%
+%%%%1%%%%
+
+y1 ^@1,4 K@7,3 o@2,0 o@6,0 o@0,2 o@8,2 o@0,6 o@8,6 o@2,8 o@6,8
+y2 ^@1,3 J@1,7 Z@7,3
+y3 ^@1,2 =@1,1 =@1,6-7 =@2-7,1-7
+map4
+#########
+#....y.K#
+#.f....K#
+#.f.y..B#
+#.f....B#
+#.f.....#
+#ff....v#
+#c.....d#
+#########
+
+y5 o@2,0 o@6,0 o@0,3 o@0,5 o@8,3 o@8,5 o@2,8 o@6,8
+y6 J@1,7 Z@7,4

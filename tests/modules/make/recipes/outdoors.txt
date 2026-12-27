@@ -22,3 +22,6 @@ Estate around a pergola court
 
 Village stone amphitheatre
   a=village-amphitheatre
+
+Maypole festival green
+  a=maypole-green

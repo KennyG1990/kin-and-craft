@@ -79,3 +79,6 @@ Barn and threshing floor
 
 Curing smokehouse and brining yard
   a=smokehouse-yard
+
+Dutch hay and wagon barn
+  a=dutch-hay-barn

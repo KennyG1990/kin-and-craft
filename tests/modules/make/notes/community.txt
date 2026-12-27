@@ -593,3 +593,27 @@ floor O@0-8,0-8 =@1-7,1-7 2@4,0 1@4,8 3@0,4 4@8,4
 y1 I@0,0 I@8,0 I@0,8 I@8,8 I@0,2 I@8,2 I@0,6 I@8,6 ,@2,0 ,@6,0 ,@2,8 ,@6,8
 y2 I@0,0 I@8,0 I@0,8 I@8,8 I@0,2 I@8,2 I@0,6 I@8,6 @@4,4
 y3 I@0-8,0 I@0-8,8 I@0,0-8 I@8,0-8 T@1-7,4
+
+@@community/harvest-hall|Village harvest feast hall|all|ground
+good A lofty timber-framed village feast and harvest hall with a roaring stone hearth, twin long banquet tables, cider barrels, grain sheaves and twin overhead chandeliers.
+high 5
+roof gable north 11
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###C#2#####
+#B.F...v.y#
+#.........#
+#.at...ta.#
+#.at...ta.#
+3.........4
+#.at...ta.#
+#.at...ta.#
+#B.......B#
+#c.......d#
+#####1#####
+
+floor O@2-4,1-2
+y1 C@3,0 E@1,9 W@9,9 o@1,0 o@7,0 o@9,0 o@0,3 o@0,7 o@10,3 o@10,7 o@2,10 o@8,10
+y2 C@3,0 J@1,4 Z@9,4 J@1,6 Z@9,6 o@1,0 o@7,0 o@9,0 o@0,3 o@0,7 o@10,3 o@10,7 o@2,10 o@8,10
+y3 C@3,0 @@5,3 @@5,7 o@7,0 o@0,5 o@10,5 o@5,10
+y4 C@3,0 T@1-9,3 T@1-9,7

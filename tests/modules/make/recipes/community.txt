@@ -132,3 +132,11 @@ Civic courthouse and arcade
 
 Village market plaza with pavilion
   a=market-fountain, b=music-pavilion 2 to a.1
+
+Village harvest hall
+  a=harvest-hall
+  out a.1
+
+Harvest festival hall and cider mill
+  a=harvest-hall, h=entry-hall 4 to a.4, b=cider-mill 2 to h.3
+  out a.1 b.1

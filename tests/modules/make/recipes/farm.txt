@@ -72,3 +72,7 @@ Timber hay and root barn
 Village harvest and dairy farmstead
   a=root-barn, h=entry-hall 3 to a.3, b=oast-kiln 2 to h.4, c=creamery-dairy 1 to a.2
   out a.1 h.5
+
+Two-storey cider mill
+  a=cider-mill
+  out a.1
