@@ -17,3 +17,23 @@ Ropery
   a=hemp-loft, b=rope-gallery 1 to a.2, c=rope-gallery 1 to b.2, d=rope-gallery 1 to c.2
   out a.1 d.3
   for trade=ropemaker
+
+Sail loft
+  a=sail-loft
+  out a.1
+  for trade=weaver
+
+Shipwright's shed
+  a=shipwright-shed
+  out a.1
+  for trade=carpenter
+
+Sail loft and storehouse
+  a=storehouse, b=sail-loft 2 to a.2
+  out a.1 b.1
+  for trade=weaver
+
+Shipwright's yard with sail loft above
+  s=outside-stairs, a=shipwright-shed 4 to s.2, b=sail-loft 4 to s.1
+  out a.1
+  for trade=carpenter

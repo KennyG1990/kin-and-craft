@@ -1,0 +1,18 @@
+# Module Library Expansion — Documentation Space (Gemini)
+
+This folder is the per-topic documentation space for expanding the Kin & Craft modular building library beyond the RC7 baseline (`667 modules`, `17 styles`, `codex/kin-and-craft-rc7-handbook` at `65b961f`) on branch `gemini/modules`.
+
+- **GitHub Project 66 (V4 source of truth):** [Kin & Craft — Modules](https://github.com/users/KennyG1990/projects/66) (`Surface: Modules`, `Modules` board view, plus `Coverage` board column `Modules`). Every batch is a **project-only draft spec card** with its goal, scope, acceptance checks, claimed files, commit SHA, and evidence.
+- **No monolithic logs:** Each batch gets one small file here (`batch-NN-<theme>.md`) plus one short tradition doc in [docs/architecture](../architecture) when introducing a new vernacular tradition.
+
+## Reconciliation Checklist (Run Before Every Batch)
+
+1. Read existing files in `docs/modules/` and check `tests/modules/make/notes/*.txt` to avoid duplicate module names or redundant footprints.
+2. Check Project 66 `Surface: Modules` drafts (`Todo` / `In Progress` / `Review`) and update the active spec card in place before editing.
+3. Preserve unrelated files — in particular, restore `Villagers/assets/kinandcraft/config/villagermodules/kits/` and `modules/walls/` after running `modules.py` due to known bug `#635` (where `walls.main()` rewrites draw-gate files).
+4. Run full verification with `modules.exe` (`--do level,looks,around,wrong,bare,builder`, plus `--homes` for residential batches), render isometric exteriors and cutaways with `draw.py` + `sheet.py`, visually inspect every sheet, and verify `git diff --check`.
+5. Commit on `gemini/modules`, update the Project 66 draft card in place (`Review`, `Awaiting: Ken`, commit SHA, evidence), reopen and verify the saved card, then advance to the next batch.
+
+## Completed & Active Batch Notes
+
+- [batch-01-horizons-sail-and-shipwright.md](batch-01-horizons-sail-and-shipwright.md) — Horizons & Hulls: `workshop/sail-loft` and `workshop/shipwright-shed`
