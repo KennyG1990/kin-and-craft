@@ -185,6 +185,15 @@ namespace VillageSample
             return rest;
         }
 
+        internal static IEnumerable<Cell> WallWork(Plan plan,Cell[] cells)
+        {
+            // #722. A kit marks the builder's starting tile as its entire floor. Its
+            // headroom is not a foundation. Still check every block, cut and fill.
+            if (plan.Anywhere && plan.Floor is [var start] && start==plan.Front[0])
+                return plan.Pieces.SelectMany(p=>p.Takes());
+            return cells;
+        }
+
         // Why this building cannot stand there, or null. Without an order they think through how to build it, which takes a while.
         // Old: the house that gets one more room.
         string Hindrance(Register v,IPlayer owner,Plan plan,ref int[] order,Building old=null)
@@ -206,7 +215,8 @@ namespace VillageSample
                 // One that somebody pulled down does not count.
                 if (Resident.Missing(api.World,other,there).Length<there.Pieces.Length/2) return $"That is too close to the {there.Name} at {Location(Front(other,there))}.";
             }
-            if (Mines.All.FirstOrDefault(p=>ring ? cells.Any(p.Way.Below) : p.Way.Ground.Intersect(cells.Select(c=>(c.X,c.Z))).Any()) is { } pit) return $"There is a mine at {Location(Block(pit.Mouth))}.";
+            var work=ring ? WallWork(plan,cells) : cells;
+            if (Mines.All.FirstOrDefault(p=>ring ? work.Any(p.Way.Below) : p.Way.Ground.Intersect(cells.Select(c=>(c.X,c.Z))).Any()) is { } pit) return $"There is a mine at {Location(Block(pit.Mouth))}.";
             // #287. Where they level the ground first, it only has to be earth, and there has to be something below what they fill in.
             var (dug,filled)=(plan.Pieces.Where(p=>p.Digs).Select(p=>p.At).ToHashSet(),plan.Pieces.Where(p=>p.Role=="earth").Select(p=>p.At).ToHashSet());
             foreach (var c in dug.Concat(filled))

@@ -12,6 +12,17 @@ using VillageSample;
 // #147. The game's own order matters: on quit it disposes mods first and saves the world after.
 // This drives the real mod class through that order with a stand-in server.
 void Check(bool ok,string what) { if (!ok) throw new Exception(what); Console.WriteLine("PASS "+what); }
+// #722. Duckcrest, section 32. The mine heads south, the wall is one block east.
+{
+    var shaft=new Shaft(new Cell(0,0,0),0,1,7,16);
+    var wall=Plan.Read("""{"name":"wall","signs":{"D":"wall"},"levels":[[".D"]],"ground":["#."],"exit":[0,0,0],"way":"here"}""");
+    bool Over(Plan plan) => Membership.WallWork(plan,plan.Space.ToArray()).Any(shaft.Below);
+    Check(wall.Space.Any(shaft.Below) && !Over(wall),"a wall can start beside a shaft at its walking entrance");
+    foreach (string role in new[] {"wall","earth","dig"})
+        Check(Over(wall.With(new[] {new Piece(shaft.Mouth,role)})),role+" at the mine mouth stays blocked");
+    Check(Over(wall.With(new[] {new Piece(shaft.At(4) with {Y=2},"wall")})) &&
+          !Over(wall.With(new[] {new Piece(shaft.At(4) with {Y=3},"wall")})),"a wall still needs four solid blocks above the tunnel");
+}
 string Id() => Guid.NewGuid().ToString("N");
 string Folder(string world) => Path.Combine(Environment.GetEnvironmentVariable("VILLAGE_SOCIETY_HOME"),"residents",
     Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(world)))[..24]);
