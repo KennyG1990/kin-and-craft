@@ -197,3 +197,8 @@ RopeWerks arched timber stream bridge
   a=timber-arch-bridge
   out a.1 a.2
   for land=stream foot=posts
+
+RopeWerks covered timber wagon bridge
+  a=covered-wagon-bridge
+  out a.1 a.2
+  for land=stream foot=posts

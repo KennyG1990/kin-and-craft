@@ -872,3 +872,44 @@ floor =@0-8,5-10
 y1 │@5,1 │@5,3 E@1,1 W@7,2 I@0,5 I@8,5 I@0,8 I@8,8 I@0,10 I@8,10 o@1,0 o@7,0 o@2,4 o@6,4
 y2 │@5,1 │@5,3 I@0,5 I@8,5 I@0,8 I@8,8 I@0,10 I@8,10 L@2,1 L@6,1 ↓@4,5 J@1,8 Z@7,8
 y3 ╬@5,1 ═@5,2 Φ@5,3 I@0,5-10 I@8,5-10 I@0-8,10 T@1-7,7 T@1-7,9
+
+@@gully/harbor-customs-quay|Horizons harbor customs house and weigh-quay|all|ground
+good A Horizons & Hulls stone-and-timber bay customs house and cargo weigh-quay on pilings: a warm hearth-lit tally hall with charter bookshelves, clerk's desk and lockboxes opens onto a roofed waterfront wharf lined with weighed cargo casks, crates, tally bench and overhead hoist tie-beams.
+trades builder guard
+sides open
+inner walls
+underfoot stone
+high 4
+roof gable north 9
+ports 1=wide north; 2=door west; 3=door east
+mapground
+...........
+...bbb.....
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+...www.....
+...www.....
+...www.....
+...........
+map
+%%%11C%%%
+%c...F.d%
+%k.ta..B%
+2.......3
+%%%%{%%%%
+I.......I
+fK.....Kf
+fB..t..Bf
+I.......I
+fB.....vf
+Iff≡≡≡ffI
+
+floor =@0-8,5-10
+y1 C@5,0 (@1,1 )@7,1 I@0,5 I@8,5 I@0,8 I@8,8 I@0,10 I@8,10 o@1,0 o@7,0 o@2,4 o@6,4
+y2 C@5,0 I@0,5 I@8,5 I@0,8 I@8,8 I@0,10 I@8,10 L@2,1 L@6,1 ↓@4,5 J@1,8 Z@7,8 @@4,7
+y3 C@5,0 I@0,5-10 I@8,5-10 I@0-8,10 T@1-7,7 T@1-7,9

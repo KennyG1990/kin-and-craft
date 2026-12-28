@@ -168,3 +168,8 @@ Medieval abbey chapter house
   a=abbey-chapter-house
   out a.1
   for trade=builder
+
+Atlas Core medieval guild exchange
+  a=medieval-guild-exchange
+  out a.1
+  for trade=builder

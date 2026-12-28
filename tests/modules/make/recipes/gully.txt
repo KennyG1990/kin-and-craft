@@ -117,3 +117,8 @@ Horizons tidal mill and wharf
   a=tidal-mill-wharf
   out a.1
   for trade=miller land=bay foot=posts
+
+Horizons harbor customs house and weigh-quay
+  a=harbor-customs-quay
+  out a.1
+  for trade=guard land=bay foot=posts

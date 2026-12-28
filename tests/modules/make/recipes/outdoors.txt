@@ -73,3 +73,6 @@ Medieval guild bell-cote square
 
 Walled abbey lavender labyrinth court
   a=abbey-rose-labyrinth
+
+Medieval abbey cloister fountain square
+  a=abbey-cloister-fountain
