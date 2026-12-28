@@ -92,3 +92,8 @@ Floating-timber log haul-out ramp
   a=log-flume-landing
   out a.1
   for land=bay foot=posts
+
+Brookside medieval bark tannery
+  a=brookside-tannery
+  out a.1
+  for trade=tanner land=bay foot=posts

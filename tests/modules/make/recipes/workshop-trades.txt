@@ -213,3 +213,18 @@ Bailiff's watchhouse and quarters
   a=town-watchhouse, h=hearth-room 5 to a.2, b=couple-bedroom 2 to h.1
   out a.1 h.4
   for people=2 trade=guard
+
+Draper and master tailor's hall
+  a=drapers-tailor-hall
+  out a.1
+  for trade=tailor
+
+Tailor's hall and cottage
+  a=drapers-tailor-hall, h=hearth-room 5 to a.2, b=couple-bedroom 2 to h.1
+  out a.1 h.4
+  for people=2 trade=tailor
+
+Abbey refectory cauldron kitchen
+  a=abbey-kitchen
+  out a.1
+  for trade=cook

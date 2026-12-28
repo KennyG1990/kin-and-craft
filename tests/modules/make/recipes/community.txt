@@ -153,3 +153,8 @@ Grand caravanserai oasis compound
   a=oasis-court, b=caravanserai-gate 2 to a.2, c=courtyard-riad 1 to a.1, d=spice-bazaar 4 to a.3
   out b.1
   for people=3
+
+Covered medieval butcher's shambles
+  a=butchers-shambles
+  out a.1
+  for trade=butcher
