@@ -642,3 +642,44 @@ I....λ....I
 #....λ....#
 #....λ....#
 I##I#λ#I##I
+
+@@spiral/timber-wall-stair|Timber gable wall stair|all|ground
+good A compact timber-framed straight staircase built inside a three-block gable bay under a north-south gable roof, leaving the ground and upper rooms beside it completely unobstructed.
+connects stairs
+roof gable north 7
+high 7
+ports 1=door south; 2=door west; 3=door south; 4=door north
+map
+#4#####
+2.>####
+#1#####
+
+map1
+#######
+#..>###
+#######
+
+map2
+#o#####
+#...>##
+#######
+
+map3
+###o###
+#J...>#
+#######
+
+map4
+#######
+##....#
+#####3#
+
+map5
+#####o#
+###...#
+#######
+
+map6
+###o###
+####..#
+#######

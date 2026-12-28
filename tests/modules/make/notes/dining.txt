@@ -135,3 +135,19 @@ map
 
 y1 E@1,1 W@7,5 o@2,0 o@0,2 o@0,4 o@8,2 o@8,4 o@2,6 o@6,6
 y2 J@1,2 Z@7,2
+
+@@dining/hearth-banquet-hall|North-gable hearth banquet hall|all|ground
+good A broad north-south gabled medieval banquet and living hall warmed by a corner masonry hearth, centering a six-seat oak feast table flanked by shelves, storage chests, bookcase and four doorways.
+roof gable north 9
+ports 1=door north; 2=door east; 3=door south; 4=door west
+map
+#C##1####
+#F...v.k#
+#..aaa..#
+4..ttt..2
+#..aaa..#
+#c.....d#
+####3####
+
+y1 E@1,5 W@7,5 o@6,0 o@0,2 o@0,4 o@8,2 o@8,4 o@2,6 o@6,6
+y2 J@1,2 Z@7,2

@@ -573,3 +573,8 @@ Hipped croft hall with twin wings
   a=wide-hearth-croft, b=east-double-croft 3 to a.4, c=east-double-croft 4 to a.3
   out a.1
   for people=4 private=yes
+
+Banquet hall family manor
+  a=hearth-banquet-hall, b=single-chamber 3 to a.4, c=solar-double-chamber 3 to a.2
+  out a.3
+  for people=3 private=yes

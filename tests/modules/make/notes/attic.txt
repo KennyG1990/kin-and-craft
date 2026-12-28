@@ -101,3 +101,19 @@ map
 #k...b#
 #c..."#
 ###2###
+
+@@attic/hip-twin-attic|Twin attic under a hipped roof|all|upper
+good A snug two-bed sleeping loft nestled directly beneath a four-sided hipped roof over a stair hall, fitted with a writing desk, bookcase, clothes chest and stairwell balustrade.
+roof hip 7
+high 1
+ports 1=stairs down south must
+map
+#######
+#....b#
+#.f.."#
+#.f..k#
+#.f..b#
+#ta.d"#
+#######
+
+floor 1@1,1-4

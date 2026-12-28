@@ -43,3 +43,7 @@ Baking kitchen with cloister glasshouse
   a=hearth-bake-kitchen, g=cloister-glasshouse 1 to a.2
   out a.4 g.2
   for trade=gardener
+
+Terrace abbey glasshouse
+  a=terrace-glasshouse
+  out a.1 a.2 a.3

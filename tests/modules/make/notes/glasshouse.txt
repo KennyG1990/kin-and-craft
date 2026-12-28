@@ -549,3 +549,57 @@ mapfloor
 ...........
 
 cap glass east 0-10,0-6 3
+
+@@glasshouse/terrace-glasshouse|Terrace abbey glasshouse|all|ground
+good A bright square east-gabled medieval conservatory with three doors and four irrigated beds of greens, roots, berries and sunflowers framing a broad stone crossing and north lily watering pool.
+underfoot earth
+room greenhouse
+covered
+high 4
+ports 1=door west shut; 2=door east shut; 3=door south shut
+trades gardener
+map
+%%%%%%%%%
+%γ.γ◌ζ.ζ%
+%γγγ.ζζζ%
+%.......%
+1.......2
+%.......%
+%δδδ.☼☼☼%
+%δ.δ.☼.☼%
+%%%%3%%%%
+
+map1
+IgIgggIgI
+g.......g
+g.......g
+g.......g
+g.......g
+g.......g
+g.......g
+g.......g
+IgIgggIgI
+
+map2
+IgIgggIgI
+g.......g
+g.......g
+g.......g
+g.......g
+g.......g
+g.......g
+g.......g
+IgIgggIgI
+
+mapfloor
+.........
+.swswsws.
+.sss.sss.
+.........
+.........
+.........
+.sss.sss.
+.sws.sws.
+.........
+
+cap glass east 0-8,0-8 3

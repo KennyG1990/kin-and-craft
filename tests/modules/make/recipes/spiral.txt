@@ -32,3 +32,8 @@ Great house with winding stairs
   s=grand-spiral, a=long-table 5 to s.3, b=bunk-hall 2 to s.6
   out s.1
   for people=4
+
+Timber house with stairs in its gable
+  s=timber-wall-stair, a=parlour 1 to s.1, b=couple-bedroom 1 to s.3
+  out s.2
+  for people=2

@@ -1,0 +1,60 @@
+{
+  "name": "aged-ashlar-thatch",
+  "title": "Weathered aged ashlar and golden thatch",
+  "good": "Ancient pastoral abbey-shires and time-worn countryside hamlets: sun-weathered aged and cracked stone ashlar paired with warm oak joinery beneath deep golden thatch roofs.",
+  "needs": "Weathered limestone, sandstone, claystone or conglomerate ashlar, oak or maple timber, tan daub, and reed thatch.",
+  "any": {"rock": "limestone", "wood": "oak", "cover": "thatch", "clay": "tan"},
+  "vary": {"rock": ["limestone", "sandstone", "claystone", "conglomerate"], "wood": ["oak", "maple", "walnut", "birch"], "cover": ["thatch", "agedthatch", "brownclay", "tanclay"], "clay": ["tan", "yellow", "brownlight", "browngolden"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["hip", "half-hip", "gable"],
+  "blocks": {
+    "wall": ["agedstonebricks-{rock}", "crackedstonebricks-{rock}", "stonebricks-{rock}"],
+    "wall.base": ["cobblestone-{rock}", "agedstonebricks-{rock}"],
+    "wall.corner": ["agedstonebricks-{rock}", "stonebricks-{rock}"],
+    "wall.beam": ["debarkedlog-{wood}-{axis}", "planks-{wood}-we"],
+    "wall.upper": ["agedstonebricks-{rock}", "daub-{clay}-normal"],
+    "wall.gable": ["planks-{wood}-ud", "agedstonebricks-{rock}"],
+    "wall.cellar": ["crackedstonebricks-{rock}", "stonebricks-{rock}"],
+    "stone": ["agedstonebricks-{rock}", "stonebricks-{rock}"],
+    "window": ["glass-plain", "planks-{wood}-ud"],
+    "glass": ["glass-plain"],
+    "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["agedstonebricks-{rock}", "stonebricks-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["agedstonebricks-{rock}", "planks-{wood}-ns"],
+    "stairs": ["stonebrickstairs-{rock}-up-{side}-free", "plankstairs-{wood}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["agedstonebricks-{rock}", "stonebricks-{rock}"],
+    "palisade": ["log-placed-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-thatch-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-thatch-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-thatch-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-thatch-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-thatch-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-thatch-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["woodenfence-{wood}-empty-free"],
+    "grate": ["roughhewnfence-aged-empty-free"],
+    "bed": ["bed-wood-head-{side}", "bed-hay-head-{side}"]
+  },
+  "fronts": [
+    {"name": "aged abbey ashlar", "blocks": {}},
+    {"name": "cracked stone croft", "blocks": {
+      "wall": ["crackedstonebricks-{rock}", "stonebricks-{rock}"],
+      "wall.gable": ["planks-{wood}-ud"]
+    }},
+    {"name": "warm daub half-timber", "frame": [3, 4], "blocks": {
+      "wall": ["daub-{clay}-normal", "planks-{wood}-ud", "stonebricks-{rock}"],
+      "wall.frame": ["debarkedlog-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"]
+    }},
+    {"name": "golden oak gable", "blocks": {
+      "wall": ["planks-{wood}-ud", "stonebricks-{rock}"],
+      "wall.base": ["agedstonebricks-{rock}"],
+      "wall.corner": ["agedstonebricks-{rock}"]
+    }}
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "name": "hip-twin-attic",
+  "category": "attic",
+  "title": "Twin attic under a hipped roof",
+  "good": "A snug two-bed sleeping loft nestled directly beneath a four-sided hipped roof over a stair hall, fitted with a writing desk, bookcase, clothes chest and stairwell balustrade.",
+  "styles": ["all"],
+  "storey": "upper",
+  "holds": {"bed": 2, "books": 1, "table": 1, "chair": 1, "chest": 1},
+  "roof": {"shape": "hip", "width": 7},
+  "signs": {"b": "bed south", "d": "chest west"},
+  "ports": {"1": "stairs down south must"},
+  "floor": [
+    ".......",
+    ".1.....",
+    ".1.....",
+    ".1.....",
+    ".1.....",
+    ".......",
+    "......."
+  ],
+  "levels": [
+    ["#######",
+     "#....b#",
+     "#.f..\"#",
+     "#.f..k#",
+     "#.f..b#",
+     "#ta.d\"#",
+     "#######"]
+  ]
+}
