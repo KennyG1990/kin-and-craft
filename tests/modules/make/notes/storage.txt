@@ -473,3 +473,19 @@ map
 
 y1 E@1,5 W@3,5 o@1,0 o@3,0 o@0,2 o@4,2 o@0,4 o@4,4 o@1,6 o@3,6
 y2 J@1,3 Z@3,3
+
+@@storage/cellar-buttery|Broad stone household buttery|all|any
+good A wide seven-by-five east-gabled stone household buttery and pantry stocked with a clay crock, oak cask, twin provision chests and wall shelves, built cleanly without spare clutter for autonomous village homes.
+underfoot stone
+edge stone
+roof gable east 5
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%%2%%%
+%v...B%
+3.....4
+%c...d%
+%%%1%%%
+
+y1 E@1,3 W@5,3 o@1,0 o@5,0 o@0,1 o@6,1 o@1,4 o@5,4
+y2 J@1,2 Z@5,2

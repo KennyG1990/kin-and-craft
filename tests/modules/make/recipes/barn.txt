@@ -97,3 +97,6 @@ Medieval abbey tithe barn
 
 Draft-oxen and Atlas wain barn
   a=oxen-wain-barn
+
+Medieval wool-shearing and fleece barn
+  a=medieval-wool-barn
