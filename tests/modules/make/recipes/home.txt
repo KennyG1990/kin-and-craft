@@ -473,3 +473,13 @@ Two-storey gabled twin-wing house
   a=oak-stair-hall, h=stone-hearth-hall 4 to a.4, f=gable-couple-chamber 1 to a.6, b=gallery-landing 4 to a.5, d=gable-couple-chamber 1 to b.1
   out a.3
   for people=4 private=yes
+
+North-gable survival longhouse for four
+  a=gable-long-croft, b=l-wing-single-croft 1 to a.2, c=long-triple-croft 3 to a.4
+  out a.1
+  for people=4 private=yes
+
+Hipped parlour manor with buttery
+  a=chimney-parlour-hall, b=solar-double-chamber 3 to a.4, c=east-triple-chamber 4 to a.3, s=household-buttery 1 to a.2
+  out a.1
+  for people=5 private=yes

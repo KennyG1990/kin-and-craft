@@ -55,3 +55,6 @@ Village archery butts green
 
 Wayside pilgrim shrine garden
   a=pilgrim-shrine-garden
+
+Medieval village pillory and notice green
+  a=village-stocks-green

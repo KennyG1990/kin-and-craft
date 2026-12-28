@@ -97,3 +97,8 @@ Brookside medieval bark tannery
   a=brookside-tannery
   out a.1
   for trade=tanner land=bay foot=posts
+
+Caravel careening and caulking slipway
+  a=caravel-careening-slip
+  out a.1
+  for trade=carpenter land=bay foot=posts
