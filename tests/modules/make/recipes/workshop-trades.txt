@@ -365,3 +365,17 @@ Earthenware shop with backyard kiln
   a=glazed-earthenware-shop, k=kiln-porch 1 to a.4
   out a.1
   for trade=potter
+
+Forester's sapling and cordwood barn
+  a=forest-nursery-barn
+  for trade=woodcutter
+
+Stone brine and meat-salting house
+  a=butchers-salting-house
+  out a.1
+  for trade=butcher
+
+Silviculturist's seed and timber lodge
+  a=silviculturists-lodge
+  out a.1
+  for trade=arborist

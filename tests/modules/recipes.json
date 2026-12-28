@@ -446,6 +446,7 @@
   {"name": "Stone aqueduct arch", "group": "bridge", "parts": ["a=aqueduct-arch"], "out": ["a.1", "a.2"], "land": "stream", "foot": "posts"},
   {"name": "Hinged drawbridge gatehouse", "group": "bridge", "parts": ["a=drawbridge-gate"], "out": ["a.1", "a.2"], "land": "stream", "foot": "posts"},
   {"name": "RopeWerks open timber truss bridge", "group": "bridge", "parts": ["a=rope-truss-bridge"], "out": ["a.1", "a.2"], "land": "stream", "foot": "posts"},
+  {"name": "RopeWerks arched timber stream bridge", "group": "bridge", "parts": ["a=timber-arch-bridge"], "out": ["a.1", "a.2"], "land": "stream", "foot": "posts"},
   {"name": "Small vegetable garden", "group": "field", "parts": ["a=small-garden"], "out": []},
   {"name": "Vegetable garden", "group": "field", "parts": ["a=vegetable-garden"], "out": []},
   {"name": "Small field", "group": "field", "parts": ["a=small-field"], "out": []},
@@ -759,5 +760,8 @@
   {"name": "Oak-bark and tannin crushing mill", "group": "workshop", "trade": "tanner", "parts": ["a=bark-and-tannin-mill"], "out": ["a.1"]},
   {"name": "Medieval draper's tailory booth", "group": "workshop", "trade": "tailor", "parts": ["a=drapers-tailory-shop"], "out": ["a.1"]},
   {"name": "Glazed earthenware crockery shop", "group": "workshop", "parts": ["a=glazed-earthenware-shop"], "out": ["a.1"]},
-  {"name": "Earthenware shop with backyard kiln", "group": "workshop", "trade": "potter", "parts": ["a=glazed-earthenware-shop", "k=kiln-porch 1 to a.4"], "out": ["a.1"]}
+  {"name": "Earthenware shop with backyard kiln", "group": "workshop", "trade": "potter", "parts": ["a=glazed-earthenware-shop", "k=kiln-porch 1 to a.4"], "out": ["a.1"]},
+  {"name": "Forester's sapling and cordwood barn", "group": "workshop", "trade": "woodcutter", "parts": ["a=forest-nursery-barn"], "out": []},
+  {"name": "Stone brine and meat-salting house", "group": "workshop", "trade": "butcher", "parts": ["a=butchers-salting-house"], "out": ["a.1"]},
+  {"name": "Silviculturist's seed and timber lodge", "group": "workshop", "trade": "arborist", "parts": ["a=silviculturists-lodge"], "out": ["a.1"]}
 ]

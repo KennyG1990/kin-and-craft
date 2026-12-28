@@ -1422,3 +1422,57 @@ map
 
 y1 E@1,4 W@5,4 E@1,5 W@5,5 o@1,0 o@5,0 o@0,2 o@6,2 o@1,6 o@5,6
 y2 J@1,3 Z@5,3
+
+@@workshop/forest-nursery-barn|Forester's sapling and cordwood barn|all|ground
+good An open-front medieval arborist and woodcutter's barn backed by a sheltered north timber wall: potted saplings, stacked logs, split cordwood piles, a tally desk, watering barrel and axe racks shelter beneath stout gable tie-beams.
+trades arborist woodcutter
+sides open
+roof gable east 7
+ports 1=door north shut
+map
+####1####
+#c.j...d#
+#T..ta.'#
+I.......I
+..j...B..
+..T...'..
+I...I...I
+
+y1 I@0,3 I@8,3 I@0,6 I@4,6 I@8,6 (@1,1 )@7,1 o@2,0 o@6,0
+y2 I@0,3 I@8,3 I@0,6 I@4,6 I@8,6 L@2,1 L@6,1 T@1-7,3 T@1-7,6
+
+@@workshop/butchers-salting-house|Stone brine and meat-salting house|all|ground
+good A hip-roofed stone medieval butcher's salting and curing house with a corner hearth and tall masonry chimney, oak brine barrels, a chopping block, spice crocks, wall cleaver racks and cold-storage chests.
+trades butcher cook
+underfoot stone
+edge stone
+roof hip 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%C%2%%%
+%F..vB%
+%B.ta.%
+3.....4
+%v.t.K%
+%c...d%
+%%%1%%%
+
+y1 (@1,4 )@5,4 E@1,5 W@5,5 o@5,0 o@6,2 o@1,6 o@5,6
+y2 J@1,3 Z@5,3
+
+@@workshop/silviculturists-lodge|Silviculturist's seed and timber lodge|all|ground
+good A warm east-gabled medieval silviculturist and woodland warden's lodge featuring a hearth, potted oak saplings, a forestry seed-archive bookcase, seasoned timber rounds, grafting and joinery benches, watering cask and chests.
+trades arborist carpenter
+roof gable east 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+#C##2####
+#F.j..kT#
+#v.ta..j#
+3.......4
+#B..t..K#
+#c.....d#
+####1####
+
+y1 (@1,4 )@7,4 E@1,5 W@7,5 o@6,0 o@0,2 o@8,2 o@2,6 o@6,6
+y2 J@1,3 Z@7,3
