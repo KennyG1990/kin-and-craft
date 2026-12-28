@@ -425,3 +425,114 @@ floor X@10,3
 y1 E@1,4 I@13,0 I@13,6 S@4,1
 y2 I@7-13,0 I@7-13,6 I@13,0-6 J@1,2
 
+@@workshop/hip-smithy-shelter|Hipped camp smithy|log-thatch cob-sod cob-thatch laid-logs laid-logs-thatch log-sod laid-logs-wood cob-wood log-wood|ground
+good A compact hip-roofed medieval camp smithy open on three sides behind a north wind wall: three supply chests line the back while forge, anvil, copper mold and firepit sit in clear working light.
+trades smith
+sides open
+roof hip 5
+ports 1=path south
+map
+I###I
+.eee.
+.....
+.G.A.
+.m.F.
+I.1.I
+
+map1
+I###I
+.....
+.....
+.....
+.....
+I...I
+
+map2
+I###I
+╤...╤
+╤...╤
+╤...╤
+╤...╤
+ITTTI
+
+@@workshop/lean-to-smithy-shelter|Lean-to camp smithy|log-thatch cob-sod cob-thatch laid-logs laid-logs-thatch log-sod laid-logs-wood cob-wood log-wood|ground
+good A broad rustic lean-to medieval camp smithy sloping down from a tall north wind wall to open southern posts, giving the village smith room to work around forge, anvil, mold and firepit.
+trades smith
+sides open
+roof lean-to north 5
+ports 1=path south
+map
+#######
+.e.e.e.
+.......
+.GAm.F.
+I..1..I
+
+map1
+#######
+.......
+.......
+.......
+I.....I
+
+map2
+#######
+╤.....╤
+╤.....╤
+╤.....╤
+ITTTTTI
+
+@@workshop/hip-bakehouse-shelter|Hipped camp bakehouse|log-thatch cob-sod cob-thatch laid-logs laid-logs-thatch log-sod laid-logs-wood cob-wood log-wood|ground
+good A square hip-roofed medieval village bakehouse open on three sides behind a north wind wall, sheltering twin grain chests, clay bread oven and grinding quern.
+trades baker
+sides open
+roof hip 5
+ports 1=path south
+map
+I###I
+.e.e.
+.....
+.$.Q.
+I.1.I
+
+map1
+I###I
+.....
+.....
+.....
+I...I
+
+map2
+I###I
+╤...╤
+╤...╤
+╤...╤
+ITTTI
+
+@@workshop/lean-to-bakehouse-shelter|Lean-to camp bakehouse|log-thatch cob-sod cob-thatch laid-logs laid-logs-thatch log-sod laid-logs-wood cob-wood log-wood|ground
+good A rustic lean-to medieval bread-oven shed sloping from a north wind wall to open southern posts, with flour chests sheltered at the back and clay oven and quern facing the village path.
+trades baker
+sides open
+roof lean-to north 5
+ports 1=path south
+map
+#####
+.e.e.
+.....
+.$.Q.
+I.1.I
+
+map1
+#####
+.....
+.....
+.....
+I...I
+
+map2
+#####
+╤...╤
+╤...╤
+╤...╤
+ITTTI
+
