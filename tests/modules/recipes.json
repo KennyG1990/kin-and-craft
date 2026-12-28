@@ -241,6 +241,7 @@
   {"name": "Medieval village pillory and notice green", "group": "outdoors", "parts": ["a=village-stocks-green"], "out": []},
   {"name": "Medieval abbey sundial herb green", "group": "outdoors", "parts": ["a=abbey-sundial-green"], "out": []},
   {"name": "Miller's watering pond green", "group": "outdoors", "parts": ["a=millers-pond-green"], "out": []},
+  {"name": "Medieval abbey orchard cloister", "group": "outdoors", "parts": ["a=abbey-orchard-cloister"], "out": []},
   {"name": "Watchtower", "group": "defence", "parts": ["a=tower-foot", "b=guard-room 1 to a.3", "c=tower-top 1 to b.4"], "out": ["a.1"]},
   {"name": "Roofed watchtower", "group": "defence", "parts": ["a=tower-foot", "b=guard-room 1 to a.3", "d=guard-room 1 to b.4", "c=lookout 1 to d.4"], "out": ["a.1"]},
   {"name": "Village wall with a gate", "group": "defence", "parts": ["g=gatehouse", "a=rampart 1 to g.2", "c1=corner-room~ 2 to a.2", "f1=tower-foot~ 3 to c1.1", "e=rampart-stairs 1 to c1.3", "f=rampart 1 to e.2", "c2=corner-room~ 2 to f.2", "f2=tower-foot~ 3 to c2.1", "h=rampart 1 to c2.3", "w=guard-room 2 to h.2", "wf=tower-foot 3 to w.1", "wt=tower-top 1 to w.4", "i=rampart 1 to w.3", "c3=corner-room~ 2 to i.2", "f3=tower-foot~ 3 to c3.1", "j=rampart 1 to c3.3", "k=rampart 1 to j.2", "c4=corner-room~ 2 to k.2", "f4=tower-foot~ 3 to c4.1", "l=rampart 1 to c4.3"], "out": ["f1.1", "f2.1", "f3.1", "f4.1", "wf.1"]},
@@ -743,5 +744,9 @@
   {"name": "Shingle splitter and riving shed", "group": "workshop", "trade": "woodcutter", "parts": ["a=shingle-splitters-shed"], "out": ["a.1"]},
   {"name": "Forester's timber and venison hall", "group": "workshop", "trade": "woodcutter", "parts": ["a=foresters-lumber-barn"], "out": ["a.1"]},
   {"name": "RopeWerks timber crane yard", "group": "workshop", "trade": "builder", "parts": ["a=timber-crane-yard"], "out": []},
-  {"name": "Bell-founder's bronze foundry", "group": "workshop", "trade": "smith", "parts": ["a=bell-founders-foundry"], "out": ["a.1"]}
+  {"name": "Bell-founder's bronze foundry", "group": "workshop", "trade": "smith", "parts": ["a=bell-founders-foundry"], "out": ["a.1"]},
+  {"name": "Potter's wheelhouse and glazing hall", "group": "workshop", "parts": ["a=potters-wheelhouse"], "out": ["a.1"]},
+  {"name": "Potter's wheelhouse with kiln porch", "group": "workshop", "trade": "potter", "parts": ["a=potters-wheelhouse", "k=kiln-porch 1 to a.4"], "out": ["a.1"]},
+  {"name": "Stained-window glazier's hall", "group": "workshop", "trade": "glass", "parts": ["a=stained-glaziers-hall"], "out": ["a.1"]},
+  {"name": "Communal village bread-oven pavilion", "group": "workshop", "trade": "baker", "parts": ["a=village-bakehouse-pavilion"], "out": ["a.1"]}
 ]

@@ -265,7 +265,7 @@ y1 o@1,0 o@5,0 o@0,1 o@6,1 o@0,5 o@6,5 o@1,6 o@5,6
 good A wide seven-by-five east-west gabled empty room shell ready on either storey for village trades or growing families to furnish without repeating north-south boxes.
 roof gable east 5
 empty 15
-trades builder arborist weaver carpenter miller cook baker smith glass potter
+trades builder arborist weaver carpenter miller cook baker glass potter
 ports 1=door north; 2=door south; 3=door east; 4=door west
 map
 ###1###

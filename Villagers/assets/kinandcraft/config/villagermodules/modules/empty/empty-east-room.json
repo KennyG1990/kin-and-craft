@@ -6,7 +6,7 @@
   "styles": ["all"],
   "storey": "any",
   "empty": 15,
-  "trades": ["builder", "arborist", "weaver", "carpenter", "miller", "cook", "baker", "smith", "glass", "potter"],
+  "trades": ["builder", "arborist", "weaver", "carpenter", "miller", "cook", "baker", "glass", "potter"],
   "roof": {"shape": "gable", "ridge": "east", "width": 5},
   "ports": {"1": "door north", "2": "door south", "3": "door east", "4": "door west"},
   "levels": [

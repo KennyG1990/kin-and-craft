@@ -322,3 +322,22 @@ Bell-founder's bronze foundry
   a=bell-founders-foundry
   out a.1
   for trade=smith
+
+Potter's wheelhouse and glazing hall
+  a=potters-wheelhouse
+  out a.1
+
+Potter's wheelhouse with kiln porch
+  a=potters-wheelhouse, k=kiln-porch 1 to a.4
+  out a.1
+  for trade=potter
+
+Stained-window glazier's hall
+  a=stained-glaziers-hall
+  out a.1
+  for trade=glass
+
+Communal village bread-oven pavilion
+  a=village-bakehouse-pavilion
+  out a.1
+  for trade=baker

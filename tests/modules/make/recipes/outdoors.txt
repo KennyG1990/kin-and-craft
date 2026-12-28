@@ -64,3 +64,6 @@ Medieval abbey sundial herb green
 
 Miller's watering pond green
   a=millers-pond-green
+
+Medieval abbey orchard cloister
+  a=abbey-orchard-cloister
