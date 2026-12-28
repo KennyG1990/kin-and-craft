@@ -57,6 +57,8 @@ def main(simulation):
     report = {}
     with Session(simulation, [ROOT / "Villagers", ROOT / "tests/live/Site"]) as s:
         hire(s, "chest", THEA, "builder stay", "Building")
+        # Creative builders use free materials. This trial checks actual costs and refunds.
+        s.command("gamemode survival", "Game mode Survival set.")
         s.command(f"testsite add:{STONE}:64,{STONE}:16,door-solid-oak:1,door-solid-oak:1", "Added ")
         given = goods(s)
 
