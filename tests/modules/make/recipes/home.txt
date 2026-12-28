@@ -543,3 +543,18 @@ Inglenook hearth hall family cottage
   a=inglenook-cottage-hall, v=timber-cloak-vestibule 2 to a.3, b=solar-double-chamber 3 to a.4, c=nook-single-chamber 1 to a.1
   out v.4
   for people=3 private=yes
+
+North-gable survival family homestead
+  a=hearth-hall-croft, b=north-triple-croft 2 to a.4, c=north-single-croft 1 to a.2
+  out a.1
+  for people=4 private=yes
+
+East-double survival croft for four
+  a=hearth-hall-croft, b=east-double-croft 3 to a.4, c=east-double-croft 4 to a.2
+  out a.1
+  for people=4 private=yes
+
+Two-storey hipped-chamber scholar manor
+  a=stone-gable-stair, h=stone-hearth-hall 4 to a.4, f=hip-triple-chamber 1 to a.6, g=corner-single-chamber 3 to a.2, b=gable-study-landing 4 to a.5, d=hip-triple-chamber 1 to b.1, e=corner-single-chamber 3 to b.2
+  out a.3
+  for people=8 private=yes
