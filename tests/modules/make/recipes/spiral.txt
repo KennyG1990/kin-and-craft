@@ -47,3 +47,8 @@ Timber corner turret stair house
   s=timber-corner-spiral, a=parlour 5 to s.5, b=childrens-room 2 to s.3
   out s.1
   for people=3
+
+Gabled timber turret stair house
+  s=oak-gable-spiral, a=parlour 5 to s.5, b=childrens-room 2 to s.3
+  out s.1
+  for people=3

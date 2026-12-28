@@ -638,3 +638,8 @@ Timber feast hall manor with hipped cloak porch
   a=timber-feast-hall, v=hip-cloak-porch 1 to a.3, b=east-single-croft 3 to a.2, c=hip-double-croft 1 to a.1
   out v.3
   for people=3 private=yes
+
+Timber hearth kitchen cottage for four
+  a=timber-hearth-kitchen, b=hip-double-croft 3 to a.2, c=double-alcove-bedroom 1 to a.1, p=hip-stone-pantry 2 to a.4
+  out a.3
+  for people=4 private=yes

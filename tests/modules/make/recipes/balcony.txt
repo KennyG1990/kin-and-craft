@@ -80,3 +80,7 @@ Two houses with a timber garden walk
   a=hearth-room, b=couple-bedroom 3 to a.2, w=timber-garden-walk 2 to a.4, c=stone-hearth-kitchen 2 to w.1
   out a.5 c.1
   for people=2 trade=cook
+
+Two houses with a lantern sky-walk bridge
+  a=oak-stair-hall, b=hip-study-landing 4 to a.5, w=timber-cloister-bridge 2 to b.1, c=hip-study-landing 3 to w.1, d=oak-stair-hall 5 to c.4
+  out a.3 d.1
