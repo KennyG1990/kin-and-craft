@@ -1,0 +1,60 @@
+{
+  "name": "chert-redclay",
+  "title": "Flint chert ashlar and terracotta tile",
+  "good": "Sun-warmed medieval hillside bastides and orchard market towns: pale dove-grey flint chert and limestone ashlar trimmed with honey maple beams beneath bright terracotta redclay roofs.",
+  "needs": "Chert, limestone, chalk or sandstone masonry, warm maple or walnut timber, yellow or tan daub, and redclay or orangeclay roof tiles.",
+  "any": {"rock": "chert", "wood": "maple", "cover": "redclay", "clay": "yellow"},
+  "vary": {"rock": ["chert", "limestone", "chalk", "sandstone"], "wood": ["maple", "walnut", "oak", "birch"], "cover": ["redclay", "orangeclay", "brownclay", "tanclay"], "clay": ["yellow", "tan", "orange", "browngolden"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["hip", "half-hip", "gable"],
+  "blocks": {
+    "wall": ["stonebricks-{rock}", "drystone-{rock}", "plaster-plain"],
+    "wall.base": ["cobblestone-{rock}", "drystone-{rock}"],
+    "wall.corner": ["stonebricks-{rock}", "debarkedlog-{wood}-ud"],
+    "wall.beam": ["debarkedlog-{wood}-{axis}", "planks-{wood}-we"],
+    "wall.upper": ["plaster-plain", "daub-{clay}-normal"],
+    "wall.gable": ["stonebricks-{rock}", "planks-{wood}-ud"],
+    "wall.cellar": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "stone": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "window": ["glass-plain", "planks-{wood}-ud"],
+    "glass": ["glass-plain"],
+    "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["stonebricks-{rock}", "planks-{wood}-ns"],
+    "stairs": ["stonebrickstairs-{rock}-up-{side}-free", "plankstairs-{wood}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "palisade": ["log-placed-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-redclay-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-redclay-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-redclay-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-redclay-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-redclay-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-redclay-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["woodenfence-{wood}-empty-free"],
+    "grate": ["roughhewnfence-aged-empty-free"],
+    "bed": ["bed-wood-head-{side}", "bed-hay-head-{side}"]
+  },
+  "fronts": [
+    {"name": "flint chert ashlar", "blocks": {}},
+    {"name": "bastide drystone", "blocks": {
+      "wall": ["drystone-{rock}", "stonebricks-{rock}"],
+      "wall.gable": ["planks-{wood}-ud"]
+    }},
+    {"name": "sunlit ochre half-timber", "frame": [3, 4], "blocks": {
+      "wall": ["daub-{clay}-normal", "plaster-plain", "planks-{wood}-ud"],
+      "wall.frame": ["debarkedlog-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"]
+    }},
+    {"name": "limewashed hill house", "blocks": {
+      "wall": ["plaster-plain", "stonebricks-{rock}"],
+      "wall.base": ["stonebricks-{rock}"],
+      "wall.corner": ["stonebricks-{rock}"]
+    }}
+  ]
+}

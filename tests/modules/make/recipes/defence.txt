@@ -33,3 +33,8 @@ Frontier signal beacon
   a=signal-beacon
   out a.1
   for people=1
+
+Medieval stone militia guardhouse
+  a=militia-guardhouse
+  out a.1
+  for people=3 trade=guard

@@ -151,3 +151,21 @@ map
 
 y1 E@1,5 W@7,5 o@6,0 o@0,2 o@0,4 o@8,2 o@8,4 o@2,6 o@6,6
 y2 J@1,2 Z@7,2
+
+@@dining/stone-feast-hall|Stone east-gable feast hall|all|ground
+good A stout stone-walled seven-by-seven east-gabled medieval dining and living hall warmed by an open corner firepit, centering a four-seat feast table beside a bookcase, oak chests, wall shelves and four doorways.
+underfoot stone
+edge stone
+roof gable east 7
+ports 1=door north; 2=door east; 3=door south; 4=door west
+map
+%%%1%%%
+CF...k%
+%..a..%
+4.ata.2
+%..a..%
+%c...d%
+%%%3%%%
+
+y1 E@1,5 W@5,5 o@1,0 o@5,0 o@6,2 o@0,4 o@6,4 o@1,6 o@5,6
+y2 J@1,4 Z@5,4

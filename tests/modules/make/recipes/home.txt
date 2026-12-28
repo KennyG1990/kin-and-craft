@@ -578,3 +578,8 @@ Banquet hall family manor
   a=hearth-banquet-hall, b=single-chamber 3 to a.4, c=solar-double-chamber 3 to a.2
   out a.3
   for people=3 private=yes
+
+Stone feast hall manor with gate vestibule
+  a=stone-feast-hall, v=stone-gate-vestibule 1 to a.3, b=nook-single-chamber 1 to a.1, c=corner-single-chamber 3 to a.2
+  out v.3
+  for people=2 private=yes

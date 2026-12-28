@@ -518,3 +518,26 @@ map9
 %.....%
 .......
 %.%.%.%
+
+@@defence/militia-guardhouse|Medieval stone militia guardhouse|all|ground
+good A stout hip-roofed stone town militia guardhouse and watch barracks: a north hearth warms three guard bunks, mess and watch desks, three wall weapon racks, provisions casks, chests and a hanging chandelier beneath a central timber beam.
+trades guard
+underfoot stone
+edge stone
+high 4
+roof hip 9
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%C%2%%%%
+%.Fv..bb%
+%.....""%
+%b..ta..%
+%"......%
+3.......4
+%B..at.K%
+%c.....d%
+%%%%1%%%%
+
+y1 C@2,0 (@1,6 )@7,4 )@7,6 E@1,7 W@7,7 o@5,0 o@0,2 o@8,3 o@2,8 o@6,8
+y2 C@2,0 J@1,5 Z@7,5 @@4,4 o@5,0 o@0,2 o@8,3 o@2,8 o@6,8
+y3 C@2,0 T@1-7,4

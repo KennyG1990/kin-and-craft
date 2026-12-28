@@ -150,3 +150,8 @@ House with a twin hipped attic
   a=stone-gable-stair, b=hip-twin-attic 1 to a.5
   out a.3
   for people=2
+
+Two-storey stone-feast manor with broad dormer
+  a=stone-east-stair, k=stone-feast-hall 4 to a.6, c=guild-feast-hall 4 to a.2, b=east-solar-landing 4 to a.5, d=east-gable-attic 1 to b.1, e=broad-dormer-loft 1 to b.2
+  out a.3
+  for people=5 private=yes

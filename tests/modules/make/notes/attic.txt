@@ -117,3 +117,17 @@ map
 #######
 
 floor 1@1,1-4
+
+@@attic/broad-dormer-loft|Broad three-bed attic dormer|all|upper
+good A generous nine-by-seven east-gabled attic dormitory tucked beneath the rafters, housing three separated timber beds, twin bookcases, a writing desk, clothes chest and doors at both gable ends.
+roof gable east 7
+high 1
+ports 1=door west; 2=door east
+map
+#########
+#b..b..b#
+#"..".."#
+1.......2
+#k.....k#
+#ta....d#
+#########
