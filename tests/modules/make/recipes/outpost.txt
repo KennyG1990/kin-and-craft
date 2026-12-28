@@ -34,3 +34,8 @@ Alpine pass stone waystation
   a=mountain-waystation
   out a.1
   for people=2
+
+Atlas Core stone milestone waypost
+  a=atlas-milestone-post
+  out a.1
+  for trade=guard

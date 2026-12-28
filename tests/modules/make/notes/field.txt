@@ -768,3 +768,29 @@ mapfloor
 
 y1 I@0,0 I@8,0 I@0,8 I@8,8
 y2 I@0,0 I@8,0 I@0,8 I@8,8
+
+@@field/twin-furrow-field|Twin-furrow village grain field|all|ground
+good Twenty-four tilled grain beds laid out in twin north-south furrows separated by a broad central harvest walk behind a rough-hewn timber fence and east gate.
+sides yard
+ports 1=path east
+map
+fffffffff..
+f.......f..
+f.......f..
+f.......f..
+f.......Λ.1
+f.......f..
+f.......f..
+f.......f..
+fffffffff..
+
+mapfloor
+...........
+..ττ.ττ....
+..ττ.ττ....
+..ττ.ττ....
+..ττ.ττ....
+..ττ.ττ....
+..ττ.ττ....
+...........
+...........

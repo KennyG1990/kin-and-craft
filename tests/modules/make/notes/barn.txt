@@ -1066,3 +1066,27 @@ cap gable north 0-8,0-8 3 #
 y1 #@0-8,0 #@0,1-8 #@8,1-8 #@1,8 #@7,8 I@2,1 I@6,1 I@2,4 I@6,4 I@2,8 I@6,8 o@0,2 o@8,2 o@0,6 o@8,6
 y2 #@0-8,0 #@0,1-8 #@8,1-8 #@1-7,8 I@2,1 I@6,1 I@2,4 I@6,4 J@1,3 Z@7,3 L@4,1 T@1-7,4
 floor κ@3-5,1-7 p@3-5,8 1@4,9
+
+@@barn/medieval-tithe-barn|Medieval abbey tithe barn|all|ground
+good A monumental stone-and-timber medieval abbey tithe barn with a stone drive-through threshing nave flanked by grain vessels, tall hay mows, a steward's tally table, ale barrels and provision chests beneath heavy tie beams.
+sides yard
+covered
+high 10
+ports 1=path south
+map
+%%%%%%%%%%%
+%v.I...I.v%
+%v.......v%
+%K.......B%
+%taI...I.K%
+%y.......y%
+%y.......y%
+%c.I...I.d%
+%%%I...I%%%
+...........
+
+cap gable north 0-10,0-8 4 #
+y1 #@0-10,0 #@0,1-8 #@10,1-8 #@1-2,8 #@8-9,8 I@3,1 I@7,1 I@3,4 I@7,4 I@3,7 I@7,7 I@3,8 I@7,8 y@1,5-6 y@9,5-6 v@1,1 v@9,1 o@0,4 o@10,4
+y2 #@0-10,0 #@0,1-8 #@10,1-8 #@1-2,8 #@8-9,8 I@3,1 I@7,1 I@3,4 I@7,4 I@3,7 I@7,7 I@3,8 I@7,8 o@5,0 o@0,2 o@0,6 o@10,2 o@10,6 J@1,4 Z@9,4 J@1,6 Z@9,6 L@5,1
+y3 #@0-10,0 #@0,1-8 #@10,1-8 #@1-9,8 I@3,1 I@7,1 I@3,4 I@7,4 I@3,7 I@7,7 T@1-9,4 T@1-9,7
+floor κ@4-6,1-7 p@4-6,8 1@5,9

@@ -91,3 +91,6 @@ Winter wolf-sled and runner barn
 
 Steep-pitched alpine timber barn
   a=alpine-snow-barn
+
+Medieval abbey tithe barn
+  a=medieval-tithe-barn

@@ -86,3 +86,6 @@ Fenced charcoal yard
 
 Collier's windbreak charcoal yard
   a=colliers-timber-yard
+
+Twin-furrow village grain field
+  a=twin-furrow-field

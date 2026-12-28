@@ -633,3 +633,22 @@ y1 C@2,0 E@1,7 W@7,7 o@5,0 o@0,2 o@8,2 o@0,6 o@8,6 o@2,8 o@6,8
 y2 C@2,0 J@1,3 Z@7,3 J@1,5 Z@7,5
 y3 C@2,0 @@4,4
 y4 C@2,0 T@1-7,4
+
+@@outpost/atlas-milestone-post|Atlas Core stone milestone waypost|all|ground
+good A sturdy single-storey Atlas Core stone road-warden waypost warmed by a corner hearth, with a waystone marker case, survey bookcase, manifest bench, three wall weapon racks and travel supply chests.
+trades guard builder
+underfoot stone
+edge stone
+roof gable east 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%C%2%%%%
+%vF..Y.k%
+%...ta..%
+3.......4
+%B..t..K%
+%c.....d%
+%%%%1%%%%
+
+y1 (@1,4 )@7,2 )@7,4 E@1,5 W@7,5 o@6,0 o@0,2 o@2,6 o@6,6
+y2 J@1,3 Z@7,3

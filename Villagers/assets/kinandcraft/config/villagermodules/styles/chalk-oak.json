@@ -1,0 +1,60 @@
+{
+  "name": "chalk-oak",
+  "title": "White chalk and Tudor oak",
+  "good": "Medieval chalk-downs and orchard-shire market towns: bright whitewashed lime plaster over pale chalk masonry framed in warm golden oak half-timbering beneath red clay, brown clay or oak shingle roofs.",
+  "needs": "Chalk or limestone masonry, white lime plaster or cream daub, oak timber, and red clay, brown clay or oak shingle roofs.",
+  "any": {"rock": "chalk", "wood": "oak", "cover": "redclay", "clay": "tan"},
+  "vary": {"rock": ["chalk", "limestone", "sandstone", "granite"], "wood": ["oak", "walnut", "maple", "birch"], "cover": ["redclay", "brownclay", "oak", "tanclay"], "clay": ["tan", "yellow", "brownlight", "ash"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["gable", "half-hip", "hip"],
+  "blocks": {
+    "wall": ["plaster-plain", "daub-{clay}-normal", "stonebricks-{rock}"],
+    "wall.base": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "wall.corner": ["debarkedlog-{wood}-ud", "stonebricks-{rock}"],
+    "wall.beam": ["debarkedlog-{wood}-{axis}", "planks-{wood}-we"],
+    "wall.upper": ["plaster-plain", "daub-{clay}-normal"],
+    "wall.gable": ["plaster-plain", "planks-{wood}-ud"],
+    "wall.cellar": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "stone": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "window": ["glass-plain", "planks-{wood}-ud"],
+    "glass": ["glass-plain"],
+    "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["stonebricks-{rock}", "planks-{wood}-ns"],
+    "stairs": ["stonebrickstairs-{rock}-up-{side}-free", "plankstairs-{wood}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["claybricks-good-fire", "stonebricks-{rock}"],
+    "palisade": ["log-placed-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-redclay-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-redclay-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-redclay-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-redclay-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-redclay-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-redclay-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["woodenfence-{wood}-empty-free"],
+    "bed": ["bed-wood-head-{side}", "bed-hay-head-{side}"]
+  },
+  "fronts": [
+    {"name": "tudor chalk", "frame": [3, 4], "blocks": {
+      "wall": ["plaster-plain", "daub-{clay}-normal"],
+      "wall.frame": ["debarkedlog-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"]
+    }},
+    {"name": "whitewashed shire", "blocks": {}},
+    {"name": "chalk and brick", "blocks": {
+      "wall": ["stonebricks-{rock}", "plaster-plain"],
+      "wall.upper": ["plaster-plain"],
+      "wall.gable": ["planks-{wood}-ud"]
+    }},
+    {"name": "oak gable boards", "blocks": {
+      "wall": ["planks-{wood}-ud", "plaster-plain"],
+      "wall.base": ["stonebricks-{rock}"],
+      "wall.corner": ["stonebricks-{rock}"]
+    }}
+  ]
+}
