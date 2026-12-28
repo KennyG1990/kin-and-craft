@@ -187,3 +187,8 @@ Hinged drawbridge gatehouse
   a=drawbridge-gate
   out a.1 a.2
   for land=stream foot=posts
+
+RopeWerks open timber truss bridge
+  a=rope-truss-bridge
+  out a.1 a.2
+  for land=stream foot=posts

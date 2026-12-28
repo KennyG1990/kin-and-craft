@@ -58,3 +58,6 @@ Wayside pilgrim shrine garden
 
 Medieval village pillory and notice green
   a=village-stocks-green
+
+Medieval abbey sundial herb green
+  a=abbey-sundial-green

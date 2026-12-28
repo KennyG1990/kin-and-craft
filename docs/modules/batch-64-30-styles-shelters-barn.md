@@ -15,7 +15,7 @@
 | Module | Live Pool / Companion Mod | Footprint & Medieval Design |
 |---|---|---|
 | `field/twin-furrow-field` | Live `Shelters.cs` grain field (`4 -> 5`) | `11×9`, `24` tilled beds in twin 2-wide north-south furrows behind a fenced harvest yard and east gate (`<= 60` logs) |
-| `pen/timber-byre-pen` | Live `Shelters.cs` livestock pen (`5 -> 6`, **`180 -> 216`** camp pens!) | `12×9`, `keeps sheep goat deer`, fenced livestock run with central hip-roofed timber hay-byre canopy over the manger, east gate & feed chest |
+| `pen/timber-byre-pen` | Live `Shelters.cs` livestock pen (`5 -> 6`, **`180 -> 216`** camp pens!) | `11×9`, `keeps sheep goat deer`, fenced livestock run with central hip-roofed timber hay-byre canopy (`cap hip 2-5,2-6 3`) over the manger, east gate & feed chest |
 | `outpost/atlas-milestone-post` | Atlas Core (`trades guard builder`, `guard 9 -> 10`) | `9×7`, `underfoot stone`, `edge stone`, `roof gable east 7`, single-storey stone road-warden milestone post with hearth, waystone display, survey bookcase, 3 weapon racks & chests — **100% buildable today** |
 | `barn/medieval-tithe-barn` | Medieval rural landmark | `11×10`, `cap gable north 0-10,0-8 4 #`, monumental stone-and-timber abbey tithe barn with drive-through stone threshing floor, grain vessels, stacked hay mows, steward desk & chests |
 

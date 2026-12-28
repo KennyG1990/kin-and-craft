@@ -483,3 +483,8 @@ Hipped parlour manor with buttery
   a=chimney-parlour-hall, b=solar-double-chamber 3 to a.4, c=east-triple-chamber 4 to a.3, s=household-buttery 1 to a.2
   out a.1
   for people=5 private=yes
+
+Two-storey east-solar scholar house
+  a=oak-stair-hall, h=stone-hearth-hall 4 to a.4, f=nook-single-chamber 1 to a.6, g=solar-double-chamber 3 to a.2, b=east-solar-landing 4 to a.5, d=nook-single-chamber 1 to b.1, e=solar-double-chamber 3 to b.2
+  out a.3
+  for people=6 private=yes

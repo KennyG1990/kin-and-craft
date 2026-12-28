@@ -2371,3 +2371,67 @@ y3 %@0,0 %@8,0 %@0,3-9 %@8,3-9 %@0,12 %@8,12 #@1-2,3 #@6-7,3 #@1-2,9 #@6-7,9 o@0
 y4 %@0,0 %@8,0 %@0,3-9 %@8,3-9 %@0,12 %@8,12 #@1-2,3 #@6-7,3 #@1-2,9 #@6-7,9 o@0,5-7 o@8,5-7 @@4,4 @@4,8
 y5 I@0-8,0 I@0-8,12 I@0,0-12 I@8,0-12 T@1-7,4 T@1-7,6 T@1-7,8
 
+@@bridge/rope-truss-bridge|RopeWerks open timber truss bridge|all|ground
+good An open-sky RopeWerks medieval timber truss bridge on stone piers: twin mid-span king-post portals carry heavy cross-beams above a boarded footway lined with rails, benches and glowing abutment lanterns.
+sides yard
+spans
+level 1
+high 6
+ports 1=path north floor; 2=path south floor
+mapground
+.........
+..bbb....
+.........
+.........
+.........
+..www....
+..www....
+..www....
+.........
+.........
+.........
+..bbb....
+.........
+map
+%TT%TT%
+.......
+.......
+%TT%TT%
+.......
+.......
+.......
+%TT%TT%
+.......
+.......
+%TT%TT%
+
+map1
+===1===
+%=====%
+%=====%
+%=====%
+%=====%
+%=====%
+%=====%
+%=====%
+%=====%
+%=====%
+===2===
+
+map2
+%f...f%
+f.....f
+f.....f
+%.....%
+f.....f
+fa...af
+f.....f
+%.....%
+f.....f
+f.....f
+%f...f%
+
+y3 I@0,0 I@6,0 I@0,3 I@6,3 I@0,7 I@6,7 I@0,10 I@6,10
+y4 ,@0,0 ,@6,0 I@0,3 I@6,3 I@0,7 I@6,7 ,@0,10 ,@6,10
+y5 T@0-6,3 T@0-6,7
+
