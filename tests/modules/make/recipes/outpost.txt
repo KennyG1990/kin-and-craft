@@ -39,3 +39,8 @@ Atlas Core stone milestone waypost
   a=atlas-milestone-post
   out a.1
   for trade=guard
+
+Atlas Core highway toll barrier
+  a=atlas-toll-barrier
+  out a.1 a.2
+  for trade=guard

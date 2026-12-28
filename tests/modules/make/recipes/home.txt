@@ -503,3 +503,8 @@ Two-storey hipped turning-stair manor
   a=timber-turning-stair, h=stone-hearth-hall 4 to a.4, s=stone-larder 4 to h.3, f=nook-single-chamber 1 to a.6, g=solar-double-chamber 3 to a.2, b=hip-loft-landing 4 to a.5, d=nook-single-chamber 1 to b.1, e=solar-double-chamber 3 to b.2
   out a.3
   for people=6 private=yes
+
+Two-storey north-gable triple manor
+  a=oak-stair-hall, c=farm-kitchen 4 to a.6, f=family-bunk-chamber 3 to a.2, b=gable-study-landing 4 to a.5, d=north-triple-chamber 1 to b.1, e=family-bunk-chamber 3 to b.2
+  out a.3
+  for people=9 private=yes trade=cook

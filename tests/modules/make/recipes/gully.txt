@@ -107,3 +107,8 @@ Horizons harbor beacon pier
   a=harbor-beacon-pier
   out a.1
   for trade=guard land=bay foot=posts
+
+Horizons shipwright launching ways
+  a=shipwright-launching-ways
+  out a.1
+  for trade=carpenter land=bay foot=posts
