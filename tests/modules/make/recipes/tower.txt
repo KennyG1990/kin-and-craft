@@ -90,3 +90,6 @@ Skyport air-traffic control tower
 Skyport air-traffic control tower open for a berth
   a=sky-control-tower
   out a.2
+
+Secondary VOR beacon repeater tower
+  a=sky-beacon-mast

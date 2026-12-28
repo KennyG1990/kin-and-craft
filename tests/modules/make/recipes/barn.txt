@@ -88,3 +88,6 @@ Drive-through carriage coach-house
 
 Winter wolf-sled and runner barn
   a=sled-kennel
+
+HeavyWorld snow-shedding alpine barn
+  a=alpine-snow-barn

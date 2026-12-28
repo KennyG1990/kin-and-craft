@@ -28,3 +28,6 @@ Maypole festival green
 
 Village airship mooring pad
   a=airship-pad
+
+Compact VTOL helicopter pad
+  a=heli-landing-pad
