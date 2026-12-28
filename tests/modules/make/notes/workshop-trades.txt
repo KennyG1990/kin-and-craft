@@ -1268,3 +1268,24 @@ I...I...I
 y1 I@0,3 I@8,3 I@0,6 I@4,6 I@8,6 E@1,1 W@7,1 o@2,0 o@6,0
 y2 I@0,3 I@8,3 I@0,6 I@4,6 I@8,6 L@2,1 L@6,1 o@2,0 o@6,0
 y3 I@0,3 I@8,3 I@0,6 I@4,6 I@8,6 T@1-7,3 T@1-7,6
+
+@@workshop/bell-founders-foundry|Bell-founder's bronze foundry|all|ground
+good A lofty fireproof stone medieval bell-founder and bronze-caster's hall: a clay-flued bronze bloomery, hearth forge, heavy anvil, twin ingot molds, quenching barrel, overhead bell-hoist beam and locked guild chests.
+trades smith builder
+underfoot stone
+edge stone
+high 4
+roof gable east 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%C%2%%C%
+%vF..!.G%
+%.ta...m%
+3.......4
+%B..Am.K%
+%c.....d%
+%%%%1%%%%
+
+y1 C@2,0 C@7,0 U@5,1 (@1,4 )@7,4 E@1,5 W@7,5 o@0,2 o@8,2 o@2,6 o@6,6
+y2 C@2,0 C@7,0 C@5,1 J@1,3 Z@7,3 @@4,3 o@0,2 o@8,2 o@2,6 o@6,6
+y3 C@2,0 C@7,0 C@5,1 T@1-7,3

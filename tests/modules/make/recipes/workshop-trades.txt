@@ -317,3 +317,8 @@ Forester's timber and venison hall
 RopeWerks timber crane yard
   a=timber-crane-yard
   for trade=builder
+
+Bell-founder's bronze foundry
+  a=bell-founders-foundry
+  out a.1
+  for trade=smith

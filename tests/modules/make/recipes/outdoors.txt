@@ -61,3 +61,6 @@ Medieval village pillory and notice green
 
 Medieval abbey sundial herb green
   a=abbey-sundial-green
+
+Miller's watering pond green
+  a=millers-pond-green

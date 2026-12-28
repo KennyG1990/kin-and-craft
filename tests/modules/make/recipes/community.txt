@@ -163,3 +163,8 @@ Atlas Core cartographer and road-warden hall
   a=atlas-wayfarer-hall
   out a.1
   for trade=guard
+
+Medieval abbey chapter house
+  a=abbey-chapter-house
+  out a.1
+  for trade=builder

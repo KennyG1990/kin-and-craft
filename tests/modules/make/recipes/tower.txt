@@ -94,3 +94,10 @@ Fortified bastion zeppelin air-dock
 Fortified bastion zeppelin air-dock open for a berth
   a=horde-bastion-air-dock
   out a.2
+
+West-berth timber zeppelin air-dock
+  a=horde-warband-air-dock
+
+West-berth timber zeppelin air-dock open for a berth
+  a=horde-warband-air-dock
+  out a.2
