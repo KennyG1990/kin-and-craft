@@ -1,0 +1,41 @@
+{
+  "name": "hip-kiln-shelter",
+  "category": "workshop",
+  "title": "Hipped camp kiln shelter",
+  "good": "A square hip-roofed medieval pottery kiln pavilion framed by four timber corner posts and a north wind wall, sheltering two clay-and-ware chests well clear of the central firing pit.",
+  "styles": ["log-thatch", "cob-sod", "cob-thatch", "laid-logs", "laid-logs-thatch", "log-sod", "laid-logs-wood", "cob-wood", "log-wood"],
+  "storey": "ground",
+  "sides": "open",
+  "holds": {"chest": 2, "pit": 1},
+  "roof": {"shape": "hip", "width": 5},
+  "signs": {"e": "chest south", "╤": "logs north"},
+  "ports": {"1": "path south"},
+  "floor": [
+    ".....",
+    ".....",
+    ".....",
+    "..X..",
+    ".....",
+    "....."
+  ],
+  "levels": [
+    ["I###I",
+     ".e.e.",
+     ".....",
+     ".....",
+     ".....",
+     "I.1.I"],
+    ["I###I",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     "I...I"],
+    ["I###I",
+     "╤...╤",
+     "╤...╤",
+     "╤...╤",
+     "╤...╤",
+     "ITTTI"]
+  ]
+}

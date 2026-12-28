@@ -536,3 +536,62 @@ map2
 ╤...╤
 ITTTI
 
+@@workshop/hip-kiln-shelter|Hipped camp kiln shelter|log-thatch cob-sod cob-thatch laid-logs laid-logs-thatch log-sod laid-logs-wood cob-wood log-wood|ground
+good A square hip-roofed medieval pottery kiln pavilion framed by four timber corner posts and a north wind wall, sheltering two clay-and-ware chests well clear of the central firing pit.
+sides open
+roof hip 5
+ports 1=path south
+map
+I###I
+.e.e.
+.....
+.....
+.....
+I.1.I
+
+map1
+I###I
+.....
+.....
+.....
+.....
+I...I
+
+map2
+I###I
+╤...╤
+╤...╤
+╤...╤
+╤...╤
+ITTTI
+
+floor X@2,3
+
+@@workshop/lean-to-kiln-shelter|Lean-to camp kiln shelter|log-thatch cob-sod cob-thatch laid-logs laid-logs-thatch log-sod laid-logs-wood cob-wood log-wood|ground
+good A broad sloped lean-to medieval camp kiln shed rising to a tall north wind wall behind twin clay chests, keeping the ground-sunk firing pit clear of posts and walls on three open sides.
+sides open
+roof lean-to north 5
+ports 1=path south
+map
+#######
+..e.e..
+.......
+.......
+I..1..I
+
+map1
+#######
+.......
+.......
+.......
+I.....I
+
+map2
+#######
+╤.....╤
+╤.....╤
+╤.....╤
+ITTTTTI
+
+floor X@3,3
+

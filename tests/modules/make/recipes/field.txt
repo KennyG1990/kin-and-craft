@@ -80,3 +80,6 @@ Four-quarter grain field
 
 Horseshoe patch garden
   a=walled-patch-garden
+
+Fenced charcoal yard
+  a=fenced-charcoal-yard
