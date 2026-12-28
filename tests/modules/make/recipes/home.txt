@@ -518,3 +518,13 @@ Broad croft hall and timber pantry homestead
   a=square-hearth-croft, p=timber-pantry 1 to a.2, h=long-croft-passage 3 to a.4, b=double-alcove-bedroom 1 to h.1, c=single-croft-bedroom 2 to h.2
   out a.1
   for people=3 private=yes
+
+Two-storey stone-stair scholar manor
+  a=stone-gable-stair, h=stone-hearth-hall 4 to a.4, f=alcove-double-chamber 1 to a.6, g=corner-single-chamber 3 to a.2, b=gable-study-landing 4 to a.5, d=alcove-double-chamber 1 to b.1, e=corner-single-chamber 3 to b.2
+  out a.3
+  for people=6 private=yes
+
+Two-storey timber-stair double manor
+  a=corner-timber-stair, h=stone-hearth-hall 4 to a.4, s=timber-pantry 1 to h.2, f=alcove-double-chamber 1 to a.6, g=corner-single-chamber 3 to a.2, b=east-solar-landing 4 to a.5, d=alcove-double-chamber 1 to b.1, e=corner-single-chamber 3 to b.2
+  out a.3
+  for people=6 private=yes
