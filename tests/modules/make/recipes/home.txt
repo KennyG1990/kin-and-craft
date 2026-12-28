@@ -373,3 +373,13 @@ Forester's stead with bowyer lodge
   a=foresters-stead, b=fletchers-lodge 2 to a.3
   out a.1 b.1
   for people=3
+
+Hipped croft family home
+  a=hearth-hall-croft, b=double-alcove-bedroom 1 to a.2, c=hearth-side-bedroom 3 to a.4
+  out a.1
+  for people=4 private=yes
+
+L-wing croft family home
+  a=corner-hearth-croft, b=twin-bedroom 4 to a.2, c=hearth-side-bedroom 3 to a.4
+  out a.1
+  for people=4 private=yes

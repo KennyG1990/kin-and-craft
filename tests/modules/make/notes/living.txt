@@ -955,3 +955,35 @@ map4
 
 y5 C@2,0 o@4,0 o@6,0 o@0,2 o@0,8 o@8,2 o@8,6 o@2,9 o@6,9
 y6 C@2,0 J@1,8 Z@7,4
+
+@@living/hearth-hall-croft|Hipped croft hearth room|all|ground
+good A warm square medieval hearth room under a high hipped roof, built wholly from hand-worked walls and windows with a central open firepit and four doorways ready for bedrooms and wings to join.
+roof hip 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#.....#
+#.....#
+3..F..4
+#.....#
+#.....#
+###1###
+
+y1 o@1,0 o@5,0 o@0,1 o@6,1 o@0,5 o@6,5 o@1,6 o@5,6
+
+@@living/corner-hearth-croft|L-wing croft hearth room|all|ground
+good An L-shaped medieval hearth hall built entirely from hand-worked timber or cob walls beneath crossed gables, centering an open firepit under the high ridge with four doorways for bedroom and wing growth.
+roof gable north 7 from=0,0 to=6,8;gable east 5 from=6,4 to=10,8
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#.....#
+#.....#
+#.....#
+3..F..#####
+#.........#
+#.........4
+#.........#
+###1#######
+
+y1 o@1,0 o@5,0 o@0,2 o@6,2 o@0,6 o@8,4 o@1,8 o@5,8 o@8,8

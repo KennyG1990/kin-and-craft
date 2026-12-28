@@ -89,3 +89,13 @@ Hall in the rock behind an antechamber
 Civic colonnade square
   a=colonnade-gallery, b=guildhall 2 to a.1, c=apothecary 1 to a.2, d=pergola-court 3 to a.3
   out b.1 c.3
+
+Timber breezeway homestead
+  h=timber-breezeway, a=hearth-hall-croft 2 to h.2, b=double-alcove-bedroom 1 to h.1, c=hearth-side-bedroom~ 3 to h.3, d=hearth-side-bedroom 3 to h.4
+  out a.1
+  for people=6 private=yes
+
+Corner passage croft homestead
+  h=corner-croft-passage, a=corner-hearth-croft 4 to h.3, b=twin-bedroom 4 to h.1, c=hearth-side-bedroom 3 to h.4
+  out a.1
+  for people=4 private=yes
