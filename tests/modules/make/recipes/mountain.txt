@@ -47,3 +47,7 @@ Mountain rock tavern hall
 Subterranean stronghold complex
   a=mountain-gate, b=rock-tavern 1 to a.1, s=crossing-with-a-light-shaft 1 to b.2, f=ore-gallery 2 to s.2, c=rock-niches 1 to b.3, d=rock-chamber 1 to b.4, k=rock-larder 1 to s.4
   for people=6 land=cliff
+
+Mountain anchorite hermitage
+  a=mountain-gate, b=stone-hermitage 1 to a.1, c=rock-archive 1 to b.2, d=rock-larder 1 to b.3
+  for people=2 land=cliff

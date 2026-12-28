@@ -131,3 +131,7 @@ Sunken stone ice house
 Hidden treasury cellar
   a=cellar-way, b=cold-cellar 1 to a.4, v=smugglers-vault 1 to b.2, c=hearth-room 5 to a.1
   out a.3
+
+House over honey-mead cellar
+  a=cellar-way, b=cold-cellar 1 to a.4, m=mead-brewing-vault 1 to b.2, c=hearth-room 5 to a.1
+  out a.3

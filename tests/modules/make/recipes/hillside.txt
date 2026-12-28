@@ -56,3 +56,8 @@ Retaining-wall hillside terrace
   a=retaining-terrace
   out a.1 a.2
   for land=steep-slope
+
+Stepped hillside flour mill
+  a=stepped-terraced-mill
+  out a.1 a.2
+  for trade=miller land=steep-slope

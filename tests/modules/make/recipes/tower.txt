@@ -104,3 +104,10 @@ West-berth timber zeppelin air-dock open for a berth
 
 Atlas semaphore signal watch-belfry
   a=signal-semaphore-belfry
+
+South-berth bastion zeppelin sky-dock
+  a=horde-skyship-keep
+
+South-berth bastion zeppelin sky-dock open for a berth
+  a=horde-skyship-keep
+  out a.2

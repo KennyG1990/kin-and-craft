@@ -486,3 +486,59 @@ map4
 
 y5 o@2,0 o@6,0 o@0,2 o@0,5 o@8,2 o@8,5 o@2,8 o@4,8 o@6,8
 y6 J@1,4 Z@7,4
+
+@@hillside/stepped-terraced-mill|Stepped hillside flour mill|all|ground
+good A two-level medieval hillside millhouse pinned into a steep slope: a cool stone lower flour vault opens onto the valley path while interior stairs climb to a sunlit east-gabled timber millroom fitted with twin grinding querns, grain crocks and chests.
+trades miller
+high 7
+roof gable east 9
+ports 1=door south; 2=door north
+mapground
+...........
+.eeeeeeeee.
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+.aaaaaaaaa.
+...........
+map
+%%%%%%%%%
+%v.B.K.v%
+%.......%
+%B.....K%
+%.......%
+%c..ta.d%
+%.......%
+%.>....B%
+%1%%%%%%%
+
+y1 >@3,7 o@3,8 o@6,8
+y2 >@4,7 J@1,4 Z@7,4
+map3
+%%%%%%%%%
+%=======%
+%=======%
+%=======%
+%=======%
+%=======%
+%=======%
+%=...===%
+%%%%%%%%%
+
+map4
+####2####
+#v.Q..Qv#
+#.......#
+#K.ta..B#
+#.......#
+#......K#
+#.fff..v#
+#f.....d#
+#########
+
+y5 o@2,0 o@6,0 o@0,2 o@0,5 o@8,2 o@8,5 o@2,8 o@4,8 o@6,8
+y6 J@1,4 Z@7,4
