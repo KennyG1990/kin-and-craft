@@ -393,3 +393,23 @@ Orchardist's pruning and grafting shed
   a=orchard-pruning-shed
   out a.1
   for trade=arborist
+
+Stone butcher and tallow chandlery
+  a=tallow-chandler-butchery
+  out a.1
+  for trade=butcher
+
+Heraldic banner and embroiderer's hall
+  a=banner-embroiderers-hall
+  out a.1
+  for trade=tailor
+
+Abbey vellum and parchment tannery
+  a=parchment-vellum-tannery
+  out a.1
+  for trade=tanner
+
+Timber stave splitter and game house
+  a=stave-splitters-yard
+  out a.1
+  for trade=woodcutter

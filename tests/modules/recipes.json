@@ -826,5 +826,9 @@
   {"name": "Silviculturist's seed and timber lodge", "group": "workshop", "trade": "arborist", "parts": ["a=silviculturists-lodge"], "out": ["a.1"]},
   {"name": "Arborist's hipped seed and sapling barn", "group": "workshop", "trade": "arborist", "parts": ["a=arborists-seed-barn"], "out": ["a.1"]},
   {"name": "North-gabled woodland felling camp", "group": "workshop", "trade": "arborist", "parts": ["a=woodland-felling-camp"], "out": []},
-  {"name": "Orchardist's pruning and grafting shed", "group": "workshop", "trade": "arborist", "parts": ["a=orchard-pruning-shed"], "out": ["a.1"]}
+  {"name": "Orchardist's pruning and grafting shed", "group": "workshop", "trade": "arborist", "parts": ["a=orchard-pruning-shed"], "out": ["a.1"]},
+  {"name": "Stone butcher and tallow chandlery", "group": "workshop", "trade": "butcher", "parts": ["a=tallow-chandler-butchery"], "out": ["a.1"]},
+  {"name": "Heraldic banner and embroiderer's hall", "group": "workshop", "trade": "tailor", "parts": ["a=banner-embroiderers-hall"], "out": ["a.1"]},
+  {"name": "Abbey vellum and parchment tannery", "group": "workshop", "trade": "tanner", "parts": ["a=parchment-vellum-tannery"], "out": ["a.1"]},
+  {"name": "Timber stave splitter and game house", "group": "workshop", "trade": "woodcutter", "parts": ["a=stave-splitters-yard"], "out": ["a.1"]}
 ]

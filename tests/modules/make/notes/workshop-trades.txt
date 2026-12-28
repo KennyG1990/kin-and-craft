@@ -1528,3 +1528,75 @@ map
 
 y1 (@1,4 )@5,4 E@1,5 W@5,5 o@1,0 o@5,0 o@0,2 o@6,2 o@1,6 o@5,6
 y2 J@1,3 Z@5,3
+
+@@workshop/tallow-chandler-butchery|Stone butcher and tallow chandlery|all|ground
+good A fireproof hip-roofed stone medieval butcher's workhouse and tallow-rendering room warmed by a corner hearth, outfitted with oak brine and tallow barrels, chopping benches, hide crate, wall cleaver racks and locked supply chests.
+trades butcher tanner
+underfoot stone
+edge stone
+roof hip 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%C%2%%%%
+%vF...BB%
+%..ta...%
+3.......4
+%B..t..K%
+%c.....d%
+%%%%1%%%%
+
+y1 (@1,4 )@7,4 E@1,5 W@7,5 o@6,0 o@0,2 o@8,2 o@2,6 o@6,6
+y2 J@1,3 Z@7,3
+
+@@workshop/banner-embroiderers-hall|Heraldic banner and embroiderer's hall|all|ground
+good A sunlit east-gabled medieval heraldic banner-maker and master tailor's workroom stocked with stacked dyed wool bolts, twin draped garment mannequins, a trim display case, broad embroidery benches, dye barrels and guild chests.
+trades tailor
+roof gable east 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+####2####
+#u...Y.u#
+#†.ta..B#
+3.......4
+#B.tt..†#
+#c.....d#
+####1####
+
+y1 "@1,2 "@7,4 u@1,1 u@7,1 E@1,5 W@7,5 o@2,0 o@6,0 o@8,2 o@0,4 o@2,6 o@6,6
+y2 J@1,3 Z@7,3
+
+@@workshop/parchment-vellum-tannery|Abbey vellum and parchment tannery|all|ground
+good A hip-roofed stone-floored medieval abbey vellum and parchment-maker's workshop lined with lime-soaking barrels, hide-scraping and ruling benches, a scriptorium charter bookcase, wall tool racks and finished vellum chests.
+trades tanner tailor
+underfoot stone
+roof hip 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#B...B#
+#k.ta.#
+3.....4
+#B.t.K#
+#c...d#
+###1###
+
+y1 (@1,4 )@5,4 E@1,5 W@5,5 o@1,0 o@5,0 o@6,2 o@1,6 o@5,6
+y2 J@1,3 Z@5,3
+
+@@workshop/stave-splitters-yard|Timber stave splitter and game house|all|ground
+good A sturdy hip-roofed woodcutter and game-butcher's lodge stocked with seasoned hardwood log rounds, split oak staves, riving and dressing benches, brine barrels, wall axe racks and tool chests.
+trades woodcutter butcher
+underfoot stone
+roof hip 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+####2####
+#TTT..''#
+#B..ta.K#
+3.......4
+#K..t..B#
+#c.....d#
+####1####
+
+y1 (@1,4 )@7,4 E@1,5 W@7,5 o@5,0 o@0,2 o@8,2 o@2,6 o@6,6
+y2 J@1,3 Z@7,3
