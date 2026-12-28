@@ -1139,3 +1139,39 @@ map
 
 y1 y@1,1 E@1,3 W@9,3 o@2-3,0 o@7-8,0 o@2-3,4 o@7-8,4
 y2 J@1,2 Z@9,2 L@4,1 L@6,1
+
+@@workshop/airship-riggers-hall|Airship riggers and cordage hall|all|ground
+good A lofty RopeWerks and Horizons & Hulls medieval rigging loft: stacked hemp bales, rolled sailcloth bolts, pitch barrels, a splicing post, long canvas cutting benches and overhead timber tie beams.
+trades ropemaker weaver
+high 4
+roof gable east 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+####2####
+#u.y.f.B#
+#u..tt.K#
+3.......4
+#B..ta..#
+#c.....d#
+####1####
+
+y1 u@1,1 (@1,4 )@7,4 E@1,5 W@7,5 o@2,0 o@6,0 o@0,2 o@8,2 o@2,6 o@6,6
+y2 J@1,3 Z@7,3 @@4,3 o@2,0 o@6,0 o@0,2 o@8,2 o@2,6 o@6,6
+y3 T@1-7,3
+
+@@workshop/saddlers-leather-shop|Saddler and leatherworker's shop|all|ground
+good A medieval saddler, harness-tailor and currier's shop stocked with oak tan barrels, folded saddlecloth bolts, a harness display stand, stitching bench, crate and finished leather chests.
+trades tanner tailor
+roof gable north 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#B...†#
+#B.ta.#
+3.....4
+#K.t.u#
+#c...d#
+###1###
+
+y1 "@5,1 (@1,4 E@1,5 W@5,5 o@1,0 o@5,0 o@0,2 o@6,2 o@6,4 o@1,6 o@5,6
+y2 J@1,3 Z@5,3

@@ -1,0 +1,59 @@
+{
+  "name": "slate-redwood",
+  "title": "Misty slate and redwood plaster",
+  "good": "Medieval coastal-cliff and mist-valley burghs: blue-grey slate ashlar masonry and soft pale plaster or sea-blue daub framed in deep redwood half-timber beneath heavy slate or grey clay roofs.",
+  "needs": "Slate or shale stone masonry, pale plaster or blue-ash daub, rich redwood or oak timber, and slate or grey clay roofs.",
+  "any": {"rock": "slate", "wood": "redwood", "cover": "slate", "clay": "blue"},
+  "vary": {"rock": ["slate", "shale", "phyllite", "granite"], "wood": ["redwood", "oak", "larch", "walnut"], "cover": ["slate", "grayclay", "redwood", "blackclay"], "clay": ["blue", "ash", "green", "tan"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["gable", "half-hip", "hip"],
+  "blocks": {
+    "wall": ["plaster-plain", "daub-{clay}-normal", "stonebricks-{rock}"],
+    "wall.base": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "wall.corner": ["stonebricks-{rock}", "debarkedlog-{wood}-ud"],
+    "wall.beam": ["debarkedlog-{wood}-{axis}", "planks-{wood}-we"],
+    "wall.gable": ["planks-{wood}-ud", "plaster-plain"],
+    "wall.cellar": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "stone": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "window": ["glass-plain", "planks-{wood}-ud"],
+    "glass": ["glass-plain"],
+    "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["stonebricks-{rock}", "planks-{wood}-ns"],
+    "stairs": ["stonebrickstairs-{rock}-up-{side}-free", "plankstairs-{wood}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "palisade": ["log-placed-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-slate-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-slate-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-slate-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-slate-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-slate-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-slate-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["woodenfence-{wood}-empty-free"],
+    "bed": ["bed-wood-head-{side}", "bed-hay-head-{side}"]
+  },
+  "fronts": [
+    {"name": "slate and plaster", "blocks": {}},
+    {"name": "redwood half-timber", "frame": [3, 4], "blocks": {
+      "wall": ["plaster-plain", "daub-{clay}-normal"],
+      "wall.frame": ["debarkedlog-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"]
+    }},
+    {"name": "misty slate ashlar", "blocks": {
+      "wall": ["stonebricks-{rock}", "plaster-plain"],
+      "wall.upper": ["planks-{wood}-ud"],
+      "wall.gable": ["planks-{wood}-ud"]
+    }},
+    {"name": "coastal blue daub", "blocks": {
+      "wall": ["daub-{clay}-normal", "plaster-plain"],
+      "wall.base": ["stonebricks-{rock}"],
+      "wall.corner": ["stonebricks-{rock}"]
+    }}
+  ]
+}

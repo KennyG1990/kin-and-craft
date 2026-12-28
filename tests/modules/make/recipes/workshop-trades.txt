@@ -278,3 +278,13 @@ RopeWerks twine walk and rigging store
   a=hemp-twine-walk, b=rigging-store 4 to a.4
   out a.1 b.2
   for trade=ropemaker
+
+Airship riggers and cordage hall
+  a=airship-riggers-hall
+  out a.1
+  for trade=ropemaker
+
+Saddler and leatherworker's shop
+  a=saddlers-leather-shop
+  out a.1
+  for trade=tailor

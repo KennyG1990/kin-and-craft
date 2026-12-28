@@ -87,3 +87,10 @@ Timber zeppelin air-dock tower
 Timber zeppelin air-dock tower open for a berth
   a=zeppelin-air-dock
   out a.2
+
+Fortified bastion zeppelin air-dock
+  a=horde-bastion-air-dock
+
+Fortified bastion zeppelin air-dock open for a berth
+  a=horde-bastion-air-dock
+  out a.2

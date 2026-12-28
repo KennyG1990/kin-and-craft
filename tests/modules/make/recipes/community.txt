@@ -158,3 +158,8 @@ Covered medieval butcher's shambles
   a=butchers-shambles
   out a.1
   for trade=butcher
+
+Atlas Core cartographer and road-warden hall
+  a=atlas-wayfarer-hall
+  out a.1
+  for trade=guard

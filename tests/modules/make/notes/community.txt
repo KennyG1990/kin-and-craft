@@ -689,3 +689,24 @@ map
 y1 C@6,0 (@1,5 )@7,5 (@1,6 )@7,6 E@1,7 W@7,7 o@1,0 o@0,2-3 o@8,2-3 o@0,5-6 o@8,5-6 o@1,8 o@7,8
 y2 C@6,0 J@1,3 Z@7,3 J@1,5 Z@7,5 @@4,4 o@0,2-3 o@8,2-3 o@0,5-6 o@8,5-6
 y3 C@6,0 T@1-7,4
+
+@@community/atlas-wayfarer-hall|Atlas Core cartographer and road-warden hall|all|ground
+good A stout stone Atlas Core medieval cartographer and road-warden hall beneath a hipped roof: a north hearth warms twin map-plotting benches, survey bookcases, a waystone display case, three wall weapon racks and travel chests.
+trades builder guard
+underfoot stone
+edge stone
+high 4
+roof hip 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%C%2%%%%
+%vF..Y.k%
+%...ta..%
+3.......4
+%B..ta..%
+%c.....d%
+%%%%1%%%%
+
+y1 C@2,0 (@1,4 )@7,2 )@7,4 E@1,5 W@7,5 o@6,0 o@0,2 o@2,6 o@6,6
+y2 C@2,0 J@1,3 Z@7,3 @@4,3 o@6,0 o@0,2 o@2,6 o@6,6
+y3 C@2,0 T@1-7,3
