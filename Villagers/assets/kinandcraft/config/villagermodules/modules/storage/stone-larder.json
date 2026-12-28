@@ -1,0 +1,31 @@
+{
+  "name": "stone-larder",
+  "category": "storage",
+  "title": "Cool stone household larder",
+  "good": "A cool stone-walled east-gable household larder and buttery stocked with two provision chests, a clay crock, an oak cask and wall shelves, ready for growing village homes without spare clutter.",
+  "styles": ["all"],
+  "storey": "any",
+  "edge": "stone",
+  "underfoot": "stone",
+  "holds": {"vessel": 1, "barrel": 1, "chest": 2, "shelf": 2},
+  "roof": {"shape": "gable", "ridge": "east", "width": 5},
+  "signs": {"E": "shelf east", "J": "lamp east", "W": "shelf west", "c": "chest east", "d": "chest west"},
+  "ports": {"1": "door south", "2": "door north", "3": "door west", "4": "door east"},
+  "levels": [
+    ["%%2%%",
+     "%v.B%",
+     "3...4",
+     "%c.d%",
+     "%%1%%"],
+    ["%o%o%",
+     "%...%",
+     "%...%",
+     "%E.W%",
+     "%o%o%"],
+    ["%%%%%",
+     "%...%",
+     "%J..%",
+     "%...%",
+     "%%%%%"]
+  ]
+}

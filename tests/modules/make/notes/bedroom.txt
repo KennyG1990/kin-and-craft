@@ -530,3 +530,33 @@ map
 ###1###
 
 y1 o@1,0 o@5,0 o@0,2 o@6,2 o@0,5 o@6,5 o@1,6 o@5,6
+
+@@bedroom/square-single-croft|Square single croft bedroom|all|any
+good A generous seven-by-seven east-west gabled single bedroom built purely from hand-worked walls and windows, offering four doorways for clean survival or regional wing growth on either storey.
+roof gable east 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#....b#
+#...."#
+3.....4
+#.....#
+#.....#
+###1###
+
+y1 o@1,0 o@5,0 o@0,2 o@6,2 o@0,5 o@6,5 o@1,6 o@5,6
+
+@@bedroom/wide-triple-croft|East-gable triple croft bedroom|all|any
+good A generous seven-by-seven east-west gabled three-bed sleeping chamber built purely from hand-worked walls and windows, pairing a side-by-side double bed with a third bed and four doorways on either storey.
+roof gable east 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#bb..b#
+#"".."#
+3.....4
+#.....#
+#.....#
+###1###
+
+y1 o@1,0 o@5,0 o@0,2 o@6,2 o@0,5 o@6,5 o@1,6 o@5,6
