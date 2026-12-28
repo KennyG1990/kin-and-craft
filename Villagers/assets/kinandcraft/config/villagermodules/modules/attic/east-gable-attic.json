@@ -1,0 +1,21 @@
+{
+  "name": "east-gable-attic",
+  "category": "attic",
+  "title": "East-gable twin attic chamber",
+  "good": "A cozy twin-bed sleeping chamber tucked beneath east-west rafters with a study desk, bookshelves and doors at both gable ends to branch cleanly off an upper landing.",
+  "styles": ["all"],
+  "storey": "upper",
+  "holds": {"bed": 2, "books": 2, "table": 1, "chair": 1, "chest": 1},
+  "roof": {"shape": "gable", "ridge": "east", "width": 7},
+  "signs": {"b": "bed south", "d": "chest west"},
+  "ports": {"1": "door west", "2": "door east"},
+  "levels": [
+    ["#######",
+     "#b...b#",
+     "#\"...\"#",
+     "1.....2",
+     "#k...k#",
+     "#ta..d#",
+     "#######"]
+  ]
+}

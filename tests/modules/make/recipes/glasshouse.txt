@@ -34,3 +34,12 @@ Herb conservatory
 Apothecary with herb conservatory
   a=herb-conservatory, b=apothecary 3 to a.2
   out a.1 b.1
+
+Abbey cloister glasshouse
+  a=cloister-glasshouse
+  out a.1 a.2
+
+Baking kitchen with cloister glasshouse
+  a=hearth-bake-kitchen, g=cloister-glasshouse 1 to a.2
+  out a.4 g.2
+  for trade=gardener

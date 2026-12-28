@@ -528,3 +528,8 @@ Two-storey timber-stair double manor
   a=corner-timber-stair, h=stone-hearth-hall 4 to a.4, s=timber-pantry 1 to h.2, f=alcove-double-chamber 1 to a.6, g=corner-single-chamber 3 to a.2, b=east-solar-landing 4 to a.5, d=alcove-double-chamber 1 to b.1, e=corner-single-chamber 3 to b.2
   out a.3
   for people=6 private=yes
+
+Abbey refectory and bakehouse manor
+  a=abbey-refectory-hall, k=hearth-bake-kitchen 4 to a.2, b=single-chamber 3 to a.4, c=nook-single-chamber 1 to a.1
+  out a.3
+  for people=2 private=yes trade=cook

@@ -503,3 +503,49 @@ mapfloor
 .........
 
 cap glass north 0-8,0-8 3
+
+@@glasshouse/cloister-glasshouse|Abbey cloister glasshouse|all|ground
+good A sunlit east-gabled stone-and-timber abbey glasshouse with four raised beds of healing herbs, flowers, berries and sunflowers flanking twin lily watering pools and a straight stone path between both gable doors.
+underfoot earth
+room greenhouse
+covered
+high 4
+ports 1=door west shut; 2=door east shut
+trades gardener
+map
+%%%%%%%%%%%
+%h.h.◌.l.l%
+%hhh...lll%
+1.........2
+%δδδ...☼☼☼%
+%δ.δ.◌.☼.☼%
+%%%%%%%%%%%
+
+map1
+IggIgggIggI
+g.........g
+g.........g
+g.........g
+g.........g
+g.........g
+IggIgggIggI
+
+map2
+IggIgggIggI
+g.........g
+g.........g
+g.........g
+g.........g
+g.........g
+IggIgggIggI
+
+mapfloor
+...........
+.sws.w.sws.
+.sss...sss.
+...........
+.sss...sss.
+.sws.w.sws.
+...........
+
+cap glass east 0-10,0-6 3

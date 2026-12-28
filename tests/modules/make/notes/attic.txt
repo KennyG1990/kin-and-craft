@@ -73,3 +73,17 @@ map
 #k...d#
 #j...k#
 ###2###
+
+@@attic/east-gable-attic|East-gable twin attic chamber|all|upper
+good A cozy twin-bed sleeping chamber tucked beneath east-west rafters with a study desk, bookshelves and doors at both gable ends to branch cleanly off an upper landing.
+roof gable east 7
+high 1
+ports 1=door west; 2=door east
+map
+#######
+#b...b#
+#"..."#
+1.....2
+#k...k#
+#ta..d#
+#######

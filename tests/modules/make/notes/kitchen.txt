@@ -202,3 +202,20 @@ CF...B#
 
 y1 S@1,1 W@5,4 W@5,5 o@1,0 o@0,2 o@6,2 o@6,5 o@1,6 o@5,6
 y2 J@1,2 Z@5,2
+
+@@kitchen/hearth-bake-kitchen|East-gabled baking kitchen|all|ground
+good A stone-floored medieval village kitchen under an east-west gable roof, pairing an open hearth firepit with a clay bread oven, grain quern, dough table and doors on all four sides.
+underfoot stone
+roof gable east 7
+ports 1=door north; 2=door east; 3=door south; 4=door west
+map
+###1#C#
+#B..Q$#
+#.....#
+4.ta..2
+#.....#
+CF...d#
+###3###
+
+y1 W@5,4 W@5,5 o@1,0 o@0,2 o@6,2 o@1,6 o@5,6
+y2 J@1,2 Z@5,2
