@@ -46,3 +46,12 @@ Medieval park and well promenade
 
 Timber airship mooring yard
   a=airship-mooring-yard
+
+Medieval market cross square
+  a=market-cross-square
+
+Village archery butts green
+  a=archery-butts-green
+
+Wayside pilgrim shrine garden
+  a=pilgrim-shrine-garden

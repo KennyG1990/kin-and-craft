@@ -8,6 +8,16 @@ Windmill on a hill
   out a.2 b.2
   for trade=miller land=gentle-slope
 
+Medieval timber post-mill
+  a=medieval-post-mill
+  out a.2
+  for trade=miller
+
+Medieval post-mill with grain store
+  a=medieval-post-mill, b=small-store 1 to a.1
+  out a.2 b.2
+  for trade=miller land=gentle-slope
+
 House of a butcher
   a=butchers-shop, h=hearth-room 5 to a.2, b=couple-bedroom 2 to h.1
   out a.1 h.4

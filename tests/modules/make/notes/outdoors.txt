@@ -405,3 +405,79 @@ y2 ,@2,1 ,@4,1 I@1,2
 y3 I@1,2
 y4 I@1,2 T@2,2
 y5 ,@1,2
+
+@@outdoors/market-cross-square|Medieval market cross square|all|ground
+good A cobbled medieval market green centered on a stone market cross sheltered beneath a four-pillared timber canopy, framed by corner trader tables, resting benches, barrels and four corner lantern posts.
+sides yard
+covered
+high 6
+ports 1=path south path; 2=path north path; 3=path west path; 4=path east path
+map
+...........
+.ItB...KtI.
+.a.......a.
+...........
+....I.I....
+.....%.....
+....I.I....
+...........
+.a.......a.
+.Itv...BtI.
+...........
+
+cap hip 4-6,4-6 4
+floor O@1-9,1-9 p@5,1-3 p@5,7-9 p@1-3,5 p@7-9,5 2@5,0 1@5,10 3@0,5 4@10,5
+y1 %@5,5 I@4,4 I@6,4 I@4,6 I@6,6 I@1,1 I@9,1 I@1,9 I@9,9
+y2 ,@5,5 I@4,4 I@6,4 I@4,6 I@6,6 ,@1,1 ,@9,1 ,@1,9 ,@9,9
+y3 T@4-6,4 T@4-6,6 ╤@4,5 ╤@6,5
+
+@@outdoors/archery-butts-green|Village archery butts green|all|ground
+good A statutory medieval village archery practice green with twin straw-and-stone target butts along the west bank, twin hip-roofed shooting pavilions with fletching benches and arrow barrels along the east, and open cobbled crossroads.
+sides yard
+covered
+high 5
+ports 1=path south path; 2=path north path; 3=path west path; 4=path east path
+map
+...........
+.f%y...I.I.
+.f%y...a.t.
+.I.....I.I.
+...........
+...........
+...........
+.I.....I.I.
+.f%y...a.B.
+.f%y...I.I.
+...........
+
+cap hip 7-9,1-3 3
+cap hip 7-9,7-9 3
+floor O@4-6,1-9 O@1-9,4-6 O@7-9,1-3 O@7-9,7-9 p@5,1-9 p@1-9,5 2@5,0 1@5,10 3@0,5 4@10,5
+y1 y@3,1-2 y@3,8-9 %@2,1-2 %@2,8-9 I@1,3 I@1,7 I@7,1 I@9,1 I@7,3 I@9,3 I@7,7 I@9,7 I@7,9 I@9,9
+y2 ,@1,3 ,@1,7 I@7,1 I@9,1 I@7,3 I@9,3 I@7,7 I@9,7 I@7,9 I@9,9 T@8,1 T@8,3 T@8,7 T@8,9 ╤@7,2 ╤@9,2 ╤@7,8 ╤@9,8
+
+@@outdoors/pilgrim-shrine-garden|Wayside pilgrim shrine garden|all|ground
+good A peaceful medieval wayside shrine garden centered on a hip-roofed timber shrine canopy over a lantern-lit stone offering plinth, shaded by twin oak trees with lavender and cornflower beds, drystone corner walls and pilgrim benches.
+sides yard
+covered
+high 6
+ports 1=path south path; 2=path north path; 3=path west path; 4=path east path
+map
+...........
+.≡≡h...l≡≡.
+.≡ϑ.a.a.l≡.
+.h.......h.
+....I.I....
+.....%.....
+....I.I....
+.h.......h.
+.≡l.a.a.ϑ≡.
+.≡≡l...h≡≡.
+...........
+
+cap hip 4-6,4-6 4
+floor O@4-6,1-9 O@1-9,4-6 p@5,1-3 p@5,7-9 p@1-3,5 p@7-9,5 2@5,0 1@5,10 3@0,5 4@10,5
+y1 %@5,5 I@4,4 I@6,4 I@4,6 I@6,6 ϑ@2,2 ϑ@8,8 ,@9,1 ,@1,9
+y2 ,@5,5 I@4,4 I@6,4 I@4,6 I@6,6 ϑ@2,2 ϑ@8,8 η@1-3,1-3 η@7-9,7-9
+y3 T@4-6,4 T@4-6,6 ╤@4,5 ╤@6,5 η@1-3,1-3 η@7-9,7-9
+y4 η@2,2 η@8,8
