@@ -89,3 +89,9 @@ Collier's windbreak charcoal yard
 
 Twin-furrow village grain field
   a=twin-furrow-field
+
+Palisade windbreak charcoal pit
+  a=palisade-charcoal-pit
+
+Three-strip cottage vegetable garden
+  a=orchard-herb-garden

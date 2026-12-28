@@ -719,3 +719,43 @@ I###I
 ╤...╤
 ITTTI
 
+@@workshop/gable-kiln-shelter|Gabled camp kiln shelter|log-thatch cob-sod cob-thatch laid-logs laid-logs-thatch log-sod laid-logs-wood cob-wood log-wood|ground
+good A north-south gabled medieval pottery kiln pavilion framed on four corner posts behind a north wind wall, sheltering twin clay-and-ware chests well clear of the central ground-sunk firing pit.
+sides open
+high 4
+roof gable north 5
+ports 1=path south
+map
+I###I
+.e.e.
+.....
+.....
+.....
+I.1.I
+
+map1
+I###I
+.....
+.....
+.....
+.....
+I...I
+
+map2
+I###I
+.....
+.....
+.....
+.....
+I...I
+
+map3
+I###I
+╤...╤
+╤...╤
+╤...╤
+╤...╤
+ITTTI
+
+floor X@2,3
+

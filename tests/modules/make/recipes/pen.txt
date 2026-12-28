@@ -60,3 +60,6 @@ Pen behind a wind wall
 
 Hipped timber byre livestock pen
   a=timber-byre-pen
+
+Gabled medieval sheepfold pen
+  a=gabled-sheepfold-pen
