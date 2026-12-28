@@ -1,0 +1,63 @@
+{
+  "name": "suevite-copper",
+  "title": "Volcanic suevite and verdigris copper",
+  "good": "Medieval crater-burgh and upland citadel towns: speckled greenish-grey volcanic suevite ashlar and pale lime plaster trimmed in golden larch beams beneath gleaming green-patinated copper roofs.",
+  "needs": "Suevite or granite ashlar masonry, larch or oak timber, lime plaster or blue-grey daub, and copper sheets or slate roof tiles.",
+  "any": {"rock": "suevite", "wood": "larch", "cover": "copper", "clay": "blue"},
+  "vary": {"rock": ["suevite", "granite", "andesite", "basalt"], "wood": ["larch", "oak", "pine", "aged"], "cover": ["copper", "copper", "slate", "grayclay"], "clay": ["blue", "ash", "tan", "brownlight"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["hip", "half-hip", "gable"],
+  "blocks": {
+    "wall": ["stonebricks-{rock}", "plaster-plain", "cobblestone-{rock}"],
+    "wall.base": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "wall.corner": ["stonebricks-{rock}", "debarkedlog-{wood}-ud"],
+    "wall.beam": ["debarkedlog-{wood}-{axis}", "stonebricks-{rock}"],
+    "wall.upper": ["plaster-plain", "stonebricks-{rock}"],
+    "wall.gable": ["stonebricks-{rock}", "planks-{wood}-ud"],
+    "wall.cellar": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "stone": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "window": ["glass-plain", "planks-{wood}-ud"],
+    "glass": ["glass-plain"],
+    "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["stonebricks-{rock}", "planks-{wood}-ns"],
+    "stairs": ["stonebrickstairs-{rock}-up-{side}-free", "plankstairs-{wood}-up-{side}-free"],
+    "sand": ["sand-granite"],
+    "gravel": ["gravel-granite"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "palisade": ["debarkedlog-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-copper-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-copper-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-copper-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-copper-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-copper-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-copper-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["woodenfence-{wood}-empty-free"],
+    "grate": ["roughhewnfence-aged-empty-free"],
+    "bed": ["bed-wood-head-{side}", "bed-hay-head-{side}"]
+  },
+  "fronts": [
+    {"name": "suevite ashlar and copper", "blocks": {}},
+    {"name": "crater plaster upper", "blocks": {
+      "wall": ["plaster-plain", "stonebricks-{rock}"],
+      "wall.base": ["stonebricks-{rock}"],
+      "wall.corner": ["stonebricks-{rock}"]
+    }},
+    {"name": "larch half-timber", "frame": [3, 4], "blocks": {
+      "wall": ["plaster-plain", "daub-{clay}-normal", "planks-{wood}-ud"],
+      "wall.frame": ["debarkedlog-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"]
+    }},
+    {"name": "copper citadel gable", "blocks": {
+      "wall.upper": ["planks-{wood}-ud"],
+      "wall.gable": ["planks-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"]
+    }}
+  ]
+}

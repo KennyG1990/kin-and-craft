@@ -202,3 +202,8 @@ RopeWerks covered timber wagon bridge
   a=covered-wagon-bridge
   out a.1 a.2
   for land=stream foot=posts
+
+Dressed-stone arched village footbridge
+  a=stone-foot-arch
+  out a.1 a.2
+  for land=stream foot=posts

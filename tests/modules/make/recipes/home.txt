@@ -618,3 +618,13 @@ Hipped double-croft cottage for four
   a=square-hearth-croft, b=hip-double-croft 3 to a.4, c=hip-double-croft 4 to a.3
   out a.1
   for people=4 private=yes
+
+Hipped passage survival croft for four
+  a=gable-long-croft, h=hip-croft-passage 2 to a.2, b=east-double-croft 3 to h.4, c=east-double-croft 4 to h.3
+  out a.1
+  for people=4 private=yes
+
+Stone inglenook parlour family cottage
+  a=stone-inglenook-parlour, b=hip-double-croft 1 to a.1, c=single-chamber 3 to a.2, p=hip-stone-pantry 2 to a.3
+  out a.4
+  for people=3 private=yes

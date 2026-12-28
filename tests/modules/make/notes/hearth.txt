@@ -777,3 +777,21 @@ CF...v#
 
 y1 E@1,5 W@5,5 o@1,0 o@5,0 o@6,2 o@0,4 o@6,4 o@1,6 o@5,6
 y2 J@1,4 Z@5,4
+
+@@hearth/stone-inglenook-parlour|North-gable stone inglenook parlour|all|ground
+good A stout stone-walled seven-by-seven north-gabled medieval inglenook hearth parlour warmed by a corner masonry chimney and open firepit, fitted with a fireside table, twin chairs, crock, bookcase and twin chests with four doors.
+underfoot stone
+edge stone
+roof gable north 7
+ports 1=door north; 2=door east; 3=door south; 4=door west
+map
+%%%1%%%
+CF..kv%
+%..a..%
+4.ata.2
+%.....%
+%c...d%
+%%%3%%%
+
+y1 E@1,5 W@5,5 o@1,0 o@5,0 o@6,2 o@0,4 o@6,4 o@1,6 o@5,6
+y2 J@1,4 Z@5,4

@@ -1,0 +1,60 @@
+{
+  "name": "phyllite-agedthatch",
+  "title": "Silvery phyllite and weathered thatch",
+  "good": "Ancient highland glen and mossy dale villages: silvery-green mountain phyllite ashlar and drystone walls trimmed with dark walnut and oak timber beneath deep weathered thatch and mossy straw roofs.",
+  "needs": "Phyllite or slate masonry, walnut or oak timber, weathered brown or ash daub, and aged thatch, golden thatch or sod for roofs.",
+  "any": {"rock": "phyllite", "wood": "walnut", "cover": "agedthatch", "clay": "brownweathered"},
+  "vary": {"rock": ["phyllite", "slate", "granite", "andesite"], "wood": ["walnut", "oak", "pine", "larch"], "cover": ["agedthatch", "thatch", "sod", "slate"], "clay": ["brownweathered", "ash", "tan", "blue"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["hip", "half-hip", "gable"],
+  "blocks": {
+    "wall": ["stonebricks-{rock}", "drystone-{rock}", "daub-{clay}-normal"],
+    "wall.base": ["cobblestone-{rock}", "drystone-{rock}"],
+    "wall.corner": ["stonebricks-{rock}", "debarkedlog-{wood}-ud"],
+    "wall.beam": ["debarkedlog-{wood}-{axis}", "planks-{wood}-we"],
+    "wall.upper": ["daub-{clay}-normal", "planks-{wood}-ud"],
+    "wall.gable": ["planks-{wood}-ud", "stonebricks-{rock}"],
+    "wall.cellar": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "stone": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "window": ["glass-plain", "planks-{wood}-ud"],
+    "glass": ["glass-plain"],
+    "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["stonebricks-{rock}", "planks-{wood}-ns"],
+    "stairs": ["stonebrickstairs-{rock}-up-{side}-free", "plankstairs-{wood}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "palisade": ["log-placed-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-agedthatch-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-agedthatch-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-agedthatch-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-agedthatch-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-agedthatch-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-agedthatch-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["woodenfence-{wood}-empty-free"],
+    "grate": ["roughhewnfence-aged-empty-free"],
+    "bed": ["bed-wood-head-{side}", "bed-hay-head-{side}"]
+  },
+  "fronts": [
+    {"name": "silver phyllite and thatch", "blocks": {}},
+    {"name": "highland drystone", "blocks": {
+      "wall": ["drystone-{rock}", "stonebricks-{rock}"],
+      "wall.gable": ["planks-{wood}-ud"]
+    }},
+    {"name": "walnut weathered half-timber", "frame": [3, 4], "blocks": {
+      "wall": ["daub-{clay}-normal", "planks-{wood}-ud"],
+      "wall.frame": ["debarkedlog-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"]
+    }},
+    {"name": "aged walnut gable", "blocks": {
+      "wall": ["planks-{wood}-ud", "stonebricks-{rock}"],
+      "wall.base": ["cobblestone-{rock}"],
+      "wall.corner": ["stonebricks-{rock}"]
+    }}
+  ]
+}

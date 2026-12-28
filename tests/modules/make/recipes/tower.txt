@@ -111,3 +111,6 @@ South-berth bastion zeppelin sky-dock
 South-berth bastion zeppelin sky-dock open for a berth
   a=horde-skyship-keep
   out a.2
+
+Atlas Core cartographer beacon spire
+  a=atlas-cartographer-spire
