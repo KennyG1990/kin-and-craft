@@ -7,7 +7,7 @@
 Use a private, disposable single-player world. Build the [reviewed Society Sim revision](https://github.com/KennyG1990/society-sim/tree/83e6f12e8c97c0f393980e212c6877f3f41cab54) from a clean checkout with the .NET 10 SDK. Hold the build and game locks for the corresponding steps. In PowerShell 7, from vs-live, choose a fresh output directory.
 
 ```powershell
-. ./scripts/village-sim.ps1 -Source G:/DEV_ENV/projects/society-sim -Output run/village-host -Semantic
+. ./scripts/village-sim.ps1 -Source ../society-sim -Output run/village-host -Semantic
 & ./bin/VsLive.Editor.exe
 ```
 
