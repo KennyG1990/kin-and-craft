@@ -388,3 +388,8 @@ Arborist's hipped seed and sapling barn
 North-gabled woodland felling camp
   a=woodland-felling-camp
   for trade=arborist
+
+Orchardist's pruning and grafting shed
+  a=orchard-pruning-shed
+  out a.1
+  for trade=arborist

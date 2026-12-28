@@ -513,3 +513,8 @@ North-gable hearth hall homestead
   a=hearth-gable-hall, b=nook-single-chamber 1 to a.2, c=solar-double-chamber 3 to a.4
   out a.1
   for people=3 private=yes
+
+Broad croft hall and timber pantry homestead
+  a=square-hearth-croft, p=timber-pantry 1 to a.2, h=long-croft-passage 3 to a.4, b=double-alcove-bedroom 1 to h.1, c=single-croft-bedroom 2 to h.2
+  out a.1
+  for people=3 private=yes
