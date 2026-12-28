@@ -1,0 +1,30 @@
+{
+  "name": "hip-camp-store",
+  "category": "storage",
+  "title": "Hipped corner camp store",
+  "good": "A square medieval hip-roofed corner camp storehouse sheltered behind an L-shaped wind wall on the north and west, with four supply chests tucked cleanly beneath the eaves.",
+  "styles": ["log-thatch", "cob-sod", "cob-thatch", "laid-logs", "laid-logs-thatch", "log-sod", "laid-logs-wood", "cob-wood", "log-wood"],
+  "storey": "ground",
+  "sides": "open",
+  "holds": {"chest": 4},
+  "roof": {"shape": "hip", "width": 5},
+  "signs": {"c": "chest east", "e": "chest south", "╤": "logs north"},
+  "ports": {"1": "path east"},
+  "levels": [
+    ["#####",
+     "#ee..",
+     "#...1",
+     "#c...",
+     "#c..I"],
+    ["#####",
+     "#....",
+     "#....",
+     "#....",
+     "#...I"],
+    ["#####",
+     "#...╤",
+     "#...╤",
+     "#...╤",
+     "#TTTI"]
+  ]
+}

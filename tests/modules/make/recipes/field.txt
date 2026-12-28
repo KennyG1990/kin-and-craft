@@ -74,3 +74,9 @@ Fields on both sides of the way
 
 Charcoal pit
   a=charcoal-pit
+
+Four-quarter grain field
+  a=crossed-grain-field
+
+Horseshoe patch garden
+  a=walled-patch-garden

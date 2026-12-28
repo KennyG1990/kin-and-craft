@@ -433,6 +433,8 @@
   {"name": "Garden around a corner", "group": "field", "parts": ["a=corner-garden"], "out": []},
   {"name": "Fields on both sides of the way", "group": "field", "parts": ["x=cobbled-crossing", "a=bending-strips 1 to x.1", "b=rice-paddy 1 to x.2", "w=cobbled-way 1 to x.3", "v=cobbled-way 1 to x.4"], "out": []},
   {"name": "Charcoal pit", "group": "field", "parts": ["a=charcoal-pit"], "out": []},
+  {"name": "Four-quarter grain field", "group": "field", "parts": ["a=crossed-grain-field"], "out": []},
+  {"name": "Horseshoe patch garden", "group": "field", "parts": ["a=walled-patch-garden"], "out": []},
   {"name": "Glass hut", "group": "glasshouse", "parts": ["a=glass-hut"], "out": ["a.1"]},
   {"name": "Cottage with a glasshouse on its wall", "group": "glasshouse", "people": 1, "parts": ["a=cottage", "b=leaning-glasshouse 1 to a.4"], "out": ["a.1"]},
   {"name": "Long glasshouse", "group": "glasshouse", "parts": ["a=long-glasshouse"], "out": ["a.1", "a.2"]},

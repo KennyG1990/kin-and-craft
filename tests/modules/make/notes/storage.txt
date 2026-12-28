@@ -332,3 +332,52 @@ y1 K@1,2 K@9,2 (@1,6 )@9,6 E@1,9 W@9,9 o@1-2,0 o@8-9,0 o@0,2-3 o@10,2-3 o@0,7-8 
 y2 J@1,4 Z@9,4 J@1,7 Z@9,7 o@0,2-3 o@10,2-3 o@0,7-8 o@10,7-8
 y3 @@5,3 @@5,7 o@0,2-3 o@10,2-3 o@0,7-8 o@10,7-8
 y4 T@1-9,3 T@1-9,5 T@1-9,7
+
+@@storage/gabled-camp-store|Gabled camp store|log-thatch cob-sod cob-thatch laid-logs laid-logs-thatch log-sod laid-logs-wood cob-wood log-wood|ground
+good A sheltered three-walled medieval timber camp storehouse open to the south beneath a pitched gable, with twin facing chest rows and a stout front lintel beam.
+sides open
+roof gable north 5
+ports 1=path south
+map
+#####
+#c.d#
+#c.d#
+I.1.I
+
+map1
+#####
+#...#
+#...#
+I...I
+
+map2
+#####
+#...#
+#...#
+ITTTI
+
+@@storage/hip-camp-store|Hipped corner camp store|log-thatch cob-sod cob-thatch laid-logs laid-logs-thatch log-sod laid-logs-wood cob-wood log-wood|ground
+good A square medieval hip-roofed corner camp storehouse sheltered behind an L-shaped wind wall on the north and west, with four supply chests tucked cleanly beneath the eaves.
+sides open
+roof hip 5
+ports 1=path east
+map
+#####
+#ee..
+#...1
+#c...
+#c..I
+
+map1
+#####
+#....
+#....
+#....
+#...I
+
+map2
+#####
+#...╤
+#...╤
+#...╤
+#TTTI
