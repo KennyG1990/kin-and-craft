@@ -1004,3 +1004,37 @@ map
 ###1###
 
 y1 o@1,0 o@5,0 o@0,2 o@0,6 o@1,8 o@5,8 o@7,2 o@8,3-5 o@7,6
+
+@@living/stone-hearth-hall|Regional stone hearth hall|all|ground
+good A warm east-west gabled regional living hall with a chimneystack hearth, twin food-and-goods chests, trestle dining table, benches and bookshelf, leaving four clear doorways for modular bedroom and stair wings.
+roof gable east 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+##C#2####
+#vF....k#
+#....ta.#
+3.......4
+#....ta.#
+#c.....d#
+####1####
+
+y1 o@1,0 o@6,0 o@0,1 o@8,1 o@0,5 o@8,5 o@2,6 o@6,6
+y2 J@1,4 Z@7,4
+
+@@living/timber-inglenook|Timber inglenook hall|all|ground
+good A deep seven-wide medieval living hall built around a sheltered west-wall inglenook chimney and hearth, with twin chests, dining bench and reading nook leaving four clear doorways for wings and stairs.
+roof gable north 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#v...k#
+CF..at#
+#...at#
+3.....4
+#.....#
+#....B#
+#c...d#
+###1###
+
+y1 o@1,0 o@5,0 o@6,2-3 o@0,6 o@6,7 o@1,8 o@5,8 W@5,6
+y2 J@1,5 Z@5,5 L@3,1

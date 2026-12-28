@@ -393,3 +393,13 @@ Croft hall with triple and single wings
   a=hearth-hall-croft, b=single-croft-bedroom 1 to a.2, c=triple-croft-bedroom 3 to a.4
   out a.1
   for people=4 private=yes
+
+Stone hearth hall family house
+  a=stone-hearth-hall, b=triple-chamber 1 to a.2, c=single-chamber 3 to a.4
+  out a.1
+  for people=4 private=yes
+
+Inglenook hall family house
+  a=timber-inglenook, b=triple-chamber 1 to a.2, c=single-chamber~ 3 to a.3
+  out a.1
+  for people=4 private=yes
