@@ -1,8 +1,8 @@
 {
   "name": "sky-cargo-tower",
   "category": "tower",
-  "title": "Skyport cargo docking tower",
-  "good": "A heavy Horizons & Hulls freight skyport tower: a stone ground warehouse and weighing bay support a banded timber-and-stone hoist shaft flaring out on corbel beams to a wide cantilevered skyport loading deck sixteen blocks up.",
+  "title": "Great zeppelin cargo air-dock",
+  "good": "A heavy Horizons & Hulls freight zeppelin air-dock: a stone ground warehouse and weighing bay support a banded timber-and-stone hoist shaft flaring out on corbel beams to a wide cantilevered wooden loading deck sixteen blocks up.",
   "styles": ["all"],
   "storey": "ground",
   "sides": "yard",

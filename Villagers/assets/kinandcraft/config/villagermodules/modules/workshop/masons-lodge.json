@@ -2,7 +2,7 @@
   "name": "masons-lodge",
   "category": "workshop",
   "title": "Master mason's structural lodge",
-  "good": "A HeavyWorld and Atlas Core structural mason's workshop for dressing arch stones, framing centering timbers and checking weight and balance beside drafting tables and load ledgers.",
+  "good": "An Atlas Core master mason's workshop for dressing arch stones, framing centering timbers and checking masonry loads beside drafting tables and ledgers.",
   "styles": ["all"],
   "storey": "ground",
   "edge": "stone",

@@ -6,6 +6,7 @@
   "styles": ["all"],
   "storey": "ground",
   "underfoot": "stone",
+  "trades": ["cook"],
   "holds": {"vessel": 1, "firepit": 1, "chair": 10, "barrel": 1, "table": 11, "chest": 2},
   "roof": {"shape": "gable", "ridge": "north", "width": 11},
   "signs": {"@": "chandelier", "J": "lamp east", "Z": "lamp west", "c": "chest east", "d": "chest west"},

@@ -5,6 +5,7 @@
   "good": "A brightly lit nautical cartographer and instrument maker's shop with tall chartroom windows, drafting tables, star-chart bookshelves, astrolabe display stand and instrument chests.",
   "styles": ["all"],
   "storey": "ground",
+  "trades": ["carpenter"],
   "holds": {"books": 6, "table": 2, "chair": 2, "crate": 1, "vessel": 1, "chest": 2, "shelf": 2},
   "roof": {"shape": "gable", "ridge": "north", "width": 7},
   "signs": {"@": "chandelier", "E": "shelf east", "L": "lamp south", "M": "lamp north", "W": "shelf west", "c": "chest east", "d": "chest west"},

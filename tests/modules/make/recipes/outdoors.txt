@@ -29,9 +29,6 @@ Maypole festival green
 Village airship mooring pad
   a=airship-pad
 
-Compact VTOL helicopter pad
-  a=heli-landing-pad
-
 Medieval village well-green
   a=village-well-green
 
@@ -46,3 +43,6 @@ Walled cloister herb park
 
 Medieval park and well promenade
   p=tiered-fountain-park, a=path-straight 1 to p.1, b=village-well-green 2 to a.2, c=path-straight 1 to p.4, d=cloister-herb-park 3 to c.2
+
+Timber airship mooring yard
+  a=airship-mooring-yard

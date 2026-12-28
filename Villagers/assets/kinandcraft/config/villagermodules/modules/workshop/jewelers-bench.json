@@ -7,6 +7,7 @@
   "storey": "any",
   "edge": "stone",
   "underfoot": "stone",
+  "trades": ["smith"],
   "holds": {"books": 2, "table": 1, "chair": 1, "chest": 2, "shelf": 2},
   "roof": {"shape": "gable", "ridge": "north", "width": 5},
   "signs": {",": "lantern", "E": "shelf east", "J": "lamp east", "W": "shelf west", "Z": "lamp west", "c": "chest east", "d": "chest west"},

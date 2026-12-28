@@ -1,3 +1,15 @@
+sign ⇑ roof north
+sign ⇒ roof east
+sign ⇓ roof south
+sign ⇐ roof west
+sign ║ ridge north
+sign ═ ridge east
+sign ◆ tip
+sign ◤ hip east
+sign ◥ hip south
+sign ◢ hip west
+sign ◣ hip north
+
 @@community/taproom|Taproom|all|ground
 good The tavern: a bar with barrels behind it, and three tables near the fire. A cook has all that is needed.
 roof gable north 9
@@ -307,6 +319,7 @@ y2 I@0-6,0 I@0-6,4 I@0,1-3 I@6,1-3
 
 @@community/apothecary|Apothecary and stillroom|all|ground
 good Dried herbs on the shelves, fresh plants by the light, a hearth for poultices and decoctions, and a counter to hand out salves.
+trades gardener
 roof gable north 7
 ports 1=door north; 2=door west; 3=door south; 4=door east
 map
@@ -325,6 +338,7 @@ y2 J@1,2 Z@5,5 L@3,1
 
 @@community/coaching-inn|Two-storey coaching inn|all|ground
 good A roadside tavern hall below with bar, barrels and hearth, and stairs climbing to two private guest rooms upstairs.
+trades cook
 high 7
 roof gable north 9
 inner walls
@@ -375,6 +389,7 @@ y6 J@1,7 Z@7,6
 
 @@community/guildhall|Craft guildhall|all|ground
 good A high clerestory council and craft-guild hall with ceremonial double doors, a master's head table, display benches for masterworks, archive shelves and twin chandeliers.
+trades builder
 underfoot stone
 high 5
 roof gable north 9
@@ -424,6 +439,7 @@ y3 I@0-6,0 I@0-6,10 I@0,0-10 I@6,0-10 T@1-5,3 T@1-5,7
 
 @@community/alms-hall|Village alms and guest hall|all|ground
 good A charitable hostel and winter shelter with four tidy guest beds at the quiet north end, a warm hearth and long soup table by the door, and books by the light.
+trades cook
 roof gable north 7
 ports 1=door south; 2=door north; 3=door west; 4=door east
 map
@@ -444,6 +460,7 @@ y2 J@1,6 Z@5,6 L@3,1
 
 @@community/banquet-hall|Village banquet hall|all|ground
 good A high-raftered festival and feast hall with two long banquet tables down the stone nave, a hearth and serving sideboard at the head, tall clerestory windows and triple hanging chandeliers.
+trades cook
 underfoot stone
 high 5
 roof gable north 11
@@ -472,6 +489,7 @@ y4 I@1,4 I@9,4 I@1,10 I@9,10 T@2-8,4 T@1-9,7 T@2-8,10
 
 @@community/village-archive|Village archive and charter house|all|ground
 good A fireproof stone registry for village charters, maps and ledgers, with two-tier bookshelves in quiet alcoves, broad reading tables under high windows and hanging chandeliers.
+trades builder
 underfoot stone
 edge stone
 high 4
@@ -496,6 +514,7 @@ y3 T@1-7,3 T@1-7,7 o@4,0 o@4,10
 
 @@community/thermal-bathhouse|Grand thermal bathhouse|all|ground
 good A vaulted hip-roofed stone bath hall built around a broad steaming central pool framed by four tall stone columns, a warming stove hearth, resting benches and a central chandelier.
+trades builder
 underfoot stone
 edge stone
 high 5
@@ -522,6 +541,7 @@ y4 %@3,3 %@7,3 %@3,7 %@7,7 T@3-7,3 T@3-7,7 T@1-9,5
 
 @@community/scriptorium-hall|College scriptorium hall|all|ground
 good A lofty stone-walled collegiate hall lined with two-tier bookshelves, six scholar copying desks down the clerestory nave, a master's north lectern, warming hearth and twin hanging chandeliers.
+trades builder
 underfoot stone
 edge stone
 high 5
@@ -549,6 +569,7 @@ y4 T@1-9,4 T@1-9,9
 
 @@community/town-court|Village courthouse|all|ground
 good A lofty stone-walled village courthouse and council hall with a magistrate's north bench, two-tier statute shelves, opposing counsel desks, public seating, a warming hearth and twin chandeliers.
+trades guard
 underfoot stone
 edge stone
 high 5
@@ -575,27 +596,31 @@ y4 T@1-9,3 T@1-9,7
 @@community/music-pavilion|Bandstand music pavilion|all|ground
 good An open-sided pillared village bandstand under a broad hipped roof, with a raised boarded stage, perimeter balustrades, four cardinal entrances, benches, corner lanterns and a central chandelier.
 sides open
-high 4
-roof hip 9
+covered
+high 9
 ports 1=path south path; 2=path north path; 3=path west path; 4=path east path
 map
-Iff...ffI
-f.......f
-I.a...a.I
-.........
-....r....
-.........
-I.a...a.I
-f.......f
-Iff...ffI
+...........
+.Iff...ffI.
+.f.......f.
+.I.a...a.I.
+...........
+.....r.....
+...........
+.I.a...a.I.
+.f.......f.
+.Iff...ffI.
+...........
 
-floor O@0-8,0-8 =@1-7,1-7 2@4,0 1@4,8 3@0,4 4@8,4
-y1 I@0,0 I@8,0 I@0,8 I@8,8 I@0,2 I@8,2 I@0,6 I@8,6 ,@2,0 ,@6,0 ,@2,8 ,@6,8
-y2 I@0,0 I@8,0 I@0,8 I@8,8 I@0,2 I@8,2 I@0,6 I@8,6 @@4,4
-y3 I@0-8,0 I@0-8,8 I@0,0-8 I@8,0-8 T@1-7,4
+cap hip 1-9,1-9 4
+floor O@1-9,1-9 =@2-8,2-8 2@5,0 1@5,10 3@0,5 4@10,5
+y1 I@1,1 I@9,1 I@1,9 I@9,9 I@1,3 I@9,3 I@1,7 I@9,7 ,@3,1 ,@7,1 ,@3,9 ,@7,9
+y2 I@1,1 I@9,1 I@1,9 I@9,9 I@1,3 I@9,3 I@1,7 I@9,7 @@5,5
+y3 I@1-9,1 I@1-9,9 I@1,1-9 I@9,1-9 T@2-8,5
 
 @@community/harvest-hall|Village harvest feast hall|all|ground
 good A lofty timber-framed village feast and harvest hall with a roaring stone hearth, twin long banquet tables, cider barrels, grain sheaves and twin overhead chandeliers.
+trades cook miller
 high 5
 roof gable north 11
 ports 1=door south; 2=door north; 3=door west; 4=door east
@@ -620,6 +645,7 @@ y4 C@3,0 T@1-9,3 T@1-9,7
 
 @@community/caravanserai-gate|Desert caravanserai gatehouse|all|ground
 good A vaulted stone caravan gatehouse and trader lobby with a wide double street portal, spice crates, silk cloth bolts, customs counter, tea benches and twin hanging chandeliers.
+trades guard
 underfoot stone
 edge stone
 high 5

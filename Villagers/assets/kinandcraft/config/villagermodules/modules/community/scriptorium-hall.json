@@ -7,6 +7,7 @@
   "storey": "ground",
   "edge": "stone",
   "underfoot": "stone",
+  "trades": ["builder"],
   "holds": {"firepit": 1, "chair": 7, "books": 16, "table": 9, "chest": 2, "shelf": 2},
   "roof": {"shape": "gable", "ridge": "north", "width": 11},
   "signs": {"@": "chandelier", "E": "shelf east", "J": "lamp east", "W": "shelf west", "Z": "lamp west", "c": "chest east", "d": "chest west"},

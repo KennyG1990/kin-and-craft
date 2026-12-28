@@ -249,7 +249,8 @@ map4
 y4 o@8,3 o@0,3 o@2,0 o@6,0 o@5,6 o@7,6
 
 @@loft/merchant-shophouse|Merchant shop-house|all|ground
-good A two-storey market-street dwelling: glazed front shop windows, display stands and counter below, hearth behind, and stairs rising to a bright two-bed apartment above.
+good A two-storey market-street dwelling: glazed front shop windows, display stands and counter below, hearth behind, and stairs rising to bright two-bed living quarters above.
+trades carpenter weaver
 high 7
 roof gable north 7
 ports 1=door south; 2=door north; 3=door west; 4=door east
@@ -347,11 +348,10 @@ C.....#
 y5 o@1,0 o@5,0 o@0,2 o@6,2 o@0,6 o@6,6 o@1,10 o@3,10 o@5,10 C@0,3
 y6 J@1,5 Z@5,4 C@0,3
 
-@@loft/corner-townhouse|Corner burgher townhouse|all|ground
-good A hip-roofed two-storey corner house opening onto two streets, with hearth parlour and shop counter below and two separate private bedrooms upstairs.
+@@loft/corner-townhouse|Corner burgher townhouse hall|all|ground
+good A hip-roofed two-storey corner living hall opening onto four sides, with a hearth parlour and long dining table below and a bright upper study and gallery upstairs.
 high 7
 roof hip 9
-inner walls
 ports 1=door south; 2=door east; 3=door north; 4=door west
 map
 ####3####
@@ -379,10 +379,10 @@ C=======#
 
 map4
 #########
-#b.b#b.b#
-#"."#"."#
-#c..#..d#
-##{###{##
+#k..j..k#
+#..ta...#
+#c.....d#
+#.......#
 C.......#
 #.fff..k#
 #f.....j#
@@ -391,8 +391,8 @@ C.......#
 y5 o@2,0 o@6,0 o@0,2 o@8,2 o@0,6 o@8,6 o@2,8 o@4,8 o@6,8 C@0,5
 y6 J@1,6 Z@7,6 C@0,5
 
-@@loft/stepped-rowhouse|Three-storey guild rowhouse|all|ground
-good A tall narrow burgher house of three storeys: stone store below, bright hearth dining hall on the middle floor and three sheltered beds under the high gable.
+@@loft/stepped-rowhouse|Three-storey guild rowhouse hall|all|ground
+good A tall narrow three-storey burgher living hall: stone store below, bright hearth dining hall on the middle floor and a sunlit study gallery under the high gable.
 underfoot stone
 high 11
 roof gable north 7
@@ -447,12 +447,12 @@ map7
 
 map8
 ###C###
-#b...b#
-#"..."#
-#f.k..#
-#.f...#
-#.f..b#
-#.f.."#
+#k...j#
+#..ta.#
+#f....#
+#.f..k#
+#.f..t#
+#.f..a#
 #....d#
 #######
 
@@ -461,6 +461,7 @@ y10 C@3,0 J@1,2 Z@5,3 o@1,0 o@5,0 o@0,2 o@6,2 o@0,6 o@6,6 o@1,8 o@3,8 o@5,8
 
 @@loft/inn-wing|Two-storey inn guest wing|all|ground
 good A modular two-storey village inn wing: a warm hearth taproom with barrels and tables below, and an indoor stair rising to a bright two-bed guest chamber and reading nook above.
+trades cook
 high 7
 roof gable north 7
 ports 1=door south; 2=door north; 3=door west; 4=door east

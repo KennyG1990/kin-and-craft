@@ -7,6 +7,7 @@
   "storey": "any",
   "edge": "stone",
   "underfoot": "stone",
+  "trades": ["butcher"],
   "holds": {"barrel": 2, "vessel": 2, "crate": 1, "chest": 2, "rack": 2, "shelf": 2},
   "roof": {"shape": "gable", "ridge": "north", "width": 5},
   "signs": {"(": "rack east", "J": "lamp east", "W": "shelf west", "c": "chest east", "d": "chest west", "▧": "hide"},

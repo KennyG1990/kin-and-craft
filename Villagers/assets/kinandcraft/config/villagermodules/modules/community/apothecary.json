@@ -5,6 +5,7 @@
   "good": "Dried herbs on the shelves, fresh plants by the light, a hearth for poultices and decoctions, and a counter to hand out salves.",
   "styles": ["all"],
   "storey": "ground",
+  "trades": ["gardener"],
   "holds": {"firepit": 1, "books": 2, "vessel": 1, "table": 3, "chair": 1, "chest": 2, "shelf": 3},
   "roof": {"shape": "gable", "ridge": "north", "width": 7},
   "signs": {"E": "shelf east", "J": "lamp east", "L": "lamp south", "W": "shelf west", "Z": "lamp west", "c": "chest east", "d": "chest west"},

@@ -5,6 +5,7 @@
   "good": "Parchment, stitched quires and leather covers: a standing wooden book press, long binding benches beneath bright windows, glue hearth, finished volumes on tall shelves and chests of fine paper.",
   "styles": ["all"],
   "storey": "ground",
+  "trades": ["weaver"],
   "holds": {"books": 4, "table": 2, "chair": 2, "firepit": 1, "chest": 2, "shelf": 2},
   "roof": {"shape": "gable", "ridge": "north", "width": 7},
   "signs": {"/": "press north", "E": "shelf east", "J": "lamp east", "L": "lamp south", "W": "shelf west", "Z": "lamp west", "c": "chest east", "d": "chest west", "u": "cloth"},

@@ -5,6 +5,7 @@
   "good": "A compact street-corner leatherworker and shoemaker's shop with glazed display windows, cured hides, tanning barrel, stitching bench and boot display stands.",
   "styles": ["all"],
   "storey": "ground",
+  "trades": ["tanner"],
   "holds": {"barrel": 1, "table": 1, "chair": 1, "chest": 2, "shelf": 2},
   "roof": {"shape": "gable", "ridge": "north", "width": 7},
   "signs": {"E": "shelf east", "J": "lamp east", "L": "lamp south", "W": "shelf west", "Z": "lamp west", "c": "chest east", "d": "chest west", "▧": "hide"},

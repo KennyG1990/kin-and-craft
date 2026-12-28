@@ -430,6 +430,7 @@ map9
 
 @@defence/garrison-barracks|Garrison guard barracks|all|ground
 good A stout stone barracks sleeping six guards between weapon racks, armour stands, a warm mess hearth and long tables under heavy tie beams.
+trades guard
 underfoot stone
 edge stone
 high 4

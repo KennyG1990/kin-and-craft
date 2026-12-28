@@ -7,6 +7,7 @@
   "storey": "ground",
   "edge": "stone",
   "underfoot": "stone",
+  "trades": ["miller"],
   "holds": {"hay": 10, "crate": 3, "vessel": 3, "barrel": 2, "chest": 2, "shelf": 2},
   "roof": {"shape": "gable", "ridge": "north", "width": 9},
   "signs": {"E": "shelf east", "J": "lamp east", "W": "shelf west", "Z": "lamp west", "c": "chest east", "d": "chest west"},

@@ -5,6 +5,7 @@
   "good": "A cool stone cask cellar set into the lower slope with interior stairs rising to a sunlit twin-press vintner loft opening onto the upper terrace.",
   "styles": ["all"],
   "storey": "ground",
+  "trades": ["cook", "gardener"],
   "holds": {"vessel": 4, "barrel": 6, "crate": 3, "chest": 2, "table": 1, "chair": 1},
   "roof": {"shape": "gable", "ridge": "north", "width": 9},
   "signs": {"/": "press north", ">": "stairs east", "J": "lamp east", "Z": "lamp west", "d": "chest west"},

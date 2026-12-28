@@ -87,19 +87,19 @@ y1 E@1,5 W@5,5 o@1,0 o@5,0 o@6,1 o@0,5 o@6,5 o@1,6 o@5,6
 y2 J@1,4 Z@5,2
 
 @@dining/bay-dining|Dining room with a sunlit bay|all|ground
-good A dining room whose eastern bay juts out under a cross-gable, framing a bright breakfast nook beside the main table.
+good A warm hearth-dining living room whose eastern bay juts out under a cross-gable, framing a bright breakfast nook beside the main table.
 roof gable north 7 from=0,0 to=6,8;gable east 5 from=6,2 to=8,6
 ports 1=door north; 2=door south; 3=door west
 map
-###1###
-#k...k#
+#C#1###
+#F...k#
 #.....###
 #.ta...a#
 3.ta..tt#
 #.ta...a#
 #.....###
-#c...j#
+#c...d#
 ###2###
 
-y1 E@1,7 o@1,0 o@5,0 o@0,2 o@0,6 o@1,8 o@5,8 o@7,2 o@8,3-5 o@7,6
+y1 E@1,7 W@5,7 o@5,0 o@0,2 o@0,6 o@1,8 o@5,8 o@7,2 o@8,3-5 o@7,6
 y2 J@1,3 L@3,1

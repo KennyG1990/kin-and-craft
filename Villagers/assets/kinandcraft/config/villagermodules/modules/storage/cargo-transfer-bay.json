@@ -6,6 +6,7 @@
   "styles": ["all"],
   "storey": "ground",
   "underfoot": "stone",
+  "trades": ["builder"],
   "holds": {"crate": 8, "barrel": 4, "table": 1, "chair": 1, "chest": 2, "rack": 2, "shelf": 2},
   "roof": {"shape": "gable", "ridge": "north", "width": 11},
   "signs": {"(": "rack east", ")": "rack west", "@": "chandelier", "E": "shelf east", "J": "lamp east", "W": "shelf west", "Z": "lamp west", "c": "chest east", "d": "chest west"},

@@ -1,8 +1,8 @@
 {
   "name": "alpine-snow-barn",
   "category": "barn",
-  "title": "HeavyWorld snow-shedding alpine barn",
-  "good": "A steeply pitched HeavyWorld alpine timber barn whose low eaves and braced truss posts shed deep winter snow loads while keeping hay mows, fodder crates and a stone work bay dry below.",
+  "title": "Steep-pitched alpine timber barn",
+  "good": "A steeply pitched alpine timber barn whose low eaves and braced truss posts shed deep winter snow loads while keeping hay mows, fodder crates and a stone work bay dry below.",
   "styles": ["all"],
   "storey": "ground",
   "sides": "yard",

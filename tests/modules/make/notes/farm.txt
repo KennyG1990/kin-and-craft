@@ -317,6 +317,7 @@ y2 I@0,3-6 I@6,3-6 I@0-6,6 L@3,1
 
 @@farm/orchard-press-house|Orchard cider press house|all|ground
 good A stone-walled press hall where carts roll in with apples and berries, twin fruit presses run down the middle, and cider barrels line the cool east wall.
+trades cook gardener
 underfoot stone
 edge stone
 roof gable north 9
@@ -337,6 +338,7 @@ y2 J@1,4 Z@7,4
 
 @@farm/threshing-barn|Stone threshing barn|all|ground
 good A tall stone tithe barn with opposite wide cart doors so harvest wagons drive straight through the threshing floor between stacked hay bays and grain crates.
+trades miller
 underfoot stone
 edge stone
 high 5
@@ -364,6 +366,7 @@ y4 T@1-7,4 T@1-7,8
 
 @@farm/oast-kiln|Hop and grain oast house|all|ground
 good A two-storey stone kiln house with a north drying hearth below and a slatted upper loft where damp grain, malt and hops cure above the warm draft.
+trades baker miller
 underfoot stone
 edge stone
 high 7
@@ -399,6 +402,7 @@ y6 J@1,7 Z@7,4
 
 @@farm/creamery-dairy|Stone creamery and butterhouse|all|ground
 good A cool stone butterhouse built around a spring-fed water trough to chill cream crocks, with twin butter churns, cheese shelves and a salting workbench.
+trades cook
 underfoot stone
 edge stone
 high 4
@@ -422,6 +426,7 @@ y3 T@1-7,4
 
 @@farm/root-barn|Timber hay and root barn|all|ground
 good A tall harvest barn with wide wagon doors, cool root crates and barrels on the stone floor, and an indoor stair climbing to a railed hayloft.
+trades gardener
 underfoot stone
 high 7
 roof gable north 9
@@ -460,6 +465,7 @@ y6 J@1,8 Z@7,5
 
 @@farm/cider-mill|Two-storey cider mill|all|ground
 good A stone-walled orchard pressing room with twin fruit presses, must vessels and aging casks below, and an indoor stair climbing to a bright timber apple-curing loft above.
+trades cook gardener
 underfoot stone
 high 7
 roof gable north 9

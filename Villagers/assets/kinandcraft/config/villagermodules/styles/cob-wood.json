@@ -10,7 +10,7 @@
   "fronts": [
     {"name": "plain cob walls", "blocks": {}},
     {"name": "boarded gables", "blocks": {"wall.gable": ["planks-{wood}-ud"]}},
-    {"name": "posts in the walls", "frame": [3, 4], "blocks": {}}
+    {"name": "posts in the walls", "frame": [3, 4], "blocks": {"wall.frame": ["log-placed-{wood}-ud"]}}
   ],
   "blocks": {
     "wall": ["cob-none", "planks-{wood}-ud"],

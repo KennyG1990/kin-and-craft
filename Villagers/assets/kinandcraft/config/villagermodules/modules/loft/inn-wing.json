@@ -5,6 +5,7 @@
   "good": "A modular two-storey village inn wing: a warm hearth taproom with barrels and tables below, and an indoor stair rising to a bright two-bed guest chamber and reading nook above.",
   "styles": ["all"],
   "storey": "ground",
+  "trades": ["cook"],
   "holds": {"barrel": 2, "chest": 4, "firepit": 1, "table": 3, "chair": 3, "shelf": 2, "bed": 2, "books": 1},
   "roof": {"shape": "gable", "ridge": "north", "width": 7},
   "signs": {"E": "shelf east", "J": "lamp east", "W": "shelf west", "Z": "lamp west", "^": "stairs north", "b": "bed south", "c": "chest east", "d": "chest west"},

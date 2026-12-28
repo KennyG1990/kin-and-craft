@@ -226,6 +226,7 @@ y2 L@4,1 J@1,5 Z@7,5
 
 @@storage/game-larder|Cool game larder|all|any
 good A stone-walled store for salted venison, crocks and cured hides, sized to join a hunter's lodge, butcher's shop or farm kitchen.
+trades butcher
 underfoot stone
 edge stone
 roof gable north 5
@@ -244,6 +245,7 @@ y2 J@1,4
 
 @@storage/freight-depot|Stone freight depot|all|ground
 good A drive-through stone logistics hall where wagons roll from gate to gate past stacked crate and barrel bays and the weigh-in clerk's counter.
+trades builder
 underfoot stone
 edge stone
 high 4
@@ -277,18 +279,19 @@ map
 #B...B#
 #K...v#
 I.....I
-.f.▧.f.
+f..▧..f
 I.....I
-.f.t.f.
-.c...d.
+f..t..f
+fc...df
 I..I..I
 
-y1 I@0,3 I@6,3 I@0,5 I@6,5 I@0,8 I@3,8 I@6,8 f@1,4 f@5,4 f@1,6 f@5,6 o@1,0 o@5,0
+y1 I@0,3 I@6,3 I@0,5 I@6,5 I@0,8 I@3,8 I@6,8 f@0,4 f@6,4 f@0,6-7 f@6,6-7 o@1,0 o@5,0
 y2 I@0,3 I@6,3 I@0,5 I@6,5 I@0,8 I@3,8 I@6,8 L@3,1
 y3 I@0,3-8 I@6,3-8 I@0-6,8
 
 @@storage/sail-warehouse|Sailcloth and rigging warehouse|all|ground
 good A stout stone-walled harbor warehouse for storing rolled sailcloth bolts, cordage barrels, rigging crates and a long central cutting table behind wide double cart doors.
+trades weaver
 underfoot stone
 edge stone
 high 4
@@ -311,6 +314,7 @@ y3 T@1-7,3 T@1-7,6
 
 @@storage/cargo-transfer-bay|Wagon and sling cargo transfer bay|all|ground
 good A wide Atlas Core and RopeWerks drive-through cargo transfer bay: a stone wagon alley runs between twin wide end doors flanked by staged crates, barrels, a weigh desk and triple overhead sling-hoist gantry beams.
+trades builder
 underfoot stone
 high 5
 roof gable north 11
@@ -354,30 +358,38 @@ map2
 #####
 #...#
 #...#
-ITTTI
+I...I
 
 @@storage/hip-camp-store|Hipped corner camp store|log-thatch cob-sod cob-thatch laid-logs laid-logs-thatch log-sod laid-logs-wood cob-wood log-wood|ground
 good A square medieval hip-roofed corner camp storehouse sheltered behind an L-shaped wind wall on the north and west, with four supply chests tucked cleanly beneath the eaves.
 sides open
+high 4
 roof hip 5
 ports 1=path east
 map
-#####
+####I
 #ee..
 #...1
 #c...
 #c..I
 
 map1
-#####
+####I
 #....
 #....
 #....
 #...I
 
 map2
-#####
-#...╤
-#...╤
-#...╤
+####I
+#....
+#....
+#....
+#...I
+
+map3
+####I
+#....
+#....
+#....
 #TTTI

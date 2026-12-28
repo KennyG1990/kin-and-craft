@@ -6,6 +6,7 @@
   "styles": ["all"],
   "storey": "ground",
   "underfoot": "stone",
+  "trades": ["cook", "gardener"],
   "holds": {"table": 1, "chair": 1, "crate": 4, "barrel": 4, "vessel": 2, "chest": 4, "hay": 2},
   "roof": {"shape": "gable", "ridge": "north", "width": 9},
   "signs": {"/": "press north", "J": "lamp east", "Z": "lamp west", "^": "stairs north", "c": "chest east", "d": "chest west"},

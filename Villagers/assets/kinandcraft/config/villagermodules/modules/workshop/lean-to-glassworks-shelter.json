@@ -3,29 +3,68 @@
   "category": "workshop",
   "title": "Lean-to camp glassworks",
   "good": "A broad sloped lean-to medieval glassmaker's shed open on three sides behind a tall north wind wall, with twin supply chests flanking a central clay bloomery furnace and tall chimney flue.",
-  "styles": ["log-thatch", "cob-sod", "cob-thatch", "laid-logs", "laid-logs-thatch", "log-sod", "laid-logs-wood", "cob-wood", "log-wood"],
+  "styles": [
+    "log-thatch",
+    "cob-sod",
+    "cob-thatch",
+    "laid-logs",
+    "laid-logs-thatch",
+    "log-sod",
+    "laid-logs-wood",
+    "cob-wood",
+    "log-wood"
+  ],
   "storey": "ground",
   "sides": "open",
-  "trades": ["glass"],
-  "holds": {"chest": 2, "bloomery": 1, "flue": 1},
-  "roof": {"shape": "lean-to", "ridge": "north", "width": 5},
-  "signs": {"!": "bloomery south", "e": "chest south", "╤": "logs north"},
-  "ports": {"1": "path south"},
+  "trades": [
+    "glass"
+  ],
+  "holds": {
+    "chest": 2,
+    "bloomery": 1,
+    "flue": 1
+  },
+  "roof": {
+    "shape": "lean-to",
+    "ridge": "north",
+    "width": 5
+  },
+  "signs": {
+    "!": "bloomery south",
+    "e": "chest south",
+    "\u2564": "logs north"
+  },
+  "ports": {
+    "1": "path south"
+  },
   "levels": [
-    ["#######",
-     ".e...e.",
-     "...!...",
-     ".......",
-     "I..1..I"],
-    ["#######",
-     ".......",
-     "...U...",
-     ".......",
-     "I.....I"],
-    ["#######",
-     "╤.....╤",
-     "╤.....╤",
-     "╤.....╤",
-     "ITTTTTI"]
+    [
+      "#####",
+      ".e.e.",
+      ".....",
+      "..!..",
+      "I.1.I"
+    ],
+    [
+      "#####",
+      ".....",
+      ".....",
+      "..U..",
+      "I...I"
+    ],
+    [
+      "#####",
+      ".....",
+      ".....",
+      ".....",
+      "I...I"
+    ],
+    [
+      "#####",
+      "\u2564...\u2564",
+      "\u2564...\u2564",
+      "\u2564...\u2564",
+      "I...I"
+    ]
   ]
 }

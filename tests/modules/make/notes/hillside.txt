@@ -309,7 +309,7 @@ map4
 ####2####
 #b.....b#
 #"....."#
-#k..r..j#
+#k.....j#
 CF..ta..#
 #.......#
 #.fff..d#
@@ -321,6 +321,7 @@ y6 J@1,2 Z@7,4
 
 @@hillside/vineyard-press|Hillside vineyard press house|all|ground
 good A cool stone cask cellar set into the lower slope with interior stairs rising to a sunlit twin-press vintner loft opening onto the upper terrace.
+trades cook gardener
 high 7
 roof gable north 9
 ports 1=door south; 2=door north
@@ -376,6 +377,7 @@ y6 J@1,4 Z@7,4
 
 @@hillside/stepped-granary|Stepped hillside granary|all|ground
 good A compact two-level bank storehouse with a stone root cellar on the valley lane and a dry timber grain loft opening onto the upper fields.
+trades miller
 high 7
 roof gable north 7
 ports 1=door south; 2=door north
@@ -430,7 +432,8 @@ y5 o@1,0 o@5,0 o@0,2 o@0,5 o@6,2 o@6,5 o@2,8 o@4,8 K@5,3
 y6 J@1,5 Z@5,5
 
 @@hillside/retaining-terrace|Retaining-wall hillside terrace|all|ground
-good A HeavyWorld two-level stone retaining-wall workshop engineered to pin steep loose slopes: a buried lower stone vault opens onto the valley path while interior stairs climb to a sunlit timber mason's terrace on the upper ridge.
+good An Atlas Core two-level stone retaining-wall workshop built to pin steep slopes: a buried lower stone vault opens onto the valley path while interior stairs climb to a sunlit timber mason's terrace on the upper ridge.
+trades builder
 high 7
 roof gable north 9
 ports 1=door south; 2=door north

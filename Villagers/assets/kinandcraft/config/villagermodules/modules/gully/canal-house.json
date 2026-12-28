@@ -2,7 +2,7 @@
   "name": "canal-house",
   "category": "gully",
   "title": "Waterside canal merchant house",
-  "good": "A two-storey merchant dwelling straddling the harbor edge: a street warehouse below with an over-water loading deck on pilings and a bright two-bed apartment above looking across the bay.",
+  "good": "A two-storey merchant dwelling straddling the harbor edge: a street warehouse below with an over-water loading deck on pilings and a bright two-bed living loft above looking across the bay.",
   "styles": ["all"],
   "storey": "ground",
   "sides": "open",

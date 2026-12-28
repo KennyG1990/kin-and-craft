@@ -7,6 +7,7 @@
   "storey": "ground",
   "edge": "stone",
   "underfoot": "stone",
+  "trades": ["cook"],
   "holds": {"firepit": 1, "vessel": 2, "barrel": 6, "crate": 1, "table": 1, "chest": 2, "shelf": 2},
   "roof": {"shape": "gable", "ridge": "north", "width": 7},
   "signs": {"/": "press north", "E": "shelf east", "J": "lamp east", "W": "shelf west", "Z": "lamp west", "c": "chest east", "d": "chest west"},

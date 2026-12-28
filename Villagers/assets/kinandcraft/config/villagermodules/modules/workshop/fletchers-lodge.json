@@ -5,6 +5,7 @@
   "good": "A bright timber bowyer and fletcher's lodge stacked with seasoned bow-staves, cured bowstring hides, feather and arrow crates, tool racks, a fletching bench and bow display stand.",
   "styles": ["all"],
   "storey": "ground",
+  "trades": ["carpenter"],
   "holds": {"table": 1, "chair": 1, "crate": 2, "barrel": 1, "books": 1, "chest": 2, "rack": 3, "shelf": 2},
   "roof": {"shape": "gable", "ridge": "north", "width": 7},
   "signs": {"(": "rack east", ")": "rack west", "E": "shelf east", "J": "lamp east", "L": "lamp south", "W": "shelf west", "Z": "lamp west", "c": "chest east", "d": "chest west", "▧": "hide"},

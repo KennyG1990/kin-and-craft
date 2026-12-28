@@ -429,6 +429,7 @@ y2 I@7-13,0 I@7-13,6 I@13,0-6 J@1,2
 good A compact hip-roofed medieval camp smithy open on three sides behind a north wind wall: three supply chests line the back while forge, anvil, copper mold and firepit sit in clear working light.
 trades smith
 sides open
+high 4
 roof hip 5
 ports 1=path south
 map
@@ -449,43 +450,60 @@ I...I
 
 map2
 I###I
+.....
+.....
+.....
+.....
+I...I
+
+map3
+I###I
 ╤...╤
 ╤...╤
 ╤...╤
 ╤...╤
-ITTTI
+I...I
 
 @@workshop/lean-to-smithy-shelter|Lean-to camp smithy|log-thatch cob-sod cob-thatch laid-logs laid-logs-thatch log-sod laid-logs-wood cob-wood log-wood|ground
-good A broad rustic lean-to medieval camp smithy sloping down from a tall north wind wall to open southern posts, giving the village smith room to work around forge, anvil, mold and firepit.
+good A compact rustic lean-to medieval camp smithy sloping down from a north wind wall to open southern posts, giving the village smith room to work around forge, anvil, mold and firepit.
 trades smith
 sides open
+high 4
 roof lean-to north 5
 ports 1=path south
 map
-#######
-.e.e.e.
-.......
-.GAm.F.
-I..1..I
+#####
+.eee.
+.....
+AG.Fm
+I.1.I
 
 map1
-#######
-.......
-.......
-.......
-I.....I
+#####
+.....
+.....
+.....
+I...I
 
 map2
-#######
-╤.....╤
-╤.....╤
-╤.....╤
-ITTTTTI
+#####
+.....
+.....
+.....
+I...I
+
+map3
+#####
+╤...╤
+╤...╤
+╤...╤
+I...I
 
 @@workshop/hip-bakehouse-shelter|Hipped camp bakehouse|log-thatch cob-sod cob-thatch laid-logs laid-logs-thatch log-sod laid-logs-wood cob-wood log-wood|ground
 good A square hip-roofed medieval village bakehouse open on three sides behind a north wind wall, sheltering twin grain chests, clay bread oven and grinding quern.
 trades baker
 sides open
+high 4
 roof hip 5
 ports 1=path south
 map
@@ -504,15 +522,23 @@ I...I
 
 map2
 I###I
+.....
+.....
+.....
+I...I
+
+map3
+I###I
 ╤...╤
 ╤...╤
 ╤...╤
-ITTTI
+I...I
 
 @@workshop/lean-to-bakehouse-shelter|Lean-to camp bakehouse|log-thatch cob-sod cob-thatch laid-logs laid-logs-thatch log-sod laid-logs-wood cob-wood log-wood|ground
 good A rustic lean-to medieval bread-oven shed sloping from a north wind wall to open southern posts, with flour chests sheltered at the back and clay oven and quern facing the village path.
 trades baker
 sides open
+high 4
 roof lean-to north 5
 ports 1=path south
 map
@@ -531,14 +557,22 @@ I...I
 
 map2
 #####
+.....
+.....
+.....
+I...I
+
+map3
+#####
 ╤...╤
 ╤...╤
 ╤...╤
-ITTTI
+I...I
 
 @@workshop/hip-kiln-shelter|Hipped camp kiln shelter|log-thatch cob-sod cob-thatch laid-logs laid-logs-thatch log-sod laid-logs-wood cob-wood log-wood|ground
 good A square hip-roofed medieval pottery kiln pavilion framed by four timber corner posts and a north wind wall, sheltering two clay-and-ware chests well clear of the central firing pit.
 sides open
+high 4
 roof hip 5
 ports 1=path south
 map
@@ -559,39 +593,55 @@ I...I
 
 map2
 I###I
+.....
+.....
+.....
+.....
+I...I
+
+map3
+I###I
 ╤...╤
 ╤...╤
 ╤...╤
 ╤...╤
-ITTTI
+I...I
 
 floor X@2,3
 
 @@workshop/lean-to-kiln-shelter|Lean-to camp kiln shelter|log-thatch cob-sod cob-thatch laid-logs laid-logs-thatch log-sod laid-logs-wood cob-wood log-wood|ground
-good A broad sloped lean-to medieval camp kiln shed rising to a tall north wind wall behind twin clay chests, keeping the ground-sunk firing pit clear of posts and walls on three open sides.
+good A compact sloped lean-to medieval camp kiln shed rising to a north wind wall behind twin clay chests, keeping the ground-sunk firing pit clear of posts and walls on three open sides.
 sides open
+high 4
 roof lean-to north 5
 ports 1=path south
 map
-#######
-..e.e..
-.......
-.......
-I..1..I
+#####
+e...e
+.....
+.....
+I.1.I
 
 map1
-#######
-.......
-.......
-.......
-I.....I
+#####
+.....
+.....
+.....
+I...I
 
 map2
-#######
-╤.....╤
-╤.....╤
-╤.....╤
-ITTTTTI
+#####
+.....
+.....
+.....
+I...I
 
-floor X@3,3
+map3
+#####
+╤...╤
+╤...╤
+╤...╤
+I...I
+
+floor X@2,3
 

@@ -7,6 +7,7 @@
   "storey": "ground",
   "edge": "stone",
   "underfoot": "stone",
+  "trades": ["baker", "miller"],
   "holds": {"vessel": 1, "firepit": 1, "crate": 3, "barrel": 2, "table": 1, "chair": 1, "chest": 2, "hay": 6},
   "roof": {"shape": "hip", "width": 9},
   "signs": {"J": "lamp east", "Z": "lamp west", "^": "stairs north", "c": "chest east", "d": "chest west"},

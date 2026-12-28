@@ -5,6 +5,7 @@
   "good": "A charitable hostel and winter shelter with four tidy guest beds at the quiet north end, a warm hearth and long soup table by the door, and books by the light.",
   "styles": ["all"],
   "storey": "ground",
+  "trades": ["cook"],
   "holds": {"bed": 4, "chest": 2, "firepit": 1, "table": 2, "chair": 2, "books": 1, "shelf": 2},
   "roof": {"shape": "gable", "ridge": "north", "width": 7},
   "signs": {"E": "shelf east", "J": "lamp east", "L": "lamp south", "W": "shelf west", "Z": "lamp west", "b": "bed south", "c": "chest east", "d": "chest west"},

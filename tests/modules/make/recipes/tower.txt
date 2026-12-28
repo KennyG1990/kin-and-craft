@@ -74,22 +74,16 @@ Guild clock belfry
 Coastal fire-beacon spire
   a=beacon-spire
 
-Skyport cargo docking tower
+Great zeppelin cargo air-dock
   a=sky-cargo-tower
 
-Skyport cargo docking tower open for a berth
+Great zeppelin cargo air-dock open for a berth
   a=sky-cargo-tower
   out a.2
 
-Wind-driven navigation beacon tower
-  a=wind-beacon-tower
+Timber zeppelin air-dock tower
+  a=zeppelin-air-dock
 
-Skyport air-traffic control tower
-  a=sky-control-tower
-
-Skyport air-traffic control tower open for a berth
-  a=sky-control-tower
+Timber zeppelin air-dock tower open for a berth
+  a=zeppelin-air-dock
   out a.2
-
-Secondary VOR beacon repeater tower
-  a=sky-beacon-mast

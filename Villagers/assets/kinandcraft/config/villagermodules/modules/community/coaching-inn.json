@@ -5,6 +5,7 @@
   "good": "A roadside tavern hall below with bar, barrels and hearth, and stairs climbing to two private guest rooms upstairs.",
   "styles": ["all"],
   "storey": "ground",
+  "trades": ["cook"],
   "holds": {"barrel": 2, "table": 8, "chest": 4, "chair": 5, "firepit": 1, "books": 1, "shelf": 2, "bed": 4},
   "roof": {"shape": "gable", "ridge": "north", "width": 9},
   "signs": {">": "stairs east", "J": "lamp east", "S": "shelf south", "Z": "lamp west", "b": "bed south", "c": "chest east", "d": "chest west", "{": "door south"},

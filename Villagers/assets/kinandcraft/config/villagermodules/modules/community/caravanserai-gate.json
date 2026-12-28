@@ -7,6 +7,7 @@
   "storey": "ground",
   "edge": "stone",
   "underfoot": "stone",
+  "trades": ["guard"],
   "holds": {"barrel": 3, "chair": 3, "crate": 4, "table": 1, "vessel": 1, "chest": 2, "shelf": 2},
   "roof": {"shape": "gable", "ridge": "east", "width": 9},
   "signs": {"@": "chandelier", "E": "shelf east", "J": "lamp east", "W": "shelf west", "Z": "lamp west", "c": "chest east", "d": "chest west", "u": "cloth"},

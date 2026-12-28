@@ -34,13 +34,3 @@ Alpine pass stone waystation
   a=mountain-waystation
   out a.1
   for people=2
-
-High-altitude VTOL supply depot
-  a=canyon-heli-outpost
-  out a.1
-  for people=1
-
-Canyon VTOL depot and harness shop
-  a=canyon-heli-outpost, b=harness-maker 2 to a.4
-  out a.1 b.1
-  for people=1 trade=tanner

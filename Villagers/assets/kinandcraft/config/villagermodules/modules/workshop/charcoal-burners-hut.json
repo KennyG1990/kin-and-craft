@@ -6,6 +6,7 @@
   "styles": ["all"],
   "storey": "ground",
   "underfoot": "stone",
+  "trades": ["arborist"],
   "holds": {"firepit": 1, "table": 1, "chair": 1, "barrel": 1, "crate": 1, "chest": 2, "rack": 1, "shelf": 2},
   "roof": {"shape": "gable", "ridge": "north", "width": 7},
   "signs": {")": "rack west", "E": "shelf east", "J": "lamp east", "W": "shelf west", "Z": "lamp west", "c": "chest east", "d": "chest west", "▪": "coal"},

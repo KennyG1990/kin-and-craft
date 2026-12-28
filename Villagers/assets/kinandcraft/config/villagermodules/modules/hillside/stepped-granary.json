@@ -5,6 +5,7 @@
   "good": "A compact two-level bank storehouse with a stone root cellar on the valley lane and a dry timber grain loft opening onto the upper fields.",
   "styles": ["all"],
   "storey": "ground",
+  "trades": ["miller"],
   "holds": {"vessel": 2, "barrel": 2, "crate": 6, "chest": 3, "hay": 3},
   "roof": {"shape": "gable", "ridge": "north", "width": 7},
   "signs": {">": "stairs east", "J": "lamp east", "Z": "lamp west", "c": "chest east", "d": "chest west"},

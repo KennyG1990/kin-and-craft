@@ -150,7 +150,7 @@ Desert oasis garden court
   out b.1
 
 Grand caravanserai oasis compound
-  a=oasis-court, b=caravanserai-gate 2 to a.2, c=courtyard-riad 1 to a.1, d=spice-bazaar 4 to a.3
+  a=oasis-court, b=caravanserai-gate 2 to a.2, c=courtyard-riad 1 to a.1, d=spice-bazaar 4 to a.3, e=triple-chamber 1 to c.2
   out b.1
   for people=3
 

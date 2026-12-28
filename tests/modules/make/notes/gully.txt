@@ -367,7 +367,7 @@ y3 ╬@3,5 ═@3,6 Φ@3,7 o@0,6 o@6,6
 y4 T@1-5,4 T@1-5,9
 
 @@gully/canal-house|Waterside canal merchant house|all|ground
-good A two-storey merchant dwelling straddling the harbor edge: a street warehouse below with an over-water loading deck on pilings and a bright two-bed apartment above looking across the bay.
+good A two-storey merchant dwelling straddling the harbor edge: a street warehouse below with an over-water loading deck on pilings and a bright two-bed living loft above looking across the bay.
 sides open
 inner walls
 high 7
@@ -634,7 +634,7 @@ y2 I@0,5 I@8,5 I@0,8 I@8,8 I@0,10 I@8,10 L@2,1 L@6,1 ↓@4,5 J@1,8 Z@7,8
 y3 I@0,5-10 I@8,5-10 I@0-8,10 T@1-7,7 T@1-7,10
 
 @@gully/log-flume-landing|Floating-timber log haul-out ramp|all|ground
-good A HeavyWorld and RopeWerks riverside log-boom slipway: an enclosed sawyer's winch house opens onto twin boarded piers flanking an open central water channel beneath triple overhead haul-out beams for dragging floated timber ashore.
+good A RopeWerks riverside log-boom slipway: an enclosed sawyer's winch house opens onto twin boarded piers flanking an open central water channel beneath triple overhead haul-out beams for dragging floated timber ashore.
 sides open
 inner walls
 high 4
