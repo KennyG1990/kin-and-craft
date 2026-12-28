@@ -558,3 +558,8 @@ Two-storey hipped-chamber scholar manor
   a=stone-gable-stair, h=stone-hearth-hall 4 to a.4, f=hip-triple-chamber 1 to a.6, g=corner-single-chamber 3 to a.2, b=gable-study-landing 4 to a.5, d=hip-triple-chamber 1 to b.1, e=corner-single-chamber 3 to b.2
   out a.3
   for people=8 private=yes
+
+Two-storey stone-east scholar manor
+  a=stone-east-stair, h=stone-hearth-hall 4 to a.4, f=hip-triple-chamber 1 to a.6, g=corner-single-chamber 3 to a.2, b=hip-study-landing 4 to a.5, d=alcove-double-chamber 1 to b.1, e=corner-single-chamber 3 to b.2
+  out a.3
+  for people=7 private=yes

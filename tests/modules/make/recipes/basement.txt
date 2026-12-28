@@ -34,3 +34,7 @@ Homes around a sunken court
 House over a stone crypt
   a=cellar-way, b=stone-ossuary 1 to a.4, c=hearth-room 5 to a.1
   out a.3
+
+House over an abbey scriptorium crypt
+  a=cellar-way, b=abbey-scriptorium-crypt 1 to a.4, c=hearth-room 5 to a.1
+  out a.3
