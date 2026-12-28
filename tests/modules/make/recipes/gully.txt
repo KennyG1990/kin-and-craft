@@ -112,3 +112,8 @@ Horizons shipwright launching ways
   a=shipwright-launching-ways
   out a.1
   for trade=carpenter land=bay foot=posts
+
+Horizons tidal mill and wharf
+  a=tidal-mill-wharf
+  out a.1
+  for trade=miller land=bay foot=posts

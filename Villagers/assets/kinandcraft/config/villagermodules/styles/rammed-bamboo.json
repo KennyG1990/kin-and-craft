@@ -1,0 +1,61 @@
+{
+  "name": "rammed-bamboo",
+  "title": "Rammed earth and split bamboo",
+  "good": "Medieval sun-baked highland and river-valley earthen villages: layered rammed earth and dark mudbrick walls framed with kapok and acacia posts beneath steep pitched split-bamboo and aged-thatch roofs.",
+  "needs": "Layered rammed earth or mudbrick, sandstone or claystone foundation, kapok or acacia timber, and split bamboo, aged thatch or tan clay roof tiles.",
+  "any": {"rock": "sandstone", "wood": "kapok", "mud": "light", "cover": "bamboo", "clay": "tan"},
+  "vary": {"rock": ["sandstone", "claystone", "limestone", "conglomerate"], "wood": ["kapok", "acacia", "baldcypress", "oak"], "mud": ["light", "dark"], "cover": ["bamboo", "bamboo", "agedthatch", "tanclay"], "clay": ["tan", "yellow", "orange", "brownlight"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["hip", "half-hip", "gable"],
+  "blocks": {
+    "wall": ["rammed-light-plain", "mudbrick-{mud}", "packeddirt"],
+    "wall.base": ["stonebricks-{rock}", "rammed-light-thickheavy"],
+    "wall.corner": ["rammed-light-thickheavy", "debarkedlog-{wood}-ud"],
+    "wall.beam": ["rammed-light-thinheavy", "debarkedlog-{wood}-{axis}"],
+    "wall.upper": ["rammed-light-plain", "daub-{clay}-normal", "packeddirt"],
+    "wall.gable": ["planks-{wood}-ud", "mudbrick-{mud}"],
+    "wall.cellar": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "stone": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "window": ["glass-plain", "planks-{wood}-ud"],
+    "glass": ["glass-plain"],
+    "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["planks-{wood}-ns", "stonebricks-{rock}"],
+    "stairs": ["plankstairs-{wood}-up-{side}-free", "stonebrickstairs-{rock}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["mudbrick-dark", "stonebricks-{rock}"],
+    "palisade": ["log-placed-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-bamboo-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-bamboo-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-bamboo-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-bamboo-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-bamboo-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-bamboo-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["woodenfence-{wood}-empty-free"],
+    "grate": ["roughhewnfence-aged-empty-free"],
+    "bed": ["bed-hay-head-{side}", "bed-wood-head-{side}"]
+  },
+  "fronts": [
+    {"name": "layered rammed earth", "blocks": {}},
+    {"name": "banded earth courses", "blocks": {
+      "wall": ["rammed-light-plain", "rammed-light-thinlight", "packeddirt"],
+      "wall.base": ["rammed-light-thickheavy"],
+      "wall.beam": ["rammed-light-thinheavy"]
+    }},
+    {"name": "sun-dried mudbrick", "blocks": {
+      "wall": ["mudbrick-{mud}", "daub-{clay}-normal", "packeddirt"],
+      "wall.base": ["stonebricks-{rock}"],
+      "wall.corner": ["mudbrick-dark"]
+    }},
+    {"name": "earthen timber frame", "frame": [3, 4], "blocks": {
+      "wall": ["daub-{clay}-normal", "rammed-light-plain", "packeddirt"],
+      "wall.frame": ["debarkedlog-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"]
+    }}
+  ]
+}

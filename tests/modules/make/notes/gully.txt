@@ -832,3 +832,43 @@ floor =@0-8,5 =@0-2,6-10 =@6-8,6-10
 y1 E@1,1 W@7,1 )@7,2 T@1,6 T@7,6 I@0,5 I@8,5 I@0,8 I@8,8 I@0,10 I@8,10 o@1,0 o@7,0 o@2,4 o@6,4
 y2 I@0,5 I@8,5 I@0,8 I@8,8 I@0,10 I@8,10 L@2,1 L@6,1 ↓@4,5 J@1,8 Z@7,8
 y3 I@0,5-10 I@8,5-10 I@0-8,10 T@1-7,7 T@1-7,9 T@1-7,10
+
+@@gully/tidal-mill-wharf|Horizons tidal mill and wharf|all|ground
+good A Horizons & Hulls coastal tidal grain mill and sack-loading wharf built over bay pilings: a timber millroom with a shaft-driven quern and overhead loft gear opens onto a roofed waterfront wharf lined with flour casks, grain crates and twin hoist tie-beams.
+trades miller carpenter
+sides open
+inner walls
+high 4
+roof gable north 9
+ports 1=wide north; 2=door west; 3=door east
+mapground
+...........
+...bbb.....
+...........
+...........
+...........
+...........
+...........
+...........
+...www.....
+...www.....
+...www.....
+...www.....
+...........
+map
+###11####
+#c...Q.v#
+#ta....d#
+2....Q..3
+####{####
+I.......I
+fB.....Bf
+fK.....Kf
+I.......I
+fB.....vf
+I..fff..I
+
+floor =@0-8,5-10
+y1 │@5,1 │@5,3 E@1,1 W@7,2 I@0,5 I@8,5 I@0,8 I@8,8 I@0,10 I@8,10 o@1,0 o@7,0 o@2,4 o@6,4
+y2 │@5,1 │@5,3 I@0,5 I@8,5 I@0,8 I@8,8 I@0,10 I@8,10 L@2,1 L@6,1 ↓@4,5 J@1,8 Z@7,8
+y3 ╬@5,1 ═@5,2 Φ@5,3 I@0,5-10 I@8,5-10 I@0-8,10 T@1-7,7 T@1-7,9

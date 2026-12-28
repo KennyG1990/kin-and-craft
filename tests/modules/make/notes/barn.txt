@@ -1090,3 +1090,25 @@ y1 #@0-10,0 #@0,1-8 #@10,1-8 #@1-2,8 #@8-9,8 I@3,1 I@7,1 I@3,4 I@7,4 I@3,7 I@7,7
 y2 #@0-10,0 #@0,1-8 #@10,1-8 #@1-2,8 #@8-9,8 I@3,1 I@7,1 I@3,4 I@7,4 I@3,7 I@7,7 I@3,8 I@7,8 o@5,0 o@0,2 o@0,6 o@10,2 o@10,6 J@1,4 Z@9,4 J@1,6 Z@9,6 L@5,1
 y3 #@0-10,0 #@0,1-8 #@10,1-8 #@1-9,8 I@3,1 I@7,1 I@3,4 I@7,4 I@3,7 I@7,7 T@1-9,4 T@1-9,7
 floor κ@4-6,1-7 p@4-6,8 1@5,9
+
+@@barn/oxen-wain-barn|Draft-oxen and Atlas wain barn|all|ground
+good A wide timber-framed medieval draft-oxen and Atlas Core wagon barn featuring a stone-flagged central cartway flanked by double hay mows, harness crates, axle-grease barrels, a teamster's bench and dry gear chests beneath heavy tie-beams.
+sides yard
+covered
+high 9
+ports 1=path south
+map
+%%%%%%%%%%%
+%y.I...I.y%
+%K.......B%
+%taI...I.K%
+%y.......y%
+%B.......v%
+%c.I...I.d%
+%%%I...I%%%
+...........
+
+cap gable north 0-10,0-7 3 #
+y1 #@0-10,0 #@0,1-7 #@10,1-7 #@1-2,7 #@8-9,7 I@3,1 I@7,1 I@3,3 I@7,3 I@3,6 I@7,6 I@3,7 I@7,7 y@1,1 y@9,1 o@0,3 o@10,3 o@5,0
+y2 #@0-10,0 #@0,1-7 #@10,1-7 #@1-9,7 I@3,1 I@7,1 I@3,3 I@7,3 I@3,6 I@7,6 J@1,4 Z@9,4 L@5,1 T@1-9,3 T@1-9,6
+floor κ@4-6,1-6 p@4-6,7 1@5,8

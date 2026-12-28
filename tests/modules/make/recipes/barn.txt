@@ -94,3 +94,6 @@ Steep-pitched alpine timber barn
 
 Medieval abbey tithe barn
   a=medieval-tithe-barn
+
+Draft-oxen and Atlas wain barn
+  a=oxen-wain-barn
