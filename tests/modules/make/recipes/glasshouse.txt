@@ -47,3 +47,7 @@ Baking kitchen with cloister glasshouse
 Terrace abbey glasshouse
   a=terrace-glasshouse
   out a.1 a.2 a.3
+
+Abbey winter herb conservatory
+  a=abbey-winter-conservatory
+  out a.1 a.2

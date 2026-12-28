@@ -168,3 +168,8 @@ Cellar with a hidden priest-hole
 Two houses with a glazed sky-bridge
   a=oak-stair-hall, b=hip-study-landing 4 to a.5, p=glazed-sky-bridge 2 to b.1, c=hip-study-landing 3 to p.1, d=oak-stair-hall 5 to c.4
   out a.3 d.1
+
+House with a hipped scholar attic
+  a=stone-east-stair, b=hip-scholar-loft 1 to a.5
+  out a.3
+  for people=1

@@ -603,3 +603,49 @@ mapfloor
 .........
 
 cap glass east 0-8,0-8 3
+
+@@glasshouse/abbey-winter-conservatory|Abbey winter herb conservatory|all|ground
+good A compact east-gabled medieval monastic winter glasshouse with four irrigated raised beds of healing herbs, lavender, berries and salad greens flanking sunken watering pools and a straight stone aisle between west and east doors.
+underfoot earth
+room greenhouse
+covered
+high 4
+ports 1=door west shut; 2=door east shut
+trades gardener
+map
+%%%%%%%%%
+%hh.◌.ll%
+%hh...ll%
+1.......2
+%γγ...δδ%
+%γγ.◌.δδ%
+%%%%%%%%%
+
+map1
+IgIgggIgI
+g.......g
+g.......g
+g.......g
+g.......g
+g.......g
+IgIgggIgI
+
+map2
+IgIgggIgI
+g.......g
+g.......g
+g.......g
+g.......g
+g.......g
+IgIgggIgI
+
+mapfloor
+.........
+.ss.w.ss.
+.ss...ss.
+.........
+.ss...ss.
+.ss.w.ss.
+.........
+
+cap glass east 0-8,0-6 3

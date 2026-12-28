@@ -633,3 +633,8 @@ North-gable croft homestead with hipped wings
   a=north-hearth-croft, b=hip-triple-croft 1 to a.2, c=east-double-croft 3 to a.4, p=hip-stone-pantry 2 to a.1
   out a.3
   for people=5 private=yes
+
+Timber feast hall manor with hipped cloak porch
+  a=timber-feast-hall, v=hip-cloak-porch 1 to a.3, b=east-single-croft 3 to a.2, c=hip-double-croft 1 to a.1
+  out v.3
+  for people=3 private=yes

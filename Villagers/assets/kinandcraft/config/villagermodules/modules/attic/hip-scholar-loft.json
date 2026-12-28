@@ -1,0 +1,30 @@
+{
+  "name": "hip-scholar-loft",
+  "category": "attic",
+  "title": "Scholar's hipped attic study",
+  "good": "A quiet one-bed scholar's study loft tucked beneath a four-sided hipped roof over a stair hall, fitted with a writing desk, twin bookcases, potted herb, clothes chest and timber stairwell rail.",
+  "styles": ["all"],
+  "storey": "upper",
+  "holds": {"bed": 1, "books": 2, "table": 1, "chair": 1, "chest": 1},
+  "roof": {"shape": "hip", "width": 7},
+  "signs": {"b": "bed south", "d": "chest west"},
+  "ports": {"1": "stairs down south must"},
+  "floor": [
+    ".......",
+    ".1.....",
+    ".1.....",
+    ".1.....",
+    ".1.....",
+    ".......",
+    "......."
+  ],
+  "levels": [
+    ["#######",
+     "#....b#",
+     "#.f..\"#",
+     "#.f..k#",
+     "#.f..k#",
+     "#jta.d#",
+     "#######"]
+  ]
+}

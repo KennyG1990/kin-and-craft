@@ -147,3 +147,19 @@ map
 #.....#
 #c...k#
 ###2###
+
+@@attic/hip-scholar-loft|Scholar's hipped attic study|all|upper
+good A quiet one-bed scholar's study loft tucked beneath a four-sided hipped roof over a stair hall, fitted with a writing desk, twin bookcases, potted herb, clothes chest and timber stairwell rail.
+roof hip 7
+high 1
+ports 1=stairs down south must
+map
+#######
+#....b#
+#.f.."#
+#.f..k#
+#.f..k#
+#jta.d#
+#######
+
+floor 1@1,1-4
