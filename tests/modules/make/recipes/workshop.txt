@@ -198,3 +198,13 @@ Master mason's structural lodge
   a=masons-lodge
   out a.1
   for trade=builder
+
+Rotor and airfoil balancing shed
+  a=rotor-test-yard
+  out a.1
+  for trade=carpenter
+
+Rotor test shed and boiler works
+  a=rotor-test-yard, b=boiler-works 2 to a.3
+  out a.1 b.1
+  for trade=smith

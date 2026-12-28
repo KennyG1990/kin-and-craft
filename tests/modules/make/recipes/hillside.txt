@@ -51,3 +51,8 @@ Stepped hillside granary
   a=stepped-granary
   out a.1 a.2
   for land=steep-slope
+
+Retaining-wall hillside terrace
+  a=retaining-terrace
+  out a.1 a.2
+  for land=steep-slope

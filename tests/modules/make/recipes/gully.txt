@@ -87,3 +87,8 @@ Waterfront boarding quay
   a=boarding-quay
   out a.1
   for land=bay foot=posts
+
+Floating-timber log haul-out ramp
+  a=log-flume-landing
+  out a.1
+  for land=bay foot=posts

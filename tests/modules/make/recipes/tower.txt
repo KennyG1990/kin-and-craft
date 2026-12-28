@@ -83,3 +83,10 @@ Skyport cargo docking tower open for a berth
 
 Wind-driven navigation beacon tower
   a=wind-beacon-tower
+
+Skyport air-traffic control tower
+  a=sky-control-tower
+
+Skyport air-traffic control tower open for a berth
+  a=sky-control-tower
+  out a.2

@@ -428,3 +428,58 @@ map4
 
 y5 o@1,0 o@5,0 o@0,2 o@0,5 o@6,2 o@6,5 o@2,8 o@4,8 K@5,3
 y6 J@1,5 Z@5,5
+
+@@hillside/retaining-terrace|Retaining-wall hillside terrace|all|ground
+good A HeavyWorld two-level stone retaining-wall workshop engineered to pin steep loose slopes: a buried lower stone vault opens onto the valley path while interior stairs climb to a sunlit timber mason's terrace on the upper ridge.
+high 7
+roof gable north 9
+ports 1=door south; 2=door north
+mapground
+...........
+.eeeeeeeee.
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+.aaaaaaaaa.
+...........
+map
+%%%%%%%%%
+%B.▪.K.B%
+%.......%
+%K.....K%
+%.......%
+%c..ta.d%
+%.......%
+%.>....B%
+%1%%%%%%%
+
+y1 >@3,7 o@3,8 o@6,8
+y2 >@4,7 J@1,4 Z@7,4
+map3
+%%%%%%%%%
+%=======%
+%=======%
+%=======%
+%=======%
+%=======%
+%=======%
+%=...===%
+%%%%%%%%%
+
+map4
+####2####
+#T'....'#
+#K.....K#
+#B.ta..B#
+#.......#
+#..k...Y#
+#.fff..K#
+#f.....d#
+#########
+
+y5 o@2,0 o@6,0 o@0,2 o@0,5 o@8,2 o@8,5 o@2,8 o@4,8 o@6,8
+y6 J@1,4 Z@7,4
