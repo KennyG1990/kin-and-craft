@@ -82,3 +82,9 @@ Curing smokehouse and brining yard
 
 Dutch hay and wagon barn
   a=dutch-hay-barn
+
+Drive-through carriage coach-house
+  a=coach-house
+
+Winter wolf-sled and runner barn
+  a=sled-kennel

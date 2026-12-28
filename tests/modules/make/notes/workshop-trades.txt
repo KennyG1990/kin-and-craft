@@ -911,3 +911,20 @@ y1 (@1,1 )@9,1 E@1,5 W@9,5 I@0,7 I@10,7 I@0,10 I@4,10 I@6,10 I@10,10 o@1-2,0 o@8
 y2 J@1,3 Z@9,3 L@3,1 L@7,1 ↓@5,7 I@0,7 I@10,7 I@0,10 I@4,10 I@6,10 I@10,10
 y3 @@5,3 @@5,8 I@0,7 I@10,7 I@0,10 I@4,10 I@6,10 I@10,10
 y4 T@1-9,3 T@1-9,8 I@0,7-10 I@10,7-10 I@0-10,10
+
+@@workshop/harness-maker|Draft-elk harness and tack shop|all|ground
+good A bright saddler and harness-maker's workshop stocked with oiled hides, tallow barrels, stitching benches, brass buckles and spliced trace ropes for Horizons draft elk and sled teams.
+trades tanner
+roof gable north 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#▧...B#
+#B.ta.#
+3.....4
+#K...u#
+#c...d#
+###1###
+
+y1 (@1,2 )@5,4 E@1,5 W@5,5 o@1,0 o@5,0 o@0,2 o@6,2 o@0,5 o@6,5 o@1,6 o@5,6
+y2 J@1,3 Z@5,3

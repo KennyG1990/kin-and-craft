@@ -991,3 +991,55 @@ y1 #@0-10,0 #@0,1-8 #@10,1-8 #@1-2,8 #@8-9,8 I@3,1 I@7,1 I@3,4 I@7,4 I@3,7 I@7,7
 y2 #@0-10,0 #@0,1-8 #@10,1-8 #@1-2,8 #@8-9,8 I@3,1 I@7,1 I@3,4 I@7,4 I@3,7 I@7,7 I@3,8 I@7,8 o@5,0 o@0,2 o@0,6 o@10,2 o@10,6 J@1,4 Z@9,4 J@1,6 Z@9,6 L@5,1
 y3 #@0-10,0 #@0,1-8 #@10,1-8 #@1-9,8 I@3,1 I@7,1 I@3,4 I@7,4 I@3,7 I@7,7 T@1-9,4 T@1-9,7
 floor κ@4-6,1-7 p@4-6,8 1@5,9
+
+@@barn/coach-house|Drive-through carriage coach-house|all|ground
+good A broad Horizons & Hulls wheeled carriage barn: a stone-paved central drive-through carriage bay flanked by timber wheel-and-spring repair stalls, hay fodder, axle grease barrels and wide portals for two-elk teams.
+sides yard
+covered
+high 9
+ports 1=path south
+map
+%%%%%%%%%%%
+%y.I...I.y%
+%T.......T%
+%K.......B%
+%B.I...I.K%
+%t.......K%
+%a.......B%
+%c.I...I.d%
+%%%I...I%%%
+...........
+
+cap gable north 0-10,0-8 4 #
+y1 #@0-10,0 #@0,1-8 #@10,1-8 #@1-2,8 #@8-9,8 I@3,1 I@7,1 I@3,4 I@7,4 I@3,7 I@7,7 I@3,8 I@7,8 (@1,2 )@9,2 o@0,4 o@10,4
+y2 #@0-10,0 #@0,1-8 #@10,1-8 #@1-2,8 #@8-9,8 I@3,1 I@7,1 I@3,4 I@7,4 I@3,7 I@7,7 I@3,8 I@7,8 o@5,0 o@0,2 o@0,6 o@10,2 o@10,6 J@1,5 Z@9,5 L@5,1
+y3 #@0-10,0 #@0,1-8 #@10,1-8 #@1-9,8 I@3,1 I@7,1 I@3,4 I@7,4 I@3,7 I@7,7 T@1-9,4 T@1-9,7
+floor κ@4-6,1-7 p@4-6,8 1@5,9
+
+@@barn/sled-kennel|Winter wolf-sled and runner barn|all|ground
+good A northern Horizons & Hulls winter sled barn: a warm hearth-heated runner and gangline workshop opens onto a fenced snow-hook muster yard with straw bedding, feed barrels and sled-gear crates.
+sides yard
+covered
+high 7
+ports 1=path south
+map
+%%C%%%%%%%%
+%vF.K..▧.B%
+%...ta...K%
+%c.......d%
+%%%%%{%%%%%
+f.........f
+fyK.....Kyf
+f.........f
+fB.......Bf
+fffffΓfffff
+...........
+
+cap gable east 0-10,0-4 3 #
+y1 #@0-1,0 C@2,0 #@3-10,0 #@0,1-3 #@10,1-3 #@0-4,4 "@5,4 #@6-10,4 )@9,2 E@1,3 W@9,3 o@6,0 o@8,0 o@2,4 o@8,4
+y2 #@0-1,0 C@2,0 #@3-10,0 #@0,1-3 #@10,1-3 #@0-10,4 J@1,2 Z@9,2 T@1-9,2
+y3 C@2,0
+y4 C@2,0
+y5 C@2,0
+y6 C@2,0
+floor κ@1-9,1-3 p@5,5-9 1@5,10

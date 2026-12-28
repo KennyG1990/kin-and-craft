@@ -208,3 +208,13 @@ Rotor test shed and boiler works
   a=rotor-test-yard, b=boiler-works 2 to a.3
   out a.1 b.1
   for trade=smith
+
+Draft-elk harness and tack shop
+  a=harness-maker
+  out a.1
+  for trade=tanner
+
+Harness and cordage saddlery
+  a=harness-maker, b=cordage-shed 2 to a.4
+  out a.1 b.1
+  for trade=tanner
