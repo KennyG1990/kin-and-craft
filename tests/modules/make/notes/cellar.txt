@@ -366,3 +366,42 @@ map
 
 y1 %@3,2 %@5,2 %@3,6 %@5,6 B@1,1 B@7,1 E@1,5 W@7,5
 y2 %@3,2 %@5,2 %@3,6 %@5,6 ↓@3,1 ↓@5,1 →@1,2 ←@7,2 →@1,6 ←@7,6 ↑@3,7 ↑@5,7
+
+@@cellar/priest-hole-vault|Cellar with a hidden priest-hole|all|under
+good Stacked grain crates and wine barrels divide a stone cellar in overlapping baffles; slipping past the far gap reveals a dry priest-hole sanctuary with a narrow desk, bench, chest and north escape tunnel door.
+edge stone
+underfoot stone
+high 3
+ports 1=door south; 2=door north must
+map
+%%2%%%%%%
+%v.ta..d%
+%.......%
+%.KKKKKK%
+%.......%
+%BBBB...%
+%.......%
+%v.....B%
+%%%%1%%%%
+
+map1
+%%%%%%%%%
+%.......%
+%.......%
+%.KKKKKK%
+%.......%
+%BBBB...%
+%.......%
+%.......%
+%%%%%%%%%
+
+map2
+%%%%%%%%%
+%→.....←%
+%.......%
+%.%%%%%%%
+%→......%
+%%%%%...%
+%......←%
+%....↑..%
+%%%%%%%%%

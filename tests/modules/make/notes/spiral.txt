@@ -683,3 +683,67 @@ map6
 ###o###
 ####..#
 #######
+
+@@spiral/stone-keep-spiral|Stone keep turret spiral stair|all|ground
+good A compact two-storey medieval stone stair turret winding around a solid masonry newel pillar beneath a hipped roof, lit by arrow-slit windows and warm wall lanterns with doors on both storeys.
+connects stairs
+edge stone
+underfoot stone
+roof hip 5
+high 8
+ports 1=door west; 2=door south; 3=door north; 4=door east; 5=door north; 6=door east
+map
+%%%5%
+%...6
+%^%.%
+1...%
+%2%%%
+
+map1
+%%%%%
+%^..%
+o.%.%
+%...%
+%%o%%
+
+map2
+%%o%%
+%.>.%
+%.%.o
+%.L.%
+%%%%%
+
+map3
+=====
+=..>=
+=.%==
+=====
+=====
+
+map4
+%%%3%
+%...4
+%.%.%
+%f..%
+%%%%%
+
+map5
+%%o%%
+%...%
+o.%.o
+%...%
+%%o%%
+
+map6
+%%%%%
+%...%
+%.%.%
+%..Z%
+%%%%%
+
+map7
+%%%%%
+%...%
+%.%.%
+%...%
+%%%%%

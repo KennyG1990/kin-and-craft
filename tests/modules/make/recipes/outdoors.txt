@@ -79,3 +79,6 @@ Medieval abbey cloister fountain square
 
 Village dovecote pavilion green
   a=village-dovecote-green
+
+Medieval village linden council green
+  a=village-linden-green

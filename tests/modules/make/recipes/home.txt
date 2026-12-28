@@ -598,3 +598,8 @@ Apothecary street shop-house
   a=apothecary-shophouse
   out a.1
   for people=2 trade=cook
+
+Stone inglenook hall family manor
+  a=stone-inglenook-hall, b=single-chamber 3 to a.4, c=solar-double-chamber 3 to a.2, v=stone-gate-vestibule 1 to a.3
+  out v.3
+  for people=3 private=yes

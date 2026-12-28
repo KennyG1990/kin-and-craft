@@ -160,3 +160,7 @@ Two-storey banquet manor with north dormer
   a=stone-gable-stair, k=stone-hearth-kitchen 4 to a.2, c=long-table 5 to a.6, b=gable-study-landing 4 to a.5, d=north-broad-dormer 2 to b.1, e=east-gable-attic 1 to b.2
   out a.3
   for people=5 private=yes trade=cook
+
+Cellar with a hidden priest-hole
+  a=cellar-way, b=cold-cellar 1 to a.4, c=priest-hole-vault 1 to b.2, t=propped-tunnel 1 to c.2, x=thicket-exit 1 to t.2
+  out a.3
