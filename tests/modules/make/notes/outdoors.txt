@@ -1,3 +1,17 @@
+sign ⇑ roof north
+sign ⇒ roof east
+sign ⇓ roof south
+sign ⇐ roof west
+sign ║ ridge north
+sign ═ ridge east
+sign ◆ tip
+sign ◤ hip east
+sign ◥ hip south
+sign ◢ hip west
+sign ◣ hip north
+sign η hedge
+sign ϑ trunk
+
 @@outdoors/well|Well|all|ground
 good Everybody comes here once a day, so it belongs to the middle of the village.
 sides open
@@ -287,3 +301,100 @@ map
 
 floor O@1-7,1-7 p@4,1 p@4,7 p@1,4 p@7,4 2@4,0 1@4,8 3@0,4 4@8,4
 y1 ,@1,1 ,@7,1 ,@1,7 ,@7,7
+
+@@outdoors/village-well-green|Medieval village well-green|all|ground
+good A shaded medieval village green centered on a hip-roofed timber wellhouse over a stone well curb, framed by two leafy oak trees, wooden benches, water barrels, flower planters and cobbled crossroads.
+sides yard
+covered
+high 6
+ports 1=path south path; 2=path north path; 3=path west path; 4=path east path
+map
+.............
+.............
+..ϑ..j.j..B..
+.....a.a.....
+....I...I....
+...a.%%%.a...
+.....%w%.....
+...a.%%%.a...
+....I...I....
+.....a.a.....
+..B..j.j..ϑ..
+.............
+.............
+
+cap hip 4-8,4-8 3
+floor O@3-9,3-9 %@5-7,5-7 p@6,1-2 p@6,10-11 p@1-2,6 p@10-11,6 2@6,0 1@6,12 3@0,6 4@12,6
+y1 ϑ@2,2 ϑ@10,10 I@4,4 I@8,4 I@4,8 I@8,8 ,@5,5 ,@7,5 ,@5,7 ,@7,7
+y2 ϑ@2,2 ϑ@10,10 η@1-3,1-3 η@9-11,9-11 I@4,4 I@8,4 I@4,8 I@8,8 T@5-7,4 T@5-7,8 ╤@4,5-7 ╤@8,5-7
+y3 η@1-3,1-3 η@9-11,9-11
+y4 η@2,2 η@10,10
+
+@@outdoors/tiered-fountain-park|Tiered stone fountain park|all|ground
+good A medieval civic stone fountain square with a five-by-five stone water basin, a tiered central lantern column, four lavender and cornflower garden parterres, resting benches and tall corner stone lantern pillars.
+sides yard
+high 4
+ports 1=path south path; 2=path north path; 3=path west path; 4=path east path
+map
+...........
+.%h.....l%.
+.l..a.a..h.
+...%%%%%...
+..a%www%a..
+...%w%w%...
+..a%www%a..
+...%%%%%...
+.l..a.a..h.
+.%h.....l%.
+...........
+
+floor O@1-9,1-9 %@3-7,3-7 s@2,1 s@1,2 s@8,1 s@9,2 s@1,8 s@2,9 s@8,9 s@9,8 p@5,1-2 p@5,8-9 p@1-2,5 p@8-9,5 2@5,0 1@5,10 3@0,5 4@10,5
+y1 %@5,5 %@1,1 %@9,1 %@1,9 %@9,9 ,@3,3 ,@7,3 ,@3,7 ,@7,7
+y2 ,@5,5 ,@1,1 ,@9,1 ,@1,9 ,@9,9
+
+@@outdoors/duck-pond-park|Village duck pond park|all|ground
+good A tranquil medieval village duck pond crossed by an arched timber footbridge with wooden handrails, bordered by weeping oak trees, wildflowers, lakeside resting benches and warm lantern posts.
+sides yard
+high 4
+ports 1=path south path; 2=path north path; 3=path west path; 4=path east path
+map
+...........
+.ϑ.......l.
+..l.fVf.I..
+..h.%=%.h..
+.a..===..a.
+....===....
+.a..===..a.
+..h.%=%.h..
+..I.f^f.l..
+.l.......ϑ.
+...........
+
+floor w@2-8,4-6 w@3-7,3 w@3-7,7 O@5,1 O@5,9 p@1,1-9 p@9,1-9 p@2-4,1 p@6-8,1 p@2-4,9 p@6-8,9 s@2,2 s@2,3 s@8,3 s@2,7 s@8,7 s@8,8 s@1,9 s@9,1 2@5,0 1@5,10 3@0,5 4@10,5
+y1 f@4,3-7 f@6,3-7 ϑ@1,1 ϑ@9,9 I@2,8 I@8,2
+y2 η@1-2,1-2 η@8-9,8-9 ,@2,8 ,@8,2
+y3 η@1,1 η@9,9
+
+@@outdoors/cloister-herb-park|Walled cloister herb park|all|ground
+good A peaceful walled medieval cloister garden enclosed by drystone walls and four arched timber gateways, dividing lavender and cornflower beds, clipped corner hedges and quiet benches around a central stone sundial plinth.
+sides yard
+high 5
+ports 1=path south path; 2=path north path; 3=path west path; 4=path east path
+map
+...........
+.≡≡≡I.I≡≡≡.
+.≡ηh...lη≡.
+.≡l.a.a.h≡.
+.I.......I.
+.....%.....
+.I.......I.
+.≡l.a.a.h≡.
+.≡ηh...lη≡.
+.≡≡≡I.I≡≡≡.
+...........
+
+floor O@4-6,4-6 p@5,1-3 p@5,7-9 p@1-3,5 p@7-9,5 p@4,2-8 p@6,2-8 p@2-8,4 p@2-8,6 s@3,2 s@2,3 s@7,2 s@8,3 s@2,7 s@3,8 s@7,8 s@8,7 2@5,0 1@5,10 3@0,5 4@10,5
+y1 I@4,1 I@6,1 I@4,9 I@6,9 I@1,4 I@1,6 I@9,4 I@9,6 %@5,5
+y2 I@4,1 I@6,1 I@4,9 I@6,9 I@1,4 I@1,6 I@9,4 I@9,6 ,@5,5
+y3 T@4-6,1 T@4-6,9 ╤@1,4-6 ╤@9,4-6
+y4 ,@5,1 ,@5,9 ,@1,5 ,@9,5

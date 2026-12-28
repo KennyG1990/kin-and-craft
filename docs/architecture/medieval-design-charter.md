@@ -1,0 +1,33 @@
+# Medieval Vintage Story Design Charter & Profession Gap Roadmap
+
+This charter establishes the standing architectural direction for all Kin & Craft module and house-style expansion work on `gemini/modules` (per Ken's direction, 2026-12-27).
+
+## Core Aesthetic Rules
+
+1. **Strictly Medieval / Pre-Industrial Vintage Story Vernacular**
+   - Grounded in earth, fieldstone, cob, hand-hewn timber, wattle-and-daub, thatch, sod, slate, clay tile, and warm lanterns/braziers.
+   - **Never build modern archetypes:** no hotels, no apartment blocks, no high-rises, no modern glass control towers, no concrete airport/heliport styling.
+   - Inns and guesthouses are rustic 1–2 storey medieval alehouses, coaching taverns, or abbey guest-wings with exposed timber rafters and hearths.
+   - Companion-mod structures (`Atlas Core`, `RopeWerks`, `Horizons & Hulls`, `Edge & Sinew`, `Fracture & Foundry`, `Iron & Axle`, `Watershed`, `Wild Pulse`) must always read as medieval craft architecture — wooden carrack slipways, hemp ropewalks, hand-cranked timber capstans, iron fire-brazier beacons, stone sluices, timber-framed rigging barns, and medieval stone-and-timber belfries.
+
+2. **Living Medieval Public Spaces (Parks, Fountains, Greens & Shrines)**
+   - Give villages organic civic beauty players love discovering without having to design every square themselves: roofed timber well-greens, tiered stone fountain plazas, village duck ponds with arched footbridges, walled monastic herb cloisters, market crosses, wayside shrines, archery butts, and shady oak-tree bench squares.
+
+3. **Full Kin & Craft Profession Coverage (`Arrivals.cs` & `villagerrooms.json`)**
+   Audited baseline at `849` modules (`1e7f107`) — dedicated non-empty trade modules per profession:
+
+| Profession | Baseline Dedicated Modules | Priority Medieval Architecture Needed |
+|---|---:|---|
+| `arborist` | **0** | Forester's sapling nursery, woodman's sawpit, orchardman's lodge, bark-and-timber yard |
+| `builder` | **1** | Stone-carver's yard, mason's tracing house, lime-mortar & scaffold shed |
+| `tailor` | **2** | Medieval draper's & tailor's guildhall, seamstress cottage, wool-dyer's vat court |
+| `guard` | **3** | Medieval town watchhouse, gate-captain's quarters, archery butts & militia hall |
+| `butcher` | **4** | Covered medieval shambles market hall, salt-meat & sausage curing loft |
+| `tanner` | **4** | Brookside bark-tannery (`gully`), medieval currier's hide-loft |
+| `woodcutter` | **4** | Split-log woodshed, forester's sawpit, winter firewood yard |
+| `cook` | **5** | Abbey refectory kitchen, village alehouse hearth-kitchen, communal soup-hall |
+| `miller` | **5** | Medieval timber post-windmill, brookside overshot watermill, maltster's house |
+| `potter` / `glass` | **7** each | Potter's wheelhouse & pugging yard, stained-window glazier's lodge |
+| `weaver` / `ropemaker` | **8** each | Open medieval hemp ropewalk, cloth-bleaching yard, medieval sailmaker's loft |
+| `gardener` | **9** | Walled cloister herb gardens, rustic seed-keeper's cold-frame lodge |
+| `baker` / `carpenter` / `smith` | **11–21** | Communal village bread-oven pavilion, wheelwright & wainwright yards, village farrier |

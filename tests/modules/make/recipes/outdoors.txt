@@ -31,3 +31,18 @@ Village airship mooring pad
 
 Compact VTOL helicopter pad
   a=heli-landing-pad
+
+Medieval village well-green
+  a=village-well-green
+
+Tiered stone fountain park
+  a=tiered-fountain-park
+
+Village duck pond park
+  a=duck-pond-park
+
+Walled cloister herb park
+  a=cloister-herb-park
+
+Medieval park and well promenade
+  p=tiered-fountain-park, a=path-straight 1 to p.1, b=village-well-green 2 to a.2, c=path-straight 1 to p.4, d=cloister-herb-park 3 to c.2
