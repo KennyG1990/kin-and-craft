@@ -648,3 +648,8 @@ Vaulted hearth hall manor for four
   a=vaulted-hearth-hall, b=hip-double-croft 1 to a.2, c=east-single-croft 3 to a.4, d=east-single-croft 4 to a.3
   out a.1
   for people=4 private=yes
+
+Horizons shipwright street shophouse
+  a=shipwright-shophouse
+  out a.1
+  for people=2 trade=carpenter

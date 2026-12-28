@@ -787,3 +787,42 @@ map
 floor 4@1,1-4
 y1 o@2,0 o@4,0 o@0,2-3 o@6,1 o@6,5 o@2,6 o@4,6
 y2 L@3,1
+
+@@stairs/stone-north-stair|Stone north-gable stair hall|all|ground
+good A sturdy stone-walled seven-by-seven north-south gabled stair hall climbing cleanly to any upper landing, outfitted with an earthenware crock, clothes chest, bookcase, study desk, bench and wall lamp beside the flight.
+connects stairs
+underfoot stone
+edge stone
+roof gable north 7
+ports 1=door north; 2=door east; 3=door south; 4=door west; 5=stairs up north must; 6=door north
+map
+%%%6%1%
+%v....%
+%....d%
+%.....2
+%^..ak%
+4....t%
+%%%3%%%
+
+y1 o@2,0 o@4,0 ^@1,3 o@6,1 o@6,5 o@2,6 o@4,6
+y2 o@0,3 ^@1,2 L@4,1
+above 5@1,1-4
+
+@@stairs/stone-loft-landing|Hipped stone loft landing|all|upper
+good A stout dressed-stone seven-by-seven hip-roofed upper stair landing guarded by a timber stairwell rail, fitted with a writing desk, chair, bookcase and oak chest cleanly without spare clutter for autonomous two-storey stone village homes.
+connects landing
+edge stone
+roof hip 7
+ports 1=door north; 2=door east; 3=door south; 4=stairs down south must; 5=door north
+map
+%%%1%5%
+%.....%
+%.f..k%
+%.f...2
+%.f.at%
+%c....%
+%%%3%%%
+
+floor 4@1,1-4
+y1 o@2,0 o@4,0 o@0,2-3 o@6,1 o@6,5 o@2,6 o@4,6
+y2 L@3,1

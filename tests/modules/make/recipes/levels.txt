@@ -178,3 +178,8 @@ Two-storey inglenook manor with north solar landing
   a=stone-gable-stair, h=gable-inglenook-hall 2 to a.4, f=alcove-double-chamber 1 to a.6, g=corner-single-chamber 3 to a.2, b=north-solar-landing 4 to a.5, d=alcove-double-chamber 1 to b.1, e=corner-single-chamber 3 to b.2
   out a.3
   for people=6
+
+Two-storey stone manor with hipped loft landing
+  a=stone-north-stair, h=gable-inglenook-hall 2 to a.4, f=alcove-double-chamber 1 to a.6, g=corner-single-chamber 3 to a.2, b=stone-loft-landing 4 to a.5, d=alcove-double-chamber 1 to b.1, e=corner-single-chamber 3 to b.2
+  out a.3
+  for people=6

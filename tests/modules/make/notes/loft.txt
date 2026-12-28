@@ -552,3 +552,54 @@ C.....#
 
 y5 o@1,0 o@5,0 o@0,2 o@6,2 o@0,6 o@6,6 o@1,10 o@3,10 o@5,10 C@0,3
 y6 J@1,5 Z@5,4 C@0,3
+
+
+@@loft/shipwright-shophouse|Horizons shipwright street shophouse|all|ground
+good A two-storey medieval Horizons & Hulls shipwright and chandler's townhouse: a glazed street bow-window displays ship models and navigation wares beside a timber bench, tar barrels and stacked spars, with stairs ascending to a bright two-bed chartmaker's loft above.
+trades carpenter ropemaker
+high 7
+roof gable north 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#c...d#
+#K...T#
+CF....#
+3.....4
+#.....#
+#.....#
+#.a..^#
+#.tt..#
+#Y...Y#
+###1###
+
+y1 ^@5,6 E@1,1 W@5,1 g@1-2,10 g@4-5,10 o@1,0 o@5,0 o@0,2 o@6,2 o@0,6 o@6,6 o@0,8 o@6,8
+y2 ^@5,5 g@1-2,10 g@4-5,10 J@1,5 Z@5,3
+map3
+#######
+#=====#
+#=====#
+C=====#
+#=====#
+#====.#
+#====.#
+#====.#
+#=====#
+#=====#
+#######
+
+map4
+#######
+#b...b#
+#"..."#
+C.....#
+#c....#
+#...f.#
+#.atf.#
+#.atf.#
+#....f#
+#k...j#
+#######
+
+y5 o@1,0 o@5,0 o@0,2 o@6,2 o@0,6 o@6,6 o@1,10 o@3,10 o@5,10 C@0,3
+y6 J@1,5 Z@5,4 C@0,3

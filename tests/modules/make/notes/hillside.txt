@@ -598,3 +598,59 @@ map4
 
 y5 C@8,3 o@2,0 o@6,0 o@0,2 o@0,5 o@8,2 o@8,5 o@2,8 o@4,8 o@6,8
 y6 C@8,3 J@1,4 Z@7,4
+
+@@hillside/terraced-ropemakers-walk|Stepped hillside ropewalk|all|ground
+good A two-level medieval RopeWerks cordage workshop terraced into a steep village slope: a stone lower hemp and pine-tar store opens onto the lower lane while interior stairs climb to an upper timber rope-twisting gallery opening onto the ridge path.
+trades ropemaker
+high 7
+roof gable north 9
+ports 1=door south; 2=door north
+mapground
+...........
+.eeeeeeeee.
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+.aaaaaaaaa.
+...........
+map
+%%%%%%%%%
+%y.B.K.y%
+%.......%
+%B.....K%
+%.......%
+%c..ta.d%
+%.......%
+%.>....B%
+%1%%%%%%%
+
+y1 >@3,7 o@3,8 o@6,8
+y2 >@4,7 J@1,4 Z@7,4
+map3
+%%%%%%%%%
+%=======%
+%=======%
+%=======%
+%=======%
+%=======%
+%=======%
+%=...===%
+%%%%%%%%%
+
+map4
+####2####
+#y.c...y#
+#.......#
+#K.tta.B#
+#.......#
+#......K#
+#.fff..B#
+#f.....d#
+#########
+
+y5 o@2,0 o@6,0 o@0,2 o@0,5 o@8,2 o@8,5 o@2,8 o@4,8 o@6,8
+y6 J@1,4 Z@7,4
