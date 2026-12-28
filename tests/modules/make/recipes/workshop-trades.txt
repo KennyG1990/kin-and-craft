@@ -228,3 +228,28 @@ Abbey refectory cauldron kitchen
   a=abbey-kitchen
   out a.1
   for trade=cook
+
+Master weaver's dyehouse
+  a=weavers-dyehouse
+  out a.1
+  for trade=tailor
+
+Furrier and cloakmaker's shop
+  a=furriers-garment-shop
+  out a.1
+  for trade=tailor
+
+Tailor's dyehouse and garment shop
+  a=weavers-dyehouse, b=furriers-garment-shop 2 to a.1
+  out a.2 b.1
+  for trade=tailor
+
+Woodcutter's timber felling lodge
+  a=timber-fellers-lodge
+  out a.1
+  for trade=woodcutter
+
+Stone meat smokery and curing house
+  a=cured-meat-smokery
+  out a.1
+  for trade=butcher

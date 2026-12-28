@@ -696,5 +696,10 @@
   {"name": "Bailiff's watchhouse and quarters", "group": "workshop", "people": 2, "trade": "guard", "parts": ["a=town-watchhouse", "h=hearth-room 5 to a.2", "b=couple-bedroom 2 to h.1"], "out": ["a.1", "h.4"]},
   {"name": "Draper and master tailor's hall", "group": "workshop", "trade": "tailor", "parts": ["a=drapers-tailor-hall"], "out": ["a.1"]},
   {"name": "Tailor's hall and cottage", "group": "workshop", "people": 2, "trade": "tailor", "parts": ["a=drapers-tailor-hall", "h=hearth-room 5 to a.2", "b=couple-bedroom 2 to h.1"], "out": ["a.1", "h.4"]},
-  {"name": "Abbey refectory cauldron kitchen", "group": "workshop", "trade": "cook", "parts": ["a=abbey-kitchen"], "out": ["a.1"]}
+  {"name": "Abbey refectory cauldron kitchen", "group": "workshop", "trade": "cook", "parts": ["a=abbey-kitchen"], "out": ["a.1"]},
+  {"name": "Master weaver's dyehouse", "group": "workshop", "trade": "tailor", "parts": ["a=weavers-dyehouse"], "out": ["a.1"]},
+  {"name": "Furrier and cloakmaker's shop", "group": "workshop", "trade": "tailor", "parts": ["a=furriers-garment-shop"], "out": ["a.1"]},
+  {"name": "Tailor's dyehouse and garment shop", "group": "workshop", "trade": "tailor", "parts": ["a=weavers-dyehouse", "b=furriers-garment-shop 2 to a.1"], "out": ["a.2", "b.1"]},
+  {"name": "Woodcutter's timber felling lodge", "group": "workshop", "trade": "woodcutter", "parts": ["a=timber-fellers-lodge"], "out": ["a.1"]},
+  {"name": "Stone meat smokery and curing house", "group": "workshop", "trade": "butcher", "parts": ["a=cured-meat-smokery"], "out": ["a.1"]}
 ]

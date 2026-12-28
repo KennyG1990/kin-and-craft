@@ -989,3 +989,82 @@ y1 C@2,0 C@8,0 (@1,3 )@9,3 (@1,5 )@9,5 E@1,7 W@9,7 o@4,0 o@6,0 o@0,2-3 o@10,2-3 
 y2 C@2,0 C@8,0 J@1,4 Z@9,4 J@1,6 Z@9,6 o@4,0 o@6,0 o@0,2-3 o@10,2-3 o@0,5-6 o@10,5-6 o@2-3,8 o@7-8,8
 y3 C@2,0 C@8,0 @@3,4 @@7,4 o@0,4 o@10,4
 y4 C@2,0 C@8,0 T@1-9,4
+
+@@workshop/weavers-dyehouse|Master weaver's dyehouse|all|ground
+good A vaulted stone medieval dyehouse and cloth-finisher's hall: a steaming cauldron hearth heats dye barrels beside stacked wool bolts, shearing benches, a draped garment stand and locked guild chests.
+trades tailor weaver
+underfoot stone
+edge stone
+high 4
+roof gable east 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%C%2%%%%
+%uF..K.u%
+%...ta.†%
+3.......4
+%B..ta..%
+%c.....d%
+%%%%1%%%%
+
+y1 C@2,0 "@7,2 E@1,5 W@7,5 o@5-6,0 o@0,2 o@8,2 o@0,5 o@8,5 o@2,6 o@6,6
+y2 C@2,0 J@1,3 Z@7,3 @@4,3 o@5-6,0 o@0,2 o@8,2 o@2,6 o@6,6
+y3 C@2,0 T@1-7,3
+
+@@workshop/furriers-garment-shop|Furrier and cloakmaker's shop|all|ground
+good A bright timber-framed medieval furrier and tailor's cutting shop stocked with rolled wool cloth, twin stitching tables, a finished cloak mannequin, wall shelves and supply chests.
+trades tailor tanner
+roof gable north 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#u...†#
+#v.ta.#
+3.....4
+#K.ta.#
+#c...d#
+###1###
+
+y1 "@5,1 u@1,1 E@1,5 W@5,5 o@1,0 o@5,0 o@0,2 o@6,2 o@0,4 o@6,4 o@1,6 o@5,6
+y2 J@1,3 Z@5,3
+
+@@workshop/timber-fellers-lodge|Woodcutter's timber felling lodge|all|ground
+good A sturdy medieval woodcutter's workhouse warmed by a stone hearth, with stacked cut firewood billets, axe and wedge racks, hewing benches, supply barrels and tool chests.
+trades woodcutter
+underfoot stone
+roof gable east 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+##C#2####
+#.F..TTT#
+#...tt.▪#
+3.......4
+#B..a...#
+#c.....d#
+####1####
+
+y1 (@1,4 )@7,4 E@1,5 W@7,5 o@5-6,0 o@0,2 o@8,2 o@0,5 o@8,5 o@2,6 o@6,6
+y2 J@1,3 Z@7,3
+
+@@workshop/cured-meat-smokery|Stone meat smokery and curing house|all|ground
+good A tall fireproof stone medieval smokehouse and butcher's curing hall with a steady hardwood smoking hearth, stacked alder billets, brine barrels, chopping bench, overhead curing rafters and chests.
+trades butcher woodcutter
+underfoot stone
+edge stone
+high 4
+roof gable north 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%C%2%%
+%.F..B%
+%....v%
+%K.ta.%
+3.....4
+%B.t..%
+%▪....%
+%c...d%
+%%%1%%%
+
+y1 C@2,0 (@1,3 )@5,5 E@1,7 W@5,7 o@0,2 o@6,2 o@0,6 o@6,6 o@1,8 o@5,8
+y2 C@2,0 J@1,5 Z@5,5 @@3,3 o@0,2 o@6,2 o@0,6 o@6,6
+y3 C@2,0 T@1-5,3 T@1-5,6
