@@ -1089,3 +1089,23 @@ map
 ###1###
 
 y1 o@1,0 o@5,0 o@0,2 o@6,2 o@0,4 o@6,4 o@1,6 o@5,6
+
+@@living/vaulted-hearth-hall|North-gable stone vaulted hearth hall|all|ground
+good A stately seven-by-nine dressed-stone regional living hall beneath a north-south gable roof, warmed by a side masonry chimney and open hearth, fitted with twin oak trestle tables, chairs, bookcase, crockery vessel, twin chests and four clear doorways for modular bedroom wings.
+underfoot stone
+edge stone
+roof gable north 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%%2%%%
+%v...k%
+CF....%
+%..ta.%
+3.....4
+%.tta.%
+%.....%
+%c...d%
+%%%1%%%
+
+y1 o@1,0 o@5,0 o@6,2 o@0,6 o@6,6 o@1,8 o@5,8
+y2 J@1,5 Z@5,5

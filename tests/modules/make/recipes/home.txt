@@ -643,3 +643,8 @@ Timber hearth kitchen cottage for four
   a=timber-hearth-kitchen, b=hip-double-croft 3 to a.2, c=double-alcove-bedroom 1 to a.1, p=hip-stone-pantry 2 to a.4
   out a.3
   for people=4 private=yes
+
+Vaulted hearth hall manor for four
+  a=vaulted-hearth-hall, b=hip-double-croft 1 to a.2, c=east-single-croft 3 to a.4, d=east-single-croft 4 to a.3
+  out a.1
+  for people=4 private=yes

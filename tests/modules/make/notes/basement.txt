@@ -645,3 +645,43 @@ map2
 %→.%...%.←%
 %...↑...↑.%
 %%%%%%%%%%%
+
+@@basement/stone-wine-vault|Vaulted stone wine undercroft|all|under
+good A cool pillared stone wine-ageing cellar beneath a manor or tavern: four dressed masonry piers flank rows of seasoned oak wine casks, clay amphorae, a lantern-lit tasting table, oak stool and lockbox chests.
+edge stone
+underfoot stone
+high 3
+above 1@1,1 1@1,2 1@1,3 1@1,4
+ports 1=stairs up north must; 2=door east shut; 3=door west shut; 4=door south shut
+map
+%%%%%%%%%%%
+%..B.v.B.B%
+%..%...%..%
+%.........%
+%^..Bta...2
+%.........%
+%..%...%..%
+3..c...v.d%
+%%%%%4%%%%%
+
+map1
+%%%%%%%%%%%
+%.........%
+%..%...%..%
+%^........%
+%....,....%
+%.........%
+%..%...%..%
+%.........%
+%%%%%%%%%%%
+
+map2
+%%%%%%%%%%%
+%...↓...↓.%
+%^.%...%..%
+%........←%
+%.........%
+%.........%
+%→.%...%.←%
+%...↑...↑.%
+%%%%%%%%%%%

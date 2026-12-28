@@ -38,3 +38,7 @@ House over a stone crypt
 House over an abbey scriptorium crypt
   a=cellar-way, b=abbey-scriptorium-crypt 1 to a.4, c=hearth-room 5 to a.1
   out a.3
+
+House over a vaulted stone wine cellar
+  a=cellar-way, b=stone-wine-vault 1 to a.4, c=hearth-room 5 to a.1
+  out a.3
