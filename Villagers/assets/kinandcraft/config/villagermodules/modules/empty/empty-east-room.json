@@ -1,0 +1,29 @@
+{
+  "name": "empty-east-room",
+  "category": "empty",
+  "title": "East-gable empty room",
+  "good": "A wide seven-by-five east-west gabled empty room shell ready on either storey for village trades or growing families to furnish without repeating north-south boxes.",
+  "styles": ["all"],
+  "storey": "any",
+  "empty": 15,
+  "trades": ["builder", "arborist", "weaver", "carpenter", "miller", "cook", "baker", "smith", "glass", "potter"],
+  "roof": {"shape": "gable", "ridge": "east", "width": 5},
+  "ports": {"1": "door north", "2": "door south", "3": "door east", "4": "door west"},
+  "levels": [
+    ["###1###",
+     "#.....#",
+     "4.....3",
+     "#.....#",
+     "###2###"],
+    ["#o###o#",
+     "o.....o",
+     "#.....#",
+     "o.....o",
+     "#o###o#"],
+    ["#######",
+     "#.....#",
+     "#.....#",
+     "#.....#",
+     "#######"]
+  ]
+}

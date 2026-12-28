@@ -57,3 +57,7 @@ Empty L-wing room
 Empty hipped room
   a=empty-hip-room
   out a.2
+
+Empty east-gable room
+  a=empty-east-room
+  out a.2

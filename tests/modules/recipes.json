@@ -98,6 +98,7 @@
   {"name": "North-gable survival longhouse for four", "group": "home", "people": 4, "private": true, "parts": ["a=gable-long-croft", "b=l-wing-single-croft 1 to a.2", "c=long-triple-croft 3 to a.4"], "out": ["a.1"]},
   {"name": "Hipped parlour manor with buttery", "group": "home", "people": 5, "private": true, "parts": ["a=chimney-parlour-hall", "b=solar-double-chamber 3 to a.4", "c=east-triple-chamber 4 to a.3", "s=household-buttery 1 to a.2"], "out": ["a.1"]},
   {"name": "Two-storey east-solar scholar house", "group": "home", "people": 6, "private": true, "parts": ["a=oak-stair-hall", "h=stone-hearth-hall 4 to a.4", "f=nook-single-chamber 1 to a.6", "g=solar-double-chamber 3 to a.2", "b=east-solar-landing 4 to a.5", "d=nook-single-chamber 1 to b.1", "e=solar-double-chamber 3 to b.2"], "out": ["a.3"]},
+  {"name": "Square double survival croft for four", "group": "home", "people": 4, "private": true, "parts": ["a=hearth-hall-croft", "b=wide-double-croft 1 to a.2", "c=hearth-side-bedroom 3 to a.4"], "out": ["a.1"]},
   {"name": "Smithy", "group": "workshop", "trade": "smith", "parts": ["a=smithy"], "out": ["a.3"]},
   {"name": "Smith's house", "group": "workshop", "people": 2, "trade": "smith", "parts": ["a=smithy", "h=hearth-room 5 to a.1", "b=couple-bedroom 2 to h.1"], "out": ["a.3", "h.4"]},
   {"name": "Bakery", "group": "workshop", "trade": "baker", "parts": ["a=bakery", "p=pantry 3 to a.1"], "out": ["a.3"]},
@@ -260,6 +261,7 @@
   {"name": "Empty cross-nook room", "group": "empty", "parts": ["a=empty-u-nook"], "out": ["a.2"]},
   {"name": "Empty L-wing room", "group": "empty", "parts": ["a=empty-l-wing"], "out": ["a.2"]},
   {"name": "Empty hipped room", "group": "empty", "parts": ["a=empty-hip-room"], "out": ["a.2"]},
+  {"name": "Empty east-gable room", "group": "empty", "parts": ["a=empty-east-room"], "out": ["a.2"]},
   {"name": "House with a balcony", "group": "balcony", "people": 6, "parts": ["a=stair-hall", "b=landing 4 to a.5", "k=long-table 5 to a.6", "d=bunk-hall 2 to b.1"], "out": ["a.3"], "around": ["gallery b.3 5"]},
   {"name": "House with a balcony around the corner", "group": "balcony", "people": 6, "parts": ["a=stair-hall", "b=landing 4 to a.5", "c=long-table 5 to a.6", "d=bunk-hall 2 to b.1"], "out": ["a.3"], "around": ["gallery d.1 north east"]},
   {"name": "House with a gallery all around", "group": "balcony", "people": 6, "parts": ["a=stair-hall", "b=landing 4 to a.5", "c=long-table 5 to a.6", "d=bunk-hall 2 to b.1"], "out": ["a.3"], "around": ["gallery d.1+b.3 all"]},
@@ -319,6 +321,7 @@
   {"name": "Floating-timber log haul-out ramp", "group": "gully", "parts": ["a=log-flume-landing"], "out": ["a.1"], "land": "bay", "foot": "posts"},
   {"name": "Brookside medieval bark tannery", "group": "gully", "trade": "tanner", "parts": ["a=brookside-tannery"], "out": ["a.1"], "land": "bay", "foot": "posts"},
   {"name": "Caravel careening and caulking slipway", "group": "gully", "trade": "carpenter", "parts": ["a=caravel-careening-slip"], "out": ["a.1"], "land": "bay", "foot": "posts"},
+  {"name": "Horizons harbor beacon pier", "group": "gully", "trade": "guard", "parts": ["a=harbor-beacon-pier"], "out": ["a.1"], "land": "bay", "foot": "posts"},
   {"name": "House around a sunken hearth", "group": "levels", "people": 3, "parts": ["a=sunken-hearth", "b=childrens-room 2 to a.2"], "out": ["a.1"]},
   {"name": "House on three levels", "group": "levels", "people": 2, "parts": ["a=split-house"], "out": ["a.1"]},
   {"name": "Moot hall", "group": "levels", "parts": ["a=sunken-hall"], "out": ["a.1", "a.2"]},
@@ -732,5 +735,6 @@
   {"name": "Sunlit linen seamstress cottage", "group": "workshop", "trade": "tailor", "parts": ["a=linen-seamstress-cottage"], "out": ["a.1"]},
   {"name": "Tailor and milliner's guild street", "group": "workshop", "trade": "tailor", "parts": ["a=linen-seamstress-cottage", "b=hatters-millinery-shop 3 to a.4"], "out": ["a.1", "b.1"]},
   {"name": "Shingle splitter and riving shed", "group": "workshop", "trade": "woodcutter", "parts": ["a=shingle-splitters-shed"], "out": ["a.1"]},
-  {"name": "Forester's timber and venison hall", "group": "workshop", "trade": "woodcutter", "parts": ["a=foresters-lumber-barn"], "out": ["a.1"]}
+  {"name": "Forester's timber and venison hall", "group": "workshop", "trade": "woodcutter", "parts": ["a=foresters-lumber-barn"], "out": ["a.1"]},
+  {"name": "RopeWerks timber crane yard", "group": "workshop", "trade": "builder", "parts": ["a=timber-crane-yard"], "out": []}
 ]

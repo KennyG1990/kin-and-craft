@@ -1246,3 +1246,25 @@ map
 y1 C@2,0 (@1,4 )@7,4 E@1,5 W@7,5 o@6,0 o@0,2 o@8,2 o@2,6 o@6,6
 y2 C@2,0 J@1,3 Z@7,3 @@4,3 o@6,0 o@0,2 o@8,2 o@2,6 o@6,6
 y3 C@2,0 T@1-7,3
+
+@@workshop/timber-crane-yard|RopeWerks timber crane yard|all|ground
+good An open-front RopeWerks and Atlas Core medieval stone-and-timber hoisting yard: a sheltered north masonry tool wall and tracing desk open beneath a tall crossed-beam timber crane frame onto dressed ashlar blocks, stacked logs and rigging crates.
+trades builder carpenter
+underfoot stone
+edge stone
+sides open
+high 4
+roof gable east 7
+ports 1=door north shut
+map
+%%%%1%%%%
+%c.k...d%
+%T...taB%
+I.......I
+..%...%..
+..K...T..
+I...I...I
+
+y1 I@0,3 I@8,3 I@0,6 I@4,6 I@8,6 E@1,1 W@7,1 o@2,0 o@6,0
+y2 I@0,3 I@8,3 I@0,6 I@4,6 I@8,6 L@2,1 L@6,1 o@2,0 o@6,0
+y3 I@0,3 I@8,3 I@0,6 I@4,6 I@8,6 T@1-7,3 T@1-7,6

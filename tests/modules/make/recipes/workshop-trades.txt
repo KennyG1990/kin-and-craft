@@ -313,3 +313,7 @@ Forester's timber and venison hall
   a=foresters-lumber-barn
   out a.1
   for trade=woodcutter
+
+RopeWerks timber crane yard
+  a=timber-crane-yard
+  for trade=builder

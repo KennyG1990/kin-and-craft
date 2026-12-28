@@ -102,3 +102,8 @@ Caravel careening and caulking slipway
   a=caravel-careening-slip
   out a.1
   for trade=carpenter land=bay foot=posts
+
+Horizons harbor beacon pier
+  a=harbor-beacon-pier
+  out a.1
+  for trade=guard land=bay foot=posts
