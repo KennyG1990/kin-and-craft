@@ -177,3 +177,13 @@ Bridge watermill
   a=mill-bridge
   out a.1 a.2
   for trade=miller land=stream foot=posts
+
+Stone aqueduct arch
+  a=aqueduct-arch
+  out a.1 a.2
+  for land=stream foot=posts
+
+Hinged drawbridge gatehouse
+  a=drawbridge-gate
+  out a.1 a.2
+  for land=stream foot=posts

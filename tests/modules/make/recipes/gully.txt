@@ -67,3 +67,18 @@ Harbor crane wharf
   a=harbor-crane-wharf
   out a.1
   for land=bay foot=posts
+
+Canal lock-keeper's house
+  a=lock-keepers-house
+  out a.1 a.2
+  for people=1 land=gully foot=posts
+
+Rope-ferry landing
+  a=ferry-landing
+  out a.1
+  for land=bay foot=posts
+
+Ferry landing and rigging store
+  a=ferry-landing, b=rigging-store 1 to a.3
+  out a.1
+  for trade=ropemaker land=bay foot=posts
