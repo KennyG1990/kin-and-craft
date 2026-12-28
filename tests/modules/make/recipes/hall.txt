@@ -99,3 +99,7 @@ Corner passage croft homestead
   h=corner-croft-passage, a=corner-hearth-croft 4 to h.3, b=twin-bedroom 4 to h.1, c=hearth-side-bedroom 3 to h.4
   out a.1
   for people=4 private=yes
+
+Stone abbey cloister quadrangle
+  a=stone-cloister-corner, n=stone-cloister-walk 2 to a.1, b=stone-cloister-corner~ 1 to n.1, o=stone-cloister-walk 2 to b.2, c=stone-cloister-corner 2 to o.1, p=stone-cloister-walk 2 to c.1, d=stone-cloister-corner~ 1 to p.1, q=stone-cloister-walk 2 to d.2, s=shrine 1 to o.3, h=bunk-hall 1 to n.3, k=long-table 1 to p.3
+  out q.3

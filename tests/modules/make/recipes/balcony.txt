@@ -75,3 +75,8 @@ Cottage and bakery around a corner
 Two houses with a bridge
   a=stair-hall, b=landing 4 to a.5, w=bridge-walk 2 to b.1, c=landing 3 to w.1, d=stair-hall 5 to c.4
   out a.3 d.1
+
+Two houses with a timber garden walk
+  a=hearth-room, b=couple-bedroom 3 to a.2, w=timber-garden-walk 2 to a.4, c=stone-hearth-kitchen 2 to w.1
+  out a.5 c.1
+  for people=2 trade=cook

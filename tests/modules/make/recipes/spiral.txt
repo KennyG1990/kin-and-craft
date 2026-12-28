@@ -42,3 +42,8 @@ Stone keep turret stair house
   s=stone-keep-spiral, a=farm-kitchen 4 to s.5, b=childrens-room 2 to s.3
   out s.1
   for people=2 trade=cook
+
+Timber corner turret stair house
+  s=timber-corner-spiral, a=parlour 5 to s.5, b=childrens-room 2 to s.3
+  out s.1
+  for people=3
