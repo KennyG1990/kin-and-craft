@@ -383,3 +383,31 @@ map
 
 y1 o@1,0 o@5,0 o@0,2 o@6,2 o@0,5 o@6,5 o@1,6 o@5,6
 y2 L@3,1 J@1,4
+
+@@bedroom/nook-croft-bedroom|East-gable single croft bedroom|all|any
+good A snug five-wide east-west gabled single bedroom built purely from hand-worked walls and windows, pairing cleanly as an east or west wing off any survival or regional hearth hall or passage on either storey.
+roof gable east 5
+ports 1=door south; 2=door north; 3=door west
+map
+##2##
+#..b#
+3.."#
+#...#
+##1##
+
+y1 o@0,1 o@0,3 o@4,1 o@4,3 o@1,0 o@1,4
+
+@@bedroom/gabled-bunk-croft|Square triple croft bedroom|all|any
+good A roomy seven-by-seven north-south gabled three-bed sleeping chamber built solely from hand-worked walls and windows, giving growing survival and regional families an alternate three-bed wing on either storey.
+roof gable north 7
+ports 1=door south; 2=door north; 3=door west
+map
+###2###
+#b...b#
+#"..."#
+3.....#
+#....b#
+#...."#
+###1###
+
+y1 o@1,0 o@5,0 o@0,2 o@6,2 o@0,5 o@6,5 o@1,6 o@5,6

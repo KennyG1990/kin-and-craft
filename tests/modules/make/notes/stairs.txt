@@ -567,3 +567,39 @@ map4
 y1 o@3,6
 y3 o@2,0
 y5 o@1,0 o@3,0 L@2,1 o@1,6
+
+@@stairs/solar-upper-landing|Cross-gabled solar landing|all|upper
+good A sunlit east-west gabled upper stair landing bordered by a timber handrail, bookcases, clothes chest and reading table, built without spare clutter so the village architect assembles diverse two-storey homes.
+connects landing
+roof gable east 7
+ports 1=door north; 2=door east; 3=door south; 4=stairs down south must; 5=door north
+map
+###1#5#
+#.....#
+#.f..k#
+#.f...2
+#.f..d#
+#k..at#
+###3###
+
+floor 4@1,1-4
+y1 o@2,0 o@4,0 o@0,2-3 o@6,1 o@6,5 o@2,6 o@4,6
+y2 L@3,1
+
+@@stairs/broad-loft-landing|Broad upper gallery landing|all|upper
+good A bright seven-by-seven hip-roofed upper study landing with four bedroom doorways, stairwell balustrade, twin bookshelves, linen chest and reading desk, fitting flush over any stair hall for autonomous two-storey village houses.
+connects landing
+roof hip 7
+ports 1=door north; 2=door east; 3=door south; 4=stairs down south must; 5=door north
+map
+###1#5#
+#.....#
+#.f..d#
+#.f...2
+#.f.at#
+#k...k#
+###3###
+
+floor 4@1,1-4
+y1 o@2,0 o@4,0 o@0,2-3 o@6,1 o@6,5 o@2,6 o@4,6
+y2 L@3,1
