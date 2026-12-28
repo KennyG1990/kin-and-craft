@@ -701,5 +701,10 @@
   {"name": "Furrier and cloakmaker's shop", "group": "workshop", "trade": "tailor", "parts": ["a=furriers-garment-shop"], "out": ["a.1"]},
   {"name": "Tailor's dyehouse and garment shop", "group": "workshop", "trade": "tailor", "parts": ["a=weavers-dyehouse", "b=furriers-garment-shop 2 to a.1"], "out": ["a.2", "b.1"]},
   {"name": "Woodcutter's timber felling lodge", "group": "workshop", "trade": "woodcutter", "parts": ["a=timber-fellers-lodge"], "out": ["a.1"]},
-  {"name": "Stone meat smokery and curing house", "group": "workshop", "trade": "butcher", "parts": ["a=cured-meat-smokery"], "out": ["a.1"]}
+  {"name": "Stone meat smokery and curing house", "group": "workshop", "trade": "butcher", "parts": ["a=cured-meat-smokery"], "out": ["a.1"]},
+  {"name": "Medieval sausage and salting kitchen", "group": "workshop", "trade": "butcher", "parts": ["a=pork-sausage-kitchen"], "out": ["a.1"]},
+  {"name": "Bark-grinder and currier's house", "group": "workshop", "trade": "tanner", "parts": ["a=bark-curriers-house"], "out": ["a.1"]},
+  {"name": "Stone armoury and guard post", "group": "workshop", "trade": "guard", "parts": ["a=armoury-guard-post"], "out": ["a.1"]},
+  {"name": "RopeWerks hemp twine-spinning walk", "group": "workshop", "trade": "ropemaker", "parts": ["a=hemp-twine-walk"], "out": ["a.1"]},
+  {"name": "RopeWerks twine walk and rigging store", "group": "workshop", "trade": "ropemaker", "parts": ["a=hemp-twine-walk", "b=rigging-store 4 to a.4"], "out": ["a.1", "b.2"]}
 ]

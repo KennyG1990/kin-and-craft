@@ -253,3 +253,28 @@ Stone meat smokery and curing house
   a=cured-meat-smokery
   out a.1
   for trade=butcher
+
+Medieval sausage and salting kitchen
+  a=pork-sausage-kitchen
+  out a.1
+  for trade=butcher
+
+Bark-grinder and currier's house
+  a=bark-curriers-house
+  out a.1
+  for trade=tanner
+
+Stone armoury and guard post
+  a=armoury-guard-post
+  out a.1
+  for trade=guard
+
+RopeWerks hemp twine-spinning walk
+  a=hemp-twine-walk
+  out a.1
+  for trade=ropemaker
+
+RopeWerks twine walk and rigging store
+  a=hemp-twine-walk, b=rigging-store 4 to a.4
+  out a.1 b.2
+  for trade=ropemaker

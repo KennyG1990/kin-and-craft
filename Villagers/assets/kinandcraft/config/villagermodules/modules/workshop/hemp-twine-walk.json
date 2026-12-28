@@ -1,0 +1,30 @@
+{
+  "name": "hemp-twine-walk",
+  "category": "workshop",
+  "title": "RopeWerks hemp twine-spinning walk",
+  "good": "A sunlit timber-framed medieval twine-spinning walk for RopeWerks cordage: stacked hemp bales, twin twisting posts along a clear spinning aisle, a pitch barrel, hanking bench and dry chests.",
+  "styles": ["all"],
+  "storey": "ground",
+  "trades": ["ropemaker"],
+  "holds": {"hay": 2, "barrel": 1, "chest": 2, "table": 1, "crate": 1, "shelf": 2},
+  "roof": {"shape": "gable", "ridge": "east", "width": 5},
+  "signs": {"E": "shelf east", "J": "lamp east", "L": "lamp south", "W": "shelf west", "Z": "lamp west", "c": "chest east", "d": "chest west"},
+  "ports": {"1": "door south", "2": "door north", "3": "door west", "4": "door east"},
+  "levels": [
+    ["#####2#####",
+     "#y.f...f.B#",
+     "3.........4",
+     "#c.t...K.d#",
+     "#####1#####"],
+    ["##oo###oo##",
+     "#y........#",
+     "#.........#",
+     "#E.......W#",
+     "##oo###oo##"],
+    ["###########",
+     "#...L.L...#",
+     "#J.......Z#",
+     "#.........#",
+     "###########"]
+  ]
+}
