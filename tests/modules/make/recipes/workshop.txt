@@ -174,3 +174,22 @@ Airshipyard framing hall and boiler works
   a=wing-wrights-hall, b=boiler-works 2 to a.4
   out a.1 a.2 b.1
   for trade=smith
+
+Heavy chain and hinge forge
+  a=chain-smithy
+  out a.1
+  for trade=smith
+
+Rope-coil and ladder shed
+  a=cordage-shed
+  out a.1
+  for trade=ropemaker
+
+Chain forge and cordage shed
+  a=chain-smithy, b=cordage-shed 2 to a.4
+  out a.1 b.1
+  for trade=smith
+
+Mine shaft winch headframe
+  a=mine-headframe
+  out a.1

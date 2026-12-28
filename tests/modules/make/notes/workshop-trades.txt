@@ -797,3 +797,68 @@ y1 C@2,0 (@1,5 )@7,5 E@1,8 W@7,8 o@6,0 o@0,2-3 o@8,2-3 o@0,6-7 o@8,6-7 o@1,9 o@7
 y2 C@2,0 J@1,3 Z@7,3 J@1,7 Z@7,7 o@0,2-3 o@8,2-3 o@0,6-7 o@8,6-7
 y3 C@2,0 @@4,4 o@0,2-3 o@8,2-3 o@0,6-7 o@8,6-7
 y4 C@2,0 T@1-7,4 T@1-7,7
+
+@@workshop/chain-smithy|Heavy chain and hinge forge|all|ground
+good A heavy stone RopeWerks forge built for hammering iron and steel chains, anchor weights, drawbridge hinges and gearbox winch drums beneath a stout overhead hoist test beam.
+trades smith
+underfoot stone
+edge stone
+high 5
+roof gable north 9
+ports 1=wide south; 2=door north; 3=door west; 4=door east
+map
+%%C%2%%%%
+%BF..G.▪%
+%..A.A.m%
+%.......%
+3.......4
+%K..t..B%
+%K..a..d%
+%c.....d%
+%%%11%%%%
+
+y1 C@2,0 (@1,5 )@7,5 E@1,7 W@7,7 o@6,0 o@0,2-3 o@8,2-3 o@0,6-7 o@8,6-7 o@1,8 o@7,8
+y2 C@2,0 J@1,3 Z@7,3 J@1,6 Z@7,6 o@0,2-3 o@8,2-3 o@0,6-7 o@8,6-7
+y3 C@2,0 @@4,4 o@0,2-3 o@8,2-3 o@0,6-7 o@8,6-7
+y4 C@2,0 T@1-7,4 T@1-7,6
+
+@@workshop/cordage-shed|Rope-coil and ladder shed|all|ground
+good A compact early-village RopeWerks workshop for twisting flax, reed and leather rope coils and lashing roll-up rope ladders without needing a long ropewalk.
+trades ropemaker
+roof gable north 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#y...u#
+#T.ta.#
+3.....4
+#B...K#
+#c...d#
+###1###
+
+y1 (@1,2 )@5,4 E@1,5 W@5,5 o@1,0 o@5,0 o@0,2 o@6,2 o@0,5 o@6,5 o@1,6 o@5,6
+y2 J@1,3 Z@5,3
+
+@@workshop/mine-headframe|Timber mine shaft winch headframe|all|ground
+good A high timber-and-stone RopeWerks mine headframe straddling a stone-collared shaft pit: four stout gallows posts carry heavy overhead pulley beams for hoisting ore baskets and rope ladders out of deep workings.
+underfoot stone
+high 6
+roof gable north 9
+ports 1=wide south; 2=door north; 3=door west; 4=door east
+map
+####2####
+#▪.....B#
+#K.....K#
+#..I%I..#
+3..%.%..4
+#..I%I..#
+#B.ta..K#
+#c.....d#
+###11####
+
+floor %@3-5,3-5 w@4,4
+y1 I@3,3 I@5,3 I@3,5 I@5,5 (@1,2 )@7,2 E@1,7 W@7,7 o@1,0 o@7,0 o@0,2 o@8,2 o@0,6 o@8,6 o@1,8 o@7,8
+y2 I@3,3 I@5,3 I@3,5 I@5,5 J@1,3 Z@7,3 J@1,6 Z@7,6 o@0,2 o@8,2 o@0,6 o@8,6
+y3 I@3,3 I@5,3 I@3,5 I@5,5 o@0,2-3 o@8,2-3 o@0,5-6 o@8,5-6
+y4 I@3,3 I@5,3 I@3,5 I@5,5 T@3-5,3 T@3-5,5 @@4,4 o@0,2-3 o@8,2-3 o@0,5-6 o@8,5-6
+y5 T@1-7,3 T@1-7,4 T@1-7,5

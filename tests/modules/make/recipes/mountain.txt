@@ -35,3 +35,7 @@ Mountain mining gallery
 Grand mountain cloister
   a=mountain-gate, b=cliff-monastery 1 to a.1, c=crossing-with-a-light-shaft 1 to b.2, d=rock-larder 1 to c.2, p=rock-passage 1 to b.3, e=ore-gallery 2 to p.2
   for land=cliff
+
+Mountain cliff hoist station
+  a=mountain-gate, b=fire-hall 1 to a.1, s=rock-steps 1 to b.3, p=crossing-with-a-light-shaft 1 to s.2, h=cliff-hoist 1 to p.3
+  for land=cliff
