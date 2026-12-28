@@ -219,3 +219,21 @@ CF...d#
 
 y1 W@5,4 W@5,5 o@1,0 o@0,2 o@6,2 o@1,6 o@5,6
 y2 J@1,2 Z@5,2
+
+@@kitchen/stone-hearth-kitchen|Hipped stone baking kitchen|all|ground
+good A stout stone-walled medieval household baking kitchen beneath a four-sided hipped roof, pairing an open hearth firepit with a clay bread oven, grain quern, dough table, oak chest and doors on all four sides.
+underfoot stone
+edge stone
+roof hip 7
+ports 1=door north; 2=door east; 3=door south; 4=door west
+map
+%%%1%C%
+%v..Q$%
+%.....%
+4.ta..2
+%.....%
+CF...d%
+%%%3%%%
+
+y1 W@5,4 W@5,5 o@1,0 o@0,2 o@6,2 o@1,6 o@5,6
+y2 J@1,2 Z@5,2

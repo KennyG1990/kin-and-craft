@@ -76,3 +76,6 @@ Walled abbey lavender labyrinth court
 
 Medieval abbey cloister fountain square
   a=abbey-cloister-fountain
+
+Village dovecote pavilion green
+  a=village-dovecote-green

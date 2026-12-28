@@ -497,3 +497,22 @@ map4
 
 y5 o@2,0 o@6,0 o@0,3 o@0,5 o@8,3 o@8,5 o@2,8 o@6,8
 y6 J@1,7 Z@7,4
+
+@@farm/medieval-malt-kiln|Medieval maltster and grain kiln|all|ground
+good A sturdy hip-roofed stone maltster's house and drying kiln: a drying hearth and clay baking oven sit beside a grain quern, malting barrels, barley sheaves, grain crates, tally table and dry storage chests.
+trades baker miller
+underfoot stone
+edge stone
+roof hip 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%%C2%C%%
+%B.F.Q$K%
+%.......%
+3..ta...4
+%.......%
+%c.y.y.d%
+%%%%1%%%%
+
+y1 E@1,5 W@7,5 o@1,0 o@7,0 o@0,2 o@8,2 o@0,4 o@8,4 o@2,6 o@6,6
+y2 J@1,3 Z@7,3

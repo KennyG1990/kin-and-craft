@@ -155,3 +155,8 @@ Two-storey stone-feast manor with broad dormer
   a=stone-east-stair, k=stone-feast-hall 4 to a.6, c=guild-feast-hall 4 to a.2, b=east-solar-landing 4 to a.5, d=east-gable-attic 1 to b.1, e=broad-dormer-loft 1 to b.2
   out a.3
   for people=5 private=yes
+
+Two-storey banquet manor with north dormer
+  a=stone-gable-stair, k=stone-hearth-kitchen 4 to a.2, c=long-table 5 to a.6, b=gable-study-landing 4 to a.5, d=north-broad-dormer 2 to b.1, e=east-gable-attic 1 to b.2
+  out a.3
+  for people=5 private=yes trade=cook

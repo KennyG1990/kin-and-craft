@@ -76,3 +76,8 @@ Village harvest and dairy farmstead
 Two-storey cider mill
   a=cider-mill
   out a.1
+
+Medieval maltster and grain kiln
+  a=medieval-malt-kiln
+  out a.1
+  for trade=baker
