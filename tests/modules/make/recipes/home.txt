@@ -603,3 +603,18 @@ Stone inglenook hall family manor
   a=stone-inglenook-hall, b=single-chamber 3 to a.4, c=solar-double-chamber 3 to a.2, v=stone-gate-vestibule 1 to a.3
   out v.3
   for people=3 private=yes
+
+Hipped croft family homestead with stone pantry
+  a=square-hearth-croft, p=hip-stone-pantry 3 to a.4, b=hip-double-croft 4 to a.3, c=north-triple-croft 1 to a.2
+  out a.1
+  for people=5 private=yes
+
+East-gable survival homestead for four
+  a=gable-long-croft, b=east-single-croft 3 to a.4, c=hip-triple-croft 1 to a.2
+  out a.1
+  for people=4 private=yes
+
+Hipped double-croft cottage for four
+  a=square-hearth-croft, b=hip-double-croft 3 to a.4, c=hip-double-croft 4 to a.3
+  out a.1
+  for people=4 private=yes
