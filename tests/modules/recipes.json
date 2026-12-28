@@ -716,5 +716,10 @@
   {"name": "RopeWerks hemp twine-spinning walk", "group": "workshop", "trade": "ropemaker", "parts": ["a=hemp-twine-walk"], "out": ["a.1"]},
   {"name": "RopeWerks twine walk and rigging store", "group": "workshop", "trade": "ropemaker", "parts": ["a=hemp-twine-walk", "b=rigging-store 4 to a.4"], "out": ["a.1", "b.2"]},
   {"name": "Airship riggers and cordage hall", "group": "workshop", "trade": "ropemaker", "parts": ["a=airship-riggers-hall"], "out": ["a.1"]},
-  {"name": "Saddler and leatherworker's shop", "group": "workshop", "trade": "tailor", "parts": ["a=saddlers-leather-shop"], "out": ["a.1"]}
+  {"name": "Saddler and leatherworker's shop", "group": "workshop", "trade": "tailor", "parts": ["a=saddlers-leather-shop"], "out": ["a.1"]},
+  {"name": "Hatter and milliner's guild shop", "group": "workshop", "trade": "tailor", "parts": ["a=hatters-millinery-shop"], "out": ["a.1"]},
+  {"name": "Sunlit linen seamstress cottage", "group": "workshop", "trade": "tailor", "parts": ["a=linen-seamstress-cottage"], "out": ["a.1"]},
+  {"name": "Tailor and milliner's guild street", "group": "workshop", "trade": "tailor", "parts": ["a=linen-seamstress-cottage", "b=hatters-millinery-shop 3 to a.4"], "out": ["a.1", "b.1"]},
+  {"name": "Shingle splitter and riving shed", "group": "workshop", "trade": "woodcutter", "parts": ["a=shingle-splitters-shed"], "out": ["a.1"]},
+  {"name": "Forester's timber and venison hall", "group": "workshop", "trade": "woodcutter", "parts": ["a=foresters-lumber-barn"], "out": ["a.1"]}
 ]

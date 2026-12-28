@@ -1175,3 +1175,74 @@ map
 
 y1 "@5,1 (@1,4 E@1,5 W@5,5 o@1,0 o@5,0 o@0,2 o@6,2 o@6,4 o@1,6 o@5,6
 y2 J@1,3 Z@5,3
+
+@@workshop/hatters-millinery-shop|Hatter and milliner's guild shop|all|ground
+good A bright timber-framed medieval hatter and cloak-tailor's shop with stacked felt bolts, twin garment stands, cutting and stitching benches, dye barrel, wall shelves and guild chests.
+trades tailor
+roof gable east 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#u...†#
+#B.ta.#
+3.....4
+#†.t.u#
+#c...d#
+###1###
+
+y1 "@5,1 "@1,4 u@1,1 E@1,5 W@5,5 o@1,0 o@5,0 o@0,2 o@6,2 o@6,4 o@1,6 o@5,6
+y2 J@1,3 Z@5,3
+
+@@workshop/linen-seamstress-cottage|Sunlit linen seamstress cottage|all|ground
+good A long sunlit medieval seamstress and embroidery workroom lit by wide north and south ribbon windows, outfitted with folded linen cloth bolts, twin needlework benches, a display case, draped garment stand and dry chests.
+trades tailor weaver
+roof gable east 5
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+####2####
+#u.t.Y.†#
+3.......4
+#c.a.t.d#
+####1####
+
+y1 "@7,1 u@1,1 E@1,3 W@7,3 o@2,0 o@3,0 o@5,0 o@6,0 o@2,4 o@3,4 o@5,4 o@6,4
+y2 J@1,2 Z@7,2
+
+@@workshop/shingle-splitters-shed|Shingle splitter and riving shed|all|ground
+good A stout medieval woodcutter and shingle-maker's shed with seasoned log rounds stacked beside split roofing boards, twin riving benches, wall axe and froe racks, supply barrel and tool chests.
+trades woodcutter carpenter
+underfoot stone
+roof gable east 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+####2####
+#TTT..''#
+#K..tt.'#
+3.......4
+#B..a...#
+#c.....d#
+####1####
+
+y1 (@1,4 )@7,4 E@1,5 W@7,5 o@5,0 o@0,2 o@8,2 o@2,6 o@6,6
+y2 J@1,3 Z@7,3
+
+@@workshop/foresters-lumber-barn|Forester's timber and venison hall|all|ground
+good A tall stone-walled medieval woodcutter and game-butcher's lodge warmed by a corner hearth, with stacked hardwood logs, heavy dressing tables, salting barrels, wall axe racks, overhead beams and chests.
+trades woodcutter butcher
+underfoot stone
+edge stone
+high 4
+roof gable east 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%C%2%%%%
+%vF..TTT%
+%...ta..%
+3.......4
+%B..t..B%
+%c.....d%
+%%%%1%%%%
+
+y1 C@2,0 (@1,4 )@7,4 E@1,5 W@7,5 o@6,0 o@0,2 o@8,2 o@2,6 o@6,6
+y2 C@2,0 J@1,3 Z@7,3 @@4,3 o@6,0 o@0,2 o@8,2 o@2,6 o@6,6
+y3 C@2,0 T@1-7,3

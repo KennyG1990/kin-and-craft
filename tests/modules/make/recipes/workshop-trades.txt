@@ -288,3 +288,28 @@ Saddler and leatherworker's shop
   a=saddlers-leather-shop
   out a.1
   for trade=tailor
+
+Hatter and milliner's guild shop
+  a=hatters-millinery-shop
+  out a.1
+  for trade=tailor
+
+Sunlit linen seamstress cottage
+  a=linen-seamstress-cottage
+  out a.1
+  for trade=tailor
+
+Tailor and milliner's guild street
+  a=linen-seamstress-cottage, b=hatters-millinery-shop 3 to a.4
+  out a.1 b.1
+  for trade=tailor
+
+Shingle splitter and riving shed
+  a=shingle-splitters-shed
+  out a.1
+  for trade=woodcutter
+
+Forester's timber and venison hall
+  a=foresters-lumber-barn
+  out a.1
+  for trade=woodcutter
