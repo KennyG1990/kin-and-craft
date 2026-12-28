@@ -16,24 +16,44 @@ from timber import arrive
 def check(s, operation="state", **expect):
     replies = s.api("command", {"text": ".testchronicle " + operation, "wait_ms": 750})["replies"]
     line = next((r["text"] for r in replies if r["text"].startswith("Chronicle tab ")), None)
-    assert line, f"No open book for {operation}"
+    if not line:
+        info = next((r["text"] for r in replies if r["text"].startswith("Closed. Input dialogs")), "")
+        raise AssertionError(f"No open book for {operation}. {info}")
     actual = {k: int(v) for k, v in re.findall(r"(\w+) (-?\d+)", line)}
     assert all(actual[k] == v for k, v in expect.items()), (operation, expect, actual)
     print(operation, line, flush=True)
     return actual
 
 
-def book(s, shortcut=True, **expect):
-    if shortcut:
-        assert s.api("hotkey", {"code": "kinandcraft-chronicle"})["handled"]
-    else:
-        s.api("command", {"text": ".chronicle", "wait_ms": 750})
+def open_village(s):
+    def press():
+        assert s.api("hotkey", {"code": "village"})["handled"]
+        time.sleep(.6)
+        check(s, "section")
+
+    try:
+        press()
+    except AssertionError as e:
+        if "Closed. Input dialogs" not in str(e) or not s.world.startswith("vs-live-test-"):
+            raise
+        # Vintage Story's first-launch prompt consumes K after 15 seconds.
+        # Only retry when we can prove the introductory menu was the cause.
+        s.api("command", {"text": ".testchronicle intro", "wait_ms": 2400})
+        closed = s.api("dialogs/close", {})["closed"]
+        assert "GuiDialogFirstlaunchInfo" in closed, (e, closed)
+        time.sleep(.6)
+        press()
+
+
+def book(s, **expect):
+    open_village(s)
+    check(s, "section 5")
     time.sleep(2)
     return check(s, tab=0, **expect)
 
 
 def close(s):
-    assert "ChronicleBook" in s.api("dialogs/close", {})["closed"]
+    assert "VillageWindow" in s.api("dialogs/close", {})["closed"]
     time.sleep(.6)
 
 
@@ -58,6 +78,10 @@ def settle(s, n):
         s.command("villagepact keep 0", "The village keeps")
     bed = (x + 1 + 2 * (n % 2), 3, z + 1)
     s.choose(bed, (x + 2.5, 3, z + 3.3), "villagepact bed", "Selected bed")
+    return lodging(s, code, who, role)
+
+
+def lodging(s, code, who, role):
     offer = s.command(f"villagepact offer {who} {role} stay", "Considering")
     ticket = re.search(r"[0-9a-f]{32}", offer)[0]
     wait(lambda: any("in exchange for lodging" in r["text"] for r in
@@ -76,11 +100,27 @@ def family(s):
     s.command("time add 7 days", "Added")
     for i in (3, 4):
         hut(s, i)
-    wait(lambda: heard("expect a child"), 150, "a couple choosing to have a child")
+    # The calendar is almost stopped. Parents only discuss this in the evening,
+    # and they may decide to wait several days before discussing it again.
+    s.command("time set 19", "")
+    for attempt in range(3):
+        try:
+            wait(lambda: heard("expect a child"), 50, "a couple choosing to have a child")
+            break
+        except TimeoutError:
+            if attempt == 2:
+                raise
+            s.command("time add 3 days", "Added")
     s.command("time add 28 days", "Added")
     s.command("time set 11", "")
     wait(lambda: heard("was born in Brackenford to "), 120, "the birth")
-    state = book(s)
+    # The birth can precede the baby's registration by a few ticks.
+    def registered():
+        state = book(s)
+        if state["births"] and state["present"] == 6 + state["births"]:
+            return state
+        close(s)
+    state = wait(registered, 40, "a confirmed place on the roster")
     assert state["births"] >= 1 and state["links"] >= 6 and state["present"] == 6 + state["births"]
     s.photo("history")
     check(s, "PageDown", page=1)
@@ -106,7 +146,7 @@ def run(engine, extended):
         s.command("time calendarspeedmul 0.1", "")
         size = 6 if extended else 2
         people = [settle(s, n) for n in range(size)]
-        book(s, False, present=size, deaths=0)
+        book(s, present=size, deaths=0)
         check(s, "click 515 75", tab=2)
         check(s, "click 206 161", tab=1)
         close(s)

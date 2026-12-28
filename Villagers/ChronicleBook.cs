@@ -6,9 +6,11 @@ using Vintagestory.API.Config;
 
 namespace VillageSample
 {
-    internal sealed partial class ChronicleBook : GuiDialog
+    internal sealed partial class ChronicleBook : IDisposable
     {
-        const string Key="kinandcraft-chronicle";
+        readonly ICoreClientAPI capi;
+        readonly Func<bool> TryClose;
+        GuiComposer SingleComposer;
         const int W=780,H=460;
         static readonly string[] Chapters={"History","Families","Census","Memorials"};
         ChronicleChannel channel;
@@ -20,61 +22,58 @@ namespace VillageSample
         ElementBounds paper;
         readonly List<(double X,double Y,double W,double H,Action Go)> targets=new();
 
-        internal ChronicleBook(ICoreClientAPI api) : base(api)
+        readonly ChronicleOverlay markers;
+        bool breakdown;
+        internal ChronicleBook(ICoreClientAPI api,Func<bool> close)
         {
-            if (api.Input.GetHotKeyByCode(Key)==null)
-            {
-                bool taken=api.Input.HotKeys.Values.Any(k=>k.CurrentMapping is { } m &&
-                    m.KeyCode==(int)GlKeys.J && m.Ctrl && !m.Shift && !m.Alt);
-                api.Input.RegisterHotKey(Key,"Village Chronicle",taken ? GlKeys.Unknown : GlKeys.J,
-                    HotkeyType.GUIOrOtherControls,false,true);
-            }
-            api.Input.SetHotKeyHandler(Key,_=>{
-                api.Event.EnqueueMainThreadTask(Toggle,"toggle-chronicle");
-                return true;
-            });
-            api.ChatCommands.Create("chronicle").WithDescription("Read the Village Chronicle.")
-                .HandleWith(_=>{
-                    api.Event.EnqueueMainThreadTask(()=>TryOpen(),"open-chronicle");
-                    return Vintagestory.API.Common.TextCommandResult.Success();
-                });
+            capi=api;
+            TryClose=close;
+            markers=new ChronicleOverlay(api);
         }
-        public override string ToggleKeyCombinationCode => Key;
 
-        public override void OnGuiOpened()
+        internal GuiComposer Compose(GuiComposer made,ElementBounds tabs)
         {
-            base.OnGuiOpened();
+            Leave();
             almanacDay=null;
             page=tab=leaf=focus=0;
             notice="Opening the village records…";
             asked=capi.ElapsedMilliseconds;
             retried=false;
-            double zoom=Math.Min(1,Math.Min((capi.Render.FrameWidth-20.0)/W,(capi.Render.FrameHeight-20.0)/H)/RuntimeEnv.GUIScale);
-            paper=ElementBounds.Fixed(0,0,W*zoom,H*zoom);
-            SingleComposer=capi.Gui.CreateCompo(Key,ElementStdBounds.AutosizedMainDialog.WithAlignment(EnumDialogArea.CenterMiddle))
-                .AddStaticCustomDraw(paper,Draw).Compose();
-            channel=ChronicleChannel.On(capi.World.Player.Entity);
-            Request();
+            double scale=Math.Max(.01,RuntimeEnv.GUIScale);
+            double zoom=Math.Clamp(Math.Min((capi.Render.FrameWidth/scale-54)/W,(capi.Render.FrameHeight/scale-116)/H),.1,1);
+            paper=ElementBounds.Fixed(0,10,W*zoom,H*zoom).FixedUnder(tabs);
+            SingleComposer=made.AddStaticCustomDraw(paper,Draw).EndChildElements().Compose();
+            if (capi.World?.Player?.Entity is { } player)
+            {
+                channel=ChronicleChannel.On(player);
+                Request();
+            }
+            return SingleComposer;
         }
         void Request()
         {
             channel.Ask(capi,(snapshot,message)=>{
-                if (!IsOpened()) return;
+                if (channel==null) return;
                 asked=0;
+                if (snapshot==null) markers.Hide();
+                else if (markers.Active) markers.Show(snapshot);
                 view=snapshot;
                 notice=message;
                 Change(0);
+                if (snapshot!=null) channel?.Read(capi);
             });
         }
-        public override void OnGuiClosed()
+        internal void Leave()
         {
             channel?.Cancel();
             channel=null;
             view=null;
             targets.Clear();
-            base.OnGuiClosed();
+            asked=0;
+            SingleComposer=null;
         }
-        public override void OnRenderGUI(float dt)
+        public void Dispose() { Leave(); markers.Dispose(); }
+        internal void Update()
         {
             if (asked!=0 && !retried && capi.ElapsedMilliseconds-asked>1500)
             {
@@ -87,11 +86,11 @@ namespace VillageSample
                 notice="No answer yet. Close the book and try again.";
                 SingleComposer.ReCompose();
             }
-            base.OnRenderGUI(dt);
         }
         void Change(int chapter,int index=0,int person=0,bool keepDate=false)
         {
             if (!keepDate) almanacDay=null;
+            if (tab!=chapter || chapter!=2) breakdown=false;
             tab=chapter;
             page=index;
             focus=person;
@@ -102,25 +101,25 @@ namespace VillageSample
         {
             if (pages>1) Change(tab,(page+step+pages)%pages,keepDate:true);
         }
-        public override void OnKeyDown(KeyEvent args)
+        internal void OnKeyDown(KeyEvent args)
         {
             int number=args.KeyCode-(int)GlKeys.Number1;
             if (tab==0 && almanacDay.HasValue && (args.KeyCode==(int)GlKeys.Left || args.KeyCode==(int)GlKeys.Right))
                 FlipMonth(args.KeyCode==(int)GlKeys.Left ? -1 : 1);
-            else if (number>=0 && number<4) Change(number);
-            else if (args.KeyCode==(int)GlKeys.Left) Change((tab+3)%4);
-            else if (args.KeyCode==(int)GlKeys.Right) Change((tab+1)%4);
+            else if (number>=0 && number<6) Change(number);
+            else if (args.KeyCode==(int)GlKeys.Left) Change((tab+5)%6);
+            else if (args.KeyCode==(int)GlKeys.Right) Change((tab+1)%6);
             else if (args.KeyCode==(int)GlKeys.PageUp) Turn(-1);
             else if (args.KeyCode==(int)GlKeys.PageDown) Turn(1);
-            else { base.OnKeyDown(args); return; }
+            else return;
             args.Handled=true;
         }
-        public override void OnMouseDown(MouseEvent args)
+        internal void OnMouseDown(MouseEvent args)
         {
             double x=(args.X-paper.renderX)*W/paper.InnerWidth;
             double y=(args.Y-paper.renderY)*H/paper.InnerHeight;
             var hit=targets.LastOrDefault(t=>x>=t.X && x<t.X+t.W && y>=t.Y && y<t.Y+t.H);
-            if (hit.Go==null) { base.OnMouseDown(args); return; }
+            if (hit.Go==null) return;
             args.Handled=true;
             hit.Go();
         }
@@ -129,7 +128,7 @@ namespace VillageSample
             .ThenByDescending(p=>p.Present).ThenBy(p=>p.Name).ToArray();
         static string Trade(string duty) => duty switch
         {
-            "" => "No trade recorded", "home" => "At home",
+            null or "" => "No trade recorded", "home" => "At home",
             _ => System.Globalization.CultureInfo.CurrentCulture.TextInfo.ToTitleCase(Duties.Role(duty) ?? duty)
         };
         string Date(double hour) => $"Day {Math.Floor(hour/view.Day)+1:0}";

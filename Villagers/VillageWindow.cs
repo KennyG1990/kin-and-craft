@@ -16,6 +16,8 @@ namespace VillageSample
         internal const string Key = "village", Colours = "village-rooms";
         const int Wide = 660, High = 432, Cell = 67;
         readonly Action<Resident> about;
+        const int ChroniclePage = 5;
+        readonly ChronicleBook chronicle;
         readonly BuildingPage buildings;
         readonly AffairsPage affairs;
         int page;
@@ -25,6 +27,7 @@ namespace VillageSample
         internal VillageWindow(ICoreClientAPI api, Action<Resident> about) : base(api)
         {
             this.about = about;
+            chronicle = new(api, TryClose);
             void Again() => api.Event.EnqueueMainThreadTask(() => { if (IsOpened()) Compose(); }, "village-page");
             buildings = new(api, Again);
             affairs = new(api, Again);
@@ -44,11 +47,12 @@ namespace VillageSample
         // For trials and for the button in other windows.
         internal void Show(int which)
         {
+            if (page == ChroniclePage) chronicle.Leave();
             page = which;
             if (!IsOpened()) TryOpen(); else { Opened(); Compose(); }
         }
 
-        void Opened() { if (page == 1) buildings.Open(); else if (page > 1) affairs.Open(page); }
+        void Opened() { if (page == 1) buildings.Open(); else if (page > 1 && page != ChroniclePage) affairs.Open(page); }
 
         public override string ToggleKeyCombinationCode => Key;
 
@@ -71,18 +75,28 @@ namespace VillageSample
         public override void OnGuiClosed()
         {
             buildings.KeepName();
+            chronicle.Leave();
+            if (page == ChroniclePage) page = 0;
             base.OnGuiClosed();
         }
 
         public override void OnKeyDown(KeyEvent args)
         {
-            base.OnKeyDown(args);
+            if (page == ChroniclePage) chronicle.OnKeyDown(args);
+            if (!args.Handled) base.OnKeyDown(args);
             if (page == 1 && args.KeyCode == (int)GlKeys.Enter) buildings.KeepName();
+        }
+
+        public override void OnMouseDown(MouseEvent args)
+        {
+            if (page == ChroniclePage) chronicle.OnMouseDown(args);
+            if (!args.Handled) base.OnMouseDown(args);
         }
 
         void Turn(int to)
         {
             buildings.KeepName();
+            if (page == ChroniclePage) chronicle.Leave();
             page = to;
             Opened();
             capi.Event.EnqueueMainThreadTask(() => { if (IsOpened()) Compose(); }, "village-page");
@@ -90,7 +104,13 @@ namespace VillageSample
 
         void Compose()
         {
-            if (page == 1) ComposeBuildings(); else if (page > 1) ComposeAffairs(); else ComposePeople();
+            if (page == ChroniclePage)
+            {
+                var background = ElementBounds.Fill.WithFixedPadding(GuiStyle.ElementToDialogPadding);
+                var tabs = ElementBounds.Fixed(0, 26, Wide, 28);
+                SingleComposer = chronicle.Compose(Begin(background, tabs), tabs);
+            }
+            else if (page == 1) ComposeBuildings(); else if (page > 1) ComposeAffairs(); else ComposePeople();
         }
 
         GuiComposer Begin(ElementBounds background, ElementBounds tabs)
@@ -102,7 +122,7 @@ namespace VillageSample
                 .BeginChildElements(background)
                 .AddHorizontalTabs(new GuiTab[] { new() { Name = Lang.Get("kinandcraft:map-tab-people"), DataInt = 0 }, new() { Name = Lang.Get("kinandcraft:map-tab-buildings"), DataInt = 1 },
                     new() { Name = Lang.Get("kinandcraft:map-tab-affairs"), DataInt = 2 }, new() { Name = Lang.Get("kinandcraft:map-tab-places"), DataInt = 3 },
-                    new() { Name = Lang.Get("kinandcraft:map-tab-mods"), DataInt = 4 } },
+                    new() { Name = Lang.Get("kinandcraft:map-tab-mods"), DataInt = 4 }, new() { Name = Lang.Get("Chronicle"), DataInt = ChroniclePage } },
                     tabs, Turn, font, font.Clone().WithColor(GuiStyle.ActiveButtonTextColor), "tabs");
             made.GetHorizontalTabs("tabs").activeElement = page;
             return made;
@@ -111,11 +131,13 @@ namespace VillageSample
         void ComposeBuildings()
         {
             var background = ElementBounds.Fill.WithFixedPadding(GuiStyle.ElementToDialogPadding);
-            var tabs = ElementBounds.Fixed(0, 26, BuildingPage.Wide, 28);
+            var tabs = ElementBounds.Fixed(0, 26, buildings.Wide, 28);
             var made = Begin(background, tabs);
-            buildings.Compose(made, tabs);
-            var close = ElementBounds.Fixed(EnumDialogArea.RightFixed, 0, 30 + BuildingPage.High, 0, 0).WithFixedPadding(20, 4).FixedUnder(tabs);
-            var guide = ElementBounds.Fixed(0, 30 + BuildingPage.High, 0, 0).WithFixedPadding(20, 4).FixedUnder(tabs);
+            var sheet = chronicle.Bind(made, tabs, 1, buildings.Wide, Lang.Get("kinandcraft:map-tab-buildings"), out var body);
+            sheet.fixedHeight = 56 + buildings.High;
+            buildings.Compose(made, body);
+            var close = ElementBounds.Fixed(EnumDialogArea.RightFixed, 0, 10, 0, 0).WithFixedPadding(20, 4).FixedUnder(sheet);
+            var guide = ElementBounds.Fixed(0, 10, 0, 0).WithFixedPadding(20, 4).FixedUnder(sheet);
             SingleComposer = made.AddSmallButton(Lang.Get("kinandcraft:map-guide"), () => TryClose() && Handbook.Open(capi, Handbook.Rooms), guide, EnumButtonStyle.Normal, "guide")
                 .AddSmallButton(Lang.Get("general-close"), TryClose, close).EndChildElements().Compose();
             buildings.Composed(SingleComposer);
@@ -126,11 +148,14 @@ namespace VillageSample
             var background = ElementBounds.Fill.WithFixedPadding(GuiStyle.ElementToDialogPadding);
             var tabs = ElementBounds.Fixed(0, 26, AffairsPage.Wide, 28);
             var made = Begin(background, tabs);
-            double high = affairs.Compose(made, tabs);
-            var close = ElementBounds.Fixed(EnumDialogArea.RightFixed, 0, high + 12, 0, 0).WithFixedPadding(20, 4).FixedUnder(tabs);
+            var sheet = chronicle.Bind(made, tabs, page, AffairsPage.Wide, affairs.Heading, out var body);
+            double used = affairs.Compose(made, body);
+            sheet.fixedHeight = 56 + Math.Max(156, used);
+            if (page >= 3 && used <= 98) chronicle.Tailpiece(made, body, page, AffairsPage.Wide);
+            var close = ElementBounds.Fixed(EnumDialogArea.RightFixed, 0, 10, 0, 0).WithFixedPadding(20, 4).FixedUnder(sheet);
             if (page == 2)
             {
-                var guide = ElementBounds.Fixed(0, high + 12, 0, 0).WithFixedPadding(20, 4).FixedUnder(tabs);
+                var guide = ElementBounds.Fixed(0, 10, 0, 0).WithFixedPadding(20, 4).FixedUnder(sheet);
                 made.AddSmallButton(Lang.Get("kinandcraft:map-start-guide"), () => TryClose() && Handbook.Open(capi, Handbook.First), guide, EnumButtonStyle.Normal, "guide");
             }
             SingleComposer = made.AddSmallButton(Lang.Get("general-close"), TryClose, close).EndChildElements().Compose();
@@ -141,25 +166,40 @@ namespace VillageSample
         {
             var rows = People().Select(r => (IFlatListItem)new Row(r)).ToList();
             string goal = wants = Goal();
-            int top = goal == "" ? 64 : 100;
+            int top = goal == "" ? 137 : 163;
+            // Match the flat list's five-unit spacing. Start on whole rows, and
+            // keep fixed rules off the text when the list is free to scroll.
+            const int spacing = 5, pitch = Cell + spacing;
+            int room = (int)(capi.Render.FrameHeight / RuntimeEnv.GUIScale) - top - 96;
+            int visible = Math.Clamp(room / pitch, 2, Math.Min(High / pitch, Math.Max(3, rows.Count)));
+            int height = visible * pitch + spacing;
             var background = ElementBounds.Fill.WithFixedPadding(GuiStyle.ElementToDialogPadding);
             var tabs = ElementBounds.Fixed(0, 26, Wide, 28);
-            var list = ElementBounds.Fixed(0, top, Wide, High);
+            var made = Begin(background, tabs);
+            var sheet = chronicle.Bind(made, tabs, 0, Wide + 30, Lang.Get("kinandcraft:map-tab-people"), out var body);
+            sheet.fixedHeight = top + height - 60 + 11;
+            var list = ElementBounds.Fixed(0, top, Wide, height);
             clip = list.ForkBoundingParent();
             var inset = list.FlatCopy().FixedGrow(6).WithFixedOffset(-3, -3);
             var scroll = inset.CopyOffsetedSibling(3 + Wide + 7).WithFixedWidth(20);
             var close = ElementBounds.Fixed(EnumDialogArea.RightFixed, 0, 0, 0, 0).WithFixedPadding(20, 4).FixedUnder(clip, 18);
             var count = ElementBounds.Fixed(0, 0, 400, 25).FixedUnder(clip, 21);
-            SingleComposer = Begin(background, tabs)
-                .AddDynamicText(goal, CairoFont.WhiteSmallText(), ElementBounds.Fixed(2, 66, Wide, 25), "goal")
-                .BeginClip(clip).AddInset(inset, 3)
-                .AddInteractiveElement(new GuiElementFlatList(capi, list, n => about(((Row)rows[n]).Person), rows) { unscaledCellHeight = Cell }, "people")
+            for (int row = 0; row <= (rows.Count > visible ? 0 : visible); row++)
+                ChronicleBook.Rule(made, ElementBounds.Fixed(0, top + row * pitch, Wide, 1));
+            var heading = ChronicleBook.Letter(true, true);
+            SingleComposer = made
+                .AddStaticText(Lang.Get("Name and trade"), heading, ElementBounds.Fixed(6, 110, 195, 22))
+                .AddStaticText(Lang.Get("Current activity"), heading, ElementBounds.Fixed(215, 110, 235, 22))
+                .AddStaticText(Lang.Get("Traits"), heading, ElementBounds.Fixed(465, 110, 183, 22))
+                .AddDynamicText(goal, ChronicleBook.Letter(true), ElementBounds.Fixed(4, 136, Wide, 25), "goal")
+                .BeginClip(clip)
+                .AddInteractiveElement(new GuiElementFlatList(capi, list, n => about(((Row)rows[n]).Person), rows) { unscaledCellHeight = Cell, unscaledCellSpacing = spacing }, "people")
                 .EndClip().AddVerticalScrollbar(Scroll, scroll, "scrollbar")
                 .AddStaticText(rows.Count == 0 ? Lang.Get("kinandcraft:village-empty") : Lang.Get("kinandcraft:village-count", rows.Count),
                     CairoFont.WhiteDetailText(), count)
                 .AddSmallButton(Lang.Get("general-close"), TryClose, close)
                 .EndChildElements().Compose();
-            SingleComposer.GetScrollbar("scrollbar").SetHeights(High, (float)List.insideBounds.fixedHeight);
+            SingleComposer.GetScrollbar("scrollbar").SetHeights(height, (float)List.insideBounds.fixedHeight);
         }
 
         // #279. What the village works toward, as its people say it.
@@ -179,6 +219,7 @@ namespace VillageSample
         {
             base.OnFinalizeFrame(dt);
             if (!IsOpened()) return;
+            if (page == ChroniclePage) { chronicle.Update(); return; }
             if (page > 1)
             {
                 if (affairs.Changed(SingleComposer, dt)) capi.Event.EnqueueMainThreadTask(() => { if (IsOpened() && page > 1) Compose(); }, "village-changed");
@@ -197,6 +238,7 @@ namespace VillageSample
 
         public override void Dispose()
         {
+            chronicle.Dispose();
             buildings.Dispose();
             base.Dispose();
         }
@@ -216,9 +258,9 @@ namespace VillageSample
                 Person = person;
                 columns = new (int, CairoFont, Func<string>)[]
                 {
-                    (Face, CairoFont.WhiteSmallText(), () => person.GetName() + "\n" + person.Read("trade")),
-                    (Doing, CairoFont.WhiteDetailText(), () => person.Read("activity")),
-                    (Traits, CairoFont.WhiteDetailText(), person.TraitNames)
+                    (Face, ChronicleBook.Letter(false, true), () => person.GetName() + "\n" + person.Read("trade")),
+                    (Doing, ChronicleBook.Letter(true), () => person.Read("activity")),
+                    (Traits, ChronicleBook.Letter(true), person.TraitNames)
                 };
                 drawn = new LoadedTexture[columns.Length];
                 shown = new string[columns.Length];

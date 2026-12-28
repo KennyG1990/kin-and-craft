@@ -11,8 +11,12 @@ namespace VillageSample
     // #217 and #218. The second page of the village window: every building, its floor plan, and what the player calls it.
     internal sealed class BuildingPage : IDisposable
     {
-        const int Listed=190, Plan=470, PlanHigh=330, Side=210, Row=34, Most=10;
-        internal const int Wide=Listed+12+Plan+12+Side, High=12+PlanHigh+36;
+        const int Listed=154, Side=210, Row=33;
+        int Plan => Math.Clamp((int)(api.Render.FrameWidth/RuntimeEnv.GUIScale)-Listed-Side-102,302,470);
+        int PlanHigh => Math.Clamp((int)(api.Render.FrameHeight/RuntimeEnv.GUIScale)-254,224,330);
+        int Most => Math.Clamp(PlanHigh/Row,6,10);
+        internal int Wide => Listed+12+Plan+12+Side;
+        internal int High => 12+PlanHigh+36;
         readonly ICoreClientAPI api; readonly Action again; readonly RoomKinds kinds; readonly MapOverlay overlay;
         int building, room, floor=-1, first; string named; MapReply shown;
 
@@ -64,7 +68,7 @@ namespace VillageSample
         internal void Compose(GuiComposer to,ElementBounds under)
         {
             shown=Reply;
-            var small=CairoFont.WhiteDetailText(); var normal=CairoFont.WhiteSmallText();
+            var small=ChronicleBook.Letter(true); var normal=ChronicleBook.Letter();
             string problem=Reply?.Problem is "village" ? Lang.Get("kinandcraft:map-"+Reply.Problem) : Reply==null ? Lang.Get("kinandcraft:map-look") : Buildings.Length==0 ? Lang.Get("kinandcraft:map-none") : null;
             if (problem!=null) { to.AddStaticText(problem,normal,ElementBounds.Fixed(0,16,Wide,60).FixedUnder(under)); return; }
 
@@ -79,7 +83,7 @@ namespace VillageSample
             for (int n=0;n<Math.Min(Most,all.Length-first);n++)
             {
                 var b=all[first+n];
-                to.AddToggleButton(Short(MapText.Title(b),22),small,on=>{ Choose(b.Id); Later(); },ElementBounds.Fixed(0,12+n*Row,Listed,Row-6).FixedUnder(under),"building"+n);
+                to.AddToggleButton(Short(MapText.Title(b),18),CairoFont.WhiteDetailText(),on=>{ Choose(b.Id); Later(); },ElementBounds.Fixed(0,12+n*Row,Listed,Row-6).FixedUnder(under),"building"+n);
                 to.GetToggleButton("building"+n).SetValue(b.Id==building);
             }
             if (all.Length>Most)
@@ -97,19 +101,19 @@ namespace VillageSample
             double below=12+PlanHigh+10;
             if (plan.Floors.Length>1)
             {
-                to.AddStaticText(Lang.Get("kinandcraft:map-floor",floor+1,plan.Floors.Length),small,ElementBounds.Fixed(Listed+12,below+4,110,22).FixedUnder(under));
-                to.AddSmallButton(Lang.Get("kinandcraft:map-up"),()=>{ floor=Math.Min(floor+1,plan.Floors.Length-1); return Later(); },ElementBounds.Fixed(Listed+124,below,70,24).FixedUnder(under),EnumButtonStyle.Small);
-                to.AddSmallButton(Lang.Get("kinandcraft:map-down"),()=>{ floor=Math.Max(floor-1,0); return Later(); },ElementBounds.Fixed(Listed+202,below,70,24).FixedUnder(under),EnumButtonStyle.Small);
+                to.AddStaticText(Lang.Get("kinandcraft:map-floor",floor+1,plan.Floors.Length),small,ElementBounds.Fixed(Listed+12,below+4,98,22).FixedUnder(under));
+                to.AddSmallButton(Lang.Get("kinandcraft:map-up"),()=>{ floor=Math.Min(floor+1,plan.Floors.Length-1); return Later(); },ElementBounds.Fixed(Listed+111,below,47,24).FixedUnder(under),EnumButtonStyle.Small);
+                to.AddSmallButton(Lang.Get("kinandcraft:map-down"),()=>{ floor=Math.Max(floor-1,0); return Later(); },ElementBounds.Fixed(Listed+162,below,57,24).FixedUnder(under),EnumButtonStyle.Small);
             }
             bool on=overlay.Shown==chosen.Id;
-            to.AddSmallButton(Lang.Get(on ? "kinandcraft:map-hide" : "kinandcraft:map-show"),()=>{ if (on) overlay.Hide(); else Overlay(chosen.Id); return Later(); },ElementBounds.Fixed(Listed+12+Plan-110,below,110,24).FixedUnder(under),EnumButtonStyle.Small,"show");
+            to.AddSmallButton(Lang.Get(on ? "kinandcraft:map-hide" : "kinandcraft:map-show"),()=>{ if (on) overlay.Hide(); else Overlay(chosen.Id); return Later(); },ElementBounds.Fixed(Listed+12+Plan-91,below,91,24).FixedUnder(under),EnumButtonStyle.Small,"show");
 
             // What the player calls it. Without a chosen room this is about the whole building.
             double x=Listed+12+Plan+12, y=12; var r=Room;
             to.AddStaticText(r==null ? Lang.Get("kinandcraft:map-building") : MapText.Kind(MapText.What(r)),normal.Clone().WithWeight(Cairo.FontWeight.Bold),ElementBounds.Fixed(x,y,Side,24).FixedUnder(under)); y+=28;
             to.AddStaticText(Lang.Get("kinandcraft:map-name"),small,ElementBounds.Fixed(x,y,Side,20).FixedUnder(under)); y+=20;
             int id=r?.Id ?? chosen.Id; string name=(r==null ? chosen.Name : r.Name) ?? "";
-            to.AddTextInput(ElementBounds.Fixed(x,y,Side,28).FixedUnder(under),text=>named=text,normal,"name"); y+=34;
+            to.AddTextInput(ElementBounds.Fixed(x,y,Side,28).FixedUnder(under),text=>named=text,ChronicleBook.Letter(),"name"); y+=34;
             var input=to.GetTextInput("name"); input.SetMaxLength(MapBook.LongestName);
             typing=(id,name);
             input.Enabled=Reply.Mine; // Everybody else can look, and that is all.
@@ -118,7 +122,8 @@ namespace VillageSample
                 var uses=Reply.Uses.OrderBy(MapText.Kind,StringComparer.CurrentCulture).ToArray();
                 string looks=Lang.Get("kinandcraft:map-auto",MapText.Kind(r.Kinds.FirstOrDefault()));
                 to.AddStaticText(Lang.Get("kinandcraft:map-use"),small,ElementBounds.Fixed(x,y,Side,20).FixedUnder(under)); y+=20;
-                to.AddDropDown(uses.Prepend("").ToArray(),uses.Select(MapText.Kind).Prepend(looks).ToArray(),Array.IndexOf(uses,r.Use)+1,(value,_)=>Say(r.Id,"use",value),ElementBounds.Fixed(x,y,Side,28).FixedUnder(under),small,"use"); y+=36;
+                ChronicleBook.Backdrop(to,ElementBounds.Fixed(x,y,Side,28).FixedUnder(under));
+                to.AddDropDown(uses.Prepend("").ToArray(),uses.Select(MapText.Kind).Prepend(looks).ToArray(),Array.IndexOf(uses,r.Use)+1,(value,_)=>Say(r.Id,"use",value),ElementBounds.Fixed(x,y,Side,28).FixedUnder(under),CairoFont.WhiteDetailText(),"use"); y+=36;
                 to.AddSwitch(keep=>Say(r.Id,"keep",keep ? "yes" : null),ElementBounds.Fixed(x,y,24,24).FixedUnder(under),"keep",24);
                 to.AddStaticText(Lang.Get("kinandcraft:map-keep"),small,ElementBounds.Fixed(x+34,y+3,Side-34,22).FixedUnder(under)); y+=34;
             }
@@ -127,8 +132,9 @@ namespace VillageSample
                 // Without a choice of the player it is the door that guests would take.
                 var doors=chosen.Doors; string Place(MapDoor d) => $"{d.X} {d.Y} {d.Z}";
                 to.AddStaticText(Lang.Get("kinandcraft:map-front"),small,ElementBounds.Fixed(x,y,Side,20).FixedUnder(under)); y+=20;
+                ChronicleBook.Backdrop(to,ElementBounds.Fixed(x,y,Side,28).FixedUnder(under));
                 to.AddDropDown(doors.Select(Place).Prepend("").ToArray(),doors.Select(d=>MapText.Door(chosen,d)).Prepend(Lang.Get("kinandcraft:map-front-auto")).ToArray(),chosen.Picked ? 1 : 0,
-                    (value,_)=>Say(chosen.Id,"front",value),ElementBounds.Fixed(x,y,Side,28).FixedUnder(under),small,"front"); y+=34;
+                    (value,_)=>Say(chosen.Id,"front",value),ElementBounds.Fixed(x,y,Side,28).FixedUnder(under),CairoFont.WhiteDetailText(),"front"); y+=34;
             }
             var lines=r!=null ? MapText.About(r).Where(l=>l!=Lang.Get("kinandcraft:map-kept")).ToList() : About(chosen);
             if (r!=null && Underfoot(r) is { } ground) lines.Insert(lines.FindIndex(l=>l=="") is >=0 and var gap ? gap : lines.Count,ground);

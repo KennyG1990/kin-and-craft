@@ -90,12 +90,17 @@ namespace VillageSample
                     ctx.Rectangle(390-i*2,13,2+i*4,H-37); ctx.Fill();
                 }
                 Box(390,14,1,H-38,0x977451);
-                Text("VILLAGE   CHRONICLE",40,41,12,Rust);
-                Text(view?.Village ?? "Kin & Craft",413,42,17,Ink,184,false,true);
+                if (view==null) Text("VILLAGE   CHRONICLE",40,41,12,Rust);
+                else
+                {
+                    Button(40,20,124,"5   Works",()=>Change(4),tab==4);
+                    Button(172,20,196,"6   Since last reading",()=>Change(5),tab==5);
+                    VillageArms.Paint(pen,view.Seal,409,16,.94);
+                }
+                Text(view?.Village ?? "Kin & Craft",446,42,16,Ink,153,false,true);
                 Text(view==null ? "" : Date(view.Now),652,41,13,Shadow,94,true);
-                Text("×",732,44,24,Rust,32,true);
-                Link(711,16,44,36,()=>TryClose());
-                for (int i=0;i<4;i++)
+
+                for (int i=0;view!=null && i<4;i++)
                 {
                     int n=i;
                     Button(40+(i/2)*370+i%2*168,57,160,$"{n+1}   {Chapters[n]}",()=>Change(n),tab==n);
@@ -118,11 +123,14 @@ namespace VillageSample
                 else if (tab==0) History();
                 else if (tab==1) Families();
                 else if (tab==2) Census();
-                else Memorials();
+                else if (tab==3) Memorials();
+                else if (tab==4) WorksPage();
+                else ReturnPage();
+                if (view?.Limited==true) Text("Partial records",205,447,12,Ivory,315,true);
                 Box(40,392,328,1,Faint); Box(410,392,328,1,Faint);
                 if (tab==1 && almanacDay is long day)
                     Button(40,399,177,"‹  Back to almanac",()=>OpenDay(day,returnPage));
-                else if (almanacDay==null) Text("1–4   Chapters     •     Esc   Close",42,418,13,Shadow);
+                else if (almanacDay==null) Text(view==null ? "Esc   Close" : "1–6   Chapters     •     Esc   Close",42,418,13,Shadow);
                 if (pages>1)
                 {
                     Button(410,399,85,"‹  Prev",()=>Turn(-1));

@@ -9,15 +9,13 @@ using Vintagestory.API.Server;
 
 namespace VillageSample
 {
-    // Separate system so the reader does not own the village window or its network protocol.
+    // The village window owns the reader. Server observations have their own lifetime.
     public sealed class Chronicle : ModSystem
     {
         ICoreServerAPI server;
         long listener;
-        ChronicleBook book;
         public override bool ShouldLoad(ICoreAPI api) => !OldId.Twice(api);
 
-        public override void StartClientSide(ICoreClientAPI api) => book=new ChronicleBook(api);
         public override void StartServerSide(ICoreServerAPI api)
         {
             server=api;
@@ -50,7 +48,6 @@ namespace VillageSample
                 server.Event.PlayerNowPlaying-=Attach;
                 server.Event.UnregisterGameTickListener(listener);
             }
-            if (book!=null) { book.TryClose(); book.Dispose(); }
             base.Dispose();
         }
     }
@@ -60,7 +57,9 @@ namespace VillageSample
     internal sealed class ChronicleChannel : EntityBehavior
     {
         const int Packet=52517, MaxBytes=192*1024;
-        long next;
+        long next, expires;
+        Action onRead;
+        Guid sent;
         Guid pending;
         Action<ChronicleView,string> receive;
         sealed record Reply(Guid Request,ChronicleView View,string Notice);
@@ -81,10 +80,23 @@ namespace VillageSample
             receive=answer;
             api.Network.SendEntityPacket(entity.EntityId,Packet,pending.ToByteArray());
         }
+        internal void Read(ICoreClientAPI api) => api.Network.SendEntityPacket(entity.EntityId,Packet+1,pending.ToByteArray());
         internal void Cancel() => receive=null;
 
         public override void OnReceivedClientPacket(IServerPlayer player,int packetid,byte[] data,ref EnumHandling handled)
         {
+            if (packetid==Packet+1)
+            {
+                handled=EnumHandling.PreventSubsequent;
+                if (player.Entity==entity && data?.Length==16 && new Guid(data)==sent && entity.Api.World.ElapsedMilliseconds<=expires)
+                {
+                    var action=onRead;
+                    onRead=null;
+                    try { action?.Invoke(); }
+                    catch (Exception e) { entity.Api.Logger.Warning("Chronicle bookmark unavailable ({0}).",e.GetType().Name); }
+                }
+                return;
+            }
             if (packetid!=Packet) return;
             handled=EnumHandling.PreventSubsequent;
             if (player.Entity!=entity || data?.Length!=16 || entity.Api is not ICoreServerAPI api) return;
@@ -97,13 +109,27 @@ namespace VillageSample
             byte[] bytes;
             try
             {
-                var village=Villages.Of(api)?.For(player);
-                var view=village?.Chronicle(player);
+                sent=request;
+                expires=now+15000;
+                onRead=null;
+                var village=Villages.Of(api)?.Library(player);
+                var view=village?.Chronicle(player,out onRead);
                 bytes=Encode(view,view==null ? "Found a village or ask its founder to make you a helper." : null);
-                if (bytes.Length>MaxBytes) bytes=Encode(null,"This record is too large to read safely.");
+                if (bytes.Length>MaxBytes && view!=null)
+                {
+                    view=view with {Limited=true,Sites=view.Sites.Select(s=>s with {Cells=Array.Empty<int[]>()}).ToArray()};
+                    bytes=Encode(view,null);
+                    while (bytes.Length>MaxBytes && view.Lines.Length>0)
+                    {
+                        view=view with {Lines=view.Lines.Take(view.Lines.Length/2).ToArray()};
+                        bytes=Encode(view,null);
+                    }
+                    if (bytes.Length>MaxBytes) { onRead=null; bytes=Encode(null,"This record is too large to read safely."); }
+                }
             }
             catch (Exception e)
             {
+                onRead=null;
                 api.Logger.Warning("Village Chronicle unavailable ({0}).",e.GetType().Name);
                 bytes=Encode(null,"The village records could not be read.");
             }

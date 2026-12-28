@@ -33,7 +33,7 @@ def exercise(s):
 
     # 36 + 73 = 109 (Jan 2, Year 1). Do not assume the residents stayed or made no other records.
     s.command("time add 73 days", "2. January, Year 1")
-    book(s, False)
+    book(s)
     check(s, "click 126 200", date=109)
     s.photo("january")
     check(s, "click 59 111")

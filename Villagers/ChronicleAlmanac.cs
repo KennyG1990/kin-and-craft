@@ -43,7 +43,8 @@ namespace VillageSample
         EnumSeason Illustration(long month)
         {
             var calendar=capi.World.Calendar;
-            var pos=capi.World.Player.Entity.Pos.AsBlockPos;
+            if (capi.World.Player?.Entity is not { } here) return EnumSeason.Fall;
+            var pos=here.Pos.AsBlockPos;
             if (calendar.SeasonOverride.HasValue || month==Today/MonthLength) return calendar.GetSeason(pos);
             // For earlier months use the season at mid-month in the reader's hemisphere.
             int m=(int)(month%12);
@@ -64,7 +65,7 @@ namespace VillageSample
                 if (pages>1)
                 {
                     Text($"{page+1} / {pages}",610,119,13,Shadow,57,true);
-                    Button(498,399,151,$"This day in Year {prior/year}  ›",()=>OpenDay(prior));
+                    Button(498,399,151,$"Year {prior/year}  ›",()=>OpenDay(prior));
                 }
                 else Button(446,399,256,$"On this day in Year {prior/year}  ›",()=>OpenDay(prior));
                 return;
@@ -94,7 +95,7 @@ namespace VillageSample
                 else Text(label,x+w/2,y+20,14,Shadow,w-8,true);
             }
             Control(40,97,35,"‹",month>0,()=>FlipMonth(-1));
-            Text($"{name}   ·   Year {month/12}",204,119,20,Ink,243,true,true);
+            Text($"{name}   ·   Year {month/12}",204,119,month>=120 ? 16 : 19,Ink,243,true,true);
             Control(332,97,35,"›",start+length<=Today,()=>FlipMonth(1));
             Text($"{selected%length+1} {name}",413,120,22,Ink,164,false,true);
             Button(646,97,89,"Today",()=>OpenDay(Today),selected==Today);
