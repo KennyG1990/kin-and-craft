@@ -39,3 +39,15 @@ Grand mountain cloister
 Mountain cliff hoist station
   a=mountain-gate, b=fire-hall 1 to a.1, s=rock-steps 1 to b.3, p=crossing-with-a-light-shaft 1 to s.2, h=cliff-hoist 1 to p.3
   for land=cliff
+
+Mountain rock tavern hall
+  a=mountain-gate, b=rock-tavern 1 to a.1, s=crossing-with-a-light-shaft 1 to b.2, k=rock-larder 1 to s.2, c=rock-chamber 2 to b.3, l=rock-larder 1 to b.4
+  for people=2 land=cliff
+
+Fracture-and-Foundry cavern works
+  a=mountain-gate, b=rock-foundry 1 to a.1, s=crossing-with-a-light-shaft 1 to b.2, k=rock-larder 1 to s.2, c=rock-chamber 2 to b.3, d=rock-archive 1 to b.4
+  for people=2 trade=smith land=cliff
+
+Subterranean stronghold complex
+  a=mountain-gate, b=rock-tavern 1 to a.1, s=crossing-with-a-light-shaft 1 to b.2, f=rock-foundry 2 to s.2, c=rock-niches 1 to b.3, d=rock-chamber 1 to b.4, k=rock-larder 1 to s.4
+  for people=6 trade=smith land=cliff
