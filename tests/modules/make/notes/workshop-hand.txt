@@ -645,3 +645,77 @@ I...I
 
 floor X@2,3
 
+@@workshop/gable-smithy-shelter|Gabled camp smithy|log-thatch cob-sod cob-thatch laid-logs laid-logs-thatch log-sod laid-logs-wood cob-wood log-wood|ground
+good A north-south gabled medieval camp smithy framed on four corner posts behind a north wind wall, sheltering three supply chests, forge, anvil, copper mold and firepit under an airy pitched roof.
+trades smith
+sides open
+high 4
+roof gable north 5
+ports 1=path south
+map
+I###I
+.eee.
+.....
+.G.A.
+.m.F.
+I.1.I
+
+map1
+I###I
+.....
+.....
+.....
+.....
+I...I
+
+map2
+I###I
+.....
+.....
+.....
+.....
+I...I
+
+map3
+I###I
+╤...╤
+╤...╤
+╤...╤
+╤...╤
+ITTTI
+
+@@workshop/gable-bakehouse-shelter|Gabled camp bakehouse|log-thatch cob-sod cob-thatch laid-logs laid-logs-thatch log-sod laid-logs-wood cob-wood log-wood|ground
+good A north-south gabled medieval village bakehouse framed on four timber corner posts behind a north wind wall, sheltering twin flour chests, a clay bread oven and a stone quern.
+trades baker
+sides open
+high 4
+roof gable north 5
+ports 1=path south
+map
+I###I
+.e.e.
+.....
+.$.Q.
+I.1.I
+
+map1
+I###I
+.....
+.....
+.....
+I...I
+
+map2
+I###I
+.....
+.....
+.....
+I...I
+
+map3
+I###I
+╤...╤
+╤...╤
+╤...╤
+ITTTI
+

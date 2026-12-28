@@ -407,3 +407,37 @@ map
 
 y1 E@1,3 W@3,3 o@1,0 o@3,0 o@1,4 o@3,4
 y2 J@1,2
+
+@@storage/lean-to-camp-store|Lean-to camp store|log-thatch cob-sod cob-thatch laid-logs laid-logs-thatch log-sod laid-logs-wood cob-wood log-wood|ground
+good A rustic sloped lean-to medieval camp storehouse open on three sides beneath a north wind wall, sheltering four supply chests facing a clear southern entry aisle.
+sides open
+high 4
+roof lean-to north 5
+ports 1=path south
+map
+#####
+.e.e.
+.....
+.c.d.
+I.1.I
+
+map1
+#####
+.....
+.....
+.....
+I...I
+
+map2
+#####
+.....
+.....
+.....
+I...I
+
+map3
+#####
+╤...╤
+╤...╤
+╤...╤
+ITTTI
