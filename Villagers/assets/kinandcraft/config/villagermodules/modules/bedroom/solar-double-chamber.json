@@ -1,0 +1,29 @@
+{
+  "name": "solar-double-chamber",
+  "category": "bedroom",
+  "title": "East-gable couple chamber",
+  "good": "A sunlit seven-by-five east-west gabled regional couple chamber with side-by-side timber beds, a clothes chest, bookcase and writing desk, built without spare clutter for ground or upper storeys.",
+  "styles": ["all"],
+  "storey": "any",
+  "holds": {"table": 1, "chair": 1, "bed": 2, "books": 1, "chest": 1},
+  "roof": {"shape": "gable", "ridge": "east", "width": 5},
+  "signs": {"J": "lamp east", "b": "bed south", "c": "chest east"},
+  "ports": {"1": "door south", "2": "door north", "3": "door west"},
+  "levels": [
+    ["###2###",
+     "#ta.bb#",
+     "3...\"\"#",
+     "#kc...#",
+     "###1###"],
+    ["#o###o#",
+     "#.....o",
+     "#.....#",
+     "#.....o",
+     "#o###o#"],
+    ["#######",
+     "#.....#",
+     "#J....#",
+     "#.....#",
+     "#######"]
+  ]
+}

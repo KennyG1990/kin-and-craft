@@ -458,3 +458,18 @@ Sunlit gallery manor house with buttery
   a=stone-hearth-hall, p=sunlit-gallery-passage 3 to a.4, b=long-triple-croft 3 to p.4, c=l-wing-single-croft 2 to p.1, s=household-buttery 1 to a.2
   out a.1
   for people=4 private=yes
+
+Two-storey solar manor with bunk chamber
+  a=oak-stair-hall, c=farm-kitchen 4 to a.6, f=solar-double-chamber 3 to a.2, b=gallery-landing 4 to a.5, d=family-bunk-chamber 1 to b.1, e=solar-double-chamber 3 to b.2
+  out a.3
+  for people=7 private=yes trade=cook
+
+Two-storey grand triple-wing manor
+  a=hearth-stair-hall, c=farm-kitchen 4 to a.6, f=east-triple-chamber 3 to a.2, b=gallery-landing 4 to a.5, d=family-bunk-chamber 1 to b.1, e=east-triple-chamber 3 to b.2
+  out a.3
+  for people=9 private=yes trade=cook
+
+Two-storey gabled twin-wing house
+  a=oak-stair-hall, h=stone-hearth-hall 4 to a.4, f=gable-couple-chamber 1 to a.6, b=gallery-landing 4 to a.5, d=gable-couple-chamber 1 to b.1
+  out a.3
+  for people=4 private=yes

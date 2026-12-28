@@ -439,3 +439,63 @@ map
 ####1####
 
 y1 o@2,0 o@6,0 o@0,1 o@0,3 o@8,1 o@8,3 o@2,4 o@6,4
+
+@@bedroom/solar-double-chamber|East-gable couple chamber|all|any
+good A sunlit seven-by-five east-west gabled regional couple chamber with side-by-side timber beds, a clothes chest, bookcase and writing desk, built without spare clutter for ground or upper storeys.
+roof gable east 5
+ports 1=door south; 2=door north; 3=door west
+map
+###2###
+#ta.bb#
+3...""#
+#kc...#
+###1###
+
+y1 o@1,0 o@5,0 o@6,1 o@6,3 o@1,4 o@5,4
+y2 J@1,2
+
+@@bedroom/gable-couple-chamber|Gabled twin-bed chamber|all|any
+good A bright five-by-seven north-south gabled regional sleeping chamber with two separate beds, clothes chest, bedside table, potted herb and four doorways for flexible ground or upper-storey growth.
+roof gable north 5
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+##2##
+#b.j#
+#"..#
+3...4
+#b.t#
+#".d#
+##1##
+
+y1 o@1,0 o@3,0 o@0,1 o@4,1 o@0,5 o@4,5 o@1,6 o@3,6
+y2 J@1,3
+
+@@bedroom/east-triple-chamber|Long regional triple chamber|all|any
+good A roomy nine-by-five east-west gabled regional family chamber with three timber beds, a clothes chest, bookcase and four doorways along an unbroken aisle, eligible on both ground and upper storeys without spare clutter.
+roof gable east 5
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+####2####
+#c.b.bbk#
+3.."."".4
+#.......#
+####1####
+
+y1 o@2,0 o@6,0 o@0,1 o@0,3 o@8,1 o@8,3 o@2,4 o@6,4
+y2 J@1,2 Z@7,2
+
+@@bedroom/family-bunk-chamber|Square regional triple chamber|all|any
+good A generous seven-by-seven east-west gabled regional family bedroom with three separated beds, a clothes chest, bookcase, reading chair and four doorways for two-storey and sprawling village homes.
+roof gable east 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#b...b#
+#"..."#
+3.....4
+#ka..b#
+#c..."#
+###1###
+
+y1 o@1,0 o@5,0 o@0,2 o@6,2 o@0,5 o@6,5 o@1,6 o@5,6
+y2 J@1,3 Z@5,3
