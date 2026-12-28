@@ -54,3 +54,12 @@ Sail and rigging warehouse
 Harbor sail and compass depot
   a=sail-warehouse, b=compass-maker 2 to a.3
   out a.1
+
+Wagon and sling cargo transfer bay
+  a=cargo-transfer-bay
+  out a.1 a.2
+
+Cargo transfer bay and mason's lodge
+  a=cargo-transfer-bay, b=masons-lodge 2 to a.4
+  out a.1 a.2 b.1
+  for trade=builder

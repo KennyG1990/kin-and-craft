@@ -82,3 +82,8 @@ Ferry landing and rigging store
   a=ferry-landing, b=rigging-store 1 to a.3
   out a.1
   for trade=ropemaker land=bay foot=posts
+
+Waterfront boarding quay
+  a=boarding-quay
+  out a.1
+  for land=bay foot=posts

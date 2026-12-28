@@ -862,3 +862,24 @@ y2 I@3,3 I@5,3 I@3,5 I@5,5 J@1,3 Z@7,3 J@1,6 Z@7,6 o@0,2 o@8,2 o@0,6 o@8,6
 y3 I@3,3 I@5,3 I@3,5 I@5,5 o@0,2-3 o@8,2-3 o@0,5-6 o@8,5-6
 y4 I@3,3 I@5,3 I@3,5 I@5,5 T@3-5,3 T@3-5,5 @@4,4 o@0,2-3 o@8,2-3 o@0,5-6 o@8,5-6
 y5 T@1-7,3 T@1-7,4 T@1-7,5
+
+@@workshop/masons-lodge|Master mason's structural lodge|all|ground
+good A HeavyWorld and Atlas Core structural mason's workshop for dressing arch stones, framing centering timbers and checking weight and balance beside drafting tables and load ledgers.
+trades builder
+underfoot stone
+edge stone
+roof gable north 9
+ports 1=wide south; 2=door north; 3=door west; 4=door east
+map
+%%%%2%%%%
+%T'....B%
+%.......%
+%K.ta..K%
+3.......4
+%B..k..Y%
+%K.....B%
+%c.....d%
+%%%11%%%%
+
+y1 (@1,3 )@7,3 E@1,7 W@7,7 o@1,0 o@7,0 o@0,2 o@8,2 o@0,6 o@8,6 o@1,8 o@7,8
+y2 J@1,5 Z@7,5 L@4,1

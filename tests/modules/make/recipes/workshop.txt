@@ -193,3 +193,8 @@ Chain forge and cordage shed
 Mine shaft winch headframe
   a=mine-headframe
   out a.1
+
+Master mason's structural lodge
+  a=masons-lodge
+  out a.1
+  for trade=builder

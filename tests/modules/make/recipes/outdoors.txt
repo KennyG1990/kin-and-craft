@@ -25,3 +25,6 @@ Village stone amphitheatre
 
 Maypole festival green
   a=maypole-green
+
+Village airship mooring pad
+  a=airship-pad
