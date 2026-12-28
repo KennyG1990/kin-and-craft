@@ -508,3 +508,8 @@ Two-storey north-gable triple manor
   a=oak-stair-hall, c=farm-kitchen 4 to a.6, f=family-bunk-chamber 3 to a.2, b=gable-study-landing 4 to a.5, d=north-triple-chamber 1 to b.1, e=family-bunk-chamber 3 to b.2
   out a.3
   for people=9 private=yes trade=cook
+
+North-gable hearth hall homestead
+  a=hearth-gable-hall, b=nook-single-chamber 1 to a.2, c=solar-double-chamber 3 to a.4
+  out a.1
+  for people=3 private=yes

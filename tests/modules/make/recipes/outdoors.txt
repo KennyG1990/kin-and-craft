@@ -67,3 +67,6 @@ Miller's watering pond green
 
 Medieval abbey orchard cloister
   a=abbey-orchard-cloister
+
+Medieval guild bell-cote square
+  a=guild-bell-square

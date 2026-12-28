@@ -1,0 +1,62 @@
+{
+  "name": "suevite-grayclay",
+  "title": "Volcanic suevite and ash-grey tile",
+  "good": "Medieval crater-rim and upland stone villages: weathered greenish-grey volcanic suevite ashlar and drystone masonry paired with pale weathered timber and ash daub beneath cool grayclay and slate roofs.",
+  "needs": "Suevite or granite fieldstone masonry, weathered aged, pine or larch timber, ash or blue daub, and grayclay, slate or aged thatch roofs.",
+  "any": {"rock": "suevite", "wood": "aged", "cover": "grayclay", "clay": "ash"},
+  "vary": {"rock": ["suevite", "granite", "andesite", "basalt"], "wood": ["aged", "pine", "larch", "birch"], "cover": ["grayclay", "slate", "blackclay", "agedthatch"], "clay": ["ash", "blue", "tan", "brownlight"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["gable", "half-hip", "hip"],
+  "blocks": {
+    "wall": ["stonebricks-{rock}", "drystone-{rock}", "daub-{clay}-normal"],
+    "wall.base": ["cobblestone-{rock}", "drystone-{rock}"],
+    "wall.corner": ["stonebricks-{rock}", "debarkedlog-{wood}-ud"],
+    "wall.beam": ["debarkedlog-{wood}-{axis}", "planks-{wood}-we"],
+    "wall.upper": ["daub-{clay}-normal", "planks-{wood}-ud"],
+    "wall.gable": ["planks-{wood}-ud", "stonebricks-{rock}"],
+    "wall.cellar": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "stone": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "window": ["glass-plain", "planks-{wood}-ud"],
+    "glass": ["glass-plain"],
+    "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["stonebricks-{rock}", "planks-{wood}-ns"],
+    "stairs": ["stonebrickstairs-{rock}-up-{side}-free", "plankstairs-{wood}-up-{side}-free"],
+    "sand": ["sand-granite"],
+    "gravel": ["gravel-granite"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "palisade": ["log-placed-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-grayclay-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-grayclay-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-grayclay-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-grayclay-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-grayclay-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-grayclay-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["woodenfence-{wood}-empty-free"],
+    "grate": ["roughhewnfence-aged-empty-free"],
+    "bed": ["bed-wood-head-{side}", "bed-hay-head-{side}"]
+  },
+  "fronts": [
+    {"name": "suevite ashlar", "blocks": {}},
+    {"name": "crater drystone", "blocks": {
+      "wall": ["drystone-{rock}", "stonebricks-{rock}"],
+      "wall.gable": ["planks-{wood}-ud"]
+    }},
+    {"name": "silvered half-timber", "frame": [3, 4], "blocks": {
+      "wall": ["daub-{clay}-normal", "plaster-plain"],
+      "wall.frame": ["debarkedlog-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"]
+    }},
+    {"name": "upland plank gable", "blocks": {
+      "wall": ["planks-{wood}-ud", "stonebricks-{rock}"],
+      "wall.base": ["cobblestone-{rock}"],
+      "wall.corner": ["stonebricks-{rock}"]
+    }}
+  ]
+}

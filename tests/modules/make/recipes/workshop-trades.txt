@@ -379,3 +379,12 @@ Silviculturist's seed and timber lodge
   a=silviculturists-lodge
   out a.1
   for trade=arborist
+
+Arborist's hipped seed and sapling barn
+  a=arborists-seed-barn
+  out a.1
+  for trade=arborist
+
+North-gabled woodland felling camp
+  a=woodland-felling-camp
+  for trade=arborist
