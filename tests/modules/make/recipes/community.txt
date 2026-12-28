@@ -173,3 +173,8 @@ Atlas Core medieval guild exchange
   a=medieval-guild-exchange
   out a.1
   for trade=builder
+
+Medieval stone village moot hall
+  a=village-moot-hall
+  out a.1
+  for trade=builder

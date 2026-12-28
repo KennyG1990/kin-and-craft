@@ -127,3 +127,8 @@ Horizons timber cargo crane wharf
   a=timber-cargo-crane-wharf
   out a.1
   for trade=ropemaker land=bay foot=posts
+
+Horizons waterfront ship chandlery quay
+  a=horizons-ship-chandlery
+  out a.1
+  for trade=ropemaker land=bay foot=posts

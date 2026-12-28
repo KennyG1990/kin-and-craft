@@ -82,3 +82,6 @@ Village dovecote pavilion green
 
 Medieval village linden council green
   a=village-linden-green
+
+Walled abbey medicinal herb quadrangle
+  a=abbey-herb-quadrangle
