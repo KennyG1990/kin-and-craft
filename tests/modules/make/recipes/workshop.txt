@@ -159,3 +159,18 @@ Fletcher and bowyer lodge
 Charcoal burner's lodge
   a=charcoal-burners-hut
   out a.1
+
+Wing and hull framing hall
+  a=wing-wrights-hall
+  out a.1 a.2
+  for trade=carpenter
+
+Marine boiler and hull-plate smithy
+  a=boiler-works
+  out a.1
+  for trade=smith
+
+Airshipyard framing hall and boiler works
+  a=wing-wrights-hall, b=boiler-works 2 to a.4
+  out a.1 a.2 b.1
+  for trade=smith

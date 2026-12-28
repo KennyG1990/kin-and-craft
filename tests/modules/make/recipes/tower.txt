@@ -73,3 +73,13 @@ Guild clock belfry
 
 Coastal fire-beacon spire
   a=beacon-spire
+
+Skyport cargo docking tower
+  a=sky-cargo-tower
+
+Skyport cargo docking tower open for a berth
+  a=sky-cargo-tower
+  out a.2
+
+Wind-driven navigation beacon tower
+  a=wind-beacon-tower

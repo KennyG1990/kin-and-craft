@@ -1,0 +1,8 @@
+# Horizons & Hulls Skyports, VOR Wind-Beacons & Airship Yards
+
+Horizons & Hulls introduces real block-built airships and boats governed by Atlas Core physics, complete with `berth` docking blocks, `boardingladder` cleats, windmill-driven VOR navigation `beacon` towers (`beacon.md`), 16-block carved `ribwork` wings and rotor blades, and riveted metal-sheet steam hulls.
+
+- **Skyport Cargo Docking Tower (`tower/sky-cargo-tower`):** Expands Kin & Craft's `Skies.cs`-verified `berth` tower lineup with a heavy stone freight warehouse base supporting a banded shaft and cantilevered `11×11` loading platform sixteen blocks high (`berth north`, 3-wide open gap with 9+ blocks clear air ahead) crowned by a timber hoist cross-arm.
+- **Wind-Driven Navigation Beacon Tower (`tower/wind-beacon-tower`):** Implements the architectural form of Horizons' `beacon.md` VOR station — a real south-facing windmill sail (`✳`) turning a bevel-gear shaft (`╬`/`━`) down a central rotary drive column (`│`/`Q`) beneath a high panoramic fire-and-lantern beacon gallery.
+- **Wing & Hull Framing Hall (`workshop/wing-wrights-hall`):** A `11×13` stone-floored framing barn with twin wide opposing end-doors (`11` south, `22` north) and overhead hoist beams, scaled for carving long `ribwork` wings, rotor shroud hoops, and curved/V-hull planking (`trades carpenter` / Horizons `shipwright`).
+- **Marine Boiler & Hull-Plate Smithy (`workshop/boiler-works`):** A stone-walled `trades smith` foundry housing forge, firepit, anvil, ingot molds, quenching barrels, sheet crates, and an instrument calibration bench for steam engines, riveted hull plates, balloon `mouth` rings, and 6-dial gauge boards.

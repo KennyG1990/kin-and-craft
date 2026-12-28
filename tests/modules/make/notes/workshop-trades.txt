@@ -745,3 +745,55 @@ map
 
 y1 C@1,0 )@5,2 E@1,5 W@5,5 o@4,0 o@0,2 o@6,1 o@0,5 o@6,5 o@1,6 o@5,6
 y2 C@1,0 J@1,4 Z@5,4
+
+@@workshop/wing-wrights-hall|Wing and hull framing hall|all|ground
+good A wide Horizons & Hulls shipwright framing barn with twin wide end doors for building sixteen-block carved ribwork wings, curved hull ribs and rotor shroud hoops, flanked by seasoning racks, shaping benches and rigging stores.
+trades carpenter
+underfoot stone
+high 5
+roof gable north 11
+ports 1=wide south; 2=wide north; 3=door west; 4=door east
+map
+####22#####
+#T'.....'T#
+#T.......T#
+#u.......u#
+#K.t...t.K#
+#..a...a..#
+3.........4
+#B.......B#
+#K.t...t.K#
+#..a...a..#
+#u.......u#
+#c.......d#
+####11#####
+
+y1 (@1,1 (@1,2 )@9,1 )@9,2 u@1,3 u@9,3 E@1,11 W@9,11 o@1-2,0 o@8-9,0 o@0,2-4 o@10,2-4 o@0,8-10 o@10,8-10 o@1-2,12 o@8-9,12
+y2 J@1,5 Z@9,5 J@1,7 Z@9,7 o@0,2-4 o@10,2-4 o@0,8-10 o@10,8-10
+y3 @@5,4 @@5,8 o@0,2-4 o@10,2-4 o@0,8-10 o@10,8-10
+y4 T@1-9,4 T@1-9,8
+
+@@workshop/boiler-works|Marine boiler and hull-plate smithy|all|ground
+good A heavy stone Horizons & Hulls steam-engine and riveted metal-sheet foundry: twin hearths, forge, anvil and ingot molds sit beside quenching vats, sheet crates and a six-dial instrument calibration bench.
+trades smith
+underfoot stone
+edge stone
+high 5
+roof gable north 9
+ports 1=wide south; 2=door north; 3=door west; 4=door east
+map
+%%C%2%%%%
+%BF..G.▪%
+%...A..m%
+%.......%
+3.......4
+%K..t..Y%
+%K..a..k%
+%B.....d%
+%c.....d%
+%%%11%%%%
+
+y1 C@2,0 (@1,5 )@7,5 E@1,8 W@7,8 o@6,0 o@0,2-3 o@8,2-3 o@0,6-7 o@8,6-7 o@1,9 o@7,9
+y2 C@2,0 J@1,3 Z@7,3 J@1,7 Z@7,7 o@0,2-3 o@8,2-3 o@0,6-7 o@8,6-7
+y3 C@2,0 @@4,4 o@0,2-3 o@8,2-3 o@0,6-7 o@8,6-7
+y4 C@2,0 T@1-7,4 T@1-7,7
