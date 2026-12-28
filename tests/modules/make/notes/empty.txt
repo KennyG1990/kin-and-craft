@@ -161,10 +161,10 @@ map
 3.........4
 #.........#
 ####...####
-   #...#   
-   #...#   
-   #...#   
-   ##2##   
+   #...#
+   #...#
+   #...#
+   ##2##
 
 y1 o@2,0 o@8,0 o@2,4 o@8,4 o@3,6 o@7,6
 
@@ -213,15 +213,15 @@ empty 33
 trades builder arborist weaver carpenter miller cook baker smith glass potter
 ports 1=door north; 2=door south; 3=door east; 4=door west
 map
-  ##1##  
-  #...#  
+  ##1##
+  #...#
 ###...###
 #.......#
 4.......3
 #.......#
 ###...###
-  #...#  
-  ##2##  
+  #...#
+  ##2##
 
 y1 o@2,1 o@6,1 o@1,2 o@7,2 o@1,6 o@7,6 o@2,7 o@6,7
 

@@ -448,10 +448,10 @@ good A family living room bent around a sheltered corner: books and a quiet tabl
 roof gable north 5 from=0,0 to=4,8;gable east 5 from=0,4 to=8,8
 ports 1=door north; 2=door south; 3=door east; 4=door west
 map
-##1##    
-#...#    
-#k.t#    
-#..a#    
+##1##
+#...#
+#k.t#
+#..a#
 #c..#####
 #....ta.#
 4.......3
@@ -808,15 +808,15 @@ high 4
 roof gable north 5 from=0,0 to=4,8;gable east 5 from=4,2 to=8,6
 ports 1=door south; 2=door north; 3=door east; 4=door west
 map
-##2##    
-#...#    
+##2##
+#...#
 #...#####
 #....bb.#
 4.F.."".3
 #.......#
 #...#####
-#...#    
-##1##    
+#...#
+##1##
 
 y1 o@0,1 o@4,1 o@0,6 o@4,7 o@6,2 o@6,6 o@8,3 o@8,5
 
@@ -955,4 +955,3 @@ map4
 
 y5 C@2,0 o@4,0 o@6,0 o@0,2 o@0,8 o@8,2 o@8,6 o@2,9 o@6,9
 y6 C@2,0 J@1,8 Z@7,4
-

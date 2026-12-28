@@ -71,3 +71,6 @@ Garden around a corner
 
 Fields on both sides of the way
   x=cobbled-crossing, a=bending-strips 1 to x.1, b=rice-paddy 1 to x.2, w=cobbled-way 1 to x.3, v=cobbled-way 1 to x.4
+
+Charcoal pit
+  a=charcoal-pit

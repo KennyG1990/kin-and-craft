@@ -253,10 +253,10 @@ good A couple's bedroom around a corner, with a quiet reading desk in the short 
 roof gable north 5 from=0,0 to=4,8;gable east 5 from=0,4 to=8,8
 ports 1=door north; 2=door south shut; 3=door east shut; 4=door west shut
 map
-##1##    
-#...#    
-#c.k#    
-#..t#    
+##1##
+#...#
+#c.k#
+#..t#
 #..a#####
 #....bb.#
 4...."".3
@@ -271,15 +271,15 @@ good Three beds and a bright bay window jutting out to the side with a writing t
 roof gable north 7 from=0,0 to=6,8;gable east 5 from=6,2 to=8,6
 ports 1=door north; 2=door south shut; 3=door west shut
 map
-###1###  
-#bb..k#  
+###1###
+#bb..k#
 #""...###
 #......a#
 3......t#
 #......j#
 #b....###
-#"..nn#  
-###2###  
+#"..nn#
+###2###
 
 y1 o@1,0 o@5,0 o@0,2 o@0,6 o@1,8 o@5,8 o@7,2 o@8,3-5 o@7,6
 y2 J@1,3 L@4,1
