@@ -61,3 +61,8 @@ Stepped hillside flour mill
   a=stepped-terraced-mill
   out a.1 a.2
   for trade=miller land=steep-slope
+
+Stepped hillside smithy forge
+  a=terraced-smith-forge
+  out a.1 a.2
+  for trade=smith land=steep-slope

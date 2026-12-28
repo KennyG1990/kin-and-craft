@@ -122,3 +122,8 @@ Horizons harbor customs house and weigh-quay
   a=harbor-customs-quay
   out a.1
   for trade=guard land=bay foot=posts
+
+Horizons timber cargo crane wharf
+  a=timber-cargo-crane-wharf
+  out a.1
+  for trade=ropemaker land=bay foot=posts

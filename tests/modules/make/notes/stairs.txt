@@ -751,3 +751,21 @@ map
 floor 4@1,1-4
 y1 o@2,0 o@4,0 o@0,2-3 o@6,1 o@6,5 o@2,6 o@4,6
 y2 L@3,1
+
+@@stairs/east-study-landing|East-gable study landing|all|upper
+good A sunlit seven-by-seven east-west gabled upper stair landing bordered by a timber balustrade, fitted with a bookcase, writing desk, chair and clothes chest, built cleanly without spare clutter for autonomous two-storey village homes.
+connects landing
+roof gable east 7
+ports 1=door north; 2=door east; 3=door south; 4=stairs down south must; 5=door north
+map
+###1#5#
+#.....#
+#.f..k#
+#.f...2
+#.f.at#
+#c....#
+###3###
+
+floor 4@1,1-4
+y1 o@2,0 o@4,0 o@0,2-3 o@6,1 o@6,5 o@2,6 o@4,6
+y2 L@3,1

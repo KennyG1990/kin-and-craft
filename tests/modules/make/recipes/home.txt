@@ -588,3 +588,13 @@ Stone hearth kitchen family cottage
   a=stone-hearth-kitchen, b=single-chamber 3 to a.4, c=solar-double-chamber 3 to a.2, v=stone-gate-vestibule 1 to a.3
   out v.3
   for people=3 private=yes trade=cook
+
+Two-storey east-study scholar manor
+  a=stone-east-stair, h=stone-hearth-hall 4 to a.4, f=alcove-double-chamber 1 to a.6, g=corner-single-chamber 3 to a.2, b=east-study-landing 4 to a.5, d=alcove-double-chamber 1 to b.1, e=corner-single-chamber 3 to b.2
+  out a.3
+  for people=6 private=yes
+
+Apothecary street shop-house
+  a=apothecary-shophouse
+  out a.1
+  for people=2 trade=cook

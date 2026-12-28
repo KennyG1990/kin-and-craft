@@ -502,3 +502,53 @@ C...f.#
 
 y5 C@0,3 o@1,0 o@5,0 o@0,2 o@6,2 o@0,6 o@6,6 o@1,8 o@3,8 o@5,8
 y6 C@0,3 J@1,4 Z@5,1 o@1,0 o@5,0 o@0,2 o@6,2 o@0,6 o@6,6 o@1,8 o@3,8 o@5,8
+
+@@loft/apothecary-shophouse|Apothecary street shop-house|all|ground
+good A two-storey medieval herbalist and apothecary townhouse: glazed remedy display windows, drying crocks, hearth and mortar counter below, with indoor stairs rising to a bright two-bed study and sleeping loft above.
+trades gardener cook
+high 7
+roof gable north 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#c...d#
+#B...v#
+CF....#
+3.....4
+#.....#
+#.....#
+#.a..^#
+#.tt..#
+#Y...Y#
+###1###
+
+y1 ^@5,6 E@1,1 W@5,1 g@1-2,10 g@4-5,10 o@1,0 o@5,0 o@0,2 o@6,2 o@0,6 o@6,6 o@0,8 o@6,8
+y2 ^@5,5 g@1-2,10 g@4-5,10 J@1,5 Z@5,3
+map3
+#######
+#=====#
+#=====#
+C=====#
+#=====#
+#====.#
+#====.#
+#====.#
+#=====#
+#=====#
+#######
+
+map4
+#######
+#b...b#
+#"..."#
+C.....#
+#c....#
+#...f.#
+#.atf.#
+#.atf.#
+#....f#
+#k...j#
+#######
+
+y5 o@1,0 o@5,0 o@0,2 o@6,2 o@0,6 o@6,6 o@1,10 o@3,10 o@5,10 C@0,3
+y6 J@1,5 Z@5,4 C@0,3

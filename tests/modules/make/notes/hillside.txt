@@ -542,3 +542,59 @@ map4
 
 y5 o@2,0 o@6,0 o@0,2 o@0,5 o@8,2 o@8,5 o@2,8 o@4,8 o@6,8
 y6 J@1,4 Z@7,4
+
+@@hillside/terraced-smith-forge|Stepped hillside smithy forge|all|ground
+good A two-level medieval mountain smithy pinned into a steep slope: a stone lower charcoal and ore vault opens onto the valley path while interior stairs climb to an upper ridge forge hall fitted with hearth-forge, anvil, casting mold and quench barrels.
+trades smith
+high 7
+roof gable north 9
+ports 1=door south; 2=door north
+mapground
+...........
+.eeeeeeeee.
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+.aaaaaaaaa.
+...........
+map
+%%%%%%%%%
+%K.B.K.B%
+%.......%
+%B.....K%
+%.......%
+%c..ta.d%
+%.......%
+%.>....K%
+%1%%%%%%%
+
+y1 >@3,7 o@3,8 o@6,8
+y2 >@4,7 J@1,4 Z@7,4
+map3
+%%%%%%%%%
+%OOOOOOO%
+%OOOOOOO%
+%OOOOOOO%
+%OOOOOOO%
+%OOOOOOO%
+%OOOOOOO%
+%O...OOO%
+%%%%%%%%%
+
+map4
+%%%%2%%%%
+%c.A...B%
+%.......%
+%K.ta..GC
+%......F%
+%....m..%
+%.fff..B%
+%f.....d%
+%%%%%%%%%
+
+y5 C@8,3 o@2,0 o@6,0 o@0,2 o@0,5 o@8,2 o@8,5 o@2,8 o@4,8 o@6,8
+y6 C@8,3 J@1,4 Z@7,4
