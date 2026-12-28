@@ -1,0 +1,28 @@
+{
+  "name": "east-croft-passage",
+  "category": "hall",
+  "title": "East-west croft breezeway",
+  "good": "A wide seven-by-five east-west gabled timber passage built purely from hand-worked walls and windows, separating bedrooms from the hearth cleanly on ground or upper storeys.",
+  "styles": ["all"],
+  "storey": "any",
+  "connects": "hallway",
+  "roof": {"shape": "gable", "ridge": "east", "width": 5},
+  "ports": {"1": "door north", "2": "door south", "3": "door west", "4": "door east"},
+  "levels": [
+    ["###1###",
+     "#.....#",
+     "3.....4",
+     "#.....#",
+     "###2###"],
+    ["#o###o#",
+     "o.....o",
+     "#.....#",
+     "o.....o",
+     "#o###o#"],
+    ["#######",
+     "#.....#",
+     "#.....#",
+     "#.....#",
+     "#######"]
+  ]
+}

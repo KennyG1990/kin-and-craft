@@ -83,3 +83,6 @@ Horseshoe patch garden
 
 Fenced charcoal yard
   a=fenced-charcoal-yard
+
+Collier's windbreak charcoal yard
+  a=colliers-timber-yard

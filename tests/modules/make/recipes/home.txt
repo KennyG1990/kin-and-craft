@@ -438,3 +438,13 @@ Hipped survival croft for four
   a=hearth-hall-croft, b=gabled-bunk-croft 1 to a.2, c=nook-croft-bedroom 3 to a.4
   out a.1
   for people=4 private=yes
+
+East-gable survival croft for four
+  a=east-gable-hearth-croft, p=east-croft-passage 3 to a.4, b=triple-croft-bedroom 3 to p.4, c=single-croft-bedroom 2 to p.2
+  out a.1
+  for people=4 private=yes
+
+East-gable two-storey family house
+  a=hearth-stair-hall, c=farm-kitchen 4 to a.6, f=single-chamber 3 to a.2, b=solar-upper-landing 4 to a.5, d=triple-chamber 1 to b.1, e=single-chamber 3 to b.2
+  out a.3
+  for people=5 private=yes trade=cook
