@@ -533,3 +533,13 @@ Abbey refectory and bakehouse manor
   a=abbey-refectory-hall, k=hearth-bake-kitchen 4 to a.2, b=single-chamber 3 to a.4, c=nook-single-chamber 1 to a.1
   out a.3
   for people=2 private=yes trade=cook
+
+Guild feast hall manor with cloak vestibule
+  a=guild-feast-hall, v=timber-cloak-vestibule 4 to a.2, b=single-chamber 3 to a.4, c=nook-single-chamber 1 to a.1
+  out v.2
+  for people=2 private=yes
+
+Inglenook hearth hall family cottage
+  a=inglenook-cottage-hall, v=timber-cloak-vestibule 2 to a.3, b=solar-double-chamber 3 to a.4, c=nook-single-chamber 1 to a.1
+  out v.4
+  for people=3 private=yes

@@ -140,3 +140,8 @@ Two-storey manor with east-gable attic
   a=oak-stair-hall, k=hearth-bake-kitchen 4 to a.6, c=hearth-dining 4 to a.2, b=east-solar-landing 4 to a.5, d=east-gable-attic 1 to b.1, e=east-gable-attic 2 to b.2
   out a.3
   for people=4 private=yes trade=cook
+
+Two-storey inglenook manor with north-gable attic
+  a=oak-stair-hall, k=hearth-bake-kitchen 4 to a.6, c=inglenook-cottage-hall 4 to a.2, b=gable-study-landing 4 to a.5, d=north-gable-dormer 1 to b.1, e=north-gable-dormer 2 to b.2
+  out a.3
+  for people=4 private=yes trade=cook

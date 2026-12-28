@@ -760,3 +760,20 @@ map2
  %C.....C%
   %.....%
    %%%%%
+
+@@hearth/inglenook-cottage-hall|Hipped inglenook hearth hall|all|ground
+good A snug stone-flagged hipped medieval hearth hall with a recessed stone fireplace corner, fireside table and seats, oak chests and four doors so wings grow off any side.
+underfoot stone
+roof hip 7
+ports 1=door north; 2=door east; 3=door south; 4=door west
+map
+###1###
+CF...v#
+#..a..#
+4.ata.2
+#.....#
+#c...d#
+###3###
+
+y1 E@1,5 W@5,5 o@1,0 o@5,0 o@6,2 o@0,4 o@6,4 o@1,6 o@5,6
+y2 J@1,4 Z@5,4

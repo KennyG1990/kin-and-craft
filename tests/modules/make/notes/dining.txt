@@ -119,3 +119,19 @@ CF....vB#
 
 y1 E@1,5 W@7,5 o@2,0 o@6,0 o@0,4 o@8,4 o@2,6 o@6,6
 y2 J@1,2 Z@7,2
+
+@@dining/guild-feast-hall|East-gable guild feast hall|all|ground
+good A long east-gabled medieval dining and living hall with a side hearth chimney, six-seat feast table, oak cupboards and doors on all four sides.
+roof gable east 7
+ports 1=door north; 2=door east; 3=door south; 4=door west
+map
+####1#C##
+#c...vF.#
+#..aaa..#
+4..ttt..2
+#..aaa..#
+#k.....d#
+####3####
+
+y1 E@1,1 W@7,5 o@2,0 o@0,2 o@0,4 o@8,2 o@8,4 o@2,6 o@6,6
+y2 J@1,2 Z@7,2

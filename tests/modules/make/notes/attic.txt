@@ -87,3 +87,17 @@ map
 #k...k#
 #ta..d#
 #######
+
+@@attic/north-gable-dormer|North-gable twin attic chamber|all|upper
+good A bright two-bed sleeping loft tucked beneath north-south rafters with writing desk, bookshelves, chest and gable-end doors north and south.
+roof gable north 7
+high 1
+ports 1=door north; 2=door south
+map
+###1###
+#k...b#
+#t..."#
+#a....#
+#k...b#
+#c..."#
+###2###

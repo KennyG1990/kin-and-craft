@@ -1,0 +1,31 @@
+{
+  "name": "timber-cloak-vestibule",
+  "category": "antechamber",
+  "title": "Timber cloakroom vestibule",
+  "good": "A stone-floored medieval entrance vestibule under an east-west gable roof, lined with boot benches, cloak chests and coat shelves, with four doors to link porch, hall and wings.",
+  "styles": ["all"],
+  "storey": "ground",
+  "connects": "lobby",
+  "underfoot": "stone",
+  "holds": {"chest": 2, "chair": 2, "shelf": 2},
+  "roof": {"shape": "gable", "ridge": "east", "width": 5},
+  "signs": {"E": "shelf east", "J": "lamp east", "W": "shelf west", "Z": "lamp west", "c": "chest east", "d": "chest west"},
+  "ports": {"1": "door north", "2": "door east", "3": "door south", "4": "door west"},
+  "levels": [
+    ["###1###",
+     "#c...d#",
+     "4.....2",
+     "#a...a#",
+     "###3###"],
+    ["#o###o#",
+     "#E...W#",
+     "#.....#",
+     "o.....o",
+     "#o###o#"],
+    ["#######",
+     "#.....#",
+     "#.....#",
+     "#J...Z#",
+     "#######"]
+  ]
+}
