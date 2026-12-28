@@ -928,3 +928,85 @@ map
 
 y1 (@1,2 )@5,4 E@1,5 W@5,5 o@1,0 o@5,0 o@0,2 o@6,2 o@0,5 o@6,5 o@1,6 o@5,6
 y2 J@1,3 Z@5,3
+
+@@workshop/arborists-nursery|Medieval arborist's nursery lodge|all|ground
+good A bright timber-framed medieval arborist and forester's lodge stocked with potted saplings, seed vessels, grafting desk, seasoned trunk staves, watering barrels and pruning tool racks.
+trades arborist
+roof gable north 9
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+####2####
+#T.....j#
+#'......#
+#..ta..v#
+3.......4
+#B.....K#
+#v..j..B#
+#c.....d#
+####1####
+
+y1 (@1,5 )@7,5 E@1,7 W@7,7 o@1-2,0 o@6-7,0 o@0,2-3 o@8,2-3 o@0,5-6 o@8,5-6 o@1-2,8 o@6-7,8
+y2 J@1,4 Z@7,4 L@3,1
+
+@@workshop/woodmans-sawpit|Woodman's covered sawpit|all|ground
+good An open-sided medieval timber-framing and sawpit shed backed by a sheltered tool wall, with stacked felled logs, sawn plank piles, central trestles, axe racks and stout roof posts.
+trades arborist woodcutter
+sides open
+roof gable north 9
+ports 1=door north shut
+map
+####1####
+#c.....d#
+#T.....'#
+I..t.t..I
+.K.a...B.
+I.T...'.I
+.........
+I...I...I
+
+y1 I@0,3 I@8,3 I@0,5 I@8,5 I@0,7 I@4,7 I@8,7 (@1,1 )@7,1 T@1,2 '@7,2 o@2,0 o@6,0
+y2 I@0,3 I@8,3 I@0,5 I@8,5 I@0,7 I@4,7 I@8,7 L@3,1 L@5,1 T@1-7,3 T@1-7,5
+
+@@workshop/stonecarvers-yard|Master stone-carver's yard|all|ground
+good A medieval master-mason's stone-carving lodge open on three sides beneath a timber gantry beam: dressed stone blocks rest on the work floor beside chisel crates, a lime-slaking barrel and a north tracing desk.
+trades builder
+underfoot stone
+edge stone
+sides open
+roof gable north 9
+ports 1=door north shut
+map
+%%%%1%%%%
+%c.....d%
+%k..t..B%
+I...a...I
+..%...%..
+..K...K..
+.........
+I...I...I
+
+y1 I@0,3 I@8,3 I@0,7 I@4,7 I@8,7 (@1,1 )@7,1 o@2,0 o@6,0
+y2 I@0,3 I@8,3 I@0,7 I@4,7 I@8,7 L@3,1 L@5,1 T@1-7,3
+
+@@workshop/town-watchhouse|Medieval town watchhouse|all|ground
+good A stout stone medieval town watchhouse and bailiff's guardroom under a hipped roof: a roaring hearth warms armor stands, wall weapon racks, a watch-ledger table, supply barrels and locked armory chests.
+trades guard
+underfoot stone
+edge stone
+high 4
+roof hip 9
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%C%2%%%%
+%vF...†.%
+%.......%
+%k.ta..K%
+3.......4
+%B..a..B%
+%†.....K%
+%c.....d%
+%%%%1%%%%
+
+y1 C@2,0 "@6,1 "@1,6 (@1,5 )@7,3 )@7,5 E@1,7 W@7,7 o@6,0 o@0,2 o@8,2 o@0,6 o@8,6 o@2,8 o@6,8
+y2 C@2,0 J@1,3 Z@7,3 J@1,5 Z@7,5 @@4,4
+y3 C@2,0 T@1-7,4

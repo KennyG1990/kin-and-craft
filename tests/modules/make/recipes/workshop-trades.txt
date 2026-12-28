@@ -185,3 +185,31 @@ Market street cobbler and inn
   a=inn-wing, c=cobblers-shop 1 to a.2, j=jewelers-bench 3 to a.4
   out a.1 c.2
   for people=2
+
+Medieval arborist's nursery
+  a=arborists-nursery
+  out a.1
+  for trade=arborist
+
+Woodman's covered sawpit
+  a=woodmans-sawpit
+  for trade=arborist
+
+Forester's nursery and sawpit
+  a=arborists-nursery, b=woodmans-sawpit 1 to a.1
+  out a.2
+  for trade=arborist
+
+Master stone-carver's yard
+  a=stonecarvers-yard
+  for trade=builder
+
+Medieval town watchhouse
+  a=town-watchhouse
+  out a.1
+  for trade=guard
+
+Bailiff's watchhouse and quarters
+  a=town-watchhouse, h=hearth-room 5 to a.2, b=couple-bedroom 2 to h.1
+  out a.1 h.4
+  for people=2 trade=guard

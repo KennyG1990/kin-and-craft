@@ -671,5 +671,11 @@
   {"name": "Village cobbler's shop", "group": "workshop", "parts": ["a=cobblers-shop"], "out": ["a.1"]},
   {"name": "Silversmith's lapidary bench", "group": "workshop", "parts": ["a=jewelers-bench"], "out": ["a.1"]},
   {"name": "Two-storey inn guest wing", "group": "workshop", "people": 2, "parts": ["a=inn-wing"], "out": ["a.1"]},
-  {"name": "Market street cobbler and inn", "group": "workshop", "people": 2, "parts": ["a=inn-wing", "c=cobblers-shop 1 to a.2", "j=jewelers-bench 3 to a.4"], "out": ["a.1", "c.2"]}
+  {"name": "Market street cobbler and inn", "group": "workshop", "people": 2, "parts": ["a=inn-wing", "c=cobblers-shop 1 to a.2", "j=jewelers-bench 3 to a.4"], "out": ["a.1", "c.2"]},
+  {"name": "Medieval arborist's nursery", "group": "workshop", "trade": "arborist", "parts": ["a=arborists-nursery"], "out": ["a.1"]},
+  {"name": "Woodman's covered sawpit", "group": "workshop", "trade": "arborist", "parts": ["a=woodmans-sawpit"], "out": []},
+  {"name": "Forester's nursery and sawpit", "group": "workshop", "trade": "arborist", "parts": ["a=arborists-nursery", "b=woodmans-sawpit 1 to a.1"], "out": ["a.2"]},
+  {"name": "Master stone-carver's yard", "group": "workshop", "trade": "builder", "parts": ["a=stonecarvers-yard"], "out": []},
+  {"name": "Medieval town watchhouse", "group": "workshop", "trade": "guard", "parts": ["a=town-watchhouse"], "out": ["a.1"]},
+  {"name": "Bailiff's watchhouse and quarters", "group": "workshop", "people": 2, "trade": "guard", "parts": ["a=town-watchhouse", "h=hearth-room 5 to a.2", "b=couple-bedroom 2 to h.1"], "out": ["a.1", "h.4"]}
 ]
