@@ -459,3 +459,111 @@ floor 4@1,1-4
 y1 o@2,0 o@6,1 o@0,3 o@2,6 o@4,6 ^@5,3
 y2 ^@5,2 L@3,1
 above 5@5,1-4
+
+@@stairs/gallery-landing|Timber gallery landing|all|upper
+good A bright upper stair landing bordered by a solid timber handrail, bookshelves and reading desk, built cleanly without rugs or spare clutter so the village architect unlocks upstairs landings.
+connects landing
+roof gable north 7
+ports 1=door north; 2=door east; 3=door south; 4=stairs down south must; 5=door north
+map
+###1#5#
+#.....#
+#.f...#
+#.f...2
+#.f..k#
+#k..at#
+###3###
+
+floor 4@1,1-4
+y1 o@2,0 o@4,0 o@0,2-3 o@6,1 o@6,5 o@2,6 o@4,6
+y2 L@3,1
+
+@@stairs/hip-loft-landing|Hipped loft landing|all|upper
+good A hip-roofed upper stair landing with a sturdy stairwell balustrade, linen chest and sunny window bench, opening onto four upper doorways for hipped two-storey village homes.
+connects landing
+roof hip 7
+ports 1=door north; 2=door east; 3=door south; 4=stairs down south must; 5=door north
+map
+###1#5#
+#.....#
+#.f...#
+#.f...2
+#.f..d#
+#a...k#
+###3###
+
+floor 4@1,1-4
+y1 o@2,0 o@4,0 o@0,2-3 o@6,1 o@6,5 o@2,6 o@4,6
+y2 L@3,1
+
+@@stairs/oak-stair-hall|Oak stair hall|all|ground
+good A welcoming ground-floor stair hall climbing straight to an upper landing or loft, with a coat chest, clay vessel, reading desk and warm oil lamp beneath the ascent.
+connects stairs
+ports 1=door north; 2=door east; 3=door south; 4=door west; 5=stairs up north must; 6=door north
+map
+###6#1#
+#c....#
+#....k#
+#v....2
+#^....#
+4...at#
+###3###
+
+y1 o@2,0 o@4,0 ^@1,3 o@6,1 o@6,5 o@2,6 o@4,6
+y2 o@0,3 ^@1,2 L@4,1
+above 5@1,1-4
+
+@@stairs/hip-stair-tower|Hipped timber stair tower|all|ground
+good A compact five-wide switchback timber stair tower beneath a hipped roof, tucking a supply chest and barrel under the landing while serving three ground doors and three upper gallery doors.
+connects stairs
+high 8
+roof hip 5
+ports 1=door south; 2=door west; 3=door east; 4=door south; 5=door west; 6=door east
+map
+#####
+###B#
+##..#
+#^#.#
+#.c.#
+2...3
+#1###
+
+map1
+#####
+#===#
+#^#.#
+#.#.#
+#...#
+#...#
+#####
+
+map2
+#####
+#...#
+#.#V#
+#.#.#
+#...#
+#...#
+#####
+
+map3
+#####
+#...#
+#.#.#
+#.#V#
+#===#
+#===#
+#####
+
+map4
+#####
+#...#
+#.f.#
+#.f.#
+#f..#
+5...6
+###4#
+
+y1 o@3,6
+y3 o@2,0
+y5 o@1,0 o@3,0 L@2,1 o@1,6

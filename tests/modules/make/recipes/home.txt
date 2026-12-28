@@ -403,3 +403,18 @@ Inglenook hall family house
   a=timber-inglenook, b=triple-chamber 1 to a.2, c=single-chamber~ 3 to a.3
   out a.1
   for people=4 private=yes
+
+Two-storey gallery family house
+  a=oak-stair-hall, c=farm-kitchen 4 to a.6, f=single-chamber 3 to a.2, b=gallery-landing 4 to a.5, d=triple-chamber 1 to b.1, e=single-chamber 3 to b.2
+  out a.3
+  for people=5 private=yes trade=cook
+
+Hipped two-storey loft house
+  a=oak-stair-hall, c=farm-kitchen 4 to a.6, b=hip-loft-landing 4 to a.5, d=triple-chamber 1 to b.1
+  out a.3
+  for people=3 private=yes trade=cook
+
+Hipped stair tower family house
+  a=hip-stair-tower, b=stone-hearth-hall 4 to a.2, e=single-chamber 3 to a.3, c=single-chamber 3 to a.6
+  out a.1
+  for people=2 private=yes
