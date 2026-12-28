@@ -987,3 +987,20 @@ map
 ###1#######
 
 y1 o@1,0 o@5,0 o@0,2 o@6,2 o@0,6 o@8,4 o@1,8 o@5,8 o@8,8
+
+@@living/bay-hearth-croft|Bay-window croft hearth room|all|ground
+good A seven-wide medieval hearth room with a sunlit cross-gabled eastern window bay, built wholly from hand-worked walls and windows with a central open firepit and three doorways for modular room growth.
+roof gable north 7 from=0,0 to=6,8;gable east 5 from=6,2 to=8,6
+ports 1=door south; 2=door north; 3=door west
+map
+###2###
+#.....#
+#.....###
+#.......#
+3..F....#
+#.......#
+#.....###
+#.....#
+###1###
+
+y1 o@1,0 o@5,0 o@0,2 o@0,6 o@1,8 o@5,8 o@7,2 o@8,3-5 o@7,6

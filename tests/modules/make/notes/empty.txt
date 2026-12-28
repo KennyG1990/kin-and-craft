@@ -243,3 +243,20 @@ map
 ###2#######
 
 y1 o@1,0 o@5,0 o@0,2 o@6,2 o@0,6 o@8,4 o@1,8 o@5,8 o@8,8
+
+@@empty/empty-hip-room|Hipped empty room|all|any
+good A square seven-wide room shell beneath a hipped roof, ready on either storey for village trades or for families to furnish and expand with gabled bedroom wings.
+roof hip 7
+empty 25
+trades builder arborist weaver carpenter miller cook baker smith glass potter
+ports 1=door north; 2=door south; 3=door east; 4=door west
+map
+###1###
+#.....#
+#.....#
+4.....3
+#.....#
+#.....#
+###2###
+
+y1 o@1,0 o@5,0 o@0,1 o@6,1 o@0,5 o@6,5 o@1,6 o@5,6

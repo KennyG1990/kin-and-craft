@@ -53,3 +53,7 @@ Empty cross-nook room
 Empty L-wing room
   a=empty-l-wing
   out a.2
+
+Empty hipped room
+  a=empty-hip-room
+  out a.2

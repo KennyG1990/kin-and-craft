@@ -327,3 +327,29 @@ map
 ###1###
 
 y1 o@1,0 o@5,0 o@6,1 o@6,3 o@1,4 o@5,4
+
+@@bedroom/single-croft-bedroom|Single croft bedroom|all|any
+good A snug five-wide single bedroom built purely from hand-worked walls and windows, ready to join any survival or regional living room or hallway on either storey.
+roof gable north 5
+ports 1=door south; 2=door north; 3=door west
+map
+##2##
+#..b#
+3.."#
+#...#
+##1##
+
+y1 o@0,1 o@4,1 o@4,3 o@0,3 o@1,0 o@1,4
+
+@@bedroom/triple-croft-bedroom|Triple croft bedroom|all|any
+good A warm three-bed timber sleeping chamber built solely from hand-worked walls and windows, pairing a side-by-side double bed with a third bed for growing survival families on either storey.
+roof gable east 5
+ports 1=door south; 2=door north; 3=door west
+map
+###2###
+#.b.bb#
+3.".""#
+#.....#
+###1###
+
+y1 o@1,0 o@5,0 o@6,1 o@6,3 o@1,4 o@5,4

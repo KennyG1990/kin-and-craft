@@ -383,3 +383,13 @@ L-wing croft family home
   a=corner-hearth-croft, b=twin-bedroom 4 to a.2, c=hearth-side-bedroom 3 to a.4
   out a.1
   for people=4 private=yes
+
+Bay-window croft family home
+  a=bay-hearth-croft, b=single-croft-bedroom 1 to a.2, c=triple-croft-bedroom~ 3 to a.3
+  out a.1
+  for people=4 private=yes
+
+Croft hall with triple and single wings
+  a=hearth-hall-croft, b=single-croft-bedroom 1 to a.2, c=triple-croft-bedroom 3 to a.4
+  out a.1
+  for people=4 private=yes
