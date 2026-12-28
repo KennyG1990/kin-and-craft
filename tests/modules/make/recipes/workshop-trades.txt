@@ -341,3 +341,27 @@ Communal village bread-oven pavilion
   a=village-bakehouse-pavilion
   out a.1
   for trade=baker
+
+Orchardist's grafting and sapling house
+  a=orchard-grafting-house
+  out a.1
+  for trade=arborist
+
+Oak-bark and tannin crushing mill
+  a=bark-and-tannin-mill
+  out a.1
+  for trade=tanner
+
+Medieval draper's tailory booth
+  a=drapers-tailory-shop
+  out a.1
+  for trade=tailor
+
+Glazed earthenware crockery shop
+  a=glazed-earthenware-shop
+  out a.1
+
+Earthenware shop with backyard kiln
+  a=glazed-earthenware-shop, k=kiln-porch 1 to a.4
+  out a.1
+  for trade=potter

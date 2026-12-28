@@ -1351,3 +1351,74 @@ map
 y1 C@2,0 C@6,0 E@1,5 W@7,5 o@0,2 o@8,2 o@2,6 o@6,6
 y2 C@2,0 C@6,0 J@1,3 Z@7,3 @@4,3 o@0,2 o@8,2 o@2,6 o@6,6
 y3 C@2,0 C@6,0 T@1-7,3
+
+@@workshop/orchard-grafting-house|Orchardist's grafting and sapling house|all|ground
+good A hip-roofed timber-framed medieval arborist and orchardist's lodge stocked with potted saplings, scion seed vessels, seasoned tree stakes, a grafting table, watering barrel, pruning racks and dry chests.
+trades arborist gardener
+roof hip 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#j...v#
+#T.ta.#
+3.....4
+#B...j#
+#c...d#
+###1###
+
+y1 (@1,4 )@5,4 E@1,5 W@5,5 o@1,0 o@5,0 o@0,2 o@6,2 o@1,6 o@5,6
+y2 J@1,3 Z@5,3
+
+@@workshop/bark-and-tannin-mill|Oak-bark and tannin crushing mill|all|ground
+good A north-gabled medieval arborist and tanner's bark-stripping house: stacked oak logs and stripped bark piles feed a stone tannin-crushing quern beside three oak-liquor soaking barrels, fleshing benches and leather chests.
+trades arborist tanner
+underfoot stone
+roof gable north 9
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+####2####
+#T.Q...B#
+#'.ta..B#
+3.......4
+#B..t..K#
+#c.....d#
+####1####
+
+y1 (@1,4 )@7,4 E@1,5 W@7,5 o@2,0 o@6,0 o@0,2 o@8,2 o@2,6 o@6,6
+y2 J@1,3 Z@7,3
+
+@@workshop/drapers-tailory-shop|Medieval draper's tailory booth|all|ground
+good A warm hip-roofed medieval draper and cloakmaker's guild shop with stacked wool cloth bolts, a showcase display case, twin draped garment stands, cutting and stitching benches, dye barrel and guild chests.
+trades tailor weaver
+roof hip 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#u...Y#
+#†.ta.#
+3.....4
+#B..t†#
+#c...d#
+###1###
+
+y1 "@1,2 "@5,4 u@1,1 E@1,5 W@5,5 o@1,0 o@5,0 o@6,2 o@0,4 o@1,6 o@5,6
+y2 J@1,3 Z@5,3
+
+@@workshop/glazed-earthenware-shop|Glazed earthenware crockery shop|all|ground
+good A compact north-gabled stone medieval potter's showroom and turning booth lined with glazed earthenware vessels, a ceramic display case, slip barrel, throwing and drying benches, raw clay crate and ware chests.
+trades potter
+underfoot stone
+edge stone
+roof gable north 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%%2%%%
+%v...Y%
+%B.ta.%
+3.....4
+%v.t.K%
+%c...d%
+%%%1%%%
+
+y1 E@1,4 W@5,4 E@1,5 W@5,5 o@1,0 o@5,0 o@0,2 o@6,2 o@1,6 o@5,6
+y2 J@1,3 Z@5,3
