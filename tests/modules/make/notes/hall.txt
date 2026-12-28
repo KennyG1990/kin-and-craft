@@ -558,3 +558,18 @@ map
 ###2###
 
 y1 o@1,0 o@5,0 o@0,1 o@6,1 o@0,3 o@6,3 o@1,4 o@5,4
+
+@@hall/sunlit-gallery-passage|Sunlit gallery hallway|all|any
+good A bright seven-by-five medieval timber gallery hallway with wide garden windows, twin sitting benches, a bookshelf and potted herbs, linking three or four rooms on ground or upper storeys without spare clutter.
+connects hallway
+roof gable east 5
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#k...j#
+3.....4
+#a...a#
+###1###
+
+y1 o@1,0 o@2,0 o@4,0 o@5,0 o@0,1 o@0,3 o@6,1 o@6,3 o@1,4 o@2,4 o@4,4 o@5,4
+y2 J@1,2 Z@5,2

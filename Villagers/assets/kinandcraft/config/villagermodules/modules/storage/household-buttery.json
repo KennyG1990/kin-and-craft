@@ -1,0 +1,29 @@
+{
+  "name": "household-buttery",
+  "category": "storage",
+  "title": "Household buttery and pantry",
+  "good": "A snug medieval household buttery and dry larder off the hearth hall, stocked with two provision chests, a crock vessel, an ale cask and wall shelves so growing families can add a pantry without clutter.",
+  "styles": ["all"],
+  "storey": "any",
+  "holds": {"barrel": 1, "vessel": 1, "chest": 2, "shelf": 2},
+  "roof": {"shape": "gable", "ridge": "north", "width": 5},
+  "signs": {"E": "shelf east", "J": "lamp east", "W": "shelf west", "c": "chest east", "d": "chest west"},
+  "ports": {"1": "door south", "2": "door north", "3": "door west", "4": "door east"},
+  "levels": [
+    ["##2##",
+     "#B.v#",
+     "3...4",
+     "#c.d#",
+     "##1##"],
+    ["#o#o#",
+     "#...#",
+     "#...#",
+     "#E.W#",
+     "#o#o#"],
+    ["#####",
+     "#...#",
+     "#J..#",
+     "#...#",
+     "#####"]
+  ]
+}
