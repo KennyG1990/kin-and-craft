@@ -17,7 +17,7 @@ from camps import Wild, camps, near, settled, visit
 from newcomers import MIDDLE
 from server import FOUNDER, ROOT, wait
 
-HOME, PORT = ROOT / "run/timetable", 48238
+HOME, PORT = ROOT / "run/timetable", 48246
 PACKET = 52494
 DAYS = {"day": "sssssswwwwwwlwwwwwllllss", "early": "sssswwwwwwwlwwwwllllssss", "late": "lsssssssswwwwwlwwwwwllll", "parent": "ssssssaaawwwllwwwlllllss",
         "night": "wwwwwwlssssssssaaallwwww"}
