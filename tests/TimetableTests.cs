@@ -34,6 +34,11 @@ static class TimetableTests
         foreach (var own in new[] {new Rest(22,8),new Rest(25.4,6.5),new Rest(19.6,10),new Rest(35.5,9)})
             check(Timetable.Of(own) is var d && Math.Abs(Math.IEEERemainder(d.Rest.Bedtime-own.Bedtime,24))<=.5 && Math.Abs(d.Rest.Length-own.Length)<=.5 && Timetable.Read(d.Text)?.Text==d.Text && d.At(own.Bedtime-1.5)==TimeFor.Leisure,$"somebody who sleeps from {own.Bedtime} for {own.Length} hours sees that as their day");
 
+        // The window marks whoever does something else than their hour is for.
+        check(day.Strays(3,24,"Eating",false) && !day.Strays(3,24,"Sleeping",false) && !day.Strays(3,24,"Walking to bed",false) && !day.Strays(22.3,24,"Strolling",false) && day.Strays(22.6,24,"Strolling",false),"somebody who is up at night is marked, after half an hour");
+        check(day.Strays(19,24,"Firing the pots",true) && !day.Strays(18.4,24,"Building the house",true) && !day.Strays(19,24,"Sitting by the fire",false),"work in free hours is marked, but not what was nearly done");
+        check(day.Strays(9,24,"Sleeping",false) && !day.Strays(9,24,"Resting",false) && !day.Strays(3*2,48,"Sleeping",false) && day.Strays(3*2,48,"Eating",false),"whoever sleeps in working hours is marked, on a day of any length");
+
         // Days of one's own, and the one for newcomers.
         var none=SavedDays.None; var kept=none.Keep("  Market   day ",worker);
         check(kept?.All.Length==1 && kept.All[0]==new NamedDay("Market day",worker) && none.All.Length==0,"a day is saved under a tidy name");

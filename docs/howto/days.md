@@ -14,7 +14,10 @@ Choose a colour at the top and click a field, or drag over several.
 Paler rows belong to people who live by themselves: they sleep when it suits them, and the two hours before are free. As soon as you paint one
 hour the whole row counts. **As they like themselves** gives them back their own day.
 
-Below the table are ready-made days for whoever you have clicked last: by day, early, late, by night, with a child, and a day off. **The same day
+The line under the table says what they are doing now. A red **!** beside a name means that this is not what the hour is for, because something is stronger: a wolf, hunger, or a
+kiln that nobody else watches.
+
+Below that are ready-made days for whoever you have clicked last: by day, early, late, by night, with a child, and a day off. **The same day
 for everybody** copies their row to all others.
 
 ## Days of your own

@@ -11,7 +11,7 @@ namespace VillageSample
     internal sealed class DayPage
     {
         internal const int Wide=660;
-        internal const int Head=54, Row=25, Names=150, Cell=21; // The brushes and the hours are above the rows.
+        internal const int Head=54, Foot=22, Row=25, Names=150, Cell=21; // The brushes and the hours are above the rows.
         readonly ICoreClientAPI api; readonly Action again; readonly Func<IEnumerable<Resident>> people;
         internal TimeFor Brush=TimeFor.Work;
         internal long Chosen; internal int First;
@@ -39,6 +39,9 @@ namespace VillageSample
             }
             return now ?? Timetable.Of(who.OwnHours).Text;
         }
+        internal static string Doing(Resident who) => who.Read("activity") is { Length: >0 } doing ? doing : "…";
+        // Somebody whose day says something else for this hour (#546).
+        internal static bool Strays(Resident who) => who.Day?.Strays(who.World.Calendar.TotalHours,who.World.Calendar.HoursPerDay,who.Read("activity"),who.Read("job") is not ("" or "done"))==true;
         internal bool Own(Resident who) => sent.TryGetValue(who.EntityId,out var mine) ? mine.Day=="" : who.Day==null;
 
         internal void Give(Resident who,string day)
@@ -85,7 +88,7 @@ namespace VillageSample
             y+=4;
             int rows=Math.Min(all.Length,Rows);
             First=Math.Clamp(First,0,all.Length-rows);
-            double high=Head+rows*Row+4;
+            double high=Head+rows*Row+Foot;
             to.AddInteractiveElement(new HoursBoard(api,At(0,Wide,high),this,rows),"hours");
             y+=high+8;
             if (!May) return y;
@@ -138,7 +141,7 @@ namespace VillageSample
 
         public override void RenderInteractiveElements(float dt)
         {
-            string now=$"{page.Brush}{page.Chosen}{page.May}{(int)(Hour*4)}|"+string.Join("|",Listed.Select(r=>r.GetName()+Day(r)+page.Own(r)));
+            string now=$"{page.Brush}{page.Chosen}{page.May}{(int)(Hour*4)}|"+string.Join("|",Listed.Select(r=>r.GetName()+Day(r)+page.Own(r)+DayPage.Strays(r)))+(page.One is { } one ? DayPage.Doing(one) : "");
             if ((wait-=dt)<0 && now!=drawn)
             {
                 (drawn,wait)=(now,.03f);
@@ -182,7 +185,8 @@ namespace VillageSample
             {
                 double y=DayPage.Head+r*DayPage.Row; var who=listed[r]; string its=Day(who);
                 if (who.EntityId==page.Chosen) Box(pen,0,y,DayPage.Names-4,DayPage.Row-3,Rust,.16);
-                Text(pen,who.GetName(),5,y+15.5,13,Ink,DayPage.Names-14,who.EntityId==page.Chosen);
+                Text(pen,who.GetName(),5,y+15.5,13,Ink,DayPage.Names-24,who.EntityId==page.Chosen);
+                if (DayPage.Strays(who)) Text(pen,"!",DayPage.Names-16,y+16.5,16,Rust,12,true,true);
                 for (int h=0;h<Timetable.Hours;h++)
                 {
                     int what=Timetable.Letters.IndexOf(its[h]);
@@ -191,6 +195,8 @@ namespace VillageSample
                     if (h%6==0) Box(pen,x-1,y-1,1,DayPage.Row,Ink,.5);
                 }
             }
+            if (page.One is { } one) // What they do now, and whether that is what the hour is for.
+                Text(pen,DayPage.Say(DayPage.Strays(one) ? "strays" : "now",one.GetName(),DayPage.Doing(one)),5,DayPage.Head+listed.Length*DayPage.Row+13,12.5,DayPage.Strays(one) ? Rust : Ink,DayPage.Wide-10);
             double at=DayPage.Names+Hour*DayPage.Cell;
             Box(pen,at-1,DayPage.Head-3,2,listed.Length*DayPage.Row,Rust);
         }

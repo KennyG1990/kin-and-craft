@@ -623,6 +623,8 @@
   "day-new": "Newcomers live like {0}",
   "day-new-none": "Whoever comes to live here has the day that they like themselves.",
   "day-new-is": "Whoever comes to live here gets this day: {0}. Guards share day and night among themselves until you paint theirs.",
+  "day-now": "{0} now: {1}",
+  "day-strays": "{0} now: {1}. This comes before what the hour is for.",
   "day-nosleep": "{0} needs at least {1} hours of sleep in one go.",
   "people-name": "Name and trade",
   "people-doing": "Current activity",

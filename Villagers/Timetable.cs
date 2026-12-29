@@ -66,6 +66,18 @@ namespace VillageSample
             return rest+Late>=takes || been+(now-at)<.25;
         }
 
+        // Whether somebody does something else than this hour is for, because something is stronger than their day. What is nearly done and the way to bed are no such thing.
+        internal bool Strays(double hour,double day,string activity,bool works)
+        {
+            double now=Of(hour,day);
+            int at=(int)now%Hours, been=0;
+            char what=this.day[at];
+            while (been<Hours && this.day[(at-been-1+2*Hours)%Hours]==what) been++;
+            if (been<Hours && been+(now-at)<Late) return false;
+            bool sleeps=activity=="Sleeping";
+            return (TimeFor)Letters.IndexOf(what) switch { TimeFor.Sleep => !sleeps && activity!="Walking to bed", TimeFor.Leisure => works, TimeFor.Work => sleeps, _ => false };
+        }
+
         // The night an hour or more earlier or later, as with the buttons in the talk. What was there before is free for anything.
         internal Timetable Shift(int hours)
         {
