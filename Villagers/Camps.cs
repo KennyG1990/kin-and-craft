@@ -353,6 +353,12 @@ namespace VillageSample
                 // Whoever began it is gone. The next builder goes on with it.
                 if (v.Active(begun.Person,Hour)==null && members.Where(g=>g.Terms.Duty=="builder" && g.Current(Hour)).OrderBy(g=>open.Count(b=>b.Person==g.Terms.Person)).FirstOrDefault() is { } next) { Keep(begun with {Person=next.Terms.Person}); return; }
             }
+            // #843. The house that they have begun stands still, because nobody gets wood for it.
+            if (open.FirstOrDefault(b=>Works.Home(b) && b.Land && !b.Razes && b.Was==null) is { } roofless && Rights(v) is { } lord)
+            {
+                if (!InSight(Standing(roofless),roofless.At.Dimension) || Gatherers(v,lord)) stranded=null; // Out of sight there is neither a tree nor a chest.
+                else if (SendForHouse(v,members,Resident.Missing(api.World,roofless,Standing(roofless)).Length)) { Keep(roofless with {Land=false}); return; }
+            }
             // #602. A hole in the wall does not wait for a house. Whoever has nothing to build mends it, and else whoever builds what matters least.
             var idle=members.FirstOrDefault(g=>g.Terms.Duty=="builder" && open.All(b=>b.Person!=g.Terms.Person) && Loaded(g.Terms.Person)!=null);
             if (open.Length>0)
@@ -413,7 +419,7 @@ namespace VillageSample
             bool more=without==0, land=more || !Brings(v);
             if (more && housed) return;
             if (more || !land || Gatherers(v,self)) stranded=null;
-            else if (SendForHouse(v,members)) { nextHouse=Hour; return; }
+            else if (SendForHouse(v,members,0)) { nextHouse=Hour; return; }
             if (more ? !RoomForMore(v,members,self) : land && !Gatherers(v,self))
             {
                 if (CampTools.NeedsSawMessage(more,land,members.Any(g=>g.Terms.Duty=="arborist"),ToolChest(v,"saw",self)!=null,Bare(v,self)))
@@ -429,12 +435,13 @@ namespace VillageSample
 
         // #843. Trees stand around the camp, but nobody gets to one, or nobody is left who fells them. After two days without a roof they send for what their first house takes,
         // as people do where no trees stand at all.
-        double? stranded;
-        bool SendForHouse(Register v,Grant[] members)
+        (double Since,double Last,int Left)? stranded;
+        bool SendForHouse(Register v,Grant[] members,int left)
         {
             if (Villages.Of(api) is not { } all || all.CampOf(v.Id) is not { People: 0 } camp || v.Buildings?.Any(b=>Works.Home(b) && b.Done)==true) return false;
-            if (stranded is not { } since || Hour<since) stranded=since=Hour;
-            if (Hour-since<Day*2) return false;
+            // As long as they get on with it they still have some. And nobody waits while the land is out of sight.
+            stranded=stranded is { } known && Hour>=known.Last && Hour-known.Last<Day/4 && left>=known.Left ? known with {Last=Hour} : (Hour,Hour,left);
+            if (Hour-stranded.Value.Since<Day*2) return false;
             stranded=null;
             all.Keep(camp with {People=members.Length});
             api.Logger.Notification("Village: nobody in {0} gets wood for a house, so they send for what their first one takes.",v.Name);
