@@ -378,5 +378,22 @@ internal static class RoomExpansionTests
         check(hotEligible >= 20 && potterNonStrawOk >= 3,
             $"#600 potter workshop succeeded on {potterNonStrawOk}/{hotEligible} eligible non-straw houses (>= 3 expected)");
         check(potterStrawOk == 0 && potterOneRoomOk == 0, $"#600 straw/bedroom bans kept potter at 0 (straw={potterStrawOk}, oneRoom={potterOneRoomOk})");
+
+        // Regression (#600): upstairs furniture must not block ground-floor doorway checks when growing 2-storey houses.
+        var mudFlat = styles["mudbrick-flat"];
+        int twoStoreyOk = 0;
+        for (int i = 0; i < 6; i++)
+        {
+            var twoLook = Look.Of(mudFlat, 17, 10 + i);
+            var twoMind = MindFor(mudFlat, 100 + i * 7, twoLook);
+            var twoHouse = twoMind.Lasting(Wish.Home(2, false), false).FirstOrDefault(x => x.Uses.Any(u => u.High));
+            if (twoHouse == null) continue;
+            var twoPlan = twoHouse.Plan;
+            var grown = twoMind.Grow(twoHouse, bakerWish)
+                .Take(12)
+                .FirstOrDefault(g => Buildable(g.Plan) && CanGrow(g.Plan, twoPlan) && g.Needs.GetValueOrDefault("oven") >= 1);
+            if (grown != null) twoStoreyOk++;
+        }
+        check(twoStoreyOk >= 4, $"#600 2-storey mudbrick-flat houses grow baker workshops without upstairs furniture blocking doors ({twoStoreyOk}/6)");
     }
 }

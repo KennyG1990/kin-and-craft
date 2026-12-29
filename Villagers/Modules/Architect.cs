@@ -293,7 +293,7 @@ namespace VillageSample.Library
                     bool Was(Put p,out Put was) => now.House.Parts.TryGetValue(p.At,out was) && was.Role==p.Role;
                     if (!b.Parts.Values.All(p=>Was(p,out var was) ? was.Side==p.Side : can(p.Role)) || !old.All(p=>b.Parts.TryGetValue(p.At,out var same) && same==p)) continue;
                     int at=b.Joins.First(j=>j.B==last).A;
-                    bool In(Put p) => b.Modules[at].Over(p.At.X,p.At.Z) && !b.Modules[at].Rim(p.At.X,p.At.Z);
+                    bool In(Put p) => p.At.Y==b.Modules[at].Y && b.Modules[at].Over(p.At.X,p.At.Z) && !b.Modules[at].Rim(p.At.X,p.At.Z);
                     if (b.Modules[at].M.Bare && !Furnishing.Still(Room(b,at),now.Things.Where(In).Select(p=>new Piece(p.At,p.Role,p.Side)))) continue;
                     var things=now.Things;
                     if (b.Modules[last].M.Bare)
