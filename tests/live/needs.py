@@ -68,7 +68,7 @@ def main(simulation):
 
         # Verify exact missing-item BOM callout in chat and live Needs attribute update.
         def builder_synced():
-            raw = resident(s, thea)[1].get("needs", "")
+            raw = resident(s, thea)[1].get("tradeneeds", "")
             if not raw:
                 return None
             data = json.loads(raw)
@@ -111,7 +111,7 @@ def main(simulation):
         bera = arrive(s, BERA, x=512063.5, z=512023.5)
 
         def smith_missing():
-            raw = resident(s, bera)[1].get("needs", "")
+            raw = resident(s, bera)[1].get("tradeneeds", "")
             if not raw:
                 return None
             data = json.loads(raw)
@@ -135,7 +135,7 @@ def main(simulation):
         join(s, bera, "smith stay", "Smithing", BED_BERA, STAND)
 
         def smith_ready():
-            raw = resident(s, bera)[1].get("needs", "")
+            raw = resident(s, bera)[1].get("tradeneeds", "")
             if not raw:
                 return None
             data = json.loads(raw)

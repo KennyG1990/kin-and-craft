@@ -37,7 +37,7 @@ namespace VillageSample
                 Rest, (known?.Work ?? Array.Empty<string>()).Select((text, i) => (text, known.Facts?[i]?.Hour)).ToArray(), Able(), Lang.Get("kinandcraft:trait-faith-" + Sheet.Faith + "-me"), Membership.Say(Read("goal")), Read("family"),
                 this is Child child ? child.Mood() : string.Join(" ", new[] { Duties.Training(Read("trade")) is { } duty && Read("job") is "" or "done" && Tired(duty) ? Lang.Get("kinandcraft:worn") : "",
                     Read("duty") is { Length: > 0 } duties ? Lang.Get("kinandcraft:duty-" + duties) : "",
-                    Read("hungry") is { Length: > 0 } hungry ? Lang.Get("kinandcraft:hungry-" + hungry) : "" }.Where(s => s != "")), Read("needs"),
+                    Read("hungry") is { Length: > 0 } hungry ? Lang.Get("kinandcraft:hungry-" + hungry) : "" }.Where(s => s != "")), Read(Membership.TradeNeedsKey),
                 // #549. How the others see them, and what they say about it themselves.
                 Read("standing") is { Length: > 0 } step ? Lang.Get("kinandcraft:standing-" + step) : "",
                 Read("standing") is { Length: > 0 } mine ? Read("guide") is { Length: > 0 } guide ? Lang.Get("kinandcraft:standing-new-guide", guide) : Lang.Get("kinandcraft:standing-" + mine + "-me") : "");

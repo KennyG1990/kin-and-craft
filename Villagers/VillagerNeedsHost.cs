@@ -25,8 +25,25 @@ namespace VillageSample
         };
 
         // Evaluates live profession needs, updates synced attributes for the Needs tab, and clarifies vague builder chest callouts.
+        internal const string TradeNeedsKey = "tradeneeds"; // #864. The levels of a child are its "needs".
+
+        // #865. Only somebody who stands beside them can have the page open. For all others now and then is enough.
+        readonly Dictionary<long, (long Next, string Lacking)> needsTold = new();
+        const int NeedsAgain = 30000;
+        bool NeedsDue(Resident resident)
+        {
+            long now = api.World.ElapsedMilliseconds;
+            string lacking = resident.Read("lacking");
+            if (needsTold.TryGetValue(resident.EntityId, out var told) && now < told.Next && told.Lacking == lacking &&
+                !api.World.AllOnlinePlayers.Any(p => p.Entity?.Pos is { } at && at.Dimension == resident.Pos.Dimension && at.SquareDistanceTo(resident.Pos) < 100)) return false;
+            if (needsTold.Count > 200) needsTold.Clear();
+            needsTold[resident.EntityId] = (now + NeedsAgain, lacking);
+            return true;
+        }
+
         internal void ReportNeeds(Resident resident, Register v)
         {
+            if (!NeedsDue(resident)) return;
             try
             {
                 string id = resident.Read("identity");
@@ -77,7 +94,7 @@ namespace VillageSample
                     chests.Add(new("Work chest", home != null ? "ok" : "missing", "Holds inputs and tools for mod crafts"));
 
                 var snap = TradeNeeds.Finalize(duty, displayTrade, living, stations, chests, supplies, modWork, note, project, lacking);
-                resident.Write("needs", TradeNeeds.Serialize(snap));
+                resident.Write(TradeNeedsKey, TradeNeeds.Serialize(snap));
             }
             catch (Exception ex)
             {
