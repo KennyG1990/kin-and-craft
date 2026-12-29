@@ -66,7 +66,10 @@ namespace VillageSample
             foreach (var (at,other) in others.OrderByDescending(c=>c.Chest.Where(s=>!s.Empty && what(s)).Sum(s=>s.StackSize)))
             {
                 if (other.Where(s=>!s.Empty && what(s)).GroupBy(Resident.Plain).OrderByDescending(g=>g.Sum(s=>s.StackSize)).FirstOrDefault() is not { } lies || !Fits(chest,lies.Key)) break;
-                int has=chest.Where(s=>!s.Empty && Resident.Plain(s)==lies.Key).Sum(s=>s.StackSize), some=Math.Min(lies.Sum(s=>s.StackSize),Math.Max(1,count-has));
+                int avail=lies.Sum(s=>s.StackSize);
+                if (at==Trunk && lies.Key=="firewood") avail=CampTools.FreeFirewood(avail,HearthFirewood(v),true);
+                if (avail<=0) continue;
+                int has=chest.Where(s=>!s.Empty && Resident.Plain(s)==lies.Key).Sum(s=>s.StackSize), some=Math.Min(avail,Math.Max(1,count-has));
                 if (code==null && has+some<count) return false; // Of copper there has to be enough of one kind.
                 who.StartErrand(duty,owner,new(at,to,at==Trunk ? Shelf.House : Shelf.Common,new[] {new Parcel(Codes.Full(lies.Key),some,lies.First().Itemstack.GetName().ToLowerInvariant())}));
                 return true;

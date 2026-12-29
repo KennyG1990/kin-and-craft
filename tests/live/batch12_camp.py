@@ -49,6 +49,10 @@ def run_arborist(simulation):
             st = json.loads(s.command("testsite batch12_arborist_status", "logs"))
             if "There are no oak logs left" in (st.get("problem") or "") or "There are no oak logs left" in (st.get("activity") or ""):
                 saw_plural_msg = True
+            log_file = s.out / "data/Logs/server-main.log"
+            if not saw_plural_msg and log_file.exists():
+                if "waits: There are no oak logs left in the heap chest's store" in log_file.read_text("utf-8-sig", errors="replace"):
+                    saw_plural_msg = True
             if st.get("returnedAside") == errand_ticket:
                 saw_returned_aside = True
             if saw_plural_msg and saw_returned_aside and st["logs"] >= 4:

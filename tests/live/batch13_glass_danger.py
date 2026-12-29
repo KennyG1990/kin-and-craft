@@ -54,14 +54,22 @@ def main(simulation):
         s.command("time set 10", "")
         s.command("time calendarspeedmul 1", "")
 
-        # --- 1. #675: Starting firebricks pack == 36 ---
+        # --- 1. #675: Starting firebricks pack == 36 equivalent (1 base + 1 chimney + 24 spares) ---
         g36 = json.loads(slow_command(s, "testsite batch13_glass36_check", "startingBricks"))
         print("  #675 36-brick camp pack:", g36, flush=True)
-        assert g36["startingBricks"] == 36 and g36["campFirebricks"] == 36, g36
+        assert (
+            g36["startingBricks"] == 36
+            and g36["spareBricks"] == 24
+            and g36["campBase"] == 1
+            and g36["campChimney"] == 1
+            and g36["campFirebricks"] == 24
+            and g36["totalBrickEquivalent"] == 36
+        ), g36
 
         # --- 2. #675: Broken bloomery + <12 bricks stops hoarding quartz/charcoal ---
         slow_command(s, "testsite batch13_glass_low_setup", "Site ready.")
         s.api("teleport", dict(x=512062.5, y=4.0, z=512018.5))
+        s.command("gamemode survival", "")
         time.sleep(0.5)
         glass1 = arrive(s, TRADES["glass"][0], 512062.5, 512018.5)
         s.command("villagepact found Glassvale", "Founded Glassvale.")

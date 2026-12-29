@@ -96,12 +96,28 @@ namespace VillageTestSite
             if (killAllVillages)
             {
                 var save = api.WorldManager.SaveGame;
+                var villagesType = VillageAsm.GetType("VillageSample.Villages", true);
+                villagesType.GetMethod("Retire", AllFlags)?.Invoke(null, new object[] { api });
+                var openTable = villagesType.GetField("open", AllFlags)?.GetValue(null);
+                openTable?.GetType().GetMethod("Remove", new[] { typeof(ISaveGame) })?.Invoke(openTable, new object[] { save });
+
+                string campPrefix = (string)VillageAsm.GetType("VillageSample.Founder", true).GetField("Itself", AllFlags)?.GetValue(null) ?? "village:";
+                foreach (var claim in api.World.Claims.All.Where(c => c.OwnedByPlayerUid?.StartsWith(campPrefix, StringComparison.Ordinal) == true).ToArray())
+                    api.World.Claims.Remove(claim);
+
+                foreach (string domain in new[] { "kinandcraft", "villagersample" })
+                    foreach (string key in new[] { "villages", "camps" })
+                        if (save.GetData(domain + ":" + key) != null)
+                            save.StoreData(domain + ":" + key, null);
+
+                string[] slotKeys = { "membership", "arrivals", "laid", "vacant", "map", "families", "wall", "board", "mines", "doors", "paths", "stairs", "people" };
                 for (int i = 0; i < 6; i++)
                 {
                     string suffix = i == 0 ? "" : ":" + i;
                     foreach (string domain in new[] { "kinandcraft", "villagersample" })
-                        if (save.GetData(domain + ":membership" + suffix) != null)
-                            save.StoreData(domain + ":membership" + suffix, null);
+                        foreach (string key in slotKeys)
+                            if (save.GetData(domain + ":" + key + suffix) != null)
+                                save.StoreData(domain + ":" + key + suffix, null);
                 }
             }
         }
@@ -180,6 +196,10 @@ namespace VillageTestSite
                 resType.GetField("action", AllFlags).SetValue(who, null);
             }
             resType.GetMethod("ForgetOrder", AllFlags)?.Invoke(who, null);
+            string key = (string)resType.GetField("Key", AllFlags)?.GetValue(null) ?? "village:";
+            who.WatchedAttributes.RemoveAttribute(key + "finished");
+            resType.GetField("nextLook", AllFlags)?.SetValue(who, 0L);
+            (resType.GetField("failed", AllFlags)?.GetValue(who) as System.Collections.IDictionary)?.Clear();
             if (!string.IsNullOrEmpty(keyPrefix))
                 resType.GetMethod("Write", AllFlags).Invoke(who, new object[] { keyPrefix + "Order", "" });
             resType.GetMethod("Write", AllFlags).Invoke(who, new object[] { "unsettled", "" });
@@ -202,8 +222,14 @@ namespace VillageTestSite
         }
 
         // === #657 & #658: Unfinished firepit hearths reserve firewood across porridge; smith bench craft does not block trunk part craft ===
+        static void UseSurvivalPlayStyle(ICoreServerAPI api)
+        {
+            if (api.WorldManager.CurrentPlayStyle is { } ps) ps.Code = "surviveandbuild";
+        }
+
         static TextCommandResult Batch13HearthSetup(ICoreServerAPI api, IPlayer player)
         {
+            UseSurvivalPlayStyle(api);
             ResetWorldEntities(api, killAllVillages: true);
             var world = api.World;
             ClearRegion(world, 512036, 512086, 3, 10, 511998, 512038);
@@ -340,7 +366,7 @@ namespace VillageTestSite
                 .Invoke(null, new[] { "hammer-copper", MakeSiteObj(b13SmithBench), MakeSiteObj(b13Trunk), false });
 
             // Invoke Provide on builder; trunk has log-placed-oak-ud + saw-copper and hearth1 needs boards (= planks-oak-ud).
-            bool provideStarted = (bool)memType.GetMethod("Provide", AllFlags).Invoke(batch13CampMem, new[] { reg, builder, "builder", null, campOwner });
+            bool provideStarted = (bool)memType.GetMethod("Provide", AllFlags).Invoke(batch13CampMem, new[] { reg, builder, "builder", null, campOwner, false });
             var builderOrder = resType.GetProperty("OpenOrder", AllFlags).GetValue(builder);
             string builderMakes = builderOrder?.GetType().GetProperty("Makes", AllFlags)?.GetValue(builderOrder) as string ?? "";
 
@@ -402,6 +428,15 @@ namespace VillageTestSite
                     errandCount = (int)goods.GetValue(0).GetType().GetProperty("Count", AllFlags).GetValue(goods.GetValue(0));
             }
             int trunkFirewood = CountChestCode(api.World, b13Trunk, "firewood");
+            if (cook != null)
+            {
+                var resType = VillageAsm.GetType("VillageSample.Resident", true);
+                string key = (string)resType.GetField("Key", AllFlags)?.GetValue(null) ?? "village:";
+                cook.WatchedAttributes.RemoveAttribute(key + "finished");
+                resType.GetField("nextLook", AllFlags)?.SetValue(cook, 0L);
+                (resType.GetField("failed", AllFlags)?.GetValue(cook) as System.Collections.IDictionary)?.Clear();
+            }
+            ClearChestSlots(api.World, b13SmithYard);
             return TextCommandResult.Success(JsonSerializer.Serialize(new
             {
                 trunkFirewood,
@@ -414,6 +449,7 @@ namespace VillageTestSite
         // === #660: First-minute unloaded chunk guard in Membership.Wooded / Bare ===
         static TextCommandResult Batch13Wooded60Check(ICoreServerAPI api, IPlayer player)
         {
+            UseSurvivalPlayStyle(api);
             var memType = VillageAsm.GetType("VillageSample.Membership", true);
             var mem = Activator.CreateInstance(memType, AllFlags, null, new object[] { api, api.WorldManager.SaveGame, 98 }, null);
             var farCenter = new BlockPos(513600, 3, 513600, 0);
@@ -430,7 +466,7 @@ namespace VillageTestSite
             });
 
             bool wooded = (bool)memType.GetMethod("Wooded", AllFlags).Invoke(mem, new[] { reg });
-            bool bare = (bool)memType.GetMethod("Bare", AllFlags).Invoke(mem, new[] { reg, player });
+            bool bare = (bool)memType.GetMethod("Bare", AllFlags, null, new[] { regType, typeof(IPlayer) }, null).Invoke(mem, new[] { reg, player });
             long woodStarted = (long)memType.GetField("woodStarted", AllFlags).GetValue(mem);
 
             return TextCommandResult.Success(JsonSerializer.Serialize(new
@@ -515,6 +551,7 @@ namespace VillageTestSite
 
         static TextCommandResult Batch13Ahead685Check(ICoreServerAPI api, IPlayer player)
         {
+            UseSurvivalPlayStyle(api);
             if (batch13CampMem == null) return TextCommandResult.Error("batch13_ahead685_setup has not run.");
             var memType = batch13CampMem.GetType();
             var reg = memType.GetMethod("Read", AllFlags, null, Type.EmptyTypes, null).Invoke(batch13CampMem, null);
@@ -565,6 +602,7 @@ namespace VillageTestSite
         // === #671: Smith & Glassmaker charcoal exclusion & missing primary ore gating ===
         static TextCommandResult Batch13CharcoalSetup(ICoreServerAPI api, IPlayer player)
         {
+            UseSurvivalPlayStyle(api);
             ResetWorldEntities(api, killAllVillages: true);
             batch13CharcoalStripped = false;
             var world = api.World;
@@ -652,6 +690,10 @@ namespace VillageTestSite
             {
                 // Restore charcoal to common heap while bound b13SmithStore still holds charcoal:10!
                 Stock(api.World, b13Heap, "charcoal:10");
+                ReleaseResidentOrder(glass, "glass");
+                ClearResidentPack(glass);
+                var resType = VillageAsm.GetType("VillageSample.Resident", true);
+                resType.GetMethod("Ask", AllFlags)?.Invoke(glass, null);
             }
 
             var campOwner = (IPlayer)(memType.GetMethod("ResolveOwner", AllFlags).Invoke(batch13CharcoalMem, null) ?? player);
@@ -682,6 +724,7 @@ namespace VillageTestSite
         {
             var gpType = VillageAsm.GetType("VillageSample.GlassParts", true);
             int startingBricks = (int)gpType.GetField("StartingFirebricks", AllFlags).GetValue(null);
+            int spareBricks = (int)VillageAsm.GetType("VillageSample.Glazing", true).GetField("Spares", AllFlags).GetValue(null);
 
             ResetWorldEntities(api, killAllVillages: true);
             ClearRegion(api.World, 512054, 512076, 3, 7, 512016, 512028);
@@ -693,21 +736,25 @@ namespace VillageTestSite
             if (err != null) return err;
 
             var mem = SettleTestCamp(api, "BrickCheck", fire, new[] { ("glass", "male") }, new[] { b1 }, tr, hp);
-            var useType = VillageAsm.GetType("VillageSample.Library+Use", true);
+            var useType = VillageAsm.GetType("VillageSample.Library.Use", true);
             var craft = Activator.CreateInstance(useType, "glassworks", new[] { ("bloomery", 1), ("chest", 2) });
-            mem.GetType().GetMethod("Bring", AllFlags).Invoke(mem, new[] { craft });
+            mem.GetType().GetMethod("Bring", AllFlags, null, new[] { useType }, null).Invoke(mem, new[] { craft });
 
-            var villages = VillageAsm.GetType("VillageSample.Villages", true).GetMethod("Of", AllFlags).Invoke(null, new object[] { api });
+            var villages = VillageAsm.GetType("VillageSample.Villages", true).GetMethod("Of", AllFlags, null, new[] { typeof(ICoreServerAPI) }, null).Invoke(null, new object[] { api });
             var reg = mem.GetType().GetMethod("Read", AllFlags, null, Type.EmptyTypes, null).Invoke(mem, null);
             var camp = villages.GetType().GetMethod("CampOf", AllFlags).Invoke(villages, new[] { reg.GetType().GetProperty("Id").GetValue(reg) });
             var packs = camp.GetType().GetProperty("Packs", AllFlags).GetValue(camp) as System.Collections.IDictionary;
             int campFirebricks = packs != null && packs.Contains("burnedbrick-fire") ? Convert.ToInt32(packs["burnedbrick-fire"]) : 0;
+            int campBase = packs != null && packs.Contains("bloomerybase-north") ? Convert.ToInt32(packs["bloomerybase-north"]) : 0;
+            int campChimney = packs != null && packs.Contains("bloomerychimney") ? Convert.ToInt32(packs["bloomerychimney"]) : 0;
+            int totalBrickEquivalent = campFirebricks + campBase * 8 + campChimney * 4;
 
-            return TextCommandResult.Success(JsonSerializer.Serialize(new { startingBricks, campFirebricks }));
+            return TextCommandResult.Success(JsonSerializer.Serialize(new { startingBricks, spareBricks, campBase, campChimney, campFirebricks, totalBrickEquivalent }));
         }
 
         static TextCommandResult Batch13GlassLowSetup(ICoreServerAPI api)
         {
+            UseSurvivalPlayStyle(api);
             ResetWorldEntities(api, killAllVillages: true);
             var world = api.World;
             ClearRegion(world, 512040, 512084, 3, 10, 512004, 512038);
@@ -737,10 +784,10 @@ namespace VillageTestSite
 
         static TextCommandResult Batch13GlassLowArm(ICoreServerAPI api)
         {
-            var villages = VillageAsm.GetType("VillageSample.Villages", true).GetMethod("Of", AllFlags).Invoke(null, new object[] { api });
-            var founded = villages.GetType().GetProperty("Founded", AllFlags).GetValue(villages) as Array;
+            var villages = VillageAsm.GetType("VillageSample.Villages", true).GetMethod("Of", AllFlags, null, new[] { typeof(ICoreServerAPI) }, null).Invoke(null, new object[] { api });
+            var founded = ((System.Collections.IEnumerable)villages.GetType().GetProperty("Founded", AllFlags).GetValue(villages))?.Cast<object>().ToArray();
             if (founded == null || founded.Length == 0) return TextCommandResult.Error("No founded village yet.");
-            var mem = founded.GetValue(0);
+            var mem = founded[0];
             var memType = mem.GetType();
             var reg = memType.GetMethod("Read", AllFlags, null, Type.EmptyTypes, null).Invoke(mem, null);
             if (FindWorkshop(reg, "glass") == null || FindWorkshop(reg, "baker") == null)
@@ -756,9 +803,9 @@ namespace VillageTestSite
 
         static TextCommandResult Batch13GlassLowStatus(ICoreServerAPI api)
         {
-            var villages = VillageAsm.GetType("VillageSample.Villages", true).GetMethod("Of", AllFlags).Invoke(null, new object[] { api });
-            var founded = villages.GetType().GetProperty("Founded", AllFlags).GetValue(villages) as Array;
-            var mem = founded != null && founded.Length > 0 ? founded.GetValue(0) : null;
+            var villages = VillageAsm.GetType("VillageSample.Villages", true).GetMethod("Of", AllFlags, null, new[] { typeof(ICoreServerAPI) }, null).Invoke(null, new object[] { api });
+            var founded = ((System.Collections.IEnumerable)villages.GetType().GetProperty("Founded", AllFlags).GetValue(villages))?.Cast<object>().ToArray();
+            var mem = founded != null && founded.Length > 0 ? founded[0] : null;
             var glass1 = FindLiveResident(api, "Glassmaker");
             string lacking = ReadAttr(glass1, "lacking");
             bool canWorkGlass = true;
@@ -782,6 +829,7 @@ namespace VillageTestSite
 
         static TextCommandResult Batch13GlassDeadSetup(ICoreServerAPI api)
         {
+            UseSurvivalPlayStyle(api);
             var world = api.World;
             var map = world.BlockAccessor;
             var bBase = world.GetBlock(new AssetLocation("game", "bloomerybase-north"));

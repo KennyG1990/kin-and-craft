@@ -2843,6 +2843,7 @@ namespace VillageTestSite
 
         static TextCommandResult Batch12ArboristSetup(ICoreServerAPI api)
         {
+            UseSurvivalPlayStyle(api);
             api.ModLoader.GetModSystem<WeatherSystemServer>().OverridePrecipitation = 0f;
             var world = api.World;
             var fire = new BlockPos(512064, 3, 512018, 0);
@@ -2895,6 +2896,13 @@ namespace VillageTestSite
                     api.World.BlockAccessor.GetBlockEntity(pos).MarkDirty(true);
                 }
             string ticket = (string)resType.GetMethod("Read", AllFlags).Invoke(ivo, new object[] { "arboristOrder" });
+            PlantOne(api.World, batch12ArborTree);
+            PlantOne(api.World, new BlockPos(512070, 3, 512011, 0));
+            resType.GetMethod("Write", AllFlags).Invoke(ivo, new object[] { "treeless", "" });
+            string resKey = (string)resType.GetField("Key", AllFlags)?.GetValue(null) ?? "village:";
+            ivo.WatchedAttributes.RemoveAttribute(resKey + "finished");
+            resType.GetField("nextLook", AllFlags)?.SetValue(ivo, 0L);
+            (resType.GetField("failed", AllFlags)?.GetValue(ivo) as System.Collections.IDictionary)?.Clear();
             return TextCommandResult.Success(System.Text.Json.JsonSerializer.Serialize(new { ticket }));
         }
 
@@ -2914,6 +2922,10 @@ namespace VillageTestSite
             var err = Stock(world, batch12ArborStore, "log-placed-pine-ud:43");
             if (err != null) return err;
             resType.GetMethod("Write", AllFlags).Invoke(ivo, new object[] { "treeless", "yes" });
+            string resKey = (string)resType.GetField("Key", AllFlags)?.GetValue(null) ?? "village:";
+            ivo.WatchedAttributes.RemoveAttribute(resKey + "finished");
+            resType.GetField("nextLook", AllFlags)?.SetValue(ivo, 0L);
+            (resType.GetField("failed", AllFlags)?.GetValue(ivo) as System.Collections.IDictionary)?.Clear();
             return TextCommandResult.Success("Armed 43 logs with treeless=yes.");
         }
 
@@ -2945,6 +2957,7 @@ namespace VillageTestSite
 
         static TextCommandResult Batch12CampWallSetup(ICoreServerAPI api, IPlayer player)
         {
+            UseSurvivalPlayStyle(api);
             api.ModLoader.GetModSystem<WeatherSystemServer>().OverridePrecipitation = 0f;
             var world = api.World;
             var map = world.BlockAccessor;
