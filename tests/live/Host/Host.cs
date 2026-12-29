@@ -505,6 +505,9 @@ namespace VillageTestHost
                         Points = api.ModLoader.GetModSystem<Vintagestory.GameContent.POIRegistry>().GetNearestPoi(eater.Pos.XYZ, 48, p => p.Type == "food")?.Position?.ToString()
                     });
                     return;
+                case "wanted": // What the villages ask other mods for, as those read it. (#815)
+                    tell(api.ObjectCache.TryGetValue("kinandcraft.guild.commissions", out var asked) ? asked as IDictionary<string, int> : null);
+                    return;
                 case "asleep": // entity. Whether it sleeps.
                     tell(api.World.GetEntityById(long.Parse(words[1]))?.AnimManager.IsAnimationActive("sleep") == true);
                     return;
