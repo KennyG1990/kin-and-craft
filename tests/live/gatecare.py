@@ -52,7 +52,8 @@ def main(engine):
         up = bars(x)
         s.host("load 512064,512032 512095,512063")
         s.host(f"move {FOUNDER} {x + 1200},{Y + 60},{Z}", 30)
-        time.sleep(3)
+        s.do("autosavenow", "")  # The game saves land before it lets it go, and the order below does not.
+        time.sleep(4)
         s.host("unload 512032,512032 512063,512063")
         time.sleep(8)
         half = know(winch)

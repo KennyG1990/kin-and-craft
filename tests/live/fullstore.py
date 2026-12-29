@@ -46,7 +46,11 @@ def main(engine, saved):
             return {c: Counter(s.host(f"chest {c}")) for c in s.host(f"find {around} chest-")}
 
         def goods():
-            return sum(lies().values(), Counter()) + sum((Counter(p["Pack"] or {}) for p in near(s, at)), Counter())
+            for _ in range(30):  # Nobody moves anything between a chest and a pack while it counts.
+                packs, inside = [p["Pack"] or {} for p in near(s, at)], lies()
+                if packs == [p["Pack"] or {} for p in near(s, at)]:
+                    break
+            return sum(inside.values(), Counter()) + sum(map(Counter, packs), Counter())
 
         logs = lambda has: sum(n for code, n in has.items() if code.startswith("log-"))
         count = lambda has, start: sum(n for code, n in has.items() if code.startswith(start))

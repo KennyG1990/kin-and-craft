@@ -108,6 +108,13 @@ def main(engine, saved):
                 print(f"  {since():5d} s  {hour():4.1f} h  the gate: notch {now[0]}{', barred' if now[1] else ''}{', going ' + now[2] if now[2] else ''}", flush=True)
             return people
 
+        def click(*how):
+            """Whoever only watches cannot touch anything."""
+            s.host(f"mode {FOUNDER} Creative")
+            s.host(f"press {FOUNDER} {winch} " + " ".join(map(str, how)))
+            time.sleep(.3)
+            s.host(f"mode {FOUNDER} Spectator")
+
         def is_out(p):
             return (int(p["X"] // 1), int(p["Z"] // 1)) not in inside | line
 
@@ -115,17 +122,25 @@ def main(engine, saved):
         cave = low - 14
         s.host(f"set rock-granite {gx - 3},{cave - 2},{gz - 3} {gx + 3},{cave + 4},{gz + 3}")
         s.host(f"set air {gx - 1},{cave},{gz - 1} {gx + 1},{cave + 2},{gz + 1}")
-        below = s.host(f"spawn game:drifter-deep {gx},{cave},{gz}")
+        below = [s.host(f"spawn game:drifter-deep {gx},{cave},{gz}")]
         time.sleep(2)
-        assert s.host(f"there {below}"), "There is no drifter in the cave."
+        assert s.host(f"there {below[0]}"), "There is no drifter in the cave."
+
+        def haunted():
+            """They go by themselves after a while, and then there is another one."""
+            t = s.host(f"there {below[0]}")
+            if not t or not t["Alive"]:
+                below[0] = s.host(f"spawn game:drifter-deep {gx},{cave},{gz}")
+            return True
 
         # They find it by themselves. A guest who shuts it does not say how this village keeps its gate.
-        wait(lambda: look() and know()["Up"], 400, "them to find the gate and open it", 1)
-        s.host(f"press {FOUNDER} {winch} .1")
+        wait(lambda: haunted() and look() and know()["Up"], 400, "them to find the gate and open it", 1)
+        click(.1)
         wait(lambda: know()["Down"], 10, "the gate to be down", .2)
-        wait(lambda: look() and know()["Up"], 300, "them to open it again", 1)
-        assert s.host(f"there {below}"), "The drifter in the cave is gone, so this shows nothing."
-        s.host(f"gone {below}")
+        wait(lambda: haunted() and look() and know()["Up"], 300, "them to open it again", 1)
+        t = s.host(f"there {below[0]}")
+        assert t and t["Y"] < low - 8, ("There is no drifter in the cave, so this shows nothing.", t)
+        s.host(f"gone {below[0]}")
         print(f"PASS after {since()} s they have opened the gate, and again after a guest had shut it, with a drifter in the cave below", flush=True)
         wait(lambda: look() and hour() >= 20 and know()["Barred"], 900, "them to bar the gate in the evening", 1)
         assert not [p["Name"] for p in near(s, at) if is_out(p)], near(s, at)
@@ -192,7 +207,7 @@ def main(engine, saved):
         # The only guard stands outside, and somebody shuts the gate.
         for guard in (p for p in near(s, at) if p["Now"]["trade"] == "Guard"):
             s.host(f"bring {guard['Id']} {out[0]},{s.host(f'lay {out[0]},{out[1]} 1 1')[1][1] + 1},{out[1]}")
-        s.host(f"press {FOUNDER} {winch} .1")
+        click(.1)
         wait(lambda: know()["Down"], 10, "the gate to be down", .1)
         assert all(is_out(p) for p in near(s, at) if p["Now"]["trade"] == "Guard"), "The guard came in too soon."
         wait(lambda: look() and know()["Up"], 300, "somebody else to open for the guard", .5)

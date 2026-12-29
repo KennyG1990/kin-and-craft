@@ -1,11 +1,11 @@
 """Live trial: four players, and every right by itself (#548, #549).
 
-    python -B tests/live/ranks.py <folder with SocietySim.Cli.dll> [short]
+    python -B tests/live/ranks.py <folder with SocietySim.Cli.dll> [short [<right>]]
 
 The founder of a village makes a rank with one right, and gives another player the highest rank without this one right. Then both try the same
 thing, with what a window would send or with the words of an order. That goes on for each right. A player without a rank is refused everything.
 Another player has a village of their own not far away, where none of these ranks counts. The server is restarted once.
-With "short" only one right is tried by itself, and all the rest as well.
+With "short" only one right is tried by itself, such as Gates, and all the rest as well.
 """
 import json
 from pathlib import Path
@@ -38,7 +38,7 @@ def text(answer):
     return answer if isinstance(answer, str) else " ".join(answer) if isinstance(answer, list) else json.dumps(answer)
 
 
-def main(engine, short=False):
+def main(engine, short=False, which="See"):
     s = Ranks(Path(engine).resolve(), HOME, PORT)
     try:
         s.start()
@@ -82,14 +82,28 @@ def main(engine, short=False):
         s.host(f"set chest-east {yard} {yard}")
         assert s.host(f"store {FOUNDER} {chest} game:stone-granite 60") == "opened 60"
 
+        # A draw gate of the village. Everybody may turn its winch, and only those with the right put the bar in front.
+        bx, by, bz = STAND[0] - 14, STAND[1], STAND[2] - 10
+        s.host(f"set planks-oak-ud {bx - 1},{by},{bz} {bx - 1},{by + 6},{bz}")
+        s.host(f"set planks-oak-ud {bx + 3},{by},{bz} {bx + 3},{by + 6},{bz}")
+        s.host(f"set kinandcraft:gatebars-full0-we {bx},{by},{bz} {bx + 2},{by + 2},{bz}")
+        winch = f"{bx + 4},{by},{bz - 1}"
+        s.host(f"set kinandcraft:gatewinch-0-east {winch} {winch}")
+
+        def bar(who):
+            was = s.host(f"winch {winch}")["Barred"]
+            s.host(f"press {who} {winch} .2 shift")
+            return "refused" if s.host(f"winch {winch}")["Barred"] == was else "barred"
+        assert [bar(FOUNDER), bar(FOUNDER)] == ["barred", "barred"], s.host(f"winch {winch}")
+
         ways = {  # What somebody does with it. The answer may be anything but a refusal: here is no smith, and no wolf either.
             "See": lambda w: s.ordered(w, "roster"), "Days": lambda w: s.page(w, "keepday", DAY + "Early")["Problem"] or "", "Places": lambda w: s.ordered(w, "workplace free"),
             "Hire": lambda w: s.page(w, "close")["Problem"] or "", "Dismiss": lambda w: s.ordered(w, "end " + uuid.uuid4().hex), "Orders": lambda w: s.ordered(w, "hammer"),
             "Stock": lambda w: s.page(w, "keep", "baker", 5)["Problem"] or "", "Build": lambda w: s.ordered(w, "home room"), "Names": lambda w: s.ordered(w, "building name Hall"),
-            "Wolves": lambda w: s.ordered(w, "wolf"), "TakeOut": lambda w: s.host(f"store {w} {chest} game:stone-granite -1"), "Rename": lambda w: s.page(w, "name", "Dale")["Problem"] or "",
+            "Wolves": lambda w: s.ordered(w, "wolf"), "Gates": bar, "TakeOut": lambda w: s.host(f"store {w} {chest} game:stone-granite -1"), "Rename": lambda w: s.page(w, "name", "Dale")["Problem"] or "",
             "Ranks": lambda w: s.page(w, "rank", ids[GUEST if w == FOUNDER else FOUNDER] + "|guest")["Problem"] or "", "Ticks": lambda w: s.page(w, "tick", "guest|See", 0)["Problem"] or ""}
         refused = lambda answer: any(n in text(answer) for n in NO)  # noqa: E731
-        for right, way in list(ways.items())[:1 if short else None]:
+        for right, way in [(which, ways[which])] if short else list(ways.items()):
             decide("tick", f"{only}|{right}", 1)
             decide("single", f"{ids[DEPUTY]}|{right}", 0)
             one, less = way(GUEST), way(DEPUTY)
@@ -232,4 +246,4 @@ def main(engine, short=False):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], "short" in sys.argv)
+    main(sys.argv[1], "short" in sys.argv, *sys.argv[3:4])

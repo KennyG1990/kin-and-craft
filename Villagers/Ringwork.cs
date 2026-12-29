@@ -92,9 +92,13 @@ namespace VillageSample
                 foreach (var e in Eight(c)) if (at(e) is { } o) steep=Math.Max(steep,Math.Abs(o-h));
                 // The bank needs its whole width, whichever side is the inner one, and somebody has to get along behind it.
                 for (int a=-Walk-2;open && a<=Walk+2;a++) for (int b=-Walk-2;open && b<=Walk+2;b++) open=a*a+b*b>(Walk+2.3)*(Walk+2.3) || at((c.X+a,c.Z+b))!=null && !tight((c.X+a,c.Z+b));
-                if (steep<=Steep && open) { cost[n]=Math.Max(0,steep-1)*2; continue; }
+                // #587. Whoever stands more than four blocks higher close by leaps down over any wall. So it keeps away from such a slope where it can.
+                int over=0;
+                for (int a=-3;a<=3;a++) for (int b=-3;b<=3;b++) if (at((c.X+a,c.Z+b)) is { } o) over=Math.Max(over,o-h-4);
+                double shuns=over>0 ? 6+2*Math.Min(over,6) : 0;
+                if (steep<=Steep && open) { cost[n]=Math.Max(0,steep-1)*2+shuns; continue; }
                 narrow.Add(c);
-                cost[n]=1.5;
+                cost[n]=1.5+shuns;
             }
             var fits=new sbyte[size*size*40];
             // A palisade there, for somebody who comes in one direction and goes on in the other. The village is on the right hand.

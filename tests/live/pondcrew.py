@@ -168,7 +168,7 @@ def away(s, gate, home, land, hole):
 def dig(s, gate, wide, deep, walls=()):
     """A channel through the natural shore, from the pond to the open sea, where the land between them is the thinnest. Says which blocks that were."""
     gx, _, gz = (int(v) for v in gate.split(","))
-    far = 34
+    far = 60
     seen = s.host(f"coast {gx},{gz} {far}", 60)
     top, depth = seen["Top"], {(gx - far + i, gz - far + j): d for j, row in enumerate(seen["Rows"]) for i, d in enumerate(row)}
     along = s.host(f"cells {gate} {gate} makaha")
@@ -192,12 +192,12 @@ def dig(s, gate, wide, deep, walls=()):
     for a, b in pond:
         for u, v in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             way = []
-            for n in range(1, 16):
+            for n in range(1, 48):
                 c = a + u * n, b + v * n
                 if c in sea:
                     ways.append((len(way), way, (v, u)))
                     break
-                if c in pond or c in shut or depth.get(c) != 0:
+                if c in pond or c in shut or depth.get(c) not in (0, -1):
                     break
                 way.append(c)
     ways = [w for w in ways if w[0] and all(abs(a - p) + abs(b - q) >= 4 for a, b in w[1] for p, q in shut)]
