@@ -1,0 +1,220 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Cairo;
+using Vintagestory.API.Client;
+using Vintagestory.API.Config;
+
+namespace VillageSample
+{
+    // #546. The page with everybody's day: one row for each person, one field for each hour. A click or a drag paints.
+    internal sealed class DayPage
+    {
+        internal const int Wide=660;
+        internal const int Head=54, Row=25, Names=150, Cell=21; // The brushes and the hours are above the rows.
+        readonly ICoreClientAPI api; readonly Action again; readonly Func<IEnumerable<Resident>> people;
+        internal TimeFor Brush=TimeFor.Work;
+        internal long Chosen; internal int First;
+        string drawn; float wait;
+        // What was sent and has not come back yet, so that the colour does not jump.
+        readonly Dictionary<long,(string Day,long Until)> sent=new();
+
+        internal DayPage(ICoreClientAPI api,Action again,Func<IEnumerable<Resident>> people) { this.api=api; this.again=again; this.people=people; }
+        internal static string Say(string key,params object[] with) => Lang.Get("kinandcraft:day-"+key,with);
+        MapChannel Channel => MapChannel.On(api.World.Player.Entity);
+        internal bool May => Channel.Affairs?.Mine==true;
+        internal Resident[] People => people().Where(r=>Duties.Training(r.Read("trade"))!=null).ToArray();
+        internal Resident One => People.FirstOrDefault(r=>r.EntityId==Chosen);
+        internal int Rows => Math.Clamp((int)(api.Render.FrameHeight/RuntimeEnv.GUIScale-330)/Row,4,16);
+
+        internal void Open() { First=0; sent.Clear(); Channel.Decide(api,new AffairsAsk(),true); }
+
+        internal string Of(Resident who)
+        {
+            string now=who.Day?.Text;
+            if (sent.TryGetValue(who.EntityId,out var mine))
+            {
+                if (api.ElapsedMilliseconds<mine.Until && mine.Day!=(now ?? "")) return mine.Day=="" ? Timetable.Of(who.OwnHours).Text : mine.Day;
+                sent.Remove(who.EntityId);
+            }
+            return now ?? Timetable.Of(who.OwnHours).Text;
+        }
+        internal bool Own(Resident who) => sent.TryGetValue(who.EntityId,out var mine) ? mine.Day=="" : who.Day==null;
+
+        internal void Give(Resident who,string day)
+        {
+            string text=day=="" ? "" : Timetable.Read(day)?.Text;
+            if (text==null || !May) return;
+            sent[who.EntityId]=(text,api.ElapsedMilliseconds+3000);
+            who.AskDay(api,text);
+        }
+
+        string Shown() => May+"|"+Chosen+"|"+string.Join(",",People.Select(r=>r.EntityId));
+        internal bool Changed(float dt)
+        {
+            if ((wait+=dt)<1) return false;
+            wait=0;
+            Channel.Decide(api,new AffairsAsk());
+            return Shown()!=drawn;
+        }
+
+        // Returns how high it became.
+        internal double Compose(GuiComposer to,ElementBounds under)
+        {
+            var all=People;
+            if (One==null) Chosen=all.FirstOrDefault()?.EntityId ?? 0;
+            drawn=Shown();
+            var small=ChronicleBook.Letter(true); var bold=ChronicleBook.Letter(false,true);
+            double y=8;
+            ElementBounds At(double x,double wide,double high) => ElementBounds.Fixed(x,y,wide,high).FixedUnder(under);
+            void Text(string text,CairoFont font)
+            {
+                double high=api.Gui.Text.GetMultilineTextHeight(font,text,GuiElement.scaled(Wide))/RuntimeEnv.GUIScale+4;
+                to.AddStaticText(text,font,At(0,Wide,high)); y+=high;
+            }
+            if (all.Length==0) { Text(Say("nobody"),small); return y+20; }
+            Text(Say(May ? "about" : "look"),small);
+            y+=4;
+            int rows=Math.Min(all.Length,Rows);
+            First=Math.Clamp(First,0,all.Length-rows);
+            double high=Head+rows*Row+4;
+            to.AddInteractiveElement(new HoursBoard(api,At(0,Wide,high),this,rows),"hours");
+            y+=high+8;
+            if (!May) return y;
+            Text(Say("ready",One.GetName()),bold);
+            double x=0;
+            void Button(string key,double wide,Action does)
+            {
+                if (x+wide>Wide) { x=0; y+=29; }
+                to.AddSmallButton(Say(key),()=>{ does(); return true; },At(x,wide,25),EnumButtonStyle.Small,"day-"+key);
+                x+=wide+6;
+            }
+            foreach (var (code,day) in Timetable.Ready) Button("is-"+code,104,()=>{ if (One is { } who) Give(who,day); });
+            Button("own",160,()=>{ if (One is { } who) Give(who,""); });
+            Button("all",250,()=>{ if (One is { } who) { string day=Own(who) ? "" : Of(who); foreach (var r in People) Give(r,day); } });
+            return y+31;
+        }
+    }
+
+    // The table itself, with the four brushes above it.
+    internal sealed class HoursBoard : GuiElement
+    {
+        // Rest is dark, work warm, free time green, and what is left open is almost the colour of the paper.
+        static readonly int[] Colours={0xd9c497,0xb9743a,0x7d9450,0x46506e};
+        const int Ink=0x36291f, Paper=0xfaf0d7, Rust=0x8e3f2a;
+        readonly DayPage page; readonly int rows;
+        LoadedTexture picture; string drawn=""; float wait;
+        Resident painting; char[] day; int from=-1; // The row and the day that somebody drags over.
+
+        internal HoursBoard(ICoreClientAPI api,ElementBounds bounds,DayPage page,int rows) : base(api,bounds) { this.page=page; this.rows=rows; picture=new(api); }
+        public override void ComposeElements(Context ctx,ImageSurface surface) { Bounds.CalcWorldBounds(); drawn=""; }
+
+        Resident[] Listed => page.People.Skip(page.First).Take(rows).ToArray();
+        string Day(Resident who) => who==painting && day!=null ? new string(day) : page.Of(who);
+        double Hour => api.World.Calendar is { } c ? c.HourOfDay*24/c.HoursPerDay : 0;
+
+        public override void RenderInteractiveElements(float dt)
+        {
+            string now=$"{page.Brush}{page.Chosen}{page.May}{(int)(Hour*4)}|"+string.Join("|",Listed.Select(r=>r.GetName()+Day(r)+page.Own(r)));
+            if ((wait-=dt)<0 && now!=drawn)
+            {
+                (drawn,wait)=(now,.03f);
+                int wide=(int)Bounds.InnerWidth, high=(int)Bounds.InnerHeight;
+                using var paper=new ImageSurface(Format.Argb32,wide,high);
+                using var pen=new Context(paper);
+                pen.Scale(wide/Bounds.fixedWidth,high/Bounds.fixedHeight);
+                Draw(pen);
+                generateTexture(paper,ref picture);
+            }
+            if (picture.TextureId>0) api.Render.Render2DTexturePremultipliedAlpha(picture.TextureId,Bounds);
+        }
+
+        static void Colour(Context pen,int rgb,double alpha=1) => pen.SetSourceRGBA((rgb>>16)/255d,(rgb>>8&255)/255d,(rgb&255)/255d,alpha);
+        static void Box(Context pen,double x,double y,double w,double h,int rgb,double alpha=1) { Colour(pen,rgb,alpha); pen.Rectangle(x,y,w,h); pen.Fill(); }
+        static void Text(Context pen,string text,double x,double y,double size,int rgb,double wide,bool bold=false,bool middle=false)
+        {
+            pen.SelectFontFace(GuiStyle.StandardFontName,FontSlant.Normal,bold ? FontWeight.Bold : FontWeight.Normal);
+            pen.SetFontSize(size);
+            while (text.Length>1 && pen.TextExtents(text).XAdvance>wide) text=text.TrimEnd('…')[..^1]+"…";
+            Colour(pen,rgb);
+            pen.MoveTo(middle ? x+(wide-pen.TextExtents(text).XAdvance)/2 : x,y);
+            pen.ShowText(text);
+        }
+
+        const int Pot=112; // How wide a brush is.
+        void Draw(Context pen)
+        {
+            for (int n=0;n<4;n++)
+            {
+                var what=(TimeFor)Order[n];
+                double x=n*(Pot+6);
+                bool on=page.May && what==page.Brush;
+                Box(pen,x,0,Pot,24,on ? Rust : Ink,on ? 1 : .35); Box(pen,x+2,2,Pot-4,20,Paper,on ? .95 : .7);
+                Box(pen,x+5,5,14,14,Colours[(int)what]);
+                Text(pen,DayPage.Say("for-"+what.ToString().ToLowerInvariant()),x+25,16.5,13,Ink,Pot-30,on);
+            }
+            for (int h=0;h<Timetable.Hours;h+=3) Text(pen,h+":00",DayPage.Names+h*DayPage.Cell,DayPage.Head-7,11,Ink,3*DayPage.Cell);
+            var listed=Listed;
+            for (int r=0;r<listed.Length;r++)
+            {
+                double y=DayPage.Head+r*DayPage.Row; var who=listed[r]; string its=Day(who);
+                if (who.EntityId==page.Chosen) Box(pen,0,y,DayPage.Names-4,DayPage.Row-3,Rust,.16);
+                Text(pen,who.GetName(),5,y+15.5,13,Ink,DayPage.Names-14,who.EntityId==page.Chosen);
+                for (int h=0;h<Timetable.Hours;h++)
+                {
+                    int what=Timetable.Letters.IndexOf(its[h]);
+                    double x=DayPage.Names+h*DayPage.Cell;
+                    Box(pen,x,y,DayPage.Cell-1,DayPage.Row-3,Colours[what],page.Own(who) && who!=painting ? .55 : 1); // How they live by themselves is paler.
+                    if (h%6==0) Box(pen,x-1,y-1,1,DayPage.Row,Ink,.5);
+                }
+            }
+            double at=DayPage.Names+Hour*DayPage.Cell;
+            Box(pen,at-1,DayPage.Head-3,2,listed.Length*DayPage.Row,Rust);
+        }
+        static readonly int[] Order={(int)TimeFor.Work,(int)TimeFor.Leisure,(int)TimeFor.Sleep,(int)TimeFor.Anything};
+
+        (double X,double Y) In(MouseEvent args) => ((args.X-Bounds.absX)*Bounds.fixedWidth/Bounds.InnerWidth,(args.Y-Bounds.absY)*Bounds.fixedHeight/Bounds.InnerHeight);
+
+        public override void OnMouseDownOnElement(ICoreClientAPI api,MouseEvent args)
+        {
+            var (x,y)=In(args);
+            args.Handled=true;
+            if (y<24) { int n=(int)(x/(Pot+6)); if (page.May && n is >=0 and <4) page.Brush=(TimeFor)Order[n]; return; }
+            int row=(int)Math.Floor((y-DayPage.Head)/DayPage.Row); var listed=Listed;
+            if (row<0 || row>=listed.Length) return;
+            page.Chosen=listed[row].EntityId;
+            if (!page.May || x<DayPage.Names) return;
+            painting=listed[row]; day=page.Of(painting).ToCharArray();
+            from=Math.Clamp((int)((x-DayPage.Names)/DayPage.Cell),0,Timetable.Hours-1);
+            day[from]=Timetable.Letters[(int)page.Brush];
+        }
+
+        // Every field between the two, also when the mouse is faster than the picture.
+        public override void OnMouseMove(ICoreClientAPI api,MouseEvent args)
+        {
+            if (day==null) return;
+            int to=Math.Clamp((int)((In(args).X-DayPage.Names)/DayPage.Cell),0,Timetable.Hours-1);
+            for (int h=Math.Min(from,to);h<=Math.Max(from,to);h++) day[h]=Timetable.Letters[(int)page.Brush];
+            from=to;
+            args.Handled=true;
+        }
+
+        public override void OnMouseUp(ICoreClientAPI api,MouseEvent args)
+        {
+            if (day==null) return;
+            string done=new(day); var who=painting;
+            (painting,day,from)=(null,null,-1);
+            if (Timetable.Read(done)==null) { api.TriggerIngameError(this,"nosleep",DayPage.Say("nosleep",who.GetName(),Timetable.Shortest)); return; }
+            page.Give(who,done);
+        }
+
+        public override void OnMouseWheel(ICoreClientAPI api,MouseWheelEventArgs args)
+        {
+            if (!IsPositionInside(api.Input.MouseX,api.Input.MouseY)) return;
+            page.First=Math.Clamp(page.First-Math.Sign(args.deltaPrecise),0,Math.Max(0,page.People.Length-rows));
+            args.SetHandled();
+        }
+
+        public override void Dispose() { base.Dispose(); picture?.Dispose(); }
+    }
+}

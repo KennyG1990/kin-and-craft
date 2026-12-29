@@ -60,7 +60,7 @@ spectator mode.
 ## The night
 
 With one guard, everybody sleeps at night. The guard wakes up when somebody has to run. With two or more, half of them sleep
-by day and watch at night, and rather those who go to bed late anyway. When you set somebody's bedtime yourself, that counts. When two
+by day and watch at night, and rather those who go to bed late anyway. When you set somebody's bedtime or [day](days.md) yourself, that counts. When two
 guards should sleep at the same time, one of them waits, and sleeps ten hours later.
 
 **Duty comes first.** Sometimes a guard goes without sleep:

@@ -16,10 +16,11 @@ namespace VillageSample
         internal const string Key = "village", Colours = "village-rooms";
         const int Wide = 660, High = 432, Cell = 67;
         readonly Action<Resident> about;
-        const int ChroniclePage = 5;
+        const int ChroniclePage = 5, DaysPage = 6;
         readonly ChronicleBook chronicle;
         readonly BuildingPage buildings;
         readonly AffairsPage affairs;
+        readonly DayPage days;
         int page;
         ElementBounds clip;
         float check;
@@ -31,6 +32,7 @@ namespace VillageSample
             void Again() => api.Event.EnqueueMainThreadTask(() => { if (IsOpened()) Compose(); }, "village-page");
             buildings = new(api, Again);
             affairs = new(api, Again);
+            days = new(api, Again, People);
             Register(Key, GlKeys.K, false);
             Register(Colours, GlKeys.K, true);
             api.Input.SetHotKeyHandler(Key, _ => { Toggle(); return true; });
@@ -52,7 +54,7 @@ namespace VillageSample
             if (!IsOpened()) TryOpen(); else { Opened(); Compose(); }
         }
 
-        void Opened() { if (page == 1) buildings.Open(); else if (page > 1 && page != ChroniclePage) affairs.Open(page); }
+        void Opened() { if (page == 1) buildings.Open(); else if (page == DaysPage) days.Open(); else if (page > 1 && page != ChroniclePage) affairs.Open(page); }
 
         public override string ToggleKeyCombinationCode => Key;
 
@@ -110,7 +112,7 @@ namespace VillageSample
                 var tabs = ElementBounds.Fixed(0, 26, Wide, 28);
                 SingleComposer = chronicle.Compose(Begin(background, tabs), tabs);
             }
-            else if (page == 1) ComposeBuildings(); else if (page > 1) ComposeAffairs(); else ComposePeople();
+            else if (page == 1) ComposeBuildings(); else if (page == DaysPage) ComposeDays(); else if (page > 1) ComposeAffairs(); else ComposePeople();
         }
 
         GuiComposer Begin(ElementBounds background, ElementBounds tabs)
@@ -122,7 +124,8 @@ namespace VillageSample
                 .BeginChildElements(background)
                 .AddHorizontalTabs(new GuiTab[] { new() { Name = Lang.Get("kinandcraft:map-tab-people"), DataInt = 0 }, new() { Name = Lang.Get("kinandcraft:map-tab-buildings"), DataInt = 1 },
                     new() { Name = Lang.Get("kinandcraft:map-tab-affairs"), DataInt = 2 }, new() { Name = Lang.Get("kinandcraft:map-tab-places"), DataInt = 3 },
-                    new() { Name = Lang.Get("kinandcraft:map-tab-mods"), DataInt = 4 }, new() { Name = Lang.Get("kinandcraft:map-tab-chronicle"), DataInt = ChroniclePage } },
+                    new() { Name = Lang.Get("kinandcraft:map-tab-mods"), DataInt = 4 }, new() { Name = Lang.Get("kinandcraft:map-tab-chronicle"), DataInt = ChroniclePage },
+                    new() { Name = Lang.Get("kinandcraft:map-tab-days"), DataInt = DaysPage } },
                     tabs, Turn, font, font.Clone().WithColor(GuiStyle.ActiveButtonTextColor), "tabs");
             made.GetHorizontalTabs("tabs").activeElement = page;
             return made;
@@ -141,6 +144,17 @@ namespace VillageSample
             SingleComposer = made.AddSmallButton(Lang.Get("kinandcraft:map-guide"), () => TryClose() && Handbook.Open(capi, Handbook.Rooms), guide, EnumButtonStyle.Normal, "guide")
                 .AddSmallButton(Lang.Get("general-close"), TryClose, close).EndChildElements().Compose();
             buildings.Composed(SingleComposer);
+        }
+
+        void ComposeDays() // #546
+        {
+            var background = ElementBounds.Fill.WithFixedPadding(GuiStyle.ElementToDialogPadding);
+            var tabs = ElementBounds.Fixed(0, 26, DayPage.Wide, 28);
+            var made = Begin(background, tabs);
+            var sheet = chronicle.Bind(made, tabs, DaysPage, DayPage.Wide, Lang.Get("kinandcraft:map-tab-days"), out var body);
+            sheet.fixedHeight = 56 + Math.Max(156, days.Compose(made, body));
+            var close = ElementBounds.Fixed(EnumDialogArea.RightFixed, 0, 10, 0, 0).WithFixedPadding(20, 4).FixedUnder(sheet);
+            SingleComposer = made.AddSmallButton(Lang.Get("general-close"), TryClose, close).EndChildElements().Compose();
         }
 
         void ComposeAffairs()
@@ -221,6 +235,11 @@ namespace VillageSample
             base.OnFinalizeFrame(dt);
             if (!IsOpened()) return;
             if (page == ChroniclePage) { chronicle.Update(); return; }
+            if (page == DaysPage)
+            {
+                if (days.Changed(dt)) capi.Event.EnqueueMainThreadTask(() => { if (IsOpened() && page == DaysPage) Compose(); }, "village-changed");
+                return;
+            }
             if (page is > 1 and < ChroniclePage)
             {
                 if (affairs.Changed(SingleComposer, dt)) capi.Event.EnqueueMainThreadTask(() => { if (IsOpened() && page is > 1 and < ChroniclePage) Compose(); }, "village-changed");
