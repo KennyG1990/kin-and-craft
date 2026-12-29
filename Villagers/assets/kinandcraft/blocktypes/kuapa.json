@@ -267,7 +267,11 @@
    "base": "game:block/stone/rock/{rock}1"
   },
   "gravel": {
-   "base": "game:block/stone/gravel/{rock}"
+   "baseByType": {
+    "*-kimberlite": "game:block/stone/gravel/andesite",
+    "*-suevite": "game:block/stone/gravel/granite",
+    "*": "game:block/stone/gravel/{rock}"
+   }
   },
   "coral": {
    "base": "game:block/creature/aquatic/coral/cobble/coral1"

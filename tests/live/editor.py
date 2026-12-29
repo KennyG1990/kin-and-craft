@@ -366,7 +366,7 @@ class Session:
                 if status.get("screen") == "GuiScreenDisconnected":
                     raise RuntimeError("The game closed the world by itself. " + "\n".join(re.findall(r"\[Error\].*", server.read_text("utf-8-sig", errors="replace"))[-1:]))
                 return status if status["phase"] == "in world" else None
-        status = wait(inside, 300, "the world to open")
+        status = wait(inside, 900, "the world to open")  # On a busy computer the game has taken five minutes for its mods and textures.
         self.engine = status["process"]
         if status["world"] != self.world:
             raise RuntimeError(f"The editor opened {status['world']} instead of the test world.")
@@ -385,6 +385,11 @@ class Session:
         failures = self.api("failures")
         if failures["last"]:
             raise RuntimeError(f"The mod failed in the game. {json.dumps(failures['failures'])[:600]}")
+        # What the game does not find for our blocks is a grey spot with question marks for the players.
+        lost = {line.split("[Warning] ", 1)[-1] for line in (self.out / "data/Logs/client-main.log").read_text("utf-8", "replace").splitlines()
+                if "not found" in line and "kinandcraft:" in line}
+        if lost:
+            raise RuntimeError(f"The game misses pictures of the mod. {sorted(lost)[:5]}")
 
     def command(self, text, expected, refused=False):
         kind = "CommandError" if refused else "CommandSuccess"

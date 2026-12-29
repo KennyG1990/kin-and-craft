@@ -124,7 +124,7 @@ def main():
         for state in ("clear", "weedy", "iced"):
             write(f"shapes/block/fishpond/gate-{slot}-{state}.json", shape(gate(slot, state)))
     stones = {"stone": {"base": "game:block/stone/drystone/{rock}1", "alternates": [{"base": f"game:block/stone/drystone/{{rock}}{n}"} for n in range(2, 9)]}, "flat": {"base": "game:block/stone/rock/{rock}1"},
-              "gravel": {"base": "game:block/stone/gravel/{rock}"}, "coral": {"base": "game:block/creature/aquatic/coral/cobble/coral1"}, "clay": {"base": "game:block/soil/cob/normal1"}}
+              "gravel": {"baseByType": {"*-kimberlite": "game:block/stone/gravel/andesite", "*-suevite": "game:block/stone/gravel/granite", "*": "game:block/stone/gravel/{rock}"}}, "coral": {"base": "game:block/creature/aquatic/coral/cobble/coral1"}, "clay": {"base": "game:block/soil/cob/normal1"}}
     write("blocktypes/kuapa.json", {
         "code": "kuapa", "class": "kinandcraft.PondWall", "variantgroups": [{"code": "kind", "states": [*KINDS]}, {"code": "state", "states": ["whole", "cracked"]}, {"code": "rock", "states": ROCKS}],
         "creativeinventory": {"general": ["*-whole-*"], "construction": ["*-whole-*"]},
