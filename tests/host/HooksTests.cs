@@ -25,6 +25,11 @@ void Check(bool ok,string what) { if (!ok) throw new Exception(what); Console.Wr
 }
 Check(Resident.AtRim(.535,0,-.071) && Resident.AtRim(-.071,0,-.535),"a short step from the firepit rim can reach a neighbouring centre");
 Check(!Resident.AtRim(1,0,0) && !Resident.AtRim(.535,.125,0) && !Resident.AtRim(.55,0,.55),"no rim step from the middle, across a height change or diagonally");
+{
+    var usual = typeof(Resident).GetMethod("Usual", BindingFlags.Static | BindingFlags.NonPublic);
+    Check((bool)usual.Invoke(null, new object[] { "The small house still needs 6 logs" }), "#535 builder missing-materials message is usual");
+    Check(!(bool)usual.Invoke(null, new object[] { "Unexpected building step" }), "#535 unexpected builder fault still warns");
+}
 string Id() => Guid.NewGuid().ToString("N");
 string Folder(string world) => Path.Combine(Environment.GetEnvironmentVariable("VILLAGE_SOCIETY_HOME"),"residents",
     Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(world)))[..24]);

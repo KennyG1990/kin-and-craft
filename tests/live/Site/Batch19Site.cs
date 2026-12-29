@@ -413,5 +413,11 @@ namespace VillageTestSite
             }
             return TextCommandResult.Success("Site ready.");
         }
+
+        static TextCommandResult Batch19EmptyYard(ICoreServerAPI api)
+        {
+            ClearChest(api.World.BlockAccessor, new BlockPos(512060, 3, 512026, 0));
+            return TextCommandResult.Success("Site ready.");
+        }
     }
 }

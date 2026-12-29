@@ -314,7 +314,7 @@ namespace VillageSample
             }
             catch (Exception ex)
             {
-                World.Logger.Warning("Building work stopped: {0}",ex.ToString());
+                if (!Usual(ex.Message)) World.Logger.Warning("Building work stopped: {0}",ex.ToString());
                 StopForReview(ex.Message);
                 Write((builderBatch?.Duty ?? "builder")+"Problem",ex.Message);
             }
