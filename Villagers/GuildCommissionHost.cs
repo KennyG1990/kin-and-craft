@@ -16,7 +16,7 @@ namespace VillageSample
         static GuildCommissionHost activeHost;
 
         readonly ICoreServerAPI api;
-        bool disposed;
+        bool disposed; readonly long ticker;
 
         internal GuildCommissionHost(ICoreServerAPI api)
         {
@@ -29,6 +29,8 @@ namespace VillageSample
             api.Event.RegisterEventBusListener(OnSighting, 0.5, GuildCommissions.SightingEvent);
             api.Event.SaveGameLoaded += OnSaveLoaded;
             RefreshCache(api);
+            // A commission ends by itself, and other mods only read the list (#815).
+            ticker = api.Event.RegisterGameTickListener(_ => RefreshCache(api), 60000);
         }
 
         void OnSaveLoaded() => RefreshCache(api);
@@ -128,6 +130,7 @@ namespace VillageSample
         {
             disposed = true;
             api.Event.SaveGameLoaded -= OnSaveLoaded;
+            api.Event.UnregisterGameTickListener(ticker);
             lock (Sync)
             {
                 if (ReferenceEquals(activeHost, this)) activeHost = null;
