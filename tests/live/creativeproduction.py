@@ -1,9 +1,10 @@
 """#713. Real production orders in a disposable server with no materials in any workplace chest."""
 from pathlib import Path
+import re
 import sys
 from uuid import uuid4
 
-from server import Server, FOUNDER, ROOT, STAND, hire, wait
+from server import Server, FOUNDER, ROOT, STAND, hire, spot, wait
 
 TRADES = {
     "carpentry": ("nico", "carpentry", "Carpentry", "plank-oak"),
@@ -32,6 +33,22 @@ class Empty(Server):
         return reply
 
 
+def cook(s):
+    """Somebody else who lives there and cooks, with a bed in the open."""
+    bed = 512058, 3, 512016
+    put = s.host(f"put {FOUNDER} game:bed-wood-head-north {spot(bed)}")
+    assert put.startswith("game:bed-"), put
+    person = s.host(f"spawn kinandcraft:resident-pia {bed[0] + 2},3,{bed[2]}")
+    s.host(f"move {FOUNDER} {spot((bed[0] + 1, 3, bed[2] - 2))}", 60)
+    assert s.host(f"look {FOUNDER} {spot(bed)}") == spot(bed), "Somebody is in the way of the bed."
+    s.do("villagepact bed", "Selected bed")
+    ticket = re.search(r"[0-9a-f]{32}", s.do(f"villagepact offer {person} cook stay", "Considering"))[0]
+    wait(lambda: "Cooking" in s.do("villagepact review " + ticket), 30, "an answer to the offer", 1)
+    s.do("villagepact confirm " + ticket, "Joined")
+    wait(lambda: "cook" in s.do("villagepact roster", "population"), 30, "the cook to join", 1)
+    s.host(f"move {FOUNDER} {spot(STAND)}", 60)
+
+
 def main(engine, trade):
     name, job, label, product = TRADES[trade]
     s = Empty(engine, ROOT / "run" / (trade + "-" + uuid4().hex[:10]), 48330)
@@ -47,9 +64,7 @@ def main(engine, trade):
         s.do("time set 9", "time set")
         s.do("time calendarspeedmul 0.1", "0.1")
         s.host(f"mode {FOUNDER} Survival")
-        if trade == "pot":
-            trade = "potter"
-            hire(s, "kinandcraft:resident-pia", "cook", "Cooking", "cook")
+        pot, trade = trade == "pot", "potter" if trade == "pot" else trade
         person = hire(s, "kinandcraft:resident-" + name, job, label, "home" if direct else "smithy" if trade == "smith" else trade)
         word = {"smith": "hammer", "carpentry": "boards", "weave": "linen"}.get(trade, trade)
         if direct:
@@ -59,6 +74,8 @@ def main(engine, trade):
         refusal = s.do(order)
         assert ("Need " in refusal if direct else "chest" in refusal.lower()), refusal
         assert s.host(f"mode {FOUNDER} Creative") == "Creative"
+        if pot:
+            cook(s)
         s.do(order, "requested" if direct else "ordered")
         if trade == "smith":
             s.do("time calendarspeedmul 1")
