@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using VillageSample;
 
 internal static class CampToolsTests
@@ -143,5 +144,14 @@ internal static class CampToolsTests
             Course.BetterRefuge(19.0, isLow: true, mostSafe: 18.0, mostLow: 15.0) == 2 &&
             Course.BetterRefuge(12.0, isLow: false, mostSafe: 18.0, mostLow: 15.0) == 0,
             "#705 refuge selector prefers farther safe surface over deeper low fallback");
+
+        // #705. Open land to the east, and to the west a yard with a fence around it. Somebody stands between them, and what they run from comes from the north.
+        var ways = new Dictionary<Cell, int>();
+        for (int x = 0; x <= 30; x++) for (int z = -30; z <= 30; z++) ways[new Cell(x, 3, z)] = Math.Abs(x) + Math.Abs(z);
+        for (int x = -10; x < -1; x++) for (int z = 0; z <= 9; z++) ways[new Cell(x, 3, z)] = Math.Abs(x) + Math.Abs(z);
+        var from = (X: 0.5, Z: -9.5);
+        check(Course.LeadsOn(ways, new Cell(13, 3, 13), from) && Course.LeadsOn(ways, new Cell(1, 3, 12), from) &&
+            !Course.LeadsOn(ways, new Cell(-8, 3, 8), from) && !Course.LeadsOn(ways, new Cell(-5, 3, 9), from) && !Course.LeadsOn(ways, new Cell(-40, 3, 0), from),
+            "#705 whoever flees does not choose the end of a yard when they could run on elsewhere");
     }
 }

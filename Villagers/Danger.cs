@@ -786,7 +786,8 @@ namespace VillageSample
                     var spot=Enumerable.Range(0,5).SelectMany(n=>new[] {at.UpCopy(n),at.DownCopy(n)}).FirstOrDefault(p=>Footing(p) && near?.ContainsKey(At(p))!=false);
                     if (spot!=null && !Vain(spot) && !(startedAbove && UndergroundOrPit(spot)) && !(Danger.Hole(map,spot) && !under))
                     {
-                        int pick=Course.BetterRefuge(off,Course.IsLowRefuge(spot.Y,startY,villageY),mostSafe,mostLow);
+                        bool poor=Course.IsLowRefuge(spot.Y,startY,villageY) || near!=null && !Course.LeadsOn(near,At(spot),(threat.X,threat.Z));
+                        int pick=Course.BetterRefuge(off,poor,mostSafe,mostLow);
                         if (pick==1) (bestSafe,mostSafe)=(spot,off);
                         else if (pick==2) (bestLow,mostLow)=(spot,off);
                     }

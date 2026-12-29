@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace VillageSample
 {
@@ -39,6 +40,30 @@ namespace VillageSample
 
         internal static float HazardSpeed(float normalSpeed, bool hazardous) =>
             hazardous ? normalSpeed * 0.45f : normalSpeed;
+
+        // #705. Whether somebody who has run to that place can run on from there without coming closer to what is after them. At the end of a yard,
+        // a gorge or a cellar they could not. Ways: how far everything is that they can walk to, in steps.
+        internal const int Further=6, Wide=20;
+        internal static bool LeadsOn(IReadOnlyDictionary<Cell,int> ways,Cell spot,(double X,double Z) threat)
+        {
+            if (!ways.TryGetValue(spot,out int way)) return false;
+            double off=Gap((spot.X+.5,spot.Z+.5),threat);
+            var seen=new HashSet<Cell> {spot}; var queue=new Queue<Cell>(seen);
+            while (queue.TryDequeue(out var here))
+                foreach (var (x,z) in new[] {(1,0),(-1,0),(0,1),(0,-1)})
+                    for (int y=-1;y<=1;y++)
+                    {
+                        var next=new Cell(here.X+x,here.Y+y,here.Z+z);
+                        if (!ways.TryGetValue(next,out int there)) continue;
+                        if (there>=way-2 && Gap((next.X,next.Z),(spot.X,spot.Z))<=Further && Gap((next.X+.5,next.Z+.5),threat)>=off-1 && seen.Add(next))
+                        {
+                            if (seen.Count>Wide) return true;
+                            queue.Enqueue(next);
+                        }
+                        break;
+                    }
+            return false;
+        }
 
         // #705. Pick safe refuge over deeper hollows/pits: 1 = better safe spot, 2 = better low fallback, 0 = ignore.
         internal static int BetterRefuge(double off, bool isLow, double mostSafe, double mostLow) =>
