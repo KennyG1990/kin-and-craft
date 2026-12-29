@@ -28,6 +28,14 @@ namespace VillageSample
             check(Together.Open(walls, new Dictionary<string, int>(), used).Length == 5, "with empty hands nobody brings anything");
             check(!Together.Usable(walls, _ => true, _ => false, pack, used).Take(1).Any(p => p == walls[0]), "they leave to the others what those have with them");
 
+            // #858. At a house the builder levels the ground alone, and at a wall everybody digs.
+            Piece Dig(int x) => new(new(x, -1, 0), "dig");
+            var ditch = Enumerable.Range(0, 6).Select(Dig).ToArray();
+            check(Together.Welcome(Ringwork.WallPiece, ditch, () => 0) && Together.Welcome(Ringwork.WallGate, ditch, () => 0), "whoever has nothing to do digs the ditch of a wall, with nothing in their pack");
+            check(!Together.Welcome(Ringwork.WallPiece, ditch[..5], () => 5), "for less than six parts nobody walks there");
+            check(Together.Welcome(Ringwork.WallPiece, walls, () => 6), "they bring the trunks as before");
+            check(!Together.Welcome("home", ditch.Concat(walls).ToArray(), () => 48) && Together.Welcome("home", walls, () => 6), "at a house they wait until the ground is level");
+
             // #559. Solid foothold cells already standing do not cause fetching un-placeable step blocks when roof parts are missing.
             var roofPlan = Plan.Read("""{"name":"roofstep","signs":{"#":"wall","r":"roof east","D":"door south"},"ground":["###","###","###"],"levels":[["###","#.#","#D#"],["###","#.#","#\"#"],["rrr","rrr","rrr"]]}""");
             var stepAt = new Cell(1, 0, 1);

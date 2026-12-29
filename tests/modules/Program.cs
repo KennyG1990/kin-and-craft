@@ -177,7 +177,7 @@ if (args.Contains("--land")) { Ringworks.Lands(Option("--land",null)); return fa
 
 if (args.Contains("--walls"))
 {
-    Ringworks.Try(Say,four,int.Parse(Option("--walls","12")),Option("--pictures",null),int.Parse(Option("--each","5")));
+    Ringworks.Try(Say,four,int.Parse(Option("--walls","12")),Option("--pictures",null),int.Parse(Option("--each","5")),int.Parse(Option("--dig","0")));
     return failed;
 }
 

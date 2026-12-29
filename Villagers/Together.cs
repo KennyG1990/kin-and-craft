@@ -11,6 +11,12 @@ namespace VillageSample
         internal const int Lot=48; // So many parts one of them takes along, so that the others have something to do too.
         internal static int Most(Building house) => house.Plan==PondPlan.Name ? 1 : house.Was==null ? 3 : 2; // So many people at one house, with the builder. At a new room a third one is only in the way (#434).
 
+        const int Least=6; // For less than that nobody walks to the house.
+        // Whether there is something to do for one more. The builder levels the ground for a house alone. #858. The ditch and the bank are most of the
+        // work at a wall, so there the others dig too. They need nothing for it, and what comes out of the ditch fills up the bank.
+        internal static bool Welcome(string plan,Piece[] missing,System.Func<int> load) =>
+            Ringwork.OfWall(plan) ? missing.Count(p=>p.Digs)>=Least || load()>=Least : missing.All(p=>!p.Ground) && load()>=Least;
+
         // The parts for which nobody has anything with them yet. What somebody carries is for those that come first.
         internal static Piece[] Open(IEnumerable<Piece> missing,IEnumerable<KeyValuePair<string,int>> carried,IReadOnlyDictionary<string,string> used)
         {

@@ -50,7 +50,7 @@ namespace VillageSample
             // Somebody has to know how a house is built, and there is not room for everybody. Whoever has already helped with one
             // knows it, so it does not wait for a builder who is hurt, asleep or far away. (#447)
             if (crew.Length>=Together.Most(house) || !Builds && !crew.Any(r=>r.builderBatch is {Helper: null,Trade: null,Tired: false} && r.OpenOrder.Stage!="deposit")) return false;
-            if (Missing(World,house,plan).Any(p=>p.Ground) || LoadFor(house,plan,supply,!InCharge(crew)).Goods.Sum(g=>g.Value)<Least) return false;
+            if (!Together.Welcome(house.Plan,Missing(World,house,plan),()=>LoadFor(house,plan,supply,!InCharge(crew)).Goods.Sum(g=>g.Value))) return false;
             GetUp();
             var batch=new BuilderBatch {Helper=duty,Ticket=NewTicket(),Stage="gather",Slots=Array.Empty<int>(),Pack=pack,SupplyPos=chest,SitePos=front,House=house.Id,Supply=supply};
             AssignDuty(front,owner,duty);
@@ -59,7 +59,6 @@ namespace VillageSample
             Begin(batch,duty,owner,$"Going to help with the {plan.Name}");
             return true;
         }
-        const int Least=6; // For less than that nobody walks to the house.
 
         // Back at the chest with what is left.
         void Helped(BuilderBatch b,Membership service)
