@@ -192,6 +192,10 @@ namespace VillageSample
             {
                 if (store==Trunk) continue;
                 if (CarryOver(v,who,duty,owner,store,of.Name,chest,(code,_)=>!CampStorage.IsTimber(code),allowTimberDest: false)) return true;
+                // #856. They wait for a tree, and nothing of it fits in here.
+                var stacks=chest.Where(s=>!s.Empty && Resident.Plain(s)!=null).Select(s=>(Resident.Plain(s),s.StackSize)).ToArray();
+                if (chest.Count(s=>s.Empty)<=Tight && (SticksWanted || WoodWanted!=null || stacks.Where(s=>Handwork.Star(s.Item1,Handwork.Logs)!=null).Sum(s=>s.StackSize)<Timber) &&
+                    CarryOver(v,who,duty,owner,store,of.Name,chest,CampStorage.Sheds(stacks,WoodWanted),allowTimberDest: false)) return true;
             }
             return false;
         }

@@ -37,6 +37,17 @@ static class CampStorageTests
         check(Room("log", 0, ("grass", 10)) == 4 && Room("grass", 0, ("grass", 10)) == 54 && Room("grass", 0, ("log", 4)) == 64 && Room("grass", 0, ("log", 5)) == 0 &&
             Room("log", 0, ("grass", 65)) == 4, "what is on its way there counts, also when it takes no slot of its own");
 
+        // #856. A tree has to fit in. 152 logs, and more dry grass than anybody needs.
+        string Shed(string needed, params (string Code, int Count)[] stacks)
+        {
+            var goes = CampStorage.Sheds(stacks, needed);
+            return string.Join(" ", stacks.Where(s => goes(s.Code, s.Count)).Select(s => s.Code + ":" + s.Count));
+        }
+        var birch = Enumerable.Repeat(("log-placed-birch-ud", 16), 9).Append(("log-placed-birch-ud", 8)).ToArray();
+        check(Shed(null, birch.Concat(new[] { ("drygrass", 64), ("drygrass", 64), ("stick", 1), ("drygrass", 8) }).ToArray()) == "drygrass:64 drygrass:64", "dry grass goes first, all but one stack");
+        check(Shed(null, birch.Append(("drygrass", 64)).ToArray()) == "log-placed-birch-ud:16 log-placed-birch-ud:16 log-placed-birch-ud:16 log-placed-birch-ud:8", "then logs, and 96 of them stay");
+        check(Shed("birch", birch) == "" && Shed("oak", birch) != "" && Shed(null, birch[..6]) == "", "the wood that a house waits for stays, and so does the last of any other");
+
         // Concurrent in-flight delivery reservation: 5 free slots minus 1 incoming leaves 4 -> must reject 2nd non-timber trip.
         check(!CampStorage.AcceptsNonTimber(emptySlots: 5 - 1, canMergeIntoExisting: false, isTimberStore: true),
             "concurrent incoming deliveries count against timber reserve");

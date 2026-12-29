@@ -35,6 +35,21 @@ namespace VillageSample
             return Math.Max(0, Beside(code) + Math.Max(0, empty) * stack(code) - (coming?.GetValueOrDefault(code) ?? 0));
         }
 
+        // #856. The village waits for a tree, and the chest of the wood cutter has no room for it. Says of one stack after the other whether it goes: first dry grass,
+        // all but one stack, and without any to spare logs. So many logs stay that nobody fells a tree only to replace them. Needed: the wood that a building waits for.
+        internal static System.Func<string, int, bool> Sheds(IReadOnlyCollection<(string Code, int Count)> stacks, string needed = null, int keep = 96)
+        {
+            int hay = stacks.Count(s => s.Code == Handwork.Grass) - 1;
+            if (hay > 0) return (code, _) => code == Handwork.Grass && hay-- > 0;
+            int logs = stacks.Where(s => Handwork.Star(s.Code, Handwork.Logs) != null).Sum(s => s.Count);
+            return (code, count) =>
+            {
+                if (Handwork.Star(code, Handwork.Logs) is not { } wood || wood == needed || logs - count < keep) return false;
+                logs -= count;
+                return true;
+            };
+        }
+
         // Prefer dedicated non-timber storehouse chests before falling back to any arborist timber chest.
         internal static Site[] OrderPiles(IEnumerable<Site> barnChests, Site fallbackHeap, IReadOnlyCollection<Site> timberStores)
         {
