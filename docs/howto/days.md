@@ -39,4 +39,4 @@ they like again. Guards are left out, because they share day and night among the
   guards they no longer [share day and night](guards.md) among themselves.
 - **To bed earlier** and **To bed later** in the window of a villager move the night of a painted day by an hour.
 
-Only the founder and their helpers can change a day. Everybody else sees them. Children have no row: they play.
+Only the founder can change a day, and players whose [rank](ranks.md) allows it. Everybody else sees them. Children have no row: they play.

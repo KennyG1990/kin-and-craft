@@ -9,7 +9,7 @@ the game has the short version: *Villages: The hiring board*.
 Make one from six planks and two sticks, or from six pieces of firewood and two sticks: two rows of three, and a stick under
 each side. It is two blocks high and looks at you. Put it up in your village, where people can walk to it.
 
-Right click it to read it. Everybody can, also on claimed land. The founder and the [helpers](server.md#who-can-do-what) can change the notices.
+Right click it to read it. Everybody can, also on claimed land. The founder can change the notices, and so can players whose [rank](ranks.md) allows it.
 
 ## Write a notice
 

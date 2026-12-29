@@ -55,15 +55,12 @@ join, and `server-main.log` says why.
 
 ## Who can do what
 
-| | Everybody | Helpers | Founder |
-| --- | --- | --- | --- |
-| Talk with villagers, see the village window and the buildings | yes | yes | yes |
-| Hire, send away, give work, ask for houses, name rooms | | yes | yes |
-| Choose helpers | | | yes |
+Everybody can talk with villagers and see the village window and the buildings. The founder may do everything. Other players
+may do what their [rank](ranks.md) allows.
 
 The village window is about the village where they stand. Further away it is the closest one that is theirs.
 
-The founder presses **K**, chooses **Village** and picks a player who is there. The same button takes it back.
+The founder presses **K**, chooses **Village** and then **Ranks and rights**.
 
 Villagers do with chests, doors and land what the *founder* may do there in survival mode, whoever asks them. They leave
 alone what somebody else has claimed, also when an admin founded the village.

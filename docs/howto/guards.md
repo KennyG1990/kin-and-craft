@@ -17,7 +17,7 @@ A [camp](camps.md) of four or more people has a guard too.
   when somebody else runs from it anywhere in the village. Another guard who fights gets help from up to 40 blocks away.
   They follow it for up to 40 blocks, but not out of the village. Once a guard has hit it, it lets go of whom it was after
   and goes for the guard.
-- **The news.** The founder and the helpers read what a guard has killed, and where.
+- **The news.** The founder and everybody with a rank read what a guard has killed, and where.
 - **Light.** In a [camp](camps.md) a guard who is up in the dark carries a burning torch beside the spear. On the way they light one beside each
   front door, for up to six houses, and in the morning they put the rest back into a chest. The others make torches of two dry grass and a stick
   each, once everybody has a roof. A torch on a wall burns for two days. Rain puts out those that hang in it, and the guard lights them again.
@@ -46,7 +46,7 @@ Guards protect the village from players too. Who began, and how much it was, dec
 them, so they come from anywhere in the village, also out of bed. Only a storm keeps them in.
 
 - **Somebody who does not belong to the village** hurts one of its people: the guards go for them at once, after the first blow.
-- **The founder and the helpers** can have an accident. Whoever they hit says so, and nothing else happens. When they have taken
+- **Players with a rank** can have an accident. Whoever they hit says so, and nothing else happens. When they have taken
   10 points of health in all, half of what a villager has, the guards go for them too. A day without another blow, and it is
   forgotten.
 - **Whoever kills a villager** has the guards after them at once, also as the founder.
@@ -54,7 +54,7 @@ them, so they come from anywhere in the village, also out of bed. Only a storm k
 A tame wolf of the village counts like one of its people here. It bites a player only when the guards go for them too.
 
 They let go when the player is dead or far from the village, or two minutes after the last blow. After a death it takes ten.
-The founder and the helpers read whom the guards go for, and so does the player. Nobody goes for a player in creative or
+The founder and everybody with a rank read whom the guards go for, and so does the player. Nobody goes for a player in creative or
 spectator mode.
 
 ## The night
@@ -73,7 +73,7 @@ guards should sleep at the same time, one of them waits, and sleeps ten hours la
 - **It has an end.** After 40 hours they go to bed, whatever there is to do, and stay there for that night.
 - **A night that all players sleep through** passes in seconds. It counts as sleep for everybody who had no watch.
 
-Talk to them, and they say why they are still up. The founder and the helpers read it once when a guard stays up.
+Talk to them, and they say why they are still up. The founder and everybody with a rank read it once when a guard stays up.
 
 **The gate is their job.** They open a [draw gate](draw-gate.md) in the morning, and shut and bar it in the evening.
 

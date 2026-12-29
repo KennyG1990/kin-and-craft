@@ -32,7 +32,7 @@ A gate three wide and three high takes nine bars. The last two rows need no meta
 - It rises a quarter of a block with each click, and stays where it is when you let go.
 - It comes down by its own weight, so you can always shut it, also without wind.
 - It waits while somebody stands below it. Nobody gets crushed.
-- A barred gate stays down, whatever turns the winch. In a village only the founder and the helpers can bar it or take the bar away.
+- A barred gate stays down, whatever turns the winch. In a village only the founder can bar it or take the bar away, and players whose [rank](ranks.md) allows it.
 - When you break the winch the gate comes down. A new winch takes it over, with the bar when there is one.
 - The gate obeys your claim: whoever may not use anything there cannot move it, also not with a winch that stands outside.
 
@@ -54,7 +54,7 @@ In a [camp](camps.md) they only do this for a gate in their own wall or beside t
 - **At night** they open it for somebody of the village who is still outside, and for you when you stand within 24 blocks of it.
 - **When something hunts within 24 blocks outside,** and not in a cave below, they shut it. If one of the village is closer to the gate than that, they
   let them in first.
-- **What you do counts,** when you are the founder or a helper. When you open or shut it yourself they leave it like that until the next morning or evening. If somebody is
+- **What you do counts,** when you may open gates there. When you open or shut it yourself they leave it like that until the next morning or evening. If somebody is
   outside then, they only wait for an hour.
 
 In a wall that you have built yourself, they take somebody for outside when the gate lies between that person and the middle of the

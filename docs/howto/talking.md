@@ -46,7 +46,7 @@ Choose "I would like you to leave the village", and confirm it. Their bed and th
 
 ## Good to know
 
-- Only the founder of the village and their helpers see these replies.
+- The founder of the village sees these replies. Other players see those that their [rank](ranks.md) allows.
 - Whether they accept is decided by the simulation. The mod finds the bed and carries out what you agreed.
 
 ## Trying it in the game

@@ -52,7 +52,7 @@ together. Then they stay inside until you or a guard takes care of it, or until 
 
 Everybody runs for their life at the same speed, also those who walk slowly otherwise. Only the quick ones are faster.
 
-The founder and the helpers read who runs from what, and where. They read it once, and again only after two quiet minutes.
+The founder and everybody with a rank read who runs from what, and where. They read it once, and again only after two quiet minutes.
 
 ## Before a storm
 
@@ -74,12 +74,12 @@ built for that. In the middle of a job they first end what they can.
 Nobody walks about or visits somebody where they could not walk back from. A cave is no shelter for them, neither from the rain
 nor from an animal, unless it is a room of the village.
 
-Nobody climbs through a roof or a closed door. When they find no way out three times, the founder and the helpers read where
+Nobody climbs through a roof or a closed door. When they find no way out three times, the founder and everybody with a rank read where
 they are.
 
 ## When somebody dies
 
-What they carried lies on the ground. The body stays for a day. The founder and the helpers read where it happened and who did
+What they carried lies on the ground. The body stays for a day. The founder and everybody with a rank read where it happened and who did
 it. The bed and the workplace are free again.
 
 ## What does not work yet
