@@ -13,7 +13,7 @@ namespace VillageSample
         const int Left=206, Gap=20, Row=27;
         static readonly (string Name,Right[] Rights)[] Groups=
         {
-            ("people",new[] {Right.See,Right.Days,Right.Places,Right.Hire,Right.Dismiss}), ("work",new[] {Right.Orders,Right.Stock,Right.TakeOut}),
+            ("people",new[] {Right.See,Right.Days,Right.Places,Right.Hire,Right.Dismiss}), ("work",new[] {Right.Orders,Right.Stock,Right.PutIn,Right.TakeOut}),
             ("build",new[] {Right.Build,Right.Names}), ("guard",new[] {Right.Gates,Right.Wolves}), ("community",new[] {Right.Rename,Right.Ranks,Right.Ticks})
         };
         static readonly int[] Colours={0xb9743a,0x7d9450,0x4f7f8f,0x8e3f2a,0x46506e,0xc9a24a,0x7a5a86,0x5a3924};
@@ -116,6 +116,7 @@ namespace VillageSample
             Text(person!=null ? Say("may-person",its.Names.GetValueOrDefault(person,"?")) : Say("may-rank",Name(shown)),bold,right);
             if (person!=null)
             {
+                if (its.Help?.FirstOrDefault(d=>d.Uid==person) is { } did) Text(Say("deeds",did.Days,did.Loads,did.Beaten),small,right);
                 Text(Say("person-about"),faint,right);
                 if (below)
                 {
@@ -157,6 +158,14 @@ namespace VillageSample
                     Button("give",Say("give-do"),198,110,()=>act("rank",chosen+"|"+rank,0),1);
                     y+=33;
                 }
+            }
+            // Who has earned the next rank. It is only a word: nothing happens until somebody gives it.
+            foreach (var d in (its.Help ?? Array.Empty<DeedsLine>()).Where(d=>d.Earned!=null && ranks.Any(r=>r.Id==d.Earned) && Array.FindIndex(ranks,r=>r.Id==d.Earned)>its.Height).Take(3))
+            {
+                y+=6;
+                Text(Say("earned",d.Name,Say("deeds",d.Days,d.Loads,d.Beaten),Name(ranks.First(r=>r.Id==d.Earned))),small,right);
+                Button("earned-"+d.Uid,Say("earned-do",d.Name),0,220,()=>act("rank",d.Uid+"|"+d.Earned,0));
+                y+=Row;
             }
             return Math.Max(y,bottom)+6;
 

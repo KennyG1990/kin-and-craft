@@ -13,7 +13,7 @@ A village begins with four, below you as its owner:
 | Deputy | everything |
 | Helper | everything but giving ranks, changing them, and the name of the village |
 | Member | read the chronicle, name rooms, open shared chests, open and lock gates |
-| Guest | nothing of this. Whoever has no rank is a guest |
+| Guest | put something into shared chests. Whoever has no rank is a guest |
 
 Whoever helped you before there were ranks is a helper, and may do the same as before.
 
@@ -34,7 +34,13 @@ A rank counts in one village. In the next one the same player is a guest, unless
 
 ## The chests
 
-Chests, crates and piles in the houses of your village and around its middle open only for players whose rank allows it, and nobody else can break them. That goes for putting something in as well, because the game opens a chest for both or not at all. What a guest puts down elsewhere stays theirs. An admin can switch this off for the whole server with `ChestsNeedRank`.
+Chests, crates and piles in the houses of your village and around its middle open only for players whose rank allows it, and nobody else can break them. Everybody else can still bring something: click a chest with it in your hand, and it goes in without the chest opening. That is a right of its own, and you can take it away from guests as well. What a guest puts down elsewhere stays theirs. An admin can switch this off for the whole server with `ChestsNeedRank`.
+
+## Who has earned a rank
+
+The village remembers what players do for it: on how many days they were there, how many stacks they brought to its chests, less what they took, and how many attackers they killed near it. Press the name of a player to read it.
+
+When somebody has done enough, the page proposes the next rank, with a button to give it. For *Member* that takes three days and eight stacks, or fewer stacks and some dead wolves. For *Helper* it takes twelve days and forty stacks. Nothing happens by itself: nobody can wait until they may empty your chests.
 
 ## What nobody can order
 

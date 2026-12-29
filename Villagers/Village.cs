@@ -34,6 +34,7 @@ namespace VillageSample
             Vintagestory.GameContent.AiTaskRegistry.Register<AiTaskVillageHunt>("kinandcraft.hunt");
             Vintagestory.GameContent.AiTaskRegistry.Register<AiTaskVillageBite>("kinandcraft.bite");
             api.RegisterBlockClass("kinandcraft.HiringBoard", typeof(BlockHiringBoard));
+            api.RegisterBlockBehaviorClass(ChestGift.Name, typeof(ChestGift));
             api.RegisterBlockClass("kinandcraft.GateBars", typeof(BlockGateBars));
             api.RegisterBlockClass("kinandcraft.GateWinch", typeof(BlockGateWinch));
             api.RegisterBlockClass("kinandcraft.PondWall", typeof(BlockPondWall)); // #697

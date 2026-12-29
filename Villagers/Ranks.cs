@@ -34,15 +34,15 @@ namespace VillageSample
         internal const int MostRanks=12, MostPeople=64, Kept=100, Long=20;
         internal static readonly Right[] All=Enum.GetValues<Right>();
         // Those that something in the mod asks for. The window shows no others. tests/rights_check.py compares this with the code.
-        internal static readonly Right[] Asked={Right.See,Right.Days,Right.Places,Right.Hire,Right.Dismiss,Right.Orders,Right.Stock,Right.Build,Right.Names,Right.TakeOut,Right.Gates,Right.Wolves,Right.Ranks,Right.Ticks,Right.Rename};
+        internal static readonly Right[] Asked={Right.See,Right.Days,Right.Places,Right.Hire,Right.Dismiss,Right.Orders,Right.Stock,Right.Build,Right.Names,Right.PutIn,Right.TakeOut,Right.Gates,Right.Wolves,Right.Ranks,Right.Ticks,Right.Rename};
         static long Of(params Right[] rights) => rights.Aggregate(0L,(sum,r)=>sum|1L<<(int)r);
-        // A helper may do what helpers could do before there were ranks.
+        // A helper may do what helpers could do before there were ranks. A guest can bring something, because that is how somebody earns a rank.
         internal static readonly Charter First=new(new Rank[]
         {
             new(Deputy,"",0xb9743a,All.Aggregate(0L,(sum,r)=>sum|1L<<(int)r)),
             new(Helper,"",0x7d9450,All.Except(new[] {Right.Invite,Right.Ranks,Right.Ticks,Right.Rename}).Aggregate(0L,(sum,r)=>sum|1L<<(int)r)),
             new(Member,"",0x4f7f8f,Of(Right.See,Right.PutIn,Right.TakeOut,Right.Gates,Right.Names)),
-            new(Guest,"",0x8a8172,0)
+            new(Guest,"",0x8a8172,Of(Right.PutIn))
         });
         internal Ranked[] Everybody => People ?? Array.Empty<Ranked>();
         internal Change[] Log => Changes ?? Array.Empty<Change>();

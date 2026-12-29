@@ -195,6 +195,23 @@ namespace VillageTestHost
                     guests[words[1]].Click(words[2] == "me" ? guests[words[1]].Player.Entity.EntityId : long.Parse(words[2]), int.Parse(words[3]), words.Length == 5 && words[4] == "long" ? new byte[5000] : System.Text.Encoding.UTF8.GetBytes(line[Math.Min(line.Length, words.Take(4).Sum(w => w.Length) + 4)..]));
                     tell("clicked");
                     return;
+                case "store": // name x,y,z code count. A player clicks this chest with so many in the hand, or with an empty hand to take them out (a number below zero). Says how it went. (#548)
+                {
+                    var (visitor, box) = (guests[words[1]].Player, At(words[2]));
+                    var inside = ((Vintagestory.GameContent.BlockEntityContainer)map.GetBlockEntity(box)).Inventory;
+                    var ware_ = new AssetLocation(words[3]); int many = int.Parse(words[4]);
+                    ItemStack Pile_(int size) => api.World.GetItem(ware_) is { } item ? new ItemStack(item, size) : new ItemStack(api.World.GetBlock(ware_), size);
+                    var hand = visitor.InventoryManager.ActiveHotbarSlot;
+                    hand.Itemstack = many > 0 ? Pile_(many) : null;
+                    guests[words[1]].Heard.Clear();
+                    map.GetBlock(box).OnBlockInteractStart(api.World, visitor, new BlockSelection { Position = box, Face = BlockFacing.NORTH, HitPosition = new Vec3d(.5, .5, .5) });
+                    if (!inside.HasOpened(visitor)) { tell(many > 0 && hand.StackSize < many ? $"gift {many - hand.StackSize}" : "refused"); return; }
+                    bool allowed = api.World.Claims.TestAccess(visitor, box, EnumBlockAccessFlags.Use) == EnumWorldAccessResponse.Granted; // The game asks this for each thing that is moved.
+                    int moved = !allowed ? 0 : many > 0 ? hand.TryPutInto(api.World, inside.First(s => s.Empty), many) : inside.First(s => s.Itemstack?.Collectible.Code.Equals(ware_) == true).TryPutInto(api.World, hand, -many);
+                    visitor.InventoryManager.CloseInventory(inside);
+                    tell($"opened {moved}");
+                    return;
+                }
                 case "press": // name x,y,z seconds [shift]. A player holds the right mouse button on a block.
                 {
                     var (presser, pressed) = (guests[words[1]].Player, At(words[2]));
@@ -356,8 +373,8 @@ namespace VillageTestHost
                     api.World.SpawnEntity(other);
                     tell(other.EntityId.ToString());
                     return;
-                case "hurt": // entity, how much, [entity who does it]
-                    var by = words.Length > 3 ? api.World.GetEntityById(long.Parse(words[3])) : null;
+                case "hurt": // entity, how much, [entity or player who does it]
+                    var by = words.Length > 3 ? guests.ContainsKey(words[3]) ? guests[words[3]].Player.Entity : api.World.GetEntityById(long.Parse(words[3])) : null;
                     tell(api.World.GetEntityById(long.Parse(words[1])).ReceiveDamage(new DamageSource { Source = by == null ? EnumDamageSource.Unknown : EnumDamageSource.Entity, SourceEntity = by, Type = EnumDamageType.BluntAttack },
                         float.Parse(words[2], System.Globalization.CultureInfo.InvariantCulture)));
                     return;

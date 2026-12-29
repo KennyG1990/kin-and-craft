@@ -12,7 +12,7 @@ static class RanksTests
         // What was there before.
         var before=new[] {Right.See,Right.Days,Right.Jobs,Right.Hire,Right.Dismiss,Right.Places,Right.Orders,Right.Stock,Right.Build,Right.Raze,Right.Names,Right.Land,Right.PutIn,Right.TakeOut,Right.Trade,Right.Gates,Right.Alarm,Right.Enemies,Right.Wolves};
         check(c.Everybody.Length==1 && all.All(r=>c.May(help,r,owner)==before.Contains(r)),"whoever helped before there were ranks may do the same as before");
-        check(all.All(r=>c.May(owner,r,owner)) && !all.Any(r=>c.May(guest,r,owner)) && !all.Any(r=>Charter.First.May("anybody",r,owner)),"the owner may do everything, and a guest nothing of it");
+        check(all.All(r=>c.May(owner,r,owner)) && all.Where(r=>c.May(guest,r,owner)).SequenceEqual(new[] {Right.PutIn}) && all.Where(r=>Charter.First.May("anybody",r,owner)).SequenceEqual(new[] {Right.PutIn}),"the owner may do everything, and a guest can only bring something");
         check(all.Select(r=>(int)r).Distinct().Count()==all.Length && all.Max(r=>(int)r)<63,"each right has a number of its own");
 
         c=Must(c.Give(owner,owner,dep,"Dora",Charter.Deputy,hour)); c=Must(c.Give(owner,owner,mem,"Mia",Charter.Member,hour));
@@ -50,7 +50,7 @@ static class RanksTests
         check(string.Join(",",w.Ranks.Select(r=>r.Id))=="deputy,w1,helper,member,guest" && w.Height("x",owner)==1,"it can move up between two others");
         check(w.Move(dep,owner,"w1",-1,hour).Problem=="above" && w.Move(owner,owner,Charter.Member,1,hour).Problem=="above" && w.Move(owner,owner,Charter.Guest,-1,hour).Problem=="above","but never above whoever moves it, and never below the guests");
         var gone=Must(w.Drop(owner,owner,"w1",hour));
-        check(gone.Person("x")==null && !all.Any(r=>gone.May("x",r,owner)) && gone.Ranks.Length==4,"when a rank goes, its people are guests, not something higher");
+        check(gone.Person("x")==null && !all.Any(r=>r!=Right.PutIn && gone.May("x",r,owner)) && gone.Ranks.Length==4,"when a rank goes, its people are guests, not something higher");
         check(w.Drop(owner,owner,Charter.Guest,hour).Problem=="guest" && w.Drop(help,owner,"member",hour).Problem=="mayNot" && w.Drop(dep,owner,Charter.Deputy,hour).Problem=="above","guests always exist, and nobody removes their own rank");
         check(new[] {"","<b>",new string('a',21),"watch CAPTAIN"}.All(n=>w.Add(owner,owner,"w2",n,0,hour).Problem=="name") && w.Add(owner,owner,"w1","Other",0,hour).Problem=="name","a rank needs a name that nobody else has");
         check(Enumerable.Range(0,20).Aggregate(c,(d,n)=>d.Add(owner,owner,"r"+n,"Rank "+n,0,hour).New ?? d).Ranks.Length==Charter.MostRanks,"there are twelve at most");
@@ -62,6 +62,19 @@ static class RanksTests
         check(one.Single(owner,owner,guest,Right.Build,true,hour).Problem=="guest","a guest gets a rank first");
         check(Must(one.Give(owner,owner,mem,"Mia",Charter.Helper,hour)).Person(mem) is { More: 0, Less: 0 },"with a new rank the single rights end");
         check(one.Tick(owner,owner,Charter.Member,Right.TakeOut,false,hour).New?.May(mem,Right.TakeOut,owner)==false,"what is taken from a rank is gone at once for all who have it");
+
+        // #549. Help counts, but it gives nothing by itself.
+        Deeds Days(Deeds d,int from,int many) => Enumerable.Range(from,many).Aggregate(d,(e,n)=>e.There(n).There(n));
+        var nils=Days(new("n","Nils"),1,3);
+        check(nils.Days==3 && nils.Earned(c)==null && (nils with {Loads=8}).Earned(c)==Charter.Member && (nils with {Loads=7.9}).Earned(c)==null,"three days and eight stacks are enough for the first rank, and only standing around is not");
+        check((new Deeds("n","Nils",1,500)).Earned(c)==null && (nils with {Beaten=2}).Earned(c)==Charter.Member,"nobody buys it in one evening, and beaten attackers count as well");
+        check((nils with {Uid=mem,Loads=99}).Earned(c)==null && (nils with {Uid=mem,Loads=30,Beaten=3,Days=12}).Earned(c)==Charter.Helper && (nils with {Uid=dep,Loads=999,Days=99}).Earned(c)==null && (nils with {Uid=help,Loads=999,Days=99}).Earned(c)==null,"the next one takes longer, and nobody is proposed for more than a helper");
+        check((nils with {Loads=50}).Earned(Must(c.Drop(owner,owner,Charter.Member,hour)))==null && !all.Any(r=>r!=Right.PutIn && c.May("n",r,owner)),"a rank that is gone is not proposed, and a word gives no right");
+        Dictionary<string,int> D(params (string,int)[] of) => of.ToDictionary(o=>o.Item1,o=>o.Item2); Func<string,int> stack=code=>code=="axe" ? 1 : 64;
+        check(Deeds.Brought(D(("stone",64),("axe",1)),D(),D(),D(("stone",64),("axe",1)),stack)==2 && Deeds.Brought(D(),D(("stone",32)),D(("stone",40)),D(("stone",8)),stack)==-.5,"what somebody puts in counts, and what they take is taken off");
+        check(Deeds.Brought(D(("stone",64)),D(),D(),D(),stack)==0 && Deeds.Brought(D(),D(),D(),D(("stone",64)),stack)==0 && Deeds.Brought(D(("stone",64)),D(),D(),D(("stone",16)),stack)==.25,"what they drop elsewhere, and what a villager puts in meanwhile, does not");
+        var many2=Deeds.Read(Deeds.Save(Enumerable.Range(0,80).Select(n=>new Deeds("p"+n,"P"+n,n,n))));
+        check(many2.Count==Deeds.Most && many2.ContainsKey("p79") && !many2.ContainsKey("p0") && Deeds.Read(null).Count==0 && Deeds.Read(new byte[] {7}).Count==0,"the ones who helped most stay known, and rubbish is nobody");
 
         // #532. What somebody remembers of a village.
         var saw=new Seen("v1","Holm",12,100,"s","Holm (12)");

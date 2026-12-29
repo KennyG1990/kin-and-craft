@@ -9,22 +9,38 @@ using Vintagestory.GameContent;
 namespace VillageSample
 {
     // Who has which rank, for the page. Names: how the players are called whose numbers stand in it. Here: who plays now and could get a rank.
-    // Height and May are those of whoever looks. Nothing of it gives a right: the server asks again each time.
-    internal sealed record RanksReply(Charter Now,string Owner,int Height,long May,Dictionary<string,string> Names,string[] Here);
+    // Help: what players have done for the village, for those who give ranks. Height and May are those of whoever looks. Nothing of it gives a right: the server asks again each time.
+    internal sealed record RanksReply(Charter Now,string Owner,int Height,long May,Dictionary<string,string> Names,string[] Here,DeedsLine[] Help=null);
 
-    // #548. The chests of a village that a player founded open for whoever may take from them. The game has no way to open one only for putting
-    // something in, so this is one right. Only the server is asked: it sends what is in a chest to nobody who may not open it.
+    // #548. The chests, crates and piles of a village that a player founded open for whoever may take from them. What a click does for everybody else is up to
+    // ChestGift. The game asks again for each thing that somebody moves, so a right that is taken away counts at once, also while the chest is open.
     internal static class SharedChests
     {
         const string Says="custommessage-villagechest";
-        internal static void Keep(ICoreServerAPI api) => api.Event.OnTestBlockAccess+=(IPlayer who,BlockSelection at,EnumBlockAccessFlags what,ref string claimant,EnumWorldAccessResponse said)=>
+        // The village whose chest this is, when it stays shut for this player. Null when it opens.
+        internal static Membership Shut(ICoreServerAPI api,IPlayer who,Vintagestory.API.MathTools.BlockPos at) =>
+            !Settings.Now.ChestsNeedRank || who?.PlayerUID==null || at==null || who.WorldData?.CurrentGameMode==EnumGameMode.Creative || Villages.Of(api)?.Owning(at) is not { } village || village.May(who,Right.TakeOut) ? null : village;
+
+        internal static void Keep(ICoreServerAPI api)
         {
-            if (said!=EnumWorldAccessResponse.Granted || who?.PlayerUID==null || who.WorldData?.CurrentGameMode==EnumGameMode.Creative || at?.Position==null || !Settings.Now.ChestsNeedRank ||
-                api.World.BlockAccessor.GetBlockEntity(at.Position) is not (BlockEntityGenericTypedContainer or BlockEntityCrate or BlockEntityGroundStorage) ||
-                Villages.Of(api)?.Owning(at.Position) is not { } village || village.May(who,Right.TakeOut)) return said;
-            claimant=Says;
-            return EnumWorldAccessResponse.LandClaimed;
-        };
+            ChestGift.Keep(api);
+            api.Event.OnTestBlockAccess+=(IPlayer who,BlockSelection at,EnumBlockAccessFlags what,ref string claimant,EnumWorldAccessResponse said)=>
+            {
+                if (said!=EnumWorldAccessResponse.Granted || who?.PlayerUID==null || at?.Position==null || api.World.BlockAccessor.GetBlockEntity(at.Position) is not { } store ||
+                    store is not (BlockEntityGenericTypedContainer or BlockEntityCrate or BlockEntityGroundStorage)) return said;
+                var chest=(store as BlockEntityGenericTypedContainer)?.Inventory;
+                if (Shut(api,who,at.Position)==null)
+                {
+                    if (chest!=null && Villages.Of(api)?.Owning(at.Position)!=null) ChestVisits.Watch(api,chest);
+                    return said;
+                }
+                // The click itself may arrive.
+                if (what==EnumBlockAccessFlags.Use && chest?.HasOpened(who)==false) return said;
+                claimant=Says;
+                return EnumWorldAccessResponse.DeniedByMod;
+            };
+            api.Event.OnEntityDeath+=(foe,by)=>ChestVisits.Fell(api,foe,by);
+        }
     }
 
     // #548, #549. Each place that lets a player do something asks here for exactly one right.
@@ -115,7 +131,7 @@ namespace VillageSample
             names[v.Owner]=Named(v.Owner);
             foreach (var p in here) names[p.PlayerUID]=p.PlayerName;
             if (reads) foreach (var uid in now.Log.Select(c=>c.By).Distinct().Where(u=>!names.ContainsKey(u))) names[uid]=Named(uid);
-            return new(now with {Changes=reads ? now.Log : null},v.Owner,now.Height(who.PlayerUID,v.Owner),may,names,here.Select(p=>p.PlayerUID).ToArray());
+            return new(now with {Changes=reads ? now.Log : null},v.Owner,now.Height(who.PlayerUID,v.Owner),may,names,here.Select(p=>p.PlayerUID).ToArray(),gives ? Helpful(v) : null);
         }
     }
 }

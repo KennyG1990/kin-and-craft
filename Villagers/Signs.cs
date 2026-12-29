@@ -31,6 +31,7 @@ namespace VillageSample
             var known=Known(who); bool news=false;
             foreach (var v in Founded.Where(v=>v.HasRank(who) || v.Centre.Dimension==at.Dimension && Far(v.Centre,at.X,at.Z)<=Met))
             {
+                if (v.Centre.Dimension==at.Dimension && Far(v.Centre,at.X,at.Z)<=Met) v.Around(who); // #549
                 var before=known.GetValueOrDefault(v.Mark);
                 var now=new Seen(v.Mark,v.Title,v.Folk,api.World.Calendar.TotalHours,before?.Sign,before?.Says);
                 now=Signed(who,v.Centre,now);

@@ -18,7 +18,7 @@ from server import FOUNDER, GUEST, ROOT, STAND, wait
 HOME, PORT, PAGE = ROOT / "run/ranks", 48032, 52516
 DEPUTY, NEIGHBOUR = "Dora", "Nils"
 DAY = "ssssssswwwwwlwwwwwllllss"
-NO = "You may not do that in ", "Your rank does not allow that.", "LandClaimed"
+NO = "You may not do that in ", "Your rank does not allow that.", "refused"
 
 
 class Ranks(Village):
@@ -76,12 +76,13 @@ def main(engine):
         s.host(f"set chest-east {chest} {chest}")
         yard = f"{STAND[0] + 40},{STAND[1]},{STAND[2] + 3}"
         s.host(f"set chest-east {yard} {yard}")
+        assert s.host(f"store {FOUNDER} {chest} game:stone-granite 60") == "opened 60"
 
         ways = {  # What somebody does with it. The answer may be anything but a refusal: here is no smith, and no wolf either.
             "See": lambda w: s.ordered(w, "roster"), "Days": lambda w: s.page(w, "keepday", DAY + "Early")["Problem"] or "", "Places": lambda w: s.ordered(w, "workplace free"),
             "Hire": lambda w: s.page(w, "close")["Problem"] or "", "Dismiss": lambda w: s.ordered(w, "end " + uuid.uuid4().hex), "Orders": lambda w: s.ordered(w, "hammer"),
             "Stock": lambda w: s.page(w, "keep", "baker", 5)["Problem"] or "", "Build": lambda w: s.ordered(w, "home room"), "Names": lambda w: s.ordered(w, "building name Hall"),
-            "Wolves": lambda w: s.ordered(w, "wolf"), "TakeOut": lambda w: s.host(f"rights {w} {chest}")["Use"], "Rename": lambda w: s.page(w, "name", "Dale")["Problem"] or "",
+            "Wolves": lambda w: s.ordered(w, "wolf"), "TakeOut": lambda w: s.host(f"store {w} {chest} game:stone-granite -1"), "Rename": lambda w: s.page(w, "name", "Dale")["Problem"] or "",
             "Ranks": lambda w: s.page(w, "rank", ids[GUEST if w == FOUNDER else FOUNDER] + "|guest")["Problem"] or "", "Ticks": lambda w: s.page(w, "tick", "guest|See", 0)["Problem"] or ""}
         refused = lambda answer: any(n in text(answer) for n in NO)  # noqa: E731
         for right, way in ways.items():
@@ -104,10 +105,13 @@ def main(engine):
         assert map_(GUEST) == "owner"
         print("PASS the same holds for the map of the buildings", flush=True)
 
-        for who, use in (FOUNDER, "Granted"), (GUEST, "LandClaimed"), (DEPUTY, "Granted"):
-            its = s.host(f"rights {who} {chest}"), s.host(f"rights {who} {yard}")
-            assert its[0]["Use"] == its[0]["Build"] == use and its[1]["Use"] == its[1]["Build"] == "Granted", (who, its)
-        print("PASS the chest in the middle opens for those who may, and one that stands elsewhere for everybody", flush=True)
+        stones = lambda who, where, many: s.host(f"store {who} {where} game:stone-granite {many}")  # noqa: E731
+        assert stones(DEPUTY, chest, 4) == "opened 4" and stones(GUEST, yard, 4) == "opened 4" and stones(GUEST, yard, -4) == "opened 4"
+        assert stones(GUEST, chest, 4) == "refused" and s.host(f"rights {GUEST} {chest}")["Build"] == "DeniedByMod" and s.host(f"rights {DEPUTY} {chest}")["Build"] == "Granted"
+        decide("tick", f"{only}|PutIn", 1)
+        assert stones(GUEST, chest, 4) == "gift 4" and stones(GUEST, chest, -4) == "refused"
+        decide("tick", f"{only}|PutIn", 0)
+        print("PASS the chest in the middle opens for those who may, takes what others bring, and one that stands elsewhere opens for everybody", flush=True)
 
         # Nobody reaches up.
         for what, value, count in ("rank", ids[FOUNDER] + "|guest", 0), ("tick", "deputy|Build", 0), ("rank", ids[GUEST] + "|deputy", 0), ("droprank", "deputy", 0), ("moverank", "helper|", -1), ("single", ids[DEPUTY] + "|Build", 1):
@@ -125,6 +129,26 @@ def main(engine):
         s.host(f"move {NEIGHBOUR} {STAND[0] + 4},{STAND[1]},{STAND[2] + 2}", 60)
         assert refused(s.ordered(NEIGHBOUR, "keep baker 3")) and "Dale" in text(s.ordered(NEIGHBOUR, "keep baker 3"))
         print("PASS a rank in one village counts for nothing in the next one", flush=True)
+
+        # Somebody without a rank helps for three days.
+        s.host(f"mode {NEIGHBOUR} Survival")
+        help_ = lambda: next((d for d in s.page(FOUNDER)["Ranks"]["Help"] if d["Name"] == NEIGHBOUR), None)  # noqa: E731
+        for day in range(3):
+            for _ in range(3):
+                assert stones(NEIGHBOUR, chest, 64) == "gift 64"
+            time.sleep(2.5)
+            line = help_()
+            assert line["Days"] == day + 1 and line["Loads"] == 3 * (day + 1) and (line["Earned"] == "member") == (day == 2), line
+            if day < 2:
+                s.do("time add 24 hours", "")
+        foe = s.host(f"spawn game:wolf-eurasian-adult-male {STAND[0] + 12},{STAND[1]},{STAND[2] + 12}")
+        s.host(f"hurt {foe} 1000 {NEIGHBOUR}")
+        assert help_()["Beaten"] == 1, help_()
+        assert refused(s.ordered(NEIGHBOUR, "keep baker 3")) and stones(NEIGHBOUR, chest, -1) == "refused"
+        decide("rank", line["Uid"] + "|" + line["Earned"])
+        assert stones(NEIGHBOUR, chest, -64) == "opened 64" and help_()["Loads"] == 8 and help_()["Earned"] is None, help_()
+        assert DEPUTY not in [d["Name"] for d in s.page(FOUNDER)["Ranks"]["Help"] if d["Earned"]]
+        print("PASS whoever brings something on three days is proposed, gets nothing by that, and then the rank that the founder gives", flush=True)
 
         # Whoever loses a rank falls to the bottom, and what happened can be read.
         decide("rank", f"{ids[GUEST]}|{only}")
