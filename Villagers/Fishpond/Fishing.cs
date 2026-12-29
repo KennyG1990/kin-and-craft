@@ -17,7 +17,7 @@ namespace VillageSample
         bool GoFishing(Register v,Resident who,string duty,IPlayer owner,Resident[] people,double lacks)
         {
             const string angling="angling";
-            if (duty is "builder" or "arborist" or "guard" || who.Careful || !who.Willing || Beyond(who,angling) ||
+            if (!Netting.Goes(duty,people.Where(r=>r is not Child && r.Fit && !r.Careful).Select(r=>Duties.Training(r.Read("trade")))) || who.Careful || !who.Willing || Beyond(who,angling) ||
                 people.Any(r=>r.OpenOrder is { } o && (o.Fishes || o.Makes==Netting.Net))) return false; // One at a time.
             if (PondGate() is not { Sound: true } gate) return false;
             bool eats=lacks>=Meat.Worth(Netting.Catch) && Netting.Worth(gate.Hope(Netting.Soon),gate.Grown);

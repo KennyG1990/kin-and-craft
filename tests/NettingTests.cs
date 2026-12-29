@@ -12,6 +12,10 @@ static class NettingTests
         double gather = Enumerable.Range(0, 400).Select(i => i * .1).First(Tide.Gather), slack = Enumerable.Range(0, 400).Select(i => i * .1).First(h => !Tide.Gather(h) && !Tide.Gather(h + .5) && !Tide.Gather(h + 1));
         var rates = new PondRates();
         PondLife Full(double count) { var l = new PondLife { At = 100, Warmth = 18 }; l.Shoals.Add(new() { Kind = PondLifeTests.Kinds[0], Count = count, Mass = 1 }); return l; }
+        check(Netting.Goes("farmer", new[] { "builder", "cook" }) && !Netting.Goes("builder", new[] { "arborist", "guard" }) && !Netting.Goes("arborist", new[] { "builder", "cook" }) && !Netting.Goes("guard", Array.Empty<string>()),
+            "a builder and an arborist leave the fishing to others, and a guard never goes");
+        check(Netting.Goes("arborist", new[] { "builder" }) && !Netting.Goes("builder", new[] { "arborist" }) && Netting.Goes("builder", new[] { "guard" }) && Netting.Goes("builder", Array.Empty<string>()),
+            "in a camp without anybody else the arborist goes, or the builder");
         bool Goes(PondLife l, double h) => Netting.Worth(l.Hope(h, Netting.Soon, true, rates), l.Grown);
         check(Goes(Full(60), gather) && !Goes(Full(60), slack), "they set out when the tide runs, and not between the tides");
         check(!Goes(Full(Netting.Least), gather) && !Goes(new PondLife(), gather), "and never for the last fish of the pond");
