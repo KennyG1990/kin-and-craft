@@ -358,7 +358,10 @@ namespace VillageSample
                 if (!Unpacked(v)) return; // #528. What they brought along is for their first houses, and all of them build those.
             }
             bool housed=homes>0; // A house is on its way, and nobody thinks of one more before it stands.
-            if (Hour<nextHouse && !smaller || homeThinking!=null || wallThinking!=null || lining!=null || ponding!=null) return; // The same builder cannot begin both.
+            if (homeThinking!=null || wallThinking!=null || lining!=null || ponding!=null) return; // The same builder cannot begin both.
+            // #834. A hole does not wait until they think of a house again either.
+            if (open.Length==0 && Loaded(idle?.Terms.Person) is { } keeper && (Mend(v,keeper) || MendPond(v,keeper))) return;
+            if (Hour<nextHouse && !smaller) return;
             if (members.Any(g=>Unsure(g.Terms.Bed))) return;
             int without=Math.Max(0,members.Count(g=>!Indoors(g.Terms.Bed))-open.Where(b=>Works.Home(b) && b.Was==null).Sum(b=>Standing(b).Pieces.Count(p=>p.Role=="bed")));
             if (Coming.Waiting.Any(g=>v.Active(g.Person,Hour)==null)) return;
