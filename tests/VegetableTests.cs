@@ -81,5 +81,20 @@ static class VegetableTests
         require(turns.Distinct().Count()==2 && turns[0]!=turns[1],"grain and flax take turns in a bed: "+string.Join(", ",turns));
         require(Find.For("grain-rye") is { Grown: true, Doing: "Harvesting grain" } && Find.For("vegetable-turnip") is { Doing: "Harvesting vegetables" } && Find.For("legume-peanut") is { Grown: true } && !Garden.Known.Contains("soybean"),"they say what they harvest");
         require(Handwork.Of(Garden.Tool) is { Tool: null } hoe && hoe.From.Any(f=>f.Code=="stick") && Handwork.Of("hoehead-flint") is { Knaps: true },"a hoe is made by hand, out of flint and a stick");
+        // #718. Distinct refusals for weather vs depleted soil vs unreachable beds.
+        require(Garden.Refusal(true,false,false,false,false,false,"1/1")=="No crop can ripen here before the weather turns","Creative weather refusal");
+        require(Garden.Refusal(true,true,false,false,false,false,"1/1")=="The soil in this field is too depleted for any crop to ripen","Creative depleted-soil refusal");
+        require(Garden.Refusal(true,true,true,false,false,false,"1/1")=="I cannot sow any of the open beds in this field","Creative unreachable-beds refusal");
+        require(Garden.Refusal(false,true,true,false,false,false,"1/1")=="I need seeds in the chest at 1/1","Survival missing-seeds refusal");
+        require(Garden.Refusal(false,false,false,true,false,false,"1/1")=="None of our seeds gets ripe before the weather turns","Survival weather refusal");
+        require(Garden.Refusal(false,true,true,true,true,false,"1/1")=="The soil in this field is too depleted for our seeds to ripen","Survival depleted-soil refusal");
+        require(Garden.Refusal(false,true,true,true,true,true,"1/1")==null,"Survival viable seeds return null");
+        // #720. PackSeeds bounds seed parcels by actual inventory stack slots.
+        var manySown=Enumerable.Repeat(turnip,80).Concat(Enumerable.Repeat(carrot,20)).ToArray();
+        var packed3=Garden.PackSeeds(manySown,3,_=>64);
+        require(packed3.SequenceEqual(new[] {("turnip",80),("carrot",20)}),"80 turnips + 20 carrots fit in 3 stack-of-64 slots");
+        var packed2=Garden.PackSeeds(Enumerable.Repeat(turnip,200),2,_=>64);
+        require(packed2.SequenceEqual(new[] {("turnip",128)}),"200 turnips cap at 128 across 2 stack-of-64 slots");
+        require(Garden.PackSeeds(manySown,0,_=>64).Length==0,"0 free slots packs no seeds");
     }
 }

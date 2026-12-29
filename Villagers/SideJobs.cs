@@ -287,7 +287,7 @@ namespace VillageSample
         {
             var at=a.Site;
             var chest=(take ? Storehouse(World,at,owner) : Takes(World,at,owner)) ?? throw new InvalidOperationException($"I cannot {(b.Whose==VillageSample.Shelf.Hay && !take ? "get to the trough" : "open the chest")} at {Membership.DisplayLocation(World,at)}");
-            if (take && FreeProduction && ProductionParcel(b.Makes,b.Whose,b.Goods)) chest=Ingredients(b.Goods);
+            if (take && FreeProduction && ProductionParcel(b.Makes,b.Whose,b.Goods)) chest=b.Inputs=(InventoryGeneric)Ingredients(b.Goods);
             var room=Trough(World,at,owner)==chest ? chest.Take(1).ToArray() : chest.ToArray(); // #366. The food in a trough lies in its first slot.
             var pockets=(b.Places.ContainsKey("patch") ? Bag(b) : Pockets(b.Pack,duty)).ToArray();
             bool Has(ItemSlot s,Parcel g) => !s.Empty && SmithCode(s)==g.Code && Stocked(s).Holds==g.Holds;
@@ -312,9 +312,17 @@ namespace VillageSample
                 b.Goods=b.Goods.Select(g=>g with {Count=pockets.Where(s=>Has(s,g)).Sum(s=>s.StackSize)}).Where(g=>g.Count>0).ToArray();
             }
             else
+            {
+                if (b.Makes==Garden.Work && b.Inputs!=null)
+                    foreach (var from in pockets.Where(s=>!s.Empty && (Plain(s)?.StartsWith("seeds-",StringComparison.Ordinal)==true || Plain(s)==Garden.Tool)))
+                    {
+                        from.Itemstack=null;
+                        from.MarkDirty();
+                    }
                 foreach (var from in pockets.Where(s=>!s.Empty))
                     foreach (var to in room.Where(s=>!s.Empty && s.CanTakeFrom(from)).OrderByDescending(s=>s.StackSize).Concat(room.Where(s=>s.Empty)).ToArray())
                         if (!from.Empty) from.TryPutInto(World,to,from.StackSize);
+            }
             // A trough holds for the animals what the slot says that was changed last. After an empty one nobody would eat from it.
             foreach (var slot in b.Pack.Concat(room)) slot.MarkDirty();
             Carrier().storeInv();

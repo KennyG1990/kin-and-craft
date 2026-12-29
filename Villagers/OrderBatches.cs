@@ -57,7 +57,8 @@ namespace VillageSample
                 throw new InvalidOperationException($"Check the {place} chest at {Membership.DisplayLocation(World,At(place))}");
             var pack=Carrier().Inventory;
             aside=n.Carries==null ? null : new SideJob {Job=n.Job,Ticket=n.Ticket,Stage=n.Stage,Slots=n.Slots,Pack=pack,
-                Places=n.Places.Keys.ToDictionary(p=>p,At),Goods=n.Carries,Whose=n.Whose,Makes=n.Makes};
+                Places=n.Places.Keys.ToDictionary(p=>p,At),Goods=n.Carries,Whose=n.Whose,Makes=n.Makes,
+                Inputs=n.Count("creative")==1 ? new InventoryGeneric(1,"kinandcraft-parcel",Api) : null};
             if (aside!=null) return;
             if (n.House!=null)
             {

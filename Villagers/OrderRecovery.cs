@@ -394,6 +394,15 @@ namespace VillageSample
                     Carrier().storeInv();
                 }
             if (note.Duty=="glass") TakeApart(pack);
+            if (note.Makes==Garden.Work && note.Count("creative")==1)
+            {
+                foreach (var slot in pack.Where(s=>!s.Empty && (Plain(s)?.StartsWith("seeds-",StringComparison.Ordinal)==true || Plain(s)==Garden.Tool)).ToArray())
+                {
+                    slot.Itemstack=null;
+                    slot.MarkDirty();
+                }
+                Carrier().storeInv();
+            }
             int carried=note.NextToPutAway(pack.Select(SmithCode).ToArray());
             if (carried<0)
             {

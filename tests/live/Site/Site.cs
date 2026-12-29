@@ -367,6 +367,11 @@ namespace VillageTestSite
                 "batch14_setup" => Batch14Setup(api),
                 "batch14_synth_setup" => Batch14SynthSetup(api),
                 "batch14_status" => Batch14Status(api),
+                "batch18_depleted" => Batch18Depleted(api),
+                "batch18_mixed" => Batch18Mixed(api),
+                "batch18_survival_replant" => Batch18SurvivalReplant(api),
+                "batch18_wake" => Batch18Wake(api),
+                "batch18_status" => Batch18Status(api),
                 _ => TextCommandResult.Error("Use build, plant, clear, smithy, second, restock, cook, baker, potter, glass, village, hills, floors, hole, time, yard, home, more, door, wall or open.")
             };
         }

@@ -77,5 +77,36 @@ namespace VillageSample
                 return one;
             }).ToArray();
         }
+        // #718. Explains why no open bed in a player field could be sown without blaming weather for depleted soil.
+        internal static string Refusal(bool creative,bool weatherAllows,bool anyGrows,bool hasSeeds,bool anySeedInWeather,bool anySeedGrows,string chestWhere)
+        {
+            if (creative)
+                return !weatherAllows ? "No crop can ripen here before the weather turns"
+                    : !anyGrows ? "The soil in this field is too depleted for any crop to ripen"
+                    : "I cannot sow any of the open beds in this field";
+            if (!hasSeeds) return $"I need seeds in the chest at {chestWhere}";
+            if (!anySeedGrows)
+                return anySeedInWeather
+                    ? "The soil in this field is too depleted for our seeds to ripen"
+                    : "None of our seeds gets ripe before the weather turns";
+            return null;
+        }
+
+        // #720. Bounds seed parcels by actual inventory stack slots so multi-stack crops (>64 beds) never crowd out the hoe.
+        internal static (string Kind,int Count)[] PackSeeds(IEnumerable<Crop> sowing,int freeSlots,Func<string,int> maxStack)
+        {
+            var packed=new List<(string Kind,int Count)>();
+            int slotsLeft=Math.Max(0,freeSlots);
+            foreach (var g in sowing.Where(c=>c!=null).GroupBy(c=>c.Kind).OrderByDescending(g=>g.Count()).ThenBy(g=>g.Key,StringComparer.Ordinal))
+            {
+                if (slotsLeft<=0) break;
+                int stack=Math.Max(1,maxStack(g.Key));
+                int take=Math.Min(g.Count(),slotsLeft*stack);
+                if (take<=0) continue;
+                slotsLeft-=(take+stack-1)/stack;
+                packed.Add((g.Key,take));
+            }
+            return packed.ToArray();
+        }
     }
 }
