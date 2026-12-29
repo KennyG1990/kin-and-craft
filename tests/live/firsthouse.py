@@ -25,6 +25,7 @@ from newcomers import MIDDLE
 from server import FOUNDER, ROOT, wait
 
 HOME, PORT = ROOT / "run/firsthouse", 48238
+STUCK, OTHER = ROOT / "run/jammed", 48250  # Both can go on at the same time.
 HOURS = 96  # Of the world. Whoever has no roof after four days never gets one.
 
 
@@ -51,7 +52,7 @@ def alone(s, at, here, clock):
 
 
 def jammed(engine, saved, plan="home"):
-    s = Wild(engine, HOME, PORT)
+    s = Wild(engine, STUCK, OTHER)
     for folder in ("Saves", "ModData"):
         shutil.copytree(Path(saved) / folder, s.data / folder, dirs_exist_ok=True)
     (s.data / "ModConfig").mkdir(parents=True, exist_ok=True)
