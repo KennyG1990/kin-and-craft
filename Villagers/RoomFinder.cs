@@ -199,6 +199,7 @@ namespace VillageSample
             for (int n=0;n<2 && !Ground(start);n++) start=View.Up(start,-1);
             if (!Ground(start) || nowhere.Contains(start)) return null;
             var seen=new HashSet<Cell> {start}; var next=new Queue<Cell>(seen); int walls=0, fences=0, inner=0, outer=0;
+            var stones=new List<(Cell At,int Walls,int Inner,int Outer)>(); // What stands in the way, to be counted when the whole place is known.
             int west=start.X, east=west, north=start.Z, south=north;
             while (next.TryDequeue(out var c))
             {
@@ -206,14 +207,16 @@ namespace VillageSample
                 {
                     var n=View.To(c,f);
                     var step=view.At(n) is Stuff.Fence or Stuff.Gate ? default(Cell?) : new[] {0,1,-1,-2}.Select(y=>(Cell?)View.Up(n,y)).FirstOrDefault(s=>Ground(s.Value) && view.Airy(View.Up(s.Value)) && (s.Value.Y<=c.Y || view.Airy(View.Up(c,2))));
+                    int within=0, beyond=0;
                     if (!view.Airy(n) || view.At(n)==Stuff.Door) // Is there a room behind this wall, or the world?
-                        foreach (var behind in new[] {View.To(c,f,2),View.To(c,f,3)}) if (view.Airy(behind)) { if (view.Open(behind)) outer++; else inner++; break; }
-                    if (view.At(n)==Stuff.Door) { walls++; continue; }
+                        foreach (var behind in new[] {View.To(c,f,2),View.To(c,f,3)}) if (view.Airy(behind)) { if (view.Open(behind)) beyond++; else within++; break; }
+                    if (view.At(n)==Stuff.Door) { walls++; inner+=within; outer+=beyond; continue; }
                     if (step is not { } s)
                     {
-                        if (!view.Airy(n) || !view.Airy(View.Up(n))) walls++; else if (view.At(n) is Stuff.Fence or Stuff.Gate) fences++; else { nowhere.UnionWith(seen); return null; } // It goes down here.
+                        if (!view.Airy(n) || !view.Airy(View.Up(n))) stones.Add((n,1,within,beyond)); else if (view.At(n) is Stuff.Fence or Stuff.Gate) fences++; else { nowhere.UnionWith(seen); return null; } // It goes down here.
                         continue;
                     }
+                    if (within+beyond>0) stones.Add((n,0,within,beyond));
                     if (!seen.Add(s)) continue;
                     (west,east,north,south)=(Math.Min(west,s.X),Math.Max(east,s.X),Math.Min(north,s.Z),Math.Max(south,s.Z));
                     if (east-west>=Yard || south-north>=Yard || seen.Count>Yard*Yard/2) { nowhere.UnionWith(seen); return null; }
@@ -221,6 +224,10 @@ namespace VillageSample
                 }
             }
             if (seen.Count<4) return null;
+            // #862. A basin or a post that stands in the place is no wall of it, and the sky behind it is not the world outside.
+            // It is in the middle, or the place goes around it on two sides or more. A wall has it on one side only.
+            foreach (var (at,w,i,o) in stones)
+                if (!(at.X>west && at.X<east && at.Z>north && at.Z<south) && Enumerable.Range(0,4).Count(f=>seen.Contains(View.To(at,f)))<2) { walls+=w; inner+=i; outer+=o; }
             // A court has rooms on all sides, and a gallery has a railing. Neither of them waits for a roof.
             var space=new Space {Cover=walls>fences*3 && outer*10>=inner ? Cover.Roofless : seen.Count(view.Open)*4<seen.Count ? Cover.Shelter : Cover.Yard};
             foreach (var c in seen) for (int y=0;y<3 && view.Airy(View.Up(c,y));y++) space.Air.Add(View.Up(c,y));
