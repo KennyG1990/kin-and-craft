@@ -43,6 +43,7 @@ The server and all players need the same version.
    | `Children` | `true`: villagers become couples and have [children](families.md). `false`: nobody is born. |
    | `DaysToBirth`, `DaysToGrowUp` | How many days of the world each takes. `0` at first: a season. |
    | `CampsAreSafe` | `true`: nobody can open chests, sleep in beds, or break or build anything in a camp or its houses. `false`: camps are open to everybody. |
+   | `ChestsNeedRank` | `true`: the shared chests of a village that a player founded open only for players whose [rank](ranks.md) allows it. `false`: they open for everybody. |
    | `Mods` | Which mods that work with the villagers are switched on. You need not write it here: an admin does it in the game, in the village window (K) on the page *Mods*. A mod that is off rests for everybody, and what is built with it stays. |
 
    The settings count from the next start.

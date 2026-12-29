@@ -13,7 +13,7 @@ namespace VillageSample
         const int Left=206, Gap=20, Row=27;
         static readonly (string Name,Right[] Rights)[] Groups=
         {
-            ("people",new[] {Right.See,Right.Days,Right.Places,Right.Hire,Right.Dismiss}), ("work",new[] {Right.Orders,Right.Stock}),
+            ("people",new[] {Right.See,Right.Days,Right.Places,Right.Hire,Right.Dismiss}), ("work",new[] {Right.Orders,Right.Stock,Right.TakeOut}),
             ("build",new[] {Right.Build,Right.Names}), ("guard",new[] {Right.Gates,Right.Wolves}), ("community",new[] {Right.Rename,Right.Ranks,Right.Ticks})
         };
         static readonly int[] Colours={0xb9743a,0x7d9450,0x4f7f8f,0x8e3f2a,0x46506e,0xc9a24a,0x7a5a86,0x5a3924};

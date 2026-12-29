@@ -12,7 +12,7 @@ A village begins with four, below you as its owner:
 | --- | --- |
 | Deputy | everything |
 | Helper | everything but giving ranks, changing them, and the name of the village |
-| Member | read the chronicle, name rooms, open and lock gates |
+| Member | read the chronicle, name rooms, open shared chests, open and lock gates |
 | Guest | nothing of this. Whoever has no rank is a guest |
 
 Whoever helped you before there were ranks is a helper, and may do the same as before.
@@ -31,6 +31,10 @@ Whoever helped you before there were ranks is a helper, and may do the same as b
 - **Last changes** shows you who changed what, up to a hundred times back.
 
 A rank counts in one village. In the next one the same player is a guest, unless its owner says otherwise. An admin of the server is a guest as well, as long as nobody gives them a rank.
+
+## The chests
+
+Chests, crates and piles in the houses of your village and around its middle open only for players whose rank allows it, and nobody else can break them. That goes for putting something in as well, because the game opens a chest for both or not at all. What a guest puts down elsewhere stays theirs. An admin can switch this off for the whole server with `ChestsNeedRank`.
 
 ## What nobody can order
 

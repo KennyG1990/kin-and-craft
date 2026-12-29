@@ -125,6 +125,7 @@ namespace VillageSample
         {
             server = api;
             Settings.Load(api);
+            SharedChests.Keep(api);
             TradeShelf.Load(api);
             wildlife = WildlifeHost.TryStart(api);
             if (api.Server.CurrentRunPhase == EnumServerRunPhase.RunGame) TradeShelf.Learn(api); else api.Event.ServerRunPhase(EnumServerRunPhase.WorldReady, () => TradeShelf.Learn(api));

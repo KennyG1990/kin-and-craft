@@ -33,6 +33,9 @@ namespace VillageSample
         // Whether the chests, beds and houses of villages that began by themselves are safe from players.
         public bool CampsAreSafe { get; set; }=true;
 
+        // Whether the chests of a village that a player founded open only for players whose rank allows it. (#548)
+        public bool ChestsNeedRank { get; set; }=true;
+
         // #697. How the fishponds of this world live.
         public PondSettings Fishponds { get; set; }=new();
 

@@ -18,7 +18,7 @@ from server import FOUNDER, GUEST, ROOT, STAND, wait
 HOME, PORT, PAGE = ROOT / "run/ranks", 48032, 52516
 DEPUTY, NEIGHBOUR = "Dora", "Nils"
 DAY = "ssssssswwwwwlwwwwwllllss"
-NO = "You may not do that in ", "Your rank does not allow that."
+NO = "You may not do that in ", "Your rank does not allow that.", "LandClaimed"
 
 
 class Ranks(Village):
@@ -72,11 +72,16 @@ def main(engine):
         def map_(who):
             return s.map(who, "name", "Hall", 1)["Problem"] or ""
 
+        chest = f"{STAND[0] + 3},{STAND[1]},{STAND[2] + 3}"
+        s.host(f"set chest-east {chest} {chest}")
+        yard = f"{STAND[0] + 40},{STAND[1]},{STAND[2] + 3}"
+        s.host(f"set chest-east {yard} {yard}")
+
         ways = {  # What somebody does with it. The answer may be anything but a refusal: here is no smith, and no wolf either.
             "See": lambda w: s.ordered(w, "roster"), "Days": lambda w: s.page(w, "keepday", DAY + "Early")["Problem"] or "", "Places": lambda w: s.ordered(w, "workplace free"),
             "Hire": lambda w: s.page(w, "close")["Problem"] or "", "Dismiss": lambda w: s.ordered(w, "end " + uuid.uuid4().hex), "Orders": lambda w: s.ordered(w, "hammer"),
             "Stock": lambda w: s.page(w, "keep", "baker", 5)["Problem"] or "", "Build": lambda w: s.ordered(w, "home room"), "Names": lambda w: s.ordered(w, "building name Hall"),
-            "Wolves": lambda w: s.ordered(w, "wolf"), "Rename": lambda w: s.page(w, "name", "Dale")["Problem"] or "",
+            "Wolves": lambda w: s.ordered(w, "wolf"), "TakeOut": lambda w: s.host(f"rights {w} {chest}")["Use"], "Rename": lambda w: s.page(w, "name", "Dale")["Problem"] or "",
             "Ranks": lambda w: s.page(w, "rank", ids[GUEST if w == FOUNDER else FOUNDER] + "|guest")["Problem"] or "", "Ticks": lambda w: s.page(w, "tick", "guest|See", 0)["Problem"] or ""}
         refused = lambda answer: any(n in text(answer) for n in NO)  # noqa: E731
         for right, way in ways.items():
@@ -98,6 +103,11 @@ def main(engine):
         decide("tick", f"{only}|Names", 0)
         assert map_(GUEST) == "owner"
         print("PASS the same holds for the map of the buildings", flush=True)
+
+        for who, use in (FOUNDER, "Granted"), (GUEST, "LandClaimed"), (DEPUTY, "Granted"):
+            its = s.host(f"rights {who} {chest}"), s.host(f"rights {who} {yard}")
+            assert its[0]["Use"] == its[0]["Build"] == use and its[1]["Use"] == its[1]["Build"] == "Granted", (who, its)
+        print("PASS the chest in the middle opens for those who may, and one that stands elsewhere for everybody", flush=True)
 
         # Nobody reaches up.
         for what, value, count in ("rank", ids[FOUNDER] + "|guest", 0), ("tick", "deputy|Build", 0), ("rank", ids[GUEST] + "|deputy", 0), ("droprank", "deputy", 0), ("moverank", "helper|", -1), ("single", ids[DEPUTY] + "|Build", 1):

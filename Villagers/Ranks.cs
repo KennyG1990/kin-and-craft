@@ -34,7 +34,7 @@ namespace VillageSample
         internal const int MostRanks=12, MostPeople=64, Kept=100, Long=20;
         internal static readonly Right[] All=Enum.GetValues<Right>();
         // Those that something in the mod asks for. The window shows no others. tests/rights_check.py compares this with the code.
-        internal static readonly Right[] Asked={Right.See,Right.Days,Right.Places,Right.Hire,Right.Dismiss,Right.Orders,Right.Stock,Right.Build,Right.Names,Right.Gates,Right.Wolves,Right.Ranks,Right.Ticks,Right.Rename};
+        internal static readonly Right[] Asked={Right.See,Right.Days,Right.Places,Right.Hire,Right.Dismiss,Right.Orders,Right.Stock,Right.Build,Right.Names,Right.TakeOut,Right.Gates,Right.Wolves,Right.Ranks,Right.Ticks,Right.Rename};
         static long Of(params Right[] rights) => rights.Aggregate(0L,(sum,r)=>sum|1L<<(int)r);
         // A helper may do what helpers could do before there were ranks.
         internal static readonly Charter First=new(new Rank[]

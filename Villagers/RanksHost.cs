@@ -4,12 +4,28 @@ using System.Linq;
 using System.Text.Json;
 using Vintagestory.API.Common;
 using Vintagestory.API.Server;
+using Vintagestory.GameContent;
 
 namespace VillageSample
 {
     // Who has which rank, for the page. Names: how the players are called whose numbers stand in it. Here: who plays now and could get a rank.
     // Height and May are those of whoever looks. Nothing of it gives a right: the server asks again each time.
     internal sealed record RanksReply(Charter Now,string Owner,int Height,long May,Dictionary<string,string> Names,string[] Here);
+
+    // #548. The chests of a village that a player founded open for whoever may take from them. The game has no way to open one only for putting
+    // something in, so this is one right. Only the server is asked: it sends what is in a chest to nobody who may not open it.
+    internal static class SharedChests
+    {
+        const string Says="custommessage-villagechest";
+        internal static void Keep(ICoreServerAPI api) => api.Event.OnTestBlockAccess+=(IPlayer who,BlockSelection at,EnumBlockAccessFlags what,ref string claimant,EnumWorldAccessResponse said)=>
+        {
+            if (said!=EnumWorldAccessResponse.Granted || who?.PlayerUID==null || who.WorldData?.CurrentGameMode==EnumGameMode.Creative || at?.Position==null || !Settings.Now.ChestsNeedRank ||
+                api.World.BlockAccessor.GetBlockEntity(at.Position) is not (BlockEntityGenericTypedContainer or BlockEntityCrate or BlockEntityGroundStorage) ||
+                Villages.Of(api)?.Owning(at.Position) is not { } village || village.May(who,Right.TakeOut)) return said;
+            claimant=Says;
+            return EnumWorldAccessResponse.LandClaimed;
+        };
+    }
 
     // #548, #549. Each place that lets a player do something asks here for exactly one right.
     internal sealed partial class Membership
