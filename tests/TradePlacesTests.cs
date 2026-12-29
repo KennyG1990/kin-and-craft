@@ -133,6 +133,7 @@ static class TradePlacesTests
             "The anvil at 512049/512032 cannot be used yet. Replace worn tongs. The forge near the anvil at 512089/512032 is still burning.","the two nearest are explained");
 
         WorkplaceUpdates(check, new Site(40, 70, -300, 0), found, oak, door);
+        CopperBitsFirst(check, door);
 
         Every(check);
         Builder(check);
@@ -445,5 +446,40 @@ static class TradePlacesTests
         var (u6, p6) = TradePlaces.UpdateWorkplace(home, cookTrade, incompleteWorld, Where, chosen1, false);
         check(p6 != null && u6["supply"] == newSupply.At && u6["store"] == kitchenFound["store"],
             "an incomplete supply chest still keeps the healthy old store chest");
+    }
+
+    // #303. Smelting prefers a full stack of copper bits over nuggets, while non-PreferOr trades keep their primary item first.
+    static void CopperBitsFirst(Action<bool,string> check, Site door)
+    {
+        Stock[] WithSlot(Stock[] src, int index, Stock value)
+        {
+            var copy = src.ToArray();
+            copy[index] = value;
+            return copy;
+        }
+        Part[] YardWith(Stock[] goods) => Shop(OakAnvil).Select(p => p.Kind == "chest" && p.Goods == Supplies ? p with { Goods = goods } : p).ToArray();
+        (Found Found, string Problem) LookSmith(Part[] parts) => TradePlaces.Find(door, Trade.All["smith"], parts, Where);
+
+        var nuggetsAndBits = WithSlot(WithSlot(Supplies, 2, new Stock("game:nugget-nativecopper", 64)), 15, new Stock("game:metalbit-copper", 20));
+        var r1 = LookSmith(YardWith(nuggetsAndBits));
+        check(r1.Found != null && r1.Found.Slots[2] == 15, "smith prefers 20 copper bits in slot 15 over 64 nuggets in slot 2");
+
+        var tooFewBits = WithSlot(Supplies, 15, new Stock("game:metalbit-copper", 19));
+        var r2 = LookSmith(YardWith(tooFewBits));
+        check(r2.Found != null && r2.Found.Slots[2] == 2, "smith falls back to nuggets when only 19 copper bits are present");
+
+        var onlyBits = WithSlot(Supplies, 2, new Stock("game:metalbit-copper", 20));
+        var r3 = LookSmith(YardWith(onlyBits));
+        check(r3.Found != null && r3.Found.Slots[2] == 2, "smith smelts 20 copper bits when no nuggets exist");
+
+        var splitBits = WithSlot(WithSlot(Supplies, 2, new Stock("game:metalbit-copper", 10)), 15, new Stock("game:metalbit-copper", 10));
+        var r4 = LookSmith(YardWith(splitBits));
+        check(r4.Found == null && r4.Problem.Contains("in one stack"), "smith rejects split stacks of 10 + 10 copper bits: " + r4.Problem);
+
+        Site tree = new(512042, 4, 512022, 0);
+        var arborTools = Box("axe-felling-copper:1:50 axe-felling-flint:1:50");
+        var arborParts = new[] { new Part("tree", tree), new Part("chest", tree with { X = tree.X + 2 }, null, arborTools), new Part("chest", tree with { Z = tree.Z + 4 }, null, Empty) };
+        var r5 = TradePlaces.Find(door, Trade.All["arborist"], arborParts, Where);
+        check(r5.Found != null && r5.Found.Slots[0] == 0, "arborist keeps preferring copper felling axe over flint axe");
     }
 }

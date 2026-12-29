@@ -23,6 +23,7 @@ namespace VillageSample
         public int Room {get;init;}
         public System.Func<string,bool> Fits {get;init;} // Anything that will do, instead of one Code.
         public string Or {get;init;} // Does as well when it lies there already.
+        public bool PreferOr {get;init;} // Prefer Or over Code when a matching stack of Or is present (#303).
     }
 
     // What one order of a trade needs around its main place. The names of the places are those of Society Sim.
@@ -88,7 +89,7 @@ namespace VillageSample
         {
             ["smith"]=new("anvil","anvil","anvil",new Good[] {
                 new("yard","firewood",1,"firewood"), new("yard","charcoal",10,"charcoal"),
-                new("yard","nugget-nativecopper",20,"copper nuggets") {Or="metalbit-copper"}, new("yard","firestarter",1,"firestarter",2),
+                new("yard","nugget-nativecopper",20,"copper nuggets") {Or="metalbit-copper",PreferOr=true}, new("yard","firestarter",1,"firestarter",2),
                 new("yard","tongs",1,"pair of tongs",2), new("yard","crucible-blue-fired",1,"crucible"),
                 new("bench","hammer-copper",1,"copper hammer",45), new("bench","stick",1,"stick")},"hammer-copper")
                 { Stations=new[] {("fire","firepit","firepit"),("mold","mold","ingot mold"),("forge","forge","forge")}, Owns=true },
@@ -142,9 +143,14 @@ namespace VillageSample
         internal static bool Is(Stock s,Good g) => (g.Fits==null ? s.Code==Codes.Full(g.Code) || g.Or!=null && s.Code==Codes.Full(g.Or) :
             s.Code?.StartsWith("game:",StringComparison.Ordinal)==true && g.Fits(s.Code["game:".Length..])) && s.Holds==g.Holds;
 
+        static bool Match(Stock s,Good g) => s.Count>=g.Count && s.Left>g.Uses && (g.Count>0 || s.Room>=g.Room);
         static int[] Slots(Stock[] chest,Good[] wanted) => wanted.Select(g=>
         {
-            int slot=g.Count<0 ? -1 : Array.FindIndex(chest,s=>Is(s,g) && s.Count>=g.Count && s.Left>g.Uses && (g.Count>0 || s.Room>=g.Room));
+            if (g.Count<0) return -1;
+            int slot=g.Or!=null && g.PreferOr
+                ? Array.FindIndex(chest,s=>s.Code==Codes.Full(g.Or) && s.Holds==g.Holds && Match(s,g))
+                : -1;
+            if (slot<0) slot=Array.FindIndex(chest,s=>Is(s,g) && Match(s,g));
             return slot<0 && g.Count==0 ? Array.FindLastIndex(chest,s=>s.Code==null) : slot;
         }).ToArray();
 

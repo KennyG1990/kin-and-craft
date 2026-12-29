@@ -383,6 +383,8 @@ namespace VillageTestSite
                 "batch20_check_resting" => Batch20CheckResting(api),
                 "batch21_reset" => Batch21Reset(api),
                 "batch21_armed" => Batch21ArmedResult(),
+                "batch23_bits" => Batch23Bits(api.World),
+                "batch23_fallback" => Batch23Fallback(api.World),
                 _ when op.StartsWith("batch21_drops:", StringComparison.Ordinal) => Batch21Drops(api, op[14..]),
                 _ when op.StartsWith("batch21_block:", StringComparison.Ordinal) => Batch21Block(api, op[14..]),
                 _ when op.StartsWith("batch21_arm:", StringComparison.Ordinal) => Batch21ArmAbort(api, player, op[12..]),
