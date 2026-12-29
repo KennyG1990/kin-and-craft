@@ -74,6 +74,36 @@ namespace VillageSample
             return null;
         }
 
+        // #829. Takes down higher footholds from the top until one of targets can be taken away.
+        // Returns the ordered peel sequence ending in a target cell, or null if no sequence reaches any target.
+        internal Cell[] Unbury(Cell me, IReadOnlyCollection<Cell> steps, IReadOnlyCollection<Cell> targets, Cell exit)
+        {
+            if (steps.Count == 0 || targets.Count == 0) return null;
+            var left = steps.ToHashSet();
+            var want = targets.Where(left.Contains).ToHashSet();
+            if (want.Count == 0) return null;
+            var removed = new List<Cell>();
+            var cur = me;
+            Fill Now(Cell c) => left.Contains(c) ? fill(c) : steps.Contains(c) ? new(true, float.NaN) : fill(c);
+            while (left.Count > 0)
+            {
+                var work = new Construction(Now, ways) { Others = Others };
+                var hit = want.Where(left.Contains).ToArray();
+                if (hit.Length == 0) return null;
+                if (work.Take(cur, hit, exit) is { } got)
+                {
+                    removed.Add(got.What.At);
+                    return removed.ToArray();
+                }
+                var above = left.Except(hit).ToArray();
+                if (above.Length == 0 || work.Take(cur, above, exit) is not { } off) return null;
+                left.Remove(off.What.At);
+                removed.Add(off.What.At);
+                cur = off.From;
+            }
+            return null;
+        }
+
         // Where to put blocks to stand on, the lowest first, when nobody reaches any of these parts from anywhere. The
         // place is as low as possible, and as many parts as possible are in reach from there. Null when nothing helps.
         internal Cell[] Climb(IReadOnlyCollection<Piece> ready,Cell exit,System.Predicate<Cell> free)

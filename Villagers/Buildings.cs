@@ -389,7 +389,7 @@ namespace VillageSample
 
         // #308. They stand on a block that the next part is made of, and there is no other one left. When there is something else to
         // stand on, they bring that, and swap it at the site. Standing: what the blocks that they stand on are made of.
-        internal static Load OrSwap(IReadOnlyDictionary<string,int> chest,(Cell At,string Code)[] standing,Piece[] missing,System.Func<IReadOnlyDictionary<string,int>,int,Load> of,System.Func<Cell,bool> comes)
+        internal static Load OrSwap(IReadOnlyDictionary<string,int> chest,(Cell At,string Code)[] standing,Piece[] missing,System.Func<IReadOnlyDictionary<string,int>,int,Load> of,System.Func<Cell,bool> comes,System.Func<Cell[],Cell[]> unbury=null)
         {
             var now=of(chest,standing.Length);
             if (now.Goods.Count>0 || now.Lacks.Count==0) return now;
@@ -400,6 +400,18 @@ namespace VillageSample
                 then.Goods.Remove(code);
                 return then;
             }
+            if (unbury!=null)
+                foreach (string code in standing.Select(s=>s.Code).Distinct())
+                {
+                    var then=of(new Dictionary<string,int>(chest) {[code]=chest.GetValueOrDefault(code)+1},standing.Length-1);
+                    if (then.Goods.GetValueOrDefault(code)!=1 || Stand(missing,then.Goods,then.Used,code) is not { } spare) continue;
+                    var targets=standing.Where(s=>s.Code==code).Select(s=>s.At).ToArray();
+                    if (unbury(targets) is not { Length: >0 } path) continue;
+                    var byCell=standing.ToDictionary(s=>s.At,s=>s.Code);
+                    int types=path.Select(c=>byCell[c]).Append(spare).Distinct().Count();
+                    if (types>Slots) continue;
+                    return then with { Goods=new Dictionary<string,int> {[spare]=1} };
+                }
             return now;
         }
 
@@ -409,6 +421,20 @@ namespace VillageSample
         {
             foreach (var (at,code) in standing.OrderByDescending(s=>s.At.Y))
                 if (!pack.ContainsKey(code) && comes(at) && Stand(missing,new Dictionary<string,int>(pack) {[code]=1},used,code)!=null) return at;
+            return null;
+        }
+
+        // #829. Ordered peel sequence to recover a needed foothold block buried beneath higher footholds.
+        internal static Cell[] SwapPath(IEnumerable<(Cell At,string Code)> standing,Piece[] missing,IReadOnlyDictionary<string,int> pack,IReadOnlyDictionary<string,string> used,System.Func<Cell[],Cell[]> unbury)
+        {
+            var list=standing.ToArray();
+            foreach (string code in list.Select(s=>s.Code).Distinct())
+            {
+                if (pack.ContainsKey(code)) continue;
+                if (Stand(missing,new Dictionary<string,int>(pack) {[code]=1},used,code)==null) continue;
+                var targets=list.Where(s=>s.Code==code).Select(s=>s.At).ToArray();
+                if (unbury(targets) is { Length: >0 } path) return path;
+            }
             return null;
         }
 

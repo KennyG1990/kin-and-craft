@@ -32,6 +32,7 @@ namespace VillageSample
             internal int Taken; // Blocks to stand on that they took away.
             internal string Laden; // #559. Site + foothold signature when they took this load. Null when somebody else was building too, and the load counts on them.
             internal readonly HashSet<Cell> Vain=new(); // The parts that they found no way to since then.
+            internal readonly Queue<Cell> Unbury=new(); // #829. Higher footholds to peel before reaching a buried block.
             internal (int Put,int Times) Turned; // #349. How often somebody closed their way since they last put something in.
             internal string Trade; // #202. They furnish a room for this trade of theirs. Null when a builder builds.
             internal Task<(Placed[] Layout,string Problem)> Thought;
@@ -142,8 +143,13 @@ namespace VillageSample
                 if (work==null) (work,front)=(new(FillOf(World.BlockAccessor,house.At.Dimension),(fill,more,from)=>SiteWays(plan,fill,more,from)),At(OurVillage.Front(house,plan)));
                 return work.Take(front,new[] {c},front)!=null;
             }
+            Cell[] Unbury(Cell[] targets)
+            {
+                if (work==null) (work,front)=(new(FillOf(World.BlockAccessor,house.At.Dimension),(fill,more,from)=>SiteWays(plan,fill,more,from)),At(OurVillage.Front(house,plan)));
+                return work.Unbury(front,stand,targets,front);
+            }
             var standingSteps=stand.Select(c=>(c,Plain(World.BlockAccessor.GetBlock(At(c)).Code))).ToArray();
-            var result=Load.OrSwap(lies,standingSteps,missing,Of,Comes);
+            var result=Load.OrSwap(lies,standingSteps,missing,Of,Comes,Unbury);
             if (crew.Length==0 && result.Goods.Count>0 && !Together.Actionable(house,plan,missing,stand,holds,result.Goods,result.Used) &&
                 Load.Swap(standingSteps,missing,result.Goods,result.Used,_=>true)==null)
                 return result with {Goods=new()};
@@ -435,11 +441,35 @@ namespace VillageSample
                 var holds=FillOf(World.BlockAccessor,house.At.Dimension);
                 var up=due.Except(stand).Where(c=>holds(c) is not {Open: false,Top: 1}).Select(Footholds.Piece).ToArray();
                 // The builder sees to what they all stand on.
-                if (!lead) { if (up.Length>0) usable=Array.Empty<Piece>(); (away,up)=(Array.Empty<Cell>(),Array.Empty<Piece>()); }
+                if (!lead) { b.Unbury.Clear(); if (up.Length>0) usable=Array.Empty<Piece>(); (away,up)=(Array.Empty<Cell>(),Array.Empty<Piece>()); }
+                while (b.Unbury.Count>0 && !stand.Contains(b.Unbury.Peek())) b.Unbury.Dequeue();
+                bool peeling=false;
+                if (lead && b.Unbury.Count>0)
+                {
+                    var nextPeel=b.Unbury.Peek();
+                    if (Holds(b.Pack,new[] {new ItemStack(World.BlockAccessor.GetBlock(At(nextPeel)))}) && work.Take(At(Pos.AsBlockPos),new[] {nextPeel},b.Exit.Value)!=null)
+                    {
+                        away=new[] {nextPeel};
+                        up=Array.Empty<Piece>();
+                        usable=Array.Empty<Piece>();
+                        peeling=true;
+                    }
+                    else b.Unbury.Clear();
+                }
                 bool blocked=up.Length>0 && Built(World.BlockAccessor,At(up[0].At));
-                if (up.Length>0) usable=!blocked && MaterialFor(b,house,up[0],missing)!=null ? up[..1] : Array.Empty<Piece>();
-                if (lead && away.Length+up.Length+usable.Length==0 && Load.Swap(stand.Select(c=>(c,Plain(World.BlockAccessor.GetBlock(At(c)).Code))),missing,Packed(b),house.Used,
-                    c=>work.Take(At(Pos.AsBlockPos),new[] {c},b.Exit.Value)!=null) is { } lent) away=new[] {lent};
+                if (!peeling && up.Length>0) usable=!blocked && MaterialFor(b,house,up[0],missing)!=null ? up[..1] : Array.Empty<Piece>();
+                if (lead && !peeling && away.Length+up.Length+usable.Length==0 && b.Unbury.Count==0)
+                {
+                    var standingNow=stand.Select(c=>(c,Plain(World.BlockAccessor.GetBlock(At(c)).Code))).ToArray();
+                    if (Load.Swap(standingNow,missing,Packed(b),house.Used,c=>work.Take(At(Pos.AsBlockPos),new[] {c},b.Exit.Value)!=null) is { } lent)
+                        away=new[] {lent};
+                    else if (Load.SwapPath(standingNow,missing,Packed(b),house.Used,targets=>work.Unbury(At(Pos.AsBlockPos),stand,targets,b.Exit.Value)) is { Length: >0 } peel &&
+                             Holds(b.Pack,new[] {new ItemStack(World.BlockAccessor.GetBlock(At(peel[0])))}))
+                    {
+                        foreach (var cell in peel) b.Unbury.Enqueue(cell);
+                        away=new[] {b.Unbury.Peek()};
+                    }
+                }
                 var view=a.Engine.Survey;
                 b.Tired=view.Night<0 && WorkNight(view.Grant,World.Calendar.TotalHours,out _)>=0;
                 if (b.Tired) (usable,blocked)=(Array.Empty<Piece>(),false);
@@ -526,8 +556,8 @@ namespace VillageSample
                 (move.Away ? now.Take(At(Pos.AsBlockPos),new[] {move.What.At},b.Exit.Value)==null : !now.Safe(move.What,b.Exit.Value,move.From))) { World.Logger.VerboseDebug("Village: {0} at {1} leaves out {2} at {3}. The others are at {4}.",GetName(),move.From,move.What.Kind,move.What.At,string.Join(" ",beside.Select(r=>r.GetName()+" "+At(r.Pos.AsBlockPos)))); return false; }
             if (move.Away)
             {
-                if (PickUp(owner,at)) { service.Stepped(house,plan,move.What.At,false); b.Missed=0; b.Taken++; }
-                else if (++b.Missed>=20) { service.Leave(this,house,plan,new[] {move.What.At}); b.Missed=0; }
+                if (PickUp(owner,at)) { if (b.Unbury.Count>0 && b.Unbury.Peek()==move.What.At) b.Unbury.Dequeue(); service.Stepped(house,plan,move.What.At,false); b.Missed=0; b.Taken++; }
+                else if (++b.Missed>=20) { b.Unbury.Clear(); service.Leave(this,house,plan,new[] {move.What.At}); b.Missed=0; }
                 return false;
             }
             if (move.What.Clears)

@@ -11,7 +11,7 @@ static class PlanTests
         internal int[] Order => work.Order;
         internal Field(System.Func<int,int,int> ground=null,System.Predicate<Cell> free=null) => work=new(c=>c.Y<(ground?.Invoke(c.X,c.Z) ?? 0) ? new(false,1) : new(true,float.NaN),From,free);
         // Up to 6 cells around the plan, and through its doors and gates.
-        static Ways From(System.Func<Cell,Fill> fill,IEnumerable<Piece> more,Cell start)
+        internal static Ways From(System.Func<Cell,Fill> fill,IEnumerable<Piece> more,Cell start)
         {
             var ground=new Ground(fill);
             var open=more.Where(p=>p.Opens).ToDictionary(p=>p.At,p=>p.Side is "north" or "south");
@@ -178,6 +178,33 @@ static class PlanTests
         var chest=new Dictionary<string,int> {[log]=1};
         Load Loaded(IReadOnlyDictionary<string,int> goods,int standing) => Load.Of(nextWall.Prepend(Footholds.Piece(new(5,0,5))).ToArray(),made,goods,_=>64,new Dictionary<string,string[]>());
         check(Load.OrSwap(chest,new[] {(new Cell(0,0,0),stone),(new Cell(0,1,0),log)},nextWall,Loaded,c=>c.Y==1).Lacks.ContainsKey("wall"),"then they ask for what is missing");
+        // #829. A needed stone buried beneath a higher foothold can be recovered by peeling from the top down.
+        var unreachWork=new Construction(c=>c.Y<0 ? new(false,1) : new(true,float.NaN),Field.From);
+        check(unreachWork.Unbury(new Cell(0,0,0),new[] {new Cell(30,0,0)},new[] {new Cell(30,0,0)},new Cell(0,0,0))==null,"unreachable foothold returns null for Unbury");
+        var topCell=new Cell(1,1,0); var targetCell=new Cell(5,0,0);
+        // Gate targetCell behind topCell removal via ways lambda so Take(targetCell) fails until topCell is peeled.
+        var gateSteps=new[] {topCell,targetCell};
+        var gateWork=new Construction(c=>c.Y<0 || gateSteps.Contains(c) ? new(false,1) : new(true,float.NaN),
+            (f,more,s)=>f(topCell).Free
+                ? Field.From(f,more,s)
+                : new(s,c=>c==s ? new[] {new Ways.Link(new Cell(0,0,0))} : Array.Empty<Ways.Link>(),10));
+        var peelSeq=gateWork.Unbury(new Cell(0,0,0),gateSteps,new[] {targetCell},new Cell(0,0,0));
+        check(peelSeq!=null && peelSeq.SequenceEqual(new[] {topCell,targetCell}),"Unbury peels higher footholds from the top down to expose a buried target");
+        Load LoadedUnbury(IReadOnlyDictionary<string,int> goods,int standing) => Load.Of(nextWall.Append(Footholds.Piece(new(5,0,5))).ToArray(),made,goods,_=>64,new Dictionary<string,string[]>());
+        var unburyLoad=Load.OrSwap(chest,new[] {(new Cell(0,0,0),stone),(new Cell(0,1,0),log)},nextWall,LoadedUnbury,c=>c.Y==1,
+            targets=>targets.Contains(new Cell(0,0,0)) ? new[] {new Cell(0,1,0),new Cell(0,0,0)} : null);
+        check(unburyLoad.Lacks.Count==0 && unburyLoad.Goods.Count==1 && unburyLoad.Goods.GetValueOrDefault(log)==1,"OrSwap with unbury returns a single spare foothold block");
+        var tooManyTypes=new[] {(new Cell(0,0,0),stone),(new Cell(0,1,0),"a"),(new Cell(0,2,0),"b"),(new Cell(0,3,0),"c"),(new Cell(0,4,0),"d"),(new Cell(0,5,0),"e")};
+        var overSlot=Load.OrSwap(chest,tooManyTypes,nextWall,LoadedUnbury,_=>false,
+            targets=>targets.Contains(new Cell(0,0,0)) ? tooManyTypes.Select(t=>t.Item1).Reverse().ToArray() : null);
+        check(overSlot.Lacks.ContainsKey("wall"),"OrSwap with unbury respects the 6-slot pack limit");
+        var swapPath=Load.SwapPath(new[] {(new Cell(0,0,0),stone),(new Cell(0,1,0),log)},nextWall,pack,made,
+            targets=>targets.Contains(new Cell(0,0,0)) ? new[] {new Cell(0,1,0),new Cell(0,0,0)} : null);
+        check(swapPath!=null && swapPath.SequenceEqual(new[] {new Cell(0,1,0),new Cell(0,0,0)}),"SwapPath returns peel sequence when carrying spare");
+        check(Load.SwapPath(new[] {(new Cell(0,0,0),stone),(new Cell(0,1,0),log)},nextWall,new Dictionary<string,int> {[stone]=1,[log]=1},made,
+            _=>new[] {new Cell(0,1,0),new Cell(0,0,0)})==null,"SwapPath returns null when pack already carries needed block");
+        check(Load.SwapPath(new[] {(new Cell(0,0,0),stone),(new Cell(0,1,0),log)},nextWall,new Dictionary<string,int>(),made,
+            _=>new[] {new Cell(0,1,0),new Cell(0,0,0)})==null,"SwapPath returns null when pack lacks a valid spare");
         Same(Footholds.With(climb.Order,pole,rest,most).Count(p=>p.Role=="step"),0,"and none that stand already");
         Same(Footholds.With(null,pole,pole.Pieces,0).Count(),9,"a house without an order needs none");
         // #308. A camp brings exactly what the house takes, and some earth.

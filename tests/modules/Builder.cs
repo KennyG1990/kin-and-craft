@@ -118,7 +118,8 @@ namespace VillageSample.Library
                 var missing=Left(house);
                 if (missing.Length==0) return steps.Count==0 ? null : $"leaves {steps.Count} blocks behind that they stood on";
                 var load=Load.OrSwap(chest,steps.Select(s=>(s.Key,s.Value)).ToArray(),missing,(goods,standing)=>Load.Of(Footholds.With(house.Order,plan,missing,standing),house.Used,goods,_=>64,plan.Style),
-                    c=>new Construction(Now,(f,more,from)=>Around(f,stands.Where(p=>p.Opens).Concat(more),from)).Take(exit,new[] {c},exit)!=null);
+                    c=>new Construction(Now,(f,more,from)=>Around(f,stands.Where(p=>p.Opens).Concat(more),from)).Take(exit,new[] {c},exit)!=null,
+                    targets=>new Construction(Now,(f,more,from)=>Around(f,stands.Where(p=>p.Opens).Concat(more),from)).Unbury(exit,steps.Keys,targets,exit));
                 if (load.Goods.Count==0 && !Load.Bare(house.Order,plan,missing,steps.Keys))
                 {
                     if (load.Lacks.Count==0) return $"does not say what is missing, with {missing.Length} parts left";
@@ -131,6 +132,7 @@ namespace VillageSample.Library
                 }
                 house=house with {Used=load.Used};
                 var pack=new Dictionary<string,int>(load.Goods); int put=0; var me=exit;
+                var unbury=new Queue<Cell>();
                 foreach (var (code,count) in pack) if ((chest[code]-=count)<0) return $"takes {code} that is not there";
                 while (true)
                 {
@@ -140,14 +142,34 @@ namespace VillageSample.Library
                     // The blocks to stand on, as in Resident.Raise.
                     var due=Footholds.Due(house.Order,plan,missing);
                     var away=steps.Keys.Except(due).ToArray();
-                    if (away.Length+usable.Length==0 && due.All(steps.ContainsKey) && Load.Swap(steps.Select(s=>(s.Key,s.Value)),missing,pack,house.Used,c=>work.Take(me,new[] {c},exit)!=null) is { } lent) away=new[] {lent};
+                    while (unbury.Count>0 && !steps.ContainsKey(unbury.Peek())) unbury.Dequeue();
+                    bool peeling=false;
+                    if (unbury.Count>0)
+                    {
+                        away=new[] {unbury.Peek()};
+                        peeling=true;
+                    }
+                    else if (away.Length+usable.Length==0 && due.All(steps.ContainsKey))
+                    {
+                        var standingNow=steps.Select(s=>(s.Key,s.Value)).ToArray();
+                        if (Load.Swap(standingNow,missing,pack,house.Used,c=>work.Take(me,new[] {c},exit)!=null) is { } lent)
+                            away=new[] {lent};
+                        else if (Load.SwapPath(standingNow,missing,pack,house.Used,targets=>work.Unbury(me,steps.Keys,targets,exit)) is { Length: >0 } peel)
+                        {
+                            foreach (var cell in peel) unbury.Enqueue(cell);
+                            away=new[] {unbury.Peek()};
+                            peeling=true;
+                        }
+                    }
                     if (away.Length>0 && work.Take(me,away,exit) is { } off)
                     {
+                        if (unbury.Count>0 && unbury.Peek()==off.What.At) unbury.Dequeue();
                         me=off.From; built[off.What.At]=new(true,float.NaN);
                         steps.Remove(off.What.At,out string back); pack[back]=pack.GetValueOrDefault(back)+1;
                         if (++lifted>5000) return "carries blocks to stand on up and down for ever";
                         continue;
                     }
+                    if (peeling) { unbury.Clear(); break; }
                     if (due.Where(c=>!steps.ContainsKey(c)).Select(Footholds.Piece).ToArray() is {Length: >0} up)
                         usable=Load.Stand(missing,pack,house.Used)!=null ? up[..1] : usable[..0];
                     if (usable.Length==0) break;
