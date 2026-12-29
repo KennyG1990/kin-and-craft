@@ -12,6 +12,8 @@ TRADES = {
     "cook": ("pia", "cook", "Cooking", "bowl-blue-meal"),
     "baker": ("otto", "baker", "Baking", "bread-spelt-perfect"),
     "potter": ("tala", "potter day", "Pottery", "bowl-blue-fired"),
+    # Somebody cooks there and has no pot. It takes four pieces of clay, and a bowl takes one.
+    "pot": ("tala", "potter day", "Pottery", "claypot-blue-fired"),
     "glass": ("enno", "glass day", "Glassmaking", "glass-plain"),
 }
 CHESTS = ["512077,3,512012", "512075,3,512011", "512071,3,512011"]
@@ -45,6 +47,9 @@ def main(engine, trade):
         s.do("time set 9", "time set")
         s.do("time calendarspeedmul 0.1", "0.1")
         s.host(f"mode {FOUNDER} Survival")
+        if trade == "pot":
+            trade = "potter"
+            hire(s, "kinandcraft:resident-pia", "cook", "Cooking", "cook")
         person = hire(s, "kinandcraft:resident-" + name, job, label, "home" if direct else "smithy" if trade == "smith" else trade)
         word = {"smith": "hammer", "carpentry": "boards", "weave": "linen"}.get(trade, trade)
         if direct:
