@@ -86,12 +86,6 @@ namespace VillageSample
                     }
                     continue;
                 }
-                if (FallenLedger.IsFallen(save.SavegameIdentifier,id,msg=>api.Logger.Warning(msg)))
-                {
-                    api.Logger.Notification("Village: {0} died before the last save and stays gone.",id);
-                    ReconcileDead(id);
-                    continue;
-                }
                 if (!LivesHere(id)) { Forget(id); continue; }
                 var at=new BlockPos(copy.X,copy.Y,copy.Z,copy.Dimension);
                 // Whoever stood at an edge can have been put away with the land beside it.
@@ -99,6 +93,13 @@ namespace VillageSample
                     .All(p=>api.World.BlockAccessor.GetChunkAtBlockPos(p)!=null);
                 if ((missing[id]=there ? missing[id]+1 : 0)<Settled) continue;
                 missing.Remove(id);
+                // #271. The list of the dead is not part of the world. In an older copy of it they may still be alive, so their land comes first.
+                if (FallenLedger.IsFallen(save.SavegameIdentifier,id,msg=>api.Logger.Warning(msg)))
+                {
+                    api.Logger.Notification("Village: {0} died before the last save and stays gone.",id);
+                    ReconcileDead(id);
+                    continue;
+                }
                 try { BringBack(id,copy); }
                 catch (Exception e) { api.Logger.Error("A villager was lost while the world was open without this mod, and cannot be brought back: {0}",e); }
             }
