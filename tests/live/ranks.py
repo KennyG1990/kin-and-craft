@@ -16,7 +16,7 @@ from players import MAP, Village
 from server import FOUNDER, GUEST, ROOT, STAND, wait
 
 HOME, PORT, PAGE = ROOT / "run/ranks", 48032, 52516
-DEPUTY, NEIGHBOUR = "Dora", "Nils"
+DEPUTY, NEIGHBOUR, OTHER = "Dora", "Nils", "Otis"
 DAY = "ssssssswwwwwlwwwwwllllss"
 NO = "You may not do that in ", "Your rank does not allow that.", "refused"
 
@@ -51,8 +51,9 @@ def main(engine):
         s.seen = first["Id"]
         ids = {name: uid for uid, name in first["Ranks"]["Names"].items()}
         assert first["Mine"] and first["Ranks"]["Height"] == -1 and {FOUNDER, GUEST, DEPUTY} <= set(ids), first["Ranks"]
-        assert s.page(GUEST)["Ranks"] is None
-        print("PASS the founder sees the ranks and who could get one. A guest sees nothing of it", flush=True)
+        sees = s.page(GUEST)
+        assert not sees["Mine"] and sees["Ranks"]["Now"]["People"] is None and not sees["Ranks"]["Names"] and not sees["Ranks"]["Here"], sees["Ranks"]
+        print("PASS the founder sees the ranks and who could get one. A guest only learns what guests may do", flush=True)
 
         def decide(what, value, count=0, who=FOUNDER):
             answer = s.page(who, what, value, count)
@@ -113,6 +114,43 @@ def main(engine):
         decide("tick", f"{only}|PutIn", 0)
         print("PASS the chest in the middle opens for those who may, takes what others bring, and one that stands elsewhere opens for everybody", flush=True)
 
+        # #850. Ways around it: a changed client, the other half of a trunk, a chute below, and a chest that is still open.
+        assert s.host(f"sneak {GUEST} {chest}") == {"Got": 0, "Open": False}
+        got = s.host(f"sneak {DEPUTY} {chest}")
+        assert got["Got"] > 0 and got["Open"], ("Somebody who may take gets nothing that way, so it shows nothing.", got)
+        place = lambda x, y, z: f"{STAND[0] + x},{STAND[1] + y},{STAND[2] + z}"  # noqa: E731
+        builds = lambda who, where: s.host(f"rights {who} {where}")["Build"]  # noqa: E731
+        s.host(f"build {FOUNDER} {place(-4, 0, 4)} game:trunk-east")
+        halves = s.host(f"find {place(-6, 0, 2)} {place(-2, 0, 6)} multiblock-") + s.host(f"find {place(-6, 0, 2)} {place(-2, 0, 6)} trunk-")
+        assert len(halves) == 2, halves
+        for half in halves:
+            assert (builds(GUEST, half), builds(DEPUTY, half), stones(GUEST, half, 4), stones(DEPUTY, half, 4)) == ("DeniedByMod", "Granted", "refused", "opened 4"), half
+        for x, y, z in (3, -1, 3), (-4, -1, 4):
+            assert (builds(GUEST, place(x, y, z)), builds(DEPUTY, place(x, y, z))) == ("DeniedByMod", "Granted"), (x, y, z)
+        assert builds(GUEST, place(5, -1, 5)) == "Granted"
+        assert s.host(f"store {DEPUTY} {chest} game:stone-granite 4 stays") == "opened 4"
+        decide("single", f"{ids[DEPUTY]}|TakeOut", 0)
+        assert s.host(f"sneak {DEPUTY} {chest}") == {"Got": 0, "Open": False}
+        print("PASS no packet, no other half, no hole below and no open chest is a way around that", flush=True)
+
+        # #849. What the founder has taken from the deputy, the deputy gives to nobody.
+        for what, value, count in ("rank", ids[GUEST] + "|helper", 0), ("single", ids[DEPUTY] + "|TakeOut", -1), ("tick", f"{only}|TakeOut", 1):
+            assert s.page(DEPUTY, what, value, count)["Problem"], (what, value)
+        decide("single", f"{ids[DEPUTY]}|TakeOut", -1)
+        print("PASS a rank with a right that somebody lacks is not theirs to give", flush=True)
+
+        # #851. What a guest puts down is theirs.
+        own, heap = place(6, 0, 1), place(6, 0, 3)
+        assert s.host(f"build {GUEST} {own} game:chest-east") == "game:chest-east" and s.host(f"pile {GUEST} {place(6, -1, 3)} game:stone-granite 8") == "game:groundstorage"
+        assert stones(GUEST, own, 4) == "opened 4" and builds(GUEST, own) == builds(GUEST, heap) == "Granted"
+        s.join(OTHER, (STAND[0] + 5, STAND[1], STAND[2]))
+        assert stones(OTHER, own, 4) == stones(OTHER, own, -4) == "refused" and builds(OTHER, own) == builds(OTHER, heap) == "DeniedByMod"
+        assert s.host(f"build {GUEST} {heap}") == "game:air"
+        time.sleep(3)
+        s.host(f"build {FOUNDER} {heap} game:chest-east")
+        assert builds(GUEST, heap) == "DeniedByMod"
+        print("PASS a chest and a pile of a guest are theirs, and what somebody else puts there later is not", flush=True)
+
         # Nobody reaches up.
         for what, value, count in ("rank", ids[FOUNDER] + "|guest", 0), ("tick", "deputy|Build", 0), ("rank", ids[GUEST] + "|deputy", 0), ("droprank", "deputy", 0), ("moverank", "helper|", -1), ("single", ids[DEPUTY] + "|Build", 1):
             assert s.page(DEPUTY, what, value, count)["Problem"], (what, value)
@@ -171,7 +209,9 @@ def main(engine):
         after = s.page(FOUNDER, count=1)["Ranks"]
         assert after["Now"] == before["Now"], (before["Now"], after["Now"])
         assert not refused(s.ordered(DEPUTY, "keep baker 4"))
-        print("PASS a restart keeps the ranks, who has them and the changes", flush=True)
+        s.join(GUEST, (STAND[0] + 5, STAND[1], STAND[2]))
+        assert stones(GUEST, own, -4) == "opened 4" and s.host(f"build {GUEST} {own}") == "game:air" and stones(GUEST, chest, -4) == "refused"
+        print("PASS a restart keeps the ranks, who has them, the changes and whose chest it is", flush=True)
         s.healthy()
     finally:
         s.stop()

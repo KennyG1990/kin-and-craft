@@ -34,7 +34,9 @@ A rank counts in one village. In the next one the same player is a guest, unless
 
 ## The chests
 
-Chests, crates and piles in the houses of your village and around its middle open only for players whose rank allows it, and nobody else can break them. Everybody else can still bring something: click a chest with it in your hand, and it goes in without the chest opening. That is a right of its own, and you can take it away from guests as well. What a guest puts down elsewhere stays theirs. An admin can switch this off for the whole server with `ChestsNeedRank`.
+Chests, crates and piles in the houses of your village and around its middle open only for players whose rank allows it, and nobody else can break them. Everybody else can still bring something: click a chest with it in your hand, and it goes in without the chest opening. That is a right of its own, and you can take it away from guests as well. It works for chests and trunks, not for crates and piles.
+
+What a guest puts down stays theirs, also next to your fire: they can open it and take it away again. On land that another player has claimed, only the claim counts. Nobody without the right can dig under a shared chest either, because a chute there would empty it. An admin can switch this off for the whole server with `ChestsNeedRank`.
 
 ## Who has earned a rank
 

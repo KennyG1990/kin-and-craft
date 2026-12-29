@@ -30,7 +30,7 @@ namespace VillageSample
         internal AffairsReply Affairs(IPlayer who,bool changes=false)
         {
             if (Read() is not { } v) return AffairsReply.Nothing;
-            bool mine=HasRank(v,who);
+            bool mine=HasRank(v,who) || May(v,who,Right.See); // The owner can let guests look on as well.
             return new(v.Id,v.Name,mine,Settings.Now.Newcomers,!Coming.Closed,May(v,who,Right.See) ? NewcomerCommand(who,v,new[] {"newcomer"}) : null,
                 mine ? Usual.Keys.ToDictionary(t=>t,t=>StockLevel.Wanted(v.Wanted,Usual,t)) : new(),
                 Array.Empty<AffairsPlace>(),Camp:Alone,Days:mine ? Days : null,Ranks:RanksFor(v,who,changes));

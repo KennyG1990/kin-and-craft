@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Text;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
+using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
 using Vintagestory.Common;
 using Vintagestory.Server;
@@ -42,6 +43,17 @@ namespace VillageTestHost
         internal void Say(string line) => Send(new Packet_Client { Id = 4, Chatline = new Packet_ChatLine { Message = line, Groupid = GlobalConstants.GeneralChatGroup } });
         internal void Click(long entity, int packet, byte[] data) =>
             Send(new Packet_Client { Id = 31, EntityPacket = new Packet_EntityPacket { EntityId = entity, Packetid = packet, Data = data } });
+        // #850. The right mouse button on a block, a block put down or broken, a message to a block, and one about a slot of something that is open.
+        static readonly long Middle = CollectibleNet.SerializeDoublePrecise(.5), Half = CollectibleNet.SerializeDouble(.5);
+        internal void Use(BlockPos at) => Send(new Packet_Client { Id = 25, HandInteraction = new Packet_ClientHandInteraction { UseType = (int)EnumHandInteract.BlockInteract, MouseButton = 2, X = at.X, Y = at.Y, Z = at.Z,
+            OnBlockFace = 0, HitX = Middle, HitY = Middle, HitZ = Middle, EnumHandInteract = (int)EnumHandInteractNw.StartBlockUse } });
+        internal void Build(BlockPos at, bool breaks) => Send(new Packet_Client { Id = 3, BlockPlaceOrBreak = new Packet_ClientBlockPlaceOrBreak { Mode = breaks ? 0 : 1, X = at.X, Y = at.Y, Z = at.Z,
+            OnBlockFace = 4, DidOffset = 1, HitX = Half, HitY = Half, HitZ = Half, BlockType = breaks ? 0 : Player.InventoryManager.ActiveHotbarSlot?.Itemstack?.Block?.BlockId ?? 0 } });
+        internal void Tell(BlockPos at, int packet, byte[] data) => Send(new Packet_Client { Id = 22, BlockEntityPacket = new Packet_BlockEntityPacket { X = at.X, Y = at.Y, Z = at.Z, Packetid = packet, Data = data } });
+        internal static Packet_Client Grab(InventoryBase from, int slot) => new() { Id = 7, ActivateInventorySlot = new Packet_ActivateInventorySlot { MouseButton = (int)EnumMouseButton.Left, TargetInventoryId = from.InventoryID,
+            TargetSlot = slot, TargetLastChanged = 0 } };
+        internal static byte[] Bytes(Packet_Client packet) => Packet_ClientSerializer.SerializeToBytes(packet);
+        internal void Do(Packet_Client packet) => Send(packet);
         internal void Leave() => inbox.Enqueue(new ReceivedClientPacket(client, ""));
 
         bool ready, loaded;

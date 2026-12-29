@@ -198,18 +198,53 @@ namespace VillageTestHost
                 case "store": // name x,y,z code count. A player clicks this chest with so many in the hand, or with an empty hand to take them out (a number below zero). Says how it went. (#548)
                 {
                     var (visitor, box) = (guests[words[1]].Player, At(words[2]));
-                    var inside = ((Vintagestory.GameContent.BlockEntityContainer)map.GetBlockEntity(box)).Inventory;
                     var ware_ = new AssetLocation(words[3]); int many = int.Parse(words[4]);
                     ItemStack Pile_(int size) => api.World.GetItem(ware_) is { } item ? new ItemStack(item, size) : new ItemStack(api.World.GetBlock(ware_), size);
                     var hand = visitor.InventoryManager.ActiveHotbarSlot;
                     hand.Itemstack = many > 0 ? Pile_(many) : null;
                     guests[words[1]].Heard.Clear();
-                    map.GetBlock(box).OnBlockInteractStart(api.World, visitor, new BlockSelection { Position = box, Face = BlockFacing.NORTH, HitPosition = new Vec3d(.5, .5, .5) });
-                    if (!inside.HasOpened(visitor)) { tell(many > 0 && hand.StackSize < many ? $"gift {many - hand.StackSize}" : "refused"); return; }
-                    bool allowed = api.World.Claims.TestAccess(visitor, box, EnumBlockAccessFlags.Use) == EnumWorldAccessResponse.Granted; // The game asks this for each thing that is moved.
-                    int moved = !allowed ? 0 : many > 0 ? hand.TryPutInto(api.World, inside.First(s => s.Empty), many) : inside.First(s => s.Itemstack?.Collectible.Code.Equals(ware_) == true).TryPutInto(api.World, hand, -many);
-                    visitor.InventoryManager.CloseInventory(inside);
-                    tell($"opened {moved}");
+                    guests[words[1]].Use(box);
+                    api.Event.RegisterCallback(_ =>
+                    {
+                        var whole = map.GetBlock(box) is Vintagestory.GameContent.BlockMultiblock part ? box.AddCopy(part.OffsetInv) : box;
+                        var inside = ((Vintagestory.GameContent.BlockEntityContainer)map.GetBlockEntity(whole)).Inventory;
+                        if (!inside.HasOpened(visitor)) { tell(many > 0 && hand.StackSize < many ? $"gift {many - hand.StackSize}" : "refused"); return; }
+                        bool allowed = api.World.Claims.TestAccess(visitor, whole, EnumBlockAccessFlags.Use) == EnumWorldAccessResponse.Granted; // The game asks this for each thing that is moved.
+                        int moved = !allowed ? 0 : many > 0 ? hand.TryPutInto(api.World, inside.First(s => s.Empty), many) : inside.First(s => s.Itemstack?.Collectible.Code.Equals(ware_) == true).TryPutInto(api.World, hand, -many);
+                        if (words.Length < 6) visitor.InventoryManager.CloseInventory(inside);
+                        tell($"opened {moved}");
+                    }, 300);
+                    return;
+                }
+                case "sneak": // name x,y,z. A player with a changed client asks for what lies in a chest without a click. How many of the things in it they got, and whether it is open for them now. (#850)
+                {
+                    var (thief, safe) = (guests[words[1]], At(words[2]));
+                    var held = ((Vintagestory.GameContent.BlockEntityContainer)map.GetBlockEntity(safe)).Inventory;
+                    int Lies_() => held.Sum(s => s.StackSize);
+                    int first_ = held.Select((s, n) => (s, n)).First(x => !x.s.Empty).n, before_ = Lies_();
+                    thief.Tell(safe, 7, Guest.Bytes(Guest.Grab(held, first_)));
+                    thief.Tell(safe, 1000, null);
+                    thief.Do(Guest.Grab(held, first_));
+                    api.Event.RegisterCallback(_ => tell(new { Got = before_ - Lies_(), Open = held.HasOpened(thief.Player) }), 400);
+                    return;
+                }
+                case "build": // name x,y,z [code]. A player puts this block down there with their own hands, or breaks what stands there. Says what is there then. (#851)
+                {
+                    var (mason_, spot_) = (guests[words[1]], At(words[2]));
+                    if (words.Length > 3) mason_.Player.InventoryManager.ActiveHotbarSlot.Itemstack = new ItemStack(api.World.GetBlock(new AssetLocation(words[3])), 1);
+                    mason_.Build(spot_, words.Length < 4);
+                    api.Event.RegisterCallback(_ => tell(map.GetBlock(spot_).Code.ToString()), 400);
+                    return;
+                }
+                case "pile": // name x,y,z code many. A player lays this on the ground, on top of the block there. Says what lies there then. (#851)
+                {
+                    var (layer_, floor_) = (guests[words[1]].Player, At(words[2]));
+                    var lay_ = layer_.InventoryManager.ActiveHotbarSlot; lay_.Itemstack = new ItemStack(api.World.GetItem(new AssetLocation(words[3])), int.Parse(words[4]));
+                    var went_ = EnumHandHandling.NotHandled;
+                    layer_.Entity.Controls.ShiftKey = true;
+                    lay_.Itemstack.Collectible.OnHeldInteractStart(lay_, layer_.Entity, new BlockSelection { Position = floor_, Face = BlockFacing.UP, HitPosition = new Vec3d(.5, 1, .5) }, null, true, ref went_);
+                    layer_.Entity.Controls.ShiftKey = false;
+                    api.Event.RegisterCallback(_ => tell(map.GetBlock(floor_.UpCopy()).Code.ToString()), 400);
                     return;
                 }
                 case "press": // name x,y,z seconds [shift]. A player holds the right mouse button on a block.

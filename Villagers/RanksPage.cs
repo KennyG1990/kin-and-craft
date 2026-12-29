@@ -137,7 +137,7 @@ namespace VillageSample
                 foreach (var one in rights)
                 {
                     double x=n%2*(right/2);
-                    bool on=On(its,one), change=below && (on || May(one)); // Nobody gives what they do not have.
+                    bool on=On(its,one), change=below && (on || May(one)) && (person!=null || rank!=Charter.Guest || one is not (Right.Ranks or Right.Ticks)); // Nobody gives what they do not have.
                     bool own=person!=null && its.Now.Person(person) is { } p && ((p.More|p.Less)>>(int)one&1)!=0;
                     if (change) to.AddSwitch(yes=>{ if (person!=null) act("single",person+"|"+one,yes ? 1 : 0); else act("tick",rank+"|"+one,yes ? 1 : 0); },At(x,18,18,2),"may-"+one,18,3);
                     else to.AddStaticText(on ? "✓" : "–",faint,At(x+4,18,20,3));

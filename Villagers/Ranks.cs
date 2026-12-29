@@ -67,6 +67,8 @@ namespace VillageSample
             if (to<0) return (null,"norank");
             if (uid==by || Height(uid,owner)<=mine || to<=mine) return (null,"above");
             if (Of(uid).Id==rank) return (this,null);
+            // #849. A rank is nothing else than many rights at once. What they had before nobody gives them.
+            if (Asked.Any(r=>Ranks[to].Has(r) && !May(by,r,owner) && !May(uid,r,owner))) return (null,"lacks");
             var rest=Everybody.Where(p=>p.Uid!=uid).ToArray();
             if (rank!=Guest && rest.Length>=MostPeople) return (null,"many");
             // Single rights belong to what they were. They begin with the new rank alone.
@@ -80,8 +82,8 @@ namespace VillageSample
             if (uid==owner) return (null,"owner");
             if (Person(uid) is not { } p) return (null,"guest"); // They get a rank first, so that there is a list with all who may do something.
             if (uid==by || Height(uid,owner)<=Height(by,owner)) return (null,"above");
-            if (on==true && !May(by,right,owner)) return (null,"lacks");
             long bit=1L<<(int)right; bool has=Of(uid).Has(right);
+            if ((on ?? has) && !May(uid,right,owner) && !May(by,right,owner)) return (null,"lacks"); // Also when it only becomes as their rank has it (#849).
             var next=p with {More=p.More&~bit,Less=p.Less&~bit};
             if (on is { } wish && wish!=has) next=wish ? next with {More=next.More|bit} : next with {Less=next.Less|bit};
             return next==p ? (this,null) : (Told(this with {People=Everybody.Select(q=>q==p ? next : q).ToArray()},hour,by,on==null ? "asrank" : on.Value ? "single" : "nosingle",p.Name,right.ToString()),null);
@@ -90,6 +92,7 @@ namespace VillageSample
         internal (Charter New,string Problem) Tick(string by,string owner,string rank,Right right,bool on,double hour)
         {
             if (Mine(by,owner,rank) is { } no) return (null,no);
+            if (on && rank==Guest && right is Right.Ranks or Right.Ticks) return (null,"guests");
             if (on && !May(by,right,owner)) return (null,"lacks");
             var old=Ranks.First(r=>r.Id==rank); var next=old.With(right,on);
             return next==old ? (this,null) : (Told(Put(old,next),hour,by,on ? "tick" : "untick",Label(old),right.ToString()),null);

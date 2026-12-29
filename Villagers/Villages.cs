@@ -73,7 +73,10 @@ namespace VillageSample
         internal Membership At(EntityPos at,int reach=Reach) => Founded.Where(v=>v.Centre.Dimension==at.Dimension && Far(v.Centre,at.X,at.Z)<=reach).MinBy(v=>Far(v.Centre,at.X,at.Z));
 
         // The village of a player whose houses or whose middle this is. Camps have their land claimed, and the game itself keeps it. (#295)
-        internal Membership Owning(Vintagestory.API.MathTools.BlockPos at) => Founded.FirstOrDefault(v=>!v.Alone && v.Centre.Dimension==at.dimension && Far(v.Centre,at.X,at.Z)<=Apart && v.Grounds(at));
+        internal Membership Owning(Vintagestory.API.MathTools.BlockPos at,System.Func<Membership,bool> which=null) =>
+            Founded.FirstOrDefault(v=>!v.Alone && v.Centre.Dimension==at.dimension && Far(v.Centre,at.X,at.Z)<=Apart && which?.Invoke(v)!=false && v.Grounds(at));
+        // The closest one that a player founded, when this is on its land or beside it.
+        internal Membership Around(Vintagestory.API.MathTools.BlockPos at) => Founded.Where(v=>!v.Alone && v.Centre.Dimension==at.dimension && Far(v.Centre,at.X,at.Z)<=Reach).MinBy(v=>Far(v.Centre,at.X,at.Z));
 
         // Where somebody lives, or where they came to look for a home. A stranger far from every village could begin the next one.
         internal Membership Of(Resident who)

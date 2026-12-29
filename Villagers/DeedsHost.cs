@@ -66,7 +66,7 @@ namespace VillageSample
                 try
                 {
                     double loads=Deeds.Brought(then.Had,Carried(who),then.Held,Count(chest),code=>(api.World.GetItem(new AssetLocation(code)) as CollectibleObject ?? api.World.GetBlock(new AssetLocation(code)))?.MaxStackSize ?? 64);
-                    if (loads!=0) Villages.Of(api)?.Owning(chest.Pos)?.Brought(who,loads);
+                    if (loads!=0 && Villages.Of(api)?.Owning(chest.Pos) is { } village && village.Whose(chest.Pos)!=who.PlayerUID) village.Brought(who,loads);
                 }
                 catch (Exception e) { api.Logger.Warning("Village: nobody saw what somebody brought. {0}",e.Message); }
             };

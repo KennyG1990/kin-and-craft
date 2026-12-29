@@ -131,9 +131,9 @@ namespace VillageSample
                     if (line++%2==0) ChronicleBook.Rule(to,At(0,right,Row-1),true);
                     int step=now>=32 ? 16 : now>=8 ? 4 : 1, less=now>32 ? 16 : now>8 ? 4 : 1;
                     to.AddStaticText(Say("goods-"+trade),small,At(5,183,22,5));
-                    to.AddSmallButton("-",()=>Do("keep",trade,Math.Max(0,now-less)),At(194,26,24,1),EnumButtonStyle.Small,"less-"+trade);
+                    if (reply.May(Right.Stock)) to.AddSmallButton("-",()=>Do("keep",trade,Math.Max(0,now-less)),At(194,26,24,1),EnumButtonStyle.Small,"less-"+trade);
                     to.AddStaticText(now==0 ? Say("none") : now.ToString(),small.Clone().WithOrientation(EnumTextOrientation.Center),At(221,50,22,5));
-                    to.AddSmallButton("+",()=>Do("keep",trade,Math.Min(StockLevel.Most,now+step)),At(272,26,24,1),EnumButtonStyle.Small,"more-"+trade);
+                    if (reply.May(Right.Stock)) to.AddSmallButton("+",()=>Do("keep",trade,Math.Min(StockLevel.Most,now+step)),At(272,26,24,1),EnumButtonStyle.Small,"more-"+trade);
                     y+=Row;
                 }
                 if (trades.Length>each) Turns(trades.Length,each);
@@ -168,7 +168,7 @@ namespace VillageSample
                 {
                     ChronicleBook.Rule(to,At(0,Wide,1,Row-1));
                     to.AddStaticText(place.Name ?? Say("camp"),place.Mine ? small.Clone().WithWeight(Cairo.FontWeight.Bold) : small,At(0,170,22,5));
-                    to.AddStaticText(place.Name==null ? Say("unseen") : Say("people",place.People)+(place.Ago>=1 ? Say("ago",(int)place.Ago) : ""),small,At(174,170,22,5));
+                    to.AddStaticText(place.Name==null ? Say("unseen") : place.People<0 ? "" : Say("people",place.People)+(place.Ago>=1 ? Say("ago",(int)place.Ago) : ""),small,At(174,170,22,5));
                     to.AddStaticText(Far(place),small,At(348,158,22,5));
                     to.AddSmallButton(Say("mark"),()=>Do("mark",place.X+","+place.Z),At(Wide-Button,Button,24),EnumButtonStyle.Small,"mark-"+place.X+","+place.Z);
                     y+=Row;

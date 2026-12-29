@@ -20,7 +20,7 @@ namespace VillageSample
             known=Seen.Read(who.GetModData<string>(Remembers));
             // Before there were signs, only the villages themselves were kept.
             foreach (string mark in who.GetModData<string[]>(Visited) ?? Array.Empty<string>())
-                if (!known.ContainsKey(mark) && With(mark) is { } v) known[mark]=new(mark,v.Title,0,0);
+                if (!known.ContainsKey(mark) && With(mark) is { } v) known[mark]=new(mark,v.Title,-1,0); // How many live there nobody knows any more.
             return memory[who.PlayerUID]=known;
         }
 

@@ -65,15 +65,20 @@ namespace VillageSample
         internal bool Grounds(BlockPos at) => Read() is { } v && at.dimension==v.Centre.Dimension && Guarded(v).Any(c=>at.X>=c.X1 && at.X<c.X2 && at.Y>=c.Y1 && at.Y<c.Y2 && at.Z>=c.Z1 && at.Z<c.Z2);
 
         // The camp around the fire, and each house with one block around it, from the moment somebody plans it.
+        // The game asks for it each time that somebody uses a chest, so it is only worked out again when the village has changed.
+        (Register Of,Cuboidi[] Land) keeps;
         Cuboidi[] Guarded(Register v)
         {
+            if (ReferenceEquals(keeps.Of,v)) return keeps.Land;
             var c=v.Centre;
             var camp=new Cuboidi(c.X-FromFire,c.Y-3,c.Z-FromFire,c.X+FromFire+1,c.Y+5,c.Z+FromFire+1);
-            return (v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Room).Select(b=>
+            var land=(v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Room).Select(b=>
             {
                 try { var plan=Standing(b); return new Cuboidi(plan.Corner.X-1,plan.Corner.Y-2,plan.Corner.Z-1,plan.Corner.X+plan.Wide+1,plan.Corner.Y+plan.High+1,plan.Corner.Z+plan.Deep+1); }
                 catch (InvalidOperationException) { return null; } // Its plan is not here any more.
             }).Where(a=>a!=null).Prepend(camp).ToArray();
+            keeps=(v,land);
+            return land;
         }
     }
 }

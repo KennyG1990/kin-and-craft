@@ -12,37 +12,6 @@ namespace VillageSample
     // Help: what players have done for the village, for those who give ranks. Height and May are those of whoever looks. Nothing of it gives a right: the server asks again each time.
     internal sealed record RanksReply(Charter Now,string Owner,int Height,long May,Dictionary<string,string> Names,string[] Here,DeedsLine[] Help=null);
 
-    // #548. The chests, crates and piles of a village that a player founded open for whoever may take from them. What a click does for everybody else is up to
-    // ChestGift. The game asks again for each thing that somebody moves, so a right that is taken away counts at once, also while the chest is open.
-    internal static class SharedChests
-    {
-        const string Says="custommessage-villagechest";
-        // The village whose chest this is, when it stays shut for this player. Null when it opens.
-        internal static Membership Shut(ICoreServerAPI api,IPlayer who,Vintagestory.API.MathTools.BlockPos at) =>
-            !Settings.Now.ChestsNeedRank || who?.PlayerUID==null || at==null || who.WorldData?.CurrentGameMode==EnumGameMode.Creative || Villages.Of(api)?.Owning(at) is not { } village || village.May(who,Right.TakeOut) ? null : village;
-
-        internal static void Keep(ICoreServerAPI api)
-        {
-            ChestGift.Keep(api);
-            api.Event.OnTestBlockAccess+=(IPlayer who,BlockSelection at,EnumBlockAccessFlags what,ref string claimant,EnumWorldAccessResponse said)=>
-            {
-                if (said!=EnumWorldAccessResponse.Granted || who?.PlayerUID==null || at?.Position==null || api.World.BlockAccessor.GetBlockEntity(at.Position) is not { } store ||
-                    store is not (BlockEntityGenericTypedContainer or BlockEntityCrate or BlockEntityGroundStorage)) return said;
-                var chest=(store as BlockEntityGenericTypedContainer)?.Inventory;
-                if (Shut(api,who,at.Position)==null)
-                {
-                    if (chest!=null && Villages.Of(api)?.Owning(at.Position)!=null) ChestVisits.Watch(api,chest);
-                    return said;
-                }
-                // The click itself may arrive.
-                if (what==EnumBlockAccessFlags.Use && chest?.HasOpened(who)==false) return said;
-                claimant=Says;
-                return EnumWorldAccessResponse.DeniedByMod;
-            };
-            api.Event.OnEntityDeath+=(foe,by)=>ChestVisits.Fell(api,foe,by);
-        }
-    }
-
     // #548, #549. Each place that lets a player do something asks here for exactly one right.
     internal sealed partial class Membership
     {
@@ -64,6 +33,7 @@ namespace VillageSample
             // Everybody with a rank belongs to the village. Those who are guests again do not.
             var people=next.Everybody.Select(p=>new Helper(p.Uid,p.Name)).ToArray();
             if (!people.SequenceEqual(v.Helpers ?? Array.Empty<Helper>())) Store(v,v.Helped(people));
+            SharedChests.Again(api);
         }
 
         internal bool May(Register v,IPlayer who,Right right) => v!=null && who!=null && Ranks(v).May(who.PlayerUID,right,v.Owner);
@@ -113,7 +83,8 @@ namespace VillageSample
             "owner" => "The owner has all rights, always.",
             "above" => "Only somebody with a higher rank can do that.",
             "lacks" => "You cannot give a right that you do not have.",
-            "guest" => "Guests have no rights of their own. Give them a rank first.",
+            "guest" => "Give that player a rank first.",
+            "guests" => "Somebody without a rank cannot decide about ranks.",
             "norank" => "There is no such rank any more.",
             "many" => $"There is no room for more. A village has {Charter.MostRanks} ranks and {Charter.MostPeople} people with a rank at most.",
             "name" => $"Use a short name that no other rank has: letters, digits and spaces, {Charter.Long} at most.",
@@ -123,7 +94,8 @@ namespace VillageSample
 
         RanksReply RanksFor(Register v,IPlayer who,bool changes)
         {
-            if (!HasRank(v,who)) return null;
+            if (v==null || who==null) return null;
+            bool inside=HasRank(v,who) || May(v,who,Right.See);
             var now=Ranks(v); long may=Charter.All.Where(r=>now.May(who.PlayerUID,r,v.Owner)).Aggregate(0L,(sum,r)=>sum|1L<<(int)r);
             bool gives=now.May(who.PlayerUID,Right.Ranks,v.Owner), reads=changes && who.PlayerUID==v.Owner;
             var here=gives ? api.World.AllOnlinePlayers.OfType<IServerPlayer>().Where(p=>Founder.Here(p) && !v.Managed(p.PlayerUID)).ToArray() : Array.Empty<IServerPlayer>();
@@ -131,6 +103,8 @@ namespace VillageSample
             names[v.Owner]=Named(v.Owner);
             foreach (var p in here) names[p.PlayerUID]=p.PlayerName;
             if (reads) foreach (var uid in now.Log.Select(c=>c.By).Distinct().Where(u=>!names.ContainsKey(u))) names[uid]=Named(uid);
+            // Whoever only passes by gets what they may do there, and not who the others are.
+            if (!inside) return new(now with {Changes=null,People=null},v.Owner,now.Height(who.PlayerUID,v.Owner),may,new(),Array.Empty<string>());
             return new(now with {Changes=reads ? now.Log : null},v.Owner,now.Height(who.PlayerUID,v.Owner),may,names,here.Select(p=>p.PlayerUID).ToArray(),gives ? Helpful(v) : null);
         }
     }

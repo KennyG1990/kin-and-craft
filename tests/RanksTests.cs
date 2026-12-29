@@ -61,6 +61,14 @@ static class RanksTests
         check(one.May(mem,Right.Build,owner) && !one.May("m2",Right.Build,owner) && !Must(one.Single(owner,owner,mem,Right.Build,null,hour)).May(mem,Right.Build,owner),"somebody gets one right on top, and loses it again");
         check(one.Single(owner,owner,guest,Right.Build,true,hour).Problem=="guest","a guest gets a rank first");
         check(Must(one.Give(owner,owner,mem,"Mia",Charter.Helper,hour)).Person(mem) is { More: 0, Less: 0 },"with a new rank the single rights end");
+
+        // #849. A rank is many rights at once.
+        var shy=Must(c.Single(owner,owner,dep,Right.TakeOut,false,hour));
+        check(shy.Give(dep,owner,"n","Nils",Charter.Helper,hour).Problem=="lacks" && shy.Give(dep,owner,"n","Nils",Charter.Member,hour).Problem=="lacks" && shy.Give(owner,owner,"n","Nils",Charter.Helper,hour).New!=null,"nobody gives a rank with a right that the owner has taken from them");
+        check(shy.Give(dep,owner,mem,"Mia",Charter.Helper,hour).New!=null && shy.Give(dep,owner,mem,"Mia",Charter.Guest,hour).New!=null,"somebody who had that right before can still get another rank");
+        var strict=Must(shy.Single(owner,owner,mem,Right.TakeOut,false,hour));
+        check(strict.Single(dep,owner,mem,Right.TakeOut,null,hour).Problem=="lacks" && strict.Give(dep,owner,mem,"Mia",Charter.Helper,hour).Problem=="lacks" && strict.Single(owner,owner,mem,Right.TakeOut,null,hour).New!=null,"and undoes no exception of the owner for a right that they lack");
+        check(c.Tick(owner,owner,Charter.Guest,Right.Ranks,true,hour).Problem=="guests" && c.Tick(owner,owner,Charter.Guest,Right.Ticks,true,hour).Problem=="guests" && c.Tick(owner,owner,Charter.Guest,Right.See,true,hour).New!=null,"guests can be allowed much, but not to decide about ranks");
         check(one.Tick(owner,owner,Charter.Member,Right.TakeOut,false,hour).New?.May(mem,Right.TakeOut,owner)==false,"what is taken from a rank is gone at once for all who have it");
 
         // #549. Help counts, but it gives nothing by itself.
