@@ -126,14 +126,26 @@ namespace VillageSample
                 if (rebuild)
                 {
                     bool placedNow = World.BlockAccessor.GetBlock(b.BloomeryPos) is BlockBloomery;
-                    var plan = GlassParts.Plan(b.Supply.Select(Stocked).ToArray(), placedNow);
-                    VerifyGlass(plan.Ready, $"Need {plan.Missing} to rebuild");
-                    b.BrickCount = plan.BricksNeeded;
-                    b.BaseSlot = plan.BaseSlot;
-                    b.ChimneySlot = plan.ChimneySlot;
-                    b.HaveBase = plan.HaveBase;
-                    b.HaveChimney = plan.HaveChimney;
-                    b.BasePlaced = placedNow;
+                    if (FreeProduction)
+                    {
+                        b.BrickCount = placedNow ? GlassParts.ChimneyBricks : GlassParts.BaseBricks + GlassParts.ChimneyBricks;
+                        b.BaseSlot = -1;
+                        b.ChimneySlot = -1;
+                        b.HaveBase = false;
+                        b.HaveChimney = false;
+                        b.BasePlaced = placedNow;
+                    }
+                    else
+                    {
+                        var plan = GlassParts.Plan(b.Supply.Select(Stocked).ToArray(), placedNow);
+                        VerifyGlass(plan.Ready, $"Need {plan.Missing} to rebuild");
+                        b.BrickCount = plan.BricksNeeded;
+                        b.BaseSlot = plan.BaseSlot;
+                        b.ChimneySlot = plan.ChimneySlot;
+                        b.HaveBase = plan.HaveBase;
+                        b.HaveChimney = plan.HaveChimney;
+                        b.BasePlaced = placedNow;
+                    }
                 }
                 VerifyGlass(bricks.Empty || bricks.StackSize - (rebuild ? b.BrickCount : 0) + 12 <= bricks.Itemstack.Collectible.MaxStackSize,
                     "Leave room for twelve recovered firebricks");

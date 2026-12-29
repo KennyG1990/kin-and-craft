@@ -114,8 +114,8 @@ namespace VillageSample
                             !others.ContainsKey(s.At) && Shut(Block(s.At)) == null)
                         .Select(s => (s.Entity as IBlockEntityContainer)?.Inventory?.Select(Stocked).ToArray() ?? Array.Empty<Stock>())
                         .Where(g => g.Length > 0);
-                    int needed = GlassParts.BestBricksNeeded(stocks, basePlaced);
-                    found.Add(Main(p, null, GlassParts.RebuildTrade(Trade.All["glass"], needed)));
+                    int needed = FreeProduction ? (basePlaced ? GlassParts.ChimneyBricks : GlassParts.BaseBricks + GlassParts.ChimneyBricks) : GlassParts.BestBricksNeeded(stocks, basePlaced);
+                    found.Add(Main(p, null, Production(GlassParts.RebuildTrade(Trade.All["glass"], needed))));
                 }
                 return found;
             }

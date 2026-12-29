@@ -78,7 +78,7 @@ namespace VillageSample.Library
                     {
                         if (Stand(x,y,z) is not { } c) continue;
                         bool on=b.Taken.TryGetValue(new(x,y-1,z),out var under) ? under.Role is "floor" or "woodfloor" or "stonefloor" or "path" or "soil" or "cobble" or "turf" or "earth" : b.Natural(new(x,y-1,z));
-                        if (m.M.Covered && under?.Role=="turf" && !Enumerable.Range(y+1,24).Any(h=>b.Taken.TryGetValue(new(x,h,z),out var lid) && R(lid).Structure)) continue; // Grass on its roof.
+                        if (m.M.Covered && under?.Role=="turf" && !Enumerable.Range(y+1,24).Any(h=>b.Taken.TryGetValue(new(x,h,z),out var lid) && R(lid).Structure && (m.M.Roofs.Length>0 && h<m.Ceiling || R(lid).Fill is not ("slope" or "valley" or "cap")))) continue; // Grass on its roof (#786: ignore neighbour roof overhangs).
                         if (!on || under?.Role=="soil" || under==null && m.M.Spans) continue; // The bank under a bridge.
                         free++;
                         if (!climb.ContainsKey(c)) lost.Add(c);
