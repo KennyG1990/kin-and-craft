@@ -2,7 +2,7 @@
   "type": "code",
   "modid": "kinandcraft",
   "name": "Kin & Craft",
-  "version": "0.3.0-rc.9",
+  "version": "0.3.0-rc.10",
   "side": "Universal",
   "dependencies": {
     "game": "1.22.0",
