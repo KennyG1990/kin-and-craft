@@ -38,7 +38,7 @@ def text(answer):
 
 
 def main(engine):
-    s = Ranks(engine, HOME, PORT)
+    s = Ranks(Path(engine).resolve(), HOME, PORT)
     try:
         s.start()
         s.join(FOUNDER, STAND, "admin")
