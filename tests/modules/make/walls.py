@@ -284,6 +284,9 @@ def finish(kit, piece, what, rows):
                 piece.set(x0 + x, y, z0 + z, sign)
 
 
+BY_HAND = '-draw-gate.json'  # The draw gate of a kit stands before the other gates in the list.
+
+
 def main(out, dump):
     """Writes the pieces and the kits. Gives back the names of the pieces."""
     names = []
@@ -301,6 +304,8 @@ def main(out, dump):
             write(path, dump(p.json()))
             names.append(p.name)
         pieces = {k: [p.name for p in kit.pieces if p.kind == k] for k in KINDS}
+        by_hand = sorted({n.split('-')[0] + BY_HAND[:-5] for n in pieces['gate']})
+        pieces['gate'] = [n for n in by_hand if os.path.exists(f'{out}/modules/walls/{n}.json')] + pieces['gate']
         lines = [f'  "{k}": {json.dumps(v, ensure_ascii=False)}' for k, v in dict(name=kit.name, title=kit.title, good=kit.good, needs=kit.needs, style=kit.style, walk=kit.walk, lane=kit.lane, foot=kit.foot).items()]
         columns = {k: {part: [('*' if w[0] == '*' and len(w) > 1 else '') + kit.signs[w[-1]] for w in blocks] for part, blocks in c.items()} for k, c in kit.columns.items()}
         rows = {p.name: p.at + kit.line if p.row is None else p.row for p in kit.pieces if p.kind in ('stub', 'narrow-gate')}
@@ -312,8 +317,8 @@ def main(out, dump):
         path = f'{out}/kits/{kit.name}.json'
         kept.add(os.path.normpath(path))
         write(path, '{\n' + ',\n'.join(lines) + '\n}\n')
-    # A piece that nobody draws any more goes.
+    # A piece that nobody draws any more goes. The draw gates have no note, because somebody wrote them by hand (#635).
     for old in glob.glob(out + '/modules/walls/*.json') + glob.glob(out + '/kits/*.json'):
-        if os.path.normpath(old) not in kept:
+        if os.path.normpath(old) not in kept and not old.endswith(BY_HAND):
             os.remove(old)
     return names
