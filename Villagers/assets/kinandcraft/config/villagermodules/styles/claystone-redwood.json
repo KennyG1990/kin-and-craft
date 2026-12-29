@@ -1,0 +1,61 @@
+{
+  "name": "claystone-redwood",
+  "title": "Terracotta claystone and crimson redwood",
+  "good": "Medieval sun-warmed valley and redwood-grove settlements: russet claystone ashlar and warm tawny daub framed in deep crimson redwood timbers beneath bold redwood shingle and red clay tile roofs.",
+  "needs": "Claystone or sandstone masonry, crimson redwood timber, tan or golden-brown daub, and split redwood shingles, red clay or orange clay tiles.",
+  "any": {"rock": "claystone", "wood": "redwood", "cover": "redwood", "clay": "tan"},
+  "vary": {"rock": ["claystone", "sandstone", "bauxite", "conglomerate"], "wood": ["redwood", "oak", "walnut", "larch"], "cover": ["redwood", "redclay", "orangeclay", "brownclay"], "clay": ["tan", "browngolden", "brownlight", "yellow"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["gable", "half-hip", "hip"],
+  "blocks": {
+    "wall": ["stonebricks-{rock}", "daub-{clay}-normal", "planks-{wood}-ud"],
+    "wall.base": ["cobblestone-{rock}", "stonebricks-{rock}"],
+    "wall.corner": ["stonebricks-{rock}", "debarkedlog-{wood}-ud"],
+    "wall.beam": ["debarkedlog-{wood}-{axis}", "planks-{wood}-we"],
+    "wall.upper": ["daub-{clay}-normal", "planks-{wood}-ud"],
+    "wall.gable": ["planks-{wood}-ud", "daub-{clay}-normal"],
+    "wall.cellar": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "stone": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "window": ["glass-plain", "planks-{wood}-ud"],
+    "glass": ["glass-plain"],
+    "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["stonebricks-{rock}", "planks-{wood}-ns"],
+    "stairs": ["stonebrickstairs-{rock}-up-{side}-free", "plankstairs-{wood}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "palisade": ["log-placed-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-redwood-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-redwood-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-redwood-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-redwood-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-redwood-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-redwood-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["woodenfence-{wood}-empty-free"],
+    "grate": ["roughhewnfence-aged-empty-free"],
+    "bed": ["bed-wood-head-{side}", "bed-hay-head-{side}"]
+  },
+  "fronts": [
+    {"name": "claystone and crimson redwood", "blocks": {}},
+    {"name": "redwood timber frame", "frame": [3, 4], "blocks": {
+      "wall": ["daub-{clay}-normal", "planks-{wood}-ud"],
+      "wall.frame": ["debarkedlog-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"]
+    }},
+    {"name": "russet claystone drystone", "blocks": {
+      "wall": ["drystone-{rock}", "stonebricks-{rock}"],
+      "wall.upper": ["planks-{wood}-ud"],
+      "wall.gable": ["planks-{wood}-ud"]
+    }},
+    {"name": "crimson redwood gable", "blocks": {
+      "wall": ["planks-{wood}-ud", "stonebricks-{rock}"],
+      "wall.base": ["cobblestone-{rock}"],
+      "wall.corner": ["stonebricks-{rock}"]
+    }}
+  ]
+}

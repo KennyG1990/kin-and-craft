@@ -178,3 +178,9 @@ Medieval stone village moot hall
   a=village-moot-hall
   out a.1
   for trade=builder
+
+
+Grand gabled stone guild charter hall
+  a=grand-guild-hall
+  out a.1
+  for trade=builder
