@@ -16,7 +16,7 @@ namespace VillageSample
         internal Membership Library(IServerPlayer reader)
         {
             if (reader?.Entity is not { } e) return null;
-            return Founded.Where(v=>v.Manages(reader)).OrderBy(v=>v.Centre.Dimension!=e.Pos.Dimension)
+            return Founded.Where(v=>v.May(reader,Right.See)).OrderBy(v=>v.Centre.Dimension!=e.Pos.Dimension)
                 .ThenBy(v=>Far(v.Centre,e.Pos.X,e.Pos.Z)).FirstOrDefault();
         }
     }

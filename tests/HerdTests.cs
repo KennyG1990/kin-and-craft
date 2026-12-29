@@ -52,7 +52,7 @@ static class HerdTests
         const string he="tamewolf-adult-male", she="tamewolf-adult-female";
         check(Pack.Spare(1,new[] {he,she})==-1 && Pack.Spare(3,new[] {he,she,he})==-1 && Pack.Spare(0,Array.Empty<string>())==-1,"they keep a pair, and one for each guard");
         check(Pack.Spare(1,new[] {he,she,he})==2 && Pack.Spare(1,new[] {she,he,she,he,she})==4,"of the kind that there is more of");
-        check(TalkReplies.For("Animal breeder",false,true,true,"breeder",false,false,wolf: true).Contains("wolf") && !TalkReplies.For("Animal breeder",false,true,true,"breeder",false,false).Contains("wolf"),"somebody who has one to give can be asked for it");
+        check(TalkReplies.For("Animal breeder",false,true,_=>true,"breeder",false,false,wolf: true).Contains("wolf") && !TalkReplies.For("Animal breeder",false,true,_=>true,"breeder",false,false).Contains("wolf"),"somebody who has one to give can be asked for it");
         var note=new OrderNote("breeder",Guid.NewGuid().ToString("N"),"catch",new() {["patch"]=new(1,2,3,0),["store"]=new(9,2,3,0)},new())
             {Slots=Array.Empty<int>(),Carries=new[] {new Parcel("game:"+doe,1,"fallow deer fawn")},Whose=Shelf.Wild};
         check(OrderNote.Load(note.Save()) is { Catches: true, Mines: false } read && read.Job.Procedure=="catching" && read.Job.First=="catch","they go on after a restart");

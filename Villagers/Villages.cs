@@ -84,7 +84,7 @@ namespace VillageSample
         {
             if (founding || who?.Entity is not { } here) return Next;
             Membership Close(IEnumerable<Membership> some) => some.OrderBy(v=>v.Centre.Dimension!=here.Pos.Dimension).ThenBy(v=>Far(v.Centre,here.Pos.X,here.Pos.Z)).FirstOrDefault();
-            return At(here.Pos) ?? Close(Founded.Where(v=>v.Manages(who))) ?? Broken ?? Close(Founded) ?? Next;
+            return At(here.Pos) ?? Close(Founded.Where(v=>v.HasRank(who))) ?? Broken ?? Close(Founded) ?? Next;
         }
 
         internal bool Taken(string name,Membership other) => Founded.Any(v=>!ReferenceEquals(v,other) && string.Equals(v.Title,name,StringComparison.OrdinalIgnoreCase));

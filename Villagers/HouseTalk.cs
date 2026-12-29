@@ -126,7 +126,7 @@ namespace VillageSample
         {
             if (request.Action == "noplace")
             {
-                if (Manages(v,who)) { placeChecks.Remove(who.PlayerUID); placingUntil.Remove(who.PlayerUID); Outline(who, null); }
+                if (May(v,who,Right.Build)) { placeChecks.Remove(who.PlayerUID); placingUntil.Remove(who.PlayerUID); Outline(who, null); }
                 return ("done", "");
             }
             if (!Shows(request) && request.Action is not ("house" or "ownhouse" or "room" or "progress" or "stophouse")) return null;

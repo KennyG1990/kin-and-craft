@@ -28,6 +28,11 @@ static class RanksTests
         }
         check(alone,"for each right: with this one alone they can do only this, and without it everything else");
 
+        // Every order needs one right that something shows, and one that nobody knows is refused.
+        var orders="roster scan map helper newcomer keep workplace room building bed offer review confirm end house home build wolf hammer timber potter glass cook baker supply store quern kiln clear startat linen boards plant check-seedling deliver retry recover day".Split(' ');
+        check(orders.All(o=>Charter.For(new[] {o,"x"}) is { } r && Charter.Asked.Contains(r)) && Charter.For(new[] {"dance"})==null && Charter.For(Array.Empty<string>())==Right.See,"every order asks for one right, and an unknown one for none that anybody has");
+        check(new[] {"helper","newcomer","keep","workplace","room"}.All(o=>Charter.For(new[] {o})==Right.See && Charter.For(new[] {o,"x"})!=Right.See),"whoever may look can ask how things are, but change nothing");
+
         // Nobody reaches up.
         check(c.Give(help,owner,"x","Xaver",Charter.Member,hour).Problem=="mayNot" && c.Give(guest,owner,"x","Xaver",Charter.Member,hour).Problem=="mayNot","whoever may not give ranks gives none");
         check(c.Give(dep,owner,"x","Xaver",Charter.Deputy,hour).Problem=="above" && c.Give(dep,owner,owner,"Otto",Charter.Guest,hour).Problem=="owner" && c.Give(dep,owner,dep,"Dora",Charter.Helper,hour).Problem=="above","nobody gives their own rank or a higher one, and nobody touches the owner");

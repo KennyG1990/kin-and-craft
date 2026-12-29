@@ -106,10 +106,10 @@ namespace VillageSample
             Tell(v,$"{name} found no home in {v.Name} and went on.");
         }
 
-        // Everybody who can hire, and plays now.
+        // Everybody with a rank who plays now.
         void Tell(Register v,string text)
         {
-            foreach (var player in api.World.AllOnlinePlayers) if (Manages(v,player)) Say(player,text);
+            foreach (var player in api.World.AllOnlinePlayers) if (HasRank(v,player)) Say(player,text);
         }
 
         Resident Arrive(Register v,string duty,string sex="",string id=null,Posting read=null)

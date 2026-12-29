@@ -15,25 +15,25 @@ namespace VillageSample
         internal string Heading => mods ? Say("mods") : others ? Say("places") :
             Reply?.Village ?? Lang.Get("kinandcraft:map-tab-affairs");
         internal const int Wide=660;
-        readonly ICoreClientAPI api; readonly Action again; readonly ModsPage modsPage;
-        string drawn, chosen="", title, about, begin=""; int first; float wait; bool others, mods; // Whether it shows the villages that they know, or the mods.
+        readonly ICoreClientAPI api; readonly Action again; readonly ModsPage modsPage; readonly RanksPage ranksPage;
+        string drawn, title, about, begin=""; int first; float wait; bool others, mods; // Whether it shows the villages that they know, or the mods.
 
-        internal AffairsPage(ICoreClientAPI api,Action again) { this.api=api; this.again=again; modsPage=new ModsPage(api); }
+        internal AffairsPage(ICoreClientAPI api,Action again) { this.api=api; this.again=again; modsPage=new ModsPage(api); ranksPage=new(api,again,Do); }
         MapChannel Channel => MapChannel.On(api.World.Player.Entity);
         AffairsReply Reply => Channel.Affairs;
         static string Say(string key,params object[] with) => Lang.Get("kinandcraft:affairs-"+key,with);
         static string Capital(string text) => string.IsNullOrEmpty(text) ? text : char.ToUpper(text[0])+text[1..];
 
-        internal void Open(int page) { others=page==3; mods=page==4; first=0; title=null; modsPage.Open(); Channel.Decide(api,new AffairsAsk(),true); }
+        internal void Open(int page) { others=page==3; mods=page==4; first=0; title=null; modsPage.Open(); ranksPage.Open(); Channel.Decide(api,new AffairsAsk(),true); }
         internal void ExpandMod(string id) { modsPage.Toggle(id); again(); }
         // Where they walk changes how far away everything is. That alone is no reason to draw it all again each second.
-        string Shown() => Reply is not { } r ? "" : mods ? r.Problem+r.Admin+first+modsPage.StateKey+JsonSerializer.Serialize(r.Mods) : !others ? JsonSerializer.Serialize(r with {Places=Array.Empty<AffairsPlace>(),Asked=null}) : r.Problem+r.Note+string.Join("|",r.Places.Skip(first).Take(Listed).Select(p=>p.Id+p.X+p.People+Far(p)));
+        string Shown() => Reply is not { } r ? "" : mods ? r.Problem+r.Admin+first+modsPage.StateKey+JsonSerializer.Serialize(r.Mods) : !others ? ranksPage.State+JsonSerializer.Serialize(r with {Places=Array.Empty<AffairsPlace>(),Asked=null}) : r.Problem+r.Note+string.Join("|",r.Places.Skip(first).Take(Listed).Select(p=>p.Id+p.X+p.People+Far(p)));
         internal bool Changed(GuiComposer composer,float dt)
         {
-            if ((wait+=dt)>=2) { wait=0; Channel.Decide(api,new AffairsAsk()); }
+            if ((wait+=dt)>=2) { wait=0; Channel.Decide(api,new AffairsAsk(Count:ranksPage.Reads ? 1 : 0)); }
             // Not while somebody types or picks.
-            return Shown()!=drawn && composer?.GetElement("player") is not GuiElementDropDown { listMenu.IsOpened: true } &&
-                !new[] {"name","begin"}.Any(k=>composer?.GetElement(k) is GuiElementTextInput { HasFocus: true });
+            return Shown()!=drawn && !new[] {"giverank","newperson"}.Any(k=>composer?.GetElement(k) is GuiElementDropDown { listMenu.IsOpened: true }) &&
+                !new[] {"name","begin","rankname"}.Any(k=>composer?.GetElement(k) is GuiElementTextInput { HasFocus: true });
         }
 
         bool Do(string what,string value=null,int count=0) { Channel.Decide(api,new AffairsAsk(Reply?.Id,what,value,count)); return true; }
@@ -54,7 +54,6 @@ namespace VillageSample
         {
             drawn=Shown();
             var small=ChronicleBook.Letter(true); var normal=ChronicleBook.Letter(); var bold=ChronicleBook.Letter(false,true);
-            var field=CairoFont.WhiteSmallText();
             double y=8, margin=0;
             ElementBounds At(double x,double wide,double high,double down=0) => ElementBounds.Fixed(margin+x,y+down,wide,high).FixedUnder(under);
             void Text(string text,CairoFont font,double wide=Wide)
@@ -72,6 +71,7 @@ namespace VillageSample
                 if (reply.Mine) begin="";
                 (title,about)=(null,reply.Id);
             }
+            if (ranksPage.Shows && reply is { Mine: true, Ranks: not null }) return ranksPage.Compose(to,under,reply,y);
             // A name, and what happens with it.
             void Named(string key,Action<string> typed,string button,ActionConsumable done)
             {
@@ -94,7 +94,7 @@ namespace VillageSample
             {
                 const int left=330, right=306;
                 double start=y;
-                if (reply.Chief)
+                if (reply.May(Right.Rename))
                 {
                     Text(Lang.Get("kinandcraft:map-name"),bold,left);
                     Named("name",text=>title=text,Say("name-do"),()=>Do("name",title ?? reply.Village));
@@ -102,7 +102,7 @@ namespace VillageSample
                 }
                 Text(Say("comers",reply.Village),bold,left);
                 Text(reply.News ?? "",small,left);
-                if (reply.Comes)
+                if (reply.Comes && reply.May(Right.Hire))
                 {
                     to.AddSmallButton(Say(reply.Open ? "close" : "open"),()=>Do(reply.Open ? "close" : "open"),
                         At(0,Button,26),EnumButtonStyle.Small,"comers");
@@ -110,22 +110,11 @@ namespace VillageSample
                 }
                 y+=6;
                 Text(Say("helpers"),bold,left);
-                Text(reply.Helpers.Length==0 ? Say("helpers-none") : string.Join(", ",reply.Helpers)+".",small,left);
-                if (reply.Chief)
-                {
-                    var all=reply.Players.Concat(reply.Helpers).ToArray();
-                    if (all.Length==0) Text(Say("alone"),small,left);
-                    else
-                    {
-                        if (!all.Contains(chosen)) chosen=all[0];
-                        bool helps=reply.Helpers.Contains(chosen);
-                        y+=4;
-                        ChronicleBook.Backdrop(to,At(0,156,28));
-                        to.AddDropDown(all,all,Array.IndexOf(all,chosen),(name,_)=>{ chosen=name; again(); },At(0,156,28),field,"player");
-                        to.AddSmallButton(Say(helps ? "unhelp" : "help"),()=>Do(helps ? "unhelp" : "help",chosen),At(162,left-162,28),EnumButtonStyle.Small,"helper");
-                        y+=34;
-                    }
-                }
+                var ranked=reply.Ranks?.Now.Everybody ?? Array.Empty<Ranked>();
+                Text(ranked.Length==0 ? Say("helpers-none") : string.Join(", ",ranked.Take(12).Select(p=>$"{p.Name} ({RanksPage.Name(reply.Ranks.Now.Of(p.Uid))})"))+".",small,left);
+                y+=4;
+                if (reply.Ranks!=null) to.AddSmallButton(RanksPage.Say("open"),()=>{ ranksPage.Shows=true; again(); return true; },At(0,left-60,26),EnumButtonStyle.Small,"ranks");
+                y+=34;
                 double bottom=y;
                 margin=Wide-right;
                 y=start;
@@ -194,6 +183,7 @@ namespace VillageSample
         {
             if (composer.GetElement("begin") is GuiElementTextInput one) one.SetValue(begin);
             if (composer.GetElement("name") is GuiElementTextInput two) two.SetValue(title ?? Reply?.Village ?? "");
+            if (!others && !mods) ranksPage.Composed(composer,Reply);
         }
     }
 }

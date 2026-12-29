@@ -15,7 +15,7 @@ namespace VillageSample
         // What somebody pressed on the page of the days: keepday with the 24 letters and the name behind them, dropday with a name, newday with a day or nothing.
         void DecideDays(IPlayer who,string what,string value)
         {
-            Require(Read() is { } v && Manages(v,who),"Only whoever manages the village can change its days.");
+            Ask(Read(),who,Right.Days);
             value??="";
             var next=what switch
             {

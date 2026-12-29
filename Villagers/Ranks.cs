@@ -33,6 +33,8 @@ namespace VillageSample
         internal const string Guest="guest", Helper="helper", Deputy="deputy", Member="member";
         internal const int MostRanks=12, MostPeople=64, Kept=100, Long=20;
         internal static readonly Right[] All=Enum.GetValues<Right>();
+        // Those that something in the mod asks for. The window shows no others. tests/rights_check.py compares this with the code.
+        internal static readonly Right[] Asked={Right.See,Right.Days,Right.Places,Right.Hire,Right.Dismiss,Right.Orders,Right.Stock,Right.Build,Right.Names,Right.Gates,Right.Wolves,Right.Ranks,Right.Ticks,Right.Rename};
         static long Of(params Right[] rights) => rights.Aggregate(0L,(sum,r)=>sum|1L<<(int)r);
         // A helper may do what helpers could do before there were ranks.
         internal static readonly Charter First=new(new Rank[]
@@ -128,6 +130,25 @@ namespace VillageSample
             var old=Ranks.First(r=>r.Id==rank);
             return (Told(this with {Ranks=Ranks.Where(r=>r!=old).ToArray(),People=Everybody.Where(p=>p.Rank!=rank).ToArray()},hour,by,"drop",Label(old),""),null);
         }
+
+        // Which right an order needs, by its words. Null for one that nobody knows, and then nobody may give it.
+        internal static Right? For(string[] words) => words.Length==0 ? Right.See : words[0] switch
+        {
+            "roster" or "scan" or "map" => Right.See,
+            "helper" => words.Length==1 ? Right.See : Right.Ranks,
+            "newcomer" => words.Length==1 ? Right.See : Right.Hire,
+            "keep" => words.Length==1 ? Right.See : Right.Stock,
+            "workplace" => words.Length==1 ? Right.See : Right.Places,
+            "room" or "building" => words.Length==1 ? Right.See : Right.Names,
+            "bed" or "offer" or "review" or "confirm" => Right.Hire,
+            "end" => Right.Dismiss,
+            "house" or "home" or "build" => Right.Build,
+            "wolf" => Right.Wolves,
+            "hammer" or "timber" or "potter" or "glass" or "cook" or "baker" or "supply" or "store" or "quern" or "kiln" or "clear" or "startat" or "linen" or "boards" or
+                "plant" or "check-seedling" or "deliver" or "retry" or "recover" => Right.Orders,
+            var day when day.StartsWith("day",StringComparison.Ordinal) => Right.Orders,
+            _ => null
+        };
 
         string Asks(string by,string owner,Right right) => May(by,right,owner) ? null : "mayNot";
         string Mine(string by,string owner,string rank) => Asks(by,owner,Right.Ticks) ?? (Array.FindIndex(Ranks,r=>r.Id==rank) is var at && at<0 ? "norank" : at<=Height(by,owner) ? "above" : null);

@@ -35,10 +35,10 @@ namespace VillageSample
         internal bool Current(double hour) => !Released && !AwaitingReceipt && hour >= Terms.Starts && hour < Terms.Ends;
     }
 
-    // Somebody whom the founder lets manage the village as well. The name is the last one that the server knew.
+    // Somebody with a rank in the village (#549). The name is the last one that the server knew.
     internal sealed record Helper(string Uid,string Name)
     {
-        internal const int Most=32;
+        internal const int Most=Charter.MostPeople;
         internal static Helper[] Usable(Helper[] all) => all?.Where(h=>!string.IsNullOrWhiteSpace(h?.Uid) && h.Name!=null).DistinctBy(h=>h.Uid).Take(Most).ToArray() is { Length: >0 } some ? some : null;
     }
 
@@ -63,7 +63,7 @@ namespace VillageSample
         // #163. The houses that villagers built or still build.
         [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
         public Building[] Buildings { get; init; }
-        // #256. Who else manages the village.
+        // #256. Who else belongs to the village. What they may do is up to their rank.
         [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
         public Helper[] Helpers { get; init; }
         internal bool Managed(string uid) => uid==Owner || Helpers?.Any(h=>h.Uid==uid)==true;

@@ -496,7 +496,7 @@ def main(engine, house=None, saved=None, *more):
 
         # They belong to nobody.
         visit(s, places[0][0], aside=6)
-        s.do("villagepact home 2", "Only the founder of the village and their helpers may manage it.")
+        s.do("villagepact home 2", "You may not do that in")
         s.do("villagepact found Rival", "This is too close to " + lives[0][0])
         players = json.dumps([p for p in json.loads((s.data / "Playerdata/playerdata.json").read_text("utf-8-sig"))]) if (s.data / "Playerdata/playerdata.json").exists() else ""
         s.healthy()

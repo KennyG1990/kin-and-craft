@@ -68,7 +68,7 @@ def main(engine):
         assert s.page(GUEST, "found", "Mine")["Problem"] == "Only an admin of this server can found a village."
         assert "short name" in s.page(FOUNDER, "found", "<b>Dale</b>")["Problem"]
         mine = s.page(FOUNDER, "found", "  Dale ")
-        assert mine["Village"] == "Dale" and mine["Mine"] and mine["Chief"] and mine["Open"] and mine["Problem"] is None and not mine["Founds"], mine
+        assert mine["Village"] == "Dale" and mine["Mine"] and mine["Ranks"]["Height"] == -1 and mine["Open"] and mine["Problem"] is None and not mine["Founds"], mine
         assert mine["Keeps"]["baker"] == 8 and "Somebody will come in about" in mine["News"], mine
         print("PASS the founder began Dale on the page:", mine["News"], flush=True)
         name, _, _ = arrival(s, middle, [], 120)
@@ -100,18 +100,19 @@ def main(engine):
         assert new["Village"] == "Upper Dale" and new["Problem"] is None, new
         assert "short name" in s.page(FOUNDER, "name", "x" * 40)["Problem"] and s.page(FOUNDER)["Village"] == "Upper Dale"
         guest = s.page(GUEST)
-        assert guest["Village"] == "Upper Dale" and not guest["Mine"] and guest["News"] is None and not guest["Keeps"] and not guest["Helpers"] and not guest["Players"], guest
+        assert guest["Village"] == "Upper Dale" and not guest["Mine"] and guest["News"] is None and not guest["Keeps"] and guest["Ranks"] is None, guest
         for what, value in ("open", None), ("keep", "baker"), ("help", GUEST), ("unhelp", GUEST), ("name", "Mine"):
-            assert (no := s.page(GUEST, what, value, 1)["Problem"]) and "nly the founder" in no, (what, no)
-        assert GUEST in s.page(FOUNDER)["Players"], s.page(FOUNDER)
-        now = s.page(FOUNDER, "help", GUEST)
-        assert now["Helpers"] == [GUEST] and GUEST not in now["Players"], now
+            assert (no := s.page(GUEST, what, value, 1)["Problem"]) and ("You may not do that" in no or "You have no rank" in no), (what, no)
+        ranks = s.page(FOUNDER)["Ranks"]
+        its, = [uid for uid in ranks["Here"] if ranks["Names"][uid] == GUEST]
+        now = s.page(FOUNDER, "help", GUEST)["Ranks"]
+        assert [(p["Name"], p["Rank"]) for p in now["Now"]["People"]] == [(GUEST, "helper")] and its not in now["Here"], now
         guest = s.page(GUEST)
-        assert guest["Mine"] and not guest["Chief"] and guest["Keeps"]["baker"] == 12, guest
+        assert guest["Mine"] and guest["Ranks"]["Height"] == 1 and guest["Keeps"]["baker"] == 12, guest
         assert s.page(GUEST, "keep", "baker", 6)["Keeps"]["baker"] == 6
         for what, value in ("help", GUEST), ("unhelp", GUEST), ("name", "Mine"):
-            assert (no := s.page(GUEST, what, value)["Problem"]) and "nly the founder" in no, (what, no)
-        assert s.page(FOUNDER, "unhelp", GUEST)["Helpers"] == [] and not s.page(GUEST)["Mine"]
+            assert (no := s.page(GUEST, what, value)["Problem"]) and "You may not do that" in no, (what, no)
+        assert not s.page(FOUNDER, "unhelp", GUEST)["Ranks"]["Now"]["People"] and not s.page(GUEST)["Mine"]
         print("PASS the founder decides who comes, how much they keep, the name and who helps. A guest decides nothing, and a helper all but the last two", flush=True)
 
         # What no window would send.

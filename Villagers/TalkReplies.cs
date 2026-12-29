@@ -7,30 +7,31 @@ namespace VillageSample
     // #193. What the player can say to a villager about living and working in the village.
     internal static class TalkReplies
     {
-        // Mine: the player owns the village. Duty: what this villager does here, or null if they do not live here.
+        // May: which rights the player has in the village. Duty: what this villager does here, or null if they do not live here.
         // Building: a house that this builder has not finished. Moves: they have a place to work, and could look for another one. Grows: there is one that can have another room. Wolf: they have one to give.
-        internal static IEnumerable<string> For(string trade, bool test, bool village, bool mine, string duty, bool joining, bool building, bool grows = false, bool wolf = false, bool moves = false)
+        internal static IEnumerable<string> For(string trade, bool test, bool village, Func<Right, bool> may, string duty, bool joining, bool building, bool grows = false, bool wolf = false, bool moves = false)
         {
             string training = Duties.Training(trade);
             bool works = training != null && Duties.CanOffer(trade, training, test) && Duties.Stay(training);
-            if (joining || village && !mine || trade == "Child") yield break; // #285. A child has its home, and no work.
+            if (joining || trade == "Child") yield break; // #285. A child has its home, and no work.
             if (!village) yield return works ? "begin" : "beginhome";
             else if (duty == null)
             {
+                if (!may(Right.Hire)) yield break;
                 if (works) yield return "work";
                 yield return "home";
             }
             else
             {
-                if (Order(duty) != null) yield return "order";
-                if (duty == "builder")
+                if (Order(duty) != null && may(Right.Orders)) yield return "order";
+                if (duty == "builder" && may(Right.Build))
                 {
                     yield return building ? "progress" : "house";
                     if (building) yield return "stophouse"; else if (grows) yield return "room";
                 }
-                if (wolf && duty == "breeder") yield return "wolf";
-                if (moves) yield return "workplace";
-                yield return "leave";
+                if (wolf && duty == "breeder" && may(Right.Wolves)) yield return "wolf";
+                if (moves && may(Right.Places)) yield return "workplace";
+                if (may(Right.Dismiss)) yield return "leave";
             }
         }
 

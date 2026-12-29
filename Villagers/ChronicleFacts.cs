@@ -56,7 +56,7 @@ namespace VillageSample
         {
             acknowledge=null;
             var v=Read();
-            if (v==null || !Manages(v,reader)) return null;
+            if (v==null || !May(v,reader,Right.See)) return null;
             double now=Hour;
             bool limited=false;
             var family=Families;
@@ -217,7 +217,7 @@ namespace VillageSample
             var survey=new ChronicleLabels(v.Id,old.Names.Where(n=>people.ContainsKey(n.Key)).ToDictionary(n=>n.Key,n=>Label(n.Value)),
                 old.Seen.Where(n=>houses.Any(b=>b.Id==n.Key)).Take(512).ToDictionary(n=>n.Key,n=>n.Value),couples);
             acknowledge=()=>{
-                if (Read() is not { } live || live.Id!=v.Id || !Manages(live,reader)) return;
+                if (Read() is not { } live || live.Id!=v.Id || !May(live,reader,Right.See)) return;
                 save.StoreData(key,JsonSerializer.SerializeToUtf8Bytes(survey));
                 save.StoreData(mark,JsonSerializer.SerializeToUtf8Bytes(bookmark));
             };

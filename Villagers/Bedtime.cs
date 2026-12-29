@@ -36,7 +36,7 @@ namespace VillageSample
 
         void SetDay(IServerPlayer player, byte[] data)
         {
-            if (data?.Length is not (null or 0 or Timetable.Hours) || !Alive || OurVillage is not { } village || village.Lodging(this) == null || !village.Manages(player)) return;
+            if (data?.Length is not (null or 0 or Timetable.Hours) || !Alive || OurVillage is not { } village || village.Lodging(this) == null || !village.May(player,Right.Days)) return;
             var day = Timetable.Read(Encoding.ASCII.GetString(data ?? Array.Empty<byte>()));
             if (day == null && data?.Length > 0) return;
             Write("timetable", day?.Text ?? "");
@@ -51,7 +51,7 @@ namespace VillageSample
             if (packetid == DayPacket && Api is ICoreServerAPI) { SetDay(player, data); return; }
             if (packetid != BedtimePacket || data?.Length != sizeof(double) || !Alive || Api is not ICoreServerAPI server) return;
             double later = BitConverter.ToDouble(data);
-            if (Math.Abs(later) is not (> 0 and <= 12) || OurVillage is not { } village || village.Lodging(this) == null || !village.Manages(player)) return;
+            if (Math.Abs(later) is not (> 0 and <= 12) || OurVillage is not { } village || village.Lodging(this) == null || !village.May(player,Right.Days)) return;
             if (Day is { } set) Write("timetable", (set.Shift(Math.Sign(later)) ?? set).Text);
             else Write("bedtime", OwnHours.At(OwnHours.Bedtime + later).Bedtime.ToString("R", CultureInfo.InvariantCulture));
             bedPause = 0;

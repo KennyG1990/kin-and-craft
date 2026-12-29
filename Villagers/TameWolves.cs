@@ -108,7 +108,7 @@ namespace VillageSample
         }
         string GiveWolf(IPlayer who,Register v)
         {
-            Require(Manages(v,who),"We only give our wolves to people who belong to the village.");
+            Ask(v,who,Right.Wolves);
             var wolf=SpareWolf();
             Require(wolf!=null,pack.Length==0 ? "We have no wolves." : "We need the wolves that we have. Ask me again when there are more of them.");
             var its=wolf.WatchedAttributes;

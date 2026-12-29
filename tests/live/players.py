@@ -89,7 +89,7 @@ def main(engine):
             answer = s.talk(GUEST, action, said[0]["Ticket"])
             assert answer["State"] in ("closed", "joined", "done") and not (answer["State"] == "done" and action != "noplace"), (action, answer)
         for command in "home 2", "end " + said[0]["Ticket"], "keep 5", "helper add Guest", "room name Mine", "build":
-            s.do("villagepact " + command, "Only the founder of the village and their helpers may manage it.", GUEST)
+            s.do("villagepact " + command, "You may not do that in", GUEST)
         plan = wait(lambda: (m := s.map(GUEST))["Buildings"] is not None and m, 30, "the map")
         assert not plan["Mine"] and plan["Village"], plan
         assert s.map(GUEST, "name", "Mine", 1)["Problem"] == "owner" and s.map(FOUNDER)["Mine"]
@@ -124,9 +124,9 @@ def main(engine):
 
         s.do("villagepact helper add Nobodyatall", "This server knows no player with the name Nobodyatall.")
         s.do("villagepact helper add guest", "Guest can manage " + plan["Village"] + " now.")
-        assert any("asks you to help manage" in (h.get("Say") or "") for h in s.host("heard " + GUEST)), s.host("heard " + GUEST)
-        s.do("villagepact helper add Founder", "Only the founder of the village chooses helpers.", GUEST)
-        s.do("villagepact helper", "These players help to manage", GUEST)
+        assert any("gives you a rank in" in (h.get("Say") or "") for h in s.host("heard " + GUEST)), s.host("heard " + GUEST)
+        s.do("villagepact helper add Founder", "You may not do that in", GUEST)
+        s.do("villagepact helper", "These players have a rank in", GUEST)
         assert s.map(GUEST)["Mine"]
         for who in GUEST, FOUNDER:
             s.meet(who)
@@ -180,7 +180,7 @@ def main(engine):
         s.join(FOUNDER, STAND)
         s.do("villagepact helper remove Guest", "Guest does not manage")
         assert s.replies(GUEST) == [] and not s.map(GUEST)["Mine"]
-        s.do("villagepact end " + said[0]["Ticket"], "Only the founder of the village and their helpers may manage it.", GUEST)
+        s.do("villagepact end " + said[0]["Ticket"], "You may not do that in", GUEST)
         print("PASS a helper stays one after a restart, until the founder takes it back", flush=True)
         s.healthy()
 

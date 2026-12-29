@@ -11,7 +11,7 @@ static class VillagerPageTests
             new (string,double?)[] {("I felled a pine",null),("I felled an oak.",30),("I felled a birch",49.5)});
         // #193. What can be said about living and working here.
         string Says(string trade,bool village,bool mine,string duty=null,bool joining=false,bool test=true,bool building=false,bool grows=false) =>
-            string.Join(" ",TalkReplies.For(trade,test,village,mine,duty,joining,building,grows));
+            string.Join(" ",TalkReplies.For(trade,test,village,_=>mine,duty,joining,building,grows));
         Same(Says("Baker",false,false),"begin","without a village they can found one");
         Same(Says("Weaver",false,false),"beginhome","somebody whose trade cannot stay may still live there");
         Same(Says("Baker",true,true),"work home","a stranger can be asked for work or only to live here");
@@ -25,8 +25,12 @@ static class VillagerPageTests
         Same(Says("Baker",true,true,"baker",building:true),"order leave","a baker knows nothing about houses");
         Same(Says("Builder",true,false,"builder",building:true),"","nobody else stops the house");
         Same(Says("Baker",true,true,"home"),"leave","somebody who only lives here");
-        Same(string.Join(" ",TalkReplies.For("Baker",true,true,true,"baker",false,false,moves:true)),"order workplace leave","somebody with a workplace can be asked to work somewhere else");
-        Same(string.Join(" ",TalkReplies.For("Baker",true,true,false,"baker",false,false,moves:true)),"","but not by a stranger");
+        Same(string.Join(" ",TalkReplies.For("Baker",true,true,_=>true,"baker",false,false,moves:true)),"order workplace leave","somebody with a workplace can be asked to work somewhere else");
+        Same(string.Join(" ",TalkReplies.For("Baker",true,true,_=>false,"baker",false,false,moves:true)),"","but not by a stranger");
+        // #548. What a player can say follows from their rights, one by one.
+        string With(string trade,string duty,params Right[] rights) => string.Join(" ",TalkReplies.For(trade,true,true,r=>rights.Contains(r),duty,false,false,true,true,true));
+        Same(With("Baker","baker",Right.Orders)+"|"+With("Baker","baker",Right.Places)+"|"+With("Baker","baker",Right.Dismiss)+"|"+With("Baker",null,Right.Hire),"order|workplace|leave|work home","each right brings its own words");
+        Same(With("Builder","builder",Right.Build)+"|"+With("Animal breeder","breeder",Right.Wolves)+"|"+With("Builder","builder")+"|"+With("Baker",null,Right.Orders),"house room|wolf||","and none where it is missing");
         Same(Says("Baker",true,false)+Says("Baker",true,false,"baker"),"","the village of somebody else");
         Same(Says("Baker",true,true,null,true),"","while they move in");
         Same(TalkReplies.Offered("begin","Baker")+TalkReplies.Offered("home","Baker")+TalkReplies.Offered("order","Baker"),"bakerhome","what is offered");

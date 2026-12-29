@@ -69,7 +69,7 @@ namespace VillageSample
         internal BoardReply Board(IPlayer player,BoardAsk ask)
         {
             if (Read() is not { } v) return new(null,false,Array.Empty<BoardNote>(),"village");
-            bool mine=Manages(v,player);
+            bool mine=May(v,player,Right.Hire);
             string problem=null;
             if (ask?.Down!=null || ask?.Put!=null) problem=mine ? Put(ask) : "owner";
             problem??=!Settings.Now.Newcomers ? "off" : Everybody>=Settings.Now.MostVillagers ? "full" : null;

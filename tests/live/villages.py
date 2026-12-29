@@ -54,9 +54,9 @@ def main(engine, before=None):
         s.join(GUEST, (oak[0] + 5, oak[1] + 5, oak[2]))
         s.host(f"mode {GUEST} Survival")
         s.do("villagepact found Old Elm", "This is too close to Oak.", GUEST)
-        s.do("villagepact roster", "Only the founder of the village", GUEST)
+        s.do("villagepact roster", "You may not do that in", GUEST)
         one = s.people()[first]["Id"]
-        s.do(f"villagepact offer {one} home", "Only the founder of the village", GUEST)
+        s.do(f"villagepact offer {one} home", "You may not do that in", GUEST)
         s.host(f"move {GUEST} {spot(elm)}", 90)
         s.do("villagepact found oak", "There is a village with the name oak already.", GUEST)
         s.do("villagepact found Old Elm", "Founded Old Elm.", GUEST)
@@ -96,7 +96,7 @@ def main(engine, before=None):
         s.host(f"move {GUEST} {oak[0]},{oak[1]},{oak[2] + 3}", 90)
         there = s.map(GUEST)
         assert there["Village"] == "Oak" and not there["Mine"], there
-        s.do(f"villagepact end {'0' * 32}", "Only the founder of the village", GUEST)
+        s.do(f"villagepact end {'0' * 32}", "You may not do that in", GUEST)
         s.host(f"move {GUEST} {spot(elm)}", 90)
         print("PASS the window shows the village where the player stands, and only its founder may change it", flush=True)
 

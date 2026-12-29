@@ -22,7 +22,7 @@ namespace VillageSample
         internal DayPage(ICoreClientAPI api,Action again,Func<IEnumerable<Resident>> people) { this.api=api; this.again=again; this.people=people; }
         internal static string Say(string key,params object[] with) => Lang.Get("kinandcraft:day-"+key,with);
         MapChannel Channel => MapChannel.On(api.World.Player.Entity);
-        internal bool May => Channel.Affairs?.Mine==true;
+        internal bool May => Channel.Affairs?.May(Right.Days)==true;
         internal Resident[] People => people().Where(r=>Duties.Training(r.Read("trade"))!=null).ToArray();
         internal Resident One => People.FirstOrDefault(r=>r.EntityId==Chosen);
         internal int Rows => Math.Clamp((int)(api.Render.FrameHeight/RuntimeEnv.GUIScale-(May ? 470 : 330))/Row,4,16);

@@ -14,7 +14,7 @@ def ports():
     found = collections.defaultdict(set)
     for file in sorted(HERE.glob("*.py")):
         for line in file.read_text("utf-8").splitlines():
-            if "PORT" in line or "port=" in line:
+            if "PORT" in line or "port=" in line or "(engine" in line:
                 for port in re.findall(r"\b48\d{3}\b", line):
                     found[int(port)].add(file.name)
     return found

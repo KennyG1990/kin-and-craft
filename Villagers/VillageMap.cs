@@ -180,8 +180,8 @@ namespace VillageSample
         internal MapReply Answer(IPlayer player,MapRequest ask)
         {
             if (Read() is not { } v) return new(0,null,Array.Empty<MapBuilding>(),Array.Empty<string>(),"village");
-            // Everybody can look. Those who do not manage the village change nothing.
-            bool mine=Manages(v,player);
+            // Everybody can look. Only whoever may name rooms changes something.
+            bool mine=May(v,player,Right.Names);
             string problem=ask.What!=null && !mine ? "owner" : null;
             if (ask.What!=null && mine)
             {

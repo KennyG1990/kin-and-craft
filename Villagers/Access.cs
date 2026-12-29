@@ -5,28 +5,28 @@ using Vintagestory.API.Server;
 
 namespace VillageSample
 {
-    // #256. On a server everybody can talk with villagers and look at their buildings. Only the founder and those whom they
-    // chose as helpers give orders, hire and send away. Villagers work with the rights of the founder, whoever asks them.
+    // #256. On a server everybody can talk with villagers and look at their buildings. The founder may do everything, and others
+    // what their rank allows (#548). Villagers work with the rights of the founder, whoever asks them.
     internal sealed partial class Membership
     {
-        internal static bool Manages(Register v,IPlayer who) => v!=null && v.Managed(who.PlayerUID);
+        // What a gate asks before it opens or locks for somebody.
+        internal bool Manages(Register v,IPlayer who) => May(v,who,Right.Gates);
         internal bool Manages(IPlayer who) => Manages(Read(),who);
 
         // Villagers do with a chest or a door what the founder may do in survival mode, whoever asks them.
         IPlayer As(IPlayer who,Register v) => v==null ? who : Rights(v) ?? who;
 
-        // helper: who helps. helper add <name>, helper remove <name>: only the founder decides that.
+        // helper: who helps. helper add <name>, helper remove <name>: the short way to the rank of a helper, and back to none.
         string HelperCommand(IPlayer who,Register v,string[] words)
         {
-            var now=v.Helpers ?? Array.Empty<Helper>();
-            if (words.Length==1) return now.Length==0 ? "Nobody helps you to manage "+v.Name+"." : "These players help to manage "+v.Name+": "+string.Join(", ",now.Select(h=>h.Name))+".";
-            Require(v.Owner==who.PlayerUID,"Only the founder of the village chooses helpers.");
+            var now=Ranks(v).Everybody;
+            if (words.Length==1) return now.Length==0 ? "Nobody helps you to manage "+v.Name+"." : "These players have a rank in "+v.Name+": "+string.Join(", ",now.Select(h=>$"{h.Name} ({RankTitle(Ranks(v).Of(h.Uid))})"))+".";
             Require(words.Length==3 && words[1] is "add" or "remove","Use helper add or helper remove, and the name of the player.");
             if (words[1]=="remove")
             {
                 var gone=now.FirstOrDefault(h=>h.Name.Equals(words[2],StringComparison.OrdinalIgnoreCase));
                 Require(gone!=null,words[2]+" does not help you.");
-                Store(v,v.Helped(now.Where(h=>h!=gone).ToArray()));
+                DecideRanks(who,"rank",gone.Uid+"|"+Charter.Guest,0);
                 return gone.Name+" does not manage "+v.Name+" any more.";
             }
             // They must have been on this server before. A name alone could be anybody.
@@ -35,9 +35,7 @@ namespace VillageSample
             Require(known!=null,"This server knows no player with the name "+words[2]+".");
             Require(known.PlayerUID!=v.Owner,"You founded this village yourself.");
             Require(now.All(h=>h.Uid!=known.PlayerUID),known.LastKnownPlayername+" helps you already.");
-            Require(now.Length<Helper.Most,"You have too many helpers.");
-            Store(v,v.Helped(now.Append(new(known.PlayerUID,known.LastKnownPlayername)).ToArray()));
-            if (api.World.PlayerByUid(known.PlayerUID) is IServerPlayer there && Founder.Here(there)) Say(there,$"{who.PlayerName} asks you to help manage {v.Name}. You can give its villagers work now.");
+            DecideRanks(who,"rank",known.PlayerUID+"|"+Charter.Helper,0);
             return known.LastKnownPlayername+" can manage "+v.Name+" now.";
         }
     }

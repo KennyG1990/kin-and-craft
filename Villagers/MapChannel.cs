@@ -85,7 +85,7 @@ namespace VillageSample
             if (ask.What!=null && Villages.Of(api).With(ask.Of) is { } seen) village=seen;
             // #270. An answer looks into every known chest. Whoever asks more often hears that nothing is new, and asks again.
             long now=api.World.ElapsedMilliseconds;
-            bool soon=answered>0 && now-answered<Often && (ask.What==null || !village.Manages(player));
+            bool soon=answered>0 && now-answered<Often && (ask.What==null || !village.May(player,Right.Names));
             if (!soon) answered=now;
             api.Network.SendEntityPacket(player,entity.EntityId,PacketId,JsonSerializer.SerializeToUtf8Bytes(soon ? new(ask.Revision,null,null,null,MapReply.Same) : village.Answer(player,ask)));
         }

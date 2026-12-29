@@ -524,7 +524,7 @@ namespace VillageSample
                     pending.Offer.Ticket==request.Ticket ? planned : null;
                 v ??= draft;
                 Require(v != null, "There is no village here yet. Ask somebody whether they would live in one with you.");
-                Require(Manages(v,who), "Only the founder of the village and their helpers can invite residents.");
+                Ask(v,who,Right.Hire);
                 string duty=Duties.Offered(person.Read("trade"),request.Action,person.InVillageWorld(),out string length);
                 if (duty!=null)
                 {
@@ -600,7 +600,7 @@ namespace VillageSample
             }
             v ??= draft;
             Require(v != null, "Found a village first.");
-            Require(Manages(v,who), "Only the founder of the village and their helpers may manage it.");
+            Ask(v,who,Charter.For(words) ?? throw new InvalidOperationException("Unknown agreement action."));
             uid = v.Owner; // Every agreement is one with the founder.
             var founder = As(who,v);
             if (words.Length>0 && words[0]=="helper") return HelperCommand(who,v,words);
