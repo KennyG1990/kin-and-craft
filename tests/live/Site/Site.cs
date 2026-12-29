@@ -381,6 +381,11 @@ namespace VillageTestSite
                 "batch19_empty_yard" => Batch19EmptyYard(api),
                 "batch20_push_sighting" => Batch20PushSighting(api),
                 "batch20_check_resting" => Batch20CheckResting(api),
+                "batch21_reset" => Batch21Reset(api),
+                "batch21_armed" => Batch21ArmedResult(),
+                _ when op.StartsWith("batch21_drops:", StringComparison.Ordinal) => Batch21Drops(api, op[14..]),
+                _ when op.StartsWith("batch21_block:", StringComparison.Ordinal) => Batch21Block(api, op[14..]),
+                _ when op.StartsWith("batch21_arm:", StringComparison.Ordinal) => Batch21ArmAbort(api, player, op[12..]),
                 _ => TextCommandResult.Error("Use build, plant, clear, smithy, second, restock, cook, baker, potter, glass, village, hills, floors, hole, time, yard, home, more, door, wall or open.")
             };
         }

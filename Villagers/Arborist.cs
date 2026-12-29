@@ -368,6 +368,12 @@ namespace VillageSample
                     }
                     Write("activity", "Collecting felled timber drops");
                     if (a.Time - b.Since < 1f) return false;
+                    if (b.SpawnedDropIds.Count > 0 && b.TreeBlocks != null && a.Time < 30f &&
+                        b.TreeBlocks.Any(p => World.BlockAccessor.GetChunkAtBlockPos(p) == null))
+                    {
+                        Write("activity", "Waiting for timber area to load");
+                        return false;
+                    }
                     var worldEntities = ((ICoreServerAPI)Api).World.LoadedEntities;
                     int logs = 0;
                     Write("unsettled", a.Intent.Token);

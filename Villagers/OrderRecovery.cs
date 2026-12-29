@@ -408,7 +408,7 @@ namespace VillageSample
             {
                 if (!r.StationCleared && StationClear.Owned(note) is { } owned && note.Places.TryGetValue(owned.SiteKey,out var stationSite))
                 {
-                    var pending=new PendingClear(note.Duty,owned.Kind,stationSite,note.Count("recipe"),note.Count("clay"),note.Vessel);
+                    var pending=new PendingClear(note.Duty,owned.Kind,stationSite,note.Count("recipe"),note.Count("clay"),note.Vessel,StationClear.TrackedDrops(note));
                     var stationState=InspectStation(pending,owner);
                     if (stationState is StationState.Empty or StationState.Foreign)
                     {
@@ -452,7 +452,7 @@ namespace VillageSample
                             if (act.Time>120 || act.Replans>=BlockFacing.HORIZONTALS.Length) { SkipStation("No route"); return; }
                             if (!PassageStep(act,owner,dt,note.Ticket,SkipStation,((ICoreServerAPI)Api).World.LoadedEntities.Values.OfType<Resident>()) && action!=null)
                                 Approach(site,dt);
-                            Write("activity",Sentence(r.Why)+"Clearing the "+owned.Kind);
+                            Write("activity",Sentence(r.Why)+(owned.Kind=="drops" ? "Picking up dropped goods" : "Clearing the "+owned.Kind));
                             return;
                         }
                         Halt();

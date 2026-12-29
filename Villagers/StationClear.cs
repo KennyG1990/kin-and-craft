@@ -9,7 +9,7 @@ namespace VillageSample
 
     internal sealed record OwnedWork(string SiteKey, string Kind, bool LongBurn);
 
-    internal sealed record PendingClear(string Duty, string Kind, Site At, int RecipeId, int ClayCount, string Vessel = null);
+    internal sealed record PendingClear(string Duty, string Kind, Site At, int RecipeId, int ClayCount, string Vessel = null, long[] DropIds = null);
 
     // #157. Pure ownership, defer/wait, and conservation helpers for station cleanup after an aborted order.
     internal static class StationClear
@@ -28,12 +28,17 @@ namespace VillageSample
                 ("potter", "form") => new("bench", "clayform", false),
                 ("potter", "fire" or "retrieve") => new("pit", "pitkiln", true),
                 ("glass", "fire" or "break_bloomery") => new("bloomery", "bloomery", true),
+                ("glass", "collect") when note.Drops is { Length: > 0 } => new("bloomery", "drops", false),
+                ("arborist", "fell" or "collect") when note.Drops is { Length: > 0 } => new(note.Places.ContainsKey("next") ? "next" : "tree", "drops", false),
                 _ => null
             };
         }
 
+        internal static long[] TrackedDrops(OrderNote note) =>
+            note?.Drops?.Select(d => d.Id).Where(id => id != 0).Distinct().ToArray() ?? Array.Empty<long>();
+
         internal static bool Deferred(OwnedWork work, bool agreementEnded) =>
-            work != null && (work.LongBurn || agreementEnded);
+            work != null && (work.LongBurn || agreementEnded || work.Kind == "drops");
 
         internal static int ClayRefund(int originalClay, int clayInPack) =>
             Math.Max(0, originalClay - Math.Max(0, clayInPack));

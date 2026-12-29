@@ -41,6 +41,20 @@ namespace VillageSample
         {
             var at = Block(work.At);
             var map = World.BlockAccessor;
+            if (work.Kind == "drops")
+            {
+                if (owner == null || work.DropIds is not { Length: > 0 }) return StationState.Empty;
+                var loaded = ((ICoreServerAPI)Api).World.LoadedEntities;
+                bool anyAlive = work.DropIds.Any(id => loaded.TryGetValue(id, out var ent) && ent is EntityItem ei && ei.Alive && !ei.Slot.Empty);
+                if (anyAlive)
+                {
+                    if (map.GetChunkAtBlockPos(at) != null &&
+                        (!MayHandle(World, at, owner) || World.Claims.TestAccess(owner, at, EnumBlockAccessFlags.Use) != EnumWorldAccessResponse.Granted))
+                        return StationState.Foreign;
+                    return StationState.Ready;
+                }
+                return map.GetChunkAtBlockPos(at) == null ? StationState.Hot : StationState.Empty;
+            }
             if (owner == null || map.GetChunkAtBlockPos(at) == null || !MayHandle(World, at, owner) ||
                 World.Claims.TestAccess(owner, at, EnumBlockAccessFlags.Use) != EnumWorldAccessResponse.Granted)
                 return StationState.Foreign;
@@ -326,6 +340,25 @@ namespace VillageSample
                         bloom.MarkDirty(true);
                     }
                     break;
+
+                case "drops":
+                    if (work.DropIds is { Length: > 0 })
+                    {
+                        var loaded = ((ICoreServerAPI)Api).World.LoadedEntities;
+                        foreach (long id in work.DropIds)
+                        {
+                            if (!loaded.TryGetValue(id, out var ent) || ent is not EntityItem ei || !ei.Alive || ei.Slot.Empty)
+                                continue;
+                            if (MoveSlotToPack(pack, work.Duty, ei.Slot))
+                                ei.Die(EnumDespawnReason.PickedUp);
+                            else
+                            {
+                                emptied = false;
+                                break;
+                            }
+                        }
+                    }
+                    break;
             }
 
             Carrier().storeInv();
@@ -439,7 +472,7 @@ namespace VillageSample
                 if (act.Time > 120 || act.Replans >= BlockFacing.HORIZONTALS.Length) { Abandon("No route"); return false; }
                 if (!PassageStep(act, owner, dt, "clear", Abandon, ((ICoreServerAPI)Api).World.LoadedEntities.Values.OfType<Resident>()) && action != null)
                     Approach(site, dt);
-                Write("activity", "Clearing the " + target.Kind);
+                Write("activity", target.Kind == "drops" ? "Picking up dropped goods" : "Clearing the " + target.Kind);
                 return true;
             }
             Halt();
