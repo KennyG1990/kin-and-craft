@@ -1,6 +1,8 @@
 """#703: people of a camp at the sea close off a bay with a wall and a gate, block by block, and mend it.
 
-    python -B tests/live/pondcrew.py <engine folder> <bays.json of a whole run of fishpond.py> [which bay]
+    python -B tests/live/pondcrew.py <engine folder> <bays.json of a whole run of fishpond.py> [which bay] [two]
+
+With "two" only a builder and an arborist live there. Nobody else can fish.
 
 The coast of fishpond.py. A camp begins on the shore beside the bay and has the stones, reeds and boards for the work in its chest. It looks for the bay itself, thinks out the wall, and the
 builder puts it up from the shore. Then the gate has to see the whole pond. A block of the wall goes, as in a storm, and they put another one there.
@@ -25,9 +27,12 @@ fishpond.HOME, fishpond.PORT = ROOT / "run/pondcrew", 48218
 FOOD = ("fruit-", "mushroom-", "bread-", "redmeat", "bushmeat", "poultry", "fish-", "vegetable", "grain", "legume", "dough", "flour")
 
 
+MOST = {}
+
+
 def settings(s, clogging):
     (s.data / "ModConfig").mkdir(parents=True, exist_ok=True)
-    (s.data / "ModConfig/villagers.json").write_text(json.dumps({"Villages": 1, "Newcomers": False, "Children": False,
+    (s.data / "ModConfig/villagers.json").write_text(json.dumps({"Villages": 1, "Newcomers": False, "Children": False, **MOST,
                                                                  "Fishponds": {"Fry": 8, "Growth": 8, "Algae": 4, "Clogging": clogging}}), "utf-8")
 
 
@@ -86,6 +91,7 @@ def fishers(s, camp, gate, home):
     print(f"PASS after {day} days there are {know['Count']:.0f} fish in the pond, {know['Grown']:.0f} of them grown", flush=True)
     hungry()
     who = goes(fishing, "somebody to fish")
+    assert not MOST or camp["People"] == 2 and who["Now"].get("trade") == "Arborist", (camp, who["Now"].get("trade"))
     print(f"PASS {who['Name']} ({who['Now'].get('trade')}) fishes in the pond and has {who['Pack']}", flush=True)
     s.do("autosavenow", "")
     time.sleep(3)
@@ -213,4 +219,8 @@ def main(engine, file, which=None):
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")  # The gate is called mākāhā.
-    main(Path(sys.argv[1]).resolve(), *sys.argv[2:])
+    words = sys.argv[2:]
+    if words[-1] == "two":
+        words.pop()
+        MOST["MostVillagers"] = 2
+    main(Path(sys.argv[1]).resolve(), *words)

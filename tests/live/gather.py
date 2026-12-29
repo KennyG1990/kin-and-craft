@@ -104,6 +104,10 @@ def chased(s, at, clay):
     print(f"PASS after {time.monotonic() - began:.0f} s {again['Name']} digs there again", flush=True)
 
 
+class TooFew(Exception):
+    """A camp has two to five people, by chance. Two of them have no time for clay."""
+
+
 def main(engine, what=""):
     s = Wild(engine, HOME.with_name("gather-chased") if what == "chased" else HOME, PORT if what != "chased" else 48234)
     (s.data / "ModConfig").mkdir(parents=True, exist_ok=True)
@@ -117,6 +121,8 @@ def main(engine, what=""):
         at, _ = wait(lambda: camps(s), 300, "a place", 3)[0]
         visit(s, at)
         here = settled(s, at)
+        if what == "chased" and len(here) < 4:
+            raise TooFew(len(here))
         x, y, z = MIDDLE + at[0], at[1], MIDDLE + at[2]
         area = f"{x - 48},{y - 24},{z - 48} {x + 48},{y + 24},{z + 48}"
         chests = [tuple(int(n) for n in p.split(",")) for p in s.host(f"find {area} chest-south")]
@@ -200,4 +206,11 @@ if __name__ == "__main__":
     what = words.pop(0) if words[:1] in (["away"], ["chased"]) else ""
     if words:
         newcomers.SEED = words[0]
-    main(Path(sys.argv[1]).resolve(), what)
+    for again in range(8):
+        try:
+            main(Path(sys.argv[1]).resolve(), what)
+            break
+        except TooFew as few:
+            print(f"Only {few} people live there. Another camp.", flush=True)
+    else:
+        sys.exit("Each time too few people came.")
