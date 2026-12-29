@@ -280,7 +280,8 @@ namespace VillageSample
             var row=plan.Pieces.Select(p=>(p.At.X,p.At.Z)).Distinct().ToDictionary(c=>c,c=>ditch.Min(d=>Math.Sqrt((d.X-c.X)*(d.X-c.X)+(d.Z-c.Z)*(d.Z-c.Z))));
             // #861. Where the wall runs aslant, the earth under the trunks comes before what lies right behind it. Else nobody sees that place any more from down there.
             // For a few pieces that is wrong and whole rows are right, so they try both.
-            return p=>p.Digs ? Ditch : p.Role=="earth" && exact ? (int)Math.Round(row[(p.At.X,p.At.Z)]*20) : p.Role=="earth" ? (int)Math.Round(row[(p.At.X,p.At.Z)])*20 : (int)Math.Round(row[(p.At.X,p.At.Z)])*20+10;
+            // A block that they stand on for a moment lies in no row.
+            return p=>p.Digs ? Ditch : !row.ContainsKey((p.At.X,p.At.Z)) ? 0 : p.Role=="earth" && exact ? (int)Math.Round(row[(p.At.X,p.At.Z)]*20) : p.Role=="earth" ? (int)Math.Round(row[(p.At.X,p.At.Z)])*20 : (int)Math.Round(row[(p.At.X,p.At.Z)])*20+10;
         }
         // How many blocks of earth it takes more than its ditch gives.
         internal static int Lacks(int[] ground) => ground.Count(n=>n<0)-ground.Count(n=>n>0);

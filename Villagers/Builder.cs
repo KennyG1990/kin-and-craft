@@ -618,9 +618,10 @@ namespace VillageSample
                 b.Rethought=Task.Run(()=>
                 {
                     if (before!=null) return Growth.Raze(plan,before,standing,exit,fill,(f,more,from)=>SiteWays(plan,f,more,from),free,steps);
-                    foreach (int wait in later==null ? new[] {0} : Rehearsal.Waits) foreach (var rank in rows)
+                    // #861. The bank of a wall is their ladder. Whoever went down for more logs may not get up again, and then a block to stand on has to do.
+                    foreach (bool lift in steady ? new[] {true} : new[] {false,true}) foreach (int wait in later==null ? new[] {0} : Rehearsal.Waits) foreach (var rank in rows)
                     {
-                        var mind=new Rehearsal(fill,(p,f,more,from)=>SiteWays(p,f,more,from),steady ? free : _=>false) {Later=later,Wait=wait,Rank=rank};
+                        var mind=new Rehearsal(fill,(p,f,more,from)=>SiteWays(p,f,more,from),lift ? free : _=>false) {Later=later,Wait=wait,Rank=rank};
                         if ((adds ? Growth.Order(plan,standing,exit,fill,(p,f,more,from)=>SiteWays(p,f,more,from),free,steps,later,wait) : mind.Build(plan,exit,out _,standing,steps)==null ? mind.Order : null) is { } order) return order;
                     }
                     return null;

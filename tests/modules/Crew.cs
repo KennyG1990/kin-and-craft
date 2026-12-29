@@ -14,8 +14,10 @@ namespace VillageSample.Library
             internal int Number; internal Cell Me; internal double Clock; internal Dictionary<string,int> Pack; internal Construction.Move? Goes; internal int Put; internal double Waits;
         }
 
-        // #858. Level: how high the land lies there. Rows and steps are for a piece of the wall, whose ditch and bank they all dig and raise. Alone: only the builder does that. Stays: they wait wherever they stand.
-        internal static string Work(Plan plan,int people,int seed,out double minutes,bool sleeper=false,Plan old=null,System.Func<int,int,int?> level=null,System.Func<Piece,int> rows=null,bool steps_=true,bool alone=false,bool stays=false)
+        // #858. Level: how high the land lies there. Rows and steps are for a piece of the wall, whose ditch and bank they all dig and raise. Alone: only the builder does that. Stays: they wait wherever they stand. Few: five logs lie in the chest, and five more come each minute.
+        const int Few=5;
+        [ThreadStatic] internal static int lifts; // How often they needed a block to stand on.
+        internal static string Work(Plan plan,int people,int seed,out double minutes,bool sleeper=false,Plan old=null,System.Func<int,int,int?> level=null,System.Func<Piece,int> rows=null,bool steps_=true,bool alone=false,bool stays=false,bool few=false)
         {
             var dice=new Random(seed); minutes=0;
             Fill Flat(Cell c) => c.Y<(level==null ? 0 : level(c.X,c.Z) ?? 99) ? new(false,1) : new(true,float.NaN);
@@ -28,23 +30,26 @@ namespace VillageSample.Library
             var exit=level==null ? plan.Front[1] : new Ground(Flat).Stand(plan.Front[1]); var stands=stood.ToHashSet(); var steps=new Dictionary<Cell,string>();
             var built=(old?.Pieces ?? Array.Empty<Piece>()).Where(p=>!p.Floor).SelectMany(p=>p.Takes().Select(c=>(c,Construction.Put(p)))).ToDictionary(p=>p.c,p=>p.Item2);
             Fill Now(Cell c) => built.TryGetValue(c,out var h) ? h : sleeper && c==bed ? new(false,float.NaN) : Flat(c);
-            Rehearsal Think(System.Func<Cell,Fill> land) => rows==null ? new(land,Around) : new(land,Around,_=>steps_) {Rank=rows};
+            Rehearsal Think(System.Func<Cell,Fill> land,bool lift=false) => rows==null ? new(land,Around) : new(land,Around,_=>steps_ || lift) {Rank=rows};
             var mind=Think(Flat); int digs=plan.Pieces.Count(p=>p.Digs);
             if ((old!=null ? Growth.Order(plan,stood,exit,Now,(_,f,more,from)=>Around(f,more,from)) : mind.Build(plan,exit,out _)==null ? mind.Order : null) is not { } order) return "cannot be built at all";
             var house=new VillageSample.Building(Guid.NewGuid().ToString("N"),rows==null ? "home" : plan.Name,Guid.NewGuid().ToString("N"),new(0,0,0,0),0,new()) {Order=order};
             var (chest,later,made)=Load.Brought(plan,house.InOrder(plan).Where(p=>!stands.Contains(p)).ToArray(),digs,Builder.game.Append("firewood").Append("drygrass").ToArray(),out _);
             house=house with {Used=made};
+            var short_=few ? chest.Where(c=>c.Key.Contains("log") && c.Value>Few).ToDictionary(c=>c.Key,c=>c.Value-Few) : new(); foreach (string log in short_.Keys) chest[log]=Few;
+            int hours=0; // How often some have come.
             var crew=Enumerable.Range(0,people).Select(n=>new Hand {Number=n,Me=exit,Clock=n*20}).ToArray(); // The others come a little later.
             Piece[] Left()
             {
                 foreach (var p in plan.Pieces.Where(p=>p.Floor && !Now(p.At with {Y=p.At.Y+1}).Free)) stands.Add(p);
                 return house.InOrder(plan).Where(p=>!stands.Contains(p)).ToArray();
             }
-            int thought=0, idle=0;
+            int thought=0, idle=0; lifts=0;
             for (int turn=0;turn<20000;turn++)
             {
                 var hand=crew.OrderBy(h=>h.Clock).First(); var others=crew.Where(h=>h!=hand).ToArray(); bool lead=hand.Number==0;
                 minutes=hand.Clock/60;
+                for (;hours<(int)minutes;hours++) foreach (string log in short_.Keys.ToArray()) { int more=Math.Min(Few,short_[log]); chest[log]+=more; short_[log]-=more; if (more>0) idle=0; }
                 if (idle>40*people) return $"nobody gets on any more, with {Left().Length} parts left: {string.Join(", ",Left().Take(4).Select(p=>$"{p.Kind} at {p.At.X} {p.At.Y} {p.At.Z}"))}, and {string.Join(" ",chest.Where(c=>c.Value>0).Select(c=>c.Value+" "+c.Key))} in the chest, {steps.Count} steps. {string.Join(". ",crew.Select(h=>$"{h.Number} at {h.Me} with {(h.Pack==null ? "nothing" : string.Join(" ",h.Pack.Select(p=>p.Value+" "+p.Key)))}"))}";
                 var missing=Left();
                 if (missing.Length==0 && steps.Count==0) return crew.Any(h=>Around(Now,stands.Where(p=>p.Opens),h.Me).To(exit)==null) ? "leaves somebody inside" : null;
@@ -122,6 +127,7 @@ namespace VillageSample.Library
                     {
                         var again=Think(Now);
                         var then=old!=null ? Growth.Order(plan,stands,exit,Now,(_,f,more,from)=>Around(f,more,from),steps:steps.Keys) : again.Build(plan,exit,out int left,stands,steps.Keys)==null ? again.Order : null;
+                        if (then==null && old==null && Think(Now,true) is var up_ && up_.Build(plan,exit,out _,stands,steps.Keys)==null) (then,lifts)=(up_.Order,lifts+1); // #861. As in the mod, with a block to stand on when nothing else helps.
                         if (++thought>60) return "thinks again for ever";
                         if (then!=null && !then.SequenceEqual(house.Order)) { house=house with {Order=then}; hand.Clock+=2; continue; }
                     }

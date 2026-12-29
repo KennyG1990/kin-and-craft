@@ -32,15 +32,25 @@ namespace VillageSample.Library
             var ground=d.GetProperty("Ground").EnumerateArray().Select(n=>n.GetInt32()).ToArray(); int earth=d.GetProperty("Earth").GetInt32();
             foreach (int have in new[] {earth})
             {
-                var low=Ringwork.Lower(bare,ground,Ringwork.Lacks(ground)-have); Plan last=null; Rehearsal mind=null; Piece stuck=null;
+                var low=Ringwork.Lower(bare,ground,Ringwork.Lacks(ground)-have); Plan last=null; Rehearsal mind=null; Piece stuck=null; Func<Piece,int> used=null;
                 var way=Ringwork.Rehearse(bare,low,Ringwork.Orders,(plan,rank)=>
                 {
-                    mind=new(Now,(f,more,from)=>Construction.Around(plan,f,more,from),_=>false) {Rank=rank};
+                    mind=new(Now,(f,more,from)=>Construction.Around(plan,f,more,from),_=>false) {Rank=used=rank};
                     last=plan; stuck=mind.Build(plan,plan.Front[1],out int left); Console.WriteLine($"   {(stuck==null ? "done" : $"stuck at {stuck.Role} {stuck.At}, {left} of {plan.Pieces.Length} left")}, {plan.Pieces.Count(p=>p.Digs)} digs");
                     return (mind.Order,stuck);
                 });
                 Console.WriteLine($"{Path.GetFileName(file)} with {have} blocks of earth, {ground.Count(n=>n>0)} to dig, {ground.Count(n=>n<0)} to fill, {low.Count(n=>n<0)} after lowering, front {bare.Front[0]} {bare.Front[1]}: {(way==null ? "nobody can build it" : "fine")}");
-                if (stuck==null) continue;
+                if (stuck==null)
+                {
+                    // Then it is raised by one and by four, also when there are only a few logs at a time.
+                    var tops=cells.Where(c=>!c.Value.Free).GroupBy(c=>(c.Key.X,c.Key.Z)).ToDictionary(g=>g.Key,g=>g.Max(c=>c.Key.Y)+1); var plan=bare.Levelled(way.Value.Ground);
+                    foreach (var (people,few) in new[] {(1,false),(1,true),(4,false),(4,true)})
+                    {
+                        var ends=Enumerable.Range(0,20).Select(seed=>(What:Crew.Work(plan,people,seed,out double minutes,level:(x,z)=>tops.TryGetValue((x,z),out int y) ? y : null,rows:used,steps_:false,few:few),minutes,Crew.lifts)).ToArray();
+                        Console.WriteLine($"   {people} people{(few ? ", few logs" : "")}: {ends.Count(e=>e.What==null)} of {ends.Length} times, {ends.Average(e=>e.minutes):0.0} minutes, {ends.Count(e=>e.lifts>0)} times with a block to stand on. {ends.FirstOrDefault(e=>e.What!=null).What}");
+                    }
+                    continue;
+                }
                 int Top(int x,int z,bool after) => Enumerable.Range(last.Corner.Y-6,last.High+14).Where(y=>new Cell(x,y,z) is var c && (after && last.Pieces.FirstOrDefault(p=>p.At==c) is { } p ? !p.Digs : !Now(c).Free)).DefaultIfEmpty(0).Max()+1;
                 // Where somebody can go who comes from the front, when nothing more can be done.
                 var goes=mind.From(last.Front[1]).Everywhere().Select(k=>k.Key).GroupBy(c=>(c.X,c.Z)).ToDictionary(g=>g.Key,g=>g.Max(c=>c.Y));
@@ -108,7 +118,7 @@ namespace VillageSample.Library
         {
             var bad=new ConcurrentBag<string>(); var drawn=new ConcurrentBag<(int Number,object Picture)>(); var none=new ConcurrentBag<string>(); var told=new ConcurrentBag<(int N,string Text)>(); var roomy=new ConcurrentBag<(int Free,int More,string Where)>();
             double slowest=0; int less=0, built=0; var gate=new object();
-            bool slow=Environment.GetEnvironmentVariable("SLOW")!=null; var together=new ConcurrentBag<(int People,bool Alone,bool Stays,double Minutes,string Problem)>();
+            bool slow=Environment.GetEnvironmentVariable("SLOW")!=null; var together=new ConcurrentBag<(int People,bool Few,int Lifts,double Minutes,string Problem)>();
             Parallel.For(0,villages,four,n=>
             {
                 var dice=new Random(524+n); bool flat=n%4==0, steep=n%4==3;
@@ -179,9 +189,9 @@ namespace VillageSample.Library
                             lock (gate) less+=wish.Digs.Length-part.Digs.Length;
                             // #858. The same piece by several people, who dig and fill together.
                             for (int seed=0;seed<crews;seed++)
-                                foreach (var (people,alone,stays) in new[] {(1,false,false),(4,true,false),(4,false,true),(4,false,false)})
-                                    if (Crew.Work(bare.Levelled(way.Ground),people,seed,out double minutes,level:Now,rows:used,steps_:false,alone:alone,stays:stays) is { } problem) together.Add((people,alone,stays,double.NaN,$"{where}, part {k}, {people} people{(alone ? ", the builder digs" : "")}, {seed}: {problem}"));
-                                    else together.Add((people,alone,stays,minutes,null));
+                                foreach (var (people,few) in new[] {(1,false),(1,true),(4,false),(4,true)})
+                                    if (Crew.Work(bare.Levelled(way.Ground),people,seed,out double minutes,level:Now,rows:used,steps_:false,few:few) is { } problem) together.Add((people,few,Crew.lifts,double.NaN,$"{where}, part {k}, {people} people{(few ? ", few logs" : "")}, {seed}: {problem}"));
+                                    else together.Add((people,few,Crew.lifts,minutes,null));
                         }
                         else
                         {
@@ -218,8 +228,8 @@ namespace VillageSample.Library
             Console.WriteLine($"     {none.Count} of {villages} find no line: "+string.Join("; ",none.GroupBy(x=>x[(x.LastIndexOf(':')+2)..]).Select(g=>$"{g.Count()} times {g.Key}")));
             say(bad.IsEmpty,$"{told.Count} villages have a closed wall with everything inside, a gate that lets people in, and a way on it for guards. The slowest took {slowest:0} ms",bad.OrderBy(b=>b));
             Console.WriteLine($"     {built} pieces were built. {less} blocks of the ditch stay, because nobody gets to them");
-            foreach (var g in together.GroupBy(t=>(t.People,t.Alone,t.Stays)).OrderBy(g=>g.Key))
-                say(g.All(t=>t.Problem==null),$"{g.Count()} pieces are built by {g.Key.People} people{(g.Key.Alone ? ", and only the builder digs" : g.Key.Stays ? ", who all dig and wait where they stand" : g.Key.People>1 ? ", who all dig" : "")}, in {g.Where(t=>t.Problem==null).Select(t=>t.Minutes).DefaultIfEmpty().Average():0.0} minutes each",g.Where(t=>t.Problem!=null).Select(t=>t.Problem).OrderBy(t=>t,StringComparer.Ordinal));
+            foreach (var g in together.GroupBy(t=>(t.People,t.Few)).OrderBy(g=>g.Key))
+                say(g.All(t=>t.Problem==null),$"{g.Count()} pieces are built by {g.Key.People} people{(g.Key.People>1 ? ", who all dig" : "")}{(g.Key.Few ? $", with a few logs at a time ({g.Count(t=>t.Lifts>0)} times they took a block to stand on)" : "")}, in {g.Where(t=>t.Problem==null).Select(t=>t.Minutes).DefaultIfEmpty().Average():0.0} minutes each",g.Where(t=>t.Problem!=null).Select(t=>t.Problem).OrderBy(t=>t,StringComparer.Ordinal));
             var narrow=roomy.Where(r=>r.Free<r.More*Ringwork.Each).Select(r=>$"{r.Where}: {r.Free} free columns for {r.More} more people").ToArray();
             Console.WriteLine("     "+string.Join("; ",roomy.OrderBy(r=>r.Free/(double)r.More).Take(6).Select(r=>$"{r.Where}: {r.Free} free columns for {r.More} more")));
             say(narrow.Length<=roomy.Count/5,$"{roomy.Count-narrow.Length} of {roomy.Count} villages have room behind the wall for those who are still to come",narrow);
