@@ -470,7 +470,7 @@ namespace VillageTestHost
                     tell(api.World.LoadedEntities.Values.Where(e => e.Alive && e.WatchedAttributes.HasAttribute("village:identity")).Select(e => new
                     {
                         Id = e.EntityId.ToString(), Kind = e.Code.Path, Name = e.GetName(), Notice = e.WatchedAttributes.GetString("village:notice"), Village = e.WatchedAttributes.GetString("village:village"), Home = e.WatchedAttributes.GetString("village:home"), Who = e.WatchedAttributes.GetString("village:identity") + " " + e.WatchedAttributes.GetString("village:traits"), X = e.Pos.X, Y = e.Pos.Y, Z = e.Pos.Z,
-                        Now = new[] { "activity", "job", "result", "lacking", "builderProblem", "energy", "goal", "sheet", "trade", "story", "watched", "family", "needs", "helped", "duty" }.ToDictionary(k => k, k => e.WatchedAttributes["village:" + k]?.GetValue()?.ToString()),
+                        Now = new[] { "activity", "job", "result", "lacking", "builderProblem", "energy", "goal", "sheet", "trade", "story", "watched", "family", "needs", "helped", "duty", "hungry", "timetable" }.ToDictionary(k => k, k => e.WatchedAttributes["village:" + k]?.GetValue()?.ToString()),
                         Light = e.LightHsv?[2] ?? 0, Pack = Pack(e) // #687. The game of a player asks for it all the time.
                     }).ToArray());
                     return;
@@ -686,6 +686,21 @@ namespace VillageTestHost
                     api.World.GetEntityById(long.Parse(words[1])).WatchedAttributes.SetString("village:bedtime", words[2]);
                     tell("set");
                     return;
+                case "timetable": // id hours. As if whoever manages the village had painted it (#546). Without hours: what it is now.
+                    var day_ = api.World.GetEntityById(long.Parse(words[1])).WatchedAttributes;
+                    if (words.Length > 2) day_.SetString("village:timetable", words[2] == "-" ? "" : words[2]);
+                    tell(day_.GetString("village:timetable", ""));
+                    return;
+                case "manages": // name id. From now on this player helps to manage the village of that person.
+                {
+                    var whose = api.World.GetEntityById(long.Parse(words[2])); var helper = guests[words[1]].Player;
+                    var where_ = whose.GetType().GetProperty("OurVillage", All).GetValue(whose); var book = where_.GetType().GetMethods(All).First(m => m.Name == "Read" && m.GetParameters().Length == 0).Invoke(where_, null);
+                    var one_ = book.GetType().Assembly.GetType("VillageSample.Helper"); var all_ = Array.CreateInstance(one_, 1);
+                    all_.SetValue(one_.GetConstructors(All).First(c => c.GetParameters().Length == 2).Invoke(new object[] { helper.PlayerUID, helper.PlayerName }), 0);
+                    where_.GetType().GetMethods(All).First(m => m.Name == "Store" && m.GetParameters().Length == 2).Invoke(where_, new[] { book, book.GetType().GetMethods(All).First(m => m.Name == "Helped").Invoke(book, new object[] { all_ }) });
+                    tell("manages");
+                    return;
+                }
                 case "wallstock": // #726. Supplied trial only. Repack the two fixture inputs, reserving delivery space.
                 {
                     var box_ = ((IBlockEntityContainer)map.GetBlockEntity(At(words[1]))).Inventory;

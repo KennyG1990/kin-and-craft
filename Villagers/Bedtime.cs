@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
@@ -21,7 +22,7 @@ namespace VillageSample
     {
         const string Idle = "idle", Lying = "balanced-lie";
         const float Soon = 5, Late = 300, Dawdle = 20;
-        const int BedtimePacket = 52492;
+        const int BedtimePacket = 52492, DayPacket = 52494;
         float bedPause, bedPatience = Soon;
         float? dawdle; // They do not all look for their way at once.
         bool ambientToBed;
@@ -30,13 +31,29 @@ namespace VillageSample
         internal void AskBedtime(ICoreClientAPI api, double later) =>
             api.Network.SendEntityPacket(EntityId, BedtimePacket, BitConverter.GetBytes(later));
 
+        // #546. The whole day. An empty one: they live as they like again.
+        internal void AskDay(ICoreClientAPI api, string day) => api.Network.SendEntityPacket(EntityId, DayPacket, Encoding.ASCII.GetBytes(day ?? ""));
+
+        void SetDay(IServerPlayer player, byte[] data)
+        {
+            if (data?.Length is not (null or 0 or Timetable.Hours) || !Alive || OurVillage is not { } village || village.Lodging(this) == null || !village.Manages(player)) return;
+            var day = Timetable.Read(Encoding.ASCII.GetString(data ?? Array.Empty<byte>()));
+            if (day == null && data?.Length > 0) return;
+            Write("timetable", day?.Text ?? "");
+            Write("bedtime", "");
+            bedPause = 0;
+            bedPatience = Soon;
+        }
+
         public override void OnReceivedClientPacket(IServerPlayer player, int packetid, byte[] data)
         {
             base.OnReceivedClientPacket(player, packetid, data);
+            if (packetid == DayPacket && Api is ICoreServerAPI) { SetDay(player, data); return; }
             if (packetid != BedtimePacket || data?.Length != sizeof(double) || !Alive || Api is not ICoreServerAPI server) return;
             double later = BitConverter.ToDouble(data);
             if (Math.Abs(later) is not (> 0 and <= 12) || OurVillage is not { } village || village.Lodging(this) == null || !village.Manages(player)) return;
-            Write("bedtime", OwnHours.At(OwnHours.Bedtime + later).Bedtime.ToString("R", CultureInfo.InvariantCulture));
+            if (Day is { } set) Write("timetable", (set.Shift(Math.Sign(later)) ?? set).Text);
+            else Write("bedtime", OwnHours.At(OwnHours.Bedtime + later).Bedtime.ToString("R", CultureInfo.InvariantCulture));
             bedPause = 0;
             bedPatience = Soon;
         }

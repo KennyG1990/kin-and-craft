@@ -284,7 +284,7 @@ namespace VillageSample
             var weather = Api.ModLoader.GetModSystem<WeatherSystemBase>();
             bool raining = (weather?.GetPrecipitation(ServerPos.XYZ) ?? 0f) > 0.1f;
             bool coming = Guest && Read("coming") != ""; // They walk on to the middle, also in the rain.
-            bool rounds = Guards && !Guest && authority != null; // A guard is out by night and in the rain.
+            bool rounds = Guards && !Guest && authority != null && (Now != TimeFor.Leisure || Stays || Read("duty") != ""); // A guard is out by night and in the rain. In their free hours only when nobody else is there.
             bool preferShelter = (night || raining) && !rounds;
 
             var visitor = NearestVisitor(30.25);

@@ -395,6 +395,10 @@ namespace VillageSample
             nextLook=World.ElapsedMilliseconds+(busy ? Next : Again);
             double hour=World.Calendar.TotalHours, day=World.Calendar.HoursPerDay;
             if (busy || Tired(duty) || Attributes.HasAttribute(Key+"slept") || Rest.Night(hour,day,out _)>=0) return false;
+            // #546. Whoever has a day of their own keeps to it. In their free hours they do not work, whoever asks, unless there is nothing left to eat.
+            if (Day is { } set)
+                return set.At(hour,day)==TimeFor.Leisure ? Read("hungry")=="nothing" :
+                    set.Begins(hour,day,WatchedAttributes.GetDouble(Key+"lasts",Lasting.Usual)) && (ordered || urgent || !OnBreak || set.At(hour,day)==TimeFor.Work);
             return ordered || Rest.Night(hour+Quiet,day,out _)<0 && (urgent || !OnBreak);
         }
 

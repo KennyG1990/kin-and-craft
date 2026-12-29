@@ -20,7 +20,7 @@ namespace VillageSample
             var own=guard.Nature.Rest(guard.Read("identity"));
             if (guard.Awake>=Watch.Drops) guard.Dropped=Watch.NightOf(Hour*24/Day,own);
             // Whoever manages the village may have set their bedtime. That counts.
-            long night=guard.Read("bedtime")!="" ? -1 : Watch.Vigil(Hour*24/Day,(Breach!=null ? Hour : guard.Uneasy)*24/Day,own,guard.Vigil,guard.Awake,guard.Dropped);
+            long night=guard.SetHours ? -1 : Watch.Vigil(Hour*24/Day,(Breach!=null ? Hour : guard.Uneasy)*24/Day,own,guard.Vigil,guard.Awake,guard.Dropped);
             if (night>=0 && night!=guard.Vigil && Read() is { } v) Tell(v,$"{v.Name}: {guard.GetName()} stays up tonight and keeps watch.");
             if (night>=0) guard.Vigil=night;
             guard.Write("watch",night>=0 ? "night" : "");
@@ -61,7 +61,7 @@ namespace VillageSample
             Stays=nobody && !InBed && Awake<Watch.Drops;
             double hour=World.Calendar.TotalHours, day=World.Calendar.HoursPerDay, wake=0;
             bool night=Stays && OwnHours.Night(hour,day,out wake)>=0;
-            if (night && Read("bedtime")!="" && hour>=Relieved) Relieved=wake+Watch.Late*day/24;
+            if (night && SetHours && hour>=Relieved) Relieved=wake+Watch.Late*day/24;
             OnDuty(night ? "relief" : "");
         }
 

@@ -76,8 +76,22 @@ namespace VillageSample
             OwnName();
         }
 
-        internal Rest Rest => Read("bedtime") != "" && World.Calendar.TotalHours < Relieved ? OwnHours.At(OwnHours.Bedtime + Watch.Late) : OwnHours;
-        internal Rest OwnHours => Nature.Rest(Read("identity")) is var own &&
+        internal Rest Rest => SetHours && World.Calendar.TotalHours < Relieved ? OwnHours.At(OwnHours.Bedtime + Watch.Late) : OwnHours;
+        // #546. The day that somebody painted for them, or nothing.
+        string painted; Timetable timetable;
+        internal Timetable Day
+        {
+            get
+            {
+                string text = WatchedAttributes.GetString(Key + "timetable", "");
+                if (text != painted) (painted, timetable) = (text, Timetable.Read(text));
+                return timetable;
+            }
+        }
+        // Whether whoever manages the village has decided when they sleep. Then they do not take turns by themselves.
+        internal bool SetHours => Day != null || Read("bedtime") != "";
+        internal TimeFor Now => Day?.At(World.Calendar.TotalHours, World.Calendar.HoursPerDay) ?? TimeFor.Anything;
+        internal Rest OwnHours => Day is { } set ? set.Rest : Nature.Rest(Read("identity")) is var own &&
             double.TryParse(Read("bedtime"), NumberStyles.Float, CultureInfo.InvariantCulture, out var chosen) ? own.At(chosen) :
             Read("watch") == "night" ? own.At(own.Bedtime + Watch.Late) : own;
         float Stride => (float)(.035 * Nature.Walk * Hunger.Pace(Fed) * (Weary ? .85 : 1));

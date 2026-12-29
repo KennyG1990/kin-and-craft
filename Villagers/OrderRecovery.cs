@@ -132,6 +132,7 @@ namespace VillageSample
 
         void Remember(OrderNote note)
         {
+            if (order==null && note!=null) Attributes.SetDouble(Key+"begun",World.Calendar.TotalHours);
             order=note;
             orderLoaded=true;
             if (note!=null) Attributes.SetString(Key+"order",note.Save());
@@ -154,6 +155,12 @@ namespace VillageSample
         void ForgetOrder()
         {
             // A side job is part of the work that comes next, so there is no break after it.
+            if (OpenOrder!=null && Attributes.GetDouble(Key+"begun",-1) is >=0 and var begun)
+            {
+                double took=(World.Calendar.TotalHours-begun)*24/World.Calendar.HoursPerDay;
+                if (took<Rest.Length) WatchedAttributes.SetDouble(Key+"lasts",Lasting.After(WatchedAttributes.GetDouble(Key+"lasts"),took)); // Not when they slept in between.
+            }
+            Attributes.RemoveAttribute(Key+"begun");
             if (OpenOrder?.Aside!=true && !elsewhere) WatchedAttributes.SetDouble(Key+"finished",World.Calendar.TotalHours);
             elsewhere=false;
             aside=null;
