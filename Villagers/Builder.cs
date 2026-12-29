@@ -501,7 +501,7 @@ namespace VillageSample
                     var free=usable.Where(p=>!Taken(p,this)).ToArray();
                     // #456. Where they found no way a moment ago they do not go again, as long as there is something else.
                     var open=b.Vain.Count==0 ? free : free.Where(p=>!b.Vain.Contains(p.At)).ToArray();
-                    b.Move=blocked ? null : (crew.Length>0 ? work.Next(At(Pos.AsBlockPos),open.Take(1),b.Exit.Value) : null) ?? work.Next(At(Pos.AsBlockPos),open,b.Exit.Value) ??
+                    b.Move=blocked ? null : (crew.Length>0 || Ringwork.OfWall(house.Plan) ? work.Next(At(Pos.AsBlockPos),open.Take(1),b.Exit.Value) : null) ?? work.Next(At(Pos.AsBlockPos),open,b.Exit.Value) ??
                         (lead && open.Length<free.Length ? work.Next(At(Pos.AsBlockPos),free,b.Exit.Value) : null);
                     if (b.Move==null && b.Helper!=null)
                     {
@@ -618,9 +618,9 @@ namespace VillageSample
                 b.Rethought=Task.Run(()=>
                 {
                     if (before!=null) return Growth.Raze(plan,before,standing,exit,fill,(f,more,from)=>SiteWays(plan,f,more,from),free,steps);
-                    foreach (int wait in later==null ? new[] {0} : Rehearsal.Waits)
+                    foreach (int wait in later==null ? new[] {0} : Rehearsal.Waits) foreach (var rank in rows)
                     {
-                        var mind=new Rehearsal(fill,(p,f,more,from)=>SiteWays(p,f,more,from),steady ? free : _=>false) {Later=later,Wait=wait,Rank=rows};
+                        var mind=new Rehearsal(fill,(p,f,more,from)=>SiteWays(p,f,more,from),steady ? free : _=>false) {Later=later,Wait=wait,Rank=rank};
                         if ((adds ? Growth.Order(plan,standing,exit,fill,(p,f,more,from)=>SiteWays(p,f,more,from),free,steps,later,wait) : mind.Build(plan,exit,out _,standing,steps)==null ? mind.Order : null) is { } order) return order;
                     }
                     return null;

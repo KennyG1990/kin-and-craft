@@ -271,12 +271,16 @@ namespace VillageSample
             }
         }
         // First the ditch, then the bank row by row from there inwards, with the trunks on it as soon as their row is there. In any other order they shut themselves out of some of it.
-        internal static Func<Piece,int> Rows(Plan plan)
+        internal const int Ditch=-200; const int Early=-100, Corners=8;
+        internal static readonly Func<Plan,Func<Piece,int>>[] Orders={p=>Rows(p,true),p=>Rows(p,false)};
+        static Func<Piece,int> Rows(Plan plan,bool exact)
         {
             var ditch=plan.Pieces.Where(p=>p.Digs).Select(p=>(p.At.X,p.At.Z)).Distinct().ToArray();
             if (ditch.Length==0) return p=>p.Stage;
-            var row=plan.Pieces.Select(p=>(p.At.X,p.At.Z)).Distinct().ToDictionary(c=>c,c=>(int)Math.Round(ditch.Min(d=>Math.Sqrt((d.X-c.X)*(d.X-c.X)+(d.Z-c.Z)*(d.Z-c.Z)))));
-            return p=>p.Digs ? -1 : row[(p.At.X,p.At.Z)]*2+(p.Role=="earth" ? 0 : 1);
+            var row=plan.Pieces.Select(p=>(p.At.X,p.At.Z)).Distinct().ToDictionary(c=>c,c=>ditch.Min(d=>Math.Sqrt((d.X-c.X)*(d.X-c.X)+(d.Z-c.Z)*(d.Z-c.Z))));
+            // #861. Where the wall runs aslant, the earth under the trunks comes before what lies right behind it. Else nobody sees that place any more from down there.
+            // For a few pieces that is wrong and whole rows are right, so they try both.
+            return p=>p.Digs ? Ditch : p.Role=="earth" && exact ? (int)Math.Round(row[(p.At.X,p.At.Z)]*20) : p.Role=="earth" ? (int)Math.Round(row[(p.At.X,p.At.Z)])*20 : (int)Math.Round(row[(p.At.X,p.At.Z)])*20+10;
         }
         // How many blocks of earth it takes more than its ditch gives.
         internal static int Lacks(int[] ground) => ground.Count(n=>n<0)-ground.Count(n=>n>0);
@@ -290,17 +294,29 @@ namespace VillageSample
                 .OrderByDescending(f=>f.At.Y).ThenByDescending(f=>ditch.Min(d=>Math.Pow(d.X-f.At.X,2)+Math.Pow(d.Item2-f.At.Z,2))).ThenBy(f=>f.At.X).ThenBy(f=>f.At.Z).Take(less).Select(f=>f.N).ToHashSet();
             return ground.Where(n=>!gone.Contains(n)).ToArray();
         }
-        // The order of work in which somebody can do all of it, or null. A column of the ditch that nobody gets to stays: the bank is what keeps others out.
-        internal static (int[] Ground,int[] Order)? Rehearse(Plan bare,int[] ground,Func<Plan,(int[] Order,Piece Stuck)> build)
+        // The order of work in which somebody can do all of it, or null. What nobody gets to at the bottom of the ditch stays: the bank is what keeps others out.
+        // Rows: what comes first, in each way that they try. When none of them works, the place where they got stuck comes first, because the one beside it hid it. (#861)
+        internal static (int[] Ground,int[] Order)? Rehearse(Plan bare,int[] ground,Func<Plan,Func<Piece,int>>[] rows,Func<Plan,Func<Piece,int>,(int[] Order,Piece Stuck)> build)
         {
-            int digs=ground.Count(n=>n>0); // More than nothing means digging, as in Plan.Levelled.
+            int digs=ground.Count(n=>n>0), way=0; // More than nothing means digging, as in Plan.Levelled.
+            var early=new HashSet<Cell>();
             while (true)
             {
-                var (order,stuck)=build(bare.Levelled(ground));
+                var plan=bare.Levelled(ground);
+                var rank=rows[way<rows.Length ? way : 0](plan);
+                var (order,stuck)=build(plan,early.Count==0 ? rank : p=>!p.Digs && early.Contains(p.At) ? Early : rank(p));
                 if (stuck==null) return (ground,order);
+                bool Under(Cell c) => (c.X,c.Z)==(stuck.At.X,stuck.At.Z) && c.Y<=stuck.At.Y;
+                if (!stuck.Digs)
+                {
+                    if (++way<rows.Length) continue;
+                    if (way>=rows.Length+Corners || !early.Add(stuck.At)) return null;
+                    early.UnionWith(plan.Pieces.Where(p=>!p.Digs && Under(p.At)).Select(p=>p.At));
+                    continue;
+                }
                 int before=ground.Length;
-                ground=ground.Where(n=>n<0 || Footholds.Place(bare,-n) is var c && (c.X,c.Z)!=(stuck.At.X,stuck.At.Z)).ToArray();
-                if (!stuck.Digs || ground.Length==before || ground.Count(n=>n>0)*4<digs*3) return null;
+                ground=ground.Where(n=>n<0 || !Under(Footholds.Place(bare,-n))).ToArray();
+                if (ground.Length==before || ground.Count(n=>n>0)*4<digs*3) return null;
             }
         }
         const int Long=8;

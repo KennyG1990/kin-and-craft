@@ -180,7 +180,7 @@ namespace VillageSample
         }
 
         // What comes first in a building of rows, and whether they may stand on something else while they build it.
-        internal (System.Func<Piece,int> Rows,bool Steps) RowsOf(Building house,Plan plan) => house.Plan==PondPlan.Name ? (ThePond is { } site && site.At==house.At && site.Drawing==house.Drawing ? site.Rows() : p=>p.Stage,false) :
-            Ringwork.OfWall(house.Plan) ? WallRows(house,plan) : (p=>p.Stage,true);
+        internal (System.Func<Piece,int>[] Rows,bool Steps) RowsOf(Building house,Plan plan) => house.Plan==PondPlan.Name ? (new[] {ThePond is { } site && site.At==house.At && site.Drawing==house.Drawing ? site.Rows() : p=>p.Stage},false) :
+            Ringwork.OfWall(house.Plan) ? WallRows(house,plan) : (new System.Func<Piece,int>[] {p=>p.Stage},true);
     }
 }

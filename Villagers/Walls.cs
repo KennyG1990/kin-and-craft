@@ -20,7 +20,7 @@ namespace VillageSample
         internal System.Func<Piece,int> Rows()
         {
             var first=Building.Drawn(Drawing).Moved(new(At.X,At.Y,At.Z)).Pieces.Zip(First).GroupBy(p=>(p.First.At,p.First.Role)).ToDictionary(g=>g.Key,g=>g.First().Second);
-            return p=>first.TryGetValue((p.At,p.Role),out int n) ? n : p.Digs ? -200 : p.Stage; // The ditch before anything else, or they shut themselves out of it.
+            return p=>first.TryGetValue((p.At,p.Role),out int n) ? n : p.Digs ? Ringwork.Ditch : p.Stage; // The ditch before anything else, or they shut themselves out of it.
         }
     }
     internal sealed record Wall(WallPart[] Parts);
@@ -82,6 +82,7 @@ namespace VillageSample
         {
             int times=putOff.GetValueOrDefault(part.N).Times+1;
             putOff[part.N]=(Hour+Math.Min(Day*4,Day/4*Math.Pow(2,times-1)),times);
+            nextWall=0; // #861. Another piece may be possible, and it comes before a house.
             api.Logger.Notification("Village: {0} waits with a piece of the wall at {1}: {2}",v.Name,Location(Block(part.At)),reason);
             if (times<Vain || TheirWall is not { } ring || ring.Parts.Any(p=>Of(v,p)!=null)) return;
             // Nothing of it stands. Perhaps there is a better line.
@@ -265,8 +266,8 @@ namespace VillageSample
         }
 
         // What comes first in a piece of the wall, and whether they may stand on a block of earth while they build it.
-        internal (System.Func<Piece,int> Rows,bool Steps) WallRows(Building piece,Plan plan) =>
-            TheirWall?.Parts.FirstOrDefault(p=>p.First!=null && p.At==piece.At && p.Drawing==piece.Drawing) is { } part ? (part.Rows(),true) : (Ringwork.Rows(plan),false);
+        internal (System.Func<Piece,int>[] Rows,bool Steps) WallRows(Building piece,Plan plan) =>
+            TheirWall?.Parts.FirstOrDefault(p=>p.First!=null && p.At==piece.At && p.Drawing==piece.Drawing) is { } part ? (new[] {part.Rows()},true) : (Ringwork.Orders.Select(o=>o(plan)).ToArray(),false);
 
         // How to build it on the land as it is now.
         void Begin(Register v,Resident builder,WallPart part,int earth)
@@ -278,6 +279,8 @@ namespace VillageSample
             var fill=Resident.FillOf(map,dimension);
             var bare=Building.Drawn(part.Drawing).Moved(new(part.At.X,part.At.Y,part.At.Z));
             builder.Lacking("Thinking about our wall");
+            Piece last=null; // What nobody gets to.
+            System.Exception Nowhere() => new System.InvalidOperationException($"They do not get to {last?.Role ?? "it"} at {(last==null ? "?" : Location(new BlockPos(last.At.X,last.At.Y,last.At.Z,v.Centre.Dimension)))}.");
             if (part.First!=null)
             {
                 // They stand on what they build, and on a block of earth where it is too high.
@@ -285,22 +288,22 @@ namespace VillageSample
                 wallThinking=(builder.Read("identity"),part,Task.Run<(int[] Ground,int[] Order)?>(()=>
                 {
                     if (api.Server.IsShuttingDown) throw new OperationCanceledException();
-                    return Ringwork.Rehearse(bare,part.Ground,plan=>
+                    return Ringwork.Rehearse(bare,part.Ground,new System.Func<Plan,System.Func<Piece,int>>[] {_=>rows},(plan,rank)=>
                     {
-                        var mind=new Rehearsal(fill,(p,f,more,from)=>Resident.SiteWays(p,f,more,from),free) {Rank=rows};
-                        var stuck=mind.Build(plan,plan.Front[1],out _);
-                        return (mind.Order,stuck);
-                    });
+                        var mind=new Rehearsal(fill,(p,f,more,from)=>Resident.SiteWays(p,f,more,from),free) {Rank=rank};
+                        last=mind.Build(plan,plan.Front[1],out _);
+                        return (mind.Order,last);
+                    }) ?? throw Nowhere();
                 }));
                 return;
             }
-            wallThinking=(builder.Read("identity"),part,Task.Run(()=>Ringwork.Rehearse(bare,Ringwork.Lower(bare,part.Ground,Ringwork.Lacks(part.Ground)-earth),plan=>
+            wallThinking=(builder.Read("identity"),part,Task.Run<(int[] Ground,int[] Order)?>(()=>Ringwork.Rehearse(bare,Ringwork.Lower(bare,part.Ground,Ringwork.Lacks(part.Ground)-earth),Ringwork.Orders,(plan,rank)=>
             {
                 if (api.Server.IsShuttingDown) throw new OperationCanceledException();
-                var order=new Rehearsal(fill,(p,f,more,from)=>Resident.SiteWays(p,f,more,from),_=>false) {Rank=Ringwork.Rows(plan)}; // The bank is their ladder. They bring nothing to stand on.
-                var stuck=order.Build(plan,plan.Front[1],out _);
-                return (order.Order,stuck);
-            })));
+                var order=new Rehearsal(fill,(p,f,more,from)=>Resident.SiteWays(p,f,more,from),_=>false) {Rank=rank}; // The bank is their ladder. They bring nothing to stand on.
+                last=order.Build(plan,plan.Front[1],out _);
+                return (order.Order,last);
+            }) ?? throw Nowhere()));
         }
     }
 }

@@ -21,6 +21,41 @@ namespace VillageSample.Library
             return $"{from.X-cx},{from.Z-cz} at {high} ({Tell(from)}) to {to.X-cx},{to.Z-cz} at {there} ({Tell(to)})";
         }
 
+        internal static string Keep=""; // With --keep, the folder for the pieces that nobody can build.
+        // #861. One piece of a wall on the ground of a real world, as the game wrote it down: what is in the way, seen from above and in the order in which it was done.
+        internal static void Piece(string file)
+        {
+            var d=JsonDocument.Parse(File.ReadAllText(file)).RootElement; var cells=new Dictionary<Cell,Fill>();
+            foreach (var c in d.GetProperty("Cells").EnumerateArray()) cells[new(c[0].GetInt32(),c[1].GetInt32(),c[2].GetInt32())]=new(c[3].GetBoolean(),c[4].ValueKind==JsonValueKind.Null ? float.NaN : c[4].GetSingle());
+            Fill Now(Cell c) => cells.TryGetValue(c,out var f) ? f : new(true,float.NaN);
+            var bare=VillageSample.Building.Drawn(d.GetProperty("Drawing").GetString()).Moved(new(d.GetProperty("X").GetInt32(),d.GetProperty("Y").GetInt32(),d.GetProperty("Z").GetInt32()));
+            var ground=d.GetProperty("Ground").EnumerateArray().Select(n=>n.GetInt32()).ToArray(); int earth=d.GetProperty("Earth").GetInt32();
+            foreach (int have in new[] {earth})
+            {
+                var low=Ringwork.Lower(bare,ground,Ringwork.Lacks(ground)-have); Plan last=null; Rehearsal mind=null; Piece stuck=null;
+                var way=Ringwork.Rehearse(bare,low,Ringwork.Orders,(plan,rank)=>
+                {
+                    mind=new(Now,(f,more,from)=>Construction.Around(plan,f,more,from),_=>false) {Rank=rank};
+                    last=plan; stuck=mind.Build(plan,plan.Front[1],out int left); Console.WriteLine($"   {(stuck==null ? "done" : $"stuck at {stuck.Role} {stuck.At}, {left} of {plan.Pieces.Length} left")}, {plan.Pieces.Count(p=>p.Digs)} digs");
+                    return (mind.Order,stuck);
+                });
+                Console.WriteLine($"{Path.GetFileName(file)} with {have} blocks of earth, {ground.Count(n=>n>0)} to dig, {ground.Count(n=>n<0)} to fill, {low.Count(n=>n<0)} after lowering, front {bare.Front[0]} {bare.Front[1]}: {(way==null ? "nobody can build it" : "fine")}");
+                if (stuck==null) continue;
+                int Top(int x,int z,bool after) => Enumerable.Range(last.Corner.Y-6,last.High+14).Where(y=>new Cell(x,y,z) is var c && (after && last.Pieces.FirstOrDefault(p=>p.At==c) is { } p ? !p.Digs : !Now(c).Free)).DefaultIfEmpty(0).Max()+1;
+                // Where somebody can go who comes from the front, when nothing more can be done.
+                var goes=mind.From(last.Front[1]).Everywhere().Select(k=>k.Key).GroupBy(c=>(c.X,c.Z)).ToDictionary(g=>g.Key,g=>g.Max(c=>c.Y));
+                Console.WriteLine("ways from the front");
+                for (int z=last.Corner.Z-3;z<last.Corner.Z+last.Deep+3;z++)
+                    Console.WriteLine($"{z} "+string.Join(" ",Enumerable.Range(last.Corner.X-3,last.Wide+6).Select(x=>(goes.TryGetValue((x,z),out int y) ? (y%100).ToString("00") : "..")+(stuck.At.X==x && stuck.At.Z==z ? "*" : " "))));
+                foreach (bool after in new[] {false,true})
+                {
+                    Console.WriteLine(after ? "after it" : "before it");
+                    for (int z=last.Corner.Z-3;z<last.Corner.Z+last.Deep+3;z++)
+                        Console.WriteLine($"{z} "+string.Join(" ",Enumerable.Range(last.Corner.X-3,last.Wide+6).Select(x=>(Top(x,z,after)%100).ToString("00")+(last.Pieces.Any(p=>p.At.X==x && p.At.Z==z && p.Role=="palisade") ? "|" : last.Front[1].X==x && last.Front[1].Z==z ? "e" : stuck.At.X==x && stuck.At.Z==z ? "*" : last.Pieces.Any(p=>p.At.X==x && p.At.Z==z && p.Digs) ? "v" : last.Pieces.Any(p=>p.At.X==x && p.At.Z==z && p.Ground) ? "^" : " "))));
+                }
+            }
+        }
+
         // The land around real communities, written down by a test server (/host land). Says for each of them whether there is a line, and what is in the way.
         internal static void Lands(string files)
         {
@@ -128,7 +163,7 @@ namespace VillageSample.Library
                     foreach (var (wish,k) in parts.Select((p,k)=>(p,k)))
                     {
                         // The gate, and one piece of several. Each of them takes a second or two.
-                        Plan plan=null; Piece what=null; int left=0; var part=wish; var (bare,level)=wish.Draw();
+                        Plan plan=null; Piece what=null; int left=0; Func<Piece,int> used=null; var part=wish; var (bare,level)=wish.Draw();
                         if (!level.Where(q=>q>0).Select(q=>Footholds.Place(bare,-q)).ToHashSet().SetEquals(wish.Digs) || !level.Where(q=>q<0).Select(q=>Footholds.Place(bare,q)).ToHashSet().SetEquals(wish.Fills)) bad.Add($"{where}: the ground of part {k} is another one after it was saved");
                         // What no trunk stands on can stay away. A narrow piece has little of that, or none.
                         var stems=bare.Pieces.Where(q=>q.Role=="palisade").Select(q=>(q.At.X,q.At.Z)).ToHashSet(); int spare=wish.Fills.Count(q=>!stems.Contains((q.X,q.Z)));
@@ -138,18 +173,25 @@ namespace VillageSample.Library
                          bool look=k==0 || k%each==n%each;
                         if (look) lock (gate) built++;
                         if (!look) { }
-                        else if (Ringwork.Rehearse(bare,level,p=>{ long since=watch.ElapsedMilliseconds; what=Builder.Stuck(plan=p,Now,(-Reach,-Reach,Reach,Reach),out left,_=>false,Ringwork.Rows(p)); if (slow) Console.WriteLine($"{where}: part {k}, {p.Pieces.Length} pieces, {watch.ElapsedMilliseconds-since} ms, {(what==null ? "done" : $"{left} left, stuck at {what.At} {what.Role}")}"); return (null,what); }) is { } way)
+                        else if (Ringwork.Rehearse(bare,level,Ringwork.Orders,(p,rank)=>{ used=rank; long since=watch.ElapsedMilliseconds; what=Builder.Stuck(plan=p,Now,(-Reach,-Reach,Reach,Reach),out left,_=>false,rank); if (slow) Console.WriteLine($"{where}: part {k}, {p.Pieces.Length} pieces, {watch.ElapsedMilliseconds-since} ms, {(what==null ? "done" : $"{left} left, stuck at {what.At} {what.Role}")}"); return (null,what); }) is { } way)
                         {
                             part=wish with {Digs=way.Ground.Where(q=>q>0).Select(q=>Footholds.Place(bare,-q)).ToArray()};
                             lock (gate) less+=wish.Digs.Length-part.Digs.Length;
                             // #858. The same piece by several people, who dig and fill together.
                             for (int seed=0;seed<crews;seed++)
                                 foreach (var (people,alone,stays) in new[] {(1,false,false),(4,true,false),(4,false,true),(4,false,false)})
-                                    if (Crew.Work(bare.Levelled(way.Ground),people,seed,out double minutes,level:Now,rows:Ringwork.Rows(bare.Levelled(way.Ground)),steps_:false,alone:alone,stays:stays) is { } problem) together.Add((people,alone,stays,double.NaN,$"{where}, part {k}, {people} people{(alone ? ", the builder digs" : "")}, {seed}: {problem}"));
+                                    if (Crew.Work(bare.Levelled(way.Ground),people,seed,out double minutes,level:Now,rows:used,steps_:false,alone:alone,stays:stays) is { } problem) together.Add((people,alone,stays,double.NaN,$"{where}, part {k}, {people} people{(alone ? ", the builder digs" : "")}, {seed}: {problem}"));
                                     else together.Add((people,alone,stays,minutes,null));
                         }
                         else
                         {
+                            if (Keep!="") // For --piece.
+                            {
+                                var ground=new List<object>(); const int m=8;
+                                for (int x=bare.Corner.X-m;x<bare.Corner.X+bare.Wide+m;x++) for (int z=bare.Corner.Z-m;z<bare.Corner.Z+bare.Deep+m;z++) for (int y=bare.Corner.Y-m;y<bare.Corner.Y+bare.High+m;y++)
+                                    if (y<(Now(x,z) ?? 99)) ground.Add(new object[] {x,y,z,false,1f});
+                                File.WriteAllText(Path.Combine(Keep,$"village-{n}-{k}.json"),JsonSerializer.Serialize(new {Drawing=wish.Drawing,bare.Corner.X,bare.Corner.Y,bare.Corner.Z,Ground=level,Earth=10000,Cells=ground}));
+                            }
                             stuck++; bad.Add($"{where}: nobody can build part {k} of {parts.Count}, at {what.At} ({what.Kind}), {left} of {plan.Pieces.Length} left");
                             if (Environment.GetEnvironmentVariable("SHOW")!=null) lock (gate)
                             {

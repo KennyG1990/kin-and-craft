@@ -335,9 +335,9 @@ namespace VillageSample.Library
                     foreach (var part in wall.Parts)
                     {
                         var bare=VillageSample.Building.Drawn(part.Drawing).Moved(new(part.At.X,part.At.Y,part.At.Z));
-                        var way=Ringwork.Rehearse(bare,part.Ground,plan=>
+                        var way=Ringwork.Rehearse(bare,part.Ground,new Func<Plan,Func<Piece,int>>[] {_=>part.Rows()},(plan,rank)=>
                         {
-                            var mind=new Rehearsal(c=>now.TryGetValue(c,out var f) ? f : Bare(c),(p,f,more,from)=>Construction.Around(p,f,more,from)) {Rank=part.Rows()};
+                            var mind=new Rehearsal(c=>now.TryGetValue(c,out var f) ? f : Bare(c),(p,f,more,from)=>Construction.Around(p,f,more,from)) {Rank=rank};
                             var stuck=mind.Build(plan,plan.Front[1],out _); return (mind.Order,stuck);
                         });
                         if (way is not { } done) { bad.Add($"{l.Name}: nobody can build piece {part.N+1} of {wall.Parts.Length}, a {part.Name} at {part.At.X},{part.At.Y},{part.At.Z}, with {part.Ground.Length} blocks to dig out"); return; }
