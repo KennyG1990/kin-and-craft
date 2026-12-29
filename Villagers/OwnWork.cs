@@ -49,6 +49,7 @@ namespace VillageSample
                 try
                 {
                     if ((house==null || who.Scraps(duty)) && Unburden(v,who,duty,home,owner)) { who.Write("lacking",""); return; } // #419
+                    if (MakeChest(v,who,duty,owner)) { who.Write("lacking",""); return; } // #513
                     if (house==null && TakeUp(v,who,duty,owner)) { who.Write("lacking",""); return; } // #452
                     if (house==null && Provision(v,who,duty,owner)) { who.Write("lacking",""); return; } // #472
                     if (house==null && Tend(v,who,duty,owner)) { who.Write("lacking",""); return; } // #486

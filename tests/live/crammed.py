@@ -1,6 +1,6 @@
 """Live trial: the chest of a house is full of what that house does not take, and what it lacks lies in another one (#513).
 
-    python -B tests/live/crammed.py <folder with SocietySim.Cli.dll> <saved world> [wood]
+    python -B tests/live/crammed.py <folder with SocietySim.Cli.dll> <saved world> [wood | all]
 
 In the saved world everybody walks to and fro with ten logs of maple. The house lacks a ridge of birch, earth and a floor. Its chest is
 full of dry grass, and the boards and the earth lie in the chest next to it. Nobody helps them. They make room, bring what is there,
@@ -8,6 +8,9 @@ and the house gets done.
 
 With "wood" nobody has any birch left, and plenty of maple lies there instead. The ridge has to be of birch like the roof, so the wood
 cutter goes for a birch although their store is full enough (#604).
+
+With "all" a player has filled every free place in every chest with flax. Nobody can put anything down any more, also not what they carry. They
+make another chest and go on, and none of the flax gets lost.
 """
 from collections import Counter
 import re
@@ -23,8 +26,8 @@ from server import FOUNDER, ROOT, wait
 HOME, PORT = ROOT / "run/crammed", 48058
 
 
-def main(engine, saved, wood=False):
-    s = Wild(engine, HOME.with_name("crammed-wood") if wood else HOME, PORT + 4 * wood)
+def main(engine, saved, wood=False, everything=False):
+    s = Wild(engine, HOME.with_name("crammed-wood" if wood else "crammed-all") if wood or everything else HOME, PORT + 4 * wood + 8 * everything)
     (s.data / "ModConfig").mkdir(parents=True, exist_ok=True)
     (s.data / "ModConfig/villagers.json").write_text('{"Villages": 1, "Newcomers": false}', "utf-8")
     for folder in ("Saves", "ModData"):
@@ -41,10 +44,12 @@ def main(engine, saved, wood=False):
         visit(s, at)
         settled(s, at)
         x, y, z = MIDDLE + at[0], at[1], MIDDLE + at[2]
-        chests = s.host(f"find {x - 48},{y - 24},{z - 48} {x + 48},{y + 24},{z + 48} chest-")
+        boxes = lambda: s.host(f"find {x - 48},{y - 24},{z - 48} {x + 48},{y + 24},{z + 48} chest-")
+        chests = boxes()
 
         def goods():
             """All that lies in their chests or is in their packs, and where the grass lies."""
+            chests = boxes()
             lies = {c: Counter(s.host(f"chest {c}")) for c in chests}
             has = sum(lies.values(), Counter()) + sum((Counter(p["Pack"] or {}) for p in near(s, at)), Counter())
             # What they made of it is not lost: four stones for each place of a path (#629), and a flint for an axe (#640).
@@ -74,6 +79,9 @@ def main(engine, saved, wood=False):
                     break
             assert planted, "There is no level ground for a tree."
             print("A birch stands at {},{},{}".format(*planted), flush=True)
+        if everything:
+            for c in chests:
+                assert s.host(f"stuff {c} 0 flaxfibers:16") == 0, c
         before, lies = goods()
         house = max(lies, key=lambda c: lies[c]["slantedroofing-birch-east-free"])
         assert (wood or lies[house]["drygrass"] > 200) and not lies[house]["plank-birch"] and (before["log-placed-maple-ud"] >= 48 and not before["plank-birch"] if wood else before["plank-birch"] > 200), lies
@@ -91,6 +99,12 @@ def main(engine, saved, wood=False):
                         full.append((round(time.monotonic() - began), p["Name"], what))
             s.healthy()
             return s.host(f"chest {house}")
+
+        if everything:
+            wait(lambda: look() and len(boxes()) > len(chests), 900, "somebody to put up another chest", 2)
+            new, = set(boxes()) - set(chests)
+            print(f"PASS after {time.monotonic() - began:.0f} s another chest stands at {new}", flush=True)
+            wait(lambda: look() and s.host(f"chest {new}"), 300, "the first things to lie in it", 2)
 
         def roomy():
             has = look()
@@ -112,9 +126,9 @@ def main(engine, saved, wood=False):
             return beds() > had
         wait(done, 2400, "the house to be done", 2)
         now, _ = goods()
-        lost = {c: (before[c], now[c]) for c in ("stone-granite", "stone-peridotite", "flint", "slantedroofingridge-thatch-ns-free", "seeds-cabbage", "seeds-carrot") if now[c] < before[c]}
+        lost = {c: (before[c], now[c]) for c in ("stone-granite", "stone-peridotite", "flint", "slantedroofingridge-thatch-ns-free", "seeds-cabbage", "seeds-carrot", "flaxfibers") if now[c] < before[c]}
         assert not lost and now["drygrass"] > before["drygrass"] - 24, (lost, before["drygrass"], now["drygrass"])
-        assert len(full) <= 3 and (maple <= 2 or wood), (maple, full)
+        assert (len(full) <= 3 or everything) and (maple <= 2 or wood), (maple, full)
         if wood:
             ridges = s.host(f"find {x - 48},{y - 24},{z - 48} {x + 48},{y + 24},{z + 48} slantedroofingridge-maple")
             assert not ridges, ridges
@@ -128,4 +142,4 @@ def main(engine, saved, wood=False):
 if __name__ == "__main__":
     if len(sys.argv) not in (3, 4):
         sys.exit("Give the folder that holds SocietySim.Cli.dll, and the saved world.")
-    main(Path(sys.argv[1]).resolve(), sys.argv[2], sys.argv[3:] == ["wood"])
+    main(Path(sys.argv[1]).resolve(), sys.argv[2], sys.argv[3:] == ["wood"], sys.argv[3:] == ["all"])

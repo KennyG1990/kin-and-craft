@@ -79,6 +79,7 @@ namespace VillageSample
                     access &= slots!=null;
                     IEnumerable<ItemSlot> Load()=>Pockets(Carrier().Inventory,aside!=null ? grant.Terms.Duty : "");
                     accepting=access && (aside?.Catches==true || trough ? aside?.Catches==true || slots[0].Empty || slots[0].StackSize<Fodder.Full && TakesBack(slots.Take(1),Load()) : slots.Any(s=>s.Empty) || (aside!=null || OpenOrder?.House!=null || grant.Terms.Duty=="builder") && TakesBack(slots,Load()));
+                    accepting|=access && aside?.Makes==SpareChest; // #513. It goes into the chest that they put up now.
                     // #411. A builder of a camp takes the rest to another chest.
                     if (access && !accepting && builderBatch!=null && aside==null && Load().FirstOrDefault(s=>!s.Empty) is { } rests)
                         accepting=service.RoomFor(rests,owner,new Site(p.X,p.Y,p.Z,p.dimension),Array.Empty<Site>())!=null;

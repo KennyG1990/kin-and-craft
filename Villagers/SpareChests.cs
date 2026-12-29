@@ -1,0 +1,110 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Vintagestory.API.Common;
+using Vintagestory.API.MathTools;
+using Vintagestory.GameContent;
+
+namespace VillageSample
+{
+    // #513. All chests of a camp are full. Then nobody can put anything down, no house goes on, and everybody only strolls around.
+    // Somebody makes one more chest out of boards and puts it beside the others. As nobody works from it, they lay there what is in the way,
+    // beginning with whatever they carry around themselves.
+    internal sealed partial class Membership
+    {
+        const int FullLook=20000, FullFor=60000, NextChest=240000, ChestsAway=24, SparesBeyond=16;
+        long fullLook, fullSince;
+
+        bool MakeChest(Register v,Resident who,string duty,IPlayer owner)
+        {
+            long now=api.World.ElapsedMilliseconds;
+            if (!Alone || duty=="guard" || now<fullLook || !who.HoldsMore(duty)) return false;
+            fullLook=now+FullLook;
+            // It does not count when a chest is only full for a moment.
+            if (Trunk is not { } trunk || ChestAt(trunk,owner) is not { } house || house.Count(s=>s.Empty)>Tight || Aside(v,owner)!=null) { fullSince=0; return false; }
+            if (fullSince==0) fullSince=now;
+            if (now-fullSince<FullFor) return false;
+            var spare=Nobodys(v).ToArray();
+            if (spare.Length>=Members(v).Count()+SparesBeyond) return false;
+            var wood=Piles.Append(trunk).Concat((v.Workplaces ?? Array.Empty<Workshop>()).SelectMany(w=>w.Places.Values)).Concat(spare).Distinct()
+                .Select(p=>(At:p,Chest:ChestAt(p,owner))).Where(p=>p.Chest!=null)
+                .SelectMany(p=>Resident.Contents(p.Chest).Where(s=>s.Code!=null).GroupBy(s=>s.Code).Select(g=>(p.At,Code:g.Key,Count:g.Sum(s=>s.Count),Takes:Resident.ChestTakes(g.Key))))
+                .Where(s=>s.Takes>0 && s.Count>=s.Takes).OrderByDescending(s=>s.Takes).ThenByDescending(s=>s.Count).FirstOrDefault();
+            if (wood.At==null || ChestGround(v,who,owner,trunk) is not { } at) return false;
+            who.PutUpChest(duty,owner,wood.At,at,wood.Code,wood.Takes);
+            fullLook=now+NextChest;
+            fullSince=0;
+            return true;
+        }
+
+        // Open and level ground that belongs to nothing, as close to the chest of the house as possible. Nobody's way leads along there, because all around it is free too.
+        BlockPos ChestGround(Register v,Resident who,IPlayer owner,Site trunk)
+        {
+            var map=api.World.BlockAccessor; var reserved=Spoken(v); int asked=0;
+            var around=from x in Enumerable.Range(-ChestsAway,2*ChestsAway+1) from z in Enumerable.Range(-ChestsAway,2*ChestsAway+1) orderby x*x+z*z select (X:trunk.X+x,Z:trunk.Z+z);
+            foreach (var (x,z) in around)
+            {
+                if (reserved.Contains((x,z)) || Haunted(x,z) || map.GetMapChunkAtBlockPos(new BlockPos(x,trunk.Y,z,trunk.Dimension))==null) continue;
+                var at=new BlockPos(x,map.GetRainMapHeightAt(x,z)+1,z,trunk.Dimension);
+                if (Math.Abs(at.Y-trunk.Y)>4 || !Grounds(at) || !Resident.HoldsChest(api.World,at,owner)) continue;
+                if (++asked>6) return null;
+                if (Reach(who,owner,v.Centre)(Place(at))) return at;
+            }
+            return null;
+        }
+    }
+
+    public partial class Resident
+    {
+        internal const string SpareChest="chest-east";
+        internal static int ChestTakes(string code) => code==null || !code.StartsWith("game:",StringComparison.Ordinal) ? 0 :
+            code.StartsWith("game:plank-",StringComparison.Ordinal) ? 8 : Handwork.Star(code["game:".Length..],Handwork.Logs)!=null ? 2 : 0;
+
+        internal bool HoldsMore(string duty) => Carrier()?.Inventory is { } pack && Pockets(pack,duty).Any(s=>s.Empty);
+        internal void PutUpChest(string duty,IPlayer owner,Site from,BlockPos at,string wood,int count) =>
+            StartAside(Society.Actions.MakeJob(duty,NewTicket()),owner,new() {["goods"]=Block(from),["tools"]=at,["store"]=Block(from)},new[] {new Parcel(wood,count,Thing(NameOf(wood["game:".Length..])))},null,SpareChest,true);
+
+        internal static bool HoldsChest(IWorldAccessor world,BlockPos at,IPlayer owner)
+        {
+            var map=world.BlockAccessor; var ground=map.GetBlock(at.DownCopy());
+            bool Free(BlockPos p) => Empty(map.GetBlock(p)) && map.GetBlock(p,BlockLayersAccess.Fluid).Id==0;
+            return ground.SideSolid[BlockFacing.UP.Index] && ground.BlockMaterial is EnumBlockMaterial.Soil or EnumBlockMaterial.Gravel or EnumBlockMaterial.Sand or EnumBlockMaterial.Stone && MayHandle(world,at,owner) &&
+                (from x in Enumerable.Range(-1,3) from z in Enumerable.Range(-1,3) from y in new[] {0,1} select at.AddCopy(x,y,z)).All(Free) &&
+                BlockFacing.HORIZONTALS.All(f=>map.GetBlock(at.AddCopy(f).Down()).SideSolid[BlockFacing.UP.Index]);
+        }
+
+        // True when it stands. While somebody is in the way they wait.
+        bool SetChest(Execution a,SideJob b,IPlayer owner)
+        {
+            var map=World.BlockAccessor; var at=a.Site;
+            VerifyCook(HoldsChest(World,at,owner),"There is no room for a chest any more");
+            if (World.GetIntersectingEntities(at,new[] {new Cuboidf(0,0,0,1,1,1)},e=>e is EntityAgent { Alive: true }).Length>0) { AskForRoom(new[] {at}); return false; }
+            var parts=Pockets(b.Pack,b.Job.Duty).Where(s=>!s.Empty && SmithCode(s)==b.Goods[0].Code).ToArray();
+            int takes=ChestTakes(b.Goods[0].Code);
+            VerifyCook(takes>0 && parts.Sum(s=>s.StackSize)>=takes,"There is not enough wood for a chest");
+            var block=World.GetBlock(new AssetLocation("game",SpareChest));
+            VerifyCook(block is { Id: >0 },"Nobody knows how to make a chest");
+            Write("unsettled",a.Intent.Token);
+            foreach (var s in parts) { int n=Math.Min(takes,s.StackSize); s.TakeOut(n); s.MarkDirty(); takes-=n; }
+            var stack=new ItemStack(block);
+            stack.Attributes.SetString("type","normal-generic");
+            foreach (var p in new[] {at,at.UpCopy()}) if (map.GetBlock(p).Id!=0) map.SetBlock(0,p); // Grass and flowers.
+            map.SetBlock(block.Id,at,stack);
+            if (map.GetBlockEntity(at) is BlockEntityGenericTypedContainer box)
+            {
+                double x=Pos.X-at.X-.5, z=Pos.Z-at.Z-.5; // It opens towards whoever puts it down.
+                box.MeshAngle=(float)(Math.Round(Math.Atan2(x,z)/(Math.PI/2))*(Math.PI/2));
+                box.MarkDirty(true);
+            }
+            map.TriggerNeighbourBlockUpdate(at);
+            map.MarkBlockDirty(at);
+            if (block.GetSounds(map,at)?.Place is { } sound) World.PlaySoundAt(sound,at,0);
+            World.Logger.Notification("Village: {0} puts up another chest at {1}, because all others are full.",GetName(),Membership.DisplayLocation(World,at));
+            // What they still carry finds a place in it.
+            b.Goods=Pockets(b.Pack,b.Job.Duty).Where(s=>!s.Empty).GroupBy(SmithCode).Select(g=>new Parcel(g.Key,g.Sum(s=>s.StackSize),Thing(g.First().Itemstack.GetName()))).ToArray();
+            b.Places["store"]=at.Copy();
+            Carrier().storeInv();
+            return true;
+        }
+    }
+}
