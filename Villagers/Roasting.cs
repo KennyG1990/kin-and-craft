@@ -37,6 +37,11 @@ namespace VillageSample
                     ? Resident.Missing(api.World, b, plan).Count(p => p.Role == "firepit")
                     : plan.Pieces.Count(p => p.Role == "firepit"));
 
+        // Those of these chests that are there, with what lies in them.
+        (Site At,string Whose,IInventory Chest)[] Opened(IPlayer owner,IEnumerable<(Site At,string Whose)> places) => places.Where(c=>c.At!=null).DistinctBy(c=>c.At).Select(c=>(c.At,c.Whose,Chest:ChestAt(c.At,owner))).Where(c=>c.Chest!=null).ToArray();
+        (Site At,string Whose,IInventory Chest)[] Pantries(Register v,IPlayer owner) =>
+            Opened(owner,Kitchen(v).Select(p=>(At:p,Whose:Shelf.Common)).Concat(Timbers(v,owner).Select(t=>(At:t.At,Whose:t.Of.Name))).Append((At:Trunk,Whose:Shelf.House)));
+
         // True when somebody went to roast it, or gets what it needs.
         bool RoastMeat(Register v,Resident who,string duty,IPlayer owner,Resident[] people)
         {
@@ -44,10 +49,9 @@ namespace VillageSample
             // #837. The builder only does it when nobody else can.
             if (duty is "builder" or "guard" && !Netting.Goes(duty,Hands(people)) || people.Any(r=>r.OpenOrder is { } o && (o.Makes is { } makes && (Meat.Roasted(makes) || Stew.Cooks(makes) || makes is Campfire.Order or "firewood" or "firestarter") ||
                 o.Carries?.Any(g=>g.Code is "game:firewood" or "game:firestarter" || g.Code.Split(':')[^1] is var path && (Meat.Raw(path) || Stew.Grain(path) || Stew.Pot(path) || Stew.Full(path) || Stew.Bowl(path)))==true))) return false;
-            (Site At,string Whose,IInventory Chest)[] Open(IEnumerable<(Site At,string Whose)> places) => places.Where(c=>c.At!=null).DistinctBy(c=>c.At).Select(c=>(c.At,c.Whose,Chest:ChestAt(c.At,owner))).Where(c=>c.Chest!=null).ToArray();
-            var chests=Open(Kitchen(v).Select(p=>(At:p,Whose:Shelf.Common)).Concat(Timbers(v,owner).Select(t=>(At:t.At,Whose:t.Of.Name))).Append((At:Trunk,Whose:Shelf.House)));
+            var chests=Pantries(v,owner);
             // The potter keeps what they have made in a chest of their own, and works out of it. So nobody takes anything else from there.
-            var shelves=chests.Concat(Open((v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>w.Duty is "potter" or "cook").SelectMany(w=>w.Places.Where(p=>p.Key is "store" or "supply").Select(p=>(At:p.Value,Whose:w.Name))))).DistinctBy(c=>c.At).ToArray();
+            var shelves=chests.Concat(Opened(owner,(v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>w.Duty is "potter" or "cook").SelectMany(w=>w.Places.Where(p=>p.Key is "store" or "supply").Select(p=>(At:p.Value,Whose:w.Name))))).DistinctBy(c=>c.At).ToArray();
             int Of(IInventory chest,string code) => chest.Where(s=>!s.Empty && Resident.Plain(s)==code).Sum(s=>s.StackSize);
             if (shelves.Any(c=>c.Chest.Any(s=>!s.Empty && (Stew.Full(Resident.Plain(s)) || Meat.Raw(Resident.Plain(s))))))
             {

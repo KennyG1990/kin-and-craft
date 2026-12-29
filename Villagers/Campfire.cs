@@ -18,7 +18,7 @@ namespace VillageSample
 
     internal sealed partial class Membership
     {
-        double lit=double.MinValue/2;
+        double lit=double.MinValue/2, nextKindle;
 
         // True when somebody went to light it, or gets what it needs. Without wood to spare they sit at a cold one.
         bool LightFire(Register v,Resident who,string duty,IPlayer owner,(Site At,string Whose,IInventory Chest)[] chests)
@@ -52,6 +52,21 @@ namespace VillageSample
             }
             lit=Hour;
             return who.Light(duty,owner,at,fire,store.Where(s=>!s.Empty && (Resident.Plain(s)=="firestarter" || Resident.Lit(s))).OrderBy(s=>!Resident.Lit(s)).First());
+        }
+    }
+
+    internal sealed partial class Membership
+    {
+        // #860. Nobody works in their free hours. But when all of them are free before anybody has lit the fire, whoever likes to sit there most does it now.
+        bool Kindle(Register v,Resident[] free,Resident[] people)
+        {
+            if (!Alone || Hour<nextKindle && nextKindle-Hour<=1 || !Campfire.Due(Hour*24/Day,lit*24/Day) || Hearth(v)!=null || Rights(v) is not { } owner ||
+                people.Any(r=>r.OpenOrder is { } o && (o.Makes is Campfire.Order || o.Carries?.Any(g=>g.Code is "game:firewood" or "game:firestarter")==true))) return false;
+            nextKindle=Hour+.1;
+            var chests=Pantries(v,owner);
+            foreach (var who in free.OrderByDescending(p=>Pastime.Likes(p.Read("identity"),p.Nature.Traits.Select(t=>t.Code).ToArray(),p.Sheet?.Faith)["fire"]))
+                if (v.Active(who.Read("identity"),Hour)?.Terms.Duty is { } duty && duty is not ("guard" or "home") && who.CannotStart(duty)==null && LightFire(v,who,duty,owner,chests)) return true;
+            return false;
         }
     }
 

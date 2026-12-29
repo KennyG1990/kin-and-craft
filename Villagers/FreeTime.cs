@@ -45,6 +45,7 @@ namespace VillageSample
             if (!Society.Installed || Hour<nextFree && nextFree-Hour<=1) return;
             var free=people.Where(p=>Idle(p) && p.NextFun<=api.World.ElapsedMilliseconds).OrderBy(p=>p.NextFun).Take(Batch).ToArray();
             if (free.Length==0) return;
+            if (!free.Any(Rains) && Kindle(v,free,people)) return;
             var asks=free.Select(p=>
             {
                 string id=p.Read("identity"); var offers=new Dictionary<string,int>();
