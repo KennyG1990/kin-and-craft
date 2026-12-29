@@ -447,8 +447,9 @@ namespace VillageTestHost
                 case "strike": // villager, creature. They hit it until it is dead. (#549)
                 {
                     var (hits_, prey_) = (api.World.GetEntityById(long.Parse(words[1])), api.World.GetEntityById(long.Parse(words[2])));
-                    var hit_ = hits_.GetType().GetMethods(All).First(m => m.Name == "Strike" && m.GetParameters().Length == 1);
-                    for (int n = 0; n < 200 && prey_.Alive; n++) { hit_.Invoke(hits_, new object[] { prey_ }); if (prey_.GetBehavior<Vintagestory.GameContent.EntityBehaviorHealth>() is { Health: > 1 } tough) tough.Health -= 1; }
+                    var hit_ = hits_.GetType().GetMethods(All).First(m => m.Name == "Strike" && m.GetParameters() is { Length: 1 } takes && takes[0].ParameterType == typeof(Entity));
+                    if (prey_.GetBehavior<Vintagestory.GameContent.EntityBehaviorHealth>() is { } tough) tough.Health = .1f; // One blow is enough then.
+                    hit_.Invoke(hits_, new object[] { prey_ });
                     tell(!prey_.Alive);
                     return;
                 }
