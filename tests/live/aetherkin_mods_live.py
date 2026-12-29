@@ -49,10 +49,15 @@ def stage_ken_mods(mods_dir: Path):
     pack_code_mod(ff_dir, ff_dll, mods_dir / "fangforge.zip")
     staged.append(mods_dir / "fangforge.zip")
 
-    for zip_name in ("atlasphysics.zip", "ropewerks.zip", "bridgewerks.zip"):
-        src = APPDATA_MODS / zip_name
-        if src.is_file():
-            dst = mods_dir / zip_name
+    for out_name, patterns in (
+        ("atlasphysics.zip", ("atlasphysics*.zip", "AtlasCore_*.zip")),
+        ("ropewerks.zip", ("ropewerks*.zip", "RopeWerks_*.zip")),
+        ("bridgewerks.zip", ("bridgewerks*.zip", "BridgeWerks_*.zip")),
+    ):
+        matches = [p for pat in patterns for p in APPDATA_MODS.glob(pat) if p.is_file()]
+        if matches:
+            src = max(matches, key=lambda p: p.stat().st_mtime)
+            dst = mods_dir / out_name
             shutil.copy2(src, dst)
             staged.append(dst)
 
