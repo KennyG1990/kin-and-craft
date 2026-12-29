@@ -88,9 +88,10 @@ namespace VillageSample
                 // it now, and stay subscribed so that save has it whichever comes first.
                 var ending = System.Threading.Tasks.Task.Run(Society.ResidentClock.Release);
                 var wildlifeEnding = System.Threading.Tasks.Task.Run(Society.WildlifeClock.Release);
+                var freeEnding = System.Threading.Tasks.Task.Run(Society.PastimeClock.Release);
                 if (server.Server.IsShuttingDown || server.Server.CurrentRunPhase >= EnumServerRunPhase.Shutdown)
                 {
-                    try { System.Threading.Tasks.Task.WhenAll(ending, wildlifeEnding).Wait(5000); }
+                    try { System.Threading.Tasks.Task.WhenAll(ending, wildlifeEnding, freeEnding).Wait(5000); }
                     catch (System.AggregateException e) { server.Logger.Error("Closing the villagers' simulation. {0}", e.InnerException?.Message); }
                     Saving();
                 }
@@ -192,6 +193,8 @@ namespace VillageSample
                 catch (Exception e) { server.Logger.Warning("Nobody could look after the families: {0}", e.ToString()); }
                 try { village.WatchMeals(); }
                 catch (Exception e) { server.Logger.Warning("Nobody could eat: {0}", e.ToString()); }
+                try { village.WatchFreeTime(); }
+                catch (Exception e) { server.Logger.Warning("Nobody could enjoy their free time: {0}", e.ToString()); }
             }
         }
 

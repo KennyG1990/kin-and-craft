@@ -275,6 +275,7 @@ namespace VillageSample
             if (ambientMoving) { AmbientWalk(dt, authority); return; }
             if (Tend(dt, authority)) return; // #460
             if (Eat(authority, dt)) return; // #386
+            if (Enjoy(authority, dt)) return; // #545
 
             bool living = authority?.LivingEnabled == true || authority != null && Guest;
             var cal = World.Calendar;

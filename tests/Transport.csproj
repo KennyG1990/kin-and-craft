@@ -28,6 +28,7 @@
     <Compile Include="../Villagers/GuildCommissions.cs" />
     <Compile Include="../Villagers/WildlifeModel.cs" />
     <Compile Include="../Villagers/WildlifeClock.cs" />
+    <Compile Include="../Villagers/Pastime.cs;../Villagers/PastimeClock.cs" />
     <Compile Include="../Villagers/TradeFiles.cs" />
     <Compile Include="../Villagers/Ringwork.cs" />
     <Compile Include="../Villagers/Switches.cs" />
