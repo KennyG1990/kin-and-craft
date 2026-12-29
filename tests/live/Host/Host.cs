@@ -224,8 +224,12 @@ namespace VillageTestHost
                     int first_ = held.Select((s, n) => (s, n)).First(x => !x.s.Empty).n, before_ = Lies_();
                     thief.Tell(safe, 7, Guest.Bytes(Guest.Grab(held, first_)));
                     thief.Tell(safe, 1000, null);
-                    thief.Do(Guest.Grab(held, first_));
-                    api.Event.RegisterCallback(_ => tell(new { Got = before_ - Lies_(), Open = held.HasOpened(thief.Player) }), 400);
+                    api.Event.RegisterCallback(_ => // The second time puts it back, when the first one took it.
+                    {
+                        int between_ = Lies_();
+                        thief.Do(Guest.Grab(held, first_));
+                        api.Event.RegisterCallback(_ => tell(new { Got = before_ - Math.Min(between_, Lies_()), Open = held.HasOpened(thief.Player) }), 300);
+                    }, 300);
                     return;
                 }
                 case "build": // name x,y,z [code]. A player puts this block down there with their own hands, or breaks what stands there. Says what is there then. (#851)

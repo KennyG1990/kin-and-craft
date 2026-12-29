@@ -8,16 +8,18 @@ using Vintagestory.API.Server;
 
 namespace VillageSample
 {
-    // #549. Once an hour a village looks at what each of its people has done, and everybody can read it off them.
+    // #549. Once an hour a village looks at what each of its people has done, and everybody can read it off them. Somebody who has just come is not kept waiting for that.
     internal sealed partial class Membership
     {
         double stood=-1;
         readonly Dictionary<string,int> esteem=new(); // Whose turn it is when something is free. The first ones have the lowest number.
         internal void Stand()
         {
-            if (Read() is not { } v || Math.Abs(Hour-stood)<1) return;
+            if (Read() is not { } v) return;
+            var folk=Members(v).Select(g=>g.Terms.Person).ToHashSet();
+            var here=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r.Alive && r is not Child).Select(r=>(Person:r.Read("identity"),Who:r)).Where(p=>folk.Contains(p.Person)).DistinctBy(p=>p.Person).ToArray();
+            if (here.Length==0 || Math.Abs(Hour-stood)<1 && here.All(p=>p.Who.Read("standing")!="")) return;
             stood=Hour;
-            var here=Members(v).Select(g=>(g.Terms.Person,Who:Loaded(g.Terms.Person))).Where(p=>p.Who is { Alive: true } and not Child).DistinctBy(p=>p.Person).ToArray();
             var all=here.Select(p=>p.Who.Merit(Math.Max(0,(Hour-p.Who.Since(v,Hour))/Day))).ToArray();
             esteem.Clear();
             foreach (var m in Esteem.Order(all)) esteem[m.Person]=esteem.Count;
