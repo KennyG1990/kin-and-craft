@@ -2,9 +2,9 @@
 
     python -B tests/live/restored.py <folder with SocietySim.Cli.dll>
 
-Which villagers have died is written down outside of the world, so that nobody comes back after a crash. The trial keeps a copy of the
-world, lets one villager die, and puts the copy back. While the server starts nobody is near, so the land of the camp is not there yet.
-Then the server ends without saving after another death, and that one stays dead.
+Which villagers have died is written down outside of the world, so that nobody comes back whose body the game has saved and whose name it
+has not (crashdead.py). The trial keeps a copy of the world, lets one villager die, and puts the copy back. While the server starts nobody
+is near, so the land of the camp is not there yet.
 """
 from pathlib import Path
 import shutil
@@ -34,7 +34,7 @@ def main(engine):
 
     def dies(at, name):
         who = near(s, at)
-        entity = next(p["Entity"] for p in who if p["Name"] == name)
+        entity = next(p["Id"] for p in who if p["Name"] == name)
         s.host(f"hurt {entity} 500")
         wait(lambda: name not in {p["Name"] for p in near(s, at) if p.get("Alive", True)}, 60, "the death")
         time.sleep(5)
@@ -44,7 +44,7 @@ def main(engine):
         s.join(FOUNDER, (MIDDLE, 150, MIDDLE), "admin")
         s.host(f"mode {FOUNDER} Spectator")
         s.host("peace")
-        at, _ = camps(s)[0]
+        at, _ = wait(lambda: camps(s), 300, "a place for the camp", 5)[0]
         visit(s, at)
         first = sorted(p["Name"] for p in settled(s, at))
         print("  They live there:", ", ".join(first), flush=True)
@@ -65,13 +65,6 @@ def main(engine):
         assert sorted(now) == first and all(p["Village"] and p["Home"] for p in now.values()), ("Back to the backup:", {n: (p["Village"], p["Home"]) for n, p in now.items()}, first)
         assert not [l for l in s.text().splitlines() if "stays gone" in l], "Somebody was taken for dead."
         print(f"PASS in the backup {gone} lives, with a bed and a place in the village", flush=True)
-
-        dies(at, gone)
-        s.kill()
-        s.start()
-        now = come(at)
-        assert gone not in now, "Somebody who died before the crash is back."
-        print(f"PASS after a crash {gone} stays dead", flush=True)
         s.healthy()
     finally:
         s.stop()

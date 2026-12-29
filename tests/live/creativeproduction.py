@@ -76,9 +76,12 @@ def main(engine, trade):
         refusal = s.do(order)
         assert ("Need " in refusal if direct else "chest" in refusal.lower()), refusal
         assert s.host(f"mode {FOUNDER} Creative") == "Creative"
-        if pot:
+        if pot:  # A potter who is asked makes a bowl. The pot is what they think of themselves.
             cook(s)
-        s.do(order, "requested" if direct else "ordered")
+            s.do("villagepact keep potter 2", "potter 2")
+            s.do("time calendarspeedmul 1", "1")  # Now and then they look for something to do.
+        else:
+            s.do(order, "requested" if direct else "ordered")
         if trade == "smith":
             s.do("time calendarspeedmul 1")
         last, fast = None, False
@@ -94,7 +97,7 @@ def main(engine, trade):
             burning = "h left" in step[0] or step[0] == "Sleeping"
             if trade in ("potter", "glass") and burning != fast:
                 fast = burning
-                s.do(f"time calendarspeedmul {8 if fast else 0.1}")
+                s.do(f"time calendarspeedmul {8 if fast else 1 if pot else 0.1}")
             assert state.get("job") != "blocked", state
             return any(s.host("chest " + at).get(product, 0) > 0 for at in s.chests)
         wait(done, 900 if trade == "smith" else 420, "a finished " + product, 2)
