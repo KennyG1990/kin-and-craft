@@ -77,9 +77,10 @@ namespace VillageSample
                     var slots=Takes(World,p,owner);
                     bool trough=slots!=null && Trough(World,p,owner)==slots; // #366. All the food lies in the first slot of it.
                     access &= slots!=null;
+                    bool comes=aside?.Makes==SpareChest && slots==null && MayHandle(World,p,owner); // #513. They put the chest up there themselves.
                     IEnumerable<ItemSlot> Load()=>Pockets(Carrier().Inventory,aside!=null ? grant.Terms.Duty : "");
                     accepting=access && (aside?.Catches==true || trough ? aside?.Catches==true || slots[0].Empty || slots[0].StackSize<Fodder.Full && TakesBack(slots.Take(1),Load()) : slots.Any(s=>s.Empty) || (aside!=null || OpenOrder?.House!=null || grant.Terms.Duty=="builder") && TakesBack(slots,Load()));
-                    accepting|=access && aside?.Makes==SpareChest; // #513. It goes into the chest that they put up now.
+                    if (comes) access=accepting=true;
                     // #411. A builder of a camp takes the rest to another chest.
                     if (access && !accepting && builderBatch!=null && aside==null && Load().FirstOrDefault(s=>!s.Empty) is { } rests)
                         accepting=service.RoomFor(rests,owner,new Site(p.X,p.Y,p.Z,p.dimension),Array.Empty<Site>())!=null;

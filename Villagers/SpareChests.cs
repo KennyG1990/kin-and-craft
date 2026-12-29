@@ -62,7 +62,7 @@ namespace VillageSample
 
         internal bool HoldsMore(string duty) => Carrier()?.Inventory is { } pack && Pockets(pack,duty).Any(s=>s.Empty);
         internal void PutUpChest(string duty,IPlayer owner,Site from,BlockPos at,string wood,int count) =>
-            StartAside(Society.Actions.MakeJob(duty,NewTicket()),owner,new() {["goods"]=Block(from),["tools"]=at,["store"]=Block(from)},new[] {new Parcel(wood,count,Thing(NameOf(wood["game:".Length..])))},null,SpareChest,true);
+            StartAside(Society.Actions.MakeJob(duty,NewTicket()),owner,new() {["goods"]=Block(from),["tools"]=at,["store"]=at.Copy()},new[] {new Parcel(wood,count,Thing(NameOf(wood["game:".Length..])))},null,SpareChest,true);
 
         internal static bool HoldsChest(IWorldAccessor world,BlockPos at,IPlayer owner)
         {
@@ -100,9 +100,8 @@ namespace VillageSample
             map.MarkBlockDirty(at);
             if (block.GetSounds(map,at)?.Place is { } sound) World.PlaySoundAt(sound,at,0);
             World.Logger.Notification("Village: {0} puts up another chest at {1}, because all others are full.",GetName(),Membership.DisplayLocation(World,at));
-            // What they still carry finds a place in it.
+            // What they still carry goes into it.
             b.Goods=Pockets(b.Pack,b.Job.Duty).Where(s=>!s.Empty).GroupBy(SmithCode).Select(g=>new Parcel(g.Key,g.Sum(s=>s.StackSize),Thing(g.First().Itemstack.GetName()))).ToArray();
-            b.Places["store"]=at.Copy();
             Carrier().storeInv();
             return true;
         }
