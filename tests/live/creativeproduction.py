@@ -38,6 +38,8 @@ def cook(s):
     bed = 512058, 3, 512016
     put = s.host(f"put {FOUNDER} game:bed-wood-head-north {spot(bed)}")
     assert put.startswith("game:bed-"), put
+    # A bed lies where the player looks to, so its head can be on either side.
+    bed = tuple(map(int, next(iter(s.host(f"cells {bed[0] - 1},3,{bed[2] - 1} {bed[0] + 1},3,{bed[2] + 1} bed-.*head"))).split(",")))
     person = s.host(f"spawn kinandcraft:resident-pia {bed[0] + 2},3,{bed[2]}")
     s.host(f"move {FOUNDER} {spot((bed[0] + 1, 3, bed[2] - 2))}", 60)
     assert s.host(f"look {FOUNDER} {spot(bed)}") == spot(bed), "Somebody is in the way of the bed."

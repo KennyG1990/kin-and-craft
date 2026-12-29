@@ -62,8 +62,9 @@ namespace VillageSample
             return Closed(missing);
         }
 
-        // #858. Whether somebody who stands there is where one of the next parts goes. Whoever has nothing to do for a moment does not wait there, because the others may have nothing else to put down.
-        internal static bool InWay(Cell me,Piece[] missing) => missing.Take(Soon).Any(p=>!p.Clears && p.Takes().Any(c=>c==me || c==me with {Y=me.Y+1}));
+        // #858. Whether somebody who has nothing to do for a moment waits elsewhere, because one of the next parts goes where they stand and the others may have nothing else to put down.
+        // At a wall they always do. As long as somebody stands down in the ditch, nobody raises the bank that would close their way out.
+        internal static bool InWay(string plan,Cell me,Piece[] missing) => Ringwork.OfWall(plan) || missing.Take(Soon).Any(p=>!p.Clears && p.Takes().Any(c=>c==me || c==me with {Y=me.Y+1}));
         const int Soon=24;
 
         const int Ahead=16; // So many parts somebody leaves out for whoever has what they are made of.

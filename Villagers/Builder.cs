@@ -434,7 +434,7 @@ namespace VillageSample
                 var able=crew.Length==0 && lead ? Load.Usable(Together.Closed(missing),Can,Lost,PondPlan.InRows(house.Plan)) : Together.Usable(Together.Section(house.Order,plan,missing,claimed),Can,Has,crew.SelectMany(r=>r.Packed()),house.Used,Lost,Ringwork.OfWall(house.Plan));
                 // One after the other. When somebody stands in the way for a while, they think of an order in which others come first. (#373, #227)
                 var usable=(house.Order==null ? able : able.Take(crew.Length==0 ? 1 : 12)).ToArray();
-                bool inWay=crew.Length>0 && At(Pos.AsBlockPos)!=b.Exit && Together.InWay(At(Pos.AsBlockPos),missing); // #858. Then they wait outside.
+                bool inWay=crew.Length>0 && At(Pos.AsBlockPos)!=b.Exit && Together.InWay(house.Plan,At(Pos.AsBlockPos),missing); // #858. Then they wait outside.
                 // Before the next part there may be blocks to put down to stand on, or to take away.
                 var (stand,due)=(Steps(World,house,plan),Footholds.Due(house.Order,plan,missing));
                 var away=stand.Except(due).Where(c=>Holds(b.Pack,new[] {new ItemStack(World.BlockAccessor.GetBlock(At(c)))})).ToArray();
