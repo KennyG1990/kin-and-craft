@@ -7,7 +7,7 @@
   "storey": "under",
   "edge": "stone",
   "underfoot": "stone",
-  "holds": {"barrel": 4, "vessel": 2, "table": 1, "chair": 1, "chest": 2},
+  "holds": {"barrel": 5, "vessel": 1, "table": 1, "chair": 1, "chest": 2},
   "signs": {",": "lantern", "^": "stairs north", "c": "chest east", "d": "chest west", "←": "sconce west", "↑": "sconce north", "→": "sconce east", "↓": "sconce south"},
   "ports": {"1": "stairs up north must", "2": "door east shut", "3": "door west shut", "4": "door south shut"},
   "levels": [
@@ -18,7 +18,7 @@
      "%^..Bta...2",
      "%.........%",
      "%..%...%..%",
-     "3..c...v.d%",
+     "3..c...B.d%",
      "%%%%%4%%%%%"],
     ["%%%%%%%%%%%",
      "%.........%",

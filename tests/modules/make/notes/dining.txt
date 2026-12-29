@@ -76,8 +76,8 @@ roof gable north 7
 ports 1=door north; 2=door east; 3=door south; 4=door west
 map
 ###1###
-CF...k#
-#..a..#
+CF....#
+#.aa..#
 4.ata.2
 #..a..#
 #c...d#
@@ -92,7 +92,7 @@ roof gable north 7 from=0,0 to=6,8;gable east 5 from=6,2 to=8,6
 ports 1=door north; 2=door south; 3=door west
 map
 #C#1###
-#F...k#
+#F....#
 #.....###
 #.ta...a#
 3.ta..tt#
@@ -130,7 +130,7 @@ map
 #..aaa..#
 4..ttt..2
 #..aaa..#
-#k.....d#
+#......d#
 ####3####
 
 y1 E@1,1 W@7,5 o@2,0 o@0,2 o@0,4 o@8,2 o@8,4 o@2,6 o@6,6
@@ -142,7 +142,7 @@ roof gable north 9
 ports 1=door north; 2=door east; 3=door south; 4=door west
 map
 #C##1####
-#F...v.k#
+#F...v..#
 #..aaa..#
 4..ttt..2
 #..aaa..#
@@ -160,8 +160,8 @@ roof gable east 7
 ports 1=door north; 2=door east; 3=door south; 4=door west
 map
 %%%1%%%
-CF...k%
-%..a..%
+CF....%
+%.aa..%
 4.ata.2
 %..a..%
 %c...d%
@@ -177,8 +177,8 @@ roof gable north 7
 ports 1=door north; 2=door east; 3=door south; 4=door west
 map
 ###1###
-CF...k#
-#..a..#
+CF....#
+#.aa..#
 4.ata.2
 #..a..#
 #c...d#

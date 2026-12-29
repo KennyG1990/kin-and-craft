@@ -1024,7 +1024,7 @@ high 7
 ports 1=path south
 map
 %%C%%%%%%%%
-%vF.K..▧.B%
+%vF.K....B%
 %...ta...K%
 %c.......d%
 %%%%%{%%%%%

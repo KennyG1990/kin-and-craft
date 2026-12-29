@@ -8,7 +8,7 @@
   "edge": "stone",
   "underfoot": "stone",
   "trades": ["builder"],
-  "holds": {"firepit": 1, "vessel": 1, "chair": 4, "chest": 2},
+  "holds": {"firepit": 1, "vessel": 1, "table": 1, "books": 1, "chair": 4, "chest": 2},
   "roof": {"shape": "hip", "width": 11},
   "signs": {"@": "chandelier", "J": "lamp east", "Z": "lamp west", "c": "chest east", "d": "chest west"},
   "ports": {"1": "door south", "2": "door north", "3": "door west", "4": "door east"},
@@ -28,7 +28,7 @@
   "levels": [
     ["%%%C%2%%%%%",
      "%..F...v..%",
-     "%.........%",
+     "%t.......k%",
      "%a.%...%.a%",
      "%.........%",
      "3.........4",

@@ -22,7 +22,7 @@ ports 1=door south shut; 2=door east shut
 map
   ███
  █...█
-█.a.a.█
+█†a.a.█
 █..r..2
 █.....█
  █...█
@@ -45,6 +45,8 @@ map2
 █→....█
  █...█
   ███
+
+y1 "@1,2
 
 @@outpost/buried-armoury|Armoury below ground|all|under
 good Weapons, tools and shields hang along both walls, and one table stands in the middle to mend them on. Fire cannot reach it here. The door shuts, and only one tunnel leads to it.
@@ -97,9 +99,9 @@ map
 ███████████
 █%%%%%%%C%█
 █%B....aF%█
-█%..a....%█
+█%†.a....%█
 █%.at...a%█
-█%.......%█
+█%.....†.%█
 █%K......%█
 █%%%%{%%%%█
 ████%V%████
@@ -170,6 +172,8 @@ map5
 ...........
 ...........
 ...........
+
+y1 "@7,5 "@2,3
 
 @@outpost/covered-trench|Trench with a covered part|all|ground
 good A walk two blocks deep, bent twice so that no arrow flies far along it. Woven hurdles shield it, and the middle has a roof of logs. Guards cross open ground in it without being seen.
@@ -455,9 +459,9 @@ roof gable north 9
 ports 1=wide north; 2=wide south; 3=door west; 4=door east
 map
 %%%11%%%%
-%K.....B%
+%K....†B%
 %.......%
-%..ta..k%
+%†.ta..k%
 3.......4
 %.......%
 CF..Y..K%
@@ -486,6 +490,8 @@ C.......%
 %.......%
 %%%%%%%%%
 
+y1 "@6,1 "@1,3
+
 @@outpost/ranger-watchpost|Frontier timber watchpost|all|ground
 good A two-storey wilderness lookout: a warm timber-and-stone supply blockhouse below, and an indoor stair climbing to a fenced open-air watching gallery under a steep hip roof.
 sides yard
@@ -497,8 +503,8 @@ ports 1=path south path
 map
 .#%%C%%#.
 .#..F.B#.
-.#....K#.
-.#..a..#.
+.#.†..K#.
+.#†.a..#.
 .#..t..#.
 .#^...K#.
 .#....d#.
@@ -575,6 +581,7 @@ y3 ^@2,2
 y7 C@4,0
 y8 C@4,0
 y9 C@4,0
+y1 "@3,2 "@2,3
 
 @@outpost/wayfarers-shrine|Wayside lantern shrine|all|ground
 good A four-pillared stone pavilion at the village road junction, sheltering a glowing lantern altar, stone resting benches and flower planters under a hip roof.
@@ -643,14 +650,14 @@ roof gable east 7
 ports 1=door south; 2=door north; 3=door west; 4=door east
 map
 %%C%2%%%%
-%vF..Y.k%
+%vF†.Y.k%
 %...ta..%
 3.......4
-%B..t..K%
+%B†.t..K%
 %c.....d%
 %%%%1%%%%
 
-y1 (@1,4 )@7,2 )@7,4 E@1,5 W@7,5 o@6,0 o@0,2 o@2,6 o@6,6
+y1 "@2,4 "@3,1 (@1,4 )@7,2 )@7,4 E@1,5 W@7,5 o@6,0 o@0,2 o@2,6 o@6,6
 y2 J@1,3 Z@7,3
 
 @@outpost/atlas-toll-barrier|Atlas Core highway toll barrier|all|ground
@@ -662,14 +669,14 @@ roof hip 7
 ports 1=wide south; 2=wide north; 3=door west; 4=door east
 map
 %C%22%%%%
-%F...Y.k%
+%F†..Y.k%
 %B.....K%
 3.......4
-%ta....K%
+%ta..†.K%
 %c.....d%
 %%%11%%%%
 
-y1 (@1,2 )@7,2 )@7,4 E@1,5 W@7,5 o@6,0 o@0,4 o@2,6 o@6,6
+y1 "@5,4 "@2,1 (@1,2 )@7,2 )@7,4 E@1,5 W@7,5 o@6,0 o@0,4 o@2,6 o@6,6
 y2 J@1,3 Z@7,3
 
 @@outpost/atlas-beacon-post|Atlas Core stone beacon watchpost|all|ground
@@ -681,14 +688,14 @@ roof gable north 7
 ports 1=door south; 2=door north; 3=door west; 4=door east
 map
 %C%%2%%
-%F...k%
+%F†..k%
 %...at%
 %B...K%
 3.....4
-%v...K%
+%v..†K%
 %..Y..%
 %c...d%
 %%%1%%%
 
-y1 (@1,3 )@5,3 )@5,5 E@1,7 W@5,7 o@2,0 o@5,0 o@0,2 o@6,2 o@0,6 o@6,6 o@1,8 o@5,8
+y1 "@4,5 "@2,1 (@1,3 )@5,3 )@5,5 E@1,7 W@5,7 o@2,0 o@5,0 o@0,2 o@6,2 o@0,6 o@6,6 o@1,8 o@5,8
 y2 J@1,4 Z@5,4

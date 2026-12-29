@@ -8,7 +8,7 @@
   "edge": "stone",
   "underfoot": "stone",
   "room": "cellar",
-  "holds": {"vessel": 6, "books": 4, "table": 1, "chair": 1, "chest": 2, "shelf": 4},
+  "holds": {"vessel": 6, "books": 3, "table": 1, "chair": 1, "chest": 2, "shelf": 4},
   "signs": {"E": "shelf east", "W": "shelf west", "c": "chest east", "d": "chest west", "←": "sconce west", "↑": "sconce north", "→": "sconce east", "↓": "sconce south"},
   "ports": {"1": "door north shut", "2": "door south shut", "3": "door west shut", "4": "door east shut"},
   "levels": [
@@ -22,7 +22,7 @@
      "%c.....d%",
      "%%%%2%%%%"],
     ["%%%%%%%%%",
-     "%.k...k.%",
+     "%.k.....%",
      "%..%.%..%",
      "%E.....W%",
      "%.......%",

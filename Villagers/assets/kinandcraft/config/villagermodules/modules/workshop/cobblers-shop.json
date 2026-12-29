@@ -8,11 +8,11 @@
   "trades": ["tanner"],
   "holds": {"barrel": 1, "table": 1, "chair": 1, "chest": 2, "shelf": 2},
   "roof": {"shape": "gable", "ridge": "north", "width": 7},
-  "signs": {"E": "shelf east", "J": "lamp east", "L": "lamp south", "W": "shelf west", "Z": "lamp west", "c": "chest east", "d": "chest west", "▧": "hide"},
+  "signs": {"E": "shelf east", "J": "lamp east", "L": "lamp south", "W": "shelf west", "Z": "lamp west", "c": "chest east", "d": "chest west"},
   "ports": {"1": "door south", "2": "door north", "3": "door west", "4": "door east"},
   "levels": [
     ["###2###",
-     "#▧...B#",
+     "#....B#",
      "#.....#",
      "3.ta..4",
      "#Y...Y#",

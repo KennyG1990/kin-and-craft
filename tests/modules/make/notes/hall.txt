@@ -566,7 +566,7 @@ roof gable east 5
 ports 1=door south; 2=door north; 3=door west; 4=door east
 map
 ###2###
-#k...j#
+#....j#
 3.....4
 #a...a#
 ###1###

@@ -58,7 +58,10 @@
     {"name": "shop", "group": "community", "least": {"display": 2, "storage": 1}, "most": {"bed": 0}},
     {"name": "livingroom", "group": "living", "least": {"chair": 3, "bookcase": 1, "fire": 1}, "most": {"bed": 0, "workplace": 0}},
     {"name": "kitchen", "group": "food", "least": {"fire": 1, "storage": 1, "walls": 0}, "most": {"walls": 0, "anvil": 0, "bed": 0, "workplace": 0}},
+    {"name": "carpentersshop", "group": "work", "least": {"rack": 2, "table": 2, "storage": 1, "walls": 0}, "most": {"walls": 0, "bed": 0, "workplace": 0, "arms": 0}},
     {"name": "shop", "group": "community", "least": {"table": 2, "storage": 1, "walls": 0}, "most": {"walls": 0, "bed": 0, "workplace": 0}},
+    {"name": "guardroom", "group": "community", "least": {"stand": 2, "chair": 1, "fire": 1}, "most": {"bed": 0, "workplace": 0}},
+    {"name": "diningroom", "group": "food", "least": {"table": 1, "chair": 5}, "most": {"bed": 0, "workplace": 0}},
     {"name": "kitchen", "group": "food", "least": {"fire": 1, "storage": 1}, "most": {"anvil": 0, "bed": 0}},
     {"name": "diningroom", "group": "food", "least": {"table": 1, "chair": 4}, "most": {"bed": 0}},
 

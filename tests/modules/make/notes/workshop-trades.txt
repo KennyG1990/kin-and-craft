@@ -398,7 +398,7 @@ roof gable north 7
 ports 1=door north; 2=door west; 3=door south; 4=door east
 map
 %%%1%%%
-%▪..m!%
+%▪..m.%
 %B....%
 %k..ta%
 2.....4
@@ -407,8 +407,8 @@ map
 %c...d%
 %%%3%%%
 
-y1 U@5,1 E@1,7 W@5,7 o@1,0 o@0,2 o@6,3 o@0,6 o@6,6 o@1,8 o@5,8
-y2 C@5,1 J@1,4 Z@5,5
+y1 E@1,7 W@5,7 o@1,0 o@0,2 o@6,3 o@0,6 o@6,6 o@1,8 o@5,8
+y2 J@1,4 Z@5,5
 
 @@workshop/clockwork-study|Clockwork and mechanism study|all|ground
 good A bright tinkering workshop where twin spindles and an overhead bevel-gear test rig turn between shelves of technical manuals, display benches and twin drafting desks.
@@ -439,7 +439,7 @@ ports 1=door north; 2=door west; 3=door south; 4=door east
 map
 ###1###
 #k...k#
-#u.../#
+#u....#
 2.....4
 #..ta.#
 CF.ta.#
@@ -459,7 +459,7 @@ ports 1=door north; 2=door west; 3=door south; 4=door east
 map
 ###1###
 #B...v#
-#B.../#
+#B....#
 2..f..4
 CF....#
 #..tt.#
@@ -508,7 +508,7 @@ map
 #c...d#
 ###3###
 
-y1 u@1,1 u@5,1 E@1,7 W@5,7 (@1,2 )@5,4 o@2,0 o@4,0 o@0,5 o@6,2 o@0,6 o@6,6 o@1,8 o@5,8
+y1 u@1,1 u@5,1 E@1,7 W@5,7 (@1,2 o@2,0 o@4,0 o@0,5 o@6,2 o@0,6 o@6,6 o@1,8 o@5,8
 y2 J@1,5 Z@5,5 L@2,1
 
 @@workshop/fulling-mill|Water-vat fulling and cloth mill|all|ground
@@ -585,7 +585,7 @@ roof gable north 9
 ports 1=wide south; 2=door north; 3=door west; 4=door east
 map
 %%C%2%C%%
-%vF...Fv%
+%v.....v%
 %.......%
 %K.tt..K%
 %K.a...K%
@@ -649,7 +649,7 @@ roof gable north 7
 ports 1=door south; 2=door north; 3=door west; 4=door east
 map
 ###2###
-#▧...B#
+#....B#
 #.....#
 3.ta..4
 #Y...Y#
@@ -669,7 +669,7 @@ ports 1=door south; 2=door north; 3=door west
 map
 %%2%%
 %k.Y%
-%...%
+%..Y%
 3.ta%
 %...%
 %c.d%
@@ -729,8 +729,8 @@ ports 1=door south; 2=door north; 3=door west; 4=door east
 map
 ###2###
 #T...Y#
-#▧....#
-#..ta.#
+#.....#
+#.tta.#
 3.....4
 #K...B#
 #k...K#
@@ -811,7 +811,7 @@ map
 #▪.....B#
 #K.....K#
 #..I%I..#
-3..%.%..4
+3....%..4
 #..I%I..#
 #B.ta..K#
 #c.....d#
@@ -835,7 +835,7 @@ map
 %%%%2%%%%
 %T'....B%
 %.......%
-%K.ta..K%
+%K.tta.K%
 3.......4
 %B..k..Y%
 %K.....B%
@@ -852,10 +852,10 @@ roof gable north 7
 ports 1=door south; 2=door north; 3=door west; 4=door east
 map
 ###2###
-#▧...B#
+#Y...B#
 #B.ta.#
 3.....4
-#K...u#
+#K..Yu#
 #c...d#
 ###1###
 
@@ -954,14 +954,14 @@ map
 ####2####
 #u.....u#
 #v..ta.Y#
-#†.....†#
+#Y.....Y#
 3.......4
 #u..ta.u#
 #B.....K#
 #c.....d#
 ####1####
 
-y1 "@1,3 "@7,3 u@1,1 u@7,1 E@1,7 W@7,7 o@1-2,0 o@6-7,0 o@0,2 o@8,2 o@0,5-6 o@8,5-6 o@1-2,8 o@6-7,8
+y1 u@1,1 u@7,1 E@1,7 W@7,7 o@1-2,0 o@6-7,0 o@0,2 o@8,2 o@0,5-6 o@8,5-6 o@1-2,8 o@6-7,8
 y2 J@1,4 Z@7,4 @@4,4 o@1-2,0 o@6-7,0 o@0,2 o@8,2 o@0,5-6 o@8,5-6 o@1-2,8 o@6-7,8
 y3 T@1-7,4
 
@@ -984,7 +984,7 @@ map
 %c.......d%
 %%%%%1%%%%%
 
-y1 C@2,0 C@8,0 (@1,3 )@9,3 (@1,5 )@9,5 E@1,7 W@9,7 o@4,0 o@6,0 o@0,2-3 o@10,2-3 o@0,5-6 o@10,5-6 o@2-3,8 o@7-8,8
+y1 C@2,0 C@8,0 (@1,3 E@1,7 W@9,7 o@4,0 o@6,0 o@0,2-3 o@10,2-3 o@0,5-6 o@10,5-6 o@2-3,8 o@7-8,8
 y2 C@2,0 C@8,0 J@1,4 Z@9,4 J@1,6 Z@9,6 o@4,0 o@6,0 o@0,2-3 o@10,2-3 o@0,5-6 o@10,5-6 o@2-3,8 o@7-8,8
 y3 C@2,0 C@8,0 @@3,4 @@7,4 o@0,4 o@10,4
 y4 C@2,0 C@8,0 T@1-9,4
@@ -1017,14 +1017,14 @@ roof gable north 7
 ports 1=door south; 2=door north; 3=door west; 4=door east
 map
 ###2###
-#u...†#
+#u...Y#
 #v.ta.#
 3.....4
-#K.ta.#
+#K.taY#
 #c...d#
 ###1###
 
-y1 "@5,1 u@1,1 E@1,5 W@5,5 o@1,0 o@5,0 o@0,2 o@6,2 o@0,4 o@6,4 o@1,6 o@5,6
+y1 u@1,1 E@1,5 W@5,5 o@1,0 o@5,0 o@0,2 o@6,2 o@0,4 o@6,4 o@1,6 o@5,6
 y2 J@1,3 Z@5,3
 
 @@workshop/timber-fellers-lodge|Woodcutter's timber felling lodge|all|ground
@@ -1064,7 +1064,7 @@ map
 %c...d%
 %%%1%%%
 
-y1 C@2,0 (@1,3 )@5,5 E@1,7 W@5,7 o@0,2 o@6,2 o@0,6 o@6,6 o@1,8 o@5,8
+y1 C@2,0 (@1,3 E@1,7 W@5,7 o@0,2 o@6,2 o@0,6 o@6,6 o@1,8 o@5,8
 y2 C@2,0 J@1,5 Z@5,5 @@3,3 o@0,2 o@6,2 o@0,6 o@6,6
 y3 C@2,0 T@1-5,3 T@1-5,6
 
@@ -1084,7 +1084,7 @@ map
 %c...d%
 %%%1%%%
 
-y1 (@1,4 )@5,4 E@1,5 W@5,5 o@5,0 o@0,2 o@6,2 o@1,6 o@5,6
+y1 (@1,4 E@1,5 W@5,5 o@5,0 o@0,2 o@6,2 o@1,6 o@5,6
 y2 J@1,3 Z@5,3
 
 @@workshop/bark-curriers-house|Bark-grinder and currier's house|all|ground
@@ -1115,13 +1115,13 @@ ports 1=door south; 2=door north; 3=door west; 4=door east
 map
 %C%2%%%
 %F...†%
-%..ta.%
+%..ta†%
 3.....4
 %B.a..%
 %c...d%
 %%%1%%%
 
-y1 "@5,1 (@1,2 (@1,4 )@5,4 E@1,5 W@5,5 o@5,0 o@6,2 o@1,6 o@5,6
+y1 "@5,2 "@5,1 (@1,2 (@1,4 )@5,4 E@1,5 W@5,5 o@5,0 o@6,2 o@1,6 o@5,6
 y2 J@1,3 Z@5,3
 
 @@workshop/hemp-twine-walk|RopeWerks hemp twine-spinning walk|all|ground
@@ -1154,7 +1154,7 @@ map
 #c.....d#
 ####1####
 
-y1 u@1,1 (@1,4 )@7,4 E@1,5 W@7,5 o@2,0 o@6,0 o@0,2 o@8,2 o@2,6 o@6,6
+y1 u@1,1 (@1,4 E@1,5 W@7,5 o@2,0 o@6,0 o@0,2 o@8,2 o@2,6 o@6,6
 y2 J@1,3 Z@7,3 @@4,3 o@2,0 o@6,0 o@0,2 o@8,2 o@2,6 o@6,6
 y3 T@1-7,3
 
@@ -1165,14 +1165,14 @@ roof gable north 7
 ports 1=door south; 2=door north; 3=door west; 4=door east
 map
 ###2###
-#B...†#
+#B...Y#
 #B.ta.#
 3.....4
-#K.t.u#
+#K.t.Y#
 #c...d#
 ###1###
 
-y1 "@5,1 (@1,4 E@1,5 W@5,5 o@1,0 o@5,0 o@0,2 o@6,2 o@6,4 o@1,6 o@5,6
+y1 (@1,4 E@1,5 W@5,5 o@1,0 o@5,0 o@0,2 o@6,2 o@6,4 o@1,6 o@5,6
 y2 J@1,3 Z@5,3
 
 @@workshop/hatters-millinery-shop|Hatter and milliner's guild shop|all|ground
@@ -1182,14 +1182,14 @@ roof gable east 7
 ports 1=door south; 2=door north; 3=door west; 4=door east
 map
 ###2###
-#u...†#
+#u...Y#
 #B.ta.#
 3.....4
-#†.t.u#
+#Y.t.u#
 #c...d#
 ###1###
 
-y1 "@5,1 "@1,4 u@1,1 E@1,5 W@5,5 o@1,0 o@5,0 o@0,2 o@6,2 o@6,4 o@1,6 o@5,6
+y1 u@1,1 E@1,5 W@5,5 o@1,0 o@5,0 o@0,2 o@6,2 o@6,4 o@1,6 o@5,6
 y2 J@1,3 Z@5,3
 
 @@workshop/linen-seamstress-cottage|Sunlit linen seamstress cottage|all|ground
@@ -1199,12 +1199,12 @@ roof gable east 5
 ports 1=door south; 2=door north; 3=door west; 4=door east
 map
 ####2####
-#u.t.Y.†#
+#u.t.Y.Y#
 3.......4
 #c.a.t.d#
 ####1####
 
-y1 "@7,1 u@1,1 E@1,3 W@7,3 o@2,0 o@3,0 o@5,0 o@6,0 o@2,4 o@3,4 o@5,4 o@6,4
+y1 u@1,1 E@1,3 W@7,3 o@2,0 o@3,0 o@5,0 o@6,0 o@2,4 o@3,4 o@5,4 o@6,4
 y2 J@1,2 Z@7,2
 
 @@workshop/shingle-splitters-shed|Shingle splitter and riving shed|all|ground
@@ -1299,7 +1299,7 @@ roof gable east 7
 ports 1=door south; 2=door north; 3=door west; 4=door east
 map
 %%C%2%%%%
-%vF..v.v%
+%v...v.v%
 %.ta...B%
 3.......4
 %B.ta..K%
@@ -1395,13 +1395,13 @@ ports 1=door south; 2=door north; 3=door west; 4=door east
 map
 ###2###
 #u...Y#
-#†.ta.#
+#Y.ta.#
 3.....4
-#B..t†#
+#B..tY#
 #c...d#
 ###1###
 
-y1 "@1,2 "@5,4 u@1,1 E@1,5 W@5,5 o@1,0 o@5,0 o@6,2 o@0,4 o@1,6 o@5,6
+y1 u@1,1 E@1,5 W@5,5 o@1,0 o@5,0 o@6,2 o@0,4 o@1,6 o@5,6
 y2 J@1,3 Z@5,3
 
 @@workshop/glazed-earthenware-shop|Glazed earthenware crockery shop|all|ground
@@ -1416,7 +1416,7 @@ map
 %v...Y%
 %B.ta.%
 3.....4
-%v.t.K%
+%Y.t.K%
 %c...d%
 %%%1%%%
 
@@ -1457,7 +1457,7 @@ map
 %c...d%
 %%%1%%%
 
-y1 (@1,4 )@5,4 E@1,5 W@5,5 o@5,0 o@6,2 o@1,6 o@5,6
+y1 (@1,4 E@1,5 W@5,5 o@5,0 o@6,2 o@1,6 o@5,6
 y2 J@1,3 Z@5,3
 
 @@workshop/silviculturists-lodge|Silviculturist's seed and timber lodge|all|ground
@@ -1491,7 +1491,7 @@ map
 #c.....d#
 ####1####
 
-y1 (@1,4 )@7,4 E@1,5 W@7,5 o@2,0 o@6,0 o@0,2 o@8,2 o@2,6 o@6,6
+y1 (@1,4 E@1,5 W@7,5 o@2,0 o@6,0 o@0,2 o@8,2 o@2,6 o@6,6
 y2 J@1,3 Z@7,3
 
 @@workshop/woodland-felling-camp|North-gabled woodland felling camp|all|ground
@@ -1545,7 +1545,7 @@ map
 %c.....d%
 %%%%1%%%%
 
-y1 (@1,4 )@7,4 E@1,5 W@7,5 o@6,0 o@0,2 o@8,2 o@2,6 o@6,6
+y1 (@1,4 E@1,5 W@7,5 o@6,0 o@0,2 o@8,2 o@2,6 o@6,6
 y2 J@1,3 Z@7,3
 
 @@workshop/banner-embroiderers-hall|Heraldic banner and embroiderer's hall|all|ground
@@ -1556,13 +1556,13 @@ ports 1=door south; 2=door north; 3=door west; 4=door east
 map
 ####2####
 #u...Y.u#
-#†.ta..B#
+#Y.ta..B#
 3.......4
-#B.tt..†#
+#B.tt..Y#
 #c.....d#
 ####1####
 
-y1 "@1,2 "@7,4 u@1,1 u@7,1 E@1,5 W@7,5 o@2,0 o@6,0 o@8,2 o@0,4 o@2,6 o@6,6
+y1 u@1,1 u@7,1 E@1,5 W@7,5 o@2,0 o@6,0 o@8,2 o@0,4 o@2,6 o@6,6
 y2 J@1,3 Z@7,3
 
 @@workshop/parchment-vellum-tannery|Abbey vellum and parchment tannery|all|ground
@@ -1576,7 +1576,7 @@ map
 #B...B#
 #k.ta.#
 3.....4
-#B.t.K#
+#B.t▧K#
 #c...d#
 ###1###
 

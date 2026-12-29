@@ -453,7 +453,7 @@ map
 #k.t#
 #..a#
 #c..#####
-#....ta.#
+#...ata.#
 4.......3
 #...F.n.#
 ##2#C####
@@ -471,7 +471,7 @@ map
 #.....#
 #..C..#
 4..F..3
-#.....#
+#a....#
 #ta..k#
 #ta..j#
 ###2###
@@ -538,7 +538,7 @@ ports 1=door north; 2=door east; 3=door west; 4=door south
 map
 ###1###
 #k...j#
-#..ta.#
+#.ata.#
 3..ta.2
 CF....#
 #c...d#
@@ -637,7 +637,7 @@ map4
 #.......#
 CF..ta..#
 #...taf.#
-#.....f.#
+#...a.f.#
 #c....f.#
 #k....ff#
 #########
@@ -653,7 +653,7 @@ roof gable north 9
 ports 1=door south; 2=door north; 3=door west; 4=door east
 map
 %%%%2%%%%
-%B.....v%
+%B.a...v%
 CF..ta..%
 %...ta..%
 3.......4
@@ -675,7 +675,7 @@ ports 1=door south; 2=door north; 3=door west; 4=door east
 map
 ####2####
 #k.....k#
-#...Y...#
+#.......#
 #..ta...#
 #I.....I#
 #a.....a#
@@ -685,7 +685,7 @@ map
 #a.....a#
 #..ta...#
 #I.....I#
-#B..Y..v#
+#B.....v#
 #c.....d#
 ####1####
 
@@ -700,7 +700,7 @@ roof hip 7
 ports 1=door north; 2=door west; 3=door east; 4=door south
 map
 ####1####
-#k.....j#
+#k.a...j#
 #..ta...#
 2..ta...3
 CF....k.#
@@ -802,12 +802,12 @@ roof hip 11
 ports 1=door south; 2=door north; 3=door east
 map
 %%C%%2%%%%%
-%vF......v%
+%vF.....kv%
 %.........%
 %..%...%..%
 %.........%
-%.........3
-%^......ta%
+%.......a.3
+%^.....ata%
 %..%...%..%
 %B.......K%
 %c.......d%
@@ -937,7 +937,7 @@ map
 ##C#2####
 #vF....k#
 #....ta.#
-3.......4
+3.....a.4
 #....ta.#
 #c.....d#
 ####1####
@@ -951,7 +951,7 @@ roof gable north 7
 ports 1=door south; 2=door north; 3=door west; 4=door east
 map
 ###2###
-#v...k#
+#v..ak#
 CF..at#
 #...at#
 3.....4
@@ -1002,8 +1002,8 @@ ports 1=door south; 2=door north; 3=door west; 4=door east
 map
 ##C2###
 #vF..k#
-#.ta..#
-3.....4
+#ata..#
+3.a...4
 #j...B#
 #c...d#
 ###1###
@@ -1018,7 +1018,7 @@ ports 1=door south; 2=door north; 3=door west; 4=door east
 map
 #C##2####
 #F.v...k#
-#..tta..#
+#.atta..#
 3.......4
 #B.ta..j#
 #c.....d#
@@ -1067,7 +1067,7 @@ map
 %%C%2%%%%
 %.F...vk%
 %..ta...%
-3.......4
+3..a....4
 %B.tta.j%
 %c.....d%
 %%%%1%%%%
@@ -1101,7 +1101,7 @@ map
 %v...k%
 CF....%
 %..ta.%
-3.....4
+3..a..4
 %.tta.%
 %.....%
 %c...d%

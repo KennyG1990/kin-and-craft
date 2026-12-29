@@ -768,7 +768,7 @@ roof hip 7
 ports 1=door north; 2=door east; 3=door south; 4=door west
 map
 ###1###
-CF...v#
+CF..kv#
 #..a..#
 4.ata.2
 #.....#

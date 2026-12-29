@@ -7,7 +7,7 @@
   "storey": "under",
   "edge": "stone",
   "underfoot": "stone",
-  "holds": {"chair": 7},
+  "holds": {"chair": 7, "books": 1},
   "signs": {"¤": "shaft", "←": "sconce west", "↑": "sconce north", "→": "sconce east", "↓": "sconce south"},
   "ports": {"1": "door north", "2": "door west shut", "3": "door east shut"},
   "floor": [
@@ -27,7 +27,7 @@
     ["   %%1%%   ",
      "  %.....%  ",
      " %j..a..j% ",
-     "%......r..%",
+     "%k.....r..%",
      "%.a.....a.%",
      "2.........3",
      "%.a.....a.%",
