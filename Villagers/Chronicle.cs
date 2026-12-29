@@ -14,11 +14,13 @@ namespace VillageSample
     {
         ICoreServerAPI server;
         long listener;
+        GuildCommissionHost guildHost;
         public override bool ShouldLoad(ICoreAPI api) => !OldId.Twice(api);
 
         public override void StartServerSide(ICoreServerAPI api)
         {
             server=api;
+            guildHost=new GuildCommissionHost(api);
             server.Event.OnEntityDeath+=Death;
             server.Event.PlayerNowPlaying+=Attach;
             // A hot compilation can start after the player joined.
@@ -42,6 +44,8 @@ namespace VillageSample
 
         public override void Dispose()
         {
+            guildHost?.Dispose();
+            guildHost=null;
             if (server!=null)
             {
                 server.Event.OnEntityDeath-=Death;

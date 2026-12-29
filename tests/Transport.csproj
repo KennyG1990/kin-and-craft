@@ -19,6 +19,7 @@
     <Compile Include="../Villagers/MillOrder.cs" />
     <Compile Include="../Villagers/Crafts.cs" />
     <Compile Include="../Villagers/ModInteractions.cs" />
+    <Compile Include="../Villagers/GuildCommissions.cs" />
     <Compile Include="../Villagers/WildlifeModel.cs" />
     <Compile Include="../Villagers/WildlifeClock.cs" />
     <Compile Include="../Villagers/TradeFiles.cs" />

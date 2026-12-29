@@ -131,7 +131,11 @@ namespace VillageSample
                 string[] goods=allGoods.Take(12).ToArray();
                 string needsName=needs==null ? null : here.TryGetValue(needs,out var depInfo) ? depInfo.Name ?? needs : needs;
                 string[] interactions=ModInteractions.BuildInteractions(id,link.Interactions,tradeLabels,allGoods,follows,needsName);
-                string live=works && id.Equals("aetherkin",StringComparison.OrdinalIgnoreCase) ? WildlifeHost.StatusSummary() : null;
+                string live=works && id.Equals("aetherkin",StringComparison.OrdinalIgnoreCase)
+                    ? WildlifeHost.StatusSummary()
+                    : works && id.Equals("fangforge",StringComparison.OrdinalIgnoreCase)
+                        ? GuildCommissionHost.StatusSummary(api)
+                        : null;
                 return new LinkedMod(id,info?.Name ?? id,info?.Version,info!=null,works,Settings.Now.Mods.GetValueOrDefault(id,true),info!=null && !next.Contains(id),follows,
                     about,trades,goods,needsName,fault,interactions,live);
             }).OrderByDescending(m=>m.Here).ThenBy(m=>m.Name,StringComparer.OrdinalIgnoreCase).ToArray();

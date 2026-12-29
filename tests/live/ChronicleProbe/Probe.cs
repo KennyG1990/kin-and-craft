@@ -88,7 +88,7 @@ namespace ChronicleTrial
                         var overlay=Field("markers");
                         object Overlay(string name)=>overlay.GetType().GetProperty(name,BindingFlags.Instance|BindingFlags.NonPublic).GetValue(overlay);
                         int count=sites.Sum(s=>((Array)Read(s,"Cells")).Length);
-                        return TextCommandResult.Success($"Chronicle tab {Field("tab")} projects {sites.Length} doors {sites.Count(s=>(bool)Read(s,"Entrance"))} missing {count} flags {Overlay("Flags")} blocks {Overlay("Blocks")} previous {Read(view,"Previous")} entered {Read(view,"Entered")} left {Read(view,"Left")} fresh {Matching("Lines","Fresh",true)} builds {Matching("Lines","Kind","build")} seal {Read(view,"Seal")} homes {((Array)Read(view,"People")).Cast<object>().Select(p=>(int)Read(p,"Home")).Where(h=>h>0).Distinct().Count()}");
+                        return TextCommandResult.Success($"Chronicle tab {Field("tab")} projects {sites.Length} doors {sites.Count(s=>(bool)Read(s,"Entrance"))} missing {count} flags {Overlay("Flags")} blocks {Overlay("Blocks")} previous {Read(view,"Previous")} entered {Read(view,"Entered")} left {Read(view,"Left")} fresh {Matching("Lines","Fresh",true)} builds {Matching("Lines","Kind","build")} sightings {Matching("Lines","Kind","sighting")} commissions {Matching("Lines","Kind","commission")} seal {Read(view,"Seal")} homes {((Array)Read(view,"People")).Cast<object>().Select(p=>(int)Read(p,"Home")).Where(h=>h>0).Distinct().Count()}");
                     }
                     long day=Field("almanacDay") is long selected ? selected : -1L;
                     int dated=day<0 || view==null ? 0 : ((Array)Read(view,"Lines")).Cast<object>()

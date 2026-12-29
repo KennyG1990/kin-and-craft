@@ -43,13 +43,22 @@ namespace VillageSample
                     "birth" => "Born in the village",
                     "couple" => "Became partners with "+line.Detail,
                     "death" => "Died  ·  "+Trade(line.Detail),
+                    GuildCommissions.SightingKind => "Sighted  ·  "+line.Detail,
+                    GuildCommissions.CommissionKind => "Posted  ·  "+line.Detail,
                     _ => "Joined the village  ·  "+Trade(line.Detail)
                 };
-                Disc(421,y+13,4,line.Kind=="death" ? Rust : Pine);
+                string heading=p?.Name ?? (line.Kind switch
+                {
+                    GuildCommissions.SightingKind => "Wildlife watch",
+                    GuildCommissions.CommissionKind => "Guild board",
+                    _ => "Village works"
+                });
+                Disc(421,y+13,4,line.Kind is "death" or GuildCommissions.CommissionKind ? Rust : Pine);
                 Text(clock ? TimeOf(line.Hour) : Date(line.Hour),432,y+18,13,Rust,85);
-                Text(p?.Name ?? "Village works",520,y+18,16,Ink,204,false,true);
+                Text(heading,520,y+18,16,Ink,204,false,true);
                 Text(detail,432,y+37,14,Shadow,298);
-                Link(411,y,326,45,()=>{ if (p==null) Change(4); else Find(p.Ref); });
+                if (p!=null || line.Kind=="build")
+                    Link(411,y,326,45,()=>{ if (p==null) Change(4); else Find(p.Ref); });
                 if (y<320) Box(432,y+44,295,1,Faint);
                 y+=48;
             }

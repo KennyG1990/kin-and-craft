@@ -100,7 +100,8 @@ namespace VillageSample
         // Whether something that lies there is made by this trade, or goes into what it makes.
         internal static bool Uses(string duty,IEnumerable<string> goods) => goods.Any(g=>g!=null && Makes(duty).Any(m=>m.Code==g || Handwork.Takes(Codes.Short(m.Code),Codes.Short(g))));
         // What this trade is most short of, by how much of it there should be. Stock counts what lies in all stores of the village.
-        internal static (string Code,int Lacks)[] Short(string duty,Func<string,int> stock) => Makes(duty).Select(p=>(p.Code,Lacks:p.Keep-stock(p.Code),p.Keep)).Where(p=>p.Lacks>0)
-            .OrderByDescending(p=>p.Lacks/(double)p.Keep).ThenBy(p=>p.Code,StringComparer.Ordinal).Select(p=>(p.Code,p.Lacks)).ToArray();
+        internal static (string Code,int Lacks)[] Short(string duty,Func<string,int> stock,Func<string,int,int> target=null) =>
+            Makes(duty).Select(p=>{ int want=Math.Clamp(target?.Invoke(p.Code,p.Keep) ?? p.Keep,1,TradeFile.Most); return (p.Code,Lacks:want-stock(p.Code),Want:want); })
+                .Where(p=>p.Lacks>0).OrderByDescending(p=>p.Lacks/(double)p.Want).ThenBy(p=>p.Code,StringComparer.Ordinal).Select(p=>(p.Code,p.Lacks)).ToArray();
     }
 }

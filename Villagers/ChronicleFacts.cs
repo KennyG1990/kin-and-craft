@@ -109,7 +109,7 @@ namespace VillageSample
             }
             void Event(double hour,int who,string kind,string detail,string basis)
             {
-                if ((who==0 && kind!="build") || hour<0 || !double.IsFinite(hour) || hour>now) return;
+                if ((who==0 && kind is not ("build" or GuildCommissions.SightingKind or GuildCommissions.CommissionKind)) || hour<0 || !double.IsFinite(hour) || hour>now) return;
                 string token=kind+"-"+basis;
                 if (!keys.Add(token)) return;
                 lines.Add(new(hour,who,kind,Label(detail),prev!=null && !last.Contains(token) && hour>=prev.When));
@@ -195,6 +195,19 @@ namespace VillageSample
                 if (site.Cells.Length<=budget) continue;
                 limited=true;
                 places[i]=site with {Cells=site.Cells.Take(budget).ToArray()};
+            }
+            foreach (var entry in GuildLedger(v))
+            {
+                if (entry==null) continue;
+                int who=0;
+                if (entry.Kind==GuildCommissions.SightingKind)
+                {
+                    if (!string.IsNullOrEmpty(entry.WitnessId) && known.Contains(entry.WitnessId))
+                        who=Person(entry.WitnessId,entry.WitnessName);
+                    else if (!string.IsNullOrEmpty(entry.WitnessName))
+                        who=people.Values.FirstOrDefault(p=>p.Name.Equals(entry.WitnessName,StringComparison.OrdinalIgnoreCase))?.Ref ?? 0;
+                }
+                Event(entry.Hour,who,entry.Kind,entry.Detail,entry.Key);
             }
             limited |= lines.Count>256;
             var recent=lines.OrderByDescending(e=>e.Hour).ThenBy(e=>e.Who).ToArray();

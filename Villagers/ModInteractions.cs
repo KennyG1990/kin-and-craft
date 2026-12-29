@@ -20,14 +20,16 @@ namespace VillageSample
                     "Adds the Prism Wright villager trade to craft Resonance Prisms, Temporal Collars, and Sky-Harnesses.",
                     "Drives Aetherkin creatures through Society Sim directives (foraging, roosting, roaming, peak-coiling, patrols, and hearth visits).",
                     "Tracks regional wildlife habitats and naturally respawns climate-matched Aetherkin creatures when populations drop.",
-                    "Keeps wild flyers and dragons clear of village roofs while welcoming bonded companions near village hearths."
+                    "Keeps wild flyers and dragons clear of village roofs while welcoming bonded companions near village hearths.",
+                    "Records nearby creature sightings in the Village Chronicle and scales Prism Wright crafting targets to live creature demand."
                 }),
             ["fangforge"] = new(
                 "Creature carving, Crown-size trophies, hunter weapons, ordnance, and armor sets.",
                 new[]
                 {
                     "Reads Kin & Craft's server switch to pause villager-linked Crown capture and record notices when switched off.",
-                    "Pairs with wildlife tracking as hunted creatures leave ecological room for natural repopulation."
+                    "Pairs with wildlife tracking as hunted creatures leave ecological room for natural repopulation.",
+                    "Posts village Guild Commissions in the Chronicle and boosts Guild Hunter, Monster Blacksmith, and Trophy Armorer targets when apex creatures are sighted nearby."
                 }),
             ["atlasphysics"] = new(
                 "Real weight, air, water, ropes, and hinges for block-built craft and structures.",

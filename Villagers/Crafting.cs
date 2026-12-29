@@ -124,7 +124,7 @@ namespace VillageSample
             if (chests.Length==0) return false;
             var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray();
             int Stock(string code) => chests.Sum(c=>who.FreshStock(owner,c.Chest,code));
-            var lacks=Crafters.Short(duty,Stock);
+            var lacks=Crafters.Short(duty,Stock,(code,keep)=>TargetKeep(v,code,keep));
             var to=chests[0].At; // Their own, when they have one.
             if (CreativeConstruction)
             {
