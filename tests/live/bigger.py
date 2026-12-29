@@ -91,6 +91,15 @@ def main(engine, saved, people=14):
         has = {p["Name"]: (p["Now"]["trade"], s.host(f"timetable {p['Id']}")) for p in near(s, c.at) if p["Village"] and p["Id"] not in first}
         assert has and all(d == ("" if t == "Guard" else timetable.DAYS["day"]) for t, d in has.values()), has
         print(f"PASS the {len(has)} who came later have the day for newcomers, and only guards among them share day and night", flush=True)
+        # #539. Whoever came later has a place behind the wall as well.
+        lies = s.host("inside")
+        if isinstance(lies, dict):
+            done = s.host("ring progress")
+            print(f"  The wall has {done['Count']} pieces, and {len(done['Done'])} stand. Inside: {', '.join(sorted(lies['Inside']))}. Outside: {', '.join(sorted(lies['Outside'])) or 'nothing'}", flush=True)
+            assert lies["Beds"] == lies["People"], f"Only {lies['Beds']} of {lies['People']} people sleep behind the wall."
+            print(f"PASS all {lies['People']} sleep behind the wall, on {lies['Land']} blocks of land", flush=True)
+        else:
+            print(f"  They have no wall yet: {lies}", flush=True)
         s.host("pace start")
         for _ in range(12):
             look()

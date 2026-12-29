@@ -1023,6 +1023,29 @@ namespace VillageTestHost
                         .Select(v => ((BlockPos[])v.GetType().GetMethod("Beat", All).Invoke(v, null))?.Select(p => new object[] { p.X, p.Y, p.Z, footing.Invoke(null, new object[] { map, p }), map.GetBlock(p).Code?.Path, map.GetBlock(p.DownCopy()).Code?.Path }).ToArray()).ToArray());
                     return;
                 }
+                case "inside": // What of the village that has a wall lies behind it, and what outside. (#539)
+                {
+                    object Get(object from, string name) => from.GetType().GetMembers(All).First(m => m.Name == name) is System.Reflection.PropertyInfo p ? p.GetValue(from) : ((System.Reflection.FieldInfo)from.GetType().GetMembers(All).First(m => m.Name == name)).GetValue(from);
+                    var mod = AppDomain.CurrentDomain.GetAssemblies().First(l => l.GetType("VillageSample.Villages") != null); var owners = mod.GetType("VillageSample.Villages");
+                    var village = ((System.Collections.IEnumerable)owners.GetField("all", All).GetValue(owners.GetMethods(All).First(m => m.Name == "Of" && m.GetParameters()[0].ParameterType.Name == "ICoreServerAPI").Invoke(null, new object[] { api }))).Cast<object>().FirstOrDefault(v => Get(v, "TheirWall") != null);
+                    if (village == null) { tell("no wall"); return; }
+                    var form_ = village.GetType();
+                    var state = form_.GetMethods(All).First(m => m.Name == "Read" && m.GetParameters().Length == 0).Invoke(village, null);
+                    var within = (HashSet<(int X, int Z)>)form_.GetMethods(All).First(m => m.Name == "Within" && m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType.Name == "Register").Invoke(village, new[] { state });
+                    if (within == null) { tell("open"); return; }
+                    var standing = form_.GetMethods(All).First(m => m.Name == "Standing" && m.GetParameters().Length == 1);
+                    var there_ = new Dictionary<bool, List<string>> { [true] = new(), [false] = new() };
+                    foreach (var one_ in ((System.Collections.IEnumerable)Get(state, "Buildings")).Cast<object>())
+                    {
+                        string plan = (string)Get(one_, "Plan");
+                        if ((bool)Get(one_, "Room") || (bool)Get(one_, "Quit") || plan is "wall" or "wall gate" or "fishpond") continue;
+                        var at_ = Get(one_, "At");
+                        there_[((System.Collections.IEnumerable)Get(standing.Invoke(village, new[] { one_ }), "Space")).Cast<object>().All(c => within.Contains(((int)Get(c, "X"), (int)Get(c, "Z"))))].Add($"{plan} {Get(at_, "X")},{Get(at_, "Y")},{Get(at_, "Z")}");
+                    }
+                    var beds = ((System.Collections.IEnumerable)form_.GetMethods(All).First(m => m.Name == "Members" && m.GetParameters().Length == 1).Invoke(village, new[] { state })).Cast<object>().Select(g => Get(Get(g, "Terms"), "Bed")).ToArray();
+                    tell(new { Land = within.Count, Inside = there_[true], Outside = there_[false], Beds = beds.Count(q => within.Contains(((int)Get(q, "X"), (int)Get(q, "Z")))), People = beds.Length });
+                    return;
+                }
                 case "ring": // Puts up the whole wall that this village has thought of. Its gate, its trunks, and where a guard walks on it.
                 {
                     object Get(object from, string name) => from.GetType().GetMembers(All).First(m => m.Name == name) is System.Reflection.PropertyInfo p ? p.GetValue(from) : ((System.Reflection.FieldInfo)from.GetType().GetMembers(All).First(m => m.Name == name)).GetValue(from);
