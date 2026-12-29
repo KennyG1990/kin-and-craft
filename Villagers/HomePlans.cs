@@ -115,7 +115,8 @@ namespace VillageSample
             var gates=(v.Buildings ?? Array.Empty<Building>()).Where(b=>b.Plan==Ringwork.WallGate && b.Done && !b.Quit).SelectMany(b=>Standing(b).Pieces.Where(p=>Library.Kit.Opens(p.Role)))
                 .SelectMany(p=>Enumerable.Range(0,3).Select(n=>p.At with {Y=p.At.Y+n})).ToHashSet();
             var map=api.World.GetLockFreeBlockAccessor();
-            KeepLandOpen(v.Centre);
+            var estate=v.Estate; int wide=Math.Max(HomeReach,estate.Reach-4); // Close to the middle first, and then all over their land.
+            KeepLandOpen(v.Centre,wide+Settling.Far);
             var library=ModuleBooks();
             int height=v.Centre.Y, village=(int)(unchecked((uint)(v.Centre.X*73856093)^(uint)(v.Centre.Z*19349663))%9973), standing=v.Buildings?.Length ?? 0;
             string what=craft==null ? "a house for "+Count(people) : Sheltering(craft);
@@ -129,13 +130,13 @@ namespace VillageSample
                 var ground=new Plain(map,dimension) {Camp=Alone}; var (water,trunks)=ground.Look(centre,HomeReach);
                 var style=Library.Style.Chosen(books.Styles.Where(s=>s.Land==land),taste%10<3 ? taste/10 : village,given==null ? null : s=>given(s) && (!s.Stacks || trunks.Count+further>=Stems));
                 var look=Library.Look.Of(style,village,taste*16+standing);
-                int? Level(int x,int z) => within?.Contains((x,z))!=false && ground.At(x,z) is { } y && Math.Abs(y-height)<=8 && (craft?.Name!=Coal.Name || ground.Holds(x,z,y)) ? y : null;
+                int? Level(int x,int z) => estate.Has(x,z) && within?.Contains((x,z))!=false && ground.At(x,z) is { } y && Math.Abs(y-height)<=8 && (craft?.Name!=Coal.Name || ground.Holds(x,z,y)) ? y : null;
                 // Nobody thinks on when the world closes.
                 bool Works(Plan plan) => api.Server.IsShuttingDown ? throw new OperationCanceledException() : Buildable(plan);
                 var mind=new Architect(books.Shared,books.Modules,style,land ? Handwork.Can : Material.Known,taste,Works,homePairs.GetOrAdd(style.Name,_=>new()),(plan,old)=>Growth.Can(plan,old,(p,f,more,from)=>Resident.SiteWays(p,f,more,from)),look);
-                var thoughts=new List<Thought>(); int houses=0, places=0; var why=new Dictionary<string,int>(); // Why nobody can build at a place.
-                var paths=(from x in Enumerable.Range(centre.X-HomeReach,2*HomeReach+1) from z in Enumerable.Range(centre.Z-HomeReach,2*HomeReach+1) where ground.Paved(x,z) select (x,z)).ToArray();
-                var ways=Resident.Around(map,new(v.Centre.X,v.Centre.Y,v.Centre.Z),dimension,HomeReach+16,gates).Ways;
+                var thoughts=new List<Thought>(); int houses=0, places=0;
+                var paths=(from x in Enumerable.Range(centre.X-wide,2*wide+1) from z in Enumerable.Range(centre.Z-wide,2*wide+1) where ground.Paved(x,z) select (x,z)).ToArray();
+                var ways=Resident.Around(map,new(v.Centre.X,v.Centre.Y,v.Centre.Z),dimension,wide+16).Ways;
                 // #250. What this person knows of the land, and what they like about it.
                 var (toWater,toPath,toOthers,woods)=(Settling.Near(water),Settling.Near(paths),Settling.Near(taken),Settling.Woods(trunks));
                 // #466. Where nobody can walk to there is no place. The ground at the door may still get levelled, so a step beside it is enough.
@@ -149,14 +150,14 @@ namespace VillageSample
                     int most=mind.Under=least; mind.Tight=true;
                     foreach (var idea in mind.Think(Library.Wish.Home(people,land)).Where(i=>i.Plan.Wide*i.Plan.Deep<most).Take(2*Ideas)) yield return idea;
                 }
-                for (;;within=null)
+                for (int far=HomeReach;;)
                 {
                 foreach (var idea in (craft==null ? mind.Lasting(Library.Wish.Home(people,land),land) : mind.Shelters(craft)).Take(Ideas).Concat(Narrow()))
                 {
                     least=Math.Min(least,idea.Plan.Wide*idea.Plan.Deep);
                     // Somebody has to be able to build it on that ground too, not only on a flat one.
                     var fill=Resident.FillOf(map,dimension);
-                    var free=Resident.Clear(api.World,map,v.Centre,owner);
+                    var free=Resident.Clear(api.World,map,v.Centre,owner,v.Estate.Reach);
                     houses++;
                     double[] Facts(Plots.Plot p)
                     {
@@ -164,7 +165,7 @@ namespace VillageSample
                         double off=Math.Sqrt((x-centre.X)*(double)(x-centre.X)+(z-centre.Z)*(double)(z-centre.Z));
                         return new[] {toWater(x,z),toOthers(x,z),Settling.Middle(off,HomeReach),toPath(x,z),(Math.Clamp(p.Corner.Y-height,-8,8)+8)/16.0,woods(x,z)};
                     }
-                    var liked=Plots.Apart(likes.Order(Plots.All(idea.Plan,centre,HomeReach,Level,taken,paths,ground.Soft,ways.ContainsKey,yards,ground.Tills,pens),Facts),p=>p.Plot,12);
+                    var liked=Plots.Apart(likes.Order(Plots.All(idea.Plan,centre,far,Level,taken,paths,ground.Soft,ways.ContainsKey,yards,ground.Tills,pens),Facts),p=>p.Plot,12);
                     var plots=liked.Select(l=>
                     {
                         var p=l.Plot; places++;
@@ -180,15 +181,15 @@ namespace VillageSample
                     if (plots.Length>0) thoughts.Add(new(idea.Drawing,idea.Told,plots));
                     if (thoughts.Any(t=>mind.Tight || t.Plots[0].Plot.Roomy)) break;
                 }
-                if (thoughts.Count>0 || within==null) break;
+                if (thoughts.Count>0 || far>=wide && within==null) break;
                 (mind.Under,mind.Tight,least)=(int.MaxValue,false,int.MaxValue);
+                if (far<wide) far=wide; else (within,far)=(null,HomeReach);
                 }
                 thoughts=thoughts.OrderByDescending(t=>t.Plots[0].Plot.Roomy).ToList();
                 if (thoughts.Count==0)
                 {
-                    int open=Enumerable.Range(-HomeReach,2*HomeReach+1).Sum(x=>Enumerable.Range(-HomeReach,2*HomeReach+1).Count(z=>Level(centre.X+x,centre.Z+z)!=null));
-                    api.Logger.Notification("No place for a house for {0}. {1} houses came to mind with {2} modules in the style {3}, on {4} open blocks of land there were {5} places, and none could be built on: {6}.",Count(people),houses,books.Modules.Count,style.Name,open,places,
-                        why.Count==0 ? "none of them was free" : string.Join("; ",why.OrderByDescending(w=>w.Value).Take(6).Select(w=>$"{w.Value} x {w.Key}")));
+                    int open=Enumerable.Range(-wide,2*wide+1).Sum(x=>Enumerable.Range(-wide,2*wide+1).Count(z=>Level(centre.X+x,centre.Z+z)!=null));
+                    api.Logger.Notification("No place for a house for {0}. {1} houses came to mind with {2} modules in the style {3}, on {4} open blocks of land there were {5} places, and none could be built on.",Count(people),houses,books.Modules.Count,style.Name,open,places);
                 }
                 return thoughts.ToArray();
             }),land) {Craft=craft,Larger=larger};
@@ -353,7 +354,7 @@ namespace VillageSample
         internal void WatchHomes()
         {
             if (homeThinking is not { } done) return;
-            if (!done.Work.IsCompleted) { if (Read() is { } village) KeepLandOpen(village.Centre); return; }
+            if (!done.Work.IsCompleted) { if (Read() is { } village) KeepLandOpen(village.Centre,Math.Max(HomeReach,village.Estate.Reach-4)+Settling.Far); return; }
             // They tell it when both are there.
             if (Read() is not { } v || Rights(v) is not IServerPlayer owner) return;
             bool lives=v.Active(done.Person,Hour)?.Terms.Duty=="builder";

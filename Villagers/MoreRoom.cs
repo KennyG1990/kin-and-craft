@@ -93,7 +93,7 @@ namespace VillageSample
                 int base_=was.Front[0].Y;
                 int? Level(int x,int z) => inside.Contains((x,z)) ? base_ : over.Contains((x,z)) ? ground.Under(x,z,base_) : ground.At(x,z) is { } y && Math.Abs(y-height)<=8 ? y : null;
                 var fill=Resident.FillOf(map,dimension);
-                var free=Resident.Clear(api.World,map,v.Centre,owner);
+                var free=Resident.Clear(api.World,map,v.Centre,owner,v.Estate.Reach);
                 var thoughts=new List<Thought>(); int tries=0;
                 foreach (var idea in mind.Grow(now,use))
                 {
@@ -123,6 +123,6 @@ namespace VillageSample
 
         // Without an order nobody goes on with it. The house stays what it was.
         static Register Without(Register v,Building house) => house.Was is { } was ? v.Build(was with {Done=true}) :
-            v with {Buildings=Building.Usable(v.Buildings.Where(b=>b.Id!=house.Id).ToArray(),v.Centre)};
+            v with {Buildings=Building.Usable(v.Buildings.Where(b=>b.Id!=house.Id).ToArray(),v.Estate)};
     }
 }

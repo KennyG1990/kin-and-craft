@@ -16,7 +16,7 @@ namespace VillageSample
                 return Someone(v, "glass") && (Placed(v, Glassworks) || Furnace != null || BloomerySites(v).Length > 0 || Shut.Length > 0);
             return Members(v).Any(g => g.Terms.Duty == "glass" && g.Current(Hour)) &&
                 (BloomerySites(v).Length > 0 || v.Workplaces?.Any(w => w.Duty == "glass") == true ||
-                    SettlementScan.Stations(api, v.Centre).Any(s => s.Entity is BlockEntityBloomery));
+                    SettlementScan.Stations(api,v.Estate).Any(s => s.Entity is BlockEntityBloomery));
         }
 
         int LacksBowlsForFirebricks(Register v, Workshop home, IPlayer owner)
@@ -40,7 +40,7 @@ namespace VillageSample
                 foreach (var w in v.Workplaces ?? Array.Empty<Workshop>())
                     foreach (var p in w.Places.Values)
                         sites.Add(p);
-                foreach (var s in SettlementScan.Stations(api, v.Centre))
+                foreach (var s in SettlementScan.Stations(api,v.Estate))
                     if (s.Entity is BlockEntityGenericTypedContainer && !KeptOut(Place(s.At)))
                         sites.Add(Place(s.At));
             }
@@ -72,7 +72,7 @@ namespace VillageSample
                 foreach (var w in v.Workplaces ?? Array.Empty<Workshop>())
                     if (w.Places.TryGetValue("store", out var st) && st != supply)
                         sites.Add(st);
-                foreach (var s in SettlementScan.Stations(api, v.Centre))
+                foreach (var s in SettlementScan.Stations(api,v.Estate))
                 {
                     if (s.Entity is not BlockEntityGenericTypedContainer) continue;
                     var p = Place(s.At);
@@ -128,7 +128,7 @@ namespace VillageSample
         {
             if (Quern(v, can) is { } own) return own;
             var people = api.World.LoadedEntities.Values.OfType<Resident>().Where(r => r != who && r.Alive).ToArray();
-            return SettlementScan.Stations(api, v.Centre)
+            return SettlementScan.Stations(api,v.Estate)
                 .Where(s => s.Entity is Vintagestory.GameContent.BlockEntityQuern &&
                     Resident.Mills(api.World.BlockAccessor.GetBlock(s.At)) &&
                     !KeptOut(Place(s.At)) && !people.Any(r => r.Uses(Place(s.At))) &&
@@ -142,7 +142,7 @@ namespace VillageSample
             var others = api.World.LoadedEntities.Values.OfType<Resident>().Where(r => r != who && r.Alive).ToArray();
             // #868. In a player's village flint and charcoal in a firepit belong to whoever put them there. Their own they know again after an interruption.
             var theirs = others.Append(who).Select(r => r.Read("calcines")).Where(at => at != "").ToHashSet();
-            return SettlementScan.Stations(api, v.Centre)
+            return SettlementScan.Stations(api,v.Estate)
                 .Where(s => s.Entity is Vintagestory.GameContent.BlockEntityFirepit pit &&
                     (Alone || pit.Inventory.All(sl => sl.Empty) || theirs.Contains(Resident.Pit(s.At))) &&
                     !api.World.BlockAccessor.GetBlock(s.At).Code.Path.StartsWith("firepit-construct", StringComparison.Ordinal) &&

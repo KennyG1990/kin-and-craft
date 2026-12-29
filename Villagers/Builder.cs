@@ -166,10 +166,10 @@ namespace VillageSample
         Cell[] Spare(Building house,Plan plan,Piece[] missing) => Steps(World,house,plan).Except(Footholds.Due(house.Order,plan,missing)).ToArray();
 
         // Where they may put a block to stand on: where nothing grows, and not on the land of somebody else.
-        internal static System.Predicate<Cell> Clear(IWorldAccessor world,IBlockAccessor map,Site middle,IPlayer owner)
+        internal static System.Predicate<Cell> Clear(IWorldAccessor world,IBlockAccessor map,Site middle,IPlayer owner,int reach)
         {
             if (owner==null) return _=>false;
-            const int wide=SettlementLogic.HorizontalRadius+16;
+            int wide=reach+16;
             var around=new Cuboidi(middle.X-wide,0,middle.Z-wide,middle.X+wide,map.MapSizeY,middle.Z+wide);
             bool shared=world.Claims.All?.Any(c=>c.Areas?.Any(a=>a.Intersects(around))==true)==true ||
                 world.Claims.TestAccess(owner,new BlockPos(middle.X,middle.Y,middle.Z,middle.Dimension),EnumBlockAccessFlags.BuildOrBreak)!=EnumWorldAccessResponse.Granted;
@@ -615,7 +615,7 @@ namespace VillageSample
                 var standing=plan.Pieces.Except(missing).ToArray();
                 var steps=Steps(World,house,plan);
                 var exit=b.Exit.Value; bool adds=house.Was!=null; var before=house.Razes ? service.Before(house) : null;
-                var free=Clear(World,World.GetLockFreeBlockAccessor(),house.At,Founder.Beside(this,Attributes.GetString(Key+"owner")));
+                var free=Clear(World,World.GetLockFreeBlockAccessor(),house.At,Founder.Beside(this,Attributes.GetString(Key+"owner")),32);
                 var (rows,steady)=service.RowsOf(house,plan);
                 b.Rethought=Task.Run(()=>
                 {

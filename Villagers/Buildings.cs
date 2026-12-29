@@ -61,9 +61,9 @@ namespace VillageSample
         // The player said that nobody may use this room.
         internal bool Kept(string village) => Room && Done && Person==village;
         internal Cell Corner => new(At.X,At.Y,At.Z);
-        internal bool Valid(Site centre) => Guid.TryParseExact(Id,"N",out _) && Guid.TryParseExact(Person,"N",out _) && !string.IsNullOrEmpty(Plan) &&
+        internal bool Valid(Estate land) => Guid.TryParseExact(Id,"N",out _) && Guid.TryParseExact(Person,"N",out _) && !string.IsNullOrEmpty(Plan) &&
             At!=null && Turn is >=0 and <4 && Used!=null && (!Room || From!=null && Places!=null && Furnishing.For(Plan)!=null &&
-                Things.All(t=>t?.Role!=null && Material.Known(t.Role))) && (Drawing==null || Drawn(Drawing)!=null) && (Was==null || Was.Id==Id && Was.Was==null && !Room && !Was.Room && Was.Valid(centre)) && SettlementLogic.InBounds(centre,At.Dimension,At.X,At.Y,At.Z,Ringwork.Outward(Plan));
+                Things.All(t=>t?.Role!=null && Material.Known(t.Role))) && (Drawing==null || Drawn(Drawing)!=null) && (Was==null || Was.Id==Id && Was.Was==null && !Room && !Was.Room && Was.Valid(land)) && SettlementLogic.InBounds(land,At.Dimension,At.X,At.Y,At.Z,Ringwork.Outward(Plan));
 
         // The plan of a drawing, or null when nobody can read it.
         static readonly System.Collections.Concurrent.ConcurrentDictionary<string,Plan> drawn=new();
@@ -77,11 +77,11 @@ namespace VillageSample
         }
 
         // One that cannot be read is forgotten. What stands of it stays.
-        internal static Building[] Usable(Building[] saved,Site centre)
+        internal static Building[] Usable(Building[] saved,Estate land)
         {
             // The chimney of a bloomery had another name once.
             var kept=(saved ?? Array.Empty<Building>()).Select(b=>b?.Things?.Any(t=>t?.Role=="chimney")!=true ? b : b with {Things=b.Things.Select(t=>t?.Role=="chimney" ? t with {Role="flue"} : t).ToArray()})
-                .Where(b=>b?.Valid(centre)==true).DistinctBy(b=>b.Id).ToArray();
+                .Where(b=>b?.Valid(land)==true).DistinctBy(b=>b.Id).ToArray();
             return kept.Length>0 ? kept : null;
         }
     }

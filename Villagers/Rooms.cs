@@ -60,7 +60,7 @@ namespace VillageSample
             var sites=(v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Room && !b.Done).SelectMany(b=>Standing(b).Floor).ToHashSet();
             var kept=v.Buildings?.Where(b=>b.Kept(v.Id)).Concat(pending).Select(b=>b.Corner).ToArray() ?? Array.Empty<Cell>();
             var found=new List<(BlockPos At,Chamber Room)>();
-            foreach (var (at,entity) in SettlementScan.Stations(api,v.Centre).ToArray())
+            foreach (var (at,entity) in SettlementScan.Stations(api,v.Estate).ToArray())
                 if (entity.GetBehavior<BEBehaviorDoor>() is { } door && at.Equals(door.Pos))
                     foreach (var side in BlockFacing.HORIZONTALS.Where(f=>f.Axis==door.facingWhenClosed.Axis))
                     {
@@ -98,7 +98,7 @@ namespace VillageSample
         {
             string id=who.Read("identity");
             var taken=Others(id).Keys.Concat(Unfinished(v).Where(b=>b.Person!=id).Select(b=>b.From)).ToHashSet();
-            return SettlementScan.Stations(api,v.Centre).Where(s=>s.Entity is BlockEntityGenericTypedContainer && !taken.Contains(Place(s.At)) && !KeptOut(Place(s.At))).Select(s=>s.At.Copy())
+            return SettlementScan.Stations(api,v.Estate).Where(s=>s.Entity is BlockEntityGenericTypedContainer && !taken.Contains(Place(s.At)) && !KeptOut(Place(s.At))).Select(s=>s.At.Copy())
                 .OrderBy(p=>who.Pos.SquareDistanceTo(p.X+.5,p.Y,p.Z+.5)).Where(p=>Resident.Storehouse(api.World,p,owner) is { } box && who.Holds(needs,used,box));
         }
 
@@ -143,7 +143,7 @@ namespace VillageSample
         void Drop(Building room)
         {
             var v=Read();
-            Store(v,v with {Buildings=Building.Usable((v.Buildings ?? Array.Empty<Building>()).Where(b=>b.Id!=room.Id).ToArray(),v.Centre)});
+            Store(v,v with {Buildings=Building.Usable((v.Buildings ?? Array.Empty<Building>()).Where(b=>b.Id!=room.Id).ToArray(),v.Estate)});
         }
 
         internal void Decided(Building room,Placed[] layout) => Keep(room with {Things=Furnishing.Pieces(layout,room.At.Y),

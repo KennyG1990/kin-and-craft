@@ -292,7 +292,7 @@ namespace VillageSample
             ShareTheNight(people);
             LeadPack(people);
             var middle=new Vec3d(v.Centre.X+.5,v.Centre.Y,v.Centre.Z+.5);
-            var foes=api.World.GetEntitiesAround(middle,SettlementLogic.HorizontalRadius+(Haunts ? Watch.Out : Danger.Calm+Danger.Farthest),48,Danger.Of);
+            var foes=api.World.GetEntitiesAround(middle,v.Estate.Reach+(Haunts ? Watch.Out : Danger.Calm+Danger.Farthest),48,Danger.Of);
             foreach (long gone in stays.Keys.Except(foes.Select(f=>f.EntityId)).ToArray()) stays.Remove(gone);
             var enemies=Enemies(); // #370
             if (foes.Length==0 && band!=null) Lead(band,people,now); // Nothing is left of it.
@@ -392,8 +392,7 @@ namespace VillageSample
         {
             if (Read() is { } v) Tell(v,$"{v.Name}: {person.GetName()} died at {DisplayLocation(api.World,person.Pos.AsBlockPos)}{(by!=null ? ", killed by "+Danger.Named(by) : "")}.");
         }
-        internal bool Within(BlockPos at,int more=0) => Read()?.Centre is { } c && c.Dimension==at.dimension &&
-            Math.Abs(at.X-c.X)<SettlementLogic.HorizontalRadius+more && Math.Abs(at.Z-c.Z)<SettlementLogic.HorizontalRadius+more;
+        internal bool Within(BlockPos at,int more=0) => Read() is { } v && v.Centre.Dimension==at.dimension && v.Estate.Has(at.X,at.Z,more);
 
     }
 

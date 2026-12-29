@@ -223,7 +223,7 @@ static class PlanTests
         check(kept.Quit && kept.Steps.Single()==stood[0].Key && kept.Order.SequenceEqual(climb.Order),"a saved house knows what they put there to stand on");
         check(!System.Text.Json.JsonSerializer.Serialize(new Building(home,"small-house",home,here,0,new())).Contains("Quit"),"and nothing is saved where there is nothing");
         var glass=new Building(home,"glass",home,here,0,new()) {Things=new Piece[] {new(new(0,0,0),"bloomery"),new(new(0,1,0),"chimney")},Places=new(),From=here};
-        Same(string.Join(" ",Building.Usable(new[] {glass},here)?.Single().Things.Select(t=>t.Role) ?? Array.Empty<string>()),"bloomery flue","the pipe of an old bloomery is still a pipe");
+        Same(string.Join(" ",Building.Usable(new[] {glass},Estate.New(here))?.Single().Things.Select(t=>t.Role) ?? Array.Empty<string>()),"bloomery flue","the pipe of an old bloomery is still a pipe");
 
         // #199. A house that gets one more room: the wall between them is opened, and the rest of the old house stays.
         var cot=Plan.Read("""{"name":"hut","signs":{"#":"wall","d":"door north"},"levels":[["d##","#.#","###"],["\"..","...","..."]]}""");
@@ -239,8 +239,8 @@ static class PlanTests
         check(!Load.Bare(null,over,ahead.OrderBy(p=>p.Goes).ToArray(),Array.Empty<Cell>()) && Load.Bare(null,over,ahead.OrderBy(p=>!p.Goes).ToArray(),Array.Empty<Cell>()),"somebody with empty hands can only begin when the old wall goes first");
         var before=new Building(home,"home",home,here,0,new()) {Done=true};
         var grows=System.Text.Json.JsonSerializer.Deserialize<Building>(System.Text.Json.JsonSerializer.Serialize(before with {Done=false,Was=before}));
-        check(grows.Was is {Done: true} && grows.Was.Id==home && !grows.Done && grows.Valid(here),"a saved house knows what it was before");
-        check(!(grows with {Was=grows}).Valid(here) && !(grows with {Was=before with {Id=Guid.NewGuid().ToString("N")}}).Valid(here),"it was only one house before, and the same one");
+        check(grows.Was is {Done: true} && grows.Was.Id==home && !grows.Done && grows.Valid(Estate.New(here)),"a saved house knows what it was before");
+        check(!(grows with {Was=grows}).Valid(Estate.New(here)) && !(grows with {Was=before with {Id=Guid.NewGuid().ToString("N")}}).Valid(Estate.New(here)),"it was only one house before, and the same one");
 
         // #445. A solo builder whose next new-room part is blocked must not open the old house early.
         var soloClosed=Together.Closed(ahead.OrderBy(p=>p.Goes).ToArray());

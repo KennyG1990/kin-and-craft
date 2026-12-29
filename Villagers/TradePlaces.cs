@@ -33,12 +33,12 @@ namespace VillageSample
         internal bool FreeInputs {get;init;}
         public int Free {get;init;}=1; // Empty slots in the store.
         internal const int Around=12; // How far the things of one workplace stand from its station.
-        // #305. A house stands up to 40 blocks from the middle of a village in each direction, and a chest up to 48. Both are counted in steps.
-        internal const int Anywhere=2*(40+48);
+        // #305. In steps from one end of a large community to the other. What lies outside of its land is left out before.
+        internal const int Anywhere=2*(80+88);
         // #322. As far as the village reaches in both directions. The trees close by are used up after a few days.
-        internal const int Wood=2*48;
+        internal const int Wood=2*64;
         // #413. And as far as the wood cutters of a camp walk when no other tree is left.
-        internal const int Afar=2*(Wilds.Afar+48);
+        internal const int Afar=2*(Wilds.Afar+Wilds.Beyond+88);
         public int Reach {get;init;}=Around;
         public string Only {get;init;} // #604. The one wood that somebody fells just now.
         public int Climb {get;init;}=3;

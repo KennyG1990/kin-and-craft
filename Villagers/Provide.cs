@@ -338,7 +338,7 @@ namespace VillageSample
         {
             var tools=home?.Places.GetValueOrDefault("tools");
             if (!Alone || tools!=null && ChestAt(tools,owner)?.Any(s=>Resident.Fells(s,Trade.Worn))==true || api.World.LoadedEntities.Values.OfType<Resident>().Any(r=>r.Alive && Ours(r) && r.CarriesAxe)) return false;
-            var chests=new[] {tools}.Concat(Kitchen(v)).Append(Trunk).Concat(Piles).Concat(SettlementScan.Stations(api,v.Centre).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityGenericTypedContainer && Grounds(s.At)).Select(s=>Place(s.At)))
+            var chests=new[] {tools}.Concat(Kitchen(v)).Append(Trunk).Concat(Piles).Concat(SettlementScan.Stations(api,v.Estate).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityGenericTypedContainer && Grounds(s.At)).Select(s=>Place(s.At)))
                 .Where(p=>p!=null).Distinct().Select(p=>(At:p,Chest:ChestAt(p,owner))).Where(c=>c.Chest!=null).ToArray();
             // One in a store they can fetch, and nobody works out of the trunk or a heap. So one in there is of no use to somebody who still looks for a workplace.
             var stores=Stores(v,owner).Select(s=>s.At).ToHashSet();
@@ -362,7 +362,7 @@ namespace VillageSample
 
         Site ToolChest(Register v,Handwork.Work work,IPlayer owner) => ToolChest(v,work.Tool,owner,work.Wear);
         Site ToolChest(Register v,string tool,IPlayer owner,int wear=1) => (v.Workplaces ?? Array.Empty<Workshop>()).Select(w=>w.Places.GetValueOrDefault("tools")).Append(Trunk).Where(p=>p!=null)
-            .Concat(SettlementScan.Stations(api,v.Centre).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityGenericTypedContainer && (!Alone || Grounds(s.At))).Select(s=>Place(s.At))) // Not what a visitor put down beside a camp.
+            .Concat(SettlementScan.Stations(api,v.Estate).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityGenericTypedContainer && (!Alone || Grounds(s.At))).Select(s=>Place(s.At))) // Not what a visitor put down beside a camp.
             .Distinct().FirstOrDefault(p=>ChestAt(p,owner) is { } c && tool.Split('+').All(t=>c.Any(s=>Resident.IsTool(s,t,wear)))); // #425. All of them in one chest.
 
     }

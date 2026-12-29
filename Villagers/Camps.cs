@@ -195,7 +195,7 @@ namespace VillageSample
             api.Logger.Notification("Village: {0} trees stand around the new camp, so {1}.",trees,brings ? "they bring what their first house takes" : "all of it comes from the land");
             Keep(camp with {Village=mark,Trunk=There(plan.Chests[0]),Heap=There(plan.Chests[3]),People=brings ? people : 0});
         }
-        string Refuses(Cell fire) => Founded.Any(v=>v.Centre.Dimension==0 && Far(v.Centre,fire.X+.5,fire.Z+.5)<Apart) ? "close" : null;
+        string Refuses(Cell fire) => Founded.Any(v=>v.Centre.Dimension==0 && (Far(v.Centre,fire.X+.5,fire.Z+.5)<Apart || v.Estate.Has(fire.X,fire.Z,Apart/2))) ? "close" : null;
 
         // As much as there is room for. Says what is left. What comes first in the list goes in first, and each thing gets one
         // slot before any gets a second: five beds in the way of the roof would hold up the whole house.
@@ -240,7 +240,7 @@ namespace VillageSample
         // It begins with these people around its fire.
         internal string Settle(Site fire,string name,(string Duty,string Sex)[] people,Site[] beds)
         {
-            var v=Register.Found(save.SavegameIdentifier,Founder.Itself+Guid.NewGuid().ToString("N"),name,fire).SetLiving(true);
+            var v=Register.Found(save.SavegameIdentifier,Founder.Itself+Guid.NewGuid().ToString("N"),name,fire,Beginning(fire)).SetLiving(true);
             Store(null,v);
             Laid=beds;
             var middle=new Cell(fire.X,fire.Y,fire.Z);
@@ -492,7 +492,7 @@ namespace VillageSample
             if (api.World.BlockAccessor.GetChunkAtBlockPos(Block(trunk))!=null && api.World.BlockAccessor.GetBlockEntity(Block(trunk)) is not BlockEntityContainer)
             {
                 var self=Rights(v);
-                var other=self==null ? null : SettlementScan.Stations(api,camp.At)
+                var other=self==null ? null : SettlementScan.Stations(api,v.Estate)
                     .Where(s=>s.Entity is BlockEntityGenericTypedContainer && ChestAt(Place(s.At),self)!=null)
                     .OrderBy(s=>Place(s.At)==camp.Heap).ThenBy(s=>s.At.DistanceTo(Block(trunk))).FirstOrDefault().At;
                 if (other!=null) all.Keep(camp with {Trunk=Place(other)});

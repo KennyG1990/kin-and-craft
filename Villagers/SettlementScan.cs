@@ -12,7 +12,7 @@ namespace VillageSample
     internal static class SettlementScan
     {
         /// <summary>Every loaded block entity within the village, once.</summary>
-        internal static IEnumerable<(BlockPos At, BlockEntity Entity)> Stations(ICoreServerAPI api, Site centre)
+        internal static IEnumerable<(BlockPos At, BlockEntity Entity)> Stations(ICoreServerAPI api, Estate land)
         {
             var seenPos = new HashSet<BlockPos>();
             foreach (var entry in api.WorldManager.AllLoadedChunks.Values.ToArray())
@@ -21,7 +21,7 @@ namespace VillageSample
                 foreach (var kv in entry.BlockEntities)
                 {
                     var pos = kv.Key;
-                    if (pos == null || !SettlementLogic.InBounds(centre, pos.dimension, pos.X, pos.Y, pos.Z) ||
+                    if (pos == null || !SettlementLogic.InBounds(land, pos.dimension, pos.X, pos.Y, pos.Z) ||
                         !seenPos.Add(pos.Copy())) continue;
                     yield return (pos, kv.Value);
                 }
@@ -35,7 +35,7 @@ namespace VillageSample
             var access = world.BlockAccessor;
             var centre = village.Centre;
             var features = new List<VillageFeature>();
-            foreach (var (pos, entity) in Stations(api, centre))
+            foreach (var (pos, entity) in Stations(api, village.Estate))
             {
                 var block = access.GetBlock(pos);
                 var kind = ResolveEntityFeature(entity, block);

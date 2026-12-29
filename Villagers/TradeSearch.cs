@@ -76,7 +76,8 @@ namespace VillageSample
             int Rank(BlockPos p,bool chest=false) => Said(p,chest) switch { Membership.Wish.Better=>-1,Membership.Wish.Closed=>1,_=>0 };
             string Shut(BlockPos p) => running.Contains(Spot(p)) ? "in use by another villager" : Said(p)==Membership.Wish.Kept ? "in a room that nobody may use" :
                 !MayHandle(World,p,owner) || ReservedMill(p) ? "locked or not yours to use" : null;
-            bool Inside(BlockPos p) => SettlementLogic.InBounds(centre,p.dimension,p.X,p.Y,p.Z);
+            var land=village?.Estate is { } ours && ours.Middle==centre ? ours : Estate.New(centre);
+            bool Inside(BlockPos p) => SettlementLogic.InBounds(land,p.dimension,p.X,p.Y,p.Z);
             // Asking about locks is slow, so ask only for the best ones. The player's choice is always among them.
             IEnumerable<BlockPos> Best(IEnumerable<BlockPos> cells,int count,System.Func<BlockPos,double> cost) =>
                 cells.Where(Inside).OrderBy(p=>chosen.Contains(Spot(p)) ? double.MinValue : cost(p)).Take(count);
@@ -100,7 +101,7 @@ namespace VillageSample
                 Shut(p) is { } shut ? new(trade.Kind,Spot(p),shut,Barred:true) : new(trade.Kind,Spot(p),busy,Rank:Rank(p),Order:order,Roof:Roof(p));
 
             var piles=village?.Shelves ?? Array.Empty<Site>();
-            var seen=SettlementScan.Stations(api,centre).Select(s=>(At:Spot(s.At),s.Entity,Kind:StationKind(s.Entity)))
+            var seen=SettlementScan.Stations(api,land).Select(s=>(At:Spot(s.At),s.Entity,Kind:StationKind(s.Entity)))
                 .Where(s=>s.Kind=="chest" || s.Kind==trade.Kind || trade.Stations.Any(t=>t.Kind==s.Kind))
                 .Where(s=>!piles.Contains(s.At) && (trade.Kind=="site" || s.At!=village?.Trunk)).ToArray(); // #277. What a camp brought along for its house is for the builder.
             List<Part> SpentParts()
@@ -126,7 +127,7 @@ namespace VillageSample
                 "pit" => Best(KilnPits(floor.Keys),12,Walk).Select(p=>Main(p,Shut(p.DownCopy()) ?? KilnBusy(p.DownCopy(),owner))).ToList(),
                 "spent" => SpentParts(),
                 // #869. The wall runs outside of the village, and so does the ground in front of some of its pieces. They walk there, as everybody who helps them does.
-                "site" => chosen.Select(Block).Where(p=>SettlementLogic.InBounds(centre,p.dimension,p.X,p.Y,p.Z,village?.Walks ?? 0) && World.BlockAccessor.GetBlockEntity(p)==null)
+                "site" => chosen.Select(Block).Where(p=>SettlementLogic.InBounds(land,p.dimension,p.X,p.Y,p.Z,village?.Walks ?? 0) && World.BlockAccessor.GetBlockEntity(p)==null)
                     .Select(p=>Main(p,Reached(p) ? null : "out of reach")).ToList(),
                 _ => new List<Part>()
             };

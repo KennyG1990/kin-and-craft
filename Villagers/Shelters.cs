@@ -20,7 +20,7 @@ namespace VillageSample
             already=v.Buildings?.Any(b=>Glasshouse.Is(b.Plan) && !b.Quit)==true;
             bool hasGlassmaker=members.Any(g=>g.Terms.Duty=="glass" && g.Current(Hour));
             var sites=(v.Workplaces ?? Array.Empty<Workshop>()).SelectMany(w=>w.Places.Values).Concat(Piles).Append(Trunk)
-                .Concat(SettlementScan.Stations(api,v.Centre).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityGenericTypedContainer && (!Alone || Grounds(s.At))).Select(s=>Place(s.At)))
+                .Concat(SettlementScan.Stations(api,v.Estate).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityGenericTypedContainer && (!Alone || Grounds(s.At))).Select(s=>Place(s.At)))
                 .Where(p=>p!=null).Distinct();
             int glassCount=sites.Select(p=>ChestAt(p,self)).Where(c=>c!=null).Sum(c=>Glasshouse.CountGlass(Resident.Contents(c)));
             bool hasFurnace=v.Workplaces?.Any(w=>w.Duty=="glass" && w.Places.ContainsKey("bloomery") && w.Places.TryGetValue("supply",out var sup) &&
@@ -133,7 +133,7 @@ namespace VillageSample
         IEnumerable<Site> Nobodys(Register v)
         {
             var used=(v.Workplaces ?? Array.Empty<Workshop>()).SelectMany(w=>w.Places.Values).Append(Trunk).Concat(Piles).ToHashSet();
-            return SettlementScan.Stations(api,v.Centre).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityGenericTypedContainer && Grounds(s.At)).Select(s=>Place(s.At)).Distinct().Where(p=>!used.Contains(p) && !KeptOut(p));
+            return SettlementScan.Stations(api,v.Estate).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityGenericTypedContainer && Grounds(s.At)).Select(s=>Place(s.At)).Distinct().Where(p=>!used.Contains(p) && !KeptOut(p));
         }
 
         // #419. Whoever still has something in their pack can begin nothing at all, so it goes into a chest. A guard keeps their weapon.

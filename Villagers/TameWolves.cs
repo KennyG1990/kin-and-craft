@@ -130,7 +130,7 @@ namespace VillageSample
             if (guards==0) return null;
             var own=pack.Where(w=>w.Alive).Select(w=>w.Code.Path).ToArray();
             var wild=api.World.LoadedEntities.Values.Where(e=>e.Alive && e.Code.Domain=="game" && e.Code.Path.StartsWith("wolf-",StringComparison.Ordinal) && e.Pos.Dimension==v.Centre.Dimension).ToArray();
-            return wild.Where(e=>(code==null || e.Code.ToString()==code) && Pack.Wants(guards,own,e.Code.Path) && Resident.CatchChance(e)>0 && e.WatchedAttributes.GetInt("generation")==0 && !Released(e) && SettlementLogic.InBounds(v.Centre,e.Pos.Dimension,(int)e.Pos.X,(int)e.Pos.Y,(int)e.Pos.Z) &&
+            return wild.Where(e=>(code==null || e.Code.ToString()==code) && Pack.Wants(guards,own,e.Code.Path) && Resident.CatchChance(e)>0 && e.WatchedAttributes.GetInt("generation")==0 && !Released(e) && SettlementLogic.InBounds(v.Estate,e.Pos.Dimension,(int)e.Pos.X,(int)e.Pos.Y,(int)e.Pos.Z) &&
                     !wild.Any(w=>!Pack.Pup(w.Code.Path) && w.Pos.DistanceTo(e.Pos)<Pack.Lone) && !Shunned((int)e.Pos.X,(int)e.Pos.Z))
                 .OrderBy(e=>e.Pos.SquareDistanceTo(who.Pos.XYZ)).Take(3).FirstOrDefault(e=>who.CanWalkTo(e,owner) && About(e).All(p=>Danger.Room(api.World,p,1,Broad)==null)); // One in a pen is somebody's.
         }

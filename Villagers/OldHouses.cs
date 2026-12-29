@@ -61,7 +61,7 @@ namespace VillageSample
             var goes=old with {Razes=true,Floored=old.Land || Soils(v,self)<before.Pieces.Count(p=>Growth.Boards(p.Role))}; var plan=Standing(goes);
             InSight(old.At.Dimension,plan.Pieces.Select(p=>p.At));
             var fill=Resident.FillOf(api.World.GetLockFreeBlockAccessor(),old.At.Dimension); var front=Front(goes,plan); var exit=new Cell(front.X,front.Y,front.Z);
-            var free=Resident.Clear(api.World,api.World.GetLockFreeBlockAccessor(),v.Centre,self);
+            var free=Resident.Clear(api.World,api.World.GetLockFreeBlockAccessor(),v.Centre,self,v.Estate.Reach);
             var gone=plan.Pieces.Except(Resident.Missing(api.World,goes,plan)).ToArray();
             razing=(old,goes.Floored,ready.Read("identity"),Task.Run(()=>Growth.Raze(plan,before,gone,exit,fill,(f,more,from)=>api.Server.IsShuttingDown ? throw new OperationCanceledException() : Resident.SiteWays(plan,f,more,from),free)));
             return true;

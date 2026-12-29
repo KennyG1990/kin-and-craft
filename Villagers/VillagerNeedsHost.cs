@@ -242,7 +242,7 @@ namespace VillageSample
             bool FoundNearby(string kind)
             {
                 if (v == null) return false;
-                nearby ??= SettlementScan.Stations(api, v.Centre)
+                nearby ??= SettlementScan.Stations(api,v.Estate)
                     .Select(s => (s.At, Kind: KindOf(s.Entity)))
                     .Where(s => s.Kind != null)
                     .ToArray();

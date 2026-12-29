@@ -22,8 +22,8 @@ namespace VillageSample
             int carried=b.Before+b.WoodBlocks, left=b.StartDurability-carried, pack=b.Pack.Skip(1).Count(s=>s.Empty), store=b.Store.Count(s=>s.Empty), things=b.Pack.Skip(1).Count(s=>!s.Empty);
             if (!Trade.Another(carried,1,left,pack,store,things,MaxTrunk)) return false;
             // No further from home than for the first one.
-            var others=Villages.Of(Api as Vintagestory.API.Server.ICoreServerAPI)?.Founded.Where(o=>o!=village && o.Centre is { } far && far.Dimension==here.dimension).Select(o=>o.Centre).ToArray() ?? Array.Empty<Site>(); // What stands there is theirs.
-            bool Ours(BlockPos p) => !others.Any(o=>SettlementLogic.InBounds(o,p.dimension,p.X,p.Y,p.Z)) && (village.Alone ? village.Centre is { } c && Math.Max(Math.Abs(p.X-c.X),Math.Abs(p.Z-c.Z))<=Wilds.Afar : SettlementLogic.InBounds(village.Centre,p.dimension,p.X,p.Y,p.Z));
+            var others=Villages.Of(Api as Vintagestory.API.Server.ICoreServerAPI)?.Founded.Where(o=>o!=village && o.Centre is { } far && far.Dimension==here.dimension).Select(o=>o.Estate).ToArray() ?? Array.Empty<Estate>(); // What stands there is theirs.
+            bool Ours(BlockPos p) => !others.Any(o=>SettlementLogic.InBounds(o,p.dimension,p.X,p.Y,p.Z)) && (village.Alone ? village.Centre is { } c && Math.Max(Math.Abs(p.X-c.X),Math.Abs(p.Z-c.Z))<=Math.Max(Wilds.Afar,village.Estate.Reach+Wilds.Beyond) : SettlementLogic.InBounds(village.Estate,p.dimension,p.X,p.Y,p.Z));
             var taken=((ICoreServerAPI)Api).World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=this && r.Alive).SelectMany(r=>r.HeldPlaces()).ToHashSet();
             // In a thin wood hardly ever two trees stand close together. Far from home it is still shorter to the next one than back and out again.
             int wide=(int)Math.Clamp(b.StorePos.DistanceTo(here)*3/4,NextTree,Farthest);

@@ -30,20 +30,21 @@ namespace VillageSample
             if (grove==null && now>=groveUntil && Villages.Of(api) is { } all)
             {
                 var land=all.Looks(); var c=v.Centre;
-                var others=all.Founded.Where(o=>o!=this && o.Centre.Dimension==c.Dimension).Select(o=>o.Centre).ToArray();
-                grove=Task.Run(()=>Around(land,c,others));
+                var others=all.Founded.Where(o=>o!=this && o.Centre.Dimension==c.Dimension).Select(o=>o.Estate).ToArray(); var own=v.Estate;
+                grove=Task.Run(()=>Around(land,own,others));
             }
             return known;
         }
 
-        (Site[] Trees,bool Whole,int Many) Around(System.Func<int,int,Look> land,Site c,Site[] others)
+        (Site[] Trees,bool Whole,int Many) Around(System.Func<int,int,Look> land,Estate own,Estate[] others)
         {
+            var c=own.Middle;
             var watch=System.Diagnostics.Stopwatch.StartNew();
             var map=api.World.BlockAccessor;
             // Of a wide tree only the trunk counts. What stands in another village is theirs.
             var (trees,whole,many)=Wilds.Trees((x,z)=>map.GetMapChunkAtBlockPos(new BlockPos(x,c.Y,z,c.Dimension))==null ? null :
-                land(x,z) is var there && there is { Tree: true, Ground: { } y } && (!Resident.Stem(map,new BlockPos(x,y,z,c.Dimension)) || others.Any(o=>SettlementLogic.InBounds(o,c.Dimension,x,y,z))) ? there with { Tree=false } : there,
-                (c.X,c.Y,c.Z),SettlementLogic.HorizontalRadius+1,Wilds.Afar,SettlementLogic.VerticalRadius,Enough,(x,y,z)=>map.GetBlock(new BlockPos(x,y,z,c.Dimension)).Variant?["wood"],Each);
+                land(x,z) is var there && there is { Tree: true, Ground: { } y } && (!Resident.Stem(map,new BlockPos(x,y,z,c.Dimension)) || own.Has(x,z) || others.Any(o=>SettlementLogic.InBounds(o,c.Dimension,x,y,z))) ? there with { Tree=false } : there,
+                (c.X,c.Y,c.Z),own.Clear+1,Math.Max(Wilds.Afar,own.Reach+Wilds.Beyond),SettlementLogic.VerticalRadius,Enough,(x,y,z)=>map.GetBlock(new BlockPos(x,y,z,c.Dimension)).Variant?["wood"],Each);
             api.Logger.VerboseDebug("Village: {0} trees further away{1}, after {2} ms.",many,whole ? "" : ", and some land is not loaded",watch.ElapsedMilliseconds);
             return (trees.Select(t=>new Site(t.X,t.Y,t.Z,c.Dimension)).ToArray(),whole,many);
         }

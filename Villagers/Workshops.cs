@@ -39,18 +39,18 @@ namespace VillageSample
             return all;
         })};
 
-        internal bool Valid(Site centre) => Guid.TryParseExact(Person,"N",out _) && !string.IsNullOrWhiteSpace(Name) &&
+        internal bool Valid(Estate land) => Guid.TryParseExact(Person,"N",out _) && !string.IsNullOrWhiteSpace(Name) &&
             Trade.All.TryGetValue(Duty??"",out var trade) && Places?.Count>0 &&
-            Places.All(p=>trade.Keeps.Any(o=>o.Place==p.Key) && p.Value is { } at && SettlementLogic.InBounds(centre,at.Dimension,at.X,at.Y,at.Z)) &&
+            Places.All(p=>trade.Keeps.Any(o=>o.Place==p.Key) && p.Value is { } at && SettlementLogic.InBounds(land,at.Dimension,at.X,at.Y,at.Z)) &&
             (Places.ContainsKey(trade.Place) || trade.Keeps.All(o=>o.Place!=trade.Place)) &&
             !(Places.TryGetValue("store",out var store) && Places.Any(p=>p.Key!="store" && p.Value==store));
 
         // It gives no rights, so one that cannot be read is forgotten. The villager then gets another.
-        internal static Workshop[] Usable(Workshop[] saved,Site centre)
+        internal static Workshop[] Usable(Workshop[] saved,Estate land)
         {
             var kept=new List<Workshop>();
             foreach (var w in saved ?? Array.Empty<Workshop>())
-                if (w?.Valid(centre)==true && !kept.Any(k=>k.Person==w.Person || k.Shares(w))) kept.Add(w);
+                if (w?.Valid(land)==true && !kept.Any(k=>k.Person==w.Person || k.Shares(w))) kept.Add(w);
             return kept.Count>0 ? kept.ToArray() : null;
         }
 

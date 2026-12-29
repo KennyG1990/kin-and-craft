@@ -39,7 +39,7 @@ namespace VillageSample
             if (mine.Length>=Herd.Females+Herd.Males && Herd.Wants(mine,mine[0])==false && code==null && mine.Select(Herd.Kind).Distinct().Count()==1 && mine.Count(p=>Herd.Female(p)==true)>=Herd.Females && mine.Any(p=>Herd.Female(p)==false)) return null;
             var hay=new ItemStack(api.World.GetItem(new AssetLocation("game:drygrass")));
             var young=api.World.LoadedEntities.Values.Where(e=>e.Alive && !herd.Contains(e) && e.Code.Domain=="game" && e.Code.Path.Contains("-baby") && e.Pos.Dimension==trough.dimension && (code==null || e.Code.ToString()==code) &&
-                    SettlementLogic.InBounds(v.Centre,e.Pos.Dimension,(int)e.Pos.X,(int)e.Pos.Y,(int)e.Pos.Z) && Herd.Wants(mine,e.Code.Path) && Resident.CatchChance(e)>0 &&
+                    SettlementLogic.InBounds(v.Estate,e.Pos.Dimension,(int)e.Pos.X,(int)e.Pos.Y,(int)e.Pos.Z) && Herd.Wants(mine,e.Code.Path) && Resident.CatchChance(e)>0 &&
                     e.WatchedAttributes.GetInt("generation")==0 && !Released(e) && !box.UnsuitableForEntity(e.Code.Path) && e.Properties.Attributes?["creatureDiet"].AsObject<CreatureDiet>()?.Matches(hay)==true && !Shunned(e.Pos.X,e.Pos.Z))
                 .ToArray();
             // A herd needs both. They begin with a kind that has both around here, if there is one.
@@ -76,7 +76,7 @@ namespace VillageSample
                 if (!b.Quit && b.Plan==Pen && (b.Drawing!=null || Plans.ContainsKey(b.Plan)))
                     foreach (var p in Standing(b).Pieces)
                         if (p.Role is "manger" or "trough") troughs.Add(new(p.At.X,p.At.Y,p.At.Z,b.At.Dimension));
-            foreach (var (at,entity) in SettlementScan.Stations(api,v.Centre))
+            foreach (var (at,entity) in SettlementScan.Stations(api,v.Estate))
                 if (entity?.Block is BlockTroughBase) troughs.Add(at.Copy());
             var result=new List<Cell[]>();
             var anchors=new HashSet<Cell>();

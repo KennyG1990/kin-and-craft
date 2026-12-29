@@ -105,7 +105,7 @@ namespace VillageSample
             if (house.Razes)
             {
                 var all=Read();
-                Store(all,all with {Buildings=Building.Usable(all.Buildings.Where(b=>b.Id!=house.Id).ToArray(),all.Centre)});
+                Store(all,all with {Buildings=Building.Usable(all.Buildings.Where(b=>b.Id!=house.Id).ToArray(),all.Estate)});
                 api.Logger.Notification("Village: {0} took down the old house at {1}.",who.GetName(),Location(Front(house,plan)));
                 if (Listener(all) is { } told) Say(told,$"{who.GetName()} took down the old house at {Location(Front(house,plan))}. What it was made of is in the chest.");
                 return;
@@ -142,7 +142,7 @@ namespace VillageSample
                     var others=v.Buildings.Where(b=>b.Id!=given.Id);
                     // Otherwise they would come back to the same room.
                     if (!given.Done) others=others.Append(new(Guid.NewGuid().ToString("N"),given.Plan,v.Id,given.At,0,new()) {Things=Array.Empty<Piece>(),Places=new(),From=given.From,Done=true});
-                    Store(v,v with {Buildings=Building.Usable(others.ToArray(),v.Centre)});
+                    Store(v,v with {Buildings=Building.Usable(others.ToArray(),v.Estate)});
                     return given.Done ? $"The room at {Location(Block(given.At))} may become a workplace again." :
                         $"The room at {Location(Block(given.At))} will not be a workplace. Enter this again to allow it. What stands already is yours.";
                 }
@@ -224,7 +224,7 @@ namespace VillageSample
             bool ring=Ringwork.OfWall(plan.Name), wet=plan.Name==PondPlan.Name; // #524. What stands already of a piece of the wall is not in its own way.
             var (space,inside)=(own?.Space.ToHashSet() ?? new(),own?.Floor.Concat(own.Front).ToHashSet() ?? new());
             var cells=plan.Space.Where(c=>!space.Contains(c)).ToArray();
-            if (cells.Select(At).FirstOrDefault(p=>!SettlementLogic.InBounds(v.Centre,dimension,p.X,p.Y,p.Z,Ringwork.Outward(plan.Name))) is { } far) return $"{Location(far)} is outside the village.";
+            if (cells.Select(At).FirstOrDefault(p=>!SettlementLogic.InBounds(v.Estate,dimension,p.X,p.Y,p.Z,Ringwork.Outward(plan.Name))) is { } far) return $"{Location(far)} is outside the village.";
             if (cells.Select(At).FirstOrDefault(p=>map.GetChunkAtBlockPos(p)==null) is { } unseen) return $"{Location(unseen)} is too far away to see.";
             foreach (var other in (v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Quit && b.Id!=old?.Id && (b.Drawing!=null || Plans.ContainsKey(b.Plan))))
             {
@@ -281,7 +281,7 @@ namespace VillageSample
             var map=api.World.BlockAccessor;
             int dimension=v.Centre.Dimension;
             BlockPos At(Cell c) => new(c.X,c.Y,c.Z,dimension);
-            var mind=new Rehearsal(Resident.FillOf(map,dimension),(fill,more,from)=>Resident.SiteWays(plan,fill,more,from),Resident.Clear(api.World,map,v.Centre,owner));
+            var mind=new Rehearsal(Resident.FillOf(map,dimension),(fill,more,from)=>Resident.SiteWays(plan,fill,more,from),Resident.Clear(api.World,map,v.Centre,owner,v.Estate.Reach));
             if (mind.Build(plan,plan.Front[1],out _) is { } stuck) return $"The ground around the {plan.Name} is too steep or not free. Nobody could build the part at {Location(At(stuck.At))}.";
             order=mind.Order;
             return null;

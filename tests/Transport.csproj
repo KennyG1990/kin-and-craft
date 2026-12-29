@@ -11,6 +11,7 @@
     <Compile Include="../Villagers/Society.cs" />
     <Compile Include="../Villagers/Actions.cs" />
     <Compile Include="../Villagers/DrawGate.cs" />
+    <Compile Include="../Villagers/Estate.cs" />
     <Compile Include="../Villagers/OldNames.cs" />
     <Compile Include="../Villagers/GateRules.cs" />
     <Compile Include="../Villagers/Fishpond/PondScan.cs" />

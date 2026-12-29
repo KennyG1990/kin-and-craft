@@ -186,7 +186,7 @@ namespace VillageSample
                     village.WatchDoors();
                 }
                 catch (Exception e) { server.Logger.Warning("The village could not look at its buildings: {0}", e.ToString()); }
-                try { village.WatchOwn(); village.KeepSafe(); }
+                try { village.WatchOwn(); village.KeepSafe(); village.GrowLand(); }
                 catch (Exception e) { server.Logger.Warning("A camp could not look after itself: {0}", e.ToString()); }
                 try { village.WatchArrivals(); }
                 catch (Exception e) { server.Logger.Warning("Nobody could come to the village: {0}", e.ToString()); }

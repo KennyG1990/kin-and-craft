@@ -88,7 +88,7 @@ namespace VillageSample
         HashSet<Cell> Region(Membership village,IPlayer owner)
         {
             var places=new[] {village.Centre,village.Lodging(this)?.Terms.Bed}.Where(s=>s!=null && s.Dimension==Pos.Dimension).Select(s=>new BlockPos(s.X,s.Y,s.Z,s.Dimension)).ToArray();
-            if (places.Length==0 || Math.Abs(Pos.X-places[0].X)>SettlementLogic.HorizontalRadius+village.Walks || Math.Abs(Pos.Z-places[0].Z)>SettlementLogic.HorizontalRadius+village.Walks) return null;
+            if (places.Length==0 || village.Estate?.Has((int)Math.Floor(Pos.X),(int)Math.Floor(Pos.Z),village.Walks)!=true) return null;
             var doors=places.Select(p=>Faces(p)).Where(f=>f.Length>0).ToArray();
             if (doors.Length==0 || Look(owner,Pos.AsBlockPos,places).Ways.To(doors.SelectMany(f=>f).ToArray())!=null) return null;
             foreach (var face in doors)

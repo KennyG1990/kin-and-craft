@@ -29,7 +29,6 @@ namespace VillageSample
 
     internal static class SettlementLogic
     {
-        internal const int HorizontalRadius = 48;
         internal const int VerticalRadius = 24;
 
         internal static readonly IReadOnlyList<string> AmbientIdleAnimations = new[]
@@ -40,13 +39,10 @@ namespace VillageSample
             "balanced-idleyawn"
         };
 
-        /// <summary>Checks whether block coordinates lie within the founded village perimeter.</summary>
+        /// <summary>Checks whether block coordinates lie within the land of the community.</summary>
         // More: how far outside of the border it may be.
-        internal static bool InBounds(Site centre, int dimension, int x, int y, int z, int more = 0) =>
-            centre != null && dimension == centre.Dimension &&
-            Math.Abs(x - centre.X) <= HorizontalRadius + more &&
-            Math.Abs(z - centre.Z) <= HorizontalRadius + more &&
-            Math.Abs(y - centre.Y) <= VerticalRadius;
+        internal static bool InBounds(Estate land, int dimension, int x, int y, int z, int more = 0) =>
+            land != null && dimension == land.Middle.Dimension && Math.Abs(y - land.Middle.Y) <= VerticalRadius && land.Has(x, z, more);
 
         /// <summary>Maps a Vintage Story block code to a known settlement feature kind.</summary>
         internal static VillageFeatureKind? ClassifyBlockCode(string blockCode)

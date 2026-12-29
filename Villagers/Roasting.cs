@@ -180,7 +180,7 @@ namespace VillageSample
         }
 
         // The fires of the camp itself. A visitor may have one next to it, and that one is theirs.
-        IEnumerable<BlockPos> Hearths(Register v) => SettlementScan.Stations(api,v.Centre).Where(s=>s.Entity is BlockEntityFirepit && Grounds(s.At) && !KeptOut(Place(s.At))).Select(s=>s.At)
+        IEnumerable<BlockPos> Hearths(Register v) => SettlementScan.Stations(api,v.Estate).Where(s=>s.Entity is BlockEntityFirepit && Grounds(s.At) && !KeptOut(Place(s.At))).Select(s=>s.At)
             .OrderBy(p=>p.DistanceSqTo(v.Centre.X,v.Centre.Y,v.Centre.Z));
 
         // The one in the middle first, and one with something in it before that. Not where a cook is at work.

@@ -546,7 +546,7 @@ namespace VillageSample
                 .SelectMany(o=>o.HeldPlaces()).Concat((OurVillage?.Others(Read("identity")) ?? new()).Keys.Select(Block)).ToHashSet();
             var own=note?.Home(carried,SmithCode(goods))?.Site is { } s ? new[] {Block(note.Places[s]),Block(note.Places["store"])} :
                 note?.Places.ContainsKey("store")==true ? new[] {Block(note.Places["store"])} : Array.Empty<BlockPos>();
-            var others=SettlementScan.Stations(api,Spot(Pos.AsBlockPos)).Where(s=>s.Entity is BlockEntityGenericTypedContainer)
+            var others=SettlementScan.Stations(api,Estate.New(Spot(Pos.AsBlockPos))).Where(s=>s.Entity is BlockEntityGenericTypedContainer)
                 .Select(s=>s.At.Copy()).Where(p=>!taken.Contains(p) && (OurVillage is not { Alone: true } camp || camp.Grounds(p))).OrderBy(p=>Pos.SquareDistanceTo(p.X+.5,p.Y,p.Z+.5));
             return own.Concat(others).FirstOrDefault(p=>!r.Skipped.Contains(p) && OurVillage?.KeptOut(Spot(p))!=true &&
                 Shelf(note,p,owner,carried,goods)!=null);

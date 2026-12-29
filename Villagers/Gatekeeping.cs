@@ -14,7 +14,7 @@ namespace VillageSample
         // Whether a gate belongs to this village: it stands in its wall or beside its houses. In a village of a player also any other one around it, unless somebody
         // else has put up the winch. What a visitor has built beside a camp is theirs.
         internal bool OurGate(GateWinch winch) => Read() is { } v && OurGate(v,winch);
-        bool OurGate(Register v,GateWinch winch) => SettlementLogic.InBounds(v.Centre,winch.Pos.dimension,winch.Pos.X,winch.Pos.Y,winch.Pos.Z,Ringwork.Outskirts) && ReferenceEquals(Villages.Of(api)?.At(new EntityPos(winch.Pos.X,winch.Pos.Y,winch.Pos.Z)),this) &&
+        bool OurGate(Register v,GateWinch winch) => SettlementLogic.InBounds(v.Estate,winch.Pos.dimension,winch.Pos.X,winch.Pos.Y,winch.Pos.Z,Ringwork.Outskirts) && ReferenceEquals(Villages.Of(api)?.At(new EntityPos(winch.Pos.X,winch.Pos.Y,winch.Pos.Z)),this) &&
             (!Alone && (winch.Maker=="" || v.Managed(winch.Maker)) || winch.Middle is { } gate && (WallGround.Contains(((int)Math.Floor(gate.X),(int)Math.Floor(gate.Z))) || Grounds(gate.AsBlockPos)));
 
         // What there is to do at a draw gate of the village, for somebody who has nothing else to do. Guards first.
@@ -24,7 +24,7 @@ namespace VillageSample
             if (all.Count==0 || Read() is not { } v) return null;
             long now=api.World.ElapsedMilliseconds; string id=who.Read("identity");
             Resident[] people=null;
-            foreach (var winch in all.Where(w=>now>=w.Paused && (w.Keeper.Who==id || now>=w.Keeper.Until) && !who.Skips(w.Pos) && SettlementLogic.InBounds(v.Centre,w.Pos.dimension,w.Pos.X,w.Pos.Y,w.Pos.Z,Ringwork.Outskirts)).OrderBy(w=>who.Pos.SquareDistanceTo(w.Pos.X,w.Pos.Y,w.Pos.Z)))
+            foreach (var winch in all.Where(w=>now>=w.Paused && (w.Keeper.Who==id || now>=w.Keeper.Until) && !who.Skips(w.Pos) && SettlementLogic.InBounds(v.Estate,w.Pos.dimension,w.Pos.X,w.Pos.Y,w.Pos.Z,Ringwork.Outskirts)).OrderBy(w=>who.Pos.SquareDistanceTo(w.Pos.X,w.Pos.Y,w.Pos.Z)))
             {
                 if (!winch.Knows(owner) || winch.Middle is not { } gate || !OurGate(v,winch)) continue;
                 people??=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r.Alive && Ours(r)).ToArray();

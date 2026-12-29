@@ -77,9 +77,9 @@ namespace VillageSample
             if (blocks<BaySearch.Shortest*2 || ropes*Reeds/2+reeds<Reeds) { api.Logger.VerboseDebug("Village: {0} has stones for {1} blocks, {2} reeds and {3} ropes. That is too little for a fishpond.",v.Name,blocks,reeds,ropes); return false; }
             int dimension=v.Centre.Dimension, top=api.World.SeaLevel-1; var c=v.Centre;
             if (Math.Abs(top-c.Y)>SettlementLogic.VerticalRadius-4) return false;
-            KeepLandOpen(c,SettlementLogic.HorizontalRadius);
+            KeepLandOpen(c,v.Estate.Reach); var ours=v.Estate;
             var map=api.World.GetLockFreeBlockAccessor(); var can=Reach(builder,self,c); var fill=Resident.FillOf(map,dimension,true);
-            ponding=(builder.Read("identity"),rock,false,Task.Run(()=>ThinkOfPond(map,c,top,blocks,p=>can(p),fill)));
+            ponding=(builder.Read("identity"),rock,false,Task.Run(()=>ThinkOfPond(map,ours,top,blocks,p=>can(p),fill)));
             return true;
         }
         const int Rough=16; // Stones that they do not count on.
@@ -87,11 +87,11 @@ namespace VillageSample
         // How much of it lies in the chests of the builder and of those who gather.
         int Held(IPlayer owner,string code) => Piles.Append(Trunk).Where(p=>p!=null).Distinct().Select(p=>ChestAt(p,owner)).Where(c=>c!=null).SelectMany(Resident.Contents).Where(g=>g.Code!=null && Codes.Short(g.Code)==code).Sum(g=>g.Count);
 
-        (PondSite Pond,int[] Order,string Why) ThinkOfPond(IBlockAccessor map,Site c,int top,int blocks,System.Func<Site,bool> can,System.Func<Cell,Fill> fill)
+        (PondSite Pond,int[] Order,string Why) ThinkOfPond(IBlockAccessor map,Estate ours,int top,int blocks,System.Func<Site,bool> can,System.Func<Cell,Fill> fill)
         {
-            var known=new Dictionary<(int,int),int?>();
+            var known=new Dictionary<(int,int),int?>(); var c=ours.Middle;
             int? Depth(int x,int z) => known.TryGetValue((x,z),out var d) ? d : known[(x,z)]=Sea(map,top,x,z,c.Dimension);
-            var bays=BaySearch.Find((c.X,c.Z),SettlementLogic.HorizontalRadius-2,Depth,8,PondPlan.Down);
+            var bays=BaySearch.Find((c.X,c.Z),ours.Reach-2,Depth,32,PondPlan.Down).Where(b=>b.Wall.All(w=>ours.Has(w.X,w.Z))).Take(8).ToArray(); // The whole wall stands on their own land.
             string why=bays.Length==0 ? "there is no bay that a wall can close" : null;
             foreach (var found in bays)
             {
@@ -117,7 +117,7 @@ namespace VillageSample
         // Each second, as for the wall.
         void WatchPond()
         {
-            if (ponding!=null && Read() is { } land) KeepLandOpen(land.Centre,SettlementLogic.HorizontalRadius); // While they think. Otherwise the sea looks like air after a while.
+            if (ponding!=null && Read() is { } land) KeepLandOpen(land.Centre,land.Estate.Reach); // While they think. Otherwise the sea looks like air after a while.
             if (ponding is not { Work.IsCompleted: true } thought) return;
             ponding=null;
             if (Read() is not { } v || Rights(v) is not { } owner) return;
@@ -186,7 +186,7 @@ namespace VillageSample
             if (hole.Length is 0 or >Hole) { NotClosed(site,"the opening is too wide"); return false; }
             string rock=RockFor(v,Of(v,site)).GetValueOrDefault(PondPlan.Wall) is { } used ? Handwork.Star(used,PondPlan.Stone) : null;
             if (string.IsNullOrEmpty(rock)) return false;
-            KeepLandOpen(c,SettlementLogic.HorizontalRadius);
+            KeepLandOpen(c,v.Estate.Reach);
             var sea=api.World.GetLockFreeBlockAccessor(); var can=Reach(builder,owner,c); var fill=Resident.FillOf(sea,c.Dimension,true);
             ponding=(builder.Read("identity"),rock,true,Task.Run(()=>ThinkOfHole(sea,hole,site,p=>can(p),fill)));
             return true;

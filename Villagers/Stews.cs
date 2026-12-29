@@ -12,7 +12,7 @@ namespace VillageSample
     {
         // Every pot and bowl that somebody here could use, wherever it is just now: in a chest, over a fire, or in a pack.
         // Also in a chest that a player has open, and in other vessels. What belongs to a visitor beside a camp does not count.
-        int Vessels(Register v,System.Func<string,bool> what) => SettlementScan.Stations(api,v.Centre).Where(s=>!Alone || Grounds(s.At)).Select(s=>s.Entity).Distinct().OfType<IBlockEntityContainer>().Where(c=>c.Inventory!=null).SelectMany(c=>c.Inventory)
+        int Vessels(Register v,System.Func<string,bool> what) => SettlementScan.Stations(api,v.Estate).Where(s=>!Alone || Grounds(s.At)).Select(s=>s.Entity).Distinct().OfType<IBlockEntityContainer>().Where(c=>c.Inventory!=null).SelectMany(c=>c.Inventory)
             .Concat(api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r.Alive && Ours(r)).SelectMany(r=>r.Carried)).Where(s=>!s.Empty && what(Resident.Plain(s) ?? "")).Sum(s=>s.StackSize);
 
         // Whether the potter makes a cooking pot next: a camp has none, or somebody in a village cooks and has none.

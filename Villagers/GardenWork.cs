@@ -58,7 +58,7 @@ namespace VillageSample
             if (allBeds.Of==of && (Alone || now<allBeds.Until)) return allBeds.All;
             if (Alone) return (allBeds=(of,0,built.Select(b=>new Beds<BlockPos>(b.Plan,Standing(b).Tilth.Select(c=>new BlockPos(c.X,c.Y+1,c.Z,b.At.Dimension)).ToArray())).ToArray())).All;
             int Far(BlockPos p,Site f) => Math.Max(Math.Abs(p.X-f.X),Math.Abs(p.Z-f.Z))+4*Math.Abs(p.Y-f.Y);
-            var dug=fields.Length==0 ? Array.Empty<BlockPos>() : SettlementScan.Stations(api,v.Centre).Where(s=>s.Entity is BlockEntityFarmland).Select(s=>s.At).ToArray();
+            var dug=fields.Length==0 ? Array.Empty<BlockPos>() : SettlementScan.Stations(api,v.Estate).Where(s=>s.Entity is BlockEntityFarmland).Select(s=>s.At).ToArray();
             // Between two fields each bed belongs to the closer one.
             return (allBeds=(of,now+5000,fields.Select(f=>new Beds<BlockPos>(Where(f),dug.Where(p=>Far(p,f)<=Acres && fields.All(o=>o==f || Far(p,o)>Far(p,f) || Far(p,o)==Far(p,f) && Array.IndexOf(fields,o)>Array.IndexOf(fields,f))).Select(p=>p.UpCopy()).ToArray())).ToArray())).All;
         }

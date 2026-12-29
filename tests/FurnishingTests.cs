@@ -156,8 +156,8 @@ static class FurnishingTests
         var house = new Building(Guid.NewGuid().ToString("N"), "small-house", person, new(3, 4, 4, 0), 0, new());
         check(!System.Text.Json.JsonSerializer.Serialize(house).Contains("Things") && !house.Room, "a house is still saved as before");
         check(new[] { room with { From = null }, room with { Plan = "potter" }, room with { Things = new Piece[] { null } }, room with { Things = new[] { new Piece(new(1, 4, 1), "throne") } } }
-            .All(b => Building.Usable(new[] { b }, centre) == null), "a room that nobody can read is forgotten");
-        check(new Workshop(person, "Bera", "smith", room.Places).Valid(centre), "it becomes the workplace of the smith");
+            .All(b => Building.Usable(new[] { b }, Estate.New(centre)) == null), "a room that nobody can read is forgotten");
+        check(new Workshop(person, "Bera", "smith", room.Places).Valid(Estate.New(centre)), "it becomes the workplace of the smith");
 
         var note = new OrderNote("smith", Guid.NewGuid().ToString("N"), "furnish", new() { ["supply"] = room.From, ["site"] = room.At, ["store"] = room.From }, new() { ["part"] = 3 })
             { Slots = Array.Empty<int>(), House = id };
