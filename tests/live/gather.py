@@ -69,18 +69,22 @@ def chased(s, at, clay):
     foe = s.host("spawn game:wolf-eurasian-adult-male {},{},{}".format(int(who["X"]) + 7, int(who["Y"]), int(who["Z"])))
     they = lambda: next(p for p in near(s, at, 120) if p["Id"] == who["Id"])  # noqa: E731
     ran = wait(lambda: p if "from" in ((p := they())["Now"]["activity"] or "") else None, 30, who["Name"] + " to run", .1)
-    began, f = time.monotonic(), s.host("there " + foe)
-    a, b, c = int(f["X"]), int(f["Y"]), int(f["Z"])
+    began = time.monotonic()
+    a, b, c = clay[0] + 8, clay[1] + 2, clay[2]  # Close to the clay, and not on it.
     for wall in ((a - 2, b - 1, c - 2, a + 2, b + 3, c - 2), (a - 2, b - 1, c + 2, a + 2, b + 3, c + 2), (a - 2, b - 1, c - 2, a - 2, b + 3, c + 2), (a + 2, b - 1, c - 2, a + 2, b + 3, c + 2),
                  (a - 2, b + 3, c - 2, a + 2, b + 3, c + 2), (a - 2, b - 1, c - 2, a + 2, b - 1, c + 2)):
         s.host("set cobblestone-granite {},{},{} {},{},{}".format(*wall))
+    s.host(f"set air {a - 1},{b},{c - 1} {a + 1},{b + 2},{c + 1}")
+    s.host(f"bring {foe} {a},{b},{c}")
+    time.sleep(.5)
+    f = s.host("there " + foe)
     print(f"PASS {ran['Name']} runs from a wolf with {has(ran)} clay. It is locked in {off(f, place):.0f} blocks from the clay", flush=True)
     assert off(f, place) < 12, (f, clay)
     home, closest, told = None, 999, {}
     while time.monotonic() - began < 292:
         s.healthy()
         w = s.host("there " + foe)
-        assert w and off(w, f) < 4, ("The wolf is not in there any more.", w)
+        assert w and math.hypot(w["X"] - a - .5, w["Z"] - c - .5) < 2.5, ("The wolf is not in there any more.", w)
         for p in near(s, at, 120):
             doing = p["Now"]["activity"] or ""
             if told.get(p["Name"]) != doing and off(p, place) < 24:
