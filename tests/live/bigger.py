@@ -115,4 +115,4 @@ def main(engine, saved, people=14):
 if __name__ == "__main__":
     if len(sys.argv) not in (3, 4):
         raise SystemExit(__doc__)
-    main(sys.argv[1], sys.argv[2], *map(int, sys.argv[3:]))
+    main(Path(sys.argv[1]).resolve(), sys.argv[2], *map(int, sys.argv[3:]))
