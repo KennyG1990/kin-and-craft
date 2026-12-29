@@ -92,6 +92,9 @@ namespace VillageSample.Library
         static bool Expected(Module m) => meant.ContainsKey(m.Name);
 
         // Yards of a farm are open on purpose, also those with a store or a dovecote in them.
+        // With --just "Belfry|Cottage" just the buildings with these words in their name are looked at.
+        internal static string[] Only=Array.Empty<string>();
+        internal static string Dress=""; // With --style, only in this one.
         static bool Outside(Building b) => b.Modules.All(m=>m.M.Yard && m.M.Farm || RareRooms.Open.Contains(m.M.Name));
 
         static IEnumerable<string> Compare(Building b,List<BuildingShape> found,RoomKinds kinds)
@@ -157,8 +160,8 @@ namespace VillageSample.Library
             say(bad.Count==0,$"{kinds.All.Select(k=>k.Name).Distinct().Count()} kinds of rooms are told apart by each thing that they need or must not have",bad); bad.Clear();
 
             int buildings=0, rooms=0; double slowest=0; var entrances=new List<string>();
-            foreach (var r in recipes)
-                foreach (var style in styles.Where(s=>(r.Style==null || r.Style==s.Name) && fits(r,s)))
+            foreach (var r in recipes.Where(r=>Only.Length==0 || Only.Any(r.Name.Contains)))
+                foreach (var style in styles.Where(s=>(Dress=="" || s.Name==Dress) && (r.Style==null || r.Style==s.Name) && fits(r,s)))
                 {
                     string first=null;
                     for (int turn=0;turn<4;turn++)
@@ -177,6 +180,8 @@ namespace VillageSample.Library
                         if (sum!=first && r.Group!="defence") bad.Add($"{r.Name}, {style.Name}: turned {turn} it is {sum}, but not turned it is {first}");
                     }
                 }
+            // One line for each building and what is wrong with it, however many styles and directions show it.
+            bad=bad.Select(l=>System.Text.RegularExpressions.Regex.Match(l,@"^(.+?), ([\w-]+)(?:, turned (\d))?: (.+)$")).GroupBy(m=>m.Groups[1].Value+": "+m.Groups[4].Value).Select(g=>$"{g.Key} ({g.Count()} times, first in {g.First().Groups[2].Value})").ToList();
             say(bad.Count==0,$"{rooms} rooms in {buildings} buildings are what they were made for, in every direction. The slowest building took {slowest:0} ms",bad); bad.Clear();
             foreach (string e in entrances) Console.WriteLine("     Front door. "+e);
             Holes(say,kinds,recipes,maker,styles,shared,blocks);
@@ -214,7 +219,7 @@ namespace VillageSample.Library
         static void Holes(Action<bool,string,IEnumerable<string>> say,RoomKinds kinds,Recipe[] recipes,Assembler maker,Style[] styles,Shared shared,Blocks blocks)
         {
             var bad=new List<string>(); int holes=0; var dice=new Random(216);
-            foreach (var r in recipes.Where(r=>r.Group is not ("defence" or "outdoors") && r.Name is not ("Pottery" or "Empty shed")))
+            foreach (var r in recipes.Where(r=>r.Group is not ("defence" or "outdoors") && r.Name is not ("Pottery" or "Empty shed") && (Only.Length==0 || Only.Any(r.Name.Contains))))
             {
                 var b=maker.Make(r,styles[dice.Next(styles.Length)],dice.Next(4)); if (Outside(b)) continue; var whole=Look(b,shared,blocks,kinds);
                 var before=Find(b,whole,kinds); string sum=string.Join("+",before.SelectMany(f=>f.Rooms.Where(k=>k.Cover==Cover.Closed).Select(k=>k.Floor.Count)).OrderBy(n=>n));

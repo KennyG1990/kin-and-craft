@@ -6,10 +6,12 @@ namespace VillageSample.Library
     // villagerrooms.json. An armoury counts as one as soon as weapons lie in it. Until then it is a store.
     internal static class RareRooms
     {
-        // Their stairs come out under the open sky on purpose, so they are never closed.
-        internal static readonly HashSet<string> Open=new() {"sky-keep","signal-tower","broch"};
+        // Their stairs come out under the open sky on purpose, or they have open slits to look out of, so they are never closed.
+        internal static readonly HashSet<string> Open=new() {"sky-keep","signal-tower","broch","bell-tower","clock-belfry","century-watch-belfry","signal-semaphore-belfry","beacon-spire","atlas-cartographer-spire","observatory-tower",
+            "mooring-tower","sky-cargo-tower","zeppelin-air-dock","horde-bastion-air-dock","horde-warband-air-dock","horde-skyship-keep","ranger-watchpost","sunken-guardroom"};
         internal static readonly IReadOnlyDictionary<string,string[]> Meant=new Dictionary<string,string[]>
         {
+            ["hearth-alcove"]=new[] {"livingroom"}, ["corner-bedroom"]=new[] {"couplesbedroom"},
             ["double-spiral"]=new[] {"entrancehall","hallway","landing"}, ["grand-spiral"]=new[] {"empty","entrancehall","landing"}, ["lattice-spiral"]=new[]
             {"empty","entrancehall","landing"}, ["ramp-spiral"]=new[] {"empty","entrancehall","hallway"}, ["trunk-spiral"]=new[] {"entrancehall","hallway"}, ["border-keep"]=new[]
             {"landing","livingroom","sharedbedroom","storeroom"}, ["broch"]=new[] {"cellar","entrancehall","hallway","landing","moothall","sharedbedroom",null}, ["drum-tower"]=new[]

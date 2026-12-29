@@ -67,12 +67,16 @@ if (problems.Count==0) foreach (var m in modules.Values.Where(m=>m.Styles.Any(s=
 Say(problems.Count==0,$"{modules.Count+shared.Edgings.Count} modules in {modules.Values.Select(m=>m.Category).Concat(shared.Edgings.Values.Select(e=>e.Category)).Distinct().Count()} categories and {styles.Length} styles can be read",problems);
 bool Suits(Module m,Style s) => s.Suits(m);
 
+if (Option("--piece",null) is { } pieces) { foreach (string file in pieces.Split(';')) Ringworks.Piece(file); return 0; }
+
 // #214. Which rooms a village would see in these buildings.
 if (args.Contains("--rooms"))
 {
     var made=JsonSerializer.Deserialize<Recipe[]>(File.ReadAllText(Path.Combine(here,"tests","modules","recipes.json")),new JsonSerializerOptions {PropertyNameCaseInsensitive=true,ReadCommentHandling=JsonCommentHandling.Skip}).Where(r=>r.Land==null && r.Name.Contains(only)).ToArray();
     if (Option("--hamlet",null) is { } hamlet) { Hamlet.Write(hamlet,made,new(shared,modules),styles,shared,blocks,new(File.ReadAllText(Path.Combine(folder,"..","villagerrooms.json")))); return failed; }
     Labels.Check(Say,File.ReadAllText(Path.Combine(folder,"..","villagerrooms.json")));
+    Rooms.Dress=Option("--style","");
+    Rooms.Only=Option("--just","").Split('|',StringSplitOptions.RemoveEmptyEntries);
     if (!args.Contains("labels")) Rooms.Check(Say,File.ReadAllText(Path.Combine(folder,"..","villagerrooms.json")),File.ReadAllText(Path.Combine(folder,"..","..","lang","en.json")),made,new(shared,modules),styles,shared,blocks,Fits);
     return failed;
 }
@@ -177,6 +181,7 @@ if (args.Contains("--land")) { Ringworks.Lands(Option("--land",null)); return fa
 
 if (args.Contains("--walls"))
 {
+    Ringworks.Keep=Option("--keep","");
     Ringworks.Try(Say,four,int.Parse(Option("--walls","12")),Option("--pictures",null),int.Parse(Option("--each","5")),int.Parse(Option("--dig","0")));
     return failed;
 }
