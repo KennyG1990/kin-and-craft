@@ -1,0 +1,70 @@
+using VillageSample;
+
+// #548, #549. Who may do what in a community, and who may change that.
+static class RanksTests
+{
+    internal static void Run(Action<bool,string> check)
+    {
+        const string owner="o", dep="d", help="h", mem="m", guest="g"; double hour=0;
+        var all=Charter.All; var c=Charter.From(new[] {(help,"Hanna"),(help,"Hanna again")});
+        Charter Must((Charter New,string Problem) did) => did.New ?? throw new Exception("refused: "+did.Problem);
+
+        // What was there before.
+        var before=new[] {Right.See,Right.Days,Right.Jobs,Right.Hire,Right.Dismiss,Right.Places,Right.Orders,Right.Stock,Right.Build,Right.Raze,Right.Names,Right.Land,Right.PutIn,Right.TakeOut,Right.Trade,Right.Gates,Right.Alarm,Right.Enemies,Right.Wolves};
+        check(c.Everybody.Length==1 && all.All(r=>c.May(help,r,owner)==before.Contains(r)),"whoever helped before there were ranks may do the same as before");
+        check(all.All(r=>c.May(owner,r,owner)) && !all.Any(r=>c.May(guest,r,owner)) && !all.Any(r=>Charter.First.May("anybody",r,owner)),"the owner may do everything, and a guest nothing of it");
+        check(all.Select(r=>(int)r).Distinct().Count()==all.Length && all.Max(r=>(int)r)<63,"each right has a number of its own");
+
+        c=Must(c.Give(owner,owner,dep,"Dora",Charter.Deputy,hour)); c=Must(c.Give(owner,owner,mem,"Mia",Charter.Member,hour));
+        check(all.All(r=>c.May(dep,r,owner)) && c.May(mem,Right.TakeOut,owner) && !c.May(mem,Right.Build,owner),"a rank gives its rights");
+
+        // Every right alone: whoever has only this one can do this one, and whoever lacks only this one can do all others.
+        bool alone=true;
+        foreach (var r in all)
+        {
+            var only=Must(c.Add(owner,owner,"only","Only",0,hour)); only=Must(only.Tick(owner,owner,"only",r,true,hour)); only=Must(only.Give(owner,owner,"x","Xaver","only",hour));
+            var less=Must(c.Give(owner,owner,"x","Xaver",Charter.Deputy,hour)); less=Must(less.Single(owner,owner,"x",r,false,hour));
+            alone&=all.All(q=>only.May("x",q,owner)==(q==r) && less.May("x",q,owner)==(q!=r));
+        }
+        check(alone,"for each right: with this one alone they can do only this, and without it everything else");
+
+        // Nobody reaches up.
+        check(c.Give(help,owner,"x","Xaver",Charter.Member,hour).Problem=="mayNot" && c.Give(guest,owner,"x","Xaver",Charter.Member,hour).Problem=="mayNot","whoever may not give ranks gives none");
+        check(c.Give(dep,owner,"x","Xaver",Charter.Deputy,hour).Problem=="above" && c.Give(dep,owner,owner,"Otto",Charter.Guest,hour).Problem=="owner" && c.Give(dep,owner,dep,"Dora",Charter.Helper,hour).Problem=="above","nobody gives their own rank or a higher one, and nobody touches the owner");
+        var two=Must(c.Give(owner,owner,"d2","Dirk",Charter.Deputy,hour));
+        check(two.Give(dep,owner,"d2","Dirk",Charter.Guest,hour).Problem=="above" && two.Single(dep,owner,"d2",Right.Build,false,hour).Problem=="above","two of the same rank leave each other alone");
+        check(Must(c.Give(dep,owner,help,"Hanna",Charter.Member,hour)).Of(help).Id==Charter.Member,"whoever stands higher gives ranks below their own");
+        check(c.Tick(dep,owner,Charter.Deputy,Right.Build,false,hour).Problem=="above" && c.Tick(dep,owner,Charter.Helper,Right.Rename,true,hour).New?.May(help,Right.Rename,owner)==true,"and changes what the ranks below may do");
+        var poor=Must(c.Single(owner,owner,dep,Right.Raze,false,hour));
+        check(poor.Tick(dep,owner,Charter.Member,Right.Raze,true,hour).Problem=="lacks" && poor.Single(dep,owner,mem,Right.Raze,true,hour).Problem=="lacks" && poor.Tick(dep,owner,Charter.Helper,Right.Raze,false,hour).New!=null,"nobody gives a right that they do not have, but they can take it away");
+
+        // Ranks of one's own.
+        var w=Must(c.Add(owner,owner,"w1"," Watch   captain ",0x123456,hour)); w=Must(w.Tick(owner,owner,"w1",Right.Alarm,true,hour)); w=Must(w.Tick(owner,owner,"w1",Right.Gates,true,hour)); w=Must(w.Tick(owner,owner,"w1",Right.Wolves,true,hour)); w=Must(w.Give(owner,owner,"x","Xaver","w1",hour));
+        check(w.Ranks[^2] is { Name: "Watch captain", Colour: 0x123456 } && w.Ranks[^1].Id==Charter.Guest && all.Count(r=>w.May("x",r,owner))==3,"a new rank stands above the guests and may do what it is given");
+        w=Must(w.Move(owner,owner,"w1",-1,hour)); w=Must(w.Move(owner,owner,"w1",-1,hour));
+        check(string.Join(",",w.Ranks.Select(r=>r.Id))=="deputy,w1,helper,member,guest" && w.Height("x",owner)==1,"it can move up between two others");
+        check(w.Move(dep,owner,"w1",-1,hour).Problem=="above" && w.Move(owner,owner,Charter.Member,1,hour).Problem=="above" && w.Move(owner,owner,Charter.Guest,-1,hour).Problem=="above","but never above whoever moves it, and never below the guests");
+        var gone=Must(w.Drop(owner,owner,"w1",hour));
+        check(gone.Person("x")==null && !all.Any(r=>gone.May("x",r,owner)) && gone.Ranks.Length==4,"when a rank goes, its people are guests, not something higher");
+        check(w.Drop(owner,owner,Charter.Guest,hour).Problem=="guest" && w.Drop(help,owner,"member",hour).Problem=="mayNot" && w.Drop(dep,owner,Charter.Deputy,hour).Problem=="above","guests always exist, and nobody removes their own rank");
+        check(new[] {"","<b>",new string('a',21),"watch CAPTAIN"}.All(n=>w.Add(owner,owner,"w2",n,0,hour).Problem=="name") && w.Add(owner,owner,"w1","Other",0,hour).Problem=="name","a rank needs a name that nobody else has");
+        check(Enumerable.Range(0,20).Aggregate(c,(d,n)=>d.Add(owner,owner,"r"+n,"Rank "+n,0,hour).New ?? d).Ranks.Length==Charter.MostRanks,"there are twelve at most");
+        check(Must(w.Call(owner,owner,Charter.Helper,"Steward",1,hour)).Ranks.Any(r=>r is { Id: Charter.Helper, Name: "Steward" }) && w.Call(dep,owner,Charter.Deputy,"King",1,hour).Problem=="above","ranks can have other names");
+
+        // Single rights.
+        var one=Must(c.Single(owner,owner,mem,Right.Build,true,hour));
+        check(one.May(mem,Right.Build,owner) && !one.May("m2",Right.Build,owner) && !Must(one.Single(owner,owner,mem,Right.Build,null,hour)).May(mem,Right.Build,owner),"somebody gets one right on top, and loses it again");
+        check(one.Single(owner,owner,guest,Right.Build,true,hour).Problem=="guest","a guest gets a rank first");
+        check(Must(one.Give(owner,owner,mem,"Mia",Charter.Helper,hour)).Person(mem) is { More: 0, Less: 0 },"with a new rank the single rights end");
+        check(one.Tick(owner,owner,Charter.Member,Right.TakeOut,false,hour).New?.May(mem,Right.TakeOut,owner)==false,"what is taken from a rank is gone at once for all who have it");
+
+        // What happened, and a restart.
+        var many=Enumerable.Range(0,150).Aggregate(c,(d,n)=>Must(d.Tick(owner,owner,Charter.Member,Right.Build,n%2==0,n)));
+        check(many.Log.Length==Charter.Kept && many.Log[^1] is { Hour: 149, By: owner, What: "untick", To: "Build" },"the last hundred changes can be read");
+        check(c.Tick(owner,owner,Charter.Helper,Right.Build,true,hour) is { Problem: null } same && ReferenceEquals(same.New,c),"what changes nothing is not written down");
+        var again=Charter.Read(w.Save());
+        check(again!=null && again.Ranks.SequenceEqual(w.Ranks) && again.Everybody.SequenceEqual(w.Everybody) && again.Log.SequenceEqual(w.Log),"everything is there after a restart");
+        check(Charter.Read(null)==null && Charter.Read(new byte[] {7})==null && Charter.Read(new Charter(new[] {new Rank("x","X",0,-1)}).Save())==null,"rubbish gives nobody a right");
+        check(Charter.Read((c with {People=new[] {new Ranked("q","Quin","nothing",-1),new Ranked("",null,"helper"),null}}).Save()) is { } part && part.Everybody.Length==0,"whoever has a rank that does not exist is a guest");
+    }
+}
