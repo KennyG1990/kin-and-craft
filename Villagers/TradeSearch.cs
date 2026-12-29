@@ -125,7 +125,8 @@ namespace VillageSample
                     .Select(t=>Main(t.At,null,trade.Fell(Math.Min(MaxTrunk,t.Logs)))).ToList(),
                 "pit" => Best(KilnPits(floor.Keys),12,Walk).Select(p=>Main(p,Shut(p.DownCopy()) ?? KilnBusy(p.DownCopy(),owner))).ToList(),
                 "spent" => SpentParts(),
-                "site" => chosen.Select(Block).Where(p=>Inside(p) && World.BlockAccessor.GetBlockEntity(p)==null)
+                // #869. The wall runs outside of the village, and so does the ground in front of some of its pieces. They walk there, as everybody who helps them does.
+                "site" => chosen.Select(Block).Where(p=>SettlementLogic.InBounds(centre,p.dimension,p.X,p.Y,p.Z,village?.Walks ?? 0) && World.BlockAccessor.GetBlockEntity(p)==null)
                     .Select(p=>Main(p,Reached(p) ? null : "out of reach")).ToList(),
                 _ => new List<Part>()
             };
