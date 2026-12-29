@@ -10,6 +10,8 @@ namespace VillageSample
         internal const int From=7, Until=16; // In these hours somebody sets out.
         internal const int Batch=6; // So many pieces lie over the fire at one time.
         internal const double Each=280; // What a piece of roasted meat is worth.
+        // A piece of fish feeds less than one of meat. (#703)
+        internal static double Worth(string code) => code?.StartsWith("fish-",StringComparison.Ordinal)==true ? 100 : Each;
         // The game calls it "Raw redmeat" and "Raw hide (Large)". Nobody says "8 raw redmeats".
         internal static string Called(string code,int count)
         {
@@ -25,7 +27,7 @@ namespace VillageSample
 
         internal static bool Raw(string code) => Of(code)=="raw";
         internal static bool Roasted(string code) => Of(code)=="cooked";
-        static string Of(string code) => code?.Split('-') is [("redmeat" or "bushmeat" or "poultry"),var how] ? how : null;
+        static string Of(string code) => code?.Split('-') is [("redmeat" or "bushmeat" or "poultry" or "fish"),var how] ? how : null;
         internal static string Over(string raw) => raw[..^3]+"cooked"; // What becomes of it over a fire.
 
         // Those that run away. Nobody goes alone for one that fights back, and nobody eats a wolf.

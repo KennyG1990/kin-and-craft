@@ -161,7 +161,10 @@ namespace VillageSample
             return (got.Kind,got.Mass);
         }
         // While the water runs strongly they stand at the gate, whether it comes or goes.
-        internal double Chance(double hours,bool tide,double grown) => Math.Min(1,grown/12)*(!tide ? .3 : Tide.Gather(hours) ? .9 : .12)*Math.Pow(.7,Taken);
+        internal double Chance(double hours,bool tide,double grown) => Math.Min(1,grown/12)*(!tide ? .3 : Tide.Gather(hours) ? .9 : .12)*Math.Pow(.7,Tide.Turn(hours)==Turn ? Taken : 0);
+        internal double Grown => Shoals.Where(s=>s.Catchable).Sum(s=>s.Count);
+        // The best chance from now on until so many hours later, for somebody who thinks of going there.
+        internal double Hope(double hours,double ahead,bool tide,PondRates rates) => Enumerable.Range(0,(int)(ahead*4)+1).Max(n=>Chance(hours+n/4.0,tide,Grown))*rates.Harvest;
         // Somebody has killed one of those that can be seen.
         internal void Killed(string kind)
         {

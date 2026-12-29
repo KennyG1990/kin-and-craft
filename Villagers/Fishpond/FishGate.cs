@@ -349,6 +349,9 @@ namespace VillageSample
             if (!who.InventoryManager.TryGiveItemstack(got,true)) Api.World.SpawnItemEntity(got,who.Entity.Pos.XYZ);
             return null;
         }
+        // What somebody can expect here within so many hours. (#703)
+        internal double Hope(double ahead=0) => Keeper().life.Hope(Api.World.Calendar.TotalHours,ahead,TideOn,Settings.Now.Fishponds.Rates);
+        internal double Grown => Keeper().life.Grown;
         // One fish out of the pond, for a player or a villager.
         internal ItemStack Take(double luck,double pick)
         {

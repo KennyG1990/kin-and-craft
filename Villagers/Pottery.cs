@@ -106,7 +106,7 @@ namespace VillageSample
         internal static bool Grain(string path) => path?.StartsWith("grain-",StringComparison.Ordinal)==true;
         internal const int Most=6; // So many servings fit into one pot.
         internal const double Each=840; // What two pieces of meat give in a stew.
-        internal static bool Takes(string path) => path is "redmeat-raw" or "poultry-raw" || Grain(path);
+        internal static bool Takes(string path) => path is "redmeat-raw" or "poultry-raw" or "fish-raw" || Grain(path);
         internal static bool Beside(string path) => path?.StartsWith("mushroom-",StringComparison.Ordinal)==true || path is "vegetable-cabbage" or "vegetable-carrot" or "vegetable-onion" or "vegetable-parsnip" or "vegetable-turnip"; // #486
         internal static bool Pot(string path) => Is(path,"claypot-","-fired");
         internal static bool Full(string path) => Is(path,"claypot-","-cooked");

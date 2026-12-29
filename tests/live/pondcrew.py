@@ -3,10 +3,14 @@
     python -B tests/live/pondcrew.py <engine folder> <bays.json of a whole run of fishpond.py> [which bay]
 
 The coast of fishpond.py. A camp begins on the shore beside the bay and has the stones, reeds and boards for the work in its chest. It looks for the bay itself, thinks out the wall, and the
-builder puts it up from the shore. Then the gate has to see the whole pond. At the end a block of the wall goes, as in a storm, and they put another one there.
+builder puts it up from the shore. Then the gate has to see the whole pond. A block of the wall goes, as in a storm, and they put another one there.
+
+Then the sea stocks the pond, faster than usual, and there is nothing else to eat. Somebody makes a net, goes to the gate with the tide and brings home fish, although the server is killed
+meanwhile. The cook makes a meal of them, and they fish on another day, too. When weed has filled the gate somebody clears it.
 """
 import json
 import math
+import re
 import sys
 import time
 from pathlib import Path
@@ -18,6 +22,98 @@ from newcomers import MIDDLE
 from server import FOUNDER, ROOT, wait
 
 fishpond.HOME, fishpond.PORT = ROOT / "run/pondcrew", 48218
+FOOD = ("fruit-", "mushroom-", "bread-", "redmeat", "bushmeat", "poultry", "fish-", "vegetable", "grain", "legume", "dough", "flour")
+
+
+def settings(s, clogging):
+    (s.data / "ModConfig").mkdir(parents=True, exist_ok=True)
+    (s.data / "ModConfig/villagers.json").write_text(json.dumps({"Villages": 1, "Newcomers": False, "Children": False,
+                                                                 "Fishponds": {"Fry": 8, "Growth": 8, "Algae": 4, "Clogging": clogging}}), "utf-8")
+
+
+def fishers(s, camp, gate, home):
+    """They live from the pond."""
+    x, y, z = camp["Fire"]
+    area = f"{x - 40},{y - 16},{z - 40} {x + 40},{y + 16},{z + 40}"
+    pond = lambda: s.host("pond " + gate)  # noqa: E731
+    told, began = {}, time.monotonic()
+
+    def look():
+        folk = near(s, home, 90)
+        for p in folk:
+            a = p["Now"].get("activity") or ""
+            if told.get(p["Name"]) != a and re.search("net|pond|fish|Fish|Roast|stew|fire|rope|could not|is full|meat", a):
+                print(f"  {time.monotonic() - began:5.0f} s  {p['Name']}: {a} {p['Pack'] or ''}", flush=True)
+            told[p["Name"]] = a
+        s.healthy()
+        return folk
+
+    def a_day():
+        s.do("time add 24 hours", "")
+        s.host("fed 80")  # Nobody starves while the days fly by.
+        return wait(lambda: (k := pond())["Behind"] < 1 and k, 90, "a day to go by", .5)
+
+    def hungry():
+        s.do("time set 8", "time set")
+        for c in s.host(f"find {area} chest-") + s.host(f"find {area} trunk-"):
+            for kind in FOOD:
+                s.host(f"take {c} {kind}")
+        s.host("fed 45")
+
+    def goes(ready, what, busy="net|pond|rope"):
+        """Until this happens, with the hours between the tides left out."""
+        end, idle, hours = time.monotonic() + 1500, time.monotonic(), 0
+        while time.monotonic() < end:
+            folk = look()
+            if found := ready(folk):
+                return found
+            if pond()["Gather"] or any(re.search(busy, p["Now"].get("activity") or "") for p in folk):
+                idle = time.monotonic()
+            if time.monotonic() - idle > 25:
+                hours += 1
+                s.do("time set 8" if hours % 9 == 0 else "time add 1 hours", "")
+                idle = time.monotonic()
+            time.sleep(1.5)
+        raise TimeoutError(f"Waited for {what}. {told}")
+    fishing = lambda folk: next((p for p in folk if p["Now"].get("activity") == "Fishing in our pond" and (p["Pack"] or {}).get("fish-raw")), None)  # noqa: E731
+    stored = lambda: s.host(f"chests {area}")  # noqa: E731
+
+    for day in range(1, 61):
+        know = a_day()
+        if know["Grown"] >= 20:
+            break
+    assert know["Grown"] >= 20 and not know["Problem"], know
+    print(f"PASS after {day} days there are {know['Count']:.0f} fish in the pond, {know['Grown']:.0f} of them grown", flush=True)
+    hungry()
+    who = goes(fishing, "somebody to fish")
+    print(f"PASS {who['Name']} ({who['Now'].get('trade')}) fishes in the pond and has {who['Pack']}", flush=True)
+    s.do("autosavenow", "")
+    time.sleep(3)
+    s.kill()
+    settings(s, 10)
+    s.start()
+    s.join(FOUNDER, (int(gate.split(",")[0]), int(gate.split(",")[1]) + 14, int(gate.split(",")[2])), "admin")
+    s.host(f"mode {FOUNDER} Creative")
+    s.host("peace")
+    s.host("rain 0")
+    s.do("time calendarspeedmul 0.5", "0.5")
+    had = who["Pack"]["fish-raw"]
+    ate = goes(lambda folk: (c := stored()).get("dipnet") and not any("dipnet" in (p["Pack"] or {}) for p in folk) and (c.get("fish-raw", 0) + c.get("fish-cooked", 0) >= had or None) and c, "the fish to be at home", "net|pond|fish")
+    print(f"PASS after the server was killed the net is back and there are {ate.get('fish-raw', 0) + ate.get('fish-cooked', 0)} pieces of fish at home, {had} or more", flush=True)
+    meal = goes(lambda folk: next((a for p in folk if re.search("Roasting fish|Cooking a stew", a := p["Now"].get("activity") or "")), None), "the cook to make a meal of it", ".")
+    print(f"PASS they make a meal of the fish: {meal}", flush=True)
+    a_day()
+    hungry()
+    who = goes(fishing, "somebody to fish on another day")
+    print(f"PASS {who['Name']} fishes on another day, too. {pond()['Grown']:.0f} grown fish are left", flush=True)
+    for day in range(1, 31):
+        know = a_day()
+        if know["Clog"] >= .9:
+            break
+    s.do("time set 8", "time set")
+    full = know["Clog"]
+    know = goes(lambda folk: (k := pond())["Clog"] < full / 2 and k, "somebody to clear the gate", ".")
+    print(f"PASS weed had filled the gate to {full:.2f}, and somebody cleared it to {know['Clog']:.2f}", flush=True)
 
 
 def main(engine, file, which=None):
@@ -25,8 +121,7 @@ def main(engine, file, which=None):
     # Villagers reach three blocks down into the water, and no further.
     bays = [b for b in bays if max(deep for _, _, deep in b["deep"]) <= 3] if which is None else [bays[int(which)]]
     s = Coast(engine, 4711)
-    (s.data / "ModConfig").mkdir(parents=True, exist_ok=True)
-    (s.data / "ModConfig/villagers.json").write_text('{"Villages": 1, "Newcomers": false, "Children": false}', "utf-8")
+    settings(s, .3)
     spot = lambda p: ",".join(str(int(v)) for v in p)  # noqa: E731
     try:
         s.start()
@@ -103,13 +198,15 @@ def main(engine, file, which=None):
         g = [int(v) for v in gate[0].split(",")]
         hole = max(wall, key=lambda c: math.dist(c, g))
         s.host(f"set air {spot(hole)} {spot(hole)}")
+        s.host(f"set saltwater-still-7 {spot(hole)} {spot(hole)}")  # The sea comes in, as after a storm.
         s.host(f"notice {spot(hole)}")
         wait(lambda: s.host("pond " + gate[0])["Problem"] == "open", 60, "the gate to see the hole", 1)
         began = time.monotonic()
         wait(lambda: s.host("pond " + gate[0])["Problem"] == "", 900, "them to mend it", 3)
         print(f"PASS they mend a hole at {spot(hole)} within {time.monotonic() - began:.0f} s", flush=True)
+        fishers(s, camp, gate[0], home)
         s.healthy()
-        print("PASS people of a camp build a fishpond and look after it", flush=True)
+        print("PASS people of a camp build a fishpond, live from it and look after it", flush=True)
     finally:
         s.stop()
 

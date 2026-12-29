@@ -44,7 +44,7 @@ namespace VillageSample
                 var note=JsonSerializer.Deserialize<OrderNote>(saved);
                 if (note is not {Stage:not null,Places:not null,Counts:not null} || !Trade.All.TryGetValue(note.Duty??"",out var trade) ||
                     !Guid.TryParseExact(note.Ticket,"N",out _)) return null;
-                if (note.Aside) return (note.Carries?.Length!=0 || note.Mines || note.Stalks || note.Makes!=null) && Society.Actions.SitesOf(note.Job).All(note.Places.ContainsKey) ? note : null;
+                if (note.Aside) return (note.Carries?.Length!=0 || note.Mines || note.Stalks || note.Fishes || note.Makes!=null) && Society.Actions.SitesOf(note.Job).All(note.Places.ContainsKey) ? note : null;
                 // Before #158 the goods lay in the first slots, in the order of the trade. The fifth slot held bricks or water.
                 note=note.Slots!=null ? note : note with {Slots=note.Duty=="smith" ? new[] {0,1,2,3,4,5,0,1} : new[] {0,1,2,3,4}};
                 return note.Slots.Length>=trade.Goods.Length ? note : null;
@@ -57,7 +57,7 @@ namespace VillageSample
         internal (string Site,int Slot)? Home(int carried,string code)
         {
             if (Furnishes || Helps) return ("supply",-1);
-            if (Gathers) return (Stalks && code.StartsWith(Slaughters ? "game:knife-" : "game:spear-") || Mines && (code.StartsWith("game:pickaxe-") || code.StartsWith("game:hammer-") || code.StartsWith("game:torch-")) ? "tools" : "store",-1);
+            if (Gathers) return (Fishes && Netting.Is(code) || Stalks && code.StartsWith(Slaughters ? "game:knife-" : "game:spear-") || Mines && (code.StartsWith("game:pickaxe-") || code.StartsWith("game:hammer-") || code.StartsWith("game:torch-")) ? "tools" : "store",-1);
             if (Carries!=null) return Carries.Any(g=>g.Code==code) ? (Job.Operations[0].site,-1) : null;
             if (Duty=="potter" && More && code=="game:"+Firebricks.RawBrick) return ("supply",Slots[0]);
             var goods=Trade.All[Duty].Goods;

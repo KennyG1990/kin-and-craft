@@ -37,7 +37,12 @@ A community that lives by itself thinks of a pond when at least four people live
 within 46 blocks that a wall of at most three blocks of depth can close, with the stones that lie around there. It goes through the whole work in thought first, so
 that nobody ends up in the water with no way out. When there is no such bay it looks again after some days. `server-main.log` says what they decided and why.
 
-The builder mends holes later on. Nobody works at the gate yet: nobody clears the weed or catches the fish of such a pond.
+The builder mends holes later on. When food runs short, somebody makes a dip net out of sticks and rope and goes to the gate, one person at a time. They set out when the tide runs
+or is less than an hour away, take five fish at most, and never the last four grown ones. Whoever is there also clears weed and ice away, and somebody goes for that alone when the
+gate is blocked. The fish come home cleaned. The cook puts them into a stew when there is a pot, because a piece of fish feeds nearly four times as many that way, and roasts them otherwise.
+Nobody eats raw fish. Builders, wood cutters and guards do not fish.
+
+In a village of a player nobody works at the pond yet.
 
 ## Other blocks and other fish
 
@@ -55,5 +60,6 @@ numbers are made up for the game. Whoever works a real pond and finds a mistake 
 
 ## Check it
 
-`python -B tests/live/fishpond.py <engine folder>` closes off natural bays on a server of its own. `python -B tests/live/pondview.py <engine folder> <folder>` takes pictures in the
+`python -B tests/live/fishpond.py <engine folder>` closes off natural bays on a server of its own. `python -B tests/live/pondcrew.py <engine folder> <bays.json>` lets a
+camp build a pond, mend it and live from it, with a restart in between. `python -B tests/live/pondview.py <engine folder> <folder>` takes pictures in the
 stable editor. The rules themselves are in the group `pond` of the offline tests.

@@ -25,6 +25,7 @@ namespace VillageSample
             internal long Hunts, Turned; internal bool Lost; // It got away, or somebody else took it.
             internal bool Catches => Whose==VillageSample.Shelf.Wild;
             internal bool Stalks => Whose is VillageSample.Shelf.Game or VillageSample.Shelf.Stock; internal bool Slaughters => Whose==VillageSample.Shelf.Stock; // #205. The butcher and an animal of the pen.
+            internal bool Fishes => Whose==VillageSample.Shelf.Pond; // #703
             internal bool Slain; internal string Name; // #203. They hunt it, and it is dead.
             internal bool Hung; // #483. The pot was over the fire already.
             internal int Cuts; // #320. How many blocks they have dug.
@@ -96,6 +97,9 @@ namespace VillageSample
             "catch" => $"Catching a {b.Goods[0].Name}",
             "take_tool" => "Taking a pickaxe",
             "take_spear" => b.Slaughters ? "Taking a knife" : "Taking a spear",
+            "take_net" => "Taking the dip net",
+            "fish" => b.Goods[0].Count==0 ? "Clearing the gate of our pond" : "Fishing in our pond",
+            "stow" or "deposit" when b.Fishes => b.Goods.All(g=>g.Count==0 || Netting.Is(g.Code)) && b.Hops==0 ? "Coming back from our pond" : "Bringing home the fish",
             "hunt" => (b.Slain ? "Cutting up a " : b.Slaughters ? "Slaughtering a " : "Hunting a ")+b.Goods[0].Name,
             "stow" when b.Stalks => "Bringing home the meat",
             "dig" when b.Whose == VillageSample.Shelf.Furnace => "Taking down the old furnace",
@@ -107,7 +111,7 @@ namespace VillageSample
         };
 
         // Why there is nothing to carry any more, or null. Nobody can tell while the chest is open or out of sight.
-        string NothingLeft(OrderNote note,IPlayer owner) => note.Mines ? null :
+        string NothingLeft(OrderNote note,IPlayer owner) => note.Mines || note.Fishes ? null :
             note.Stalks ? Carrier()?.Inventory.Any(s=>!s.Empty)==true || NextBeast(note.Slaughters,owner)!=null ? null : note.Slaughters ? "Our animals can spare none any more" : "No animal is left that I could hunt" :
             note.Catches ? HasBeast || OurVillage?.Quarry(this,owner,Block(note.Places["store"]),note.Carries[0].Code)!=null ? null : $"The {note.Carries[0].Name} got away" : note.Gathers ?
             OurVillage?.Shunned(note.Places["patch"].X,note.Places["patch"].Z)==true ? "It is not safe there" :
@@ -218,8 +222,17 @@ namespace VillageSample
                     KeepOrder(duty);
                     if (!enough) return;
                 }
+                else if (verb=="fish") // #703
+                {
+                    if (a.Time-b.Last<Netting.Each) return;
+                    b.Last=a.Time;
+                    bool enough=Dip(a,b);
+                    KeepOrder(duty);
+                    if (!enough) return;
+                    Write("ambient","");
+                }
                 else if (verb=="take_tool") Equip(a,b,owner,duty);
-                else if (verb=="take_spear") TakeArms(a,b,owner,duty);
+                else if (verb is "take_spear" or "take_net") TakeArms(a,b,owner,duty);
                 else if (verb=="hunt") { if (!Bring(a,b)) return; }
                 else if (verb=="stow") PutBack(a,b,owner);
                 else if (verb=="split") Split(a,b,owner);
@@ -263,8 +276,8 @@ namespace VillageSample
                 {
                     aside=null;
                     Write("job","done");
-                    Write("activity",b.Stalks ? b.Lost ? $"The {b.Name ?? "animal"} got away" : $"Brought home {b.List}" : b.Lost ? b.Catches ? $"The {b.Goods[0].Name} got away" : TookIt+b.Goods[0].Name : b.Catches ? $"Looking at our {b.Goods[0].Name}" : b.Whose==VillageSample.Shelf.Hay ? "The animals have food" : b.Makes==Grove ? "Planted new trees" : b.Makes==StonePath ? "Laid stones on our path" : b.Makes==Glazing.Work ? "Our windows have glass" : b.Makes==Garden.Work ? "Sowed our garden" : b.Makes==Campfire.Order ? "Lit our fire" : b.Makes==Coal.Order ? "Worked at the charcoal pit" : b.Goods.Length==0 ? b.Whose==VillageSample.Shelf.Furnace ? "Took down the old furnace" : "Nothing was left in the mine" : b.Whose==null ? $"Stored {b.List}" : $"Fetched {b.List} from {Shop(b)}");
-                    Write("memory",b.Stalks ? b.Lost ? $"A {b.Name ?? "wild animal"} got away from me." : (b.Slaughters ? $"I slaughtered a {b.Name ?? "young animal"}, and put away {b.List}." : $"I went hunting, and brought home {b.List}.") : b.Makes==Stew.Recipe ? "I made a stew over our fire." : b.Makes==Stew.Porridge ? "I made porridge over our fire." : Meat.Roasted(b.Makes) ? $"I roasted {b.List} over our fire." : b.Lost ? b.Catches ? $"A {b.Goods[0].Name} got away from me." : $"I went for {b.Goods[0].Name}, and somebody else had taken them." : b.Catches ? Pack.Pup(b.Goods[0].Code) ? $"I took in a {b.Goods[0].Name}. It will watch over us." : $"I caught a {b.Goods[0].Name} for our pen." : b.Whose==VillageSample.Shelf.Hay ? "I gave our animals something to eat." : b.Makes==Grove ? "I planted new trees." : b.Makes==StonePath ? "I laid stones on our path." : b.Makes==Glazing.Work ? "I put glass into our windows." : b.Makes==Garden.Work ? "I sowed vegetables in our garden." : b.Makes==Bread.Water ? "I fetched water for the dough." : Bread.Flour(b.Makes) ? $"I ground {b.List} for our bread." : b.Makes==Firebricks.PowderFlint ? $"I ground {b.List} into powdered flint." : b.Makes==Firebricks.CalcinedFlint ? $"I calcined flint over charcoal." : b.Makes==Campfire.Order ? "I lit our fire for the evening." : b.Makes==Coal.Order ? "I worked at our charcoal pit." : b.Goods.Length==0 ? b.Whose==VillageSample.Shelf.Furnace ? "I took down an unused furnace." : "Our mine was worked out." : b.Whose==VillageSample.Shelf.Furnace ? $"I emptied the old furnace and brought {b.List} back." : b.Job.Procedure=="mining" ? $"I dug out {b.List} in our mine." : b.Places.ContainsKey("patch") ? $"I {Gathered(b).Did} {b.List}{(Gathered(b)==Find.Straw ? " for our next house" : "")}." : b.Makes!=null ? $"I made {b.List} for our next house." : b.Whose==null ? $"I split logs and stored {b.List}." : $"I fetched {b.List} from {Shop(b)}.");
+                    Write("activity",b.Fishes ? b.Goods.Length==0 ? "Looked after our fishpond" : $"Brought home {b.List}" : b.Stalks ? b.Lost ? $"The {b.Name ?? "animal"} got away" : $"Brought home {b.List}" : b.Lost ? b.Catches ? $"The {b.Goods[0].Name} got away" : TookIt+b.Goods[0].Name : b.Catches ? $"Looking at our {b.Goods[0].Name}" : b.Whose==VillageSample.Shelf.Hay ? "The animals have food" : b.Makes==Grove ? "Planted new trees" : b.Makes==StonePath ? "Laid stones on our path" : b.Makes==Glazing.Work ? "Our windows have glass" : b.Makes==Garden.Work ? "Sowed our garden" : b.Makes==Campfire.Order ? "Lit our fire" : b.Makes==Coal.Order ? "Worked at the charcoal pit" : b.Goods.Length==0 ? b.Whose==VillageSample.Shelf.Furnace ? "Took down the old furnace" : "Nothing was left in the mine" : b.Whose==null ? $"Stored {b.List}" : $"Fetched {b.List} from {Shop(b)}");
+                    Write("memory",b.Fishes ? b.Goods.Length==0 ? "I looked after our fishpond." : $"I caught fish in our pond, and brought home {b.List}." : b.Stalks ? b.Lost ? $"A {b.Name ?? "wild animal"} got away from me." : (b.Slaughters ? $"I slaughtered a {b.Name ?? "young animal"}, and put away {b.List}." : $"I went hunting, and brought home {b.List}.") : b.Makes==Stew.Recipe ? "I made a stew over our fire." : b.Makes==Stew.Porridge ? "I made porridge over our fire." : Meat.Roasted(b.Makes) ? $"I roasted {b.List} over our fire." : b.Lost ? b.Catches ? $"A {b.Goods[0].Name} got away from me." : $"I went for {b.Goods[0].Name}, and somebody else had taken them." : b.Catches ? Pack.Pup(b.Goods[0].Code) ? $"I took in a {b.Goods[0].Name}. It will watch over us." : $"I caught a {b.Goods[0].Name} for our pen." : b.Whose==VillageSample.Shelf.Hay ? "I gave our animals something to eat." : b.Makes==Grove ? "I planted new trees." : b.Makes==StonePath ? "I laid stones on our path." : b.Makes==Glazing.Work ? "I put glass into our windows." : b.Makes==Garden.Work ? "I sowed vegetables in our garden." : b.Makes==Bread.Water ? "I fetched water for the dough." : Bread.Flour(b.Makes) ? $"I ground {b.List} for our bread." : b.Makes==Firebricks.PowderFlint ? $"I ground {b.List} into powdered flint." : b.Makes==Firebricks.CalcinedFlint ? $"I calcined flint over charcoal." : b.Makes==Campfire.Order ? "I lit our fire for the evening." : b.Makes==Coal.Order ? "I worked at our charcoal pit." : b.Goods.Length==0 ? b.Whose==VillageSample.Shelf.Furnace ? "I took down an unused furnace." : "Our mine was worked out." : b.Whose==VillageSample.Shelf.Furnace ? $"I emptied the old furnace and brought {b.List} back." : b.Job.Procedure=="mining" ? $"I dug out {b.List} in our mine." : b.Places.ContainsKey("patch") ? $"I {Gathered(b).Did} {b.List}{(Gathered(b)==Find.Straw ? " for our next house" : "")}." : b.Makes!=null ? $"I made {b.List} for our next house." : b.Whose==null ? $"I split logs and stored {b.List}." : $"I fetched {b.List} from {Shop(b)}.");
                 }
                 else b.Stage=Society.Actions.OutputOf(b.Job,verb);
                 Acknowledge(true,done);
@@ -272,7 +285,7 @@ namespace VillageSample
             catch (Exception ex)
             {
                 if (!Usual(ex.Message)) World.Logger.Warning("Side job stopped: {0}",ex.ToString());
-                if (aside?.Catches==true || aside?.Stalks==true) gaveUpHunt=World.ElapsedMilliseconds;
+                if (aside?.Catches==true || aside?.Stalks==true || aside?.Fishes==true) gaveUpHunt=World.ElapsedMilliseconds;
                 StopForReview(ex.Message);
                 Write(duty+"Problem",ex.Message);
             }

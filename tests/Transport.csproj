@@ -14,6 +14,7 @@
     <Compile Include="../Villagers/OldNames.cs" />
     <Compile Include="../Villagers/GateRules.cs" />
     <Compile Include="../Villagers/Fishpond/PondScan.cs" />
+    <Compile Include="../Villagers/Fishpond/Netting.cs" />
     <Compile Include="../Villagers/Fishpond/PondLife.cs" />
     <Compile Include="../Villagers/Fishpond/PondStorm.cs" />
     <Compile Include="../Villagers/Fishpond/BaySearch.cs" />

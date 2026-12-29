@@ -23,7 +23,7 @@ namespace VillageSample
     internal sealed partial class Membership
     {
         internal static int Fishers=4; // So many people live there at least.
-        const int Reeds=12; // For the two ropes of the gate.
+        const int Reeds=18; // For the two ropes of the gate, and the one of the net.
         string PondKey => Kept("pond");
         PondSite pond; bool pondRead; double nextPond;
         (string Person,string Rock,Task<(PondSite Pond,int[] Order,string Why)> Work)? ponding;

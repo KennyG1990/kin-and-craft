@@ -50,7 +50,7 @@ namespace VillageSample
             // #672. Firebricks and synthetic fire clay.
             new(Firebricks.RawBrick,1,null,(Firebricks.FireClay,Firebricks.ClayPerBrick)),
             new(Firebricks.FireClay,Firebricks.SynthClayOut,null,("clay-blue",Firebricks.SynthClayOut),(Firebricks.PowderFlint,1)),
-            new(PondPlan.Stone,2,null,("stone-*",9)), new(PondPlan.Slots,1,null,("plank-*",3),("stick",4),(Rope,2)) // #703
+            new(PondPlan.Stone,2,null,("stone-*",9)), new(PondPlan.Slots,1,null,("plank-*",3),("stick",4),(Rope,2)), new(Netting.Net,1,null,("stick",4),(Rope,1)) // #703
         };
         static readonly HashSet<string> drystones=new()
         {

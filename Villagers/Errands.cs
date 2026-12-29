@@ -46,6 +46,7 @@ namespace VillageSample
         internal const string Furnace="|"; // #673, #683. An abandoned bloomery taken down for its glass and bricks.
         internal const string Hay="+"; // #366. It goes from there into the trough.
         internal const string Game="^"; // #203. They hunt it.
+        internal const string Pond="@"; // #703. Fish out of their own pond.
         internal const string Stock="!"; // #205. An animal out of their own pen.
         internal const string Wild="~"; // #365. It is an animal, and it comes from around the village.
         internal static string ShopName(string whose, string selfName) => whose switch

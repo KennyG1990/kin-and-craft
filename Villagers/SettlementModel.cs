@@ -144,6 +144,7 @@ namespace VillageSample
             {
                 "fetch" or "take_logs" or "take_goods" or "take_bricks" or "deposit" or "equip" or "stow_tool"=>Chest,
                 "split"=>"balanced-melee-attack",
+                "fish"=>"balanced-hoe-till",
                 "make" or "collect"=>"balanced-tinkering-floor",
                 "gather" when job!=""=>Chest, // Out of the chest at their workplace.
                 "build"=>"balanced-hammer-forge",

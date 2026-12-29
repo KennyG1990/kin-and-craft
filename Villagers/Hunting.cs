@@ -140,7 +140,7 @@ namespace VillageSample
             var chest=Storehouse(World,a.Site,owner) ?? throw new InvalidOperationException($"I cannot open the chest at {Membership.DisplayLocation(World,a.Site)}");
             var pockets=Pockets(b.Pack,duty).ToArray();
             VerifyCook(pockets.All(s=>s.Empty),"Empty the pack first");
-            var spear=chest.Where(b.Slaughters ? Knife : Spear).OrderByDescending(s=>SmithCode(s)==b.Goods[^1].Code).ThenByDescending(Bite).FirstOrDefault() ?? throw new InvalidOperationException($"There is no {(b.Slaughters ? "knife" : "spear")} left in the chest");
+            var spear=chest.Where(b.Fishes ? Net : b.Slaughters ? Knife : Spear).OrderByDescending(s=>SmithCode(s)==b.Goods[^1].Code).ThenByDescending(Bite).FirstOrDefault() ?? throw new InvalidOperationException($"There is no {(b.Fishes ? "dip net" : b.Slaughters ? "knife" : "spear")} left in the chest");
             Write("unsettled",a.Intent.Token);
             spear.TryPutInto(World,pockets[0],1);
             Settle(b,chest,a.Site);

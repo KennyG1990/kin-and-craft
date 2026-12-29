@@ -132,6 +132,7 @@ namespace VillageSample
             int eaters=Eaters(v).Length; double lacks=Hunger.Lacks(Larder(v,owner),eaters)-Cooked(v,owner);
             // #205. The last ones they bred are no better than the first, so they go when there is little to eat or the pen is full.
             if (duty is "butcher" or "cook" && RawMeat(v,owner,people) is var raw && Slaughter(v,who,duty,v.Home(who.Read("identity")),owner,people,Meat.Lacks(lacks,raw),raw==0)) return true;
+            if (GoFishing(v,who,duty,owner,people,Meat.Lacks(lacks,RawMeat(v,owner,people)))) return true; // #703. Their own pond is closer than any deer.
             if (lacks<=0) return false;
             if (GoHunting(v,who,duty,owner,people,Meat.Lacks(lacks,RawMeat(v,owner,people)))) return true; // Raw meat only helps when somebody roasts it.
             if (people.Count(r=>r.Picks)>=Pickers) return false;
@@ -161,7 +162,7 @@ namespace VillageSample
         {
             fresh=double.MaxValue;
             if (!slot.Empty && Stew.Meal(Plain(slot))) return Serving(world,slot,out fresh)*Servings(world,slot); // #484
-            if (slot.Empty || !Wholesome(slot.Itemstack.Collectible)) return 0;
+            if (slot.Empty || !Wholesome(slot.Itemstack.Collectible) || Meat.Raw(Plain(slot))) return 0; // Raw fish waits for the fire.
             double left=1; var what=slot.Itemstack.Collectible; double all=what.NutritionProps.Satiety;
             if (what.UpdateAndGetTransitionState(world,slot,EnumTransitionType.Perish) is { } rots) (fresh,left)=(rots.FreshHoursLeft,1-rots.TransitionLevel);
             return left<.5 || slot.Empty || slot.Itemstack.Collectible!=what ? 0 : all*left; // It may have rotted away just now.

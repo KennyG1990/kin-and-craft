@@ -24,7 +24,7 @@ namespace VillageSample
         // How much meat is on its way to be food: raw in the chests, over a fire, and in the pack of whoever brings or roasts it.
         int RawMeat(Register v,IPlayer owner,Resident[] people)
         {
-            int Of(IEnumerable<ItemSlot> slots,bool done) => slots.Where(s=>!s.Empty && s.Itemstack.Collectible.Code.Path is var path && (Meat.Raw(path) || done && Meat.Roasted(path))).Sum(s=>s.StackSize);
+            int Of(IEnumerable<ItemSlot> slots,bool done) => slots.Where(s=>!s.Empty && s.Itemstack.Collectible.Code.Path is var path && (Meat.Raw(path) || done && Meat.Roasted(path))).Sum(s=>(int)Math.Ceiling(s.StackSize*Meat.Worth(s.Itemstack.Collectible.Code.Path)/Meat.Each));
             return Kitchen(v).Select(p=>ChestAt(p,owner)).Where(c=>c!=null).Sum(c=>Of(c,false)) + people.Sum(r=>Of(r.Carried,true)) +
                 Hearths(v).Select(p=>Resident.Left(api.World,p)).Where(p=>p!=null).Sum(p=>Of(p.Inventory,true));
         }

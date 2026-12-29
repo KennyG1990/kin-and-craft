@@ -43,7 +43,7 @@ namespace VillageSample
         internal bool Furnishes => House!=null && Duty!="builder" && !Helps;
         internal bool Aside => Carries!=null || Furnishes || Helps; // No order of the trade itself.
         internal bool Gathers => Carries!=null && Places.ContainsKey("patch");
-        internal bool Mines => Gathers && Places.ContainsKey("tools") && !Stalks;
+        internal bool Mines => Gathers && Places.ContainsKey("tools") && !Stalks && !Fishes;
         partial void SpecificJob(ref Job job);
         internal Job Job
         {
@@ -51,7 +51,7 @@ namespace VillageSample
             {
                 Job job = null;
                 SpecificJob(ref job);
-                return job ?? (Helps ? Society.Actions.HelpJob(Duty,Ticket) : Catches ? Society.Actions.CatchJob(Duty,Ticket) : Slaughters ? Society.Actions.SlaughterJob(Duty,Ticket) : Stalks ? Society.Actions.HuntJob(Duty,Ticket) : Mines ? Society.Actions.MineJob(Duty,Ticket) : Furnishes ? Society.Actions.FurnishJob(Duty,Ticket) : Gathers ? Society.Actions.GatherJob(Duty,Ticket) : Makes!=null ? Society.Actions.MakeJob(Duty,Ticket) : Carries==null ? Society.Actions.JobOf(Duty,Ticket,More) :
+                return job ?? (Helps ? Society.Actions.HelpJob(Duty,Ticket) : Catches ? Society.Actions.CatchJob(Duty,Ticket) : Slaughters ? Society.Actions.SlaughterJob(Duty,Ticket) : Stalks ? Society.Actions.HuntJob(Duty,Ticket) : Fishes ? Society.Actions.FishJob(Duty,Ticket) : Mines ? Society.Actions.MineJob(Duty,Ticket) : Furnishes ? Society.Actions.FurnishJob(Duty,Ticket) : Gathers ? Society.Actions.GatherJob(Duty,Ticket) : Makes!=null ? Society.Actions.MakeJob(Duty,Ticket) : Carries==null ? Society.Actions.JobOf(Duty,Ticket,More) :
                     Places.ContainsKey("from") ? Society.Actions.FetchJob(Duty,Ticket) : Society.Actions.SplitJob(Ticket));
             }
         }

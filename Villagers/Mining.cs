@@ -176,7 +176,7 @@ namespace VillageSample
         const float Blow=4; // Seconds for one block with a copper pickaxe.
         const int Blocks=36; // What somebody digs before they walk home.
         static readonly string[] kit={"pickaxe","hammer"};
-        static bool Kit(string code) => code.StartsWith("game:pickaxe-",StringComparison.Ordinal) || code.StartsWith("game:spear-",StringComparison.Ordinal) || code.StartsWith("game:hammer-",StringComparison.Ordinal) || code.StartsWith("game:knife-",StringComparison.Ordinal) || code.StartsWith("game:torch-",StringComparison.Ordinal);
+        static bool Kit(string code) => code.StartsWith("game:pickaxe-",StringComparison.Ordinal) || code.StartsWith("game:spear-",StringComparison.Ordinal) || code.StartsWith("game:hammer-",StringComparison.Ordinal) || code.StartsWith("game:knife-",StringComparison.Ordinal) || code.StartsWith("game:torch-",StringComparison.Ordinal) || Netting.Is(code);
         // A smith who has the tools of their trade with them has no hand free for this.
         internal int Spare(string duty) => Carrier()?.Inventory.Count(s=>s.Empty) is { } free && (duty!="smith" || free==6) ? free : 0;
         internal int Tier(IInventory chest) => Tool(chest,"pickaxe")?.Itemstack.Collectible.ToolTier ?? 0;
