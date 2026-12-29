@@ -152,13 +152,14 @@ namespace VillageSample
                 var b = new PotterBatch { Stage = "gather", Slots = at.Slots, SupplyPos = Block(at.Places["supply"]),
                     BenchPos = bricks ? null : Block(at.Places["bench"]), KilnPos = Block(at.Places["kiln"]).DownCopy(), StorePos = Block(at.Places["store"]) };
                 b.Supply = Storehouse(World, b.SupplyPos, owner);
+                // #713. How much clay or how many bricks it takes is settled before a Creative village makes the inputs.
+                if (bricks) { b.Bricks = trade.Goods[0].Count; b.Vessel = null; }
+                else { b.Vessel = Pottery.Of(trade); b.Clay = trade.Goods[0].Count; }
                 ProductionInputs(b,trade);
                 b.Store = Storehouse(World, b.StorePos, owner);
                 if (bricks)
                 {
-                    b.Bricks = trade.Goods[0].Count;
                     VerifyPotter(b.Bricks is >= 1 and <= Firebricks.BatchMax, "Invalid firebrick batch size");
-                    b.Vessel = null;
                     RequireStack(b.From(0), Firebricks.RawBrick, b.Bricks, "Missing raw firebricks");
                     var rawStack = b.From(0).Itemstack;
                     var rawStorage = rawStack.Collectible.GetBehavior<CollectibleBehaviorGroundStorable>()?.StorageProps;
@@ -170,8 +171,6 @@ namespace VillageSample
                 }
                 else
                 {
-                    b.Vessel = Pottery.Of(trade);
-                    b.Clay = trade.Goods[0].Count;
                     var recipe = FindClayRecipe(b.From(0).Itemstack, b.Vessel, b.Clay);
                     VerifyPotter(recipe != null, "Missing clayforming recipe for a " + b.Called);
                     b.RecipeId = recipe.RecipeId;
