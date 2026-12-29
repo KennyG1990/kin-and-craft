@@ -58,8 +58,8 @@ namespace VillageSample
                     if (n<0) break; else if (gone.Contains(plan.Pieces[n])) now.Add(plan.Pieces[n]);
                 missing=missing.Where(now.Contains).ToArray();
             }
-            missing=missing.Where(p=>!claimed.Contains(p)).ToArray();
-            return Closed(missing);
+            // Whoever carries the last part of a new room has not put it down yet. So what they go for still counts here. (#445)
+            return Closed(missing).Where(p=>!claimed.Contains(p)).ToArray();
         }
 
         // #858. Whether somebody who has nothing to do for a moment waits elsewhere, because one of the next parts goes where they stand and the others may have nothing else to put down.

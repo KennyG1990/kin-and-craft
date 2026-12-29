@@ -31,6 +31,10 @@ namespace VillageSample
             // #858. At a house the builder levels the ground alone, and at a wall everybody digs.
             Piece Dig(int x) => new(new(x, -1, 0), "dig");
             var ditch = Enumerable.Range(0, 6).Select(Dig).ToArray();
+            // #445. A new room is there but for its last part, and somebody is on the way with that. The old wall behind it stays until it is in its place.
+            var room = new[] { walls[0], walls[1] }.Concat(Enumerable.Range(10, 3).Select(x => new Piece(new(x, 0, 0), Growth.Role))).ToArray();
+            check(Together.Section(null, null, room, new[] { walls[0], walls[1] }).Length == 0, "nobody opens the old house while somebody still carries the last part of the new room");
+            check(Together.Section(null, null, room, new[] { walls[0] }).SequenceEqual(new[] { walls[1] }) && Together.Section(null, null, room[2..], Array.Empty<Piece>()).Length == 3, "the rest of the room comes first, and then the old wall goes");
             check(Together.Welcome(Ringwork.WallPiece, ditch, () => 0) && Together.Welcome(Ringwork.WallGate, ditch, () => 0), "whoever has nothing to do digs the ditch of a wall, with nothing in their pack");
             check(!Together.Welcome(Ringwork.WallPiece, ditch[..5], () => 5), "for less than six parts nobody walks there");
             check(Together.Welcome(Ringwork.WallPiece, walls, () => 6), "they bring the trunks as before");
