@@ -2,6 +2,8 @@
 
     python -B tests/live/timetable.py <folder with SocietySim.Cli.dll> <saved world> [days]
 
+With less than one day it only looks at what the window can do and what a restart keeps.
+
 The saved world has a camp whose people have houses and beds. A player who has no say there sends a day for somebody, and nothing changes.
 Then they help to manage the village, and each person gets a day of their own through the same message that the window sends. The trial looks
 at everybody every two seconds and writes down in which hour they work, sleep or are free. The server is restarted once in between.
@@ -28,9 +30,8 @@ LATE = .75  # Hours. What is nearly done may take half an hour more, and the loo
 def page(s, what, value=None):
     """What a button of the window sends. The answer is what the window gets."""
     heard = lambda: [json.loads(h["Data"]) for h in s.host("heard " + FOUNDER) if h.get("Click") == PAGE]  # noqa: E731
-    before = len(heard())
     s.host(f"click {FOUNDER} me {PAGE} " + json.dumps(dict(Of=page.of, What=what, Value=value, Count=0)))
-    answer = wait(lambda: next((a for a in heard()[before:] if a["Asked"] == what), None), 15, "an answer", .2)
+    answer = wait(lambda: next((a for a in heard() if a["Asked"] == what), None), 15, "an answer", .2)
     page.of = answer["Id"]
     time.sleep(.6)  # Nobody presses faster than that.
     return answer
@@ -132,6 +133,8 @@ def main(engine, saved, days=2):
                 assert page(s, None)["Days"] == kept, "The saved days are gone."
                 print("PASS after a restart everybody has their day, and the saved ones are there", flush=True)
                 last.clear()
+                if float(days) < 1:
+                    return
             time.sleep(2)
         for (who, kind), did in sorted(spent.items()):
             print(f"  {who:8} {kind:9} " + ", ".join(f"{w} {100 * n // sum(did.values())}%" for w, n in did.most_common()) + f"   began {len(begun[who, kind])}", flush=True)
