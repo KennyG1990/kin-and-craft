@@ -1,0 +1,60 @@
+{
+  "name": "limestone-thatch",
+  "title": "Cotswold limestone and aged thatch",
+  "good": "Medieval Cotswold and pasture-valley hamlets: warm honey-colored limestone ashlar masonry and cream lime plaster framed in oak timber beneath deep weathered aged-thatch and tan clay roofs.",
+  "needs": "Limestone or chalk stone masonry, cream plaster or warm yellow daub, oak timber, and aged thatch, reed thatch or tan clay roofs.",
+  "any": {"rock": "limestone", "wood": "oak", "cover": "agedthatch", "clay": "yellow"},
+  "vary": {"rock": ["limestone", "chalk", "sandstone", "claystone"], "wood": ["oak", "walnut", "birch", "maple"], "cover": ["agedthatch", "thatch", "tanclay", "oak"], "clay": ["yellow", "tan", "browngolden", "brownlight"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["hip", "half-hip", "gable"],
+  "blocks": {
+    "wall": ["stonebricks-{rock}", "plaster-plain", "daub-{clay}-normal"],
+    "wall.base": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "wall.corner": ["stonebricks-{rock}", "debarkedlog-{wood}-ud"],
+    "wall.beam": ["debarkedlog-{wood}-{axis}", "planks-{wood}-we"],
+    "wall.upper": ["plaster-plain", "daub-{clay}-normal"],
+    "wall.gable": ["plaster-plain", "planks-{wood}-ud"],
+    "wall.cellar": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "stone": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "window": ["glass-plain", "planks-{wood}-ud"],
+    "glass": ["glass-plain"],
+    "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["stonebricks-{rock}", "planks-{wood}-ns"],
+    "stairs": ["stonebrickstairs-{rock}-up-{side}-free", "plankstairs-{wood}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "palisade": ["log-placed-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-agedthatch-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-agedthatch-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-agedthatch-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-agedthatch-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-agedthatch-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-agedthatch-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["woodenfence-{wood}-empty-free"],
+    "bed": ["bed-wood-head-{side}", "bed-hay-head-{side}"]
+  },
+  "fronts": [
+    {"name": "cotswold stone", "blocks": {}},
+    {"name": "cream plaster", "blocks": {
+      "wall": ["plaster-plain", "daub-{clay}-normal"],
+      "wall.base": ["stonebricks-{rock}"],
+      "wall.corner": ["stonebricks-{rock}"]
+    }},
+    {"name": "oak half-timber", "frame": [3, 4], "blocks": {
+      "wall": ["plaster-plain", "daub-{clay}-normal"],
+      "wall.frame": ["debarkedlog-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"]
+    }},
+    {"name": "honey daub", "blocks": {
+      "wall": ["daub-{clay}-normal", "stonebricks-{rock}"],
+      "wall.upper": ["daub-{clay}-normal"],
+      "wall.gable": ["planks-{wood}-ud"]
+    }}
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "name": "log-wood",
+  "title": "Boards and wood roof",
+  "good": "A clean timber camp house built wholly from felled trees: sawn board walls between log corner posts beneath a pitched wood-board roof, completing the hand-worked survival styles without needing grass or sod.",
+  "land": true,
+  "any": {"rock": "granite", "wood": "oak"},
+  "overhang": 0,
+  "needs": "Many trees for board walls and wood roofing.",
+  "ends": ["gable", "gable", "half-hip"],
+  "fronts": [
+    {"name": "plain boards", "blocks": {}},
+    {"name": "posts in the walls", "frame": [3, 4], "blocks": {"wall.frame": ["log-placed-{wood}-ud"]}}
+  ],
+  "blocks": {
+    "wall": ["planks-{wood}-ud"],
+    "wall.base": ["cobblestone-{rock}", "planks-{wood}-ud"],
+    "wall.corner": ["log-placed-{wood}-ud"],
+    "stone": ["cobblestone-{rock}", "planks-{wood}-ud"],
+    "window": ["glass-plain", "planks-{wood}-ud"],
+    "glass": ["glass-plain"],
+    "post": ["log-placed-{wood}-ud"],
+    "stonefloor": ["cobblestone-{rock}", "planks-{wood}-ud"],
+    "floor": ["planks-{wood}-ns"],
+    "woodfloor": ["planks-{wood}-ud"],
+    "deck": ["planks-{wood}-ns", "packeddirt"],
+    "chimney": ["cobblestone-{rock}"],
+    "palisade": ["log-placed-{wood}-ud"],
+    "roof": ["slantedroofing-{wood}-{side}-free", "slantedroofing-thatch-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{wood}-{side}-free", "slantedroofingbottom-thatch-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{wood}-{side}-free", "slantedroofingcornerinner-thatch-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{wood}-{side}-free", "slantedroofingcornerouter-thatch-{side}-free"],
+    "ridge": ["slantedroofingridge-{wood}-{axis}-free", "slantedroofingridge-thatch-{axis}-free"],
+    "tip": ["slantedroofingtip-{wood}-free", "slantedroofingtip-thatch-free"],
+    "stairs": ["plankstairs-{wood}-up-{side}-free"],
+    "door": ["door-solid-{wood}"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "gate": ["roughhewnfencegate-{wood}-{n}-closed-free"],
+    "fence": ["roughhewnfence-{wood}-empty-free"],
+    "bed": ["bed-hay-head-{side}"]
+  }
+}

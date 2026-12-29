@@ -1,0 +1,42 @@
+{
+  "name": "lean-to-kiln-shelter",
+  "category": "workshop",
+  "title": "Lean-to camp kiln shelter",
+  "good": "A compact sloped lean-to medieval camp kiln shed rising to a north wind wall behind twin clay chests, keeping the ground-sunk firing pit clear of posts and walls on three open sides.",
+  "styles": ["log-thatch", "cob-sod", "cob-thatch", "laid-logs", "laid-logs-thatch", "log-sod", "laid-logs-wood", "cob-wood", "log-wood"],
+  "storey": "ground",
+  "sides": "open",
+  "holds": {"chest": 2, "pit": 1},
+  "roof": {"shape": "lean-to", "ridge": "north", "width": 5},
+  "signs": {"e": "chest south", "╤": "logs north"},
+  "ports": {"1": "path south"},
+  "floor": [
+    ".....",
+    ".....",
+    ".....",
+    "..X..",
+    "....."
+  ],
+  "levels": [
+    ["#####",
+     "e...e",
+     ".....",
+     ".....",
+     "I.1.I"],
+    ["#####",
+     ".....",
+     ".....",
+     ".....",
+     "I...I"],
+    ["#####",
+     ".....",
+     ".....",
+     ".....",
+     "I...I"],
+    ["#####",
+     "╤...╤",
+     "╤...╤",
+     "╤...╤",
+     "I...I"]
+  ]
+}

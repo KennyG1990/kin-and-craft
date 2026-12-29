@@ -1,0 +1,56 @@
+{
+  "name": "copper-ashlar",
+  "title": "Ashlar and verdigris copper",
+  "good": "Prosperous alpine and guild-town architecture: dark cut ashlar masonry and dressed stone quoins crowned with patinated copper roofs.",
+  "needs": "Cut ashlar stone, dark hardwood timber and copper sheets for roofs.",
+  "any": {"rock": "basalt", "wood": "walnut", "cover": "copper"},
+  "vary": {"rock": ["basalt", "granite", "slate", "andesite", "phyllite"], "wood": ["walnut", "larch", "oak", "maple"], "cover": ["copper", "copper", "slate", "blackclay"]},
+  "village": ["rock", "wood"],
+  "overhang": 0,
+  "ends": ["gable", "half-hip", "hip"],
+  "blocks": {
+    "wall": ["stonebricks-{rock}", "polishedrockold-full-{rock}", "cobblestone-{rock}"],
+    "wall.base": ["polishedrockold-cobbled-{rock}", "cobblestone-{rock}"],
+    "wall.corner": ["rockpolished-{rock}", "stonebricks-{rock}"],
+    "wall.beam": ["rockpolished-{rock}", "stonebricks-{rock}"],
+    "wall.cellar": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "stone": ["stonebricks-{rock}", "polishedrockold-full-{rock}"],
+    "window": ["glass-plain", "stonebricks-{rock}"],
+    "glass": ["glass-plain"],
+    "post": ["rockpolished-{rock}", "debarkedlog-{wood}-ud"],
+    "stonefloor": ["rockpolished-{rock}", "stonebricks-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["stonebricks-{rock}", "planks-{wood}-ns"],
+    "stairs": ["stonebrickstairs-{rock}-up-{side}-free", "plankstairs-{wood}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["stonebricks-{rock}", "claybricks-good-fire"],
+    "palisade": ["debarkedlog-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-copper-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-copper-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-copper-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-copper-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-copper-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-copper-free"],
+    "door": ["door-sleek-windowed-{wood}", "door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["drystonefence-{rock}-empty-free"],
+    "bed": ["bed-wood-head-{side}"]
+  },
+  "fronts": [
+    {"name": "ashlar and copper", "blocks": {}},
+    {"name": "banded stone", "blocks": {
+      "wall.beam": ["polishedrockold-full-{rock}"],
+      "wall.corner": ["rockpolished-{rock}"]
+    }},
+    {"name": "timber crown", "blocks": {
+      "wall.upper": ["planks-{wood}-ud"],
+      "wall.gable": ["planks-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"]
+    }},
+    {"name": "pilasters", "frame": [3, 4], "blocks": {
+      "wall.frame": ["rockpolished-{rock}"],
+      "wall": ["stonebricks-{rock}", "polishedrockold-full-{rock}", "cobblestone-{rock}"]
+    }}
+  ]
+}

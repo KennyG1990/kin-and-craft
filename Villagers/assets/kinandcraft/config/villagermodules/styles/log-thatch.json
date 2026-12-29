@@ -5,6 +5,11 @@
   "land": true,
   "any": {"rock": "granite", "wood": "oak"},
   "overhang": 1,
+  "ends": ["gable", "gable", "half-hip"],
+  "fronts": [
+    {"name": "plain boards", "blocks": {}},
+    {"name": "posts in the walls", "frame": [3, 4], "blocks": {"wall.frame": ["log-placed-{wood}-ud"]}}
+  ],
   "blocks": {
     "wall": ["planks-{wood}-ud"],
     "wall.base": ["cobblestone-{rock}", "planks-{wood}-ud"],

@@ -13,3 +13,18 @@ Way below a wall
 Way out in a hillside
   m=hill-mouth, t=propped-tunnel 2 to m.2, r=meeting-room 2 to t.1, a=barrel-cellar 1 to r.1
   for land=steep-slope
+
+Vaulted underground cistern
+  a=cellar-way, b=cold-cellar 1 to a.4, t=vaulted-tunnel 1 to b.2, c=cistern-gallery 1 to t.2, h=hearth-room 5 to a.1
+  out a.3
+
+Subterranean cistern and smuggler vault
+  a=cellar-steps, b=ice-house 1 to a.1, c=cistern-gallery 2 to b.2, v=smugglers-vault 1 to c.4
+
+Timber-shored mine haulage gallery
+  a=cellar-way, b=cold-cellar 1 to a.4, g=mine-gallery 1 to b.2, v=alchemists-vault 1 to g.2, k=barrel-cellar 1 to g.3
+  out a.3
+
+Subterranean alchemist sanctuary
+  a=cellar-way, b=cold-cellar 1 to a.4, t=vaulted-tunnel 1 to b.2, g=mine-gallery 1 to t.2, v=alchemists-vault 1 to g.2, c=cheese-cave 1 to g.4
+  out a.3

@@ -1,0 +1,59 @@
+{
+  "name": "plaster-terracotta",
+  "title": "Plaster and terracotta",
+  "good": "Sunlit southern villages: bright lime-plastered and ochre-stuccoed walls over pale stone foundations under warm red and orange clay tile roofs.",
+  "needs": "Lime plaster, warm clay for tiles and stucco, and pale stone for foundations.",
+  "any": {"rock": "limestone", "wood": "oak", "cover": "redclay", "clay": "tan"},
+  "vary": {"rock": ["limestone", "sandstone", "granite", "andesite"], "wood": ["oak", "acacia", "walnut", "baldcypress"], "cover": ["redclay", "orangeclay", "tanclay", "fireclay"], "clay": ["tan", "yellow", "orange", "pink", "ash"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["hip", "hip", "half-hip", "gable"],
+  "blocks": {
+    "wall": ["plaster-plain", "daub-{clay}-normal", "planks-{wood}-ud"],
+    "wall.base": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "wall.corner": ["stonebricks-{rock}", "plaster-square"],
+    "wall.beam": ["plaster-stripes-we", "debarkedlog-{wood}-{axis}"],
+    "wall.gable": ["plaster-plain", "daub-{clay}-normal"],
+    "wall.cellar": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "stone": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "window": ["glass-plain", "plaster-plain"],
+    "glass": ["glass-plain"],
+    "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["stonebricks-{rock}", "planks-{wood}-ns"],
+    "stairs": ["stonebrickstairs-{rock}-up-{side}-free", "plankstairs-{wood}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["claybricks-good-fire", "stonebricks-{rock}"],
+    "palisade": ["debarkedlog-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-redclay-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-redclay-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-redclay-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-redclay-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-redclay-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-redclay-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["woodenfence-{wood}-empty-free"],
+    "bed": ["bed-wood-head-{side}", "bed-hay-head-{side}"]
+  },
+  "fronts": [
+    {"name": "whitewashed", "blocks": {}},
+    {"name": "framed plaster", "frame": [3, 4], "blocks": {
+      "wall.frame": ["plaster-stripes-ud"],
+      "wall.corner": ["plaster-square"]
+    }},
+    {"name": "ochre stucco", "blocks": {
+      "wall": ["daub-{clay}-normal", "plaster-plain", "planks-{wood}-ud"],
+      "wall.corner": ["stonebricks-{rock}"],
+      "wall.gable": ["daub-{clay}-normal"]
+    }},
+    {"name": "limestone below", "blocks": {
+      "wall": ["stonebricks-{rock}", "plaster-plain", "planks-{wood}-ud"],
+      "wall.upper": ["plaster-plain"],
+      "wall.gable": ["plaster-plain"],
+      "wall.beam": ["stonebricks-{rock}"]
+    }}
+  ]
+}

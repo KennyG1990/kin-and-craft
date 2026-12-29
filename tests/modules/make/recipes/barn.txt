@@ -76,3 +76,27 @@ Farmyard on both sides of the way
 
 Barn and threshing floor
   x=winding-way, a=straw-barn 1 to x.1, b=threshing-floor 1 to x.2
+
+Curing smokehouse and brining yard
+  a=smokehouse-yard
+
+Dutch hay and wagon barn
+  a=dutch-hay-barn
+
+Drive-through carriage coach-house
+  a=coach-house
+
+Winter wolf-sled and runner barn
+  a=sled-kennel
+
+Steep-pitched alpine timber barn
+  a=alpine-snow-barn
+
+Medieval abbey tithe barn
+  a=medieval-tithe-barn
+
+Draft-oxen and Atlas wain barn
+  a=oxen-wain-barn
+
+Medieval wool-shearing and fleece barn
+  a=medieval-wool-barn

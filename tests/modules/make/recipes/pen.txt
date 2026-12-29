@@ -57,3 +57,9 @@ Pen around a corner
 
 Pen behind a wind wall
   a=wind-wall-pen
+
+Hipped timber byre livestock pen
+  a=timber-byre-pen
+
+Gabled medieval sheepfold pen
+  a=gabled-sheepfold-pen

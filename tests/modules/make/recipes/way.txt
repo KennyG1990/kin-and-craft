@@ -55,3 +55,8 @@ Ramp for barrows up a bank
   a=slab-ramp
   out a.1 a.2
   for land=low-bank
+
+Broad carriage ramp up a bank
+  a=wagon-ramp
+  out a.1 a.2
+  for land=low-bank

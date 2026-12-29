@@ -1,0 +1,68 @@
+{
+  "name": "travertine-fireclay",
+  "title": "Sunlit travertine and amber fireclay",
+  "good": "Medieval sun-washed hilltop abbey towns: creamy banded travertine ashlar and weathered travertine masonry paired with baldcypress and acacia timber beneath warm golden-amber fireclay and tanclay tile roofs.",
+  "needs": "Travertine or limestone ashlar stone, warm lime plaster or golden daub, baldcypress or acacia timber, and fireclay, tanclay or orangeclay roof tiles.",
+  "any": {"rock": "travertine", "wood": "baldcypress", "cover": "fireclay", "clay": "yellow"},
+  "vary": {"rock": ["travertine", "limestone", "sandstone", "chalk"], "wood": ["baldcypress", "acacia", "walnut", "oak"], "cover": ["fireclay", "tanclay", "orangeclay", "creamclay"], "clay": ["yellow", "tan", "orange", "browngolden"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["hip", "half-hip", "gable"],
+  "blocks": {
+    "wall": ["stonebricks-{rock}", "agedstonebricks-{rock}", "plaster-plain"],
+    "wall.base": ["agedstonebricks-{rock}", "stonebricks-{rock}"],
+    "wall.corner": ["stonebricks-{rock}", "agedstonebricks-{rock}"],
+    "wall.beam": ["debarkedlog-{wood}-{axis}", "planks-{wood}-we"],
+    "wall.upper": ["plaster-plain", "daub-{clay}-normal"],
+    "wall.gable": ["plaster-plain", "stonebricks-{rock}"],
+    "wall.cellar": ["stonebricks-{rock}", "agedstonebricks-{rock}"],
+    "stone": ["stonebricks-{rock}", "agedstonebricks-{rock}"],
+    "window": ["glass-plain", "planks-{wood}-ud"],
+    "glass": ["glass-plain"],
+    "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["stonebricks-{rock}", "agedstonebricks-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["stonebricks-{rock}", "planks-{wood}-ns"],
+    "stairs": ["stonebrickstairs-{rock}-up-{side}-free", "plankstairs-{wood}-up-{side}-free"],
+    "stonesteps": ["stonebrickstairs-{rock}-up-{side}-free"],
+    "corbel": ["stonebrickstairs-{rock}-down-{side}-free"],
+    "halfstone": ["stonebrickslab-{rock}-down-free"],
+    "cobble": ["stonebricks-{rock}", "cobblestone-limestone"],
+    "parapet": ["drystonefence-limestone-empty-free"],
+    "sand": ["sand-limestone"],
+    "gravel": ["gravel-limestone"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["stonebricks-{rock}", "agedstonebricks-{rock}"],
+    "palisade": ["debarkedlog-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-fireclay-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-fireclay-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-fireclay-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-fireclay-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-fireclay-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-fireclay-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["woodenfence-{wood}-empty-free"],
+    "grate": ["roughhewnfence-aged-empty-free"],
+    "bed": ["bed-wood-head-{side}", "bed-hay-head-{side}"]
+  },
+  "fronts": [
+    {"name": "sunlit travertine and fireclay", "blocks": {}},
+    {"name": "abbey plaster upper", "blocks": {
+      "wall": ["plaster-plain", "stonebricks-{rock}"],
+      "wall.base": ["agedstonebricks-{rock}"],
+      "wall.corner": ["stonebricks-{rock}"]
+    }},
+    {"name": "amber hillside daub", "blocks": {
+      "wall": ["daub-{clay}-normal", "stonebricks-{rock}"],
+      "wall.upper": ["daub-{clay}-normal"],
+      "wall.corner": ["agedstonebricks-{rock}"]
+    }},
+    {"name": "cypress cloister frame", "frame": [3, 4], "blocks": {
+      "wall": ["plaster-plain", "daub-{clay}-normal", "planks-{wood}-ud"],
+      "wall.frame": ["debarkedlog-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"]
+    }}
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "name": "claystone-ebony",
+  "title": "Terracotta claystone and dark ebony",
+  "good": "Warm highland canyon and guild-quarter settlements: ochre-terracotta claystone masonry and sunlit daub walls framed in deep ebony timber beneath fireclay, red clay or ebony shingle roofs.",
+  "needs": "Claystone or sandstone masonry, warm tan or ochre daub, dark ebony or walnut timber, and fireclay, red clay or dark wood roofs.",
+  "any": {"rock": "claystone", "wood": "ebony", "cover": "fireclay", "clay": "brownlight"},
+  "vary": {"rock": ["claystone", "sandstone", "bauxite", "conglomerate"], "wood": ["ebony", "walnut", "acacia", "oak"], "cover": ["fireclay", "redclay", "ebony", "brownclay"], "clay": ["brownlight", "tan", "orange", "browngolden"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["hip", "half-hip", "gable"],
+  "blocks": {
+    "wall": ["daub-{clay}-normal", "stonebricks-{rock}", "planks-{wood}-ud"],
+    "wall.base": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "wall.corner": ["stonebricks-{rock}", "debarkedlog-{wood}-ud"],
+    "wall.beam": ["debarkedlog-{wood}-{axis}", "stonebricks-{rock}"],
+    "wall.gable": ["daub-{clay}-normal", "planks-{wood}-ud"],
+    "wall.cellar": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "stone": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "window": ["glass-plain", "planks-{wood}-ud"],
+    "glass": ["glass-plain"],
+    "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["stonebricks-{rock}", "planks-{wood}-ns"],
+    "stairs": ["stonebrickstairs-{rock}-up-{side}-free", "plankstairs-{wood}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["stonebricks-{rock}", "claybricks-good-fire"],
+    "palisade": ["debarkedlog-{wood}-ud"],
+    "grate": ["woodenfence-{wood}-empty-free", "roughhewnfence-aged-empty-free"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-fireclay-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-fireclay-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-fireclay-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-fireclay-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-fireclay-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-fireclay-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["woodenfence-{wood}-empty-free"],
+    "bed": ["bed-wood-head-{side}", "bed-hay-head-{side}"]
+  },
+  "fronts": [
+    {"name": "claystone and ebony", "blocks": {}},
+    {"name": "ebony half-timber", "frame": [3, 4], "blocks": {
+      "wall": ["daub-{clay}-normal", "planks-{wood}-ud"],
+      "wall.frame": ["debarkedlog-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"]
+    }},
+    {"name": "terracotta ashlar", "blocks": {
+      "wall": ["stonebricks-{rock}", "daub-{clay}-normal"],
+      "wall.upper": ["daub-{clay}-normal"],
+      "wall.gable": ["daub-{clay}-normal"]
+    }},
+    {"name": "ebony boards", "blocks": {
+      "wall": ["planks-{wood}-ud", "daub-{clay}-normal"],
+      "wall.base": ["stonebricks-{rock}"],
+      "wall.corner": ["stonebricks-{rock}"]
+    }}
+  ]
+}

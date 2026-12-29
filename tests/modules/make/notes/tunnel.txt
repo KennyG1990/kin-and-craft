@@ -476,3 +476,89 @@ map4
 .....
 .....
 .....
+
+@@tunnel/cistern-gallery|Pillared underground cistern|all|under
+good A vaulted subterranean water reservoir built beneath village streets: four stone piers carry a stone rib vault over a deep clear channel flanked by twin walkways.
+edge stone
+underfoot stone
+high 3
+ports 1=door north; 2=door south; 3=door west shut; 4=door east shut
+map
+%%%%1%%%%
+%v.....v%
+%.......%
+%.%...%.%
+%.......%
+3.......4
+%.......%
+%.%...%.%
+%.......%
+%B.....v%
+%%%%2%%%%
+
+floor w@3-5,2-8
+map1
+%%%%%%%%%
+%.......%
+%.......%
+%.%...%.%
+%.......%
+%.......%
+%.......%
+%.%...%.%
+%.......%
+%.......%
+%%%%%%%%%
+
+map2
+%%%%%%%%%
+%..↓.↓..%
+%.......%
+%→%...%←%
+%.......%
+%.......%
+%.......%
+%→%...%←%
+%.......%
+%..↑.↑..%
+%%%%%%%%%
+
+@@tunnel/mine-gallery|Timber-shored mine haulage gallery|all|under
+good A broad subterranean mine haulage junction braced with four heavy timber shoring posts and overhead crossbeams, lined with ore crates, coal piles, water barrels and wall sconces.
+connects hallway
+edge stone
+underfoot stone
+high 3
+ports 1=door north; 2=door south; 3=door west; 4=door east
+map
+%%%%1%%%%
+%▪K...K▪%
+%.I...I.%
+%.......%
+3.......4
+%.......%
+%.I...I.%
+%B.....K%
+%%%%2%%%%
+
+map1
+%%%%%%%%%
+%.......%
+%.I...I.%
+%.......%
+%.......%
+%.......%
+%.I...I.%
+%.......%
+%%%%%%%%%
+
+map2
+%%%%%%%%%
+%..↓.↓..%
+%TTTTTTT%
+%→.....←%
+%.......%
+%→.....←%
+%TTTTTTT%
+%..↑.↑..%
+%%%%%%%%%

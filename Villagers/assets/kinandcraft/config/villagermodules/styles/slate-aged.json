@@ -1,0 +1,60 @@
+{
+  "name": "slate-aged",
+  "title": "Weathered slate and aged timber",
+  "good": "Medieval coastal moorland and highland stone burghs: blue-grey slate masonry and sea-silvered aged timber beams beneath weathered wood shingles, slate or aged thatch.",
+  "needs": "Slate or phyllite stone masonry, sea-weathered aged timber, ash daub, and aged wood shingles, slate or gray clay roofs.",
+  "any": {"rock": "slate", "wood": "aged", "cover": "aged", "clay": "ash"},
+  "vary": {"rock": ["slate", "phyllite", "shale", "granite"], "wood": ["aged", "pine", "larch", "oak"], "cover": ["aged", "slate", "grayclay", "agedthatch"], "clay": ["ash", "blue", "brownlight", "tan"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["gable", "half-hip", "hip"],
+  "blocks": {
+    "wall": ["stonebricks-{rock}", "planks-{wood}-ud", "daub-{clay}-normal"],
+    "wall.base": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "wall.corner": ["stonebricks-{rock}", "debarkedlog-{wood}-ud"],
+    "wall.beam": ["debarkedlog-{wood}-{axis}", "planks-{wood}-we"],
+    "wall.upper": ["planks-{wood}-ud", "daub-{clay}-normal"],
+    "wall.gable": ["planks-{wood}-ud", "stonebricks-{rock}"],
+    "wall.cellar": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "stone": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "window": ["glass-plain", "planks-{wood}-ud"],
+    "glass": ["glass-plain"],
+    "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["stonebricks-{rock}", "planks-{wood}-ns"],
+    "stairs": ["stonebrickstairs-{rock}-up-{side}-free", "plankstairs-{wood}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "palisade": ["log-placed-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-aged-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-aged-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-aged-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-aged-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-aged-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-aged-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["woodenfence-{wood}-empty-free"],
+    "bed": ["bed-wood-head-{side}", "bed-hay-head-{side}"]
+  },
+  "fronts": [
+    {"name": "weathered slate", "blocks": {}},
+    {"name": "aged timber frame", "frame": [3, 4], "blocks": {
+      "wall": ["daub-{clay}-normal", "planks-{wood}-ud"],
+      "wall.frame": ["debarkedlog-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"]
+    }},
+    {"name": "silvered boards", "blocks": {
+      "wall": ["planks-{wood}-ud", "stonebricks-{rock}"],
+      "wall.base": ["stonebricks-{rock}"],
+      "wall.corner": ["stonebricks-{rock}"]
+    }},
+    {"name": "moorland cobble", "blocks": {
+      "wall": ["cobblestone-{rock}", "stonebricks-{rock}"],
+      "wall.base": ["cobblestone-{rock}"],
+      "wall.gable": ["planks-{wood}-ud"]
+    }}
+  ]
+}

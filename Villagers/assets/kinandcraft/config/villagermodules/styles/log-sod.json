@@ -1,0 +1,41 @@
+{
+  "name": "log-sod",
+  "title": "Boards and sod",
+  "good": "A northern timber house topped with living grass: sawn boards between corner posts under a warm roof of sod.",
+  "land": true,
+  "any": {"rock": "granite", "wood": "oak"},
+  "overhang": 1,
+  "needs": "Trees for boards and earth of medium fertility for the sod roof.",
+  "ends": ["gable", "gable", "half-hip"],
+  "fronts": [
+    {"name": "plain boards", "blocks": {}},
+    {"name": "posts in the walls", "frame": [3, 4], "blocks": {"wall.frame": ["log-placed-{wood}-ud"]}}
+  ],
+  "blocks": {
+    "wall": ["planks-{wood}-ud"],
+    "wall.base": ["cobblestone-{rock}", "planks-{wood}-ud"],
+    "wall.corner": ["log-placed-{wood}-ud"],
+    "stone": ["cobblestone-{rock}", "planks-{wood}-ud"],
+    "window": ["glass-plain", "planks-{wood}-ud"],
+    "glass": ["glass-plain"],
+    "post": ["log-placed-{wood}-ud"],
+    "stonefloor": ["cobblestone-{rock}", "planks-{wood}-ud"],
+    "floor": ["planks-{wood}-ns"],
+    "woodfloor": ["planks-{wood}-ud"],
+    "deck": ["planks-{wood}-ns", "packeddirt"],
+    "chimney": ["cobblestone-{rock}"],
+    "palisade": ["log-placed-{wood}-ud"],
+    "roof": ["slantedroofing-sod-{side}-free", "slantedroofing-{wood}-{side}-free"],
+    "lowroof": ["slantedroofingbottom-sod-{side}-free", "slantedroofingbottom-{wood}-{side}-free"],
+    "valley": ["slantedroofingcornerinner-sod-{side}-free", "slantedroofingcornerinner-{wood}-{side}-free"],
+    "hip": ["slantedroofingcornerouter-sod-{side}-free", "slantedroofingcornerouter-{wood}-{side}-free"],
+    "ridge": ["slantedroofingridge-sod-{axis}-free", "slantedroofingridge-{wood}-{axis}-free"],
+    "tip": ["slantedroofingtip-sod-free", "slantedroofingtip-{wood}-free"],
+    "stairs": ["plankstairs-{wood}-up-{side}-free"],
+    "door": ["door-solid-{wood}"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "gate": ["roughhewnfencegate-{wood}-{n}-closed-free"],
+    "fence": ["roughhewnfence-{wood}-empty-free"],
+    "bed": ["bed-hay-head-{side}"]
+  }
+}

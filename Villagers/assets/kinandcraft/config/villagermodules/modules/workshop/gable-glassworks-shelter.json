@@ -1,0 +1,74 @@
+{
+  "name": "gable-glassworks-shelter",
+  "category": "workshop",
+  "title": "Gabled camp glassworks",
+  "good": "A north-south gabled medieval camp glassworks framed on four corner posts behind a north wind wall, sheltering twin quartz-and-glass chests behind a freestanding bloomery furnace and clay flue.",
+  "styles": [
+    "log-thatch",
+    "cob-sod",
+    "cob-thatch",
+    "laid-logs",
+    "laid-logs-thatch",
+    "log-sod",
+    "laid-logs-wood",
+    "cob-wood",
+    "log-wood"
+  ],
+  "storey": "ground",
+  "sides": "open",
+  "trades": [
+    "glass"
+  ],
+  "holds": {
+    "chest": 2,
+    "bloomery": 1,
+    "flue": 1
+  },
+  "roof": {
+    "shape": "gable",
+    "ridge": "north",
+    "width": 5
+  },
+  "signs": {
+    "!": "bloomery south",
+    "e": "chest south",
+    "\u2564": "logs north"
+  },
+  "ports": {
+    "1": "path south"
+  },
+  "levels": [
+    [
+      "I###I",
+      ".e.e.",
+      ".....",
+      "..!..",
+      ".....",
+      "I.1.I"
+    ],
+    [
+      "I###I",
+      ".....",
+      ".....",
+      "..U..",
+      ".....",
+      "I...I"
+    ],
+    [
+      "I###I",
+      ".....",
+      ".....",
+      ".....",
+      ".....",
+      "I...I"
+    ],
+    [
+      "I###I",
+      "\u2564...\u2564",
+      "\u2564...\u2564",
+      "\u2564...\u2564",
+      "\u2564...\u2564",
+      "ITTTI"
+    ]
+  ]
+}

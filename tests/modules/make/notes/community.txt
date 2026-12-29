@@ -1,3 +1,15 @@
+sign ⇑ roof north
+sign ⇒ roof east
+sign ⇓ roof south
+sign ⇐ roof west
+sign ║ ridge north
+sign ═ ridge east
+sign ◆ tip
+sign ◤ hip east
+sign ◥ hip south
+sign ◢ hip west
+sign ◣ hip north
+
 @@community/taproom|Taproom|all|ground
 good The tavern: a bar with barrels behind it, and three tables near the fire. A cook has all that is needed.
 roof gable north 9
@@ -304,3 +316,469 @@ I..I..I
 
 floor %@1-5,1-3 w@2-4,2
 y2 I@0-6,0 I@0-6,4 I@0,1-3 I@6,1-3
+
+@@community/apothecary|Apothecary and stillroom|all|ground
+good Dried herbs on the shelves, fresh plants by the light, a hearth for poultices and decoctions, and a counter to hand out salves.
+trades gardener
+roof gable north 7
+ports 1=door north; 2=door west; 3=door south; 4=door east
+map
+#C#1###
+#F...k#
+#v...k#
+#j..ta#
+2.....4
+#j..tt#
+#Y...Y#
+#c...d#
+###3###
+
+y1 E@1,2 E@1,5 W@5,7 o@5,0 o@0,3 o@6,3 o@0,6 o@6,6 o@1,8 o@5,8
+y2 J@1,2 Z@5,5 L@3,1
+
+@@community/coaching-inn|Two-storey coaching inn|all|ground
+good A roadside tavern hall below with bar, barrels and hearth, and stairs climbing to two private guest rooms upstairs.
+trades cook
+high 7
+roof gable north 9
+inner walls
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+####2####
+#B.....B#
+#..ttt..#
+#......d#
+3..at...4
+#..at...#
+CF.at..k#
+#.......#
+#....ta.#
+#.>....d#
+#1#######
+
+y1 >@3,9 S@1,1 S@7,1 o@2,0 o@6,0 o@0,2 o@8,2 o@8,7 o@4,10 o@6,10
+y2 >@4,9 J@1,4 Z@7,7
+map3
+#########
+#=======#
+#=======#
+#=======#
+#=======#
+#=======#
+C=======#
+#=======#
+#=======#
+#=...===#
+#########
+
+map4
+#########
+#b.b#b.b#
+#"."#"."#
+#...#...#
+#c..#..d#
+##{###{##
+C.......#
+#.r.r.r.#
+#.fff..t#
+#f.....a#
+#########
+
+y5 o@2,0 o@6,0 o@0,3 o@8,3 o@8,7 o@2,10 o@4,10 o@6,10
+y6 J@1,7 Z@7,6
+
+@@community/guildhall|Craft guildhall|all|ground
+good A high clerestory council and craft-guild hall with ceremonial double doors, a master's head table, display benches for masterworks, archive shelves and twin chandeliers.
+trades builder
+underfoot stone
+high 5
+roof gable north 9
+ports 1=wide south; 2=door north; 3=door west; 4=door east
+map
+##2######
+#k..a..k#
+#..ttt..#
+#.......#
+#Y.....Y#
+#ta...at#
+3.......4
+CF.....k#
+#ta...at#
+#ta...at#
+#Y.....Y#
+#c.....d#
+###11####
+
+y1 E@1,11 W@7,11 o@4,0 o@6,0 o@0,3-4 o@8,3-4 o@8,7 o@0,9-10 o@8,9-10 o@1,12 o@7,12
+y2 J@1,3 Z@7,3 J@1,10 Z@7,10 o@4,0 o@6,0 o@0,3-4 o@8,3-4 o@0,9-10 o@8,9-10 o@1,12 o@7,12
+y3 @@4,4 @@4,9 o@4,0 o@6,0 o@0,3-4 o@8,3-4 o@0,9-10 o@8,9-10 o@2,12 o@6,12
+y4 T@1-7,4 T@1-7,9
+
+@@community/market-arcade|Covered market arcade|all|ground
+good An open-sided timber market colonnade spanning a stone pedestrian lane lined with cloth bolts, crockery, produce barrels, display stalls and merchant chests under hanging chandeliers.
+underfoot stone
+sides open
+high 4
+roof gable north 7
+map
+I.....I
+.Y...Y.
+.t...t.
+I.....I
+.u...B.
+.K...v.
+I.....I
+.t...t.
+.Y...Y.
+.c...d.
+I.....I
+
+y1 I@0,0 I@6,0 I@0,3 I@6,3 I@0,6 I@6,6 I@0,10 I@6,10 u@1,4 K@1,5
+y2 I@0,0 I@6,0 I@0,3 I@6,3 I@0,6 I@6,6 I@0,10 I@6,10 @@3,3 @@3,7
+y3 I@0-6,0 I@0-6,10 I@0,0-10 I@6,0-10 T@1-5,3 T@1-5,7
+
+@@community/alms-hall|Village alms and guest hall|all|ground
+good A charitable hostel and winter shelter with four tidy guest beds at the quiet north end, a warm hearth and long soup table by the door, and books by the light.
+trades cook
+roof gable north 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#b...b#
+#"..."#
+#c...d#
+#b...b#
+#"..."#
+3..r..4
+CF.ta.#
+#..ta.#
+#j...k#
+###1###
+
+y1 E@1,3 W@5,3 o@1,0 o@5,0 o@0,2 o@6,2 o@0,5 o@6,5 o@6,8 o@1,10 o@5,10
+y2 J@1,6 Z@5,6 L@3,1
+
+@@community/banquet-hall|Village banquet hall|all|ground
+good A high-raftered festival and feast hall with two long banquet tables down the stone nave, a hearth and serving sideboard at the head, tall clerestory windows and triple hanging chandeliers.
+trades cook
+underfoot stone
+high 5
+roof gable north 11
+ports 1=wide south; 2=door north shut; 3=door west; 4=door east
+map
+###C####2##
+#v.F.aa..B#
+#....ttt..#
+#.........#
+#I.......I#
+#.at...ta.#
+#.at...ta.#
+3.........4
+#.at...ta.#
+#.at...ta.#
+#I.......I#
+#.........#
+#Y..rrr..Y#
+#c.......d#
+####11#####
+
+y1 I@1,4 I@9,4 I@1,10 I@9,10 o@5-6,0 o@0,2 o@0,5-6 o@0,8-9 o@0,12 o@10,2 o@10,5-6 o@10,8-9 o@10,12 o@2,14 o@8,14
+y2 I@1,4 I@9,4 I@1,10 I@9,10 J@1,5 Z@9,5 J@1,9 Z@9,9 o@5-6,0 o@0,2 o@0,5-6 o@0,8-9 o@0,12 o@10,2 o@10,5-6 o@10,8-9 o@10,12 o@2,14 o@8,14
+y3 I@1,4 I@9,4 I@1,10 I@9,10 @@5,4 @@5,7 @@5,10 o@5-6,0 o@0,5-6 o@0,8-9 o@10,5-6 o@10,8-9 o@4-6,14
+y4 I@1,4 I@9,4 I@1,10 I@9,10 T@2-8,4 T@1-9,7 T@2-8,10
+
+@@community/village-archive|Village archive and charter house|all|ground
+good A fireproof stone registry for village charters, maps and ledgers, with two-tier bookshelves in quiet alcoves, broad reading tables under high windows and hanging chandeliers.
+trades builder
+underfoot stone
+edge stone
+high 4
+roof gable north 9
+ports 1=door south; 2=door north shut; 3=door west; 4=door east
+map
+%%%%2%%%%
+%k.....k%
+%k.....k%
+%..ttt..%
+3..aaa..4
+%.......%
+%Y.ttt.Y%
+%..aaa..%
+%k.....k%
+%c..r..d%
+%%%%1%%%%
+
+y1 k@1,1-2 k@7,1-2 k@1,8 k@7,8 E@1,9 W@7,9 o@2,0 o@6,0 o@0,3 o@8,3 o@0,6-7 o@8,6-7 o@2,10 o@6,10
+y2 J@1,5 Z@7,5 @@4,3 @@4,7 o@2,0 o@6,0 o@0,3 o@8,3 o@0,6-7 o@8,6-7 o@2,10 o@6,10
+y3 T@1-7,3 T@1-7,7 o@4,0 o@4,10
+
+@@community/thermal-bathhouse|Grand thermal bathhouse|all|ground
+good A vaulted hip-roofed stone bath hall built around a broad steaming central pool framed by four tall stone columns, a warming stove hearth, resting benches and a central chandelier.
+trades builder
+underfoot stone
+edge stone
+high 5
+roof hip 11
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%%C%2%%%%%
+%..F...v..%
+%.........%
+%a.%...%.a%
+%.........%
+3.........4
+%.........%
+%a.%...%.a%
+%.........%
+%c.......d%
+%%%%%1%%%%%
+
+floor %@2-8,2-8 w@3-7,3-7 %@3,3 %@7,3 %@3,7 %@7,7
+y1 %@3,3 %@7,3 %@3,7 %@7,7 o@1,0 o@7,0 o@0,3 o@0,7 o@10,3 o@10,7 o@3,10 o@7,10
+y2 %@3,3 %@7,3 %@3,7 %@7,7 J@1,4 Z@9,4 J@1,6 Z@9,6 o@1,0 o@7,0 o@0,3 o@0,7 o@10,3 o@10,7 o@3,10 o@7,10
+y3 %@3,3 %@7,3 %@3,7 %@7,7 @@5,5 o@4,0 o@6,0 o@0,4 o@0,6 o@10,4 o@10,6 o@4,10 o@6,10
+y4 %@3,3 %@7,3 %@3,7 %@7,7 T@3-7,3 T@3-7,7 T@1-9,5
+
+@@community/scriptorium-hall|College scriptorium hall|all|ground
+good A lofty stone-walled collegiate hall lined with two-tier bookshelves, six scholar copying desks down the clerestory nave, a master's north lectern, warming hearth and twin hanging chandeliers.
+trades builder
+underfoot stone
+edge stone
+high 5
+roof gable north 11
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%C%%%2%%%%%
+%F..a....Y%
+%k..ttt..k%
+%.........%
+%k.at.ta.k%
+%..at.ta..%
+3.........4
+%..at.ta..%
+%k.......k%
+%k..rrr..k%
+%Y.......Y%
+%c.......d%
+%%%%%1%%%%%
+
+y1 k@1,2 k@9,2 k@1,4 k@9,4 k@1,8-9 k@9,8-9 E@1,11 W@9,11 o@7,0 o@0,3 o@10,3 o@0,5 o@10,5 o@0,7 o@10,7 o@2,12 o@8,12
+y2 J@1,5 Z@9,5 J@1,7 Z@9,7 o@7,0 o@0,3 o@10,3 o@0,5 o@10,5 o@0,7 o@10,7 o@2,12 o@8,12
+y3 @@5,4 @@5,9 o@4,0 o@7,0 o@0,5 o@10,5 o@0,7 o@10,7 o@4-6,12
+y4 T@1-9,4 T@1-9,9
+
+@@community/town-court|Village courthouse|all|ground
+good A lofty stone-walled village courthouse and council hall with a magistrate's north bench, two-tier statute shelves, opposing counsel desks, public seating, a warming hearth and twin chandeliers.
+trades guard
+underfoot stone
+edge stone
+high 5
+roof hip 11
+ports 1=door south; 2=door west; 3=door east
+map
+%C%%%%%%%%%
+%F...a...k%
+%k..ttt..k%
+%.........%
+%..a...a..%
+2..t.r.t..3
+%....r....%
+%..a.r.a..%
+%..a...a..%
+%c.......d%
+%%%%%1%%%%%
+
+y1 k@1,2 k@9,1-2 o@3,0 o@5,0 o@7,0 o@9,0 o@0,3 o@0,7 o@10,3 o@10,7 o@2,10 o@8,10
+y2 J@1,4 Z@9,4 J@1,6 Z@9,6 o@3,0 o@5,0 o@7,0 o@9,0 o@0,3 o@0,7 o@10,3 o@10,7 o@2,10 o@8,10
+y3 @@5,3 @@5,7 o@5,0 o@0,5 o@10,5 o@5,10
+y4 T@1-9,3 T@1-9,7
+
+@@community/music-pavilion|Bandstand music pavilion|all|ground
+good An open-sided pillared village bandstand under a broad hipped roof, with a raised boarded stage, perimeter balustrades, four cardinal entrances, benches, corner lanterns and a central chandelier.
+sides open
+covered
+high 9
+ports 1=path south path; 2=path north path; 3=path west path; 4=path east path
+map
+...........
+.Iff...ffI.
+.f.......f.
+.I.a...a.I.
+...........
+.....r.....
+...........
+.I.a...a.I.
+.f.......f.
+.Iff...ffI.
+...........
+
+cap hip 1-9,1-9 4
+floor O@1-9,1-9 =@2-8,2-8 2@5,0 1@5,10 3@0,5 4@10,5
+y1 I@1,1 I@9,1 I@1,9 I@9,9 I@1,3 I@9,3 I@1,7 I@9,7 ,@3,1 ,@7,1 ,@3,9 ,@7,9
+y2 I@1,1 I@9,1 I@1,9 I@9,9 I@1,3 I@9,3 I@1,7 I@9,7 @@5,5
+y3 I@1-9,1 I@1-9,9 I@1,1-9 I@9,1-9 T@2-8,5
+
+@@community/harvest-hall|Village harvest feast hall|all|ground
+good A lofty timber-framed village feast and harvest hall with a roaring stone hearth, twin long banquet tables, cider barrels, grain sheaves and twin overhead chandeliers.
+trades cook miller
+high 5
+roof gable north 11
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###C#2#####
+#B.F...v.y#
+#.........#
+#.at...ta.#
+#.at...ta.#
+3.........4
+#.at...ta.#
+#.at...ta.#
+#B.......B#
+#c.......d#
+#####1#####
+
+floor O@2-4,1-2
+y1 C@3,0 E@1,9 W@9,9 o@1,0 o@7,0 o@9,0 o@0,3 o@0,7 o@10,3 o@10,7 o@2,10 o@8,10
+y2 C@3,0 J@1,4 Z@9,4 J@1,6 Z@9,6 o@1,0 o@7,0 o@9,0 o@0,3 o@0,7 o@10,3 o@10,7 o@2,10 o@8,10
+y3 C@3,0 @@5,3 @@5,7 o@7,0 o@0,5 o@10,5 o@5,10
+y4 C@3,0 T@1-9,3 T@1-9,7
+
+@@community/caravanserai-gate|Desert caravanserai gatehouse|all|ground
+good A vaulted stone caravan gatehouse and trader lobby with a wide double street portal, spice crates, silk cloth bolts, customs counter, tea benches and twin hanging chandeliers.
+trades guard
+underfoot stone
+edge stone
+high 5
+roof gable east 9
+ports 1=wide south; 2=door north; 3=door west; 4=door east
+map
+%%%%%2%%%%%
+%B.u...u.B%
+%a.......a%
+%K.......K%
+3.........4
+%t.......B%
+%a.......v%
+%c.......d%
+%%%%11%%%%%
+
+y1 K@1,3 K@9,3 E@1,7 W@9,7 o@2,0 o@8,0 o@0,2 o@0,6 o@10,2 o@10,6 o@2,8 o@8,8
+y2 J@1,3 Z@9,3 J@1,5 Z@9,5 o@2,0 o@8,0 o@0,2 o@0,6 o@10,2 o@10,6 o@2,8 o@8,8
+y3 @@5,2 @@5,6 o@0,4 o@10,4
+y4 T@1-9,2 T@1-9,6
+
+@@community/butchers-shambles|Covered medieval butcher's shambles|all|ground
+good A cool stone-walled medieval butcher's shambles hall with wide market portals at both ends, a smoking hearth at the back, twin heavy chopping tables, display stalls, brine barrels, hook racks and a central chandelier.
+trades butcher
+underfoot stone
+edge stone
+high 4
+roof gable north 9
+ports 1=wide south; 2=wide north; 3=door west; 4=door east
+map
+%%%22%C%%
+%B....FB%
+%.......%
+%Y.tt..Y%
+3.......4
+%B.tt..B%
+%v.....v%
+%c.....d%
+%%%11%%%%
+
+y1 C@6,0 (@1,5 )@7,5 (@1,6 )@7,6 E@1,7 W@7,7 o@1,0 o@0,2-3 o@8,2-3 o@0,5-6 o@8,5-6 o@1,8 o@7,8
+y2 C@6,0 J@1,3 Z@7,3 J@1,5 Z@7,5 @@4,4 o@0,2-3 o@8,2-3 o@0,5-6 o@8,5-6
+y3 C@6,0 T@1-7,4
+
+@@community/atlas-wayfarer-hall|Atlas Core cartographer and road-warden hall|all|ground
+good A stout stone Atlas Core medieval cartographer and road-warden hall beneath a hipped roof: a north hearth warms twin map-plotting benches, survey bookcases, a waystone display case, three wall weapon racks and travel chests.
+trades builder guard
+underfoot stone
+edge stone
+high 4
+roof hip 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%C%2%%%%
+%vF..Y.k%
+%...ta..%
+3.......4
+%B..ta..%
+%c.....d%
+%%%%1%%%%
+
+y1 C@2,0 (@1,4 )@7,2 )@7,4 E@1,5 W@7,5 o@6,0 o@0,2 o@2,6 o@6,6
+y2 C@2,0 J@1,3 Z@7,3 @@4,3 o@6,0 o@0,2 o@2,6 o@6,6
+y3 C@2,0 T@1-7,3
+
+@@community/abbey-chapter-house|Medieval abbey chapter house|all|ground
+good A vaulted stone medieval abbey chapter house and craft council hall beneath a soaring hipped roof: a north hearth warms charter bookcases, master's lectern, long council table, woven guild banners, a display case and a hanging chandelier.
+trades builder tailor
+underfoot stone
+edge stone
+high 5
+roof hip 9
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%C%2%%%%
+%vF....k%
+%..at..a%
+%k.....k%
+3.......4
+%a.ttt.a%
+%u..Y..u%
+%c.....d%
+%%%%1%%%%
+
+y1 C@2,0 k@1,3 k@7,3 E@1,7 W@7,7 o@6,0 o@0,2 o@8,2 o@0,5 o@8,5 o@2,8 o@6,8
+y2 C@2,0 J@1,4 Z@7,4 o@6,0 o@0,2 o@8,2 o@0,5 o@8,5 o@2,8 o@6,8
+y3 C@2,0 @@4,4 o@4,0 o@0,4 o@8,4 o@4,8
+y4 C@2,0 T@1-7,4
+
+@@community/medieval-guild-exchange|Atlas Core medieval guild exchange|all|ground
+good A grand vaulted stone Atlas Core medieval merchant guild exchange and charter hall beneath a lofty east-west gable roof: a broad double street portal opens past twin charter tables, tall archive bookcases, a counting hearth, guild display case, oak chests and twin hanging chandeliers.
+trades builder carpenter
+underfoot stone
+edge stone
+high 5
+roof gable east 9
+ports 1=wide south; 2=door north; 3=door west; 4=door east
+map
+%%%C%2%%%%%
+%v.F..Y..k%
+%..at.ta..%
+%k.......k%
+3.........4
+%a.tt.tt.a%
+%B.......B%
+%c.......d%
+%%%%11%%%%%
+
+y1 C@3,0 k@1,3 k@9,3 E@1,7 W@9,7 o@1,0 o@7,0 o@9,0 o@0,2 o@10,2 o@0,6 o@10,6 o@2,8 o@8,8
+y2 C@3,0 J@1,4 Z@9,4 o@1,0 o@7,0 o@9,0 o@0,2 o@10,2 o@0,6 o@10,6 o@2,8 o@8,8
+y3 C@3,0 @@4,4 @@6,4 o@5,0 o@0,4 o@10,4 o@5,8
+y4 C@3,0 T@1-9,2 T@1-9,4 T@1-9,6
+
+@@community/village-moot-hall|Medieval stone village moot hall|all|ground
+good A stately hip-roofed stone medieval village moot and assembly hall: a broad double entrance opens into a soaring timber-trussed council chamber warmed by a north hearth, with twin long assembly tables, charter bookcases, master's display case, ceremonial wall racks, provision barrels and twin hanging chandeliers.
+trades builder guard
+underfoot stone
+edge stone
+high 5
+roof hip 9
+ports 1=wide south; 2=door north; 3=door west; 4=door east
+map
+%%%C%2%%%%%
+%v.F..Y..k%
+%..at.ta..%
+%k.......k%
+3.........4
+%a.tt.tt.a%
+%B.......B%
+%c.......d%
+%%%%11%%%%%
+
+y1 C@3,0 k@1,3 k@9,3 (@1,6 )@9,6 E@1,7 W@9,7 o@1,0 o@7,0 o@9,0 o@0,2 o@10,2 o@2,8 o@8,8
+y2 C@3,0 J@1,4 Z@9,4 o@1,0 o@7,0 o@9,0 o@0,2 o@10,2 o@2,8 o@8,8
+y3 C@3,0 @@4,4 @@6,4 o@5,0 o@0,4 o@10,4 o@5,8
+y4 C@3,0 T@1-9,2 T@1-9,4 T@1-9,6

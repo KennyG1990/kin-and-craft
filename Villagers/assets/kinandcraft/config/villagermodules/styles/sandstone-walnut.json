@@ -1,0 +1,60 @@
+{
+  "name": "sandstone-walnut",
+  "title": "Golden sandstone and dark walnut",
+  "good": "Medieval river-valley guild towns and abbey burghs: warm golden sandstone ashlar masonry and pale cream plaster contrasted with deep walnut half-timbering under black clay, brown clay or walnut shingle roofs.",
+  "needs": "Sandstone or limestone ashlar masonry, cream plaster or tan daub, dark walnut or oak timber, and black clay, brown clay or walnut shingle roofs.",
+  "any": {"rock": "sandstone", "wood": "walnut", "cover": "brownclay", "clay": "tan"},
+  "vary": {"rock": ["sandstone", "limestone", "claystone", "conglomerate"], "wood": ["walnut", "oak", "acacia", "larch"], "cover": ["brownclay", "blackclay", "walnut", "redclay"], "clay": ["tan", "browngolden", "brownlight", "ash"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["gable", "half-hip", "hip"],
+  "blocks": {
+    "wall": ["stonebricks-{rock}", "plaster-plain", "daub-{clay}-normal"],
+    "wall.base": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "wall.corner": ["stonebricks-{rock}", "debarkedlog-{wood}-ud"],
+    "wall.beam": ["debarkedlog-{wood}-{axis}", "planks-{wood}-we"],
+    "wall.upper": ["plaster-plain", "daub-{clay}-normal"],
+    "wall.gable": ["planks-{wood}-ud", "plaster-plain"],
+    "wall.cellar": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "stone": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "window": ["glass-plain", "planks-{wood}-ud"],
+    "glass": ["glass-plain"],
+    "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["stonebricks-{rock}", "planks-{wood}-ns"],
+    "stairs": ["stonebrickstairs-{rock}-up-{side}-free", "plankstairs-{wood}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["stonebricks-{rock}", "claybricks-good-fire"],
+    "palisade": ["log-placed-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-brownclay-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-brownclay-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-brownclay-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-brownclay-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-brownclay-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-brownclay-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["woodenfence-{wood}-empty-free"],
+    "bed": ["bed-wood-head-{side}", "bed-hay-head-{side}"]
+  },
+  "fronts": [
+    {"name": "guild sandstone", "blocks": {}},
+    {"name": "walnut half-timber", "frame": [3, 4], "blocks": {
+      "wall": ["plaster-plain", "daub-{clay}-normal"],
+      "wall.frame": ["debarkedlog-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"]
+    }},
+    {"name": "burgher plaster", "blocks": {
+      "wall": ["plaster-plain", "stonebricks-{rock}"],
+      "wall.base": ["stonebricks-{rock}"],
+      "wall.corner": ["stonebricks-{rock}"]
+    }},
+    {"name": "dark walnut boards", "blocks": {
+      "wall": ["planks-{wood}-ud", "stonebricks-{rock}"],
+      "wall.base": ["stonebricks-{rock}"],
+      "wall.corner": ["stonebricks-{rock}"]
+    }}
+  ]
+}

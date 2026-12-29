@@ -100,3 +100,98 @@ map
 
 y1 o@0,1 o@0,3 o@2,4
 floor O@1-3,1-3
+
+@@balcony/stone-cloister-walk|Stone abbey cloister walk|all|ground
+good A masonry abbey cloister arcade along a quiet courtyard: thick stone outer wall, carved stone piers framing low timber rails, flagstone paving, resting benches and warm wall sconces.
+connects walk
+sides open
+edge stone
+underfoot stone
+roof lean-to west 4
+ports 1=door north must; 2=door south must; 3=door west
+map
+%%1%
+%..f
+%..%
+%a.f
+3...
+%a.f
+%..%
+%..f
+%%2%
+
+floor O@1-2,1-7
+y2 J@1,2 J@1,6
+
+@@balcony/stone-cloister-corner|Stone abbey cloister corner pavilion|all|ground
+good A tall hipped masonry corner pavilion turning two stone abbey cloister walks around a courtyard, lit by lancet windows on both levels with a quiet flagstone bench alcove inside.
+connects walk
+edge stone
+underfoot stone
+high 7
+roof hip 5
+ports 1=door north must; 2=door east must
+map
+%%1%%
+%...%
+%...2
+%a..%
+%%%%%
+
+y1 o@0,1 o@0,3 o@2,4
+y2 J@1,2
+y5 o@0,2 o@2,4
+floor O@1-3,1-3
+
+@@balcony/glazed-sky-bridge|Glazed upper gallery sky-bridge|all|upper
+good A sunlit enclosed medieval gallery bridge spanning a village lane between upper storeys, lined on both sides with continuous paned windows so carts pass below while residents cross in daylight.
+connects hallway
+over 3
+roof gable north 5
+ports 1=door north; 2=door south
+map
+##1##
+#...#
+#...#
+#...#
+#...#
+#...#
+##2##
+
+y1 g@0,2 g@0,3 g@0,4 g@4,2 g@4,3 g@4,4
+y2 J@1,1 Z@3,5
+
+@@balcony/timber-garden-walk|Covered timber garden walk|all|ground
+good A roofed medieval timber garden walkway joining two village buildings across a yard, paved in flagstones with heavy timber posts, low rails, a resting bench and a potted garden herb.
+connects walk
+sides open
+roof gable north 5
+ports 1=door north must; 2=door south must
+map
+##1##
+f...f
+I...I
+fa.jf
+I...I
+f...f
+##2##
+
+floor O@1-3,1-5
+
+@@balcony/timber-cloister-bridge|Lantern-lit timber sky-walk bridge|all|upper
+good A roofed medieval timber upper gallery spanning a village lane between two second storeys: open-sided between carved oak balustrades and heavy timber posts, lit by warm hanging lanterns while wagons pass freely beneath.
+connects walk
+sides open
+over 3
+roof gable north 5
+ports 1=door north must; 2=door south must
+map
+##1##
+f...f
+I...I
+f...f
+I...I
+f...f
+##2##
+
+y2 L@1,1 M@3,5

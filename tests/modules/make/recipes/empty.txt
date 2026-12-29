@@ -33,3 +33,31 @@ Cottage with a workroom
 House with an empty attic
   a=stair-hall, b=empty-attic 2 to a.5, c=empty-l 2 to a.6
   out a.3
+
+Empty T-shape
+  a=empty-t
+  out a.2
+
+Empty compact corner
+  a=empty-corner
+  out a.2
+
+Empty bay room
+  a=empty-bay
+  out a.2
+
+Empty cross-nook room
+  a=empty-u-nook
+  out a.2
+
+Empty L-wing room
+  a=empty-l-wing
+  out a.2
+
+Empty hipped room
+  a=empty-hip-room
+  out a.2
+
+Empty east-gable room
+  a=empty-east-room
+  out a.2

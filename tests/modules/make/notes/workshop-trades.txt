@@ -1,3 +1,4 @@
+sign Φ gear north
 @@workshop/windmill|Windmill|all|ground
 good A round tower where the wind is. The sails turn the shaft, the shaft turns the stone, and the miller only has to pour.
 trades miller
@@ -30,6 +31,34 @@ y3 │@3,3
 y4 │@3,3
 y5 │@3,3
 y6 │@3,3
+
+@@workshop/medieval-post-mill|Medieval timber post-mill|all|ground
+good A square timber-framed medieval post-windmill capped by a steep gabled millhouse: a ground-floor grain store and millstone drive straight up the central oak spindle to a bevel gear and four sweeping timber sails out the south gable.
+trades miller
+sides open
+underfoot stone
+high 10
+roof gable north 7 from=0,0 to=6,6
+ports 1=door north shut; 2=wide south must
+map
+###1###
+#c...d#
+#K...B#
+#..Q..#
+#v...B#
+#K...v#
+##22###
+°°°°°°°
+°°°°°°°
+
+y1 o@0,3 o@6,3 o@1,0 o@5,0 E@1,1 W@5,1 │@3,3
+y2 J@1,3 Z@5,3 │@3,3
+y3 T@1-5,1 T@1-5,5 │@3,3
+y4 o@0,2 o@0,4 o@6,2 o@6,4 o@2,0 o@4,0 o@2,6 o@4,6 │@3,3
+y5 │@3,3
+y6 o@0,3 o@6,3 o@3,0 o@1,6 o@5,6 │@3,3
+y7 ╬@3,3 ═@3,4-7 ✳@3,8
+y8 T@1-5,3 o@0,3 o@6,3 o@3,0
 
 @@workshop/fish-kitchen|Fish kitchen|all|ground
 good Whatever the boats bring in is cleaned, cooked and salted here. The fire burns in the wind from the lake, and salt and barrels stay dry behind the door.
@@ -143,3 +172,1431 @@ map
 y1 o@0,2 o@0,4 o@0,6 o@6,2 o@6,6
 y2 J@1,3 Z@5,5 o@0,2 o@0,4 o@0,6 o@6,2 o@6,6
 
+@@workshop/sail-loft|Sail loft|all|any
+good A sailmaker or weaver. A bright, high loft with an open plank floor for cutting sails and balloon cloth, bolts of canvas at the back, and a wide door for rolling finished work out.
+trades weaver
+high 4
+roof gable north 7
+ports 1=wide south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#u...u#
+#u....4
+#....t#
+#...at#
+3....t#
+#...at#
+#....t#
+#K...K#
+#c...d#
+##11###
+
+y1 u@1,1 u@5,1 (@1,4 W@5,8 E@1,8 o@1,0 o@5,0 o@0,2-3 o@0,6-7 o@6,3-4 o@6,6-7 o@1,10 o@5,10
+y2 J@1,4 J@1,8 Z@5,5 Z@5,8 @@3,5 o@1,0 o@3,0 o@5,0 o@0,2-3 o@0,6-7 o@6,3-4 o@6,6-7 o@2-3,10
+y3 T@1-5,2 T@1-5,5 T@1-5,8
+
+@@workshop/shipwright-shed|Shipwright's shed|all|ground
+good A shipwright or carpenter. Seasoned timber along the back, a long framing bench down the middle for ribs and propellers, and a wide door out to the yard.
+trades carpenter
+underfoot stone
+roof gable north 7
+ports 1=wide south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#T...T#
+#T...T#
+#..t..#
+#..t..#
+3..t..#
+#..t..4
+#'...K#
+#'...B#
+#c...d#
+##11###
+
+y1 T@1,1 T@5,1 '@1,7 (@1,3 (@1,4 W@5,3 o@1,0 o@5,0 o@0,2 o@0,6 o@0,8 o@6,2 o@6,4 o@6,8 o@1,10 o@5,10
+y2 J@1,3 Z@5,3
+
+@@workshop/casting-room|Casting room|all|ground
+good Bronze and copper casting. Crucibles heat on the hearth beside a stack of charcoal, and four ingot molds stand clear for pouring.
+trades smith
+underfoot stone
+edge stone
+roof gable north 7
+ports 1=door north; 2=door west; 3=door south; 4=door east
+map
+%C%1%%%
+%F...▪%
+%m...▪%
+%m..tt%
+2.....4
+%B...m%
+%K...m%
+%c...d%
+%%%3%%%
+
+y1 (@1,5 W@5,5 o@5,0 o@0,2 o@6,2 o@0,6 o@6,6 o@1,8 o@5,8
+y2 J@1,3 Z@5,3
+
+@@workshop/cooperage|Cooperage|all|ground
+good A barrel maker. Oak staves are steamed over a small fire and bound with hoops into tight casks for cider, brine and hides.
+trades carpenter
+underfoot stone
+roof gable north 7
+ports 1=door north; 2=door west; 3=door south; 4=door east
+map
+#C#1###
+#F...T#
+#....T#
+#B..tt#
+2.....4
+#B...B#
+#'...B#
+#c...d#
+###3###
+
+y1 T@5,1 (@1,2 (@1,5 W@5,5 o@5,0 o@0,3 o@6,3 o@0,6 o@6,6 o@1,8 o@5,8
+y2 J@1,2 Z@5,2
+
+@@workshop/brewhouse|Brewhouse and press hall|all|ground
+good Grain and fruit come in at the back, pass the mash hearth and the fruit press, and rest in six barrels along the stone walls.
+trades cook
+underfoot stone
+edge stone
+roof gable north 7
+ports 1=door north; 2=door west; 3=door south; 4=door east
+map
+%C%1%%%
+%F...v%
+%....v%
+%B../.%
+%B....%
+2.....4
+%B...B%
+%B...B%
+%K...t%
+%c...d%
+%%%3%%%
+
+y1 E@1,4 W@5,6 o@5,0 o@0,3 o@6,3 o@0,7 o@6,7 o@1,10 o@5,10
+y2 J@1,4 Z@5,4 J@1,8
+
+@@workshop/balloon-hall|Balloon sewing hall|all|ground
+good A tall, bright hall for stitching airship envelopes and great sails. Overhead tie beams carry lanterns while wide doors open at both ends.
+trades weaver
+high 5
+roof gable north 9
+ports 1=wide south; 2=wide north; 3=door west; 4=door east
+map
+###22####
+#u.....u#
+#u.....u#
+#......t#
+#.....at#
+3.......4
+#.....at#
+#......t#
+#K.....K#
+#c.....d#
+###11####
+
+y1 u@1,1 u@7,1 (@1,2 E@1,8 W@7,8 o@1,0 o@7,0 o@0,3-4 o@0,6-7 o@8,3-4 o@8,6-7 o@1,10 o@7,10
+y2 J@1,2 J@1,8 Z@7,2 Z@7,8 o@1,0 o@3-4,0 o@7,0 o@0,3-4 o@0,6-7 o@8,3-4 o@8,6-7 o@1,10 o@3-4,10 o@7,10
+y3 @@4,3 @@4,7 o@2,0 o@6,0 o@0,3-4 o@0,6-7 o@8,3-4 o@8,6-7 o@2,10 o@6,10
+y4 T@1-7,3 T@1-7,7
+
+@@workshop/rigging-store|Rigging and canvas store|all|any
+good Coils of rope, spare canvas bolts, tar barrels and pulley crates kept dry beside the shipyard or ropewalk.
+trades ropemaker
+roof gable north 7
+ports 1=door north; 2=door south; 3=door east; 4=door west
+map
+###1###
+#u...B#
+#K...K#
+4.....3
+#y...u#
+#c...d#
+###2###
+
+y1 u@1,1 K@1,2 (@1,4 )@5,4 E@1,5 W@5,5 o@1,0 o@5,0 o@0,2 o@6,2 o@1,6 o@5,6
+y2 J@1,1 Z@5,1
+
+@@workshop/propeller-shop|Propeller and gear shop|all|ground
+good A shipwright's carving shop: seasoned timber blanks, laminated boards, long benches for blades and rudders, and chests for fittings.
+trades carpenter
+underfoot stone
+roof gable north 7
+ports 1=door north; 2=door west; 3=wide south; 4=door east
+map
+###1###
+#T...T#
+#'...K#
+#..tt.#
+2..tt.4
+#..a..#
+#B...Y#
+#c...d#
+##33###
+
+y1 T@1,1 (@1,2 )@5,2 E@1,6 W@5,6 o@1,0 o@5,0 o@0,3 o@6,3 o@0,5 o@6,5 o@1,8 o@5,8
+y2 J@1,2 Z@5,2
+
+@@workshop/sawmill-shed|Open-sided sawmill shed|all|ground
+good A timber-framed sawing shed open to the yard on three sides: logs roll onto the long central saw bench and stacked planks dry beside the chests.
+trades carpenter woodcutter
+sides open
+high 4
+roof gable north 9
+ports 1=door north shut
+map
+####1####
+#TT...''#
+#T....''#
+I.......I
+...ttt...
+I.......I
+.K.....'.
+.c..a..d.
+I..I.I..I
+
+y1 I@0,3 I@8,3 I@0,5 I@8,5 I@0,8 I@3,8 I@5,8 I@8,8 T@1,1 '@7,1 (@1,2 )@7,2 o@2,0 o@6,0
+y2 I@0,3 I@8,3 I@0,5 I@8,5 I@0,8 I@3,8 I@5,8 I@8,8 L@3,1 L@5,1
+y3 I@0,3-8 I@8,3-8 I@0-8,8
+
+@@workshop/millwright-hall|Millwright and carriage hall|all|ground
+good A tall clerestory hall for turning wooden gears, axles and cart frames, with wide cart doors at both ends, double assembly benches and overhead chandeliers.
+trades carpenter
+underfoot stone
+high 5
+roof gable north 9
+ports 1=wide south; 2=wide north; 3=door west; 4=door east
+map
+###22####
+#TT...''#
+#K.....K#
+#..ttt..#
+#..a.a..#
+3.......4
+#..ttt..#
+#B....Y.#
+#K.....K#
+#c.....d#
+###11####
+
+y1 T@1,1 '@7,1 (@1,2 )@7,2 E@1,9 W@7,9 o@1,0 o@7,0 o@0,3-4 o@0,6-7 o@8,3-4 o@8,6-7 o@1,10 o@7,10
+y2 J@1,3 Z@7,3 J@1,7 Z@7,7 o@1,0 o@7,0 o@0,3-4 o@0,6-7 o@8,3-4 o@8,6-7 o@1,10 o@7,10
+y3 @@4,3 @@4,7 o@2,0 o@6,0 o@0,3-4 o@0,6-7 o@8,3-4 o@8,6-7 o@2,10 o@6,10
+y4 T@1-7,3 T@1-7,7
+
+@@workshop/assay-office|Mineralogical assay office|all|ground
+good A stone-walled metallurgy laboratory with a charcoal bloomery, test molds, mineralogical books, ore display benches and specimen chests.
+trades glass
+underfoot stone
+edge stone
+roof gable north 7
+ports 1=door north; 2=door west; 3=door south; 4=door east
+map
+%%%1%%%
+%▪..m!%
+%B....%
+%k..ta%
+2.....4
+%k..Y.%
+%Y...K%
+%c...d%
+%%%3%%%
+
+y1 U@5,1 E@1,7 W@5,7 o@1,0 o@0,2 o@6,3 o@0,6 o@6,6 o@1,8 o@5,8
+y2 C@5,1 J@1,4 Z@5,5
+
+@@workshop/clockwork-study|Clockwork and mechanism study|all|ground
+good A bright tinkering workshop where twin spindles and an overhead bevel-gear test rig turn between shelves of technical manuals, display benches and twin drafting desks.
+trades carpenter
+high 4
+roof gable north 7
+ports 1=door north; 2=door west; 3=door south; 4=door east
+map
+###1###
+#k...k#
+#k.Q.k#
+#.....#
+#Y.Q.Y#
+2.....4
+#ta.at#
+#c...d#
+###3###
+
+y1 │@3,2 │@3,4 E@1,7 W@5,7 o@1,0 o@5,0 o@0,3 o@6,3 o@0,6 o@6,6 o@1,8 o@5,8
+y2 ╬@3,2 ═@3,3 Φ@3,4 J@1,3 Z@5,3 o@0,3 o@6,3 o@0,6 o@6,6
+y3 T@1-5,3 T@1-5,6 o@2,0 o@4,0 o@2,8 o@4,8
+
+@@workshop/bookbindery|Bookbindery and scriptorium|all|ground
+good Parchment, stitched quires and leather covers: a standing wooden book press, long binding benches beneath bright windows, glue hearth, finished volumes on tall shelves and chests of fine paper.
+trades weaver
+roof gable north 7
+ports 1=door north; 2=door west; 3=door south; 4=door east
+map
+###1###
+#k...k#
+#u.../#
+2.....4
+#..ta.#
+CF.ta.#
+#Y...Y#
+#c...d#
+###3###
+
+y1 k@1,1 k@5,1 E@1,2 W@5,7 o@2,0 o@4,0 o@0,4 o@6,4 o@0,6 o@6,6 o@1,8 o@5,8
+y2 J@1,4 Z@5,4 L@2,1
+
+@@workshop/chandlery|Beeswax chandlery|all|ground
+good A warm stone-floored candlemaker's shop where beeswax and tallow melt by the hearth, wicks dip over a central rack, crocks of wax line the shelves and finished tapers gleam on the front counter.
+trades cook
+underfoot stone
+roof gable north 7
+ports 1=door north; 2=door west; 3=door south; 4=door east
+map
+###1###
+#B...v#
+#B.../#
+2..f..4
+CF....#
+#..tt.#
+#Y..aY#
+#c...d#
+###3###
+
+y1 E@1,1 W@5,1 E@1,7 W@5,7 ,@3,5 ,@4,5 o@2,0 o@4,0 o@0,2 o@6,2 o@6,4 o@0,6 o@6,6 o@1,8 o@5,8
+y2 J@1,6 Z@5,5 L@2,1
+
+@@workshop/cartwright-yard|Cartwright's assembly bay|all|ground
+good An open-sided timber wagon shed where seasoned beams, spokes and hubs dry in the breeze and finished carts roll straight out from the wheelwright's wide door onto the lane.
+trades carpenter
+sides open
+high 4
+roof gable north 9
+ports 1=wide north; 2=door west; 3=door east
+map
+###11####
+#TT...''#
+#B.....K#
+2..t....3
+#..ta..t#
+I.......I
+fT.....Kf
+fc.....df
+I.......I
+
+y1 T@1-2,1 '@6-7,1 (@1,4 )@7,4 I@0,5 I@8,5 I@0,8 I@8,8 o@1,0 o@7,0 o@0,2 o@8,2
+y2 I@0,5 I@8,5 I@0,8 I@8,8 J@1,2 Z@7,2
+y3 I@0,5-8 I@8,5-8 I@0-8,8 T@1-7,5
+
+@@workshop/net-loft|Net and cordage loft|all|ground
+good A coastal net-mender's shop smelling of hemp and pine tar: folded nets and canvas bolts along the back, tar barrels, broad mending tables beneath bright windows and chests of floats and twine.
+trades weaver
+roof gable north 7
+ports 1=door north; 2=door west; 3=door south; 4=door east
+map
+###1###
+#u...u#
+#B...K#
+2.....4
+#.tt..#
+#.aa..#
+#Y...B#
+#c...d#
+###3###
+
+y1 u@1,1 u@5,1 E@1,7 W@5,7 (@1,2 )@5,4 o@2,0 o@4,0 o@0,5 o@6,2 o@0,6 o@6,6 o@1,8 o@5,8
+y2 J@1,5 Z@5,5 L@2,1
+
+@@workshop/fulling-mill|Water-vat fulling and cloth mill|all|ground
+good A stone cloth-finishing hall with oak soaking vats on the west bay and a geared twin-stamper shaft turning down the east nave to beat, rinse and dry woollen bolts.
+trades weaver
+underfoot stone
+edge stone
+high 5
+roof gable north 9
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%%%2%%%%
+%u.....u%
+%.BB.Q..%
+%.......%
+3.......4
+%B...Q.B%
+%...ta..%
+%u.....K%
+%c.....d%
+%%%%1%%%%
+
+y1 │@5,2 │@5,5 u@1,1 u@7,1 E@1,8 W@7,8 o@2,0 o@6,0 o@0,2 o@8,2 o@0,6 o@8,6 o@2,9 o@6,9
+y2 │@5,2 │@5,5 J@1,4 Z@7,4 o@2,0 o@6,0 o@0,2 o@8,2 o@0,6 o@8,6 o@2,9 o@6,9
+y3 ╬@5,2 ═@5,3-4 Φ@5,5 @@3,7 o@0,6 o@8,6 o@2,9 o@6,9
+y4 T@1-7,4 T@1-7,7
+
+@@workshop/hoist-warehouse|Gabled hoist warehouse|all|ground
+good A tall two-storey cargo house with wide ground wagon doors, a clerk's tally desk and a railed hoist loft lined with crates, barrels and tall gable loading hatches.
+trades carpenter
+underfoot stone
+high 7
+roof gable north 9
+ports 1=wide south; 2=door north; 3=door west; 4=door east
+map
+####2####
+#K.B.B.K#
+#.......#
+#.......#
+#......u#
+#^.....B#
+3.......4
+#K.....B#
+#K..ta.K#
+#c.....d#
+###11####
+
+y1 ^@1,4 K@1,1 K@7,1 E@1,9 W@7,9 o@2,0 o@6,0 o@0,2 o@8,2 o@0,8 o@8,8 o@1,10 o@7,10
+y2 ^@1,3 J@1,8 Z@7,5
+y3 ^@1,2 =@1,1 =@1,6-9 =@2-7,1-9
+map4
+#########
+#....K.B#
+#.f....B#
+#.f....u#
+#.f.K...#
+#.f.B...#
+#ff.....#
+#K.....u#
+#B.....K#
+#u.....K#
+#########
+
+y5 K@7,1 o@2,0 o@6,0 o@0,3 o@0,7 o@8,3 o@8,7 o@3-5,10
+y6 J@1,8 Z@7,5 o@3-5,10
+
+@@workshop/lime-kiln-works|Stone brick and lime kiln shed|all|ground
+good A fireproof stone kiln house with twin north masonry hearths and chimneys for burning lime, mortar and brick batches, flanked by clay crocks, ash barrels and cooling benches.
+trades builder potter
+underfoot stone
+edge stone
+high 5
+roof gable north 9
+ports 1=wide south; 2=door north; 3=door west; 4=door east
+map
+%%C%2%C%%
+%vF...Fv%
+%.......%
+%K.tt..K%
+%K.a...K%
+3.......4
+%B.....B%
+%B..t..B%
+%v.....v%
+%c.....d%
+%%%11%%%%
+
+y1 K@1,3 K@7,3 E@1,9 W@7,9 o@0,2 o@8,2 o@0,7 o@8,7 o@1,10 o@7,10
+y2 J@1,4 Z@7,4 J@1,8 Z@7,8 o@0,2 o@8,2 o@0,7 o@8,7 o@1,10 o@7,10
+y3 @@4,4 @@4,8 o@0,4 o@8,4 o@0,7 o@8,7 o@1,10 o@7,10
+y4 T@1-7,4 T@1-7,8
+
+@@workshop/winch-house|Cable winch and capstan house|all|ground
+good A stone RopeWerks headhouse built to anchor the end of a ropewalk or haul heavy gear through its wide gate, housing a geared twin-drum capstan, tar barrels and coiled cordage.
+trades ropemaker
+underfoot stone
+edge stone
+high 5
+roof gable north 7
+ports 1=arch north; 2=wide south; 3=door west; 4=door east
+map
+%%111%%
+%y...u%
+%B....%
+3..Q..4
+%.....%
+%..Q.B%
+%K...u%
+%c...d%
+%%22%%%
+
+y1 │@3,3 │@3,5 y@1,1 u@5,1 E@1,7 W@5,7 o@0,2 o@6,2 o@0,5 o@6,5
+y2 │@3,3 │@3,5 J@1,4 Z@5,4 o@0,2 o@6,2 o@0,5 o@6,5
+y3 ╬@3,3 ═@3,4 Φ@3,5 o@0,4 o@6,4
+y4 T@1-5,2 T@1-5,6
+
+@@workshop/herbalists-stall|Street herbalist's stall|all|ground
+good An open-fronted market pavilion backed by dry apothecary shelves and sealed crocks, displaying dried herbs, flower planters and remedies on a bright timber counter.
+sides open
+roof gable north 7
+ports 1=door north shut
+map
+###1###
+#v...v#
+#c...d#
+I.....I
+.j.tt.j
+...a...
+I..I..I
+
+y1 I@0,3 I@6,3 I@0,6 I@3,6 I@6,6 E@1,1 W@5,1 o@1,0 o@5,0 ,@3,4
+y2 I@0,3-6 I@6,3-6 I@0-6,6 L@3,1
+
+@@workshop/cobblers-shop|Village cobbler's shop|all|ground
+good A compact street-corner leatherworker and shoemaker's shop with glazed display windows, cured hides, tanning barrel, stitching bench and boot display stands.
+trades tanner
+roof gable north 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#▧...B#
+#.....#
+3.ta..4
+#Y...Y#
+#c...d#
+###1###
+
+y1 E@1,5 W@5,5 g@1-2,6 g@4-5,6 o@1,0 o@5,0 o@0,2 o@6,2 o@0,4 o@6,4
+y2 J@1,3 Z@5,3 L@3,1
+
+@@workshop/jewelers-bench|Silversmith's lapidary bench|all|any
+good A narrow fireproof stone studio for cutting gems and chasing silver, fitted with a lantern-lit display stand, reference shelf, chasing desk and locked strongboxes.
+trades smith
+underfoot stone
+edge stone
+roof gable north 5
+ports 1=door south; 2=door north; 3=door west
+map
+%%2%%
+%k.Y%
+%...%
+3.ta%
+%...%
+%c.d%
+%%1%%
+
+y1 k@1,1 ,@3,1 E@1,5 W@3,5 o@1,0 o@3,0 o@0,2 o@4,2 o@4,4 o@1,6 o@3,6
+y2 J@1,3 Z@3,2
+
+@@workshop/compass-maker|Navigator's compass and chart workshop|all|ground
+good A brightly lit nautical cartographer and instrument maker's shop with tall chartroom windows, drafting tables, star-chart bookshelves, astrolabe display stand and instrument chests.
+trades carpenter
+high 4
+roof gable north 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#k...k#
+#.....#
+#ta..Y#
+3.....4
+#K...v#
+#k..at#
+#c...d#
+###1###
+
+y1 k@1,1 k@5,1 k@1,6 E@1,7 W@5,7 o@1,0 o@5,0 o@0,2-3 o@6,2-3 o@0,5-6 o@6,5-6 o@1,8 o@5,8
+y2 L@2,1 L@4,1 M@2,7 M@4,7 @@3,4 o@0,2-3 o@6,2-3 o@0,5-6 o@6,5-6
+y3 T@1-5,4
+
+@@workshop/spice-bazaar|Desert spice and ceramic bazaar|all|ground
+good A bright stone-floored bazaar hall lined with glazed spice vessels, bolts of dyed cloth, display stands, central market counters, apothecary shelves and a hanging chandelier.
+trades cook
+underfoot stone
+high 4
+roof hip 9
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+####2####
+#v.Y.Y.v#
+#u.....u#
+#k.....k#
+3..t.t..4
+#B.....B#
+#K.....K#
+#c.....d#
+####1####
+
+y1 k@1,3 k@7,3 E@1,7 W@7,7 o@1,0 o@7,0 o@0,2 o@8,2 o@0,6 o@8,6 o@1,8 o@7,8
+y2 J@1,3 Z@7,3 J@1,5 Z@7,5 @@4,4 o@1,0 o@7,0 o@0,2 o@8,2 o@0,6 o@8,6 o@1,8 o@7,8
+y3 T@1-7,4
+
+@@workshop/fletchers-lodge|Fletcher and bowyer studio|all|ground
+good A bright timber bowyer and fletcher's lodge stacked with seasoned bow-staves, cured bowstring hides, feather and arrow crates, tool racks, a fletching bench and bow display stand.
+trades carpenter
+roof gable north 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#T...Y#
+#▧....#
+#..ta.#
+3.....4
+#K...B#
+#k...K#
+#c...d#
+###1###
+
+y1 (@1,1 (@1,2 )@5,5 E@1,7 W@5,7 o@1,0 o@5,0 o@0,3 o@6,3 o@0,6 o@6,6 o@1,8 o@5,8
+y2 J@1,3 Z@5,2 L@2,1
+
+@@workshop/charcoal-burners-hut|Charcoal burner's lodge|all|ground
+good A sturdy stone-floored woodland charcoal burner's lodge with a corner warming hearth, charcoal piles, stacked firewood logs, tool rack, tally bench and fuel barrels.
+trades arborist
+underfoot stone
+roof gable north 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+#C#2###
+#F...▪#
+#....T#
+3.ta..4
+#B...K#
+#c...d#
+###1###
+
+y1 C@1,0 )@5,2 E@1,5 W@5,5 o@4,0 o@0,2 o@6,1 o@0,5 o@6,5 o@1,6 o@5,6
+y2 C@1,0 J@1,4 Z@5,4
+
+@@workshop/chain-smithy|Heavy chain and hinge forge|all|ground
+good A heavy stone RopeWerks forge built for hammering iron and steel chains, anchor weights, drawbridge hinges and gearbox winch drums beneath a stout overhead hoist test beam.
+trades smith
+underfoot stone
+edge stone
+high 5
+roof gable north 9
+ports 1=wide south; 2=door north; 3=door west; 4=door east
+map
+%%C%2%%%%
+%BF..G.▪%
+%..A.A.m%
+%.......%
+3.......4
+%K..t..B%
+%K..a..d%
+%c.....d%
+%%%11%%%%
+
+y1 C@2,0 (@1,5 )@7,5 E@1,7 W@7,7 o@6,0 o@0,2-3 o@8,2-3 o@0,6-7 o@8,6-7 o@1,8 o@7,8
+y2 C@2,0 J@1,3 Z@7,3 J@1,6 Z@7,6 o@0,2-3 o@8,2-3 o@0,6-7 o@8,6-7
+y3 C@2,0 @@4,4 o@0,2-3 o@8,2-3 o@0,6-7 o@8,6-7
+y4 C@2,0 T@1-7,4 T@1-7,6
+
+@@workshop/cordage-shed|Rope-coil and ladder shed|all|ground
+good A compact early-village RopeWerks workshop for twisting flax, reed and leather rope coils and lashing roll-up rope ladders without needing a long ropewalk.
+trades ropemaker
+roof gable north 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#y...u#
+#T.ta.#
+3.....4
+#B...K#
+#c...d#
+###1###
+
+y1 (@1,2 )@5,4 E@1,5 W@5,5 o@1,0 o@5,0 o@0,2 o@6,2 o@0,5 o@6,5 o@1,6 o@5,6
+y2 J@1,3 Z@5,3
+
+@@workshop/mine-headframe|Timber mine shaft winch headframe|all|ground
+good A high timber-and-stone RopeWerks mine headframe straddling a stone-collared shaft pit: four stout gallows posts carry heavy overhead pulley beams for hoisting ore baskets and rope ladders out of deep workings.
+trades smith
+underfoot stone
+high 6
+roof gable north 9
+ports 1=wide south; 2=door north; 3=door west; 4=door east
+map
+####2####
+#▪.....B#
+#K.....K#
+#..I%I..#
+3..%.%..4
+#..I%I..#
+#B.ta..K#
+#c.....d#
+###11####
+
+floor %@3-5,3-5 w@4,4
+y1 I@3,3 I@5,3 I@3,5 I@5,5 (@1,2 )@7,2 E@1,7 W@7,7 o@1,0 o@7,0 o@0,2 o@8,2 o@0,6 o@8,6 o@1,8 o@7,8
+y2 I@3,3 I@5,3 I@3,5 I@5,5 J@1,3 Z@7,3 J@1,6 Z@7,6 o@0,2 o@8,2 o@0,6 o@8,6
+y3 I@3,3 I@5,3 I@3,5 I@5,5 o@0,2-3 o@8,2-3 o@0,5-6 o@8,5-6
+y4 I@3,3 I@5,3 I@3,5 I@5,5 T@3-5,3 T@3-5,5 @@4,4 o@0,2-3 o@8,2-3 o@0,5-6 o@8,5-6
+y5 T@1-7,3 T@1-7,4 T@1-7,5
+
+@@workshop/masons-lodge|Master mason's structural lodge|all|ground
+good An Atlas Core master mason's workshop for dressing arch stones, framing centering timbers and checking masonry loads beside drafting tables and ledgers.
+trades builder
+underfoot stone
+edge stone
+roof gable north 9
+ports 1=wide south; 2=door north; 3=door west; 4=door east
+map
+%%%%2%%%%
+%T'....B%
+%.......%
+%K.ta..K%
+3.......4
+%B..k..Y%
+%K.....B%
+%c.....d%
+%%%11%%%%
+
+y1 (@1,3 )@7,3 E@1,7 W@7,7 o@1,0 o@7,0 o@0,2 o@8,2 o@0,6 o@8,6 o@1,8 o@7,8
+y2 J@1,5 Z@7,5 L@4,1
+
+@@workshop/harness-maker|Draft-elk harness and tack shop|all|ground
+good A bright saddler and harness-maker's workshop stocked with oiled hides, tallow barrels, stitching benches, brass buckles and spliced trace ropes for Horizons draft elk and sled teams.
+trades tanner
+roof gable north 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#▧...B#
+#B.ta.#
+3.....4
+#K...u#
+#c...d#
+###1###
+
+y1 (@1,2 )@5,4 E@1,5 W@5,5 o@1,0 o@5,0 o@0,2 o@6,2 o@0,5 o@6,5 o@1,6 o@5,6
+y2 J@1,3 Z@5,3
+
+@@workshop/arborists-nursery|Medieval arborist's nursery lodge|all|ground
+good A bright timber-framed medieval arborist and forester's lodge stocked with potted saplings, seed vessels, grafting desk, seasoned trunk staves, watering barrels and pruning tool racks.
+trades arborist
+roof gable north 9
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+####2####
+#T.....j#
+#'......#
+#..ta..v#
+3.......4
+#B.....K#
+#v..j..B#
+#c.....d#
+####1####
+
+y1 (@1,5 )@7,5 E@1,7 W@7,7 o@1-2,0 o@6-7,0 o@0,2-3 o@8,2-3 o@0,5-6 o@8,5-6 o@1-2,8 o@6-7,8
+y2 J@1,4 Z@7,4 L@3,1
+
+@@workshop/woodmans-sawpit|Woodman's covered sawpit|all|ground
+good An open-sided medieval timber-framing and sawpit shed backed by a sheltered tool wall, with stacked felled logs, sawn plank piles, central trestles, axe racks and stout roof posts.
+trades arborist woodcutter
+sides open
+roof gable north 9
+ports 1=door north shut
+map
+####1####
+#c.....d#
+#T.....'#
+I..t.t..I
+.K.a...B.
+I.T...'.I
+.........
+I...I...I
+
+y1 I@0,3 I@8,3 I@0,5 I@8,5 I@0,7 I@4,7 I@8,7 (@1,1 )@7,1 T@1,2 '@7,2 o@2,0 o@6,0
+y2 I@0,3 I@8,3 I@0,5 I@8,5 I@0,7 I@4,7 I@8,7 L@3,1 L@5,1 T@1-7,3 T@1-7,5
+
+@@workshop/stonecarvers-yard|Master stone-carver's yard|all|ground
+good A medieval master-mason's stone-carving lodge open on three sides beneath a timber gantry beam: dressed stone blocks rest on the work floor beside chisel crates, a lime-slaking barrel and a north tracing desk.
+trades builder
+underfoot stone
+edge stone
+sides open
+roof gable north 9
+ports 1=door north shut
+map
+%%%%1%%%%
+%c.....d%
+%k..t..B%
+I...a...I
+..%...%..
+..K...K..
+.........
+I...I...I
+
+y1 I@0,3 I@8,3 I@0,7 I@4,7 I@8,7 (@1,1 )@7,1 o@2,0 o@6,0
+y2 I@0,3 I@8,3 I@0,7 I@4,7 I@8,7 L@3,1 L@5,1 T@1-7,3
+
+@@workshop/town-watchhouse|Medieval town watchhouse|all|ground
+good A stout stone medieval town watchhouse and bailiff's guardroom under a hipped roof: a roaring hearth warms armor stands, wall weapon racks, a watch-ledger table, supply barrels and locked armory chests.
+trades guard
+underfoot stone
+edge stone
+high 4
+roof hip 9
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%C%2%%%%
+%vF...†.%
+%.......%
+%k.ta..K%
+3.......4
+%B..a..B%
+%†.....K%
+%c.....d%
+%%%%1%%%%
+
+y1 C@2,0 "@6,1 "@1,6 (@1,5 )@7,3 )@7,5 E@1,7 W@7,7 o@6,0 o@0,2 o@8,2 o@0,6 o@8,6 o@2,8 o@6,8
+y2 C@2,0 J@1,3 Z@7,3 J@1,5 Z@7,5 @@4,4
+y3 C@2,0 T@1-7,4
+
+@@workshop/drapers-tailor-hall|Draper and master tailor's hall|all|ground
+good A sunlit half-timbered medieval draper and tailor's guild shop with tall needlework windows, twin cloth mannequins, folded wool bolts, twin cutting benches, dye barrels and a hanging chandelier.
+trades tailor
+high 4
+roof gable north 9
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+####2####
+#u.....u#
+#v..ta.Y#
+#†.....†#
+3.......4
+#u..ta.u#
+#B.....K#
+#c.....d#
+####1####
+
+y1 "@1,3 "@7,3 u@1,1 u@7,1 E@1,7 W@7,7 o@1-2,0 o@6-7,0 o@0,2 o@8,2 o@0,5-6 o@8,5-6 o@1-2,8 o@6-7,8
+y2 J@1,4 Z@7,4 @@4,4 o@1-2,0 o@6-7,0 o@0,2 o@8,2 o@0,5-6 o@8,5-6 o@1-2,8 o@6-7,8
+y3 T@1-7,4
+
+@@workshop/abbey-kitchen|Abbey refectory cauldron kitchen|all|ground
+good A lofty stone-walled medieval abbey kitchen under a soaring hipped roof: twin north cooking hearths warm long timber prep tables, spice crocks, ale barrels, utensil racks and twin hanging chandeliers.
+trades cook
+underfoot stone
+edge stone
+high 5
+roof hip 9
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%C%%2%%C%%
+%eF.....Fe%
+%...a.a...%
+%B..ttt..B%
+3.........4
+%K..ttt..K%
+%v..a.a..v%
+%c.......d%
+%%%%%1%%%%%
+
+y1 C@2,0 C@8,0 (@1,3 )@9,3 (@1,5 )@9,5 E@1,7 W@9,7 o@4,0 o@6,0 o@0,2-3 o@10,2-3 o@0,5-6 o@10,5-6 o@2-3,8 o@7-8,8
+y2 C@2,0 C@8,0 J@1,4 Z@9,4 J@1,6 Z@9,6 o@4,0 o@6,0 o@0,2-3 o@10,2-3 o@0,5-6 o@10,5-6 o@2-3,8 o@7-8,8
+y3 C@2,0 C@8,0 @@3,4 @@7,4 o@0,4 o@10,4
+y4 C@2,0 C@8,0 T@1-9,4
+
+@@workshop/weavers-dyehouse|Master weaver's dyehouse|all|ground
+good A vaulted stone medieval dyehouse and cloth-finisher's hall: a steaming cauldron hearth heats dye barrels beside stacked wool bolts, shearing benches, a draped garment stand and locked guild chests.
+trades tailor weaver
+underfoot stone
+edge stone
+high 4
+roof gable east 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%C%2%%%%
+%uF..K.u%
+%...ta.†%
+3.......4
+%B..ta..%
+%c.....d%
+%%%%1%%%%
+
+y1 C@2,0 "@7,2 E@1,5 W@7,5 o@5-6,0 o@0,2 o@8,2 o@0,5 o@8,5 o@2,6 o@6,6
+y2 C@2,0 J@1,3 Z@7,3 @@4,3 o@5-6,0 o@0,2 o@8,2 o@2,6 o@6,6
+y3 C@2,0 T@1-7,3
+
+@@workshop/furriers-garment-shop|Furrier and cloakmaker's shop|all|ground
+good A bright timber-framed medieval furrier and tailor's cutting shop stocked with rolled wool cloth, twin stitching tables, a finished cloak mannequin, wall shelves and supply chests.
+trades tailor tanner
+roof gable north 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#u...†#
+#v.ta.#
+3.....4
+#K.ta.#
+#c...d#
+###1###
+
+y1 "@5,1 u@1,1 E@1,5 W@5,5 o@1,0 o@5,0 o@0,2 o@6,2 o@0,4 o@6,4 o@1,6 o@5,6
+y2 J@1,3 Z@5,3
+
+@@workshop/timber-fellers-lodge|Woodcutter's timber felling lodge|all|ground
+good A sturdy medieval woodcutter's workhouse warmed by a stone hearth, with stacked cut firewood billets, axe and wedge racks, hewing benches, supply barrels and tool chests.
+trades woodcutter
+underfoot stone
+roof gable east 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+##C#2####
+#.F..TTT#
+#...tt.▪#
+3.......4
+#B..a...#
+#c.....d#
+####1####
+
+y1 (@1,4 )@7,4 E@1,5 W@7,5 o@5-6,0 o@0,2 o@8,2 o@0,5 o@8,5 o@2,6 o@6,6
+y2 J@1,3 Z@7,3
+
+@@workshop/cured-meat-smokery|Stone meat smokery and curing house|all|ground
+good A tall fireproof stone medieval smokehouse and butcher's curing hall with a steady hardwood smoking hearth, stacked alder billets, brine barrels, chopping bench, overhead curing rafters and chests.
+trades butcher woodcutter
+underfoot stone
+edge stone
+high 4
+roof gable north 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%C%2%%
+%.F..B%
+%....v%
+%K.ta.%
+3.....4
+%B.t..%
+%▪....%
+%c...d%
+%%%1%%%
+
+y1 C@2,0 (@1,3 )@5,5 E@1,7 W@5,7 o@0,2 o@6,2 o@0,6 o@6,6 o@1,8 o@5,8
+y2 C@2,0 J@1,5 Z@5,5 @@3,3 o@0,2 o@6,2 o@0,6 o@6,6
+y3 C@2,0 T@1-5,3 T@1-5,6
+
+@@workshop/pork-sausage-kitchen|Medieval sausage and salting kitchen|all|ground
+good A compact fireproof stone butcher's kitchen where fresh cuts are minced, spiced, stuffed and salted in oak brine barrels beside a bubbling hearth.
+trades butcher cook
+underfoot stone
+edge stone
+roof gable north 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%C%2%%%
+%F...e%
+%B.ta.%
+3.....4
+%B.t.v%
+%c...d%
+%%%1%%%
+
+y1 (@1,4 )@5,4 E@1,5 W@5,5 o@5,0 o@0,2 o@6,2 o@1,6 o@5,6
+y2 J@1,3 Z@5,3
+
+@@workshop/bark-curriers-house|Bark-grinder and currier's house|all|ground
+good A timber-framed tanner and currier's house with a stone bark-crushing quern, four oak-liquor soaking barrels, fleshing benches, wall knife racks and finished leather chests.
+trades tanner
+underfoot stone
+roof gable east 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+####2####
+#B.Q...B#
+#B..tt.K#
+3.......4
+#v..a..B#
+#c.....d#
+####1####
+
+y1 (@1,4 )@7,4 E@1,5 W@7,5 o@2,0 o@6,0 o@0,2 o@8,2 o@2,6 o@6,6
+y2 J@1,3 Z@7,3
+
+@@workshop/armoury-guard-post|Stone armoury and guard post|all|ground
+good A stout stone village watch-post and armoury warmed by a corner hearth, outfitted with a mounted armour stand, three wall weapon racks, a watch-table, supply barrel and locked chests.
+trades guard
+underfoot stone
+edge stone
+roof gable north 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%C%2%%%
+%F...†%
+%..ta.%
+3.....4
+%B.a..%
+%c...d%
+%%%1%%%
+
+y1 "@5,1 (@1,2 (@1,4 )@5,4 E@1,5 W@5,5 o@5,0 o@6,2 o@1,6 o@5,6
+y2 J@1,3 Z@5,3
+
+@@workshop/hemp-twine-walk|RopeWerks hemp twine-spinning walk|all|ground
+good A sunlit timber-framed medieval twine-spinning walk for RopeWerks cordage: stacked hemp bales, twin twisting posts along a clear spinning aisle, a pitch barrel, hanking bench and dry chests.
+trades ropemaker
+roof gable east 5
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+#####2#####
+#y.f...f.B#
+3.........4
+#c.t...K.d#
+#####1#####
+
+y1 y@1,1 E@1,3 W@9,3 o@2-3,0 o@7-8,0 o@2-3,4 o@7-8,4
+y2 J@1,2 Z@9,2 L@4,1 L@6,1
+
+@@workshop/airship-riggers-hall|Airship riggers and cordage hall|all|ground
+good A lofty RopeWerks and Horizons & Hulls medieval rigging loft: stacked hemp bales, rolled sailcloth bolts, pitch barrels, a splicing post, long canvas cutting benches and overhead timber tie beams.
+trades ropemaker weaver
+high 4
+roof gable east 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+####2####
+#u.y.f.B#
+#u..tt.K#
+3.......4
+#B..ta..#
+#c.....d#
+####1####
+
+y1 u@1,1 (@1,4 )@7,4 E@1,5 W@7,5 o@2,0 o@6,0 o@0,2 o@8,2 o@2,6 o@6,6
+y2 J@1,3 Z@7,3 @@4,3 o@2,0 o@6,0 o@0,2 o@8,2 o@2,6 o@6,6
+y3 T@1-7,3
+
+@@workshop/saddlers-leather-shop|Saddler and leatherworker's shop|all|ground
+good A medieval saddler, harness-tailor and currier's shop stocked with oak tan barrels, folded saddlecloth bolts, a harness display stand, stitching bench, crate and finished leather chests.
+trades tanner tailor
+roof gable north 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#B...†#
+#B.ta.#
+3.....4
+#K.t.u#
+#c...d#
+###1###
+
+y1 "@5,1 (@1,4 E@1,5 W@5,5 o@1,0 o@5,0 o@0,2 o@6,2 o@6,4 o@1,6 o@5,6
+y2 J@1,3 Z@5,3
+
+@@workshop/hatters-millinery-shop|Hatter and milliner's guild shop|all|ground
+good A bright timber-framed medieval hatter and cloak-tailor's shop with stacked felt bolts, twin garment stands, cutting and stitching benches, dye barrel, wall shelves and guild chests.
+trades tailor
+roof gable east 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#u...†#
+#B.ta.#
+3.....4
+#†.t.u#
+#c...d#
+###1###
+
+y1 "@5,1 "@1,4 u@1,1 E@1,5 W@5,5 o@1,0 o@5,0 o@0,2 o@6,2 o@6,4 o@1,6 o@5,6
+y2 J@1,3 Z@5,3
+
+@@workshop/linen-seamstress-cottage|Sunlit linen seamstress cottage|all|ground
+good A long sunlit medieval seamstress and embroidery workroom lit by wide north and south ribbon windows, outfitted with folded linen cloth bolts, twin needlework benches, a display case, draped garment stand and dry chests.
+trades tailor weaver
+roof gable east 5
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+####2####
+#u.t.Y.†#
+3.......4
+#c.a.t.d#
+####1####
+
+y1 "@7,1 u@1,1 E@1,3 W@7,3 o@2,0 o@3,0 o@5,0 o@6,0 o@2,4 o@3,4 o@5,4 o@6,4
+y2 J@1,2 Z@7,2
+
+@@workshop/shingle-splitters-shed|Shingle splitter and riving shed|all|ground
+good A stout medieval woodcutter and shingle-maker's shed with seasoned log rounds stacked beside split roofing boards, twin riving benches, wall axe and froe racks, supply barrel and tool chests.
+trades woodcutter carpenter
+underfoot stone
+roof gable east 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+####2####
+#TTT..''#
+#K..tt.'#
+3.......4
+#B..a...#
+#c.....d#
+####1####
+
+y1 (@1,4 )@7,4 E@1,5 W@7,5 o@5,0 o@0,2 o@8,2 o@2,6 o@6,6
+y2 J@1,3 Z@7,3
+
+@@workshop/foresters-lumber-barn|Forester's timber and venison hall|all|ground
+good A tall stone-walled medieval woodcutter and game-butcher's lodge warmed by a corner hearth, with stacked hardwood logs, heavy dressing tables, salting barrels, wall axe racks, overhead beams and chests.
+trades woodcutter butcher
+underfoot stone
+edge stone
+high 4
+roof gable east 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%C%2%%%%
+%vF..TTT%
+%...ta..%
+3.......4
+%B..t..B%
+%c.....d%
+%%%%1%%%%
+
+y1 C@2,0 (@1,4 )@7,4 E@1,5 W@7,5 o@6,0 o@0,2 o@8,2 o@2,6 o@6,6
+y2 C@2,0 J@1,3 Z@7,3 @@4,3 o@6,0 o@0,2 o@8,2 o@2,6 o@6,6
+y3 C@2,0 T@1-7,3
+
+@@workshop/timber-crane-yard|RopeWerks timber crane yard|all|ground
+good An open-front RopeWerks and Atlas Core medieval stone-and-timber hoisting yard: a sheltered north masonry tool wall and tracing desk open beneath a tall crossed-beam timber crane frame onto dressed ashlar blocks, stacked logs and rigging crates.
+trades builder carpenter
+underfoot stone
+edge stone
+sides open
+high 4
+roof gable east 7
+ports 1=door north shut
+map
+%%%%1%%%%
+%c.k...d%
+%T...taB%
+I.......I
+..%...%..
+..K...T..
+I...I...I
+
+y1 I@0,3 I@8,3 I@0,6 I@4,6 I@8,6 E@1,1 W@7,1 o@2,0 o@6,0
+y2 I@0,3 I@8,3 I@0,6 I@4,6 I@8,6 L@2,1 L@6,1 o@2,0 o@6,0
+y3 I@0,3 I@8,3 I@0,6 I@4,6 I@8,6 T@1-7,3 T@1-7,6
+
+@@workshop/bell-founders-foundry|Bell-founder's bronze foundry|all|ground
+good A lofty fireproof stone medieval bell-founder and bronze-caster's hall: a clay-flued bronze bloomery, hearth forge, heavy anvil, twin ingot molds, quenching barrel, overhead bell-hoist beam and locked guild chests.
+trades smith builder
+underfoot stone
+edge stone
+high 4
+roof gable east 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%C%2%%C%
+%vF..!.G%
+%.ta...m%
+3.......4
+%B..Am.K%
+%c.....d%
+%%%%1%%%%
+
+y1 C@2,0 C@7,0 U@5,1 (@1,4 )@7,4 E@1,5 W@7,5 o@0,2 o@8,2 o@2,6 o@6,6
+y2 C@2,0 C@7,0 C@5,1 J@1,3 Z@7,3 @@4,3 o@0,2 o@8,2 o@2,6 o@6,6
+y3 C@2,0 C@7,0 C@5,1 T@1-7,3
+
+@@workshop/potters-wheelhouse|Potter's wheelhouse and glazing hall|all|ground
+good A warm stone-walled medieval potter's turning and glazing house: a corner hearth dries rows of unfired vessels beside twin clay-pugging benches, slip and glaze barrels, drying shelves and locked ware chests.
+trades potter
+underfoot stone
+edge stone
+high 4
+roof gable east 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%C%2%%%%
+%vF..v.v%
+%.ta...B%
+3.......4
+%B.ta..K%
+%c.....d%
+%%%%1%%%%
+
+y1 C@2,0 E@1,4 W@7,4 E@1,5 W@7,5 o@5,0 o@0,2 o@8,2 o@2,6 o@6,6
+y2 C@2,0 J@1,3 Z@7,3 @@4,3 o@5,0 o@0,2 o@8,2 o@2,6 o@6,6
+y3 C@2,0 T@1-7,3
+
+@@workshop/stained-glaziers-hall|Stained-window glazier's hall|all|ground
+good A brightly lit stone medieval forest-glass and leaded-window glazier's hall with broad glass casements, a clay-flued glassmaking bloomery, lead-cutting benches, finished pane display case, potash barrel and supply chests.
+trades glass
+underfoot stone
+edge stone
+high 4
+roof gable east 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%%%2%%%%
+%Yv....!%
+%.ta....%
+3.......4
+%B.ta..K%
+%c.....d%
+%%%%1%%%%
+
+y1 U@7,1 E@1,5 W@7,5 g@1-2,0 g@0,2 g@8,2 g@2,6 g@6,6
+y2 C@7,1 J@1,3 Z@7,3 @@4,3 g@1-2,0 g@0,2 g@8,2 g@2,6 g@6,6
+y3 C@7,1 T@1-7,3
+
+@@workshop/village-bakehouse-pavilion|Communal village bread-oven pavilion|all|ground
+good A vaulted hip-roofed stone communal village bakehouse with twin clay bread ovens beneath twin stone chimneys, a central grinding quern, long kneading benches, flour crocks, yeast cask and grain chests.
+trades baker miller
+underfoot stone
+edge stone
+high 4
+roof hip 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%C%2%C%%
+%v$...$B%
+%...Q...%
+3.......4
+%K.tta.v%
+%c.....d%
+%%%%1%%%%
+
+y1 C@2,0 C@6,0 E@1,5 W@7,5 o@0,2 o@8,2 o@2,6 o@6,6
+y2 C@2,0 C@6,0 J@1,3 Z@7,3 @@4,3 o@0,2 o@8,2 o@2,6 o@6,6
+y3 C@2,0 C@6,0 T@1-7,3
+
+@@workshop/orchard-grafting-house|Orchardist's grafting and sapling house|all|ground
+good A hip-roofed timber-framed medieval arborist and orchardist's lodge stocked with potted saplings, scion seed vessels, seasoned tree stakes, a grafting table, watering barrel, pruning racks and dry chests.
+trades arborist gardener
+roof hip 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#j...v#
+#T.ta.#
+3.....4
+#B...j#
+#c...d#
+###1###
+
+y1 (@1,4 )@5,4 E@1,5 W@5,5 o@1,0 o@5,0 o@0,2 o@6,2 o@1,6 o@5,6
+y2 J@1,3 Z@5,3
+
+@@workshop/bark-and-tannin-mill|Oak-bark and tannin crushing mill|all|ground
+good A north-gabled medieval arborist and tanner's bark-stripping house: stacked oak logs and stripped bark piles feed a stone tannin-crushing quern beside three oak-liquor soaking barrels, fleshing benches and leather chests.
+trades arborist tanner
+underfoot stone
+roof gable north 9
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+####2####
+#T.Q...B#
+#'.ta..B#
+3.......4
+#B..t..K#
+#c.....d#
+####1####
+
+y1 (@1,4 )@7,4 E@1,5 W@7,5 o@2,0 o@6,0 o@0,2 o@8,2 o@2,6 o@6,6
+y2 J@1,3 Z@7,3
+
+@@workshop/drapers-tailory-shop|Medieval draper's tailory booth|all|ground
+good A warm hip-roofed medieval draper and cloakmaker's guild shop with stacked wool cloth bolts, a showcase display case, twin draped garment stands, cutting and stitching benches, dye barrel and guild chests.
+trades tailor weaver
+roof hip 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#u...Y#
+#†.ta.#
+3.....4
+#B..t†#
+#c...d#
+###1###
+
+y1 "@1,2 "@5,4 u@1,1 E@1,5 W@5,5 o@1,0 o@5,0 o@6,2 o@0,4 o@1,6 o@5,6
+y2 J@1,3 Z@5,3
+
+@@workshop/glazed-earthenware-shop|Glazed earthenware crockery shop|all|ground
+good A compact north-gabled stone medieval potter's showroom and turning booth lined with glazed earthenware vessels, a ceramic display case, slip barrel, throwing and drying benches, raw clay crate and ware chests.
+trades potter
+underfoot stone
+edge stone
+roof gable north 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%%2%%%
+%v...Y%
+%B.ta.%
+3.....4
+%v.t.K%
+%c...d%
+%%%1%%%
+
+y1 E@1,4 W@5,4 E@1,5 W@5,5 o@1,0 o@5,0 o@0,2 o@6,2 o@1,6 o@5,6
+y2 J@1,3 Z@5,3
+
+@@workshop/forest-nursery-barn|Forester's sapling and cordwood barn|all|ground
+good An open-front medieval arborist and woodcutter's barn backed by a sheltered north timber wall: potted saplings, stacked logs, split cordwood piles, a tally desk, watering barrel and axe racks shelter beneath stout gable tie-beams.
+trades arborist woodcutter
+sides open
+roof gable east 7
+ports 1=door north shut
+map
+####1####
+#c.j...d#
+#T..ta.'#
+I.......I
+..j...B..
+..T...'..
+I...I...I
+
+y1 I@0,3 I@8,3 I@0,6 I@4,6 I@8,6 (@1,1 )@7,1 o@2,0 o@6,0
+y2 I@0,3 I@8,3 I@0,6 I@4,6 I@8,6 L@2,1 L@6,1 T@1-7,3 T@1-7,6
+
+@@workshop/butchers-salting-house|Stone brine and meat-salting house|all|ground
+good A hip-roofed stone medieval butcher's salting and curing house with a corner hearth and tall masonry chimney, oak brine barrels, a chopping block, spice crocks, wall cleaver racks and cold-storage chests.
+trades butcher cook
+underfoot stone
+edge stone
+roof hip 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%C%2%%%
+%F..vB%
+%B.ta.%
+3.....4
+%v.t.K%
+%c...d%
+%%%1%%%
+
+y1 (@1,4 )@5,4 E@1,5 W@5,5 o@5,0 o@6,2 o@1,6 o@5,6
+y2 J@1,3 Z@5,3
+
+@@workshop/silviculturists-lodge|Silviculturist's seed and timber lodge|all|ground
+good A warm east-gabled medieval silviculturist and woodland warden's lodge featuring a hearth, potted oak saplings, a forestry seed-archive bookcase, seasoned timber rounds, grafting and joinery benches, watering cask and chests.
+trades arborist carpenter
+roof gable east 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+#C##2####
+#F.j..kT#
+#v.ta..j#
+3.......4
+#B..t..K#
+#c.....d#
+####1####
+
+y1 (@1,4 )@7,4 E@1,5 W@7,5 o@6,0 o@0,2 o@8,2 o@2,6 o@6,6
+y2 J@1,3 Z@7,3
+
+@@workshop/arborists-seed-barn|Arborist's hipped seed and sapling barn|all|ground
+good A spacious hip-roofed timber-framed medieval arborist's seed-drying and sapling barn lined with potted tree starts, clay seed vessels, a forestry catalogue bookcase, sorting and potting benches, watering casks and pruning racks.
+trades arborist gardener
+roof hip 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+####2####
+#j.v...j#
+#k..ta.B#
+3.......4
+#B.tv..K#
+#c.....d#
+####1####
+
+y1 (@1,4 )@7,4 E@1,5 W@7,5 o@2,0 o@6,0 o@0,2 o@8,2 o@2,6 o@6,6
+y2 J@1,3 Z@7,3
+
+@@workshop/woodland-felling-camp|North-gabled woodland felling camp|all|ground
+good An open-front north-gabled timberman and arborist's felling yard backed by a sheltered north tool wall, stocked with seasoned felled trunks, split firewood piles, potted replanting saplings, tally bookcase, axe racks and overhead tie-beams.
+trades arborist woodcutter
+sides open
+roof gable north 9
+ports 1=door north shut
+map
+####1####
+#c.k...d#
+#'..ta.T#
+I.......I
+..T...j..
+..K...B..
+I...I...I
+
+y1 I@0,3 I@8,3 I@0,6 I@4,6 I@8,6 (@1,1 )@7,1 o@2,0 o@6,0
+y2 I@0,3 I@8,3 I@0,6 I@4,6 I@8,6 L@2,1 L@6,1 T@1-7,3 T@1-7,6
+
+@@workshop/orchard-pruning-shed|Orchardist's pruning and grafting shed|all|ground
+good A bright east-gabled medieval arborist's pruning and sapling shed outfitted with potted tree starts, seasoned timber stakes, a grafting table, watering barrel, tool crate, wall pruning racks and seed chests.
+trades arborist
+roof gable east 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#j...j#
+#T.ta.#
+3.....4
+#B...K#
+#c...d#
+###1###
+
+y1 (@1,4 )@5,4 E@1,5 W@5,5 o@1,0 o@5,0 o@0,2 o@6,2 o@1,6 o@5,6
+y2 J@1,3 Z@5,3
+
+@@workshop/tallow-chandler-butchery|Stone butcher and tallow chandlery|all|ground
+good A fireproof hip-roofed stone medieval butcher's workhouse and tallow-rendering room warmed by a corner hearth, outfitted with oak brine and tallow barrels, chopping benches, hide crate, wall cleaver racks and locked supply chests.
+trades butcher tanner
+underfoot stone
+edge stone
+roof hip 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%C%2%%%%
+%vF...BB%
+%..ta...%
+3.......4
+%B..t..K%
+%c.....d%
+%%%%1%%%%
+
+y1 (@1,4 )@7,4 E@1,5 W@7,5 o@6,0 o@0,2 o@8,2 o@2,6 o@6,6
+y2 J@1,3 Z@7,3
+
+@@workshop/banner-embroiderers-hall|Heraldic banner and embroiderer's hall|all|ground
+good A sunlit east-gabled medieval heraldic banner-maker and master tailor's workroom stocked with stacked dyed wool bolts, twin draped garment mannequins, a trim display case, broad embroidery benches, dye barrels and guild chests.
+trades tailor
+roof gable east 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+####2####
+#u...Y.u#
+#†.ta..B#
+3.......4
+#B.tt..†#
+#c.....d#
+####1####
+
+y1 "@1,2 "@7,4 u@1,1 u@7,1 E@1,5 W@7,5 o@2,0 o@6,0 o@8,2 o@0,4 o@2,6 o@6,6
+y2 J@1,3 Z@7,3
+
+@@workshop/parchment-vellum-tannery|Abbey vellum and parchment tannery|all|ground
+good A hip-roofed stone-floored medieval abbey vellum and parchment-maker's workshop lined with lime-soaking barrels, hide-scraping and ruling benches, a scriptorium charter bookcase, wall tool racks and finished vellum chests.
+trades tanner tailor
+underfoot stone
+roof hip 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+###2###
+#B...B#
+#k.ta.#
+3.....4
+#B.t.K#
+#c...d#
+###1###
+
+y1 (@1,4 )@5,4 E@1,5 W@5,5 o@1,0 o@5,0 o@6,2 o@1,6 o@5,6
+y2 J@1,3 Z@5,3
+
+@@workshop/stave-splitters-yard|Timber stave splitter and game house|all|ground
+good A sturdy hip-roofed woodcutter and game-butcher's lodge stocked with seasoned hardwood log rounds, split oak staves, riving and dressing benches, brine barrels, wall axe racks and tool chests.
+trades woodcutter butcher
+underfoot stone
+roof hip 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+####2####
+#TTT..''#
+#B..ta.K#
+3.......4
+#K..t..B#
+#c.....d#
+####1####
+
+y1 (@1,4 )@7,4 E@1,5 W@7,5 o@5,0 o@0,2 o@8,2 o@2,6 o@6,6
+y2 J@1,3 Z@7,3

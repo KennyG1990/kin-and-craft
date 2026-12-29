@@ -1,0 +1,57 @@
+{
+  "name": "clinker-walnut",
+  "title": "Clinker brick and dark walnut",
+  "good": "Kiln-town guild architecture: rough-fired clinker and dark running-bond clay bricks over volcanic stone plinths, trimmed in deep walnut timber under ebony and dark clay roofs.",
+  "needs": "Fired clay bricks, dark volcanic stone, walnut or oak timber, and dark shingles or clay tiles.",
+  "any": {"rock": "peridotite", "wood": "walnut", "cover": "ebony", "brick": "brown"},
+  "vary": {"rock": ["peridotite", "basalt", "granite", "slate"], "wood": ["walnut", "oak", "redwood", "maple"], "cover": ["ebony", "blackclay", "brownclay", "slate"], "brick": ["brown", "red", "black", "gray"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["gable", "half-hip", "hip"],
+  "blocks": {
+    "wall": ["claybricks-uneven-four-running-{brick}", "claybricks-clinkerrough", "planks-{wood}-ud"],
+    "wall.base": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "wall.corner": ["stonebricks-{rock}", "claybricks-clinkerrough"],
+    "wall.beam": ["debarkedlog-{wood}-{axis}", "stonebricks-{rock}"],
+    "wall.gable": ["planks-{wood}-ud", "claybricks-uneven-four-running-{brick}"],
+    "wall.cellar": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "stone": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "window": ["glass-plain", "planks-{wood}-ud"],
+    "glass": ["glass-plain"],
+    "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["stonebricks-{rock}", "planks-{wood}-ns"],
+    "stairs": ["stonebrickstairs-{rock}-up-{side}-free", "plankstairs-{wood}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["claybricks-clinkerrough", "stonebricks-{rock}"],
+    "palisade": ["debarkedlog-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-slate-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-slate-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-slate-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-slate-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-slate-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-slate-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["woodenfence-{wood}-empty-free"],
+    "bed": ["bed-wood-head-{side}", "bed-hay-head-{side}"]
+  },
+  "fronts": [
+    {"name": "kiln clinker", "blocks": {}},
+    {"name": "rough clinker", "blocks": {
+      "wall": ["claybricks-clinkerrough", "planks-{wood}-ud"],
+      "wall.corner": ["stonebricks-{rock}"]
+    }},
+    {"name": "walnut timbered", "frame": [3, 4], "blocks": {
+      "wall.frame": ["debarkedlog-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"]
+    }},
+    {"name": "walnut above", "blocks": {
+      "wall": ["claybricks-uneven-four-running-{brick}", "planks-{wood}-ud"],
+      "wall.upper": ["planks-{wood}-ud"],
+      "wall.gable": ["planks-{wood}-ud"]
+    }}
+  ]
+}

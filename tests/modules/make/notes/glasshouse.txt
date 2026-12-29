@@ -449,3 +449,203 @@ mapfloor
 .............
 
 cap glass east 0-12,0-6 4
+
+@@glasshouse/herb-conservatory|Square herb conservatory|all|ground
+good Four beds of healing herbs, flowers, greens and berries wrap around a central lily watering basin under a stepped glass roof, with doors at both ends to join an apothecary or garden.
+underfoot earth
+room greenhouse
+covered
+high 4
+ports 1=door south shut; 2=door north shut
+trades gardener
+map
+%%%%2%%%%
+%hh...ll%
+%h.....l%
+%.......%
+%t..◌..d%
+%.......%
+%γ.....δ%
+%γγ...δδ%
+%%%%1%%%%
+
+map1
+IgIgggIgI
+g.......g
+g.......g
+g.......g
+I.......I
+g.......g
+g.......g
+g.......g
+IgIgggIgI
+
+map2
+IgIgggIgI
+g.......g
+g.......g
+g.......g
+I.......I
+g.......g
+g.......g
+g.......g
+IgIgggIgI
+
+mapfloor
+.........
+.ss...ss.
+.s.....s.
+.........
+....w....
+.........
+.s.....s.
+.ss...ss.
+.........
+
+cap glass north 0-8,0-8 3
+
+@@glasshouse/cloister-glasshouse|Abbey cloister glasshouse|all|ground
+good A sunlit east-gabled stone-and-timber abbey glasshouse with four raised beds of healing herbs, flowers, berries and sunflowers flanking twin lily watering pools and a straight stone path between both gable doors.
+underfoot earth
+room greenhouse
+covered
+high 4
+ports 1=door west shut; 2=door east shut
+trades gardener
+map
+%%%%%%%%%%%
+%h.h.◌.l.l%
+%hhh...lll%
+1.........2
+%δδδ...☼☼☼%
+%δ.δ.◌.☼.☼%
+%%%%%%%%%%%
+
+map1
+IggIgggIggI
+g.........g
+g.........g
+g.........g
+g.........g
+g.........g
+IggIgggIggI
+
+map2
+IggIgggIggI
+g.........g
+g.........g
+g.........g
+g.........g
+g.........g
+IggIgggIggI
+
+mapfloor
+...........
+.sws.w.sws.
+.sss...sss.
+...........
+.sss...sss.
+.sws.w.sws.
+...........
+
+cap glass east 0-10,0-6 3
+
+@@glasshouse/terrace-glasshouse|Terrace abbey glasshouse|all|ground
+good A bright square east-gabled medieval conservatory with three doors and four irrigated beds of greens, roots, berries and sunflowers framing a broad stone crossing and north lily watering pool.
+underfoot earth
+room greenhouse
+covered
+high 4
+ports 1=door west shut; 2=door east shut; 3=door south shut
+trades gardener
+map
+%%%%%%%%%
+%γ.γ◌ζ.ζ%
+%γγγ.ζζζ%
+%.......%
+1.......2
+%.......%
+%δδδ.☼☼☼%
+%δ.δ.☼.☼%
+%%%%3%%%%
+
+map1
+IgIgggIgI
+g.......g
+g.......g
+g.......g
+g.......g
+g.......g
+g.......g
+g.......g
+IgIgggIgI
+
+map2
+IgIgggIgI
+g.......g
+g.......g
+g.......g
+g.......g
+g.......g
+g.......g
+g.......g
+IgIgggIgI
+
+mapfloor
+.........
+.swswsws.
+.sss.sss.
+.........
+.........
+.........
+.sss.sss.
+.sws.sws.
+.........
+
+cap glass east 0-8,0-8 3
+
+@@glasshouse/abbey-winter-conservatory|Abbey winter herb conservatory|all|ground
+good A compact east-gabled medieval monastic winter glasshouse with four irrigated raised beds of healing herbs, lavender, berries and salad greens flanking sunken watering pools and a straight stone aisle between west and east doors.
+underfoot earth
+room greenhouse
+covered
+high 4
+ports 1=door west shut; 2=door east shut
+trades gardener
+map
+%%%%%%%%%
+%hh.◌.ll%
+%hh...ll%
+1.......2
+%γγ...δδ%
+%γγ.◌.δδ%
+%%%%%%%%%
+
+map1
+IgIgggIgI
+g.......g
+g.......g
+g.......g
+g.......g
+g.......g
+IgIgggIgI
+
+map2
+IgIgggIgI
+g.......g
+g.......g
+g.......g
+g.......g
+g.......g
+IgIgggIgI
+
+mapfloor
+.........
+.ss.w.ss.
+.ss...ss.
+.........
+.ss...ss.
+.ss.w.ss.
+.........
+
+cap glass east 0-8,0-6 3

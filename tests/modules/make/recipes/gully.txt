@@ -22,3 +22,113 @@ Washing place at the brook
   a=jetty
   out a.1
   for land=gully-back foot=posts
+
+Watermill over the brook
+  a=watermill-house
+  out a.1 a.2
+  for trade=miller land=gully foot=posts
+
+Riverside wharf store
+  a=wharf-store
+  out a.1
+  for land=bay foot=posts
+
+Harbor lighthouse
+  a=harbor-lighthouse
+  out a.1
+  for land=high-shore
+
+Harbor drydock and slipway
+  a=drydock-slip
+  out a.1
+  for trade=carpenter land=bay foot=posts
+
+Water-powered brook smithy
+  a=water-forge
+  out a.1 a.2
+  for trade=smith land=gully foot=posts
+
+Waterside canal merchant house
+  a=canal-house
+  out a.1
+  for people=2 land=bay foot=posts
+
+Covered boathouse slipway
+  a=boathouse-slip
+  out a.1
+  for land=bay foot=posts
+
+Harbor boathouse and net loft
+  a=boathouse-slip, b=net-loft 1 to a.2
+  out a.1
+  for land=bay foot=posts
+
+Harbor crane wharf
+  a=harbor-crane-wharf
+  out a.1
+  for land=bay foot=posts
+
+Canal lock-keeper's house
+  a=lock-keepers-house
+  out a.1 a.2
+  for people=1 land=gully foot=posts
+
+Rope-ferry landing
+  a=ferry-landing
+  out a.1
+  for land=bay foot=posts
+
+Ferry landing and rigging store
+  a=ferry-landing, b=rigging-store 1 to a.3
+  out a.1
+  for trade=ropemaker land=bay foot=posts
+
+Waterfront boarding quay
+  a=boarding-quay
+  out a.1
+  for land=bay foot=posts
+
+Floating-timber log haul-out ramp
+  a=log-flume-landing
+  out a.1
+  for land=bay foot=posts
+
+Brookside medieval bark tannery
+  a=brookside-tannery
+  out a.1
+  for trade=tanner land=bay foot=posts
+
+Caravel careening and caulking slipway
+  a=caravel-careening-slip
+  out a.1
+  for trade=carpenter land=bay foot=posts
+
+Horizons harbor beacon pier
+  a=harbor-beacon-pier
+  out a.1
+  for trade=guard land=bay foot=posts
+
+Horizons shipwright launching ways
+  a=shipwright-launching-ways
+  out a.1
+  for trade=carpenter land=bay foot=posts
+
+Horizons tidal mill and wharf
+  a=tidal-mill-wharf
+  out a.1
+  for trade=miller land=bay foot=posts
+
+Horizons harbor customs house and weigh-quay
+  a=harbor-customs-quay
+  out a.1
+  for trade=guard land=bay foot=posts
+
+Horizons timber cargo crane wharf
+  a=timber-cargo-crane-wharf
+  out a.1
+  for trade=ropemaker land=bay foot=posts
+
+Horizons waterfront ship chandlery quay
+  a=horizons-ship-chandlery
+  out a.1
+  for trade=ropemaker land=bay foot=posts

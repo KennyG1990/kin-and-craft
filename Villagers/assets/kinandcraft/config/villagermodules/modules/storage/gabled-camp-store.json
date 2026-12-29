@@ -1,0 +1,27 @@
+{
+  "name": "gabled-camp-store",
+  "category": "storage",
+  "title": "Gabled camp store",
+  "good": "A sheltered three-walled medieval timber camp storehouse open to the south beneath a pitched gable, with twin facing chest rows and a stout front lintel beam.",
+  "styles": ["log-thatch", "cob-sod", "cob-thatch", "laid-logs", "laid-logs-thatch", "log-sod", "laid-logs-wood", "cob-wood", "log-wood"],
+  "storey": "ground",
+  "sides": "open",
+  "holds": {"chest": 4},
+  "roof": {"shape": "gable", "ridge": "north", "width": 5},
+  "signs": {"c": "chest east", "d": "chest west"},
+  "ports": {"1": "path south"},
+  "levels": [
+    ["#####",
+     "#c.d#",
+     "#c.d#",
+     "I.1.I"],
+    ["#####",
+     "#...#",
+     "#...#",
+     "I...I"],
+    ["#####",
+     "#...#",
+     "#...#",
+     "I...I"]
+  ]
+}

@@ -30,3 +30,6 @@ Catacombs
 
 Crooked yard before a gate
   a=crooked-yard
+
+Abbey boxwood contemplation labyrinth
+  a=abbey-boxwood-labyrinth

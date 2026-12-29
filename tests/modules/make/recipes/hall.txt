@@ -85,3 +85,21 @@ Cloister
 Hall in the rock behind an antechamber
   a=mountain-gate, v=rock-antechamber 1 to a.1, b=pillared-hall 1 to v.2, c=rock-chamber 2 to v.3, x=crossing-with-a-light-shaft 1 to b.6, d=rock-larder 1 to x.2
   for people=1 land=cliff
+
+Civic colonnade square
+  a=colonnade-gallery, b=guildhall 2 to a.1, c=apothecary 1 to a.2, d=pergola-court 3 to a.3
+  out b.1 c.3
+
+Timber breezeway homestead
+  h=timber-breezeway, a=hearth-hall-croft 2 to h.2, b=double-alcove-bedroom 1 to h.1, c=hearth-side-bedroom~ 3 to h.3, d=hearth-side-bedroom 3 to h.4
+  out a.1
+  for people=6 private=yes
+
+Corner passage croft homestead
+  h=corner-croft-passage, a=corner-hearth-croft 4 to h.3, b=twin-bedroom 4 to h.1, c=hearth-side-bedroom 3 to h.4
+  out a.1
+  for people=4 private=yes
+
+Stone abbey cloister quadrangle
+  a=stone-cloister-corner, n=stone-cloister-walk 2 to a.1, b=stone-cloister-corner~ 1 to n.1, o=stone-cloister-walk 2 to b.2, c=stone-cloister-corner 2 to o.1, p=stone-cloister-walk 2 to c.1, d=stone-cloister-corner~ 1 to p.1, q=stone-cloister-walk 2 to d.2, s=shrine 1 to o.3, h=bunk-hall 1 to n.3, k=long-table 1 to p.3
+  out q.3

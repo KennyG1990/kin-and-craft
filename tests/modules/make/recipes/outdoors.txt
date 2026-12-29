@@ -14,3 +14,74 @@ House around a court
 
 Fire place in the open
   a=fire-ring
+
+Estate around a pergola court
+  a=pergola-court, b=hearth-alcove 2 to a.1, c=hearth-scullery 3 to a.4, d=corner-bedroom 3 to a.3, e=small-store 1 to a.2
+  out b.1
+  for people=2 trade=cook private=yes
+
+Village stone amphitheatre
+  a=village-amphitheatre
+
+Maypole festival green
+  a=maypole-green
+
+Village airship mooring pad
+  a=airship-pad
+
+Medieval village well-green
+  a=village-well-green
+
+Tiered stone fountain park
+  a=tiered-fountain-park
+
+Village duck pond park
+  a=duck-pond-park
+
+Walled cloister herb park
+  a=cloister-herb-park
+
+Medieval park and well promenade
+  p=tiered-fountain-park, a=path-straight 1 to p.1, b=village-well-green 2 to a.2, c=path-straight 1 to p.4, d=cloister-herb-park 3 to c.2
+
+Timber airship mooring yard
+  a=airship-mooring-yard
+
+Medieval market cross square
+  a=market-cross-square
+
+Village archery butts green
+  a=archery-butts-green
+
+Wayside pilgrim shrine garden
+  a=pilgrim-shrine-garden
+
+Medieval village pillory and notice green
+  a=village-stocks-green
+
+Medieval abbey sundial herb green
+  a=abbey-sundial-green
+
+Miller's watering pond green
+  a=millers-pond-green
+
+Medieval abbey orchard cloister
+  a=abbey-orchard-cloister
+
+Medieval guild bell-cote square
+  a=guild-bell-square
+
+Walled abbey lavender labyrinth court
+  a=abbey-rose-labyrinth
+
+Medieval abbey cloister fountain square
+  a=abbey-cloister-fountain
+
+Village dovecote pavilion green
+  a=village-dovecote-green
+
+Medieval village linden council green
+  a=village-linden-green
+
+Walled abbey medicinal herb quadrangle
+  a=abbey-herb-quadrangle

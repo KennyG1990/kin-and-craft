@@ -223,3 +223,285 @@ map
 
 y1 K@1,1 K@7,1 o@2,0 o@6,0 o@0,2 o@8,2 o@0,6 o@8,6 o@2,8 o@6,8
 y2 L@4,1 J@1,5 Z@7,5
+
+@@storage/game-larder|Cool game larder|all|any
+good A stone-walled store for salted venison, crocks and cured hides, sized to join a hunter's lodge, butcher's shop or farm kitchen.
+trades butcher
+underfoot stone
+edge stone
+roof gable north 5
+ports 1=door north; 2=door south shut; 3=door west shut
+map
+%%1%%
+%B.v%
+%B.v%
+3...%
+%▧.K%
+%c.d%
+%%2%%
+
+y1 (@1,1 (@1,2 W@3,1 W@3,2 o@4,3
+y2 J@1,4
+
+@@storage/freight-depot|Stone freight depot|all|ground
+good A drive-through stone logistics hall where wagons roll from gate to gate past stacked crate and barrel bays and the weigh-in clerk's counter.
+trades builder
+underfoot stone
+edge stone
+high 4
+roof gable north 9
+ports 1=wide south; 2=wide north; 3=door west; 4=door east
+map
+%%%22%%%%
+%K.....B%
+%K.....B%
+%v.....v%
+%.......%
+3.......4
+%K..tt.B%
+%K..a..B%
+%c.....d%
+%v.....v%
+%%%11%%%%
+
+y1 K@1,1 K@1,6 B@7,1 B@7,6 E@1,8 W@7,8 o@1,0 o@7,0 o@0,2 o@8,2 o@0,8 o@8,8 o@1,10 o@7,10
+y2 J@1,4 Z@7,4 o@0,3-4 o@8,3-4 o@0,6-7 o@8,6-7
+y3 T@1-7,4 T@1-7,7 o@2,0 o@6,0 o@2,10 o@6,10
+
+@@storage/fur-drying-shed|Pelt curing and drying shed|all|ground
+good An airy open-sided frontier timber shed with drying racks for stretching hides, a fleshing table, salt barrels and supply chests under a sheltered gable roof.
+sides open
+high 4
+roof gable north 7
+ports 1=door north shut
+map
+###1###
+#B...B#
+#K...v#
+I.....I
+f..▧..f
+I.....I
+f..t..f
+fc...df
+I..I..I
+
+y1 I@0,3 I@6,3 I@0,5 I@6,5 I@0,8 I@3,8 I@6,8 f@0,4 f@6,4 f@0,6-7 f@6,6-7 o@1,0 o@5,0
+y2 I@0,3 I@6,3 I@0,5 I@6,5 I@0,8 I@3,8 I@6,8 L@3,1
+y3 I@0,3-8 I@6,3-8 I@0-6,8
+
+@@storage/sail-warehouse|Sailcloth and rigging warehouse|all|ground
+good A stout stone-walled harbor warehouse for storing rolled sailcloth bolts, cordage barrels, rigging crates and a long central cutting table behind wide double cart doors.
+trades weaver
+underfoot stone
+edge stone
+high 4
+roof gable north 9
+ports 1=wide south; 2=door north; 3=door west; 4=door east
+map
+%%%%2%%%%
+%u.....u%
+%K.....K%
+%B.....B%
+3..tta..4
+%B.....B%
+%u.....u%
+%c.....d%
+%%%11%%%%
+
+y1 K@1,2 K@7,2 u@1,1 u@7,1 E@1,7 W@7,7 o@1,0 o@7,0 o@0,2 o@8,2 o@0,6 o@8,6 o@1,8 o@7,8
+y2 J@1,3 Z@7,3 J@1,5 Z@7,5 @@4,3 @@4,6 o@0,2 o@8,2 o@0,6 o@8,6
+y3 T@1-7,3 T@1-7,6
+
+@@storage/cargo-transfer-bay|Wagon and sling cargo transfer bay|all|ground
+good A wide Atlas Core and RopeWerks drive-through cargo transfer bay: a stone wagon alley runs between twin wide end doors flanked by staged crates, barrels, a weigh desk and triple overhead sling-hoist gantry beams.
+trades builder
+underfoot stone
+high 5
+roof gable north 11
+ports 1=wide south; 2=wide north; 3=door west; 4=door east
+map
+####22#####
+#T.......T#
+#K.......K#
+#B....t..B#
+#.....a...#
+3.........4
+#K.......K#
+#B.......B#
+#K.......K#
+#c.......d#
+####11#####
+
+y1 K@1,2 K@9,2 (@1,6 )@9,6 E@1,9 W@9,9 o@1-2,0 o@8-9,0 o@0,2-3 o@10,2-3 o@0,7-8 o@10,7-8 o@1-2,10 o@8-9,10
+y2 J@1,4 Z@9,4 J@1,7 Z@9,7 o@0,2-3 o@10,2-3 o@0,7-8 o@10,7-8
+y3 @@5,3 @@5,7 o@0,2-3 o@10,2-3 o@0,7-8 o@10,7-8
+y4 T@1-9,3 T@1-9,5 T@1-9,7
+
+@@storage/gabled-camp-store|Gabled camp store|log-thatch cob-sod cob-thatch laid-logs laid-logs-thatch log-sod laid-logs-wood cob-wood log-wood|ground
+good A sheltered three-walled medieval timber camp storehouse open to the south beneath a pitched gable, with twin facing chest rows and a stout front lintel beam.
+sides open
+roof gable north 5
+ports 1=path south
+map
+#####
+#c.d#
+#c.d#
+I.1.I
+
+map1
+#####
+#...#
+#...#
+I...I
+
+map2
+#####
+#...#
+#...#
+I...I
+
+@@storage/hip-camp-store|Hipped corner camp store|log-thatch cob-sod cob-thatch laid-logs laid-logs-thatch log-sod laid-logs-wood cob-wood log-wood|ground
+good A square medieval hip-roofed corner camp storehouse sheltered behind an L-shaped wind wall on the north and west, with four supply chests tucked cleanly beneath the eaves.
+sides open
+high 4
+roof hip 5
+ports 1=path east
+map
+####I
+#ee..
+#...1
+#c...
+#c..I
+
+map1
+####I
+#....
+#....
+#....
+#...I
+
+map2
+####I
+#....
+#....
+#....
+#...I
+
+map3
+####I
+#....
+#....
+#....
+#TTTI
+
+@@storage/household-buttery|Household buttery and pantry|all|any
+good A snug medieval household buttery and dry larder off the hearth hall, stocked with two provision chests, a crock vessel, an ale cask and wall shelves so growing families can add a pantry without clutter.
+roof gable north 5
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+##2##
+#B.v#
+3...4
+#c.d#
+##1##
+
+y1 E@1,3 W@3,3 o@1,0 o@3,0 o@1,4 o@3,4
+y2 J@1,2
+
+@@storage/lean-to-camp-store|Lean-to camp store|log-thatch cob-sod cob-thatch laid-logs laid-logs-thatch log-sod laid-logs-wood cob-wood log-wood|ground
+good A rustic sloped lean-to medieval camp storehouse open on three sides beneath a north wind wall, sheltering four supply chests facing a clear southern entry aisle.
+sides open
+high 4
+roof lean-to north 5
+ports 1=path south
+map
+#####
+.e.e.
+.....
+.c.d.
+I.1.I
+
+map1
+#####
+.....
+.....
+.....
+I...I
+
+map2
+#####
+.....
+.....
+.....
+I...I
+
+map3
+#####
+╤...╤
+╤...╤
+╤...╤
+ITTTI
+
+@@storage/stone-larder|Cool stone household larder|all|any
+good A cool stone-walled east-gable household larder and buttery stocked with two provision chests, a clay crock, an oak cask and wall shelves, ready for growing village homes without spare clutter.
+underfoot stone
+edge stone
+roof gable east 5
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%2%%
+%v.B%
+3...4
+%c.d%
+%%1%%
+
+y1 E@1,3 W@3,3 o@1,0 o@3,0 o@1,4 o@3,4
+y2 J@1,2
+
+@@storage/timber-pantry|North-gable timber household pantry|all|any
+good A deep five-by-seven north-gabled timber household pantry stocked with an oak cask, a clay crock, twin provision chests and wall shelves, built cleanly without spare clutter for autonomous village homes.
+roof gable north 5
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+##2##
+#B.v#
+#...#
+3...4
+#...#
+#c.d#
+##1##
+
+y1 E@1,5 W@3,5 o@1,0 o@3,0 o@0,2 o@4,2 o@0,4 o@4,4 o@1,6 o@3,6
+y2 J@1,3 Z@3,3
+
+@@storage/cellar-buttery|Broad stone household buttery|all|any
+good A wide seven-by-five east-gabled stone household buttery and pantry stocked with a clay crock, oak cask, twin provision chests and wall shelves, built cleanly without spare clutter for autonomous village homes.
+underfoot stone
+edge stone
+roof gable east 5
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%%2%%%
+%v...B%
+3.....4
+%c...d%
+%%%1%%%
+
+y1 E@1,3 W@5,3 o@1,0 o@5,0 o@0,1 o@6,1 o@1,4 o@5,4
+y2 J@1,2 Z@5,2
+
+@@storage/hip-stone-pantry|Hipped stone household pantry|all|any
+good A cool seven-by-five hip-roofed stone household pantry and larder stocked with an oak cask, clay crock, twin provision chests and wall shelves, attaching cleanly on any side of a village home without spare clutter or roof gutters.
+underfoot stone
+edge stone
+roof hip 5
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%%2%%%
+%B...v%
+3.....4
+%c...d%
+%%%1%%%
+
+y1 E@1,3 W@5,3 o@1,0 o@5,0 o@0,1 o@6,1 o@1,4 o@5,4
+y2 J@1,2 Z@5,2

@@ -565,3 +565,123 @@ map2
 %%...%%
 %%..↑%%
 %%%%%%%
+
+@@basement/stone-ossuary|Vaulted stone crypt and chapel|all|under
+good A solemn pillared underground crypt beneath a hall or chapel: four dressed piers frame a lantern-lit stone memorial table, quiet benches, urns and reliquary chests.
+edge stone
+underfoot stone
+high 3
+above 1@1,1 1@1,2 1@1,3 1@1,4
+ports 1=stairs up north must; 2=door east shut; 3=door west shut; 4=door south shut
+map
+%%%%%%%%%%%
+%..v.e.v..%
+%..%...%..%
+%.........%
+%^...at...2
+%.........%
+%..%...%..%
+3..j...j.d%
+%%%%%4%%%%%
+
+map1
+%%%%%%%%%%%
+%.........%
+%..%...%..%
+%^........%
+%.....,...%
+%.........%
+%..%...%..%
+%.........%
+%%%%%%%%%%%
+
+map2
+%%%%%%%%%%%
+%...↓...↓.%
+%^.%...%..%
+%........←%
+%.........%
+%.........%
+%→.%...%.←%
+%...↑...↑.%
+%%%%%%%%%%%
+
+@@basement/abbey-scriptorium-crypt|Vaulted abbey scriptorium undercroft|all|under
+good A quiet pillared stone archive crypt beneath an abbey or scholar's house: four dressed piers shelter a lantern-lit writing table, twin scribe chairs, charter bookcases, clay vessels and archive chests.
+edge stone
+underfoot stone
+high 3
+above 1@1,1 1@1,2 1@1,3 1@1,4
+ports 1=stairs up north must; 2=door east shut; 3=door west shut; 4=door south shut
+map
+%%%%%%%%%%%
+%..k.v.k..%
+%..%...%..%
+%.........%
+%^..ata...2
+%.........%
+%..%...%..%
+3..c...k.d%
+%%%%%4%%%%%
+
+map1
+%%%%%%%%%%%
+%.........%
+%..%...%..%
+%^........%
+%....,....%
+%.........%
+%..%...%..%
+%.........%
+%%%%%%%%%%%
+
+map2
+%%%%%%%%%%%
+%...↓...↓.%
+%^.%...%..%
+%........←%
+%.........%
+%.........%
+%→.%...%.←%
+%...↑...↑.%
+%%%%%%%%%%%
+
+@@basement/stone-wine-vault|Vaulted stone wine undercroft|all|under
+good A cool pillared stone wine-ageing cellar beneath a manor or tavern: four dressed masonry piers flank rows of seasoned oak wine casks, clay amphorae, a lantern-lit tasting table, oak stool and lockbox chests.
+edge stone
+underfoot stone
+high 3
+above 1@1,1 1@1,2 1@1,3 1@1,4
+ports 1=stairs up north must; 2=door east shut; 3=door west shut; 4=door south shut
+map
+%%%%%%%%%%%
+%..B.v.B.B%
+%..%...%..%
+%.........%
+%^..Bta...2
+%.........%
+%..%...%..%
+3..c...v.d%
+%%%%%4%%%%%
+
+map1
+%%%%%%%%%%%
+%.........%
+%..%...%..%
+%^........%
+%....,....%
+%.........%
+%..%...%..%
+%.........%
+%%%%%%%%%%%
+
+map2
+%%%%%%%%%%%
+%...↓...↓.%
+%^.%...%..%
+%........←%
+%.........%
+%.........%
+%→.%...%.←%
+%...↑...↑.%
+%%%%%%%%%%%

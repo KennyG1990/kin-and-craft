@@ -1,0 +1,60 @@
+{
+  "name": "shale-brownclay",
+  "title": "Dark shale ashlar and chestnut tile",
+  "good": "Stormy northern valley and chestnut-woodland villages: dark blue-black shale and slate ashlar trimmed with deep walnut and oak beams beneath rich chestnut brownclay, redclay and blackclay tiled roofs.",
+  "needs": "Shale, slate or basalt masonry, walnut or oak timber, weathered brown daub, and brownclay, redclay or blackclay roof tiles.",
+  "any": {"rock": "shale", "wood": "walnut", "cover": "brownclay", "clay": "brownweathered"},
+  "vary": {"rock": ["shale", "slate", "basalt", "andesite"], "wood": ["walnut", "oak", "larch", "pine"], "cover": ["brownclay", "redclay", "blackclay", "tanclay"], "clay": ["brownweathered", "ash", "tan", "brownlight"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["gable", "half-hip", "hip"],
+  "blocks": {
+    "wall": ["stonebricks-{rock}", "drystone-{rock}", "daub-{clay}-normal"],
+    "wall.base": ["cobblestone-{rock}", "stonebricks-{rock}"],
+    "wall.corner": ["stonebricks-{rock}", "debarkedlog-{wood}-ud"],
+    "wall.beam": ["debarkedlog-{wood}-{axis}", "planks-{wood}-we"],
+    "wall.upper": ["daub-{clay}-normal", "planks-{wood}-ud"],
+    "wall.gable": ["planks-{wood}-ud", "stonebricks-{rock}"],
+    "wall.cellar": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "stone": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "window": ["glass-plain", "planks-{wood}-ud"],
+    "glass": ["glass-plain"],
+    "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["stonebricks-{rock}", "planks-{wood}-ns"],
+    "stairs": ["stonebrickstairs-{rock}-up-{side}-free", "plankstairs-{wood}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "palisade": ["log-placed-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-brownclay-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-brownclay-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-brownclay-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-brownclay-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-brownclay-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-brownclay-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["woodenfence-{wood}-empty-free"],
+    "grate": ["roughhewnfence-aged-empty-free"],
+    "bed": ["bed-wood-head-{side}", "bed-hay-head-{side}"]
+  },
+  "fronts": [
+    {"name": "shale and chestnut tile", "blocks": {}},
+    {"name": "moorland drystone", "blocks": {
+      "wall": ["drystone-{rock}", "stonebricks-{rock}"],
+      "wall.gable": ["planks-{wood}-ud"]
+    }},
+    {"name": "walnut half-timber", "frame": [3, 4], "blocks": {
+      "wall": ["daub-{clay}-normal", "planks-{wood}-ud"],
+      "wall.frame": ["debarkedlog-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"]
+    }},
+    {"name": "dark walnut gable", "blocks": {
+      "wall": ["planks-{wood}-ud", "stonebricks-{rock}"],
+      "wall.base": ["cobblestone-{rock}"],
+      "wall.corner": ["stonebricks-{rock}"]
+    }}
+  ]
+}

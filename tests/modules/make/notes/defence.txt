@@ -293,3 +293,251 @@ map
 floor 1@2-5,1
 y1 o@3,0 o@0,3 o@6,3 o@1,6 o@5,6
 y2 J@1,2
+
+@@defence/barbican-gate|Fortified barbican gatehouse|all|ground
+good A broad twin-chambered stone gatehouse astride the main road, with guard rooms flanking the cartway below and a roofed fighting gallery linking the village walls above.
+underfoot stone
+sides open
+edge stone
+high 7
+roof gable east 5
+ports 1=walk west; 2=walk east
+map
+%%%%"?%%%%%
+%c.%..%B.d%
+%..D..D...%
+%a.%..%t.a%
+%%%%..%%%%%
+
+map1
+%%o%""%%o%%
+%..%..%...%
+%(.".."...%
+%..%..%...%
+%%o%..%o%%%
+
+map2
+%%%%""%%%%%
+%J.%..%..Z%
+%..%..%...%
+%..%..%...%
+%%%%..%%%%%
+
+map3
+%%%%%%%%%%%
+===========
+===========
+===========
+%=========%
+
+map4
+%%%%%%%%%%%
+1.........2
+1.........2
+%..ta...K.%
+IfffffffffI
+
+map5
+%o%o%%%o%o%
+.....↓.....
+...........
+...........
+I.........I
+
+map6
+%%%%%%%%%%%
+...........
+...........
+...........
+I%%%%%%%%%I
+
+@@defence/bastion-tower|Stone bastion tower|all|ground
+good A heavy crenellated curtain-wall tower with an armoury below, a wall-walk guard chamber across the middle floor and a stone battlement deck with a watch brazier above.
+edge stone
+sides yard
+high 10
+floor O@1-7,1-7
+ports 1=door south; 2=walk west; 3=walk east
+map
+%%%%%%%%%
+%c.....d%
+%†.....B%
+%.......%
+%..ta...%
+%.......%
+%K.....v%
+%.>.....%
+%%%%%%1%%
+
+y1 >@3,7 "@1,2 o@4,0 o@0,4 o@8,4 o@2,8
+y2 >@4,7 J@1,4 Z@7,4
+map3
+%%%%%%%%%
+=========
+=========
+=========
+%=======%
+%=======%
+%=======%
+%=...===%
+%%%%%%%%%
+
+map4
+%%%%%%%%%
+2.......3
+2.......3
+%c.....d%
+%.......%
+%.......%
+%.fff..^%
+%f......%
+%%%%%%%%%
+
+y5 ^@7,5 o@2,0 o@6,0 o@0,5 o@8,4 o@2,8 o@6,8
+y6 ^@7,4 J@1,4 Z@7,3
+map7
+%%%%%%%%%
+%OOOOOOO%
+%OOOOOOO%
+%OOOOOOO%
+%OOOOOO.%
+%OOOOOO.%
+%OOOOOO.%
+%OOOOOOO%
+%%%%%%%%%
+
+map8
+%%%%%%%%%
+%.......%
+%...F...%
+%.......%
+%.....f.%
+%.....f.%
+%.....f.%
+%......f%
+%%%%%%%%%
+
+map9
+%.%.%.%.%
+.........
+%.......%
+.........
+%.......%
+.........
+%.......%
+.........
+%.%.%.%.%
+
+@@defence/garrison-barracks|Garrison guard barracks|all|ground
+good A stout stone barracks sleeping six guards between weapon racks, armour stands, a warm mess hearth and long tables under heavy tie beams.
+trades guard
+underfoot stone
+edge stone
+high 4
+roof gable north 9
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%%%2%%%%
+%b.....b%
+%"....."%
+%b..ta.b%
+%"..ta."%
+3.......4
+%b.....b%
+%"..†.."%
+CF..ta..%
+%K..r..B%
+%c.....d%
+%%%%1%%%%
+
+y1 "@4,7 (@1,9 )@7,9 o@2,0 o@6,0 o@0,2 o@8,2 o@0,7 o@8,7 o@2,11 o@6,11
+y2 J@1,5 Z@7,5 L@4,1 o@2,0 o@6,0 o@0,2 o@8,2 o@0,7 o@8,7 o@2,11 o@6,11
+y3 T@1-7,4 T@1-7,8 o@4,0 o@4,11
+
+@@defence/signal-beacon|Frontier signal beacon|all|ground
+good A compact stone watchtower on the village border: stores and arms below, a watchman's bunk in the middle and an open stone fire-beacon atop crenellated battlements.
+edge stone
+sides yard
+high 10
+floor O@1-5,1-5
+ports 1=door south
+map
+%%%%%%%
+%K...B%
+%c...d%
+%.....%
+%....^%
+%†....%
+%%%1%%%
+
+y1 ^@5,3 "@1,5 (@1,3 o@3,0 o@0,2 o@6,2 o@1,6 o@5,6
+y2 ^@5,2 J@1,4 Z@5,5
+map3
+%%%%%%%
+%=====%
+%====.%
+%====.%
+%====.%
+%=====%
+%%%%%%%
+
+map4
+%%%%%%%
+%.....%
+%V..f.%
+%..bf.%
+%.."f.%
+%t...f%
+%%%%%%%
+
+y5 V@1,3 o@3,0 o@0,4 o@6,4 o@3,6
+y6 V@1,4 Z@5,3
+map7
+%%%%%%%
+%OOOOO%
+%.OOOO%
+%.OOOO%
+%.OOOO%
+%OOOOO%
+%%%%%%%
+
+map8
+%%%%%%%
+%f....%
+%.f...%
+%.f.F.%
+%.f...%
+%.....%
+%%%%%%%
+
+map9
+%.%.%.%
+.......
+%.....%
+.......
+%.....%
+.......
+%.%.%.%
+
+@@defence/militia-guardhouse|Medieval stone militia guardhouse|all|ground
+good A stout hip-roofed stone town militia guardhouse and watch barracks: a north hearth warms three guard bunks, mess and watch desks, three wall weapon racks, provisions casks, chests and a hanging chandelier beneath a central timber beam.
+trades guard
+underfoot stone
+edge stone
+high 4
+roof hip 9
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%C%2%%%%
+%.Fv..bb%
+%.....""%
+%b..ta..%
+%"......%
+3.......4
+%B..at.K%
+%c.....d%
+%%%%1%%%%
+
+y1 C@2,0 (@1,6 )@7,4 )@7,6 E@1,7 W@7,7 o@5,0 o@0,2 o@8,3 o@2,8 o@6,8
+y2 C@2,0 J@1,5 Z@7,5 @@4,4 o@5,0 o@0,2 o@8,3 o@2,8 o@6,8
+y3 C@2,0 T@1-7,4

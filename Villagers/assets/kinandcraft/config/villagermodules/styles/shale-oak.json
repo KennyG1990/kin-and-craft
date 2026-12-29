@@ -1,0 +1,59 @@
+{
+  "name": "shale-oak",
+  "title": "Blue-grey shale and weathered oak",
+  "good": "Stormy moorland and river-port villages: blue-grey shale stonework and ash-tinted daub paired with sturdy oak and weathered plank upper storeys under dark blackclay, slate or oak shingle roofs.",
+  "needs": "Shale or slate masonry, oak or larch timber, weathered planks or ash daub, and black clay, slate or oak shingle roofs.",
+  "any": {"rock": "shale", "wood": "oak", "cover": "blackclay", "clay": "ash"},
+  "vary": {"rock": ["shale", "slate", "granite", "andesite"], "wood": ["oak", "larch", "walnut", "pine"], "cover": ["blackclay", "slate", "oak", "grayclay"], "clay": ["ash", "brownweathered", "tan", "blue"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["gable", "half-hip", "hip"],
+  "blocks": {
+    "wall": ["stonebricks-{rock}", "planks-{wood}-ud", "daub-{clay}-normal"],
+    "wall.base": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "wall.corner": ["stonebricks-{rock}", "log-placed-{wood}-ud"],
+    "wall.beam": ["debarkedlog-{wood}-{axis}", "planks-{wood}-we"],
+    "wall.gable": ["planks-{wood}-ud", "planks-aged-ud"],
+    "wall.cellar": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "stone": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "window": ["glass-plain", "planks-{wood}-ud"],
+    "glass": ["glass-plain"],
+    "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["stonebricks-{rock}", "planks-{wood}-ns"],
+    "stairs": ["stonebrickstairs-{rock}-up-{side}-free", "plankstairs-{wood}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "palisade": ["log-placed-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-blackclay-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-blackclay-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-blackclay-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-blackclay-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-blackclay-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-blackclay-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["woodenfence-{wood}-empty-free"],
+    "bed": ["bed-wood-head-{side}", "bed-hay-head-{side}"]
+  },
+  "fronts": [
+    {"name": "shale and oak", "blocks": {}},
+    {"name": "weathered boards", "blocks": {
+      "wall": ["planks-aged-ud", "planks-{wood}-ud"],
+      "wall.base": ["stonebricks-{rock}"],
+      "wall.corner": ["stonebricks-{rock}"]
+    }},
+    {"name": "framed shale", "frame": [3, 4], "blocks": {
+      "wall": ["daub-{clay}-normal", "stonebricks-{rock}"],
+      "wall.frame": ["debarkedlog-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"]
+    }},
+    {"name": "slate-grey ashlar", "blocks": {
+      "wall": ["stonebricks-{rock}", "daub-{clay}-normal"],
+      "wall.upper": ["planks-{wood}-ud"],
+      "wall.gable": ["planks-{wood}-ud"]
+    }}
+  ]
+}

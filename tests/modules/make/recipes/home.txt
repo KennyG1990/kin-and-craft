@@ -178,3 +178,478 @@ Summer kitchen behind a cottage
   a=narrow-cottage, b=summer-kitchen 1 to a.2
   out a.1
   for people=2
+
+Corner hearth house for four
+  a=hearth-alcove, b=corner-bedroom 1 to a.1, c=twin-bedroom 4 to a.3
+  out a.2
+  for people=4 private=yes
+
+Izba with a sunlit bay
+  a=stove-hall, b=bay-bedroom 1 to a.1, c=pantry 2 to a.4
+  out a.2
+  for people=3 private=yes
+
+Couple's veranda cottage
+  a=veranda-cottage
+  out a.2
+  around veranda a south
+  for people=2
+
+Stove hall with twin wings
+  a=stove-hall, b=corner-bedroom 3 to a.4, c=bay-bedroom 2 to a.1
+  out a.2
+  for people=5 private=yes
+
+Wide chalet cottage
+  a=chalet-loft
+  out a.1
+  for people=2
+
+Chalet with baking scullery
+  a=chalet-loft, k=hearth-scullery 2 to a.3
+  out a.1 k.3
+  for people=2 trade=cook
+
+Hearth dining cottage
+  a=hearth-dining, k=hearth-scullery 3 to a.1, b=couple-bedroom 3 to a.2
+  out a.3
+  for people=2 trade=cook private=yes
+
+Bay dining house
+  a=bay-dining, k=hearth-scullery 3 to a.1, b=master-bedroom 3 to a.2
+  out a.3
+  for people=2 trade=cook private=yes
+
+Hunter's lodge
+  a=hunters-lodge
+  out a.2
+  for people=2
+
+Hunter's lodge with game larder
+  a=hunters-lodge, s=game-larder 2 to a.1
+  out a.2
+  for people=2
+
+Nordic stave cottage
+  a=stave-cottage
+  out a.2
+  for people=2
+
+Engawa veranda house
+  a=engawa-house, b=alcove-bedroom 1 to a.2
+  out a.4
+  for people=2
+
+Narrow burgher townhouse
+  a=narrow-townhouse
+  out a.2
+  for people=2
+
+Burgher townhouse with alcove wing
+  a=narrow-townhouse, b=alcove-bedroom 2 to a.1
+  out a.2
+  for people=4 private=yes
+
+Courtyard family villa
+  a=courtyard-villa, b=double-alcove-bedroom 1 to a.3, c=double-alcove-bedroom 1 to a.2
+  out a.4
+  for people=4 private=yes
+
+Fisherman's cottage
+  a=fishermans-cottage
+  out a.3
+  for people=2
+
+Merchant shop-house
+  a=merchant-shophouse
+  out a.1
+  for people=2
+
+Baker's shop-house
+  a=baker-shophouse
+  out a.1
+  for people=2 trade=baker
+
+Corner townhouse with bakery wing
+  a=corner-townhouse, b=baker-shophouse 2 to a.3, c=triple-chamber 2 to a.4
+  out a.1 a.2 b.1
+  for people=5 trade=baker
+
+Corner burgher townhouse
+  a=corner-townhouse, b=triple-chamber 1 to a.3, c=single-chamber 1 to a.4
+  out a.1 a.2
+  for people=4 private=yes
+
+Three-storey guild rowhouse
+  a=stepped-rowhouse, b=triple-chamber 1 to a.2
+  out a.1
+  for people=3
+
+Alpine timber chalet
+  a=alpine-chalet, b=triple-chamber 1 to a.3
+  out a.4
+  for people=3
+
+Alpine chalet with dairy larder
+  a=alpine-chalet, s=game-larder 2 to a.1, b=triple-chamber 1 to a.3
+  out a.4
+  for people=3
+
+Stepped rooftop terrace house
+  a=adobe-terrace-house, b=couple-bedroom 3 to a.2
+  out a.1
+  for people=2
+
+Great timber longhouse
+  a=timber-longhouse, b=triple-chamber 2 to a.4, c=triple-chamber 1 to a.3
+  out a.1
+  for people=6 private=yes
+
+Mediterranean loggia house
+  a=loggia-house, b=couple-bedroom 3 to a.3
+  out a.4
+  for people=2
+
+Compact hearth croft
+  a=peat-crofters-hut
+  out a.1
+  for people=1
+
+Cross-wing hearth cottage
+  a=twin-gable-cottage
+  out a.1
+  for people=2
+
+Croft with sleeping alcove wing
+  a=peat-crofters-hut, b=double-alcove-bedroom 1 to a.2
+  out a.1
+  for people=3 private=yes
+
+Cross-wing family cottage
+  a=twin-gable-cottage, b=double-alcove-bedroom 1 to a.2
+  out a.1
+  for people=4 private=yes
+
+Frontier trapper's cabin
+  a=trappers-cabin
+  out a.1
+  for people=1
+
+Frontier trapping camp
+  a=trappers-cabin, b=fur-drying-shed 1 to a.2
+  out a.1
+  for people=1
+
+Long croft survival cottage
+  a=long-croft-cottage
+  out a.1
+  for people=2
+
+East-gable pioneer cabin
+  a=porch-cabin
+  out a.1
+  for people=1
+
+Pioneer cabin with side bedroom
+  a=porch-cabin, b=hearth-side-bedroom 3 to a.4
+  out a.1
+  for people=3 private=yes
+
+Long croft family homestead
+  a=long-croft-cottage, b=hearth-side-bedroom 3 to a.4
+  out a.1
+  for people=4 private=yes
+
+Long croft homestead with porch
+  a=long-croft-cottage, b=hearth-side-bedroom 3 to a.4, p=porch 1 to a.1
+  for people=4 private=yes
+
+Two-storey desert riad
+  a=courtyard-riad, b=triple-chamber 1 to a.3
+  out a.1
+  for people=3
+
+Woodland forester's stead
+  a=foresters-stead, b=triple-chamber 1 to a.3
+  out a.1
+  for people=3
+
+Forester's stead with bowyer lodge
+  a=foresters-stead, b=fletchers-lodge 2 to a.3, c=triple-chamber 2 to a.4
+  out a.1 b.1
+  for people=3
+
+Hipped croft family home
+  a=hearth-hall-croft, b=double-alcove-bedroom 1 to a.2, c=hearth-side-bedroom 3 to a.4
+  out a.1
+  for people=4 private=yes
+
+L-wing croft family home
+  a=corner-hearth-croft, b=twin-bedroom 4 to a.2, c=hearth-side-bedroom 3 to a.4
+  out a.1
+  for people=4 private=yes
+
+Bay-window croft family home
+  a=bay-hearth-croft, b=single-croft-bedroom 1 to a.2, c=triple-croft-bedroom~ 3 to a.3
+  out a.1
+  for people=4 private=yes
+
+Croft hall with triple and single wings
+  a=hearth-hall-croft, b=single-croft-bedroom 1 to a.2, c=triple-croft-bedroom 3 to a.4
+  out a.1
+  for people=4 private=yes
+
+Stone hearth hall family house
+  a=stone-hearth-hall, b=triple-chamber 1 to a.2, c=single-chamber 3 to a.4
+  out a.1
+  for people=4 private=yes
+
+Inglenook hall family house
+  a=timber-inglenook, b=triple-chamber 1 to a.2, c=single-chamber~ 3 to a.3
+  out a.1
+  for people=4 private=yes
+
+Two-storey gallery family house
+  a=oak-stair-hall, c=farm-kitchen 4 to a.6, f=single-chamber 3 to a.2, b=gallery-landing 4 to a.5, d=triple-chamber 1 to b.1, e=single-chamber 3 to b.2
+  out a.3
+  for people=5 private=yes trade=cook
+
+Hipped two-storey loft house
+  a=oak-stair-hall, c=farm-kitchen 4 to a.6, b=hip-loft-landing 4 to a.5, d=triple-chamber 1 to b.1
+  out a.3
+  for people=3 private=yes trade=cook
+
+Hipped stair tower family house
+  a=hip-stair-tower, b=stone-hearth-hall 4 to a.2, e=single-chamber 3 to a.3, c=single-chamber 3 to a.6
+  out a.1
+  for people=2 private=yes
+
+Cross-gabled two-storey solar house
+  a=oak-stair-hall, c=farm-kitchen 4 to a.6, f=single-chamber 3 to a.2, b=solar-upper-landing 4 to a.5, d=triple-chamber 1 to b.1, e=single-chamber 3 to b.2
+  out a.3
+  for people=5 private=yes trade=cook
+
+Broad gallery manor house
+  a=oak-stair-hall, c=farm-kitchen 4 to a.6, f=single-chamber 3 to a.2, b=broad-loft-landing 4 to a.5, d=triple-chamber 1 to b.1, e=single-chamber 3 to b.2
+  out a.3
+  for people=5 private=yes trade=cook
+
+Hipped survival croft for four
+  a=hearth-hall-croft, b=gabled-bunk-croft 1 to a.2, c=nook-croft-bedroom 3 to a.4
+  out a.1
+  for people=4 private=yes
+
+East-gable survival croft for four
+  a=east-gable-hearth-croft, p=east-croft-passage 3 to a.4, b=triple-croft-bedroom 3 to p.4, c=single-croft-bedroom 2 to p.2
+  out a.1
+  for people=4 private=yes
+
+East-gable two-storey family house
+  a=hearth-stair-hall, c=farm-kitchen 4 to a.6, f=single-chamber 3 to a.2, b=solar-upper-landing 4 to a.5, d=triple-chamber 1 to b.1, e=single-chamber 3 to b.2
+  out a.3
+  for people=5 private=yes trade=cook
+
+Long-wing survival croft for four
+  a=hearth-hall-croft, b=l-wing-single-croft 1 to a.2, c=long-triple-croft 3 to a.4
+  out a.1
+  for people=4 private=yes
+
+Sunlit gallery manor house with buttery
+  a=stone-hearth-hall, p=sunlit-gallery-passage 3 to a.4, b=long-triple-croft 3 to p.4, c=l-wing-single-croft 2 to p.1, s=household-buttery 1 to a.2
+  out a.1
+  for people=4 private=yes
+
+Two-storey solar manor with bunk chamber
+  a=oak-stair-hall, c=farm-kitchen 4 to a.6, f=solar-double-chamber 3 to a.2, b=gallery-landing 4 to a.5, d=family-bunk-chamber 1 to b.1, e=solar-double-chamber 3 to b.2
+  out a.3
+  for people=7 private=yes trade=cook
+
+Two-storey grand triple-wing manor
+  a=hearth-stair-hall, c=farm-kitchen 4 to a.6, f=east-triple-chamber 3 to a.2, b=gallery-landing 4 to a.5, d=family-bunk-chamber 1 to b.1, e=east-triple-chamber 3 to b.2
+  out a.3
+  for people=9 private=yes trade=cook
+
+Two-storey gabled twin-wing house
+  a=oak-stair-hall, h=stone-hearth-hall 4 to a.4, f=gable-couple-chamber 1 to a.6, b=gallery-landing 4 to a.5, d=gable-couple-chamber 1 to b.1
+  out a.3
+  for people=4 private=yes
+
+North-gable survival longhouse for four
+  a=gable-long-croft, b=l-wing-single-croft 1 to a.2, c=long-triple-croft 3 to a.4
+  out a.1
+  for people=4 private=yes
+
+Hipped parlour manor with buttery
+  a=chimney-parlour-hall, b=solar-double-chamber 3 to a.4, c=east-triple-chamber 4 to a.3, s=household-buttery 1 to a.2
+  out a.1
+  for people=5 private=yes
+
+Two-storey east-solar scholar house
+  a=oak-stair-hall, h=stone-hearth-hall 4 to a.4, f=nook-single-chamber 1 to a.6, g=solar-double-chamber 3 to a.2, b=east-solar-landing 4 to a.5, d=nook-single-chamber 1 to b.1, e=solar-double-chamber 3 to b.2
+  out a.3
+  for people=6 private=yes
+
+Square double survival croft for four
+  a=hearth-hall-croft, b=wide-double-croft 1 to a.2, c=hearth-side-bedroom 3 to a.4
+  out a.1
+  for people=4 private=yes
+
+East-wing square survival croft for four
+  a=hearth-hall-croft, b=wide-triple-croft 3 to a.4, c=square-single-croft 4 to a.3
+  out a.1
+  for people=4 private=yes
+
+Two-storey hipped turning-stair manor
+  a=timber-turning-stair, h=stone-hearth-hall 4 to a.4, s=stone-larder 4 to h.3, f=nook-single-chamber 1 to a.6, g=solar-double-chamber 3 to a.2, b=hip-loft-landing 4 to a.5, d=nook-single-chamber 1 to b.1, e=solar-double-chamber 3 to b.2
+  out a.3
+  for people=6 private=yes
+
+Two-storey north-gable triple manor
+  a=oak-stair-hall, c=farm-kitchen 4 to a.6, f=family-bunk-chamber 3 to a.2, b=gable-study-landing 4 to a.5, d=north-triple-chamber 1 to b.1, e=family-bunk-chamber 3 to b.2
+  out a.3
+  for people=9 private=yes trade=cook
+
+North-gable hearth hall homestead
+  a=hearth-gable-hall, b=nook-single-chamber 1 to a.2, c=solar-double-chamber 3 to a.4
+  out a.1
+  for people=3 private=yes
+
+Broad croft hall and timber pantry homestead
+  a=square-hearth-croft, p=timber-pantry 1 to a.2, h=long-croft-passage 3 to a.4, b=double-alcove-bedroom 1 to h.1, c=single-croft-bedroom 2 to h.2
+  out a.1
+  for people=3 private=yes
+
+Two-storey stone-stair scholar manor
+  a=stone-gable-stair, h=stone-hearth-hall 4 to a.4, f=alcove-double-chamber 1 to a.6, g=corner-single-chamber 3 to a.2, b=gable-study-landing 4 to a.5, d=alcove-double-chamber 1 to b.1, e=corner-single-chamber 3 to b.2
+  out a.3
+  for people=6 private=yes
+
+Two-storey timber-stair double manor
+  a=corner-timber-stair, h=stone-hearth-hall 4 to a.4, s=timber-pantry 1 to h.2, f=alcove-double-chamber 1 to a.6, g=corner-single-chamber 3 to a.2, b=east-solar-landing 4 to a.5, d=alcove-double-chamber 1 to b.1, e=corner-single-chamber 3 to b.2
+  out a.3
+  for people=6 private=yes
+
+Abbey refectory and bakehouse manor
+  a=abbey-refectory-hall, k=hearth-bake-kitchen 4 to a.2, b=single-chamber 3 to a.4, c=nook-single-chamber 1 to a.1
+  out a.3
+  for people=2 private=yes trade=cook
+
+Guild feast hall manor with cloak vestibule
+  a=guild-feast-hall, v=timber-cloak-vestibule 4 to a.2, b=single-chamber 3 to a.4, c=nook-single-chamber 1 to a.1
+  out v.2
+  for people=2 private=yes
+
+Inglenook hearth hall family cottage
+  a=inglenook-cottage-hall, v=timber-cloak-vestibule 2 to a.3, b=solar-double-chamber 3 to a.4, c=nook-single-chamber 1 to a.1
+  out v.4
+  for people=3 private=yes
+
+North-gable survival family homestead
+  a=hearth-hall-croft, b=north-triple-croft 2 to a.4, c=north-single-croft 1 to a.2
+  out a.1
+  for people=4 private=yes
+
+East-double survival croft for four
+  a=hearth-hall-croft, b=east-double-croft 3 to a.4, c=east-double-croft 4 to a.2
+  out a.1
+  for people=4 private=yes
+
+Two-storey hipped-chamber scholar manor
+  a=stone-gable-stair, h=stone-hearth-hall 4 to a.4, f=hip-triple-chamber 1 to a.6, g=corner-single-chamber 3 to a.2, b=gable-study-landing 4 to a.5, d=hip-triple-chamber 1 to b.1, e=corner-single-chamber 3 to b.2
+  out a.3
+  for people=8 private=yes
+
+Two-storey stone-east scholar manor
+  a=stone-east-stair, h=stone-hearth-hall 4 to a.4, f=hip-triple-chamber 1 to a.6, g=corner-single-chamber 3 to a.2, b=hip-study-landing 4 to a.5, d=alcove-double-chamber 1 to b.1, e=corner-single-chamber 3 to b.2
+  out a.3
+  for people=7 private=yes
+
+Broad hipped croft with stone buttery
+  a=wide-hearth-croft, s=cellar-buttery 3 to a.4, h=square-croft-hall 1 to a.1, b=north-triple-croft 2 to h.2, c=north-single-croft 1 to a.2
+  out a.3
+  for people=4 private=yes
+
+Hipped croft hall with twin wings
+  a=wide-hearth-croft, b=east-double-croft 3 to a.4, c=east-double-croft 4 to a.3
+  out a.1
+  for people=4 private=yes
+
+Banquet hall family manor
+  a=hearth-banquet-hall, b=single-chamber 3 to a.4, c=solar-double-chamber 3 to a.2
+  out a.3
+  for people=3 private=yes
+
+Stone feast hall manor with gate vestibule
+  a=stone-feast-hall, v=stone-gate-vestibule 1 to a.3, b=nook-single-chamber 1 to a.1, c=corner-single-chamber 3 to a.2
+  out v.3
+  for people=2 private=yes
+
+Stone hearth kitchen family cottage
+  a=stone-hearth-kitchen, b=single-chamber 3 to a.4, c=solar-double-chamber 3 to a.2, v=stone-gate-vestibule 1 to a.3
+  out v.3
+  for people=3 private=yes trade=cook
+
+Two-storey east-study scholar manor
+  a=stone-east-stair, h=stone-hearth-hall 4 to a.4, f=alcove-double-chamber 1 to a.6, g=corner-single-chamber 3 to a.2, b=east-study-landing 4 to a.5, d=alcove-double-chamber 1 to b.1, e=corner-single-chamber 3 to b.2
+  out a.3
+  for people=6 private=yes
+
+Apothecary street shop-house
+  a=apothecary-shophouse
+  out a.1
+  for people=2 trade=cook
+
+Stone inglenook hall family manor
+  a=stone-inglenook-hall, b=single-chamber 3 to a.4, c=solar-double-chamber 3 to a.2, v=stone-gate-vestibule 1 to a.3
+  out v.3
+  for people=3 private=yes
+
+Hipped croft family homestead with stone pantry
+  a=square-hearth-croft, p=hip-stone-pantry 3 to a.4, b=hip-double-croft 4 to a.3, c=north-triple-croft 1 to a.2
+  out a.1
+  for people=5 private=yes
+
+East-gable survival homestead for four
+  a=gable-long-croft, b=east-single-croft 3 to a.4, c=hip-triple-croft 1 to a.2
+  out a.1
+  for people=4 private=yes
+
+Hipped double-croft cottage for four
+  a=square-hearth-croft, b=hip-double-croft 3 to a.4, c=hip-double-croft 4 to a.3
+  out a.1
+  for people=4 private=yes
+
+Hipped passage survival croft for four
+  a=gable-long-croft, h=hip-croft-passage 2 to a.2, b=east-double-croft 3 to h.4, c=east-double-croft 4 to h.3
+  out a.1
+  for people=4 private=yes
+
+Stone inglenook parlour family cottage
+  a=stone-inglenook-parlour, b=hip-double-croft 1 to a.1, c=single-chamber 3 to a.2, p=hip-stone-pantry 2 to a.3
+  out a.4
+  for people=3 private=yes
+
+North-gable croft homestead with hipped wings
+  a=north-hearth-croft, b=hip-triple-croft 1 to a.2, c=east-double-croft 3 to a.4, p=hip-stone-pantry 2 to a.1
+  out a.3
+  for people=5 private=yes
+
+Timber feast hall manor with hipped cloak porch
+  a=timber-feast-hall, v=hip-cloak-porch 1 to a.3, b=east-single-croft 3 to a.2, c=hip-double-croft 1 to a.1
+  out v.3
+  for people=3 private=yes
+
+Timber hearth kitchen cottage for four
+  a=timber-hearth-kitchen, b=hip-double-croft 3 to a.2, c=double-alcove-bedroom 1 to a.1, p=hip-stone-pantry 2 to a.4
+  out a.3
+  for people=4 private=yes
+
+Vaulted hearth hall manor for four
+  a=vaulted-hearth-hall, b=hip-double-croft 1 to a.2, c=east-single-croft 3 to a.4, d=east-single-croft 4 to a.3
+  out a.1
+  for people=4 private=yes
+
+Horizons shipwright street shophouse
+  a=shipwright-shophouse
+  out a.1
+  for people=2 trade=carpenter

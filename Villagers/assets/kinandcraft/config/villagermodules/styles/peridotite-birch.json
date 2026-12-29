@@ -1,0 +1,59 @@
+{
+  "name": "peridotite-birch",
+  "title": "Olive peridotite and pale birch",
+  "good": "Northern volcanic highland and birch-wood settlements: deep olive-green peridotite stone masonry paired with pale silvery birch timber, sage-green daub and bright birch shingle or slate roofs.",
+  "needs": "Peridotite or dark slate masonry, pale birch or pine wood, sage-green or ash daub, and birch shingles, slate or sod for roofs.",
+  "any": {"rock": "peridotite", "wood": "birch", "cover": "birch", "clay": "green"},
+  "vary": {"rock": ["peridotite", "slate", "granite", "andesite"], "wood": ["birch", "pine", "larch", "oak"], "cover": ["birch", "slate", "sod", "agedthatch"], "clay": ["green", "ash", "tan", "blue"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["gable", "half-hip", "hip"],
+  "blocks": {
+    "wall": ["planks-{wood}-ud", "daub-{clay}-normal", "stonebricks-{rock}"],
+    "wall.base": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "wall.corner": ["stonebricks-{rock}", "log-placed-{wood}-ud"],
+    "wall.beam": ["debarkedlog-{wood}-{axis}", "planks-{wood}-we"],
+    "wall.gable": ["planks-{wood}-ud", "daub-{clay}-normal"],
+    "wall.cellar": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "stone": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "window": ["glass-plain", "planks-{wood}-ud"],
+    "glass": ["glass-plain"],
+    "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["planks-{wood}-ns", "stonebricks-{rock}"],
+    "stairs": ["plankstairs-{wood}-up-{side}-free", "stonebrickstairs-{rock}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "palisade": ["log-placed-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-birch-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-birch-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-birch-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-birch-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-birch-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-birch-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["woodenfence-{wood}-empty-free"],
+    "bed": ["bed-wood-head-{side}", "bed-hay-head-{side}"]
+  },
+  "fronts": [
+    {"name": "peridotite and birch", "blocks": {}},
+    {"name": "sage daub", "blocks": {
+      "wall": ["daub-{clay}-normal", "planks-{wood}-ud"],
+      "wall.corner": ["stonebricks-{rock}"],
+      "wall.gable": ["planks-{wood}-ud"]
+    }},
+    {"name": "framed birch", "frame": [3, 4], "blocks": {
+      "wall": ["stonebricks-{rock}", "daub-{clay}-normal"],
+      "wall.frame": ["debarkedlog-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"]
+    }},
+    {"name": "birch logs", "blocks": {
+      "wall": ["debarkedlog-{wood}-{axis}", "planks-{wood}-ud"],
+      "wall.base": ["stonebricks-{rock}"],
+      "wall.corner": ["stonebricks-{rock}"]
+    }}
+  ]
+}

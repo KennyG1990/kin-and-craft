@@ -1,0 +1,59 @@
+{
+  "name": "brick-copper",
+  "title": "Hanseatic kiln-brick and verdigris copper",
+  "good": "Prosperous medieval Hanseatic port-burghs and abbey market towns: fired red and orange kiln brickwork trimmed with pale limestone quoins beneath gleaming patinated copper roofs.",
+  "needs": "Fired clay bricks, limestone or chalk stone quoins, oak or birch timber, and copper sheets or terracotta tiles.",
+  "any": {"rock": "limestone", "wood": "oak", "brick": "red", "cover": "copper", "clay": "tan"},
+  "vary": {"rock": ["limestone", "chalk", "sandstone", "granite"], "wood": ["oak", "birch", "walnut", "maple"], "brick": ["red", "orange", "tan", "brown"], "cover": ["copper", "copper", "redclay", "orangeclay"], "clay": ["tan", "yellow", "brownlight", "ash"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["gable", "half-hip", "hip"],
+  "blocks": {
+    "wall": ["claybricks-uneven-four-running-{brick}", "brickcourse-four-running-{brick}", "stonebricks-{rock}"],
+    "wall.base": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "wall.corner": ["stonebricks-{rock}", "brickcourse-four-header-{brick}"],
+    "wall.beam": ["brickcourse-four-soldier-{brick}", "debarkedlog-{wood}-{axis}"],
+    "wall.upper": ["claybricks-uneven-four-running-{brick}", "plaster-plain"],
+    "wall.gable": ["claybricks-uneven-four-running-{brick}", "planks-{wood}-ud"],
+    "wall.cellar": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "stone": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "window": ["glass-plain", "claybricks-good-fire"],
+    "glass": ["glass-plain"],
+    "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["claybricks-good-fire", "stonebricks-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["stonebricks-{rock}", "planks-{wood}-ns"],
+    "stairs": ["stonebrickstairs-{rock}-up-{side}-free", "plankstairs-{wood}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["claybricks-good-fire", "stonebricks-{rock}"],
+    "palisade": ["debarkedlog-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-copper-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-copper-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-copper-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-copper-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-copper-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-copper-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["woodenfence-{wood}-empty-free"],
+    "grate": ["roughhewnfence-aged-empty-free"],
+    "bed": ["bed-wood-head-{side}", "bed-hay-head-{side}"]
+  },
+  "fronts": [
+    {"name": "hanseatic red brick", "blocks": {}},
+    {"name": "brick and oak frame", "frame": [3, 4], "blocks": {
+      "wall.frame": ["debarkedlog-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"],
+      "wall.corner": ["debarkedlog-{wood}-ud"]
+    }},
+    {"name": "whitewashed brick gable", "blocks": {
+      "wall.upper": ["plaster-plain"],
+      "wall.gable": ["plaster-plain"]
+    }},
+    {"name": "limestone-quoin brick", "blocks": {
+      "wall.corner": ["stonebricks-{rock}"],
+      "wall.beam": ["stonebricks-{rock}"]
+    }}
+  ]
+}

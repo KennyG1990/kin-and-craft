@@ -1,0 +1,68 @@
+{
+  "name": "travertine-orangeclay",
+  "title": "Sunlit travertine and terracotta tile",
+  "good": "Medieval Mediterranean hill-towns and abbey cloisters: warm cream-gold travertine ashlar and aged stone masonry with acacia and walnut timber shutters beneath sun-baked orangeclay and redclay roof tiles.",
+  "needs": "Travertine or limestone ashlar stone, warm cream plaster or yellow daub, acacia or walnut timber, and orangeclay, redclay or tanclay roof tiles.",
+  "any": {"rock": "travertine", "wood": "acacia", "cover": "orangeclay", "clay": "yellow"},
+  "vary": {"rock": ["travertine", "limestone", "sandstone", "chalk"], "wood": ["acacia", "walnut", "oak", "baldcypress"], "cover": ["orangeclay", "redclay", "tanclay", "brownclay"], "clay": ["yellow", "tan", "orange", "browngolden"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["hip", "half-hip", "gable"],
+  "blocks": {
+    "wall": ["stonebricks-{rock}", "agedstonebricks-{rock}", "plaster-plain"],
+    "wall.base": ["agedstonebricks-{rock}", "stonebricks-{rock}"],
+    "wall.corner": ["stonebricks-{rock}", "agedstonebricks-{rock}"],
+    "wall.beam": ["debarkedlog-{wood}-{axis}", "planks-{wood}-we"],
+    "wall.upper": ["plaster-plain", "daub-{clay}-normal"],
+    "wall.gable": ["plaster-plain", "stonebricks-{rock}"],
+    "wall.cellar": ["stonebricks-{rock}", "agedstonebricks-{rock}"],
+    "stone": ["stonebricks-{rock}", "agedstonebricks-{rock}"],
+    "window": ["glass-plain", "planks-{wood}-ud"],
+    "glass": ["glass-plain"],
+    "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["stonebricks-{rock}", "agedstonebricks-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["stonebricks-{rock}", "planks-{wood}-ns"],
+    "stairs": ["stonebrickstairs-{rock}-up-{side}-free", "plankstairs-{wood}-up-{side}-free"],
+    "stonesteps": ["stonebrickstairs-{rock}-up-{side}-free"],
+    "corbel": ["stonebrickstairs-{rock}-down-{side}-free"],
+    "halfstone": ["stonebrickslab-{rock}-down-free"],
+    "cobble": ["stonebricks-{rock}", "cobblestone-limestone"],
+    "parapet": ["drystonefence-limestone-empty-free"],
+    "sand": ["sand-limestone"],
+    "gravel": ["gravel-limestone"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["stonebricks-{rock}", "agedstonebricks-{rock}"],
+    "palisade": ["debarkedlog-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-orangeclay-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-orangeclay-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-orangeclay-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-orangeclay-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-orangeclay-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-orangeclay-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["woodenfence-{wood}-empty-free"],
+    "grate": ["roughhewnfence-aged-empty-free"],
+    "bed": ["bed-wood-head-{side}", "bed-hay-head-{side}"]
+  },
+  "fronts": [
+    {"name": "golden travertine", "blocks": {}},
+    {"name": "aged travertine base", "blocks": {
+      "wall": ["plaster-plain", "daub-{clay}-normal"],
+      "wall.base": ["agedstonebricks-{rock}"],
+      "wall.corner": ["stonebricks-{rock}"]
+    }},
+    {"name": "tuscan ochre daub", "blocks": {
+      "wall": ["daub-{clay}-normal", "stonebricks-{rock}"],
+      "wall.upper": ["daub-{clay}-normal"],
+      "wall.corner": ["agedstonebricks-{rock}"]
+    }},
+    {"name": "cloister timber frame", "frame": [3, 4], "blocks": {
+      "wall": ["plaster-plain", "daub-{clay}-normal"],
+      "wall.frame": ["debarkedlog-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"]
+    }}
+  ]
+}

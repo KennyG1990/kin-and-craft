@@ -1,0 +1,29 @@
+{
+  "name": "single-chamber",
+  "category": "bedroom",
+  "title": "Regional single chamber",
+  "good": "A bright east-west gabled single bedroom with a timber bed, clothes chest, writing table and bookshelf, built without spare clutter so the village architect uses it freely on ground or upper storeys.",
+  "styles": ["all"],
+  "storey": "any",
+  "holds": {"table": 1, "chair": 1, "bed": 1, "books": 1, "chest": 1},
+  "roof": {"shape": "gable", "ridge": "east", "width": 5},
+  "signs": {"J": "lamp east", "b": "bed south", "d": "chest west"},
+  "ports": {"1": "door south", "2": "door north", "3": "door west"},
+  "levels": [
+    ["###2###",
+     "#ta..b#",
+     "3....\"#",
+     "#k...d#",
+     "###1###"],
+    ["#o###o#",
+     "#.....o",
+     "#.....#",
+     "#.....o",
+     "#o###o#"],
+    ["#######",
+     "#.....#",
+     "#.....#",
+     "#J....#",
+     "#######"]
+  ]
+}

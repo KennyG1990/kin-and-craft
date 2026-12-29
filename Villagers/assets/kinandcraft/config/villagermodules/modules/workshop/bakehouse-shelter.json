@@ -3,7 +3,7 @@
   "category": "workshop",
   "title": "Bakehouse",
   "good": "The baker of a camp. A quern and a clay oven under one roof, open on three sides, so the heat gets out and everybody smells the bread.",
-  "styles": ["log-thatch", "cob-sod", "cob-thatch", "laid-logs"],
+  "styles": ["log-thatch", "cob-sod", "cob-thatch", "laid-logs", "laid-logs-thatch", "log-sod", "laid-logs-wood", "cob-wood", "log-wood"],
   "storey": "ground",
   "sides": "open",
   "trades": ["baker"],

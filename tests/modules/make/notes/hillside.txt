@@ -263,3 +263,394 @@ map
 
 y1 o@2,5 o@4,5
 y2 L@3,1
+
+@@hillside/terraced-cottage|Two-level hillside bank cottage|all|ground
+good A stone larder and mudroom tucked into the lower slope with interior stairs rising to a bright two-bed timber cottage that opens out onto the upper hillside path.
+high 7
+roof gable north 9
+ports 1=door south; 2=door north
+mapground
+...........
+.eeeeeeeee.
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+.aaaaaaaaa.
+...........
+map
+%%%%%%%%%
+%v.B.K.v%
+%.......%
+%K.....B%
+%.......%
+%c.....d%
+%.......%
+%.>....d%
+%1%%%%%%%
+
+y1 >@3,7 o@3,8 o@6,8
+y2 >@4,7 J@1,4 Z@7,4
+map3
+%%%%%%%%%
+%=======%
+%=======%
+%OO=====%
+%OO=====%
+%OO=====%
+%=======%
+%=...===%
+%%%%%%%%%
+
+map4
+####2####
+#b.....b#
+#"....."#
+#k.....j#
+CF..ta..#
+#.......#
+#.fff..d#
+#f.....k#
+#########
+
+y5 o@2,0 o@6,0 o@0,2 o@8,2 o@8,5 o@2,8 o@4,8 o@6,8
+y6 J@1,2 Z@7,4
+
+@@hillside/vineyard-press|Hillside vineyard press house|all|ground
+good A cool stone cask cellar set into the lower slope with interior stairs rising to a sunlit twin-press vintner loft opening onto the upper terrace.
+trades cook gardener
+high 7
+roof gable north 9
+ports 1=door south; 2=door north
+mapground
+...........
+.eeeeeeeee.
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+.aaaaaaaaa.
+...........
+map
+%%%%%%%%%
+%v.B.B.v%
+%.......%
+%B.....B%
+%.......%
+%K.....v%
+%.......%
+%.>....d%
+%1%%%%%%%
+
+y1 >@3,7 o@3,8 o@6,8
+y2 >@4,7 J@1,4 Z@7,4
+map3
+%%%%%%%%%
+%=======%
+%=======%
+%=======%
+%=======%
+%=======%
+%=======%
+%=...===%
+%%%%%%%%%
+
+map4
+####2####
+#/...../#
+#K.....K#
+#B.....B#
+#...ta..#
+#.......#
+#.fff..v#
+#f.....d#
+#########
+
+y5 o@2,0 o@6,0 o@0,2 o@0,5 o@8,2 o@8,5 o@2,8 o@4,8 o@6,8
+y6 J@1,4 Z@7,4
+
+@@hillside/stepped-granary|Stepped hillside granary|all|ground
+good A compact two-level bank storehouse with a stone root cellar on the valley lane and a dry timber grain loft opening onto the upper fields.
+trades miller
+high 7
+roof gable north 7
+ports 1=door south; 2=door north
+mapground
+.........
+.eeeeeee.
+.........
+.........
+.........
+.........
+.........
+.........
+.........
+.aaaaaaa.
+.........
+map
+%%%%%%%
+%v.B.v%
+%.....%
+%K...K%
+%.....%
+%B...d%
+%.....%
+%.>...%
+%1%%%%%
+
+y1 >@3,7 o@3,8 o@5,8
+y2 >@4,7 J@1,3 Z@5,3
+map3
+%%%%%%%
+%=====%
+%=====%
+%=====%
+%=====%
+%=====%
+%=====%
+%=...=%
+%%%%%%%
+
+map4
+###2###
+#y...y#
+#y...K#
+#K...K#
+#c...d#
+#.....#
+#.fff.#
+#f....#
+#######
+
+y5 o@1,0 o@5,0 o@0,2 o@0,5 o@6,2 o@6,5 o@2,8 o@4,8 K@5,3
+y6 J@1,5 Z@5,5
+
+@@hillside/retaining-terrace|Retaining-wall hillside terrace|all|ground
+good An Atlas Core two-level stone retaining-wall workshop built to pin steep slopes: a buried lower stone vault opens onto the valley path while interior stairs climb to a sunlit timber mason's terrace on the upper ridge.
+trades builder
+high 7
+roof gable north 9
+ports 1=door south; 2=door north
+mapground
+...........
+.eeeeeeeee.
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+.aaaaaaaaa.
+...........
+map
+%%%%%%%%%
+%B.▪.K.B%
+%.......%
+%K.....K%
+%.......%
+%c..ta.d%
+%.......%
+%.>....B%
+%1%%%%%%%
+
+y1 >@3,7 o@3,8 o@6,8
+y2 >@4,7 J@1,4 Z@7,4
+map3
+%%%%%%%%%
+%=======%
+%=======%
+%=======%
+%=======%
+%=======%
+%=======%
+%=...===%
+%%%%%%%%%
+
+map4
+####2####
+#T'....'#
+#K.....K#
+#B.ta..B#
+#.......#
+#..k...Y#
+#.fff..K#
+#f.....d#
+#########
+
+y5 o@2,0 o@6,0 o@0,2 o@0,5 o@8,2 o@8,5 o@2,8 o@4,8 o@6,8
+y6 J@1,4 Z@7,4
+
+@@hillside/stepped-terraced-mill|Stepped hillside flour mill|all|ground
+good A two-level medieval hillside millhouse pinned into a steep slope: a cool stone lower flour vault opens onto the valley path while interior stairs climb to a sunlit east-gabled timber millroom fitted with twin grinding querns, grain crocks and chests.
+trades miller
+high 7
+roof gable east 9
+ports 1=door south; 2=door north
+mapground
+...........
+.eeeeeeeee.
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+.aaaaaaaaa.
+...........
+map
+%%%%%%%%%
+%v.B.K.v%
+%.......%
+%B.....K%
+%.......%
+%c..ta.d%
+%.......%
+%.>....B%
+%1%%%%%%%
+
+y1 >@3,7 o@3,8 o@6,8
+y2 >@4,7 J@1,4 Z@7,4
+map3
+%%%%%%%%%
+%=======%
+%=======%
+%=======%
+%=======%
+%=======%
+%=======%
+%=...===%
+%%%%%%%%%
+
+map4
+####2####
+#v.Q..Qv#
+#.......#
+#K.ta..B#
+#.......#
+#......K#
+#.fff..v#
+#f.....d#
+#########
+
+y5 o@2,0 o@6,0 o@0,2 o@0,5 o@8,2 o@8,5 o@2,8 o@4,8 o@6,8
+y6 J@1,4 Z@7,4
+
+@@hillside/terraced-smith-forge|Stepped hillside smithy forge|all|ground
+good A two-level medieval mountain smithy pinned into a steep slope: a stone lower charcoal and ore vault opens onto the valley path while interior stairs climb to an upper ridge forge hall fitted with hearth-forge, anvil, casting mold and quench barrels.
+trades smith
+high 7
+roof gable north 9
+ports 1=door south; 2=door north
+mapground
+...........
+.eeeeeeeee.
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+.aaaaaaaaa.
+...........
+map
+%%%%%%%%%
+%K.B.K.B%
+%.......%
+%B.....K%
+%.......%
+%c..ta.d%
+%.......%
+%.>....K%
+%1%%%%%%%
+
+y1 >@3,7 o@3,8 o@6,8
+y2 >@4,7 J@1,4 Z@7,4
+map3
+%%%%%%%%%
+%OOOOOOO%
+%OOOOOOO%
+%OOOOOOO%
+%OOOOOOO%
+%OOOOOOO%
+%OOOOOOO%
+%O...OOO%
+%%%%%%%%%
+
+map4
+%%%%2%%%%
+%c.A...B%
+%.......%
+%K.ta..GC
+%......F%
+%....m..%
+%.fff..B%
+%f.....d%
+%%%%%%%%%
+
+y5 C@8,3 o@2,0 o@6,0 o@0,2 o@0,5 o@8,2 o@8,5 o@2,8 o@4,8 o@6,8
+y6 C@8,3 J@1,4 Z@7,4
+
+@@hillside/terraced-ropemakers-walk|Stepped hillside ropewalk|all|ground
+good A two-level medieval RopeWerks cordage workshop terraced into a steep village slope: a stone lower hemp and pine-tar store opens onto the lower lane while interior stairs climb to an upper timber rope-twisting gallery opening onto the ridge path.
+trades ropemaker
+high 7
+roof gable north 9
+ports 1=door south; 2=door north
+mapground
+...........
+.eeeeeeeee.
+...........
+...........
+...........
+...........
+...........
+...........
+...........
+.aaaaaaaaa.
+...........
+map
+%%%%%%%%%
+%y.B.K.y%
+%.......%
+%B.....K%
+%.......%
+%c..ta.d%
+%.......%
+%.>....B%
+%1%%%%%%%
+
+y1 >@3,7 o@3,8 o@6,8
+y2 >@4,7 J@1,4 Z@7,4
+map3
+%%%%%%%%%
+%=======%
+%=======%
+%=======%
+%=======%
+%=======%
+%=======%
+%=...===%
+%%%%%%%%%
+
+map4
+####2####
+#y.c...y#
+#.......#
+#K.tta.B#
+#.......#
+#......K#
+#.fff..B#
+#f.....d#
+#########
+
+y5 o@2,0 o@6,0 o@0,2 o@0,5 o@8,2 o@8,5 o@2,8 o@4,8 o@6,8
+y6 J@1,4 Z@7,4

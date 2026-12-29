@@ -1,0 +1,29 @@
+{
+  "name": "hearth-side-bedroom",
+  "category": "bedroom",
+  "title": "East-gable couple bedroom",
+  "good": "A compact five-deep east-west gabled couple bedroom built purely from hand-worked blocks, with side-by-side beds tucked into the east end and three doors for low-churn wing growth.",
+  "styles": ["all"],
+  "storey": "any",
+  "holds": {"bed": 2},
+  "roof": {"shape": "gable", "ridge": "east", "width": 5},
+  "signs": {"b": "bed south"},
+  "ports": {"1": "door south", "2": "door north", "3": "door west"},
+  "levels": [
+    ["###2###",
+     "#...bb#",
+     "3...\"\"#",
+     "#.....#",
+     "###1###"],
+    ["#o###o#",
+     "#.....o",
+     "#.....#",
+     "#.....o",
+     "#o###o#"],
+    ["#######",
+     "#.....#",
+     "#.....#",
+     "#.....#",
+     "#######"]
+  ]
+}

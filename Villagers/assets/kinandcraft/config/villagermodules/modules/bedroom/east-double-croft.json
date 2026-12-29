@@ -1,0 +1,29 @@
+{
+  "name": "east-double-croft",
+  "category": "bedroom",
+  "title": "East-gable double croft bedroom",
+  "good": "A compact seven-by-five east-west gabled two-bed sleeping wing built purely from hand-worked walls and windows, separating two beds across a central north-south passage with four doorways on either storey.",
+  "styles": ["all"],
+  "storey": "any",
+  "holds": {"bed": 2},
+  "roof": {"shape": "gable", "ridge": "east", "width": 5},
+  "signs": {"b": "bed south"},
+  "ports": {"1": "door south", "2": "door north", "3": "door west", "4": "door east"},
+  "levels": [
+    ["###2###",
+     "#.b.b.#",
+     "3.\".\".4",
+     "#.....#",
+     "###1###"],
+    ["#o###o#",
+     "o.....o",
+     "#.....#",
+     "o.....o",
+     "#o###o#"],
+    ["#######",
+     "#.....#",
+     "#.....#",
+     "#.....#",
+     "#######"]
+  ]
+}

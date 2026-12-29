@@ -54,3 +54,63 @@ House with a wind tower
 House with a lookout in its middle
   a=lookout-house
   for people=2
+
+Airship mooring tower
+  a=mooring-tower
+
+Airship mooring tower open for a berth
+  a=mooring-tower
+  out a.2
+
+Village bell tower
+  a=bell-tower
+
+Scholar's observatory tower
+  a=observatory-tower
+
+Guild clock belfry
+  a=clock-belfry
+
+Coastal fire-beacon spire
+  a=beacon-spire
+
+Great zeppelin cargo air-dock
+  a=sky-cargo-tower
+
+Great zeppelin cargo air-dock open for a berth
+  a=sky-cargo-tower
+  out a.2
+
+Timber zeppelin air-dock tower
+  a=zeppelin-air-dock
+
+Timber zeppelin air-dock tower open for a berth
+  a=zeppelin-air-dock
+  out a.2
+
+Fortified bastion zeppelin air-dock
+  a=horde-bastion-air-dock
+
+Fortified bastion zeppelin air-dock open for a berth
+  a=horde-bastion-air-dock
+  out a.2
+
+West-berth timber zeppelin air-dock
+  a=horde-warband-air-dock
+
+West-berth timber zeppelin air-dock open for a berth
+  a=horde-warband-air-dock
+  out a.2
+
+Atlas semaphore signal watch-belfry
+  a=signal-semaphore-belfry
+
+South-berth bastion zeppelin sky-dock
+  a=horde-skyship-keep
+
+South-berth bastion zeppelin sky-dock open for a berth
+  a=horde-skyship-keep
+  out a.2
+
+Atlas Core cartographer beacon spire
+  a=atlas-cartographer-spire

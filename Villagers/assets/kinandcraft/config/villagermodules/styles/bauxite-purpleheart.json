@@ -1,0 +1,61 @@
+{
+  "name": "bauxite-purpleheart",
+  "title": "Ochre bauxite and purpleheart guild",
+  "good": "Medieval sun-warmed ochre-stone wine burghs and merchant towns: warm bauxite ashlar masonry and pale lime plaster framed in rich plum-dark purpleheart half-timbering beneath purpleheart, red clay or orange clay roofs.",
+  "needs": "Bauxite or sandstone masonry, lime plaster or tan daub, purpleheart or walnut timber, and purpleheart or terracotta clay roofs.",
+  "any": {"rock": "bauxite", "wood": "purpleheart", "cover": "purpleheart", "clay": "tan"},
+  "vary": {"rock": ["bauxite", "sandstone", "conglomerate", "limestone"], "wood": ["purpleheart", "walnut", "acacia", "oak"], "cover": ["purpleheart", "redclay", "orangeclay", "brownclay"], "clay": ["tan", "yellow", "brownlight", "ash"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["gable", "half-hip", "hip"],
+  "blocks": {
+    "wall": ["stonebricks-{rock}", "plaster-plain", "daub-{clay}-normal"],
+    "wall.base": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "wall.corner": ["stonebricks-{rock}", "debarkedlog-{wood}-ud"],
+    "wall.beam": ["debarkedlog-{wood}-{axis}", "planks-{wood}-we"],
+    "wall.upper": ["plaster-plain", "daub-{clay}-normal"],
+    "wall.gable": ["planks-{wood}-ud", "plaster-plain"],
+    "wall.cellar": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "stone": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "window": ["glass-plain", "planks-{wood}-ud"],
+    "glass": ["glass-plain"],
+    "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["stonebricks-{rock}", "planks-{wood}-ns"],
+    "stairs": ["stonebrickstairs-{rock}-up-{side}-free", "plankstairs-{wood}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["stonebricks-{rock}", "claybricks-good-fire"],
+    "palisade": ["log-placed-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-purpleheart-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-purpleheart-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-purpleheart-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-purpleheart-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-purpleheart-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-purpleheart-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["woodenfence-{wood}-empty-free"],
+    "grate": ["roughhewnfence-aged-empty-free"],
+    "bed": ["bed-wood-head-{side}", "bed-hay-head-{side}"]
+  },
+  "fronts": [
+    {"name": "ochre bauxite", "blocks": {}},
+    {"name": "purpleheart half-timber", "frame": [3, 4], "blocks": {
+      "wall": ["plaster-plain", "daub-{clay}-normal"],
+      "wall.frame": ["debarkedlog-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"]
+    }},
+    {"name": "plaster and ochre", "blocks": {
+      "wall": ["plaster-plain", "stonebricks-{rock}"],
+      "wall.base": ["stonebricks-{rock}"],
+      "wall.corner": ["stonebricks-{rock}"]
+    }},
+    {"name": "purpleheart guild boards", "blocks": {
+      "wall": ["planks-{wood}-ud", "stonebricks-{rock}"],
+      "wall.base": ["stonebricks-{rock}"],
+      "wall.corner": ["stonebricks-{rock}"]
+    }}
+  ]
+}

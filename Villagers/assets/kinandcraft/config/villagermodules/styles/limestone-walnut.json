@@ -1,0 +1,59 @@
+{
+  "name": "limestone-walnut",
+  "title": "Abbey limestone and dark walnut",
+  "good": "Prosperous market-shire and abbey towns: pale cream limestone ashlar foundations and lime-plastered walls crisscrossed by dark walnut half-timber framing beneath slate, walnut shingle or red clay roofs.",
+  "needs": "Limestone or chalk ashlar, lime plaster or tan daub, dark walnut or oak timber, and slate, walnut shingles or clay tiles.",
+  "any": {"rock": "limestone", "wood": "walnut", "cover": "slate", "clay": "tan"},
+  "vary": {"rock": ["limestone", "chalk", "sandstone", "granite"], "wood": ["walnut", "oak", "redwood", "maple"], "cover": ["slate", "walnut", "redclay", "blackclay"], "clay": ["tan", "brownlight", "ash", "orange"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["gable", "half-hip", "hip"],
+  "blocks": {
+    "wall": ["plaster-plain", "daub-{clay}-normal", "stonebricks-{rock}"],
+    "wall.base": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "wall.corner": ["stonebricks-{rock}", "debarkedlog-{wood}-ud"],
+    "wall.beam": ["debarkedlog-{wood}-{axis}", "stonebricks-{rock}"],
+    "wall.gable": ["plaster-plain", "planks-{wood}-ud"],
+    "wall.cellar": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "stone": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "window": ["glass-plain", "plaster-plain"],
+    "glass": ["glass-plain"],
+    "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["stonebricks-{rock}", "planks-{wood}-ns"],
+    "stairs": ["stonebrickstairs-{rock}-up-{side}-free", "plankstairs-{wood}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "palisade": ["debarkedlog-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-slate-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-slate-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-slate-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-slate-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-slate-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-slate-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["woodenfence-{wood}-empty-free"],
+    "bed": ["bed-wood-head-{side}", "bed-hay-head-{side}"]
+  },
+  "fronts": [
+    {"name": "abbey limestone", "blocks": {}},
+    {"name": "walnut half-timber", "frame": [3, 4], "blocks": {
+      "wall": ["plaster-plain", "daub-{clay}-normal"],
+      "wall.frame": ["debarkedlog-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"]
+    }},
+    {"name": "limestone ashlar", "blocks": {
+      "wall": ["stonebricks-{rock}", "plaster-plain"],
+      "wall.upper": ["plaster-plain"],
+      "wall.gable": ["planks-{wood}-ud"]
+    }},
+    {"name": "warm limewash", "blocks": {
+      "wall": ["daub-{clay}-normal", "plaster-plain"],
+      "wall.base": ["stonebricks-{rock}"],
+      "wall.corner": ["stonebricks-{rock}"]
+    }}
+  ]
+}

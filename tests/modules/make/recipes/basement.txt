@@ -30,3 +30,15 @@ House with a summer room below the garden
 Homes around a sunken court
   c=sunken-court, a=cave-room 1 to c.2, b=cave-room 1 to c.3, d=cave-room 1 to c.4
   for people=6
+
+House over a stone crypt
+  a=cellar-way, b=stone-ossuary 1 to a.4, c=hearth-room 5 to a.1
+  out a.3
+
+House over an abbey scriptorium crypt
+  a=cellar-way, b=abbey-scriptorium-crypt 1 to a.4, c=hearth-room 5 to a.1
+  out a.3
+
+House over a vaulted stone wine cellar
+  a=cellar-way, b=stone-wine-vault 1 to a.4, c=hearth-room 5 to a.1
+  out a.3

@@ -185,3 +185,72 @@ I.....I
 
 y1 o@1,0 o@5,0
 y2 I@0-6,7
+
+@@kitchen/hearth-scullery|Hearth and baking scullery|all|ground
+good A stone-floored household kitchen with a firepit, clay baking oven and grain quern so bread and stew come from one warm room.
+underfoot stone
+roof gable north 7
+ports 1=door north; 2=door east; 3=door south; 4=door west
+map
+###1#C#
+#v..Q$#
+#.....#
+4..t..2
+CF...B#
+#c...d#
+###3###
+
+y1 S@1,1 W@5,4 W@5,5 o@1,0 o@0,2 o@6,2 o@6,5 o@1,6 o@5,6
+y2 J@1,2 Z@5,2
+
+@@kitchen/hearth-bake-kitchen|East-gabled baking kitchen|all|ground
+good A stone-floored medieval village kitchen under an east-west gable roof, pairing an open hearth firepit with a clay bread oven, grain quern, dough table and doors on all four sides.
+underfoot stone
+roof gable east 7
+ports 1=door north; 2=door east; 3=door south; 4=door west
+map
+###1#C#
+#B..Q$#
+#.....#
+4.ta..2
+#.....#
+CF...d#
+###3###
+
+y1 W@5,4 W@5,5 o@1,0 o@0,2 o@6,2 o@1,6 o@5,6
+y2 J@1,2 Z@5,2
+
+@@kitchen/stone-hearth-kitchen|Hipped stone baking kitchen|all|ground
+good A stout stone-walled medieval household baking kitchen beneath a four-sided hipped roof, pairing an open hearth firepit with a clay bread oven, grain quern, dough table, oak chest and doors on all four sides.
+underfoot stone
+edge stone
+roof hip 7
+ports 1=door north; 2=door east; 3=door south; 4=door west
+map
+%%%1%C%
+%v..Q$%
+%.....%
+4.ta..2
+%.....%
+CF...d%
+%%%3%%%
+
+y1 W@5,4 W@5,5 o@1,0 o@0,2 o@6,2 o@1,6 o@5,6
+y2 J@1,2 Z@5,2
+
+@@kitchen/timber-hearth-kitchen|Half-timbered hearth and baking kitchen|all|ground
+good A generous nine-by-seven half-timbered medieval village kitchen under an east-west gable roof, pairing a roaring hearth firepit with a clay bread oven, grain quern, central dough table, oak chests, earthenware spice vessels and doors on all four sides.
+underfoot stone
+roof gable east 7
+ports 1=door north; 2=door east; 3=door south; 4=door west
+map
+####1##C#
+#c.v..Q$#
+#.......#
+4..tta..2
+#.......#
+CF....dv#
+####3####
+
+y1 S@5,1 o@2,0 o@0,2 o@8,2 o@8,4 o@2,6 o@6,6
+y2 J@1,2 Z@7,2

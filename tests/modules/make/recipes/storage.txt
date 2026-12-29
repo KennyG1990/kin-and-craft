@@ -35,3 +35,31 @@ Trader's store
 
 Cellar on pillars
   a=cellar-steps, b=vaulted-cellar 1 to a.1
+
+Freight depot
+  a=freight-depot
+  out a.1 a.2
+
+Freight depot with sawmill
+  a=freight-depot, b=sawmill-shed 1 to a.3
+  out a.1 a.2
+
+Pelt curing and drying shed
+  a=fur-drying-shed
+
+Sail and rigging warehouse
+  a=sail-warehouse
+  out a.1
+
+Harbor sail and compass depot
+  a=sail-warehouse, b=compass-maker 2 to a.3
+  out a.1
+
+Wagon and sling cargo transfer bay
+  a=cargo-transfer-bay
+  out a.1 a.2
+
+Cargo transfer bay and mason's lodge
+  a=cargo-transfer-bay, b=masons-lodge 2 to a.4
+  out a.1 a.2 b.1
+  for trade=builder

@@ -1,0 +1,60 @@
+{
+  "name": "lichen-shingle",
+  "title": "Lichen stone and alpine wood shakes",
+  "good": "Misty highland passes and boreal ridge hamlets: lichen-crusted andesite and peridotite ashlar paired with warm larch and pine wood-shingle roofs.",
+  "needs": "Lichen-weathered andesite, peridotite, phyllite or granite stone, larch or pine timber, ash daub, and wooden roof shingles.",
+  "any": {"rock": "andesite", "wood": "larch", "cover": "larch", "clay": "ash"},
+  "vary": {"rock": ["andesite", "peridotite", "phyllite", "granite"], "wood": ["larch", "pine", "birch", "aged"], "cover": ["larch", "pine", "aged", "slate"], "clay": ["ash", "tan", "green", "brownlight"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["gable", "half-hip", "hip"],
+  "blocks": {
+    "wall": ["lichenstonebricks-{rock}", "lichencobblestone-{rock}", "stonebricks-{rock}"],
+    "wall.base": ["lichencobblestone-{rock}", "cobblestone-{rock}"],
+    "wall.corner": ["lichenstonebricks-{rock}", "debarkedlog-{wood}-ud"],
+    "wall.beam": ["debarkedlog-{wood}-{axis}", "planks-{wood}-we"],
+    "wall.upper": ["planks-{wood}-ud", "lichenstonebricks-{rock}"],
+    "wall.gable": ["planks-{wood}-ud", "lichenstonebricks-{rock}"],
+    "wall.cellar": ["lichencobblestone-{rock}", "stonebricks-{rock}"],
+    "stone": ["lichenstonebricks-{rock}", "stonebricks-{rock}"],
+    "window": ["glass-plain", "planks-{wood}-ud"],
+    "glass": ["glass-plain"],
+    "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["lichenstonebricks-{rock}", "stonebricks-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["lichenstonebricks-{rock}", "planks-{wood}-ns"],
+    "stairs": ["stonebrickstairs-{rock}-up-{side}-free", "plankstairs-{wood}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["lichenstonebricks-{rock}", "stonebricks-{rock}"],
+    "palisade": ["log-placed-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-larch-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-larch-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-larch-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-larch-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-larch-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-larch-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["woodenfence-{wood}-empty-free"],
+    "grate": ["roughhewnfence-aged-empty-free"],
+    "bed": ["bed-wood-head-{side}", "bed-hay-head-{side}"]
+  },
+  "fronts": [
+    {"name": "lichen ashlar", "blocks": {}},
+    {"name": "highland lichen cobble", "blocks": {
+      "wall": ["lichencobblestone-{rock}", "stonebricks-{rock}"],
+      "wall.gable": ["planks-{wood}-ud"]
+    }},
+    {"name": "alpine timber frame", "frame": [3, 4], "blocks": {
+      "wall": ["daub-{clay}-normal", "planks-{wood}-ud", "stonebricks-{rock}"],
+      "wall.frame": ["debarkedlog-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"]
+    }},
+    {"name": "shingled larch boards", "blocks": {
+      "wall": ["planks-{wood}-ud", "stonebricks-{rock}"],
+      "wall.base": ["lichencobblestone-{rock}"],
+      "wall.corner": ["lichenstonebricks-{rock}"]
+    }}
+  ]
+}

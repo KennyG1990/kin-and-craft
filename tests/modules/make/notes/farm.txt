@@ -296,3 +296,223 @@ I..I.I..I
 
 y1 I@0,4 I@3,4 I@5,4 I@8,4
 y2 I@0-8,4
+
+@@farm/apiary-house|Beemaster's apiary house|all|ground
+good A sheltered timber bee pavilion open to the south flowers: six straw skeps line the eaves while a honey press, sealed crocks and wax barrel stay dry under the north gable.
+sides open
+roof gable north 7
+ports 1=door north shut
+map
+###1###
+#v/.dB#
+#.....#
+I*...*I
+.*...*.
+.*...*.
+Il...lI
+
+floor s@1,6 s@5,6
+y1 I@0,3 I@6,3 I@0,6 I@6,6 o@1,0 o@5,0 S@1,1
+y2 I@0,3-6 I@6,3-6 I@0-6,6 L@3,1
+
+@@farm/orchard-press-house|Orchard cider press house|all|ground
+good A stone-walled press hall where carts roll in with apples and berries, twin fruit presses run down the middle, and cider barrels line the cool east wall.
+trades cook gardener
+underfoot stone
+edge stone
+roof gable north 9
+ports 1=wide south; 2=door north; 3=door west; 4=door east
+map
+%%%%2%%%%
+%K.v.v.B%
+%K.....B%
+%.././..%
+3.......4
+%K.ta..B%
+%v.....B%
+%c.....d%
+%%%11%%%%
+
+y1 K@1,1 B@7,1 E@1,7 W@7,7 o@2,0 o@6,0 o@0,2 o@8,2 o@0,6 o@8,6 o@1,8 o@7,8
+y2 J@1,4 Z@7,4
+
+@@farm/threshing-barn|Stone threshing barn|all|ground
+good A tall stone tithe barn with opposite wide cart doors so harvest wagons drive straight through the threshing floor between stacked hay bays and grain crates.
+trades miller
+underfoot stone
+edge stone
+high 5
+roof gable north 9
+ports 1=wide west; 2=wide east; 3=door north; 4=door south
+map
+%%%%3%%%%
+%y.....y%
+%y.....y%
+%y.....y%
+%.......%
+1.......2
+1.......2
+%.......%
+%K.....v%
+%K.....v%
+%B.....B%
+%c.....d%
+%%%%4%%%%
+
+y1 y@1,1-2 y@7,1-2 K@1,8 v@7,8 E@1,11 W@7,11 o@2,0 o@6,0 o@0,3 o@8,3 o@0,9 o@8,9 o@2,12 o@6,12
+y2 J@1,4 Z@7,4 o@0,3 o@8,3 o@0,9 o@8,9
+y3 o@2,0 o@6,0 o@0,3 o@8,3 o@0,9 o@8,9 o@2,12 o@6,12
+y4 T@1-7,4 T@1-7,8
+
+@@farm/oast-kiln|Hop and grain oast house|all|ground
+good A two-storey stone kiln house with a north drying hearth below and a slatted upper loft where damp grain, malt and hops cure above the warm draft.
+trades baker miller
+underfoot stone
+edge stone
+high 7
+roof hip 9
+ports 1=door south; 2=door east; 3=door west
+map
+%%%%C%%%%
+%v..F..K%
+%.......%
+%.......%
+%.......2
+%^.....B%
+3...ta.B%
+%c.....d%
+%%%%1%%%%
+
+y1 ^@1,4 o@2,0 o@6,0 o@0,2 o@8,2 o@2,8 o@6,8
+y2 ^@1,3 J@1,7 Z@7,4
+y3 ^@1,2 =@1,1 =@1,6-7 =@2-7,1-7
+map4
+%%%%C%%%%
+%....y.K%
+%.f.....%
+%.f...yy%
+%.f.....%
+%.f....K%
+%f......%
+%y...yy.%
+%%%%%%%%%
+
+y5 o@2,0 o@6,0 o@0,3 o@0,5 o@8,3 o@8,5 o@2,8 o@6,8
+y6 J@1,7 Z@7,4
+
+@@farm/creamery-dairy|Stone creamery and butterhouse|all|ground
+good A cool stone butterhouse built around a spring-fed water trough to chill cream crocks, with twin butter churns, cheese shelves and a salting workbench.
+trades cook
+underfoot stone
+edge stone
+high 4
+roof gable north 9
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%%%2%%%%
+%v.....B%
+%.......%
+%;.....;%
+3.......4
+%B.at..B%
+%v.....v%
+%c.....d%
+%%%%1%%%%
+
+floor w@3-5,2
+y1 S@1,1 S@7,1 E@1,7 W@7,7 o@2,0 o@6,0 o@0,2 o@8,2 o@0,6 o@8,6 o@2,8 o@6,8
+y2 J@1,4 Z@7,4 @@4,4 o@2,0 o@6,0 o@0,2 o@8,2 o@0,6 o@8,6 o@2,8 o@6,8
+y3 T@1-7,4
+
+@@farm/root-barn|Timber hay and root barn|all|ground
+good A tall harvest barn with wide wagon doors, cool root crates and barrels on the stone floor, and an indoor stair climbing to a railed hayloft.
+trades gardener
+underfoot stone
+high 7
+roof gable north 9
+ports 1=wide south; 2=door north; 3=door west; 4=door east
+map
+####2####
+#K.K.v.v#
+#.......#
+#.......#
+#......y#
+#^.....y#
+3.......4
+#K.....B#
+#K..t..B#
+#c.....d#
+###11####
+
+y1 ^@1,4 K@1,1 v@7,1 o@2,0 o@6,0 o@0,2 o@8,2 o@0,8 o@8,8 o@1,10 o@7,10
+y2 ^@1,3 J@1,8 Z@7,5
+y3 ^@1,2 =@1,1 =@1,6-9 =@2-7,1-9
+map4
+#########
+#....y.y#
+#.f....y#
+#.f.....#
+#.f.y...#
+#.f.y...#
+#ff.....#
+#y.....y#
+#y.....y#
+#K.....K#
+#########
+
+y5 o@2,0 o@6,0 o@0,3 o@0,7 o@8,3 o@8,7 o@2,10 o@6,10
+y6 J@1,8 Z@7,5
+
+@@farm/cider-mill|Two-storey cider mill|all|ground
+good A stone-walled orchard pressing room with twin fruit presses, must vessels and aging casks below, and an indoor stair climbing to a bright timber apple-curing loft above.
+trades cook gardener
+underfoot stone
+high 7
+roof gable north 9
+ports 1=door south; 2=door north; 3=door east
+map
+%%%%2%%%%
+%.....//%
+%.......%
+%..ta..K%
+%.......3
+%^.....B%
+%v.....B%
+%c.....d%
+%%%%1%%%%
+
+y1 ^@1,4 K@7,3 o@2,0 o@6,0 o@0,2 o@8,2 o@0,6 o@8,6 o@2,8 o@6,8
+y2 ^@1,3 J@1,7 Z@7,3
+y3 ^@1,2 =@1,1 =@1,6-7 =@2-7,1-7
+map4
+#########
+#....y.K#
+#.f....K#
+#.f.y..B#
+#.f....B#
+#.f.....#
+#ff....v#
+#c.....d#
+#########
+
+y5 o@2,0 o@6,0 o@0,3 o@0,5 o@8,3 o@8,5 o@2,8 o@6,8
+y6 J@1,7 Z@7,4
+
+@@farm/medieval-malt-kiln|Medieval maltster and grain kiln|all|ground
+good A sturdy hip-roofed stone maltster's house and drying kiln: a drying hearth and clay baking oven sit beside a grain quern, malting barrels, barley sheaves, grain crates, tally table and dry storage chests.
+trades baker miller
+underfoot stone
+edge stone
+roof hip 7
+ports 1=door south; 2=door north; 3=door west; 4=door east
+map
+%%%C2%C%%
+%B.F.Q$K%
+%.......%
+3..ta...4
+%.......%
+%c.y.y.d%
+%%%%1%%%%
+
+y1 E@1,5 W@7,5 o@1,0 o@7,0 o@0,2 o@8,2 o@0,4 o@8,4 o@2,6 o@6,6
+y2 J@1,3 Z@7,3

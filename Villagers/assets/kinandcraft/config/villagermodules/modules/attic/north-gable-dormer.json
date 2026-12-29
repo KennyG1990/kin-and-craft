@@ -1,0 +1,21 @@
+{
+  "name": "north-gable-dormer",
+  "category": "attic",
+  "title": "North-gable twin attic chamber",
+  "good": "A bright two-bed sleeping loft tucked beneath north-south rafters with writing desk, bookshelves, chest and gable-end doors north and south.",
+  "styles": ["all"],
+  "storey": "upper",
+  "holds": {"books": 2, "bed": 2, "table": 1, "chair": 1, "chest": 1},
+  "roof": {"shape": "gable", "ridge": "north", "width": 7},
+  "signs": {"b": "bed south", "c": "chest east"},
+  "ports": {"1": "door north", "2": "door south"},
+  "levels": [
+    ["###1###",
+     "#k...b#",
+     "#t...\"#",
+     "#a....#",
+     "#k...b#",
+     "#c...\"#",
+     "###2###"]
+  ]
+}

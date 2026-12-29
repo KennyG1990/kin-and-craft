@@ -1,0 +1,61 @@
+{
+  "name": "andesite-larch",
+  "title": "Alpine andesite and golden larch",
+  "good": "Medieval mountain-valley and timber-pass villages: cool pale-grey andesite masonry below whitewashed alpine plaster and warm golden larch upper storeys under grey clay, larch shingle or sod roofs.",
+  "needs": "Andesite or granite stone masonry, lime plaster or ash daub, golden larch or pine timber, and grey clay, larch shingle or sod roofs.",
+  "any": {"rock": "andesite", "wood": "larch", "cover": "grayclay", "clay": "ash"},
+  "vary": {"rock": ["andesite", "granite", "phyllite", "slate"], "wood": ["larch", "pine", "oak", "birch"], "cover": ["grayclay", "larch", "sod", "slate"], "clay": ["ash", "tan", "brownweathered", "blue"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["gable", "gable", "half-hip"],
+  "blocks": {
+    "wall": ["stonebricks-{rock}", "plaster-plain", "planks-{wood}-ud"],
+    "wall.base": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "wall.corner": ["stonebricks-{rock}", "log-placed-{wood}-ud"],
+    "wall.beam": ["debarkedlog-{wood}-{axis}", "planks-{wood}-we"],
+    "wall.upper": ["planks-{wood}-ud", "plaster-plain"],
+    "wall.gable": ["planks-{wood}-ud", "daub-{clay}-normal"],
+    "wall.cellar": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "stone": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "window": ["glass-plain", "planks-{wood}-ud"],
+    "glass": ["glass-plain"],
+    "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["stonebricks-{rock}", "planks-{wood}-ns"],
+    "stairs": ["stonebrickstairs-{rock}-up-{side}-free", "plankstairs-{wood}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "palisade": ["log-placed-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-grayclay-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-grayclay-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-grayclay-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-grayclay-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-grayclay-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-grayclay-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["woodenfence-{wood}-empty-free"],
+    "bed": ["bed-wood-head-{side}", "bed-hay-head-{side}"]
+  },
+  "fronts": [
+    {"name": "andesite and larch", "blocks": {}},
+    {"name": "alpine plaster", "blocks": {
+      "wall": ["plaster-plain", "daub-{clay}-normal"],
+      "wall.base": ["stonebricks-{rock}"],
+      "wall.upper": ["plaster-plain"],
+      "wall.gable": ["planks-{wood}-ud"]
+    }},
+    {"name": "larch half-timber", "frame": [3, 4], "blocks": {
+      "wall": ["daub-{clay}-normal", "plaster-plain"],
+      "wall.frame": ["debarkedlog-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"]
+    }},
+    {"name": "grey andesite ashlar", "blocks": {
+      "wall": ["stonebricks-{rock}", "planks-{wood}-ud"],
+      "wall.upper": ["planks-{wood}-ud"],
+      "wall.gable": ["planks-{wood}-ud"]
+    }}
+  ]
+}

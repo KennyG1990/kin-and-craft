@@ -618,3 +618,47 @@ I...I...I..
 ...........
 
 cap gable east 0-8,0-3 3 #
+
+@@pen/timber-byre-pen|Hipped timber byre livestock pen|all|ground
+good A fenced medieval village livestock run sheltering a central hip-roofed timber hay-byre over the manger, keeping sheep, goats and deer dry and secure behind an east gate and feed chest.
+keeps sheep goat deer
+sides yard
+covered
+high 5
+ports 1=path east
+map
+fffffffff..
+f.......f..
+f.I..I..f..
+f.......f..
+f..ξ"...Λ.1
+f.......fc.
+f.I..I..f..
+f.......f..
+fffffffff..
+
+y1 I@2,2 I@5,2 I@2,6 I@5,6
+y2 I@2,2 I@5,2 I@2,6 I@5,6
+cap hip 2-5,2-6 3
+
+@@pen/gabled-sheepfold-pen|Gabled medieval sheepfold pen|all|ground
+good A fenced medieval sheepfold and goat run sheltering a central east-west gabled timber hay-byre over the manger, keeping livestock dry and secure behind an east gate and feed chest.
+keeps sheep goat deer
+sides yard
+covered
+high 5
+ports 1=path east
+map
+fffffffff..
+f.......f..
+f.I..I..f..
+f.......f..
+f..ξ"...Λ.1
+f.......fc.
+f.I..I..f..
+f.......f..
+fffffffff..
+
+y1 I@2,2 I@5,2 I@2,6 I@5,6
+y2 I@2,2 I@5,2 I@2,6 I@5,6
+cap gable east 2-5,2-6 3

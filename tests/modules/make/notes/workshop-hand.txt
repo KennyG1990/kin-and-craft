@@ -425,3 +425,337 @@ floor X@10,3
 y1 E@1,4 I@13,0 I@13,6 S@4,1
 y2 I@7-13,0 I@7-13,6 I@13,0-6 J@1,2
 
+@@workshop/hip-smithy-shelter|Hipped camp smithy|log-thatch cob-sod cob-thatch laid-logs laid-logs-thatch log-sod laid-logs-wood cob-wood log-wood|ground
+good A compact hip-roofed medieval camp smithy open on three sides behind a north wind wall: three supply chests line the back while forge, anvil, copper mold and firepit sit in clear working light.
+trades smith
+sides open
+high 4
+roof hip 5
+ports 1=path south
+map
+I###I
+.eee.
+.....
+.G.A.
+.m.F.
+I.1.I
+
+map1
+I###I
+.....
+.....
+.....
+.....
+I...I
+
+map2
+I###I
+.....
+.....
+.....
+.....
+I...I
+
+map3
+I###I
+╤...╤
+╤...╤
+╤...╤
+╤...╤
+I...I
+
+@@workshop/lean-to-smithy-shelter|Lean-to camp smithy|log-thatch cob-sod cob-thatch laid-logs laid-logs-thatch log-sod laid-logs-wood cob-wood log-wood|ground
+good A compact rustic lean-to medieval camp smithy sloping down from a north wind wall to open southern posts, giving the village smith room to work around forge, anvil, mold and firepit.
+trades smith
+sides open
+high 4
+roof lean-to north 5
+ports 1=path south
+map
+#####
+.eee.
+.....
+AG.Fm
+I.1.I
+
+map1
+#####
+.....
+.....
+.....
+I...I
+
+map2
+#####
+.....
+.....
+.....
+I...I
+
+map3
+#####
+╤...╤
+╤...╤
+╤...╤
+I...I
+
+@@workshop/hip-bakehouse-shelter|Hipped camp bakehouse|log-thatch cob-sod cob-thatch laid-logs laid-logs-thatch log-sod laid-logs-wood cob-wood log-wood|ground
+good A square hip-roofed medieval village bakehouse open on three sides behind a north wind wall, sheltering twin grain chests, clay bread oven and grinding quern.
+trades baker
+sides open
+high 4
+roof hip 5
+ports 1=path south
+map
+I###I
+.e.e.
+.....
+.$.Q.
+I.1.I
+
+map1
+I###I
+.....
+.....
+.....
+I...I
+
+map2
+I###I
+.....
+.....
+.....
+I...I
+
+map3
+I###I
+╤...╤
+╤...╤
+╤...╤
+I...I
+
+@@workshop/lean-to-bakehouse-shelter|Lean-to camp bakehouse|log-thatch cob-sod cob-thatch laid-logs laid-logs-thatch log-sod laid-logs-wood cob-wood log-wood|ground
+good A rustic lean-to medieval bread-oven shed sloping from a north wind wall to open southern posts, with flour chests sheltered at the back and clay oven and quern facing the village path.
+trades baker
+sides open
+high 4
+roof lean-to north 5
+ports 1=path south
+map
+#####
+.e.e.
+.....
+.$.Q.
+I.1.I
+
+map1
+#####
+.....
+.....
+.....
+I...I
+
+map2
+#####
+.....
+.....
+.....
+I...I
+
+map3
+#####
+╤...╤
+╤...╤
+╤...╤
+I...I
+
+@@workshop/hip-kiln-shelter|Hipped camp kiln shelter|log-thatch cob-sod cob-thatch laid-logs laid-logs-thatch log-sod laid-logs-wood cob-wood log-wood|ground
+good A square hip-roofed medieval pottery kiln pavilion framed by four timber corner posts and a north wind wall, sheltering two clay-and-ware chests well clear of the central firing pit.
+sides open
+high 4
+roof hip 5
+ports 1=path south
+map
+I###I
+.e.e.
+.....
+.....
+.....
+I.1.I
+
+map1
+I###I
+.....
+.....
+.....
+.....
+I...I
+
+map2
+I###I
+.....
+.....
+.....
+.....
+I...I
+
+map3
+I###I
+╤...╤
+╤...╤
+╤...╤
+╤...╤
+I...I
+
+floor X@2,3
+
+@@workshop/lean-to-kiln-shelter|Lean-to camp kiln shelter|log-thatch cob-sod cob-thatch laid-logs laid-logs-thatch log-sod laid-logs-wood cob-wood log-wood|ground
+good A compact sloped lean-to medieval camp kiln shed rising to a north wind wall behind twin clay chests, keeping the ground-sunk firing pit clear of posts and walls on three open sides.
+sides open
+high 4
+roof lean-to north 5
+ports 1=path south
+map
+#####
+e...e
+.....
+.....
+I.1.I
+
+map1
+#####
+.....
+.....
+.....
+I...I
+
+map2
+#####
+.....
+.....
+.....
+I...I
+
+map3
+#####
+╤...╤
+╤...╤
+╤...╤
+I...I
+
+floor X@2,3
+
+@@workshop/gable-smithy-shelter|Gabled camp smithy|log-thatch cob-sod cob-thatch laid-logs laid-logs-thatch log-sod laid-logs-wood cob-wood log-wood|ground
+good A north-south gabled medieval camp smithy framed on four corner posts behind a north wind wall, sheltering three supply chests, forge, anvil, copper mold and firepit under an airy pitched roof.
+trades smith
+sides open
+high 4
+roof gable north 5
+ports 1=path south
+map
+I###I
+.eee.
+.....
+.G.A.
+.m.F.
+I.1.I
+
+map1
+I###I
+.....
+.....
+.....
+.....
+I...I
+
+map2
+I###I
+.....
+.....
+.....
+.....
+I...I
+
+map3
+I###I
+╤...╤
+╤...╤
+╤...╤
+╤...╤
+ITTTI
+
+@@workshop/gable-bakehouse-shelter|Gabled camp bakehouse|log-thatch cob-sod cob-thatch laid-logs laid-logs-thatch log-sod laid-logs-wood cob-wood log-wood|ground
+good A north-south gabled medieval village bakehouse framed on four timber corner posts behind a north wind wall, sheltering twin flour chests, a clay bread oven and a stone quern.
+trades baker
+sides open
+high 4
+roof gable north 5
+ports 1=path south
+map
+I###I
+.e.e.
+.....
+.$.Q.
+I.1.I
+
+map1
+I###I
+.....
+.....
+.....
+I...I
+
+map2
+I###I
+.....
+.....
+.....
+I...I
+
+map3
+I###I
+╤...╤
+╤...╤
+╤...╤
+ITTTI
+
+@@workshop/gable-kiln-shelter|Gabled camp kiln shelter|log-thatch cob-sod cob-thatch laid-logs laid-logs-thatch log-sod laid-logs-wood cob-wood log-wood|ground
+good A north-south gabled medieval pottery kiln pavilion framed on four corner posts behind a north wind wall, sheltering twin clay-and-ware chests well clear of the central ground-sunk firing pit.
+sides open
+high 4
+roof gable north 5
+ports 1=path south
+map
+I###I
+.e.e.
+.....
+.....
+.....
+I.1.I
+
+map1
+I###I
+.....
+.....
+.....
+.....
+I...I
+
+map2
+I###I
+.....
+.....
+.....
+.....
+I...I
+
+map3
+I###I
+╤...╤
+╤...╤
+╤...╤
+╤...╤
+ITTTI
+
+floor X@2,3
+

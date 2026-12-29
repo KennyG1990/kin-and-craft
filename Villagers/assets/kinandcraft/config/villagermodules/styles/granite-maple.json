@@ -1,0 +1,59 @@
+{
+  "name": "granite-maple",
+  "title": "Speckled granite and honey maple",
+  "good": "Medieval upland quarry and maple-woodland settlements: pale speckled granite ashlar masonry and warm tan daub walls framed in golden honey-maple timber beneath maple shingle, red clay or tan clay roofs.",
+  "needs": "Granite or andesite masonry, warm tan or golden daub, honey maple or oak timber, and maple shingle, red clay or tan clay roofs.",
+  "any": {"rock": "granite", "wood": "maple", "cover": "maple", "clay": "tan"},
+  "vary": {"rock": ["granite", "andesite", "peridotite", "phyllite"], "wood": ["maple", "oak", "birch", "pine"], "cover": ["maple", "redclay", "tanclay", "oak"], "clay": ["tan", "browngolden", "ash", "brownlight"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["gable", "half-hip", "hip"],
+  "blocks": {
+    "wall": ["daub-{clay}-normal", "stonebricks-{rock}", "planks-{wood}-ud"],
+    "wall.base": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "wall.corner": ["stonebricks-{rock}", "debarkedlog-{wood}-ud"],
+    "wall.beam": ["debarkedlog-{wood}-{axis}", "planks-{wood}-we"],
+    "wall.gable": ["planks-{wood}-ud", "daub-{clay}-normal"],
+    "wall.cellar": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "stone": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "window": ["glass-plain", "planks-{wood}-ud"],
+    "glass": ["glass-plain"],
+    "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["stonebricks-{rock}", "planks-{wood}-ns"],
+    "stairs": ["stonebrickstairs-{rock}-up-{side}-free", "plankstairs-{wood}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "palisade": ["log-placed-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-maple-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-maple-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-maple-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-maple-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-maple-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-maple-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["woodenfence-{wood}-empty-free"],
+    "bed": ["bed-wood-head-{side}", "bed-hay-head-{side}"]
+  },
+  "fronts": [
+    {"name": "granite and maple", "blocks": {}},
+    {"name": "maple half-timber", "frame": [3, 4], "blocks": {
+      "wall": ["daub-{clay}-normal", "planks-{wood}-ud"],
+      "wall.frame": ["debarkedlog-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"]
+    }},
+    {"name": "speckled ashlar", "blocks": {
+      "wall": ["stonebricks-{rock}", "daub-{clay}-normal"],
+      "wall.upper": ["planks-{wood}-ud"],
+      "wall.gable": ["planks-{wood}-ud"]
+    }},
+    {"name": "honey maple boards", "blocks": {
+      "wall": ["planks-{wood}-ud", "daub-{clay}-normal"],
+      "wall.base": ["stonebricks-{rock}"],
+      "wall.corner": ["stonebricks-{rock}"]
+    }}
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "name": "phyllite-pine",
+  "title": "Mountain phyllite and resinous pine",
+  "good": "Highland pass and pine-forest villages: silvery-grey mountain phyllite stone foundations beneath warm resinous pine timber, ash-grey daub infill and pine shingle or slate roofs.",
+  "needs": "Phyllite or slate stone masonry, pine or larch timber, ash or pale daub, and pine shingles, slate or sod for roofs.",
+  "any": {"rock": "phyllite", "wood": "pine", "cover": "pine", "clay": "ash"},
+  "vary": {"rock": ["phyllite", "slate", "granite", "andesite"], "wood": ["pine", "larch", "birch", "oak"], "cover": ["pine", "slate", "grayclay", "sod"], "clay": ["ash", "blue", "tan", "brownweathered"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["gable", "gable", "half-hip"],
+  "blocks": {
+    "wall": ["planks-{wood}-ud", "daub-{clay}-normal", "stonebricks-{rock}"],
+    "wall.base": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "wall.corner": ["stonebricks-{rock}", "log-placed-{wood}-ud"],
+    "wall.beam": ["debarkedlog-{wood}-{axis}", "planks-{wood}-we"],
+    "wall.gable": ["planks-{wood}-ud", "daub-{clay}-normal"],
+    "wall.cellar": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "stone": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "window": ["glass-plain", "planks-{wood}-ud"],
+    "glass": ["glass-plain"],
+    "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["planks-{wood}-ns", "stonebricks-{rock}"],
+    "stairs": ["plankstairs-{wood}-up-{side}-free", "stonebrickstairs-{rock}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "palisade": ["log-placed-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-pine-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-pine-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-pine-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-pine-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-pine-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-pine-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["woodenfence-{wood}-empty-free"],
+    "bed": ["bed-wood-head-{side}", "bed-hay-head-{side}"]
+  },
+  "fronts": [
+    {"name": "phyllite and pine", "blocks": {}},
+    {"name": "silver phyllite", "blocks": {
+      "wall": ["stonebricks-{rock}", "planks-{wood}-ud"],
+      "wall.upper": ["planks-{wood}-ud"],
+      "wall.gable": ["planks-{wood}-ud"]
+    }},
+    {"name": "framed pine", "frame": [3, 4], "blocks": {
+      "wall": ["daub-{clay}-normal", "stonebricks-{rock}"],
+      "wall.frame": ["debarkedlog-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"]
+    }},
+    {"name": "ash daub", "blocks": {
+      "wall": ["daub-{clay}-normal", "planks-{wood}-ud"],
+      "wall.base": ["stonebricks-{rock}"],
+      "wall.corner": ["stonebricks-{rock}"]
+    }}
+  ]
+}

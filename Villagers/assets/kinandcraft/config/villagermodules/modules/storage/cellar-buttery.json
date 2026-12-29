@@ -1,0 +1,31 @@
+{
+  "name": "cellar-buttery",
+  "category": "storage",
+  "title": "Broad stone household buttery",
+  "good": "A wide seven-by-five east-gabled stone household buttery and pantry stocked with a clay crock, oak cask, twin provision chests and wall shelves, built cleanly without spare clutter for autonomous village homes.",
+  "styles": ["all"],
+  "storey": "any",
+  "edge": "stone",
+  "underfoot": "stone",
+  "holds": {"vessel": 1, "barrel": 1, "chest": 2, "shelf": 2},
+  "roof": {"shape": "gable", "ridge": "east", "width": 5},
+  "signs": {"E": "shelf east", "J": "lamp east", "W": "shelf west", "Z": "lamp west", "c": "chest east", "d": "chest west"},
+  "ports": {"1": "door south", "2": "door north", "3": "door west", "4": "door east"},
+  "levels": [
+    ["%%%2%%%",
+     "%v...B%",
+     "3.....4",
+     "%c...d%",
+     "%%%1%%%"],
+    ["%o%%%o%",
+     "o.....o",
+     "%.....%",
+     "%E...W%",
+     "%o%%%o%"],
+    ["%%%%%%%",
+     "%.....%",
+     "%J...Z%",
+     "%.....%",
+     "%%%%%%%"]
+  ]
+}

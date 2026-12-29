@@ -43,3 +43,123 @@ map
 #######
 
 floor 1@1,1-4
+
+@@attic/dormer-bedroom|Cross-gable attic bedroom|all|upper
+good Two beds tucked under a cross-gable roof over the stairs, with an east door for a neighbouring chamber.
+roof gable east 7
+high 1
+ports 1=door east; 2=stairs down south must
+map
+#######
+#...eb#
+#.f.."#
+#.f...1
+#.f.."#
+#ta..q#
+#######
+
+floor 2@1,1-4
+
+@@attic/gable-study|Gable attic study|all|upper
+good A quiet book-lined room under the rafters with a single bed and writing desk, linking off a landing or attic bedroom.
+roof gable north 7
+high 1
+ports 1=door north; 2=door south
+map
+###1###
+#k...b#
+#t..."#
+#a....#
+#k...d#
+#j...k#
+###2###
+
+@@attic/east-gable-attic|East-gable twin attic chamber|all|upper
+good A cozy twin-bed sleeping chamber tucked beneath east-west rafters with a study desk, bookshelves and doors at both gable ends to branch cleanly off an upper landing.
+roof gable east 7
+high 1
+ports 1=door west; 2=door east
+map
+#######
+#b...b#
+#"..."#
+1.....2
+#k...k#
+#ta..d#
+#######
+
+@@attic/north-gable-dormer|North-gable twin attic chamber|all|upper
+good A bright two-bed sleeping loft tucked beneath north-south rafters with writing desk, bookshelves, chest and gable-end doors north and south.
+roof gable north 7
+high 1
+ports 1=door north; 2=door south
+map
+###1###
+#k...b#
+#t..."#
+#a....#
+#k...b#
+#c..."#
+###2###
+
+@@attic/hip-twin-attic|Twin attic under a hipped roof|all|upper
+good A snug two-bed sleeping loft nestled directly beneath a four-sided hipped roof over a stair hall, fitted with a writing desk, bookcase, clothes chest and stairwell balustrade.
+roof hip 7
+high 1
+ports 1=stairs down south must
+map
+#######
+#....b#
+#.f.."#
+#.f..k#
+#.f..b#
+#ta.d"#
+#######
+
+floor 1@1,1-4
+
+@@attic/broad-dormer-loft|Broad three-bed attic dormer|all|upper
+good A generous nine-by-seven east-gabled attic dormitory tucked beneath the rafters, housing three separated timber beds, twin bookcases, a writing desk, clothes chest and doors at both gable ends.
+roof gable east 7
+high 1
+ports 1=door west; 2=door east
+map
+#########
+#b..b..b#
+#"..".."#
+1.......2
+#k.....k#
+#ta....d#
+#########
+
+@@attic/north-broad-dormer|North-gable three-bed attic dormer|all|upper
+good A long seven-by-nine north-gabled attic dormitory tucked beneath the rafters, housing three separated timber beds, twin bookcases, a writing desk, clothes chest and doors at both gable ends.
+roof gable north 7
+high 1
+ports 1=door north; 2=door south
+map
+###1###
+#b...k#
+#"..ta#
+#.....#
+#b...b#
+#"..."#
+#.....#
+#c...k#
+###2###
+
+@@attic/hip-scholar-loft|Scholar's hipped attic study|all|upper
+good A quiet one-bed scholar's study loft tucked beneath a four-sided hipped roof over a stair hall, fitted with a writing desk, twin bookcases, potted herb, clothes chest and timber stairwell rail.
+roof hip 7
+high 1
+ports 1=stairs down south must
+map
+#######
+#....b#
+#.f.."#
+#.f..k#
+#.f..k#
+#jta.d#
+#######
+
+floor 1@1,1-4

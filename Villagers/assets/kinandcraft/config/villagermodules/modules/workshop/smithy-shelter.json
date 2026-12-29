@@ -3,7 +3,7 @@
   "category": "workshop",
   "title": "Smithy",
   "good": "The smith of a camp. Forge, fire and anvil under one roof, a mold for the copper, and three chests: for coal and copper, for the hammer, and for what is done.",
-  "styles": ["log-thatch", "cob-sod", "cob-thatch", "laid-logs"],
+  "styles": ["log-thatch", "cob-sod", "cob-thatch", "laid-logs", "laid-logs-thatch", "log-sod", "laid-logs-wood", "cob-wood", "log-wood"],
   "storey": "ground",
   "sides": "open",
   "trades": ["smith"],

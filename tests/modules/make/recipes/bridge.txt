@@ -152,3 +152,58 @@ Field way to the slab bridge
   b=clapper-bridge, a=wall-way 1 to b.2, c=old-tree 2 to b.1
   out a.2 c.1
   for land=stream foot=posts
+
+Covered merchant bridge
+  a=shop-bridge
+  out a.1 a.2
+  for land=stream foot=posts
+
+Fortified toll bridge
+  a=toll-bridge
+  out a.1 a.2
+  for land=stream foot=posts
+
+Marshland stilt house
+  a=marsh-stilt-house
+  out a.1
+  for people=2 land=marsh foot=posts
+
+Covered lattice footbridge
+  a=covered-footbridge
+  out a.1 a.2
+  for land=stream foot=posts
+
+Bridge watermill
+  a=mill-bridge
+  out a.1 a.2
+  for trade=miller land=stream foot=posts
+
+Stone aqueduct arch
+  a=aqueduct-arch
+  out a.1 a.2
+  for land=stream foot=posts
+
+Hinged drawbridge gatehouse
+  a=drawbridge-gate
+  out a.1 a.2
+  for land=stream foot=posts
+
+RopeWerks open timber truss bridge
+  a=rope-truss-bridge
+  out a.1 a.2
+  for land=stream foot=posts
+
+RopeWerks arched timber stream bridge
+  a=timber-arch-bridge
+  out a.1 a.2
+  for land=stream foot=posts
+
+RopeWerks covered timber wagon bridge
+  a=covered-wagon-bridge
+  out a.1 a.2
+  for land=stream foot=posts
+
+Dressed-stone arched village footbridge
+  a=stone-foot-arch
+  out a.1 a.2
+  for land=stream foot=posts

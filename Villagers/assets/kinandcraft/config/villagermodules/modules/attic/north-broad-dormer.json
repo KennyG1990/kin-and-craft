@@ -1,0 +1,23 @@
+{
+  "name": "north-broad-dormer",
+  "category": "attic",
+  "title": "North-gable three-bed attic dormer",
+  "good": "A long seven-by-nine north-gabled attic dormitory tucked beneath the rafters, housing three separated timber beds, twin bookcases, a writing desk, clothes chest and doors at both gable ends.",
+  "styles": ["all"],
+  "storey": "upper",
+  "holds": {"bed": 3, "books": 2, "table": 1, "chair": 1, "chest": 1},
+  "roof": {"shape": "gable", "ridge": "north", "width": 7},
+  "signs": {"b": "bed south", "c": "chest east"},
+  "ports": {"1": "door north", "2": "door south"},
+  "levels": [
+    ["###1###",
+     "#b...k#",
+     "#\"..ta#",
+     "#.....#",
+     "#b...b#",
+     "#\"...\"#",
+     "#.....#",
+     "#c...k#",
+     "###2###"]
+  ]
+}

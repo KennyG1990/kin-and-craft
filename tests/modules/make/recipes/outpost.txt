@@ -19,3 +19,33 @@ Guarded way out of the village
 Shelter for many below a house
   a=cellar-way, b=cold-cellar 1 to a.4, l=long-shelter 1 to b.2, w=water-store 1 to l.2, x=thicket-exit 1 to w.2
   out a.3
+
+Roadside customs gatehouse
+  a=customs-gatehouse
+  out a.1 a.2
+
+Frontier timber watchpost
+  a=ranger-watchpost
+
+Wayside lantern shrine
+  a=wayfarers-shrine
+
+Alpine pass stone waystation
+  a=mountain-waystation
+  out a.1
+  for people=2
+
+Atlas Core stone milestone waypost
+  a=atlas-milestone-post
+  out a.1
+  for trade=guard
+
+Atlas Core highway toll barrier
+  a=atlas-toll-barrier
+  out a.1 a.2
+  for trade=guard
+
+Atlas Core stone beacon watchpost
+  a=atlas-beacon-post
+  out a.1
+  for trade=guard

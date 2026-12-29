@@ -19,3 +19,35 @@ Mountain town
   a=great-gate, b=pillared-hall 1 to a.1, s=rock-shrine 1 to b.3, c=rock-pool 1 to b.5, d=rock-archive 1 to b.6, k=rock-kitchen 3 to b.4, x=back-door 2 to k.1, e=rock-chamber 1 to c.2
   out x.1
   for people=2 land=cliff
+
+Mountain refuge hall
+  a=mountain-gate, b=rock-refuge 1 to a.1, e=crossing-with-a-light-shaft 1 to b.2, k=rock-larder 1 to e.3
+  for people=4 land=cliff
+
+Cliff monastery
+  a=mountain-gate, b=cliff-monastery 1 to a.1, c=rock-archive 1 to b.2, d=rock-chamber 1 to b.3
+  for people=2 land=cliff
+
+Mountain mining gallery
+  a=mountain-gate, b=ore-gallery 1 to a.1, c=rock-smithy 1 to b.2, s=crossing-with-a-light-shaft 1 to b.3, k=rock-larder 1 to s.3, e=rock-chamber 1 to b.4
+  for people=2 trade=smith land=cliff
+
+Grand mountain cloister
+  a=mountain-gate, b=cliff-monastery 1 to a.1, c=crossing-with-a-light-shaft 1 to b.2, d=rock-larder 1 to c.2, p=rock-passage 1 to b.3, e=ore-gallery 2 to p.2
+  for land=cliff
+
+Mountain cliff hoist station
+  a=mountain-gate, b=fire-hall 1 to a.1, s=rock-steps 1 to b.3, p=crossing-with-a-light-shaft 1 to s.2, h=cliff-hoist 1 to p.3
+  for land=cliff
+
+Mountain rock tavern hall
+  a=mountain-gate, b=rock-tavern 1 to a.1, s=crossing-with-a-light-shaft 1 to b.2, k=rock-larder 1 to s.2, c=rock-chamber 2 to b.3, l=rock-larder 1 to b.4
+  for people=2 land=cliff
+
+Subterranean stronghold complex
+  a=mountain-gate, b=rock-tavern 1 to a.1, s=crossing-with-a-light-shaft 1 to b.2, f=ore-gallery 2 to s.2, c=rock-niches 1 to b.3, d=rock-chamber 1 to b.4, k=rock-larder 1 to s.4
+  for people=6 land=cliff
+
+Mountain anchorite hermitage
+  a=mountain-gate, b=stone-hermitage 1 to a.1, c=rock-archive 1 to b.2, d=rock-larder 1 to b.3
+  for people=2 land=cliff

@@ -940,3 +940,197 @@ y1 %@0-10,0 %@0,1-3 %@10,1-3 I@0,4 I@5,4 I@10,4 T@7-9,6
 y2 %@0-10,0 %@0,1-3 %@10,1-3 I@0,4 I@5,4 I@10,4
 cap gable east 0-10,0-4 3 %
 floor w@1-4,7 κ@1-9,1-3 1@5,10 p@5,5-8
+
+@@barn/smokehouse-yard|Curing smokehouse and brining yard|all|ground
+good A stone curing chamber warmed by a slow-smoking corner hearth, with a fenced front yard for salting tables, brine barrels and drying racks.
+sides yard
+covered
+high 6
+ports 1=path south
+map
+%%C%%%%%%
+%.F..B.B%
+%.......%
+%v.....v%
+%%%%{%%%%
+f.......f
+f.t...B.f
+f.....B.f
+f.......f
+ffffΓffff
+.........
+
+cap gable east 0-8,0-4 3 %
+y1 %@0-1,0 C@2,0 %@3-8,0 %@0,1-3 %@8,1-3 %@0-3,4 "@4,4 %@5-8,4 B@7,1
+y2 %@0-1,0 C@2,0 %@3-8,0 %@0,1-3 %@8,1-3 %@0-8,4 T@1-7,2
+y3 C@2,0
+y4 C@2,0
+y5 C@2,0
+floor κ@1-7,1-3 p@4,5-9 1@4,10
+
+@@barn/dutch-hay-barn|Dutch hay and wagon barn|all|ground
+good A tall timber-and-stone wagon barn with a wide central drive-through threshing bay flanked by twin stacked hay mows beneath a sweeping gabled roof.
+sides yard
+covered
+high 10
+ports 1=path south
+map
+%%%%%%%%%%%
+%y.I...I.y%
+%y.......y%
+%K.......B%
+%..I...I..%
+%y.......y%
+%y.......y%
+%c.I...I.d%
+%%%I...I%%%
+...........
+
+cap gable north 0-10,0-8 4 #
+y1 #@0-10,0 #@0,1-8 #@10,1-8 #@1-2,8 #@8-9,8 I@3,1 I@7,1 I@3,4 I@7,4 I@3,7 I@7,7 I@3,8 I@7,8 y@1,1-2 y@9,1-2 y@1,5-6 y@9,5-6 o@0,4 o@10,4
+y2 #@0-10,0 #@0,1-8 #@10,1-8 #@1-2,8 #@8-9,8 I@3,1 I@7,1 I@3,4 I@7,4 I@3,7 I@7,7 I@3,8 I@7,8 o@5,0 o@0,2 o@0,6 o@10,2 o@10,6 J@1,4 Z@9,4 J@1,6 Z@9,6 L@5,1
+y3 #@0-10,0 #@0,1-8 #@10,1-8 #@1-9,8 I@3,1 I@7,1 I@3,4 I@7,4 I@3,7 I@7,7 T@1-9,4 T@1-9,7
+floor κ@4-6,1-7 p@4-6,8 1@5,9
+
+@@barn/coach-house|Drive-through carriage coach-house|all|ground
+good A broad Horizons & Hulls wheeled carriage barn: a stone-paved central drive-through carriage bay flanked by timber wheel-and-spring repair stalls, hay fodder, axle grease barrels and wide portals for two-elk teams.
+sides yard
+covered
+high 9
+ports 1=path south
+map
+%%%%%%%%%%%
+%y.I...I.y%
+%T.......T%
+%K.......B%
+%B.I...I.K%
+%t.......K%
+%a.......B%
+%c.I...I.d%
+%%%I...I%%%
+...........
+
+cap gable north 0-10,0-8 4 #
+y1 #@0-10,0 #@0,1-8 #@10,1-8 #@1-2,8 #@8-9,8 I@3,1 I@7,1 I@3,4 I@7,4 I@3,7 I@7,7 I@3,8 I@7,8 (@1,2 )@9,2 o@0,4 o@10,4
+y2 #@0-10,0 #@0,1-8 #@10,1-8 #@1-2,8 #@8-9,8 I@3,1 I@7,1 I@3,4 I@7,4 I@3,7 I@7,7 I@3,8 I@7,8 o@5,0 o@0,2 o@0,6 o@10,2 o@10,6 J@1,5 Z@9,5 L@5,1
+y3 #@0-10,0 #@0,1-8 #@10,1-8 #@1-9,8 I@3,1 I@7,1 I@3,4 I@7,4 I@3,7 I@7,7 T@1-9,4 T@1-9,7
+floor κ@4-6,1-7 p@4-6,8 1@5,9
+
+@@barn/sled-kennel|Winter wolf-sled and runner barn|all|ground
+good A northern Horizons & Hulls winter sled barn: a warm hearth-heated runner and gangline workshop opens onto a fenced snow-hook muster yard with straw bedding, feed barrels and sled-gear crates.
+sides yard
+covered
+high 7
+ports 1=path south
+map
+%%C%%%%%%%%
+%vF.K..▧.B%
+%...ta...K%
+%c.......d%
+%%%%%{%%%%%
+f.........f
+fyK.....Kyf
+f.........f
+fB.......Bf
+fffffΓfffff
+...........
+
+cap gable east 0-10,0-4 3 #
+y1 #@0-1,0 C@2,0 #@3-10,0 #@0,1-3 #@10,1-3 #@0-4,4 "@5,4 #@6-10,4 )@9,2 E@1,3 W@9,3 o@6,0 o@8,0 o@2,4 o@8,4
+y2 #@0-1,0 C@2,0 #@3-10,0 #@0,1-3 #@10,1-3 #@0-10,4 J@1,2 Z@9,2 T@1-9,2
+y3 C@2,0
+y4 C@2,0
+y5 C@2,0
+y6 C@2,0
+floor κ@1-9,1-3 p@5,5-9 1@5,10
+
+@@barn/alpine-snow-barn|Steep-pitched alpine timber barn|all|ground
+good A steeply pitched alpine timber barn whose low eaves and braced truss posts shed deep winter snow loads while keeping hay mows, fodder crates and a stone work bay dry below.
+sides yard
+covered
+high 10
+ports 1=path south
+map
+%%%%%%%%%
+%yI...Iy%
+%.......%
+%K.....B%
+%.I...I.%
+%..ta...%
+%y.....y%
+%c.....d%
+%%I...I%%
+.........
+
+cap gable north 0-8,0-8 3 #
+y1 #@0-8,0 #@0,1-8 #@8,1-8 #@1,8 #@7,8 I@2,1 I@6,1 I@2,4 I@6,4 I@2,8 I@6,8 o@0,2 o@8,2 o@0,6 o@8,6
+y2 #@0-8,0 #@0,1-8 #@8,1-8 #@1-7,8 I@2,1 I@6,1 I@2,4 I@6,4 J@1,3 Z@7,3 L@4,1 T@1-7,4
+floor κ@3-5,1-7 p@3-5,8 1@4,9
+
+@@barn/medieval-tithe-barn|Medieval abbey tithe barn|all|ground
+good A monumental stone-and-timber medieval abbey tithe barn with a stone drive-through threshing nave flanked by grain vessels, tall hay mows, a steward's tally table, ale barrels and provision chests beneath heavy tie beams.
+sides yard
+covered
+high 10
+ports 1=path south
+map
+%%%%%%%%%%%
+%v.I...I.v%
+%v.......v%
+%K.......B%
+%taI...I.K%
+%y.......y%
+%y.......y%
+%c.I...I.d%
+%%%I...I%%%
+...........
+
+cap gable north 0-10,0-8 4 #
+y1 #@0-10,0 #@0,1-8 #@10,1-8 #@1-2,8 #@8-9,8 I@3,1 I@7,1 I@3,4 I@7,4 I@3,7 I@7,7 I@3,8 I@7,8 y@1,5-6 y@9,5-6 v@1,1 v@9,1 o@0,4 o@10,4
+y2 #@0-10,0 #@0,1-8 #@10,1-8 #@1-2,8 #@8-9,8 I@3,1 I@7,1 I@3,4 I@7,4 I@3,7 I@7,7 I@3,8 I@7,8 o@5,0 o@0,2 o@0,6 o@10,2 o@10,6 J@1,4 Z@9,4 J@1,6 Z@9,6 L@5,1
+y3 #@0-10,0 #@0,1-8 #@10,1-8 #@1-9,8 I@3,1 I@7,1 I@3,4 I@7,4 I@3,7 I@7,7 T@1-9,4 T@1-9,7
+floor κ@4-6,1-7 p@4-6,8 1@5,9
+
+@@barn/oxen-wain-barn|Draft-oxen and Atlas wain barn|all|ground
+good A wide timber-framed medieval draft-oxen and Atlas Core wagon barn featuring a stone-flagged central cartway flanked by double hay mows, harness crates, axle-grease barrels, a teamster's bench and dry gear chests beneath heavy tie-beams.
+sides yard
+covered
+high 9
+ports 1=path south
+map
+%%%%%%%%%%%
+%y.I...I.y%
+%K.......B%
+%taI...I.K%
+%y.......y%
+%B.......v%
+%c.I...I.d%
+%%%I...I%%%
+...........
+
+cap gable north 0-10,0-7 3 #
+y1 #@0-10,0 #@0,1-7 #@10,1-7 #@1-2,7 #@8-9,7 I@3,1 I@7,1 I@3,3 I@7,3 I@3,6 I@7,6 I@3,7 I@7,7 y@1,1 y@9,1 o@0,3 o@10,3 o@5,0
+y2 #@0-10,0 #@0,1-7 #@10,1-7 #@1-9,7 I@3,1 I@7,1 I@3,3 I@7,3 I@3,6 I@7,6 J@1,4 Z@9,4 L@5,1 T@1-9,3 T@1-9,6
+floor κ@4-6,1-6 p@4-6,7 1@5,8
+
+@@barn/medieval-wool-barn|Medieval wool-shearing and fleece barn|all|ground
+good A hip-roofed medieval shearing and wool-bale barn with a stone-flagged central nave flanked by fleece stacks, washing barrels, woven cloth bolts, a wool-grading bench and dry storage chests beneath heavy tie-beams.
+sides yard
+covered
+high 9
+ports 1=path south
+map
+%%%%%%%%%%%
+%y.I...I.y%
+%B.......B%
+%taI...I.K%
+%y.......y%
+%u.......u%
+%c.I...I.d%
+%%%I...I%%%
+...........
+
+cap hip 0-10,0-7 3
+y1 #@0-10,0 #@0,1-7 #@10,1-7 #@1-2,7 #@8-9,7 I@3,1 I@7,1 I@3,3 I@7,3 I@3,6 I@7,6 I@3,7 I@7,7 y@1,1 y@9,1 o@0,3 o@10,3 o@5,0
+y2 #@0-10,0 #@0,1-7 #@10,1-7 #@1-9,7 I@3,1 I@7,1 I@3,3 I@7,3 I@3,6 I@7,6 J@1,4 Z@9,4 L@5,1 T@1-9,3 T@1-9,6
+floor κ@4-6,1-6 p@4-6,7 1@5,8

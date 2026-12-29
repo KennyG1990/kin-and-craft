@@ -247,3 +247,161 @@ map
 
 y1 %@3,2 %@5,2 %@3,4 %@5,4
 y2 %@3,2 %@5,2 %@3,4 %@5,4 ↓@4,1 ↑@4,5 →@1,1 ←@7,1 →@1,5 ←@7,5
+
+@@cellar/cheese-cave|Stone cheese aging cave|all|under
+good A cool stone cellar fitted with wall curing shelves over sealed crocks and butter churns around a central aging table.
+room cellar
+edge stone
+ports 1=door west shut; 2=door east shut
+map
+%%%%%%%
+%v.;.v%
+%v...v%
+1..t..2
+%K...K%
+%v.B.v%
+%%%%%%%
+
+y1 E@1,1 E@1,2 W@5,1 W@5,2 E@1,4 W@5,4
+y2 ↓@3,1 ↑@3,5
+
+@@cellar/wine-vault|Vaulted wine and cider cellar|all|under
+good Double-stacked casks and vintage amphorae resting between twin stone vault piers around a quiet tasting table.
+room cellar
+edge stone
+ports 1=door north; 2=door south shut; 3=door west shut; 4=door east shut
+map
+%%%1%%%
+%B...B%
+%B.%.B%
+%.....%
+3.ta..4
+%.....%
+%B.%.B%
+%v...v%
+%%%2%%%
+
+y1 %@3,2 %@3,6 B@1,1 B@5,1 B@1,6 B@5,6
+y2 %@3,2 %@3,6 →@1,3 ←@5,3 →@1,5 ←@5,5
+
+@@cellar/ice-house|Sunken stone ice house|all|under
+good A deeply buried stone cold chamber centered on an icy recessed water basin, packed round the corners with insulating straw bales, salted barrels and sealed food crocks.
+room cellar
+edge stone
+underfoot stone
+high 3
+ports 1=door south; 2=door north shut; 3=door west shut; 4=door east shut
+map
+%%%%2%%%%
+%y.v.v.y%
+%.......%
+%v.....v%
+3.......4
+%K.....K%
+%.......%
+%y.B.B.y%
+%%%%1%%%%
+
+floor w@3-5,3-5
+y1 E@1,3 W@7,3 E@1,5 W@7,5
+y2 ↓@2,1 ↓@6,1 →@1,2 ←@7,2 →@1,6 ←@7,6 ↑@2,7 ↑@6,7
+
+@@cellar/smugglers-vault|Hidden barrel and treasury vault|all|under
+good A secret stone vault tucked behind a shut cellar door, where double-stacked vintage casks, locked chests and trade crates sit behind twin masonry piers and a quiet counting desk.
+room cellar
+edge stone
+underfoot stone
+high 3
+ports 1=door west shut; 2=door east shut; 3=door south shut
+map
+%%%%%%%%%
+%Be...eB%
+%..%.%..%
+1.......2
+%K.ta..K%
+%c.....d%
+%%%%3%%%%
+
+y1 %@3,2 %@5,2 B@1,1 B@7,1
+y2 %@3,2 %@5,2 ↓@2,1 ↓@6,1 →@1,3 ←@7,3 ↑@3,5 ↑@5,5
+
+@@cellar/alchemists-vault|Subterranean alchemist and herb vault|all|under
+good A quiet stone-piered alchemist vault behind shut cellar doors: double-tier grimoire bookcases, wall reagent shelves over sealed herb vessels, a central compounding desk and locked chests.
+room cellar
+edge stone
+underfoot stone
+high 3
+ports 1=door north shut; 2=door south shut; 3=door west shut; 4=door east shut
+map
+%%%%1%%%%
+%vk...kv%
+%..%.%..%
+%v.....v%
+3..ta...4
+%v.....v%
+%..%.%..%
+%c.....d%
+%%%%2%%%%
+
+y1 %@3,2 %@5,2 %@3,6 %@5,6 E@1,3 E@1,5 W@7,3 W@7,5 k@2,1 k@6,1
+y2 %@3,2 %@5,2 %@3,6 %@5,6 ↓@3,1 ↓@5,1 →@1,2 ←@7,2 →@1,6 ←@7,6 ↑@3,7 ↑@5,7
+
+@@cellar/mead-brewing-vault|Vaulted honey-mead cellar|all|under
+good A cool four-piered stone fermentation and honey-mead aging cellar behind shut cellar doors: double-stacked oak mead casks, sealed honey amphorae, wall tasting shelves, a cellar-master's sampling table and locked chests.
+room cellar
+edge stone
+underfoot stone
+high 3
+ports 1=door north shut; 2=door south shut; 3=door west shut; 4=door east shut
+map
+%%%%1%%%%
+%Bv...vB%
+%..%.%..%
+%B.....B%
+3..ta...4
+%v.....v%
+%..%.%..%
+%c.....d%
+%%%%2%%%%
+
+y1 %@3,2 %@5,2 %@3,6 %@5,6 B@1,1 B@7,1 E@1,5 W@7,5
+y2 %@3,2 %@5,2 %@3,6 %@5,6 ↓@3,1 ↓@5,1 →@1,2 ←@7,2 →@1,6 ←@7,6 ↑@3,7 ↑@5,7
+
+@@cellar/priest-hole-vault|Cellar with a hidden priest-hole|all|under
+good Stacked grain crates and wine barrels divide a stone cellar in overlapping baffles; slipping past the far gap reveals a dry priest-hole sanctuary with a narrow desk, bench, chest and north escape tunnel door.
+edge stone
+underfoot stone
+high 3
+ports 1=door south; 2=door north must
+map
+%%2%%%%%%
+%v.ta..d%
+%.......%
+%.KKKKKK%
+%.......%
+%BBBB...%
+%.......%
+%v.....B%
+%%%%1%%%%
+
+map1
+%%%%%%%%%
+%.......%
+%.......%
+%.KKKKKK%
+%.......%
+%BBBB...%
+%.......%
+%.......%
+%%%%%%%%%
+
+map2
+%%%%%%%%%
+%→.....←%
+%.......%
+%.%%%%%%%
+%→......%
+%%%%%...%
+%......←%
+%....↑..%
+%%%%%%%%%

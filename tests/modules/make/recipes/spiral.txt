@@ -32,3 +32,23 @@ Great house with winding stairs
   s=grand-spiral, a=long-table 5 to s.3, b=bunk-hall 2 to s.6
   out s.1
   for people=4
+
+Timber house with stairs in its gable
+  s=timber-wall-stair, a=parlour 1 to s.1, b=couple-bedroom 1 to s.3
+  out s.2
+  for people=2
+
+Stone keep turret stair house
+  s=stone-keep-spiral, a=farm-kitchen 4 to s.5, b=childrens-room 2 to s.3
+  out s.1
+  for people=2 trade=cook
+
+Timber corner turret stair house
+  s=timber-corner-spiral, a=parlour 5 to s.5, b=childrens-room 2 to s.3
+  out s.1
+  for people=3
+
+Gabled timber turret stair house
+  s=oak-gable-spiral, a=parlour 5 to s.5, b=childrens-room 2 to s.3
+  out s.1
+  for people=3

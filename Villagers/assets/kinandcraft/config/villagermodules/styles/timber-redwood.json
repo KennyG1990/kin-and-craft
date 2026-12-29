@@ -1,0 +1,58 @@
+{
+  "name": "timber-redwood",
+  "title": "Redwood and dark slate",
+  "good": "Deep-forest timber-frame halls of warm red-brown redwood over dark basalt foundations, crowned with heavy slate and redwood shingle roofs.",
+  "needs": "Redwood timber, dark basalt or slate stone for foundations, and slate or redwood shingles for roofs.",
+  "any": {"rock": "basalt", "wood": "redwood", "cover": "slate"},
+  "vary": {"rock": ["basalt", "slate", "granite", "andesite"], "wood": ["redwood", "larch", "walnut", "pine"], "cover": ["slate", "redwood", "aged", "blackclay"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["gable", "gable", "half-hip"],
+  "blocks": {
+    "wall": ["planks-{wood}-ud", "debarkedlog-{wood}-{axis}", "cobblestone-{rock}"],
+    "wall.base": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "wall.corner": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "wall.beam": ["debarkedlog-{wood}-{axis}", "planks-{wood}-we"],
+    "wall.gable": ["planks-{wood}-ud", "planks-{wood}-we"],
+    "wall.cellar": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "stone": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "window": ["glass-plain", "planks-{wood}-ud"],
+    "glass": ["glass-plain"],
+    "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["planks-{wood}-ns", "packeddirt"],
+    "stairs": ["plankstairs-{wood}-up-{side}-free", "stonebrickstairs-{rock}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "palisade": ["log-placed-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-slate-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-slate-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-slate-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-slate-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-slate-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-slate-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["woodenfence-{wood}-empty-free"],
+    "bed": ["bed-wood-head-{side}", "bed-hay-head-{side}"]
+  },
+  "fronts": [
+    {"name": "redwood boards", "blocks": {}},
+    {"name": "framed redwood", "frame": [3, 4], "blocks": {
+      "wall.frame": ["debarkedlog-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"]
+    }},
+    {"name": "basalt below", "blocks": {
+      "wall": ["stonebricks-{rock}", "planks-{wood}-ud"],
+      "wall.upper": ["planks-{wood}-ud"],
+      "wall.gable": ["planks-{wood}-ud"]
+    }},
+    {"name": "peeled logs", "blocks": {
+      "wall": ["debarkedlog-{wood}-{axis}", "planks-{wood}-ud"],
+      "wall.corner": ["debarkedlog-{wood}-ud"],
+      "wall.gable": ["planks-{wood}-ud"]
+    }}
+  ]
+}

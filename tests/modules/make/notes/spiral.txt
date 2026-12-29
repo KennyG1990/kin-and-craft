@@ -642,3 +642,234 @@ I....λ....I
 #....λ....#
 #....λ....#
 I##I#λ#I##I
+
+@@spiral/timber-wall-stair|Timber gable wall stair|all|ground
+good A compact timber-framed straight staircase built inside a three-block gable bay under a north-south gable roof, leaving the ground and upper rooms beside it completely unobstructed.
+connects stairs
+roof gable north 7
+high 7
+ports 1=door south; 2=door west; 3=door south; 4=door north
+map
+#4#####
+2.>####
+#1#####
+
+map1
+#######
+#..>###
+#######
+
+map2
+#o#####
+#...>##
+#######
+
+map3
+###o###
+#J...>#
+#######
+
+map4
+#######
+##....#
+#####3#
+
+map5
+#####o#
+###...#
+#######
+
+map6
+###o###
+####..#
+#######
+
+@@spiral/stone-keep-spiral|Stone keep turret spiral stair|all|ground
+good A compact two-storey medieval stone stair turret winding around a solid masonry newel pillar beneath a hipped roof, lit by arrow-slit windows and warm wall lanterns with doors on both storeys.
+connects stairs
+edge stone
+underfoot stone
+roof hip 5
+high 8
+ports 1=door west; 2=door south; 3=door north; 4=door east; 5=door north; 6=door east
+map
+%%%5%
+%...6
+%^%.%
+1...%
+%2%%%
+
+map1
+%%%%%
+%^..%
+o.%.%
+%...%
+%%o%%
+
+map2
+%%o%%
+%.>.%
+%.%.o
+%.L.%
+%%%%%
+
+map3
+=====
+=..>=
+=.%==
+=====
+=====
+
+map4
+%%%3%
+%...4
+%.%.%
+%f..%
+%%%%%
+
+map5
+%%o%%
+%...%
+o.%.o
+%...%
+%%o%%
+
+map6
+%%%%%
+%...%
+%.%.%
+%..Z%
+%%%%%
+
+map7
+%%%%%
+%...%
+%.%.%
+%...%
+%%%%%
+
+@@spiral/timber-corner-spiral|Timber corner turret spiral stair|all|ground
+good A compact two-storey half-timbered stair turret winding around a stout debarked oak newel post beneath a hipped roof, lit by leaded casement windows and warm lanterns with doors on both storeys.
+connects stairs
+underfoot stone
+roof hip 5
+high 8
+ports 1=door west; 2=door south; 3=door north; 4=door east; 5=door north; 6=door east
+map
+I##5I
+#...6
+#^I.#
+1...#
+I2##I
+
+map1
+I###I
+#^..#
+o.I.#
+#...#
+I#o#I
+
+map2
+I#o#I
+#.>.#
+#.I.o
+#.L.#
+I###I
+
+map3
+=====
+=..>=
+=.I==
+=====
+=====
+
+map4
+I##3I
+#...4
+#.I.#
+#f..#
+I###I
+
+map5
+I#o#I
+#...#
+o.I.o
+#...#
+I#o#I
+
+map6
+I###I
+#...#
+#.I.#
+#..Z#
+I###I
+
+map7
+I###I
+#...#
+#.I.#
+#...#
+I###I
+
+@@spiral/oak-gable-spiral|Gabled timber turret spiral stair|all|ground
+good A slender two-storey half-timbered stair turret topped with a steep north-south gable roof, winding around a solid oak newel post with leaded arrow-slit windows, hanging lanterns and doorways on both floors.
+connects stairs
+underfoot stone
+roof gable north 5
+high 8
+ports 1=door west; 2=door south; 3=door north; 4=door east; 5=door north; 6=door east
+map
+I##5I
+#...6
+#^I.#
+1...#
+I2##I
+
+map1
+I###I
+#^..#
+o.I.#
+#...#
+I#o#I
+
+map2
+I#o#I
+#.>.#
+#.I.o
+#.L.#
+I###I
+
+map3
+=====
+=..>=
+=.I==
+=====
+=====
+
+map4
+I##3I
+#...4
+#.I.#
+#f..#
+I###I
+
+map5
+I#o#I
+#...#
+o.I.o
+#...#
+I#o#I
+
+map6
+I###I
+#...#
+#.I.#
+#..Z#
+I###I
+
+map7
+I###I
+#...#
+#.I.#
+#...#
+I###I

@@ -459,3 +459,370 @@ floor 4@1,1-4
 y1 o@2,0 o@6,1 o@0,3 o@2,6 o@4,6 ^@5,3
 y2 ^@5,2 L@3,1
 above 5@5,1-4
+
+@@stairs/gallery-landing|Timber gallery landing|all|upper
+good A bright upper stair landing bordered by a solid timber handrail, bookshelves and reading desk, built cleanly without rugs or spare clutter so the village architect unlocks upstairs landings.
+connects landing
+roof gable north 7
+ports 1=door north; 2=door east; 3=door south; 4=stairs down south must; 5=door north
+map
+###1#5#
+#.....#
+#.f...#
+#.f...2
+#.f..k#
+#k..at#
+###3###
+
+floor 4@1,1-4
+y1 o@2,0 o@4,0 o@0,2-3 o@6,1 o@6,5 o@2,6 o@4,6
+y2 L@3,1
+
+@@stairs/hip-loft-landing|Hipped loft landing|all|upper
+good A hip-roofed upper stair landing with a sturdy stairwell balustrade, linen chest and sunny window bench, opening onto four upper doorways for hipped two-storey village homes.
+connects landing
+roof hip 7
+ports 1=door north; 2=door east; 3=door south; 4=stairs down south must; 5=door north
+map
+###1#5#
+#.....#
+#.f...#
+#.f...2
+#.f..d#
+#a...k#
+###3###
+
+floor 4@1,1-4
+y1 o@2,0 o@4,0 o@0,2-3 o@6,1 o@6,5 o@2,6 o@4,6
+y2 L@3,1
+
+@@stairs/oak-stair-hall|Oak stair hall|all|ground
+good A welcoming ground-floor stair hall climbing straight to an upper landing or loft, with a coat chest, clay vessel, reading desk and warm oil lamp beneath the ascent.
+connects stairs
+ports 1=door north; 2=door east; 3=door south; 4=door west; 5=stairs up north must; 6=door north
+map
+###6#1#
+#c....#
+#....k#
+#v....2
+#^....#
+4...at#
+###3###
+
+y1 o@2,0 o@4,0 ^@1,3 o@6,1 o@6,5 o@2,6 o@4,6
+y2 o@0,3 ^@1,2 L@4,1
+above 5@1,1-4
+
+@@stairs/hip-stair-tower|Hipped timber stair tower|all|ground
+good A compact five-wide switchback timber stair tower beneath a hipped roof, tucking a supply chest and barrel under the landing while serving three ground doors and three upper gallery doors.
+connects stairs
+high 8
+roof hip 5
+ports 1=door south; 2=door west; 3=door east; 4=door south; 5=door west; 6=door east
+map
+#####
+###B#
+##..#
+#^#.#
+#.c.#
+2...3
+#1###
+
+map1
+#####
+#===#
+#^#.#
+#.#.#
+#...#
+#...#
+#####
+
+map2
+#####
+#...#
+#.#V#
+#.#.#
+#...#
+#...#
+#####
+
+map3
+#####
+#...#
+#.#.#
+#.#V#
+#===#
+#===#
+#####
+
+map4
+#####
+#...#
+#.f.#
+#.f.#
+#f..#
+5...6
+###4#
+
+y1 o@3,6
+y3 o@2,0
+y5 o@1,0 o@3,0 L@2,1 o@1,6
+
+@@stairs/solar-upper-landing|Cross-gabled solar landing|all|upper
+good A sunlit east-west gabled upper stair landing bordered by a timber handrail, bookcases, clothes chest and reading table, built without spare clutter so the village architect assembles diverse two-storey homes.
+connects landing
+roof gable east 7
+ports 1=door north; 2=door east; 3=door south; 4=stairs down south must; 5=door north
+map
+###1#5#
+#.....#
+#.f..k#
+#.f...2
+#.f..d#
+#k..at#
+###3###
+
+floor 4@1,1-4
+y1 o@2,0 o@4,0 o@0,2-3 o@6,1 o@6,5 o@2,6 o@4,6
+y2 L@3,1
+
+@@stairs/broad-loft-landing|Broad upper gallery landing|all|upper
+good A bright seven-by-seven hip-roofed upper study landing with four bedroom doorways, stairwell balustrade, twin bookshelves, linen chest and reading desk, fitting flush over any stair hall for autonomous two-storey village houses.
+connects landing
+roof hip 7
+ports 1=door north; 2=door east; 3=door south; 4=stairs down south must; 5=door north
+map
+###1#5#
+#.....#
+#.f..d#
+#.f...2
+#.f.at#
+#k...k#
+###3###
+
+floor 4@1,1-4
+y1 o@2,0 o@4,0 o@0,2-3 o@6,1 o@6,5 o@2,6 o@4,6
+y2 L@3,1
+
+@@stairs/hearth-stair-hall|Cross-gabled timber stair hall|all|ground
+good A bright east-west gabled ground stair hall climbing cleanly to any upper landing, with a hall chest, bookshelves, reading desk and warm lamp beside the timber flight.
+connects stairs
+roof gable east 7
+ports 1=door north; 2=door east; 3=door south; 4=door west; 5=stairs up north must; 6=door north
+map
+###6#1#
+#k....#
+#....d#
+#.....2
+#^...a#
+4....t#
+###3###
+
+y1 o@2,0 o@4,0 ^@1,3 o@6,1 o@6,5 o@2,6 o@4,6
+y2 o@0,3 ^@1,2 L@4,1
+above 5@1,1-4
+
+@@stairs/east-solar-landing|East-gable study landing|all|upper
+good A sunlit seven-by-seven east-west gabled upper stair landing with a timber balustrade, clothes chest, reading desk, bookcase and potted herbs, built without spare clutter for autonomous two-storey village houses.
+connects landing
+roof gable east 7
+ports 1=door north; 2=door east; 3=door south; 4=stairs down south must; 5=door north
+map
+###1#5#
+#.....#
+#.f..j#
+#.f...2
+#.f..k#
+#c..at#
+###3###
+
+floor 4@1,1-4
+y1 o@2,0 o@4,0 o@0,2-3 o@6,1 o@6,5 o@2,6 o@4,6
+y2 L@3,1
+
+@@stairs/timber-turning-stair|Hipped oak stair hall|all|ground
+good A warm seven-by-seven hip-roofed timber stair hall climbing cleanly to any upper landing, with a hall barrel, clothes chest, bookcase, reading bench and oil lamp beside the stairs.
+connects stairs
+roof hip 7
+ports 1=door north; 2=door east; 3=door south; 4=door west; 5=stairs up north must; 6=door north
+map
+###6#1#
+#B....#
+#....d#
+#.....2
+#^..ak#
+4....t#
+###3###
+
+y1 o@2,0 o@4,0 ^@1,3 o@6,1 o@6,5 o@2,6 o@4,6
+y2 o@0,3 ^@1,2 L@4,1
+above 5@1,1-4
+
+@@stairs/gable-study-landing|North-gable study landing|all|upper
+good A sunlit seven-by-seven north-south gabled upper stair landing bordered by a solid timber handrail, clothes chest, bookcase, writing desk and potted herb, built cleanly without spare clutter for autonomous two-storey village homes.
+connects landing
+roof gable north 7
+ports 1=door north; 2=door east; 3=door south; 4=stairs down south must; 5=door north
+map
+###1#5#
+#.....#
+#.f..k#
+#.f...2
+#.f.at#
+#c...j#
+###3###
+
+floor 4@1,1-4
+y1 o@2,0 o@4,0 o@0,2-3 o@6,1 o@6,5 o@2,6 o@4,6
+y2 L@3,1
+
+@@stairs/stone-gable-stair|Stone north-gable stair hall|all|ground
+good A stout stone-walled seven-by-seven north-south gabled stair hall climbing cleanly to any upper landing, with a storage crock, clothes chest, bookcase, writing desk and oil lamp beside the flight.
+connects stairs
+underfoot stone
+edge stone
+roof gable north 7
+ports 1=door north; 2=door east; 3=door south; 4=door west; 5=stairs up north must; 6=door north
+map
+%%%6%1%
+%v....%
+%....d%
+%.....2
+%^..ak%
+4....t%
+%%%3%%%
+
+y1 o@2,0 o@4,0 ^@1,3 o@6,1 o@6,5 o@2,6 o@4,6
+y2 o@0,3 ^@1,2 L@4,1
+above 5@1,1-4
+
+@@stairs/corner-timber-stair|East-gable timber stair hall|all|ground
+good A bright seven-by-seven east-west gabled timber stair hall climbing cleanly to any upper landing, outfitted with a potted herb, clothes chest, reading table, bookcase and warm wall lamp beside the stairs.
+connects stairs
+roof gable east 7
+ports 1=door north; 2=door east; 3=door south; 4=door west; 5=stairs up north must; 6=door north
+map
+###6#1#
+#j....#
+#....d#
+#.....2
+#^..at#
+4....k#
+###3###
+
+y1 o@2,0 o@4,0 ^@1,3 o@6,1 o@6,5 o@2,6 o@4,6
+y2 o@0,3 ^@1,2 L@4,1
+above 5@1,1-4
+
+@@stairs/stone-east-stair|Stone east-gable stair hall|all|ground
+good A sturdy stone-walled seven-by-seven east-west gabled stair hall climbing cleanly to any upper landing, outfitted with an oak barrel, clothes chest, bookcase, reading bench and wall lamp beside the flight.
+connects stairs
+underfoot stone
+edge stone
+roof gable east 7
+ports 1=door north; 2=door east; 3=door south; 4=door west; 5=stairs up north must; 6=door north
+map
+%%%6%1%
+%B....%
+%....d%
+%.....2
+%^..ak%
+4....t%
+%%%3%%%
+
+y1 o@2,0 o@4,0 ^@1,3 o@6,1 o@6,5 o@2,6 o@4,6
+y2 o@0,3 ^@1,2 L@4,1
+above 5@1,1-4
+
+@@stairs/hip-study-landing|Hipped study landing|all|upper
+good A quiet seven-by-seven hip-roofed upper stair landing guarded by a timber stairwell rail, fitted with a writing desk, chair, bookcase and clothes chest, built cleanly without spare clutter for autonomous two-storey village homes.
+connects landing
+roof hip 7
+ports 1=door north; 2=door east; 3=door south; 4=stairs down south must; 5=door north
+map
+###1#5#
+#.....#
+#.f..k#
+#.f...2
+#.f.at#
+#c....#
+###3###
+
+floor 4@1,1-4
+y1 o@2,0 o@4,0 o@0,2-3 o@6,1 o@6,5 o@2,6 o@4,6
+y2 L@3,1
+
+@@stairs/east-study-landing|East-gable study landing|all|upper
+good A sunlit seven-by-seven east-west gabled upper stair landing bordered by a timber balustrade, fitted with a bookcase, writing desk, chair and clothes chest, built cleanly without spare clutter for autonomous two-storey village homes.
+connects landing
+roof gable east 7
+ports 1=door north; 2=door east; 3=door south; 4=stairs down south must; 5=door north
+map
+###1#5#
+#.....#
+#.f..k#
+#.f...2
+#.f.at#
+#c....#
+###3###
+
+floor 4@1,1-4
+y1 o@2,0 o@4,0 o@0,2-3 o@6,1 o@6,5 o@2,6 o@4,6
+y2 L@3,1
+
+@@stairs/north-solar-landing|North-gable solar study landing|all|upper
+good A bright seven-by-seven north-south gabled upper solar landing bordered by a timber stairwell balustrade, fitted with a bookcase, writing desk, chair and clothes chest without spare clutter for autonomous two-storey village homes.
+connects landing
+roof gable north 7
+ports 1=door north; 2=door east; 3=door south; 4=stairs down south must; 5=door north
+map
+###1#5#
+#.....#
+#.f..k#
+#.f...2
+#.f.at#
+#c....#
+###3###
+
+floor 4@1,1-4
+y1 o@2,0 o@4,0 o@0,2-3 o@6,1 o@6,5 o@2,6 o@4,6
+y2 L@3,1
+
+@@stairs/stone-north-stair|Stone north-gable stair hall|all|ground
+good A sturdy stone-walled seven-by-seven north-south gabled stair hall climbing cleanly to any upper landing, outfitted with an earthenware crock, clothes chest, bookcase, study desk, bench and wall lamp beside the flight.
+connects stairs
+underfoot stone
+edge stone
+roof gable north 7
+ports 1=door north; 2=door east; 3=door south; 4=door west; 5=stairs up north must; 6=door north
+map
+%%%6%1%
+%v....%
+%....d%
+%.....2
+%^..ak%
+4....t%
+%%%3%%%
+
+y1 o@2,0 o@4,0 ^@1,3 o@6,1 o@6,5 o@2,6 o@4,6
+y2 o@0,3 ^@1,2 L@4,1
+above 5@1,1-4
+
+@@stairs/stone-loft-landing|Hipped stone loft landing|all|upper
+good A stout dressed-stone seven-by-seven hip-roofed upper stair landing guarded by a timber stairwell rail, fitted with a writing desk, chair, bookcase and oak chest cleanly without spare clutter for autonomous two-storey stone village homes.
+connects landing
+edge stone
+roof hip 7
+ports 1=door north; 2=door east; 3=door south; 4=stairs down south must; 5=door north
+map
+%%%1%5%
+%.....%
+%.f..k%
+%.f...2
+%.f.at%
+%c....%
+%%%3%%%
+
+floor 4@1,1-4
+y1 o@2,0 o@4,0 o@0,2-3 o@6,1 o@6,5 o@2,6 o@4,6
+y2 L@3,1

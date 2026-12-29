@@ -8,6 +8,16 @@ Windmill on a hill
   out a.2 b.2
   for trade=miller land=gentle-slope
 
+Medieval timber post-mill
+  a=medieval-post-mill
+  out a.2
+  for trade=miller
+
+Medieval post-mill with grain store
+  a=medieval-post-mill, b=small-store 1 to a.1
+  out a.2 b.2
+  for trade=miller land=gentle-slope
+
 House of a butcher
   a=butchers-shop, h=hearth-room 5 to a.2, b=couple-bedroom 2 to h.1
   out a.1 h.4
@@ -17,3 +27,389 @@ Ropery
   a=hemp-loft, b=rope-gallery 1 to a.2, c=rope-gallery 1 to b.2, d=rope-gallery 1 to c.2
   out a.1 d.3
   for trade=ropemaker
+
+Sail loft
+  a=sail-loft
+  out a.1
+  for trade=weaver
+
+Shipwright's shed
+  a=shipwright-shed
+  out a.1
+  for trade=carpenter
+
+Sail loft and storehouse
+  a=storehouse, b=sail-loft 2 to a.2
+  out a.1 b.1
+  for trade=weaver
+
+Shipwright's yard with sail loft above
+  s=outside-stairs, a=shipwright-shed 4 to s.2, b=sail-loft 4 to s.1
+  out a.1
+  for trade=carpenter
+
+Casting room
+  a=casting-room
+  out a.3
+
+Foundry with casting room
+  a=smithy, b=casting-room 3 to a.1
+  out a.3 b.1
+  for trade=smith
+
+Cooperage
+  a=cooperage
+  out a.3
+  for trade=carpenter
+
+Cooper's house
+  a=cooperage, h=hearth-room 5 to a.1, b=couple-bedroom 2 to h.1
+  out a.3 h.4
+  for people=2 trade=carpenter private=yes
+
+Brewhouse
+  a=brewhouse
+  out a.3
+
+Brewhouse with barrel cellar
+  a=cellar-way, c=cold-cellar 1 to a.4, d=barrel-cellar 1 to c.2, b=brewhouse 1 to a.2
+  out a.3 b.3
+
+Balloon sewing hall
+  a=balloon-hall
+  out a.1 a.2
+  for trade=weaver
+
+Airship rigging yard
+  a=balloon-hall, b=rigging-store 1 to a.3, c=propeller-shop 1 to a.4
+  out a.1 c.3
+  for trade=carpenter
+
+Propeller and sail shop
+  a=propeller-shop, b=rigging-store 2 to a.1
+  out a.3
+  for trade=carpenter
+
+Sawmill shed
+  a=sawmill-shed
+  for trade=carpenter
+
+Millwright's hall
+  a=millwright-hall
+  out a.1 a.2
+  for trade=carpenter
+
+Assay office
+  a=assay-office
+  out a.3
+  for trade=glass
+
+Clockwork study
+  a=clockwork-study
+  out a.3
+  for trade=carpenter
+
+Assay office and clockwork study
+  a=assay-office, b=clockwork-study 1 to a.3
+  out b.3
+  for trade=glass
+
+Bookbindery
+  a=bookbindery
+  out a.3
+
+Beeswax chandlery
+  a=chandlery
+  out a.3
+
+Apiary and beeswax chandlery
+  a=chandlery, b=apiary-house 1 to a.1
+  out a.3
+
+Wainwright's hall and yard
+  a=wheelwright, b=cartwright-yard 1 to a.1
+  out a.4
+  for trade=carpenter
+
+Net and cordage loft
+  a=net-loft
+  out a.3
+  for trade=weaver
+
+Harbor net loft and store
+  a=net-loft, s=small-store 1 to a.1
+  out a.3
+  for trade=weaver
+
+Water-vat fulling mill
+  a=fulling-mill
+  out a.1
+  for trade=weaver
+
+Gabled hoist warehouse
+  a=hoist-warehouse
+  out a.1
+  for trade=carpenter
+
+Stone brick and lime kiln
+  a=lime-kiln-works
+  out a.1
+
+Cable winch and capstan house
+  a=winch-house
+  out a.2
+  for trade=ropemaker
+
+Ropewalk and winch headhouse
+  a=hemp-loft, b=rope-gallery 1 to a.2, c=winch-house 1 to b.2
+  out a.1 c.2
+  for trade=ropemaker
+
+Street herbalist's stall
+  a=herbalists-stall
+
+Village cobbler's shop
+  a=cobblers-shop
+  out a.1
+
+Silversmith's lapidary bench
+  a=jewelers-bench
+  out a.1
+
+Two-storey inn guest wing
+  a=inn-wing
+  out a.1
+  for people=2
+
+Market street cobbler and inn
+  a=inn-wing, c=cobblers-shop 1 to a.2, j=jewelers-bench 3 to a.4
+  out a.1 c.2
+  for people=2
+
+Medieval arborist's nursery
+  a=arborists-nursery
+  out a.1
+  for trade=arborist
+
+Woodman's covered sawpit
+  a=woodmans-sawpit
+  for trade=arborist
+
+Forester's nursery and sawpit
+  a=arborists-nursery, b=woodmans-sawpit 1 to a.1
+  out a.2
+  for trade=arborist
+
+Master stone-carver's yard
+  a=stonecarvers-yard
+  for trade=builder
+
+Medieval town watchhouse
+  a=town-watchhouse
+  out a.1
+  for trade=guard
+
+Bailiff's watchhouse and quarters
+  a=town-watchhouse, h=hearth-room 5 to a.2, b=couple-bedroom 2 to h.1
+  out a.1 h.4
+  for people=2 trade=guard
+
+Draper and master tailor's hall
+  a=drapers-tailor-hall
+  out a.1
+  for trade=tailor
+
+Tailor's hall and cottage
+  a=drapers-tailor-hall, h=hearth-room 5 to a.2, b=couple-bedroom 2 to h.1
+  out a.1 h.4
+  for people=2 trade=tailor
+
+Abbey refectory cauldron kitchen
+  a=abbey-kitchen
+  out a.1
+  for trade=cook
+
+Master weaver's dyehouse
+  a=weavers-dyehouse
+  out a.1
+  for trade=tailor
+
+Furrier and cloakmaker's shop
+  a=furriers-garment-shop
+  out a.1
+  for trade=tailor
+
+Tailor's dyehouse and garment shop
+  a=weavers-dyehouse, b=furriers-garment-shop 2 to a.1
+  out a.2 b.1
+  for trade=tailor
+
+Woodcutter's timber felling lodge
+  a=timber-fellers-lodge
+  out a.1
+  for trade=woodcutter
+
+Stone meat smokery and curing house
+  a=cured-meat-smokery
+  out a.1
+  for trade=butcher
+
+Medieval sausage and salting kitchen
+  a=pork-sausage-kitchen
+  out a.1
+  for trade=butcher
+
+Bark-grinder and currier's house
+  a=bark-curriers-house
+  out a.1
+  for trade=tanner
+
+Stone armoury and guard post
+  a=armoury-guard-post
+  out a.1
+  for trade=guard
+
+RopeWerks hemp twine-spinning walk
+  a=hemp-twine-walk
+  out a.1
+  for trade=ropemaker
+
+RopeWerks twine walk and rigging store
+  a=hemp-twine-walk, b=rigging-store 4 to a.4
+  out a.1 b.2
+  for trade=ropemaker
+
+Airship riggers and cordage hall
+  a=airship-riggers-hall
+  out a.1
+  for trade=ropemaker
+
+Saddler and leatherworker's shop
+  a=saddlers-leather-shop
+  out a.1
+  for trade=tailor
+
+Hatter and milliner's guild shop
+  a=hatters-millinery-shop
+  out a.1
+  for trade=tailor
+
+Sunlit linen seamstress cottage
+  a=linen-seamstress-cottage
+  out a.1
+  for trade=tailor
+
+Tailor and milliner's guild street
+  a=linen-seamstress-cottage, b=hatters-millinery-shop 3 to a.4
+  out a.1 b.1
+  for trade=tailor
+
+Shingle splitter and riving shed
+  a=shingle-splitters-shed
+  out a.1
+  for trade=woodcutter
+
+Forester's timber and venison hall
+  a=foresters-lumber-barn
+  out a.1
+  for trade=woodcutter
+
+RopeWerks timber crane yard
+  a=timber-crane-yard
+  for trade=builder
+
+Bell-founder's bronze foundry
+  a=bell-founders-foundry
+  out a.1
+  for trade=smith
+
+Potter's wheelhouse and glazing hall
+  a=potters-wheelhouse
+  out a.1
+
+Potter's wheelhouse with kiln porch
+  a=potters-wheelhouse, k=kiln-porch 1 to a.4
+  out a.1
+  for trade=potter
+
+Stained-window glazier's hall
+  a=stained-glaziers-hall
+  out a.1
+  for trade=glass
+
+Communal village bread-oven pavilion
+  a=village-bakehouse-pavilion
+  out a.1
+  for trade=baker
+
+Orchardist's grafting and sapling house
+  a=orchard-grafting-house
+  out a.1
+  for trade=arborist
+
+Oak-bark and tannin crushing mill
+  a=bark-and-tannin-mill
+  out a.1
+  for trade=tanner
+
+Medieval draper's tailory booth
+  a=drapers-tailory-shop
+  out a.1
+  for trade=tailor
+
+Glazed earthenware crockery shop
+  a=glazed-earthenware-shop
+  out a.1
+
+Earthenware shop with backyard kiln
+  a=glazed-earthenware-shop, k=kiln-porch 1 to a.4
+  out a.1
+  for trade=potter
+
+Forester's sapling and cordwood barn
+  a=forest-nursery-barn
+  for trade=woodcutter
+
+Stone brine and meat-salting house
+  a=butchers-salting-house
+  out a.1
+  for trade=butcher
+
+Silviculturist's seed and timber lodge
+  a=silviculturists-lodge
+  out a.1
+  for trade=arborist
+
+Arborist's hipped seed and sapling barn
+  a=arborists-seed-barn
+  out a.1
+  for trade=arborist
+
+North-gabled woodland felling camp
+  a=woodland-felling-camp
+  for trade=arborist
+
+Orchardist's pruning and grafting shed
+  a=orchard-pruning-shed
+  out a.1
+  for trade=arborist
+
+Stone butcher and tallow chandlery
+  a=tallow-chandler-butchery
+  out a.1
+  for trade=butcher
+
+Heraldic banner and embroiderer's hall
+  a=banner-embroiderers-hall
+  out a.1
+  for trade=tailor
+
+Abbey vellum and parchment tannery
+  a=parchment-vellum-tannery
+  out a.1
+  for trade=tanner
+
+Timber stave splitter and game house
+  a=stave-splitters-yard
+  out a.1
+  for trade=woodcutter

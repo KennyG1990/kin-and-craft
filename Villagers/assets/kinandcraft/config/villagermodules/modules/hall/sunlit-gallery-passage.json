@@ -1,0 +1,30 @@
+{
+  "name": "sunlit-gallery-passage",
+  "category": "hall",
+  "title": "Sunlit gallery hallway",
+  "good": "A bright seven-by-five medieval timber gallery hallway with wide garden windows, twin sitting benches, a bookshelf and potted herbs, linking three or four rooms on ground or upper storeys without spare clutter.",
+  "styles": ["all"],
+  "storey": "any",
+  "connects": "hallway",
+  "holds": {"books": 1, "chair": 2},
+  "roof": {"shape": "gable", "ridge": "east", "width": 5},
+  "signs": {"J": "lamp east", "Z": "lamp west"},
+  "ports": {"1": "door south", "2": "door north", "3": "door west", "4": "door east"},
+  "levels": [
+    ["###2###",
+     "#k...j#",
+     "3.....4",
+     "#a...a#",
+     "###1###"],
+    ["#oo#oo#",
+     "o.....o",
+     "#.....#",
+     "o.....o",
+     "#oo#oo#"],
+    ["#######",
+     "#.....#",
+     "#J...Z#",
+     "#.....#",
+     "#######"]
+  ]
+}
