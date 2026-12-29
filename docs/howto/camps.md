@@ -11,7 +11,8 @@ suits the land, such as Heronford by the water, and there is no house yet.
 
 They want a roof first. The builder thinks of a house for up to four of them and finds a place for it. Then the others fell trees, cut dry grass and make
 boards, and the builder puts it up. When it stands, they move from the hay into its beds. Where fewer than twelve trees stand around the camp
-they have the goods for their first house with them. The setting `BringHouses` gives them to every camp.
+they have the goods for their first house with them. When trees stand there and for two days nobody gets to one, they send for these goods as well.
+The setting `BringHouses` gives them to every camp.
 Once everybody sleeps in a house, they take up the old beds by the fire and carry them to the chest. The next house gets them. While somebody
 has no roof yet, or is on the way to them, the old beds stay. A bed that you put down there is yours, and nobody touches it.
 

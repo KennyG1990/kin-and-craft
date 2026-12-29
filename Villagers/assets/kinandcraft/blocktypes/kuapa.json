@@ -298,16 +298,32 @@
   }
  },
  "faceCullMode": "NeverCull",
- "drops": [
-  {
-   "type": "item",
-   "code": "game:stone-{rock}",
-   "quantity": {
-    "avg": 5,
-    "var": 1
+ "dropsByType": {
+  "*-rubble-cracked-*": [
+   {
+    "type": "item",
+    "code": "game:stone-{rock}",
+    "quantity": {
+     "avg": 0.5
+    }
    }
-  }
- ],
+  ],
+  "*-cracked-*": [
+   {
+    "type": "item",
+    "code": "game:stone-{rock}",
+    "quantity": {
+     "avg": 2
+    }
+   }
+  ],
+  "*": [
+   {
+    "type": "block",
+    "code": "kinandcraft:kuapa-{kind}-whole-{rock}"
+   }
+  ]
+ },
  "sounds": {
   "walk": "game:walk/stone",
   "place": "game:block/rock-break-pickaxe",

@@ -70,6 +70,11 @@ namespace VillageTestHost
                     var (a, b) = (Numbers(words[1]), Numbers(words[2]));
                     api.WorldManager.LoadChunkColumnPriority(a[0] / 32, a[1] / 32, b[0] / 32, b[1] / 32, new ChunkLoadOptions { KeepLoaded = true, OnLoaded = () => tell("loaded") });
                     return;
+                case "unload": // from x,z to x,z. The land goes, as when nobody is near for a while.
+                    var (from_, to_) = (Numbers(words[1]), Numbers(words[2]));
+                    for (int cx = from_[0] / 32; cx <= to_[0] / 32; cx++) for (int cz = from_[1] / 32; cz <= to_[1] / 32; cz++) api.WorldManager.UnloadChunkColumn(cx, cz);
+                    tell("gone");
+                    return;
                 case "join": // name x,y,z [role]. Somebody comes to play.
                     if (guests.TryGetValue(words[1], out var old) && old.Left == null) throw new InvalidOperationException("They are here already.");
                     var guest = guests[words[1]] = new Guest(api, words[1]);

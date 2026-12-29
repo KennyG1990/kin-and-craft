@@ -412,6 +412,8 @@ namespace VillageSample
             // #302. They gather for this one, because nobody brought anything along for it. The same for whoever came later (#341).
             bool more=without==0, land=more || !Brings(v);
             if (more && housed) return;
+            if (more || !land || Gatherers(v,self)) stranded=null;
+            else if (SendForHouse(v,members)) { nextHouse=Hour; return; }
             if (more ? !RoomForMore(v,members,self) : land && !Gatherers(v,self))
             {
                 if (CampTools.NeedsSawMessage(more,land,members.Any(g=>g.Terms.Duty=="arborist"),ToolChest(v,"saw",self)!=null,Bare(v,self)))
@@ -423,6 +425,20 @@ namespace VillageSample
             noPlace=0;
             api.Logger.Notification(more ? "Village: {0} wants a house for {1} more." : "Village: {0} wants a roof for {1}.",v.Name,Count(people));
             ThinkOfHome(v,ready,people,land);
+        }
+
+        // #843. Trees stand around the camp, but nobody gets to one, or nobody is left who fells them. After two days without a roof they send for what their first house takes,
+        // as people do where no trees stand at all.
+        double? stranded;
+        bool SendForHouse(Register v,Grant[] members)
+        {
+            if (Villages.Of(api) is not { } all || all.CampOf(v.Id) is not { People: 0 } camp || v.Buildings?.Any(b=>Works.Home(b) && b.Done)==true) return false;
+            if (stranded is not { } since || Hour<since) stranded=since=Hour;
+            if (Hour-since<Day*2) return false;
+            stranded=null;
+            all.Keep(camp with {People=members.Length});
+            api.Logger.Notification("Village: nobody in {0} gets wood for a house, so they send for what their first one takes.",v.Name);
+            return true;
         }
 
         const int Largest=4; // So many people have a place in a house of what the land gives.

@@ -1,8 +1,8 @@
 """#703: people of a camp at the sea close off a bay with a wall and a gate, block by block, and mend it.
 
-    python -B tests/live/pondcrew.py <engine folder> <bays.json of a whole run of fishpond.py> [which bay] [two]
+    python -B tests/live/pondcrew.py <engine folder> <bays.json of a whole run of fishpond.py> [which bay] [two|away]
 
-With "two" only a builder and an arborist live there. Nobody else can fish.
+With "two" only a builder and an arborist live there. Nobody else can fish. With "away" everybody leaves while they mend the wall, and the land is unloaded for two and a half days (#841).
 
 The coast of fishpond.py. A camp begins on the shore beside the bay and has the stones, reeds and boards for the work in its chest. It looks for the bay itself, thinks out the wall, and the
 builder puts it up from the shore. Then the gate has to see the whole pond. A block of the wall goes, as in a storm, and they put another one there.
@@ -122,7 +122,31 @@ def fishers(s, camp, gate, home):
     print(f"PASS weed had filled the gate to {full:.2f}, and somebody cleared it to {know['Clog']:.2f}", flush=True)
 
 
-def main(engine, file, which=None):
+def away(s, gate, home, land):
+    """Nobody is near for sixty hours, in the middle of their work."""
+    x, y, z = (int(v) for v in gate.split(","))
+    mends = lambda: [b for b in s.host("works") if b["Plan"] == "fishpond"]  # noqa: E731
+    wait(mends, 600, "them to begin to mend it", .3)
+    s.host(f"move {FOUNDER} {x + 6000},180,{z}", 120)
+
+    def gone():
+        s.host("unload {},{} {},{}".format(*land))
+        return not s.host(f"ready {x},{z} 8")
+    wait(gone, 120, "the land to be unloaded", 2)
+    for _ in range(10):
+        s.do("time add 6 hours", "")
+        time.sleep(3)
+        assert not s.host(f"ready {x},{z} 8"), "Somebody has loaded the land again."
+    assert len(mends()) == 1 and "gives up its fishpond" not in s.text(), "They have forgotten their pond."
+    print("PASS after sixty hours without anybody near it is still their pond, and they have not given it up", flush=True)
+    s.host(f"move {FOUNDER} {x},{y + 14},{z}", 120)
+    s.host("load {},{} {},{}".format(*land), 240)
+    s.host("fed 80")
+    wait(lambda: s.host("pond " + gate) not in ("nothing", None) and s.host("pond " + gate)["Problem"] == "" and not mends(), 900, "them to mend it after that", 3)
+    print("PASS they come back and close the hole", flush=True)
+
+
+def main(engine, file, which=None, leave=False):
     bays = sorted(json.loads(Path(file).read_text("utf-8")), key=lambda b: len(b["wall"]) / b["volume"])
     # Villagers reach three blocks down into the water, and no further.
     bays = [b for b in bays if max(deep for _, _, deep in b["deep"]) <= 3] if which is None else [bays[int(which)]]
@@ -207,6 +231,10 @@ def main(engine, file, which=None):
         s.host(f"set saltwater-still-7 {spot(hole)} {spot(hole)}")  # The sea comes in, as after a storm.
         s.host(f"notice {spot(hole)}")
         wait(lambda: s.host("pond " + gate[0])["Problem"] == "open", 60, "the gate to see the hole", 1)
+        if leave:
+            away(s, gate[0], home, (gx - 80, gz - 80, gx + 80, gz + 80))
+            s.healthy()
+            return
         began = time.monotonic()
         wait(lambda: s.host("pond " + gate[0])["Problem"] == "", 900, "them to mend it", 3)
         print(f"PASS they mend a hole at {spot(hole)} within {time.monotonic() - began:.0f} s", flush=True)
@@ -219,8 +247,7 @@ def main(engine, file, which=None):
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")  # The gate is called mākāhā.
-    words = sys.argv[2:]
-    if words[-1] == "two":
-        words.pop()
+    words = [w for w in sys.argv[2:] if w not in ("two", "away")]
+    if "two" in sys.argv:
         MOST["MostVillagers"] = 2
-    main(Path(sys.argv[1]).resolve(), *words)
+    main(Path(sys.argv[1]).resolve(), *words, leave="away" in sys.argv)

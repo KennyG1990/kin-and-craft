@@ -24,12 +24,15 @@ namespace VillageSample
         {
             bool known=still.TryGetValue(b.Id,out var s);
             if (known && Hour<s.Next && s.Next-Hour<1) return null;
+            // #841. Land that is out of sight looks like air. Nobody works there then, and nobody is stuck: the time begins again when they are back.
+            if (!InSight(Standing(b),b.At.Dimension)) { still.Remove(b.Id); return null; }
             int left=Resident.Missing(api.World,b,Standing(b)).Length; bool waits=Open(v) is { Length: >1 } open && open[0].Id!=b.Id;
             still[b.Id]=s=(left,known && left==s.Left && Hour>=s.Since && !waits ? s.Since : Hour,Hour+.25);
             if (Hour-s.Since<Day*1.5) return null;
             still.Remove(b.Id);
             return left;
         }
+        bool InSight(Plan plan,int dimension) { var at=new BlockPos(dimension); return plan.Pieces.All(p=>api.World.BlockAccessor.GetChunkAtBlockPos(at.Set(p.At.X,p.At.Y,p.At.Z))!=null); }
         // Nothing stays of what is finished or given up. A piece of the wall that is mended later begins anew.
         void Forget(Building[] open)
         {

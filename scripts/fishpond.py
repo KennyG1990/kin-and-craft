@@ -132,7 +132,10 @@ def main():
         "shapebytype": {f"*-{kind}-{state}-*": {"base": f"block/fishpond/{kind}-{state}0", "alternates": [{"base": f"block/fishpond/{kind}-{state}{n}"} for n in (1, 2)]} for kind in KINDS for state in ("whole", "cracked")},
         "textures": stones, "drawtype": "JSON", "blockmaterial": "Stone", "resistance": 3, "replaceable": 90, "requiredMiningTier": 0, "lightAbsorption": 99, "materialDensity": 2400,
         "sidesolid": {"all": True}, "sideopaquebytype": {"*-loose-whole-*": {"all": True}, "*-daub-*": {"all": True}, "*": {"all": False}}, "faceCullMode": "NeverCull",
-        "drops": [{"type": "item", "code": "game:stone-{rock}", "quantity": {"avg": 5, "var": 1}}],
+        # A sound one comes back as it is. What is left of a cracked one is less than it took, and mending it takes two stones.
+        "dropsByType": {"*-rubble-cracked-*": [{"type": "item", "code": "game:stone-{rock}", "quantity": {"avg": .5}}],
+                        "*-cracked-*": [{"type": "item", "code": "game:stone-{rock}", "quantity": {"avg": 2}}],
+                        "*": [{"type": "block", "code": "kinandcraft:kuapa-{kind}-whole-{rock}"}]},
         "sounds": {"walk": "game:walk/stone", "place": "game:block/rock-break-pickaxe", "byTool": {"Pickaxe": {"hit": "game:block/rock-hit-pickaxe", "break": "game:block/rock-break-pickaxe"}}},
         "heldTpIdleAnimation": "holdbothhandslarge", "heldRightReadyAnimation": "heldblockready", "heldTpUseAnimation": "twohandplaceblock",
         "tpHandTransform": {"translation": {"x": -1.23, "y": -.91, "z": -.8}, "rotation": {"x": -2, "y": 25, "z": -78}, "scale": .4}})

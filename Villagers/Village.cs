@@ -207,7 +207,11 @@ namespace VillageSample
 
         const string RecordKey = "kinandcraft:simulation";
         const string ContentKey = "kinandcraft:checkpoint";
-        void Opened() => Pair(true);
+        void Opened()
+        {
+            Ponds.Of(server); // Before any land is loaded, so that no fish of the last time stays (#700).
+            Pair(true);
+        }
 
         // Before any villager acts, put the simulation back to the moment this world was saved.
         void Pair(bool reopened)

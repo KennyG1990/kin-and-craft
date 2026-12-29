@@ -34,12 +34,12 @@ namespace VillageSample
             {
                 if (pondRead) return pond;
                 pondRead=true;
-                try { if (save.GetData(PondKey) is { } raw) pond=JsonSerializer.Deserialize<PondSite>(raw); }
+                try { if (save.GetData(PondKey) is { Length: >0 } raw) pond=JsonSerializer.Deserialize<PondSite>(raw); }
                 catch (Exception e) { api.Logger.Warning("The fishpond of the village cannot be read, so they think of it anew: {0}",e.Message); }
                 if (pond is { } p && (p.At==null || p.Gate==null || p.First==null || Building.Drawn(p.Drawing ?? "")==null)) pond=null;
                 return pond;
             }
-            private set { save.StoreData(PondKey,value==null ? null : JsonSerializer.SerializeToUtf8Bytes(value)); (pond,pondRead)=(value,true); }
+            private set { save.StoreData(PondKey,value==null ? Array.Empty<byte>() : JsonSerializer.SerializeToUtf8Bytes(value)); (pond,pondRead)=(value,true); }
         }
         static Building Of(Register v,PondSite p) => v.Buildings?.FirstOrDefault(b=>!b.Quit && b.At==p.At && b.Drawing==p.Drawing);
 
@@ -60,7 +60,11 @@ namespace VillageSample
             if (!Alone || !Settings.Now.Fishponds.Villages || Hour<nextPond && nextPond-Hour<=Day*4 || members.Length<Fishers) return false;
             // Somebody has to fetch the stones. There are few trees by the sea, and the gate and the plank over it take hardly any wood.
             if (members.All(g=>g.Terms.Duty!="arborist") || ToolChest(v,"saw",self)==null || !Gatherers(v,self) && Trunks(v,self)<GateLogs)
-                { api.Logger.VerboseDebug("Village: {0} has nobody who gathers, no saw, or no wood for the gate of a fishpond.",v.Name); return false; }
+            {
+                nextPond=Hour+.5;
+                api.Logger.VerboseDebug("Village: {0} has nobody who gathers, no saw, or no wood for the gate of a fishpond.",v.Name);
+                return false;
+            }
             if (ponding!=null) return true;
             if (ThePond is { } known) { if (Of(v,known)!=null) return false; ThePond=null; }
             nextPond=Hour+Day*2;
@@ -112,6 +116,7 @@ namespace VillageSample
         // Each second, as for the wall.
         void WatchPond()
         {
+            if (ponding!=null && Read() is { } land) KeepLandOpen(land.Centre,SettlementLogic.HorizontalRadius); // While they think. Otherwise the sea looks like air after a while.
             if (ponding is not { Work.IsCompleted: true } thought) return;
             ponding=null;
             if (Read() is not { } v || Rights(v) is not { } owner) return;
@@ -127,10 +132,18 @@ namespace VillageSample
             api.Logger.Notification("Village: {0} begins a fishpond of {1} blocks of water at {2}. It takes {3} blocks of stone.",v.Name,site.Volume,Location(Block(site.Gate)),Standing(piece).Pieces.Count(p=>p.Role==PondPlan.Wall));
         }
 
-        // They get no further with it. What stands of it stays there, and they look for another bay later.
+        // They get no further with it. What stands of it stays there, and they look for another bay later. One that was finished once stays theirs, with the hole in it, and they try
+        // again after a day (#841).
         bool GiveUpPond(Register v,Building house,string reason)
         {
             if (house.Plan!=PondPlan.Name) return false;
+            if (house.Mends)
+            {
+                api.Logger.Notification("Village: {0} leaves its fishpond open for now: {1}.",v.Name,reason);
+                still.Remove(house.Id); shutOut.Remove(house.Id);
+                Keep(house with {Done=true}); nextPondLook=Hour+Day;
+                return true;
+            }
             api.Logger.Notification("Village: {0} gives up its fishpond: {1}.",v.Name,reason);
             GiveUp(v,house); ThePond=null; nextPond=Hour+Day*4;
             return true;
@@ -140,7 +153,7 @@ namespace VillageSample
         double nextPondLook;
         bool MendPond(Register v,Resident builder)
         {
-            if (ThePond is not { } site || Hour<nextPondLook && nextPondLook-Hour<=1) return false;
+            if (ThePond is not { } site || Hour<nextPondLook && nextPondLook-Hour<=Day) return false;
             nextPondLook=Hour+1;
             if (Of(v,site) is not { Done: true } piece) return false;
             var plan=Standing(piece); var map=api.World.BlockAccessor; var at=new BlockPos(v.Centre.Dimension);
@@ -148,9 +161,22 @@ namespace VillageSample
             int gone=Resident.Missing(api.World,piece,plan).Count(p=>!Resident.Built(map,at.Set(p.At.X,p.At.Y,p.At.Z)));
             if (gone==0) return false;
             nextHouse=Hour+.25; still.Remove(piece.Id);
-            Keep(piece with {Done=false,Mends=true,Person=builder.Read("identity")});
+            Keep(piece with {Done=false,Mends=true,Person=builder.Read("identity"),Used=RockFor(v,piece)});
             api.Logger.Notification("Village: {0} mends its fishpond, where {1} parts are gone.",v.Name,gone);
             return true;
+        }
+
+        // The kind of rock that they began with may be used up. A block of another one closes the hole just as well.
+        Dictionary<string,string> RockFor(Register v,Building piece)
+        {
+            const int one=9; // Stones for two blocks.
+            var used=piece.Used ?? new();
+            if (Rights(v) is not { } owner || !used.TryGetValue(PondPlan.Wall,out var block)) return used;
+            var lie=Untold(v); int Of(string rock) => lie.GetValueOrDefault("stone-"+rock)+Held(owner,"stone-"+rock);
+            string now=Handwork.Star(block,PondPlan.Stone);
+            if (Of(now)>=one) return used;
+            var other=lie.Keys.Select(k=>Handwork.Star(k,"stone-*")).Where(r=>!string.IsNullOrEmpty(r)).OrderByDescending(Of).ThenBy(r=>r,StringComparer.Ordinal).FirstOrDefault();
+            return other==null || Of(other)<one ? used : new(used) {[PondPlan.Wall]=PondPlan.Stone.Replace("*",other)};
         }
 
         // What comes first in a building of rows, and whether they may stand on something else while they build it.

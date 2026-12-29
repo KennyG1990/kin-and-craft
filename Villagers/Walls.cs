@@ -45,12 +45,12 @@ namespace VillageSample
             {
                 if (wallRead) return wall;
                 wallRead=true;
-                try { if (save.GetData(WallKey) is { } raw) wall=JsonSerializer.Deserialize<Wall>(raw); }
+                try { if (save.GetData(WallKey) is { Length: >0 } raw) wall=JsonSerializer.Deserialize<Wall>(raw); }
                 catch (Exception e) { api.Logger.Warning("The wall of the village cannot be read, so they think of it anew: {0}",e.Message); }
                 if (wall?.Parts==null || wall.Parts.Any(p=>p?.At==null || p.Walk==null || Building.Drawn(p.Drawing ?? "")==null)) wall=null;
                 return wall;
             }
-            private set { save.StoreData(WallKey,value==null ? null : JsonSerializer.SerializeToUtf8Bytes(value)); (wall,wallRead,wallGround)=(value,true,null); putOff.Clear(); }
+            private set { save.StoreData(WallKey,value==null ? Array.Empty<byte>() : JsonSerializer.SerializeToUtf8Bytes(value)); (wall,wallRead,wallGround)=(value,true,null); putOff.Clear(); }
         }
 
         // The land that the wall takes or is going to take, from the ditch to the way behind the trunks. Nothing else comes there.
