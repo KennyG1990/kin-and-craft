@@ -257,9 +257,9 @@ namespace VillageTestHost
                     var (layer_, floor_) = (guests[words[1]].Player, At(words[2]));
                     var lay_ = layer_.InventoryManager.ActiveHotbarSlot; lay_.Itemstack = new ItemStack(api.World.GetItem(new AssetLocation(words[3])), int.Parse(words[4]));
                     var went_ = EnumHandHandling.NotHandled;
-                    layer_.Entity.Controls.ShiftKey = true;
+                    layer_.Entity.Controls.ShiftKey = layer_.Entity.Controls.CtrlKey = true; // Stones only make a pile with both keys.
                     lay_.Itemstack.Collectible.OnHeldInteractStart(lay_, layer_.Entity, new BlockSelection { Position = floor_, Face = BlockFacing.UP, HitPosition = new Vec3d(.5, 1, .5) }, null, true, ref went_);
-                    layer_.Entity.Controls.ShiftKey = false;
+                    layer_.Entity.Controls.ShiftKey = layer_.Entity.Controls.CtrlKey = false;
                     api.Event.RegisterCallback(_ => tell(map.GetBlock(floor_.UpCopy()).Code.ToString()), 400);
                     return;
                 }
