@@ -100,7 +100,7 @@ def main(engine):
         assert new["Village"] == "Upper Dale" and new["Problem"] is None, new
         assert "short name" in s.page(FOUNDER, "name", "x" * 40)["Problem"] and s.page(FOUNDER)["Village"] == "Upper Dale"
         guest = s.page(GUEST)
-        assert guest["Village"] == "Upper Dale" and not guest["Mine"] and guest["News"] is None and not guest["Keeps"] and guest["Ranks"] is None, guest
+        assert guest["Village"] == "Upper Dale" and not guest["Mine"] and guest["News"] is None and not guest["Keeps"] and guest["Ranks"]["Now"]["People"] is None and not guest["Ranks"]["Names"], guest
         for what, value in ("open", None), ("keep", "baker"), ("help", GUEST), ("unhelp", GUEST), ("name", "Mine"):
             assert (no := s.page(GUEST, what, value, 1)["Problem"]) and ("You may not do that" in no or "You have no rank" in no), (what, no)
         ranks = s.page(FOUNDER)["Ranks"]

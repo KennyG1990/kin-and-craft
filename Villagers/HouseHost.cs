@@ -111,6 +111,7 @@ namespace VillageSample
                 return;
             }
             var beds=house.Was is { } was ? Beds(Drawn(was),house.At.Dimension).ToHashSet() : new();
+            who.Did("homes"); // #549
             Keep(house.Was==null ? house with {Done=true} : house with {Done=true,Was=null,Order=null}); // The order was one for the work on both.
             if (Listener(Read()) is { } owner)
             {

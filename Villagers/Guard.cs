@@ -170,6 +170,7 @@ namespace VillageSample
             if (what.Alive) return;
             if (what is EntityPlayer paid) OurVillage?.Paid(paid);
             Stat("kills",Stat("kills")+1);
+            Rescued(what); // #549
             OurVillage?.Killed(this,name,what.Pos.AsBlockPos);
         }
 

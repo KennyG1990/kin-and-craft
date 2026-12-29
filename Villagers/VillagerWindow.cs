@@ -148,7 +148,7 @@ namespace VillageSample
 
         string About(VillagerPage page)
         {
-            var lines = new List<string> { $"<font size=\"24\"><strong>{Plain(page.Name)}</strong></font>", Plain(page.Trade), "" };
+            var lines = new List<string> { $"<font size=\"24\"><strong>{Plain(page.Name)}</strong></font>", Plain(page.Trade) + (page.Standing == "" ? "" : " · " + Plain(page.Standing)), "" };
             foreach (var (name, text, _) in page.Traits) lines.Add($"<strong>{Plain(name)}</strong>\n{Plain(text)}\n");
             lines.Add(Lang.Get("kinandcraft:person-doing", Plain(page.Doing)));
             lines.Add(Lang.Get("kinandcraft:person-bed", page.Home == "" ? Lang.Get("kinandcraft:person-none") : page.Home));

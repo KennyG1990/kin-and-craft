@@ -9,7 +9,7 @@ namespace VillageSample
     // #221. Pages in the handbook of the game, among its guides.
     internal sealed class Handbook
     {
-        internal const string First="kinandcraft-first", Board="kinandcraft-board", People="kinandcraft-people", Camps="kinandcraft-camps", Animals="kinandcraft-animals", Fields="kinandcraft-farming", Gate="kinandcraft-drawgate", Pond="kinandcraft-fishpond", Families="kinandcraft-families", Rooms="kinandcraft-rooms", Houses="kinandcraft-houses", Ways="kinandcraft-paths", Danger="kinandcraft-danger", Others="kinandcraft-server", Needs="kinandcraft-roomneeds";
+        internal const string First="kinandcraft-first", Board="kinandcraft-board", People="kinandcraft-people", Camps="kinandcraft-camps", Animals="kinandcraft-animals", Fields="kinandcraft-farming", Gate="kinandcraft-drawgate", Pond="kinandcraft-fishpond", Families="kinandcraft-families", Rooms="kinandcraft-rooms", Houses="kinandcraft-houses", Ways="kinandcraft-paths", Danger="kinandcraft-danger", Others="kinandcraft-server", Say="kinandcraft-ranks", Day="kinandcraft-days", Needs="kinandcraft-roomneeds";
         readonly ICoreClientAPI api; readonly ModSystemSurvivalHandbook book;
 
         internal Handbook(ICoreClientAPI api)
@@ -36,6 +36,8 @@ namespace VillageSample
             Page(Gate,Lang.Get("kinandcraft:guide-drawgate"));
             Page(Pond,Lang.Get("kinandcraft:guide-fishpond"));
             Page(Others,Lang.Get("kinandcraft:guide-server"));
+            Page(Say,Lang.Get("kinandcraft:guide-ranks"));
+            Page(Day,Lang.Get("kinandcraft:guide-days"));
             Page(Needs,RoomGuide.Text(kinds,(key,with)=>Lang.Get("kinandcraft:"+key,with)));
             void Page(string code,string text)
             {

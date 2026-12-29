@@ -71,8 +71,8 @@ namespace VillageTestHost
                     api.WorldManager.LoadChunkColumnPriority(a[0] / 32, a[1] / 32, b[0] / 32, b[1] / 32, new ChunkLoadOptions { KeepLoaded = true, OnLoaded = () => tell("loaded") });
                     return;
                 case "unload": // from x,z to x,z. The land goes, as when nobody is near for a while.
-                    var (from_, to_) = (Numbers(words[1]), Numbers(words[2]));
-                    for (int cx = from_[0] / 32; cx <= to_[0] / 32; cx++) for (int cz = from_[1] / 32; cz <= to_[1] / 32; cz++) api.WorldManager.UnloadChunkColumn(cx, cz);
+                    var (since_, to_) = (Numbers(words[1]), Numbers(words[2]));
+                    for (int cx = since_[0] / 32; cx <= to_[0] / 32; cx++) for (int cz = since_[1] / 32; cz <= to_[1] / 32; cz++) api.WorldManager.UnloadChunkColumn(cx, cz);
                     tell("gone");
                     return;
                 case "join": // name x,y,z [role]. Somebody comes to play.
@@ -234,6 +234,18 @@ namespace VillageTestHost
                     if (words.Length > 3) mason_.Player.InventoryManager.ActiveHotbarSlot.Itemstack = new ItemStack(api.World.GetBlock(new AssetLocation(words[3])), 1);
                     mason_.Build(spot_, words.Length < 4);
                     api.Event.RegisterCallback(_ => tell(map.GetBlock(spot_).Code.ToString()), 400);
+                    return;
+                }
+                case "whose": // name x,y,z. Why this chest opens for a player, or does not. (#850)
+                {
+                    var (asks_, there_) = (guests[words[1]].Player, At(words[2]));
+                    var mod_ = AppDomain.CurrentDomain.GetAssemblies().Select(l => l.GetType("VillageSample.Villages")).First(f => f != null);
+                    var towns_ = mod_.GetMethods(All).First(m => m.Name == "Of" && m.IsStatic).Invoke(null, new object[] { api });
+                    var its_ = mod_.GetMethods(All).First(m => m.Name == "Owning").Invoke(towns_, new object[] { there_, null });
+                    object Ask_(string name, params object[] args) => its_?.GetType().GetMethods(All).First(m => m.Name == name && m.GetParameters().Length == args.Length && m.GetParameters().Zip(args).All(z => z.First.ParameterType.IsInstanceOfType(z.Second))).Invoke(its_, args);
+                    var right_ = mod_.Assembly.GetType("VillageSample.Right");
+                    tell(new { Village = its_ == null ? null : its_.GetType().GetProperty("Title", All)?.GetValue(its_), TakeOut = Ask_("May", asks_, Enum.Parse(right_, "TakeOut")), PutIn = Ask_("May", asks_, Enum.Parse(right_, "PutIn")), Whose = Ask_("Whose", there_),
+                        Claims = api.World.Claims.Get(there_)?.Select(c => c.OwnedByPlayerUid + "/" + c.Description).ToArray(), Mode = asks_.WorldData.CurrentGameMode.ToString(), Entity = map.GetBlockEntity(there_)?.GetType().Name });
                     return;
                 }
                 case "pile": // name x,y,z code many. A player lays this on the ground, on top of the block there. Says what lies there then. (#851)
@@ -408,6 +420,34 @@ namespace VillageTestHost
                     api.World.SpawnEntity(other);
                     tell(other.EntityId.ToString());
                     return;
+                case "merit": // entity. What this villager has done, and what they are to the others. (#549)
+                {
+                    var one_ = api.World.GetEntityById(long.Parse(words[1])); var kind_ = one_.GetType();
+                    string Of_(string key) => one_.WatchedAttributes.GetString("village:" + key, "");
+                    var town_ = kind_.GetProperty("OurVillage", All).GetValue(one_);
+                    double days_ = Of_("since").Split('|') is { Length: 2 } came_ ? (api.World.Calendar.TotalHours - double.Parse(came_[1], System.Globalization.CultureInfo.InvariantCulture)) / api.World.Calendar.HoursPerDay : -1;
+                    dynamic did_ = kind_.GetMethod("Merit", All).Invoke(one_, new object[] { days_ });
+                    object Its_(string name) => ((object)did_).GetType().GetProperty(name, All).GetValue((object)did_);
+                    tell(new { Standing = Of_("standing"), Guide = Of_("guide"), Days = days_, Jobs = Its_("Jobs"), Homes = Its_("Homes"), Foes = Its_("Foes"), Saved = Its_("Saved"), Raised = Its_("Raised"),
+                        Turn = town_ == null ? -1 : town_.GetType().GetMethod("Turn", All).Invoke(town_, new object[] { Of_("identity") }) });
+                    return;
+                }
+                case "lived": // entity, days, jobs. As if this villager had lived here for so long and done so much. (#549)
+                {
+                    var attributes_ = api.World.GetEntityById(long.Parse(words[1])).WatchedAttributes;
+                    attributes_.SetString("village:since", attributes_.GetString("village:since", "").Split('|')[0] + "|" + (api.World.Calendar.TotalHours - double.Parse(words[2]) * api.World.Calendar.HoursPerDay).ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+                    attributes_.SetInt("village:orders", int.Parse(words[3]));
+                    tell("lived");
+                    return;
+                }
+                case "strike": // villager, creature. They hit it until it is dead. (#549)
+                {
+                    var (hits_, prey_) = (api.World.GetEntityById(long.Parse(words[1])), api.World.GetEntityById(long.Parse(words[2])));
+                    var hit_ = hits_.GetType().GetMethods(All).First(m => m.Name == "Strike" && m.GetParameters().Length == 1);
+                    for (int n = 0; n < 200 && prey_.Alive; n++) { hit_.Invoke(hits_, new object[] { prey_ }); if (prey_.GetBehavior<Vintagestory.GameContent.EntityBehaviorHealth>() is { Health: > 1 } tough) tough.Health -= 1; }
+                    tell(!prey_.Alive);
+                    return;
+                }
                 case "hurt": // entity, how much, [entity or player who does it]
                     var by = words.Length > 3 ? guests.ContainsKey(words[3]) ? guests[words[3]].Player.Entity : api.World.GetEntityById(long.Parse(words[3])) : null;
                     tell(api.World.GetEntityById(long.Parse(words[1])).ReceiveDamage(new DamageSource { Source = by == null ? EnumDamageSource.Unknown : EnumDamageSource.Entity, SourceEntity = by, Type = EnumDamageType.BluntAttack },

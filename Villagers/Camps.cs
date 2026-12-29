@@ -313,7 +313,7 @@ namespace VillageSample
         // Whoever sleeps under the open sky moves into a house as soon as there is a bed for them.
         bool MoveIn(Register v)
         {
-            foreach (var g in Members(v).Where(g=>g.Current(Hour) && !g.AwaitingReceipt && !Indoors(g.Terms.Bed) && !Unsure(g.Terms.Bed)))
+            foreach (var g in Members(v).Where(g=>g.Current(Hour) && !g.AwaitingReceipt && !Indoors(g.Terms.Bed) && !Unsure(g.Terms.Bed)).OrderBy(g=>Turn(g.Terms.Person)).ToArray()) // #549
             {
                 if (Loaded(g.Terms.Person) is not { } who || who.Assigned || who.Settling || who.MountedOn!=null || who.InTalk || Founder.Beside(who,v.Owner) is not { } self) continue;
                 if (FreeBed(v,self,false) is not { } better || !Indoors(better)) continue;

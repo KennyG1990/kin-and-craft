@@ -44,6 +44,14 @@ The village remembers what players do for it: on how many days they were there, 
 
 When somebody has done enough, the page proposes the next rank, with a button to give it. For *Member* that takes three days and eight stacks, or fewer stacks and some dead wolves. For *Helper* it takes twelve days and forty stacks. Nothing happens by itself: nobody can wait until they may empty your chests.
 
+## What villagers are to each other
+
+Villagers have no ranks, because nobody gives them one. They earn a standing by themselves: *New here*, *At home here*, *Trusted*, *Respected* and *One of the elders*. You read it under their name when you talk to them.
+
+It takes both: days, and what they did in them. Finished work counts, up to three jobs a day, so no trade is ahead because its jobs are short. A finished house, a killed attacker and a grown-up child count more, and it counts most when somebody kills what has just hurt another villager. Whoever works every day is trusted after two weeks and one of the elders after about ninety days.
+
+Somebody with a higher standing gets the first bed that is free in a new house, and newcomers ask them when they want to know something. It gives them no better food and no rights.
+
 ## What nobody can order
 
 Whom somebody loves, whether they want a child, what they believe, or to stay when they have had enough. That is up to them, whatever your rank is.
