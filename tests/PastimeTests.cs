@@ -49,7 +49,7 @@ static class PastimeTests
         var one=twelve[0]; int talks=0;
         for (int n=0;n<20;n++)
         {
-            var now=await Society.PastimeClock.Choose(save,new[] {new FreePerson(one.Id,Pastime.Likes(one.Id,one.Traits,one.Faith),all.Where(c=>!Pastime.Never(c,one.Faith)).ToDictionary(c=>c,c=>10),last[one.Id])},300+n*2);
+            var now=await Society.PastimeClock.Choose(save,new[] {new FreePerson(one.Id,Pastime.Likes(one.Id,one.Traits,one.Faith),all.Where(c=>!Pastime.Never(c,one.Faith)).ToDictionary(c=>c,c=>10),last[one.Id])},300+n*.6);
             string does=now.GetValueOrDefault(one.Id);
             if (does is "talk" or "stroll") talks++;
             last[one.Id]=does is not (null or "talk" or "stroll"); // Nobody is ever free to come along.

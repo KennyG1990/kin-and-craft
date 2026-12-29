@@ -25,6 +25,7 @@ namespace VillageSample
                 public string Doing { get; set; }
                 public long Due { get; set; }
                 public List<string> Before { get; set; } = new();
+                public Dictionary<string,long> Vain { get; set; } = new(); // What did not come about, and until when they leave it.
                 public Dictionary<string,int> Likes { get; set; } = new();
                 public Dictionary<string,int> Said { get; set; } = new(); // How often each liking was told.
             }
@@ -172,10 +173,11 @@ namespace VillageSample
                 {
                     bool happened=who.Happened==true && book.Tick>=p.Due;
                     await engine.Call("resolveAction",new {actorId=p.Actor,intentId=p.Intent,tick=book.Tick,success=happened}).ConfigureAwait(false);
-                    if (happened) p.Before=p.Before.Append(p.Doing).TakeLast(4).ToList();
+                    if (happened) p.Before=p.Before.Append(p.Doing).TakeLast(4).ToList(); else p.Vain[p.Doing]=book.Tick+Quarter;
                     (p.Intent,p.Doing)=(null,null);
                 }
-                var offers=Pastime.Fresh(who.Offers.Keys,p.Before);
+                foreach (string over in p.Vain.Where(x=>x.Value<=book.Tick).Select(x=>x.Key).ToArray()) p.Vain.Remove(over);
+                var offers=Pastime.Fresh(who.Offers.Keys.Where(o=>!p.Vain.ContainsKey(o)),p.Before);
                 if (offers.Length==0) return null;
                 var result=await engine.Call("chooseAction",new {actorId=p.Actor,turn=++p.Turn,tick=book.Tick,contextId="free",
                     opportunities=offers.Select(o=>new {targetId=o,cost=Math.Clamp(who.Offers[o],0,1000)*Step})}).ConfigureAwait(false);
