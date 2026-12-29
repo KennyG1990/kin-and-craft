@@ -321,6 +321,14 @@ static class TradePlacesTests
         check(Big(16,Axes(99),Shelf(3,3),Shelf(4,6)).Found.Places["store"].Z==main.Z+3 &&
             Big(17,Axes(99),Shelf(3,3),Shelf(4,6)).Found.Places["store"].Z==main.Z+6,"a store with room for the whole tree");
 
+        // #871. The only axe lies with the wood. It is borrowed there, but not where somebody has chosen a tool chest.
+        Part shared=wood[2] with {Goods=wood[1].Goods.Where(g=>g.Code!=null).Concat(Empty).ToArray()}, bare=wood[1] with {Goods=Empty};
+        Found InStore(Chosen chosen) => TradePlaces.Find(home,arborist,new[] {wood[0],bare,shared},Where,chosen).Found;
+        var lent=InStore(new Chosen {["store"]=shared.At});
+        check(lent!=null && lent.Places["tools"]==shared.At && lent.Places["store"]==shared.At && lent.Slots[0]==0,"a wood cutter takes the axe out of their own store");
+        check(InStore(new Chosen {["store"]=shared.At,["tools"]=bare.At})==null,"and not when a player has chosen another tool chest");
+        check(TradePlaces.Find(home,arborist,new[] {wood[0],wood[1],shared},Where,new Chosen {["store"]=shared.At}).Found.Places["tools"]==wood[1].At,"the tool chest comes first");
+
         // Goods must lie in one stack.
         var clay=Place(Trade.All["potter"],main);
         var split=clay.Select(p=>p.Goods==null || p.Goods[0].Code==null ? p :

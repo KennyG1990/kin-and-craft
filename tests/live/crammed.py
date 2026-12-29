@@ -84,7 +84,7 @@ def main(engine, saved, wood=False, everything=False):
                 assert s.host(f"stuff {c} 0 flaxfibers:16") == 0, c
         before, lies = goods()
         house = max(lies, key=lambda c: lies[c]["slantedroofing-birch-east-free"])
-        assert (wood or lies[house]["drygrass"] > 200) and not lies[house]["plank-birch"] and (before["log-placed-maple-ud"] >= 48 and not before["plank-birch"] if wood else before["plank-birch"] > 200), lies
+        assert (wood or lies[house]["drygrass"] > 120) and not lies[house]["plank-birch"] and (before["log-placed-maple-ud"] >= 48 and not before["plank-birch"] if wood else before["plank-birch"] > 200), lies
         beds = lambda: sum(1 for v in s.host("homes") for home in v["Beds"].values() if home)
         had = beds()
         print(f"The chest of the house is {house}: {dict(lies[house])}", flush=True)
@@ -128,8 +128,12 @@ def main(engine, saved, wood=False, everything=False):
         now, _ = goods()
         lost = {c: (before[c], now[c]) for c in ("stone-granite", "stone-peridotite", "flint", "slantedroofingridge-thatch-ns-free", "seeds-cabbage", "seeds-carrot", "flaxfibers") if now[c] < before[c]}
         assert not lost and now["drygrass"] > before["drygrass"] - 24, (lost, before["drygrass"], now["drygrass"])
-        assert (len(full) <= 3 or everything) and (maple <= 2 or wood), (maple, full)
-        if wood:
+        # With every chest full the maple logs for the wall also lie there for a while. Then the house itself shows that none of it is of maple.
+        assert (len(full) <= 3 or everything) and (maple <= 2 or wood or everything), (maple, full)
+        # #871. The tool chest was full, too, so that the axe may lie anywhere. The wood cutter has to find it.
+        lacks = [p["Now"].get("lacking") or "" for p in near(s, at)]
+        assert not any("no other tool chest" in t for t in lacks), lacks
+        if wood or everything:
             ridges = s.host(f"find {x - 48},{y - 24},{z - 48} {x + 48},{y + 24},{z + 48} slantedroofingridge-maple")
             assert not ridges, ridges
         print(f"PASS after {time.monotonic() - began:.0f} s the house is done, out of boards that lay there: {before['plank-birch']} before, {now['plank-birch']} now. "

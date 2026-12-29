@@ -154,6 +154,16 @@ def main(engine, short=False):
         s.host(f"build {FOUNDER} {heap} game:chest-east")
         assert builds(GUEST, heap) == "DeniedByMod"
         print("PASS a chest and a pile of a guest are theirs, and what somebody else puts there later is not", flush=True)
+        # On land that somebody has claimed only the claim counts, also inside the village and for a chest that somebody else has put there.
+        theirs = place(9, 0, -6)
+        s.host(f"build {FOUNDER} {theirs} game:chest-east")
+        before = stones(DEPUTY, theirs, 8), stones(OTHER, theirs, -4)
+        assert before == ("opened 8", "refused"), before
+        s.host(f"claim {place(8, -2, -8)} {place(12, 4, -4)} {OTHER}")
+        assert stones(OTHER, theirs, 4) == "opened 4" and stones(OTHER, theirs, -4) == "opened 4" and builds(OTHER, theirs) == "Granted"
+        assert stones(GUEST, theirs, 4) == stones(DEPUTY, theirs, -4) == "refused" and builds(GUEST, theirs) == builds(DEPUTY, theirs) == "LandClaimed", (builds(GUEST, theirs), builds(DEPUTY, theirs))
+        assert stones(OTHER, chest, -4) == "refused"
+        print("PASS a neighbour with claimed land inside the village uses the chests there, and nobody else does", flush=True)
 
         # Nobody reaches up.
         for what, value, count in ("rank", ids[FOUNDER] + "|guest", 0), ("tick", "deputy|Build", 0), ("rank", ids[GUEST] + "|deputy", 0), ("droprank", "deputy", 0), ("moverank", "helper|", -1), ("single", ids[DEPUTY] + "|Build", 1):

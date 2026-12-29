@@ -300,6 +300,9 @@ namespace VillageSample
                 var chests=For(group.Key,"chest",name,out problem).Select(p=>(Part:p,Slots:Inputs(p.Goods))).ToArray();
                 if (problem!=null) return null;
                 var full=chests.Where(c=>!c.Slots.Where(Lacks).Any()).ToArray();
+                // #871. The tool chest was full, and so the axe lies with their wood. They take it from there.
+                if (full.Length==0 && group.Key=="tools" && !chosen.ContainsKey(group.Key))
+                    full=near.Where(p=>p.Kind=="chest" && p.At==kept).Select(p=>(Part:p,Slots:Inputs(p.Goods))).Where(c=>!c.Slots.Where(Lacks).Any()).ToArray();
                 if (full.Length==0)
                 {
                     // The one with the most of it is the one that the player still has to fill.
@@ -322,7 +325,7 @@ namespace VillageSample
                 return new(places,slots.ToArray());
             }
             // A chest with nothing but earlier products comes first, so they do not end up among someone's supplies.
-            var used=trade.Goods.Select(g=>places[g.Place]).ToHashSet();
+            var used=trade.Goods.Where(g=>g.Place!="tools" || places[g.Place]!=kept).Select(g=>places[g.Place]).ToHashSet();
             bool Clear(Part p) => p.Goods.All(s=>s.Code==null || trade.Makes.Any(m=>s.Code.StartsWith(Codes.Full(m),StringComparison.Ordinal)));
             int Space(Part p) => p.Goods.Count(s=>s.Code==null);
             var stores=For("store","chest","store chest",out problem);

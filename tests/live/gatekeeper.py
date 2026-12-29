@@ -106,12 +106,22 @@ def main(engine, saved):
         def is_out(p):
             return (int(p["X"] // 1), int(p["Z"] // 1)) not in inside | line
 
+        # #651. In a cave far below the gate a drifter lives. It gets nowhere, so it is no reason to keep the gate shut by day.
+        cave = low - 14
+        s.host(f"set rock-granite {gx - 3},{cave - 2},{gz - 3} {gx + 3},{cave + 4},{gz + 3}")
+        s.host(f"set air {gx - 1},{cave},{gz - 1} {gx + 1},{cave + 2},{gz + 1}")
+        below = s.host(f"spawn game:drifter-deep {gx},{cave},{gz}")
+        time.sleep(2)
+        assert s.host(f"there {below}"), "There is no drifter in the cave."
+
         # They find it by themselves. A guest who shuts it does not say how this village keeps its gate.
         wait(lambda: look() and know()["Up"], 400, "them to find the gate and open it", 1)
         s.host(f"press {FOUNDER} {winch} .1")
         wait(lambda: know()["Down"], 10, "the gate to be down", .2)
         wait(lambda: look() and know()["Up"], 300, "them to open it again", 1)
-        print(f"PASS after {since()} s they have opened the gate, and again after a guest had shut it", flush=True)
+        assert s.host(f"there {below}"), "The drifter in the cave is gone, so this shows nothing."
+        s.host(f"gone {below}")
+        print(f"PASS after {since()} s they have opened the gate, and again after a guest had shut it, with a drifter in the cave below", flush=True)
         wait(lambda: look() and hour() >= 20 and know()["Barred"], 900, "them to bar the gate in the evening", 1)
         assert not [p["Name"] for p in near(s, at) if is_out(p)], near(s, at)
         print(f"PASS after {since()} s, at {hour():.1f} h, the gate is down and barred, and everybody is inside", flush=True)
