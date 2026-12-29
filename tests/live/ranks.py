@@ -46,6 +46,8 @@ def main(engine):
         s.join(DEPUTY, (STAND[0] + 4, STAND[1], STAND[2]))
         s.do("time set 12", "time set")
         s.do("time calendarspeedmul 0.1", "0.1")
+        for who in (GUEST, DEPUTY):  # In creative mode every chest opens.
+            s.host(f"mode {who} Survival")
         s.do("villagepact found Dale", "Founded Dale.")
         first = s.page(FOUNDER, of="")
         s.seen = first["Id"]
