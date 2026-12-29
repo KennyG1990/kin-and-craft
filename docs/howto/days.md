@@ -17,6 +17,14 @@ hour the whole row counts. **As they like themselves** gives them back their own
 Below the table are ready-made days for whoever you have clicked last: by day, early, late, by night, with a child, and a day off. **The same day
 for everybody** copies their row to all others.
 
+## Days of your own
+
+Type a name and press **Save the day of …**. The day of whoever you clicked last is saved under it, and a button with that name gives it to somebody else. A village keeps six of
+them. The same name again changes the day, and **Forget this one** removes it. Nobody's day changes with that.
+
+**Newcomers live like …** gives everybody who comes to live there the same day from then on, also a child that takes a trade. Choose somebody with a paler row, and newcomers live as
+they like again. Guards are left out, because they share day and night among themselves. Paint their day yourself when you want to decide it.
+
 ## Good to know
 
 - **Everybody sleeps once a day**, and at least four hours. When you paint two stretches the longer one is their night, and the other becomes free time.

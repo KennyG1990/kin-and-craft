@@ -18,11 +18,25 @@ from newcomers import MIDDLE
 from server import FOUNDER, ROOT, wait
 
 HOME, PORT = ROOT / "run/timetable", 48246
-PACKET = 52494
+PACKET, PAGE = 52494, 52516
 DAYS = {"day": "sssssswwwwwwlwwwwwllllss", "early": "sssswwwwwwwlwwwwllllssss", "late": "lsssssssswwwwwlwwwwwllll", "parent": "ssssssaaawwwllwwwlllllss",
         "night": "wwwwwwlssssssssaaallwwww"}
 KINDS = {"s": "sleep", "w": "work", "l": "free", "a": "anything"}
 LATE = .75  # Hours. What is nearly done may take half an hour more, and the look every two seconds is not exact.
+
+
+def page(s, what, value=None):
+    """What a button of the window sends. The answer is what the window gets."""
+    heard = lambda: [json.loads(h["Data"]) for h in s.host("heard " + FOUNDER) if h.get("Click") == PAGE]  # noqa: E731
+    before = len(heard())
+    s.host(f"click {FOUNDER} me {PAGE} " + json.dumps(dict(Of=page.of, What=what, Value=value, Count=0)))
+    answer = wait(lambda: next((a for a in heard()[before:] if a["Asked"] == what), None), 15, "an answer", .2)
+    page.of = answer["Id"]
+    time.sleep(.6)  # Nobody presses faster than that.
+    return answer
+
+
+page.of = None
 
 
 def main(engine, saved, days=2):
@@ -58,6 +72,17 @@ def main(engine, saved, days=2):
         time.sleep(1)
         assert has(first) == "", "What is no day has been taken."
         print("PASS what is no day changes nothing", flush=True)
+        # Days of one's own (#546).
+        assert page(s, None)["Days"] == {"Own": None, "New": None}
+        assert page(s, "keepday", DAYS["late"] + "Market day")["Problem"] is None
+        assert page(s, "keepday", DAYS["early"] + "Harvest")["Problem"] is None
+        for bad in (DAYS["day"], DAYS["day"] + "<b>", "ssss", "w" * 24 + "No sleep"):
+            assert page(s, "keepday", bad)["Problem"], bad
+        assert page(s, "dropday", "harvest")["Problem"] is None and page(s, "dropday", "Harvest")["Problem"]
+        kept = page(s, "newday", DAYS["parent"])["Days"]
+        assert kept == {"Own": [{"Name": "Market day", "Day": DAYS["late"]}], "New": DAYS["parent"]}, kept
+        assert not any(has(p) for p in people), "Somebody who lives there already has got the day for newcomers."
+        print("PASS a day is saved under a name and forgotten again, and the day for newcomers changes nobody who lives there", flush=True)
         given = {}
         order = sorted(people, key=lambda p: p["Now"]["trade"] != "Guard")  # A guard has the night.
         for p, kind in zip(order, ["night", "day", "early", "late", "parent"]):
@@ -104,7 +129,8 @@ def main(engine, saved, days=2):
                 visit(s, at)
                 people = settled(s, at)
                 assert {p["Id"]: has(p) for p in people if p["Id"] in given} == {i: DAYS[k] for i, k in given.items()}, "Somebody has lost their day."
-                print("PASS after a restart everybody has their day", flush=True)
+                assert page(s, None)["Days"] == kept, "The saved days are gone."
+                print("PASS after a restart everybody has their day, and the saved ones are there", flush=True)
                 last.clear()
             time.sleep(2)
         for (who, kind), did in sorted(spent.items()):

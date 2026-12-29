@@ -13,7 +13,8 @@ import time
 
 from camps import near
 from newcomers import MIDDLE
-from server import ROOT, wait
+from server import FOUNDER, ROOT, wait
+import timetable
 from walls import trunk_of
 from works import Site
 
@@ -27,6 +28,10 @@ def main(engine, saved, people=14):
     s = c.s
     try:
         c.begin()
+        # #546. Whoever comes from now on gets this day.
+        first = {p["Id"] for p in near(s, c.at) if p["Village"]}
+        s.host(f"manages {FOUNDER} {next(iter(first))}")
+        assert timetable.page(s, "newday", timetable.DAYS["day"])["Days"]["New"] == timetable.DAYS["day"]
         chests = lambda: s.host(f"find {c.x - 48},{c.y - 24},{c.z - 48} {c.x + 48},{c.y + 24},{c.z + 48} chest-")
         told, called, stocked, work = 0, 0, 0, Counter()
         bread, larder = "bread-spelt-perfect", trunk_of(Path(saved), (c.x, c.y, c.z), "Heap")
@@ -83,6 +88,9 @@ def main(engine, saved, people=14):
         wait(lambda: look() >= people, 3600 * (people - 11), f"{people} people", 5)
         beds = [p["Home"] for p in near(s, c.at) if p["Village"]]
         assert len(set(beds)) == len(beds) and all(beds), beds
+        has = {p["Name"]: (p["Now"]["trade"], s.host(f"timetable {p['Id']}")) for p in near(s, c.at) if p["Village"] and p["Id"] not in first}
+        assert has and all(d == ("" if t == "Guard" else timetable.DAYS["day"]) for t, d in has.values()), has
+        print(f"PASS the {len(has)} who came later have the day for newcomers, and only guards among them share day and night", flush=True)
         s.host("pace start")
         for _ in range(12):
             look()

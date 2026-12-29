@@ -34,6 +34,19 @@ static class TimetableTests
         foreach (var own in new[] {new Rest(22,8),new Rest(25.4,6.5),new Rest(19.6,10),new Rest(35.5,9)})
             check(Timetable.Of(own) is var d && Math.Abs(Math.IEEERemainder(d.Rest.Bedtime-own.Bedtime,24))<=.5 && Math.Abs(d.Rest.Length-own.Length)<=.5 && Timetable.Read(d.Text)?.Text==d.Text && d.At(own.Bedtime-1.5)==TimeFor.Leisure,$"somebody who sleeps from {own.Bedtime} for {own.Length} hours sees that as their day");
 
+        // Days of one's own, and the one for newcomers.
+        var none=SavedDays.None; var kept=none.Keep("  Market   day ",worker);
+        check(kept?.All.Length==1 && kept.All[0]==new NamedDay("Market day",worker) && none.All.Length==0,"a day is saved under a tidy name");
+        check(new[] {"","   ","<b>",new string('a',17),null}.All(n=>none.Keep(n,worker)==null) && none.Keep("Market","ssss")==null,"no name, a wrong one or half a day is not saved");
+        var full=Enumerable.Range(1,SavedDays.Most).Aggregate(none,(d,n)=>d.Keep("Day "+n,worker)); string late=Timetable.Ready.First(r=>r.Code=="late").Day;
+        check(full.All.Length==SavedDays.Most && full.Keep("One more",worker)==null,"a village keeps six of them");
+        check(full.Keep("DAY 2",late) is { } other && other.All.Length==SavedDays.Most && other.All[1]==new NamedDay("DAY 2",late) && other.All[0].Day==worker,"the same name again changes the day in its place");
+        check(full.Drop("day 3")?.All.Length==SavedDays.Most-1 && full.Drop("Nothing")==null,"a saved day can go again");
+        check(none.Welcome(late).New==late && none.Welcome(late).Welcome("").New==null && none.Welcome("ssss")==null,"newcomers get a day or none, and never half of one");
+        var again=SavedDays.Read(full.Welcome(late).Save());
+        check(again.New==late && again.All.SequenceEqual(full.All) && SavedDays.Read(null)==none && SavedDays.Read(new byte[] {1,2,3})==none,"they are there after a restart, and rubbish is no day");
+        check(SavedDays.Read(new SavedDays(new[] {new NamedDay("Good",worker),new NamedDay("Bad","xyz"),null},"xyz").Save()) is { New: null } part && part.All.Single().Name=="Good","what is spoilt is left out");
+
         check(Lasting.After(0,1)==1 && Lasting.After(1,3)>1.7 && Lasting.After(1,3)<2 && Lasting.After(2,100)<=4 && Lasting.After(.25,0)>=.25,"how long their work takes is learned from the last orders");
     }
 }

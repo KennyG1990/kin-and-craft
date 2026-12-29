@@ -155,6 +155,7 @@ namespace VillageSample
             sheet.fixedHeight = 56 + Math.Max(156, days.Compose(made, body));
             var close = ElementBounds.Fixed(EnumDialogArea.RightFixed, 0, 10, 0, 0).WithFixedPadding(20, 4).FixedUnder(sheet);
             SingleComposer = made.AddSmallButton(Lang.Get("general-close"), TryClose, close).EndChildElements().Compose();
+            days.Composed(SingleComposer);
         }
 
         void ComposeAffairs()
@@ -237,7 +238,7 @@ namespace VillageSample
             if (page == ChroniclePage) { chronicle.Update(); return; }
             if (page == DaysPage)
             {
-                if (days.Changed(dt)) capi.Event.EnqueueMainThreadTask(() => { if (IsOpened() && page == DaysPage) Compose(); }, "village-changed");
+                if (days.Changed(SingleComposer, dt)) capi.Event.EnqueueMainThreadTask(() => { if (IsOpened() && page == DaysPage) Compose(); }, "village-changed");
                 return;
             }
             if (page is > 1 and < ChroniclePage)

@@ -9,7 +9,7 @@ using Vintagestory.GameContent;
 namespace VillageSample
 {
     // #467. The third page of the window of the village: what its founder decides, and the villages that a player knows. Nobody types anything for it.
-    // Of: the village that the player saw. What: found, name, open, close, keep, help, unhelp, mark or switch.
+    // Of: the village that the player saw. What: found, name, open, close, keep, help, unhelp, mark, switch, keepday, dropday or newday.
     internal sealed record AffairsAsk(string Of=null,string What=null,string Value=null,int Count=0);
     // A place where nobody has been yet has no name.
     internal sealed record AffairsPlace(string Id,string Name,int People,int X,int Y,int Z,int Dimension,bool Mine);
@@ -17,7 +17,7 @@ namespace VillageSample
     // Camp: it belongs to the people who live there. Asked: what the player did. An answer without it only tells how things are now.
     internal sealed record AffairsReply(string Id,string Village,bool Mine,bool Chief,bool Comes,bool Open,string News,Dictionary<string,int> Keeps,string[] Helpers,string[] Players,
         AffairsPlace[] Places,string Note=null,string Problem=null,bool Founds=false,bool Camp=false,string Asked=null,
-        LinkedMod[] Mods=null,bool Admin=false)
+        LinkedMod[] Mods=null,bool Admin=false,SavedDays Days=null)
     {
         internal static readonly AffairsReply Nothing=new(null,null,false,false,false,false,null,new(),Array.Empty<string>(),Array.Empty<string>(),Array.Empty<AffairsPlace>());
     }
@@ -34,7 +34,7 @@ namespace VillageSample
             return new(v.Id,v.Name,mine,chief,Settings.Now.Newcomers,!Coming.Closed,mine ? NewcomerCommand(who,v,new[] {"newcomer"}) : null,
                 mine ? Usual.Keys.ToDictionary(t=>t,t=>StockLevel.Wanted(v.Wanted,Usual,t)) : new(),mine ? (v.Helpers ?? Array.Empty<Helper>()).Select(h=>h.Name).ToArray() : none,
                 chief ? api.World.AllOnlinePlayers.OfType<IServerPlayer>().Where(p=>Founder.Here(p) && !v.Managed(p.PlayerUID)).Select(p=>p.PlayerName).OrderBy(n=>n,StringComparer.OrdinalIgnoreCase).ToArray() : none,
-                Array.Empty<AffairsPlace>(),Camp:Alone);
+                Array.Empty<AffairsPlace>(),Camp:Alone,Days:mine ? Days : null);
         }
 
         // Why something cannot be, or null when it is done.
@@ -54,6 +54,7 @@ namespace VillageSample
             try
             {
                 if (ask.What=="name") Rename(who,name);
+                if (ask.What is "keepday" or "dropday" or "newday") DecideDays(who,ask.What,ask.Value);
                 if (words!=null) Handle(who,words);
                 return null;
             }

@@ -15,7 +15,7 @@ namespace VillageSample
         readonly ICoreClientAPI api; readonly Action again; readonly Func<IEnumerable<Resident>> people;
         internal TimeFor Brush=TimeFor.Work;
         internal long Chosen; internal int First;
-        string drawn; float wait;
+        string drawn, typed=""; float wait;
         // What was sent and has not come back yet, so that the colour does not jump.
         readonly Dictionary<long,(string Day,long Until)> sent=new();
 
@@ -25,7 +25,7 @@ namespace VillageSample
         internal bool May => Channel.Affairs?.Mine==true;
         internal Resident[] People => people().Where(r=>Duties.Training(r.Read("trade"))!=null).ToArray();
         internal Resident One => People.FirstOrDefault(r=>r.EntityId==Chosen);
-        internal int Rows => Math.Clamp((int)(api.Render.FrameHeight/RuntimeEnv.GUIScale-330)/Row,4,16);
+        internal int Rows => Math.Clamp((int)(api.Render.FrameHeight/RuntimeEnv.GUIScale-(May ? 470 : 330))/Row,4,16);
 
         internal void Open() { First=0; sent.Clear(); Channel.Decide(api,new AffairsAsk(),true); }
 
@@ -49,18 +49,26 @@ namespace VillageSample
             who.AskDay(api,text);
         }
 
-        string Shown() => May+"|"+Chosen+"|"+string.Join(",",People.Select(r=>r.EntityId));
-        internal bool Changed(float dt)
+        SavedDays Saved => Channel.Affairs?.Days ?? SavedDays.None;
+        string Shown() => May+"|"+Chosen+"|"+string.Join(",",People.Select(r=>r.EntityId))+"|"+Saved.New+"|"+string.Join(",",Saved.All.Select(d=>d.Name+d.Day))+"|"+Channel.Affairs?.Problem;
+        internal bool Changed(GuiComposer composer,float dt)
         {
             if ((wait+=dt)<1) return false;
             wait=0;
             Channel.Decide(api,new AffairsAsk());
-            return Shown()!=drawn;
+            return Shown()!=drawn && composer?.GetElement("dayname") is not GuiElementTextInput { HasFocus: true }; // Nobody loses the word that they are typing.
         }
+        internal void Composed(GuiComposer composer) { if (composer.GetElement("dayname") is GuiElementTextInput field) field.SetValue(typed); }
+        bool Do(string what,string value) { Channel.Decide(api,new AffairsAsk(Channel.Affairs?.Id,what,value)); wait=.8f; return true; }
+
+        // How they know a day: by the name that they gave it, as one of the ready-made ones, or by when its night is.
+        string Name(string day) => Saved.All.FirstOrDefault(d=>d.Day==day)?.Name ?? (Timetable.Ready.FirstOrDefault(r=>r.Day==day).Code is { } code ? Say("is-"+code) :
+            Timetable.Read(day)?.Rest is { } night ? Say("night",(int)night.Bedtime%24,(int)(night.Bedtime+night.Length)%24) : "");
 
         // Returns how high it became.
         internal double Compose(GuiComposer to,ElementBounds under)
         {
+            var composer=to;
             var all=People;
             if (One==null) Chosen=all.FirstOrDefault()?.EntityId ?? 0;
             drawn=Shown();
@@ -83,15 +91,30 @@ namespace VillageSample
             if (!May) return y;
             Text(Say("ready",One.GetName()),bold);
             double x=0;
-            void Button(string key,double wide,Action does)
+            void Press(string key,string label,double wide,Action does)
             {
                 if (x+wide>Wide) { x=0; y+=29; }
-                to.AddSmallButton(Say(key),()=>{ does(); return true; },At(x,wide,25),EnumButtonStyle.Small,"day-"+key);
+                to.AddSmallButton(label,()=>{ does(); return true; },At(x,wide,25),EnumButtonStyle.Small,"day-"+key);
                 x+=wide+6;
             }
+            void Button(string key,double wide,Action does) => Press(key,Say(key),wide,does);
             foreach (var (code,day) in Timetable.Ready) Button("is-"+code,104,()=>{ if (One is { } who) Give(who,day); });
             Button("own",160,()=>{ if (One is { } who) Give(who,""); });
             Button("all",250,()=>{ if (One is { } who) { string day=Own(who) ? "" : Of(who); foreach (var r in People) Give(r,day); } });
+            y+=35;
+            if (Channel.Affairs?.Problem is { } no) Text(no,small);
+            Text(Say("saved"),bold);
+            x=0;
+            foreach (var d in Saved.All) Press("saved-"+d.Name,d.Name,104,()=>{ if (One is { } who) { Give(who,d.Day); typed=d.Name; Composed(composer); } });
+            if (x>0) y+=31;
+            to.AddTextInput(At(0,170,27),t=>typed=t,ChronicleBook.Letter(),"dayname");
+            to.GetTextInput("dayname").SetMaxLength(SavedDays.Long);
+            x=178;
+            Press("keep",Say("keep",One.GetName()),260,()=>{ if (One is { } who) Do("keepday",Of(who)+typed); });
+            if (Saved.All.Length>0) Button("drop",150,()=>Do("dropday",typed));
+            y+=33; x=0;
+            Text(Saved.New is { } first ? Say("new-is",Name(first)) : Say("new-none"),small);
+            Press("new",Say("new",One.GetName()),260,()=>{ if (One is { } who) Do("newday",Own(who) ? "" : Of(who)); });
             return y+31;
         }
     }
