@@ -155,7 +155,7 @@ namespace VillageSample
                     a.Surveyed=false;
                     a.Crossings=0;
                     a.Face=null;
-                    a.Returning=a.Intent.Offer.Verb!="walk" && !(a.Intent.Target=="bed" ? BesideBed(a.Site) : Footing(Pos.AsBlockPos) && Adjacent(a.Site));
+                    a.Returning=a.Intent.Offer.Verb!="walk" && !(a.Intent.Target=="bed" ? BesideBed(a.Site) : Footing(Pos.AsBlockPos) && AtWork(a.Site));
                     b.Last=0;
                 }
                 string verb=a.Intent.Offer.Verb;
@@ -179,7 +179,7 @@ namespace VillageSample
                 if (verb=="walk" || a.Returning)
                 {
                     if (PassageStep(a,owner,dt)) return;
-                    if (!Footing(Pos.AsBlockPos) || !(after ? b.Stalks ? AtPrey(b) : Beside(b) : Adjacent(a.Site))) { b.Last=0; Approach(a.Site,dt); return; }
+                    if (!Footing(Pos.AsBlockPos) || !(after ? b.Stalks ? AtPrey(b) : Beside(b) : AtWork(a.Site))) { b.Last=0; Approach(a.Site,dt); return; }
                     Halt();
                     if (b.Last==0) b.Last=a.Time;
                     if (a.Time-(after ? 0 : b.Last)>=.25f) Arrive(a,b); // It walks on, so they do not wait long. The simulation counts a quarter of a second.
@@ -187,7 +187,7 @@ namespace VillageSample
                 }
                 VerifyCook(verb==b.Stage,"Unexpected step at "+a.Intent.Target);
                 if (after && !(Footing(Pos.AsBlockPos) && (b.Stalks ? AtPrey(b) : Beside(b)))) { a.Returning=true; b.Last=0; return; } // It walked on.
-                if (!after && Pushed(a,Footing(Pos.AsBlockPos) && Adjacent(a.Site),b)) return;
+                if (!after && Pushed(a,Footing(Pos.AsBlockPos) && AtWork(a.Site),b)) return;
                 Pos.Yaw=(float)Math.Atan2(a.Site.X+.5-Pos.X,a.Site.Z+.5-Pos.Z);
                 if (a.Time<1.5f+(verb=="split" ? .5f*b.Goods.Sum(g=>g.Count) : verb=="make" && b.Makes is not (StonePath or Garden.Work or Coal.Order or Glazing.Work) ? Math.Min(20,.25f*b.Goods.Sum(g=>g.Count)) : 0)) return;
                 bool done=verb=="deposit";

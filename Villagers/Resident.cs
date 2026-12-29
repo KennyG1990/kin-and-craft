@@ -150,6 +150,9 @@ namespace VillageSample
                 map.GetBlock(foot)?.Code?.ToString() == code.Replace("-head-", "-feet-") ? foot : null;
         }
 
+        // #840. The way to a bed ends at either half of it, so whoever stands at the foot has arrived, too.
+        bool AtWork(BlockPos p) => BedFoot(World.BlockAccessor,p)!=null ? BesideBed(p) : Adjacent(p);
+
         internal bool BesideBed(BlockPos head)
         {
             if (head == null || Pos.Dimension != head.dimension) return false;
