@@ -260,7 +260,7 @@ static class PlanTests
                     int lastNew=Array.FindLastIndex(reordered,n=>n>=0 && !over.Pieces[n].Goes && !extStanding.Contains(over.Pieces[n]) && !over.Pieces.Any(g=>g.Goes && g.At==over.Pieces[n].At));
                     if (firstGoes>=0 && firstGoes<lastNew) openedEarly=true;
                 }
-        check(!openedEarly && (anyBlockedOrder || newOnly.Length>0),"reordering around a blocked new-room part never opens the old house before the new room is closed");
+        check(!openedEarly && anyBlockedOrder,"reordering around a blocked new-room part never opens the old house before the new room is closed");
 
         // #561. Builder knows rammed earth, clay bricks, brick courses and plaster as walls when a style asks for them.
         foreach (string wallCode in new[] {"rammed-light-plain","claybricks-uneven-four-running-red","brickcourse-four-running-blue","plaster-plain"})
