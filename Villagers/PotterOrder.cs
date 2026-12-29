@@ -18,14 +18,22 @@ namespace VillageSample
                 ("stow_tool", "deposit", "supply")
             };
 
-            internal static string PotterOutput(string stage) =>
-                stage == "deposit" ? stage : PotterOps.Single(o => o.verb == stage).result;
+            static readonly (string verb, string result, string site)[] BrickKilnOps = {
+                ("gather", "build_kiln", "supply"),
+                ("build_kiln", "fire", "kiln"),
+                ("fire", "retrieve", "kiln"),
+                ("retrieve", "stow_tool", "kiln"),
+                ("stow_tool", "deposit", "supply")
+            };
 
-            internal Task<Step> NextPotter(string order,string stage) =>
-                NextSpecialist(JobOf("potter",order),stage);
+            internal static string PotterOutput(string stage, bool bricks = false) =>
+                stage == "deposit" ? stage : (bricks ? BrickKilnOps : PotterOps).Single(o => o.verb == stage).result;
 
-            internal static string[] PotterSitesForOrder() =>
-                PotterOps.Select(o=>o.site).Distinct().Append("store").ToArray();
+            internal Task<Step> NextPotter(string order,string stage,bool bricks = false) =>
+                NextSpecialist(JobOf("potter",order,bricks),stage);
+
+            internal static string[] PotterSitesForOrder(bool bricks = false) =>
+                (bricks ? BrickKilnOps : PotterOps).Select(o=>o.site).Distinct().Append("store").ToArray();
         }
     }
 }

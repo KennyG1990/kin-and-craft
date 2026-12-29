@@ -28,8 +28,11 @@ namespace VillageSample
                 ArboristBatch b => Note(b,new[] {("tools",b.ToolsPos),("tree",b.TreePos),("store",b.StorePos),("next",b.Next)}.Where(p=>p.Item2!=null).ToArray(),
                     ("axe",b.StartDurability),("wood",b.WoodBlocks),("built",b.Built ? 1 : 0),("before",b.Before),("trees",b.Trees),("again",b.Again ? 1 : 0),("goes",b.Goes ? 1 : 0)) with
                     { Wood=b.BaseCode,Tree=b.TreeBlocks.Select(Spot).ToArray(),Drops=b.SpawnedDropIds.Select(id=>new Fallen(id,"",0)).ToArray() },
-                PotterBatch b => Note(b,new[] {("supply",b.SupplyPos),("bench",b.BenchPos),("kiln",b.KilnRimPos),("store",b.StorePos),
-                    ("pit",b.KilnPos),("stand",b.KilnStandPos)},("strokes",b.ClaySteps),("firestarter",b.StartDurability),("recipe",b.RecipeId),("clay",b.Clay)) with {Vessel=b.Vessel},
+                PotterBatch b => b.IsFirebricks
+                    ? Note(b,new[] {("supply",b.SupplyPos),("kiln",b.KilnRimPos),("store",b.StorePos),
+                        ("pit",b.KilnPos),("stand",b.KilnStandPos)},("firestarter",b.StartDurability),("bricks",b.Bricks)) with {More=true,Vessel=null}
+                    : Note(b,new[] {("supply",b.SupplyPos),("bench",b.BenchPos),("kiln",b.KilnRimPos),("store",b.StorePos),
+                        ("pit",b.KilnPos),("stand",b.KilnStandPos)},("strokes",b.ClaySteps),("firestarter",b.StartDurability),("recipe",b.RecipeId),("clay",b.Clay)) with {Vessel=b.Vessel},
                 GlassBatch b => Note(b,new[] {("supply",b.SupplyPos),("bloomery",b.BloomeryPos),("store",b.StorePos)},
                     ("firestarter",b.StartFirestarter),("pickaxe",b.StartPickaxe),("fires",b.Fires),
                     ("bricks",b.BrickCount),("baseSlot",b.BaseSlot),("chimneySlot",b.ChimneySlot),
@@ -90,12 +93,23 @@ namespace VillageSample
                     if (arboristBatch is { Again: true } next && (recovery?.Why is { Length: >0 } || OurVillage is { } its && (its.Shunned(next.Trunk.X,next.Trunk.Z) || its.Haunted(next.Trunk.X,next.Trunk.Z)))) LeaveIt(next,recovery?.Why);
                     break;
                 case "potter":
-                    int savedClay=n.Counts.ContainsKey("clay") ? n.Count("clay") : (n.Vessel==null ? 1 : 0);
-                    var (vessel,recipeId)=Forming(n.Count("recipe"),n.Vessel,savedClay);
-                    potterBatch=new PotterBatch {Ticket=n.Ticket,Stage=n.Stage,Slots=n.Slots,Pack=pack,SupplyPos=At("supply"),BenchPos=At("bench"),
-                        KilnPos=At("pit"),KilnRimPos=At("kiln"),KilnStandPos=At("stand"),StorePos=At("store"),
-                        Supply=Chest("supply"),Store=Chest("store"),StartDurability=n.Count("firestarter"),RecipeId=recipeId,
-                        ClaySteps=n.Count("strokes"),Clay=savedClay,Vessel=vessel};
+                    if (n.More)
+                    {
+                        int bricks=n.Count("bricks");
+                        VerifyPotter(bricks is >=1 and <=Firebricks.BatchMax,"Invalid firebrick batch on reopen");
+                        potterBatch=new PotterBatch {Ticket=n.Ticket,Stage=n.Stage,Slots=n.Slots,Pack=pack,SupplyPos=At("supply"),BenchPos=null,
+                            KilnPos=At("pit"),KilnRimPos=At("kiln"),KilnStandPos=At("stand"),StorePos=At("store"),
+                            Supply=Chest("supply"),Store=Chest("store"),StartDurability=n.Count("firestarter"),Bricks=bricks,Vessel=null};
+                    }
+                    else
+                    {
+                        int savedClay=n.Counts.ContainsKey("clay") ? n.Count("clay") : (n.Vessel==null ? 1 : 0);
+                        var (vessel,recipeId)=Forming(n.Count("recipe"),n.Vessel,savedClay);
+                        potterBatch=new PotterBatch {Ticket=n.Ticket,Stage=n.Stage,Slots=n.Slots,Pack=pack,SupplyPos=At("supply"),BenchPos=At("bench"),
+                            KilnPos=At("pit"),KilnRimPos=At("kiln"),KilnStandPos=At("stand"),StorePos=At("store"),
+                            Supply=Chest("supply"),Store=Chest("store"),StartDurability=n.Count("firestarter"),RecipeId=recipeId,
+                            ClaySteps=n.Count("strokes"),Clay=savedClay,Vessel=vessel};
+                    }
                     break;
                 case "glass":
                     var glass=new GlassBatch {Ticket=n.Ticket,Stage=n.Stage,Slots=n.Slots,Pack=pack,SupplyPos=At("supply"),BloomeryPos=At("bloomery"),

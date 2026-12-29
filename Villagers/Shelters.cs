@@ -49,7 +49,7 @@ namespace VillageSample
             if (Alone && beds==null && (Lacks(Coal.Name,"smith") && HasCopper(v,self) || Lacks(Coal.Name,"glass") && Placed(v,Glassworks)) && members.Any(g=>g.Terms.Duty=="arborist" && g.Current(Hour))) beds=new(Coal.Name,("pit",Coal.Pits));
             if (Lacks(Kiln,"potter"))
             {
-                bool clay=Stores(v,self).Any(s=>s.Goods.Any(g=>g.Code=="game:"+Clay && g.Count>0)) || Look(v).High.ContainsKey(Clay); // The builder may have dug it out under a house.
+                bool clay=Stores(v,self).Any(s=>s.Goods.Any(g=>(g.Code=="game:"+Clay || g.Code=="game:"+Firebricks.FireClay && Placed(v,Glassworks)) && g.Count>0)) || Look(v).High.ContainsKey(Clay) || Placed(v,Glassworks) && Look(v).High.ContainsKey(Firebricks.FireClay); // The builder may have dug it out under a house.
                 if (clay) return new(Kiln,("pit",1),("chest",2));
             }
             if (beds!=null) return beds;

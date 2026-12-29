@@ -59,6 +59,7 @@ namespace VillageSample
             if (Furnishes || Helps) return ("supply",-1);
             if (Gathers) return (Stalks && code.StartsWith(Slaughters ? "game:knife-" : "game:spear-") || Mines && (code.StartsWith("game:pickaxe-") || code.StartsWith("game:hammer-") || code.StartsWith("game:torch-")) ? "tools" : "store",-1);
             if (Carries!=null) return Carries.Any(g=>g.Code==code) ? (Job.Operations[0].site,-1) : null;
+            if (Duty=="potter" && More && code=="game:"+Firebricks.RawBrick) return ("supply",Slots[0]);
             var goods=Trade.All[Duty].Goods;
             int i=Array.FindIndex(goods,g=>Codes.Full(g.Code)==code || g.Or!=null && Codes.Full(g.Or)==code); // #303
             // The smith makes the same kind of hammer that they borrowed.

@@ -64,6 +64,7 @@ namespace VillageSample
                     if (house==null && ForBread(v,who,duty,home,owner)) { who.Write("lacking",""); return; } // #622
                     if (!CreativeConstruction && house==null && ForForge(v,who,duty,home,owner)) { who.Write("lacking",""); return; } // #639
                     if (!CreativeConstruction && house==null && ForGlass(v,who,duty,home,owner)) { who.Write("lacking",""); return; } // #661
+                    if (!CreativeConstruction && house==null && ForFirebricks(v,who,duty,home,owner)) { who.Write("lacking",""); return; } // #672
                     if (!who.Careful && Catch(who,duty,home,owner)) { who.Write("lacking",""); return; } // #365. It will not be there for long.
                     if (house==null && Plant(v,who,duty,owner)) { who.Write("lacking",""); return; } // #410
                     if (duty=="farmer") // #620
@@ -115,7 +116,8 @@ namespace VillageSample
                         // #317. #692. Whoever found no tree looks again until there is enough to begin something. Until then nobody begins anything.
                         if (duty=="arborist" && CampTools.NeedsTimberTarget(rising,Alone,who.Read("treeless")=="yes")) wanted=Math.Max(wanted,Timber);
                         if (duty=="arborist" && (WoodWanted!=null || SticksWanted)) wanted=Math.Max(wanted,there+1); // #604, #659
-                        if (duty=="potter" && trade!=Pottery.Pot) wanted=Math.Max(wanted,there+LacksBowls(v,owner));
+                        if (duty=="potter" && Firebricks.IsBrickTrade(trade)) wanted=Math.Max(wanted,there+trade.Goods[0].Count); // #672
+                        else if (duty=="potter" && trade!=Pottery.Pot) wanted=Math.Max(wanted,there+LacksBowls(v,owner));
                         if (wanted==0) { LayUp(v,who,duty,owner); return; } // They only work when the player asks.
                         // As much as the village wants. If somebody is waiting for something, they make some more.
                         var awaited=duty=="arborist" || there>=wanted ? Awaited(v,trade,home,owner) : new();

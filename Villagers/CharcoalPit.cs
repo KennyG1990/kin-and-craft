@@ -14,8 +14,8 @@ namespace VillageSample
         internal Cell[] CoalPit => Read()?.Buildings?.LastOrDefault(b=>b.Plan==Coal.Name && b.Done && !b.Quit) is { } pit && Standing(pit).Pits is { Length: Coal.Pits } cells ? cells : null;
         internal Coal.Next? CoalNext => CoalPit is { } pit && Read() is { } v ? Resident.AtCoal(api.World,pit,v.Centre.Dimension) : null;
 
-        // A smith lives here who has copper to forge, or a glassmaker with quartz, and there is little charcoal.
-        bool WantsCoal(Register v,IPlayer self) => (Someone(v,"smith") && HasCopper(v,self) || Someone(v,"glass") && Placed(v,Glassworks) && WantsGlass(v,self) && InChests(v,self,Glazing.Quartz)>=Glazing.Melt) && Stores(v,self).Sum(s=>s.Goods.Where(g=>g.Code=="game:"+Coal.Good).Sum(g=>g.Count))<Coal.Least;
+        // A smith lives here who has copper to forge, a glassmaker with quartz, or a potter calcining flint for firebricks, and there is little charcoal.
+        bool WantsCoal(Register v,IPlayer self) => (Someone(v,"smith") && HasCopper(v,self) || Someone(v,"glass") && Placed(v,Glassworks) && WantsGlass(v,self) && InChests(v,self,Glazing.Quartz)>=Glazing.Melt || Someone(v,"potter") && NeedsGlassForFirebricks(v,self) && (InChests(v,self,Firebricks.BurnedBrick) ?? Firebricks.Threshold)<Firebricks.Threshold && (InChests(v,self,Firebricks.Flint) ?? 0)>=1) && Stores(v,self).Sum(s=>s.Goods.Where(g=>g.Code=="game:"+Coal.Good).Sum(g=>g.Count))<Coal.Least;
 
         bool Someone(Register v,string duty) => Members(v).Any(g=>g.Terms.Duty==duty && g.Current(Hour));
 

@@ -46,7 +46,10 @@ namespace VillageSample
             // #578. Farm folds, woven fences, dry stone walls, nests, small troughs and wooden stairs.
             new("wattle-sticks-ew-free",5,"knife",("stick",5)), new("wattlegate-sticks-n-closed-left-free",1,"knife",("stick",3)),
             new("drystonefence-*-ew-free",1,null,("stone-*",6)), new("henbox",1,null,("plank-*",5),(Grass,1)),
-            new("trough-genericwood-small-ns",1,null,("plank-*",3)), new("plankstairs-*-up-north-free",1,null,("plank-*",3))
+            new("trough-genericwood-small-ns",1,null,("plank-*",3)), new("plankstairs-*-up-north-free",1,null,("plank-*",3)),
+            // #672. Firebricks and synthetic fire clay.
+            new(Firebricks.RawBrick,1,null,(Firebricks.FireClay,Firebricks.ClayPerBrick)),
+            new(Firebricks.FireClay,Firebricks.SynthClayOut,null,("clay-blue",Firebricks.SynthClayOut),(Firebricks.PowderFlint,1))
         };
         static readonly HashSet<string> drystones=new()
         {
@@ -55,10 +58,12 @@ namespace VillageSample
         };
         // Fire clay comes last, because an oven and a crucible take it. Of other rocks the game makes none.
         internal static readonly string[] Clays={"clay-blue","clay-red","clay-fire"};
+        static readonly string[] RegularClays={"clay-blue","clay-red"};
         static readonly HashSet<string> rocks=new() {"andesite","chalk","chert","conglomerate","limestone","claystone","granite","sandstone","shale","basalt","peridotite","phyllite","slate","bauxite","suevite","whitemarble","greenmarble","redmarble","kimberlite"};
         // The rock of a block of cobblestone that somebody can make, or null.
         internal static string Rock(string code) => Star(code,Cobble) is { Length: >0 } rock && rocks.Contains(rock) ? rock : null;
         static string Clay(int count,IReadOnlyDictionary<string,int> have,Func<string,bool> lies) => Clays.OrderByDescending(c=>(have?.GetValueOrDefault(c) ?? 0)>=count).ThenByDescending(c=>lies?.Invoke(c)==true).First();
+        static string RegularClay(int count,IReadOnlyDictionary<string,int> have,Func<string,bool> lies) => RegularClays.OrderByDescending(c=>(have?.GetValueOrDefault(c) ?? 0)>=count).ThenByDescending(c=>lies?.Invoke(c)==true).First();
         static string Reed(int count,IReadOnlyDictionary<string,int> have,Func<string,bool> lies) => Reeds.OrderByDescending(c=>(have?.GetValueOrDefault(c) ?? 0)>=count).ThenByDescending(c=>lies?.Invoke(c)==true).First();
         internal static IEnumerable<Work> All => all;
 
@@ -79,7 +84,7 @@ namespace VillageSample
                 {
                     if (w.Makes=="drystonefence-*-ew-free" && !drystones.Contains(wood)) continue;
                     string of=wood=="" ? Lying(w,have,any,lies) : wood;
-                    return w with {Makes=code,From=w.From.Select(f=>(Clays.Contains(f.Code) ? Clay(f.Count,have,lies) : Reeds.Contains(f.Code) ? Reed(f.Count,have,lies) : f.Code.Replace("*",of),f.Count)).ToArray()};
+                    return w with {Makes=code,From=w.From.Select(f=>(w.Makes==Firebricks.RawBrick ? f.Code : w.Makes==Firebricks.FireClay && RegularClays.Contains(f.Code) ? RegularClay(f.Count,have,lies) : Clays.Contains(f.Code) ? Clay(f.Count,have,lies) : Reeds.Contains(f.Code) ? Reed(f.Count,have,lies) : f.Code.Replace("*",of),f.Count)).ToArray()};
                 }
             return learned.Where(c=>c.Makes==code).Select(c=>c.With(have,any)).OrderBy(w=>Craft.Lacks(w,have))
                 .ThenBy(w=>w.From.Count(f=>(have?.GetValueOrDefault(f.Code) ?? 0)<f.Count && lies?.Invoke(f.Code)!=true && !Known(f.Code))).ThenBy(w=>w.From.Count(f=>Find.For(f.Code)==null)).FirstOrDefault();
@@ -115,7 +120,7 @@ namespace VillageSample
             if (all.FirstOrDefault(w=>Star(code,w.Makes)!=null) is not { } known) return Of(code,have:pack); // Of several ways it is the one that they carry enough for.
             var carried=pack.Keys;
             var of=known.From.Select(f=>f.Code).Where(f=>f.Contains('*')).ToArray();
-            if (code is Packed or Rope or Cob || Rock(code)!=null) return Of(code,have:pack);
+            if (code is Packed or Rope or Cob or Firebricks.RawBrick or Firebricks.FireClay || Rock(code)!=null) return Of(code,have:pack);
             return Of(code,carried.SelectMany(c=>of.Select(f=>Star(c,f))).FirstOrDefault(w=>!string.IsNullOrEmpty(w)) ?? "oak",of.Length>1 ? pack : null);
         }
         // The wood that something is made of, or null.
@@ -181,7 +186,7 @@ namespace VillageSample
                     if ((count-=come)==0) return;
                 }
                 // What is made out of itself in a roundabout way is made by nobody.
-                if (within.Contains(code) || Of(code,any,There(),lies) is not { } work || work.Tool!=null && tool?.Invoke(work)==false) { raw[code]=raw.GetValueOrDefault(code)+count; return; }
+                if (within.Contains(code) || (code==Firebricks.FireClay && within.Count>0 && !within.Contains(Firebricks.RawBrick)) || Of(code,any,There(),lies) is not { } work || work.Tool!=null && tool?.Invoke(work)==false) { raw[code]=raw.GetValueOrDefault(code)+count; return; }
                 int times=(count+work.Count-1)/work.Count, ready=work.From.Min(f=>left.GetValueOrDefault(f.Code)/f.Count);
                 if (ready>=Math.Min(times,Worth)) now??=new(work,Math.Min(times,ready)); else if (ready>0) little??=new(work,ready);
                 spare[code]+=times*work.Count-count;

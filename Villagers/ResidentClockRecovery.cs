@@ -20,6 +20,7 @@ namespace VillageSample
                 ("smith",false) => new(order,duty,"smithing","gather",SmithOps),
                 ("arborist",false) => new(order,duty,"forestry","equip",ArboristOps),
                 ("potter",false) => new(order,duty,"pottery","gather",PotterOps),
+                ("potter",true) => new(order,duty,"pottery-bricks","gather",BrickKilnOps),
                 ("glass",false) => new(order,duty,"glassmaking","gather",GlassOps),
                 ("glass",true) => new(order,duty,"glassmaking-rebuild","take_bricks",ReplacementOps),
                 ("cook",false) => new(order,duty,"cooking","gather",CookOps),
@@ -36,7 +37,7 @@ namespace VillageSample
                 o.verb is "equip" or "stow_tool" or "take_tool" or "stow" or "take_goods" or "take_logs" or "look" or "collect" or "retrieve" || o.verb=="gather" && o.site!="patch" ? 0 : 1;
             // The energy that a whole order takes. With less they would stop in the middle of it.
             internal static int Effort(string duty) =>
-                System.Math.Max(JobOf(duty,"").Operations.Sum(Cost),duty is "glass" or "baker" ? JobOf(duty,"",true).Operations.Sum(Cost) : 0);
+                System.Math.Max(JobOf(duty,"").Operations.Sum(Cost),duty is "glass" or "baker" or "potter" ? JobOf(duty,"",true).Operations.Sum(Cost) : 0);
             internal static string OutputOf(Job job,string stage) =>
                 stage=="deposit" ? stage : job.Operations.Single(o=>o.verb==stage).result;
         }

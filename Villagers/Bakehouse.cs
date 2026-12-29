@@ -139,7 +139,7 @@ namespace VillageSample
         {
             VerifyCook(Mills(World.BlockAccessor.GetBlock(at)),"The quern is gone");
             var bag=Pockets(b.Pack,b.Job.Duty).ToArray();
-            ItemSlot Grain() => bag.FirstOrDefault(s=>!s.Empty && Bread.Ground(Plain(s))==b.Makes);
+            ItemSlot Grain() => bag.FirstOrDefault(s=>!s.Empty && (Bread.Ground(Plain(s))==b.Makes || b.Makes==Firebricks.PowderFlint && Plain(s)==Firebricks.CalcinedFlint));
             if (Grain() is { } grain)
             {
                 var flour=grain.Itemstack.Collectible.GrindingProps?.GroundStack?.ResolvedItemstack;

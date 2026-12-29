@@ -38,5 +38,20 @@ internal static class PotterTests
         var deposit = await full.NextPotter(fullOrder, "deposit");
         full.DestinationFull = true;
         check(await full.Settle(deposit, false, 2) == "declined", "potter full store declined");
+
+        // #672. Firebrick pit-kiln sequence skips clayforming (form/bench).
+        string brickOrder = Id();
+        using var bricks = await SpecialistTests.Hire("potter", brickOrder);
+        foreach (var pair in new[] { "gather/supply", "build_kiln/kiln", "fire/kiln", "retrieve/kiln", "stow_tool/supply", "deposit/store" })
+        {
+            var fields = pair.Split('/');
+            var verbs = fields[0] is "fire" or "retrieve" ? new[] { fields[0] } : new[] { "walk", fields[0] };
+            foreach (var verb in verbs)
+            {
+                var s = await bricks.NextPotter(brickOrder, fields[0], bricks: true);
+                check(s.Offer.Verb == verb && s.Target == fields[1], "potter bricks " + pair + " " + verb);
+                check(await bricks.Settle(s, true, 4) == "completed", "potter bricks receipt " + verb);
+            }
+        }
     }
 }

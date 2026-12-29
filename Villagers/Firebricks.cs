@@ -58,8 +58,44 @@ namespace VillageSample
             if (availableRawBricks > 0 || availableFireClay >= ClayPerBrick) return null;
             if (regularClay >= SynthClayOut && powderFlint >= 1) return "craft_clay";
             if (calcinedFlint >= 1) return "grind_flint";
-            if (rawFlint >= 1 && charcoal >= 1) return "calcine_flint";
+            if (rawFlint >= 1 && charcoal >= CalcineFuel(1)) return "calcine_flint";
             return null;
+        }
+
+        internal static bool IsBrickTrade(Trade trade) => trade?.Makes is [BurnedBrick];
+
+        internal static Trade KilnTrade(int count)
+        {
+            int clamped = Math.Clamp(count, 1, BatchMax);
+            var basePotter = Trade.All["potter"];
+            var goods = (Good[])basePotter.Goods.Clone();
+            goods[0] = new Good("supply", RawBrick, clamped, "raw firebricks");
+            return basePotter with
+            {
+                Goods = goods,
+                Makes = new[] { BurnedBrick },
+                Stations = Array.Empty<(string, string, string)>()
+            };
+        }
+
+        internal static int CalcineFuel(int flintCount) =>
+            flintCount <= 0 ? 0 : flintCount + 1;
+
+        internal static int CalcineBatch(int rawFlint, int charcoal, int deficitBricks)
+        {
+            int needFlint = Math.Max(1, (Math.Min(BatchMax, Math.Max(1, deficitBricks)) * ClayPerBrick + SynthClayOut - 1) / SynthClayOut);
+            int count = Math.Min(Math.Min(Math.Max(0, rawFlint), needFlint), 4);
+            while (count > 0 && charcoal < CalcineFuel(count)) count--;
+            return count;
+        }
+
+        internal static string PickRegularClay(int blueClay, int redClay) =>
+            blueClay >= SynthClayOut ? "clay-blue" : redClay >= SynthClayOut ? "clay-red" : null;
+
+        internal static int SynthClayBatches(int regularClay, int powderFlint, int deficitBricks)
+        {
+            int needBatches = Math.Max(1, (Math.Min(BatchMax, Math.Max(1, deficitBricks)) * ClayPerBrick + SynthClayOut - 1) / SynthClayOut);
+            return Math.Min(needBatches, Math.Min(Math.Max(0, regularClay) / SynthClayOut, Math.Max(0, powderFlint)));
         }
     }
 }

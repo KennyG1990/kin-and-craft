@@ -33,7 +33,7 @@ namespace VillageSample
                 // already gathered is in the real pack or the workstation.
                 if (saved!=null && !Pending(batch,i)) continue;
                 int count=g.Count;
-                if (batch is PotterBatch pot && i==0) count=pot.Clay;
+                if (batch is PotterBatch pot && i==0) count=pot.IsFirebricks ? pot.Bricks : pot.Clay;
                 if (batch is GlassBatch && i<2) count*=Glazing.Fires;
                 if (batch is BakerBatch && i==0) count=Bread.Oven;
                 var stack=Ingredient(g.Code,count);
@@ -91,6 +91,7 @@ namespace VillageSample
             var trade=batch switch
             {
                 SmithBatch smith=>Equipped(batch.Pack,smith.Makes),
+                PotterBatch {IsFirebricks:true} pot=>Firebricks.KilnTrade(pot.Bricks),
                 GlassBatch {Replacement:true}=>Rebuild,
                 _=>Trade.All[saved.Duty]
             };

@@ -143,13 +143,58 @@ internal static class PotteryTests
               Firebricks.BatchSize(false, false, 0, false, 0, 0, 48, 0) == 0,
             "prioritizes player orders, pots, bowls, and glass requirement before firebricks");
         check(Firebricks.RawToCraft(12, 5) == 7 && Firebricks.RawToCraft(4, 10) == 0, "RawToCraft subtracts existing rawbricks");
-        check(Firebricks.NextSynthStep(false, false, 0, true, 0, 0, 0, 0, 8, 1, 1, 1, 1) == "craft_clay" &&
-              Firebricks.NextSynthStep(false, false, 0, true, 0, 0, 0, 0, 8, 0, 1, 1, 1) == "grind_flint" &&
-              Firebricks.NextSynthStep(false, false, 0, true, 0, 0, 0, 0, 8, 0, 0, 1, 1) == "calcine_flint" &&
-              Firebricks.NextSynthStep(false, false, 0, true, 0, 0, 4, 0, 8, 1, 1, 1, 1) == null &&
-              Firebricks.NextSynthStep(false, false, 0, true, 0, 0, 0, 1, 8, 1, 1, 1, 1) == null &&
-              Firebricks.NextSynthStep(false, false, 0, true, 0, 0, 0, 0, 7, 1, 0, 0, 1) == null &&
+        check(Firebricks.NextSynthStep(false, false, 0, true, 0, 0, 0, 0, 8, 1, 1, 1, 2) == "craft_clay" &&
+              Firebricks.NextSynthStep(false, false, 0, true, 0, 0, 0, 0, 8, 0, 1, 1, 2) == "grind_flint" &&
+              Firebricks.NextSynthStep(false, false, 0, true, 0, 0, 0, 0, 8, 0, 0, 1, 2) == "calcine_flint" &&
+              Firebricks.NextSynthStep(false, false, 0, true, 0, 0, 0, 0, 8, 0, 0, 1, 1) == null &&
+              Firebricks.NextSynthStep(false, false, 0, true, 0, 0, 4, 0, 8, 1, 1, 1, 2) == null &&
+              Firebricks.NextSynthStep(false, false, 0, true, 0, 0, 0, 1, 8, 1, 1, 1, 2) == null &&
+              Firebricks.NextSynthStep(false, false, 0, true, 0, 0, 0, 0, 7, 1, 0, 0, 2) == null &&
               Firebricks.NextSynthStep(false, false, 0, true, 0, 0, 0, 0, 8, 0, 0, 1, 0) == null,
             "NextSynthStep orders craft_clay -> grind_flint -> calcine_flint and respects rawbricks, missing regular clay, or missing fuel");
+
+        var brickTrade = Firebricks.KilnTrade(12);
+        check(Firebricks.IsBrickTrade(brickTrade) && !Firebricks.IsBrickTrade(Trade.All["potter"]) &&
+              brickTrade.Goods.Length == 5 && brickTrade.Goods[0].Code == Firebricks.RawBrick &&
+              brickTrade.Goods[0].Count == 12 && brickTrade.Stations.Length == 0 &&
+              Trade.All["potter"].Makes.SequenceEqual(new[] { "bowl-blue-fired" }),
+            "KilnTrade builds 12-brick pit-kiln trade without altering default potter trade");
+        check(Firebricks.KilnTrade(99).Goods[0].Count == 12 && Firebricks.KilnTrade(0).Goods[0].Count == 1,
+            "KilnTrade clamps batch size to 1..12");
+        check(Firebricks.CalcineFuel(0) == 0 && Firebricks.CalcineFuel(1) == 2 && Firebricks.CalcineFuel(2) == 3 && Firebricks.CalcineFuel(4) == 5,
+            "CalcineFuel computes charcoal needed for flint calcining");
+        check(Firebricks.CalcineBatch(10, 10, 12) == 4 && Firebricks.CalcineBatch(10, 3, 12) == 2 &&
+              Firebricks.CalcineBatch(10, 1, 12) == 0 && Firebricks.CalcineBatch(10, 10, 4) == 2,
+            "CalcineBatch bounds flint count by deficit, raw flint, and charcoal");
+        check(Firebricks.PickRegularClay(8, 0) == "clay-blue" && Firebricks.PickRegularClay(7, 8) == "clay-red" &&
+              Firebricks.PickRegularClay(7, 7) == null,
+            "PickRegularClay selects blue or red clay with at least 8 pieces");
+        check(Firebricks.SynthClayBatches(32, 4, 8) == 4 && Firebricks.SynthClayBatches(16, 4, 12) == 2 &&
+              Firebricks.SynthClayBatches(32, 1, 12) == 1 && Firebricks.SynthClayBatches(7, 4, 12) == 0,
+            "SynthClayBatches caps by deficit, clay/8, and powdered flint");
+
+        var rawBrickWork = Handwork.Of(Firebricks.RawBrick, have: new Dictionary<string, int> { ["clay-blue"] = 64, ["clay-fire"] = 4 });
+        check(rawBrickWork != null && rawBrickWork.Tool == null && rawBrickWork.Count == 1 &&
+              rawBrickWork.From.SequenceEqual(new[] { (Firebricks.FireClay, 4) }),
+            "Handwork rawbrick-fire strictly requires 4 clay-fire even when blue clay is abundant");
+        var synthBlueWork = Handwork.Of(Firebricks.FireClay, have: new Dictionary<string, int> { ["clay-blue"] = 8, ["powder-flint"] = 1 });
+        var synthRedWork = Handwork.Of(Firebricks.FireClay, have: new Dictionary<string, int> { ["clay-red"] = 8, ["powder-flint"] = 1 });
+        check(synthBlueWork != null && synthBlueWork.Count == 8 && synthBlueWork.From.SequenceEqual(new[] { ("clay-blue", 8), (Firebricks.PowderFlint, 1) }) &&
+              synthRedWork != null && synthRedWork.Count == 8 && synthRedWork.From.SequenceEqual(new[] { ("clay-red", 8), (Firebricks.PowderFlint, 1) }),
+            "Handwork clay-fire uses blue or red clay + powder-flint -> 8 clay-fire");
+        var cobblePlan = Handwork.Plan(new[] { KeyValuePair.Create("cobblestone-granite", 2) }, new Dictionary<string, int> { ["stone-granite"] = 8 });
+        check(!cobblePlan.Raw.ContainsKey(Firebricks.PowderFlint) && cobblePlan.Raw.ContainsKey("clay-blue"),
+            "cobblestone planning never pulls powder-flint through synthetic fire clay");
+
+        var brickNote = new OrderNote("potter", Guid.NewGuid().ToString("N"), "fire",
+            new() { ["supply"] = notePlaces["supply"], ["kiln"] = notePlaces["kiln"], ["pit"] = notePlaces["pit"], ["stand"] = notePlaces["stand"], ["store"] = notePlaces["store"] },
+            new() { ["firestarter"] = 8, ["bricks"] = 12 }) { More = true, Slots = new[] { 2, 1, 3, 4, 5 } };
+        var loadedBrickNote = OrderNote.Load(brickNote.Save());
+        check(loadedBrickNote != null && loadedBrickNote.More && loadedBrickNote.Job.Procedure == "pottery-bricks" &&
+              loadedBrickNote.Job.Operations.All(o => o.verb != "form") &&
+              loadedBrickNote.Home(5, "game:" + Firebricks.RawBrick) == ("supply", 2) &&
+              StationClear.Owned(loadedBrickNote) == new OwnedWork("pit", "pitkiln", true) &&
+              StationClear.Owned(loadedBrickNote with { Stage = "retrieve" }) == new OwnedWork("pit", "pitkiln", true),
+            "firebrick OrderNote round-trips, routes to pottery-bricks without form, maps rawbrick-fire home, and owns pitkiln");
     }
 }

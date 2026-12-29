@@ -39,7 +39,7 @@ they dig a [mine](mines.md).
 A potter who lives there wants a kiln of their own. Once everybody has a bed in a house and there is blue clay in the chest or close by, the
 builder puts up a small shelter: a wall of boards at the back, a thatch roof on posts, two chests and a pit in the ground, away
 from everything that burns. The potter works there from then on, makes the firestarter by hand and burns a cooking pot first, and then a bowl for
-each of them, from the clay, grass, sticks and wood that all of them brought home. A pot takes four pieces of clay, and a bowl one. An [animal breeder](animals.md) gets a pen in the same way, a [baker](baking.md) a bakehouse, a [smith](smithy.md) a smithy and a [glassmaker](glassworks.md) a glassworks. Other trades have no workplace in a camp yet.
+each of them, from the clay, grass, sticks and wood that all of them brought home. A pot takes four pieces of clay, and a bowl one. When a glassmaker is low on firebricks (fewer than 24 left), the potter also makes and fires up to twelve firebricks from fire clay, or from blue or red clay mixed with calcined, ground flint. An [animal breeder](animals.md) gets a pen in the same way, a [baker](baking.md) a bakehouse, a [smith](smithy.md) a smithy and a [glassmaker](glassworks.md) a glassworks. Other trades have no workplace in a camp yet.
 
 When all their chests are nearly full, the builder puts up a store: a wall of boards with four chests in front of it, and a
 thatch roof on posts. What they find goes there from then on, and somebody with time carries over what no house needs. A camp has up to
