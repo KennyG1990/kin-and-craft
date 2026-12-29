@@ -58,6 +58,59 @@ static class OrderNoteTests
         check(smith.NextToPutAway(Pack("","","","","",""))==-1,"nothing left");
         check(Note("cook").NextToPutAway(Pack("","","","","firestarter",""))==4,"other trades keep nothing");
 
+        // #831. Virtual Creative inputs are discarded on abort while real outputs and salvaged bricks stay.
+        OrderNote Creative(string duty, bool more = false, string makes = null, string house = null, Parcel[] carries = null) =>
+            new(duty,Guid.NewGuid().ToString("N"),"gather",new() {["supply"]=here,["store"]=here},new() {["creative"]=1})
+            {Slots=new[]{0,1,2,3,4,5,6,7},More=more,Makes=makes,House=house,Carries=carries};
+        check(!Note("arborist").VirtualInput(0,"game:axe-felling-copper"),"#831 survival note never discards tools");
+        check(Creative("arborist").VirtualInput(0,"game:axe-felling-copper") &&
+            Creative("arborist").VirtualInput(0,"game:"+Handwork.FlintAxe) &&
+            !Creative("arborist").VirtualInput(1,"game:log-placed-pine-ud"),
+            "#831 creative arborist discards virtual axes and keeps felled logs");
+        check(Creative("glass").VirtualInput(0,"game:ore-quartz") &&
+            Creative("glass").VirtualInput(1,"game:charcoal") &&
+            Creative("glass").VirtualInput(2,"game:firestarter") &&
+            Creative("glass").VirtualInput(3,"game:pickaxe-copper") &&
+            !Creative("glass").VirtualInput(4,"game:glass-plain") &&
+            !Creative("glass").VirtualInput(5,"game:burnedbrick-fire"),
+            "#831 creative glass discards virtual inputs/tools and keeps glass and real salvaged firebricks");
+        check((Creative("glass",more:true) with {Stage="place_base"}).VirtualInput(5,"game:burnedbrick-fire") &&
+            !(Creative("glass",more:true) with {Stage="collect"}).VirtualInput(5,"game:burnedbrick-fire") &&
+            !(Creative("glass",more:true) with {Stage="stow_tool"}).VirtualInput(5,"game:burnedbrick-fire") &&
+            !(Creative("glass",more:true) with {Stage="collect"}).VirtualInput(4,"game:glass-plain"),
+            "#831 creative glass rebuild discards virtual bricks only during rebuild stages and keeps real salvaged bricks after breaking");
+        check(Creative("potter").VirtualInput(0,"game:clay-blue") &&
+            Creative("potter").VirtualInput(4,"game:firestarter") &&
+            !Creative("potter").VirtualInput(0,"game:bowl-blue-fired"),
+            "#831 creative potter discards virtual clay/tools and keeps fired bowls");
+        check(Creative("potter",more:true).VirtualInput(0,"game:"+Firebricks.RawBrick) &&
+            !Creative("potter",more:true).VirtualInput(0,"game:"+Firebricks.BurnedBrick),
+            "#831 creative potter firebrick order discards virtual raw bricks and keeps fired bricks");
+        var creativeSmith=Creative("smith");
+        creativeSmith.Counts["creativeTools"]=1;
+        var carriedSmith=Creative("smith");
+        var smithToolPack=Pack("","","","firestarter","tongs","crucible-blue-fired");
+        check(creativeSmith.VirtualInput(0,"game:nugget-nativecopper") &&
+            creativeSmith.VirtualInput(0,"game:metalbit-copper") &&
+            creativeSmith.VirtualInput(0,"game:hammer-copper") &&
+            !creativeSmith.VirtualInput(2,"game:hammer-copper") &&
+            creativeSmith.NextToPutAway(smithToolPack)==3 &&
+            creativeSmith.VirtualInput(3,"game:firestarter") &&
+            creativeSmith.VirtualInput(4,"game:tongs") &&
+            creativeSmith.VirtualInput(5,"game:crucible-blue-fired") &&
+            carriedSmith.NextToPutAway(smithToolPack)==-1 &&
+            !carriedSmith.VirtualInput(3,"game:firestarter"),
+            "#831 creative smith discards virtual metal, borrowed hammer, and newly spawned creative tools while keeping forged hammer and carried survival tools");
+        check(Creative("builder",makes:Garden.Work).VirtualInput(0,"game:seeds-rice") &&
+            Creative("builder",makes:Garden.Work).VirtualInput(1,"game:"+Garden.Tool) &&
+            !Creative("builder",makes:Garden.Work).VirtualInput(2,"game:vegetable-turnip"),
+            "#831 creative garden discards virtual seeds/hoe and keeps harvested produce");
+        var side=Creative("cook",carries:new[]{new Parcel("game:grain-spelt",4,"grain")});
+        check(side.VirtualInput(0,"game:grain-spelt") && !side.VirtualInput(0,"game:bowl-blue-meal"),
+            "#831 creative side job discards carried inputs only");
+        check(!Creative("builder",house:"house-1").VirtualInput(0,"game:door-solid-oak"),
+            "#831 builder house orders are unchanged");
+
         static int Seconds(Patience p)
         {
             for (int s=1;s<1000;s++) if (p.Ready(1)) return s;

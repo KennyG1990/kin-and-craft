@@ -404,6 +404,13 @@ namespace VillageSample
                 Carrier().storeInv();
             }
             int carried=note.NextToPutAway(pack.Select(SmithCode).ToArray());
+            if (carried>=0 && note.VirtualInput(carried,SmithCode(pack[carried])))
+            {
+                pack[carried].Itemstack=null;
+                pack[carried].MarkDirty();
+                Carrier().storeInv();
+                return;
+            }
             if (carried<0)
             {
                 if (!r.StationCleared && StationClear.Owned(note) is { } owned && note.Places.TryGetValue(owned.SiteKey,out var stationSite))

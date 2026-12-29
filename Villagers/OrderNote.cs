@@ -69,10 +69,32 @@ namespace VillageSample
         // The next slot of the pack to empty, or -1. A smith keeps a complete set of tools for the next order.
         internal int NextToPutAway(IReadOnlyList<string> pack)
         {
-            bool keeps=Duty=="smith" && pack.Count==6;
+            bool keeps=Duty=="smith" && pack.Count==6 && Count("creativeTools")!=1;
             for (int i=3;keeps && i<6;i++) keeps=pack[i]==Codes.Full(Trade.All["smith"].Goods[i].Code);
             for (int i=0;i<(keeps ? 3 : pack.Count);i++) if (pack[i]!=null) return i;
             return -1;
+        }
+
+        // #831. Whether a stack in the pack came from virtual Creative inputs and must be discarded
+        // on abort rather than leaked into real chests.
+        internal bool VirtualInput(int slot,string code)
+        {
+            if (Count("creative")!=1 || string.IsNullOrEmpty(code) || House!=null) return false;
+            if (Makes==Garden.Work)
+            {
+                string shortCode=Codes.Short(code);
+                return shortCode.StartsWith("seeds-",StringComparison.Ordinal) || shortCode==Garden.Tool;
+            }
+            if (Aside)
+                return Carries!=null && Carries.Any(g=>g.Code==code);
+            if (Duty=="potter" && More && code=="game:"+Firebricks.RawBrick)
+                return true;
+            if (Duty=="glass" && More && code=="game:"+Glazing.Brick)
+                return Stage is "take_bricks" or "craft_base" or "craft_chimney" or "place_base" or "place_chimney";
+            if (!Trade.All.TryGetValue(Duty ?? "",out var trade)) return false;
+            if (Duty=="smith" && slot is >=3 and <=5 && Count("creativeTools")!=1) return false;
+            if (Duty=="smith" && code=="game:hammer-copper" && slot!=0) return false;
+            return trade.Goods.Any(g=>g.Count>0 && (Codes.Full(g.Code)==code || g.Or!=null && Codes.Full(g.Or)==code));
         }
     }
 

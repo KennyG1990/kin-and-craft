@@ -24,7 +24,7 @@ namespace VillageSample
             var order=Batch(duty) switch
             {
                 SmithBatch b => new OrderNote(duty,b.Ticket,b.Stage,b.Places.ToDictionary(p=>p.Key,p=>p.Value),
-                    new() {["part"]=b.Part,["strokes"]=b.Blows}) {Slots=b.Slots,Makes=b.Makes.Tool},
+                    b.CreativeTools ? new() {["part"]=b.Part,["strokes"]=b.Blows,["creativeTools"]=1} : new() {["part"]=b.Part,["strokes"]=b.Blows}) {Slots=b.Slots,Makes=b.Makes.Tool},
                 ArboristBatch b => Note(b,new[] {("tools",b.ToolsPos),("tree",b.TreePos),("store",b.StorePos),("next",b.Next)}.Where(p=>p.Item2!=null).ToArray(),
                     ("axe",b.StartDurability),("wood",b.WoodBlocks),("built",b.Built ? 1 : 0),("before",b.Before),("trees",b.Trees),("again",b.Again ? 1 : 0),("goes",b.Goes ? 1 : 0)) with
                     { Wood=b.BaseCode,Tree=b.TreeBlocks.Select(Spot).ToArray(),Drops=b.SpawnedDropIds.Select(id=>new Fallen(id,"",0)).ToArray() },
@@ -70,7 +70,7 @@ namespace VillageSample
             {
                 case "smith":
                     var smith=new SmithBatch {Ticket=n.Ticket,Stage=n.Stage,Slots=n.Slots,Places=n.Places,Pack=pack,
-                        Part=n.Count("part"),Blows=n.Count("strokes"),Makes=Forging.Of(n.Makes)};
+                        Part=n.Count("part"),Blows=n.Count("strokes"),Makes=Forging.Of(n.Makes),CreativeTools=n.Count("creativeTools")>0};
                     smith.Stations=InspectSmith(smith,owner);
                     smith.Metal=(n.Stage,smith.Part) switch
                     {

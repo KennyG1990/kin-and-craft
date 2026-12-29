@@ -25,7 +25,7 @@ namespace VillageSample
             internal BlockEntity[] Stations;
             internal IReadOnlyDictionary<string,Site> Places;
             internal Site Aisle,Face;
-            internal bool Planned,Passed;
+            internal bool Planned,Passed,CreativeTools;
             internal BlockPos At(string site) => Block(Places[site]);
             internal int Part,Blows; // Within one step. Goods are already at the station then.
             internal ItemStack Metal;
@@ -103,6 +103,7 @@ namespace VillageSample
                 var b=new SmithBatch { Stage="gather",Places=at.Places,Slots=at.Slots,Makes=makes };
                 b.Stations=InspectSmith(b,owner);
                 ProductionInputs(b,trade);
+                b.CreativeTools=b.Inputs!=null && (pack==null || pack.Count<=3 || pack[3].Empty);
                 CheckSmithBatch(b,owner,pack);
                 batch=b;
             });
