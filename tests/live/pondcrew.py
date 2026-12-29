@@ -122,8 +122,16 @@ def fishers(s, camp, gate, home):
     print(f"PASS weed had filled the gate to {full:.2f}, and somebody cleared it to {know['Clog']:.2f}", flush=True)
 
 
-def away(s, gate, home, land):
-    """Nobody is near for sixty hours, in the middle of their work."""
+def pull(s, gate, hole):
+    """A block goes, and the sea comes in, as after a storm."""
+    s.host(f"set air {hole} {hole}")
+    s.host(f"set saltwater-still-7 {hole} {hole}")
+    s.host(f"notice {hole}")
+    wait(lambda: s.host("pond " + gate)["Problem"] == "open", 60, "the gate to see the hole", 1)
+
+
+def away(s, gate, home, land, hole):
+    """Nobody is near for seventy hours, in the middle of their work. Then it is morning, and one more block is gone."""
     x, y, z = (int(v) for v in gate.split(","))
     mends = lambda: [b for b in s.host("works") if b["Plan"] == "fishpond"]  # noqa: E731
     wait(mends, 600, "them to begin to mend it", .3)
@@ -133,15 +141,17 @@ def away(s, gate, home, land):
         s.host("unload {},{} {},{}".format(*land))
         return not s.host(f"ready {x},{z} 8")
     wait(gone, 120, "the land to be unloaded", 2)
-    for _ in range(10):
-        s.do("time add 6 hours", "")
+    for hours in 10 * [6] + [10]:
+        s.do(f"time add {hours} hours", "")
         time.sleep(3)
         assert not s.host(f"ready {x},{z} 8"), "Somebody has loaded the land again."
     assert len(mends()) == 1 and "gives up its fishpond" not in s.text(), "They have forgotten their pond."
-    print("PASS after sixty hours without anybody near it is still their pond, and they have not given it up", flush=True)
+    print("PASS after seventy hours without anybody near it is still their pond, and they have not given it up", flush=True)
     s.host(f"move {FOUNDER} {x},{y + 14},{z}", 120)
     s.host("load {},{} {},{}".format(*land), 240)
     s.host("fed 80")
+    if s.host(f"find {hole} {hole} kuapa"):  # Somebody had put it there just before they left.
+        pull(s, gate, hole)
     wait(lambda: s.host("pond " + gate) not in ("nothing", None) and s.host("pond " + gate)["Problem"] == "" and not mends(), 900, "them to mend it after that", 3)
     print("PASS they come back and close the hole", flush=True)
 
@@ -223,16 +233,12 @@ def main(engine, file, which=None, leave=False):
         assert pond["Problem"] == "", pond
         print(f"PASS the gate at {gate[0]} sees a pond of {pond['Volume']} blocks. The water deepest {pond.get('Deepest')}", flush=True)
 
-        # A block goes, as in a storm.
         wall = [tuple(int(v) for v in c.split(",")) for c in s.host(f"find {gx - 60},{known['top']},{gz - 60} {gx + 60},{known['top']},{gz + 60} kuapa")]
         g = [int(v) for v in gate[0].split(",")]
         hole = max(wall, key=lambda c: math.dist(c, g))
-        s.host(f"set air {spot(hole)} {spot(hole)}")
-        s.host(f"set saltwater-still-7 {spot(hole)} {spot(hole)}")  # The sea comes in, as after a storm.
-        s.host(f"notice {spot(hole)}")
-        wait(lambda: s.host("pond " + gate[0])["Problem"] == "open", 60, "the gate to see the hole", 1)
+        pull(s, gate[0], spot(hole))
         if leave:
-            away(s, gate[0], home, (gx - 80, gz - 80, gx + 80, gz + 80))
+            away(s, gate[0], home, (gx - 80, gz - 80, gx + 80, gz + 80), spot(hole))
             s.healthy()
             return
         began = time.monotonic()
