@@ -34,6 +34,7 @@ def main(engine, saved):
         at, name = next(c for c in camps(s) if "nobody" not in c[1])
         visit(s, at)
         people = settled(s, at)
+        s.host(f"manages {FOUNDER} {people[0]['Id']}")  # Only players with a rank there hear what is new.
         merit = lambda p: s.host(f"merit {p['Id']}")  # noqa: E731
 
         def look(hours=1):
@@ -69,7 +70,7 @@ def main(engine, saved):
         s.host(f"lived {old['Id']} 40 200")
         here = look()
         assert here[old["Name"]]["Standing"] == "respected" and here[old["Name"]]["Turn"] == 0 and here[late["Name"]]["Guide"] == old["Name"], here
-        assert f"{old['Name']} is respected here now, after 40 days." in s.text() or any("is respected here now" in (h.get("Say") or "") for h in s.host("heard " + FOUNDER)), "Nobody was told."
+        assert f"{old['Name']} is respected here now, after 40 days." in s.text() or any("is respected here now" in (h.get("Say") or "") for h in s.host("heard " + FOUNDER)), f"Nobody was told: {s.host('heard ' + FOUNDER)}"
         print(f"PASS {old['Name']} has done more for longer, is respected now, and everybody was told", flush=True)
         s.stop()
         s.start()
