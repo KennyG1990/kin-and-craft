@@ -60,9 +60,19 @@ namespace VillageSample
         }
 
         // #442. A camp shares firestarters and tools. Somebody else may have used one and put it back more worn or in another slot.
+        // Creative orders keep their own inputs in b.Inputs (#713) and must not scan the real chest.
         static int RefreshTool(TradeBatch b, int good, string path, int minDurability, string name)
         {
             string full = "game:" + path;
+            if (b.Inputs != null)
+            {
+                var s = b.From(good);
+                var found = s.Empty ? default : new ToolSlot(s.Itemstack.Collectible.Code.ToString(), s.StackSize,
+                    s.Itemstack.Collectible.GetRemainingDurability(s.Itemstack));
+                return ToolRefresh.Ready(found, full, minDurability)
+                    ? found.Durability
+                    : throw new InvalidOperationException(TookIt + name);
+            }
             var seen = new ToolSlot[b.Supply.Count];
             for (int i = 0; i < b.Supply.Count; i++)
             {
