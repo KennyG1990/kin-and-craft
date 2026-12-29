@@ -46,7 +46,7 @@ def main(engine, saved, evenings=3):
         print(f"{name}: " + ", ".join(f"{p['Name']} ({p['Now']['trade']})" for p in people), flush=True)
         did, stood, longest, seen = collections.defaultdict(list), {}, {}, collections.Counter()
         for evening in range(int(evenings)):
-            s.do("time set 16.7", "time set")
+            s.do("time set 17", "time set")
             print(f"Evening {evening + 1}", flush=True)
             last = {}
             began = time.monotonic()

@@ -31,7 +31,9 @@ def main(engine, saved, people=14):
         # #546. Whoever comes from now on gets this day.
         first = {p["Id"] for p in near(s, c.at) if p["Village"]}
         s.host(f"manages {FOUNDER} {next(iter(first))}")
-        assert timetable.page(s, "newday", timetable.DAYS["day"])["Days"]["New"] == timetable.DAYS["day"]
+        timetable.page(s, None)  # The window asks which village this is before anybody presses something.
+        said = timetable.page(s, "newday", timetable.DAYS["day"])
+        assert said["Days"]["New"] == timetable.DAYS["day"], (said["Problem"], said["Days"])
         chests = lambda: s.host(f"find {c.x - 48},{c.y - 24},{c.z - 48} {c.x + 48},{c.y + 24},{c.z + 48} chest-")
         told, called, stocked, work = 0, 0, 0, Counter()
         bread, larder = "bread-spelt-perfect", trunk_of(Path(saved), (c.x, c.y, c.z), "Heap")
