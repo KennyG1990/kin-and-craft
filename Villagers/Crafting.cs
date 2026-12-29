@@ -13,6 +13,7 @@ namespace VillageSample
     internal static class TradeShelf
     {
         internal const string Folder="config/villagertrades/";
+        static readonly Dictionary<string,ItemStack[]> freshCache=new();
 
         // What is wrong in somebody else's mod is a line in the log, and never keeps the villagers from living here.
         static void Safely(ICoreAPI api,string what,Action read)
@@ -23,6 +24,7 @@ namespace VillageSample
         // The trades have to be known before the world opens, because people in there have them.
         internal static void Load(ICoreAPI api)
         {
+            freshCache.Clear();
             // In a game of one's own both sides are the same program, and the server knows more: it has the recipes.
             if (api is ICoreClientAPI { IsSinglePlayer: true }) return;
             bool server=api.Side==EnumAppSide.Server;
@@ -48,6 +50,7 @@ namespace VillageSample
         // The recipes can only be asked when the game has everything ready. What nobody can make, nobody is asked for.
         internal static void Learn(ICoreAPI api) => Safely(api,"what other mods bring for them",()=>
         {
+            freshCache.Clear();
             var trades=Crafters.Trades.ToArray();
             (Craft[],string) Ways(string code)
             {
@@ -70,6 +73,32 @@ namespace VillageSample
                 else api.Logger.Notification("Villagers: there can be {0} now, from {1}. They make {2}",Duties.A(trade),made.Mod,all);
             }
         });
+
+        // #607. The stack that a fresh crafting recipe produces for this product code, cached per world.
+        internal static ItemStack[] Fresh(IWorldAccessor world,IPlayer owner,Resident who,string code)
+        {
+            string full=Codes.Full(code);
+            if (freshCache.TryGetValue(full,out var cached)) return cached;
+            if (world?.GridRecipes==null) return Array.Empty<ItemStack>();
+            var samples=new List<ItemStack>();
+            void Add(ItemStack stack)
+            {
+                if (stack==null) return;
+                if (!samples.Any(s=>s.Equals(world,stack,Vintagestory.API.Config.GlobalConstants.IgnoredStackAttributes))) samples.Add(stack);
+            }
+            string shortCode=Codes.Short(code);
+            if (who!=null)
+            {
+                foreach (var craft in Handwork.LearnedFor(shortCode)) Add(who.TrySample(owner,craft.With(null,"oak")));
+                if (samples.Count==0 && Handwork.Of(shortCode) is { } builtIn) Add(who.TrySample(owner,builtIn));
+            }
+            if (samples.Count==0)
+            {
+                foreach (var recipe in world.GridRecipes.Where(r=>r.Enabled && r.Output?.ResolvedItemStack?.Collectible?.Code?.ToString()==full))
+                    Add(recipe.Output.ResolvedItemStack.Clone());
+            }
+            return freshCache[full]=samples.ToArray();
+        }
     }
 
     internal sealed partial class Membership
@@ -94,7 +123,7 @@ namespace VillageSample
             var chests=new[] {mine}.Concat(Piles).Concat(Stores(v,owner).Select(s=>s.At)).Concat((v.Workplaces ?? Array.Empty<Workshop>()).Select(w=>w.Places.GetValueOrDefault("tools"))).Concat(Alone ? Nobodys(v) : Array.Empty<Site>()).Where(p=>p!=null).Distinct().Select(p=>(At:p,Chest:ChestAt(p,owner))).Where(c=>c.Chest!=null).ToArray();
             if (chests.Length==0) return false;
             var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray();
-            int Stock(string code) => chests.Sum(c=>Resident.Contents(c.Chest.Where(s=>!Recipes.Rest(s.Itemstack))).Where(s=>s.Code==code && s.Holds==null).Sum(s=>s.Count)); // #607
+            int Stock(string code) => chests.Sum(c=>who.FreshStock(owner,c.Chest,code));
             var lacks=Crafters.Short(duty,Stock);
             var to=chests[0].At; // Their own, when they have one.
             if (CreativeConstruction)

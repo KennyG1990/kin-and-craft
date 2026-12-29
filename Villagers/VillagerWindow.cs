@@ -12,8 +12,8 @@ namespace VillageSample
     internal sealed partial class VillagerWindow : GuiDialog
     {
         const int Wide = 600, High = 440, Portrait = 180;
-        static readonly string[] TabNames = { "Talk", "Person", "Abilities", "Memories" };
-        const int Self = 1, Abilities = 2;
+        static readonly string[] TabNames = { "Talk", "Person", "Abilities", "Memories", "Needs" };
+        const int Self = 1, Abilities = 2, Needs = 4;
         static VillagerWindow open;
 
         readonly Resident person;
@@ -77,7 +77,7 @@ namespace VillageSample
 
             var c = capi.Gui.CreateCompo("villager", dialog).AddShadedDialogBG(background)
                 .AddDialogTitleBar(page.Name + ", " + page.Trade.ToLowerInvariant(), () => TryClose())
-                .AddHorizontalTabs(tabs, ElementBounds.Fixed(0, -24, 400, 25), Turn, CairoFont.WhiteDetailText(),
+                .AddHorizontalTabs(tabs, ElementBounds.Fixed(0, -24, 520, 25), Turn, CairoFont.WhiteDetailText(),
                     CairoFont.WhiteDetailText().WithColor(GuiStyle.ActiveButtonTextColor), "tabs")
                 .BeginChildElements(background);
             c.GetHorizontalTabs("tabs").activeElement = Array.FindIndex(tabs, t => t.DataInt == tab);
@@ -93,7 +93,7 @@ namespace VillageSample
             else
             {
                 c.BeginClip(clip).AddInset(inset, 3)
-                    .AddRichtext(tab == 0 ? Talk(page, font) : VtmlUtil.Richtextify(capi, Remembered(page), font),
+                    .AddRichtext(tab == 0 ? Talk(page, font) : VtmlUtil.Richtextify(capi, tab == Needs ? NeedsText(page) : Remembered(page), font),
                         text.FlatCopy().WithFixedPadding(5).WithFixedSize(Wide - 10, High - 10), "text")
                     .EndClip().AddVerticalScrollbar(Scroll, scroll, "scrollbar");
             }
@@ -109,7 +109,7 @@ namespace VillageSample
             Size();
         }
 
-        void Turn(int to) { tab = to; Compose(); }
+        void Turn(int to) { tab = to; stays = Environment.TickCount64 + 6000; Compose(); }
 
         // The new time shows as soon as the server has it.
         bool Shift(double hours)
@@ -185,6 +185,9 @@ namespace VillageSample
                 string.Join("\n\n", all.Select(m => $"<font color=\"#C1A77C\">{Plain(m.When)}</font>\n{Plain(m.Text)}"));
         }
 
+        string NeedsText(VillagerPage page) => TradeNeeds.FormatVtml(
+            TradeNeeds.Parse(page.Needs) ?? TradeNeeds.Catalog(page.Trade, page.Home, page.Workplace));
+
         static string Plain(string text) => (text ?? "").Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
 
         void Size()
@@ -254,6 +257,6 @@ namespace VillageSample
             if (Shown(person.Page()) != shown) capi.Event.EnqueueMainThreadTask(() => { if (IsOpened()) Compose(); }, "villager-changed");
         }
 
-        string Shown(VillagerPage page) => tab == Self ? About(page) : tab == Abilities ? person.Read("sheet") : page.Work.Length.ToString();
+        string Shown(VillagerPage page) => tab == Self ? About(page) : tab == Abilities ? person.Read("sheet") : tab == Needs ? page.Needs : page.Work.Length.ToString();
     }
 }

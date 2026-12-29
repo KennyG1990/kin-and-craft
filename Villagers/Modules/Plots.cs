@@ -40,8 +40,8 @@ namespace VillageSample
         // beside one of them. Soft says how many blocks from the top somebody can dig out there. Without it the ground has to
         // be level already. Reached says where the others can walk to: where nobody gets to the door is the last choice. Yards
         // is the ground that other houses need to grow. Tills says whether somebody can dig a bed there, when they stand at this height.
-        internal static List<Plot> Find(Plan plan,(int X,int Z) middle,int reach,System.Func<int,int,int?> level,IEnumerable<(int X,int Z)> taken,int most=12,IReadOnlyCollection<(int X,int Z)> paths=null,System.Func<int,int,Digging> soft=null,System.Func<Cell,bool> reached=null,IEnumerable<(int X,int Z)> yards=null,System.Func<int,int,int,bool> tills=null) =>
-            Apart(All(plan,middle,reach,level,taken,paths,soft,reached,yards,tills).OrderBy(p=>p.Cost).ThenBy(p=>p.Corner.X).ThenBy(p=>p.Corner.Z).ThenBy(p=>p.Turn),p=>p,most);
+        internal static List<Plot> Find(Plan plan,(int X,int Z) middle,int reach,System.Func<int,int,int?> level,IEnumerable<(int X,int Z)> taken,int most=12,IReadOnlyCollection<(int X,int Z)> paths=null,System.Func<int,int,Digging> soft=null,System.Func<Cell,bool> reached=null,IEnumerable<(int X,int Z)> yards=null,System.Func<int,int,int,bool> tills=null,IReadOnlyList<Cell[]> pens=null) =>
+            Apart(All(plan,middle,reach,level,taken,paths,soft,reached,yards,tills,pens).OrderBy(p=>p.Cost).ThenBy(p=>p.Corner.X).ThenBy(p=>p.Corner.Z).ThenBy(p=>p.Turn),p=>p,most);
         internal static List<T> Apart<T>(IEnumerable<T> places,System.Func<T,Plot> plot,int most)
         {
             var best=new List<T>();
@@ -54,7 +54,7 @@ namespace VillageSample
             return best;
         }
         // Every place that works, in no order.
-        internal static List<Plot> All(Plan plan,(int X,int Z) middle,int reach,System.Func<int,int,int?> level,IEnumerable<(int X,int Z)> taken,IReadOnlyCollection<(int X,int Z)> paths=null,System.Func<int,int,Digging> soft=null,System.Func<Cell,bool> reached=null,IEnumerable<(int X,int Z)> yards=null,System.Func<int,int,int,bool> tills=null)
+        internal static List<Plot> All(Plan plan,(int X,int Z) middle,int reach,System.Func<int,int,int?> level,IEnumerable<(int X,int Z)> taken,IReadOnlyCollection<(int X,int Z)> paths=null,System.Func<int,int,Digging> soft=null,System.Func<Cell,bool> reached=null,IEnumerable<(int X,int Z)> yards=null,System.Func<int,int,int,bool> tills=null,IReadOnlyList<Cell[]> pens=null)
         {
             var away=new Dictionary<(int,int),double>(); // How far it is to the nearest path.
             double Way(int x,int z) => away.TryGetValue((x,z),out double far) ? far : away[(x,z)]=Math.Sqrt(paths.Min(p=>(double)(p.X-x)*(p.X-x)+(double)(p.Z-z)*(p.Z-z)));
@@ -79,9 +79,11 @@ namespace VillageSample
             foreach (var (x,z) in taken) for (int a=-Clear;a<=Clear;a++) for (int b=-Clear;b<=Clear;b++) beside.Add((x+a,z+b));
             foreach (var (x,z) in yards ?? Array.Empty<(int,int)>()) for (int a=-Clear;a<=Clear;a++) for (int b=-Clear;b<=Clear;b++) { beside.Add((x+a,z+b)); gardens.Add((x+a,z+b)); }
             var found=new List<Plot>();
+            var penBoxes=PenClearance.Index(pens);
             for (int turn=0;turn<4;turn++)
             {
                 var house=plan.Turned(turn);
+                var ledges=penBoxes.Length>0 ? PenClearance.Ledges(house) : null;
                 var (firm,rim,front)=Shape(house);
                 var pits=house.Pits.Select(c=>(c.X,c.Z)).ToHashSet(); // #326. One block lower.
                 var tilth=tills==null ? Array.Empty<Cell>() : house.Tilth; // #486. Nothing grows in what they fill up with.
@@ -120,6 +122,7 @@ namespace VillageSample
                             else good=Fill(y-1-h);
                         }
                         if (!good || all.Any(c=>near.Contains((x+c.X,z+c.Z)))) continue;
+                        if (ledges!=null && PenClearance.TooClose(ledges,new(x,y,z),penBoxes)) continue;
                         double Off(double a,double b) => Math.Sqrt((a-middle.X)*(a-middle.X)+(b-middle.Z)*(b-middle.Z));
                         // The door looks to the path or to the middle of the village, rather than away from it.
                         var door=front[1];

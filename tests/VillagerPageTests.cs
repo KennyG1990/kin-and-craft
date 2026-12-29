@@ -45,6 +45,8 @@ static class VillagerPageTests
         // #279 and #280.
         var known=page with {Able="I know my trade. I like pottery best.",Faith="Trees remember everything.",Goal="There is a free bed."};
         Same(known.Answer("able",50,24)+" "+known.Answer("goal",50,24),"I know my trade. I like pottery best. There is a free bed.","what they are good at, and what the village needs");
+        var pageWithNeeds=known with {Trade="Baker",Needs=TradeNeeds.Serialize(TradeNeeds.Catalog("Baker"))};
+        check(pageWithNeeds.Answer("needs",50,24).Contains("clay oven",StringComparison.OrdinalIgnoreCase) && pageWithNeeds.Answer("needs",50,24).Contains("1 flour",StringComparison.OrdinalIgnoreCase),"asking about work needs names exact missing baker requirements");
         var parent=page with {Family="Bram and I are a couple. My child is Linden.",Worn="I am worn out for today."};
         Same(parent.Answer("others",50,24)+" / "+(parent with {Opinion="I like Pia"}).Answer("others",50,24),"Bram and I are a couple. My child is Linden. / Bram and I are a couple. My child is Linden. I like Pia.","their family comes first when they speak about others");
         Same(parent.Answer("doing",50,24),"Resting. I am worn out for today.","somebody without strength says so");

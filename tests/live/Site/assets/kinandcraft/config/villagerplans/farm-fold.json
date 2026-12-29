@@ -1,0 +1,59 @@
+{
+  "name": "farm fold",
+  "signs": {
+    "P": "post",
+    "d": "parapet",
+    "f": "fence",
+    "G": "gate south",
+    "h": "hay",
+    "r": "flatroof",
+    "n": "henbox",
+    "t": "trough north",
+    "S": "stairs north"
+  },
+  "style": {
+    "fence": ["wattle-sticks-ew-free"],
+    "gate": ["wattlegate-sticks-n-closed-left-free"],
+    "parapet": ["drystonefence-granite-ew-free"],
+    "post": ["log-placed-oak-ud"],
+    "hay": ["hay-normal-ud"],
+    "flatroof": ["hay-normal-ud"],
+    "stairs": ["plankstairs-oak-up-north-free"]
+  },
+  "levels": [
+    [
+      ".PdddP.",
+      ".f.h.f.",
+      ".fnt.f.",
+      ".f...f.",
+      ".PdGdP.",
+      ".S....."
+    ],
+    [
+      ".P...P.",
+      ".......",
+      ".......",
+      ".......",
+      ".P...P.",
+      "......."
+    ],
+    [
+      ".rrrrr.",
+      ".rrrrr.",
+      ".......",
+      ".......",
+      ".......",
+      "......."
+    ]
+  ],
+  "ground": [
+    ".#####.",
+    ".#...#.",
+    ".#...#.",
+    ".#...#.",
+    ".#####.",
+    "......."
+  ],
+  "exit": [3, 0, 4],
+  "way": "south"
+}

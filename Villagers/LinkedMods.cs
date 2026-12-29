@@ -15,16 +15,18 @@ namespace VillageSample
         // In code: api.ObjectCache["villagers.off"] is a string[] with the ids of those that rest. In the conditions of patches: villagersOff-<id>.
         internal const string Note="villagers.off", Setting="villagersOff", Link="config/villagerlink.json";
         static string[] off=Array.Empty<string>();
-        static Dictionary<string,string> links=new(); // Which mods ask for their switch, and what they say about themselves.
+        static Dictionary<string,(string About,string[] Interactions)> links=new(); // Which mods ask for their switch, and what they say about themselves.
         static readonly Dictionary<string,TradeFile[]> brings=new();
         static readonly Dictionary<string,string> faults=new();
+        static readonly HashSet<string> declined=new(StringComparer.OrdinalIgnoreCase);
 
         // #646. Villagers work with the mods of their own maker, and with nobody else's. A new one needs nothing here, only the same author in its modinfo.json.
         const string Maker="Moshine";
-        static readonly string[] first={"atlasphysics","ropewerks","horizonshulls"};
-        static bool Ours(ModInfo info) => info?.ModID!=null && (first.Contains(info.ModID) || info.Authors?.Contains(Maker,StringComparer.OrdinalIgnoreCase)==true);
+        static bool Ours(ModInfo info) => info?.ModID!=null && !ModInteractions.IsExcluded(info.ModID) &&
+            info.Authors?.Contains(Maker,StringComparer.OrdinalIgnoreCase)==true;
         // For the files of a mod. The game has some of its own under names that are no mod.
-        internal static bool Ours(ICoreAPI api,string mod) => Ours(api.ModLoader.Mods.Select(m=>m.Info).FirstOrDefault(i=>i?.ModID==mod));
+        internal static bool Ours(ICoreAPI api,string mod) => !ModInteractions.IsExcluded(mod) &&
+            Ours(api.ModLoader.Mods.Select(m=>m.Info).FirstOrDefault(i=>i?.ModID==mod));
 
         static (string Id,string[] Needs)[] Mods(ICoreAPI api) => api.ModLoader.Mods.Where(m=>m.Info?.ModID!=null)
             .Select(m=>(m.Info.ModID,(m.Info.Dependencies ?? Array.Empty<ModDependency>()).Select(d=>d.ModID).ToArray())).ToArray();
@@ -43,18 +45,45 @@ namespace VillageSample
         internal static void Hear(ICoreAPI api) => api.ObjectCache[Note]=off=(api.World.Config?.GetString(Setting) ?? "").Split(',',StringSplitOptions.RemoveEmptyEntries);
 
         // Also one without a switch of its own, when it is written down as off or needs one that is: then the villagers do without it.
-        static bool Rests(string id) => off.Contains(id);
+        internal static bool Rests(string id) => off.Contains(id);
+
+        static void ReadLinkAsset(ICoreAPI api,IAsset asset)
+        {
+            string id=asset.Location.Domain;
+            string about=null; string[] interactions=Array.Empty<string>();
+            if (!ModInteractions.ParseLinkJson(asset.ToText(),out about,out interactions,out string error))
+            {
+                Fault(id,$"its {Link} {error}");
+                api.Logger.Warning("Villagers: {0} {1}",asset.Location,error);
+            }
+            links[id]=(about,interactions);
+        }
+
+        // Picks up villagerlink.json from any loaded Moshine mod (including hot-loaded editor mods).
+        static void ScanLinks(ICoreAPI api)
+        {
+            foreach (var mod in api.ModLoader.Mods)
+            {
+                if (mod.Info?.ModID is not { } id || !Ours(mod.Info) || links.ContainsKey(id)) continue;
+                var asset=api.Assets.TryGet(new AssetLocation(id,Link));
+                if (asset!=null) ReadLinkAsset(api,asset);
+            }
+        }
 
         // Which of these files count. What is in the others is kept for the page.
         internal static TradeFile[] Sort(ICoreAPI api,IEnumerable<TradeFile> files)
         {
-            links=new(); brings.Clear(); faults.Clear();
-            foreach (var asset in api.Assets.GetMany(Link).Where(a=>Ours(api,a.Location.Domain)))
+            links=new(); brings.Clear(); faults.Clear(); declined.Clear();
+            foreach (var asset in api.Assets.GetMany(Link))
             {
-                string about=null;
-                try { about=JToken.Parse(asset.ToText()) is JObject o ? (string)o["about"] : null; }
-                catch (Exception e) { Fault(asset.Location.Domain,$"its {Link} cannot be read"); api.Logger.Warning("Villagers: {0} cannot be read: {1}",asset.Location,e.Message); }
-                links[asset.Location.Domain]=about is { Length: >160 } ? about[..160] : about;
+                string id=asset.Location.Domain;
+                if (!Ours(api,id))
+                {
+                    if (api.Side==EnumAppSide.Server && declined.Add(id))
+                        api.Logger.Notification("Villagers: they do not work with {0}, because it is not by the maker of this mod.",id);
+                    continue;
+                }
+                ReadLinkAsset(api,asset);
             }
             var all=files.ToArray();
             foreach (var mod in all.GroupBy(f=>f.Mod)) brings[mod.Key]=mod.ToArray();
@@ -70,8 +99,10 @@ namespace VillageSample
         // A mod that has been here once keeps its place on the page, and its switch.
         internal static void Remember(ICoreServerAPI api)
         {
+            ScanLinks(api);
             var here=api.ModLoader.Mods.Select(m=>m.Info?.ModID).ToHashSet();
-            var anew=links.Keys.Concat(brings.Keys).Where(id=>here.Contains(id) && !Settings.Now.Mods.ContainsKey(id)).Distinct().ToArray();
+            var knownHere=api.ModLoader.Mods.Select(m=>m.Info).Where(i=>Ours(i) && ModInteractions.IsKnown(i.ModID)).Select(i=>i.ModID);
+            var anew=links.Keys.Concat(brings.Keys).Concat(knownHere).Where(id=>here.Contains(id) && !Settings.Now.Mods.ContainsKey(id) && !ModInteractions.IsExcluded(id)).Distinct().ToArray();
             foreach (string id in anew) Settings.Now.Mods[id]=true;
             if (anew.Length>0) Settings.Keep(api);
             foreach (string id in off.Where(links.ContainsKey)) api.Logger.Notification("Villagers: {0} is switched off and rests.",id);
@@ -79,18 +110,30 @@ namespace VillageSample
 
         internal static LinkedMod[] All(ICoreServerAPI api)
         {
+            ScanLinks(api);
             var here=api.ModLoader.Mods.Where(m=>m.Info?.ModID!=null).GroupBy(m=>m.Info.ModID).ToDictionary(g=>g.Key,g=>g.First().Info);
             var next=Switches.Off(Mods(api),Settings.Now.Mods);
-            return Settings.Now.Mods.Keys.Concat(links.Keys).Concat(brings.Keys).Distinct().Where(id=>here.GetValueOrDefault(id) is not { } info || Ours(info)).Select(id=>
+            var knownHere=here.Values.Where(info=>Ours(info) && ModInteractions.IsKnown(info.ModID)).Select(info=>info.ModID);
+            return Settings.Now.Mods.Keys.Concat(links.Keys).Concat(brings.Keys).Concat(knownHere).Distinct()
+                .Where(id=>!ModInteractions.IsExcluded(id) && (here.GetValueOrDefault(id) is not { } info || Ours(info)))
+                .Select(id=>
             {
                 var info=here.GetValueOrDefault(id); bool follows=links.ContainsKey(id);
+                links.TryGetValue(id,out var link);
                 var files=brings.GetValueOrDefault(id) ?? Array.Empty<TradeFile>();
                 string needs=info?.Dependencies?.Select(d=>d.ModID).FirstOrDefault(d=>next.Contains(d));
                 bool works=info!=null && !Rests(id);
                 string fault=works ? faults.GetValueOrDefault(id) : info!=null && !follows ? "it does not ask for its switch, so it works on without the villagers" : null;
+                string about=!string.IsNullOrEmpty(link.About) ? link.About : ModInteractions.DefaultAbout(id);
+                string[] trades=files.Select(f=>Duties.Own(f.Trade) ? f.Trade : f.Name).Distinct().ToArray();
+                string[] tradeLabels=trades.Select(t=>Duties.Role(t) ?? t).Distinct().ToArray();
+                string[] allGoods=files.SelectMany(f=>f.Makes).Select(m=>m.Code).Distinct().ToArray();
+                string[] goods=allGoods.Take(12).ToArray();
+                string needsName=needs==null ? null : here.TryGetValue(needs,out var depInfo) ? depInfo.Name ?? needs : needs;
+                string[] interactions=ModInteractions.BuildInteractions(id,link.Interactions,tradeLabels,allGoods,follows,needsName);
+                string live=works && id.Equals("aetherkin",StringComparison.OrdinalIgnoreCase) ? WildlifeHost.StatusSummary() : null;
                 return new LinkedMod(id,info?.Name ?? id,info?.Version,info!=null,works,Settings.Now.Mods.GetValueOrDefault(id,true),info!=null && !next.Contains(id),follows,
-                    links.GetValueOrDefault(id),files.Select(f=>Duties.Own(f.Trade) ? f.Trade : f.Name).Distinct().ToArray(),files.SelectMany(f=>f.Makes).Select(m=>m.Code).Distinct().Take(12).ToArray(),
-                    needs==null ? null : here[needs].Name ?? needs,fault);
+                    about,trades,goods,needsName,fault,interactions,live);
             }).OrderByDescending(m=>m.Here).ThenBy(m=>m.Name,StringComparer.OrdinalIgnoreCase).ToArray();
         }
 

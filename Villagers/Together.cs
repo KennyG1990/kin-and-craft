@@ -31,7 +31,14 @@ namespace VillageSample
                 for (int short_=Footholds.Due(house.Order,plan,missing).Length-standing-all.Count(p=>p.Role==Footholds.Role);short_>0;short_--) all.Insert(0,Footholds.Piece(default));
                 open=all;
             }
-            return Load.Of(open,house.Used,chest,stack,plan.Style,soil,grows,most,Ringwork.OfWall(house.Plan));
+            return Load.Of(open,house.Used,chest,stack,plan.Style,soil,grows,most,Ringwork.OfWall(house.Plan),Glasshouse.Is(house.Plan));
+        }
+
+        // #434/#445. People sleep in the house that gets one more room. Nobody opens it before all that comes first is there, whoever carries it.
+        internal static Piece[] Closed(Piece[] missing)
+        {
+            int opens=Array.FindIndex(missing,p=>p.Goes);
+            return opens>0 ? missing[..opens] : missing;
         }
 
         // The parts that can come before somebody needs other blocks to stand on, without those that somebody goes for.
@@ -45,9 +52,7 @@ namespace VillageSample
                 missing=missing.Where(now.Contains).ToArray();
             }
             missing=missing.Where(p=>!claimed.Contains(p)).ToArray();
-            // #434. People sleep in the house that gets one more room. Nobody opens it before all that comes first is there, whoever carries it.
-            int opens=Array.FindIndex(missing,p=>p.Goes);
-            return opens>0 ? missing[..opens] : missing;
+            return Closed(missing);
         }
 
         const int Ahead=16; // So many parts somebody leaves out for whoever has what they are made of.
@@ -60,6 +65,34 @@ namespace VillageSample
             if (pack.Count>0) foreach (var p in section.Where(p=>!p.Last && !p.Clears && !has(p)).Take(Ahead)) if (!Load.Spend(p,pack,used)) break; else theirs.Add(p);
             return Load.Usable(section.Where(p=>!theirs.Contains(p)),can,lost,kept);
         }
+
+        // #559. Foothold cells that already have solid full-block footing count toward Due without fetching spare step blocks.
+        internal static int EffectiveStanding(int[] order,Plan plan,IEnumerable<Piece> missing,IReadOnlyCollection<Cell> stand,System.Func<Cell,Fill> holds) =>
+            stand.Count+Footholds.Due(order,plan,missing).Count(c=>!stand.Contains(c) && holds(c) is {Open: false,Top: 1});
+
+        // True when the carried pack can either place a usable next piece/step or fill an open foothold.
+        internal static bool Actionable(Building house,Plan plan,Piece[] missing,IReadOnlyCollection<Cell> stand,System.Func<Cell,Fill> holds,
+            IReadOnlyDictionary<string,int> pack,IReadOnlyDictionary<string,string> used)
+        {
+            if (missing.Length==0 || pack.Count==0) return false;
+            var due=Footholds.Due(house.Order,plan,missing);
+            var up=due.Except(stand).Where(c=>holds(c) is not {Open: false,Top: 1}).ToArray();
+            if (up.Length>0) return Load.Stand(missing,pack,used)!=null;
+            return Load.Usable(Closed(missing),p=>p.Clears || Load.For(p,pack,used)!=null,null,Ringwork.OfWall(house.Plan)).Any(p=>!p.Clears);
+        }
+
+        // Deterministic site + foothold signature so equal-count swaps never masquerade as unchanged work.
+        internal static string SiteSignature(IEnumerable<Piece> missing,IEnumerable<Cell> steps)
+        {
+            string parts=string.Join(",",missing.Select(p=>$"{p.At.X}:{p.At.Y}:{p.At.Z}:{p.Kind}").OrderBy(s=>s,StringComparer.Ordinal));
+            string feet=string.Join(",",steps.Select(c=>$"{c.X}:{c.Y}:{c.Z}").OrderBy(s=>s,StringComparer.Ordinal));
+            return parts+"|"+feet;
+        }
+
+        internal static bool StaleLoadFault(int put,int taken,bool tired,bool resumed,bool another,int missingCount,bool hasHelper,int crewCount,
+            string ladenSignature,string currentSignature) =>
+            put+taken==0 && !tired && !resumed && !another && missingCount>0 && !hasHelper && crewCount==0 &&
+            ladenSignature!=null && ladenSignature==currentSignature;
     }
 
     internal sealed partial class Construction

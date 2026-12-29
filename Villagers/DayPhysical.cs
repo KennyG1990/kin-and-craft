@@ -46,6 +46,7 @@ namespace VillageSample
                     throw new InvalidOperationException("Could not verify dismount after withdrawal.");
                 bed.MarkDirty(true);
                 Attributes.RemoveAttribute(Key+"sleep");
+                StepOffBed(head);
             }
             SyncDay(energy,null);
             Write("dayAction","");
@@ -66,6 +67,7 @@ namespace VillageSample
             {
                 bed.MarkDirty(true);
                 Attributes.RemoveAttribute(Key+"sleep");
+                StepOffBed(bed.Pos);
             }
         }
 
@@ -109,7 +111,7 @@ namespace VillageSample
                 if (PassageStep(dayRoute,owner,dt,step.Token,reason=>Refuse(reason),peers,
                     door=>OurVillage?.ReportDoor(this,step,door)))
                     return refused ? false : null;
-                if (Adjacent(at))
+                if (BedFoot(World.BlockAccessor,at)!=null ? BesideBed(at) : Adjacent(at))
                 {
                     Halt();
                     Write("activity","Reached destination");
@@ -124,7 +126,7 @@ namespace VillageSample
             {
                 var bed=World.BlockAccessor.GetBlockEntity(at) as BlockEntityBed;
                 if (bed==null) return Refuse("Bed unavailable");
-                if (MountedOn==null && !step.Waiting && Attributes.GetString(Key+"sleep")!=step.Token && Adjacent(at)
+                if (MountedOn==null && !step.Waiting && Attributes.GetString(Key+"sleep")!=step.Token && BesideBed(at)
                     && bed.MountedBy==null && TryMount(bed))
                 {
                     Attributes.SetString(Key+"sleep",step.Token);
@@ -138,6 +140,7 @@ namespace VillageSample
                     throw new InvalidOperationException("Unconfirmed wake.");
                 bed.MarkDirty(true);
                 Attributes.RemoveAttribute(Key+"sleep");
+                StepOffBed(at);
                 Stat("rests",Stat("rests")+1);
                 Write("activity","Awake");
                 return true;

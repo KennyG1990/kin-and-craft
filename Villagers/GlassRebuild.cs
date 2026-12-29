@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
@@ -21,9 +22,36 @@ namespace VillageSample
                 int.TryParse(at[4],out int z) ? new BlockPos(x,y,z,d) : null;
         }
 
-        internal bool SpentSite(BlockPos p,IPlayer owner) =>
-            p!=null && (OurVillage?.Furnace is { } works && Spot(p)==works || Read("glassOrder")!="" && Read("job")=="done" &&
-            Read("glassSite")==GlassLocation(p,Read("glassOrder"))) && BuildableGlass(p,owner,false);
+        internal IEnumerable<BlockPos> KnownBloomeries()
+        {
+            var yielded = new System.Collections.Generic.HashSet<Site>();
+            if (OurVillage?.Furnace is { } works && yielded.Add(works))
+                yield return Block(works);
+            if (LastBloomery() is { } own && yielded.Add(Spot(own)))
+                yield return own;
+            if (OurVillage is not { } v) yield break;
+            var others = v.Others(Read("identity"));
+            foreach (var site in v.BloomerySites())
+            {
+                if (!others.ContainsKey(site) && yielded.Add(site))
+                    yield return Block(site);
+            }
+        }
+
+        internal bool SpentSite(BlockPos p,IPlayer owner) => CanRebuild(p,owner,out _);
+
+        internal bool CanRebuild(BlockPos p,IPlayer owner,out bool basePlaced)
+        {
+            basePlaced=false;
+            if (p==null) return false;
+            bool communitySite = OurVillage?.Furnace is { } works && Spot(p) == works;
+            bool ownLast = !communitySite && Read("glassOrder") != "" && Read("job") == "done" && Read("glassSite") == GlassLocation(p, Read("glassOrder"));
+            bool villageSite = !communitySite && !ownLast && OurVillage is { } v && v.HasBloomerySite(Spot(p)) && !v.Others(Read("identity")).ContainsKey(Spot(p));
+            if (!communitySite && !ownLast && !villageSite) return false;
+            if (BuildableGlass(p,owner,false)) return true;
+            if (BuildableGlass(p,owner,true)) { basePlaced=true; return true; }
+            return false;
+        }
 
         bool BuildableGlass(BlockPos p,IPlayer owner,bool hasBase)
         {
@@ -53,11 +81,12 @@ namespace VillageSample
         {
             var bricks=b.Pack[5];
             var dest=b.Pack[chimney?1:0];
-            string code=chimney?"game:bloomerychimney":"game:bloomerybase-north";
+            string code=chimney?GlassParts.ChimneyCode:GlassParts.BaseCode;
             string pattern=chimney?"_B_BBB":"BBBBBBB_B";
             int cost=pattern.Count(c=>c=='B');
-            RequireGlassStack(bricks,"burnedbrick-fire",cost,"Missing carried firebricks");
-            VerifyGlass(bricks.StackSize==(chimney?4:12) && dest.Empty,"Check carried brick count and part slot");
+            int before=chimney ? GlassParts.ChimneyBricks : GlassParts.BaseBricks+(b.HaveChimney ? 0 : GlassParts.ChimneyBricks);
+            RequireGlassStack(bricks,GlassParts.BrickPath,cost,"Missing carried firebricks");
+            VerifyGlass(bricks.StackSize==before && dest.Empty,"Check carried brick count and part slot");
             ItemSlot[] grid=pattern.Select(c=>c=='_' ? new DummySlot() :
                 new DummySlot(bricks.Itemstack.GetEmptyClone())).ToArray();
             for(int i=0;i<grid.Length;i++)
@@ -71,7 +100,7 @@ namespace VillageSample
             VerifyGlass(output.StackSize==1 && output.Itemstack.Block?.Code?.ToString()==code && dest.CanHold(output) &&
                 recipes[0].ConsumeInput(owner,grid,3) && grid.All(s=>s.Empty),"Check firebrick recipe consumption");
             Write("unsettled",a.Intent.Token);
-            VerifyGlass(bricks.TakeOut(cost)?.StackSize==cost && bricks.StackSize==(chimney?0:4),
+            VerifyGlass(bricks.TakeOut(cost)?.StackSize==cost && bricks.StackSize==before-cost,
                 "Check firebrick debit");
             dest.Itemstack=output.Itemstack;
             bricks.MarkDirty();
@@ -117,11 +146,11 @@ namespace VillageSample
 
         bool RebuildGlass(Execution a,GlassBatch b,IPlayer owner)
         {
-            VerifyGlass(b.Replacement && BuildableGlass(b.BloomeryPos,owner,b.Stage=="place_chimney"),
+            VerifyGlass(b.Replacement && BuildableGlass(b.BloomeryPos,owner,b.Stage=="place_chimney" || b.BasePlaced),
                 "Bloomery footprint changed or occupied");
             bool chimney=b.Stage is "craft_chimney" or "place_chimney";
             Write("activity",b.Stage switch {
-                "take_bricks"=>"Fetching twelve firebricks",
+                "take_bricks"=>b.BrickCount>0 ? $"Fetching {b.BrickCount} firebricks" : "Fetching finished bloomery parts",
                 "craft_base" or "craft_chimney"=>"Crafting bloomery "+(chimney?"chimney":"base"),
                 _=>"Placing bloomery "+(chimney?"chimney":"base") });
             if(a.Time<1f) return false;
@@ -129,13 +158,52 @@ namespace VillageSample
             {
                 VerifyGlass(ReferenceEquals(Storehouse(World,b.SupplyPos,owner),b.Supply) &&
                     b.Pack.All(s=>s.Empty),"Supply or pack changed");
-                RequireGlassStack(b.From(4),"burnedbrick-fire",12,"Need 12 firebricks to rebuild");
                 Write("unsettled",a.Intent.Token);
-                TransferGlass(World,b.From(4),b.Pack[5],12,"burnedbrick-fire","Check brick withdrawal");
+                if(b.BrickCount>0)
+                {
+                    RequireGlassStack(b.From(4),GlassParts.BrickPath,b.BrickCount,$"Need {b.BrickCount} firebricks to rebuild");
+                    TransferGlass(World,b.From(4),b.Pack[5],b.BrickCount,GlassParts.BrickPath,"Check brick withdrawal");
+                }
+                if(b.HaveBase && !b.BasePlaced)
+                {
+                    VerifyGlass(b.BaseSlot>=0 && b.BaseSlot<b.Supply.Count,"Missing bloomery base slot");
+                    RequireGlassStack(b.Supply[b.BaseSlot],GlassParts.BasePath,1,"Missing saved bloomery base");
+                    TransferGlass(World,b.Supply[b.BaseSlot],b.Pack[0],1,GlassParts.BasePath,"Check bloomery base withdrawal");
+                }
+                if(b.HaveChimney)
+                {
+                    VerifyGlass(b.ChimneySlot>=0 && b.ChimneySlot<b.Supply.Count,"Missing bloomery chimney slot");
+                    RequireGlassStack(b.Supply[b.ChimneySlot],GlassParts.ChimneyPath,1,"Missing saved bloomery chimney");
+                    TransferGlass(World,b.Supply[b.ChimneySlot],b.Pack[1],1,GlassParts.ChimneyPath,"Check bloomery chimney withdrawal");
+                }
+                if(b.BasePlaced)
+                {
+                    b.BuiltBase=World.BlockAccessor.GetBlockEntity(b.BloomeryPos) as BlockEntityBloomery;
+                    VerifyGlass(b.BuiltBase!=null,"Missing placed bloomery base");
+                }
                 World.BlockAccessor.GetBlockEntity(b.SupplyPos).MarkDirty(true);
             }
-            else if(b.Stage is "craft_base" or "craft_chimney") MakeGlassPart(a,b,owner,chimney);
-            else PlaceGlassPart(a,b,owner,chimney);
+            else if(b.Stage=="craft_base")
+            {
+                if(b.BasePlaced) VerifyGlass(BuildableGlass(b.BloomeryPos,owner,true),"Missing placed bloomery base");
+                else if(b.HaveBase) RequireGlassStack(b.Pack[0],GlassParts.BasePath,1,"Missing carried bloomery base");
+                else MakeGlassPart(a,b,owner,false);
+            }
+            else if(b.Stage=="craft_chimney")
+            {
+                if(b.HaveChimney) RequireGlassStack(b.Pack[1],GlassParts.ChimneyPath,1,"Missing carried bloomery chimney");
+                else MakeGlassPart(a,b,owner,true);
+            }
+            else if(b.Stage=="place_base")
+            {
+                if(b.BasePlaced)
+                {
+                    b.BuiltBase=World.BlockAccessor.GetBlockEntity(b.BloomeryPos) as BlockEntityBloomery;
+                    VerifyGlass(b.BuiltBase!=null && BuildableGlass(b.BloomeryPos,owner,true),"Missing placed bloomery base");
+                }
+                else PlaceGlassPart(a,b,owner,false);
+            }
+            else PlaceGlassPart(a,b,owner,true);
             Carrier().storeInv();
             return true;
         }

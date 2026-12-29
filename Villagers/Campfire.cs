@@ -24,24 +24,27 @@ namespace VillageSample
         bool LightFire(Register v,Resident who,string duty,IPlayer owner,(Site At,string Whose,IInventory Chest)[] chests)
         {
             if (!Campfire.Due(Hour*24/Day,lit*24/Day) || FireFor(v,who,owner) is not { } fire || api.World.BlockAccessor.GetBlockEntity(fire) is not BlockEntityFirepit { IsBurning: false }) return false;
-            // What lies there for a house that is not done stays there.
-            var can=Reach(who,owner,v.Centre); bool builds=Rising(v)!=null;
-            chests=chests.Where(c=>!(builds && c.At==Trunk) && can(c.At)).ToArray();
-            if (chests.Length==0) return false;
+            // What lies there for any house that is not done stays there (#657).
+            var can=Reach(who,owner,v.Centre); bool builds=Rising(v)!=null; int hearthWood=HearthFirewood(v);
             int Of(IInventory chest,string code) => chest.Where(s=>!s.Empty && Resident.Plain(s)==code).Sum(s=>s.StackSize);
+            int FirewoodFree(Site at,IInventory chest) => CampTools.FreeFirewood(Of(chest,"firewood"),hearthWood,at==Trunk);
             bool Kindles(IInventory chest) => Of(chest,"firestarter")>0 || chest.Any(Resident.Lit);
+            chests=chests.Where(c=>!(builds && c.At==Trunk) && !(hearthWood>0 && c.At==Trunk && FirewoodFree(c.At,c.Chest)<=0) && can(c.At)).ToArray();
+            if (chests.Length==0) return false;
             // All of it has to lie in one chest. One that is full of stones is no use, unless nothing is missing there.
-            bool Holds(IInventory chest) => (Of(chest,"firewood")>=Campfire.Wood || Fits(chest,"firewood")) && (Kindles(chest) || chest.Count(s=>s.Empty)>(Of(chest,"firewood")>0 ? 0 : 1));
-            var (at,_,store)=chests.OrderByDescending(c=>Holds(c.Chest)).ThenByDescending(c=>Math.Min(Campfire.Wood,Of(c.Chest,"firewood"))).ThenByDescending(c=>Kindles(c.Chest)).First();
-            int lacks=Campfire.Wood-Of(store,"firewood");
+            bool Holds(Site at,IInventory chest) => (FirewoodFree(at,chest)>=Campfire.Wood || Fits(chest,"firewood") && !(hearthWood>0 && at==Trunk)) &&
+                (Kindles(chest) || chest.Count(s=>s.Empty)>(FirewoodFree(at,chest)>0 ? 0 : 1));
+            var (at,_,store)=chests.OrderByDescending(c=>Holds(c.At,c.Chest)).ThenByDescending(c=>Math.Min(Campfire.Wood,FirewoodFree(c.At,c.Chest))).ThenByDescending(c=>Kindles(c.Chest)).First();
+            int lacks=Campfire.Wood-FirewoodFree(at,store);
             if (lacks>0)
             {
+                if (hearthWood>0 && at==Trunk) return false;
                 int logs=chests.Sum(c=>c.Chest.Where(s=>!s.Empty && Handwork.Star(Resident.Plain(s) ?? "",Handwork.Logs)!=null).Sum(s=>s.StackSize));
-                return logs>=Campfire.Spare && Fits(store,"firewood") && Prepare(who,duty,owner,chests.Select(c=>(c.At,c.Chest)).OrderBy(c=>c.At!=at).ToArray(),"firewood",v,lacks,at);
+                return logs>=Campfire.Spare && Fits(store,"firewood") && Prepare(who,duty,owner,chests.Where(c=>c.At==at || FirewoodFree(c.At,c.Chest)>=0 && !(hearthWood>0 && c.At==Trunk)).Select(c=>(c.At,c.Chest)).OrderBy(c=>c.At!=at).ToArray(),"firewood",v,lacks,at);
             }
             if (!Kindles(store))
             {
-                if (!Fits(store,"firestarter")) return false;
+                if (hearthWood>0 && at==Trunk || !Fits(store,"firestarter")) return false;
                 if (chests.FirstOrDefault(c=>c.At!=at && Of(c.Chest,"firestarter")>0) is not { Chest: { } } other)
                     return Prepare(who,duty,owner,chests.Select(c=>(c.At,c.Chest)).OrderBy(c=>c.At!=at).ToArray(),"firestarter",v,1,at);
                 who.StartErrand(duty,owner,new(other.At,at,other.Whose,new[] {new Parcel("game:firestarter",1,"firestarter")}));

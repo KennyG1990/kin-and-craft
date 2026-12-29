@@ -14,8 +14,10 @@ namespace VillageSample
     internal sealed partial class Membership
     {
         const int OutlineSlot=5163, OutlineTime=120000;
-        Building chosenHouse;
-        long outlineEnds;
+        readonly Dictionary<string,Building> chosenHouses=new();
+        readonly Dictionary<string,long> outlineEnds=new();
+        bool chosenPaused;
+        string chosenBuyerUid, startingHouseId;
         Dictionary<string,Plan> plans;
 
         Dictionary<string,Plan> Plans => plans ??= api.Assets.GetMany("config/villagerplans/","kinandcraft")
@@ -34,12 +36,15 @@ namespace VillageSample
         internal (Building,Plan) HouseFor(Resident who)
         {
             string id=who.Read("identity");
-            var house=chosenHouse ?? (Alone && Read() is { } v ? Own(v,who) : null) ?? Read()?.Buildings?.Where(b=>!b.Done && !b.Room && (b.Person==id || Loaded(b.Person)?.OpenOrder==null))
+            if (startingHouseId!=null && Read()?.Buildings?.FirstOrDefault(b=>b.Id==startingHouseId && !b.Done && !b.Quit && !b.Room) is { } targeted)
+                return (targeted,Standing(targeted));
+            var chosen=chosenPaused || chosenBuyerUid==null ? null : chosenHouses.GetValueOrDefault(chosenBuyerUid);
+            var house=chosen ?? (Alone && Read() is { } v ? Own(v,who) : null) ?? Read()?.Buildings?.Where(b=>!b.Done && !b.Room && (b.Person==id || Loaded(b.Person)?.OpenOrder==null))
                 .OrderBy(b=>b.Person!=id).ThenBy(b=>who.Pos.SquareDistanceTo(b.At.X,b.At.Y,b.At.Z)).FirstOrDefault() ??
                 throw new InvalidOperationException("Show the builder first where the door should be.");
             var plan=Standing(house);
             // Something may have changed there since the player chose the place.
-            if (house!=chosenHouse) return (house,plan);
+            if (house!=chosen) return (house,plan);
             var order=house.Order;
             if (Hindrance(Read(),Rights(Read()),plan,ref order) is { } problem) throw new InvalidOperationException(problem);
             return (house with {Order=order},plan);
@@ -49,8 +54,11 @@ namespace VillageSample
         {
             var v=Read();
             Store(v,v.Build(house));
-            if (chosenHouse?.Id!=house.Id) return;
-            if (Listener(v) is { } owner) Outline(owner,null);
+            foreach (string uid in chosenHouses.Where(kv=>kv.Value.Id==house.Id).Select(kv=>kv.Key).ToArray())
+            {
+                chosenHouses.Remove(uid);
+                if (api.World.PlayerByUid(uid) is { } owner) Outline(owner,null);
+            }
         }
 
         // The builder reports from two steps in front of the door. That place stays free.
@@ -153,9 +161,10 @@ namespace VillageSample
             string problem=Hindrance(v,As(who,v),plan,ref order);
             Outline(who,plan,problem==null);
             Require(problem==null,problem);
-            chosenHouse=house with {Order=order};
+            chosenHouses[who.PlayerUID]=house with {Order=order};
             var needs=plan.Needs.Select(n=>$"{n.Value} {Material.Name(n.Key,n.Value)}").ToArray();
-            return $"The {plan.Name} can stand here. It needs {string.Join(", ",needs[..^1])} and {needs[^1]}.";
+            string summary=needs.Length==1 ? needs[0] : $"{string.Join(", ",needs[..^1])} and {needs[^1]}";
+            return $"The {plan.Name} can stand here. It needs {summary}.";
         }
 
         // The door stands on what the player looks at.
@@ -171,7 +180,7 @@ namespace VillageSample
         Building HouseAt(Register v,string name,BlockPos at,string side)
         {
             var drawn=Plans[name];
-            Piece Door(int turn) => drawn.Turned(turn).Pieces.First(p=>p.Role=="door");
+            (Cell At,string Side) Door(int turn) => drawn.Turned(turn).Entry;
             int turn=Enumerable.Range(0,4).First(n=>Door(n).Side==side);
             var door=Door(turn).At;
             return new(Guid.NewGuid().ToString("N"),name,v.Id,new(at.X-door.X,at.Y-door.Y,at.Z-door.Z,at.dimension),turn,new());
@@ -194,9 +203,18 @@ namespace VillageSample
             return cells;
         }
 
-        // Why this building cannot stand there, or null. Without an order they think through how to build it, which takes a while.
-        // Old: the house that gets one more room.
-        string Hindrance(Register v,IPlayer owner,Plan plan,ref int[] order,Building old=null)
+        internal static Cuboidi PlanBox(Plan plan,int margin=6) => new(
+            plan.Corner.X-margin,plan.Corner.Y-plan.High-margin,plan.Corner.Z-margin,
+            plan.Corner.X+plan.Wide+margin,plan.Corner.Y+plan.High+margin+1,plan.Corner.Z+plan.Deep+margin);
+
+        internal LandClaim[] IntersectingClaims(Cuboidi box) =>
+            api.World.Claims.All?.Where(c=>c.Areas?.Any(a=>a.Intersects(box))==true).ToArray() ?? Array.Empty<LandClaim>();
+
+        internal bool MustCheckAccess(IPlayer owner,BlockPos sample,LandClaim[] claims) =>
+            claims.Length>0 || owner==null || api.World.Claims.TestAccess(owner,sample,EnumBlockAccessFlags.BuildOrBreak)!=EnumWorldAccessResponse.Granted;
+
+        // Synchronous placement checks (no rehearsal). Returns null when the site is clear for background planning (#243).
+        string FastHindrance(Register v,IPlayer owner,Plan plan,Building old=null)
         {
             var map=api.World.BlockAccessor;
             int dimension=v.Centre.Dimension;
@@ -217,6 +235,10 @@ namespace VillageSample
             }
             var work=ring ? WallWork(plan,cells) : cells;
             if (Mines.All.FirstOrDefault(p=>ring ? work.Any(p.Way.Below) : p.Way.Ground.Intersect(cells.Select(c=>(c.X,c.Z))).Any()) is { } pit) return $"There is a mine at {Location(Block(pit.Mouth))}.";
+            if (!ring && GoatPens(v) is { Length: >0 } pens && PenClearance.TooClose(plan,pens,own?.Pieces.Where(p=>!p.Floor && !p.Ground && !p.Clears).SelectMany(p=>p.Takes()).ToArray()))
+                return "That is too close to a pen for goats or deer.";
+            var claims=IntersectingClaims(PlanBox(plan));
+            bool shared=MustCheckAccess(owner,At(plan.Front[1]),claims);
             // #287. Where they level the ground first, it only has to be earth, and there has to be something below what they fill in.
             var (dug,filled)=(plan.Pieces.Where(p=>p.Digs).Select(p=>p.At).ToHashSet(),plan.Pieces.Where(p=>p.Role=="earth").Select(p=>p.At).ToHashSet());
             foreach (var c in dug.Concat(filled))
@@ -226,24 +248,38 @@ namespace VillageSample
                 if (dug.Contains(c) ? !Resident.Earth(map.GetBlock(p)) && !(ring && !Resident.Built(map,p)) : Resident.Built(map,p) && !(ring && Resident.Earth(map.GetBlock(p)))) return $"The ground at {Location(p)} has changed.";
                 if (filled.Contains(c) && !filled.Contains(c with {Y=c.Y-1}) && !map.GetBlock(p.DownCopy()).SideSolid[BlockFacing.UP.Index]) return $"The ground at {Location(p)} is not firm.";
                 if (map.GetBlock(p,BlockLayersAccess.Fluid).Id!=0) return $"There is water at {Location(p)}.";
-                if (api.World.Claims.TestAccess(owner,p,EnumBlockAccessFlags.BuildOrBreak)!=EnumWorldAccessResponse.Granted) return $"{Location(p)} is not yours to build on.";
+                if (shared && (owner==null || api.World.Claims.TestAccess(owner,p,EnumBlockAccessFlags.BuildOrBreak)!=EnumWorldAccessResponse.Granted)) return $"{Location(p)} is not yours to build on.";
             }
             foreach (var c in plan.Anywhere ? Array.Empty<Cell>() : plan.Floor.Concat(plan.Front).Where(c=>!inside.Contains(c)))
                 if (!filled.Contains(c with {Y=c.Y-1}) && !map.GetBlock(At(c with {Y=c.Y-1})).SideSolid[BlockFacing.UP.Index]) return $"The ground at {Location(At(c with {Y=c.Y-1}))} is not level or not firm.";
             var has=ring ? plan.Pieces.Where(p=>!p.Ground && !p.Digs && Resident.Stands(map.GetBlock(At(p.At)),p.Role)).Select(p=>p.At).Concat(filled).ToHashSet() : new();
+            var roomAir=plan.Floor.SelectMany(c=>new[] {c,c with {Y=c.Y+1},c with {Y=c.Y+2}}).Concat(plan.Front.SelectMany(c=>new[] {c,c with {Y=c.Y+1}})).ToHashSet();
+            var wetParts=plan.Pieces.Where(p=>!p.Floor && !p.Ground && !p.Clears && !roomAir.Contains(p.At) &&
+                p.Role is "fence" or "parapet" or "post" or "palisade" or "wall" or "stone" or "cobble" or "deck" or "floor" or "boards").SelectMany(p=>p.Takes()).ToHashSet();
             foreach (var p in cells.Where(c=>!dug.Contains(c) && !has.Contains(c)).Select(At))
             {
                 var block=map.GetBlock(p);
-                if (Resident.Built(map,p) || map.GetBlock(p,BlockLayersAccess.Fluid).Id!=0) return $"{new ItemStack(block).GetName()} at {Location(p)} is in the way.";
-                if (api.World.Claims.TestAccess(owner,p,EnumBlockAccessFlags.BuildOrBreak)!=EnumWorldAccessResponse.Granted) return $"{Location(p)} is not yours to build on.";
+                if (Resident.Built(map,p) || (!wetParts.Contains(new(p.X,p.Y,p.Z)) && map.GetBlock(p,BlockLayersAccess.Fluid).Id!=0)) return $"{new ItemStack(block).GetName()} at {Location(p)} is in the way.";
+                if (shared && (owner==null || api.World.Claims.TestAccess(owner,p,EnumBlockAccessFlags.BuildOrBreak)!=EnumWorldAccessResponse.Granted)) return $"{Location(p)} is not yours to build on.";
             }
             // What somebody put in front of the new doorway.
             if (own!=null)
                 foreach (var d in plan.Pieces.Where(p=>p.Opens && !own.Pieces.Contains(p)))
                     foreach (var p in Ways.Sides(d.At).Where(inside.Contains).SelectMany(c=>new[] {At(c),At(c with {Y=c.Y+1})}))
                         if (Resident.Built(map,p)) return $"{new ItemStack(map.GetBlock(p)).GetName()} at {Location(p)} is in front of the new doorway.";
+            return null;
+        }
+
+        // Why this building cannot stand there, or null. Without an order they think through how to build it, which takes a while.
+        // Old: the house that gets one more room.
+        string Hindrance(Register v,IPlayer owner,Plan plan,ref int[] order,Building old=null)
+        {
+            if (FastHindrance(v,owner,plan,old) is { } fast) return fast;
             // They have to get around the house too.
             if (order!=null) return null;
+            var map=api.World.BlockAccessor;
+            int dimension=v.Centre.Dimension;
+            BlockPos At(Cell c) => new(c.X,c.Y,c.Z,dimension);
             var mind=new Rehearsal(Resident.FillOf(map,dimension),(fill,more,from)=>Resident.SiteWays(plan,fill,more,from),Resident.Clear(api.World,map,v.Centre,owner));
             if (mind.Build(plan,plan.Front[1],out _) is { } stuck) return $"The ground around the {plan.Name} is too steep or not free. Nobody could build the part at {Location(At(stuck.At))}.";
             order=mind.Order;
@@ -253,11 +289,11 @@ namespace VillageSample
         // Shows where a building would stand, for two minutes. Without a plan it takes the outline away.
         void Outline(IPlayer who,Plan plan,bool good=true)
         {
+            string uid=who.PlayerUID;
             if (plan==null)
             {
-                if (outlineEnds!=0) api.World.HighlightBlocks(who,OutlineSlot,new List<BlockPos>());
-                outlineEnds=0;
-                chosenHouse=null;
+                if (outlineEnds.Remove(uid)) api.World.HighlightBlocks(who,OutlineSlot,new List<BlockPos>());
+                chosenHouses.Remove(uid);
                 return;
             }
             int Shade(Piece p) => !good ? ColorUtil.ToRgba(90,60,60,220) : p.Role switch
@@ -267,8 +303,8 @@ namespace VillageSample
             };
             var cells=plan.Pieces.Where(p=>!p.Floor).SelectMany(p=>p.Takes().Select(c=>(At:new BlockPos(c.X,c.Y,c.Z,who.Entity.Pos.Dimension),Color:Shade(p)))).ToArray();
             api.World.HighlightBlocks(who,OutlineSlot,cells.Select(c=>c.At).ToList(),cells.Select(c=>c.Color).ToList());
-            long ends=outlineEnds=Environment.TickCount64+OutlineTime;
-            api.Event.RegisterCallback(_=>{ if (outlineEnds==ends) Outline(who,null); },OutlineTime);
+            long ends=outlineEnds[uid]=Environment.TickCount64+OutlineTime;
+            api.Event.RegisterCallback(_=>{ if (outlineEnds.TryGetValue(uid,out long cur) && cur==ends) Outline(who,null); },OutlineTime);
         }
 
         // False when it stands already. Otherwise what the builder lacks is a problem.
@@ -285,7 +321,7 @@ namespace VillageSample
             if (who.Covered(house,plan)) return false; // The others have the rest with them. (#349)
             // #328. Nobody in a camp brings more of what they began with, unless it grows there. Then they go on with what they have,
             // and the others make what is missing of what the land gives. (#348)
-            if (Alone && !house.Land && !house.Razes && !who.Shared(house.Id) && Unpacked(Read()) && Trunk is { } trunk && ChestAt(trunk,owner)!=null &&
+            if (Alone && !house.Land && !house.Razes && !Glasshouse.Is(house.Plan) && !who.Shared(house.Id) && Unpacked(Read()) && Trunk is { } trunk && ChestAt(trunk,owner)!=null &&
                 who.LoadFor(house,plan,Resident.Storehouse(api.World,Block(trunk),owner)) is { Goods.Count: 0, Lacks.Count: >0 } load)
                 Keep(house=house with {Used=house.Used.Where(u=>!load.Short(u.Key,house.Used)).ToDictionary(u=>u.Key,u=>u.Value),Land=true});
             // A look into their own chest is enough most of the time. In a camp that is the chest for the house. (#328)

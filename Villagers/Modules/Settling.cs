@@ -46,10 +46,13 @@ namespace VillageSample
             var dice=new Random(unchecked(seed*104729+7));
             // #311. First those where a house can grow and everybody gets to its door. Nobody likes a place so much that this does not matter.
             int Worse(Plots.Plot p) => (p.Reached ? 0 : 2)+(p.Roomy ? 0 : 1); int least=all.Min(Worse);
-            var known=all.Select(p=>(Plot:p,Facts:facts(p),Turn:dice.Next())).OrderBy(p=>Worse(p.Plot)).ThenBy(p=>p.Turn).ToArray();
+            var spots=new HashSet<(int X,int Z)>();
+            var known=all.Select(p=>(Plot:p,Facts:facts(p),Turn:dice.Next())).OrderBy(p=>Worse(p.Plot)).ThenBy(p=>p.Turn)
+                .Select((p,index)=>(p.Plot,p.Facts,Index:index,Dup:Worse(p.Plot)==least && !spots.Add((p.Plot.Corner.X,p.Plot.Corner.Z)) ? 1 : 0))
+                .OrderBy(p=>Worse(p.Plot)).ThenBy(p=>p.Dup).ThenBy(p=>p.Index).ToArray();
             var usual=Kinds.Select((_,k)=>known.Average(p=>p.Facts[k])).ToArray();
             // A long way to the others counts for everybody, but less than what they like.
-            double Score((Plots.Plot Plot,double[] Facts,int) p) => p.Plot.Same+(p.Plot.Cost-p.Plot.Same)/14-Blocks*likes.Select((l,k)=>l*p.Facts[k]).Sum()-Charm(p.Plot.Corner);
+            double Score((Plots.Plot Plot,double[] Facts,int,int) p) => p.Plot.Same+(p.Plot.Cost-p.Plot.Same)/14-Blocks*likes.Select((l,k)=>l*p.Facts[k]).Sum()-Charm(p.Plot.Corner);
             // When none of these will do, they go on with the others.
             int seen=Math.Min(Patience,known.Count(p=>Worse(p.Plot)==least));
             foreach (var p in known.Take(seen).OrderBy(Score).Concat(known.Skip(seen).OrderBy(p=>Worse(p.Plot)).ThenBy(Score)))
@@ -57,7 +60,7 @@ namespace VillageSample
         }
 
         // Sometimes a corner of the land just pleases somebody.
-        double Charm(Cell at) => new Random(unchecked(seed*31+(int)Math.Floor(at.X/8.0)*73856093+(int)Math.Floor(at.Z/8.0)*19349663)).NextDouble()*Blocks*1.1;
+        double Charm(Cell at) => new Random(unchecked(seed*31+(int)Math.Floor(at.X/4.0)*73856093+(int)Math.Floor(at.Z/4.0)*19349663)).NextDouble()*Blocks*1.35;
 
         // The two things that speak most for this place, compared with the others around. Only what is true.
         string[] Why(double[] facts,double[] usual) => likes.Select((l,k)=>(Kind:(l>0 ? "" : "no")+Kinds[k],Worth:l*(facts[k]-usual[k]),Clear:l>0 ? facts[k]>=.5 : facts[k]<=.5))

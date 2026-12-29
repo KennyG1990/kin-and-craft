@@ -100,10 +100,7 @@ namespace VillageSample
             VerifyBaker(!b.From(0).Empty && Bread.Flour(SmithCode(b.From(0))) && b.From(0).StackSize >= b.Loaves, "Missing flour");
             RequireBakerStack(b.From(1), "woodbucket", 1, "Missing water bucket");
             RequireBakerStack(b.From(2), "firewood", 4, "Missing firewood");
-            RequireBakerStack(b.From(3), "firestarter", 1, "Missing firestarter");
-            VerifyBaker(b.From(3).StackSize == 1 &&
-                b.From(3).Itemstack.Collectible.GetRemainingDurability(b.From(3).Itemstack) == b.StartFirestarter,
-                "Firestarter changed before gather");
+            b.StartFirestarter = RefreshTool(b, 3, "firestarter", 2, "firestarter");
         }
 
         void RefillBaker(Execution a, BakerBatch b, IPlayer owner)
@@ -209,7 +206,7 @@ namespace VillageSample
                     a.Surveyed = false;
                     a.Crossings = 0;
                     a.Face = null;
-                    a.Returning = a.Intent.Offer.Verb != "walk" && !(a.Intent.Target=="bed" ? Adjacent(a.Site) : AtBakerSite(b, a.Intent.Target));
+                    a.Returning = a.Intent.Offer.Verb != "walk" && !(a.Intent.Target=="bed" ? BesideBed(a.Site) : AtBakerSite(b, a.Intent.Target));
                     b.Last = 0;
                 }
                 a.Time += dt * Pace(a);
@@ -263,7 +260,7 @@ namespace VillageSample
             }
             catch (Exception ex)
             {
-                World.Logger.Warning("Baker work stopped: {0}", ex.ToString());
+                if (!Usual(ex.Message)) World.Logger.Warning("Baker work stopped: {0}", ex.ToString());
                 StopForReview(ex.Message);
                 Write("bakerProblem", ex.Message);
             }

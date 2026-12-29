@@ -137,6 +137,43 @@ namespace VillageSample
             return at.dimension == p.dimension && at.Y == p.Y && Math.Abs(p.X - at.X) + Math.Abs(p.Z - at.Z) == 1;
         }
 
+        internal static BlockPos BedFoot(IBlockAccessor map, BlockPos head)
+        {
+            if (map == null || head == null || map.GetChunkAtBlockPos(head) == null) return null;
+            var code = map.GetBlock(head)?.Code?.ToString();
+            if (code == null || !code.StartsWith("game:bed-", StringComparison.Ordinal) ||
+                !code.Contains("-head-", StringComparison.Ordinal)) return null;
+            var face = BlockFacing.FromCode(code.Split('-')[^1]);
+            if (face == null) return null;
+            var foot = head.AddCopy(face);
+            return map.GetChunkAtBlockPos(foot) != null &&
+                map.GetBlock(foot)?.Code?.ToString() == code.Replace("-head-", "-feet-") ? foot : null;
+        }
+
+        internal bool BesideBed(BlockPos head)
+        {
+            if (head == null || Pos.Dimension != head.dimension) return false;
+            var foot = BedFoot(World.BlockAccessor, head);
+            return BedAccess.Beside(At(Pos.AsBlockPos), At(head), foot == null ? null : At(foot));
+        }
+
+        // #180. Dismounting beside a blocked head leaves them on the bed or against a wall; move onto the clear bedside cell.
+        internal void StepOffBed(BlockPos head)
+        {
+            if (head == null) return;
+            var foot = BedFoot(World.BlockAccessor, head);
+            var here = At(Pos.AsBlockPos);
+            Cell? footCell = foot == null ? null : At(foot);
+            if (Footing(Pos.AsBlockPos) && BedAccess.Beside(here, At(head), footCell)) return;
+            if (BedAccess.WakeSpot(here, At(head), footCell, c => Footing(At(c))) is not { } spot) return;
+            var dest = At(spot);
+            float y = Level(dest);
+            double wy = float.IsNaN(y) ? dest.InternalY : y;
+            ServerPos.Motion.Set(0, 0, 0);
+            TeleportTo(new Vec3d(dest.X + .5, wy, dest.Z + .5));
+            Halt();
+        }
+
         public static IInventory Quern(IWorldAccessor world, BlockPos p, IPlayer player)
         {
             if (player == null || world.Claims.TestAccess(player, p, EnumBlockAccessFlags.Use) != EnumWorldAccessResponse.Granted)
@@ -162,6 +199,17 @@ namespace VillageSample
         void Blocked()
         {
             Halt();
+            if (action != null && StepSettle.ShouldWait(Standing, action.StepWaits))
+            {
+                action.StepWaits++;
+                action.Pause = StepSettle.PauseSeconds;
+                ServerPos.Motion.X = 0;
+                ServerPos.Motion.Z = 0;
+                action.Gate = null;
+                action.Surveyed = false;
+                Write("activity", "Checking another route");
+                return;
+            }
             if (dayRoute != null)
             {
                 dayRoute.Pause = 1;
@@ -230,13 +278,24 @@ namespace VillageSample
                 return;
             }
             var route=action ?? dayRoute;
+            CheckWayWake();
             if (route?.Pause>0) { route.Pause-=dt; return; }
+            if (route!=null && StepSettle.ShouldWait(Standing,route.StepWaits))
+            {
+                route.StepWaits++;
+                route.Pause=StepSettle.PauseSeconds;
+                ServerPos.Motion.X=0;
+                ServerPos.Motion.Z=0;
+                return;
+            }
             if (dayRoute?.Lost==true && action==null)
             {
-                dayRoute.Pause=5;
+                var p=Pos.AsBlockPos;
+                dayRoute.Pause=wayMemory.Fail(Environment.TickCount64,p.X,p.Y,p.Z);
                 dayRoute.Surveyed=false;
                 return;
             }
+            wayMemory.NoteMoved(Pos.AsBlockPos.X,Pos.AsBlockPos.Y,Pos.AsBlockPos.Z);
             // The way to the nearest side can be free while the side that they need is behind a door.
             if (requiredFace!=null && action!=null && action.Face!=(action.Site,requiredFace))
             {
@@ -253,15 +312,13 @@ namespace VillageSample
                 if (!Follow(walk,way,Blocked) && path==walk) Blocked();
                 return;
             }
-            var faces = BlockFacing.HORIZONTALS.OrderBy(f => Pos.SquareDistanceTo(
-                station.X + f.Normali.X + .5, station.Y, station.Z + f.Normali.Z + .5)).ToArray();
-            for (int i = 0; i < faces.Length; i++)
+            var candidates = (requiredFace != null
+                    ? (Footing(requiredFace) ? new[] { requiredFace } : Array.Empty<BlockPos>())
+                    : Faces(station).Select(At))
+                .OrderBy(c => Pos.SquareDistanceTo(c.X + .5, c.Y, c.Z + .5)).ToArray();
+            for (int i = 0; i < candidates.Length; i++)
             {
-                var face = faces[(i + (action?.Replans ?? 0)) % faces.Length];
-                var next = station.AddCopy(face);
-                if (requiredFace != null && !next.Equals(requiredFace)) continue;
-                if (!Footing(next))
-                    continue;
+                var next = candidates[(i + (action?.Replans ?? 0)) % candidates.Length];
                 var candidate = new Walker(this);
                 var destination = new Vec3d(next.X + .5, next.InternalY, next.Z + .5);
                 if (action != null)
@@ -348,9 +405,18 @@ namespace VillageSample
             if (Api.Side != EnumAppSide.Server) return;
             if (Helpless)
             {
-                if (!Alive && !buried) { buried = true; OurVillage?.Died(this); }
+                if (!Alive && !buried)
+                {
+                    buried = true;
+                    NoteFallen();
+                }
                 if (Alive && (reportClock += dt) >= 2) { reportClock = 0; OurVillage?.ReportWorkplace(this); Feel(); }
                 return;
+            }
+            if (!Alive && !buried)
+            {
+                buried = true;
+                NoteFallen();
             }
             if (WatchedAttributes.HasAttribute("villagerinv") &&
                 GetBehavior<EntityBehaviorVillagerInv>() == null) Carrier();
@@ -406,6 +472,12 @@ namespace VillageSample
                 return;
             }
             if (RecoverOrder(dt))
+            {
+                StopAmbient();
+                SyncAnimation(false);
+                return;
+            }
+            if (ClearDeferredStations(dt, authority))
             {
                 StopAmbient();
                 SyncAnimation(false);

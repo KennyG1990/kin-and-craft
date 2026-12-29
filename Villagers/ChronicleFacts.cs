@@ -64,7 +64,7 @@ namespace VillageSample
             var prev=Receipt<Bookmark>(mark,ref limited);
             if (prev?.Village!=v.Id || prev.Members==null || prev.Facts==null || prev.When>now || !double.IsFinite(prev.When)) prev=null;
             var old=Receipt<ChronicleLabels>(key,ref limited);
-            if (old?.Village!=v.Id || old.Names==null || old.Seen==null) old=new(v.Id,new(),new());
+            if (old?.Village!=v.Id || old.Names==null || old.Seen==null) old=new(v.Id,new(),new(),Array.Empty<ObservedCouple>());
             var last=prev?.Facts.ToHashSet() ?? new();
             var keys=new HashSet<string>();
             var current=Members(v).Where(g=>g.Current(now)).ToDictionary(g=>g.Terms.Person);
@@ -133,10 +133,15 @@ namespace VillageSample
                 Join(who,Person(child.Father),"Father","Child");
                 if (string.IsNullOrEmpty(child.By)) continue;
                 Join(who,Person(child.By,child.Then),"Taken in by","Foster child");
-                if (!string.IsNullOrEmpty(child.And) && family.With(child.By) is { } carers && carers.Has(child.And) && current.ContainsKey(child.And))
+                if (!string.IsNullOrEmpty(child.And))
                     Join(who,Person(child.And),"Guardian","Ward");
             }
-            foreach (var pair in family.Couples)
+            var couples=family.Couples.Select(c=>new ObservedCouple(c.Mother,c.Father,c.Since))
+                .Concat(old.Couples ?? Array.Empty<ObservedCouple>())
+                .Where(c=>!string.IsNullOrEmpty(c.Mother) && !string.IsNullOrEmpty(c.Father) && c.Mother!=c.Father)
+                .DistinctBy(c=>string.CompareOrdinal(c.Mother,c.Father)<=0 ? (c.Mother,c.Father) : (c.Father,c.Mother))
+                .Take(128).ToArray();
+            foreach (var pair in couples)
             {
                 int a=Person(pair.Mother), b=Person(pair.Father);
                 Join(a,b,"Partner","Partner");
@@ -197,7 +202,7 @@ namespace VillageSample
             var bookmark=new Bookmark(v.Id,now,active,keys.Take(1024).ToArray());
             // Retain only a compact label cache and observed standing structures.
             var survey=new ChronicleLabels(v.Id,old.Names.Where(n=>people.ContainsKey(n.Key)).ToDictionary(n=>n.Key,n=>Label(n.Value)),
-                old.Seen.Where(n=>houses.Any(b=>b.Id==n.Key)).Take(512).ToDictionary(n=>n.Key,n=>n.Value));
+                old.Seen.Where(n=>houses.Any(b=>b.Id==n.Key)).Take(512).ToDictionary(n=>n.Key,n=>n.Value),couples);
             acknowledge=()=>{
                 if (Read() is not { } live || live.Id!=v.Id || !Manages(live,reader)) return;
                 save.StoreData(key,JsonSerializer.SerializeToUtf8Bytes(survey));

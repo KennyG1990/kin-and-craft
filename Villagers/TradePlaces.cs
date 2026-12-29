@@ -172,6 +172,25 @@ namespace VillageSample
             return (home,found==null && home?.ContainsKey(trade.Place)==true ? Find(from,trade,parts,location,chosen.With(home)).Problem : problem);
         }
 
+        internal static bool StoreReady(Trade trade,IEnumerable<Part> seen,Site store,IEnumerable<Site> used) =>
+            !used.Contains(store) &&
+            seen.FirstOrDefault(p=>p.Kind=="chest" && p.At==store) is { Barred: false, Busy: null, Goods: { } goods } &&
+            goods.Count(s=>s.Code==null)>=trade.Free;
+
+        // #181. Keep the previous store when only another chest or station changed, unless that old store cannot be used any more.
+        internal static (Dictionary<string,Site> Places,string Problem) UpdateWorkplace(Site from,Trade trade,IEnumerable<Part> seen,
+            Func<Site,string> location,Chosen chosen,bool storeExplicit)
+        {
+            var parts=seen.ToArray();
+            var (places,problem)=Home(from,trade,parts,location,chosen);
+            if (!trade.Stores || problem==null || storeExplicit || !chosen.Owns("store") || !chosen.TryGetValue("store",out var oldStore))
+                return (places,problem);
+            var used=(places ?? (IReadOnlyDictionary<string,Site>)chosen).Where(kv=>kv.Key!="store").Select(kv=>kv.Value);
+            if (StoreReady(trade,parts,oldStore,used)) return (places,problem);
+            var alt=Home(from,trade,parts,location,chosen.Without("store"));
+            return alt.Places!=null && alt.Places.TryGetValue("store",out var replacement) && replacement!=oldStore ? alt : (places,problem);
+        }
+
         // That is the complete workplace that was found, or else the nearest station that nobody has, with the
         // smaller stations beside it. A chest is known then if more than half of the goods are in it.
         static Dictionary<string,Site> Settle(Site from,Trade trade,IEnumerable<Part> seen,Chosen chosen,Found found)

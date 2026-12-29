@@ -51,7 +51,13 @@ namespace VillageSample
 
         internal void KeepCopies()
         {
-            foreach (var person in api.World.LoadedEntities.Values.OfType<Resident>().ToArray()) KeepCopy(person);
+            foreach (var person in api.World.LoadedEntities.Values.OfType<Resident>().ToArray())
+                if (person.Alive) KeepCopy(person);
+                else if (person.Read("identity") is { Length: >0 } deadId && LivesHere(deadId))
+                {
+                    FallenLedger.Record(save.SavegameIdentifier,deadId,person.EntityId,msg=>api.Logger.Warning(msg));
+                    ReconcileDead(deadId);
+                }
             foreach (var gone in People.Keys.Where(id=>!LivesHere(id)).ToArray()) Forget(gone);
             if (People.Count>0 || save.GetData(PeopleKey)!=null) save.StoreData(PeopleKey,JsonSerializer.SerializeToUtf8Bytes(People));
         }
@@ -65,8 +71,28 @@ namespace VillageSample
             foreach (var id in missing.Keys.ToArray())
             {
                 var copy=People[id];
+                var loaded=api.World.LoadedEntities.Values.OfType<Resident>().FirstOrDefault(r=>r.Read("identity")==id);
+                if (loaded!=null)
+                {
+                    if (loaded.Alive)
+                    {
+                        FallenLedger.ClearIfRevived(save.SavegameIdentifier,id,msg=>api.Logger.Warning(msg));
+                        missing.Remove(id);
+                    }
+                    else
+                    {
+                        FallenLedger.Record(save.SavegameIdentifier,id,loaded.EntityId,msg=>api.Logger.Warning(msg));
+                        ReconcileDead(id);
+                    }
+                    continue;
+                }
+                if (FallenLedger.IsFallen(save.SavegameIdentifier,id,msg=>api.Logger.Warning(msg)))
+                {
+                    api.Logger.Notification("Village: {0} died before the last save and stays gone.",id);
+                    ReconcileDead(id);
+                    continue;
+                }
                 if (!LivesHere(id)) { Forget(id); continue; }
-                if (api.World.LoadedEntities.Values.Any(e=>e is Resident r && r.Read("identity")==id)) { missing.Remove(id); continue; }
                 var at=new BlockPos(copy.X,copy.Y,copy.Z,copy.Dimension);
                 // Whoever stood at an edge can have been put away with the land beside it.
                 bool there=BlockFacing.HORIZONTALS.Select(f=>at.AddCopy(f,Column)).Append(at)
@@ -98,7 +124,9 @@ namespace VillageSample
         internal void OnlyOne(Resident person)
         {
             string id=person.Read("identity");
-            if (id=="" || !People.TryGetValue(id,out var copy)) return;
+            if (id=="") return;
+            if (person.Alive) FallenLedger.ClearIfRevived(save.SavegameIdentifier,id,msg=>api.Logger.Warning(msg));
+            if (!People.TryGetValue(id,out var copy)) return;
             missing.Remove(id);
             var others=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=person && r.Alive && r.Read("identity")==id).ToArray();
             bool old=person.EntityId<copy.Entity || others.Any(r=>r.EntityId>person.EntityId);
@@ -117,14 +145,28 @@ namespace VillageSample
 {
     public partial class Resident
     {
-        public override void OnEntityDespawn(EntityDespawnData despawn)
+        internal void NoteFallen()
         {
-            if (Api is Vintagestory.API.Server.ICoreServerAPI server && Read("identity")!="")
+            if (Api is Vintagestory.API.Server.ICoreServerAPI server && Read("identity") is { Length: >0 } id)
                 try
                 {
-                    var village=OurVillage;
-                    if (despawn?.Reason is EnumDespawnReason.Unload or EnumDespawnReason.Disconnect) village?.KeepCopy(this);
-                    else village?.Died(this); // Whoever is taken out of the world by a command is gone, and nobody counts them any more.
+                    FallenLedger.Record(server.WorldManager.SaveGame.SavegameIdentifier,id,EntityId,msg=>server.Logger.Warning(msg));
+                    OurVillage?.Died(this);
+                }
+                catch (Exception e) { server.Logger.Error("Village: {0} died, and the village could not note it. {1}",GetName(),e); }
+        }
+
+        public override void OnEntityDespawn(EntityDespawnData despawn)
+        {
+            if (Api is Vintagestory.API.Server.ICoreServerAPI server && Read("identity") is { Length: >0 } id)
+                try
+                {
+                    if (despawn?.Reason is EnumDespawnReason.Unload or EnumDespawnReason.Disconnect)
+                    {
+                        if (!Alive) NoteFallen();
+                        else OurVillage?.KeepCopy(this);
+                    }
+                    else NoteFallen(); // Whoever is taken out of the world by a command is gone, and nobody counts them any more.
                 }
                 catch (Exception e) { server.Logger.Error("Village: {0} left the world, and the village could not note it. {1}",GetName(),e); }
             base.OnEntityDespawn(despawn);

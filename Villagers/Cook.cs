@@ -124,7 +124,7 @@ namespace VillageSample
                     a.Surveyed = false;
                     a.Crossings = 0;
                     a.Face = null;
-                    a.Returning = a.Intent.Offer.Verb != "walk" && !(a.Intent.Target=="bed" ? Adjacent(a.Site) : AtCookSite(b, a.Intent.Target));
+                    a.Returning = a.Intent.Offer.Verb != "walk" && !(a.Intent.Target=="bed" ? BesideBed(a.Site) : AtCookSite(b, a.Intent.Target));
                     b.Last = 0;
                 }
                 a.Time += dt * Pace(a);
@@ -176,7 +176,7 @@ namespace VillageSample
             }
             catch (Exception ex)
             {
-                World.Logger.Warning("Cook work stopped: {0}", ex.ToString());
+                if (!Usual(ex.Message)) World.Logger.Warning("Cook work stopped: {0}", ex.ToString());
                 StopForReview(ex.Message);
                 Write("cookProblem", ex.Message);
             }
@@ -198,10 +198,7 @@ namespace VillageSample
                     VerifyCook(IsEmptyBowl(b.From(1).Itemstack), "The serving bowl is not empty");
                     RequireCookStack(b.From(2), "grain-spelt", 4, "Missing spelt grain");
                     RequireCookStack(b.From(3), "firewood", 3, "Missing firewood");
-                    RequireCookStack(b.From(4), "firestarter", 1, "Missing firestarter");
-                    VerifyCook(b.From(4).StackSize == 1 &&
-                        b.From(4).Itemstack.Collectible.GetRemainingDurability(b.From(4).Itemstack) == b.StartFirestarter,
-                        "Firestarter changed before gather");
+                    b.StartFirestarter = RefreshTool(b, 4, "firestarter", 2, "firestarter");
                     Write("unsettled", a.Intent.Token);
                     TransferCook(World, b.From(0), pack[0], 1, "claypot-blue-fired", "Cannot take clay pot");
                     TransferCook(World, b.From(1), pack[1], 1, "bowl-blue-fired", "Cannot take bowl");

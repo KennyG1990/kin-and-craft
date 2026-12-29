@@ -46,5 +46,37 @@ internal static class ArboristTests
         var deposit = await full.NextArborist(fullOrder, "deposit");
         full.DestinationFull = true;
         check(await full.Settle(deposit, false, 2) == "declined", "arborist full store declined");
+
+        // #586. Society Sim accepts a declined stow_tool and keeps the order open until room opens.
+        string fullToolsOrder = Id();
+        using var fullTools = await SpecialistTests.Hire("arborist", fullToolsOrder);
+        foreach (var pair in new[] { "equip/tools", "fell/tree", "collect/tree" })
+        {
+            var fields = pair.Split('/');
+            var verbs = fields[0] is "collect" ? new[] { fields[0] } : new[] { "walk", fields[0] };
+            foreach (var verb in verbs)
+            {
+                var s = await fullTools.NextArborist(fullToolsOrder, fields[0]);
+                check(await fullTools.Settle(s, true, 4) == "completed", "arborist tools-full prep " + verb);
+            }
+        }
+        var walkTools = await fullTools.NextArborist(fullToolsOrder, "stow_tool");
+        check(walkTools.Offer.Verb == "walk" && walkTools.Target == "tools", "arborist walk tools");
+        check(await fullTools.Settle(walkTools, true, 4) == "completed", "arborist arrived tools");
+        var stow = await fullTools.NextArborist(fullToolsOrder, "stow_tool");
+        check(stow.Offer.Verb == "stow_tool" && stow.Target == "tools", "arborist stow_tool");
+        check(await fullTools.Settle(stow, false, 4) == "declined", "arborist stow_tool declined when full");
+        var resume = await fullTools.NextArborist(fullToolsOrder, "stow_tool");
+        while (resume.Offer.Verb == "walk")
+        {
+            check(await fullTools.Settle(resume, true, 4) == "completed", "arborist walk tools retry");
+            resume = await fullTools.NextArborist(fullToolsOrder, "stow_tool");
+        }
+        check(resume.Offer.Verb == "stow_tool" && await fullTools.Settle(resume, true, 4) == "completed", "arborist stow_tool completes after room opens");
+        var walkDeposit = await fullTools.NextArborist(fullToolsOrder, "deposit");
+        check(walkDeposit.Offer.Verb == "walk" && walkDeposit.Target == "store", "arborist walk store after tools full");
+        check(await fullTools.Settle(walkDeposit, true, 4) == "completed", "arborist arrived store after tools full");
+        var finishDeposit = await fullTools.NextArborist(fullToolsOrder, "deposit");
+        check(finishDeposit.Offer.Verb == "deposit" && await fullTools.Settle(finishDeposit, true, 4) == "completed", "arborist deposit completes after tools full");
     }
 }

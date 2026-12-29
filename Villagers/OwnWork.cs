@@ -53,6 +53,7 @@ namespace VillageSample
                     if (house==null && Provision(v,who,duty,owner)) { who.Write("lacking",""); return; } // #472
                     if (house==null && Tend(v,who,duty,owner)) { who.Write("lacking",""); return; } // #486
                     if (house==null && Kindle(v,who,duty,owner,api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray())) { who.Write("lacking",""); return; } // #526
+                    if (house==null && ClearOldFurnace(v,who,duty,home,owner)) { who.Write("lacking",""); return; } // #673
                     if (duty=="arborist" && (!CreativeConstruction && NewAxe(v,who,duty,home,owner) || RoomForTrees(v,who,duty,home,owner))) { who.Write("lacking",""); return; } // #640, #645
                     if (Provide(v,who,duty,home,owner)) { who.Write("errand",who.Read(duty+"Order")); who.Write("lacking",""); return; } // What their own trade has no place for does not matter now.
                     if (house==null && BurnCoal(v,who,duty,owner)) { who.Write("lacking",""); return; } // #638
@@ -112,7 +113,7 @@ namespace VillageSample
                         if (duty=="smith" && Alone) wanted=Forges!=null ? there+1 : 0; // #639
                         if (duty=="glass" && Alone) wanted=WantsGlass(v,owner) ? there+1 : 0; // #661
                         // #317. #692. Whoever found no tree looks again until there is enough to begin something. Until then nobody begins anything.
-                        if (duty=="arborist" && (rising || Alone && who.Read("treeless")=="yes")) wanted=Math.Max(wanted,Timber);
+                        if (duty=="arborist" && CampTools.NeedsTimberTarget(rising,Alone,who.Read("treeless")=="yes")) wanted=Math.Max(wanted,Timber);
                         if (duty=="arborist" && (WoodWanted!=null || SticksWanted)) wanted=Math.Max(wanted,there+1); // #604, #659
                         if (duty=="potter" && trade!=Pottery.Pot) wanted=Math.Max(wanted,there+LacksBowls(v,owner));
                         if (wanted==0) { LayUp(v,who,duty,owner); return; } // They only work when the player asks.
@@ -121,6 +122,13 @@ namespace VillageSample
                         if (awaited.Contains("firewood")) logs=who.ToSplit(home,owner,out stuck);
                         plenty=logs==null && there>=wanted && (awaited.Count==0 || there>=StockLevel.Spare*wanted);
                         if (plenty && stuck==null) { LayUp(v,who,duty,owner); return; }
+                    }
+                    // #675. If the bloomery is broken and fewer than 12 firebricks remain, stop collecting quartz/charcoal and help instead.
+                    if (duty=="glass" && who.Asked==0 && home!=null && !CanWorkGlass(v,who,home,owner))
+                    {
+                        who.Lacking("I need 12 firebricks before I can rebuild the bloomery");
+                        LayUp(v,who,duty,owner);
+                        return;
                     }
                     if (logs!=null || plenty) goods=~goods;
                     var errand=!CreativeConstruction && house==null && logs==null && !plenty ? ErrandFor(v,who,duty,home,owner,ways=>
@@ -147,11 +155,11 @@ namespace VillageSample
                     }
                     if (!CreativeConstruction && house==null && FromTheLand(v,who,duty,home,owner)) { who.Write("lacking",""); return; } // #318
                     if (duty=="breeder") { Feed(who,duty,home,owner); who.Started(); return; } // #366
-                    var waiting=chosenHouse; // For somebody else.
-                    chosenHouse=null;
+                    bool waiting=chosenPaused; // For somebody else.
+                    chosenPaused=true;
                     IReadOnlyDictionary<string,Site> places;
                     try { who.StartOrder(duty,owner,v.Centre,new Chosen(who.GetName(),home),out places); }
-                    finally { chosenHouse=waiting; }
+                    finally { chosenPaused=waiting; }
                     who.Started();
                     if (duty=="arborist") who.Write("treeless","");
                     if (Settle(who,duty,places) is { } news) Say(owner,news);
@@ -159,7 +167,7 @@ namespace VillageSample
                 catch (InvalidOperationException e)
                 {
                     bool soon=e.Message==Resident.Looking; // They know more in a moment, so they ask again with the next look.
-                    if (!soon) who.Failed(goods,home==null);
+                    if (!soon) who.Failed(goods,home==null || e.Message==TimberChoice.WaitNearby);
                     if (duty=="arborist" && !soon) who.Write("treeless",who.NoTree ? "yes" : ""); // #409
                     // There may be a chest now that is meant for them. They see at the next look what that changes.
                     if (home!=null && trade.Stores && trade.Goods.Any(g=>!home.Places.ContainsKey(g.Place)) &&
@@ -205,8 +213,16 @@ namespace VillageSample
         Dictionary<string,Stock[]> Supplies(Trade trade,Workshop home,IPlayer owner)
         {
             var found=new Dictionary<string,Stock[]>();
+            var v=Read();
+            int hearths=HearthFirewood(v);
+            var trunk=Trunk;
             foreach (string place in trade.Goods.Select(g=>g.Place).Distinct())
-                if (home?.Places.TryGetValue(place,out var at)==true && ChestAt(at,owner) is { } chest) found[place]=Resident.Contents(chest);
+                if (home?.Places.TryGetValue(place,out var at)==true && ChestAt(at,owner) is { } chest)
+                {
+                    var goods=Resident.Contents(chest);
+                    if (hearths>0 && at==trunk) goods=CampTools.ReserveFirewood(goods,hearths);
+                    found[place]=goods;
+                }
             return found;
         }
 
@@ -233,6 +249,22 @@ namespace VillageSample
             // Somebody else is working from the same chest.
             foreach (string place in own.Keys.Where(p=>people.Any(r=>r.Uses(home.Places[p]))).ToArray()) own.Remove(place);
             var stores=Stores(v,owner).ToList();
+            // #657. Firewood needed for the hearths of all unfinished houses stays in the builder's chest across meat, stew, campfire, and porridge.
+            if (duty=="cook" && Trunk is { } fireTrunk && stores.All(s=>s.At!=fireTrunk) && ChestAt(fireTrunk,owner) is { } fireTrunkChest)
+            {
+                var trunkWood=Resident.Contents(fireTrunkChest).Where(s=>s.Code=="game:firewood").ToArray();
+                if (trunkWood.Length>0) stores.Add(new Shelf(fireTrunk,Shelf.House,trunkWood));
+            }
+            if (HearthFirewood(v) is >0 and var hearthWood && Trunk is { } trunk)
+                stores=stores.Select(s=>s.At==trunk ? s with {Goods=CampTools.ReserveFirewood(s.Goods,hearthWood)} : s).ToList();
+            // #671. Neither smith nor glassmaker fetches charcoal out of a chest that the other works from.
+            if (duty is "smith" or "glass")
+            {
+                var rival=(v.Workplaces ?? Array.Empty<Workshop>())
+                    .Where(w=>w.Person!=home.Person && w.Duty is "smith" or "glass")
+                    .SelectMany(w=>w.Places.Values).ToHashSet();
+                if (rival.Count>0) stores=Errand.Without(stores,rival,"game:charcoal").ToList();
+            }
             // #202. What else lies in the chest that their furniture came from is for them, too.
             if (v.Buildings?.LastOrDefault(b=>b.Room && b.Done && b.Person==home.Person && b.Plan==duty)?.From is { } from && stores.All(s=>s.At!=from) &&
                 v.Workplaces?.Any(w=>w.Places.ContainsValue(from))!=true && ChestAt(from,owner) is { } moved)
@@ -388,7 +420,9 @@ namespace VillageSample
         internal string GaveUp(string duty)
         {
             if (Read("result")!="order returned" || Read("gaveUp")==Read(duty+"Order")) return null;
-            Write("gaveUp",Read(duty+"Order"));
+            string ticket=Read(duty+"Order");
+            Write("gaveUp",ticket);
+            if (Read("returnedAside")==ticket && Fetched?.Ticket!=ticket) return null; // #696. A failed errand for another chest says nothing about their own trade.
             return Read(duty+"Problem") is {Length: >0} why ? why : "I had to stop my work";
         }
 

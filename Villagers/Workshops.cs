@@ -97,6 +97,35 @@ namespace VillageSample
             return all;
         }
 
+        internal Chosen Without(string place)
+        {
+            var all=new Chosen(who);
+            foreach (var (key,at) in this.Where(p=>p.Key!=place))
+            {
+                all[key]=at;
+                if (own.Contains(key)) all.own.Add(key);
+            }
+            return all;
+        }
+
+        // #181. Keep the other chests and stations of an existing workplace when only part of it changes at the same main place.
+        internal static Chosen ForWorkplace(string who,string duty,Trade trade,Workshop home,Chosen picked,System.Func<string,Site,bool> gone)
+        {
+            var (sign,_,_)=trade.Keeps.First();
+            if (home==null || home.Duty!=duty || !picked.TryGetValue(sign,out var pickedSign) || home.Places.GetValueOrDefault(sign)!=pickedSign)
+                return picked;
+            var merged=new Chosen(who,home);
+            merged.Release(trade,gone);
+            foreach (var (place,at) in picked)
+            {
+                if (place!=sign)
+                    foreach (var other in merged.Where(p=>!picked.ContainsKey(p.Key) && merged.Owns(p.Key) && p.Value==at).Select(p=>p.Key).ToArray())
+                        merged.Drop(other);
+                merged.Pick(trade,place,at);
+            }
+            return merged;
+        }
+
         internal bool Owns(string place) => own.Contains(place);
         void Drop(string place) { own.Remove(place); Remove(place); }
 

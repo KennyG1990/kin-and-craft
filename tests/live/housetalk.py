@@ -50,6 +50,7 @@ def main(simulation):
     parts, began = plan(), time.monotonic()
     with Session(simulation, [ROOT / "Villagers", ROOT / "tests/live/Site"]) as s:
         who = hire(s, "yard", THEA, "builder stay", "Building")
+        s.command("gamemode survival", "Game mode Survival set.")
         s.command("testsite door", "Added door")
         ask(s, who)
         look(s, (YARD[0] - 1.5, YARD[1], YARD[2] + .5), (YARD[0] - .5, 3, YARD[2] + 3.5), "is in the way")

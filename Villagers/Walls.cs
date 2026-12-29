@@ -202,6 +202,7 @@ namespace VillageSample
             if (Hindrance(now,owner,Standing(piece),ref order) is { } problem) { PutOff(now,part,problem); return; }
             piece=piece with {Used=Footing(now,piece)};
             Store(now,now.Build(piece));
+            nextWall=0; // #693. Once this piece stands, do not hold back the next one behind the rehearsal throttle.
             api.Logger.Notification("Village: {0} begins piece {1} of {2} of the wall, at {3}.",now.Name,part.N+1,TheirWall.Parts.Length,Location(Block(part.At)));
         }
 

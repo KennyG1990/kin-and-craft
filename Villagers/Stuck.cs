@@ -18,6 +18,7 @@ namespace VillageSample
         Vec3d stuckAt;
         float stuckFor, wetFor, climbed, climbs;
         int caught; // How often they found no way out.
+        long caughtAt;
         float idleFor; // #342. How long nobody has looked whether they could still walk home.
         Task<IReadOnlyList<Cell>> wayOut; // A cave is large, so they look for the way out of it beside the game.
 
@@ -47,7 +48,13 @@ namespace VillageSample
             {
                 // A builder can stand on a half finished roof when the game is loaded again. Nobody has to wait there.
                 stuckFor=stuckAt==null && OpenOrder?.House!=null ? Still-5 : 0;
-                stuckAt=Pos.XYZ; caught=0;
+                stuckAt=Pos.XYZ; caught=0; caughtAt=0;
+            }
+            if (caught>=3 && !Swimming && !FeetInLiquid)
+            {
+                var p=Pos.AsBlockPos;
+                if (WayMemory.LatestNearbyDirty(p.X,p.Y,p.Z,Village.DirtyChunks)<=caughtAt) return false;
+                caught=0; caughtAt=0; stuckFor=Still-1;
             }
             wetFor=Swimming || FeetInLiquid ? wetFor+dt : 0;
             stuckFor+=dt; idleFor+=dt;
@@ -96,14 +103,16 @@ namespace VillageSample
             if (way!=null && way.Count<2) return false;
             if (way==null)
             {
+                caughtAt=Environment.TickCount64;
                 if (++caught==3)
                 {
                     World.Logger.Notification("Village: {0} is caught at {1}",GetName(),Pos.AsBlockPos);
                     village.Call(this,"cannot get out of there. Somebody closed them in, or something fell on them.");
                 }
+                if (wayMemory.Failures>0) ambientPause=Math.Max(ambientPause,wayMemory.RemainingDelay(Environment.TickCount64));
                 return false;
             }
-            caught=0;
+            caught=0; caughtAt=0;
             StopAmbient();
             Halt();
             climb=way.Skip(1).Select(c=>new Vec3d(c.X+.5,At(c).InternalY+(ground.Feet(c) is var feet && !float.IsNaN(feet) ? feet-c.Y : 0),c.Z+.5)).ToList();

@@ -103,12 +103,28 @@ namespace VillageSample
             var seen=SettlementScan.Stations(api,centre).Select(s=>(At:Spot(s.At),s.Entity,Kind:StationKind(s.Entity)))
                 .Where(s=>s.Kind=="chest" || s.Kind==trade.Kind || trade.Stations.Any(t=>t.Kind==s.Kind))
                 .Where(s=>!piles.Contains(s.At) && (trade.Kind=="site" || s.At!=village?.Trunk)).ToArray(); // #277. What a camp brought along for its house is for the builder.
+            List<Part> SpentParts()
+            {
+                var found = new List<Part>();
+                foreach (var p in KnownBloomeries())
+                {
+                    if (!Inside(p) || !CanRebuild(p, owner, out bool basePlaced) || !Reached(p)) continue;
+                    var spentSite = Spot(p);
+                    var stocks = seen.Where(s => s.Kind == "chest" && (chosen.Contains(s.At) || TradePlaces.Near(trade, s.At, spentSite)) &&
+                            !others.ContainsKey(s.At) && Shut(Block(s.At)) == null)
+                        .Select(s => (s.Entity as IBlockEntityContainer)?.Inventory?.Select(Stocked).ToArray() ?? Array.Empty<Stock>())
+                        .Where(g => g.Length > 0);
+                    int needed = GlassParts.BestBricksNeeded(stocks, basePlaced);
+                    found.Add(Main(p, null, GlassParts.RebuildTrade(Trade.All["glass"], needed)));
+                }
+                return found;
+            }
             var parts=trade.Kind switch
             {
-                "tree" => (trade.Reach==Trade.Afar ? Trees(owner,trade.Only) : Best(Trunks(floor.Keys).Where(p=>Of(p,trade.Only)),24,Walk)).Select(p=>(At:p,Logs:TrunkSize(p)))
+                "tree" => (trade.Reach==Trade.Afar ? Trees(owner,trade.Only) : Best(Trunks(floor.Keys,trade.Only),24,Walk)).Select(p=>(At:p,Logs:TrunkSize(p)))
                     .Select(t=>Main(t.At,null,trade.Fell(Math.Min(MaxTrunk,t.Logs)))).ToList(),
                 "pit" => Best(KilnPits(floor.Keys),12,Walk).Select(p=>Main(p,Shut(p.DownCopy()) ?? KilnBusy(p.DownCopy(),owner))).ToList(),
-                "spent" => LastBloomery() is { } p && Inside(p) && SpentSite(p,owner) && Reached(p) ? new List<Part> {Main(p,null)} : new(),
+                "spent" => SpentParts(),
                 "site" => chosen.Select(Block).Where(p=>Inside(p) && World.BlockAccessor.GetBlockEntity(p)==null)
                     .Select(p=>Main(p,Reached(p) ? null : "out of reach")).ToList(),
                 _ => new List<Part>()
@@ -183,11 +199,29 @@ namespace VillageSample
                 return TradePlaces.Home(here,trade,parts,Named(parts,chosen),chosen);
             }
             var home=Look(duty=="smith" ? Equipped(Carrier()?.Inventory) : Trade.All[duty]);
-            var last=duty=="glass" ? LastBloomery() : null;
-            if (last==null || (home.Places!=null && home.Problem==null)) return home;
-            // They can go on where they broke their last bloomery.
+            if (duty!="glass" || (home.Places!=null && home.Problem==null)) return home;
+            // They can go on where they broke their last bloomery, or where a predecessor worked before dying (#673).
             if (Look(Rebuild) is {Places:not null} again) return again;
-            return chosen.GetValueOrDefault("bloomery")==Spot(last) && NoRoom(last,owner) is { } full ? (null,full) : home;
+            var picked = chosen.GetValueOrDefault("bloomery");
+            var match = duty == "glass" ? KnownBloomeries().FirstOrDefault(b => picked == null || Spot(b) == picked) : null;
+            return match != null && NoRoom(match,owner) is { } full ? (null,full) : home;
+        }
+
+        // #181. Updates a workplace while keeping existing chests and small stations at the same main place.
+        internal (Dictionary<string,Site> Places,string Problem) UpdateWorkplace(string duty,IPlayer owner,Site centre,Chosen chosen,bool storeExplicit)
+        {
+            var here=Spot(Pos.AsBlockPos);
+            (Dictionary<string,Site> Places,string Problem) Look(Trade trade)
+            {
+                var parts=Parts(trade,owner,centre,chosen.Values.ToArray());
+                return TradePlaces.UpdateWorkplace(here,trade,parts,Named(parts,chosen),chosen,storeExplicit);
+            }
+            var home=Look(duty=="smith" ? Equipped(Carrier()?.Inventory) : Trade.All[duty]);
+            if (duty!="glass" || (home.Places!=null && home.Problem==null)) return home;
+            if (Look(Rebuild) is {Places:not null} again) return again;
+            var picked = chosen.GetValueOrDefault("bloomery");
+            var match = duty == "glass" ? KnownBloomeries().FirstOrDefault(b => picked == null || Spot(b) == picked) : null;
+            return match != null && NoRoom(match,owner) is { } full ? (null,full) : home;
         }
 
         // #642. What is wrong with the places that a player picked. They may have found another one for it since, and then nothing is missing there.
@@ -218,7 +252,7 @@ namespace VillageSample
             {
                 "potter" => there==null && !KilnShape(World,p.DownCopy()),
                 "arborist" or "builder" => StationKind(there)!="chest",
-                "glass" => StationKind(there)!="bloomery" && !p.Equals(LastBloomery()),
+                "glass" => StationKind(there)!="bloomery" && !KnownBloomeries().Any(b=>p.Equals(b)),
                 _ => StationKind(there)!=Trade.All[duty].Kind
             };
         }
@@ -241,7 +275,7 @@ namespace VillageSample
             // They look at the pit to choose it, or anywhere. So a floor counts only if the villager can work there.
             else if (duty=="potter" && pit!=null && look.Face==BlockFacing.UP && IsBench(above,chosen["kiln"]) &&
                 Look(who,Pos.AsBlockPos,new[] {above}).Ways.To(At(above))!=null) chosen["bench"]=Spot(above);
-            else if (duty=="glass" && look.Face==BlockFacing.UP && above.Equals(LastBloomery())) Pick(above);
+            else if (duty=="glass" && look.Face==BlockFacing.UP && KnownBloomeries().Any(b=>above.Equals(b))) Pick(above);
             else if (duty=="glass" && StationKind(map.GetBlockEntity(p.DownCopy()))=="bloomery") Pick(p.DownCopy());
             else if (StationKind(map.GetBlockEntity(p))==trade.Kind) Pick(p);
         }

@@ -1,0 +1,12 @@
+{
+  "name": "brook grate",
+  "signs": { "f": "fence" },
+  "levels": [
+    [".fffffffff."],
+    [".fffffffff."],
+    ["..........."]
+  ],
+  "ground": ["..........."],
+  "exit": [0, 2, 0],
+  "way": "west"
+}

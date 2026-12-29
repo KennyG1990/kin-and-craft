@@ -165,14 +165,134 @@ namespace VillageSample
             catch (Exception) { return null; }
         }
 
+        internal void ReconcileDead(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return;
+            var v = Read();
+            var g = v?.Active(id, Hour);
+            var next = g == null ? v : v.Release(v.Owner, g.Terms.Ticket);
+            next = next?.Vacate(id);
+            if (!ReferenceEquals(next, v)) Store(v, next);
+            if (v!=null) Coming=Coming.Without(id,Hour,Day,Members(Read()).Length);
+            Forget(id);
+            if (People.Count>0 || save.GetData(PeopleKey)!=null) save.StoreData(PeopleKey,JsonSerializer.SerializeToUtf8Bytes(People));
+        }
+
         internal void Died(Resident person)
         {
-            var v = Read();
-            var g = v?.Active(person.Read("identity"), Hour);
-            var next = g == null ? v : v.Release(v.Owner, g.Terms.Ticket);
-            next = next?.Vacate(person.Read("identity"));
-            if (!ReferenceEquals(next, v)) Store(v, next);
-            if (v!=null) Coming=Coming.Without(person.Read("identity"),Hour,Day,Members(Read()).Length);
+            string id = person.Read("identity");
+            if (string.IsNullOrEmpty(id)) return;
+            FallenLedger.Record(save.SavegameIdentifier, id, person.EntityId, msg => api.Logger.Warning(msg));
+            ReconcileDead(id);
+        }
+
+        // #673. Persist bloomery coordinates on the village so a replacement glassmaker can rebuild after death.
+        internal void RememberBloomery(Site at)
+        {
+            if (at == null || Read() is not { } v || (v.Bloomeries != null && v.Bloomeries.Contains(at))) return;
+            Store(v, v.RememberBloomery(at));
+        }
+
+        internal Site[] BloomerySites() => Read() is { } v ? BloomerySites(v) : Array.Empty<Site>();
+
+        internal Site[] BloomerySites(Register v)
+        {
+            if (v == null) return Array.Empty<Site>();
+            var fromBuildings = (v.Buildings ?? Array.Empty<Building>())
+                .Where(b => b.Done && !b.Quit)
+                .SelectMany(b => Standing(b).Pieces.Where(p => p.Role == "bloomery")
+                    .Select(p => new Site(p.At.X, p.At.Y, p.At.Z, b.At.Dimension)));
+            return (v.Bloomeries ?? Array.Empty<Site>()).Concat(fromBuildings).Distinct().ToArray();
+        }
+
+        internal bool HasBloomerySite(Site at) => at != null && Read() is { } v && BloomerySites(v).Contains(at);
+
+        // #675. Once a camp/village glassworks furnace is broken and <12 firebricks remain, stop hoarding quartz or charcoal and help instead.
+        internal bool CanWorkGlass(Register v, Resident who, Workshop home, IPlayer owner)
+        {
+            if (home == null) return true;
+            if (home.Places.TryGetValue("bloomery", out var site) &&
+                api.World.BlockAccessor.GetBlock(new BlockPos(site.X, site.Y, site.Z, site.Dimension)) is BlockBloomery)
+                return true;
+            if (SettlementScan.Stations(api, v.Centre).Any(s =>
+                s.Entity is BlockEntityBloomery &&
+                !(v.Workplaces ?? Array.Empty<Workshop>()).Any(w => w.Person != home.Person && w.Places.GetValueOrDefault("bloomery") == Place(s.At) && v.Active(w.Person, Hour) != null && Loaded(w.Person) != null) &&
+                Resident.ValidBloomery(api.World, s.At, owner)))
+                return true;
+            var chests = Supplies(Trade.All["glass"], home, owner).Values
+                .Concat(Stores(v, owner).Select(s => s.Goods))
+                .Concat(Alone ? Nobodys(v).Select(p => ChestAt(p, owner)).Where(c => c != null).Select(c => Resident.Contents(c)) : Enumerable.Empty<Stock[]>())
+                .ToArray();
+            return who.KnownBloomeries().Any(p => who.CanRebuild(p, owner, out bool basePlaced) && GlassParts.CanRebuildFrom(chests, basePlaced));
+        }
+
+        // #673. Take down an abandoned non-empty bloomery (finished glass or leftover charge) and return its contents to a village chest.
+        bool ClearOldFurnace(Register v, Resident who, string duty, Workshop home, IPlayer owner)
+        {
+            if (duty is "guard" || who.FreePockets(duty) < 3 || (duty == "smith" && who.Spare(duty) < 6)) return false;
+            var people = api.World.LoadedEntities.Values.OfType<Resident>().Where(r => r != who && r.Alive && Ours(r)).ToArray();
+            var can = Reach(who, owner, v.Centre);
+            Site bloomery = null;
+            foreach (var s in SettlementScan.Stations(api, v.Centre).Where(s => s.Entity is BlockEntityBloomery))
+            {
+                var p = Place(s.At);
+                if (people.Any(r => r.Uses(p))) continue;
+                bool liveOwner = (v.Workplaces ?? Array.Empty<Workshop>()).Any(w =>
+                    w.Duty == "glass" && w.Places.GetValueOrDefault("bloomery") == p &&
+                    v.Active(w.Person, Hour) != null && Loaded(w.Person) != null);
+                if (liveOwner) continue;
+                if (Resident.AbandonedFurnace(api.World, s.At, owner) && can(p)) { bloomery = p; break; }
+            }
+            if (bloomery == null) return false;
+
+            string PickCode(IInventory box) => box?.Where(s => !s.Empty && s.Itemstack.Collectible.Code is { Domain: "game" } c &&
+                c.Path.StartsWith("pickaxe-", StringComparison.Ordinal) &&
+                s.Itemstack.Collectible.GetRemainingDurability(s.Itemstack) > 2)
+                .OrderByDescending(s => s.Itemstack.Collectible.Code.Path == "pickaxe-copper")
+                .ThenBy(s => s.Itemstack.Collectible.GetRemainingDurability(s.Itemstack))
+                .Select(s => s.Itemstack.Collectible.Code.ToString()).FirstOrDefault();
+
+            var toolCandidates = new List<Site>();
+            if (duty == "glass" && home?.Places.GetValueOrDefault("supply") is { } sup) toolCandidates.Add(sup);
+            if (ToolChest(v, "pickaxe", owner, 2) is { } tc) toolCandidates.Add(tc);
+            foreach (var w in v.Workplaces ?? Array.Empty<Workshop>())
+                if (w.Duty == "glass" && w.Places.GetValueOrDefault("supply") is { } gs) toolCandidates.Add(gs);
+            toolCandidates.AddRange(Piles);
+            if (Trunk != null) toolCandidates.Add(Trunk);
+
+            Site toolsSite = null; string pickCode = null;
+            foreach (var tcSite in toolCandidates.Where(s => s != null).Distinct())
+            {
+                if (!can(tcSite) || ChestAt(tcSite, owner) is not { } box) continue;
+                if (PickCode(box) is { } pc) { toolsSite = tcSite; pickCode = pc; break; }
+            }
+            if (toolsSite == null || pickCode == null) return false;
+
+            var storeCandidates = new List<Site>();
+            if (duty == "glass")
+            {
+                if (home?.Places.GetValueOrDefault("store") is { } st) storeCandidates.Add(st);
+                if (home?.Places.GetValueOrDefault("supply") is { } sp) storeCandidates.Add(sp);
+            }
+            if (Aside(v, owner)?.At is { } asideAt) storeCandidates.Add(asideAt);
+            storeCandidates.AddRange(Piles);
+            if (home?.Places.GetValueOrDefault("store") is { } hStore) storeCandidates.Add(hStore);
+            if (home?.Places.GetValueOrDefault("supply") is { } hSupply) storeCandidates.Add(hSupply);
+            foreach (var w in v.Workplaces ?? Array.Empty<Workshop>())
+            {
+                if (w.Places.GetValueOrDefault("store") is { } ws) storeCandidates.Add(ws);
+                if (w.Places.GetValueOrDefault("supply") is { } wsp) storeCandidates.Add(wsp);
+            }
+            if (Trunk != null) storeCandidates.Add(Trunk);
+            foreach (var st in SettlementScan.Stations(api, v.Centre))
+                if (st.Entity is BlockEntityGenericTypedContainer)
+                    storeCandidates.Add(Place(st.At));
+
+            Site storeSite = storeCandidates.Where(s => s != null).Distinct()
+                .FirstOrDefault(s => can(s) && ChestAt(s, owner)?.Count(slot => slot.Empty) >= 2);
+            if (storeSite == null) return false;
+
+            return who.TakeDownFurnace(duty, owner, toolsSite, new BlockPos(bloomery.X, bloomery.Y, bloomery.Z, bloomery.Dimension), storeSite, pickCode);
         }
 
         internal void Report(Resident resident, string order = null, BlockPos destination = null)
@@ -303,19 +423,15 @@ namespace VillageSample
             bool Allowed(BlockPos here) => map.GetChunkAtBlockPos(here) != null &&
                 api.World.Claims.TestAccess(owner, here, EnumBlockAccessFlags.Use) == EnumWorldAccessResponse.Granted;
             if (!Allowed(p) || map.GetBlockEntity(p) is not BlockEntityBed head || head.MountedBy != occupant) return false;
-            var code = map.GetBlock(p).Code.ToString();
-            if (!code.StartsWith("game:bed-") || !code.Contains("-head-")) return false;
-            var face = BlockFacing.FromCode(code.Split('-').Last());
-            if (face == null) return false;
-            var foot = p.AddCopy(face);
+            if (Resident.BedFoot(map, p) is not { } foot || !Allowed(foot)) return false;
             bool Clear(BlockPos cell) => map.GetChunkAtBlockPos(cell) != null && map.GetBlock(cell).Id==0;
-            // They get in and out beside the head.
-            bool Approach(BlockPos cell) => BlockFacing.HORIZONTALS.Any(side => {
-                var next = cell.AddCopy(side);
-                return Resident.Footing(map,next) && Allowed(next);
-            });
-            return Allowed(foot) && map.GetBlock(foot).Code.ToString() == code.Replace("-head-", "-feet-") &&
-                Clear(p.UpCopy()) && Clear(foot.UpCopy()) && Approach(p);
+            // They get in and out beside the head or the foot (#180).
+            bool approach = BedAccess.Sides(new Cell(p.X, p.Y, p.Z), new Cell(foot.X, foot.Y, foot.Z), c =>
+            {
+                var next = new BlockPos(c.X, c.Y, c.Z, p.dimension);
+                return Resident.Footing(map, next) && Allowed(next);
+            }).Length > 0;
+            return Clear(p.UpCopy()) && Clear(foot.UpCopy()) && approach;
         }
 
         static string OrderOf(string word) => word switch { "hammer"=>"smith", "timber"=>"arborist", "build"=>"builder",
@@ -349,8 +465,10 @@ namespace VillageSample
         (string Text,string Said) TakeOrder(IPlayer who,Register v,Resident worker,string trade)
         {
             worker.Told=true;
+            string prevBuyer=chosenBuyerUid;
+            chosenBuyerUid=who?.PlayerUID;
             try { return Order(who,v,worker,trade); }
-            finally { worker.Told=false; }
+            finally { chosenBuyerUid=prevBuyer; worker.Told=false; }
         }
         (string Text,string Said) Order(IPlayer who,Register v,Resident worker,string trade)
         {
@@ -398,7 +516,7 @@ namespace VillageSample
             try
             {
                 Require(ReferenceEquals(api.World.PlayerByUid(who.PlayerUID),who) && who.Entity.Alive &&
-                    (Shows(request) ? Around(who,person) : Near(who,person)) && person.Read("identity")==request.Person,
+                    (request.Action=="noplace" || (Shows(request) ? Around(who,person) : Near(who,person))) && person.Read("identity")==request.Person,
                     "This conversation is no longer available.");
                 var v = Read();
                 if (Talk(who,person,request,v) is { } talked) return talked;
@@ -661,7 +779,7 @@ namespace VillageSample
                 reviewed = null;
                 var p = who.CurrentBlockSelection?.Position;
                 Require(p != null && who.Entity.Pos.SquareDistanceTo(p.X+.5,p.Y,p.Z+.5)<=25 && Available(v,who,Place(p)),
-                    "Look at the head of an available bed in this village. It needs a clear place to stand beside the head.");
+                    "Look at the head of an available bed in this village. It needs a clear place to stand beside it.");
                 bed = Place(p);
                 return $"Selected bed {Location(p)}.";
             }

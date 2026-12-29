@@ -198,6 +198,117 @@ static class ErrandTests
         check(raw.Single() is {Key:"log-placed-oak-ud",Value:1} && first==null && little is {Times:1,Work.Makes:"plank-oak"},"four walls and a door take two logs. One is there, and nobody walks for that as long as there is something else to do");
         check(!new OrderNote("potter",note.Ticket,"gather",new(),new()).Save().Contains("\"Carries\":["),"an ordinary order has none");
         Same(new Parcel("",1,"stick").ToString()+", "+new Parcel("",2,"stick")+", "+new Parcel("",3,"spelt grain"),"1 stick, 2 sticks, 3 spelt grain","words");
+
+        // #695. Plural vs singular item nouns in empty/insufficient store error messages and Usual-wait shortage matching.
+        foreach (string plural in new[] { "logs", "oak logs", "sticks", "bricks", "granite stones", "oak planks", "copper nuggets", "spelt seeds", "reeds", "oak boards", "building materials", "flax fibers", "blueberries" })
+        {
+            var parcel = new Parcel("game:item", 4, plural);
+            check(parcel.NoneLeft("my store") == $"There are no {plural} left in my store" &&
+                parcel.NotEnough("my store") == $"There are not enough {plural} left in my store" &&
+                Parcel.IsShortage(parcel.NoneLeft("my store")) &&
+                Parcel.IsShortage(parcel.NotEnough("my store")),
+                "#695 plural grammar and IsShortage for " + plural);
+        }
+        foreach (string singular in new[] { "dry grass", "firewood", "blue clay", "spelt grain", "flint", "plain glass", "spelt bread", "" })
+        {
+            var parcel = new Parcel("game:item", 4, singular);
+            check(parcel.NoneLeft("my store") == $"There is no {singular} left in my store" &&
+                parcel.NotEnough("my store") == $"There is not enough {singular} left in my store" &&
+                Parcel.IsShortage(parcel.NoneLeft("my store")) &&
+                Parcel.IsShortage(parcel.NotEnough("my store")),
+                "#695 singular grammar and IsShortage for " + (singular == "" ? "empty" : singular));
+        }
+        check(new Parcel("game:item", 1, null).ToString() == "1 " && !Parcel.IsShortage(null) && !Parcel.IsShortage("") &&
+            !Parcel.IsShortage("There are no oak logs missing") && !Parcel.IsShortage("Something else"),
+            "#695 null Name safety and IsShortage rejects non-shortages");
+
+        // #704. Glass panes stay protected in Load.Kinds without prematurely settling Load.Used, while still falling back to wall blocks when glass runs out.
+        Piece[] windowPieces = {
+            new(new(0, 0, 0), "wall"), new(new(1, 0, 0), "wall"),
+            new(new(0, 1, 0), "window"), new(new(1, 1, 0), "window"), new(new(2, 1, 0), "window"), new(new(3, 1, 0), "window")
+        };
+        var withGlass = Load.Of(windowPieces, new Dictionary<string, string>(),
+            new Dictionary<string, int> { ["cobblestone-granite"] = 6, ["glass-plain"] = 4, ["drygrass"] = 64 }, _ => 64);
+        check(withGlass.Kinds.GetValueOrDefault("window") == "glass-plain" &&
+            !withGlass.Used.ContainsKey("window") && !withGlass.Used.ContainsKey("glass") &&
+            withGlass.Goods.GetValueOrDefault("glass-plain") == 4,
+            "#704 protects window glass in Kinds without settling Used");
+        var trunkStacks = new[] { ("glass-plain", 4), ("cobblestone-granite", 6), ("soil-medium-none", 64), ("cobblestone-granite", 64) };
+        var evicted = Material.Surplus(trunkStacks, new[] {
+            ("wall", 2, (string)null),
+            ("window", 4, withGlass.Kinds.GetValueOrDefault("window")),
+            (Footholds.Role, 32, (string)null)
+        }, c => c == "glass-plain");
+        check(evicted.All(e => e.Code != "glass-plain"),
+            "#704 Material.Surplus retains protected window glass panes inside full trunk");
+
+        var withoutGlass = Load.Of(windowPieces, new Dictionary<string, string>(),
+            new Dictionary<string, int> { ["cobblestone-granite"] = 10 }, _ => 64);
+        check(!withoutGlass.Kinds.ContainsKey("window") && !withoutGlass.Used.ContainsKey("window") &&
+            withoutGlass.Used.GetValueOrDefault("pane") == "cobblestone-granite" &&
+            withoutGlass.Goods.GetValueOrDefault("cobblestone-granite") == 6,
+            "#704 without glass, windows still fall back to wall blocks cleanly");
+
+        var partialGlass = Load.Of(windowPieces, new Dictionary<string, string>(),
+            new Dictionary<string, int> { ["cobblestone-granite"] = 10, ["glass-plain"] = 2 }, _ => 64);
+        check(partialGlass.Kinds.GetValueOrDefault("window") == "glass-plain" &&
+            !partialGlass.Used.ContainsKey("window") &&
+            partialGlass.Goods.GetValueOrDefault("glass-plain") == 2 &&
+            partialGlass.Goods.GetValueOrDefault("cobblestone-granite") == 4,
+            "#704 partial glass takes available panes and closes remaining windows with wall blocks");
+
+        // #683. Glass uncountable plural, null Name Count!=1 safety, and Shelf.Furnace -> "the old furnace".
+        Same(new Parcel("game:glass-plain", 10, "glass").ToString(), "10 glass", "#683 does not append extra s to glass");
+        Same(new Parcel("game:glass-quartz", 10, "clear quartz glass").ToString(), "10 clear quartz glass", "#683 keeps suffixed glass uncounted");
+        Same(Parcel.Many("glass"), "glass", "#683 Parcel.Many itself keeps glass uncounted");
+        check(new Parcel("game:glass-plain", 2, null).ToString() == "2 ", "#683/#695 null Name safe when Count != 1");
+        Same(Shelf.ShopName(Shelf.Furnace, "Astrid"), "the old furnace", "#683 Shelf.Furnace formats as the old furnace");
+        Same(Shelf.ShopName("Bera", "Astrid"), "Bera's store", "#683 named coworker chest unchanged");
+        Same(Shelf.ShopName("Astrid", "Astrid"), "my store", "#683 own store unchanged");
+
+        // #671. Smith and glassmaker do not fetch charcoal without copper/quartz or from each other's chests.
+        var glassPlaces = new Dictionary<string, Site> { ["supply"] = new(10, 3, 10, 0), ["bloomery"] = new(12, 3, 10, 0), ["store"] = new(14, 3, 10, 0) };
+        var glassOwn = new Dictionary<string, Stock[]> {
+            ["supply"] = new[] {
+                new Stock("game:firestarter", 1, 5),
+                new Stock("game:pickaxe-copper", 1, 50),
+                new Stock("game:burnedbrick-fire", 12, int.MaxValue, null, 52),
+                default,
+                default
+            }
+        };
+        var smithPlace = new Site(20, 3, 10, 0);
+        var commonStore = new Site(24, 3, 10, 0);
+        var charcoalShelves = new[] {
+            new Shelf(smithPlace, "Bera", new[] { new Stock("game:charcoal", 10) }),
+            new Shelf(commonStore, Shelf.Common, new[] { new Stock("game:charcoal", 10) })
+        };
+        check(Errand.Plan(Trade.All["glass"], glassPlaces, glassOwn, charcoalShelves, (_, _) => 0, 6) == null,
+            "#671 glassmaker skips fetching charcoal when quartz is missing everywhere");
+        var filteredShelves = Errand.Without(charcoalShelves, new HashSet<Site> { smithPlace }, "game:charcoal").ToArray();
+        glassOwn["supply"][3] = new Stock("game:ore-quartz", 4);
+        var fetchedCharcoal = Errand.Plan(Trade.All["glass"], glassPlaces, glassOwn, filteredShelves, (_, _) => 0, 6);
+        check(fetchedCharcoal != null && fetchedCharcoal.From == commonStore && fetchedCharcoal.Goods[0].Code == "game:charcoal",
+            "#671 With quartz present, glassmaker skips smith chest and fetches charcoal from shared store");
+
+        var smithPlaces = new Dictionary<string, Site> { ["yard"] = new(30, 3, 10, 0), ["anvil"] = new(32, 3, 10, 0), ["bench"] = new(34, 3, 10, 0), ["store"] = new(36, 3, 10, 0) };
+        var smithOwn = new Dictionary<string, Stock[]> {
+            ["yard"] = new[] { new Stock("game:firewood", 1), new Stock("game:firestarter", 1, 5), new Stock("game:tongs", 1, 5), new Stock("game:crucible-blue-fired", 1), default, default },
+            ["bench"] = new[] { new Stock("game:hammer-copper", 1, 50), new Stock("game:stick", 1) },
+            ["store"] = new[] { default(Stock) }
+        };
+        check(Errand.Plan(Trade.All["smith"], smithPlaces, smithOwn, charcoalShelves, (_, _) => 0, 6) == null,
+            "#671 smith skips fetching charcoal when copper is missing everywhere");
+
+        var smithShelves = new[] {
+            new Shelf(glassPlaces["supply"], "Astrid", new[] { new Stock("game:charcoal", 10) }),
+            new Shelf(commonStore, Shelf.Common, new[] { new Stock("game:charcoal", 10) })
+        };
+        var filteredSmithShelves = Errand.Without(smithShelves, new HashSet<Site> { glassPlaces["supply"] }, "game:charcoal").ToArray();
+        smithOwn["yard"][4] = new Stock("game:nugget-nativecopper", 20);
+        var fetchedSmithCharcoal = Errand.Plan(Trade.All["smith"], smithPlaces, smithOwn, filteredSmithShelves, (_, _) => 0, 6);
+        check(fetchedSmithCharcoal != null && fetchedSmithCharcoal.From == commonStore && fetchedSmithCharcoal.Goods[0].Code == "game:charcoal",
+            "#671 With copper present, smith skips glassmaker chest and fetches charcoal from shared store");
     }
 
     // Splitting logs, with a pause in the middle.

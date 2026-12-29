@@ -208,13 +208,15 @@ namespace VillageSample
         }
         internal const string Here="here"; // #540. As the way out: no door and no two steps, the builder starts right there, such as on the walk of a wall.
         internal bool Anywhere => exit is { Item2: Here };
+        // The entrance cell and the direction it faces (door or explicit exit/way for doorless plans).
+        internal (Cell At,string Side) Entry => exit ?? Pieces.Where(p=>p.Role=="door").Select(p=>(p.At,p.Side)).First();
         // Two steps in front of the door. That place stays free, and the builder starts and ends there.
         internal Cell[] Front
         {
             get
             {
                 if (exit is { Item2: Here } start) return new[] {start.Item1,start.Item1};
-                var (at,side)=exit ?? Pieces.Where(p=>p.Role=="door").Select(p=>(p.At,p.Side)).First();
+                var (at,side)=Entry;
                 var step=Beside(at,side);
                 return new[] {step,Beside(step,side)};
             }
@@ -432,8 +434,8 @@ namespace VillageSample
                 next=next.Where(p=>p.Clears).ToArray();
                 return next.Where(p=>p.At.Y==next.Max(n=>n.At.Y)).ToArray();
             }
-            left=next.Where(p=>!p.Clears && Around(p.At).Any(c=>!fill(c).Free)).ToArray();
-            if (left.Length==0) left=next.Where(p=>!p.Clears && Material.Roof(p.Role) && Slope(p.At).Any(c=>!fill(c).Free)).ToArray();
+            left=next.Where(p=>!p.Clears && Around(p.At).Any(c=>!fill(c).Clear)).ToArray();
+            if (left.Length==0) left=next.Where(p=>!p.Clears && Material.Roof(p.Role) && Slope(p.At).Any(c=>!fill(c).Clear)).ToArray();
             if (left.Length==0) return left;
             int low=left.Min(p=>p.At.Y); // What hangs down from something higher has to wait for it.
             left=left.Where(p=>p.At.Y==low).ToArray();
@@ -456,6 +458,25 @@ namespace VillageSample
             int Off(Cell c) => Math.Abs(c.X-front.X)+Math.Abs(c.Y-front.Y)+Math.Abs(c.Z-front.Z);
             var near=ways(fill,Array.Empty<Piece>(),me).Nearest().Where(c=>Stays(c) && !float.IsNaN(ground.Feet(c))).ToArray();
             return near.Length==0 ? me : near.MinBy(Off);
+        }
+
+        // #706. Where the builder returns to after placing parts. If a missing part occupies where they stopped (or clears the block
+        // under their feet, or they have no footing there), choose the nearest reachable clear cell to the front of the site.
+        internal Cell Exit(Cell me,Cell front,IEnumerable<Piece> missing)
+        {
+            var left=missing as IReadOnlyCollection<Piece> ?? missing.ToArray();
+            var taken=left.Where(p=>!p.Clears).SelectMany(p=>p.Takes()).ToHashSet();
+            var cleared=left.Where(p=>p.Clears).Select(p=>p.At).ToHashSet();
+            bool Clear(Cell c) => !taken.Contains(c) && !taken.Contains(c with {Y=c.Y+1}) && !cleared.Contains(c) && !cleared.Contains(c with {Y=c.Y-1});
+            var ground=new Ground(fill);
+            if (!float.IsNaN(ground.Feet(me)) && Clear(me)) return me;
+            static long Dist2(Cell a,Cell b) { long dx=a.X-b.X, dy=a.Y-b.Y, dz=a.Z-b.Z; return dx*dx+dy*dy+dz*dz; }
+            var best=ways(fill,Array.Empty<Piece>(),me).Everywhere()
+                .Where(kv=>!float.IsNaN(ground.Feet(kv.Key)) && Clear(kv.Key))
+                .OrderBy(kv=>Dist2(kv.Key,front)).ThenBy(kv=>kv.Value)
+                .ThenBy(kv=>kv.Key.X).ThenBy(kv=>kv.Key.Y).ThenBy(kv=>kv.Key.Z)
+                .Select(kv=>(Cell?)kv.Key).FirstOrDefault();
+            return best ?? me;
         }
 
         // The piece with the shortest way to it, or null. Afterwards they can still get to the exit.
@@ -499,7 +520,7 @@ namespace VillageSample
         // the east than to the west. Nobody sees through between two blocks that touch there.
         bool Clear(Cell stand,(float X,float Y,float Z) a,(float X,float Y,float Z) b,Cell goal)
         {
-            bool Free(int x,int y,int z) => fill(new(stand.X+x,stand.Y+y,stand.Z+z)).Free;
+            bool Free(int x,int y,int z) => fill(new(stand.X+x,stand.Y+y,stand.Z+z)).Clear;
             var last=new Cell(0,(int)MathF.Floor(a.Y),0);
             const int steps=64; // With 48 one of them lies on the edge of a cell four further, and which one that is depends on the compass.
             for (int n=0;n<steps;n++)

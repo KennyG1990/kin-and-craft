@@ -161,6 +161,7 @@ namespace VillageSample
                 StopAmbient();
                 Write("activity", "Awake");
             }
+            CheckWayWake();
             if (ambientMoving || (bedPause -= dt) > 0 || authority.ResolveOwner() is not { } owner) return false;
             // #593. Whoever is the last one up shuts the gate first.
             if (!Guest && !ambientToBed && AtTheGate(authority, owner)) { bedPause = 1.5f; return true; }
@@ -170,7 +171,7 @@ namespace VillageSample
             var terms = grant.Terms.Bed;
             var head = new BlockPos(terms.X, terms.Y, terms.Z, terms.Dimension);
             if (!authority.BedAvailable(owner, terms) || World.BlockAccessor.GetBlockEntity(head) is not BlockEntityBed bed) return false;
-            if (Adjacent(head))
+            if (BesideBed(head))
             {
                 StopAmbient();
                 Attributes.SetString(Key + "sleep", Idle);
@@ -185,7 +186,12 @@ namespace VillageSample
                 Write("bedEntered", World.Calendar.TotalHours.ToString("R", CultureInfo.InvariantCulture));
                 return true;
             }
-            if (Bedside(owner, head) == null) return false;
+            if (Bedside(owner, head) == null)
+            {
+                var p = Pos.AsBlockPos;
+                wayMemory.Fail(Environment.TickCount64, p.X, p.Y, p.Z);
+                return false;
+            }
             StopAmbient();
             ambientOwner = owner;
             ambientLabel = "Walking to bed";

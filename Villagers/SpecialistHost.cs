@@ -32,7 +32,7 @@ namespace VillageSample
             var bed=new BlockPos(head.X,head.Y,head.Z,head.Dimension);
             locations.Add("bed",bed);
             var floor=SurveyFloor(owner,locations.Values);
-            int Steps(Dictionary<BlockPos,int> floor,BlockPos p) => BlockFacing.HORIZONTALS.Select(d=>floor.GetValueOrDefault(p.AddCopy(d),-1)).Where(n=>n>=0).DefaultIfEmpty(-1).Min();
+            int Steps(Dictionary<BlockPos,int> floor,BlockPos p) => Faces(p).Select(c=>floor.GetValueOrDefault(At(c),-1)).Where(n=>n>=0).DefaultIfEmpty(-1).Min();
             if (aside!=null) aside.Onto=null;
             string full=null;
             var observations=locations.Select(pair=>
@@ -52,10 +52,15 @@ namespace VillageSample
                     }
                 }
                 // #360. They dug the first place away, and more of it lies further on. The order keeps the place that it began with.
-                if (steps<0 && key=="patch" && aside is { Stage: "gather" } dug && service.Onward(this,owner,dug.Goods[0].Code["game:".Length..],new Site(p.X,p.Y,p.Z,p.dimension)) is { } on)
+                if (steps<0 && key=="patch" && aside is { Stage: "gather" } dug)
                 {
-                    dug.Onto=Block(on);
-                    steps=Steps(SurveyFloor(owner,new[] {dug.Onto}),dug.Onto);
+                    bool keep=false;
+                    KeepSpecificPatch(dug,ref keep);
+                    if (!keep && service.Onward(this,owner,dug.Goods[0].Code["game:".Length..],new Site(p.X,p.Y,p.Z,p.dimension)) is { } on)
+                    {
+                        dug.Onto=Block(on);
+                        steps=Steps(SurveyFloor(owner,new[] {dug.Onto}),dug.Onto);
+                    }
                 }
                 // #365. The animal is somewhere else by now.
                 if (key=="patch" && aside is { Catches: true, Stage: "catch" } hunt && service.Quarry(this,owner,hunt.Places["store"],hunt.Goods[0].Code) is { } beast)
@@ -89,6 +94,8 @@ namespace VillageSample
             long night=WorkNight(grant,hour,out double wake);
             a.Engine.Survey=new WorkSurvey(grant,observations,hour,night,wake,full);
         }
+
+        partial void KeepSpecificPatch(SideJob b, ref bool keep);
 
         long WorkNight(Grant grant,double hour,out double wake)
         {
@@ -136,7 +143,7 @@ namespace VillageSample
                 if (MountedOn!=null || a.Time>70+a.Length) throw new InvalidOperationException("Cannot reach assigned bed.");
                 Write("activity","Walking to bed");
                 if (PassageStep(a,owner,dt)) return true;
-                if (!Adjacent(a.Site)) { Approach(a.Site,dt); return true; }
+                if (!BesideBed(a.Site)) { Approach(a.Site,dt); return true; }
                 Halt();
                 if (a.Time>=.25f) Arrive(a);
                 return true;
@@ -145,7 +152,7 @@ namespace VillageSample
             if (a.Intent.Offer.Verb!="rest" || survey.Night<0 ||
                 World.BlockAccessor.GetBlockEntity(a.Site) is not BlockEntityBed bed)
                 throw new InvalidOperationException("No bed for confirmed sleep.");
-            if (MountedOn==null && !Attributes.HasAttribute(Key+"sleep") && Adjacent(a.Site) &&
+            if (MountedOn==null && !Attributes.HasAttribute(Key+"sleep") && BesideBed(a.Site) &&
                 bed.MountedBy==null && World.Calendar.TotalHours<survey.WakeAt && TryMount(bed))
             {
                 Attributes.SetString(Key+"sleep",a.Intent.Token);
@@ -160,6 +167,7 @@ namespace VillageSample
             if (World.Calendar.TotalHours<survey.WakeAt || a.Time<.5f) return true;
             if (!TryUnmount() || MountedOn!=null || bed.MountedBy!=null)
                 throw new InvalidOperationException("Unconfirmed wake.");
+            StepOffBed(a.Site);
             bed.MarkDirty(true);
             Attributes.RemoveAttribute(Key+"sleep");
             Write("dayAction","");

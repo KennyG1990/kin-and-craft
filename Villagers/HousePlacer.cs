@@ -154,11 +154,27 @@ namespace VillageSample
             {
                 // An order that was given counts, also when the server is busy for a while.
                 if (time - sent < (doing == "build" ? 60000 : 10000)) return;
+                put = false;
+                answered = null;
+                problem = null;
                 request = asked = null;
                 doing = "";
+                Tell(Lang.Get("kinandcraft:place-show", person.GetName()), true);
                 return;
             }
             request = null;
+            if (reply.State == "checking")
+            {
+                if (answered != null || problem != null)
+                {
+                    problem = null;
+                    Tell(Lang.Get("kinandcraft:place-show", person.GetName()), true);
+                }
+                answered = null;
+                asked = null;
+                rested = time + 100;
+                return;
+            }
             if (reply.State is "fits" or "hindered")
             {
                 answered = reply.Ticket;

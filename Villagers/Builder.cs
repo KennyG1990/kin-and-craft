@@ -30,7 +30,7 @@ namespace VillageSample
             internal bool Tired, Raised, Clearing, Resumed; // Resumed: after a break nobody knows how much of this load stands already.
             // Raised: something that a house cannot do without came with this load. Clearing: nothing is left to build.
             internal int Taken; // Blocks to stand on that they took away.
-            internal int? Laden; // #559. How many parts were missing when they took this load. Null when somebody else was building too, and the load counts on them.
+            internal string Laden; // #559. Site + foothold signature when they took this load. Null when somebody else was building too, and the load counts on them.
             internal readonly HashSet<Cell> Vain=new(); // The parts that they found no way to since then.
             internal (int Put,int Times) Turned; // #349. How often somebody closed their way since they last put something in.
             internal string Trade; // #202. They furnish a room for this trade of theirs. Null when a builder builds.
@@ -52,7 +52,7 @@ namespace VillageSample
         internal static bool Built(IBlockAccessor map,BlockPos p)
         {
             var block=map.GetBlock(p);
-            return block.Id!=0 && block.Replaceable<6000 && !Weed(block) && !Hung(block);
+            return block.Id!=0 && block.Replaceable<6000 && !block.IsLiquid() && !Weed(block) && !Hung(block);
         }
         internal static Piece[] Missing(IWorldAccessor world,Building house,Plan plan)
         {
@@ -60,6 +60,7 @@ namespace VillageSample
             var at=new BlockPos(house.At.Dimension);
             // Land that is not loaded looks like air. There nothing is gone yet.
             bool Still(Piece p) => world.BlockAccessor.GetChunkAtBlockPos(at.Set(p.At.X,p.At.Y,p.At.Z))==null || Stands(world.BlockAccessor.GetBlock(at),p.Look);
+            bool keepGlass=Glasshouse.Is(house.Plan);
             // #454. First the whole floor goes, and then comes the earth.
             if (house.Razes)
             {
@@ -67,7 +68,7 @@ namespace VillageSample
                 return house.InOrder(plan).Where(p=>p.Goes ? Still(p) : !floor && !Built(world.BlockAccessor,at.Set(p.At.X,p.At.Y,p.At.Z))).ToArray();
             }
             return house.InOrder(plan).Where(p=>p.Goes ? Still(p) : p.Ground ? !house.Evened && p.Digs==Earth(world.BlockAccessor.GetBlock(at.Set(p.At.X,p.At.Y,p.At.Z))) && (p.Digs || !Built(world.BlockAccessor,at)) :
-                p.Floor ? Bare(world.BlockAccessor,at.Set(p.At.X,p.At.Y,p.At.Z)) : !Stands(world.BlockAccessor.GetBlock(at.Set(p.At.X,p.At.Y,p.At.Z)),p.Role) && !(p.Role=="bars" && Hangs(p))).ToArray();
+                p.Floor ? Bare(world.BlockAccessor,at.Set(p.At.X,p.At.Y,p.At.Z)) : !Stands(world.BlockAccessor.GetBlock(at.Set(p.At.X,p.At.Y,p.At.Z)),p.Role,keepGlass) && !(p.Role=="bars" && Hangs(p))).ToArray();
             // #627. The gate is up most of the day, and then its bars hang above the places where somebody put them.
             bool Hangs(Piece p)
             {
@@ -95,8 +96,10 @@ namespace VillageSample
         // What comes out of the ground there, and whether it still goes into their pack.
         ItemStack[] Earth(BlockPos p,IPlayer owner) => World.BlockAccessor.GetBlock(p) is {Id: >0} block ? block.GetDrops(World,p,owner) ?? Array.Empty<ItemStack>() : Array.Empty<ItemStack>();
         bool Holds(IInventory pack,ItemStack[] more) => more.All(m=>pack.Any(s=>s.Empty || s.Itemstack.Equals(World,m,GlobalConstants.IgnoredStackAttributes) && s.StackSize+m.StackSize<=m.Collectible.MaxStackSize));
-        // A wall may be of any firm block that somebody builds with.
-        internal static bool Stands(Block block,string role) => block.Id!=0 && (Material.Stands(role,Plain(block.Code) ?? "") ||
+        // A wall may be of any firm block that somebody builds with. A greenhouse pane always needs real glass (#581).
+        internal static bool Stands(Block block,string role,bool keepGlass=false) => block.Id!=0 && (keepGlass && Material.Pane(role) ?
+            Glasshouse.AllowsBlock(block.SideSolid.All,block.BlockMaterial==EnumBlockMaterial.Glass,Plain(block.Code),role,true) :
+            Material.Stands(role,Plain(block.Code) ?? "") ||
             role is "wall" or "window" && block.SideSolid.All && block.BlockMaterial is EnumBlockMaterial.Stone or EnumBlockMaterial.Wood or
                 EnumBlockMaterial.Brick or EnumBlockMaterial.Ceramic or EnumBlockMaterial.Glass or EnumBlockMaterial.Metal);
         // Something else in the place of a part.
@@ -127,7 +130,10 @@ namespace VillageSample
             var crew=Crew(house.Id);
             var carried=crew.SelectMany(r=>r.Packed()).ToArray();
             int most=crew.Length>0 || OurVillage?.Many(house)==true ? Together.Lot : int.MaxValue;
-            Load Of(IReadOnlyDictionary<string,int> goods,int standing) => Together.Take(house,plan,missing,carried,standing,goods,StackOf,
+            var stand=Steps(World,house,plan);
+            var holds=FillOf(World.BlockAccessor,house.At.Dimension);
+            int heldDue=Together.EffectiveStanding(house.Order,plan,missing,stand,holds)-stand.Length;
+            Load Of(IReadOnlyDictionary<string,int> goods,int standing) => Together.Take(house,plan,missing,carried,standing+heldDue,goods,StackOf,
                 missing.Count(p=>p.Digs && Soil(World.BlockAccessor.GetBlock(At(p.At)))),house.Land ? c=>Makes(c,plan.Style) : null,most,!helps);
             if (helps) return Of(lies,0);
             Construction work=null; Cell front=default;
@@ -136,8 +142,12 @@ namespace VillageSample
                 if (work==null) (work,front)=(new(FillOf(World.BlockAccessor,house.At.Dimension),(fill,more,from)=>SiteWays(plan,fill,more,from)),At(OurVillage.Front(house,plan)));
                 return work.Take(front,new[] {c},front)!=null;
             }
-            return Load.OrSwap(lies,Steps(World,house,plan).Select(c=>(c,Plain(World.BlockAccessor.GetBlock(At(c)).Code))).ToArray(),missing,
-                Of,Comes);
+            var standingSteps=stand.Select(c=>(c,Plain(World.BlockAccessor.GetBlock(At(c)).Code))).ToArray();
+            var result=Load.OrSwap(lies,standingSteps,missing,Of,Comes);
+            if (crew.Length==0 && result.Goods.Count>0 && !Together.Actionable(house,plan,missing,stand,holds,result.Goods,result.Used) &&
+                Load.Swap(standingSteps,missing,result.Goods,result.Used,_=>true)==null)
+                return result with {Goods=new()};
+            return result;
         }
 
         // #225. The blocks that they stand on, as long as they are there. What somebody else put there is not theirs.
@@ -150,9 +160,11 @@ namespace VillageSample
         // Where they may put a block to stand on: where nothing grows, and not on the land of somebody else.
         internal static System.Predicate<Cell> Clear(IWorldAccessor world,IBlockAccessor map,Site middle,IPlayer owner)
         {
+            if (owner==null) return _=>false;
             const int wide=SettlementLogic.HorizontalRadius+16;
             var around=new Cuboidi(middle.X-wide,0,middle.Z-wide,middle.X+wide,map.MapSizeY,middle.Z+wide);
-            bool shared=world.Claims.All?.Any(c=>c.Areas?.Any(a=>a.Intersects(around))==true)==true;
+            bool shared=world.Claims.All?.Any(c=>c.Areas?.Any(a=>a.Intersects(around))==true)==true ||
+                world.Claims.TestAccess(owner,new BlockPos(middle.X,middle.Y,middle.Z,middle.Dimension),EnumBlockAccessFlags.BuildOrBreak)!=EnumWorldAccessResponse.Granted;
             return c=>new BlockPos(c.X,c.Y,c.Z,middle.Dimension) is var at && !Built(map,at) &&
                 (!shared || world.Claims.TestAccess(owner,at,EnumBlockAccessFlags.BuildOrBreak)==EnumWorldAccessResponse.Granted);
         }
@@ -223,7 +235,7 @@ namespace VillageSample
                     a.Crossings=0;
                     a.Face=null;
                     if (b.AtFront && a.Intent.Target=="site") a.Face=(a.Site,a.Site.Copy());
-                    a.Returning=a.Intent.Offer.Verb!="walk" && !(Footing(Pos.AsBlockPos) && (b.AtFront && a.Intent.Target=="site" ? Pos.AsBlockPos.Equals(a.Site) : Adjacent(a.Site)));
+                    a.Returning=a.Intent.Offer.Verb!="walk" && !(a.Intent.Target=="bed" ? BesideBed(a.Site) : Footing(Pos.AsBlockPos) && (b.AtFront && a.Intent.Target=="site" ? Pos.AsBlockPos.Equals(a.Site) : Adjacent(a.Site)));
                     b.Last=0;
                     b.Exit=null;
                     b.Move=null;
@@ -350,7 +362,7 @@ namespace VillageSample
                     VerifyCook(left==0,"Cannot carry the building materials");
                 }
                 service.Keep(house with {Used=load.Used});
-                b.Laden=Crew(house.Id).Length==0 ? Missing(World,house,plan).Length : null;
+                b.Laden=Crew(house.Id).Length==0 ? Together.SiteSignature(Missing(World,house,plan),Steps(World,house,plan)) : null;
             }
             else if (!Unload())
             {
@@ -398,13 +410,14 @@ namespace VillageSample
             {
                 if (World.ElapsedMilliseconds<b.Again) return false;
                 b.Again=World.ElapsedMilliseconds+500;
-                if (b.Exit==null) PullWeeds(plan,house.At.Dimension);
+                bool fresh=b.Exit==null;
+                if (fresh) PullWeeds(plan,house.At.Dimension);
                 var missing=Missing(World,house,plan);
                 // #349. Who else builds here, and what they are on the way to.
                 var crew=b.Trade==null ? Crew(house.Id) : Array.Empty<Resident>(); bool lead=b.Helper==null || InCharge(crew);
                 var claimed=crew.Select(r=>r.builderBatch?.Move?.What).Where(p=>p!=null).ToArray();
                 var work=Site(house,plan,owner,crew);
-                b.Exit??=b.Trade==null ? work.WayOut(plan,At(Pos.AsBlockPos),At(b.SitePos)) : At(b.SitePos);
+                if (fresh) b.Exit=b.Trade!=null ? At(b.SitePos) : work.Exit(At(Pos.AsBlockPos),At(b.SitePos),missing);
                 // #395. Nobody gives up while the others get on with it.
                 if (crew.Length>0 && missing.Length<b.Left) b.Since=Math.Min(b.Since,Patient);
                 b.Left=missing.Length;
@@ -412,7 +425,7 @@ namespace VillageSample
                 bool Has(Piece p) => p.Clears || MaterialFor(b,house,p)!=null;
                 bool Lost(Piece p) => Room(p).Any(c=>Built(World.BlockAccessor,At(c)));
                 bool Can(Piece p) => Has(p) && !Lost(p) && !Load.Early(p,missing) && (!p.Floor && !p.Clears || Holds(b.Pack,Earth(At(p.At),owner)));
-                var able=crew.Length==0 && lead ? Load.Usable(missing,Can,Lost,Ringwork.OfWall(house.Plan)) : Together.Usable(Together.Section(house.Order,plan,missing,claimed),Can,Has,crew.SelectMany(r=>r.Packed()),house.Used,Lost,Ringwork.OfWall(house.Plan));
+                var able=crew.Length==0 && lead ? Load.Usable(Together.Closed(missing),Can,Lost,Ringwork.OfWall(house.Plan)) : Together.Usable(Together.Section(house.Order,plan,missing,claimed),Can,Has,crew.SelectMany(r=>r.Packed()),house.Used,Lost,Ringwork.OfWall(house.Plan));
                 // One after the other. When somebody stands in the way for a while, they think of an order in which others come first. (#373, #227)
                 var usable=(house.Order==null ? able : able.Take(crew.Length==0 ? 1 : 12)).ToArray();
                 // Before the next part there may be blocks to put down to stand on, or to take away.
@@ -442,7 +455,11 @@ namespace VillageSample
                         if (used && b.Since<30) { Write("activity",Others); return false; }
                         if (!b.Tired && away.Length>0 && !used) { service.Leave(this,house,plan,away); b.Taken++; }
                         // #559. When others have built here since they loaded up, or were going to, they only fetch the right things.
-                        if (b.Put+b.Taken==0 && !b.Tired && !b.Resumed && !b.Another && missing.Length>0 && b.Helper==null && crew.Length==0 && b.Laden==missing.Length) VerifyCook(false,$"I cannot get any further with the {plan.Name}. {Hindrance(b,house,missing,up)}");
+                        if (Together.StaleLoadFault(b.Put,b.Taken,b.Tired,b.Resumed,b.Another,missing.Length,b.Helper!=null,crew.Length,b.Laden,Together.SiteSignature(missing,stand)))
+                        {
+                            World.Logger.Warning("Builder {0} carried non-actionable load for {1}: [{2}]",GetName(),plan.Name,string.Join(", ",Packed(b).Select(kv=>$"{kv.Value}x {kv.Key}")));
+                            VerifyCook(false,$"I cannot get any further with the {plan.Name}. {Hindrance(b,house,missing,up)}");
+                        }
                         return true;
                     }
                     b.Move=new(null,b.Exit.Value);

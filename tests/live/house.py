@@ -115,6 +115,7 @@ def main(simulation, only=None):
     parts, report = plan(), {}
     with Session(simulation, [ROOT / "Villagers", ROOT / "tests/live/Site"]) as s:
         who = hire(s, "yard", THEA, "builder stay", "Building")
+        s.command("gamemode survival", "Game mode Survival set.")
         if only:
             s.command("testsite door", "Added door")
             give_up(s, parts, Counter())

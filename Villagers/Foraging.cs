@@ -210,17 +210,29 @@ namespace VillageSample
         bool LayUp(Register v,Resident who,string duty,IPlayer owner)
         {
             if (!Alone || who.FreePockets(duty)==0) return false;
-            var chests=Piles.Select(h=>(At:h,Chest:ChestAt(h,owner),Room:2)).Concat(Timbers(v,owner).Select(t=>(t.At,t.Chest,Room:4))).Where(c=>c.Chest!=null).GroupBy(c=>c.At).Select(g=>g.MaxBy(c=>c.Room)).ToArray();
+            if (RoomForTrees(v,who,duty,null,owner)) return true; // #555. Clear non-timber out of wood cutter stores before foraging more.
+            var trees=Timbers(v,owner).Select(t=>t.At).ToHashSet();
+            var chests=Piles.Select(h=>(At:h,Chest:ChestAt(h,owner),Room:trees.Contains(h) ? Tight : 2)).Concat(Timbers(v,owner).Select(t=>(t.At,t.Chest,Room:Tight)))
+                .Where(c=>c.Chest!=null).GroupBy(c=>c.At).Select(g=>g.MaxBy(c=>c.Room)).OrderBy(c=>trees.Contains(c.At)).ToArray();
             if (chests.Length==0) return false;
             var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray();
             if (Glaze(v,who,duty,owner,people)) return true; // #661
             var land=Look(v); int plenty=Plenty;
             uint taste=Convert.ToUInt32(who.Read("identity")[..8],16);
+            bool CanStore(Site at,IInventory chest,string goods,Find find,bool isTimber)
+            {
+                int incoming=people.Count(r=>r.OpenOrder?.Places.GetValueOrDefault("store")==at);
+                int free=chest.Count(s=>s.Empty)-incoming;
+                bool merges=chest.Any(s=>!s.Empty && s.Itemstack.Collectible.Code.Path==goods && s.StackSize+find.Trip<=s.Itemstack.Collectible.MaxStackSize);
+                if (!isTimber && trees.Contains(at)) return CampStorage.AcceptsNonTimber(free,merges,true,Tight);
+                return trees.Contains(at) ? free>Tight || merges : free>2 || merges;
+            }
             foreach (string goods in land.High.Keys.Where(g=>Find.For(g).Lays>0).OrderBy(g=>g,StringComparer.Ordinal).ToArray() is { Length: >0 } all ? all.Skip((int)(taste%all.Length)).Concat(all.Take((int)(taste%all.Length))) : Array.Empty<string>())
             {
                 var find=Find.For(goods); string code=Codes.Full(goods);
                 int lack=find.Lays*plenty-chests.Sum(c=>Resident.Contents(c.Chest).Where(s=>s.Code==code).Sum(s=>s.Count)+Bringing(people,c.At,x=>x==code));
-                if (!find.Worth(lack,land.Count(goods)*find.Gives) || Beyond(who,goods) || chests.FirstOrDefault(c=>c.Chest.Count(s=>s.Empty)>c.Room || c.Chest.Any(s=>!s.Empty && s.Itemstack.Collectible.Code.Path==goods && s.StackSize+find.Trip<=s.Itemstack.Collectible.MaxStackSize)) is not { Chest: { } } to) continue;
+                bool timber=CampStorage.IsTimber(goods);
+                if (!find.Worth(lack,land.Count(goods)*find.Gives) || Beyond(who,goods) || chests.FirstOrDefault(c=>CanStore(c.At,c.Chest,goods,find,timber)) is not { Chest: { } } to) continue;
                 if (Patch(land,v,who,owner,goods,to.At,people) is not { } patch) continue;
                 if (!find.Worth(lack,Around(land,v,goods,patch.At,to.At)*find.Gives)) { Beyond(who,goods,InVain); continue; } // Looking for a way there costs a lot.
                 Noted(goods,patch.At);

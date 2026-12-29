@@ -52,8 +52,10 @@ namespace VillageSample
         }
         void Request()
         {
-            channel.Ask(capi,(snapshot,message)=>{
-                if (channel==null) return;
+            if (channel==null) return;
+            var current=channel;
+            current.Ask(capi,(snapshot,message)=>{
+                if (!ReferenceEquals(channel,current) || SingleComposer==null) return;
                 asked=0;
                 if (snapshot==null) markers.Hide();
                 else if (markers.Active) markers.Show(snapshot);
@@ -71,10 +73,12 @@ namespace VillageSample
             targets.Clear();
             asked=0;
             SingleComposer=null;
+            paper=null;
         }
         public void Dispose() { Leave(); markers.Dispose(); }
         internal void Update()
         {
+            if (SingleComposer==null || channel==null) { asked=0; return; }
             if (asked!=0 && !retried && capi.ElapsedMilliseconds-asked>1500)
             {
                 retried=true;
@@ -84,7 +88,7 @@ namespace VillageSample
             {
                 asked=0;
                 notice="No answer yet. Close the book and try again.";
-                SingleComposer.ReCompose();
+                SingleComposer?.ReCompose();
             }
         }
         void Change(int chapter,int index=0,int person=0,bool keepDate=false)
@@ -95,7 +99,7 @@ namespace VillageSample
             page=index;
             focus=person;
             leaf=0;
-            SingleComposer.ReCompose();
+            SingleComposer?.ReCompose();
         }
         void Turn(int step)
         {
@@ -103,6 +107,7 @@ namespace VillageSample
         }
         internal void OnKeyDown(KeyEvent args)
         {
+            if (SingleComposer==null) return;
             int number=args.KeyCode-(int)GlKeys.Number1;
             if (tab==0 && almanacDay.HasValue && (args.KeyCode==(int)GlKeys.Left || args.KeyCode==(int)GlKeys.Right))
                 FlipMonth(args.KeyCode==(int)GlKeys.Left ? -1 : 1);
@@ -116,6 +121,7 @@ namespace VillageSample
         }
         internal void OnMouseDown(MouseEvent args)
         {
+            if (SingleComposer==null || paper==null || paper.InnerWidth<=0 || paper.InnerHeight<=0) return;
             double x=(args.X-paper.renderX)*W/paper.InnerWidth;
             double y=(args.Y-paper.renderY)*H/paper.InnerHeight;
             var hit=targets.LastOrDefault(t=>x>=t.X && x<t.X+t.W && y>=t.Y && y<t.Y+t.H);

@@ -70,7 +70,7 @@ namespace VillageSample
             // The village begins when they agree, and not before.
             var draft = v == null ? Founding(who, Villages.Of(api).Name(Kept(save.SavegameIdentifier,""),Place(who.Entity.Pos.AsBlockPos))) : null;
             var free = FreeBed(v ?? draft, who, true);
-            Require(free != null, "I would need a free bed. Put one down near here, with room to stand beside its head, and ask me again.");
+            Require(free != null, "I would need a free bed. Put one down near here, with room to stand beside it, and ask me again.");
             return Offer(TalkReplies.Offered(request.Action, trade), free, draft == null ? "" : $"A village! We could call it {draft.Name}.", draft);
 
             PactReply Offer(string duty, Site at, string first, Register begins)

@@ -29,6 +29,7 @@ namespace VillageSample
         public Parcel[] Carries {get;init;} // #187. Only a side job, with this to carry. It comes from the store of Whose.
         public string Whose {get;init;}
         public string Makes {get;init;} // #302. What they make of it.
+        public string Vessel {get;init;} // #800, #817. Canonical blue-clay vessel identity for potter orders.
 
         internal int Count(string name) => Counts.GetValueOrDefault(name);
         internal string Step => StepOf(Stage,Count("part"),Count("strokes"));

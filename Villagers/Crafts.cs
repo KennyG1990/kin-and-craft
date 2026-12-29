@@ -82,4 +82,21 @@ namespace VillageSample
             return known.Values.SelectMany(c=>c).ToArray();
         }
     }
+
+    // #607. Counts only fresh products matching a newly crafted stack, ignoring partially used items.
+    internal static class StockMatch
+    {
+        internal static int CountFresh<T>(IEnumerable<T> items,Func<T,bool> sameKind,Func<T,bool> fresh,Func<T,int> count) =>
+            items.Where(item=>sameKind(item) && fresh(item)).Sum(count);
+
+        internal static bool SameAttributes(IReadOnlyDictionary<string,string> have,IReadOnlyDictionary<string,string> fresh)
+        {
+            int haveCount=have?.Count ?? 0, freshCount=fresh?.Count ?? 0;
+            if (haveCount!=freshCount) return false;
+            if (haveCount==0) return true;
+            foreach (var (key,val) in have)
+                if (!fresh.TryGetValue(key,out var expected) || expected!=val) return false;
+            return true;
+        }
+    }
 }

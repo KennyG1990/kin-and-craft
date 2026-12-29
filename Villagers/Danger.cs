@@ -476,6 +476,7 @@ namespace VillageSample
             // #494. The game goes through what belongs to them while they are hurt. Whoever never carried anything must not get a pack just then.
             if (falls && InVillageWorld() && GetBehavior<Vintagestory.GameContent.EntityBehaviorVillagerInv>() is { } pack) OurVillage?.BringBack(pack.Inventory);
             base.Die(reason,source);
+            NoteFallen();
             if (falls && InVillageWorld()) OurVillage?.Mourn(this,source?.GetCauseEntity() ?? source?.SourceEntity);
         }
 
@@ -724,29 +725,73 @@ namespace VillageSample
         BlockPos Away(Membership authority)
         {
             var me=Pos.AsBlockPos;
+            var map=World.BlockAccessor;
+            var origin=fled.At ?? Pos.XYZ;
+            bool startedAbove=origin.Y>=map.GetTerrainMapheightAt(origin.AsBlockPos)-Danger.Beneath;
+            int startY=(int)Math.Floor(origin.Y);
+            int? villageY=authority.Middle?.Y;
+            int[] rim=new int[8];
+            int SolidGroundY(int x,int z,int baseY,int dim)
+            {
+                int top=Math.Min(map.GetRainMapHeightAt(x,z),baseY+12);
+                if (top<baseY) return baseY-1;
+                var p=new BlockPos(dim);
+                for (int y=top;y>=baseY;y--)
+                {
+                    p.Set(x,y,z);
+                    if (map.GetBlock(p).BlockMaterial is EnumBlockMaterial.Soil or EnumBlockMaterial.Stone or EnumBlockMaterial.Gravel or EnumBlockMaterial.Sand or EnumBlockMaterial.Ceramic)
+                        return y;
+                }
+                return baseY-1;
+            }
+            bool UndergroundOrPit(BlockPos spot)
+            {
+                if (spot.Y<map.GetTerrainMapheightAt(spot)-Danger.Beneath) return true;
+                int rain=map.GetRainMapHeightAt(spot.X,spot.Z);
+                if (rain>spot.Y+Danger.Beneath)
+                {
+                    var probe=spot.Copy();
+                    for (int y=spot.Y+2;y<=Math.Min(spot.Y+16,rain);y++)
+                    {
+                        probe.Y=y;
+                        if (map.GetBlock(probe).SideSolid[BlockFacing.DOWN.Index]) return true;
+                    }
+                }
+                int k=0;
+                var rimPos=new BlockPos(spot.dimension);
+                for (int dx=-2;dx<=2;dx+=2) for (int dz=-2;dz<=2;dz+=2)
+                {
+                    if (dx==0 && dz==0) continue;
+                    rimPos.Set(spot.X+dx,spot.Y,spot.Z+dz);
+                    rim[k++]=Math.Max(map.GetTerrainMapheightAt(rimPos),SolidGroundY(rimPos.X,rimPos.Z,spot.Y-1,spot.dimension))+1;
+                }
+                return Course.IsOpenPit(spot.Y,rim);
+            }
             bool within=!Chased() && authority.Within(me), around=authority.Within(me,Beyond); // Newcomers begin their way outside.
-            BlockPos best=null;
-            double most=Pos.DistanceTo(threat)+3;
-            // #342. Where they can walk to, and not down into a hole. When they are caught anywhere, every place is as good.
+            BlockPos bestSafe=null, bestLow=null;
+            double mostSafe=Pos.DistanceTo(threat)+3, mostLow=mostSafe;
+            // #342, #705. Where they can walk to, and not down into a cave or open pit. When caught anywhere, every place is as good.
             var near=authority.ResolveOwner() is { } owner ? Look(owner,me,new[] {me},2500,!within).Ways.Everywhere() : null;
             if (near?.Count<60) near=null;
             // #705. Somebody ran from a drifter down into a cave, where more of them were. So nobody goes into a cave or a hole who is not there already,
             // and far down only when there is nothing better. Far down is from where they began to run, or from the middle of the village when that lies lower.
-            var map=World.BlockAccessor; bool under=Danger.Hole(map,me);
-            double low=Math.Min(fled.Item1?.Y ?? me.Y,authority.Middle is { } m ? m.Y : me.Y)-Danger.Beneath;
-            BlockPos deep=null; double farthest=most;
+            bool under=Danger.Hole(map,me);
             for (int turn=0;turn<16;turn++)
                 foreach (int far in new[] {18,12,7})
                 {
                     double way=turn*Math.PI/8;
                     var at=me.AddCopy((int)Math.Round(Math.Cos(way)*far),0,(int)Math.Round(Math.Sin(way)*far));
-                    if (Math.Sqrt(at.DistanceSqTo(threat.X,threat.Y,threat.Z)) is var off && off<=Math.Min(most,farthest) || Past(Pos.XYZ,at.ToVec3d().Add(.5,0,.5)) || around && !authority.Within(at,within ? 0 : Beyond)) continue;
+                    double off=Math.Sqrt(at.DistanceSqTo(threat.X,threat.Y,threat.Z));
+                    if (off<=Math.Min(mostSafe,mostLow) || Past(Pos.XYZ,at.ToVec3d().Add(.5,0,.5)) || around && !authority.Within(at,within ? 0 : Beyond)) continue;
                     var spot=Enumerable.Range(0,5).SelectMany(n=>new[] {at.UpCopy(n),at.DownCopy(n)}).FirstOrDefault(p=>Footing(p) && near?.ContainsKey(At(p))!=false);
-                    if (spot==null || Vain(spot) || Danger.Hole(map,spot) is var hole && hole && !under) continue;
-                    if (hole || spot.Y<low) { if (off>farthest) (deep,farthest)=(spot,off); }
-                    else if (off>most) (best,most)=(spot,off);
+                    if (spot!=null && !Vain(spot) && !(startedAbove && UndergroundOrPit(spot)) && !(Danger.Hole(map,spot) && !under))
+                    {
+                        int pick=Course.BetterRefuge(off,Course.IsLowRefuge(spot.Y,startY,villageY),mostSafe,mostLow);
+                        if (pick==1) (bestSafe,mostSafe)=(spot,off);
+                        else if (pick==2) (bestLow,mostLow)=(spot,off);
+                    }
                 }
-            return best ?? deep;
+            return bestSafe ?? bestLow;
         }
     }
 }

@@ -7,7 +7,8 @@ namespace VillageSample
     // rests, and nobody uses it. The game loads mods when a server starts, so a change counts from the next start on.
     // A row of the page. Here: the mod is installed. Works: it has since this start. Wanted: its own switch. Next: it will after the next start.
     // Follows: the mod asks for its switch. One that does not always works. Needs: another mod that it stands on, and that is off.
-    internal sealed record LinkedMod(string Id,string Name,string Version,bool Here,bool Works,bool Wanted,bool Next,bool Follows,string About,string[] Trades,string[] Goods,string Needs=null,string Fault=null);
+    internal sealed record LinkedMod(string Id,string Name,string Version,bool Here,bool Works,bool Wanted,bool Next,bool Follows,string About,string[] Trades,string[] Goods,string Needs=null,string Fault=null,
+        string[] Interactions=null,string LiveStatus=null);
 
     internal static class Switches
     {

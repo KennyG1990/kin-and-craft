@@ -103,5 +103,15 @@ static class WatchTests
         check(Watch.Through(8) is >2.9f and <3 && Watch.Through(.5f)==0 && Watch.Sees<Watch.Leaves && Watch.Close<Watch.Sees,"leather helps, and they do not follow for ever");
         // The first fight of a guard: the wolf had less than one left, and they turned round and died.
         check(Watch.Wins(5.6,.6,14.4,14.4) && !Watch.Wins(5.6,20,14,14.4) && !Watch.Wins(5,5,0,15),"whoever is winning goes on, also when it hurts");
+
+        // #446. Distance-scaled guard path search cadence.
+        check(Watch.RouteWait(8,0)==Watch.RouteClose && Watch.RouteWait(16,0)==Watch.RouteClose,
+            "guards keep 0.8s cadence at close combat range");
+        check(Math.Abs(Watch.RouteWait(32,0)-1.76f)<.01f && Watch.RouteWait(80,0)==Watch.RouteFar,
+            "guards slow down replans as distance grows across the village");
+        check(Watch.RouteWait(32,2)>Watch.RouteWait(32,0) && Watch.RouteWait(80,6)==Watch.RouteMax,
+            "repeated missed approaches back off up to RouteMax");
+        check(Watch.RouteWait(double.NaN,0)==Watch.RouteFar && Watch.RouteWait(double.PositiveInfinity,1)<=Watch.RouteMax,
+            "non-finite distance handles cleanly");
     }
 }

@@ -200,6 +200,13 @@ namespace VillageSample.Library
                 if (on is "ground" or "upper" && m.M.Ground.Max(g=>b.Land.Top(g.X+m.X,g.Z+m.Z))>m.Ceiling+3) throw new Misfit($"{m.M.Name} lies too deep in the hill");
                 if (on=="ground" && m.M.Yard && m.M.Storey=="ground" && m.M.Ground.All(g=>b.Land.Top(g.X+m.X,g.Z+m.Z)>m.Y+m.M.Level)) throw new Misfit($"{m.M.Name} would lie in a pit");
                 if (on=="under" && m.M.Ground.Any(g=>b.Land.Top(g.X+m.X,g.Z+m.Z)<m.Y+1)) throw new Misfit($"{m.M.Name} does not lie in the ground");
+                // #618, #641. A cellar room must lie fully in the ground so the warmth of the house stays out,
+                // except a farm mound cellar standing on the ground that brings its own earth or turf.
+                bool moundCellar=m.M.Category is "farm" or "barn" && on=="ground" &&
+                    (m.M.Parts.Any(p=>p.Role is "earth" or "turf") || m.M.Roofs.Any(r=>r.Of is "earth" or "turf"));
+                if (m.M.Room=="cellar" && !moundCellar &&
+                    m.M.Ground.Where(g=>!m.M.Rim.Contains(g)).Any(g=>b.Land.Top(g.X+m.X,g.Z+m.Z)<m.Ceiling-1))
+                    throw new Misfit($"{m.M.Name} does not lie in the ground");
             }
 
             // A storey stands on the one below. It covers a module there completely, or not at all.
@@ -352,6 +359,21 @@ namespace VillageSample.Library
                         Set(upper && own.TryGetValue(g,out var special) ? special with {At=c} : !edge && Hot(b,Dir.Step(c,"up")) ? new(c,"stonefloor") : ground && m.M.Yard ? new(c,posts ? "floor" : edge ? "stone" : "turf") : ground && edge && b.Foot!="posts" ? new(c,"stone") : !edge || m.M.Over>0 ? new Put(c,"floor") :
                             b.Taken.TryGetValue(Dir.Step(c,"down"),out var low) && low.Role=="stone" ? new(c,"stone") : new(c,"wall","","band"),i);
                     }
+                    // #617. Water basins above solid ground (such as a bath house on half floors) need a stone floor down to the ground.
+                    if (b.Taken.TryGetValue(c,out var below) && shared.Roles[below.Role].Fill=="water")
+                    {
+                        if (b.Modules.FirstOrDefault(o=>o!=m && !o.M.Yard && o.Y<=c.Y && o.Ceiling>c.Y && o.Over(c.X,c.Z)) is { } overRoom)
+                            throw new Misfit($"{m.M.Name} cannot place its {below.Role} over {overRoom.M.Name}");
+                        for (var d=Dir.Step(c,"down");!b.Land.Solid(d);d=Dir.Step(d,"down"))
+                        {
+                            if (b.Taken.TryGetValue(d,out var there)) { if (shared.Roles[there.Role].Structure) break; throw new Misfit($"{m.M.Name} has no ground under its {below.Role}"); }
+                            if (b.Modules.FirstOrDefault(o=>o!=m && !o.M.Yard && o.Y<=d.Y && o.Ceiling>d.Y && o.Over(d.X,d.Z)) is { } room)
+                                throw new Misfit($"{m.M.Name} cannot place its {below.Role} over {room.M.Name}");
+                            if (b.Land.Wet(d) && !posts) throw new Misfit($"{m.M.Name} would stand in water");
+                            Set(new(d,"stone"),i);
+                        }
+                        continue;
+                    }
                     if (under || b.Natural(c) || m.M.Over>0 && upper) continue;
                     // Down to the ground, under the walls and under a garden.
                     if (!edge && (!m.M.Yard || posts) && !(posts && g.X%4==0 && g.Z%4==0) || edge && posts && !Post(g)) continue;
@@ -381,15 +403,28 @@ namespace VillageSample.Library
 
             if (b.Whole && b.Joins.All(j=>j.B!=-1) && b.Modules.All(m=>m.M.Closed || m.M.Connects=="walk") && !b.Parts.Values.Any(p=>p.Role=="biggate")) throw new Misfit("no door leads into the building");
 
-            foreach (var j in b.Joins.Where(j=>j.B==-1 && j.From.Kind!="berth").ToArray()) Approach(b,j.From.Feet,j.From.Side,M(j.A).Name,Set);
-            foreach (var p in b.Parts.Values.Where(p=>p.Role=="biggate").ToArray()) Approach(b,new[] {p.At,Dir.Step(p.At,Dir.Turn(p.Side,3))},p.Side,M(0).Name,Set);
+            var ownSteps=new List<(Cell[] Feet,string Side,string Who,HashSet<Cell> Own)>();
+            foreach (var j in b.Joins.Where(j=>j.B==-1 && j.From.Kind!="berth").ToArray())
+            {
+                var own=new HashSet<Cell>();
+                Approach(b,j.From.Feet,j.From.Side,M(j.A).Name,Set,own);
+                ownSteps.Add((j.From.Feet,j.From.Side,M(j.A).Name,own));
+            }
+            foreach (var p in b.Parts.Values.Where(p=>p.Role=="biggate").ToArray())
+            {
+                var feet=new[] {p.At,Dir.Step(p.At,Dir.Turn(p.Side,3))};
+                var own=new HashSet<Cell>();
+                Approach(b,feet,p.Side,M(0).Name,Set,own);
+                ownSteps.Add((feet,p.Side,"large gate",own));
+            }
             foreach (var p in b.Parts.Values.Where(p=>p.Role=="biggate"))
                 foreach (var c in p.Swings(shared.Roles[p.Role])) if (b.Taken.TryGetValue(c,out var inside)) throw new Misfit($"{inside.Role} is right behind the large gate");
 
-            // Two steps before every door to the outside stay free.
-            foreach (var (c,side,who) in b.Joins.Where(j=>j.B==-1).SelectMany(j=>j.From.Feet.Select(c=>(c,j.From.Side,M(j.A).Name))).Concat(b.Parts.Values.Where(p=>p.Role=="biggate").SelectMany(p=>new[] {p.At,Dir.Step(p.At,Dir.Turn(p.Side,3))}.Select(c=>(c,p.Side,"large gate")))))
-                for (int far=1;far<3 || b.Edges.Any(e=>e.Gap.Contains((Dir.Step(c,side,far-1).X,Dir.Step(c,side,far-1).Z)));far++)
-                    if (b.Taken.TryGetValue(Dir.Step(c,side,far),out var before) || b.Taken.TryGetValue(Dir.Step(Dir.Step(c,side,far),"up"),out before)) if (!b.Steps.Contains(before.At)) throw new Misfit($"{before.Role} is in front of the door of {who}");
+            // #615. Two steps before every door or large gate to the outside stay free of everything except that entrance's own steps.
+            foreach (var (feet,side,who,own) in ownSteps)
+                foreach (var c in feet)
+                    for (int far=1;far<3 || b.Edges.Any(e=>e.Gap.Contains((Dir.Step(c,side,far-1).X,Dir.Step(c,side,far-1).Z)));far++)
+                        if (b.Taken.TryGetValue(Dir.Step(c,side,far),out var before) || b.Taken.TryGetValue(Dir.Step(Dir.Step(c,side,far),"up"),out before)) if (!own.Contains(before.At)) throw new Misfit($"{before.Role} is in front of the door of {who}");
 
             // And somebody from outside gets there, and not only into a court between the rooms.
             if (b.Land==Land.Plain)
@@ -404,6 +439,9 @@ namespace VillageSample.Library
             bool ring=b.Modules.Any(m=>!m.M.Closed && m.M.Parts.Any(p=>p.Role=="biggate")); // The village lies behind its gatehouse.
             foreach (var j in b.Joins.Where(j=>j.B==-1 && !ring))
                 if (Dir.Step(j.From.Cells[0],j.From.Side) is var c && c.Y==0 && !around.Contains((c.X,c.Z))) throw new Misfit($"the door of {M(j.A).Name} leads into a closed court");
+            foreach (var p in b.Parts.Values.Where(p=>p.Role=="biggate" && !ring))
+                foreach (var leaf in new[] {p.At,Dir.Step(p.At,Dir.Turn(p.Side,3))})
+                    if (Dir.Step(leaf,p.Side) is var c && c.Y==0 && !around.Contains((c.X,c.Z))) throw new Misfit("nobody gets through the large gate");
 
             // Rooms beside open stairs must not close in a corner under them.
             var open=b.Modules.Where(m=>m.M.Yard && m.Y==0 && !m.M.Parts.Any(p=>p.Role=="fence" && p.At.Y==0)).ToArray();
@@ -414,10 +452,10 @@ namespace VillageSample.Library
             }
             foreach (var j in b.Joins.Where(j=>j.B==-1 && j.From.Kind!="berth"))
                 if ((b.Land!=Land.Plain || j.From.Cells[0].Y!=0) && !OnFoot.Outside(b,shared,Dir.Step(j.From.Feet[0],j.From.Side))) throw new Misfit($"nobody gets to the door of {M(j.A).Name}");
+            foreach (var p in b.Parts.Values.Where(p=>p.Role=="biggate" && !b.Modules.Any(m=>!m.M.Closed && m.M.Parts.Any(q=>q.Role=="biggate"))))
+                foreach (var leaf in new[] {p.At,Dir.Step(p.At,Dir.Turn(p.Side,3))})
+                    if ((b.Land!=Land.Plain || p.At.Y!=0) && !OnFoot.Outside(b,shared,Dir.Step(leaf,p.Side))) throw new Misfit("nobody gets through the large gate");
 
-            // A cellar is cold because earth lies around it. Below a room that stands higher it would look out of the ground.
-            // One of a farm brings a heap of earth of its own (#542).
-            foreach (var m in b.Modules.Where(m=>m.M.Room=="cellar" && !m.M.Farm && m.M.Empty.Any(c=>!b.Land.Solid(m.To(c))))) throw new Misfit($"{m.M.Name} would not lie in the ground");
             // A garden bed cannot lie on the ceiling of a cellar.
             foreach (var (m,i) in b.Modules.Select((m,i)=>(m,i)).Where(m=>b.On[m.i]=="ground"))
                 foreach (var p in m.M.Below) if (b.Dug.Contains(Dir.Step(m.To(p.At),"down"))) throw new Misfit($"{m.M.Name} has no ground under it");
@@ -440,7 +478,7 @@ namespace VillageSample.Library
 
         // Steps from a door down to the ground or up to it, straight on. Stone carries them, or they are cut into the hill. Where
         // it goes down beside them they get a low wall.
-        void Approach(Building b,Cell[] door,string side,string who,Action<Put,int> set)
+        void Approach(Building b,Cell[] door,string side,string who,Action<Put,int> set,HashSet<Cell> own)
         {
             int feet=door[0].Y;
             void Open(Cell c,int high) { for (int h=0;h<high;h++) if (Dir.Step(c,"up",h) is var a && b.Natural(a)) b.Dug.Add(a); }
@@ -448,10 +486,11 @@ namespace VillageSample.Library
             {
                 for (var d=c;!b.Land.Solid(d);d=Dir.Step(d,"down"))
                 {
-                    if (b.Taken.TryGetValue(d,out var there)) { if (shared.Roles[there.Role].Structure || b.Steps.Contains(d)) return; throw new Misfit($"{there.Role} is in the way of the steps to {who}"); }
-                    // High steps may lead over a low room, but what carries them must not stand in it.
-                    if (b.Modules.FirstOrDefault(m=>!m.M.Yard && m.Y<=d.Y && m.Ceiling>d.Y && m.Over(d.X,d.Z)) is { } room) throw new Misfit($"the steps to {who} would stand in {room.M.Name}");
-                    set(d==c ? new(d,role,look) : new(d,"stone"),0); b.Steps.Add(d);
+                    if (b.Taken.TryGetValue(d,out var there)) { if (shared.Roles[there.Role].Structure || own.Contains(d)) return; throw new Misfit($"{there.Role} is in the way of the steps to {who}"); }
+                    // #614, #616. High steps may lead over a low room, but what carries them must not stand in it.
+                    if (b.Modules.FirstOrDefault(m=>!m.M.Yard && m.Y<=d.Y && m.Ceiling>d.Y && m.Over(d.X,d.Z)) is { } room)
+                        throw new Misfit($"the steps to {who} would stand in {room.M.Name}");
+                    set(d==c ? new(d,role,look) : new(d,"stone"),0); b.Steps.Add(d); own.Add(d);
                 }
             }
             var veranda=b.Edges.Where(e=>e.Y==feet && e.E.Storey=="ground" && door.Any(d=>e.Gap.Contains((Dir.Step(d,side).X,Dir.Step(d,side).Z)))).Select(e=>e.E.Deep).DefaultIfEmpty().Max();
@@ -482,7 +521,7 @@ namespace VillageSample.Library
                 }
                 else
                 {
-                    foreach (var c in next) { Open(c with {Y=feet},4); b.Dug.Remove(c with {Y=feet}); set(new(c with {Y=feet},"stairs",side),0); b.Steps.Add(c with {Y=feet}); path.Add(c with {Y=feet+1}); Fill(c with {Y=feet-1},"stone"); }
+                    foreach (var c in next) { Open(c with {Y=feet},4); b.Dug.Remove(c with {Y=feet}); set(new(c with {Y=feet},"stairs",side),0); b.Steps.Add(c with {Y=feet}); own.Add(c with {Y=feet}); path.Add(c with {Y=feet+1}); Fill(c with {Y=feet-1},"stone"); }
                     feet++;
                 }
             }
@@ -495,7 +534,7 @@ namespace VillageSample.Library
                     if (!Free(n) || !Free(Dir.Step(n,"up")) || b.Modules.Any(m=>m.Over(n.X,n.Z) && m.Y<=n.Y && m.Ceiling>n.Y)) continue;
                     while (down<9 && Free(Dir.Step(n,"down",down))) down++;
                     if (down<3) continue; // One block down is no fall.
-                    Fill(Dir.Step(n,"down"),"stone"); set(new(n,"parapet"),0); b.Steps.Add(n);
+                    Fill(Dir.Step(n,"down"),"stone"); set(new(n,"parapet"),0); b.Steps.Add(n); own.Add(n);
                 }
         }
 
@@ -748,7 +787,8 @@ namespace VillageSample.Library
             var beside=new Dictionary<(int,int),bool>(); // Over a cut corner the roof is cut too.
             bool Beside(int x,int z)
             {
-                if (!beside.TryGetValue((x,z),out bool yes)) beside[(x,z)]=yes=b.Modules.Any(m=>m.M.Storey!="under" && (from dx in new[] {0,-1,1} from dz in new[] {0,-1,1} select m.Over(x+dx,z+dz)).Any(o=>o));
+                if (!beside.TryGetValue((x,z),out bool yes)) beside[(x,z)]=yes=b.Modules.Where((m,i)=>m.M.Storey!="under" && !m.M.Yard && b.On[i]!="under" && (b.On[i]!="rock" || m.M.Roofs.Length>0))
+                    .Any(m=>(from dx in new[] {0,-1,1} from dz in new[] {0,-1,1} select m.Over(x+dx,z+dz)).Any(o=>o));
                 return yes;
             }
             void Face(int group,int x,int z,int h,string side,string kind,int wide)
@@ -826,6 +866,17 @@ namespace VillageSample.Library
                         b.Tops[(i,x,z)]=s.H;
                     }
             }
+            // #612. Balcony posts are already placed before roofs; keep a gable cell closed where a post stands as near as the balcony is deep.
+            bool BehindPost(Cell at) => b.Edges.Any(e=>e.Over==null && at.Y<=e.Y+1 && at.Y>=e.Y-9 && Dir.All.Any(d=>
+            {
+                for (int k=1;k<=e.E.Deep;k++)
+                {
+                    var n=Dir.Step(at,d,k);
+                    if (e.Posts.Contains((n.X,n.Z)) && b.Taken.TryGetValue(n,out var post) && (post.Role is "post" or "stone" || post.Role==e.E.Post)) return true;
+                    if (b.Taken.TryGetValue(n,out var block) && !shared.Roles[block.Role].In.Open) break;
+                }
+                return false;
+            }));
             for (int i=0;i<b.Modules.Count;i++)
             {
                 var m=b.Modules[i];
@@ -851,8 +902,7 @@ namespace VillageSample.Library
                         bool light=role=="wall" && y==m.Ceiling+1 && lines.FirstOrDefault(l=>l.Owners.Contains(i)) is { Wide: >6 } l && h==l.Peak && (l.North ? z==l.V0 && !l.W0 || z==l.V1 && !l.W1 : x==l.V0 && !l.W0 || x==l.V1 && !l.W1) &&
                             b.Modules.Count(n=>n.Over(x,z) && n.Ceiling>=m.Y)==1;
                         if (b.Look!=null) light=role=="wall" && b.Modules.Count(n=>n.Over(x,z) && n.Ceiling>=m.Y)==1 && lines.Any(l=>l.Owners.Contains(i) && l.At(x,z) is var at && (at.V==l.V0 && !l.W0 || at.V==l.V1 && !l.W1) && Look.Light(b,at.U*2-l.U0-l.U1,y-m.Ceiling,h-y,l.Wide));
-                        // A post of a balcony that stands right before it was there first.
-                        light=light && !b.Edges.Any(e=>y<=e.Y+1 && y>=e.Y-9 && e.Posts.Any(p=>(p.X==x || p.Z==z) && Math.Abs(p.X-x)+Math.Abs(p.Z-z)<=e.E.Deep));
+                        if (light && BehindPost(c)) light=false;
                         if (!b.Taken.ContainsKey(c) && !b.Natural(c)) b.Parts[c]=b.Taken[c]=new(c,light ? "window" : role,"","gable");
                     }
                 }

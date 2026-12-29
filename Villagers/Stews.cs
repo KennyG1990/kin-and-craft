@@ -142,8 +142,23 @@ namespace VillageSample
             return true;
         }
 
-        // What kind of vessel an order was about, after a restart.
-        string Forming(int recipe) => ((Vintagestory.API.Server.ICoreServerAPI)Api).GetClayformingRecipes().FirstOrDefault(r=>r.RecipeId==recipe)?.Output?.ResolvedItemstack?.Collectible?.Code?.Path is { } path && path.EndsWith("-raw",StringComparison.Ordinal) ? path[..^"-raw".Length] : "bowl-blue";
+        // What kind of vessel an order was about, after a restart. Rebinds by canonical identity and validates original clay cost.
+        (string Vessel,int RecipeId) Forming(int recipeId,string savedVessel,int savedClay)
+        {
+            var blueClay=World.GetItem(new AssetLocation("game","clay-blue"))
+                ?? throw new InvalidOperationException("Missing blue clay definition on reopen");
+            var clayStack=new ItemStack(blueClay);
+            var live=((Vintagestory.API.Server.ICoreServerAPI)Api).GetClayformingRecipes()
+                .Where(r=>r.Enabled)
+                .Select(r=>new Pottery.ClayRecipeInfo(
+                    r.RecipeId,
+                    r.Output?.ResolvedItemstack?.Collectible?.Code?.Domain=="game" ? r.Output.ResolvedItemstack.Collectible.Code.Path : null,
+                    r.Voxels?.Cast<bool>().Count(v=>v) ?? 0,
+                    r.Output?.ResolvedItemstack?.StackSize ?? 0,
+                    r.Ingredient?.SatisfiesAsIngredient(clayStack,true)==true));
+            var (vessel,matched)=Pottery.RebindReload(live,recipeId,savedVessel,savedClay);
+            return (vessel,matched.RecipeId);
+        }
 
         internal bool Simmer(string duty,IPlayer owner,Site chest,BlockPos fire,IInventory store,string raw,int servings,string beside,int wood,ItemSlot light)
         {

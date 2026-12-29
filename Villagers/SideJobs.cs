@@ -36,6 +36,7 @@ namespace VillageSample
         // A smith has their tools in the other pockets.
         static IEnumerable<ItemSlot> Pockets(IInventory pack,string duty) => duty=="smith" ? pack.Take(3) : pack;
         internal int Leftovers(string duty) => Carrier()?.Inventory is { } pack ? Pockets(pack,duty).Count(s=>!s.Empty) : 0;
+        internal bool OnlyTimberLeft(string duty) => Carrier()?.Inventory is { } pack && Pockets(pack,duty).Where(s=>!s.Empty).All(s=>Plain(s) is { } code && CampStorage.IsTimber(code));
         internal int FreePockets(string duty) => Carrier()?.Inventory is { } pack && Pockets(pack,duty).All(s=>s.Empty) ? Pockets(pack,duty).Count() : 0;
 
         internal bool Told; // #482. A player gives them this order just now, and a potter who is asked makes a bowl.
@@ -86,7 +87,7 @@ namespace VillageSample
             KeepOrder(duty);
         }
 
-        string Shop(SideJob b) => b.Whose==VillageSample.Shelf.Hay ? "the hay chest" : b.Whose==VillageSample.Shelf.Moved ? "the chest with my things" : b.Whose==VillageSample.Shelf.Common ? "the chest with our finds" : b.Whose==VillageSample.Shelf.House ? "the building materials" : b.Whose==VillageSample.Shelf.Furnace ? "the old furnace" : b.Whose==null || b.Whose==GetName() ? "my store" : b.Whose+"'s store";
+        string Shop(SideJob b) => VillageSample.Shelf.ShopName(b.Whose, GetName());
         string Going(SideJob b) => b.Stage switch
         {
             "fetch" or "take_logs" => $"Getting {b.List} from {Shop(b)}",
@@ -97,6 +98,7 @@ namespace VillageSample
             "take_spear" => b.Slaughters ? "Taking a knife" : "Taking a spear",
             "hunt" => (b.Slain ? "Cutting up a " : b.Slaughters ? "Slaughtering a " : "Hunting a ")+b.Goods[0].Name,
             "stow" when b.Stalks => "Bringing home the meat",
+            "dig" when b.Whose == VillageSample.Shelf.Furnace => "Taking down the old furnace",
             "dig" => "Digging in the mine",
             "stow" => "Putting the pickaxe back",
             "take_goods" => $"Getting {b.List}",
@@ -149,7 +151,7 @@ namespace VillageSample
                     a.Surveyed=false;
                     a.Crossings=0;
                     a.Face=null;
-                    a.Returning=a.Intent.Offer.Verb!="walk" && !(Footing(Pos.AsBlockPos) && Adjacent(a.Site));
+                    a.Returning=a.Intent.Offer.Verb!="walk" && !(a.Intent.Target=="bed" ? BesideBed(a.Site) : Footing(Pos.AsBlockPos) && Adjacent(a.Site));
                     b.Last=0;
                 }
                 string verb=a.Intent.Offer.Verb;
@@ -195,7 +197,9 @@ namespace VillageSample
                 {
                     if (a.Time-b.Last<Gathered(b).Each) return;
                     b.Last=a.Time;
-                    bool enough=Gathered(b)==Find.Coals ? DigOut(a,b,owner) : b.Whose==VillageSample.Shelf.Oven ? Empty(a,b) : b.Whose==VillageSample.Shelf.Furnace ? TakeDown(a,b,owner) : Take(a,b,owner);
+                    bool handled=false, enough=false;
+                    TrySpecificGather(a,b,owner,ref handled,ref enough);
+                    if (!handled) enough=Gathered(b)==Find.Coals ? DigOut(a,b,owner) : b.Whose==VillageSample.Shelf.Oven ? Empty(a,b) : b.Whose==VillageSample.Shelf.Furnace ? TakeDown(a,b,owner) : Take(a,b,owner);
                     KeepOrder(duty);
                     if (!enough) return;
                 }
@@ -240,14 +244,19 @@ namespace VillageSample
                 else if (verb=="make" && b.Makes==Campfire.Order) { if (!Light(a,b)) return; } // #506
                 else if (verb=="make") { if (!Produce(a,b,owner)) return; }
                 else if (b.Catches) { Write("unsettled",a.Intent.Token); b.Lost|=!HasBeast; if (!b.Lost) LetOut(a.Site); }
-                else Carry(a,b,owner,duty,!done);
+                else
+                {
+                    bool handled = false;
+                    if (done) BeforeSideDeposit(a, b, owner, duty, ref handled);
+                    if (!handled) Carry(a, b, owner, duty, !done);
+                }
                 a.Ticks=Math.Max(1,(int)(a.Time*4));
                 if (done)
                 {
                     aside=null;
                     Write("job","done");
-                    Write("activity",b.Stalks ? b.Lost ? $"The {b.Name ?? "animal"} got away" : $"Brought home {b.List}" : b.Lost ? b.Catches ? $"The {b.Goods[0].Name} got away" : TookIt+b.Goods[0].Name : b.Catches ? $"Looking at our {b.Goods[0].Name}" : b.Whose==VillageSample.Shelf.Hay ? "The animals have food" : b.Makes==Grove ? "Planted new trees" : b.Makes==StonePath ? "Laid stones on our path" : b.Makes==Glazing.Work ? "Our windows have glass" : b.Makes==Garden.Work ? "Sowed our garden" : b.Makes==Campfire.Order ? "Lit our fire" : b.Makes==Coal.Order ? "Worked at the charcoal pit" : b.Goods.Length==0 ? "Nothing was left in the mine" : b.Whose==null ? $"Stored {b.List}" : $"Fetched {b.List} from {Shop(b)}");
-                    Write("memory",b.Stalks ? b.Lost ? $"A {b.Name ?? "wild animal"} got away from me." : (b.Slaughters ? $"I slaughtered a {b.Name ?? "young animal"}, and put away {b.List}." : $"I went hunting, and brought home {b.List}.") : b.Makes==Stew.Recipe ? "I made a stew over our fire." : b.Makes==Stew.Porridge ? "I made porridge over our fire." : Meat.Roasted(b.Makes) ? $"I roasted {b.List} over our fire." : b.Lost ? b.Catches ? $"A {b.Goods[0].Name} got away from me." : $"I went for {b.Goods[0].Name}, and somebody else had taken them." : b.Catches ? Pack.Pup(b.Goods[0].Code) ? $"I took in a {b.Goods[0].Name}. It will watch over us." : $"I caught a {b.Goods[0].Name} for our pen." : b.Whose==VillageSample.Shelf.Hay ? "I gave our animals something to eat." : b.Makes==Grove ? "I planted new trees." : b.Makes==StonePath ? "I laid stones on our path." : b.Makes==Glazing.Work ? "I put glass into our windows." : b.Makes==Garden.Work ? "I sowed vegetables in our garden." : b.Makes==Bread.Water ? "I fetched water for the dough." : Bread.Flour(b.Makes) ? $"I ground {b.List} for our bread." : b.Makes==Campfire.Order ? "I lit our fire for the evening." : b.Makes==Coal.Order ? "I worked at our charcoal pit." : b.Goods.Length==0 ? "Our mine was worked out." : b.Job.Procedure=="mining" ? $"I dug out {b.List} in our mine." : b.Places.ContainsKey("patch") ? $"I {Gathered(b).Did} {b.List}{(Gathered(b)==Find.Straw ? " for our next house" : "")}." : b.Makes!=null ? $"I made {b.List} for our next house." : b.Whose==null ? $"I split logs and stored {b.List}." : $"I fetched {b.List} from {Shop(b)}.");
+                    Write("activity",b.Stalks ? b.Lost ? $"The {b.Name ?? "animal"} got away" : $"Brought home {b.List}" : b.Lost ? b.Catches ? $"The {b.Goods[0].Name} got away" : TookIt+b.Goods[0].Name : b.Catches ? $"Looking at our {b.Goods[0].Name}" : b.Whose==VillageSample.Shelf.Hay ? "The animals have food" : b.Makes==Grove ? "Planted new trees" : b.Makes==StonePath ? "Laid stones on our path" : b.Makes==Glazing.Work ? "Our windows have glass" : b.Makes==Garden.Work ? "Sowed our garden" : b.Makes==Campfire.Order ? "Lit our fire" : b.Makes==Coal.Order ? "Worked at the charcoal pit" : b.Goods.Length==0 ? b.Whose==VillageSample.Shelf.Furnace ? "Took down the old furnace" : "Nothing was left in the mine" : b.Whose==null ? $"Stored {b.List}" : $"Fetched {b.List} from {Shop(b)}");
+                    Write("memory",b.Stalks ? b.Lost ? $"A {b.Name ?? "wild animal"} got away from me." : (b.Slaughters ? $"I slaughtered a {b.Name ?? "young animal"}, and put away {b.List}." : $"I went hunting, and brought home {b.List}.") : b.Makes==Stew.Recipe ? "I made a stew over our fire." : b.Makes==Stew.Porridge ? "I made porridge over our fire." : Meat.Roasted(b.Makes) ? $"I roasted {b.List} over our fire." : b.Lost ? b.Catches ? $"A {b.Goods[0].Name} got away from me." : $"I went for {b.Goods[0].Name}, and somebody else had taken them." : b.Catches ? Pack.Pup(b.Goods[0].Code) ? $"I took in a {b.Goods[0].Name}. It will watch over us." : $"I caught a {b.Goods[0].Name} for our pen." : b.Whose==VillageSample.Shelf.Hay ? "I gave our animals something to eat." : b.Makes==Grove ? "I planted new trees." : b.Makes==StonePath ? "I laid stones on our path." : b.Makes==Glazing.Work ? "I put glass into our windows." : b.Makes==Garden.Work ? "I sowed vegetables in our garden." : b.Makes==Bread.Water ? "I fetched water for the dough." : Bread.Flour(b.Makes) ? $"I ground {b.List} for our bread." : b.Makes==Campfire.Order ? "I lit our fire for the evening." : b.Makes==Coal.Order ? "I worked at our charcoal pit." : b.Goods.Length==0 ? b.Whose==VillageSample.Shelf.Furnace ? "I took down an unused furnace." : "Our mine was worked out." : b.Whose==VillageSample.Shelf.Furnace ? $"I emptied the old furnace and brought {b.List} back." : b.Job.Procedure=="mining" ? $"I dug out {b.List} in our mine." : b.Places.ContainsKey("patch") ? $"I {Gathered(b).Did} {b.List}{(Gathered(b)==Find.Straw ? " for our next house" : "")}." : b.Makes!=null ? $"I made {b.List} for our next house." : b.Whose==null ? $"I split logs and stored {b.List}." : $"I fetched {b.List} from {Shop(b)}.");
                 }
                 else b.Stage=Society.Actions.OutputOf(b.Job,verb);
                 Acknowledge(true,done);
@@ -261,6 +270,9 @@ namespace VillageSample
             }
         }
 
+        partial void BeforeSideDeposit(Execution a, SideJob b, IPlayer owner, string duty, ref bool handled);
+        partial void TrySpecificGather(Execution a, SideJob b, IPlayer owner, ref bool handled, ref bool enough);
+
         // Between one chest and the pack. They take what is there, up to what they came for.
         void Carry(Execution a,SideJob b,IPlayer owner,string duty,bool take)
         {
@@ -273,9 +285,9 @@ namespace VillageSample
             if (take)
             {
                 VerifyCook(pockets.All(s=>s.Empty),"Empty the pack first");
-                VerifyCook(b.Goods.Any(g=>chest.Any(s=>Has(s,g))),$"{Parcel.None(b.Goods[0].Name)} left in {Shop(b)}");
+                VerifyCook(b.Goods.Any(g=>chest.Any(s=>Has(s,g))),b.Goods[0].NoneLeft(Shop(b)));
                 var few=TooFew(b.Makes,b.Goods,chest);
-                VerifyCook(few==null,$"There is not enough {few?.Name} left in {Shop(b)}");
+                VerifyCook(few==null,few?.NotEnough(Shop(b)) ?? "");
             }
             Write("unsettled",a.Intent.Token);
             if (take)

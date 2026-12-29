@@ -27,8 +27,24 @@ namespace VillageSample
         // While somebody works on the roof, those who sleep there still have a house.
         bool Grows(Site bed) => Read()?.Buildings?.Any(b=>b.Was is { } was && !b.Done && Beds(Drawn(was),was.At.Dimension).Contains(bed))==true;
 
-        // A house that villagers thought of, and that can have more beds.
-        bool Extends(Building b) => b.Done && !b.Quit && !b.Room && b.Was==null && !(narrow.TryGetValue(b.Id,out double since) && Hour-since is >=0 and <24) && b.Drawing!=null && Building.Drawn(b.Drawing) is { Rooms: { Length: >=3 } } plan && plan.Pieces.Count(p=>p.Role=="bed")+2<=MostBeds;
+        // A house that villagers thought of, and that can have another room (or pantry / workshop extension).
+        bool Extends(Building b) => Extends(b,(Library.Use)null);
+        bool Extends(Building b,Library.Use use)
+        {
+            System.Func<string,bool> styleIsStraw=moduleBooks is { IsCompletedSuccessfully: true, Result: var books }
+                ? head =>
+                {
+                    var w=head.Split(' ');
+                    if (books.Styles.FirstOrDefault(s=>s.Name==w[0]) is not { } st) return false;
+                    var look=w.Length>3 ? Library.Look.Of(st,int.Parse(w[2]),int.Parse(w[3])) : null;
+                    return Architect.IsStrawStyle(books.Shared,look?.Style ?? st);
+                }
+                : null;
+            return b.Done && !b.Quit && !b.Room && b.Was==null &&
+                !((use==null || use.Of("bed")>0) && narrow.TryGetValue(b.Id,out double since) && Hour-since is >=0 and <24) &&
+                b.Drawing!=null && Building.Drawn(b.Drawing) is { Rooms: { Length: >=3 } } plan &&
+                RoomExpansion.CanExtendFor(plan,b.Used,use,MostBeds,styleIsStraw);
+        }
         // The house of this couple.
         Building HouseOf(Register v,Couple c)
         {
@@ -44,22 +60,27 @@ namespace VillageSample
 
         string Called(Register v,Building house) => (Living(v,house) is {Length: >0} names ? $"the house of {names}" : "the house")+$" at {Location(Front(house,Drawn(house)))}";
 
-        void ThinkOfRoom(Register v,Resident builder,Building house)
+        void ThinkOfRoom(Register v,Resident builder,Building house,Library.Use use=null)
         {
             Require(homeThinking==null,"Somebody is thinking about a house already.");
-            Require(Extends(house),"Nobody can add a room to that house.");
+            bool land=Alone;
+            use??=Library.Wish.Bedroom(2,land);
+            bool needsBed=use.Of("bed")>0;
+            Require(Extends(house,use),"Nobody can add a room to that house.");
+            string told=use.Stores ? "a "+use.Name : use.IsWorkshop ? "a "+use.Name : "one more bedroom";
             string person=builder.Read("identity"); var owner=Rights(v);
             int taste=(int)(Convert.ToUInt32(person[..8],16)%1000), dimension=v.Centre.Dimension, height=v.Centre.Y;
-            bool land=Alone;
             var drawn=Building.Drawn(house.Drawing); var was=Drawn(house);
             var gone=Resident.Missing(api.World,house,was).Select(p=>(p.At,p.Role)).ToHashSet();
             var have=was.Pieces.Select(p=>(p.At,p.Role)).Where(p=>!gone.Contains(p)).ToHashSet();
+            var pens=GoatPens(v);
+            var oldCells=was.Pieces.Where(p=>!p.Floor && !p.Ground && !p.Clears).SelectMany(p=>p.Takes()).ToArray();
             var map=api.World.GetLockFreeBlockAccessor();
             KeepLandOpen(v.Centre);
             InSight(dimension,was.Pieces.Select(p=>p.At));
             var library=ModuleBooks();
-            builder.Lacking("Thinking about one more room for a house");
-            homeThinking=new(person,2,Task.Run(async ()=>
+            builder.Lacking("Thinking about "+told+" for a house");
+            homeThinking=new(person,use.Of("bed"),Task.Run(async ()=>
             {
                 var books=await library;
                 if (Architect.Remember(drawn,books.Shared,books.Modules,books.Styles) is not { } now) return Array.Empty<Thought>();
@@ -74,21 +95,22 @@ namespace VillageSample
                 var fill=Resident.FillOf(map,dimension);
                 var free=Resident.Clear(api.World,map,v.Centre,owner);
                 var thoughts=new List<Thought>(); int tries=0;
-                foreach (var idea in mind.Grow(now,Library.Wish.Bedroom(2,land)))
+                foreach (var idea in mind.Grow(now,use))
                 {
                     var there=idea.Plan.Onto(house.Turn,was);
                     if (!Plots.Firm(there).All(c=>Level(c.X,c.Z) is { } y && Math.Abs(y-there.Corner.Y)<=Plots.Deepest)) continue;
                     if (++tries>Rooms) break;
                     var level=Plots.Ground(there,Level);
                     var whole=there.Levelled(level).Over(was,"new room");
+                    if (pens.Length>0 && PenClearance.TooClose(whole,pens,oldCells)) continue;
                     if (Growth.Order(whole,whole.Pieces.Where(p=>have.Contains((p.At,p.Role))).ToArray(),whole.Front[1],fill,Around,free) is not { } order) continue;
                     var at=there.Corner;
-                    thoughts.Add(new(mind.WithYard(idea,land).Drawing,"one more bedroom",new[] {(new Plots.Plot(at,house.Turn,0),order,level,(string[])null)}));
+                    thoughts.Add(new(mind.WithYard(idea,land).Drawing,told,new[] {(new Plots.Plot(at,house.Turn,0),order,level,(string[])null)}));
                     if (thoughts.Count==3) break;
                 }
                 if (thoughts.Count==0) api.Logger.Notification("No way to add a room to the house at {0},{1},{2}. {3} ways fit on the ground.",was.Front[0].X,was.Front[0].Y,was.Front[0].Z,tries);
                 return thoughts.ToArray();
-            }),land) {Old=house};
+            }),land) {Old=house,AddNeedsBed=needsBed,AddUse=use};
         }
         const int Rooms=24; // Ways to add one that they think through on this ground.
 

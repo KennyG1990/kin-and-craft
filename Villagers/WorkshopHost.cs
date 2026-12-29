@@ -97,9 +97,9 @@ namespace VillageSample
             Require(duty!=null && Trade.All.ContainsKey(duty),r.GetName()+" is not hired for a trade that has a workplace.");
             Require(r.OpenOrder==null && !r.Assigned,r.GetName()+" is still working. Wait until the order is finished.");
             var trade=Trade.All[duty];
-            var chosen=Pointed(who,r,duty,null);
+            var picked=Pointed(who,r,duty,null);
             var (sign,_,name)=trade.Keeps.First();
-            Require(chosen.ContainsKey(sign),duty switch
+            Require(picked.ContainsKey(sign),duty switch
             {
                 "builder" => "Select the chest with building materials first.",
                 "arborist" => "Select the tool chest first.",
@@ -107,9 +107,11 @@ namespace VillageSample
                 _ => $"Look at the {name} where {r.GetName()} will work."
             });
             r.GetUp(); // They look for the way from where they stand.
-            var (places,problem)=r.Settle(duty,As(who,v),v.Centre,chosen);
+            var home=v.Home(r.Read("identity"));
+            var chosen=Chosen.ForWorkplace(r.GetName(),duty,trade,home,picked,r.Lost);
+            var (places,problem)=r.UpdateWorkplace(duty,As(who,v),v.Centre,chosen,picked.ContainsKey("store"));
             // They keep what they have if they cannot use everything that the player chose.
-            if (!trade.Keeps.All(o=>!chosen.TryGetValue(o.Place,out var at) || places?.GetValueOrDefault(o.Place)==at)) Require(false,problem ?? r.Refused(duty,As(who,v),v.Centre,chosen) ?? "That place cannot be used.");
+            if (!trade.Keeps.All(o=>!picked.TryGetValue(o.Place,out var at) || places?.GetValueOrDefault(o.Place)==at)) Require(false,problem ?? r.Refused(duty,As(who,v),v.Centre,picked) ?? "That place cannot be used.");
             string said=Settle(r,duty,places) ?? r.GetName()+" keeps this workplace.";
             Deselect(r);
             return $"{said} {problem}".TrimEnd();
@@ -156,6 +158,7 @@ namespace VillageSample
                 resident.Settled(lodging==null ? "" : v.Id,lodging?.Owner,lodging?.Bed is { } bed ? Place(bed)+Called(bed) : "",
                     v?.Home(id)?.Sign() is { } sign ? $"{sign.Name} at {Place(sign.At)}{Called(sign.At)}" : "");
                 resident.Write("goal",lodging==null ? "" : Goal(v));
+                ReportNeeds(resident,v);
                 if (v?.Home(id) is not { } home || !Current(resident) || v.Active(id,Hour)?.Terms is not { } terms ||
                     terms.Duty!=home.Duty || Listener(v) is not { } owner ||
                     owner.Entity?.Alive!=true || resident.Pos.Dimension!=owner.Entity.Pos.Dimension ||

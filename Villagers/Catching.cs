@@ -60,6 +60,39 @@ namespace VillageSample
             else return false;
             return true;
         }
+
+        // #565. Pens for goats, deer, or empty pens that can still take them. Cached so hover placement never hitches.
+        (long At,string VillageId,Cell[][] Pens) goatPensCache;
+        internal Cell[][] GoatPens(Register v)
+        {
+            if (v==null) return Array.Empty<Cell[]>();
+            long now=Environment.TickCount64;
+            if (goatPensCache.Pens!=null && goatPensCache.VillageId==v.Id && now-goatPensCache.At is >=0 and <1000)
+                return goatPensCache.Pens;
+            var troughs=new HashSet<BlockPos>();
+            foreach (var w in v.Workplaces ?? Array.Empty<Workshop>())
+                if (w.Places.TryGetValue("trough",out var tp)) troughs.Add(new(tp.X,tp.Y,tp.Z,tp.Dimension));
+            foreach (var b in v.Buildings ?? Array.Empty<Building>())
+                if (!b.Quit && b.Plan==Pen && (b.Drawing!=null || Plans.ContainsKey(b.Plan)))
+                    foreach (var p in Standing(b).Pieces)
+                        if (p.Role is "manger" or "trough") troughs.Add(new(p.At.X,p.At.Y,p.At.Z,b.At.Dimension));
+            foreach (var (at,entity) in SettlementScan.Stations(api,v.Centre))
+                if (entity?.Block is BlockTroughBase) troughs.Add(at.Copy());
+            var result=new List<Cell[]>();
+            var anchors=new HashSet<Cell>();
+            foreach (var trough in troughs)
+            {
+                if (api.World.BlockAccessor.GetChunkAtBlockPos(trough)==null) continue;
+                if (PenAt(trough) is not { Count: >0 } pen) continue;
+                var anchor=pen.OrderBy(c=>c.X).ThenBy(c=>c.Z).ThenBy(c=>c.Y).First();
+                if (!anchors.Add(anchor)) continue;
+                var herd=Animals(pen,trough.dimension);
+                if (PenClearance.NeedsClearance(herd.Select(e=>e.Code?.Path))) result.Add(pen.ToArray());
+            }
+            var arr=result.ToArray();
+            goatPensCache=(now,v.Id,arr);
+            return arr;
+        }
     }
 
     public partial class Resident

@@ -25,7 +25,8 @@ namespace VillageSample
     {
         // The server's last-viewed bookmark lives in the save, never in a player-supplied packet.
         sealed record Bookmark(string Village,double When,string[] Members,string[] Facts);
-        sealed record ChronicleLabels(string Village,Dictionary<string,string> Names,Dictionary<string,double> Seen);
+        sealed record ObservedCouple(string Mother,string Father,double Since);
+        sealed record ChronicleLabels(string Village,Dictionary<string,string> Names,Dictionary<string,double> Seen,ObservedCouple[] Couples=null);
 
         internal static uint Colours(string village)
         {
@@ -58,8 +59,9 @@ namespace VillageSample
             bool entrance=loaded && door!=null && !missing.Contains(door);
             // This is the outstanding bill of materials. Count stock only where the builder
             // can account for a specific store and its crew. Never read an unrelated chest.
-            string needs=loaded ? string.Join(", ",missing.Where(p=>!p.Clears).GroupBy(p=>p.Role)
-                .OrderByDescending(g=>g.Count()).Take(8).Select(g=>$"{g.Count()} {g.Key}")) : nearby ? "Land is not loaded" : "Too far away to inspect";
+            string needs=loaded ? missing.Where(p=>!p.Clears).GroupBy(p=>p.Role).OrderByDescending(g=>g.Count()).Take(8)
+                .Select(g=>$"{g.Count()} {g.Key}").ToArray() is { Length: >0 } parts ? string.Join(", ",parts) : missing.Length>0 ? "Site preparation" : ""
+                : nearby ? "Land is not loaded" : "Too far away to inspect";
             if (loaded && missing.Length>0 && CreativeConstruction) needs="Creative · no supplies required";
             else if (loaded && missing.Length>0 && !string.IsNullOrEmpty(b.Person) && Loaded(b.Person) is { } builder && (Trunk ?? b.From ?? (builder.OpenOrder is { } job && job.House==b.Id ?
                     job.Places?.GetValueOrDefault("supply") : null)) is { } store &&

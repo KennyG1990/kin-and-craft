@@ -75,7 +75,7 @@ namespace VillageSample
             foreach (var at in all)
             {
                 if (api.World.BlockAccessor.GetChunkAtBlockPos(at)==null) { ajar.Remove(at); continue; }
-                if (Resident.Leaf.At(api.World,at) is not { Opened: true }) { HasShut(at); continue; }
+                if (Resident.Leaf.At(api.World,at) is not { AnyOpened: true }) { HasShut(at); continue; }
                 people??=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r.Alive && Ours(r)).ToArray();
                 if (people.Length==0 || (owner??=ResolveOwner())==null) { ajar.Clear(); return; }
                 // Somebody is in it, or a player has put a lock on it.
@@ -112,14 +112,14 @@ namespace VillageSample
 
     public partial class Resident
     {
-        internal bool Holds(BlockPos at) => HoldsDoor(at);
+        internal bool Holds(BlockPos at) => HoldsDoor(Leaf.At(World,at)?.Anchor ?? at);
         internal bool MayUse(BlockPos at,IPlayer owner) => Leaf.At(World,at) is { } door && Allowed(door,owner);
 
         // A door that one of them has left open is theirs to shut, as if they had opened it.
         Passage Latch(Passage g)
         {
             bool open=g.Door.Opened;
-            g.OpenedHere=open && OurVillage?.Shuts(g.At)==true;
+            g.OpenedHere=open && OurVillage?.Shuts(g.Door.Anchor)==true;
             g.InitiallyOpen=open && !g.OpenedHere;
             return g;
         }
@@ -128,10 +128,10 @@ namespace VillageSample
         // back in, and anything else out.
         internal bool ShutsNow(BlockPos at,IPlayer owner,BlockPos inside,System.Func<Entity,bool> theirs)
         {
-            if (Helpless || InBed || climb!=null || MountedOn!=null || Leaf.At(World,at) is not { Opened: true } door || !Allowed(door,owner)) return false;
-            var there=World.GetIntersectingEntities(at,new[] {new Cuboidf(0,0,0,1,2,1)},e=>e is EntityAgent { Alive: true });
+            if (Helpless || InBed || climb!=null || MountedOn!=null || Leaf.At(World,at) is not { AnyOpened: true } door || !Allowed(door,owner)) return false;
+            var places=door.Span;
+            var there=places.SelectMany(p=>World.GetIntersectingEntities(p,new[] {new Cuboidf(0,0,0,1,door.Height,1)},e=>e is EntityAgent { Alive: true })).ToArray();
             if (there.Length==0) return door.Turn(owner,door.Facing,false);
-            var places=new[] {at};
             if (inside==null) AskForRoom(places);
             else foreach (var e in there)
                 if (e is Resident other) { if (other!=this) other.StepAside(places); }

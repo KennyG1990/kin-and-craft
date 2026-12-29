@@ -132,6 +132,8 @@ static class TradePlacesTests
         check(Find(door,oak.Concat(Change(far,"forge",p=>p with {Busy="still burning"})).Concat(Shop(OakAnvil with {X=OakAnvil.X+90},null,"mold")),Look).Problem==
             "The anvil at 512049/512032 cannot be used yet. Replace worn tongs. The forge near the anvil at 512089/512032 is still burning.","the two nearest are explained");
 
+        WorkplaceUpdates(check, new Site(40, 70, -300, 0), found, oak, door);
+
         Every(check);
         Builder(check);
 
@@ -376,5 +378,72 @@ static class TradePlacesTests
         var tight=new Part("floor",main with {Z=main.Z-1},null,null,2);
         check(TradePlaces.Find(home,potter,pots.Append(tight),Where).Found.Places["bench"]==pots[1].At,"an open floor before a tight corner");
         check(TradePlaces.Find(home,potter,pots.Where(p=>p.Kind!="floor").Append(tight),Where).Found.Places["bench"]==tight.At,"a tight corner if there is nothing else");
+    }
+
+    // #181. Changing one chest at the same station keeps the other chests and small stations in place.
+    static void WorkplaceUpdates(Action<bool,string> check, Site home, IReadOnlyDictionary<string,Site> smithFound, Part[] oak, Site door)
+    {
+        Site main = new(44, 70, -296, 0);
+        var cookTrade = Trade.All["cook"];
+        var kitchen = Place(cookTrade, main);
+        var kitchenFound = TradePlaces.Find(home, cookTrade, kitchen, Where).Found.Places;
+        var cookHome = Workshop.Of(Id(), "Pia", "cook", kitchenFound);
+        var closerEmpty = new Part("chest", main with { Z = main.Z + 1 }, null, Empty);
+        var newSupply = kitchen[1] with { At = main with { X = main.X + 4, Z = main.Z + 2 } };
+        var worldWithAlt = kitchen.Concat(new[] { closerEmpty, newSupply }).ToArray();
+        var pickedSupply = new Chosen { ["firepit"] = main, ["supply"] = newSupply.At };
+        var chosen1 = Chosen.ForWorkplace("Pia", "cook", cookTrade, cookHome, pickedSupply, (_, _) => false);
+        var (u1, p1) = TradePlaces.UpdateWorkplace(home, cookTrade, worldWithAlt, Where, chosen1, false);
+        var after1 = Workshop.Of(cookHome.Person, "Pia", "cook", u1);
+        check(p1 == null && u1["supply"] == newSupply.At && u1["store"] == kitchenFound["store"] &&
+            after1.Moved(cookHome).Select(m => m.Name).SequenceEqual(new[] { "supply chest" }),
+            "changing the cook's supply chest keeps the old store even with a closer empty chest");
+
+        // Smith: changing the yard chest keeps anvil, forge, mold, firepit, bench chest, and store chest.
+        var smithTrade = Trade.All["smith"];
+        var smithHome = Workshop.Of(Id(), "Bera", "smith", smithFound);
+        var newYard = oak[4] with { At = OakAnvil with { X = OakAnvil.X + 4, Z = OakAnvil.Z - 2 } };
+        var smithCloserEmpty = new Part("chest", OakAnvil with { X = OakAnvil.X + 1, Z = OakAnvil.Z - 1 }, null, Empty);
+        var smithPicked = new Chosen { ["anvil"] = OakAnvil, ["yard"] = newYard.At };
+        var smithChosen = Chosen.ForWorkplace("Bera", "smith", smithTrade, smithHome, smithPicked, (_, _) => false);
+        var (u2, p2) = TradePlaces.UpdateWorkplace(door, smithTrade, oak.Concat(new[] { smithCloserEmpty, newYard }), Where, smithChosen, false);
+        var after2 = Workshop.Of(smithHome.Person, "Bera", "smith", u2);
+        check(p2 == null && u2["yard"] == newYard.At && u2["bench"] == smithFound["bench"] && u2["store"] == smithFound["store"] &&
+            u2["fire"] == smithFound["fire"] && u2["mold"] == smithFound["mold"] && u2["forge"] == smithFound["forge"] &&
+            after2.Moved(smithHome).Select(m => m.Name).SequenceEqual(new[] { "supply chest" }),
+            "changing a smith's supply chest keeps the tool chest, store chest, and small stations");
+
+        // Choosing a different main firepit chooses everything around the new station anew.
+        var otherMain = main with { X = main.X + 20 };
+        var otherKitchen = Place(cookTrade, otherMain);
+        var pickedOther = new Chosen { ["firepit"] = otherMain, ["supply"] = otherKitchen[1].At };
+        var chosen3 = Chosen.ForWorkplace("Pia", "cook", cookTrade, cookHome, pickedOther, (_, _) => false);
+        var (u3, p3) = TradePlaces.UpdateWorkplace(home, cookTrade, kitchen.Concat(otherKitchen), Where, chosen3, false);
+        check(p3 == null && u3["firepit"] == otherMain && u3["supply"] == otherKitchen[1].At && u3["store"] == otherKitchen[2].At,
+            "choosing another station picks everything around it anew");
+
+        // An old store chest that is full (< Free empty slots) or gone is replaced and reported in Moved.
+        var oneFreeSlot = Enumerable.Repeat(new Stock("game:dirt", 64), 15).Prepend(default).ToArray();
+        var fullOldStore = worldWithAlt.Select(p => p.At == kitchenFound["store"] ? p with { Goods = oneFreeSlot } : p).ToArray();
+        var chosenFull = Chosen.ForWorkplace("Pia", "cook", cookTrade, cookHome, pickedSupply, (_, _) => false);
+        var (u4, p4) = TradePlaces.UpdateWorkplace(home, cookTrade, fullOldStore, Where, chosenFull, false);
+        var after4 = Workshop.Of(cookHome.Person, "Pia", "cook", u4);
+        check(p4 == null && u4["supply"] == newSupply.At && u4["store"] == closerEmpty.At &&
+            after4.Moved(cookHome).Select(m => m.Name).SequenceEqual(new[] { "supply chest", "store chest" }),
+            "a full old store chest is replaced and named in Moved");
+
+        var goneOldStore = worldWithAlt.Where(p => p.At != kitchenFound["store"]).ToArray();
+        var chosenGone = Chosen.ForWorkplace("Pia", "cook", cookTrade, cookHome, pickedSupply, (_, site) => site == kitchenFound["store"]);
+        var (u5, p5) = TradePlaces.UpdateWorkplace(home, cookTrade, goneOldStore, Where, chosenGone, false);
+        var after5 = Workshop.Of(cookHome.Person, "Pia", "cook", u5);
+        check(p5 == null && u5["supply"] == newSupply.At && u5["store"] == closerEmpty.At &&
+            after5.Moved(cookHome).Select(m => m.Name).SequenceEqual(new[] { "supply chest", "store chest" }),
+            "a gone old store chest is replaced and named in Moved");
+
+        // Selecting an incomplete supply chest keeps the healthy old store chest.
+        var incompleteWorld = worldWithAlt.Select(p => p.At == newSupply.At ? p with { Goods = Box("firewood:3") } : p).ToArray();
+        var (u6, p6) = TradePlaces.UpdateWorkplace(home, cookTrade, incompleteWorld, Where, chosen1, false);
+        check(p6 != null && u6["supply"] == newSupply.At && u6["store"] == kitchenFound["store"],
+            "an incomplete supply chest still keeps the healthy old store chest");
     }
 }

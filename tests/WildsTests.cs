@@ -85,5 +85,11 @@ static class WildsTests
         check(Enumerable.Range(0,60).SelectMany(_=>Wilds.People(3,Arrivals.Trades,draw.Next).Skip(2)).Select(p=>p.Duty).Distinct().Count()>=4,"no two camps are alike");
         check(Enumerable.Range(0,40).All(_=>Wilds.People(4,Arrivals.Trades,draw.Next).Any(p=>p.Duty=="guard")),"four people are enough for a guard");
         check(Wilds.People(1,Arrivals.Trades,draw.Next).Length==1,"one is enough when there is room for no more");
+
+        // #448. Nearby trees avoided after a recent wolf scare keep the wood cutter inside the village instead of walking afar.
+        check(TimberChoice.ShouldWaitForNearby(nearFound: false, nearShunned: true) &&
+              !TimberChoice.ShouldWaitForNearby(nearFound: true, nearShunned: true) &&
+              !TimberChoice.ShouldWaitForNearby(nearFound: false, nearShunned: false),
+            "temporary scare at nearby trees keeps wood cutter in village without blocking normal or distant fallback");
     }
 }

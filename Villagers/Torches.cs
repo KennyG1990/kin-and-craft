@@ -4,6 +4,7 @@ using System.Linq;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
+using Vintagestory.GameContent;
 
 namespace VillageSample
 {
@@ -106,6 +107,7 @@ namespace VillageSample
         const double Dusk=-.02, Dawn=.06; // How high the sun is. Below 0 it has set. The game's own brightness counts the moon too, and nobody would carry a torch under a full one.
         const int Bundle=4;
         internal ItemSlot OtherHand => Guards && Carrier()?.Inventory is { Count: >1 } pack ? pack[1] : null; // Everybody else carries goods in it.
+        ItemSlot PeekOtherHand => Guards && GetBehavior<EntityBehaviorVillagerInv>()?.Inventory is { Count: >1 } pack ? pack[1] : null; // Read-only check for client/uninitialized LightHsv ticks.
         // What hangs on a wall. It gives way when they build there.
         internal static bool Hung(Block block) => Torch(block) && !block.Code.Path.EndsWith("-up",StringComparison.Ordinal);
         // Players see what somebody holds only when the pack is written down.
@@ -119,9 +121,9 @@ namespace VillageSample
         {
             get
             {
-                if (OtherHand?.Itemstack?.Block is not { } torch || !Shines(torch)) return base.LightHsv;
-                if (InBed) return null; // #687. On its own: beside the light of a block in one expression the null becomes such a light first, and the game ends.
-                return torch.LightHsv; // The game would take the brightest thing in their pack.
+                if (InBed) return null; // #687. Never emit light in bed (any hand/trade) and never turn null into ThreeBytes.
+                if (PeekOtherHand?.Itemstack?.Block is { } torch && Shines(torch)) return torch.LightHsv;
+                return base.LightHsv;
             }
             set => base.LightHsv=value;
         }
@@ -130,7 +132,7 @@ namespace VillageSample
         const string Up="balanced-torch-hold";
         void HoldTorch()
         {
-            bool holds=Alive && !InBed && OtherHand?.Itemstack?.Block is { } torch && Shines(torch), up=AnimManager.IsAnimationActive(Up);
+            bool holds=Alive && !InBed && PeekOtherHand?.Itemstack?.Block is { } torch && Shines(torch), up=AnimManager.IsAnimationActive(Up);
             if (holds==up) return;
             if (up) { AnimManager.StopAnimation(Up); return; }
             var arm=new[] {"UpperArmLHelper","LowerArmLHelper","LowerArmL","HandL"};

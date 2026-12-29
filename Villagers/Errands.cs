@@ -7,16 +7,31 @@ namespace VillageSample
     // One kind of thing that somebody carries. Holds is what has to be in it.
     internal sealed record Parcel(string Code,int Count,string Name,string Holds=null)
     {
-        static readonly string[] Uncounted={"firewood","charcoal","clay","grass","quartz","grain","flour","bricks","nuggets","sticks","logs","hay","planks","stones","flint","seeds","glass","earth"};
+        static readonly string[] Uncounted={"firewood","charcoal","clay","grass","glass","quartz","grain","flour","bricks","nuggets","sticks","logs","hay","planks","stones","flint","seeds","earth"};
         static readonly string[] Several={"bricks","nuggets","sticks","logs","planks","stones","seeds"}; // Of these there can be a single one.
-        string Called => Count==1 && Several.Any(Name.EndsWith) ? Name[..^1] : Name;
+        static readonly string[] MorePlurals={"reeds","boards","materials","fibers","berries"};
+        string Called => Count==1 && !string.IsNullOrEmpty(Name) && Several.Any(s => Name.EndsWith(s, StringComparison.OrdinalIgnoreCase)) ? Name[..^1] : Name ?? "";
         internal static string None(string name) => $"There {(Several.Any(name.EndsWith) ? "are" : "is")} no {name}"; // #695
-        public override string ToString() => Meat.Called(Code,Count) ?? $"{Count} {(Count==1 ? Called : Uncounted.Any(Name.EndsWith) ? Name : Many(Name))}";
+        internal bool Plural => !string.IsNullOrEmpty(Name) && (Several.Any(s => Name.EndsWith(s, StringComparison.OrdinalIgnoreCase)) ||
+            MorePlurals.Any(s => Name.EndsWith(s, StringComparison.OrdinalIgnoreCase)));
+        internal string NoneLeft(string shop) => $"There {(Plural ? "are" : "is")} no {Name} left in {shop}";
+        internal string NotEnough(string shop) => $"There {(Plural ? "are" : "is")} not enough {Name} left in {shop}";
+        internal static bool IsShortage(string reason) => !string.IsNullOrEmpty(reason) &&
+            (reason.StartsWith("There is no", StringComparison.Ordinal) || reason.StartsWith("There are no", StringComparison.Ordinal)) &&
+            reason.Contains(" left in ", StringComparison.Ordinal);
+        public override string ToString()
+        {
+            if (Meat.Called(Code, Count) is { } meat) return meat;
+            string name = Name ?? "";
+            return $"{Count} {(Count == 1 ? Called : Uncounted.Any(u => name.EndsWith(u, StringComparison.OrdinalIgnoreCase)) ? name : Many(name))}";
+        }
         // Two torches (extinguished).
         internal static string Many(string name)
         {
+            if (string.IsNullOrEmpty(name)) return "";
             int at=name.IndexOf(" (",StringComparison.Ordinal);
             var (what,more)=at<0 ? (name,"") : (name[..at],name[at..]);
+            if (what.EndsWith("glass",StringComparison.OrdinalIgnoreCase)) return what+more;
             return (what.EndsWith("berry",StringComparison.Ordinal) ? what[..^1]+"ies" : what.EndsWith("ch",StringComparison.Ordinal) || what.EndsWith("sh",StringComparison.Ordinal) || what.EndsWith('x') ? what+"es" : what+"s")+more;
         }
     }
@@ -28,11 +43,22 @@ namespace VillageSample
         internal const string Common="*"; // It belongs to all of them.
         internal const string House="#"; // What the builder builds with.
         internal const string Oven="="; // #622. Bread that somebody left behind in there.
-        internal const string Furnace="|"; // #673. What is left of a furnace that nobody works at any more.
+        internal const string Furnace="|"; // #673, #683. An abandoned bloomery taken down for its glass and bricks.
         internal const string Hay="+"; // #366. It goes from there into the trough.
         internal const string Game="^"; // #203. They hunt it.
         internal const string Stock="!"; // #205. An animal out of their own pen.
         internal const string Wild="~"; // #365. It is an animal, and it comes from around the village.
+        internal static string ShopName(string whose, string selfName) => whose switch
+        {
+            Hay => "the hay chest",
+            Moved => "the chest with my things",
+            Common => "the chest with our finds",
+            House => "the building materials",
+            Furnace => "the old furnace",
+            null => "my store",
+            _ when whose == selfName => "my store",
+            _ => whose + "'s store"
+        };
     }
 
     // #187. Something that is missing at a workplace lies in a store of the same village.
@@ -66,6 +92,10 @@ namespace VillageSample
                 var (to,chest)=(places[need.Key],own[need.Key]);
                 // Half of what an order needs is no use, unless the rest lies somewhere else.
                 var wanted=need.Where(n=>shelves.Where(s=>s.At!=to).Sum(s=>Free(s,n.What))>=n.Short).ToArray();
+                // #671. Neither smith nor glassmaker fetches charcoal when the primary ore is missing from both workshop and stores.
+                string ore = trade.Place == "anvil" ? "nugget-nativecopper" : trade.Place == "bloomery" ? "ore-quartz" : null;
+                if (ore != null && need.Any(n => n.What.Code == ore) && !wanted.Any(n => n.What.Code == ore))
+                    wanted = wanted.Where(n => n.What.Code != "charcoal").ToArray();
                 foreach (var shelf in shelves.Where(s=>s.At!=to))
                 {
                     int hands=pockets, empty=chest.Count(s=>s.Code==null);
@@ -115,6 +145,13 @@ namespace VillageSample
         // Whether everything is there that nobody can bring, such as water.
         internal static bool Alone(Trade trade,IReadOnlyDictionary<string,Stock[]> own) => trade.Goods.All(g=>g.Count<=0 ||
             own.TryGetValue(g.Place,out var chest) && (g.Holds==null && (g.Fits==null || g.Code!="") || chest.Any(s=>TradePlaces.Is(s,g) && s.Count>=g.Count && s.Left>g.Uses)));
+
+        internal static IEnumerable<Shelf> Without(IEnumerable<Shelf> stores, ISet<Site> blockedSites, string fullCode) =>
+            blockedSites == null || blockedSites.Count == 0
+                ? stores
+                : stores.Select(s => blockedSites.Contains(s.At)
+                    ? s with { Goods = s.Goods.Where(g => g.Code != fullCode).ToArray() }
+                    : s);
 
         // What somebody needs that this trade makes, if it lies in no store. Reaches says to which of their chests it can get.
         internal static IEnumerable<string> Wanted(Trade maker,Trade user,IReadOnlyDictionary<string,Stock[]> own,IEnumerable<Shelf> stores,Func<string,bool> reaches=null) =>

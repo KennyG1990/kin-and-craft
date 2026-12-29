@@ -17,6 +17,7 @@ namespace VillageSample
             internal (BlockPos Site, BlockPos At)? Face; // The side of this site where they have to stand, if only one will do.
             internal IPlayer Rights;
             internal float Pause; // Before they look again for a way that wasn't there.
+            internal int StepWaits; // #551. Brief mid-step pauses before declaring no route.
             internal Passage Gate;
             internal bool Surveyed, Lost; // Lost: there is no way at the moment.
             internal int Crossings, Counted, Before, Again; // Again: how often the ground at a door had changed on the way.
@@ -41,24 +42,70 @@ namespace VillageSample
         // state in its name. Two gates that a player opens together are two of these, and one is enough to walk through.
         internal sealed class Leaf
         {
-            readonly IWorldAccessor world; readonly BlockPos at; readonly BEBehaviorDoor door; readonly string kind;
-            Leaf(IWorldAccessor world, BlockPos at, BEBehaviorDoor door, string kind) => (this.world, this.at, this.door, this.kind) = (world, at.Copy(), door, kind);
+            readonly IWorldAccessor world; readonly BlockPos at; readonly BEBehaviorDoor door, partner; readonly string kind;
+            Leaf(IWorldAccessor world, BlockPos at, BEBehaviorDoor door, string kind) =>
+                (this.world, this.at, this.door, this.partner, this.kind) = (world, at.Copy(), door, door?.LeftDoor ?? door?.RightDoor, kind);
 
             // The one at this place, or null.
             internal static Leaf At(IWorldAccessor world, BlockPos at)
             {
                 var block = world.BlockAccessor.GetBlock(at);
                 if (block.Id == 0) return null;
-                if (world.BlockAccessor.GetBlockEntity(at)?.GetBehavior<BEBehaviorDoor>() is { } door) return at.Equals(door.Pos) ? new(world, at, door, null) : null;
+                if (BlockBehaviorDoor.getDoorAt(world, at) is { } door)
+                    return at.Y == door.Pos.Y ? new(world, at, door, null) : null;
                 return IsGate(block) ? new(world, at, null, Kind(block)) : null;
             }
             internal static bool IsGate(Block block) => block is BlockFenceGate or BlockFenceGateRoughHewn;
             // Its wood and the direction, whether it is open or not.
             static string Kind(Block block) => block.CodeWithVariant("state", "closed")?.Path;
+            static List<BlockPos> Cells(BEBehaviorDoor d)
+            {
+                var list = new List<BlockPos>();
+                d.doorBh.IterateOverEach(d.Pos, d.RotateYRad, d.InvertHandles, p => { list.Add(p.Copy()); return true; });
+                return list;
+            }
 
             BlockBaseDoor Gate => world.BlockAccessor.GetBlock(at) as BlockBaseDoor;
             internal BlockFacing Facing => door != null ? door.facingWhenClosed : Gate?.GetDirection();
-            internal bool Opened => door != null ? door.Opened : Gate?.IsOpened() == true;
+            internal bool Opened => door != null ? door.Opened && (partner == null || partner.Opened) : Gate?.IsOpened() == true;
+            internal bool AnyOpened => door != null ? door.Opened || partner?.Opened == true : Gate?.IsOpened() == true;
+            internal int Height => door?.doorBh.height ?? 2;
+            internal bool Multi => partner != null || (door?.doorBh.width ?? 1) > 1;
+            internal BlockPos Anchor
+            {
+                get
+                {
+                    if (door == null) return at.Copy();
+                    var p = new[] { door.Pos, partner?.Pos }.Where(q => q != null)
+                        .Select(q => new Site(q.X, q.Y, q.Z, q.dimension));
+                    var s = DoorSpan.CanonicalAnchor(p);
+                    return new BlockPos(s.X, s.Y, s.Z, s.Dimension);
+                }
+            }
+            static List<BlockPos> Threshold(BEBehaviorDoor d)
+            {
+                var list = new List<BlockPos>();
+                for (int right = 0; right < d.doorBh.width; right++)
+                {
+                    var off = d.getAdjacentOffset(right, 0, 0);
+                    list.Add(new BlockPos(d.Pos.X + off.X, d.Pos.Y, d.Pos.Z + off.Z, d.Pos.dimension));
+                }
+                return list;
+            }
+            internal bool Owns(BlockPos p) => door != null &&
+                (ReferenceEquals(BlockBehaviorDoor.getDoorAt(world, p), door) ||
+                 partner != null && ReferenceEquals(BlockBehaviorDoor.getDoorAt(world, p), partner));
+            internal BlockPos[] Span
+            {
+                get
+                {
+                    if (door == null) return new[] { at.Copy() };
+                    var all = Threshold(door);
+                    if (partner != null) all.AddRange(Threshold(partner));
+                    var bottom = DoorSpan.BottomSpan(all.Select(p => new Cell(p.X, p.Y, p.Z)), door.Pos.Y);
+                    return bottom.Select(c => new BlockPos(c.X, c.Y, c.Z, at.dimension)).ToArray();
+                }
+            }
 
             // Still the same one, and nothing that belongs to a story, breaks or needs a lever.
             internal bool Usable(System.Func<BlockPos, bool> allowed)
@@ -66,28 +113,46 @@ namespace VillageSample
                 var block = world.BlockAccessor.GetBlock(at);
                 if (block.Code?.Domain != "game" || !allowed(at)) return false;
                 if (door == null) return IsGate(block) && Kind(block) == kind;
-                return block.Code.Path.StartsWith("door-solid-", StringComparison.Ordinal)
-                    && block.Attributes["breakOnTriggerChance"].AsFloat(0) == 0
-                    && Same && door.doorBh.handopenable && door.doorBh.width == 1 && door.doorBh.height == 2
-                    && door.LeftDoor == null && door.RightDoor == null && door.StoryLockedCode == null
-                    && world.BlockAccessor.GetBlockEntity(at)?.GetBehavior<BEBehaviorDoorBarLock>() == null
-                    && allowed(at.UpCopy());
+                bool LeafOk(BEBehaviorDoor d)
+                {
+                    var b = world.BlockAccessor.GetBlock(d.Pos);
+                    return b.Code?.Domain == "game"
+                        && DoorSpan.AllowedDoorPath(b.Code.Path)
+                        && b.Attributes["breakOnTriggerChance"].AsFloat(0) == 0
+                        && d.doorBh.handopenable && d.doorBh.width >= 1 && d.doorBh.height >= 2
+                        && d.StoryLockedCode == null
+                        && world.BlockAccessor.GetBlockEntity(d.Pos)?.GetBehavior<BEBehaviorDoorBarLock>() == null
+                        && Cells(d).All(allowed);
+                }
+                return Same && LeafOk(door) && (partner == null || LeafOk(partner));
             }
             internal bool Same => door == null ? Kind(world.BlockAccessor.GetBlock(at)) == kind :
-                ReferenceEquals(BlockBehaviorDoor.getDoorAt(world, at), door) && ReferenceEquals(BlockBehaviorDoor.getDoorAt(world, at.UpCopy()), door);
+                ReferenceEquals(BlockBehaviorDoor.getDoorAt(world, at), door) &&
+                ReferenceEquals(BlockBehaviorDoor.getDoorAt(world, door.Pos), door) &&
+                (partner == null ? door.LeftDoor == null && door.RightDoor == null :
+                    ReferenceEquals(door.LeftDoor ?? door.RightDoor, partner) &&
+                    ReferenceEquals(BlockBehaviorDoor.getDoorAt(world, partner.Pos), partner));
 
             internal bool Turn(IPlayer owner, BlockFacing face, bool open)
             {
                 var block = world.BlockAccessor.GetBlock(at);
                 if (door != null)
-                    block.OnBlockInteractStart(world, owner, new BlockSelection { Position = at.Copy(), Block = block, Face = face, HitPosition = new Vec3d(.5,.5,.5) });
+                {
+                    void Click(BEBehaviorDoor d)
+                    {
+                        var b = world.BlockAccessor.GetBlock(d.Pos);
+                        b.OnBlockInteractStart(world, owner, new BlockSelection { Position = d.Pos.Copy(), Block = b, Face = face, HitPosition = new Vec3d(.5, .5, .5) });
+                    }
+                    if (door.Opened != open) Click(door);
+                    if (partner != null && partner.Opened != open) Click(partner);
+                }
                 else if (IsGate(block) && world.GetBlock(block.CodeWithVariant("state", open ? "opened" : "closed")) is { Id: > 0 } turned)
                 {
                     // The game would turn the gate beside it as well, and somebody else can be standing there.
                     world.BlockAccessor.ExchangeBlock(turned.Id, at);
                     world.PlaySoundAt(AssetLocation.Create(block.Attributes?["triggerSound"].AsString("sounds/block/door") ?? "sounds/block/door", block.Code.Domain), at.X + .5, at.Y + .5, at.Z + .5);
                 }
-                return Same && Opened == open;
+                return Same && (open ? Opened : !AnyOpened);
             }
         }
 
@@ -122,7 +187,8 @@ namespace VillageSample
 
         // The threshold can be lower than the door, on a slab or a path.
         bool InDoorway(Passage gate) => InDoorway(gate,Pos.AsBlockPos);
-        static bool InDoorway(Passage gate, BlockPos p) => p.Equals(gate.At) || p.Equals(gate.At.DownCopy());
+        static bool InDoorway(Passage gate, BlockPos p) =>
+            gate.Door?.Span.Any(c => p.Equals(c) || p.Equals(c.DownCopy())) ?? (p.Equals(gate.At) || p.Equals(gate.At.DownCopy()));
 
         bool Allowed(Leaf door, IPlayer owner)
         {
@@ -132,32 +198,63 @@ namespace VillageSample
                 !locks.IsLockedForInteract(p, owner));
         }
 
+        float StepLevel(Passage g, BlockPos p)
+        {
+            float y = Level(p);
+            if (!float.IsNaN(y)) return y;
+            // #299. An opened multi-block gate swings its wing along one edge of k > 0 cells;
+            // the floor underneath remains walkable beside the open leaf.
+            if (g.Door.Multi && g.Door.Opened && g.Door.Owns(p) &&
+                FillOf(World.BlockAccessor, p.dimension)(At(p.DownCopy())) is { Top: var top } && !float.IsNaN(top))
+                return p.Y - 1 + top;
+            return float.NaN;
+        }
+
         bool AuthorizedDoor(Passage g, IPlayer owner)
         {
             return Allowed(g.Door, owner) && g.Door.Facing == g.Facing && g.Door.Opened == (g.InitiallyOpen || g.OpenedHere)
-                && (g.Entry.X == g.At.X && g.Entry.Z == g.At.Z || !float.IsNaN(Level(g.Entry))) && !float.IsNaN(Level(g.Exit));
+                && (g.Entry.X == g.At.X && g.Entry.Z == g.At.Z || !float.IsNaN(StepLevel(g, g.Entry))) && !float.IsNaN(StepLevel(g, g.Exit));
         }
 
         bool InteractDoor(Passage g, IPlayer owner, bool open) => g.Door.Turn(owner, open ? g.Direction.Opposite : g.Direction, open);
 
         bool HoldsDoor(BlockPos at) =>
-            (dayRoute?.Gate is { Reserved: true } d && d.At.Equals(at)) ||
-            (action?.Gate is { Reserved: true } e && e.At.Equals(at)) ||
-            (ambientRoute?.Gate is { Reserved: true } m && m.At.Equals(at));
+            (dayRoute?.Gate is { Reserved: true } d && d.Door.Anchor.Equals(at)) ||
+            (action?.Gate is { Reserved: true } e && e.Door.Anchor.Equals(at)) ||
+            (ambientRoute?.Gate is { Reserved: true } m && m.Door.Anchor.Equals(at));
 
-        // #670. Whoever waits right at a door has a shoulder in the doorway, and the one whose turn it is waits for that. So they step back from
-        // it, half a block. True while they do that.
-        bool StepBack(Passage g, float dt)
+        bool CrossingDoor(BlockPos at) =>
+            (dayRoute?.Gate is { Reserved: true, Crossing: true } d && d.Door.Anchor.Equals(at)) ||
+            (action?.Gate is { Reserved: true, Crossing: true } e && e.Door.Anchor.Equals(at)) ||
+            (ambientRoute?.Gate is { Reserved: true, Crossing: true } m && m.Door.Anchor.Equals(at));
+
+        // #670. Whoever waits right at a door has a shoulder in the doorway, and the one whose turn it is waits for that.
+        // Measures against every cell of the doorway span and checks the retreat cell's floor and claims before stepping back.
+        (double X, double Y, double Z)? StepBackPoint(Passage g, IPlayer owner)
         {
-            bool alongZ = g.Direction.Axis == EnumAxis.Z; int way = alongZ ? g.Direction.Normali.Z : g.Direction.Normali.X;
-            double before = -way * (alongZ ? Pos.Z - g.At.Z - .5 : Pos.X - g.At.X - .5), beside = Math.Abs(alongZ ? Pos.X - g.At.X - .5 : Pos.Z - g.At.Z - .5); // From the middle of the doorway.
-            // Only who stands right in front of it. From round a corner a straight step back leads anywhere.
-            if (before > .55 + CollisionBox.XSize / 2 || before < 0 || beside > .5 + CollisionBox.XSize / 2 || float.IsNaN(Level(g.Entry))) { g.Back = false; return false; }
+            bool alongZ = g.Direction.Axis == EnumAxis.Z;
+            int way = alongZ ? g.Direction.Normali.Z : g.Direction.Normali.X;
+            var span = g.Door.Span.Select(At).ToArray();
+            return DoorSpan.StepBackTarget(
+                Pos.X, Pos.Z, CollisionBox.XSize / 2,
+                alongZ, way, At(g.At), span, At(g.Entry),
+                c =>
+                {
+                    var p = new BlockPos(c.X, c.Y, c.Z, g.Entry.dimension);
+                    if (World.BlockAccessor.GetChunkAtBlockPos(p) == null) return null;
+                    if (owner != null && World.Claims.TestAccess(owner, p, EnumBlockAccessFlags.Use) != EnumWorldAccessResponse.Granted) return null;
+                    float lvl = Level(p);
+                    return float.IsNaN(lvl) ? null : g.Entry.InternalY + lvl - g.Entry.Y;
+                });
+        }
+
+        bool StepBack(Passage g, (double X, double Y, double Z)? target, float dt)
+        {
+            if (target is not { } to) { g.Back = false; return false; }
             if (g.Back && path != null) { path.OnGameTick(dt); return true; }
             Halt();
             var walk = path = new Walker(this);
-            double to = (alongZ ? g.At.Z : g.At.X) + .5 - way * 1.1, y = g.Entry.InternalY + Level(g.Entry) - g.Entry.Y;
-            g.Back = walk.WalkTowards(alongZ ? new Vec3d(Pos.X, y, to) : new Vec3d(to, y, Pos.Z), Stride, .09f, Halt, Halt);
+            g.Back = walk.WalkTowards(new Vec3d(to.X, to.Y, to.Z), Stride, .09f, Halt, Halt);
             return g.Back;
         }
 
@@ -176,10 +273,10 @@ namespace VillageSample
         // #387. Something fast that is right behind them reaches into the doorway from beside it. Nobody waits for that before
         // they go through. The door closes only when nothing is in it, because whoever is in a door walks through it.
         bool Occupied(Passage g, bool includeSelf = false) =>
-            World.GetIntersectingEntities(g.At, new[] { new Cuboidf(0,0,0,1,2,1) },
+            g.Door.Span.Any(col => World.GetIntersectingEntities(col, new[] { new Cuboidf(0,0,0,1,g.Door.Height,1) },
                 e => e is EntityAgent { Alive: true } && (includeSelf || !ReferenceEquals(e, this)) &&
                      !(flight && !g.Crossing && ReferenceEquals(e, chaser) && Hunt.Faster(e) && !InDoorway(g, e.Pos.AsBlockPos)) &&
-                     !e.Code.Path.StartsWith("butterfly", StringComparison.Ordinal)).Length != 0;
+                     !e.Code.Path.StartsWith("butterfly", StringComparison.Ordinal)).Length != 0);
 
         // Called only after the grant has been withdrawn. Never finish a
         // crossing or interact under the former grant, even to close the door.
@@ -208,7 +305,7 @@ namespace VillageSample
                     owner.Entity.Pos.Dimension==gate.At.dimension && AuthorizedDoor(gate,owner))
                     return gate.At.Copy();
             }
-            else if (MountedOn==null && Adjacent(origin)) return null;
+            else if (MountedOn==null && (Adjacent(origin) || BedFoot(World.BlockAccessor,origin)!=null && BesideBed(origin))) return null;
             throw new InvalidOperationException("Unverified position during interrupted travel.");
         }
 
@@ -219,11 +316,13 @@ namespace VillageSample
         {
             bool alongZ=g.Direction.Axis==EnumAxis.Z;
             double lo=0, hi=1;
-            foreach (var b in World.BlockAccessor.GetBlock(g.At).GetCollisionBoxes(World.BlockAccessor,g.At) ?? Array.Empty<Cuboidf>())
-            {
-                double from=alongZ ? b.X1 : b.Z1, to=alongZ ? b.X2 : b.Z2;
-                if (to<=.5) lo=Math.Max(lo,to); else if (from>=.5) hi=Math.Min(hi,from);
-            }
+            var boxCells = g.Door.Multi && g.Door.Owns(g.Exit) ? new[] { g.At, g.Exit } : new[] { g.At };
+            foreach (var bc in boxCells)
+                foreach (var b in World.BlockAccessor.GetBlock(bc).GetCollisionBoxes(World.BlockAccessor, bc) ?? Array.Empty<Cuboidf>())
+                {
+                    double from = alongZ ? b.X1 : b.Z1, to = alongZ ? b.X2 : b.Z2;
+                    if (to <= .5) lo = Math.Max(lo, to); else if (from >= .5) hi = Math.Min(hi, from);
+                }
             double middle=(alongZ ? g.At.X : g.At.Z)+(lo+hi)/2, spare=(hi-lo-CollisionBox.XSize)/2, aside=Math.Abs((alongZ ? Pos.X : Pos.Z)-middle);
             double past=alongZ ? (Pos.Z-g.At.Z-.5)*g.Direction.Normali.Z : (Pos.X-g.At.X-.5)*g.Direction.Normali.X;
             var far=alongZ ? new Vec3d(middle,beyond.Y,beyond.Z) : new Vec3d(beyond.X,beyond.Y,middle);
@@ -238,7 +337,22 @@ namespace VillageSample
             if (!a.Surveyed)
             {
                 // Look for the way as soon as they stand somewhere, and check it for doors.
-                if (a.Pause > 0 || !Standing) return false;
+                if (a.Pause > 0) return false;
+                if (!Standing)
+                {
+                    if (StepSettle.ShouldWait(Standing, a.StepWaits))
+                    {
+                        a.StepWaits++;
+                        a.Pause = StepSettle.PauseSeconds;
+                        Halt();
+                        ServerPos.Motion.X = 0;
+                        ServerPos.Motion.Z = 0;
+                        Write("activity", "Checking another route");
+                        return true;
+                    }
+                    return false;
+                }
+                a.StepWaits = 0;
                 var found = Survey(a.Site, a.Face is { } side && side.Site.Equals(a.Site) ? side.At : null, owner);
                 a.Lost = found == null;
                 a.Gate = found?.Gate;
@@ -268,10 +382,12 @@ namespace VillageSample
             bool ours = peers == null || g.Reserved || inside || Pos.SquareDistanceTo(g.Entry.X + .5, g.Entry.InternalY, g.Entry.Z + .5) < 9;
             if (peers != null && !g.Reserved && ours)
             {
-                if (!inside) foreach (var peer in peers)
-                    if (peer != this && peer.Alive && peer.HoldsDoor(g.At))
+                foreach (var peer in peers)
+                    if (peer != this && peer.Alive && peer.HoldsDoor(g.Door.Anchor))
                     {
-                        if (!StepBack(g, dt) && path != null) Halt();
+                        var back = StepBackPoint(g, owner);
+                        if (!DoorSpan.ShouldYieldToHolder(inside, true, peer.CrossingDoor(g.Door.Anchor), back != null)) continue;
+                        if (!StepBack(g, back, dt) && path != null) Halt();
                         g.Queued = true;
                         Write("activity","Waiting for the workshop door");
                         return true;
@@ -292,7 +408,7 @@ namespace VillageSample
             {
                 Halt();
                 Write("activity", "Waiting for a clear doorway");
-                AskForRoom(new[] { g.At });
+                AskForRoom(g.Door.Span);
                 if ((g.Wait += dt) <= 5) return;
                 World.Logger.Warning("Village doorway {0} occupied by {1}", g.At,
                     string.Join(",", World.GetIntersectingEntities(g.At, new[] { new Cuboidf(0,0,0,1,2,1) },
@@ -312,15 +428,28 @@ namespace VillageSample
                 g.Wait = 0;
             }
             var target = g.Crossing ? g.Exit : g.Entry;
-            var point = new Vec3d(target.X + .5, target.InternalY + Level(target) - target.Y, target.Z + .5);
+            float targetLevel = StepLevel(g, target);
+            if (!inside && !DoorReach.PointValid(targetLevel))
+            {
+                if (!g.Crossing && ++a.Again < 6)
+                {
+                    a.Gate = null;
+                    a.Surveyed = false;
+                    Halt();
+                    return false;
+                }
+                fail(g.Crossing ? PastTheDoor : "Door approach changed");
+                return true;
+            }
+            var point = new Vec3d(target.X + .5, target.InternalY + targetLevel - target.Y, target.Z + .5);
             var aim = point;
-            if (flight && g.Crossing)
+            if (g.Crossing && (flight || g.Door.Multi))
             {
                 (aim, point) = Through(g, point);
                 if (path != null && g.Aim?.SquareDistanceTo(aim) > .01) Halt();
             }
             // The worker's own selection box can still overlap the threshold at .29.
-            if (!inside && Pos.SquareDistanceTo(point.X, point.Y, point.Z) > .0256)
+            if (!DoorReach.Arrived(inside, Pos.X, Pos.Y, Pos.Z, point.X, point.Y, point.Z))
             {
                 if (path != null) path.OnGameTick(dt);
                 else
@@ -346,6 +475,17 @@ namespace VillageSample
                 return true;
             }
             Halt();
+            if ((peers != null && !g.Reserved) || !DoorReach.WithinDoorReach(Pos.X, Pos.Y, Pos.Z, g.Door.Span.Select(At)))
+            {
+                if (!g.Crossing)
+                {
+                    a.Gate = null;
+                    a.Surveyed = false;
+                    return false;
+                }
+                fail(PastTheDoor);
+                return true;
+            }
             if (Occupied(g))
             {
                 WaitForClearance();
@@ -361,14 +501,14 @@ namespace VillageSample
             if (g.Crossing)
             {
                 a.Crossings++;
-                if (g.OpenedHere) OurVillage?.HasShut(g.At);
+                if (g.OpenedHere) OurVillage?.HasShut(g.Door.Anchor);
                 a.Gate = null;
                 a.Surveyed = false;
             }
             else
             {
                 g.OpenedHere = !g.InitiallyOpen;
-                if (g.OpenedHere) OurVillage?.HasOpened(g.At);
+                if (g.OpenedHere) OurVillage?.HasOpened(g.Door.Anchor);
                 g.Crossing = true;
                 g.Wait = 0;
             }

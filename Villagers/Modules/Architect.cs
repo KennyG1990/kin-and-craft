@@ -15,10 +15,13 @@ namespace VillageSample.Library
         internal bool Leads => Needs.Length==0;
         // #227. Above the ground floor. The stairs go up to it.
         internal bool High { get; init; }
-        // #570. Only for food and goods. Nobody comes in there, and no other room lies behind it.
-        internal bool Stores => Name=="pantry";
+        // #570, #600. Only for food and goods, or a trade workshop. Nobody walks through these to reach another room.
+        internal bool Stores => Name is "pantry" or "cellar";
+        internal bool IsWorkshop => Name.EndsWith(" workshop", StringComparison.Ordinal);
+        internal string WorkshopTrade => IsWorkshop ? Name[..^" workshop".Length] : null;
+        internal bool HotFire => WorkshopTrade is "smith" or "potter" or "glass";
         // People come in here, and other rooms open off it.
-        internal bool Meets => Of("bed")==0 && !Stores;
+        internal bool Meets => Of("bed")==0 && !Stores && !IsWorkshop;
     }
 
     // #197. What a household needs. There are several ways to live, from one room for everything to a room for each pair.
@@ -54,6 +57,17 @@ namespace VillageSample.Library
             return new(people,ways.ToArray());
         }
         internal static readonly Use Pantry=new("pantry",("chest",2));
+        internal static Use Workshop(string trade) => trade switch
+        {
+            "baker" => new("baker workshop",("oven",1),("chest",2)),
+            "smith" => new("smith workshop",("anvil",1),("forge",1),("firepit",1),("mold",1),("chest",2)),
+            "glass" => new("glass workshop",("bloomery",1),("chest",2)),
+            "cook" => new("cook workshop",("firepit",1),("chest",2)),
+            "potter" => new("potter workshop",("pit",1),("chest",2)),
+            "builder" => new("builder workshop",("chest",2)),
+            "arborist" => new("arborist workshop",("chest",2)),
+            _ => throw new ArgumentException($"Unsupported workshop trade: {trade}",nameof(trade))
+        };
         internal static Use Bedroom(int beds,bool plain=false) => plain ? new("bedroom",("bed",beds)) : new("bedroom",("bed",beds),("chest",1));
     }
 
@@ -70,8 +84,8 @@ namespace VillageSample.Library
         Cell[] Under(string what) => House.Modules.SelectMany(m=>m.M.Below.Where(p=>p.Role==what).Select(p=>m.To(p.At))).ToArray();
         // The same house for the builder.
         string drawing;
-        internal string Drawing => drawing ??= VillageSample.Plan.Draw(House.Name,Pieces,Ground,Door.From.Cells[0],House.Style.Lying,yard,Written,Pits,Door.From.Kind=="path" ? Door.From.Side : null,Under("tilth"));
-        Piece[] Pieces => Parts.Where(p=>!Material.Spare(p.Role)).Select(p=>new Piece(p.At,Under(p),p.Side,p.Look)).ToArray();
+        internal string Drawing => drawing ??= VillageSample.Plan.Draw(House.Name,Pieces,Ground,Door.From.Cells[0],House.Style.Lying,yard,Written,Pits,Door.From.Kind=="path" ? Door.From.Side : null,Under("tilth").Concat(Under("soil")).ToArray());
+        Piece[] Pieces => Parts.Where(p=>!Material.Spare(p.Role) && p.Role is not ("soil" or "crop" or "herb" or "water")).Select(p=>new Piece(p.At,Under(p),p.Side,p.Look)).ToArray();
         // A hallway may have a floor of its own. For the builder it is one of boards or one of stone.
         internal static string Under(Put p) => p.At.Y>=0 || p.Role is "woodfloor" or "stonefloor" ? p.Role : p.Role is "floor" or "boards" or "deck" ? "woodfloor" : "stonefloor";
         // #311. The ground that this house can still grow over, which nobody else builds on. And the rooms, so that somebody
@@ -96,7 +110,7 @@ namespace VillageSample.Library
     internal sealed class Architect
     {
         const int Wide=48, Alike=8, Rounds=6, High=7; // How many half-finished ideas they keep in mind.
-        readonly Shared shared; readonly Module[] modules, all; readonly Assembler assembler; readonly Style style, plain; readonly Look look; readonly Predicate<string> can; readonly int taste;
+        readonly Shared shared; readonly Module[] modules, workshopModules, all; readonly Assembler assembler; readonly Style style, plain; readonly Look look; readonly Predicate<string> can; readonly int taste;
         readonly Predicate<VillageSample.Plan> built; // They build it once in their head. Without a ladder nobody gets to every roof.
         readonly Func<VillageSample.Plan,VillageSample.Plan,bool> grown; // #199. The same for a new room of the second house, which stands already.
 
@@ -109,20 +123,72 @@ namespace VillageSample.Library
             this.can=can; this.taste=taste;
             assembler=new(shared,all);
             modules=all.Values.Where(m=>style.Suits(m) && m.Closed && !m.Apart && m.Storey is "ground" or "any" or "upper" && m.Parts.Concat(m.Below).All(p=>can(p.Role))).OrderBy(m=>m.Name,StringComparer.Ordinal).ToArray();
+            workshopModules=all.Values.Where(m=>style.Suits(m) && (m.Closed || m.Shelter) && m.Storey is "ground" or "any" &&
+                m.Parts.All(p=>can(p.Role)) && m.Below.All(p=>can(p.Role) || p.Role=="pit")).OrderBy(m=>m.Name,StringComparer.Ordinal).ToArray();
         }
+
+        internal static bool IsStrawStyle(Shared shared,Style style)
+        {
+            if (shared==null || style==null) return false;
+            string roofRole=style.Flat ? "flatroof" : "roof";
+            if (shared.Roles.TryGetValue(roofRole,out var role) &&
+                style.Choices(role,"north","").Any(VillageSample.RoomExpansion.IsStrawRoofCode))
+                return true;
+            if (!style.Flat && shared.Roles.TryGetValue("ridge",out var ridge) &&
+                style.Choices(ridge,"north","").Any(VillageSample.RoomExpansion.IsStrawRoofCode))
+                return true;
+            return false;
+        }
+        internal bool HasStrawRoof => IsStrawStyle(shared,style);
 
         // In an empty room they need space to walk. In a furnished one everything is there, and little that nobody asked for.
         static bool Serves(Module m,Use use) => Lies(m,use) && Holds(m,use);
         // Nothing on the ground needs a hole or a layer of its own below it: a plan begins with its floor.
         // Stairs begin on the ground, and lead to doors or to a room above them. Everything else has a roof, and no stairs that go on.
+        static bool FloorBelowOnly(Module m,Use use) => m.Level==0 && m.Below.All(p=>p.Role is "stone" or "cobble" or "woodfloor" or "stonefloor" or "floor" or "boards" or "deck" || (use.WorkshopTrade=="potter" && p.Role=="pit"));
         static bool Lies(Module m,Use use) => use.Name=="stairs" ? m.Connects=="stairs" && m.Storey=="ground" && m.Below.Length==0 && !m.Ports.Any(p=>p.Must && !Up(p)) && m.Ports.Any(p=>Up(p) || p.Kind=="door" && p.Cells[0].Y>0) :
-            use.High ? m.Storey is "upper" or "any" && !m.Ports.Any(Up) : m.Storey is "ground" or "any" && m.Below.Length==0 && m.Roofs.Length>0 && !m.Ports.Any(p=>p.Must);
+            use.High ? m.Storey is "upper" or "any" && !m.Ports.Any(Up) : m.Storey is "ground" or "any" && (use.IsWorkshop ? FloorBelowOnly(m,use) : m.Below.Length==0) && m.Roofs.Length>0 && !m.Ports.Any(p=>p.Must);
         static bool Up(Port p) => p.Kind=="stairs" && p.Side=="up";
         // A furnished room for a trade is a place to work, and nobody lives in it. (#568)
-        static bool Holds(Module m,Use use) => use.Name is "stairs" or "landing" ? m.Connects==use.Name : use.Leads ? m.Connects is "hallway" or "lobby" or "entrance" : m.Connects!="" || m.Trades.Length>0 && !m.Bare ? false : m.Bare ? m.Free>=use.Cells+3 && m.Free<=use.Cells*6+12 :
-            use.Needs.All(n=>m.Holds.GetValueOrDefault(n.Kind)>=n.Count) && m.Holds.GetValueOrDefault("bed")==use.Of("bed") &&
-            // A bedroom is not another whole house with a kitchen of its own.
-            (m.Category=="bedroom" || use.Of("firepit")>0 || !m.Holds.ContainsKey("firepit") && !m.Holds.ContainsKey("oven"));
+        static bool Holds(Module m,Use use)
+        {
+            if (use.Name is "stairs" or "landing") return m.Connects==use.Name;
+            if (use.Leads) return m.Connects is "hallway" or "lobby" or "entrance";
+            if (m.Connects!="") return false;
+            if (use.Stores && m.Category is not ("storage" or "empty")) return false;
+            if (use.IsWorkshop)
+            {
+                if (m.Bare)
+                {
+                    if (!m.Closed) return false;
+                    if (!m.Trades.Contains(use.WorkshopTrade)) return false;
+                    if (use.Needs.Any(n=>n.Kind is not ("chest" or "firepit"))) return false;
+                    return m.Free>=use.Cells+3 && m.Free<=use.Cells*6+36;
+                }
+                if (m.Holds.GetValueOrDefault("bed")!=0) return false;
+                if (m.Trades.Length>0 && !m.Trades.Contains(use.WorkshopTrade)) return false;
+                if (!use.Needs.All(n=>m.Holds.GetValueOrDefault(n.Kind)>=n.Count)) return false;
+                if (use.WorkshopTrade!="smith" && (m.Holds.ContainsKey("anvil") || m.Holds.ContainsKey("forge"))) return false;
+                if (use.WorkshopTrade!="glass" && m.Holds.ContainsKey("bloomery")) return false;
+                if (use.WorkshopTrade!="baker" && m.Holds.ContainsKey("oven")) return false;
+                if (use.WorkshopTrade!="potter" && m.Holds.ContainsKey("pit")) return false;
+                if (m.Holds.ContainsKey("quern")) return false;
+                if (use.WorkshopTrade is not ("smith" or "cook") && m.Holds.ContainsKey("firepit")) return false;
+                return use.WorkshopTrade switch
+                {
+                    "smith" or "baker" or "glass" or "potter" => m.Category=="workshop",
+                    "cook" => m.Category=="kitchen",
+                    "builder" => m.Trades.Contains("builder") || m.Name=="tool-shed",
+                    "arborist" => m.Trades.Contains("arborist") || m.Name is "woodcutters-shed" or "tool-shed",
+                    _ => false
+                };
+            }
+            if (m.Trades.Length>0 && !m.Bare) return false;
+            if (m.Bare) return m.Free>=use.Cells+3 && m.Free<=use.Cells*6+12;
+            return use.Needs.All(n=>m.Holds.GetValueOrDefault(n.Kind)>=n.Count) && m.Holds.GetValueOrDefault("bed")==use.Of("bed") &&
+                // A bedroom is not another whole house with a kitchen of its own.
+                (m.Category=="bedroom" || (use.Of("firepit")>0 || !m.Holds.ContainsKey("firepit")) && (use.Of("oven")>0 || !m.Holds.ContainsKey("oven")));
+        }
 
         sealed record Half(Building B,double Cost);
 
@@ -160,35 +226,87 @@ namespace VillageSample.Library
         static Building Copy(Building b) => new() {Name=b.Name,Style=b.Style,Look=b.Look,Reach=b.Reach,People=b.People,Modules=new(b.Modules),Joins=new(b.Joins)};
         static IEnumerable<Port> Free(Building b,int at) => b.Modules[at].M.Ports.Where(p=>p.Kind is "door" or "wide" or "stairs" && !b.Joins.Any(j=>j.A==at && j.From.Mark==p.Mark || j.B==at && j.To?.Mark==p.Mark));
 
-        // #311. The same house with one more room. Nothing in it moves, and people come in by the same door. The best ones first.
+        static bool HasOpenExteriorAccess(Building b,Placed added)
+        {
+            foreach (var (gx,gz) in added.M.Rim)
+            {
+                var at=added.To(new Cell(gx,0,gz));
+                if (b.Taken.ContainsKey(at) || b.Taken.ContainsKey(new Cell(at.X,1,at.Z))) continue;
+                foreach (var (dx,dz) in new[] {(1,0),(-1,0),(0,1),(0,-1)})
+                {
+                    int sx=at.X+dx, sz=at.Z+dz;
+                    if (!b.Modules.Any(m=>m.Over(sx,sz)) && !b.Taken.ContainsKey(new Cell(sx,0,sz)) && !b.Taken.ContainsKey(new Cell(sx,1,sz)))
+                        return true;
+                }
+            }
+            return false;
+        }
+
+        // #311, #600. The same house with one more room. Nothing in it moves, and people come in by the same door (workshops add their own exterior door or open shed front). The best ones first.
         internal IEnumerable<Idea> Grow(Idea now,Use use)
         {
+            if (use.HotFire && HasStrawRoof) yield break;
+            HashSet<(int X,int Z)> bedGround=null;
+            if (use.HotFire)
+            {
+                bedGround=new();
+                for (int i=0;i<now.House.Modules.Count;i++)
+                {
+                    var mod=now.House.Modules[i];
+                    bool hasBed=(i<now.Uses.Length && now.Uses[i].Of("bed")>0) || mod.M.Holds.ContainsKey("bed") ||
+                        now.Things.Any(t=>t.Role=="bed" && mod.Over(t.At.X,t.At.Z) && !mod.Rim(t.At.X,t.At.Z));
+                    if (hasBed) foreach (var g in mod.M.Ground) bedGround.Add((g.X+mod.X,g.Z+mod.Z));
+                }
+            }
             var uses=now.Uses.Append(use).ToArray();
             var more=new Dictionary<string,Half>();
-            foreach (var (key,b) in Joined(now.House,use,i=>now.Uses[i].Meets || now.Uses[i].Of("firepit")>0)) more.TryAdd(key,new(b,Cost(b,uses)));
+            foreach (var (key,b) in Joined(now.House,use,i=>(now.Uses[i].Meets || now.Uses[i].Of("firepit")>0) && !(use.HotFire && (now.Uses[i].Of("bed")>0 || now.House.Modules[i].M.Holds.ContainsKey("bed")))))
+            {
+                if (use.HotFire && bedGround is {Count: >0})
+                {
+                    var added=b.Modules[^1];
+                    if (VillageSample.RoomExpansion.TouchesBed(added.M.Ground.Select(g=>(g.X+added.X,g.Z+added.Z)),bedGround)) continue;
+                }
+                more.TryAdd(key,new(b,Cost(b,uses)));
+            }
             var old=now.House.Parts.Values.Where(p=>!Material.Frame(p.Role)).ToArray();
             static bool Wall(string role) => role is "wall" or "window" or "stone" or "cobble" or "glass";
             foreach (var h in more.Values.OrderBy(h=>h.Cost))
             {
-                var b=Copy(h.B);
-                try { assembler.Finish(b); } catch (Misfit) { continue; }
-                b.Style=style;
-                Assembler.Hearths(b,now.Things);
-                // A window between two rooms stays, and so does each other wall that stands, whichever way its logs lie, and each floor.
-                foreach (var p in now.House.Parts.Values.Where(p=>b.Parts.TryGetValue(p.At,out var to) && to!=p && (p.At.Y<0 && to.At.Y<0 || Wall(p.Role) && Wall(to.Role)))) b.Parts[p.At]=b.Taken[p.At]=p;
-                bool Was(Put p,out Put was) => now.House.Parts.TryGetValue(p.At,out was) && was.Role==p.Role;
-                if (!b.Parts.Values.All(p=>Was(p,out var was) ? was.Side==p.Side : can(p.Role)) || !old.All(p=>b.Parts.TryGetValue(p.At,out var same) && same==p)) continue;
-                int last=b.Modules.Count-1, at=b.Joins.First(j=>j.B==last).A;
-                bool In(Put p) => b.Modules[at].Over(p.At.X,p.At.Z) && !b.Modules[at].Rim(p.At.X,p.At.Z);
-                if (b.Modules[at].M.Bare && !Furnishing.Still(Room(b,at),now.Things.Where(In).Select(p=>new Piece(p.At,p.Role,p.Side)))) continue;
-                var things=now.Things;
-                if (b.Modules[last].M.Bare)
+                int last=h.B.Modules.Count-1;
+                var added=h.B.Modules[last];
+                var exteriorPorts=use.IsWorkshop && added.M.Closed
+                    ? Free(h.B,last).Where(p=>p.Kind is "door" or "wide" && added.Y+p.Cells[0].Y==0)
+                        .Where(p=>p.Cells.All(c=>Dir.Step(added.To(c),p.Side) is var step && !h.B.Modules.Any(m=>m.Over(step.X,step.Z))))
+                        .OrderBy(p=>Like("out"+p.Side)).ToArray()
+                    : new Port[] {null};
+                foreach (var extPort in exteriorPorts)
                 {
-                    if (Furnishing.Plan(Room(b,last),use.Things).Layout is not { } layout) continue;
-                    things=things.Concat(Furnishing.Pieces(layout,b.Modules[last].Y).Select(p=>new Put(p.At,p.Role,Faces(p.Role) ? p.Side : ""))).ToArray();
+                    var b=Copy(h.B);
+                    if (extPort!=null) assembler.Outside(b,last,extPort.Mark);
+                    try { assembler.Finish(b); } catch (Misfit) { continue; }
+                    if (use.IsWorkshop && !added.M.Closed && !HasOpenExteriorAccess(b,added)) continue;
+                    b.Style=style;
+                    Assembler.Hearths(b,now.Things);
+                    // A window between two rooms stays, and so does each other wall that stands, whichever way its logs lie, and each floor.
+                    foreach (var p in now.House.Parts.Values.Where(p=>b.Parts.TryGetValue(p.At,out var to) && to!=p && (p.At.Y<0 && to.At.Y<0 || Wall(p.Role) && Wall(to.Role)))) b.Parts[p.At]=b.Taken[p.At]=p;
+                    bool Was(Put p,out Put was) => now.House.Parts.TryGetValue(p.At,out was) && was.Role==p.Role;
+                    if (!b.Parts.Values.All(p=>Was(p,out var was) ? was.Side==p.Side : can(p.Role)) || !old.All(p=>b.Parts.TryGetValue(p.At,out var same) && same==p)) continue;
+                    int at=b.Joins.First(j=>j.B==last).A;
+                    bool In(Put p) => b.Modules[at].Over(p.At.X,p.At.Z) && !b.Modules[at].Rim(p.At.X,p.At.Z);
+                    if (b.Modules[at].M.Bare && !Furnishing.Still(Room(b,at),now.Things.Where(In).Select(p=>new Piece(p.At,p.Role,p.Side)))) continue;
+                    var things=now.Things;
+                    if (b.Modules[last].M.Bare)
+                    {
+                        if (Furnishing.Plan(Room(b,last),use.Things).Layout is not { } layout) continue;
+                        things=things.Concat(Furnishing.Pieces(layout,b.Modules[last].Y).Select(p=>new Put(p.At,p.Role,Faces(p.Role) ? p.Side : ""))).ToArray();
+                    }
+                    Assembler.Hearths(b,things.Skip(now.Things.Length));
+                    var idea=new Idea(b,uses,things,now.Entrance,h.Cost);
+                    if (use.IsWorkshop && built!=null && !built(idea.Plan)) continue;
+                    yield return idea;
+                    if (use.IsWorkshop) break;
                 }
-                Assembler.Hearths(b,things.Skip(now.Things.Length));
-                yield return new(b,uses,things,now.Entrance,h.Cost);
             }
         }
         // Doorways that nothing leads through yet, besides one for the front door. A small house wants to grow twice, and one
@@ -229,9 +347,22 @@ namespace VillageSample.Library
             all.ExceptWith(now.Covers);
             return (now with {Yard=all.OrderBy(c=>c.X).ThenBy(c=>c.Z).Select(c=>new Cell(c.X,0,c.Z)).ToArray()},times);
         }
-        // #326, #366. An open shelter or a yard for a trade, which is a single module. The best one first.
+        // #326, #366, #581. An open shelter, a yard for a trade, or a greenhouse, which is a single module. The best one first.
         internal IEnumerable<Idea> Shelters(Use use)
         {
+            if (Glasshouse.Is(use.Name))
+            {
+                foreach (var m in all.Where(m=>m.Room==Glasshouse.Plan && style.Suits(m) && m.Storey=="ground" && m.Ports.Any(p=>p.Kind=="door") &&
+                    m.Parts.All(p=>can(p.Role) || use.Of(p.Role)>0 || p.Role is "soil" or "crop" or "herb" or "water")).OrderBy(m=>40*Like(use.Name+m.Name)))
+                {
+                    var b=new Building {Name=m.Title.ToLowerInvariant(),Style=style,Modules={new Placed(m,0,0,0)}};
+                    assembler.Outside(b,0,m.Ports.First(p=>p.Kind=="door").Mark);
+                    try { assembler.Finish(b); } catch (Misfit) { continue; }
+                    var idea=new Idea(b,new[] {use},Array.Empty<Put>(),0,0);
+                    if (b.Parts.Values.All(p=>can(p.Role) || use.Of(p.Role)>0 || p.Role is "soil" or "crop" or "herb" or "water") && built(idea.Plan)) yield return idea;
+                }
+                yield break;
+            }
             foreach (var m in all.Where(m=>(m.Shelter || m.Yard) && style.Suits(m) && m.Storey=="ground" && m.Ports.Any(p=>p.Kind=="path") && m.Below.All(p=>p.Role is "pit" or "tilth") &&
                 use.Needs.All(n=>m.Holds.GetValueOrDefault(n.Kind)>=n.Count) && (use.Of("tilth")==0 || m.Holds.GetValueOrDefault("tilth")<2*use.Of("tilth")) /* A garden is no field. */ && m.Parts.All(p=>can(p.Role) || use.Of(p.Role)>0)).OrderBy(m=>40*Like(use.Name+m.Name)))
             {
@@ -285,7 +416,7 @@ namespace VillageSample.Library
             if (stairs!=null && !use.High) yield break;
             foreach (int at in Enumerable.Range(0,b.Modules.Count).Where(from))
                 foreach (var port in Free(b,at).Where(p=>stairs is { } s ? s.At==at && s.P==p : p.Kind!="stairs" && b.Modules[at].Y+p.Cells[0].Y>0==use.High))
-                    foreach (var m in modules.Where(m=>Serves(m,use)))
+                    foreach (var m in (use.IsWorkshop ? workshopModules : modules).Where(m=>Serves(m,use)))
                         foreach (var own in m.Ports.Where(p=>p.Kind==port.Kind && !m.Ports.Any(o=>o!=p && o.Must && !Up(o))))
                             foreach (var (place,_) in assembler.Places(b,at,port.Mark,m,own.Mark))
                             {

@@ -184,6 +184,47 @@ static class CraftTests
             int own = Trade.All.Count;
             Trade.Add(Crafters.All);
             check(Trade.All["ropemaker"] is { Place: Trade.Chest, Stores: false, Supply: Trade.Chest } bench && bench.Keeps.Single() == (Trade.Chest, "chest", "work chest") && Trade.All.Count == own + 1, "whoever makes them works at one chest");
+
+            // #607. Partial coil rests in a chest do not count as whole coils, whether fresh coils carry attributes or none.
+            var noAttrs = new Dictionary<string, string>();
+            var chests = new[]
+            {
+                ("ropewerks:coil-flax", 1, new Dictionary<string, string> { ["blocks"] = "3.5" }),
+                ("ropewerks:coil-flax", 1, new Dictionary<string, string> { ["blocks"] = "2.0" }),
+                ("ropewerks:coil-flax", 1, new Dictionary<string, string> { ["blocks"] = "6.6" })
+            };
+            int RestStock(IEnumerable<(string Code, int Count, Dictionary<string, string> Attrs)> box, Dictionary<string, string> fresh) =>
+                StockMatch.CountFresh(box, s => s.Code == "ropewerks:coil-flax", s => StockMatch.SameAttributes(s.Attrs, fresh), s => s.Count);
+            Crafters.Take(new[] { Read("""{ "trade": "ropemaker", "makes": [ { "code": "coil-flax", "keep": 2 } ] }""") }, Duties.Own);
+            check(RestStock(chests, noAttrs) == 0 && Crafters.Short("ropemaker", _ => RestStock(chests, noAttrs)).Single() == ("ropewerks:coil-flax", 2),
+                "three rests of a coil count as zero whole coils");
+            var mixedChest = chests.Concat(new[] { ("ropewerks:coil-flax", 2, noAttrs) }).ToArray();
+            check(RestStock(mixedChest, noAttrs) == 2 && Crafters.Short("ropemaker", _ => RestStock(mixedChest, noAttrs)).Length == 0,
+                "two fresh coils alongside three rests count as two");
+            var numberedFresh = new Dictionary<string, string> { ["blocks"] = "10" };
+            var numberedChest = new[]
+            {
+                ("ropewerks:coil-flax", 1, new Dictionary<string, string> { ["blocks"] = "4" }),
+                ("ropewerks:coil-flax", 2, new Dictionary<string, string> { ["blocks"] = "10" })
+            };
+            check(RestStock(numberedChest, numberedFresh) == 2,
+                "full items with matching fresh attributes count while partial numbered rests do not");
+
+            // #578. Builders know hand-craftable farm fold and barrack parts, and rock wildcards are not wood.
+            foreach (string role in new[] { "hay", "parapet", "henbox", "trough", "flatroof", "stairs" })
+                check(Handwork.Can(role), $"Handwork.Can allows {role}");
+            check(Handwork.Wood("drystonefence-granite-ew-free") == null, "drystonefence rock variant is not treated as wood");
+            check(Handwork.For("parapet", null, null, "oak") == "drystonefence-granite-ew-free", "parapet resolves to real granite drystone fence instead of oak");
+            check(Handwork.For("hay", null, null, "oak") == "hay-normal-ud", "hay resolves to hay-normal-ud without style override");
+            check(Handwork.Of("drystonefence-obsidian-ew-free") == null && Handwork.Of("drystonefence-mixed-ew-free") == null, "un-craftable and mixed drystone fences are excluded from generic stone recipe");
+            check(Material.Lying("stairs", "plankstairs-oak-up-east-free") == "plankstairs-oak-up-north-free", "oriented stairs map to chest form");
+            check(Material.Lying("gate", "wattlegate-sticks-w-closed-left-free") == "wattlegate-sticks-n-closed-left-free", "oriented wattle gate maps to chest form");
+            check(Handwork.Of("wattle-sticks-ew-free") is { Count: 5, Tool: "knife" } wf && wf.From.Single() == ("stick", 5), "wattle fence recipe matches");
+            check(Handwork.Of("wattlegate-sticks-n-closed-left-free") is { Count: 1, Tool: "knife" } wg && wg.From.Single() == ("stick", 3), "wattle gate recipe matches");
+            check(Handwork.Of("drystonefence-granite-ew-free") is { Count: 1, Tool: null } df && df.From.Single() == ("stone-granite", 6), "drystone fence recipe matches");
+            check(Handwork.Of("henbox") is { Count: 1, Tool: null } hb && hb.From.Length == 2, "henbox recipe matches");
+            check(Handwork.Of("trough-genericwood-small-ns") is { Count: 1, Tool: null } tr && tr.From.Single() == ("plank-oak", 3), "small trough recipe matches");
+            check(Handwork.Of("plankstairs-oak-up-north-free") is { Count: 1, Tool: null } ps && ps.From.Single() == ("plank-oak", 3), "plank stairs recipe matches");
         }
         finally { Handwork.Learn(Array.Empty<Craft>()); Crafters.Take(Array.Empty<TradeFile>(), _ => false); Trade.Add(Crafters.All); }
     }

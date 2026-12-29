@@ -230,7 +230,8 @@ namespace VillageSample
                 StopAmbient();
             }
             if (route>0) { FacePoint(foe.Pos.XYZ,dt); return true; }
-            route=.8f;
+            double farNow=off<double.MaxValue ? off : apart;
+            route=Watch.RouteWait(farNow,missed);
             if (missed>=5 || BesideOf(foe) is not { } spot)
             {
                 // Behind a wall, in a pit or on the other side of the water.

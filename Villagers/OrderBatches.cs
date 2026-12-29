@@ -29,9 +29,11 @@ namespace VillageSample
                     ("axe",b.StartDurability),("wood",b.WoodBlocks),("built",b.Built ? 1 : 0),("before",b.Before),("trees",b.Trees),("again",b.Again ? 1 : 0),("goes",b.Goes ? 1 : 0)) with
                     { Wood=b.BaseCode,Tree=b.TreeBlocks.Select(Spot).ToArray(),Drops=b.SpawnedDropIds.Select(id=>new Fallen(id,"",0)).ToArray() },
                 PotterBatch b => Note(b,new[] {("supply",b.SupplyPos),("bench",b.BenchPos),("kiln",b.KilnRimPos),("store",b.StorePos),
-                    ("pit",b.KilnPos),("stand",b.KilnStandPos)},("strokes",b.ClaySteps),("firestarter",b.StartDurability),("recipe",b.RecipeId),("clay",b.Clay)),
+                    ("pit",b.KilnPos),("stand",b.KilnStandPos)},("strokes",b.ClaySteps),("firestarter",b.StartDurability),("recipe",b.RecipeId),("clay",b.Clay)) with {Vessel=b.Vessel},
                 GlassBatch b => Note(b,new[] {("supply",b.SupplyPos),("bloomery",b.BloomeryPos),("store",b.StorePos)},
-                    ("firestarter",b.StartFirestarter),("pickaxe",b.StartPickaxe),("fires",b.Fires)) with
+                    ("firestarter",b.StartFirestarter),("pickaxe",b.StartPickaxe),("fires",b.Fires),
+                    ("bricks",b.BrickCount),("baseSlot",b.BaseSlot),("chimneySlot",b.ChimneySlot),
+                    ("hasBase",b.HaveBase ? 1 : 0),("hasChimney",b.HaveChimney ? 1 : 0),("basePlaced",b.BasePlaced ? 1 : 0)) with
                     { More=b.Replacement,Drops=b.Drops.Select(d=>new Fallen(d.Item.EntityId,d.Code,d.Count)).ToArray() },
                 CookBatch b => Note(b,new[] {("supply",b.SupplyPos),("firepit",b.FirepitPos),("store",b.StorePos)},
                     ("firestarter",b.StartFirestarter)),
@@ -80,7 +82,7 @@ namespace VillageSample
                     var tools=Chest("tools");
                     arboristBatch=new ArboristBatch {Ticket=n.Ticket,Stage=n.Stage,Slots=n.Slots,Pack=pack,ToolsPos=At("tools"),TreePos=At("tree"),
                         StorePos=At("store"),Supply=tools,Store=Chest("store"),
-                        Axe=n.Stage is "equip" or "deposit" ? n.Count("creative")==1 ? null : tools[n.Slots[0]].Itemstack : pack[0].Itemstack,
+                        Axe=n.Stage is "equip" or "deposit" ? n.Count("creative")==1 ? null : TradeBatch.SlotAt(tools,n.Slots,0).Itemstack : pack[0].Itemstack,
                         StartDurability=n.Count("axe"),WoodBlocks=n.Count("wood"),Built=n.Count("built")>0,BaseCode=n.Wood,
                         Next=n.Places.ContainsKey("next") ? At("next") : null,Before=n.Count("before"),Trees=Math.Max(1,n.Count("trees")),Again=n.Count("again")>0,Goes=n.Count("goes")>0,
                         TreeBlocks=n.Tree.Select(Block).ToArray(),SpawnedDropIds=n.Drops.Select(d=>d.Id).ToHashSet()};
@@ -88,15 +90,21 @@ namespace VillageSample
                     if (arboristBatch is { Again: true } next && (recovery?.Why is { Length: >0 } || OurVillage is { } its && (its.Shunned(next.Trunk.X,next.Trunk.Z) || its.Haunted(next.Trunk.X,next.Trunk.Z)))) LeaveIt(next,recovery?.Why);
                     break;
                 case "potter":
+                    int savedClay=n.Counts.ContainsKey("clay") ? n.Count("clay") : (n.Vessel==null ? 1 : 0);
+                    var (vessel,recipeId)=Forming(n.Count("recipe"),n.Vessel,savedClay);
                     potterBatch=new PotterBatch {Ticket=n.Ticket,Stage=n.Stage,Slots=n.Slots,Pack=pack,SupplyPos=At("supply"),BenchPos=At("bench"),
                         KilnPos=At("pit"),KilnRimPos=At("kiln"),KilnStandPos=At("stand"),StorePos=At("store"),
-                        Supply=Chest("supply"),Store=Chest("store"),StartDurability=n.Count("firestarter"),RecipeId=n.Count("recipe"),
-                        ClaySteps=n.Count("strokes"),Clay=Math.Max(1,n.Count("clay")),Vessel=Forming(n.Count("recipe"))};
+                        Supply=Chest("supply"),Store=Chest("store"),StartDurability=n.Count("firestarter"),RecipeId=recipeId,
+                        ClaySteps=n.Count("strokes"),Clay=savedClay,Vessel=vessel};
                     break;
                 case "glass":
                     var glass=new GlassBatch {Ticket=n.Ticket,Stage=n.Stage,Slots=n.Slots,Pack=pack,SupplyPos=At("supply"),BloomeryPos=At("bloomery"),
                         StorePos=At("store"),Supply=Chest("supply"),Store=Chest("store"),Replacement=n.More,
                         StartFirestarter=n.Count("firestarter"),StartPickaxe=n.Count("pickaxe"),Fires=Math.Max(1,n.Count("fires")),
+                        BrickCount=n.Counts.ContainsKey("bricks") ? n.Count("bricks") : GlassParts.BaseBricks+GlassParts.ChimneyBricks,
+                        BaseSlot=n.Counts.ContainsKey("baseSlot") ? n.Count("baseSlot") : -1,
+                        ChimneySlot=n.Counts.ContainsKey("chimneySlot") ? n.Count("chimneySlot") : -1,
+                        HaveBase=n.Count("hasBase")>0,HaveChimney=n.Count("hasChimney")>0,BasePlaced=n.Count("basePlaced")>0,
                         BuiltBase=World.BlockAccessor.GetBlockEntity(At("bloomery")) as BlockEntityBloomery};
                     foreach (var d in n.Drops)
                         glass.Drops.Add((World.GetEntityById(d.Id) as EntityItem ??
@@ -111,8 +119,8 @@ namespace VillageSample
                     var supply=Chest("supply");
                     bakerBatch=new BakerBatch {Ticket=n.Ticket,Stage=n.Stage,Slots=n.Slots,Pack=pack,SupplyPos=At("supply"),OvenPos=At("oven"),
                         StorePos=At("store"),Supply=supply,Store=Chest("store"),StartFirestarter=n.Count("firestarter"),
-                        StartWaterCount=n.Count("water"),ReserveCount=n.Count("reserve"),Loaves=Math.Max(1,n.Count("loaves")),Working=n.Count("creative")==1 ? null : supply[n.Slots[1]].Itemstack,
-                        Reserve=n.More ? supply[n.Slots[4]].Itemstack : null};
+                        StartWaterCount=n.Count("water"),ReserveCount=n.Count("reserve"),Loaves=Math.Max(1,n.Count("loaves")),Working=n.Count("creative")==1 ? null : TradeBatch.SlotAt(supply,n.Slots,1).Itemstack,
+                        Reserve=n.More ? n.Count("creative")==1 ? null : TradeBatch.SlotAt(supply,n.Slots,4).Itemstack : null};
                     break;
             }
             if (n.Count("creative")==1) RestoreInputs(Batch(n.Duty),n);

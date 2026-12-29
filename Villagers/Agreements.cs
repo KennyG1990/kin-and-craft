@@ -72,6 +72,9 @@ namespace VillageSample
         [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
         public System.Collections.Generic.Dictionary<string,int> Wanted { get; init; }
         // It keeps its place among the others, because they stand in the order in which somebody began them. (#528)
+        // #673. Remembered bloomery sites belonging to this village so a new glassmaker can rebuild after a predecessor dies.
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+        public Site[] Bloomeries { get; init; }
         internal Register Build(Building house) => this with { Buildings = Building.Usable(
             Buildings?.Any(b=>b.Id==house.Id)==true ? Buildings.Select(b=>b.Id==house.Id ? house : b).ToArray() : (Buildings ?? Array.Empty<Building>()).Append(house).ToArray(),Centre) };
 
@@ -81,8 +84,15 @@ namespace VillageSample
             var rest = (Workplaces ?? Array.Empty<Workshop>()).Where(w=>w.Person!=home.Person).ToArray();
             if (!home.Valid(Centre) || rest.Any(w=>w.Shares(home)))
                 throw new InvalidOperationException("That place cannot be the workplace of "+home.Name+".");
-            return this with { Workplaces = rest.Append(home).ToArray(), Buildings = Furnished(home.Person) };
+            var bloomeries = Bloomeries;
+            if (home.Duty == "glass" && home.Places.TryGetValue("bloomery", out var bSite) &&
+                (bloomeries == null || !bloomeries.Contains(bSite)))
+                bloomeries = (bloomeries ?? Array.Empty<Site>()).Append(bSite).ToArray();
+            return this with { Workplaces = rest.Append(home).ToArray(), Buildings = Furnished(home.Person), Bloomeries = bloomeries };
         }
+        internal Register RememberBloomery(Site at) => at == null || (Bloomeries != null && Bloomeries.Contains(at))
+            ? this
+            : this with { Bloomeries = (Bloomeries ?? Array.Empty<Site>()).Append(at).ToArray() };
         internal Register Vacate(string person) => Home(person)==null && Furnished(person)==Buildings ? this :
             this with { Workplaces = Workshop.Usable(Workplaces?.Where(w=>w.Person!=person).ToArray(),Centre), Buildings = Furnished(person) };
         // Without the room that somebody has not finished yet.

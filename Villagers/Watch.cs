@@ -113,5 +113,14 @@ namespace VillageSample
             far=Math.Clamp(far,Least,Most);
             return (middle.X+(int)Math.Round(x*far),middle.Z+(int)Math.Round(z*far));
         }).ToArray();
+
+        // #446. Seconds before a guard looks for another way to a moving or unreachable foe.
+        internal const float RouteClose=.8f, RouteFar=3.2f, RouteMax=6f;
+        internal static float RouteWait(double distance,int missed)
+        {
+            double dist=double.IsFinite(distance) ? Math.Max(0,distance) : 64;
+            float wait=dist<=16 ? RouteClose : (float)Math.Min(RouteFar,RouteClose+(dist-16)*0.06);
+            return missed<=0 ? wait : Math.Min(RouteMax,wait*(1f+0.5f*Math.Min(missed,4)));
+        }
     }
 }

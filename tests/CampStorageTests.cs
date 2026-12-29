@@ -1,0 +1,41 @@
+using System;
+using VillageSample;
+
+static class CampStorageTests
+{
+    internal static void Run(Action<bool, string> check)
+    {
+        check(CampStorage.IsTimber("log-placed-pine-ud") && CampStorage.IsTimber("stick") && CampStorage.IsTimber("firewood") &&
+            CampStorage.IsTimber("drygrass") && CampStorage.IsTimber("treeseed-pine"),
+            "logs, sticks, firewood, dry grass, and tree seeds belong in timber storage");
+        check(!CampStorage.IsTimber("soil-medium-none") && !CampStorage.IsTimber("stone-granite") &&
+            !CampStorage.IsTimber("flint") && !CampStorage.IsTimber("gravel-granite"),
+            "soil, gravel, flint, and stone are non-timber items");
+
+        check(CampStorage.FreeFor(emptySlots: 6, isTimberStore: true, itemIsTimber: false) == 2 &&
+            CampStorage.FreeFor(emptySlots: 4, isTimberStore: true, itemIsTimber: false) == 0 &&
+            CampStorage.FreeFor(emptySlots: 4, isTimberStore: true, itemIsTimber: true) == 4 &&
+            CampStorage.FreeFor(emptySlots: 4, isTimberStore: false, itemIsTimber: false) == 4,
+            "timber stores always reserve 4 empty slots against non-timber deposits");
+
+        check(!CampStorage.AcceptsNonTimber(emptySlots: 4, canMergeIntoExisting: false, isTimberStore: true) &&
+            !CampStorage.AcceptsNonTimber(emptySlots: 3, canMergeIntoExisting: true, isTimberStore: true) &&
+            CampStorage.AcceptsNonTimber(emptySlots: 4, canMergeIntoExisting: true, isTimberStore: true) &&
+            CampStorage.AcceptsNonTimber(emptySlots: 5, canMergeIntoExisting: false, isTimberStore: true),
+            "AcceptsNonTimber rejects deposits or merges that would leave fewer than 4 empty slots in an arborist store");
+        check(CampStorage.AcceptsNonTimber(emptySlots: 1, canMergeIntoExisting: false, isTimberStore: false) &&
+            CampStorage.AcceptsNonTimber(emptySlots: 0, canMergeIntoExisting: true, isTimberStore: false),
+            "ordinary storehouse chests accept non-timber down to the last slot or merge");
+
+        // Concurrent in-flight delivery reservation: 5 free slots minus 1 incoming leaves 4 -> must reject 2nd non-timber trip.
+        check(!CampStorage.AcceptsNonTimber(emptySlots: 5 - 1, canMergeIntoExisting: false, isTimberStore: true),
+            "concurrent incoming deliveries count against timber reserve");
+
+        var heap = new Site(10, 3, 10, 0);
+        var barn1 = new Site(20, 3, 20, 0);
+        var barn2 = new Site(21, 3, 20, 0);
+        var ordered = CampStorage.OrderPiles(new[] { barn1, barn2 }, heap, new[] { heap });
+        check(ordered.SequenceEqual(new[] { barn1, barn2, heap }),
+            "dedicated barn store chests come before the arborist heap once stores stand");
+    }
+}

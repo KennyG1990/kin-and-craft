@@ -122,7 +122,7 @@ namespace VillageSample
                 .BeginChildElements(background)
                 .AddHorizontalTabs(new GuiTab[] { new() { Name = Lang.Get("kinandcraft:map-tab-people"), DataInt = 0 }, new() { Name = Lang.Get("kinandcraft:map-tab-buildings"), DataInt = 1 },
                     new() { Name = Lang.Get("kinandcraft:map-tab-affairs"), DataInt = 2 }, new() { Name = Lang.Get("kinandcraft:map-tab-places"), DataInt = 3 },
-                    new() { Name = Lang.Get("kinandcraft:map-tab-mods"), DataInt = 4 }, new() { Name = Lang.Get("Chronicle"), DataInt = ChroniclePage } },
+                    new() { Name = Lang.Get("kinandcraft:map-tab-mods"), DataInt = 4 }, new() { Name = Lang.Get("kinandcraft:map-tab-chronicle"), DataInt = ChroniclePage } },
                     tabs, Turn, font, font.Clone().WithColor(GuiStyle.ActiveButtonTextColor), "tabs");
             made.GetHorizontalTabs("tabs").activeElement = page;
             return made;
@@ -188,9 +188,9 @@ namespace VillageSample
                 ChronicleBook.Rule(made, ElementBounds.Fixed(0, top + row * pitch, Wide, 1));
             var heading = ChronicleBook.Letter(true, true);
             SingleComposer = made
-                .AddStaticText(Lang.Get("Name and trade"), heading, ElementBounds.Fixed(6, 110, 195, 22))
-                .AddStaticText(Lang.Get("Current activity"), heading, ElementBounds.Fixed(215, 110, 235, 22))
-                .AddStaticText(Lang.Get("Traits"), heading, ElementBounds.Fixed(465, 110, 183, 22))
+                .AddStaticText(Lang.Get("kinandcraft:people-name"), heading, ElementBounds.Fixed(6, 110, 195, 22))
+                .AddStaticText(Lang.Get("kinandcraft:people-doing"), heading, ElementBounds.Fixed(215, 110, 235, 22))
+                .AddStaticText(Lang.Get("kinandcraft:people-traits"), heading, ElementBounds.Fixed(465, 110, 183, 22))
                 .AddDynamicText(goal, ChronicleBook.Letter(true), ElementBounds.Fixed(4, 136, Wide, 25), "goal")
                 .BeginClip(clip)
                 .AddInteractiveElement(new GuiElementFlatList(capi, list, n => about(((Row)rows[n]).Person), rows) { unscaledCellHeight = Cell, unscaledCellSpacing = spacing }, "people")
@@ -206,10 +206,11 @@ namespace VillageSample
         string wants;
         string Goal() => People().Select(r => Membership.Say(r.Read("goal"))).FirstOrDefault(g => g != "") ?? "";
 
-        GuiElementFlatList List => (GuiElementFlatList)SingleComposer.GetElement("people");
+        GuiElementFlatList List => SingleComposer?.GetElement("people") as GuiElementFlatList;
 
         void Scroll(float to)
         {
+            if (List == null) return;
             List.insideBounds.fixedY = 3 - to;
             List.insideBounds.CalcWorldBounds();
         }
@@ -220,20 +221,20 @@ namespace VillageSample
             base.OnFinalizeFrame(dt);
             if (!IsOpened()) return;
             if (page == ChroniclePage) { chronicle.Update(); return; }
-            if (page > 1)
+            if (page is > 1 and < ChroniclePage)
             {
-                if (affairs.Changed(SingleComposer, dt)) capi.Event.EnqueueMainThreadTask(() => { if (IsOpened() && page > 1) Compose(); }, "village-changed");
+                if (affairs.Changed(SingleComposer, dt)) capi.Event.EnqueueMainThreadTask(() => { if (IsOpened() && page is > 1 and < ChroniclePage) Compose(); }, "village-changed");
                 return;
             }
             if ((check += dt) < 1 && !(page == 1 && buildings.News)) return;
             check = 0;
             if (page == 1)
             {
-                if (buildings.Changed(SingleComposer)) capi.Event.EnqueueMainThreadTask(() => { if (IsOpened()) Compose(); }, "village-changed");
+                if (buildings.Changed(SingleComposer)) capi.Event.EnqueueMainThreadTask(() => { if (IsOpened() && page == 1) Compose(); }, "village-changed");
                 return;
             }
-            if (wants != Goal() || !List.Elements.Cast<Row>().Select(r => r.Person).SequenceEqual(People()))
-                capi.Event.EnqueueMainThreadTask(() => { if (IsOpened()) Compose(); }, "village-changed");
+            if (List != null && (wants != Goal() || !List.Elements.Cast<Row>().Select(r => r.Person).SequenceEqual(People())))
+                capi.Event.EnqueueMainThreadTask(() => { if (IsOpened() && page == 0) Compose(); }, "village-changed");
         }
 
         public override void Dispose()

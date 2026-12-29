@@ -22,6 +22,26 @@ namespace VillageSample
         bool ambientVisitingPeer;
         string ambientLabel;
         string activeManagedAnim;
+        readonly WayMemory wayMemory = new();
+
+        void CheckWayWake()
+        {
+            if (wayMemory.Failures <= 0) return;
+            var pos = Pos.AsBlockPos;
+            wayMemory.NoteMoved(pos.X, pos.Y, pos.Z);
+            long latest = WayMemory.LatestNearbyDirty(pos.X, pos.Y, pos.Z, Village.DirtyChunks);
+            if (!wayMemory.TryWake(Environment.TickCount64, latest)) return;
+            ambientPause = 0;
+            ambientClock = 1.5f;
+            if (dayRoute != null)
+            {
+                dayRoute.Pause = 0;
+                dayRoute.Lost = false;
+                dayRoute.Surveyed = false;
+            }
+            bedPause = 0;
+            bedPatience = Soon;
+        }
 
         /// <summary>Cancels any in-flight ambient movement, doorway crossing, or gesture immediately.</summary>
         internal void StopAmbient()
@@ -51,7 +71,8 @@ namespace VillageSample
             }
         }
 
-        void CancelAmbientMove()
+        void CancelAmbientMove() => CancelAmbientMove(false);
+        void CancelAmbientMove(bool unreachable)
         {
             CloseAmbientDoorIfOpen();
             ambientRoute = null;
@@ -61,14 +82,21 @@ namespace VillageSample
             ambientToBed = false;
             ambientLabel = null;
             ambientTravelTime = 0;
-            ambientPause = 2.0f;
+            if (unreachable)
+            {
+                var p = Pos.AsBlockPos;
+                ambientPause = wayMemory.Fail(Environment.TickCount64, p.X, p.Y, p.Z);
+                ambientClock = 0;
+            }
+            else ambientPause = 2.0f;
             if (path != null) Halt();
         }
 
         void ArriveAmbient()
         {
             if (path != null) Halt();
-            if (ambientToBed && Adjacent(ambientRoute.Site)) bedPause = 0;
+            if (ambientToBed && BesideBed(ambientRoute.Site)) bedPause = 0;
+            wayMemory.Reset();
             ambientRoute = null;
             ambientMoving = false;
             ambientToBed = false;
@@ -181,11 +209,11 @@ namespace VillageSample
                 .Where(r => !ReferenceEquals(r, this) && r.Alive)
                 .ToArray();
             ambientRoute.Time += dt;
-            if (PassageStep(ambientRoute, ambientOwner, dt, "ambient", why => { ambientEnd = why; CancelAmbientMove(); }, peers))
+            if (PassageStep(ambientRoute, ambientOwner, dt, "ambient", why => { ambientEnd = why; CancelAmbientMove(true); }, peers))
                 return;
             if (!string.IsNullOrEmpty(ambientLabel) && Read("activity") != ambientLabel)
                 Write("activity", ambientLabel);
-            if (ambientToBed ? Adjacent(ambientRoute.Site) : AmbientAtTarget(ambientRoute.Site))
+            if (ambientToBed ? BesideBed(ambientRoute.Site) : AmbientAtTarget(ambientRoute.Site))
             {
                 ArriveAmbient();
                 return;
@@ -200,11 +228,11 @@ namespace VillageSample
             {
                 // Whoever stands on the edge of something never gets to look. They go on after a moment, and do not stand there for ever.
                 if (!ambientRoute.Surveyed && ambientTravelTime < 3) return;
-                if (ambientRoute.Lost) { CancelAmbientMove(); return; }
+                if (ambientRoute.Lost) { CancelAmbientMove(true); return; }
             }
             if ((ambientToBed ? Bedside(ambientOwner, ambientRoute.Site) : ambientRoute.Site) is not { } spot)
             {
-                CancelAmbientMove();
+                CancelAmbientMove(true);
                 return;
             }
             var candidate = new Walker(this);
@@ -222,16 +250,17 @@ namespace VillageSample
                 if (!candidate.Active && path == candidate) Fail();
                 return;
             }
-            if (!candidate.NavigateTo_Async(dest, Hurry * Stride, .35f, ArriveAmbient, CancelAmbientMove, CancelAmbientMove,
+            if (!candidate.NavigateTo_Async(dest, Hurry * Stride, .35f, ArriveAmbient, () => CancelAmbientMove(true), () => CancelAmbientMove(true),
                     searchDepth: 1024) && path == candidate)
             {
-                CancelAmbientMove();
+                CancelAmbientMove(true);
             }
             return;
         }
 
         void AmbientTick(float dt, Membership authority)
         {
+            CheckWayWake();
             if (BedTime(dt, authority)) return;
             if (ambientGreetCooldown > 0) ambientGreetCooldown = Math.Max(0, ambientGreetCooldown - dt);
             if (InTalk && !ambientToBed)
@@ -284,9 +313,10 @@ namespace VillageSample
             {
                 ambientPause -= dt;
                 if (ambientPause <= 0 && Read("ambient") != "") Write("ambient", "");
-                if (!(preferShelter && !IsUnderRoof()) || coming) return;
+                if (wayMemory.Failures > 0 || !(preferShelter && !IsUnderRoof()) || coming) return;
                 ambientPause = 0;
             }
+            wayMemory.NoteMoved(Pos.AsBlockPos.X, Pos.AsBlockPos.Y, Pos.AsBlockPos.Z);
 
             ambientClock += dt;
             if (ambientClock < 1.5f) return;

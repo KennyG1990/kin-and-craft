@@ -7,14 +7,14 @@ namespace VillageSample
     // #172. What the window of a villager says, without the window. Only things that they know themselves.
     internal sealed record VillagerPage(string Name, string Trade, string Doing, string Story, string Opinion,
         string Home, string Workplace, (string Name, string Text, string Me)[] Traits, Rest Rest, (string Text, double? Hour)[] Work,
-        string Able = "", string Faith = "", string Goal = "", string Family = "", string Worn = "")
+        string Able = "", string Faith = "", string Goal = "", string Family = "", string Worn = "", string Needs = "")
     {
         internal sealed record Topic(string Code, string Question);
 
         internal static readonly Topic[] Topics =
         {
             new("doing", "What are you doing?"), new("goal", "What does this village need?"), new("work", "How is work going?"), new("self", "Tell me about yourself."),
-            new("able", "What are you good at?"),
+            new("able", "What are you good at?"), new("needs", "What do you need for your work?"),
             new("others", "Who do you get along with?"), new("sleep", "When do you sleep?")
         };
 
@@ -26,7 +26,7 @@ namespace VillageSample
                 (Work[^1].Hour is { } h ? $" That was {Ago(h, now, day)}." : ""),
             "self" => string.Join(" ", new[] { Story }.Concat(Traits.Select(t => End(t.Me))).Append(Faith).Where(t => t != "")) is { Length: > 0 } me ? me :
                 "There is not much to tell.",
-            "goal" => Goal, "able" => Able,
+            "goal" => Goal, "able" => Able, "needs" => TradeNeeds.Spoken(Trade, Needs),
             "others" => Family == "" && Opinion == "" ? "I do not know anybody here well yet." : string.Join(" ", new[] { Family, Opinion == "" ? "" : End(Opinion) }.Where(t => t != "")),
             "sleep" => $"I go to bed at about {Clock(Rest.Bedtime)} and get up at about {Clock(Rest.Bedtime + Rest.Length)}.",
             _ => ""

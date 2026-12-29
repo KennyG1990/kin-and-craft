@@ -15,18 +15,19 @@ namespace VillageSample
         internal string Heading => mods ? Say("mods") : others ? Say("places") :
             Reply?.Village ?? Lang.Get("kinandcraft:map-tab-affairs");
         internal const int Wide=660;
-        readonly ICoreClientAPI api; readonly Action again;
+        readonly ICoreClientAPI api; readonly Action again; readonly ModsPage modsPage;
         string drawn, chosen="", title, about, begin=""; int first; float wait; bool others, mods; // Whether it shows the villages that they know, or the mods.
 
-        internal AffairsPage(ICoreClientAPI api,Action again) { this.api=api; this.again=again; }
+        internal AffairsPage(ICoreClientAPI api,Action again) { this.api=api; this.again=again; modsPage=new ModsPage(api); }
         MapChannel Channel => MapChannel.On(api.World.Player.Entity);
         AffairsReply Reply => Channel.Affairs;
         static string Say(string key,params object[] with) => Lang.Get("kinandcraft:affairs-"+key,with);
         static string Capital(string text) => string.IsNullOrEmpty(text) ? text : char.ToUpper(text[0])+text[1..];
 
-        internal void Open(int page) { others=page==3; mods=page==4; first=0; title=null; Channel.Decide(api,new AffairsAsk(),true); }
+        internal void Open(int page) { others=page==3; mods=page==4; first=0; title=null; modsPage.Open(); Channel.Decide(api,new AffairsAsk(),true); }
+        internal void ExpandMod(string id) { modsPage.Toggle(id); again(); }
         // Where they walk changes how far away everything is. That alone is no reason to draw it all again each second.
-        string Shown() => Reply is not { } r ? "" : mods ? r.Problem+r.Admin+first+JsonSerializer.Serialize(r.Mods) : !others ? JsonSerializer.Serialize(r with {Places=Array.Empty<AffairsPlace>(),Asked=null}) : r.Problem+r.Note+string.Join("|",r.Places.Skip(first).Take(Listed).Select(p=>p.Id+p.X+p.People+Far(p)));
+        string Shown() => Reply is not { } r ? "" : mods ? r.Problem+r.Admin+first+modsPage.StateKey+JsonSerializer.Serialize(r.Mods) : !others ? JsonSerializer.Serialize(r with {Places=Array.Empty<AffairsPlace>(),Asked=null}) : r.Problem+r.Note+string.Join("|",r.Places.Skip(first).Take(Listed).Select(p=>p.Id+p.X+p.People+Far(p)));
         internal bool Changed(GuiComposer composer,float dt)
         {
             if ((wait+=dt)>=2) { wait=0; Channel.Decide(api,new AffairsAsk()); }
@@ -155,30 +156,7 @@ namespace VillageSample
             return y;
 
             // One row for each mod: what it is called, how things are with it, what it brings, and its switch.
-            void Linked()
-            {
-                int each=Math.Clamp((int)(api.Render.FrameHeight/RuntimeEnv.GUIScale-336)/108,1,5);
-                Text(Say(reply.Admin ? "mods-about" : "mods-look"),small); y+=8;
-                var all=reply.Mods ?? Array.Empty<LinkedMod>();
-                if (all.Length==0) Text(Say("mods-none"),small);
-                first=Math.Clamp(first,0,Math.Max(0,all.Length-1)/each*each);
-                foreach (var m in all.Skip(first).Take(each))
-                {
-                    ChronicleBook.Rule(to,At(0,Wide,1,-3));
-                    double top=y; string state=Switches.State(m);
-                    double[] colour=state switch { "on" or "always" => ChronicleBook.Pigment(0x354e26), "gone" => ChronicleBook.Pigment(0x785a49), "goes" or "comes" => ChronicleBook.Pigment(0x894717), _ => ChronicleBook.Pigment(0x423120) };
-                    to.AddStaticText(m.Version==null ? m.Name : m.Name+" "+m.Version,state=="gone" ? normal.Clone().WithColor(ChronicleBook.Pigment(0x785a49)) : normal,At(0,Wide-Button-10,24));
-                    if (reply.Admin && m.Here && (m.Follows || !m.Wanted)) to.AddSmallButton(Say(m.Wanted ? "mod-switch-off" : "mod-switch-on"),()=>Do("switch",m.Id,m.Wanted ? 0 : 1),At(Wide-Button,Button,24),EnumButtonStyle.Small,"switch-"+m.Id);
-                    y=top+26;
-                    Text(Say("mod-"+state,m.Needs ?? ""),small.Clone().WithColor(colour));
-                    if (!string.IsNullOrEmpty(m.About)) Text(m.About,small);
-                    if (m.Trades.Length>0) Text(Say("mod-trades",string.Join(", ",m.Trades.Select(t=>Duties.Role(t) ?? t).Distinct())),small);
-                    if (m.Goods.Length>0) Text(Say("mod-goods",string.Join(", ",m.Goods.Select(Called))),small);
-                    if (m.Fault!=null) Text(Say("mod-fault",m.Fault),small.Clone().WithColor(ChronicleBook.Pigment(0x922f25)));
-                    y+=10;
-                }
-                if (all.Length>each) Turns(all.Length,each);
-            }
+            void Linked() => y=modsPage.Compose(to,under,reply,Wide,y,first,v=>first=v,again,Do,Called);
             // Its name in the language of the player. A mod that is not there has only its code.
             string Called(string code)
             {

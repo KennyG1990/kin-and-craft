@@ -26,6 +26,7 @@ DONE = "Finished the tall shed"
 def main(simulation):
     with Session(simulation, [ROOT / "Villagers", ROOT / "tests/live/Site"]) as s:
         hire(s, "chest", THEA, "builder stay", "Building")
+        s.command("gamemode survival", "Game mode Survival set.")
         s.command(f"testsite add:{STONE}:64,{STONE}:64,{STONE}:32,door-solid-oak:1,door-solid-oak:1,door-solid-oak:1", "Added ")
         for at in RING:
             put(s, at, "woodenfence-oak-ew-free")

@@ -52,6 +52,7 @@ def main(simulation):
     stacks = sorted([(code, min(left, 64)) for code, count in needs.items() for left in range(count, 0, -64)], key=lambda s: s[0] in late)
     with Session(simulation, [ROOT / "Villagers", ROOT / "tests/live/Site"]) as s:
         hire(s, "chest", THEA, "builder stay", "Building")
+        s.command("gamemode survival", "Game mode Survival set.")
         waiting = [(code, count) if not code.startswith(("bed-", "door-")) else (code, 1) for code, count in stacks]
         waiting += [("bed-wood-head-north", 1)] * (needs["bed-wood-head-north"] - 1)
         given = Counter()

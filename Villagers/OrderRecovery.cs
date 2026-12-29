@@ -31,21 +31,27 @@ namespace VillageSample
             internal int[] Slots; // Where the goods of the trade lie, in its order.
             internal InventoryGeneric Inputs;
             internal Func<bool> MaySupply;
+            internal static ItemSlot SlotAt(IInventory box,int[] slots,int good) =>
+                box!=null && ToolRefresh.SlotIndex(slots,good,box.Count) is >=0 and var idx
+                    ? box[idx]
+                    : throw new InvalidOperationException("The chest changed while I was working");
             internal ItemSlot From(int good,IInventory chest=null)
             {
-                if (Inputs==null) return (chest ?? Supply)[Slots[good]];
+                if (Inputs==null) return SlotAt(chest ?? Supply,Slots,good);
                 // Recheck the founder at pickup, including after loading an order.
                 if (!Inputs[good].Empty && Stage is ("gather" or "take_bricks" or "equip" or "haft") && !MaySupply())
                     throw new InvalidOperationException("Creative supplies are no longer available");
                 return Inputs[good];
             }
-            // #361. A tool goes back to where it lay. When something else lies there now, any free place will do.
+            internal ItemSlot From(IInventory box,int good) => From(good,box);
+            // #361. A tool goes back to where it lay. When something else lies there now (or the chest shrank), any free place will do.
             internal void Clear(params int[] goods)
             {
-                if (Inputs!=null) return;
+                if (Inputs!=null || Slots==null || Supply==null) return;
+                var empty=Supply.Select(s=>s.Empty).ToArray();
                 foreach (int good in goods)
                 {
-                    int free=From(good).Empty ? -1 : Enumerable.Range(0,Supply.Count).FirstOrDefault(n=>Supply[n].Empty && !Slots.Contains(n),-1);
+                    int free=ToolRefresh.FreeSlot(Slots,good,empty);
                     if (free>=0) (Slots=(int[])Slots.Clone())[good]=free;
                 }
             }
@@ -53,11 +59,32 @@ namespace VillageSample
             internal virtual string Step => OrderNote.StepOf(Stage,0,0);
         }
 
+        // #442. A camp shares firestarters and tools. Somebody else may have used one and put it back more worn or in another slot.
+        static int RefreshTool(TradeBatch b, int good, string path, int minDurability, string name)
+        {
+            string full = "game:" + path;
+            var seen = new ToolSlot[b.Supply.Count];
+            for (int i = 0; i < b.Supply.Count; i++)
+            {
+                var s = b.Supply[i];
+                seen[i] = s.Empty ? default : new ToolSlot(s.Itemstack.Collectible.Code.ToString(), s.StackSize,
+                    s.Itemstack.Collectible.GetRemainingDurability(s.Itemstack));
+            }
+            var picked = ToolRefresh.Pick(seen, b.Slots, good, full, minDurability)
+                ?? throw new InvalidOperationException(TookIt + name);
+            if (picked.Slot != b.Slots[good])
+            {
+                b.Slots = (int[])b.Slots.Clone();
+                b.Slots[good] = picked.Slot;
+            }
+            return picked.Durability;
+        }
+
         sealed class Recovery
         {
             internal readonly Patience Patience=new();
             internal string Why="";
-            internal bool Active,Ending;
+            internal bool Active,Ending,StationCleared;
             internal Task<string> Look;
             internal Task<bool> Close;
             internal BlockPos Chest;
@@ -166,6 +193,9 @@ namespace VillageSample
         bool RecoverOrder(float dt)
         {
             if (OpenOrder is not { } note || !Alive || (action!=null && recovery?.Active!=true)) return false;
+            bool hold=false;
+            HoldSpecificRecovery(note,ref hold);
+            if (hold) return true;
             var r=recovery??=new Recovery();
             // Nobody can end the break of someone whose agreement is over.
             if (WatchedAttributes.GetBool(Key+"paused") &&
@@ -183,8 +213,10 @@ namespace VillageSample
             }
             if (MountedOn!=null)
             {
+                var slept=(MountedOn as BlockEntityBed)?.Pos.Copy();
                 ReleaseBed();
                 if (MountedOn!=null && !TryUnmount()) return true;
+                if (slept!=null) StepOffBed(slept);
             }
             Attributes.RemoveAttribute(Key+"sleep");
             if (Read("dayAction")=="rest") Write("dayAction","");
@@ -208,6 +240,8 @@ namespace VillageSample
             }
             return true;
         }
+
+        partial void HoldSpecificRecovery(OrderNote note, ref bool hold);
 
         void TryLater(Recovery r,OrderNote note,string why)
         {
@@ -242,6 +276,16 @@ namespace VillageSample
                 return;
             }
             if (r.Ending) { PutAway(r,note,job,owner,dt); return; }
+            // #586. Wait with the felling axe while the tool chest is full, without ending the order or putting the axe elsewhere.
+            if (r.Look==null && note.Duty=="arborist" && note.Stage=="stow_tool" &&
+                note.Places.TryGetValue("tools",out var toolsSite) &&
+                Storehouse(World,Block(toolsSite),owner) is { } toolsBox && toolsBox.All(s=>!s.Empty) &&
+                !service.Ended(this,note.Ticket))
+            {
+                r.Why=$"The chest at {Membership.DisplayLocation(World,Block(toolsSite))} is full. I still have the felling axe.";
+                Write("activity",r.Why);
+                return;
+            }
             if (r.Look==null)
             {
                 Write("activity",(Sentence(r.Why)+(note.Done ? "Checking my delivery" : spoiled!=null ? "" : "Trying again soon")).TrimEnd());
@@ -315,9 +359,11 @@ namespace VillageSample
             if (result=="order returned")
             {
                 Write(note.Duty+"Problem",recovery.Why);
+                Write("returnedAside",note.Aside ? note.Ticket : "");
                 // They may have broken the bloomery already. The next order may then build a new one there.
                 if (note.Duty=="glass" && !note.Aside) Write("glassSite",GlassLocation(Block(note.Places["bloomery"]),note.Ticket));
             }
+            else Write("returnedAside","");
             Write("job","done");
             Write("result",result);
             Write("activity",activity);
@@ -341,6 +387,64 @@ namespace VillageSample
             int carried=note.NextToPutAway(pack.Select(SmithCode).ToArray());
             if (carried<0)
             {
+                if (!r.StationCleared && StationClear.Owned(note) is { } owned && note.Places.TryGetValue(owned.SiteKey,out var stationSite))
+                {
+                    var pending=new PendingClear(note.Duty,owned.Kind,stationSite,note.Count("recipe"),note.Count("clay"),note.Vessel);
+                    var stationState=InspectStation(pending,owner);
+                    if (stationState is StationState.Empty or StationState.Foreign)
+                    {
+                        r.StationCleared=true;
+                    }
+                    else if (stationState==StationState.Hot)
+                    {
+                        if (StationClear.Deferred(owned,OurVillage?.Ended(this,note.Ticket)==true))
+                        {
+                            AddPendingClear(pending);
+                            r.StationCleared=true;
+                        }
+                        else
+                        {
+                            ReleaseExecution();
+                            Halt();
+                            Write("activity",Sentence(r.Why)+"Waiting for the station to cool");
+                            return;
+                        }
+                    }
+                    else
+                    {
+                        var site=Block(stationSite);
+                        if (action==null || !site.Equals(action.Site))
+                        {
+                            ReleaseExecution();
+                            BeginExecution(note.Duty,note.Ticket,owner.PlayerUID);
+                            action.Site=site;
+                            r.Rest=0;
+                        }
+                        var act=action;
+                        act.Time+=dt;
+                        void SkipStation(string _)
+                        {
+                            Halt();
+                            ReleaseExecution();
+                            r.StationCleared=true;
+                        }
+                        if (!Adjacent(site) || !Footing(Pos.AsBlockPos))
+                        {
+                            if (act.Time>120 || act.Replans>=BlockFacing.HORIZONTALS.Length) { SkipStation("No route"); return; }
+                            if (!PassageStep(act,owner,dt,note.Ticket,SkipStation,((ICoreServerAPI)Api).World.LoadedEntities.Values.OfType<Resident>()) && action!=null)
+                                Approach(site,dt);
+                            Write("activity",Sentence(r.Why)+"Clearing the "+owned.Kind);
+                            return;
+                        }
+                        Halt();
+                        Pos.Yaw=(float)Math.Atan2(site.X+.5-Pos.X,site.Z+.5-Pos.Z);
+                        if ((r.Rest+=dt)<.5f) return;
+                        r.Rest=0;
+                        r.StationCleared=TakeFromStation(pending,owner,pack);
+                        ReleaseExecution();
+                        return;
+                    }
+                }
                 ReleaseExecution();
                 string save=World.SavegameIdentifier, person=Read("identity");
                 r.Close=Task.Run(()=>Society.ResidentClock.Return(save,person,job));
@@ -397,7 +501,7 @@ namespace VillageSample
         {
             if (Storehouse(World,chest,owner) is not { } box) return null;
             bool Fits(ItemSlot s) => s.CanTakeFrom(goods) && (s.Empty || s.GetRemainingSlotSpace(goods.Itemstack)>0);
-            if (note.Home(carried,SmithCode(goods)) is { } home && Block(note.Places[home.Site]).Equals(chest) &&
+            if (note?.Home(carried,SmithCode(goods)) is { } home && Block(note.Places[home.Site]).Equals(chest) &&
                 home.Slot>=0 && home.Slot<box.Count && Fits(box[home.Slot])) return box[home.Slot];
             return box.FirstOrDefault(s=>!s.Empty && Fits(s)) ?? box.LastOrDefault(Fits);
         }
@@ -407,7 +511,8 @@ namespace VillageSample
             var api=(ICoreServerAPI)Api;
             var taken=api.World.LoadedEntities.Values.OfType<Resident>().Where(o=>!ReferenceEquals(o,this) && o.Alive)
                 .SelectMany(o=>o.HeldPlaces()).Concat((OurVillage?.Others(Read("identity")) ?? new()).Keys.Select(Block)).ToHashSet();
-            var own=new[] {note.Home(carried,SmithCode(goods))?.Site,"store"}.Where(s=>s!=null).Select(s=>Block(note.Places[s]));
+            var own=note?.Home(carried,SmithCode(goods))?.Site is { } s ? new[] {Block(note.Places[s]),Block(note.Places["store"])} :
+                note?.Places.ContainsKey("store")==true ? new[] {Block(note.Places["store"])} : Array.Empty<BlockPos>();
             var others=SettlementScan.Stations(api,Spot(Pos.AsBlockPos)).Where(s=>s.Entity is BlockEntityGenericTypedContainer)
                 .Select(s=>s.At.Copy()).Where(p=>!taken.Contains(p) && (OurVillage is not { Alone: true } camp || camp.Grounds(p))).OrderBy(p=>Pos.SquareDistanceTo(p.X+.5,p.Y,p.Z+.5));
             return own.Concat(others).FirstOrDefault(p=>!r.Skipped.Contains(p) && OurVillage?.KeptOut(Spot(p))!=true &&

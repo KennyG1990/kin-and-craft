@@ -214,6 +214,7 @@ namespace VillageSample
             a.Kindling = null;
             a.Shoves = 0;
             a.Rained = false;
+            a.StepWaits = 0;
             if (Duties.Specialist(Read("job"))) a.Replans = 0;
             Write("decision", a.Intent.Offer.Verb);
             World.Logger.Notification("Village Society Sim intent {0} {1} score {2}", a.Intent.Token, a.Intent.Offer.Verb, a.Intent.Score);
@@ -335,8 +336,15 @@ namespace VillageSample
                 Math.Abs(Pos.Y - GroundOf(World.BlockAccessor, p.dimension).Sill(At(gate.At))) < .05 &&
                 gate.Door.Same &&
                 gate.Door.Opened;
-            if (!clear && !doorway) return false;
-            if (doorway) p = gate.At;
+            if (!clear && !doorway)
+            {
+                var openAt = Leaf.At(World, p) is { Opened: true } ? p
+                    : Leaf.At(World, p.UpCopy()) is { Opened: true } ? p.UpCopy() : null;
+                if (openAt == null || Math.Abs(Pos.Y - GroundOf(World.BlockAccessor, p.dimension).Sill(At(openAt))) >= .05)
+                    return false;
+                p = openAt;
+            }
+            else if (doorway) p = gate.At;
             position = new Site(p.X, p.Y, p.Z, p.dimension);
             return true;
         }
@@ -386,6 +394,7 @@ namespace VillageSample
             if (gate==null && StepOffRim(a)) return;
             if (a.RouteStops < 3 && MeasuredStopPosition(a, gate, out var position))
             {
+                a.StepWaits = 0;
                 a.RouteStops++;
                 Write("activity", reason + " Checking another route");
                 World.Logger.Notification("Village passage obstructed at {0}, stopping walk at {1} to replan ({2})",
@@ -394,6 +403,15 @@ namespace VillageSample
                 a.Terminal = false;
                 Write("unsettled", step.Token);
                 a.Receipt = Task.Run(() => a.Engine.StopWalk(step, position));
+                return;
+            }
+            if (a.RouteStops < 3 && StepSettle.DeferObstruct(Standing, false, gate is { Crossing: true }, a.StepWaits))
+            {
+                a.StepWaits++;
+                a.Pause = StepSettle.PauseSeconds;
+                ServerPos.Motion.X = 0;
+                ServerPos.Motion.Z = 0;
+                Write("activity", reason + " Checking another route");
                 return;
             }
             Decline(reason);
@@ -459,8 +477,8 @@ namespace VillageSample
         }
 
         // #372. This happens in every village now and then.
-        static bool Usual(string reason) => reason.StartsWith("The chest at ", StringComparison.Ordinal) && reason.Contains(" is full") || reason.StartsWith(TookIt, StringComparison.Ordinal) || reason==Unwanted || reason==OtherTree || reason==WorkSurvey.CutOff ||
-            reason.Contains(Blocking, StringComparison.Ordinal) || (reason.StartsWith("There is no", StringComparison.Ordinal) || reason.StartsWith("There are no", StringComparison.Ordinal)) && reason.Contains(" left in ") || reason.Contains(StillNeeds, StringComparison.Ordinal); // #514, #534, #535
+        static bool Usual(string reason) => reason != null && (reason.StartsWith("The chest at ", StringComparison.Ordinal) && reason.Contains(" is full") || reason.StartsWith(TookIt, StringComparison.Ordinal) || reason==Unwanted || reason==OtherTree || reason==WorkSurvey.CutOff ||
+            reason.Contains(Blocking, StringComparison.Ordinal) || (reason.StartsWith("There is no", StringComparison.Ordinal) || reason.StartsWith("There are no", StringComparison.Ordinal)) && reason.Contains(" left in ") || Parcel.IsShortage(reason) || reason.Contains(StillNeeds, StringComparison.Ordinal)); // #514, #534, #535, #695
         const string StillNeeds=" still needs ";
         const string Blocking=" stands where the next ";
         const string TookIt="Somebody else took the ";

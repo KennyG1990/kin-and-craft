@@ -27,6 +27,36 @@ namespace VillageSample
             check(Together.Open(walls, pack, used).SequenceEqual(walls.Skip(2)), "nobody brings what somebody else has with them already");
             check(Together.Open(walls, new Dictionary<string, int>(), used).Length == 5, "with empty hands nobody brings anything");
             check(!Together.Usable(walls, _ => true, _ => false, pack, used).Take(1).Any(p => p == walls[0]), "they leave to the others what those have with them");
+
+            // #559. Solid foothold cells already standing do not cause fetching un-placeable step blocks when roof parts are missing.
+            var roofPlan = Plan.Read("""{"name":"roofstep","signs":{"#":"wall","r":"roof east","D":"door south"},"ground":["###","###","###"],"levels":[["###","#.#","#D#"],["###","#.#","#\"#"],["rrr","rrr","rrr"]]}""");
+            var stepAt = new Cell(1, 0, 1);
+            int stepId = Footholds.Number(roofPlan, stepAt);
+            int roofIdx = Array.FindIndex(roofPlan.Pieces, p => p.Role == "roof");
+            var orderWithStep = new[] { stepId, roofIdx };
+            var missingRoof = new[] { roofPlan.Pieces[roofIdx] };
+            var building = new Building(house, "roofstep", Guid.NewGuid().ToString("N"), new(0, 0, 0, 0), 0, new()) { Order = orderWithStep };
+            var chestWithCobble = new Dictionary<string, int> { ["cobblestone-granite"] = 4 };
+            var holdsSolid = new Func<Cell, Fill>(c => c == stepAt ? new(false, 1) : new(true, float.NaN));
+            var oldLoad = Together.Take(building, roofPlan, missingRoof, Array.Empty<KeyValuePair<string, int>>(), 0, chestWithCobble, _ => 64, null, null, int.MaxValue, lead: true);
+            int effectiveStanding = Together.EffectiveStanding(orderWithStep, roofPlan, missingRoof, Array.Empty<Cell>(), holdsSolid);
+            var fixedLoad = Together.Take(building, roofPlan, missingRoof, Array.Empty<KeyValuePair<string, int>>(), effectiveStanding, chestWithCobble, _ => 64, null, null, int.MaxValue, lead: true);
+            check(effectiveStanding == 1 && oldLoad.Goods.GetValueOrDefault("cobblestone-granite") == 1 && !Together.Actionable(building, roofPlan, missingRoof, Array.Empty<Cell>(), holdsSolid, oldLoad.Goods, oldLoad.Used),
+                "old standing=0 loads phantom step cobblestone that Actionable catches as un-placeable");
+            check(fixedLoad.Goods.Count == 0 && fixedLoad.Lacks.GetValueOrDefault("roof") == 1,
+                "solid foothold counts as standing so builder reports missing roof instead of carrying cobblestone");
+            var digAndRoof = new[] { new Piece(new(0, 0, 0), "dig"), roofPlan.Pieces[roofIdx] };
+            check(!Together.Actionable(building with { Order = null }, roofPlan, digAndRoof, new[] { stepAt }, holdsSolid, chestWithCobble, new Dictionary<string, string>()),
+                "Actionable rejects non-matching pack even when a spare foothold or dig piece is present");
+
+            var swappedMissing = new[] { new Piece(new(0, 2, 1), "roof", "east") };
+            string sigA = Together.SiteSignature(missingRoof, Array.Empty<Cell>());
+            string sigB = Together.SiteSignature(swappedMissing, Array.Empty<Cell>());
+            string sigStep = Together.SiteSignature(missingRoof, new[] { stepAt });
+            check(sigA != sigB && sigA != sigStep, "SiteSignature distinguishes equal-count part swaps and step changes");
+            check(!Together.StaleLoadFault(0, 0, false, false, false, 1, false, 0, sigA, sigB) &&
+                Together.StaleLoadFault(0, 0, false, false, false, 1, false, 0, sigA, sigA),
+                "StaleLoadFault rejects equal-count swaps and fires only on unchanged site+steps");
         }
 
         // In Society Sim: somebody else is at the same house with an order of their own trade open.

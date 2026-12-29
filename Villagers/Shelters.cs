@@ -12,7 +12,21 @@ namespace VillageSample
     internal sealed partial class Membership
     {
         const string Kiln="kiln", Clay="clay-blue", Barn="store", Pen="pen";
-        static string Sheltering(Use craft) => craft.Name==Barn ? "a store" : craft.Name==Pen ? "a pen for animals" : craft.Name==Garden.Name ? "a vegetable garden" : craft.Name==Garden.Field ? "a field of grain" : craft.Name==Bakehouse ? "a bakehouse" : craft.Name==Coal.Name ? "a charcoal pit" : craft.Name==Smithy ? "a smithy" : craft.Name==Glassworks ? "a glassworks" : "a shelter for a "+craft.Name;
+        static string Sheltering(Use craft) => craft.Name==Barn ? "a store" : craft.Name==Pen ? "a pen for animals" : craft.Name==Garden.Name ? "a vegetable garden" : craft.Name==Garden.Field ? "a field of grain" : craft.Name==Bakehouse ? "a bakehouse" : craft.Name==Coal.Name ? "a charcoal pit" : craft.Name==Smithy ? "a smithy" : craft.Name==Glassworks ? "a glassworks" : Glasshouse.Is(craft.Name) ? "a greenhouse" : "a shelter for a "+craft.Name;
+
+        // #581. A village builds a glasshouse only when it has a glassmaker and real glass (or quartz ready at a bloomery).
+        bool CanBuildGlasshouse(Register v,Grant[] members,IPlayer self,out bool already)
+        {
+            already=v.Buildings?.Any(b=>Glasshouse.Is(b.Plan) && !b.Quit)==true;
+            bool hasGlassmaker=members.Any(g=>g.Terms.Duty=="glass" && g.Current(Hour));
+            var sites=(v.Workplaces ?? Array.Empty<Workshop>()).SelectMany(w=>w.Places.Values).Concat(Piles).Append(Trunk)
+                .Concat(SettlementScan.Stations(api,v.Centre).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityGenericTypedContainer && (!Alone || Grounds(s.At))).Select(s=>Place(s.At)))
+                .Where(p=>p!=null).Distinct();
+            int glassCount=sites.Select(p=>ChestAt(p,self)).Where(c=>c!=null).Sum(c=>Glasshouse.CountGlass(Resident.Contents(c)));
+            bool hasFurnace=v.Workplaces?.Any(w=>w.Duty=="glass" && w.Places.ContainsKey("bloomery") && w.Places.TryGetValue("supply",out var sup) &&
+                ChestAt(sup,self) is { } sc && Resident.Contents(sc).Any(s=>s.Code=="game:ore-quartz" && s.Count>=4))==true;
+            return Glasshouse.MayPlan(hasGlassmaker,glassCount,hasFurnace,already);
+        }
 
         // What they want a shelter for, or null.
         Use Craft(Register v,Grant[] members,IPlayer self)
@@ -33,9 +47,13 @@ namespace VillageSample
             // #661. When there is quartz for a first fire and a window that waits for glass.
             if (Alone && beds==null && Lacks(Glassworks,"glass") && Shut.Length>0 && InChests(v,self,Glazing.Quartz)>=Glazing.Melt) beds=new(Glassworks,("bloomery",1),("flue",1),("chest",2));
             if (Alone && beds==null && (Lacks(Coal.Name,"smith") && HasCopper(v,self) || Lacks(Coal.Name,"glass") && Placed(v,Glassworks)) && members.Any(g=>g.Terms.Duty=="arborist" && g.Current(Hour))) beds=new(Coal.Name,("pit",Coal.Pits));
-            if (!Lacks(Kiln,"potter")) return beds;
-            bool clay=Stores(v,self).Any(s=>s.Goods.Any(g=>g.Code=="game:"+Clay && g.Count>0)) || Look(v).High.ContainsKey(Clay); // The builder may have dug it out under a house.
-            return clay ? new(Kiln,("pit",1),("chest",2)) : beds;
+            if (Lacks(Kiln,"potter"))
+            {
+                bool clay=Stores(v,self).Any(s=>s.Goods.Any(g=>g.Code=="game:"+Clay && g.Count>0)) || Look(v).High.ContainsKey(Clay); // The builder may have dug it out under a house.
+                if (clay) return new(Kiln,("pit",1),("chest",2));
+            }
+            if (beds!=null) return beds;
+            return Due(Glasshouse.Plan) && CanBuildGlasshouse(v,members,self,out _) ? new(Glasshouse.Plan,("chest",1)) : null;
         }
 
         // The chests take nails, and nobody there makes nails. A quern takes a hammer and a chisel, and an oven clay that nobody makes yet.
@@ -47,6 +65,7 @@ namespace VillageSample
             if (craft.Name==Bakehouse) foreach (string thing in new[] {"quern-granite","clayoven-north","woodbucket"}) packs[thing]=packs.GetValueOrDefault(thing)+1;
             if (craft.Name==Smithy) foreach (string thing in new[] {"forge","anvil-copper","ingotmold-blue-fired","tongs","crucible-blue-fired"}) packs[thing]=packs.GetValueOrDefault(thing)+1; // #639
             if (craft.Name==Glassworks) foreach (var (thing,n) in new[] {("bloomerybase-north",1),("bloomerychimney",1),("pickaxe-copper",1),(Glazing.Brick,Glazing.Spares)}) packs[thing]=packs.GetValueOrDefault(thing)+n; // #661, #675
+            else if (craft.Of("bloomery")>0) packs[GlassParts.BrickPath]=packs.GetValueOrDefault(GlassParts.BrickPath)+GlassParts.StartingFirebricks;
             if (craft.Name is Garden.Name or Garden.Field) BringSeeds(v,packs,craft.Name);
             all.Keep(camp with {Packs=packs});
         }
@@ -61,9 +80,12 @@ namespace VillageSample
             get
             {
                 if (Read() is not { } v || Villages.Of(api)?.CampOf(v.Id) is not { } camp) return Array.Empty<Site>();
-                // #473. A camp from before there was a chest for what they find has the one with the logs for that.
-                if ((camp.Heap ?? (v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>w.Duty=="arborist").Select(w=>w.Places.GetValueOrDefault("store")).FirstOrDefault(p=>p!=null && p!=camp.Trunk)) is not { } heap) return Array.Empty<Site>();
-                return (v.Buildings ?? Array.Empty<Building>()).Where(b=>b.Plan==Barn && b.Done && !b.Quit).SelectMany(b=>Standing(b).Pieces.Where(p=>p.Role=="chest").Select(p=>new Site(p.At.X,p.At.Y,p.At.Z,b.At.Dimension))).Prepend(heap).ToArray();
+                // #473, #555. Completed storehouse chests precede the arborist's heap so general finds stop crowding timber storage.
+                var trees=(v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>w.Duty=="arborist").Select(w=>w.Places.GetValueOrDefault("store")).Where(p=>p!=null && p!=camp.Trunk).ToHashSet();
+                Site heap=camp.Heap ?? trees.FirstOrDefault();
+                var barns=(v.Buildings ?? Array.Empty<Building>()).Where(b=>b.Plan==Barn && b.Done && !b.Quit).SelectMany(b=>Standing(b).Pieces.Where(p=>p.Role=="chest").Select(p=>new Site(p.At.X,p.At.Y,p.At.Z,b.At.Dimension))).ToArray();
+                if (heap==null && barns.Length==0) return Array.Empty<Site>();
+                return CampStorage.OrderPiles(barns,heap,trees);
             }
         }
         // #441. Everybody in a camp works out of these, also at once. #631: and out of those in their houses that nobody works from. With all
@@ -82,18 +104,27 @@ namespace VillageSample
         internal Site RoomFor(ItemSlot goods,IPlayer self,Site from,IReadOnlyCollection<Site> not)
         {
             if (!Alone || Read() is not { } v) return null;
-            int Room(Site at) => !not.Contains(at) && ChestAt(at,self) is { } chest && chest.Any(s=>s.Empty || s.CanTakeFrom(goods)) ? 1+chest.Count(s=>s.Empty) : 0;
-            return Piles.Where(p=>Room(p)>0).OrderByDescending(Room).FirstOrDefault() ??
+            var trees=Timbers(v,self).Select(t=>t.At).ToHashSet();
+            bool timber=CampStorage.IsTimber(Resident.Plain(goods));
+            int Room(Site at)
+            {
+                if (not.Contains(at) || ChestAt(at,self) is not { } chest) return 0;
+                int empty=chest.Count(s=>s.Empty);
+                bool merges=chest.Any(s=>!s.Empty && s.CanTakeFrom(goods));
+                if (!timber && !CampStorage.AcceptsNonTimber(empty,merges,trees.Contains(at),Tight)) return 0;
+                return merges || empty>0 ? 1+empty : 0;
+            }
+            return Piles.Where(p=>Room(p)>0).OrderBy(p=>trees.Contains(p)).ThenByDescending(Room).FirstOrDefault() ??
                 Nobodys(v).Where(p=>!ComesDown(v,p) && Room(p)>0).OrderBy(p=>Math.Abs(p.X-from.X)+Math.Abs(p.Z-from.Z)).FirstOrDefault();
         }
 
         // #513. Where they put what is in the way at a house: with what they find, and when it is full there into the nearest chest that
         // nobody works from. The logs of the next tree need room, too, and so does the next meal in the chest of a house.
-        (Site At,int Room)? Aside(Register v,IPlayer self)
+        (Site At,int Room)? Aside(Register v,IPlayer self,Site exclude=null,bool allowTimberDest=true)
         {
             var trees=Timbers(v,self).Select(t=>t.At).ToHashSet();
-            int Room(Site at) => at!=Trunk && ChestAt(at,self) is { } chest ? chest.Count(s=>s.Empty)-(trees.Contains(at) ? Tight : 0) : 0;
-            var all=Piles.Select(p=>(At:p,Room:Room(p))).OrderByDescending(p=>p.Room>=Tight).Concat(Nobodys(v).Where(p=>!ComesDown(v,p)).OrderBy(p=>Math.Abs(p.X-v.Centre.X)+Math.Abs(p.Z-v.Centre.Z)).Select(p=>(At:p,Room:Room(p)-2)));
+            int Room(Site at) => at!=Trunk && at!=exclude && (allowTimberDest || !trees.Contains(at)) && ChestAt(at,self) is { } chest ? chest.Count(s=>s.Empty)-(trees.Contains(at) ? Tight : 0) : 0;
+            var all=Piles.Select(p=>(At:p,Room:Room(p))).OrderBy(p=>trees.Contains(p.At)).ThenByDescending(p=>p.Room>=Tight).Concat(Nobodys(v).Where(p=>!ComesDown(v,p)).OrderBy(p=>Math.Abs(p.X-v.Centre.X)+Math.Abs(p.Z-v.Centre.Z)).Select(p=>(At:p,Room:Room(p)-2)));
             foreach (var one in all) if (one.Room>0) return one;
             return null;
         }
@@ -109,8 +140,11 @@ namespace VillageSample
         bool Unburden(Register v,Resident who,string duty,Workshop home,IPlayer owner)
         {
             if (duty=="guard" || who.Leftovers(duty) is not (> 0 and var many)) return false;
+            var trees=Timbers(v,owner).Select(t=>t.At).ToHashSet();
+            bool timberOnly=who.OnlyTimberLeft(duty);
             var chest=Piles.Append(home?.Places.GetValueOrDefault("store")).Concat((v.Workplaces ?? Array.Empty<Workshop>()).Select(w=>w.Places.GetValueOrDefault("store")))
-                .FirstOrDefault(p=>p!=null && ChestAt(p,owner)?.Count(s=>s.Empty)>=many);
+                .Where(p=>p!=null).Distinct().OrderBy(trees.Contains)
+                .FirstOrDefault(p=>ChestAt(p,owner) is { } box && CampStorage.FreeFor(box.Count(s=>s.Empty),trees.Contains(p),timberOnly,Tight)>=many);
             return chest!=null && who.Unload(duty,owner,chest);
         }
 
@@ -130,7 +164,7 @@ namespace VillageSample
                 string Short(string c) => c?.StartsWith("game:",StringComparison.Ordinal)==true ? c["game:".Length..] : c;
                 var load=who.Needing(house,plan,chest);
                 string Of(string kind) => Short(load.Kinds?.GetValueOrDefault(kind)) ?? (Material.Topped(kind.Split('.')[0]) && load.Kinds?.ContainsKey("roof")==true ? Handwork.For(kind,load.Kinds,plan.Style,"oak") : null);
-                needs.AddRange(Resident.Missing(api.World,house,plan).SelectMany(p=>Material.Takes(p.Kind)).GroupBy(t=>t.Item1).Select(g=>(g.Key is "window" or "glass" && Of(g.Key)==null ? "wall" : g.Key,g.Sum(t=>t.Item2),Of(g.Key)))); // Without glass they close it.
+                needs.AddRange(Resident.Missing(api.World,house,plan).SelectMany(p=>Material.Takes(p.Kind)).GroupBy(t=>t.Item1).Select(g=>(!Glasshouse.Is(house.Plan) && g.Key is "window" or "glass" && Of(g.Key)==null ? "wall" : g.Key,g.Sum(t=>t.Item2),Of(g.Key)))); // Without glass they close it.
                 takes.UnionWith(load.Goods.Keys.Concat(house.Used.Values).Select(Short));
             }
             if (needs.Count>0) needs.Add((Footholds.Role,32,null)); // To stand on.
@@ -148,19 +182,25 @@ namespace VillageSample
             return CarryOver(v,who,duty,owner,trunk,Shelf.House,chest,Goes);
         }
 
-        // #645. The next tree needs room in the chest of the wood cutter. In a camp from before there was a chest for what they find, that one
-        // holds everything. Without room nobody fells a tree, and without a tree nobody has sticks for a fence. So what is no wood goes somewhere else.
+        // #645, #555. What is not timber leaves the store of the wood cutter as soon as another chest of the community has room.
         bool RoomForTrees(Register v,Resident who,string duty,Workshop home,IPlayer owner)
         {
-            if (!Alone || home?.Places.GetValueOrDefault("store") is not { } store || store==Trunk || ChestAt(store,owner) is not { } chest || chest.Count(s=>s.Empty)>=Tight || who.FreePockets(duty)==0) return false;
-            return CarryOver(v,who,duty,owner,store,home.Name,chest,(code,_)=>Handwork.Star(code,Handwork.Logs)==null && code is not ("stick" or "firewood" or Handwork.Grass) && !code.StartsWith("treeseed-",StringComparison.Ordinal));
+            if (!Alone || who.FreePockets(duty)==0) return false;
+            Site own=home?.Places.GetValueOrDefault("store");
+            var candidates=own!=null ? Timbers(v,owner).OrderByDescending(t=>t.At==own) : Timbers(v,owner);
+            foreach (var (of,store,chest) in candidates)
+            {
+                if (store==Trunk) continue;
+                if (CarryOver(v,who,duty,owner,store,of.Name,chest,(code,_)=>!CampStorage.IsTimber(code),allowTimberDest: false)) return true;
+            }
+            return false;
         }
 
         // What takes the most room goes first. True when they began.
-        bool CarryOver(Register v,Resident who,string duty,IPlayer owner,Site from,string whose,IInventory chest,System.Func<string,int,bool> goes)
+        bool CarryOver(Register v,Resident who,string duty,IPlayer owner,Site from,string whose,IInventory chest,System.Func<string,int,bool> goes,bool allowTimberDest=true)
         {
             var stacks=chest.Where(s=>!s.Empty && s.Itemstack.Collectible.Tool==null && Resident.Plain(s)!=null && Resident.Stocked(s).Holds==null).Select(s=>(Code:Resident.Plain(s),s.StackSize,Name:s.Itemstack.GetName(),Lights:Resident.Lights(s))).Where(s=>goes(s.Code,s.StackSize)).ToArray();
-            if (stacks.Length==0 || Aside(v,owner) is not { } aside || aside.At==from) return false;
+            if (stacks.Length==0 || Aside(v,owner,from,allowTimberDest) is not { } aside || aside.At==from) return false;
             if (!Piles.Contains(aside.At)) stacks=stacks.Where(s=>!s.Lights).ToArray(); // The guards look for torches where everybody's things lie, and not in the houses.
             if (stacks.Length==0) return false;
             var goods=stacks.GroupBy(s=>s.Code).OrderByDescending(g=>g.Count()).ThenBy(g=>g.Key,StringComparer.Ordinal).SelectMany(g=>g).Take(Math.Min(who.FreePockets(duty),aside.Room))

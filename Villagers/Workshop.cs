@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
+using Vintagestory.GameContent;
 
 namespace VillageSample
 {
@@ -13,10 +14,11 @@ namespace VillageSample
         // Slot 0 is a snack, 1 is soil, 2 holds the real crafted batch.
         internal static IInventory Basket(IWorldAccessor world, BlockPos site, IPlayer owner)
         {
-            if (owner == null || world.Claims.TestAccess(owner, site, EnumBlockAccessFlags.Use) != EnumWorldAccessResponse.Granted ||
+            if (!MayHandle(world, site, owner) ||
                 world.BlockAccessor.GetBlock(site).Code?.ToString() is not ("game:stationarybasket-east" or
                     "game:stationarybasket-west" or "game:stationarybasket-south" or "game:stationarybasket-north") ||
-                world.BlockAccessor.GetBlockEntity(site) is not IBlockEntityContainer container) return null;
+                world.BlockAccessor.GetBlockEntity(site) is not BlockEntityGenericTypedContainer
+                    { type: "reed", isPerPlayer: false, retrieveOnly: false } container) return null;
             var slots = container.Inventory;
             return slots == null || slots.Count < 3 || slots.PutLocked || slots.TakeLocked ||
                 world.AllOnlinePlayers.Any(slots.HasOpened) ? null : slots;

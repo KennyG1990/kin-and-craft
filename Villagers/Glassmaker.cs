@@ -26,8 +26,8 @@ namespace VillageSample
         {
             internal BlockPos SupplyPos, BloomeryPos, StorePos;
             internal IInventory Store;
-            internal int StartFirestarter, StartPickaxe;
-            internal bool Replacement;
+            internal int StartFirestarter, StartPickaxe, BrickCount = GlassParts.BaseBricks + GlassParts.ChimneyBricks, BaseSlot = -1, ChimneySlot = -1;
+            internal bool Replacement, HaveBase, HaveChimney, BasePlaced;
             internal int Fires = 1; // #661. How many times four quartz and a piece of charcoal go in at once.
             internal BlockEntityBloomery BuiltBase;
             internal readonly List<(EntityItem Item,string Code,int Count)> Drops = new();
@@ -54,6 +54,27 @@ namespace VillageSample
             return BlockFacing.HORIZONTALS.Any(f => FootingCell(world, pos.AddCopy(f)));
         }
 
+        // #673. Cold, unlit bloomery that still holds finished glass or leftover items and can be broken by a worker.
+        internal static bool AbandonedFurnace(IWorldAccessor world, BlockPos pos, IPlayer owner)
+        {
+            var map = world.BlockAccessor;
+            if (pos == null || owner == null || pos.dimension != 0 || map.GetChunkAtBlockPos(pos) == null ||
+                !MayHandle(world, pos, owner) ||
+                world.Claims.TestAccess(owner, pos, EnumBlockAccessFlags.BuildOrBreak) != EnumWorldAccessResponse.Granted)
+                return false;
+            var top = pos.UpCopy();
+            if (map.GetBlock(top).Code?.Path == "bloomerychimney" &&
+                (!MayHandle(world, top, owner) ||
+                 world.Claims.TestAccess(owner, top, EnumBlockAccessFlags.BuildOrBreak) != EnumWorldAccessResponse.Granted))
+                return false;
+            if (map.GetBlock(pos) is not BlockBloomery ||
+                map.GetBlockEntity(pos) is not BlockEntityBloomery be || be.IsBurning)
+                return false;
+            if (BloomeryInvField?.GetValue(be) is not IInventory inv || inv.All(s => s.Empty))
+                return false;
+            return BlockFacing.HORIZONTALS.Any(f => FootingCell(world, pos.AddCopy(f)));
+        }
+
         static void RequireGlassStack(ItemSlot slot, string code, int minCount, string reason)
         {
             VerifyGlass(!slot.Empty && slot.StackSize >= minCount &&
@@ -70,8 +91,8 @@ namespace VillageSample
             to.MarkDirty();
         }
 
-        // A new bloomery in the place of the last one, out of its own bricks.
-        static readonly Trade Rebuild = Trade.All["glass"].With(12, "burnedbrick-fire") with { Kind = "spent", Name = "place of the last bloomery" };
+        // A new bloomery in the place of the last one, out of its own bricks or finished parts.
+        static readonly Trade Rebuild = GlassParts.RebuildTrade(Trade.All["glass"], GlassParts.BaseBricks + GlassParts.ChimneyBricks);
 
         // Why they cannot build there, or null.
         string NoRoom(BlockPos last, IPlayer owner) =>
@@ -102,9 +123,21 @@ namespace VillageSample
                 VerifyGlass(fuelCombust != null && fuelCombust.BurnTemperature >= 1200 && fuelCombust.BurnDuration > 30f,
                     "Invalid charcoal bloomery fuel specification");
                 VerifyGlass(starter.StackSize == 1 && pick.StackSize == 1, "Place a single firestarter and copper pickaxe");
-                VerifyGlass(bricks.Empty || bricks.StackSize - (rebuild ? 12 : 0) + 12 <= bricks.Itemstack.Collectible.MaxStackSize,
+                if (rebuild)
+                {
+                    bool placedNow = World.BlockAccessor.GetBlock(b.BloomeryPos) is BlockBloomery;
+                    var plan = GlassParts.Plan(b.Supply.Select(Stocked).ToArray(), placedNow);
+                    VerifyGlass(plan.Ready, $"Need {plan.Missing} to rebuild");
+                    b.BrickCount = plan.BricksNeeded;
+                    b.BaseSlot = plan.BaseSlot;
+                    b.ChimneySlot = plan.ChimneySlot;
+                    b.HaveBase = plan.HaveBase;
+                    b.HaveChimney = plan.HaveChimney;
+                    b.BasePlaced = placedNow;
+                }
+                VerifyGlass(bricks.Empty || bricks.StackSize - (rebuild ? b.BrickCount : 0) + 12 <= bricks.Itemstack.Collectible.MaxStackSize,
                     "Leave room for twelve recovered firebricks");
-                VerifyGlass(rebuild ? SpentSite(b.BloomeryPos, owner) : ValidBloomery(World, b.BloomeryPos, owner),
+                VerifyGlass(rebuild ? CanRebuild(b.BloomeryPos, owner, out _) : ValidBloomery(World, b.BloomeryPos, owner),
                     "Choose an empty, unlit bloomery with a chimney and standing room");
                 b.StartFirestarter = starter.Itemstack.Collectible.GetRemainingDurability(starter.Itemstack);
                 b.StartPickaxe = pick.Itemstack.Collectible.GetRemainingDurability(pick.Itemstack);
@@ -112,10 +145,13 @@ namespace VillageSample
                 batch = b;
             }
             // Breaking the bloomery is part of the work. When there is no other, they build a new one in its place.
-            var last = LastBloomery();
+            // #673. Fall back to village-remembered bloomery sites when the previous glassmaker died.
+            var known = KnownBloomeries().ToArray();
             var pick = chosen.GetValueOrDefault("bloomery");
+            var last = pick != null ? known.FirstOrDefault(b => Spot(b) == pick)
+                : known.FirstOrDefault(b => CanRebuild(b, owner, out _)) ?? LastBloomery() ?? known.FirstOrDefault();
             bool here = last != null && (pick == null || pick == Spot(last));
-            bool spent = here && SpentSite(last, owner);
+            bool spent = known.Any(b => (pick == null || Spot(b) == pick) && CanRebuild(b, owner, out _));
             string problem = null, none = $"This village has no {trade.Name}.";
             if (!spent || pick == null)
             {
@@ -179,7 +215,7 @@ namespace VillageSample
                     a.Surveyed = false;
                     a.Crossings = 0;
                     a.Face = null;
-                    a.Returning = a.Intent.Offer.Verb != "walk" && !(a.Intent.Target=="bed" ? Adjacent(a.Site) : AtGlassSite(b, a.Intent.Target));
+                    a.Returning = a.Intent.Offer.Verb != "walk" && !(a.Intent.Target=="bed" ? BesideBed(a.Site) : AtGlassSite(b, a.Intent.Target));
                     b.Last = 0;
                 }
                 a.Time += dt * Pace(a);
@@ -232,7 +268,7 @@ namespace VillageSample
             }
             catch (Exception ex)
             {
-                World.Logger.Warning("Glassmaker work stopped: {0}", ex.ToString());
+                if (!Usual(ex.Message)) World.Logger.Warning("Glassmaker work stopped: {0}", ex.ToString());
                 StopForReview(ex.Message);
                 Write("glassProblem", ex.Message);
             }
@@ -257,14 +293,8 @@ namespace VillageSample
                     VerifyGlass(ReferenceEquals(supply, b.Supply) && pack.All(s => s.Empty), "Check supply chest and pack");
                     RequireGlassStack(b.From(0), "ore-quartz", 4 * b.Fires, "Missing quartz");
                     RequireGlassStack(b.From(1), "charcoal", b.Fires, "Missing charcoal");
-                    RequireGlassStack(b.From(2), "firestarter", 1, "Missing firestarter");
-                    RequireGlassStack(b.From(3), "pickaxe-copper", 1, "Missing copper pickaxe");
-                    VerifyGlass(b.From(2).StackSize == 1 &&
-                        b.From(2).Itemstack.Collectible.GetRemainingDurability(b.From(2).Itemstack) == b.StartFirestarter,
-                        "Firestarter changed before gather");
-                    VerifyGlass(b.From(3).StackSize == 1 &&
-                        b.From(3).Itemstack.Collectible.GetRemainingDurability(b.From(3).Itemstack) == b.StartPickaxe,
-                        "Copper pickaxe changed before gather");
+                    b.StartFirestarter = RefreshTool(b, 2, "firestarter", 2, "firestarter");
+                    b.StartPickaxe = RefreshTool(b, 3, "pickaxe-copper", 2, "copper pickaxe");
                     Write("unsettled", a.Intent.Token);
                     TransferGlass(World, b.From(0), pack[0], 4 * b.Fires, "ore-quartz", "Cannot take quartz");
                     TransferGlass(World, b.From(1), pack[1], b.Fires, "charcoal", "Cannot take charcoal");
@@ -359,6 +389,7 @@ namespace VillageSample
                     VerifyGlass(pack[3].Itemstack.Collectible.GetRemainingDurability(pack[3].Itemstack) == b.StartPickaxe,
                         "Unexpected pickaxe wear before breaking bloomery");
                     Write("unsettled", a.Intent.Token);
+                    OurVillage?.RememberBloomery(Spot(b.BloomeryPos));
                     var sel = new BlockSelection
                     {
                         Position = b.BloomeryPos.Copy(),

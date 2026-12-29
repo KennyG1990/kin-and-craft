@@ -100,8 +100,8 @@ namespace VillageSample
                 Text(status,686,y+15,14,Pine,96,true);
                 Box(415,y+24,316,4,Faint);
                 if (site.Left>=0 && site.Total>0) Box(415,y+24,316d*(site.Total-site.Left)/site.Total,4,Pine);
-                string note=site.Left==0 ? (site.Entrance ? "Entrance marked with village colours" : "No missing pieces") :
-                    site.Supplies.StartsWith("Short at") || site.Supplies.StartsWith("Creative") || site.Left<0 ?
+                string note=site.Left==0 || string.IsNullOrWhiteSpace(site.Supplies) ? (site.Entrance ? "Entrance marked with village colours" : "No missing pieces") :
+                    site.Supplies.StartsWith("Short at") || site.Supplies.StartsWith("Creative") || site.Supplies=="Site preparation" || site.Left<0 ?
                         site.Supplies : "Still to place: "+site.Supplies;
                 int split=note.Length<=42 ? note.Length : Math.Max(1,note.LastIndexOf(' ',42));
                 Text(note[..split],415,y+48,14,Shadow,315);

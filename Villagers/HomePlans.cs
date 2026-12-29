@@ -21,6 +21,8 @@ namespace VillageSample
         sealed record Thinking(string Person,int People,Task<Thought[]> Work,bool Land=false)
         {
             internal Building Old {get;init;} // #199. The house that gets one more room.
+            internal bool AddNeedsBed {get;init;}=true; // #600. Pantries and workshops do not add new beds.
+            internal Use AddUse {get;init;} // #600. Requested extension use for eligibility rechecks.
             internal bool Larger {get;init;} // #453. A family needs it, and moves there.
             internal Use Craft {get;init;} // #326. It is a shelter for this trade, and nobody lives there.
         }
@@ -49,16 +51,41 @@ namespace VillageSample
             });
         }
 
-        // home <people>: a builder thinks of a house for so many. home room: of one more room for the closest house.
+        // home <people>: a builder thinks of a house for so many. home room: of one more room for the closest house. home greenhouse: of a greenhouse.
         string HomeCommand(IPlayer who,Register v,string[] words)
         {
             int people=0;
+            if (words.Length==2 && words[1]=="greenhouse")
+            {
+                bool allowed=CanBuildGlasshouse(v,Members(v),who,out bool already);
+                Require(!already,"This village already has a greenhouse.");
+                Require(allowed,"A greenhouse needs a glassmaker and real glass first.");
+                var ghBuilder=BuilderFor(v,who) ?? throw new InvalidOperationException("No builder lives here who has time for a greenhouse.");
+                ThinkOfHome(v,ghBuilder,0,false,new(Glasshouse.Plan,("chest",1)));
+                return $"{ghBuilder.GetName()} is thinking about a greenhouse.";
+            }
             if (words.Length==2 && words[1]=="room")
             {
                 var house=v.Buildings?.Where(Extends).OrderBy(b=>who.Entity.Pos.SquareDistanceTo(b.At.X,b.At.Y,b.At.Z)).FirstOrDefault() ?? throw new InvalidOperationException("There is no house that can have one more room.");
                 var able=BuilderFor(v,who) ?? throw new InvalidOperationException("No builder lives here who has time for it.");
                 ThinkOfRoom(v,able,house);
                 return $"{able.GetName()} is thinking about one more room for {Called(v,house)}.";
+            }
+            if (words.Length==2 && words[1]=="pantry")
+            {
+                var house=v.Buildings?.Where(b=>Extends(b,Library.Wish.Pantry)).OrderBy(b=>who.Entity.Pos.SquareDistanceTo(b.At.X,b.At.Y,b.At.Z)).FirstOrDefault() ?? throw new InvalidOperationException("There is no house that can have a pantry.");
+                var able=BuilderFor(v,who) ?? throw new InvalidOperationException("No builder lives here who has time for it.");
+                ThinkOfRoom(v,able,house,Library.Wish.Pantry);
+                return $"{able.GetName()} is thinking about adding a pantry to {Called(v,house)}.";
+            }
+            if (words.Length==3 && words[1]=="workshop")
+            {
+                Require(RoomExpansion.IsWorkshopTrade(words[2]),$"No workshop extension is known for {words[2]}.");
+                var wish=Library.Wish.Workshop(words[2]);
+                var house=v.Buildings?.Where(b=>Extends(b,wish)).OrderBy(b=>who.Entity.Pos.SquareDistanceTo(b.At.X,b.At.Y,b.At.Z)).FirstOrDefault() ?? throw new InvalidOperationException($"There is no eligible house that can have a {words[2]} workshop.");
+                var able=BuilderFor(v,who) ?? throw new InvalidOperationException("No builder lives here who has time for it.");
+                ThinkOfRoom(v,able,house,wish);
+                return $"{able.GetName()} is thinking about adding a {words[2]} workshop to {Called(v,house)}.";
             }
             Require(words.Length==2 && int.TryParse(words[1],out people) && people is >=1 and <=MostPeople,"Say for how many people, from 1 to 6, or for one more room at the closest house");
             var builder=BuilderFor(v,who) ?? throw new InvalidOperationException("No builder lives here who has time for a house.");
@@ -75,6 +102,7 @@ namespace VillageSample
 
         void ThinkOfHome(Register v,Resident builder,int people,bool land=false,Use craft=null,bool larger=false)
         {
+            if (Glasshouse.Is(craft?.Name)) land=false;
             Require(homeThinking==null,"Somebody is thinking about a house already.");
             string person=builder.Read("identity"); var owner=Rights(v);
             int taste=(int)(Convert.ToUInt32(person[..8],16)%1000), dimension=v.Centre.Dimension;
@@ -83,6 +111,7 @@ namespace VillageSample
                 .Concat((v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Room).SelectMany(b=>Standing(b).Space).Select(c=>(c.X,c.Z))).Concat(Mines.All.SelectMany(p=>p.Way.Ground)).Concat(WallGround).Distinct().ToArray();
             var within=Within(v); // #524. Everything new comes behind the wall, as long as there is room.
             var yards=(v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Room && !b.Quit).SelectMany(b=>Standing(b).Yard).Select(c=>(c.X,c.Z)).Distinct().ToArray();
+            var pens=GoatPens(v);
             var map=api.World.GetLockFreeBlockAccessor();
             KeepLandOpen(v.Centre);
             var library=ModuleBooks();
@@ -133,7 +162,7 @@ namespace VillageSample
                         double off=Math.Sqrt((x-centre.X)*(double)(x-centre.X)+(z-centre.Z)*(double)(z-centre.Z));
                         return new[] {toWater(x,z),toOthers(x,z),Settling.Middle(off,HomeReach),toPath(x,z),(Math.Clamp(p.Corner.Y-height,-8,8)+8)/16.0,woods(x,z)};
                     }
-                    var liked=Plots.Apart(likes.Order(Plots.All(idea.Plan,centre,HomeReach,Level,taken,paths,ground.Soft,ways.ContainsKey,yards,ground.Tills),Facts),p=>p.Plot,12);
+                    var liked=Plots.Apart(likes.Order(Plots.All(idea.Plan,centre,HomeReach,Level,taken,paths,ground.Soft,ways.ContainsKey,yards,ground.Tills,pens),Facts),p=>p.Plot,12);
                     var plots=liked.Select(l=>
                     {
                         var p=l.Plot; places++;
@@ -205,8 +234,20 @@ namespace VillageSample
                 }
                 return false;
             }
-            // #486. Whether a hoe turns the ground there, once it is level.
-            internal bool Tills(int x,int z,int y) => Resident.Tillable(map.GetBlock(here.Set(x,y-1,z)));
+            // #486, #574. Whether a hoe turns the ground there, once it is level, with no built overhang above the bed.
+            internal bool Tills(int x,int z,int y)
+            {
+                if (map.GetChunkAtBlockPos(here.Set(x,y-1,z))==null || !Resident.Tillable(map.GetBlock(here))) return false;
+                int rain=map.GetRainMapHeightAt(x,z); bool ground=true;
+                for (int u=y;u<=rain;u++)
+                {
+                    var block=map.GetBlock(here.Set(x,u,z));
+                    if (!Resident.Built(map,here)) { ground=false; continue; }
+                    if (ground && u<y+Plots.Deepest && Resident.Earth(block)) continue;
+                    return false;
+                }
+                return true;
+            }
             // How many blocks somebody can dig out there from the top.
             internal Plots.Digging Soft(int x,int z)
             {
@@ -320,12 +361,13 @@ namespace VillageSample
                 var thoughts=done.Work.GetAwaiter().GetResult();
                 if (v.Buildings?.Any(b=>b.Person==done.Person && !b.Done && !b.Room)==true)
                 {
-                    if (done.Larger) nextLarger=Hour;
                     if (done.Craft is { } late) sheltered.Remove(late.Name); // #694. They think of it again when that one stands.
+                    if (done.Larger) nextLarger=0;
+                    nextHouse=0;
                     Say(owner,$"{builder.GetName()}: I have another house to build now. Ask me again when it stands.");
                     return;
                 }
-                var old=done.Old==null ? null : v.Buildings?.FirstOrDefault(b=>b.Id==done.Old.Id && Extends(b));
+                var old=done.Old==null ? null : v.Buildings?.FirstOrDefault(b=>b.Id==done.Old.Id && Extends(b,done.AddUse));
                 if (done.Old!=null && old==null) return; // Somebody gave it up meanwhile.
                 foreach (var t in thoughts)
                     foreach (var (p,known,level,why) in t.Plots)
@@ -338,7 +380,13 @@ namespace VillageSample
                         Store(v,v.Build(house));
                         if (old!=null) { Say(owner,$"{builder.GetName()}: I will add {t.Told} to {Called(v,old)}. Everybody can go on living there."); return; }
                         string like=house.Why!=null ? $" I like it there: {Settling.Told(house.Why)}." : "";
-                        if (done.Craft is { } craft) { Bring(craft); Say(owner,$"{builder.GetName()}: I will build {Sheltering(craft)} at {Location(Front(house,Standing(house)))}.{like}"); return; }
+                        if (done.Craft is { } craft)
+                        {
+                            if (!Standing(house).Pieces.Any(piece=>piece.Role=="bed")) nextHouse=0; // #693. Shelters/barns/pens have no beds to wait on.
+                            Bring(craft);
+                            Say(owner,$"{builder.GetName()}: I will build {Sheltering(craft)} at {Location(Front(house,Standing(house)))}.{like}");
+                            return;
+                        }
                         Say(owner,$"{builder.GetName()}: I will build a house for {Count(done.People)} with {t.Told}, at {Location(Front(house,Standing(house)))}.{like}{(p.Roomy ? " There is free ground beside it for more rooms later." : "")}");
                         return;
                     }
@@ -346,13 +394,26 @@ namespace VillageSample
                 if (old!=null || done.Craft!=null || done.Larger) nextHouse=Hour;
                 if (old!=null)
                 {
-                    narrow[old.Id]=Hour;
+                    if (done.AddNeedsBed) narrow[old.Id]=Hour;
+                    if (CampTools.ClearsCooldownOnNoPlace(true,false,false)) nextHouse=0; // #690.
                     builder.Lacking("There is no room to add to "+Called(v,old));
                     Say(owner,$"{builder.GetName()}: I found no way to add a room to {Called(v,old)}. It takes free ground beside the house, without trees or water, and nothing in front of the wall where the doorway comes.");
                     return;
                 }
-                if (done.Craft!=null) { builder.Lacking("There is no good place for "+Sheltering(done.Craft)); return; }
-                if (done.Larger) NoGround=Hour; else noPlace=done.People;
+                if (done.Craft!=null)
+                {
+                    sheltered[done.Craft.Name]=Math.Max(sheltered.GetValueOrDefault(done.Craft.Name),Hour+Day*2);
+                    if (CampTools.ClearsCooldownOnNoPlace(false,true,false)) nextHouse=0; // #690.
+                    builder.Lacking("There is no good place for "+Sheltering(done.Craft));
+                    return;
+                }
+                if (done.Larger)
+                {
+                    NoGround=Hour;
+                    nextLarger=Math.Max(nextLarger,Hour+Day*2);
+                    if (CampTools.ClearsCooldownOnNoPlace(false,false,true)) nextHouse=0; // #690.
+                }
+                else noPlace=done.People;
                 builder.Lacking("There is no good place for a house for "+Count(done.People));
                 Say(owner,$"{builder.GetName()}: I found no good place for a house for {Count(done.People)}. I need room for it that is not too steep, without trees or water.");
             }

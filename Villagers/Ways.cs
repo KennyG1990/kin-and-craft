@@ -252,10 +252,12 @@ namespace VillageSample
     // What a cell holds. Open means that there is nothing to bump into. Top is how high in the cell someone
     // stands on it: 1 on a full block, 0.5 on a slab, and NaN where nobody can stand.
     // Hangs: a torch or something else that nobody bumps into. It is only in the way of somebody who would stand in it.
-    internal readonly record struct Fill(bool Open,float Top,bool Hangs=false)
+    // Water: a liquid cell. Nobody walks into it or stands on it, yet builders see through it and can put parts into it (#560).
+    internal readonly record struct Fill(bool Open,float Top,bool Hangs=false,bool Water=false)
     {
         internal bool Over => Open || Hangs; // Room for a head on the way up or down.
         internal bool Free => Open || Top<=.25f; // #265. Nothing there, or only some snow.
+        internal bool Clear => Free || Water; // #560. Builders see through water and put parts into it.
     }
 
     // Where someone can stand, and what they can step onto. The game's own search also climbs fences and chests.

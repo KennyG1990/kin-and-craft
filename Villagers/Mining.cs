@@ -181,6 +181,15 @@ namespace VillageSample
         internal int Spare(string duty) => Carrier()?.Inventory.Count(s=>s.Empty) is { } free && (duty!="smith" || free==6) ? free : 0;
         internal int Tier(IInventory chest) => Tool(chest,"pickaxe")?.Itemstack.Collectible.ToolTier ?? 0;
 
+        internal bool TakeDownFurnace(string duty, IPlayer owner, Site tools, BlockPos furnace, Site store, string pickCode)
+        {
+            if (CannotStart(duty) != null || FreePockets(duty) < 3) return false;
+            StartAside(Society.Actions.MineJob(duty, NewTicket()), owner,
+                new() { ["tools"] = Block(tools), ["patch"] = furnace.Copy(), ["store"] = Block(store) },
+                new[] { new Parcel(pickCode, 1, "pickaxe") }, VillageSample.Shelf.Furnace);
+            return true;
+        }
+
         internal bool Dig(string duty,IPlayer owner,Site tools,Site front,Site store)
         {
             var chest=Storehouse(World,Block(tools),owner);
@@ -225,11 +234,71 @@ namespace VillageSample
             Carrier().storeInv();
             World.BlockAccessor.GetBlockEntity(at).MarkDirty(true);
         }
-        Parcel[] Found(SideJob b) => b.Pack.Where(s=>!s.Empty && !Kit(SmithCode(s))).GroupBy(SmithCode).Select(g=>new Parcel(g.Key,g.Sum(s=>s.StackSize),VillageSample.Find.Name(g.Key[(g.Key.IndexOf(':')+1)..],g.First().Itemstack.GetName()))).ToArray();
+        Parcel[] Found(SideJob b) => b.Pack.Where(s => !s.Empty && !Kit(SmithCode(s))).GroupBy(SmithCode).Select(g =>
+        {
+            string code = g.Key;
+            string name = b.Whose == VillageSample.Shelf.Furnace
+                ? code switch
+                {
+                    "game:glass-plain" => "glass",
+                    GlassParts.BrickCode => "bricks",
+                    "game:ore-quartz" => "quartz",
+                    "game:charcoal" => "charcoal",
+                    _ => VillageSample.Find.Name(code[(code.IndexOf(':') + 1)..], g.First().Itemstack.GetName())
+                }
+                : VillageSample.Find.Name(code[(code.IndexOf(':') + 1)..], g.First().Itemstack.GetName());
+            return new Parcel(code, g.Sum(s => s.StackSize), name);
+        }).ToArray();
+
+        bool BreakOldFurnace(Execution a, SideJob b, IPlayer owner)
+        {
+            var map = World.BlockAccessor;
+            var pick = b.Pack.FirstOrDefault(s => IsTool(s, "pickaxe"));
+            VerifyCook(pick != null, "There is no pickaxe left");
+            VerifyCook(AbandonedFurnace(World, a.Site, owner), "Bloomery is unavailable or already empty");
+            var breakBlock = map.GetBlock(a.Site);
+            var sel = new BlockSelection
+            {
+                Position = a.Site.Copy(),
+                Face = BlockFacing.UP,
+                HitPosition = new Vec3d(.5, .5, .5),
+                Block = breakBlock
+            };
+            var spawned = new List<EntityItem>();
+            void Capture(Vintagestory.API.Common.Entities.Entity e)
+            {
+                if (e is EntityItem item && item.Alive &&
+                    item.Pos.Dimension == a.Site.dimension &&
+                    item.Pos.SquareDistanceTo(a.Site.X + .5, a.Site.Y + .5, a.Site.Z + .5) < 5)
+                    spawned.Add(item);
+            }
+            bool hadChimney = map.GetBlock(a.Site.UpCopy()).Code?.Path == "bloomerychimney";
+            Write("unsettled", a.Intent.Token);
+            Api.Event.OnEntitySpawn += Capture;
+            bool broken;
+            try { broken = pick.Itemstack.Collectible.OnBlockBrokenWith(World, this, pick, sel, 1f); }
+            finally { Api.Event.OnEntitySpawn -= Capture; }
+            VerifyCook(broken && map.GetBlock(a.Site).Id == 0 && (!hadChimney || map.GetBlock(a.Site.UpCopy()).Id == 0), "Could not take down the old furnace");
+            OurVillage?.RememberBloomery(Spot(a.Site));
+            var pockets = Pockets(b.Pack, b.Job.Duty).ToArray();
+            foreach (var item in spawned)
+            {
+                if (!item.Alive || item.Slot.Empty) continue;
+                foreach (var to in pockets.Where(s => !s.Empty && s.CanTakeFrom(item.Slot)).Concat(pockets.Where(s => s.Empty)).ToArray())
+                    if (!item.Slot.Empty) item.Slot.TryPutInto(World, to, item.Slot.StackSize);
+                if (item.Slot.Empty) { item.Slot.MarkDirty(); item.Die(EnumDespawnReason.PickedUp); }
+                else item.Slot.MarkDirty();
+            }
+            b.Goods = Found(b);
+            foreach (var s in b.Pack) s.MarkDirty();
+            Carrier().storeInv();
+            return true;
+        }
 
         // One block after the other. True when they have enough, or when there is nothing left to dig.
         bool Dig(Execution a,SideJob b,IPlayer owner)
         {
+            if (b.Whose == VillageSample.Shelf.Furnace) return BreakOldFurnace(a, b, owner);
             var service=OurVillage; var map=World.BlockAccessor;
             var pick=b.Pack.FirstOrDefault(s=>IsTool(s,"pickaxe"));
             bool full=b.Pack.All(s=>!s.Empty) && b.Pack.Any(s=>!Kit(SmithCode(s)) && s.StackSize>=s.Itemstack.Collectible.MaxStackSize-4);

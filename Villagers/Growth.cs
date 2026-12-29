@@ -30,12 +30,15 @@ namespace VillageSample
         internal static int[] Order(Plan plan,IReadOnlyCollection<Piece> standing,Cell exit,Func<Cell,Fill> ground,Func<Plan,Func<Cell,Fill>,IEnumerable<Piece>,Cell,Ways> ways,Predicate<Cell> free=null,IEnumerable<Cell> steps=null,IReadOnlyCollection<Piece> later=null,int wait=0)
         {
             var gone=plan.Pieces.Where(p=>p.Goes).Select(p=>p.At).ToHashSet();
+            bool keepClosed=later!=null && later.Count>0 && !standing.Any(p=>p.Goes); // #445
+            var hold=keepClosed ? later.Concat(plan.Pieces.Where(p=>p.Goes)).Distinct().ToArray() : later;
             for (int way=0;way<3;way++)
             {
                 int Rank(Piece p) => p.Stage!=0 ? p.Stage>0 ? p.Stage+9 : p.Stage :
                     p.Goes ? way==2 || way==1 && !Material.Roof(p.Look) ? 0 : 2 : gone.Contains(p.At) ? 3 : 1;
-                var mind=new Rehearsal(ground,ways,free) {Rank=Rank,Later=later,Wait=wait};
+                var mind=new Rehearsal(ground,ways,free) {Rank=Rank,Later=hold,Wait=wait};
                 if (mind.Build(plan,exit,out _,standing,steps)==null) return mind.Order;
+                if (keepClosed) return null;
             }
             return null;
         }

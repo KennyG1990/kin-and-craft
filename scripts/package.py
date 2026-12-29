@@ -79,7 +79,8 @@ def package(engine, game, to=ROOT / "run/package"):
                 raise SystemExit(f"{path} names folders of this computer, and everybody would get it: {told}")
             out.writestr(entry, data)
         add(MOD / "modinfo.json", "modinfo.json")
-        add(MOD / "modicon.png", "modicon.png")
+        if (MOD / "modicon.png").is_file():
+            add(MOD / "modicon.png", "modicon.png")
         add(ROOT / "LICENSE", "LICENSE.txt")
         add(ROOT / "NOTICE", "NOTICE.txt")
         add(compiled(game, Path(temp)), "kinandcraft.dll")

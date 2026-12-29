@@ -51,6 +51,8 @@ namespace VillageSample
                 if (MayWeed(World,p,owner)) Pull(World.BlockAccessor,p);
         }
 
+        static bool WaterBlock(Block block) => block != null && block.IsLiquid() && block.LiquidCode is "water" or "saltwater";
+
         // Reads the blocks for Ground. The same for everyone, and valid for as long as nothing changes.
         static Ground GroundOf(IBlockAccessor map,int dimension) => new(FillOf(map,dimension));
         internal static System.Func<Cell,Fill> FillOf(IBlockAccessor map,int dimension)
@@ -60,7 +62,8 @@ namespace VillageSample
             {
                 at.Set(c.X,c.Y,c.Z);
                 var block=map.GetBlock(at);
-                if (block.Id==0) return new(true,float.NaN);
+                if (block.Id==0) return WaterBlock(map.GetBlock(at,BlockLayersAccess.Fluid)) ? new(false,float.NaN,false,true) : new(true,float.NaN);
+                if (WaterBlock(block)) return new(false,float.NaN,false,true);
                 // Furniture. The game's own search gives chests, tables, chairs and roofs this cost.
                 if (block is BlockBed || block.GetTraversalCost(at,EnumAICreatureType.Humanoid)>=100) return new(false,float.NaN);
                 if (block.SideSolid[BlockFacing.UP.Index]) return new(false,1);
@@ -150,8 +153,10 @@ namespace VillageSample
         // The level of someone who stands in this cell, or NaN.
         float Level(BlockPos p) => GroundOf(World.BlockAccessor,p.dimension).Feet(At(p));
 
-        // The clear cells beside a station, where someone can work at it.
-        Cell[] Faces(BlockPos place) => BlockFacing.HORIZONTALS.Select(d=>place.AddCopy(d)).Where(Footing).Select(At).ToArray();
+        // The clear cells beside a station or bed, where someone can work or lie down (#180).
+        Cell[] Faces(BlockPos place) => BedFoot(World.BlockAccessor, place) is { } foot
+            ? BedAccess.Sides(At(place), At(foot), c => Footing(At(c)))
+            : BlockFacing.HORIZONTALS.Select(d=>place.AddCopy(d)).Where(Footing).Select(At).ToArray();
 
         // How far it is to the nearest working face of each of these places. The others are left out.
         Dictionary<BlockPos,int> SurveyFloor(IPlayer owner,IEnumerable<BlockPos> places)

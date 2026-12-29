@@ -30,6 +30,7 @@ def main(simulation, people=2, more=None):
     people, report = int(people), {}
     with Session(simulation, [ROOT / "Villagers", ROOT / "tests/live/Site"]) as s:
         hire(s, "home", THEA, "builder stay", "Building")
+        s.command("gamemode survival", "Game mode Survival set.")
         given, spared = goods(s), Counter()
         began = time.monotonic()
         s.command(f"villagepact home {people}", "is thinking about a house for")

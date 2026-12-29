@@ -33,8 +33,9 @@ namespace VillageSample
             internal BlockPos SupplyPos, BenchPos, KilnPos, KilnRimPos, KilnStandPos, StorePos;
             internal IInventory Store;
             internal int StartDurability, RecipeId, ClaySteps, Clay=1;
-            internal string Vessel="bowl-blue"; // #482. Or a cooking pot.
-            internal string Raw => Vessel+"-raw"; internal string Fired => Vessel+"-fired";
+            internal string Vessel="bowl-blue"; // #482. Or a cooking pot / smith mold.
+            internal string Raw => Pottery.Raw(Vessel);
+            internal string Fired => Pottery.Fired(Vessel);
             internal string Called => Pottery.Called(Vessel);
             internal override string Step => OrderNote.StepOf(Stage, 0, ClaySteps);
         }
@@ -107,12 +108,18 @@ namespace VillageSample
             return null;
         }
 
-        ClayFormingRecipe FindClayRecipe(ItemStack clayStack, string vessel)
+        ClayFormingRecipe FindClayRecipe(ItemStack clayStack, string vessel, int tradeClay)
         {
-            if (clayStack == null) return null;
-            return ((ICoreServerAPI)Api).GetClayformingRecipes().FirstOrDefault(r =>
-                r.Enabled && r.Ingredient.SatisfiesAsIngredient(clayStack, true) &&
-                r.Output?.ResolvedItemstack is { StackSize: 1 } output && output.Collectible?.Code?.ToString() == "game:" + vessel + "-raw");
+            if (clayStack == null || clayStack.Collectible?.Code?.ToString() != "game:clay-blue") return null;
+            var all = ((ICoreServerAPI)Api).GetClayformingRecipes().Where(r => r.Enabled).ToArray();
+            var info = all.Select(r => new Pottery.ClayRecipeInfo(
+                r.RecipeId,
+                r.Output?.ResolvedItemstack?.Collectible?.Code?.Domain == "game" ? r.Output.ResolvedItemstack.Collectible.Code.Path : null,
+                r.Voxels?.Cast<bool>().Count(v => v) ?? 0,
+                r.Output?.ResolvedItemstack?.StackSize ?? 0,
+                r.Ingredient?.SatisfiesAsIngredient(clayStack, true) == true));
+            var matched = Pottery.ResolveStart(info, vessel, tradeClay);
+            return all.Single(r => r.RecipeId == matched.RecipeId);
         }
 
         static void RequireStack(ItemSlot slot, string code, int minCount, string reason)
@@ -146,9 +153,8 @@ namespace VillageSample
                 b.Store = Storehouse(World, b.StorePos, owner);
                 b.Vessel = Pottery.Of(trade);
                 b.Clay = trade.Goods[0].Count;
-                var recipe = FindClayRecipe(b.From(0).Itemstack, b.Vessel);
+                var recipe = FindClayRecipe(b.From(0).Itemstack, b.Vessel, b.Clay);
                 VerifyPotter(recipe != null, "Missing clayforming recipe for a " + b.Called);
-                VerifyPotter(Pottery.Clay(recipe.Voxels.Cast<bool>().Count(v => v)) <= b.Clay, "A " + b.Called + " takes more clay");
                 b.RecipeId = recipe.RecipeId;
                 var starter = b.From(4);
                 VerifyPotter(starter.StackSize == 1, "Place a single firestarter");
@@ -223,7 +229,7 @@ namespace VillageSample
                     a.Surveyed = false;
                     a.Crossings = 0;
                     a.Face = null;
-                    a.Returning = a.Intent.Offer.Verb != "walk" && !(a.Intent.Target=="bed" ? Adjacent(a.Site) : AtPotterSite(b, a.Intent.Target));
+                    a.Returning = a.Intent.Offer.Verb != "walk" && !(a.Intent.Target=="bed" ? BesideBed(a.Site) : AtPotterSite(b, a.Intent.Target));
                     b.Last = 0;
                 }
                 a.Time += dt * Pace(a);
@@ -237,10 +243,14 @@ namespace VillageSample
                     if (AtPotterSite(b, a.Intent.Target))
                     {
                         Halt();
-                        if (a.Time >= .25f) Arrive(a, b);
+                        if (b.Last == 0) b.Last = a.Time;
+                        if (a.Time - b.Last >= .25f &&
+                            Math.Abs(ServerPos.Motion.X) < 0.001 && Math.Abs(ServerPos.Motion.Z) < 0.001)
+                            Arrive(a, b);
                     }
                     else
                     {
+                        b.Last = 0;
                         Approach(a.Site, dt, a.Intent.Target == "kiln" ? b.KilnStandPos : null);
                         if (!Assigned) Acknowledge(false, true);
                     }
@@ -266,13 +276,13 @@ namespace VillageSample
                     Write("activity", "Delivered fired " + b.Called);
                     Write("memory", $"I formed a blue {b.Called} at {Membership.DisplayLocation(World, b.BenchPos)}, fired it in the pit kiln at {Membership.DisplayLocation(World, b.KilnPos)}, and stored it at {Membership.DisplayLocation(World, b.StorePos)}.");
                     Write("work-" + (prior + 1), Read("memory"));
-                    RememberWork("potter",b.Vessel == "bowl-blue" ? "blue-clay-bowl" : "blue-clay-pot",a.Site,b.Ticket);
+                    RememberWork("potter", Pottery.WorkKey(b.Vessel), a.Site, b.Ticket);
                 }
                 Acknowledge(true, done);
             }
             catch (Exception ex)
             {
-                World.Logger.Warning("Potter work stopped: {0}", ex.ToString());
+                if (!Usual(ex.Message)) World.Logger.Warning("Potter work stopped: {0}", ex.ToString());
                 StopForReview(ex.Message);
                 Write("potterProblem", ex.Message);
             }
@@ -294,10 +304,7 @@ namespace VillageSample
                     RequireStack(b.From(1), "drygrass", 10, "Missing drygrass");
                     RequireStack(b.From(2), "stick", 8, "Missing stick");
                     RequireStack(b.From(3), "firewood", 4, "Missing firewood");
-                    RequireStack(b.From(4), "firestarter", 1, "Missing firestarter");
-                    VerifyPotter(b.From(4).StackSize == 1 &&
-                        b.From(4).Itemstack.Collectible.GetRemainingDurability(b.From(4).Itemstack) == b.StartDurability,
-                        "Firestarter changed before gather");
+                    b.StartDurability = RefreshTool(b, 4, "firestarter", 2, "firestarter");
                     Write("unsettled", a.Intent.Token);
                     TransferPotter(World, b.From(0), pack[0], b.Clay, "clay-blue", "Cannot take blue clay");
                     TransferPotter(World, b.From(1), pack[1], 10, "drygrass", "Cannot take dry grass");
@@ -313,8 +320,9 @@ namespace VillageSample
 
                 case "form":
                     var map = World.BlockAccessor;
-                    var recipe = ((ICoreServerAPI)Api).GetClayformingRecipes().SingleOrDefault(r => r.RecipeId == b.RecipeId);
-                    VerifyPotter(recipe != null, "Clayforming recipe disappeared");
+                    var recipe = ((ICoreServerAPI)Api).GetClayformingRecipes().SingleOrDefault(r => r.Enabled && r.RecipeId == b.RecipeId);
+                    VerifyPotter(recipe != null && recipe.Output?.ResolvedItemstack?.Collectible?.Code?.ToString() == "game:" + b.Raw,
+                        "Clayforming recipe disappeared");
                     if (map.GetBlockEntity(b.BenchPos) is not BlockEntityClayForm cf)
                     {
                         Write("activity", "Placing blue clay on forming bench");
@@ -330,12 +338,16 @@ namespace VillageSample
                             ?? throw new InvalidOperationException("Failed to initialize clayform block entity");
                         cf.PutClay(pack[0]);
                         cf.OnReceivedClientPacket(owner, 1001, SerializerUtil.Serialize(b.RecipeId));
-                        VerifyPotter(cf.SelectedRecipe?.RecipeId == b.RecipeId, "Failed to bind clayforming recipe");
+                        VerifyPotter(cf.SelectedRecipe?.RecipeId == b.RecipeId &&
+                            cf.SelectedRecipe?.Output?.ResolvedItemstack?.Collectible?.Code?.ToString() == "game:" + b.Raw,
+                            "Failed to bind clayforming recipe");
                         cf.MarkDirty(true);
                         Carrier().storeInv();
                         return false;
                     }
-                    VerifyPotter(cf.SelectedRecipe?.RecipeId == b.RecipeId, "Clayforming recipe changed mid-work");
+                    VerifyPotter(cf.SelectedRecipe?.RecipeId == b.RecipeId &&
+                        cf.SelectedRecipe?.Output?.ResolvedItemstack?.Collectible?.Code?.ToString() == "game:" + b.Raw,
+                        "Clayforming recipe changed mid-work");
                     int layer = (int)ClayNextLayerMethod.Invoke(cf, new object[] { 0 });
                     int edits = 0;
                     while (layer < recipe.Pattern.Length && edits < 4)

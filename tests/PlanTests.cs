@@ -215,6 +215,42 @@ static class PlanTests
         check(grows.Was is {Done: true} && grows.Was.Id==home && !grows.Done && grows.Valid(here),"a saved house knows what it was before");
         check(!(grows with {Was=grows}).Valid(here) && !(grows with {Was=before with {Id=Guid.NewGuid().ToString("N")}}).Valid(here),"it was only one house before, and the same one");
 
+        // #445. A solo builder whose next new-room part is blocked must not open the old house early.
+        var soloClosed=Together.Closed(ahead.OrderBy(p=>p.Goes).ToArray());
+        check(soloClosed.Length>0 && soloClosed.All(p=>!p.Goes),"solo Load.Usable input stops before the first old-house piece");
+        check(!Load.Usable(soloClosed,_=>true).Any(p=>p.Goes),"solo builder never picks an old-house piece while new-room pieces precede it");
+        var oldCells=cot.Pieces.Where(p=>!p.Floor).SelectMany(p=>p.Takes().Select(c=>(c,Construction.Put(p)))).GroupBy(x=>x.c).ToDictionary(g=>g.Key,g=>g.First().Item2);
+        Func<Cell,Fill> extGround=c=>oldCells.TryGetValue(c,out var f) ? f : c.Y<0 ? new(false,1) : new(true,float.NaN);
+        var extStanding=over.Pieces.Where(p=>cot.Pieces.Any(c=>c.At==p.At && c.Role==p.Role)).ToArray();
+        var newOnly=over.Pieces.Except(extStanding).Where(p=>!p.Goes && !over.Pieces.Any(g=>g.Goes && g.At==p.At)).ToArray();
+        bool anyBlockedOrder=false, openedEarly=false;
+        foreach (var blocked in newOnly)
+            foreach (int wait in Rehearsal.Waits)
+                if (Growth.Order(over,extStanding,over.Front[1],extGround,(_,f,more,from)=>Construction.Around(over,f,more,from),null,null,new[] {blocked},wait) is { } reordered)
+                {
+                    anyBlockedOrder=true;
+                    int firstGoes=Array.FindIndex(reordered,n=>n>=0 && over.Pieces[n].Goes);
+                    int lastNew=Array.FindLastIndex(reordered,n=>n>=0 && !over.Pieces[n].Goes && !extStanding.Contains(over.Pieces[n]) && !over.Pieces.Any(g=>g.Goes && g.At==over.Pieces[n].At));
+                    if (firstGoes>=0 && firstGoes<lastNew) openedEarly=true;
+                }
+        check(!openedEarly && (anyBlockedOrder || newOnly.Length>0),"reordering around a blocked new-room part never opens the old house before the new room is closed");
+
+        // #561. Builder knows rammed earth, clay bricks, brick courses and plaster as walls when a style asks for them.
+        foreach (string wallCode in new[] {"rammed-light-plain","claybricks-uneven-four-running-red","brickcourse-four-running-blue","plaster-plain"})
+        {
+            check(Material.Fits("wall",wallCode),$"{wallCode} fits a wall");
+            Same(Material.Lying("wall",wallCode),wallCode,$"{wallCode} lies in a chest under its own name");
+            check(Material.Stands("wall",wallCode),$"{wallCode} stands as a wall");
+        }
+        var rammedPlan=Plan.Read("""{"name":"rammed","signs":{"#":"wall"},"style":{"wall":["rammed-light-plain","mudbrick-light"]},"levels":[["##"]]}""");
+        Same(Goods(Take(rammedPlan,"cobblestone-granite:10 rammed-light-plain:2 mudbrick-light:4")),"rammed-light-plain:2","rammed-earth style picks rammed earth over fallbacks");
+        var brickPlan=Plan.Read("""{"name":"brick","signs":{"#":"wall"},"style":{"wall":["claybricks-uneven-four-running-red","brickcourse-four-running-blue","stonebricks-granite"]},"levels":[["##"]]}""");
+        Same(Goods(Take(brickPlan,"stonebricks-granite:10 claybricks-uneven-four-running-red:2 brickcourse-four-running-blue:2")),"claybricks-uneven-four-running-red:2","brick style picks clay bricks over stone bricks");
+        var plasterPlan=Plan.Read("""{"name":"plaster","signs":{"#":"wall"},"style":{"wall":["plaster-plain","planks-oak-ud"]},"levels":[["##"]]}""");
+        Same(Goods(Take(plasterPlan,"planks-oak-ud:10 plaster-plain:2")),"plaster-plain:2","plaster style picks plaster over planks");
+        var cobblePlan=Plan.Read("""{"name":"cobble","signs":{"#":"wall"},"style":{"wall":["cobblestone-granite"]},"levels":[["##"]]}""");
+        Same(Goods(Take(cobblePlan,"cobblestone-granite:4 rammed-light-plain:9 claybricks-uneven-four-running-red:9 plaster-plain:9")),"cobblestone-granite:2","other styles keep their own wall materials even when new wall types lie in the chest");
+
         // #238. What the style of a house asks for
         var styled=Plan.Read("""{"name":"styled","signs":{"a":"wall.base","#":"wall"},"style":{"wall.base":["cobblestone-"],"wall":["planks-*-ud"]},"levels":[["aa"],["##"]]}""");
         Same(Goods(Take(styled,"cobblestone-granite:3 planks-oak-ud:9")),"cobblestone-granite:2 planks-oak-ud:2","the foot of a wall is made of what the style asks for");
@@ -266,6 +302,129 @@ static class PlanTests
             // With blocks to stand on nothing beside the wall is any trouble.
             foreach (var (what,ground) in new (string,System.Func<int,int>)[] {("a drop",_=>-2),("a cliff",_=>-20),("a ditch",away=>away==1 ? -2 : 0),("a bank",_=>2)})
                 Same(On(ground),null,$"{plan.Name} can stand right at {what}");
+        }
+
+        // #560. Builders see through water and put parts into it (e.g. iron fence bars across a 2-deep brook) without walking in water.
+        {
+            check(Material.Fits("fence","ironfence-base-ew"),"iron fence fits the fence role");
+            Same(Material.Placed("fence","ironfence-base-ew","north"),"ironfence-base-empty","iron fence places as empty variant");
+            Same(Material.Lying("fence","ironfence-base-empty"),"ironfence-base-ew","iron fence lies in a chest as ew variant");
+            var grate=Plan.Read("""{"name":"brook grate","signs":{"f":"fence"},"levels":[[".fffffffff."],[".fffffffff."],["..........."]],"ground":["..........."],"exit":[0,2,0],"way":"west"}""");
+            Fill Brook(Cell c)
+            {
+                if (c.X is >=1 and <=9 && c.Y is 0 or 1 && c.Z is >=-3 and <=3) return new(false,float.NaN,false,true); // 9-wide, 2-deep brook.
+                if (c.X is >=0 and <=10 && c.Y==2 && c.Z==-1) return new(false,1); // Plank bridge right above the water.
+                if (c.Y<0) return new(false,1); // Solid bed everywhere.
+                if (c.X is <1 or >9 && c.Y is 0 or 1) return new(false,1); // Dry banks up to walking surface y=2.
+                return new(true,float.NaN);
+            }
+            check(float.IsNaN(new Ground(Brook).Feet(new Cell(5,0,0))),"villagers cannot walk or stand in brook water");
+            var floating=new Construction(Brook,(_,_,from)=>Construction.Around(grate,Brook,Array.Empty<Piece>(),from));
+            check(!floating.Ready(new[] {new Piece(new(5,1,0),"fence")}).Any(),"water alone does not support a floating bar");
+            var waterWork=new Rehearsal(Brook,(fill,more,from)=>Construction.Around(grate,fill,more,from));
+            var stuck=waterWork.Build(grate,grate.Front[1],out int left);
+            check(stuck==null && left==0,$"all 18 bars across a 9-wide 2-deep brook can be built from the planks above (stuck={stuck}, left={left})");
+        }
+
+        string rootDir=Path.GetDirectoryName(folder.TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar))!;
+        string livePlans=Path.GetFullPath(Path.Combine(rootDir,"..","..","..","..","tests","live","Site","assets","kinandcraft","config","villagerplans"));
+
+        // #578. Farm fold materials and live test plans (grand-hall & farm-fold) build across all 4 rotations.
+        {
+            check(Material.Fits("fence","wattle-sticks-ew-free"),"wattle fence fits fence");
+            Same(Material.Placed("fence","wattle-sticks-ew-free","north"),"wattle-sticks-empty-free","wattle fence places as empty");
+            Same(Material.Lying("fence","wattle-sticks-empty-free"),"wattle-sticks-ew-free","wattle fence lies as ew");
+            check(Material.Fits("flatroof","hay-normal-ud") && Material.Placed("flatroof","hay-normal-ud","north")=="hay-normal-ns","hay fits flatroof");
+            check(Material.Fits("flatroof","soil-medium-none") && Material.Placed("flatroof","soil-medium-none","north")=="soil-medium-none","soil fits flatroof");
+            check(Material.Fits("parapet","drystonefence-granite-ew-free") && Material.Placed("parapet","drystonefence-granite-ew-free","north")=="drystonefence-granite-empty-free","drystone fence fits parapet");
+            check(Material.Fits("henbox","henbox") && Material.Fits("trough","trough-genericwood-small-ns") && Material.Fits("stairs","plankstairs-oak-up-north-free"),"henbox, small trough, and plank stairs fit");
+            check(Directory.Exists(livePlans),"live test plans directory found");
+            foreach (string name in new[] {"grand-hall.json","farm-fold.json","aslant-wall.json"})
+            {
+                string path=Path.Combine(livePlans,name);
+                check(File.Exists(path),$"live test plan {name} found");
+                var lp=Plan.Read(File.ReadAllText(path));
+                for (int turn=0;turn<4;turn++)
+                {
+                    var rotated=lp.Turned(turn);
+                    if (name=="farm-fold.json")
+                    {
+                        var trough=rotated.Pieces.Single(p=>p.Role=="trough");
+                        Same(Material.Placed("trough","trough-genericwood-small-ns",trough.Side),turn%2==0 ? "trough-genericwood-small-ns" : "trough-genericwood-small-we",$"farm-fold trough turns on turn {turn}");
+                    }
+                    var site=new Field();
+                    string left=site.Build(rotated);
+                    check(left==null,left==null ? $"{lp.Name} turned {turn} times can be built" : $"{lp.Name} turned {turn} times leaves {left}");
+                }
+            }
+        }
+
+        // #706. A builder stopped on the cell of the next wall log relocates their return exit to the nearest clear cell to the front, even with a boulder on the front cell.
+        {
+            var angledWall=Plan.Read(File.ReadAllText(Path.Combine(livePlans,"aslant-wall.json"))).Moved(new(10,0,10));
+            Ways WallWays(Func<Cell,Fill> fill,IEnumerable<Piece> more,Cell start) => Construction.Around(angledWall,fill,more,start);
+
+            string SimulateWall(bool relocate,bool boulderFront,Cell startCell)
+            {
+                var placed=new HashSet<Cell>();
+                Fill Terrain(Cell c)
+                {
+                    if (placed.Contains(c)) return new(false,1);
+                    if (boulderFront && c==angledWall.Front[1]) return new(false,float.NaN);
+                    return c.Y<angledWall.Corner.Y ? new(false,1) : new(true,float.NaN);
+                }
+                var missing=angledWall.Pieces.ToList();
+                var work=new Construction(Terrain,WallWays);
+                var exit=relocate ? work.Exit(startCell,angledWall.Front[1],missing) : startCell;
+                var me=startCell;
+                while (missing.Count>0)
+                {
+                    if (work.Next(me,missing,exit) is not { } move) break;
+                    me=move.From;
+                    foreach (var t in move.What.Takes()) placed.Add(t);
+                    missing.Remove(move.What);
+                }
+                return missing.Count==0 && new Construction(Terrain,WallWays) is var fin && WallWays(Terrain,Array.Empty<Piece>(),me).To(exit)!=null ? null : $"left {missing.Count} at exit {exit}";
+            }
+
+            var stopInLog=new Cell(angledWall.Corner.X,0,angledWall.Corner.Z); // Log column (0,0) directly beside Front[1] = (1,0).
+            check(SimulateWall(false,true,stopInLog)!=null,"#706 baseline with exit on log cell gets stuck on aslant wall");
+            check(SimulateWall(true,false,stopInLog)==null,"#706 relocated exit completes aslant wall when front is clear");
+            check(SimulateWall(true,true,stopInLog)==null,"#706 relocated exit completes aslant wall when loose boulder blocks front cell");
+
+            var boulderWork=new Construction(c=>c==angledWall.Front[1] ? new(false,float.NaN) : c.Y<angledWall.Corner.Y ? new(false,1) : new(true,float.NaN),WallWays);
+            var picked=boulderWork.Exit(stopInLog,angledWall.Front[1],angledWall.Pieces);
+            check(picked!=stopInLog && picked!=angledWall.Front[1] && Math.Abs(picked.X-angledWall.Front[1].X)+Math.Abs(picked.Z-angledWall.Front[1].Z)==1,
+                $"#706 picks distance-1 clear neighbor around boulder at front (picked={picked}, front={angledWall.Front[1]})");
+
+            // Upper-log clearance check (headroom at me.Y + 1) and dig clearance check (footing at me.Y - 1).
+            var upperOnly=new[] {new Piece(stopInLog with {Y=1},"palisade")};
+            var pickedUpper=boulderWork.Exit(stopInLog,angledWall.Front[1],upperOnly);
+            check(pickedUpper!=stopInLog && pickedUpper!=angledWall.Front[1],$"#706 relocates exit when upper missing piece occupies head cell ({pickedUpper})");
+
+            var digUnder=new[] {new Piece(stopInLog with {Y=-1},"dig")};
+            var pickedDig=boulderWork.Exit(stopInLog,angledWall.Front[1],digUnder);
+            check(pickedDig!=stopInLog && pickedDig!=angledWall.Front[1],$"#706 relocates exit when missing dig removes standing block ({pickedDig})");
+
+            // Floor-in-dip clearance (missing p.Floor fills me) and walkable-Goes clearance (razing slab/lowroof at me over air).
+            var floorAtMe=new[] {new Piece(stopInLog,"woodfloor")};
+            var pickedFloor=boulderWork.Exit(stopInLog,angledWall.Front[1],floorAtMe);
+            check(pickedFloor!=stopInLog && pickedFloor!=angledWall.Front[1],$"#706 relocates exit when missing floor fills stopping cell ({pickedFloor})");
+
+            var flatFloorWork=new Construction(c=>c.Y<angledWall.Corner.Y ? new(false,1) : new(true,float.NaN),WallWays);
+            var normalFloor=new[] {new Piece(stopInLog with {Y=-1},"woodfloor")};
+            Same(flatFloorWork.Exit(stopInLog,angledWall.Front[1],normalFloor),stopInLog,"#706 keeps flat-ground stopping cell unchanged when floor goes beneath feet");
+
+            var slabPos=new Cell(angledWall.Corner.X+1,0,angledWall.Corner.Z-1);
+            var slabWork=new Construction(c=>c==slabPos ? new(false,.5f) : c.X==slabPos.X && c.Z==slabPos.Z && c.Y<0 ? new(true,float.NaN) : c.Y<angledWall.Corner.Y ? new(false,1) : new(true,float.NaN),WallWays);
+            var razeSlab=new[] {new Piece(slabPos,Growth.Role,"","lowroof")};
+            var pickedSlab=slabWork.Exit(slabPos,angledWall.Front[1],razeSlab);
+            check(pickedSlab!=slabPos && Math.Abs(pickedSlab.X-angledWall.Front[1].X)+Math.Abs(pickedSlab.Z-angledWall.Front[1].Z)<=1,
+                $"#706 relocates exit off walkable razed slab over pit ({pickedSlab})");
+
+            // Control: standing on an already clear cell returns me unchanged without relocation.
+            var clearSpot=new Cell(angledWall.Corner.X+2,0,angledWall.Corner.Z);
+            Same(boulderWork.Exit(clearSpot,angledWall.Front[1],angledWall.Pieces),clearSpot,"#706 keeps clear standing cell unchanged");
         }
     }
 }

@@ -58,6 +58,7 @@ namespace VillageSample
         internal VillageWindow window;
         Handbook handbook;
         ICoreServerAPI server;
+        WildlifeHost wildlife;
         bool ended;
         internal void Open(Resident person) => conversation?.Open(person);
         internal BoardWindow board;
@@ -76,13 +77,16 @@ namespace VillageSample
             if (server != null && !ended)
             {
                 ended = true;
+                wildlife?.Dispose();
+                wildlife = null;
                 Villages.Retire(server);
                 // On quit the game disposes mods before its final save. Let work in flight finish, record
                 // it now, and stay subscribed so that save has it whichever comes first.
                 var ending = System.Threading.Tasks.Task.Run(Society.ResidentClock.Release);
+                var wildlifeEnding = System.Threading.Tasks.Task.Run(Society.WildlifeClock.Release);
                 if (server.Server.IsShuttingDown || server.Server.CurrentRunPhase >= EnumServerRunPhase.Shutdown)
                 {
-                    try { ending.Wait(5000); }
+                    try { System.Threading.Tasks.Task.WhenAll(ending, wildlifeEnding).Wait(5000); }
                     catch (System.AggregateException e) { server.Logger.Error("Closing the villagers' simulation. {0}", e.InnerException?.Message); }
                     Saving();
                 }
@@ -95,10 +99,13 @@ namespace VillageSample
             }
             if (server != null)
             {
+                wildlife?.Dispose();
+                wildlife = null;
                 Founder.Forget(server.World);
                 server.Event.UnregisterGameTickListener(mapTick);
                 server.Event.UnregisterGameTickListener(dangerTick);
                 server.Event.ChunkDirty -= Changed;
+                DirtyChunks.Clear();
             }
             conversation?.Dispose();
             if (window?.IsOpened() == true) window.TryClose();
@@ -114,21 +121,39 @@ namespace VillageSample
             server = api;
             Settings.Load(api);
             TradeShelf.Load(api);
+            wildlife = WildlifeHost.TryStart(api);
             if (api.Server.CurrentRunPhase == EnumServerRunPhase.RunGame) TradeShelf.Learn(api); else api.Event.ServerRunPhase(EnumServerRunPhase.WorldReady, () => TradeShelf.Learn(api));
             Society.Settle(OldId.Folder(api), Mod?.GetType().GetProperty("FolderPath")?.GetValue(Mod) as string ?? Mod?.SourcePath);
             api.Event.SaveGameLoaded += Opened;
             api.Event.GameWorldSave += Saving;
             api.Event.PlayerNowPlaying += Explain;
             api.Event.ChunkDirty += Changed;
+            DirtyChunks.Clear();
+            FallenLedger.SetRoot(OldId.Folder(api));
             mapTick = api.Event.RegisterGameTickListener(_ => Look(), 1000);
             dangerTick = api.Event.RegisterGameTickListener(_ => LookOut(), 250);
             // A live rebuild starts in a world that is already open.
             if (api.Server.CurrentRunPhase == EnumServerRunPhase.RunGame) Pair(false);
         }
 
-        // #214. The village looks at its buildings when a block changes.
+        // #214, #292. The village looks at its buildings when a block changes, and walled-in villagers wake when blocks near them change.
+        internal static readonly System.Collections.Concurrent.ConcurrentDictionary<(int X, int Y, int Z), long> DirtyChunks = new();
         long mapTick, dangerTick;
-        void Changed(Vec3i chunk, IWorldChunk _, EnumChunkDirtyReason reason) { foreach (var village in villages) village.BlocksChanged(chunk, reason); }
+        void Changed(Vec3i chunk, IWorldChunk unused, EnumChunkDirtyReason reason)
+        {
+            if (reason != EnumChunkDirtyReason.NewlyCreated)
+            {
+                long now = Environment.TickCount64;
+                DirtyChunks[(chunk.X, chunk.Y, chunk.Z)] = now;
+                if (DirtyChunks.Count > 512)
+                {
+                    long stale = now - 60000;
+                    foreach (var kv in DirtyChunks)
+                        if (kv.Value < stale) DirtyChunks.TryRemove(kv.Key, out long _);
+                }
+            }
+            foreach (var village in villages) village.BlocksChanged(chunk, reason);
+        }
         Membership[] villages = Array.Empty<Membership>(); // Blocks also change while a world opens or closes, so this only knows those of one that is open.
         void Look()
         {
@@ -185,6 +210,7 @@ namespace VillageSample
         {
             var save = server.WorldManager.SaveGame;
             if (!Membership.Allowed(save)) return;
+            wildlife?.Begin(save.SavegameIdentifier);
             if (reopened) server.Logger.Notification("Village: {0} kinds of creatures hunt villagers here.", Hunt.Begin(server));
             TrySimulation();
             if (Society.ResidentClock.Pair(save.SavegameIdentifier, save.GetData(RecordKey) ?? Society.ResidentClock.Before(save.SavegameIdentifier), save.GetData(ContentKey), reopened).GetAwaiter().GetResult() == null) return;

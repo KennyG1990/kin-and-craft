@@ -29,6 +29,14 @@ namespace VillageSample
                 Hearths(v).Select(p=>Resident.Left(api.World,p)).Where(p=>p!=null).Sum(p=>Of(p.Inventory,true));
         }
 
+        // #657. Every unfinished building with an unplaced firepit keeps its hearth firewood protected across meat, stew, campfire, and porridge.
+        internal int HearthFirewood(Register v) =>
+            4 * (v?.Buildings ?? Array.Empty<Building>())
+                .Where(b => !b.Done && !b.Room && !b.Quit && !b.Razes)
+                .Sum(b => Standing(b) is not { } plan ? 0 : api?.World != null
+                    ? Resident.Missing(api.World, b, plan).Count(p => p.Role == "firepit")
+                    : plan.Pieces.Count(p => p.Role == "firepit"));
+
         // True when somebody went to roast it, or gets what it needs.
         bool RoastMeat(Register v,Resident who,string duty,IPlayer owner,Resident[] people)
         {
@@ -84,9 +92,9 @@ namespace VillageSample
                 else beside=store.Where(s=>!s.Empty && Stew.Beside(Resident.Plain(s)) && Resident.Wholesome(s.Itemstack.Collectible)).Select(Resident.Plain).FirstOrDefault(m=>Of(store,m)>=servings);
             }
             int count=raw==null ? 0 : Math.Min(Meat.Batch,Of(store,raw)), wood=servings>0 ? Stew.Wood(servings,beside!=null,burns) : Meat.Wood(Math.Max(1,count),burns);
-            // #628. The wood for the hearth of a house that is not done stays with the building materials.
-            int hearths=HearthWood(v);
-            int Free(Site at,IInventory chest,string code) => Math.Max(0,Of(chest,code)-(code=="firewood" && at==Trunk ? hearths : 0));
+            // #628, #657. The wood for the hearths of all unfinished houses stays with the building materials.
+            int hearths=HearthFirewood(v);
+            int Free(Site at,IInventory chest,string code) => CampTools.FreeFirewood(Of(chest,code),hearths,code=="firewood" && at==Trunk);
             // Wood and something to light it with lie in the same chest, or somebody brings them there first, or makes them.
             foreach (var (code,need) in new[] {("firewood",wood),("firestarter",1)})
             {
@@ -116,8 +124,8 @@ namespace VillageSample
             return servings>0 ? who.Simmer(duty,owner,at,fire,store,raw,servings,beside,wood,light) : who.Roast(duty,owner,at,fire,raw,count,wood,light);
         }
 
-        // #628. The wood for the hearths of all the houses that they build just now.
-        int HearthWood(Register v) => Open(v).Where(b=>b.Land!=null || Alone).Sum(b=>4*Standing(b).Pieces.Count(p=>p.Role=="firepit"));
+        // #628. Kept as alias to HearthFirewood (#657).
+        int HearthWood(Register v) => HearthFirewood(v);
 
         // How much more the grain in the chests is worth than it is raw, when they can cook it.
         double Cooked(Register v,IPlayer owner) => LacksPot || !HasBowls(v) ? 0 :
@@ -149,8 +157,8 @@ namespace VillageSample
             if (Dishes(who,duty,owner,at,store,shelves,eaters) is not { } going) return false;
             if (going) return true;
             string beside=store.Where(s=>!s.Empty && Stew.Beside(Resident.Plain(s)) && Resident.Wholesome(s.Itemstack.Collectible)).Select(Resident.Plain).FirstOrDefault(m=>Of(store,m)>=servings);
-            int wood=Stew.Wood(servings,beside!=null,Resident.Burns(api.World,"firewood")), hearths=HearthWood(v);
-            int Free(Site place,IInventory chest,string code) => Math.Max(0,Of(chest,code)-(code=="firewood" && place==Trunk ? hearths : 0));
+            int wood=Stew.Wood(servings,beside!=null,Resident.Burns(api.World,"firewood")), hearths=HearthFirewood(v);
+            int Free(Site place,IInventory chest,string code) => CampTools.FreeFirewood(Of(chest,code),hearths,code=="firewood" && place==Trunk);
             foreach (var (code,need) in new[] {("firewood",wood),("firestarter",1)})
             {
                 int lacks=need-Free(at,store,code);

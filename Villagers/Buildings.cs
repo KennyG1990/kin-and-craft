@@ -89,7 +89,7 @@ namespace VillageSample
     // Which blocks a part can be made of. In a chest they have one direction, and in a house the one of the plan.
     internal static class Material
     {
-        static readonly string[] walls={"cobblestone-","planks-*-ud","log-placed-*-ud","debarkedlog-*-ud","stonebricks-","drystone-","mudbrick-","packeddirt","daub-*-normal","cob-"};
+        static readonly string[] walls={"cobblestone-","planks-*-ud","log-placed-*-ud","debarkedlog-*-ud","stonebricks-","drystone-","mudbrick-","packeddirt","daub-*-normal","cob-","claybricks-","brickcourse-","rammed-","plaster-"};
 
         static readonly string[] paved={"stonebricks-","cobblestone-","polishedrock-","drystone-"};
 
@@ -146,12 +146,13 @@ namespace VillageSample
             var words=block.Split('-');
             return From(role).Select(p=>
             {
-                if (!p.Contains('*')) return p.EndsWith('-') ? block.StartsWith(p,StringComparison.Ordinal) ? block : null : p==block ? p : null;
+                if (p.EndsWith('-')) return block.StartsWith(p,StringComparison.Ordinal) ? block : null;
                 var own=p.Split('-');
-                return own.Length==words.Length && own.Zip(words).All(w=>w.First==w.Second || w.First=="*" || ways.Contains(w.Second)) ? string.Join('-',own.Zip(words,(o,w)=>o=="*" ? w : o)) : null;
+                return own.Length==words.Length && own.Zip(words).All(w=>w.First==w.Second || w.First=="*" || ways.Contains(w.First) && ways.Contains(w.Second))
+                    ? string.Join('-',own.Zip(words,(o,w)=>o=="*" ? w : o)) : null;
             }).FirstOrDefault(p=>p!=null);
         }
-        static readonly HashSet<string> ways=new() {"{side}","{back}","{axis}","{n}","ns","we","ud","ew","empty","up","down"};
+        static readonly HashSet<string> ways=new() {"{side}","{back}","{axis}","{n}","ns","we","ud","ew","empty","up","down","north","east","south","west","n","e","s","w"};
 
         // #238. Everything else that rooms are made of. Faces says which word of its name turns with it, and where to: its
         // side, its back, or along its side. The last one holds how it lies in a chest.
@@ -163,17 +164,17 @@ namespace VillageSample
             ["post"]=new("post","posts","","debarkedlog-*-ud","log-placed-*-ud"), ["palisade"]=new("palisade log","palisade logs","","log-placed-*-ud","debarkedlog-*-ud"),
             ["logs"]=new("log","logs","ud>along","log-placed-*-ud","debarkedlog-*-ud"),
             ["floor"]=new("upper floor block","upper floor blocks","ud>ns","planks-*-ud"), ["deck"]=new("deck block","deck blocks","ud>ns","planks-*-ud","packeddirt"),
-            ["flatroof"]=new("flat roof block","flat roof blocks","ud>ns","packeddirt","planks-*-ud"), ["coping"]=new("low wall block for the edge of a roof","low wall blocks for the edge of a roof","","mudbrickslab-*-down-free","plankslab-*-down-free"),
+            ["flatroof"]=new("flat roof block","flat roof blocks","ud>ns","packeddirt","planks-*-ud","hay-normal-ud","soil-*-none"), ["coping"]=new("low wall block for the edge of a roof","low wall blocks for the edge of a roof","","mudbrickslab-*-down-free","plankslab-*-down-free"),
             ["boards"]=new("block of planks","blocks of planks","ud>ns","planks-*-ud"), ["chimney"]=new("chimney block","chimney blocks","","claybricks-","stonebricks-","cobblestone-"),
             ["lowroof"]=new("low roof block","low roof blocks","east>side","slantedroofingbottom-*-east-free"), ["tip"]=new("roof tip","roof tips","","slantedroofingtip-*-free"),
             ["stairs"]=new("stair block","stair blocks","north>side","plankstairs-*-up-north-free","cobblestonestairs-*-up-north-free","stonebrickstairs-*-up-north-free"),
-            ["fence"]=new("fence","fences","ew>empty","roughhewnfence-*-ew-free","woodenfence-*-ew-free"), ["parapet"]=new("stone fence","stone fences","ew>empty","drystonefence-*-ew-free"),
+            ["fence"]=new("fence","fences","ew>empty","roughhewnfence-*-ew-free","woodenfence-*-ew-free","wattle-*-ew-free","ironfence-*-ew"), ["parapet"]=new("stone fence","stone fences","ew>empty","drystonefence-*-ew-free"),
             ["gate"]=new("fence gate","fence gates","n>across","roughhewnfencegate-*-n-closed-free","woodenfencegate-*-n-closed-left-free","wattlegate-sticks-n-closed-left-free","bamboogate-brown-n-closed-free"),
             ["table"]=new("table","tables","","table-"), ["chair"]=new("chair","chairs","","chair-"), ["barrel"]=new("barrel","barrels","","barrel"), ["crate"]=new("crate","crates","","crate"),
             ["vessel"]=new("storage vessel","storage vessels","","storagevessel-*-fired"), ["books"]=new("bookshelf","bookshelves","","bookshelf"),
             ["shelf"]=new("shelf","shelves","east>back","shelf-normal-east"), ["rack"]=new("tool rack","tool racks","north>back","toolrack-north"),
             ["lamp"]=new("oil lamp","oil lamps","up>side","oillamp-*-up"), ["sconce"]=new("torch holder with a torch","torch holders with a torch","north>back","torchholder-*-filled-north"),
-            ["chandelier"]=new("chandelier","chandeliers","","chandelier-"), ["lantern"]=new("lantern","lanterns","","lantern-*-up"), ["hay"]=new("bale of hay","bales of hay","","hay-*-ud"),
+            ["chandelier"]=new("chandelier","chandeliers","","chandelier-"), ["lantern"]=new("lantern","lanterns","","lantern-*-up"), ["hay"]=new("bale of hay","bales of hay","","hay-normal-ud","hay-aged-ud"),
             ["henbox"]=new("hen box","hen boxes","","henbox"), ["trough"]=new("small trough","small troughs","ns>along","trough-genericwood-small-ns"), ["manger"]=new("large trough","large troughs","north>side","trough-genericwood-large-head-north"), ["planter"]=new("planter","planters","","clayplanter-*-fired"),
             ["display"]=new("display case","display cases","","displaycase-"), ["altar"]=new("altar","altars","north>side","altar-north"), ["sign"]=new("sign","signs","ground-north>wall-back","sign-ground-north"),
             ["press"]=new("fruit press","fruit presses","ns>along","fruitpress-ns"), ["churn"]=new("churn","churns","west>side","churn-west-closed"), ["skep"]=new("skep","skeps","east>side","skep-*-empty-east"),
@@ -258,7 +259,7 @@ namespace VillageSample
             "woodfloor" or "stonefloor" => Like(code,"planks-") || Fits("stonefloor",code),
             "forge" or "anvil" or "mold" or "oven" or "bloomery" => Fits(role,code),
             "logs" => Like(code,"log-placed-") || Like(code,"debarkedlog-") || Fits("wall",code) || Like(code,"planks-"),
-            "stone" or "cobble" or "post" or "palisade" or "chimney" or "floor" or "deck" or "boards" or "flatroof" => Fits("wall",code) || Fits("chimney",code) || Like(code,"planks-") || more[role].From.Any(p=>Like(code,p)),
+            "stone" or "cobble" or "post" or "palisade" or "chimney" or "floor" or "deck" or "boards" or "flatroof" => Fits("wall",code) || Fits("chimney",code) || Like(code,"planks-") || Same(more[role],code),
             "glass" => Fits("window",code) || Fits("wall",code),
             "bars" => Like(code,DrawGate.Bars), "winch" => Like(code,DrawGate.Winches), // As they hang.
             _ => more.TryGetValue(role,out var part) ? Same(part,code) : Like(code,role+"-")
@@ -298,7 +299,7 @@ namespace VillageSample
         // The parts come in the order in which they are built. Where something is missing for the walls or the roof they stop,
         // because what comes after it may have to lean on it, or be in the way. Furniture can wait for a later round.
         internal static Load Of(IEnumerable<Piece> missing,IReadOnlyDictionary<string,string> used,IReadOnlyDictionary<string,int> chest,
-            System.Func<string,int> stack,IReadOnlyDictionary<string,string[]> style=null,int? soil=null,System.Func<string,bool> grows=null,int most=int.MaxValue,bool kept=false)
+            System.Func<string,int> stack,IReadOnlyDictionary<string,string[]> style=null,int? soil=null,System.Func<string,bool> grows=null,int most=int.MaxValue,bool kept=false,bool keepGlass=false)
         {
             missing=missing.ToArray();
             var need=missing.GroupBy(p=>p.Kind).ToDictionary(g=>g.Key,g=>g.Count());
@@ -317,8 +318,8 @@ namespace VillageSample
             foreach (var piece in missing.OrderBy(p=>kept ? 0 : p.Stage)) // Kept: they keep to the order in which the parts come here. (#524)
             {
                 bool dug=digs;
-                // A wall closes the opening of a window as long as nobody makes glass.
-                var takes=(Material.Pane(piece.Role) && Choose(piece.Role)==null ? new[] {("wall",1,true)} : Material.Takes(piece.Kind))
+                // A wall closes the opening of a window as long as nobody makes glass, except in a greenhouse (#581).
+                var takes=(!keepGlass && Material.Pane(piece.Role) && Choose(piece.Role)==null ? new[] {("wall",1,true)} : Material.Takes(piece.Kind))
                     .Select(t=>(Role:t.Item1,Count:t.Item2,Code:Choose(t.Item1))).ToArray();
                 var missed=takes.Where(t=>t.Code==null || left.GetValueOrDefault(t.Code)<t.Count).ToArray();
                 // Packed dirt may be meant for the walls, so what they dig out comes first.
@@ -331,13 +332,13 @@ namespace VillageSample
                 {
                     left[code]-=count;
                     if (role==Footholds.Role) stood+=count;
-                    if (Material.Pane(role)) panes[role]=code;
+                    if (Material.Pane(role)) panes[role]=code; // #704. Keep glass protected in Kinds without settling it in Used.
                     else if (role!=Footholds.Role && role!="earth") made[role]=code; // They stand on anything.
                     more[code]=more.GetValueOrDefault(code)+count;
                 }
                 if (full || bare && piece.Last && !piece.Floor) continue;
                 digs|=piece.Floor || piece.Clears;
-                if (Carried(more)) { goods=more; full|=++parts>=most; closes|=Material.Pane(piece.Role) && takes[0].Role=="wall"; kinds.UnionWith(takes.Where(t=>t.Role!=Footholds.Role && t.Role!="earth").Select(t=>t.Code)); } else (full,digs)=(true,dug);
+                if (Carried(more)) { goods=more; full|=++parts>=most; closes|=!keepGlass && Material.Pane(piece.Role) && takes[0].Role=="wall"; kinds.UnionWith(takes.Where(t=>t.Role!=Footholds.Role && t.Role!="earth").Select(t=>t.Code)); } else (full,digs)=(true,dug);
             }
             // Nothing is settled about what they do not take along.
             var settled=made.Where(m=>m.Key!=Closed && (used.ContainsKey(m.Key) || kinds.Contains(m.Value))).ToDictionary(m=>m.Key,m=>m.Value);

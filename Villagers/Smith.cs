@@ -72,7 +72,7 @@ namespace VillageSample
             SmithTool(tools[0],"firestarter",2);
             SmithTool(tools[1],"tongs",2);
             RequireGoods(tools[2],"crucible-blue-fired");
-            VerifySmith(store.Any(s=>s.Empty && s.CanTakeFrom(b.From(6,bench))),"Need a free hammer slot");
+            VerifySmith(store!=null && store.Any(s=>s.Empty && s.CanTakeFrom(b.From(6,bench))),"Need a free hammer slot");
             foreach (var site in new[] {"fire","mold","forge","anvil"})
                 VerifySmith(StationBusy(World,World.BlockAccessor.GetBlockEntity(b.At(site)))==null,"Check the "+site);
             VerifySmith(ForgeStand(b,owner).Face!=null,"Clear a place to stand at the forge");
@@ -161,7 +161,7 @@ namespace VillageSample
                     a.Surveyed=false;
                     a.Crossings=0;
                     a.Face=null;
-                    a.Returning=a.Intent.Offer.Verb!="walk" && !(Adjacent(a.Site) && (a.Intent.Target=="bed" || SmithFooting(Pos.AsBlockPos)));
+                    a.Returning=a.Intent.Offer.Verb!="walk" && !(a.Intent.Target=="bed" ? BesideBed(a.Site) : Adjacent(a.Site) && SmithFooting(Pos.AsBlockPos));
                     b.Last=0;
                     b.Aisle=b.Face=null;
                     b.Planned=b.Passed=false;

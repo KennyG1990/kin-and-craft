@@ -127,13 +127,20 @@ namespace VillageSample
                     var any = trade;
                     trade = trade with { Only = wood };
                     try { Anywhere(); return; }
-                    catch (InvalidOperationException none) when (none.Message != Looking) { if (NoTree || None(none.Message)) OurVillage.NothingOf(wood); }
+                    catch (InvalidOperationException none) when (none.Message != Looking) { if (none.Message != TimberChoice.WaitNearby && (NoTree || None(none.Message))) OurVillage.NothingOf(wood); }
                     finally { trade = any; }
                     looked = 0; NoTree = false;
                 }
+                nearShunned = false;
                 try { Find(trade); }
-                catch (InvalidOperationException near) when (OurVillage?.Alone == true && !chosen.ContainsKey("tree"))
+                catch (InvalidOperationException near) when (!chosen.ContainsKey("tree"))
                 {
+                    if (TimberChoice.ShouldWaitForNearby(nearFound: false, nearShunned))
+                    {
+                        NoTree = false;
+                        throw new InvalidOperationException(TimberChoice.WaitNearby);
+                    }
+                    if (OurVillage?.Alone != true) throw;
                     // #413. Nothing is left that they can fell close by.
                     bool none = None(near.Message);
                     looked = 0;
@@ -149,7 +156,7 @@ namespace VillageSample
             // #505. Rather a long way than a tree beside an animal that has driven them away again and again. When there is no other one they try it there.
             brave = OurVillage?.Haunts != true;
             try { Anywhere(); }
-            catch (InvalidOperationException e) when (!brave && e.Message != Looking)
+            catch (InvalidOperationException e) when (!brave && e.Message != Looking && e.Message != TimberChoice.WaitNearby)
             {
                 brave = true;
                 looked = fit = 0;
@@ -171,15 +178,18 @@ namespace VillageSample
             axe.FindTree(World, at, out _, out _).Distinct().Count(p => IsMarkedWood(World.BlockAccessor.GetBlock(p))) : 0;
 
         // The lowest trunk block of every grown tree beside a place where the villager can stand.
-        IEnumerable<BlockPos> Trunks(IEnumerable<BlockPos> floor)
+        IEnumerable<BlockPos> Trunks(IEnumerable<BlockPos> floor, string only = null)
         {
             var map = World.BlockAccessor;
-            return floor.SelectMany(stand => BlockFacing.HORIZONTALS.Select(f => stand.AddCopy(f))).Distinct()
-                .Where(p => Stem(map, p) && OurVillage?.Shunned(p.X, p.Z) != true && (brave || OurVillage?.Haunted(p.X, p.Z) != true)).ToArray();
+            var all = floor.SelectMany(stand => BlockFacing.HORIZONTALS.Select(f => stand.AddCopy(f))).Distinct()
+                .Where(p => Stem(map, p) && Of(p, only)).ToArray();
+            if (all.Any(p => OurVillage?.Shunned(p.X, p.Z) == true && OurVillage?.Haunted(p.X, p.Z) != true))
+                nearShunned = true;
+            return all.Where(p => OurVillage?.Shunned(p.X, p.Z) != true && (brave || OurVillage?.Haunted(p.X, p.Z) != true)).ToArray();
         }
         // #604. Whether this trunk is of that wood. Without one any will do.
         bool Of(BlockPos p, string wood) => wood == null || World.BlockAccessor.GetBlock(p).Variant?["wood"] == wood;
-        bool brave, dared; // Dared: they know what lives beside the tree that they chose.
+        bool brave, dared, nearShunned; // Dared: they know what lives beside the tree that they chose.
         internal static bool Stem(IBlockAccessor map, BlockPos p) => IsMarkedWood(map.GetBlock(p)) &&
             map.GetBlock(p.DownCopy()).BlockMaterial is EnumBlockMaterial.Soil or EnumBlockMaterial.Sand or EnumBlockMaterial.Gravel;
 
@@ -231,7 +241,7 @@ namespace VillageSample
                     a.Surveyed = false;
                     a.Crossings = 0;
                     a.Face = null;
-                    a.Returning = a.Intent.Offer.Verb != "walk" && !b.Through && !(a.Intent.Target=="bed" ? Adjacent(a.Site) : Adjacent(a.Site) && Footing(Pos.AsBlockPos));
+                    a.Returning = a.Intent.Offer.Verb != "walk" && !b.Through && !(a.Intent.Target=="bed" ? BesideBed(a.Site) : Adjacent(a.Site) && Footing(Pos.AsBlockPos));
                     b.Last = 0;
                 }
                 a.Time += dt * Pace(a);
@@ -282,7 +292,7 @@ namespace VillageSample
             }
             catch (Exception ex)
             {
-                World.Logger.Warning("Arborist work stopped: {0}", ex.ToString());
+                if (!Usual(ex.Message)) World.Logger.Warning("Arborist work stopped: {0}", ex.ToString());
                 StopForReview(ex.Message);
                 Write("arboristProblem", ex.Message);
             }
@@ -427,9 +437,16 @@ namespace VillageSample
                     Write("activity", "Returning the felling axe");
                     if (a.Time < 1f) return false;
                     var destTools = Storehouse(World, b.ToolsPos, owner);
-                    b.Clear(0);
-                    VerifyArborist(ReferenceEquals(destTools, b.Supply) && b.From(0).Empty &&
+                    VerifyArborist(ReferenceEquals(destTools, b.Supply) &&
                         ReferenceEquals(pack[0].Itemstack, b.Axe), "Tool slot unavailable for return");
+                    b.Clear(0);
+                    if (!b.From(0).Empty)
+                    {
+                        World.BlockAccessor.GetBlockEntity(b.ToolsPos).MarkDirty(true);
+                        Carrier().storeInv();
+                        Decline($"The chest at {Membership.DisplayLocation(World, b.ToolsPos)} is full. I still have the felling axe.");
+                        return false;
+                    }
                     Write("unsettled", a.Intent.Token);
                     VerifyArborist(pack[0].TryPutInto(World, b.From(0), 1) == 1 &&
                         Fells(b.From(0).Itemstack) &&
