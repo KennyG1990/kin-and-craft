@@ -7,7 +7,7 @@ Choose a colour at the top and click a field, or drag over several.
 | Colour | What they do | What they leave |
 | --- | --- | --- |
 | Work | their trade, one order after another without a rest | |
-| Free time | walk, visit others, sit by the fire | work, also when you ask them |
+| Free time | [what they enjoy](free-time.md): the fire, a talk, a walk, a dance | work, also when you ask them |
 | Sleep | go to bed and stay there | everything else |
 | Anything | work, with a rest between two orders | |
 
