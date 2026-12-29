@@ -299,6 +299,7 @@ namespace VillageSample
         const string Closed="pane"; // In Used when they close windows with wall blocks, because there is not enough glass.
         internal Dictionary<string,string> Kinds {get;private init;} // What is in the chest for the parts that are still to come.
         internal Dictionary<string,int> Left {get;private init;} // What nothing of this building takes, also not later. (#528)
+        internal string First {get;private init;} // What the next part is that they have nothing for. All that comes after it waits. (#853)
         internal int Spoil {get;private init;} // Earth that they still dig out there themselves, beside what fills a hollow. (#689)
 
         // The parts come in the order in which they are built. Where something is missing for the walls or the roof they stop,
@@ -313,7 +314,7 @@ namespace VillageSample
             var (lacks,meant)=(new Dictionary<string,int>(),new Dictionary<string,string>()); // Meant: what they would take if there was more of it. A camp only means what it can make more of.
             var panes=new Dictionary<string,string>(); // What windows are made of as long as there is some. It settles nothing, because glass may run out.
             var left=new Dictionary<string,int>(chest);
-            bool full=false, digs=false, closes=false;
+            bool full=false, digs=false, closes=false; string first=null;
             int spoil=soil ?? missing.Count(p=>p.Digs); // Earth that they will have when they have dug.
             bool bare=false; // Something is missing for the floor. Furniture waits for it, or nobody gets to the last corner any more.
             var kinds=new HashSet<string>(); // What they take along for the house itself, and not to stand on it.
@@ -330,7 +331,7 @@ namespace VillageSample
                 // Packed dirt may be meant for the walls, so what they dig out comes first.
                 if (piece.Role=="earth" && spoil>0 && (missed.Length>0 || !Loose(takes[0].Code))) { spoil--; full=true; continue; }
                 foreach (var (role,count,code) in missed) { lacks[role]=lacks.GetValueOrDefault(role)+count; if (code!=null && grows?.Invoke(code)!=false) meant[role]=code; }
-                if (missed.Length>0) { full|=!piece.Last; bare|=piece.Floor; continue; }
+                if (missed.Length>0) { if (!full && !piece.Last) first=missed[0].Role; full|=!piece.Last; bare|=piece.Floor; continue; }
                 if (piece.Role=="winch" && lacks.ContainsKey("bars")) continue; // #662
                 var more=new Dictionary<string,int>(goods);
                 foreach (var (role,count,code) in takes)
@@ -348,7 +349,7 @@ namespace VillageSample
             // Nothing is settled about what they do not take along.
             var settled=made.Where(m=>m.Key!=Closed && (used.ContainsKey(m.Key) || kinds.Contains(m.Value))).ToDictionary(m=>m.Key,m=>m.Value);
             if (closes) settled[Closed]=made["wall"];
-            return new(goods,settled,lacks) {Spoil=spoil,Left=left,Kinds=panes.Concat(meant).Concat(made).GroupBy(k=>k.Key).ToDictionary(k=>k.Key,k=>k.Last().Value)};
+            return new(goods,settled,lacks) {First=first,Spoil=spoil,Left=left,Kinds=panes.Concat(meant).Concat(made).GroupBy(k=>k.Key).ToDictionary(k=>k.Key,k=>k.Last().Value)};
 
             // What is left of it when everything else stands.
             int Over(string code) => chest.GetValueOrDefault(code)-need.Where(n=>n.Key!=Footholds.Role).Sum(n=>Material.Takes(n.Key).Where(t=>Choose(t.Item1)==code).Sum(t=>t.Item2)*n.Value);

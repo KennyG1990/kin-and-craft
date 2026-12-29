@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using VillageSample;
 
 static class CampStorageTests
@@ -26,6 +27,15 @@ static class CampStorageTests
         check(CampStorage.AcceptsNonTimber(emptySlots: 1, canMergeIntoExisting: false, isTimberStore: false) &&
             CampStorage.AcceptsNonTimber(emptySlots: 0, canMergeIntoExisting: true, isTimberStore: false),
             "ordinary storehouse chests accept non-timber down to the last slot or merge");
+
+        // #853. A chest of four slots: 60 logs in two of them, dirt in the third, and one is free.
+        var slots = new (string, int)[] { ("log", 32), ("log", 28), ("dirt", 64), (null, 0) };
+        int Stack(string code) => code == "log" ? 32 : 64;
+        int Room(string code, int kept, params (string Code, int Count)[] coming) => CampStorage.Room(slots, code, Stack, coming.ToDictionary(c => c.Code, c => c.Count), kept);
+        check(Room("log", 0) == 36 && Room("grass", 0) == 64 && Room("dirt", 0) == 64, "a chest takes what fits beside its own kind and into free slots");
+        check(Room("log", 1) == 4 && Room("grass", 1) == 0, "one slot stays free for what comes first");
+        check(Room("log", 0, ("grass", 10)) == 4 && Room("grass", 0, ("grass", 10)) == 54 && Room("grass", 0, ("log", 4)) == 64 && Room("grass", 0, ("log", 5)) == 0 &&
+            Room("log", 0, ("grass", 65)) == 4, "what is on its way there counts, also when it takes no slot of its own");
 
         // Concurrent in-flight delivery reservation: 5 free slots minus 1 incoming leaves 4 -> must reject 2nd non-timber trip.
         check(!CampStorage.AcceptsNonTimber(emptySlots: 5 - 1, canMergeIntoExisting: false, isTimberStore: true),

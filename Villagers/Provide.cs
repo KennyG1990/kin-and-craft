@@ -259,10 +259,25 @@ namespace VillageSample
             {
             // They all share this chest. What comes later leaves room for what the first one still needs.
             if (!first && chest.Count(s=>s.Empty)<=Tight) return null;
-            bool Fits(string code) => chest.Any(s=>s.Empty || s.Itemstack.Collectible.Code.ToString()==code && s.StackSize<s.Itemstack.Collectible.MaxStackSize);
+            // #853. Nobody sets out with more than the chest takes, and one slot stays free for what the next part of the house is made of. Earth
+            // comes as it is. For everything else they may first need what it is made from.
+            var slots=chest.Select(s=>(s.Empty ? null : Codes.Short(s.Itemstack.Collectible.Code.ToString()),s.StackSize)).ToArray();
+            bool Serves(string code) => load.First is not { } next || Material.Fits(next,code) || next!="earth" && Raw.Any(r=>code.StartsWith(r,StringComparison.Ordinal));
+            int Room(string code) => Codes.Short(code) is var good ? CampStorage.Room(slots,good,who.StackOf,coming,Serves(good) ? 0 : 1) : 0;
+            bool Fits(string code) => Room(code)>0;
+            // It is full of what comes later. The last of that waits in another chest.
+            if (slots.All(s=>s.Item1!=null) && load.First!=null && !raw.Keys.Concat(fetch.Keys).Any(c=>Serves(c) && Fits(c)) && Later() is { } last &&
+                !people.Any(r=>r.OpenOrder is { Carries: { } } note && note.Places.ContainsValue(trunk) && note.Places["store"]!=trunk) && CarryOver(v,who,duty,owner,trunk,Shelf.House,chest,(c,_)=>c==last)) return true;
+            string Later()
+            {
+                var order=Resident.Missing(api.World,house,plan).OrderBy(p=>p.Stage).SelectMany(p=>Material.Takes(p.Kind)).Select(t=>load.Kinds?.GetValueOrDefault(t.Item1)).ToList();
+                return slots.Select(s=>s.Item1).Distinct().Where(c=>!Serves(c)).OrderByDescending(c=>order.IndexOf(c)).ThenBy(c=>c,StringComparer.Ordinal).FirstOrDefault();
+            }
 
             // #658. Only someone crafting out of the builder's chest blocks another crafter at that chest.
-            bool Made(Handwork.Step what) => what!=null && !people.Any(r=>r.OpenOrder is { Aside: true, Makes: not Glazing.Work } o &&
+            // #853. What they make needs room as well: beside its own kind, in a free slot, or where the last of what it is made of has lain.
+            bool Lands(Handwork.Step what) => Fits(what.Work.Makes) || what.Work.From.Any(f=>slots.Any(s=>s.Item1==f.Code && s.StackSize<=f.Count*what.Times));
+            bool Made(Handwork.Step what) => what!=null && Lands(what) && !people.Any(r=>r.OpenOrder is { Aside: true, Makes: not Glazing.Work } o &&
                 (CampTools.IsMakingAtChest(o.Makes,o.Places.GetValueOrDefault("goods"),trunk,r.MountedOn!=null) ||
                  CampTools.IsMakingAtChest(o.Makes,o.Places.GetValueOrDefault("store"),trunk,r.MountedOn!=null))) &&
                 (what.Work.Tool==null ? trunk : ToolChest(v,what.Work,owner)) is { } bench && who.Make(duty,owner,trunk,bench,what);
@@ -271,19 +286,20 @@ namespace VillageSample
             // Nobody else can fell a tree. So whoever knows wood does that first, as long as there are trees.
             if (duty=="arborist" && people.Length>0 && wood>logs.Sum(l=>l.Count) && !who.Tried(Goods(home,owner))) return false;
             // What lies there already comes first.
-            foreach (var (at,lies) in shelves)
-                foreach (var (good,left) in lies)
-                    if (Math.Min(left,fetch.GetValueOrDefault(good)-coming.GetValueOrDefault(good)) is > 0 and var some && Codes.Full(good) is var full && Fits(full))
-                    {
-                        who.StartErrand(duty,owner,new(at,trunk,cut.Contains(at) ? stores.First(s=>s.At==at).Owner : Shelf.Common,new[] {new Parcel(full,Math.Min(some,full==straw ? Sheaf : Heap),who.NameOf(good).ToLowerInvariant())}));
-                        return true;
-                    }
+            foreach (var (at,good,left) in shelves.SelectMany(s=>s.Lies.Select(l=>(s.At,Good:l.Key,Left:l.Value))).OrderBy(s=>load.First!=null && Material.Fits(load.First,s.Good) ? 0 : 1))
+                if (Math.Min(Math.Min(left,fetch.GetValueOrDefault(good)-coming.GetValueOrDefault(good)),Room(good)) is > 0 and var some && Codes.Full(good) is var full)
+                {
+                    who.StartErrand(duty,owner,new(at,trunk,cut.Contains(at) ? stores.First(s=>s.At==at).Owner : Shelf.Common,new[] {new Parcel(full,Math.Min(some,full==straw ? Sheaf : Heap),who.NameOf(good).ToLowerInvariant())}));
+                    return true;
+                }
+            // #853. The ground comes before all that somebody makes or cuts. As long as it is not level nobody can put down the first wall.
+            if (load.First=="earth" && Around(Handwork.Earth) is { } dug) return dug;
             if (Made(now)) return true;
             // #603. Only what they can use: a ridge on a roof of birch takes no maple, and for firewood any wood will do.
             int Takes(string code) => trees.GetValueOrDefault(code)-coming.GetValueOrDefault(code);
             if (wood>0 && logs.Where(l=>Takes(l.Code)>0 && Fits(Codes.Full(l.Code)) && people.Sum(r=>r.Promised(l.Shelf.At,Codes.Full(l.Code)))<l.Count).OrderByDescending(l=>Handwork.Wood(l.Code)==most).ThenByDescending(l=>l.Count).FirstOrDefault() is { Shelf: { } } pile)
             {
-                who.StartErrand(duty,owner,new(pile.Shelf.At,trunk,pile.Shelf.Owner,new[] {new Parcel(Codes.Full(pile.Code),Math.Min(Math.Min(Takes(pile.Code),Heap),pile.Count),"logs")}));
+                who.StartErrand(duty,owner,new(pile.Shelf.At,trunk,pile.Shelf.Owner,new[] {new Parcel(Codes.Full(pile.Code),Math.Min(Math.Min(Math.Min(Takes(pile.Code),Heap),pile.Count),Room(pile.Code)),"logs")}));
                 return true;
             }
             // Whoever knows wood fells the next tree instead.
@@ -294,18 +310,23 @@ namespace VillageSample
             if (grass>0 && !Fits(straw)) grass=0;
             if (grass>0 && stores.Select(s=>(Of:s,Left:s.Goods.Where(g=>g.Code==straw).Sum(g=>g.Count)-people.Sum(r=>r.Promised(s.At,straw)))).FirstOrDefault(s=>s.Left>0) is { Of: { } } heap)
             {
-                who.StartErrand(duty,owner,new(heap.Of.At,trunk,heap.Of.Owner,new[] {new Parcel(straw,Math.Min(Math.Min(grass,Sheaf),heap.Left),"dry grass")}));
+                who.StartErrand(duty,owner,new(heap.Of.At,trunk,heap.Of.Owner,new[] {new Parcel(straw,Math.Min(Math.Min(Math.Min(grass,Sheaf),heap.Left),Room(straw)),"dry grass")}));
                 return true;
             }
             // #437. Everybody cuts a share of it. What somebody does just now is done long before the others are back with theirs. Whoever
             // knows wood has that to do first. The builder is never away for long: what the others bring is ready soon.
             int hands=1+people.Count(r=>r is not Child && !r.Guards && r.MountedOn==null && (wood<=0 || r.Read("trade")!="Arborist"));
             int share=duty=="builder" && hands>1 ? Handwork.Handful : Handwork.Share(needed,hands);
-            if (grass>0 && Patch(land ?? Look(v),v,who,owner,Handwork.Grass,trunk,people) is { } patch) return who.Gather(duty,owner,trunk,patch.At,Handwork.Grass,Math.Min(grass,share));
+            if (grass>0 && Patch(land ?? Look(v),v,who,owner,Handwork.Grass,trunk,people) is { } patch) return who.Gather(duty,owner,trunk,patch.At,Handwork.Grass,Math.Min(Math.Min(grass,share),Room(straw)));
             // #491. What else is missing and lies around in the land, such as sticks for a fence.
-            foreach (var (code,count) in raw.Where(r=>r.Key!=Handwork.Grass))
+            if (Around(_=>true) is { } found) return found;
+            bool? Around(System.Func<string,bool> which)
+            {
+            foreach (var (code,count) in raw.Where(r=>r.Key!=Handwork.Grass && which(r.Key)))
                 if (Find.For(code) is { Eaten: false } find && (!find.Digs || Handwork.Clays.Contains(code) || Handwork.Earth(code)) && Fits(Codes.Full(code)) && count-Bringing(people,trunk,c=>c==Codes.Full(code))-(Handwork.Earth(code) ? load.Spoil : 0) is > 0 and var lack && Patch(land ?? Look(v),v,who,owner,code,trunk,people) is { } lies)
-                    return who.Gather(duty,owner,trunk,lies.At,code,Math.Min(lack,find.Trip));
+                    return who.Gather(duty,owner,trunk,lies.At,code,Math.Min(Math.Min(lack,find.Trip),Room(code)));
+            return null;
+            }
             if (raw.GetValueOrDefault("stick")-Bringing(people,trunk,c=>c==Codes.Full("stick"))>0 && Fits(Codes.Full("stick"))) SticksWanted=true;
             return Made(little) ? true : null; // There is nothing else to do.
             };

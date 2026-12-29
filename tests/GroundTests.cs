@@ -98,6 +98,8 @@ static class GroundTests
         check(Load.For(needs[1],new Dictionary<string,int> {["packeddirt"]=9,["soil-high-none"]=1},new Dictionary<string,string>())=="soil-high-none","loose earth goes in before packed dirt");
         check(Material.Fits("earth","soil-low-none") && Material.Fits("earth","packeddirt") && !Material.Fits("earth","soil-low-normal") && !Material.Fits("earth","sand-granite"),"sand would run away");
         check(Load.For(needs[1],new Dictionary<string,int> {["soil-high-none"]=1},new Dictionary<string,string>())=="soil-high-none" && Load.For(needs[0],new Dictionary<string,int>(),new Dictionary<string,string>())==null,"what they dug out goes where it is too low");
+        // #853. They know what everything waits for.
+        check(Take(("cobblestone-granite",1)).First=="earth" && Take(("soil-medium-none",2)).First=="wall" && Take(("cobblestone-granite",1),("soil-medium-none",2)).First==null,"they know which part everything waits for");
         check(Take().Wanting(c=>c).Contains("1 block of earth to level the ground such as soil"),"they say what they need");
     }
 

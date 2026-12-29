@@ -23,6 +23,18 @@ namespace VillageSample
                 ? (canMergeIntoExisting ? emptySlots >= reserve : emptySlots > reserve)
                 : (emptySlots > 0 || canMergeIntoExisting);
 
+        // #853. How many more of these a chest takes when everything has arrived that is on its way there. Slots: what lies in each, or no code.
+        // Kept: so many empty slots stay free for something else.
+        internal static int Room(IReadOnlyCollection<(string Code, int Count)> slots, string code, System.Func<string, int> stack,
+            IReadOnlyDictionary<string, int> coming = null, int kept = 0)
+        {
+            int Beside(string what) => slots.Where(s => s.Code == what).Sum(s => Math.Max(0, stack(what) - s.Count));
+            int empty = slots.Count(s => s.Code == null) - kept;
+            foreach (var (what, count) in coming ?? new Dictionary<string, int>())
+                if (what != code) empty -= (Math.Max(0, count - Beside(what)) + stack(what) - 1) / stack(what);
+            return Math.Max(0, Beside(code) + Math.Max(0, empty) * stack(code) - (coming?.GetValueOrDefault(code) ?? 0));
+        }
+
         // Prefer dedicated non-timber storehouse chests before falling back to any arborist timber chest.
         internal static Site[] OrderPiles(IEnumerable<Site> barnChests, Site fallbackHeap, IReadOnlyCollection<Site> timberStores)
         {
