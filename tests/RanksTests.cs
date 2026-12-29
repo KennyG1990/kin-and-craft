@@ -63,6 +63,14 @@ static class RanksTests
         check(Must(one.Give(owner,owner,mem,"Mia",Charter.Helper,hour)).Person(mem) is { More: 0, Less: 0 },"with a new rank the single rights end");
         check(one.Tick(owner,owner,Charter.Member,Right.TakeOut,false,hour).New?.May(mem,Right.TakeOut,owner)==false,"what is taken from a rank is gone at once for all who have it");
 
+        // #532. What somebody remembers of a village.
+        var saw=new Seen("v1","Holm",12,100,"s","Holm (12)");
+        check(saw.Title=="Holm (12)" && (saw with {People=0}).Title=="Holm" && saw.Tells(null) && !saw.Tells(saw with {Hour=99}) && saw.Tells(saw with {Hour=88}) && saw.Tells(saw with {People=11}) && saw.Tells(saw with {Name="Dale"}),"a visit is written down when something is new, or half a day later");
+        var lots=Enumerable.Range(0,250).Select(n=>new Seen("v"+n,"Village "+n,n,n)).ToArray();
+        var kept=Seen.Read(Seen.Write(lots));
+        check(kept.Count==Seen.Most && kept.ContainsKey("v249") && !kept.ContainsKey("v0") && kept["v249"]==lots[249],"the two hundred villages that they saw last stay known");
+        check(new[] {null,"","[]","{","7","[null,{}]","[{\"Village\":\"\"}]"}.All(r=>Seen.Read(r).Count==0) && Seen.Read("[{\"Village\":\"a\"},{\"Village\":\"a\"}]").Count==1,"rubbish is forgotten");
+
         // What happened, and a restart.
         var many=Enumerable.Range(0,150).Aggregate(c,(d,n)=>Must(d.Tick(owner,owner,Charter.Member,Right.Build,n%2==0,n)));
         check(many.Log.Length==Charter.Kept && many.Log[^1] is { Hour: 149, By: owner, What: "untick", To: "Build" },"the last hundred changes can be read");

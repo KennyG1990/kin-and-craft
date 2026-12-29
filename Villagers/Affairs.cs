@@ -11,8 +11,8 @@ namespace VillageSample
     // #467. The third page of the window of the village: what its founder decides, and the villages that a player knows. Nobody types anything for it.
     // Of: the village that the player saw. A plain look with a count brings the last changes of the ranks. What: found, name, open, close, keep, help, unhelp, mark, switch, keepday, dropday, newday, or one of the ranks (#549): rank, single, tick, addrank, callrank, moverank, droprank and changes.
     internal sealed record AffairsAsk(string Of=null,string What=null,string Value=null,int Count=0);
-    // A place where nobody has been yet has no name.
-    internal sealed record AffairsPlace(string Id,string Name,int People,int X,int Y,int Z,int Dimension,bool Mine);
+    // A place where nobody has been yet has no name. Ago: how many days it is since they saw it like that, or -1 when it is like that now.
+    internal sealed record AffairsPlace(string Id,string Name,int People,int X,int Y,int Z,int Dimension,bool Mine,double Ago=-1);
     // Founds: they can begin a village of their own. Mine: they belong to it. What they may do there stands in the ranks. Comes: this server lets people come by themselves.
     // Camp: it belongs to the people who live there. Asked: what the player did. An answer without it only tells how things are now.
     internal sealed record AffairsReply(string Id,string Village,bool Mine,bool Comes,bool Open,string News,Dictionary<string,int> Keeps,
@@ -75,26 +75,17 @@ namespace VillageSample
 
     internal sealed partial class Villages
     {
-        const string Visited="kinandcraft:villages";
-        const int Met=96, Shown=60;
-
-        // Whoever has been close to a village knows where it is from then on.
-        internal void Meets(IServerPlayer who)
-        {
-            if (who.Entity?.Pos is not { } at) return;
-            string[] known=null;
-            foreach (var v in Founded.Where(v=>v.Centre.Dimension==at.Dimension && Far(v.Centre,at.X,at.Z)<=Met))
-                if (!(known??=Known(who)).Contains(v.Mark)) who.SetModData(Visited,known=known.Append(v.Mark).ToArray());
-        }
-        static string[] Known(IServerPlayer who) => who.GetModData<string[]>(Visited) ?? Array.Empty<string>();
-
         // The closest ones first. An admin sees every village and also where one will begin.
         AffairsPlace[] Places(IServerPlayer who)
         {
             bool all=who.HasPrivilege(Privilege.controlserver);
-            var known=all ? null : Known(who);
-            var places=Founded.Where(v=>all || v.HasRank(who) || known.Contains(v.Mark))
-                .Select(v=>new AffairsPlace(v.Mark,v.Title,v.Folk,v.Centre.X,v.Centre.Y,v.Centre.Z,v.Centre.Dimension,v.HasRank(who)));
+            var known=Known(who); double hour=api.World.Calendar.TotalHours;
+            var places=Founded.Where(v=>all || v.HasRank(who) || known.ContainsKey(v.Mark))
+                .Select(v=>
+                {
+                    bool mine=v.HasRank(who); var seen=mine || all ? null : known[v.Mark]; // Whoever was there once knows how it was then. (#532)
+                    return new AffairsPlace(v.Mark,seen?.Name ?? v.Title,seen?.People ?? v.Folk,v.Centre.X,v.Centre.Y,v.Centre.Z,v.Centre.Dimension,mine,seen==null ? -1 : Math.Max(0,hour-seen.Hour)/api.World.Calendar.HoursPerDay);
+                });
             if (all) places=places.Concat(Wild.Places.Where(c=>With(c.Village)==null).Select(c=>new AffairsPlace("",null,0,c.At.X,c.At.Y,c.At.Z,c.At.Dimension,false)));
             return who.Entity?.Pos is not { } at ? Array.Empty<AffairsPlace>() : places.OrderBy(p=>p.Dimension!=at.Dimension).ThenBy(p=>at.SquareDistanceTo(p.X+.5,at.Y,p.Z+.5)).Take(Shown).ToArray();
         }
@@ -118,19 +109,5 @@ namespace VillageSample
 
         internal bool Helps(IPlayer who) => Founded.Any(v=>v.HasRank(who));
 
-        // A mark on their own map, once for each village. It says so.
-        string OnMap(IServerPlayer who,string which)
-        {
-            var at=(which ?? "").Split(',').Select(n=>int.TryParse(n,out int number) ? number : 0).ToArray();
-            if (at.Length!=2 || Places(who).FirstOrDefault(p=>p.X==at[0] && p.Z==at[1]) is not { } place) return "gone";
-            if (!api.World.Config.GetBool("allowMap",true) || api.ModLoader.GetModSystem<WorldMapManager>()?.MapLayers.OfType<WaypointMapLayer>().FirstOrDefault() is not { } map) return "nomap";
-            if (map.Waypoints.Any(w=>w.OwningPlayerUid==who.PlayerUID && Math.Abs(w.Position.X-place.X)<3 && Math.Abs(w.Position.Z-place.Z)<3)) return "marked";
-            map.AddWaypoint(new Waypoint
-            {
-                Position=new Vec3d(place.X+.5,place.Y,place.Z+.5),Title=place.Name ?? "Camp",Icon="home",Color=ColorUtil.ColorFromRgba(90,170,220,255),
-                Pinned=false,OwningPlayerUid=who.PlayerUID,Guid=Guid.NewGuid().ToString()
-            },who);
-            return "marked";
-        }
     }
 }

@@ -134,12 +134,34 @@ def main(engine):
         met = wait(knows, 120, "the guest to know the camp", 2)
         there, = [c for c in met["Places"] if c["X"] == camp["X"]]
         assert there["People"] >= 2 and met["Village"] == there["Name"] and not met["Mine"], met
+        # #532. It is on their map by itself, and on nobody else's.
+        signs = lambda who, of: [m for m in s.host("marks " + who) if m.startswith(of)]  # noqa: E731
+        titled = lambda many: f"{there['Name']} ({many})"  # noqa: E731
+        wait(lambda: signs(GUEST, titled(there["People"])), 20, "the sign on the map", 1)
         where = f"{camp['X']},{camp['Z']}"
-        assert s.page(GUEST, "mark", where)["Problem"] == "marked" and s.page(GUEST, "mark", where)["Problem"] == "marked"
-        assert s.page(GUEST, "mark", "1,2")["Problem"] == "gone"
-        marks = s.host("marks " + GUEST)
-        assert len(marks) == 1 and marks[0].startswith(there["Name"]), marks
-        print(f"PASS the guest walked to {there['Name']} with {there['People']} people, knows where it is, and has one mark on their map", flush=True)
+        assert s.page(GUEST, "mark", where)["Problem"] == "marked" and s.page(GUEST, "mark", "1,2")["Problem"] == "gone"
+        assert len(signs(GUEST, there["Name"])) == len(signs(GUEST, "Upper Dale")) == 1 and not signs(FOUNDER, there["Name"]), (s.host("marks " + GUEST), s.host("marks " + FOUNDER))
+        print(f"PASS the guest walked to {there['Name']} with {there['People']} people, knows where it is, and has its sign on their map. The founder has not", flush=True)
+
+        # Somebody dies there while the guest is away. They hear nothing of it until they come again.
+        s.host(f"move {FOUNDER} {camp['X'] + 20},{camp['Y'] + 30},{camp['Z']}", 120)
+        s.host(f"mode {FOUNDER} Spectator")
+        s.host(f"move {GUEST} {middle[0]},{middle[1]},{middle[2]}", 120)
+        who = next(p for p in s.people().values() if p["Village"] and math.hypot(p["X"] - camp["X"], p["Z"] - camp["Z"]) < 60)
+        s.host(f"hurt {who['Id']} 100")
+        fewer = there["People"] - 1
+        wait(lambda: signs(FOUNDER, titled(fewer)), 60, "the founder to see how many are left", 2)
+        old, = [c for c in s.page(GUEST, of="")["Places"] if c["X"] == camp["X"]]
+        assert old["People"] == there["People"] and old["Ago"] >= 0 and signs(GUEST, titled(there["People"])), (old, s.host("marks " + GUEST))
+        s.host(f"move {GUEST} {camp['X'] + 20},{camp['Y'] + 30},{camp['Z']}", 120)
+        wait(lambda: signs(GUEST, titled(fewer)), 60, "the new number on the sign", 2)
+        # A sign that they take down stays down, until they press the button.
+        first, = [n for n, m in enumerate(s.host("marks " + GUEST)) if m.startswith(there["Name"])]
+        s.do(f"waypoint remove {first}", "deleted", GUEST)
+        time.sleep(4)
+        assert not signs(GUEST, there["Name"]) and s.page(GUEST, "mark", where)["Problem"] == "marked" and len(signs(GUEST, titled(fewer))) == 1, s.host("marks " + GUEST)
+        there["People"] = fewer
+        print("PASS the sign tells what they saw last, changes on the next visit, and stays away when they take it down", flush=True)
 
         s.stop()
         s.start()
@@ -149,6 +171,7 @@ def main(engine):
         assert again["Village"] == "Upper Dale" and not again["Open"] and again["Keeps"]["baker"] == 6 and again["Keeps"]["smith"] == 0, again
         assert {c["Name"] for c in guest["Places"]} == {"Upper Dale", there["Name"]}, guest
         assert name in s.people() and s.people()[name]["Village"], s.people()
+        assert len(signs(GUEST, titled(there["People"]))) == 1 and len(s.host("marks " + GUEST)) == 2, s.host("marks " + GUEST)
         s.healthy()
         print("PASS after a restart all of it is as before", flush=True)
     finally:

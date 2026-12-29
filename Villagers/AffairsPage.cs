@@ -27,7 +27,7 @@ namespace VillageSample
         internal void Open(int page) { others=page==3; mods=page==4; first=0; title=null; modsPage.Open(); ranksPage.Open(); Channel.Decide(api,new AffairsAsk(),true); }
         internal void ExpandMod(string id) { modsPage.Toggle(id); again(); }
         // Where they walk changes how far away everything is. That alone is no reason to draw it all again each second.
-        string Shown() => Reply is not { } r ? "" : mods ? r.Problem+r.Admin+first+modsPage.StateKey+JsonSerializer.Serialize(r.Mods) : !others ? ranksPage.State+JsonSerializer.Serialize(r with {Places=Array.Empty<AffairsPlace>(),Asked=null}) : r.Problem+r.Note+string.Join("|",r.Places.Skip(first).Take(Listed).Select(p=>p.Id+p.X+p.People+Far(p)));
+        string Shown() => Reply is not { } r ? "" : mods ? r.Problem+r.Admin+first+modsPage.StateKey+JsonSerializer.Serialize(r.Mods) : !others ? ranksPage.State+JsonSerializer.Serialize(r with {Places=Array.Empty<AffairsPlace>(),Asked=null}) : r.Problem+r.Note+string.Join("|",r.Places.Skip(first).Take(Listed).Select(p=>p.Id+p.X+p.People+(int)p.Ago+Far(p)));
         internal bool Changed(GuiComposer composer,float dt)
         {
             if ((wait+=dt)>=2) { wait=0; Channel.Decide(api,new AffairsAsk(Count:ranksPage.Reads ? 1 : 0)); }
@@ -167,9 +167,9 @@ namespace VillageSample
                 foreach (var place in reply.Places.Skip(first).Take(Listed))
                 {
                     ChronicleBook.Rule(to,At(0,Wide,1,Row-1));
-                    to.AddStaticText(place.Name ?? Say("camp"),place.Mine ? small.Clone().WithWeight(Cairo.FontWeight.Bold) : small,At(0,190,22,5));
-                    to.AddStaticText(place.Name==null ? Say("unseen") : Say("people",place.People),small,At(194,120,22,5));
-                    to.AddStaticText(Far(place),small,At(318,180,22,5));
+                    to.AddStaticText(place.Name ?? Say("camp"),place.Mine ? small.Clone().WithWeight(Cairo.FontWeight.Bold) : small,At(0,170,22,5));
+                    to.AddStaticText(place.Name==null ? Say("unseen") : Say("people",place.People)+(place.Ago>=1 ? Say("ago",(int)place.Ago) : ""),small,At(174,170,22,5));
+                    to.AddStaticText(Far(place),small,At(348,158,22,5));
                     to.AddSmallButton(Say("mark"),()=>Do("mark",place.X+","+place.Z),At(Wide-Button,Button,24),EnumButtonStyle.Small,"mark-"+place.X+","+place.Z);
                     y+=Row;
                 }

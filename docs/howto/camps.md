@@ -126,7 +126,9 @@ room for five houses (for fewer when they have to look for long), with water and
 blocks. Nobody announces them.
 
 Press **K** and choose **Known villages**. The page lists every village that you have been close to, how far away it is and in which
-direction, and *Mark on my map* puts it on your map. An admin sees all of them there from the beginning, also those where
+direction. It is on your map from then on as well, with its name and how many people live there. Both tell what you saw when
+you were there last, and change on your next visit. Only a village in which you have a [rank](ranks.md) is always up to date.
+You can take the sign down or write something else on it, and it stays like that. *Mark on my map* puts it up again. An admin sees all of them there from the beginning, also those where
 nobody has been yet.
 
 In `ModConfig/villagers.json`, `Villages` says how many there are. The server admin can set it to `0`. Camps that are there

@@ -65,7 +65,7 @@
     <Compile Include="../Villagers/TradeNeeds.cs" />
     <Compile Include="../Villagers/Workshops.cs" />
     <Compile Include="../Villagers/Traits.cs" />
-    <Compile Include="../Villagers/Timetable.cs;../Villagers/SavedDays.cs;../Villagers/Ranks.cs" />
+    <Compile Include="../Villagers/Timetable.cs;../Villagers/SavedDays.cs;../Villagers/Ranks.cs;../Villagers/Seen.cs" />
     <Compile Include="../Villagers/Sheet.cs;../Villagers/Family.cs;../Villagers/Care.cs;../Villagers/Orphans.cs;../Villagers/Childhood.cs;../Villagers/OneHouse.cs;../Villagers/Moved.cs" />
     <Compile Include="../Villagers/Names.cs" />
     <Compile Include="../Villagers/Arrivals.cs" />
