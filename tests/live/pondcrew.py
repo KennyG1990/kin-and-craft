@@ -23,7 +23,7 @@ from camps import near
 from newcomers import MIDDLE
 from server import FOUNDER, ROOT, wait
 
-fishpond.HOME, fishpond.PORT = ROOT / "run/pondcrew", 48218
+fishpond.HOME, fishpond.PORT = ROOT / "run/pondcrew", 48044
 FOOD = ("fruit-", "mushroom-", "bread-", "redmeat", "bushmeat", "poultry", "fish-", "vegetable", "grain", "legume", "dough", "flour")
 
 
