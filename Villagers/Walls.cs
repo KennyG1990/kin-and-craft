@@ -10,7 +10,19 @@ namespace VillageSample
 {
     // #524. One piece of the wall, as a building that somebody can put up in a day or so.
     // N: which one it is on the way around. Walk: where a guard goes along on it, three numbers for each block.
-    internal sealed record WallPart(int N,string Name,Site At,string Drawing,int[] Ground,int[] Walk);
+    internal sealed record WallPart(int N,string Name,Site At,string Drawing,int[] Ground,int[] Walk)
+    {
+        // #540. Of a kit: which one, how far around the village this piece is, and what comes first in it.
+        public string Kit {get;init;}
+        public int Along {get;init;}=-1;
+        public int[] First {get;init;}
+        internal int Way => Along<0 ? N : Along;
+        internal System.Func<Piece,int> Rows()
+        {
+            var first=Building.Drawn(Drawing).Moved(new(At.X,At.Y,At.Z)).Pieces.Zip(First).GroupBy(p=>(p.First.At,p.First.Role)).ToDictionary(g=>g.Key,g=>g.First().Second);
+            return p=>first.TryGetValue((p.At,p.Role),out int n) ? n : p.Digs ? -200 : p.Stage; // The ditch before anything else, or they shut themselves out of it.
+        }
+    }
     internal sealed record Wall(WallPart[] Parts);
 
     // People who live by themselves put a wall around all that they have, once everybody has a roof. The line is thought out once. After
@@ -54,6 +66,7 @@ namespace VillageSample
                 {
                     var plan=Building.Drawn(part.Drawing).Moved(new(part.At.X,part.At.Y,part.At.Z));
                     all.UnionWith(plan.Pieces.Select(p=>(p.At.X,p.At.Z)).Concat(part.Ground.Select(n=>Footholds.Place(plan,-Math.Abs(n))).Select(c=>(c.X,c.Z))));
+                    if (part.Kit!=null) all.UnionWith(part.Walk.Chunk(3).Select(w=>(w[0],w[2]))); // Behind a narrow wall the guards go on the ground.
                 }
                 return wallGround=all;
             }
@@ -76,14 +89,9 @@ namespace VillageSample
         }
 
         // They get no further with this piece for more than a day. A roof and the other pieces do not wait for it. What stands of it stays, and counts when they begin it again.
-        (string Piece,int Left,double Since,double Next) held;
         bool HeldUp(Register v,Building piece)
         {
-            if (!Ringwork.OfWall(piece.Plan) || held.Piece==piece.Id && Hour<held.Next && held.Next-Hour<1) return false;
-            int left=Resident.Missing(api.World,piece,Standing(piece)).Length;
-            if (held.Piece!=piece.Id || left!=held.Left || Hour<held.Since) held=(piece.Id,left,Hour,0);
-            held.Next=Hour+.25;
-            if (Hour-held.Since<Day*1.5) return false;
+            if (!Ringwork.OfWall(piece.Plan) || Halted(v,piece) is not { } left) return false;
             Leave(v,piece,$"nobody gets any further with it, and {left} parts are missing");
             return true;
         }
@@ -108,21 +116,22 @@ namespace VillageSample
                 if (plan.Pieces.Any(p=>map.GetChunkAtBlockPos(at.Set(p.At.X,p.At.Y,p.At.Z))==null)) continue; // Land that is not loaded looks like air.
                 var gone=Resident.Missing(api.World,piece with {Evened=false},plan).Where(p=>!p.Digs && !Resident.Built(map,at.Set(p.At.X,p.At.Y,p.At.Z))).ToArray();
                 if (gone.Length==0) continue;
-                nextHouse=Hour+.25;
-                Keep(piece with {Done=false,Evened=!gone.Any(p=>p.Ground),Person=builder.Read("identity")});
+                nextHouse=Hour+.25; still.Remove(piece.Id);
+                Keep(piece with {Done=false,Mends=true,Evened=!gone.Any(p=>p.Ground),Person=builder.Read("identity")});
                 api.Logger.Notification("Village: {0} mends the wall at {1}, where {2} parts are gone.",v.Name,Location(Block(part.At)),gone.Length);
                 return true;
             }
             return false;
         }
 
-        // The leaves of the gate in the wall, once it stands. They are shut again, whoever has left them open.
-        (Wall Of,BlockPos[] Leaves) gateway;
+        // The leaves of the gates in the wall, once they stand. They are shut again, whoever has left them open.
+        (Wall Of,int Many,BlockPos[] Leaves) gateway;
         internal BlockPos[] Gateway(Register v)
         {
-            if (TheirWall is not { } ring || ring.Parts.FirstOrDefault(p=>p.Name==Ringwork.WallGate) is not { } gate || Of(v,gate) is not { Done: true }) return Array.Empty<BlockPos>();
-            if (!ReferenceEquals(gateway.Of,ring))
-                gateway=(ring,Building.Drawn(gate.Drawing).Moved(new(gate.At.X,gate.At.Y,gate.At.Z)).Pieces.Where(p=>p.Role=="gate").Select(p=>new BlockPos(p.At.X,p.At.Y,p.At.Z,v.Centre.Dimension)).ToArray());
+            if (TheirWall is not { } ring) return Array.Empty<BlockPos>();
+            var gates=ring.Parts.Where(p=>p.Name==Ringwork.WallGate && Of(v,p) is { Done: true }).ToArray();
+            if (!ReferenceEquals(gateway.Of,ring) || gateway.Many!=gates.Length)
+                gateway=(ring,gates.Length,gates.SelectMany(g=>Building.Drawn(g.Drawing).Moved(new(g.At.X,g.At.Y,g.At.Z)).Pieces).Where(p=>p.Opens).Select(p=>new BlockPos(p.At.X,p.At.Y,p.At.Z,v.Centre.Dimension)).ToArray());
             return gateway.Leaves;
         }
 
@@ -144,17 +153,25 @@ namespace VillageSample
                 Begin(v,builder,next,earth);
                 return true;
             }
-            if (lining==null) DrawLine(v);
+            // #613. What trees grow further out decides about the wall as well. The look at them takes a moment, and it goes by again when nobody can look.
+            if (lining==null && (Groves(v)!=null || Hour>=(treesBy=treesBy>Hour+1 || treesBy==0 ? Hour+.5 : treesBy))) DrawLine(v);
             return true; // Nobody chooses a place for a house before they know where the wall goes.
         }
+
+        // #602. The piece of the wall that has a hole. The only guard stays up for that as well.
+        Building Breach => Read() is { } v ? Open(v).FirstOrDefault(b=>b.Mends) : null;
 
         // #525. The round of the guards along the wall, once half of it stands. Before that they go around the houses.
         internal BlockPos[] Beat()
         {
             if (TheirWall is not { } ring || Read() is not { } v) return null;
-            var stands=ring.Parts.Where(p=>p.Walk.Length>0 && Of(v,p) is { Done: true }).OrderBy(p=>p.N).ToArray();
-            if (stands.Length*2<ring.Parts.Length) return null;
-            return stands.Select(p=>p.Walk.Length/6*3 is var m ? new BlockPos(p.Walk[m],p.Walk[m+1],p.Walk[m+2],v.Centre.Dimension) : null).ToArray();
+            var walks=ring.Parts.Where(p=>p.Walk.Length>0).ToArray(); var stands=walks.Where(p=>Of(v,p) is { Done: true }).OrderBy(p=>p.Way).ToArray();
+            if (stands.Length*2<walks.Length) return null;
+            BlockPos Middle(WallPart p) => p.Walk.Length/6*3 is var m ? new BlockPos(p.Walk[m],p.Walk[m+1],p.Walk[m+2],v.Centre.Dimension) : null;
+            // #602. By night they stay where the wall has a hole, and go to and fro between the pieces on both sides of it.
+            if (!Arrivals.Light(Hour,Day) && Breach is { } hole && stands.Length>1)
+                return stands.OrderBy(p=>Math.Abs(p.At.X-hole.At.X)+Math.Abs(p.At.Z-hole.At.Z)).Take(2).Select(Middle).ToArray();
+            return stands.Select(Middle).ToArray();
         }
 
         // Each second, as for houses.
@@ -169,9 +186,10 @@ namespace VillageSample
                 if (Read() is not { } v) return;
                 // Whatever they have planned meanwhile, such as a garden, would lie under the wall or outside of it. Then they draw it once more.
                 if (Planned(v).Except(linedFor).Any()) { api.Logger.Notification("Village: {0} draws its wall again, because there is something new to go around.",v.Name); return; }
+                if (found!=null && why!=null) api.Logger.Notification("Village: {0} cannot have the wall that it likes best: {1}.",v.Name,why);
                 if (found==null) { nextWall=Hour+Day*3; api.Logger.Notification("Village: {0} has no line for a wall, because {1}.",v.Name,why); return; }
                 TheirWall=found;
-                api.Logger.Notification("Village: {0} wants a wall. It takes {1} pieces of work.",v.Name,found.Parts.Length);
+                api.Logger.Notification("Village: {0} wants a wall{2}. It takes {1} pieces of work.",v.Name,found.Parts.Length,found.Parts[0].Kit is { } kit ? $" ({kit})" : "");
             }
             if (wallThinking is not { Work.IsCompleted: true } thought) return;
             wallThinking=null;
@@ -182,6 +200,7 @@ namespace VillageSample
             var order=way.Order;
             var piece=new Building(Guid.NewGuid().ToString("N"),part.Name,thought.Person,part.At,0,new()) {Drawing=part.Drawing,Order=order,Ground=way.Ground,Land=true};
             if (Hindrance(now,owner,Standing(piece),ref order) is { } problem) { PutOff(now,part,problem); return; }
+            piece=piece with {Used=Footing(now,piece)};
             Store(now,now.Build(piece));
             api.Logger.Notification("Village: {0} begins piece {1} of {2} of the wall, at {3}.",now.Name,part.N+1,TheirWall.Parts.Length,Location(Block(part.At)));
         }
@@ -201,14 +220,22 @@ namespace VillageSample
         string[] linedFor=Array.Empty<string>(); // What stood or was planned when they began to think of the line.
         static IEnumerable<string> Planned(Register v) => (v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Room && !b.Quit).Select(b=>b.Id);
 
+        double treesBy; // Until when they wait for that.
         void DrawLine(Register v)
         {
             linedFor=Planned(v).ToArray();
             var c=v.Centre; int dimension=c.Dimension;
             var (keep,mines)=Enclosed(v);
             var map=api.World.GetLockFreeBlockAccessor();
+            int further=Groves(v)?.Many ?? 0; // The wood cutter goes there too.
             KeepLandOpen(c,WallReach+Ringwork.Wide+2);
-            lining=Task.Run<(Wall,string)>(()=>
+            bool creative=CreativeConstruction; // Read the authoritative mode on the server thread.
+            var stones=Untold(v); string rock=Masonry.Rock(1,stones) ?? (creative ? "granite" : null);
+            var lying=Look(v); int ropes=Handwork.Reeds.Max(r=>Fetchable(v,lying,r,96))/Handwork.All.First(w=>w.Makes==Handwork.Rope).From[0].Count; // A plant gives one or two.
+            api.Logger.VerboseDebug("Village: {0} thinks of a wall with reeds for {1} ropes within reach.",v.Name,ropes);
+            var library=ModuleBooks(); int village=(int)(unchecked((uint)(c.X*73856093)^(uint)(c.Z*19349663))%9973);
+            var fill=Resident.FillOf(map,dimension);
+            lining=Task.Run<(Wall,string)>(async ()=>
             {
                 var ground=new Plain(map,dimension) {Camp=true};
                 var over=mines.SelectMany(m=>m.Ground.Select(g=>(g,m))).ToLookup(m=>m.g,m=>m.m);
@@ -218,13 +245,24 @@ namespace VillageSample
                 bool Tight(int x,int z) => over[(x,z)].Any() || Free(x,z)==null;
                 var paths=(from x in Enumerable.Range(c.X-HomeReach,2*HomeReach+1) from z in Enumerable.Range(c.Z-HomeReach,2*HomeReach+1) where ground.Paved(x,z) select (x,z)).ToArray();
                 if (Ringwork.Find((c.X,c.Z),keep,Level,ground.Loam,WallReach,paths,out string why,Tight,ground.Wild) is not { } ring) return (null,why);
+                var books=await library; string other=null; int trees=ground.Look((c.X,c.Z),HomeReach).Trunks.Count+further;
+                foreach (var (kit,style,made) in FineWalls.Liked(books.Walls,village,rock,creative ? int.MaxValue : ropes))
+                {
+                    if (api.Server.IsShuttingDown) throw new OperationCanceledException();
+                    if (FineWalls.Lay(kit,style,made,books.Shared,ring.Line,ring.Gate[0],village,dimension,trees,fill,Level,Tight,ground.Poor,ground.Paved,out string no,stones,creative) is { } fine) return (fine,other);
+                    other=(other==null ? "" : other+"; ")+$"{kit.Name}, because {no}";
+                }
                 return (new(ring.Sections().Select((s,n)=>
                 {
                     var (plan,level)=s.Draw();
                     return new WallPart(n,s.Gate ? Ringwork.WallGate : Ringwork.WallPiece,new(plan.Corner.X,plan.Corner.Y,plan.Corner.Z,dimension),s.Drawing,level,s.Walk.SelectMany(w=>new[] {w.X,w.Y,w.Z}).ToArray());
-                }).ToArray()),null);
+                }).ToArray()),other);
             });
         }
+
+        // What comes first in a piece of the wall, and whether they may stand on a block of earth while they build it.
+        internal (System.Func<Piece,int> Rows,bool Steps) WallRows(Building piece,Plan plan) =>
+            TheirWall?.Parts.FirstOrDefault(p=>p.First!=null && p.At==piece.At && p.Drawing==piece.Drawing) is { } part ? (part.Rows(),true) : (Ringwork.Rows(plan),false);
 
         // How to build it on the land as it is now.
         void Begin(Register v,Resident builder,WallPart part,int earth)
@@ -236,6 +274,22 @@ namespace VillageSample
             var fill=Resident.FillOf(map,dimension);
             var bare=Building.Drawn(part.Drawing).Moved(new(part.At.X,part.At.Y,part.At.Z));
             builder.Lacking("Thinking about our wall");
+            if (part.First!=null)
+            {
+                // They stand on what they build, and on a block of earth where it is too high.
+                var rows=part.Rows(); var free=Resident.Clear(api.World,map,v.Centre,Rights(v));
+                wallThinking=(builder.Read("identity"),part,Task.Run<(int[] Ground,int[] Order)?>(()=>
+                {
+                    if (api.Server.IsShuttingDown) throw new OperationCanceledException();
+                    return Ringwork.Rehearse(bare,part.Ground,plan=>
+                    {
+                        var mind=new Rehearsal(fill,(p,f,more,from)=>Resident.SiteWays(p,f,more,from),free) {Rank=rows};
+                        var stuck=mind.Build(plan,plan.Front[1],out _);
+                        return (mind.Order,stuck);
+                    });
+                }));
+                return;
+            }
             wallThinking=(builder.Read("identity"),part,Task.Run(()=>Ringwork.Rehearse(bare,Ringwork.Lower(bare,part.Ground,Ringwork.Lacks(part.Ground)-earth),plan=>
             {
                 if (api.Server.IsShuttingDown) throw new OperationCanceledException();

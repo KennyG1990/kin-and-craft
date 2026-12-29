@@ -18,6 +18,11 @@ namespace VillageSample
         // Each of the codes in Any will do, but what they take is all of one kind.
         internal sealed record Part(int Count,params string[] Any);
 
+        // #607. Whether it is only what is left of one: a number on it is lower than on a new one, or a new one has no such number at all. New: one for each recipe. Marks: what is on each one that
+        // somebody makes here, whatever the number is.
+        internal static bool Rest(IReadOnlyDictionary<string,double> has,IReadOnlyCollection<IReadOnlyDictionary<string,double>> fresh,IReadOnlyCollection<string> marks) =>
+            has.Count>0 && fresh.Count>0 && !fresh.Any(n=>has.All(h=>marks.Contains(h.Key) || n.TryGetValue(h.Key,out double least) && h.Value>=least));
+
         // The same with goods that lie there. Of several kinds it is one that is enough, and among those the one that there is most of.
         internal Handwork.Work With(IReadOnlyDictionary<string,int> have,string wood)
         {
@@ -61,7 +66,7 @@ namespace VillageSample
             bool Take(string code,bool asked,out string why)
             {
                 why=null;
-                if (known.ContainsKey(code) || Handwork.Of(code)!=null) return false; // People know that already.
+                if (known.ContainsKey(code) || code!=Handwork.Rope && Handwork.Of(code)!=null) return false; // People know that already. For rope they learn the other ways too.
                 (var all,why)=Ways(code);
                 // Nobody takes a basket apart for its reeds. What a file asks for they make in any way.
                 var fit=all.Where(c=>!c.From.SelectMany(p=>p.Any).Any(p=>Leads(p,code,new())) &&

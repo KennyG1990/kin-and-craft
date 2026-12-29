@@ -1,6 +1,6 @@
 # Who decides and who acts
 
-[Integration contract](https://github.com/KennyG1990/vs-villagers/issues/32) · [Upstream work](https://github.com/KennyG1990/society-sim/issues/51)
+[Integration contract](https://github.com/KennyG1990/kin-and-craft/issues/32) · [Upstream work](https://github.com/KennyG1990/society-sim/issues/51)
 
 | Responsibility | Authority |
 | --- | --- |
@@ -22,17 +22,17 @@ when a worker loses permission inside a verified doorway. The other three await 
 
 | Operation | What the host must verify |
 | --- | --- |
-| [stopJourney](https://github.com/KennyG1990/vs-villagers/issues/86) | The resident actually stopped along this route. A generic refusal leaves them at the origin. |
-| [retireActor](https://github.com/KennyG1990/vs-villagers/issues/69) | Permanent loss after resolving outstanding work and custody. A dismissed worker can still live here. |
-| [reportReach](https://github.com/KennyG1990/vs-villagers/issues/55) | The player can receive a request here and now. Society Sim chooses whom to ask. |
-| [permitOffer](https://github.com/KennyG1990/vs-villagers/issues/68) | The player authorized these exact terms. The resident can decline or counter. |
+| [stopJourney](https://github.com/KennyG1990/kin-and-craft/issues/86) | The resident actually stopped along this route. A generic refusal leaves them at the origin. |
+| [retireActor](https://github.com/KennyG1990/kin-and-craft/issues/69) | Permanent loss after resolving outstanding work and custody. A dismissed worker can still live here. |
+| [reportReach](https://github.com/KennyG1990/kin-and-craft/issues/55) | The player can receive a request here and now. Society Sim chooses whom to ask. |
+| [permitOffer](https://github.com/KennyG1990/kin-and-craft/issues/68) | The player authorized these exact terms. The resident can decline or counter. |
 
-The [interrupted crossing trial](https://github.com/KennyG1990/vs-villagers/issues/71) was made to
+The [interrupted crossing trial](https://github.com/KennyG1990/kin-and-craft/issues/71) was made to
 check the live caller. Each grant has private endpoints and its own stop at the
 observed block. Both links through that stop are closed to future travel under
 the expired grant. Society Sim retains the original trip and the last stop.
 
-For a historical comparison only, use a retained [pre-integration fixture](https://github.com/KennyG1990/vs-villagers/commit/a2b40cf9eeb8a7feb78e25cb84ebf5f5709fb046)
+For a historical comparison only, use a retained [pre-integration fixture](https://github.com/KennyG1990/kin-and-craft/commit/a2b40cf9eeb8a7feb78e25cb84ebf5f5709fb046)
 and its matching simulation home. Run this from the mod repository.
 
 ```powershell

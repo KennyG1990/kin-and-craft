@@ -115,7 +115,7 @@ def build(path, label):
         issue, gap = NEXT[role]
         if sawn and role=="Carpenter":
             issue, gap = 51, "Challenge a changed saw during work and verify interruption recovery."
-        link = f"https://github.com/KennyG1990/vs-villagers/issues/{issue}"
+        link = f"https://github.com/KennyG1990/kin-and-craft/issues/{issue}"
         stock = ", ".join(r["seen_at_setup"])
         pages = ", ".join(map(str,r["chapters"])) or "Grid or item data"
         residence = "<br>"+lodging[name] if lodging else ""

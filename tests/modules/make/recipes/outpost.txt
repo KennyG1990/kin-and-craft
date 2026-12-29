@@ -1,0 +1,21 @@
+House with a listening post
+  a=cellar-way, b=cold-cellar 1 to a.4, t=propped-tunnel 1 to b.2, l=listening-post 1 to t.2
+  out a.3
+
+House with an armoury below it
+  a=cellar-way, b=cold-cellar 1 to a.4, l=buried-armoury 1 to b.2
+  out a.3
+
+Sunken guard room
+  a=sunken-guardroom
+
+Covered trench
+  a=covered-trench
+
+Guarded way out of the village
+  a=cellar-way, b=cold-cellar 1 to a.4, l=barred-passage 1 to b.2, x=thicket-exit 1 to l.2
+  out a.3
+
+Shelter for many below a house
+  a=cellar-way, b=cold-cellar 1 to a.4, l=long-shelter 1 to b.2, w=water-store 1 to l.2, x=thicket-exit 1 to w.2
+  out a.3

@@ -16,7 +16,7 @@ import load
 from server import FOUNDER, ROOT, Server, wait
 
 HOME, PORT, STRANGER = ROOT / "run/grudge", 47898, "Stranger"
-load.TRADES["guard"] = ("villagersample:resident-halvar", "guard", "Keeping watch")
+load.TRADES["guard"] = ("kinandcraft:resident-halvar", "guard", "Keeping watch")
 
 
 def main(engine):
@@ -72,7 +72,7 @@ def main(engine):
         s.host("heal")
         p = next(p for p in s.host("people") if p["Id"] == guard)
         beside = "{},{},{}".format(int(p["X"]) + 4, int(p["Y"]), int(p["Z"]))
-        wolf = s.host(f"spawn villagersample:tamewolf-adult-male {beside}")
+        wolf = s.host(f"spawn kinandcraft:tamewolf-adult-male {beside}")
         off = lambda name: math.dist(*[[s.host("there " + i)[k] for k in "XZ"] for i in (wolf, body[name])])  # noqa: E731
         time.sleep(12)  # The village looks after its wolves every few seconds.
         s.host(f"move {FOUNDER} {beside}")

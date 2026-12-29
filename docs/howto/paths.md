@@ -62,5 +62,5 @@ python -B tests/live/paths.py run/local-01/engine
 ```
 
 The trial puts up a hamlet on a lawn, waits for the paths, watches a smith walk home, and lets the grass wear off. Without the
-game, `dotnet run --project tests/modules -c Release -- Villagers/assets/villagersample/config/villagermodules --paths 24`
+game, `dotnet run --project tests/modules -c Release -- Villagers/assets/kinandcraft/config/villagermodules --paths 24`
 plans paths for 24 villages on flat and hilly ground, and checks that every door is joined and nothing is in the way.

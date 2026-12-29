@@ -1,0 +1,43 @@
+{
+  "name": "stone-arch",
+  "category": "way",
+  "title": "Old arch",
+  "good": "Nobody knows any more what it belonged to. Ivy holds it together, and the way goes through.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "yard",
+  "signs": {"η": "hedge", "≡": "parapet"},
+  "ports": {"1": "path north cobble", "2": "path south cobble"},
+  "floor": [
+    "..O1O..",
+    "..OOO..",
+    "..OOO..",
+    "..O2O.."
+  ],
+  "levels": [
+    [".......",
+     "%%...%%",
+     "%%...%%",
+     "......."],
+    [".......",
+     "%%...%%",
+     "%%...%%",
+     "......."],
+    [".......",
+     "η%...%%",
+     ".%...%%",
+     "......."],
+    [".......",
+     ".%%.%%η",
+     ".%%.%%η",
+     "......."],
+    [".......",
+     ".%%%%%.",
+     ".%%%%%.",
+     "......."],
+    [".......",
+     ".≡≡η≡..",
+     "...η.≡.",
+     "......."]
+  ]
+}

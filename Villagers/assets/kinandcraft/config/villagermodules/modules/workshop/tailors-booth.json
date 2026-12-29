@@ -1,0 +1,31 @@
+{
+  "name": "tailors-booth",
+  "category": "workshop",
+  "title": "Tailor's booth",
+  "good": "A room for the cloth and an open booth to the street, side by side under one ridge. Whoever wants a coat is measured in the shade.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "open",
+  "trades": ["tailor"],
+  "holds": {"chest": 2, "vessel": 1, "table": 3, "chair": 1, "shelf": 1},
+  "roof": {"shape": "gable", "ridge": "east", "width": 5},
+  "signs": {"D": "door east", "J": "lamp east", "S": "shelf south", "c": "chest east", "d": "chest west"},
+  "ports": {"1": "door west"},
+  "levels": [
+    ["#####I...I",
+     "#c.v#.tt..",
+     "1...D.....",
+     "#t.d#..a..",
+     "#####I...I"],
+    ["#####I...I",
+     "#S..#.....",
+     "#...\".....",
+     "#...#.....",
+     "#####I...I"],
+    ["#####IIIII",
+     "#...#....I",
+     "#...#....I",
+     "#J..#....I",
+     "#####IIIII"]
+  ]
+}

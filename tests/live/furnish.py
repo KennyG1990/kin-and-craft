@@ -24,7 +24,7 @@ from trades import TRADES
 WEST, EAST, NORTH, SOUTH = 512040, 512047, 512024, 512030  # The walls, as in Site.cs.
 YARD, DOOR = (512060, 3, 512026), (512043, 3, 512030)
 MIDDLE = ((WEST + EAST + 1) / 2, 3, (NORTH + SOUTH + 1) / 2)
-SMITH = ("villagersample:resident-bera", "smith", "Smithing")
+SMITH = ("kinandcraft:resident-bera", "smith", "Smithing")
 ROOMS = {"smith": "smithy", "cook": "kitchen", "baker": "bakery", "glass": "glassworks"}
 FURNITURE = {"smith": {"chest": 3, "anvil": 1, "forge": 1, "ingotmold": 1, "firepit": 1}, "cook": {"chest": 2, "firepit": 1},
              "baker": {"chest": 2, "clayoven": 1}, "glass": {"chest": 2, "bloomerybase": 1, "bloomerychimney": 1}}

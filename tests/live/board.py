@@ -23,8 +23,8 @@ class Boards(World, Village):
         """On the first of these places where nobody stands."""
         for x, z in places:
             self.at = x, self.host(f"lay {x},{z} 0 1")[0][0] + 1, z
-            stands = self.host(f"put {FOUNDER} villagersample:hiringboard-north {spot(self.at)}")
-            if stands.startswith("villagersample:hiringboard-") and "multiblock" in stands:
+            stands = self.host(f"put {FOUNDER} kinandcraft:hiringboard-north {spot(self.at)}")
+            if stands.startswith("kinandcraft:hiringboard-") and "multiblock" in stands:
                 return
         raise AssertionError(stands)
 

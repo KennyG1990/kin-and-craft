@@ -26,7 +26,7 @@ namespace VillageSample
         // Everything the player can say now, in the order of the numbers.
         IEnumerable<(string Text, Action Do)> Choices()
         {
-            string Line(string code) => Lang.Get("villagersample:" + code);
+            string Line(string code) => Lang.Get("kinandcraft:" + code);
             // While they think, there is nothing to choose. Otherwise a number could mean something else when the answer comes.
             if (request != null && doing != "replies") yield break;
             if (ticket != null)
@@ -61,7 +61,7 @@ namespace VillageSample
             if (plans.Length > 0)
             {
                 yield return (Line("say-ownhouse"), () => { household = true; Told(Line("say-ownhouse"), Line("say-howmany")); });
-                foreach (var plan in plans) yield return (Lang.Get("villagersample:say-plan", plan.Name), () => Place(plan.Code, plan.Name));
+                foreach (var plan in plans) yield return (Lang.Get("kinandcraft:say-plan", plan.Name), () => Place(plan.Code, plan.Name));
                 yield return (Line("say-changed"), () => { plans = Array.Empty<(string, string)>(); Told(Line("say-changed"), Line("say-understood")); });
                 yield break;
             }
@@ -75,7 +75,7 @@ namespace VillageSample
             foreach (string reply in replies)
             {
                 string text = reply == "order" ? Line("say-order-" + duty) :
-                    Lang.Get("villagersample:say-" + reply, duty == null ? "" : Crafters.Of(duty)?.Name ?? Line("role-" + duty));
+                    Lang.Get("kinandcraft:say-" + reply, duty == null ? "" : Crafters.Of(duty)?.Name ?? Line("role-" + duty));
                 yield return (text, reply is "leave" or "stophouse" ? () => { sure = reply; Told(text, Line($"say-{reply}-sure")); } : () => Send(reply, text));
             }
         }
@@ -101,7 +101,7 @@ namespace VillageSample
         void Told(string line, string answer)
         {
             capi.Gui.PlaySound("menubutton_press");
-            said.Add((Lang.Get("villagersample:talk-you"), line));
+            said.Add((Lang.Get("kinandcraft:talk-you"), line));
             stays = Environment.TickCount64 + 6000;
             if (answer != null) said.Add((person.GetName(), answer));
             Again();
@@ -151,7 +151,7 @@ namespace VillageSample
                 {
                     ticket = null;
                     Mark(null);
-                    End(Lang.Get("villagersample:say-late"), true);
+                    End(Lang.Get("kinandcraft:say-late"), true);
                 }
                 // They may have begun or finished something.
                 else if (ticket == null && sure == null && plans.Length == 0 && tab == 0 && now > refresh) Send("replies");
@@ -159,7 +159,7 @@ namespace VillageSample
             }
             if (channel.Reply is not { } reply || reply.Request != request || reply.Person != person.Read("identity"))
             {
-                if (now > Math.Min(deadline, limit)) End(doing == "replies" ? null : Lang.Get("villagersample:say-silent"), false);
+                if (now > Math.Min(deadline, limit)) End(doing == "replies" ? null : Lang.Get("kinandcraft:say-silent"), false);
                 return;
             }
             string words = string.IsNullOrEmpty(reply.Said) ? reply.Message : reply.Said;
@@ -172,7 +172,7 @@ namespace VillageSample
                         // A village that was just founded gets its name before the rest is decided.
                         if (!string.IsNullOrEmpty(reply.Said)) { said.Add((person.GetName(), reply.Said)); Again(); }
                     }
-                    else if (now > limit) End(Lang.Get("villagersample:say-silent"), false);
+                    else if (now > limit) End(Lang.Get("kinandcraft:say-silent"), false);
                     else if (now >= again) Ask("review", reply.Ticket);
                     break;
                 case "replies":
@@ -184,12 +184,12 @@ namespace VillageSample
                     break;
                 case "plans":
                     plans = reply.Message.Split(';').Select(p => p.Split('=')).Select(p => (p[0], p[1])).ToArray();
-                    End(Lang.Get("villagersample:say-which"), false);
+                    End(Lang.Get("kinandcraft:say-which"), false);
                     break;
                 case "homes": // number=who lives there|how far away
                     homes = reply.Message.Split(';', StringSplitOptions.RemoveEmptyEntries).Select(h => h.Split('=', '|')).Where(h => h.Length == 3)
-                        .Select(h => (h[0], h[1] == "" ? Lang.Get("villagersample:say-home-empty", h[2]) : Lang.Get("villagersample:say-home-of", h[1]))).ToArray();
-                    End(Lang.Get("villagersample:say-whichhome"), false);
+                        .Select(h => (h[0], h[1] == "" ? Lang.Get("kinandcraft:say-home-empty", h[2]) : Lang.Get("kinandcraft:say-home-of", h[1]))).ToArray();
+                    End(Lang.Get("kinandcraft:say-whichhome"), false);
                     break;
                 case "review":
                     ticket = reply.Ticket;

@@ -225,7 +225,7 @@ class Server:
         assert not bad, bad[:5]
 
 
-def hire(s, code="villagersample:resident-thea", duty="builder stay", agreed="Building", site="home"):
+def hire(s, code="kinandcraft:resident-thea", duty="builder stay", agreed="Building", site="home"):
     s.do("testsite " + site, "Site ready.")
     person = s.host(f"spawn {code} 512066,3,512019")
     s.do("villagepact found Trial", "Founded Trial.")
@@ -254,7 +254,7 @@ def main(engine, people=2):
     try:
         s.start()
         s.join(FOUNDER, STAND, "admin")
-        assert not (s.data / "ModData/villagersample/residents").exists(), "Something was written before there was a village."
+        assert not (s.data / "ModData/kinandcraft/residents").exists(), "Something was written before there was a village."
         s.do("time set 12", "time set")
         s.do("time calendarspeedmul 0.1", "0.1")
         person = hire(s)

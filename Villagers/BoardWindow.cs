@@ -35,8 +35,8 @@ namespace VillageSample
         }
 
         void Fresh() => (trade,sex,must,never,count,writing,sent,waited)=("","",Array.Empty<string>(),Array.Empty<string>(),1,false,0,0);
-        static string Say(string key,params object[] with) => Lang.Get("villagersample:board-"+key,with);
-        static string Trait(string code) => Lang.Get("villagersample:trait-"+code);
+        static string Say(string key,params object[] with) => Lang.Get("kinandcraft:board-"+key,with);
+        static string Trait(string code) => Lang.Get("kinandcraft:trait-"+code);
         static string Capital(string text) => text=="" ? text : char.ToUpper(text[0])+text[1..];
 
         internal static string Text(Posting p) => string.Join(", ",new[] {p.Duty=="" ? Say("anybody") : Capital(Duties.Role(p.Duty) ?? p.Duty)}

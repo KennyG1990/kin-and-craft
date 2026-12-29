@@ -42,7 +42,7 @@ like carpets, lamps and pictures never change what a room is, except that a grea
 things at once: the first one is its main use, and the others are shown as "also".
 
 The complete list with all needs is one file:
-[villagerrooms.json](../../Villagers/assets/villagersample/config/villagerrooms.json). The first line that fits is the
+[villagerrooms.json](../../Villagers/assets/kinandcraft/config/villagerrooms.json). The first line that fits is the
 main use. `least` is what a room needs and `most` is what it may have.
 The page in the handbook is made from this file.
 
@@ -50,7 +50,7 @@ The page in the handbook is made from this file.
 | --- | --- |
 | Living | one-room home, private, couple's, shared and children's bedroom, bunkhouse, living room, entrance hall, hallway, landing, lobby, study, balcony, covered walk, veranda, yard, empty room |
 | Food | kitchen, bakery, dining room, tavern, great hall, dairy, press house, distillery |
-| Work | smithy, casting room, glassworks, pottery, mill, carpenter's shop, wood store, builder's yard |
+| Work | smithy, casting room, glassworks, pottery, mill, tannery, carpenter's shop, wood store, builder's yard |
 | Storage | storeroom, cellar, barrel room, armoury |
 | Community | moot hall, library, school, chapel, shop, guardroom |
 | Farm | greenhouse, stable, animal pen, henhouse, bee yard, garden |

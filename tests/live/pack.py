@@ -16,9 +16,9 @@ import load
 from server import FOUNDER, ROOT, Server, wait
 
 HOME, PORT = ROOT / "run/pack", 47900
-BEAR, TAME = "game:bear-black-adult-male", "villagersample:tamewolf-adult-male"
-load.TRADES["guard"] = ("villagersample:resident-halvar", "guard", "Keeping watch")
-load.TRADES["breeder"] = ("villagersample:resident-hilda", "breeder", "Looking after animals")
+BEAR, TAME = "game:bear-black-adult-male", "kinandcraft:tamewolf-adult-male"
+load.TRADES["guard"] = ("kinandcraft:resident-halvar", "guard", "Keeping watch")
+load.TRADES["breeder"] = ("kinandcraft:resident-hilda", "breeder", "Looking after animals")
 RUNS = ("Running from", "Hiding from", "Looking out")
 
 

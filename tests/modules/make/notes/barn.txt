@@ -1,0 +1,942 @@
+sign ω hurdle
+sign Λ gate east
+sign Γ gate north
+sign μ manger south
+sign ξ manger east
+sign ψ straw
+sign η hedge
+sign υ trunk
+sign λ logs north
+sign π halfboard
+sign σ halfstone
+sign κ stonefloor
+sign τ track
+sign α stonesteps north
+sign ⇑ roof north
+sign ⇒ roof east
+sign ⇓ roof south
+sign ⇐ roof west
+sign ║ ridge north
+sign ═ ridge east
+sign ◆ tip
+sign ◤ hip east
+sign ◥ hip south
+sign ◢ hip west
+sign ◣ hip north
+
+@@barn/hay-barrack|Hay barrack|all|ground
+good Four tall posts and a roof that is far above the hay. In a good year the stack reaches up to it.
+sides open
+high 6
+roof hip 7
+map
+I.....I
+.yyyyy.
+.yψψψy.
+.yψψψy.
+.yψψψy.
+.yyyyy.
+I.....I
+
+y1 ψ@1-5,1-5
+y2 ψ@1-5,1-5
+y3 ψ@2-4,2-4
+
+@@barn/hayrack|Hayrack|all|ground
+good Hay and sheaves hang on the bars and dry in the wind, off the wet ground. The small roof keeps the rain out.
+sides yard
+high 6
+ports 1=path south
+map
+.............
+IfffIfffIfffI
+.............
+.............
+
+y1 ψ@1-3,1 ψ@5-7,1 ψ@9-11,1 I@0,1 I@4,1 I@8,1 I@12,1
+y2 f@1-3,1 f@5-7,1 f@9-11,1 I@0,1 I@4,1 I@8,1 I@12,1
+y3 ψ@1-3,1 f@5-7,1 ψ@9-11,1 I@0,1 I@4,1 I@8,1 I@12,1
+y4 f@1-3,1 ψ@5-7,1 f@9-11,1 I@0,1 I@4,1 I@8,1 I@12,1
+y5 T@0-12,1
+cap gable east 0-12,0-2 5
+floor 1@6,3
+
+@@barn/double-hayrack|Double hayrack|all|ground
+good Two racks with a roof over both. The cart drives in between them, and what is dry goes up onto the boards.
+sides open
+high 6
+roof gable north 9
+map
+I.......I
+f.......f
+f.......f
+f.......f
+I.......I
+f.......f
+f.......f
+f.......f
+I.......I
+
+y1 ψ@0,1-3 ψ@0,5-7 ψ@8,1-3 ψ@8,5-7
+y2 f@0,1-3 f@0,5-7 f@8,1-3 f@8,5-7 I@1,0 I@7,0 I@1,8 I@7,8
+y3 ψ@0,1-3 f@0,5-7 f@8,1-3 ψ@8,5-7 T@1-7,0 T@1-7,4 T@1-7,8
+y4 '@1-7,0-8 f@0,1-3 f@0,5-7 f@8,1-3 f@8,5-7
+y5 ψ@2-6,1-7 T@1-7,0 T@1-7,8
+
+@@barn/crib-barn|Barn of two log cribs|all|ground
+good Two boxes of logs with a way through between them, all under one roof. Carts are unloaded in the dry, corn on one side and hay on the other.
+sides open
+high 5
+roof gable east 9
+map
+TTTTT.....TTTTT
+λ...λ.....λ...λ
+λv..λ.....λ..yλ
+λv..λ.....λ..yλ
+λv..D.....[..yλ
+λv..λ.....λ..yλ
+λv..λ.....λ..yλ
+λK..λ.....λ..yλ
+TTTTT.....TTTTT
+
+map1
+TTTTT.....TTTTT
+λ...λ.....λ...λ
+λ...λ.....λ..yλ
+λ...λ.....λ..yλ
+λ..."....."..yλ
+λ...λ.....λ..yλ
+λ...λ.....λ..yλ
+λK..λ.....λ..yλ
+TTTTT.....TTTTT
+
+map2
+TTTTT.....TTTTT
+λ...λ.....λ...λ
+λ...λ.....λ...λ
+λ...λ.....λ...λ
+λ...λ.....λ...λ
+λ...λ.....λ...λ
+λ...λ.....λ...λ
+λ...λ.....λ...λ
+TTTTT.....TTTTT
+
+map3
+TTTTTTTTTTTTTTT
+λ...λ'''''λ...λ
+λ...λ'''''λ...λ
+λ...λ'''''λ...λ
+λ...λ'''''λ...λ
+λ...λ'''''λ...λ
+λ...λ'''''λ...λ
+λ...λ'''''λ...λ
+TTTTTTTTTTTTTTT
+
+y3 '@1-3,1-7 '@11-13,1-7
+y4 T@0-14,0 T@0-14,8 λ@0,1-7 λ@14,1-7 ψ@5-9,1-7
+
+@@barn/pillar-granary|Granary on pillars|all|ground
+good Long, narrow and high above the ground. Each pillar has a flat stone on top, and no mouse gets past it.
+sides yard
+high 6
+ports 1=path south
+map
+.....
+.%.%.
+.....
+.....
+.....
+.%.%.
+.....
+.....
+.....
+.%.%.
+..%..
+..%..
+..^..
+.....
+
+y1 O@1,1 O@3,1 O@1,5 O@3,5 O@1,9 O@3,9 %@2,10 ^@2,11
+y2 '@0-4,0-9 ^@2,10
+map3
+%%%%%
+%...%
+%v.K%
+%v.K%
+%v.K%
+%v.K%
+%v.K%
+%v.K%
+%...%
+%%{%%
+.....
+.....
+.....
+.....
+
+map4
+%o.o%
+o...o
+%...%
+o...o
+%...%
+o...o
+%...%
+o...o
+%...%
+%%"%%
+.....
+.....
+.....
+.....
+
+y4 %@2,0
+cap gable north 0-4,0-9 5 %
+floor 1@2,13
+
+@@barn/loft-store|Store with a jutting loft|all|ground
+good The farm keeps its best things here: flour, meat and cloth. The upper room juts out on all sides, so nobody climbs in.
+sides yard
+high 7
+ports 1=path south
+map
+.......
+.%...%.
+.......
+.......
+.......
+.%...%.
+...%...
+...^...
+.......
+
+map1
+.......
+.TTTTT.
+.TTTTT.
+.TTTTT.
+.TTTTT.
+.TTTTT.
+...^...
+.......
+.......
+
+map2
+.......
+.TTTTT.
+.λc.vλ.
+.λ..vλ.
+.λK..λ.
+.TT{TT.
+.......
+.......
+.......
+
+map3
+.......
+.TToTT.
+.λ...λ.
+.o...o.
+.λ...λ.
+.TT"TT.
+.......
+.......
+.......
+
+map4
+TTTTTTT
+TTTTTTT
+TTTTTTT
+TTTTTTT
+TTTTTTT
+TTTTTTT
+TTTTTTT
+.......
+.......
+
+map5
+TToToTT
+λ.....λ
+o.....o
+λ.....λ
+o.....o
+λ.....λ
+TToToTT
+.......
+.......
+
+y6 T@0-6,0 T@0-6,6 λ@0,1-5 λ@6,1-5
+cap gable north 0-6,0-6 7 '
+floor 1@3,8
+
+@@barn/rice-store|Rice store on posts|all|ground
+good A box of logs on eight posts, with a round board on each of them against the mice. The thatch comes down far over the walls.
+sides yard
+high 6
+ports 1=path south
+map
+.........
+.........
+..I.I.I..
+.........
+..I...I..
+.........
+..I.I.I..
+....λ....
+....λ....
+....π....
+.........
+
+y1 I@2,2 I@4,2 I@6,2 I@2,4 I@6,4 I@2,6 I@4,6 I@6,6 λ@4,7 π@4,8
+y2 '@1-7,1-6 π@4,7
+map3
+.........
+.........
+..TTTTT..
+..λv.Kλ..
+..λv.Kλ..
+..λv..λ..
+..TT{TT..
+.........
+.........
+.........
+.........
+
+map4
+.........
+.........
+..TTTTT..
+..λ...λ..
+..λ...λ..
+..λ...λ..
+..TT"TT..
+.........
+.........
+.........
+.........
+
+y5 T@2-6,2 T@2-6,6 λ@2,3-5 λ@6,3-5
+cap hip 1-7,1-7 5
+floor 1@4,10
+
+@@barn/round-granary|Round granary with a cone of straw|all|ground
+good A wall in a ring on a stone foot, and a hat of straw. It stands alone in the field, where a fire cannot jump over to it.
+sides yard
+high 8
+ports 1=path south
+map
+..%%%..
+.%.v.%.
+%v...v%
+%K...K%
+%.....%
+.%...%.
+..%{%..
+.......
+
+map1
+..###..
+.#...#.
+#.....#
+#.....#
+#.....#
+.#...#.
+..#"#..
+.......
+
+map2
+..###..
+.#...#.
+#.....#
+#.....#
+#.....#
+.#...#.
+..###..
+.......
+
+map3
+..###..
+.#...#.
+#.....#
+#.....#
+#.....#
+.#...#.
+..###..
+.......
+
+y4 ψ@2-4,0 ψ@1-5,1 ψ@0-6,2-4 ψ@1-5,5 ψ@2-4,6
+y5 ψ@2-4,1 ψ@1-5,2-4 ψ@2-4,5
+y6 ψ@3,2 ψ@2-4,3 ψ@3,4
+y7 ψ@3,3
+floor O@2-4,1 O@1-5,2-4 O@2-4,5 1@3,7
+
+@@barn/saddle-granary|Granary with a saddle roof|all|ground
+good The roof rises to both ends like the bow of a boat, and people sit in its shade below the grain. Six round posts, too smooth for a rat.
+sides yard
+high 14
+ports 1=path south
+map
+.......
+.......
+.I...I.
+.......
+.......
+.......
+.I...I.
+.......
+.......
+.......
+.I...I.
+.......
+.......
+.......
+
+y1 I@1,2 I@5,2 I@1,6 I@5,6 I@1,10 I@5,10
+y2 T@1-5,2-10
+y3 #@2-4,3 #@2,4-8 #@4,4-8 #@2-4,9
+y4 #@2-4,3 #@2,4-8 #@4,4-8 #@2-4,9
+y5 #@2-4,3 #@2,4-8 #@4,4-8 #@2-4,9
+y3 ψ@0,5-7 ψ@6,5-7
+y4 ψ@0,2-10 ψ@6,2-10
+y5 ψ@0,0-12 ψ@1,5-7 ψ@5,5-7 ψ@6,0-12
+y6 ψ@0,0-4 ψ@0,8-12 ψ@1,2-10 ψ@5,2-10 ψ@6,0-4 ψ@6,8-12
+y7 ψ@0,0-1 ψ@0,11-12 ψ@1,0-12 ψ@2,5-7 ψ@4,5-7 ψ@5,0-12 ψ@6,0-1 ψ@6,11-12
+y8 ψ@1,0-4 ψ@1,8-12 ψ@2,2-10 ψ@4,2-10 ψ@5,0-4 ψ@5,8-12
+y9 ψ@1,0-1 ψ@1,11-12 ψ@2,0-12 ψ@3,5-7 ψ@4,0-12 ψ@5,0-1 ψ@5,11-12
+y10 ψ@2,0-4 ψ@2,8-12 ψ@3,2-10 ψ@4,0-4 ψ@4,8-12
+y11 ψ@2,0-1 ψ@2,11-12 ψ@3,0-12 ψ@4,0-1 ψ@4,11-12
+y12 ψ@3,0-4 ψ@3,8-12
+y13 ψ@3,0-1 ψ@3,11-12
+floor =@2-4,3-9 1@3,13
+
+@@barn/corn-crib|Corn crib|all|ground
+good Cobs dry behind woven sticks, where the wind blows through from both sides. That is why it is so narrow.
+sides yard
+high 6
+ports 1=path south
+map
+.....
+.λ.λ.
+.....
+.....
+.....
+.λ.λ.
+.....
+.....
+.....
+.λ.λ.
+.....
+
+y1 λ@1-3,1-9
+y2 ω@1-3,1 ω@1,2-8 ω@3,2-8 ω@1-3,9 ψ@2,2-8
+y3 ω@1-3,1 ω@1,2-8 ω@3,2-8 ω@1-3,9 ψ@2,2-8
+y4 ψ@0-4,0-10
+y5 ψ@1-3,0-10
+floor 1@2,10
+
+@@barn/cart-shed|Cart shed with a granary above|all|ground
+good Four carts stand behind open posts. The grain is above them, and its door is at the top of the outside stairs, where the farmer sees who goes in.
+sides yard
+high 7
+ports 1=path south
+map
+%%%%%%%%%%%%%..
+%...........%..
+%...........%..
+%...........%%.
+%.y.......B.%%.
+%...........%^.
+I..I..I..I..I..
+...............
+
+map1
+%%%%%%%%%%%%%..
+%...........%..
+%...........%..
+%...........%%.
+%...........%^.
+%...........%..
+I..I..I..I..I..
+...............
+
+map2
+%%%%%%%%%%%%%..
+%...........%..
+%...........%%.
+%...........%^.
+%...........%..
+%...........%..
+TTTTTTTTTTTTT..
+...............
+
+y2 %@13,1
+map3
+''''''''''''''.
+''''''''''''''.
+'''''''''''''^.
+'''''''''''''..
+'''''''''''''..
+'''''''''''''..
+'''''''''''''..
+...............
+
+map4
+#############f.
+#KKK..vvv...D..
+#...........#..
+#...........#..
+#...........#..
+#KKK..vvv.c.#..
+#############..
+...............
+
+map5
+##o###o###o##..
+#..........."..
+#...........#..
+o...........o..
+#...........#..
+#...........#..
+##o###o###o##..
+...............
+
+cap gable east 0-12,0-6 6 #
+floor 1@7,7
+
+@@barn/round-dovecote|Round dovecote|all|ground
+good The lord of a village had a tower like this. Birds fly in below the cap, and a ladder on a post turned past the nests.
+sides yard
+high 9
+ports 1=path south
+map
+...%%%...
+.%%HHH%%.
+.%H...H%.
+%H.....H%
+%H..I..H%
+%H.....H%
+.%H...H%.
+.%%H.H%%.
+...%{%...
+.........
+
+map1
+...%%%...
+.%%...%%.
+.%.....%.
+%.......%
+%...I...%
+%.......%
+.%.....%.
+.%%...%%.
+...%"%...
+.........
+
+map2
+...%%%...
+.%%...%%.
+.%.....%.
+%.......%
+%...I...%
+%.......%
+.%.....%.
+.%%...%%.
+...%%%...
+.........
+
+map3
+...%o%...
+.%%...%%.
+.%.....%.
+%.......%
+o...I...o
+%.......%
+.%.....%.
+.%%...%%.
+...%o%...
+.........
+
+map4
+...%%%...
+.%%...%%.
+.%.....%.
+%.......%
+%...I...%
+%.......%
+.%.....%.
+.%%...%%.
+...%%%...
+.........
+
+y5 ⇓@3-5,0 ◤@1,1 ⇓@2-6,1 ◥@7,1 ⇒@1,2-6 ⇐@7,2-6 ⇒@0,3-5 ⇐@8,3-5 ◣@1,7 ⇑@2-6,7 ◢@7,7 ⇑@3-5,8 I@4,4
+y6 ◤@2,2 ⇓@3-5,2 ◥@6,2 ⇒@2,3-5 ⇐@6,3-5 ◣@2,6 ⇑@3-5,6 ◢@6,6 I@4,4
+y7 I@3,3 I@5,3 I@3,5 I@5,5
+cap hip 3-5,3-5 8
+floor O@3-5,1 O@2-6,2 O@1-7,3-5 O@2-6,6 O@3-5,7 1@4,9
+
+@@barn/pigeon-tower|Tower for a thousand pigeons|all|ground
+good Drums of mud brick around a larger one. The droppings fall to the floor, and the melon fields live from them.
+sides yard
+high 11
+ports 1=path south
+map
+.###.###.
+#H.H#H.H#
+#H.....H#
+#.......#
+.#.....#.
+#.......#
+#H.....H#
+#..#{#..#
+.###.###.
+.........
+
+map1
+.###.###.
+#...#...#
+#.......#
+#.......#
+.#.....#.
+#.......#
+#.......#
+#..#"#..#
+.###.###.
+.........
+
+map2
+.#######.
+#.......#
+#.......#
+#.......#
+##.....##
+#.......#
+#.......#
+#..###..#
+.#######.
+.........
+
+map3
+.#o###o#.
+#.......#
+o.......o
+#.......#
+##.....##
+#.......#
+o.......o
+#.......#
+.#o###o#.
+.........
+
+map4
+.#######.
+#.......#
+#.......#
+#.......#
+##.....##
+#.......#
+#.......#
+#.......#
+.#######.
+.........
+
+y5 #@0-8,1-7 #@1-7,0 #@1-7,8
+y6 #@0,1 #@1,0 #@7,0 #@8,1 #@0,7 #@1,8 #@7,8 #@8,7 #@3-5,2 #@2,3-5 #@6,3-5 #@3-5,6 #@1,1 #@7,1 #@1,7 #@7,7
+y7 #@3-5,2 #@2,3-5 #@6,3-5 #@3-5,6 #@1,1 #@7,1 #@1,7 #@7,7
+y8 #@3,2 o@4,2 #@5,2 #@2,3 o@2,4 #@2,5 #@6,3 o@6,4 #@6,5 #@3,6 o@4,6 #@5,6
+y9 #@3-5,2-6 #@2,3-5 #@6,3-5
+y10 #@4,3 #@3-5,4 #@4,5
+floor O@2-6,1-7 O@1,1-3 O@7,1-3 O@1,5-7 O@7,5-7 1@4,9
+
+@@barn/caravan-stable|Stable around a court|all|ground
+good Travellers lead their elk in through one gate and tie them up under the roof that runs around the court. The walls are blind to the outside, so one guard is enough.
+keeps elk
+sides yard
+covered
+high 8
+ports 1=path south
+map
+%%%%%%%%%%%%%%%%%
+%..ξ"..ξ"..ξ"...%
+%...............%
+%..I..I...I..I..%
+%...............%
+%...............%
+%..I.........I..%
+%...............%
+%...............%
+%..I..I...I..I..%
+%...............%
+%%%%%%%...%%%%%%%
+%.....D...[.....%
+%c.tKv%...%BKt..%
+%%%%%%%ΓΓΓ%%%%%%%
+.................
+
+y1-2 %@0-16,0 %@0,1-14 %@16,1-14 %@1-6,11 %@10-15,11 %@1-5,14 %@11-15,14 %@6,13-14 %@10,13-14 I@3,3 I@6,3 I@10,3 I@13,3 I@3,6 I@13,6 I@3,9 I@6,9 I@10,9 I@13,9
+y1 "@6,12 "@10,12
+y2 %@6,12 %@10,12
+y3 %@0-16,0 %@0,1-14 %@16,1-14 %@1-6,11 %@10-15,11 %@1-15,14 %@6,12-13 %@10,12-13 I@3,3 I@6,3 I@10,3 I@13,3 I@3,6 I@13,6 I@3,9 I@6,9 I@10,9 I@13,9
+y4 '@1-15,1-3 '@1-3,4-8 '@13-15,4-8 '@1-15,9-13 %@0-16,0 %@0,1-14 %@16,1-14 %@1-15,14
+y5 %@0,0 %@2,0 %@4,0 %@6,0 %@8,0 %@10,0 %@12,0 %@14,0 %@16,0 %@0,2 %@0,4 %@0,6 %@0,8 %@0,10 %@0,12 %@0,14 %@16,2 %@16,4 %@16,6 %@16,8 %@16,10 %@16,12 %@16,14 %@2,14 %@4,14 %@6-10,14
+y6 %@6-10,14
+y7 %@7-9,14
+floor w@7-9,6 κ@6-10,5 κ@6,6 κ@10,6 κ@6-10,7 1@8,15 =@1-5,12-13 =@11-15,12-13 κ@7-9,8-13
+
+@@barn/elk-stable|Stable with a hay loft|all|ground
+good Six stalls and a passage for the cart. Hay falls from the loft straight into the troughs, and it keeps the warmth in.
+keeps elk
+sides yard
+covered
+high 5
+ports 1=path south
+map
+%%%%%%%%%%%
+%μ.......μ%
+%"......."%
+%.........%
+%ffI...Iff%
+%μ.......μ%
+%"......."%
+%.........%
+%ffI...Iff%
+%μ.......μ%
+%"......."%
+%.........%
+%%%%ΓΓΓ%%%%
+...........
+
+y1 #@0-10,0 #@0,1-12 #@10,1-12 #@1-3,12 #@7-9,12 o@0,2 o@0,6 o@0,10 o@10,2 o@10,6 o@10,10 I@3,4 I@7,4 I@3,8 I@7,8
+y2 #@0-10,0 #@0,1-12 #@10,1-12 #@1-3,12 #@7-9,12 I@3,4 I@7,4 I@3,8 I@7,8
+y3 '@1-9,1-11 T@0-10,0 T@0-10,12 λ@0,1-11 λ@10,1-11
+y4 ψ@2-8,2-10
+y5 ψ@3-7,3-9
+cap gable north 0-10,0-12 4 #
+floor 1@5,13 O@4-6,1-12
+
+@@barn/straw-barn|Barn under a steep straw roof|all|ground
+good Snow slides off a roof as steep as this. Below it two whole floors lie in the dry.
+sides yard
+high 4
+ports 1=path south
+map
+.............
+.TTTTTTTTTTT.
+.λv.......yλ.
+.λv.......yλ.
+.λ...I.....λ.
+.λ........yλ.
+.λK.......yλ.
+.λK..I.....λ.
+.λK........λ.
+.λ.........λ.
+.TTTTT{TTTTT.
+.............
+
+y1 T@1-11,1 T@1-11,10 λ@1,2-9 λ@11,2-9 "@6,10 o@1,3 o@1,6 o@11,3 o@11,6 I@5,4 I@5,7 o@3,10 o@9,10 y@10,2-3 y@10,5-6
+y2 T@1-11,1 T@1-11,10 λ@1,2-9 λ@11,2-9 I@5,4 I@5,7
+y3 '@1-11,1-10
+y4-5 #@1-11,1 #@1-11,10
+y6-7 #@2-10,1 #@2-10,10
+y8-9 #@3-9,1 #@3-9,10
+y10-11 #@4-8,1 #@4-8,10
+y12-13 #@5-7,1 #@5-7,10
+y7 o@4,10 o@8,10 o@4,1 o@8,1
+y9 o@6,10 o@6,1
+cap steep north 0-12,0-11 3
+floor =@2-10,2-9 1@6,11
+
+@@barn/threshing-floor|Round threshing floor|all|ground
+good Flat stones in a ring, on a rise where the wind blows. An elk walks around the post and treads the corn out, and the wind takes the chaff.
+sides yard
+high 3
+ports 1=path south
+map
+...σσσσσ...
+..σ.....σ..
+.σ.......σ.
+σ.........σ
+σ.........σ
+σ....I....σ
+σ.......K.σ
+σ.........σ
+.σ.......σψ
+..σ.....σψψ
+...σσ.σσ.ψ.
+...........
+
+y1 I@5,5 ψ@10,9
+floor κ@3-7,1 κ@2-8,2 κ@1-9,3-4 κ@1-4,5 κ@6-9,5 κ@1-9,6-7 κ@2-8,8 κ@3-7,9 κ@5,10 1@5,11
+
+@@barn/hay-yard|Hay yard|all|ground
+good Each stack is built around a pole and has a pointed top, so that the rain runs off. The hurdles keep the deer away.
+sides yard
+high 6
+ports 1=path south
+map
+ωωωωωωωωωωωωω
+ω...........ω
+ω..ψψ...ψψψ.ω
+ω.ψψψ...ψψψ.ω
+ω.ψψψ...ψψψ.ω
+ω...........ω
+ω...ψψψ.....ω
+ω...ψψψ..yy.ω
+ω...ψψψ..y..ω
+ω...........ω
+ωωωωωωωΓωωωωω
+.............
+
+y1 ψ@3-4,2 ψ@2-4,3-4 ψ@8-10,2-4 ψ@4-6,6-8
+y2 ψ@3,2 ψ@2-4,3 ψ@3,4 ψ@8-10,2-4 ψ@5,6 ψ@4-6,7 ψ@5,8
+y3 I@3,3 ψ@9,2 ψ@8-10,3 ψ@9,4 ψ@5,7
+y4 I@9,3 I@5,7
+floor 1@7,11
+
+@@barn/mound-cellar|Cellar in a mound|all|ground
+good A vault of stones with earth heaped over it and grass on top. It stays cool in summer and does not freeze in winter, also where the land is flat.
+sides yard
+covered
+room cellar
+high 6
+ports 1=path south
+map
+...▓▓▓▓▓...
+.▓▓▒▒▒▒▒▓▓.
+▓▒▒%%%%%▒▒▓
+▓▒%%v.v%%▒▓
+▓▒%v...v%▒▓
+▓▒%K...K%▒▓
+▓▒%K...B%▒▓
+▓▒%....B%▒▓
+.▓▒%%{%%▒▓.
+..▓%...%▓..
+...%...%...
+...........
+
+map1
+...........
+...▓▓▓▓▓...
+.▓▓%%%%%▓▓.
+.▓%%...%%▓.
+.▓%.....%▓.
+.▓%.....%▓.
+.▓%.....%▓.
+.▓%.....%▓.
+..▓%%"%%▓..
+...%...%...
+...........
+...........
+
+map2
+...........
+...........
+...▓▓▓▓▓...
+..▓▓...▓▓..
+..▓.....▓..
+..▓.....▓..
+..▓.....▓..
+..▓.....▓..
+...%%%%%...
+...........
+...........
+...........
+
+y3 %@4-6,4-6 ▓@3-7,3 ▓@3-7,7 ▓@3,4-6 ▓@7,4-6
+y4 ▓@4-6,4-6
+floor O@4-6,3 O@3-7,4-7 O@5,8 O@4-6,9-10 1@5,11
+
+@@barn/spring-house|Dairy over a spring|all|ground
+good Cold water runs along the wall, and the milk stands beside it in clay vessels. It keeps for days even in summer.
+roof gable north 7
+ports 1=door south
+map
+%%%%%%%
+%.....%
+%vvv..%
+%.....%
+%B...K%
+%c...t%
+%%%1%%%
+
+y1 o@3,0 o@0,3 o@6,3
+floor w@1-5,1 O@1-5,2-5
+
+@@barn/compost-bays|Compost bays|all|ground
+good Three boxes of logs. The first one is being filled, the second one rests, and the third one is ready for the beds.
+sides yard
+high 3
+ports 1=path south
+map
+TTTTTTTTTTTTT
+λ...λ▒▒▒λ▒▒▒λ
+λyy.λ▒▒▒λ▒▒▒λ
+λ...λ.▒▒λ▒..λ
+.............
+.B........v..
+
+y1 T@0-12,0 λ@0,1-2 λ@4,1-2 λ@8,1-2 λ@12,1-2 ▒@5-7,1 ▒@6,2
+floor p@0-12,4 1@6,5
+
+@@barn/tool-leanto|Lean-to for the plough|all|ground
+good Three posts, a back wall and a roof to one side. The plough, the seed and the barrel for the brine are dry and near the field.
+sides yard
+covered
+high 7
+ports 1=path south
+map
+#########
+I..v.vK.I
+...t....y
+I...I..KI
+.........
+
+y1 #@0-8,0 I@0,1 I@8,1 I@0,3 I@4,3 I@8,3 K@7,3
+y2 #@0-8,0 I@0,1 I@8,1 I@0,3 I@4,3 I@8,3
+y3 ⇑@0-8,3 #@0-8,0 #@0,1-2 #@8,1-2
+y4 ⇑@0-8,2 #@0-8,0 #@0,1 #@8,1
+y5 ⇑@0-8,1 #@0-8,0
+y6 ⇑@0-8,0
+floor p@4,4 1@4,4
+
+@@barn/bee-wall|Wall with niches for bees|all|ground
+good The baskets stand in the wall with their holes to the south, out of the wind and off the ground. The coping keeps them dry, and the lavender before them is their food.
+sides yard
+high 5
+ports 1=path south
+map
+%%%%%%%%%%%%%%%
+%%.%%.%%.%%.%%%
+.hhhhhhh.hhhhh.
+.hhhhhhh.hhhhh.
+...............
+
+y1-2 %@0-14,0 %@0-1,1 %@3-4,1 %@6-7,1 %@9-10,1 %@12-14,1
+y1 *@2,1 *@5,1 *@8,1 *@11,1
+y0 %@2,1 %@5,1 %@8,1 %@11,1
+y3 %@0-14,0-1
+y4 T@0-14,0
+floor s@1-7,2-3 s@9-13,2-3 p@8,2-3 1@8,4
+
+@@barn/butchers-yard|Butcher's yard|all|ground
+good Downwind of the houses, with water to wash and a roof for the meat. Nothing is wasted: the hides hang on the frame, and the salt is in the barrels.
+sides yard
+covered
+high 5
+ports 1=path south
+map
+%%%%%%%%%%%
+%B.B.K.K.v%
+%.........%
+%..t...t..%
+I....I....I
+f.........f
+f......λ.λf
+f.........f
+f.........f
+fffffΓfffff
+...........
+
+y1 %@0-10,0 %@0,1-3 %@10,1-3 I@0,4 I@5,4 I@10,4 T@7-9,6
+y2 %@0-10,0 %@0,1-3 %@10,1-3 I@0,4 I@5,4 I@10,4
+cap gable east 0-10,0-4 3 %
+floor w@1-4,7 κ@1-9,1-3 1@5,10 p@5,5-8

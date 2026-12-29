@@ -18,11 +18,11 @@ namespace VillageSample
 
         string Wanted(Register v)
         {
-            if (v.Buildings?.FirstOrDefault(b=>!b.Done && !b.Room && !b.Quit) is { } house)
+            if (Open(v).FirstOrDefault() is { } house)
             {
                 if (house.Razes) return "raze";
                 if (Ringwork.OfWall(house.Plan)) return "wall";
-                if (house.Plan is Kiln or Barn or Pen or Garden.Name) return house.Plan;
+                if (house.Plan is Kiln or Barn or Pen or Garden.Name or Garden.Field) return house.Plan;
                 if (house.Was is { } was) return "room:"+System.Math.Max(1,Standing(house).Pieces.Count(p=>p.Role=="bed")-Drawn(was).Pieces.Count(p=>p.Role=="bed"));
                 int beds=System.Math.Clamp(Standing(house).Pieces.Count(p=>p.Role=="bed"),1,MostPeople);
                 return (house.Land ? "gather" : Alone ? "roof" : "house")+":"+beds;
@@ -33,14 +33,14 @@ namespace VillageSample
             if (members.Any(g=>Unsure(g.Terms.Bed))) return goal ?? "content"; // They have only just looked around.
             if (members.Any(g=>!Indoors(g.Terms.Bed))) return "wantroof";
             if (Rights(v) is not { } self) return "content";
-            return FreeBeds(v,self)>Expected ? "guest" : RoomForMore(v,members,self) ? "more" : members.Any(g=>g.Terms.Duty=="arborist") && Bare(v,self) ? "bare" : "content";
+            return FreeBeds(v,self)>Expected ? "guest" : MayGrow(v,members,self) ? Thrives(v,members.Length+2,self) ? "more" : "food" : members.Any(g=>g.Terms.Duty=="arborist") && Bare(v,self) ? "bare" : "content";
         }
 
         // As somebody who lives there says it.
         internal static string Say(string goal)
         {
             var parts=(goal ?? "").Split(':');
-            return parts[0]=="" ? "" : Vintagestory.API.Config.Lang.Get("villagersample:goal-"+parts[0],parts.Length>1 && int.TryParse(parts[1],out int people) ? people : 0);
+            return parts[0]=="" ? "" : Vintagestory.API.Config.Lang.Get("kinandcraft:goal-"+parts[0],parts.Length>1 && int.TryParse(parts[1],out int people) ? people : 0);
         }
     }
 }

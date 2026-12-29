@@ -7,7 +7,8 @@ what and where. They never go to another workplace instead, however close it is,
 They get it when you hire them. That is the nearest complete workplace that nobody has, or else the nearest
 free station, which you can then fill up. A smith also gets the forge, the mold and the firepit within
 6 blocks of the anvil at once. If there is no free station, they say so and get one with their first order.
-A wood cutter's workplace is a tool chest and a store. The trees change.
+A wood cutter's workplace is a tool chest and a store. The trees change. In a camp with a [smith](smithy.md) or a [glassmaker](glassworks.md) they also [burn charcoal](charcoal.md).
+A [butcher](animals.md#a-butcher) needs only a chest with a knife in it and four free slots, near a pen of the animal breeder.
 
 Ask for something and nothing else, for example "Could you cook something?" The goods may lie in any slot
 of the chest. Each one must be a single stack.
@@ -58,6 +59,8 @@ the bloomery in every order and builds the next one in the same place. Keep that
 
 A workplace becomes free when you end the agreement or when the villager dies. It stays theirs when an
 agreement runs out, so they can come back to it.
+
+A [farmer](farming.md) works at the beds that you have dug, with one chest for seeds and harvest.
 
 The miller, gardener, weaver and carpenter do not have a workplace of their own yet, and do not work by themselves.
 

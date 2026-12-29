@@ -29,7 +29,7 @@ namespace VillageSample
 
         static string StationKind(BlockEntity be) => be switch { BlockEntityAnvil=>"anvil", BlockEntityForge=>"forge",
             BlockEntityFirepit=>"firepit", BlockEntityIngotMold=>"mold", BlockEntityOven=>"oven", BlockEntityBloomery=>"bloomery", BlockEntityTrough t=>ForHay(t) ? "trough" : "feeder",
-            BlockEntityGenericTypedContainer=>"chest", _=>null };
+            BlockEntityGenericTypedContainer=>"chest", BlockEntityFarmland=>"farmland", _=>null };
 
         // Why a station cannot take a new order now, or null.
         static string StationBusy(IWorldAccessor world,BlockEntity be)
@@ -71,7 +71,7 @@ namespace VillageSample
             var floor=SurveyFloor(owner,centre);
             // #219. The player says which rooms are for what, and which are for nobody.
             var village=OurVillage;
-            string duty=trade.Kind switch { "anvil"=>"smith","pit"=>"potter","bloomery" or "spent"=>"glass","firepit"=>"cook","oven"=>"baker","tree"=>"arborist","trough"=>"breeder",_=>trade.Duty ?? "" };
+            string duty=trade.Kind switch { "anvil"=>"smith","pit"=>"potter","bloomery" or "spent"=>"glass","firepit"=>"cook","oven"=>"baker","tree"=>"arborist","trough"=>"breeder","farmland"=>"farmer",_=>trade.Duty ?? "" };
             Membership.Wish Said(BlockPos p,bool chest=false) => village?.Wanted(new(p.X,p.Y,p.Z),duty,chest) ?? default;
             int Rank(BlockPos p,bool chest=false) => Said(p,chest) switch { Membership.Wish.Better=>-1,Membership.Wish.Closed=>1,_=>0 };
             string Shut(BlockPos p) => running.Contains(Spot(p)) ? "in use by another villager" : Said(p)==Membership.Wish.Kept ? "in a room that nobody may use" :
@@ -81,6 +81,7 @@ namespace VillageSample
             IEnumerable<BlockPos> Best(IEnumerable<BlockPos> cells,int count,System.Func<BlockPos,double> cost) =>
                 cells.Where(Inside).OrderBy(p=>chosen.Contains(Spot(p)) ? double.MinValue : cost(p)).Take(count);
             double Walk(BlockPos p) => BlockFacing.HORIZONTALS.Min(d=>floor.GetValueOrDefault(p.AddCopy(d),int.MaxValue));
+            bool Tended(BlockPos p) => trade.Kind=="farmland" && World.BlockAccessor.GetBlockEntity(p) is BlockEntityFarmland && Reached(p.UpCopy()); // #620. They stand beside it, one higher.
             bool Reached(BlockPos p) => BlockFacing.HORIZONTALS.Any(d=>floor.ContainsKey(p.AddCopy(d)));
 
             // The first ceiling above something. A roof over the tools says nothing about a tree further up the hill.
@@ -128,7 +129,7 @@ namespace VillageSample
                 bool taken=others.TryGetValue(s.At,out var who) && !(s.Kind=="chest" && chosen.Contains(s.At));
                 string never=(s.Kind==trade.Kind || trade.Kind=="tree") && Shuns?.Contains(s.At)==true ? "where they work now" : taken ? (s.Kind==trade.Kind ? "the workplace of " : "part of the workplace of ")+who.Name :
                     Shut(p) ?? (!open && s.Kind=="chest" && Storehouse(World,p,owner)==null ? "a kind that villagers cannot use yet" :
-                    Reached(p) ? null : "out of reach. Something may stand in the way, or it is too high to climb");
+                    Reached(p) || Tended(p) ? null : "out of reach. Something may stand in the way, or it is too high to climb");
                 var goods=s.Kind=="chest" ? box.Select(Stocked).ToArray() : null;
                 // #425. Whoever works at a chest takes one with something that they need in it, or else an empty one. They choose no chest of the player.
                 if (trade.Duty!=null && s.Kind==trade.Kind && !chosen.Contains(s.At) && goods.Any(g=>g.Code!=null) && !Crafters.Uses(trade.Duty,goods.Select(g=>g.Code))) never??="full of other things";
@@ -153,6 +154,7 @@ namespace VillageSample
         // Chooses the places for one order. Check gets each complete workplace and throws if it will not do.
         Found Search(Trade trade,IPlayer owner,Site centre,Chosen chosen,Action<Found> check)
         {
+            trade=Production(trade);
             var parts=Parts(trade,owner,centre,chosen.Values.ToArray());
             var (found,problem)=TradePlaces.Find(Spot(Pos.AsBlockPos),trade,parts,Named(parts,chosen),chosen,at=>
             {
@@ -176,6 +178,7 @@ namespace VillageSample
             var here=Spot(Pos.AsBlockPos);
             (Dictionary<string,Site> Places,string Problem) Look(Trade trade)
             {
+                trade=Production(trade);
                 var parts=Parts(trade,owner,centre,chosen.Values.ToArray());
                 return TradePlaces.Home(here,trade,parts,Named(parts,chosen),chosen);
             }
@@ -191,6 +194,7 @@ namespace VillageSample
         internal string Refused(string duty,IPlayer owner,Site centre,Chosen chosen)
         {
             var trade=duty=="smith" ? Equipped(Carrier()?.Inventory) : Trade.All[duty];
+            trade=Production(trade);
             var parts=Parts(trade,owner,centre,chosen.Values.ToArray());
             return TradePlaces.Find(Spot(Pos.AsBlockPos),trade,parts,Named(parts,chosen),chosen).Problem;
         }
@@ -250,7 +254,7 @@ namespace VillageSample
             var pack=GetBehavior<EntityBehaviorVillagerInv>()?.Inventory;
             if (duty!="smith" && pack!=null && (pack.Count!=6 || pack.Any(s=>!s.Empty)))
                 throw new InvalidOperationException("Need six free pack slots");
-            var trade=duty=="potter" ? Needs(duty) : Trade.All[duty]; // #482
+            var trade=duty is "potter" or "smith" ? Needs(duty) : Trade.All[duty]; // #482, #639
             var (batch,station,said)=duty switch
             {
                 "smith" => PlanSmith(trade,owner,centre,chosen,pack),

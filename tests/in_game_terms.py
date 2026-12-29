@@ -16,8 +16,8 @@ def expect(text,fragment):
 def case(name,duty,review,point,button):
     guard()
     key=name.lower()
-    assert not h.api("entities?code=villagersample:resident-"+key)["server"]
-    entity=tool("vs_spawn_entity",code="villagersample:resident-"+key,
+    assert not h.api("entities?code=kinandcraft:resident-"+key)["server"]
+    entity=tool("vs_spawn_entity",code="kinandcraft:resident-"+key,
                 x=512000.5+point[0],y=4.1,z=512000.5+point[1])
     time.sleep(1)
     person=read(key)[0]

@@ -1,0 +1,32 @@
+{
+  "name": "long-garden",
+  "category": "field",
+  "title": "Long narrow garden",
+  "good": "One row of beds and a path beside it. It fits between a wall and the way.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "yard",
+  "holds": {"tilth": 10},
+  "signs": {"Λ": "gate east", "τ": "tilth"},
+  "ports": {"1": "path east"},
+  "floor": [
+    "..............",
+    ".ττττττττττ...",
+    "..............",
+    ".............."
+  ],
+  "levels": [
+    ["ffffffffffff..",
+     "f..........f..",
+     "f..........Λ.1",
+     "ffffffffffff.."],
+    ["..............",
+     "..............",
+     "..............",
+     ".............."],
+    ["..............",
+     "..............",
+     "..............",
+     ".............."]
+  ]
+}

@@ -11,7 +11,7 @@ namespace VillageSample
     {
         // The selected nursery chest and seed bed must share a working position.
         // A stale selection after a reload is never reconstructed from coordinates.
-        sealed record Nursery(BlockPos Source, IInventory Slots, ItemStack Seed, int Count, BlockPos Bed, Block Soil);
+        sealed record Nursery(BlockPos Source, IInventory Slots, ItemSlot Input, ItemStack Seed, int Count, BlockPos Bed, Block Soil);
         sealed record SeedlingCheck(BlockPos Bed, BlockPos Stand);
         Nursery nursery;
         SeedlingCheck seedlingCheck;
@@ -22,7 +22,7 @@ namespace VillageSample
                 n.Source.dimension != n.Bed.dimension || n.Source.Y != n.Bed.Y ||
                 n.Source.Z != n.Bed.Z || n.Source.X != n.Bed.X + 2 ||
                 !ReferenceEquals(Storehouse(World,n.Source,owner),n.Slots) ||
-                !ReferenceEquals(n.Slots[0].Itemstack,n.Seed) || n.Seed.StackSize != n.Count ||
+                n.Input is DummySlot && !FreeProduction || !ReferenceEquals(n.Input.Itemstack,n.Seed) || n.Seed.StackSize != n.Count ||
                 n.Count < 1 || n.Seed.Item is not ItemTreeSeed || n.Seed.Collectible.Code.ToString() != "game:treeseed-oak")
                 return false;
             var map = World.BlockAccessor;
@@ -38,9 +38,10 @@ namespace VillageSample
 
         internal string PlantOak(IPlayer owner, BlockPos chest, IInventory slots, BlockPos soil)
         {
-            if (Assigned || HasDelivery || Settling || slots == null || slots.Count == 0 || slots[0].Empty)
+            if (Assigned || HasDelivery || Settling || slots == null || slots.Count == 0 || (!FreeProduction && slots[0].Empty))
                 throw new InvalidOperationException("Worker or seed stock unavailable.");
-            var n = new Nursery(chest.Copy(),slots,slots[0].Itemstack,slots[0].StackSize,soil.UpCopy(),
+            var seed=FreeProduction ? new DummySlot(Ingredient("treeseed-oak",1)) : slots[0];
+            var n = new Nursery(chest.Copy(),slots,seed,seed.Itemstack,seed.StackSize,soil.UpCopy(),
                 World.BlockAccessor.GetBlock(soil));
             if (!CanPlant(n,owner))
                 throw new InvalidOperationException($"Need oak seeds and clear, lit soil two blocks west of the chest. Selected {Membership.DisplayLocation(World,soil)}, {n.Soil.Code}, fertility {n.Soil.Fertility}, sunlight {World.BlockAccessor.GetLightLevel(n.Bed,EnumLightLevelType.OnlySunLight)}.");
@@ -142,9 +143,9 @@ namespace VillageSample
             try
             {
                 Controls.ShiftKey = true;
-                n.Seed.Item.OnHeldInteractStart(n.Slots[0],this,hit,null,true,ref handling);
+                n.Seed.Item.OnHeldInteractStart(n.Input,this,hit,null,true,ref handling);
                 map.GetBlockEntity(n.Source).MarkDirty(true);
-                if (n.Slots[0].StackSize != n.Count-1 ||
+                if (n.Input.StackSize != n.Count-1 ||
                     map.GetBlock(n.Bed).Code.ToString() != "game:sapling-oak-free" ||
                     map.GetBlockEntity(n.Bed) is not BlockEntitySapling { plantedFromSeed:true, stage:EnumTreeGrowthStage.Seed })
                 {

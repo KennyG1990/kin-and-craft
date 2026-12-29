@@ -20,7 +20,7 @@ STONE, OTHER, MUSHROOM = "cobblestone-granite", "cobblestone-andesite", "mushroo
 
 
 def parts(away=0):
-    drawn = json.loads((ROOT / "tests/live/Site/assets/villagersample/config/villagerplans/tall-shed.json").read_text("utf-8"))
+    drawn = json.loads((ROOT / "tests/live/Site/assets/kinandcraft/config/villagerplans/tall-shed.json").read_text("utf-8"))
     door = next((x, z) for z, row in enumerate(drawn["levels"][0]) for x, sign in enumerate(row) if sign == "D")
     return {(DOOR[0] + away + x - door[0], DOOR[1] + y, DOOR[2] + z - door[1]) for y, level in enumerate(drawn["levels"])
             for z, row in enumerate(level) for x, sign in enumerate(row) if sign != "."}
@@ -57,6 +57,8 @@ def main(simulation):
     report = {}
     with Session(simulation, [ROOT / "Villagers", ROOT / "tests/live/Site"]) as s:
         hire(s, "chest", THEA, "builder stay", "Building")
+        # Creative builders use free materials. This trial checks actual costs and refunds.
+        s.command("gamemode survival", "Game mode Survival set.")
         s.command(f"testsite add:{STONE}:64,{STONE}:16,door-solid-oak:1,door-solid-oak:1", "Added ")
         given = goods(s)
 

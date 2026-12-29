@@ -8,7 +8,7 @@ namespace VillageSample
 {
     public partial class Resident
     {
-        const string NamesGiven = "villagersample:names";
+        const string NamesGiven = "kinandcraft:names";
 
         // Once, on arrival. Names of people who are far away or dead are not given again either.
         void OwnName()
@@ -18,7 +18,7 @@ namespace VillageSample
             string name = Read("name");
             if (!Attributes.GetBool(Key + "named"))
             {
-                var list = Api.Assets.Get(new AssetLocation("villagersample", "config/villagernames.json")).ToObject<string[]>();
+                var list = Api.Assets.Get(new AssetLocation("kinandcraft", "config/villagernames.json")).ToObject<string[]>();
                 name = Names.Choose(name, list, given.Concat(((ICoreServerAPI)Api).World.LoadedEntities.Values.OfType<Resident>()
                     .Where(r => !ReferenceEquals(r, this)).Select(r => r.GetName())).ToArray(), Read("identity"));
                 Write("name", name);

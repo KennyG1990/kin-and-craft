@@ -1,0 +1,40 @@
+{
+  "name": "bakers-shade",
+  "category": "workshop",
+  "title": "Baker's shade",
+  "good": "A table under a flat roof on posts. In hot country nobody kneads dough beside an oven.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "open",
+  "edge": "stone",
+  "underfoot": "earth",
+  "trades": ["baker"],
+  "holds": {"vessel": 2, "chest": 2, "table": 3, "shelf": 2},
+  "roof": {"shape": "flat", "width": 5},
+  "signs": {"E": "shelf east", "W": "shelf west", "c": "chest east", "d": "chest west", "↓": "sconce south"},
+  "ports": {"1": "door north shut", "2": "path south path"},
+  "floor": [
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    "....2...."
+  ],
+  "levels": [
+    ["%%%%1%%%%",
+     "%v.....v%",
+     "%c.ttt.d%",
+     ".........",
+     "I.......I"],
+    ["%%%%%%%%%",
+     "%E.....W%",
+     "%.......%",
+     ".........",
+     "I.......I"],
+    ["%%%%%%%%%",
+     "%...↓...%",
+     "%.......%",
+     "I.......I",
+     "IIIIIIIII"]
+  ]
+}

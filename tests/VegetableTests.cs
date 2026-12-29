@@ -67,6 +67,19 @@ static class VegetableTests
             fair&=sown.Length==beds && sown.Count(c=>c!=null)==Math.Min(beds,seeds.Sum(s=>s.Seeds)) && seeds.All(s=>sown.Count(c=>c==s.Crop)<=s.Seeds);
         }
         require(fair,"of 2,000 gardens every one gets as many seeds as there are, and not one more");
+        // #620. The field of a farmer.
+        Garden.Crop spelt=new("spelt",0,1.78*month,-5,35,35), rye=new("rye",0,1.78*month,-12,27,35), rice=new("rice",2,2*month,8,46,45), flax=new("flax",2,1.78*month,-5,40,44);
+        var grown=all.Concat(new[] {spelt,rye,rice,flax}).ToArray();
+        require(Enumerable.Range(0,40).Select(v=>Garden.Sacks(grown,40,mild,v)).ToArray() is var fields && fields.All(f=>f.Length==2 && f[0].Kind is "spelt" or "rye" && f[1]==flax),"a field gets one grain that ripens in this land, and flax: "+string.Join(", ",fields[0].Select(f=>f.Kind)));
+        require(fields.Select(f=>f[0].Kind).Distinct().Count()==2,"not every village grows the same grain");
+        require(Garden.Sacks(grown,0,mild,1).Length==0 && Garden.Sacks(grown,40,north,1).Length==0 && Garden.Sacks(new[] {flax,turnip},40,mild,1).Length==0,"nobody begins a field in winter, nor for flax alone");
+        require(Garden.Sacks(grown,40,mild,-7).Length==2,"a village west of the middle has a field, too");
+        require(Garden.Fits(Garden.Name,"turnip") && !Garden.Fits(Garden.Name,"spelt") && Garden.Fits(Garden.Field,"spelt") && !Garden.Fits(Garden.Field,"turnip") && Garden.Fits(Garden.Field,"flax") && Garden.Fits("5,60,7","turnip") && Garden.Fits("5,60,7","spelt"),"vegetables grow in the garden, grain in the field, and in the beds of a player whatever they have seeds for");
+        // Year after year: what one harvest takes out of a bed the next one does not need.
+        var bed=new float[] {50,50,50}; var turns=new List<string>();
+        for (int n=0;n<4;n++) { var c=Garden.Sow(new[] {bed},new[] {(rye,9),(flax,9)})[0]; turns.Add(c.Kind); bed[c.Feeds]=Math.Max(0,bed[c.Feeds]-c.Takes); }
+        require(turns.Distinct().Count()==2 && turns[0]!=turns[1],"grain and flax take turns in a bed: "+string.Join(", ",turns));
+        require(Find.For("grain-rye") is { Grown: true, Doing: "Harvesting grain" } && Find.For("vegetable-turnip") is { Doing: "Harvesting vegetables" } && Find.For("legume-peanut") is { Grown: true } && !Garden.Known.Contains("soybean"),"they say what they harvest");
         require(Handwork.Of(Garden.Tool) is { Tool: null } hoe && hoe.From.Any(f=>f.Code=="stick") && Handwork.Of("hoehead-flint") is { Knaps: true },"a hoe is made by hand, out of flint and a stick");
     }
 }

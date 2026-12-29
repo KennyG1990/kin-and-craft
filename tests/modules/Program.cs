@@ -13,11 +13,12 @@ using Look=VillageSample.Library.Look;
 
 // Reads the library of #200 and proves that its modules make buildings people can live and work in. See docs/howto/modules.md.
 // modules [library folder] [--do parts] [--random n] [--seed n] [--only text] [--pictures file] [--threads n]
-// Parts, with commas between them: level, land, wrong, around, chance, builder, growth, rooms, used. All of them without --do.
+// Parts, with commas between them: level, land, faces, poor, cross, ways, herds, fields, passages, skies, bare, handmade, wrong, around, chance, builder, growth, rooms, used,
+// ramparts. All of them without --do. Only when asked: shops, which says what builders have to learn for each workshop.
 string Option(string name,string other) => Array.IndexOf(args,name) is var n and >=0 ? args[n+1] : other;
 string here=AppContext.BaseDirectory;
 while (here!=null && !Directory.Exists(Path.Combine(here,"Villagers"))) here=Path.GetDirectoryName(here);
-string folder=args.Length>0 && !args[0].StartsWith("--") ? args[0] : Path.Combine(here,"Villagers","assets","villagersample","config","villagermodules");
+string folder=args.Length>0 && !args[0].StartsWith("--") ? args[0] : Path.Combine(here,"Villagers","assets","kinandcraft","config","villagermodules");
 here??=Path.GetFullPath(Path.Combine(folder,"..","..","..","..",".."));
 string game=Environment.GetEnvironmentVariable("VINTAGE_STORY") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"Vintagestory");
 // "fit" tries every building for level ground on every other ground too. It takes minutes, so it has to be named.
@@ -26,6 +27,8 @@ string only=Option("--only","");
 var watch=Stopwatch.StartNew();
 int failed=0;
 string[] parts=Option("--do","").Split(',',StringSplitOptions.RemoveEmptyEntries);
+string[] named="level land faces poor cross ways herds fields passages skies bare handmade wrong around looks variety chance sight builder growth rooms used ramparts fit shops homes".Split(' ');
+if (parts.Except(named).ToArray() is { Length: >0 } strange) { Console.WriteLine($"FAIL there is no part {string.Join(", ",strange)}. There are: {string.Join(' ',named)}"); return 1; } // #636. Else a spelling mistake passes.
 bool Do(string part) => parts.Length==0 ? only=="" || part is "level" or "land" : parts.Contains(part);
 void Say(bool ok,string what,IEnumerable<string> details=null)
 {
@@ -39,7 +42,7 @@ Assembler.Floored|=!args.Contains("--homes"); // Those are for the builder of to
 
 // ---- The library itself
 var shared=Shared.Read(File.ReadAllText(Path.Combine(folder,"shared.json")));
-var blocks=new Blocks(game);
+var blocks=new Blocks(game,Path.Combine(here,"Villagers","assets","kinandcraft"));
 Builder.game=blocks.Names;
 if (Option("--blocks",null) is { } pattern) { Console.WriteLine(string.Join(" ",blocks.Named(pattern))); return 0; } // Which blocks the game has, to write a style.
 var problems=new List<string>();
@@ -53,8 +56,14 @@ foreach (string file in Directory.GetFiles(Path.Combine(folder,"modules"),"*.jso
     }
     catch (Exception e) { problems.Add($"{Path.GetFileName(file)}: {e.Message}"); }
 var every=Directory.GetFiles(Path.Combine(folder,"styles"),"*.json").OrderBy(f=>f).Select(f=>Style.Read(f,shared)).ToArray();
-var styles=every.Where(s=>!s.Land).ToArray(); // The others are only for a village that has nothing but the land. (#302)
+var styles=every.Where(s=>!s.Land && !s.Walls).ToArray(); // The others are only for a village that has nothing but the land (#302), and for walls (#540).
 foreach (var m in modules.Values) foreach (string s in m.Styles) if (s!="all" && every.All(t=>t.Name!=s)) problems.Add($"{m.Name} suits the unknown style {s}");
+// #540. The kits of walls: ramparts [--rings n] [--rehearse n] [--kit name] [--pictures file]
+var kits=new List<Kit>();
+if (Directory.Exists(Path.Combine(folder,"kits"))) foreach (string file in Directory.GetFiles(Path.Combine(folder,"kits"),"*.json").OrderBy(f=>f))
+    try { kits.Add(Kit.Read(Path.GetFileNameWithoutExtension(file),File.ReadAllText(file),modules,shared)); }
+    catch (Exception e) when (e is FormatException or KeyNotFoundException) { problems.Add($"{Path.GetFileName(file)}: {e.Message}"); }
+if (problems.Count==0) foreach (var m in modules.Values.Where(m=>m.Styles.Any(s=>every.Any(t=>t.Walls && t.Name==s)) && kits.Count>0 && !kits.Any(k=>k.Pieces.Any(p=>p.M==m)))) problems.Add($"{m.Name} is in no kit of walls");
 Say(problems.Count==0,$"{modules.Count+shared.Edgings.Count} modules in {modules.Values.Select(m=>m.Category).Concat(shared.Edgings.Values.Select(e=>e.Category)).Distinct().Count()} categories and {styles.Length} styles can be read",problems);
 bool Suits(Module m,Style s) => s.Suits(m);
 
@@ -128,9 +137,12 @@ if (args.Contains("--thinking"))
 if (args.Contains("--making"))
 {
     foreach (var s in every.Where(s=>s.Land)) Making.Check(game,shared,modules,s,Say);
+    Making.Chosen(every.Where(s=>s.Land).ToArray(),Say);
     return failed;
 }
 if (args.Contains("--shelters")) { Homes.Shelters(shared,modules,every,blocks,Say); return failed; }
+// #689. --houses 3 --pictures file: so many houses in each style that people build from the land, to look at them.
+if (args.Contains("--houses")) { Export.Pictures(Option("--pictures",null),shared,blocks,styles,modules,new Assembler(shared,modules),Homes.Shown(shared,modules,every.Where(s=>s.Land && s.Name.Contains(Option("--style",""))).ToArray(),blocks,int.Parse(Option("--houses","3")),four)); return failed; }
 if (args.Contains("--small")) { Homes.Small(shared,modules,every,Say,four); return failed; }
 if (args.Contains("--raze")) { Homes.Razed(shared,modules,every,Say,four); return failed; }
 if (args.Contains("--crews")) { Homes.Crews(shared,modules,every,Say,int.Parse(Option("--crews","4")),four); return failed; }
@@ -160,6 +172,7 @@ if (args.Contains("--paths"))
     return failed;
 }
 
+if (args.Contains("--shapes")) { foreach (var r in RealLand.Read(Option("--shapes",null).Split(';'))) Console.WriteLine($"{r.Name}: {(r.Line==null ? r.Why : $"{r.Line.Line.Length}, {r.Line.Narrow.Count} narrow: {r.Shape()}")}"); return failed; }
 if (args.Contains("--land")) { Ringworks.Lands(Option("--land",null)); return failed; }
 
 if (args.Contains("--walls"))
@@ -225,17 +238,35 @@ if (Do("land") || Do("used"))
         string what=$"{job.r.Name}, {job.s.Name}, turned {job.t}, {job.r.Land}";
         try
         {
-            if (Spot.Find(assembler,job.r,job.s,Land.Of(job.r.Land).Turned(job.t),shared,blocks,new[] {job.t},out string why,24) is { } found) { System.Threading.Interlocked.Increment(ref made); good.Add((found.B,found.C,job.t,false)); if (job.t==0) placed.Add(found); }
+            if (Spot.Find(assembler,job.r,job.s,Waters.Of(job.r.Land).Turned(job.t),shared,blocks,new[] {job.t},out string why,24) is { } found) { System.Threading.Interlocked.Increment(ref made); good.Add((found.B,found.C,job.t,false)); if (job.t==0) placed.Add(found); }
             else bad.Add($"{what}: {why}");
         }
         catch (Exception e) when (e is Misfit or KeyNotFoundException or FormatException or InvalidOperationException) { bad.Add($"{what}: cannot be put together, {e.Message}"); }
     });
     Say(bad.IsEmpty,$"{made} buildings from {recipes.Count(r=>r.Land!=null)} recipes for uneven ground find a place there",bad.OrderBy(b=>!b.Contains("turned 0")).ThenBy(b=>b));
 }
+// ---- The same cliffs and slopes, but round, hollow, ragged and slanting: --do faces --face ragged (#568)
+if (Do("faces"))
+{
+    bool Must(Recipe r) => r.Group=="workshop";
+    var kinds=new RoomKinds(File.ReadAllText(Path.Combine(folder,"..","villagerrooms.json"))); var odd=new List<string>(); int known=0;
+    foreach (var (b,c,turn) in Faces.Try(assembler,jobs,Must,Option("--face",""),shared,blocks,four,Say))
+    {
+        good.Add((b,c,turn,false));
+        if (b.Group!="workshop") continue;
+        known++; odd.AddRange(Rooms.Known(b,shared,blocks,kinds).Select(w=>$"{b.Name}, {b.Style.Name}, turned {turn}: {w}"));
+    }
+    Say(odd.Count==0,$"{known} workshops in cliffs and on slopes are found for what they were made for",odd);
+}
+// ---- Which workshops can be built today, and what is missing for the others: --do level,land,shops (#568)
+if (parts.Contains("shops")) Shops.Told(good.Where(g=>g.Turn==0 && recipes.Any(r=>r.Name==g.B.Name && r.Group=="workshop")).Select(g=>g.B),b=>b.Land==Land.Plain ? "level ground" : b.Land.Name);
+// ---- What people can make who own nothing but logs, grass, earth and loose stones: --do poor (#568)
+if (Do("poor"))
+    foreach (var (b,c,turn) in Hands.Try(assembler,recipes,every.Where(s=>s.Land).ToArray(),new RoomKinds(File.ReadAllText(Path.Combine(folder,"..","villagerrooms.json"))),shared,blocks,four,Say)) good.Add((b,c,turn,false));
 if (Do("fit") || only!="" && lands.Length>0)
 {
 
-    var free=recipes.Where(r=>r.Land==null && r.Group is not "outdoors").ToArray(); var fit=new ConcurrentBag<(string Land,string Name,int Digs,int Fill)>(); var no=new ConcurrentBag<(string Land,string Why)>();
+    var free=recipes.Where(r=>r.Land==null && r.Group is not ("outdoors" or "bridge" or "way")).ToArray(); var fit=new ConcurrentBag<(string Land,string Name,int Digs,int Fill)>(); var no=new ConcurrentBag<(string Land,string Why)>();
     Parallel.ForEach((from r in free.Select((r,i)=>(r,i)) from l in lands select (r.r,l,s:styles[r.i%styles.Length])),four,job=>
     {
         if (Spot.Find(assembler,job.r,job.s,job.l,shared,blocks,Enumerable.Range(0,4),out string why) is { } found) { fit.Add((job.l.Name,job.r.Name,found.B.Digs,found.B.Taken.Keys.Count(c=>c.Y<0))); if (only!="") placed.Add(found); }
@@ -245,11 +276,25 @@ if (Do("fit") || only!="" && lands.Length>0)
     if (args.Contains("--why")) foreach (var n in no.OrderBy(n=>n)) Console.WriteLine($"     {n.Land}: {n.Why}");
 }
 
+// ---- Bridges are walked over, and pieces of ways join. (#541)
+if (Do("cross")) { var over=new Crossings(shared,blocks,modules); over.Check(recipes,styles,Fits,Say,four); if (only=="") over.Broken(styles.First(s=>s.Name=="timber-stone"),Say); }
+if (Do("ways")) { var meet=new Meetings(shared,blocks,modules,styles.First(s=>s.Name=="timber-stone")); meet.Check(Say,four); meet.Broken(Say); }
+// ---- Animals stay where they are kept. (#542)
+if (Do("herds")) { var herds=new Herds(shared,blocks,modules); Console.WriteLine($"NOTE in the game: {herds.Told}"); herds.Check(recipes,styles,Fits,Say,four); if (only=="") herds.Broken(styles.First(s=>s.Name=="timber-stone"),Say); }
+// ---- What is planted can grow. (#542)
+if (Do("fields")) { var fields=new Fields(shared,blocks,modules); fields.Check(recipes,styles,Fits,Say,four); if (only=="") fields.Broken(styles.First(s=>s.Name=="timber-stone"),Say); }
+// ---- Mazes, tunnels and secret rooms have a way in and a way out. (#569) Platforms in the sky. (#591) No bare walls. (#590)
+if (Do("passages")) { var through=new Passages(shared,blocks,modules,styles.First(s=>s.Name=="timber-stone")); through.Check(recipes,styles,Fits,Say,four); if (only=="") through.Broken(Say); }
+if (Do("skies")) { var skies=new Skies(shared,modules); skies.Check(recipes,styles,Fits,Say); if (only=="") skies.Broken(styles.First(s=>s.Name=="timber-stone"),Say); }
+if (Do("bare")) Bare.Check(shared,blocks,modules,recipes,styles,Fits,Say,four,only=="");
+// ---- What a camp could make by hand: how many modules of each kind, whoever builds them. The part poor is about whole buildings that say hand=yes. (#541)
+if (Do("handmade")) Handmade.Count(shared,modules.Values.Where(m=>m.Category is "bridge" or "way" || m.Apart),args.Contains("--why"));
+
 // ---- Wrong examples
 if (Do("wrong"))
 {
     var wrong=new Wrong(shared,blocks,styles[^1],modules,folder);
-    wrong.Examples(); wrong.Grounds(); wrong.Levels();
+    wrong.Examples(); wrong.Grounds(); wrong.Levels(); wrong.Shops(); wrong.ByHand(every.First(s=>s.Land));
     Say(wrong.Bad.Count==0,$"{wrong.Count} wrong examples are refused, each for its own reason",wrong.Bad);
     var all=new ConcurrentBag<string>(); int damages=0;
     Parallel.ForEach(recipes.Select((r,i)=>(r,i)),four,job=>
@@ -266,7 +311,7 @@ if (Do("wrong"))
 if (Do("around"))
 {
     bad.Clear(); int rings=0; var shapes=new ConcurrentDictionary<string,bool>(); var no=new ConcurrentBag<string>();
-    var houses=recipes.Where(r=>r.Around==null && r.Group is not ("defence" or "outdoors")).Concat(modules.Values.Where(m=>m.Closed && m.Storey is "ground" or "any" && !m.Ports.Any(p=>p.Must) && m.Ports.Any(p=>p.Kind is "door" or "wide"))
+    var houses=recipes.Where(r=>r.Around==null && r.Group is not ("defence" or "outdoors" or "bridge" or "way")).Concat(modules.Values.Where(m=>m.Closed && m.Storey is "ground" or "any" && !m.Ports.Any(p=>p.Must) && m.Ports.Any(p=>p.Kind is "door" or "wide"))
         .Select(m=>new Recipe(m.Name,new[] {$"a={m.Name}"},new[] {$"a.{m.Ports.First(p=>p.Kind is "door" or "wide").Mark}"}))).ToArray();
     Parallel.ForEach(houses.Select((r,i)=>(r,i)),four,job=>
     {
@@ -377,7 +422,7 @@ if (random>0 && Do("chance"))
     {
         var dice=new Random(seed*100000+n);
         var s=styles[n%styles.Length];
-        var chance=new Chance(modules.Values.Where(m=>Suits(m,s) && !m.Yard && m.Category is not ("defence" or "outdoors" or "hillside" or "gully")),assembler,s,dice);
+        var chance=new Chance(modules.Values.Where(m=>Suits(m,s) && !m.Yard && m.Category is not ("defence" or "outdoors" or "hillside" or "gully" or "bridge" or "way")),assembler,s,dice);
         if (chance.Next(n,dice.Next(2,8)) is not { } r) { System.Threading.Interlocked.Add(ref no,chance.Refused); return; }
         int turn=dice.Next(4);
         string what=$"{r.Name}, {s.Name}, turned {turn}: {string.Join(", ",r.Parts)}, out {string.Join(' ',r.Out)}{(r.Around==null ? "" : ", around "+r.Around[0])}";
@@ -415,7 +460,8 @@ if (Do("builder"))
     Say(cottages.Any(c=>c.SetEquals(Same(small))),"the module cottage makes the small house of today, piece for piece",
         cottages.Select(c=>$"{c.Except(Same(small)).Count()} pieces more and {Same(small).Except(c).Count()} less, such as {c.Except(Same(small)).FirstOrDefault()} and {Same(small).Except(c).FirstOrDefault()}"));
 
-    var whole=good.Where(g=>!g.Random).ToArray();
+    // Today's builder needs solid ground below, so bridges are not in here, and something above it to begin with. (#541)
+    var dry=good.Where(g=>!g.B.Modules.Any(m=>m.M.Spans) && g.B.Parts.Keys.Any(c=>c.Y>=0)).ToArray(); var whole=dry.Where(g=>!g.Random).ToArray();
     bad.Clear(); int today=0,later=0,homes=0,ladder=0; var stuck=new ConcurrentBag<string>(); var tall=new ConcurrentBag<string>(); var other=new ConcurrentBag<string>(); var high=new ConcurrentDictionary<string,bool>();
     // Blocks to stand on have to be brought, put down, taken away and brought back, also when something is missing.
     var wrong=new ConcurrentBag<string>(); var tried=new ConcurrentBag<(string Name,int Most)>();
@@ -431,7 +477,7 @@ if (Do("builder"))
 
     // An arm ends about six blocks above the feet. What stands in the middle of a flat roof is lower, but nobody gets close to it.
     bool High(string why,Style s) => int.Parse(why.Split(',')[^2])>=(s.Flat ? 4 : 5);
-    Parallel.ForEach(good.Where(g=>Learn(g.B).Length==0 && g.B.Digs==0),four,g=>
+    Parallel.ForEach(dry.Where(g=>Learn(g.B).Length==0 && g.B.Digs==0),four,g=>
     {
         if (Builder.Build(g.B,shared,false) is { } why) { if (High(why,g.B.Style)) high[g.B.Name]=true; (High(why,g.B.Style) ? tall : g.Random ? other : bad).Add($"{g.B.Name} in {g.B.Style.Name}, turned {g.Turn}: {why}  <- {string.Join(", ",g.B.Recipe)}"); }
         else System.Threading.Interlocked.Increment(ref today);
@@ -513,12 +559,27 @@ if (Do("rooms"))
     }
     Say(problems.Count==0,$"{modules.Values.Count(m=>m.Bare)} empty rooms are big enough for the {fits} trades that they name",problems);
 }
-string[] unused=modules.Keys.Concat(shared.Edgings.Keys).Except(used)
+// ---- Walls around whole villages (#540)
+if (Do("ramparts"))
+{
+    var walls=kits.Where(k=>k.Name.Contains(Option("--kit",""))).ToArray();
+    var real=(Option("--real",null)?.Split(';').SelectMany(f=>Directory.Exists(f) ? Directory.GetFiles(f,"*.json") : new[] {f}) is { } files ? RealLand.Read(files).ToArray() : null); // Saved communities.
+    if (Option("--ring",null) is { } ring) { foreach (var k in walls) Rings.Tell(k,shared,real?.FirstOrDefault(l=>l.Line!=null && l.Name.StartsWith(ring)) is { } l ? Rings.Real(l) : Rings.Think(ring.Split(':')[0],int.Parse(ring.Split(':')[1])),Option("--at",null)); return 0; } // brook:0 and 1,2,3
+    if (real!=null && args.Contains("--fine")) { Rings.Fine(Say,walls,every,shared,four,real); Console.WriteLine($"{(failed==0 ? "PASS" : "FAIL")} {watch.Elapsed.TotalSeconds:0} s"); return failed; }
+    if (real!=null) { Rings.OnLand(Say,walls,every,shared,blocks,four,real,!args.Contains("--quick"),Option("--pictures",null)); Console.WriteLine($"{(failed==0 ? "PASS" : "FAIL")} {watch.Elapsed.TotalSeconds:0} s"); return failed; }
+    Rings.Try(Say,walls,every,shared,blocks,four,int.Parse(Option("--rings","24")),int.Parse(Option("--rehearse","3")),parts.Contains("ramparts") ? Option("--pictures",null) : null);
+    int refused=0; var let=new List<string>(); // What has to be refused.
+    foreach (var k in walls) { var wrong=new WrongWalls(shared,every.First(s=>s.Name==k.Style),k,modules,folder); wrong.Examples(); refused+=wrong.Count; let.AddRange(wrong.Bad); }
+    Say(let.Count==0,$"{refused} wrong walls, lines and kits are refused for the right reason",let);
+    if (parts.Contains("ramparts") && parts.Length==1) { Console.WriteLine($"{(failed==0 ? "PASS" : "FAIL")} {watch.Elapsed.TotalSeconds:0} s"); return failed; }
+}
+
+string[] unused=modules.Keys.Concat(shared.Edgings.Keys).Except(used).Except(kits.SelectMany(k=>k.Pieces).Select(p=>p.M.Name)) // Rings.Try looks at those.
     // Shelters of the camps come from no recipe. Homes.Shelters looks at each of them. (#326)
     .Where(name=>!(modules.TryGetValue(name,out var m) && m.Shelter && m.Styles.Any() && m.Styles.All(s=>every.Any(t=>t.Land && t.Name==s)))).ToArray();
 if (Do("used")) Say(unused.Length==0,$"every module is in a building of the recipes that passes",unused);
 
 if (Option("--pictures",null) is { } pictures)
-    Export.Pictures(pictures,shared,blocks,styles,modules,assembler,good.Where(g=>g.Turn==0).Select(g=>(g.B,g.C)).Concat(only=="" ? Array.Empty<(Building,Check)>() : placed.Where(p=>recipes.Any(r=>r.Name==p.B.Name && r.Land==null)).Select(p=>{ p.B.Name+=" on "+p.B.Land.Name; return p; })).OrderBy(g=>Array.FindIndex(recipes,r=>r.Name==g.B.Name)).ToArray());
+    Export.Pictures(pictures,shared,blocks,styles,modules,assembler,good.Where(g=>g.Turn==0).Select(g=>(g.B,g.C)).Concat(only=="" ? Array.Empty<(Building,Check)>() : placed.Where(p=>recipes.Any(r=>r.Name==p.B.Name && r.Land==null)).Select(p=>{ p.B.Name+=" on "+p.B.Land.Name; return p; })).OrderBy(g=>Array.FindIndex(recipes,r=>g.B.Name.StartsWith(r.Name))).ToArray());
 Console.WriteLine($"{(failed==0 ? "PASS" : "FAIL")} {watch.Elapsed.TotalSeconds:0} s");
 return failed;

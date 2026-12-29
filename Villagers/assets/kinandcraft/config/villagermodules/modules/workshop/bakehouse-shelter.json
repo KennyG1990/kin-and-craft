@@ -1,0 +1,31 @@
+{
+  "name": "bakehouse-shelter",
+  "category": "workshop",
+  "title": "Bakehouse",
+  "good": "The baker of a camp. A quern and a clay oven under one roof, open on three sides, so the heat gets out and everybody smells the bread.",
+  "styles": ["log-thatch", "cob-sod", "cob-thatch", "laid-logs"],
+  "storey": "ground",
+  "sides": "open",
+  "trades": ["baker"],
+  "holds": {"chest": 2, "oven": 1, "quern": 1},
+  "roof": {"shape": "gable", "ridge": "east", "width": 5},
+  "signs": {"c": "chest east", "$": "oven south"},
+  "ports": {"1": "path east"},
+  "levels": [
+    ["#..$.I",
+     "#c....",
+     "#....1",
+     "#c....",
+     "#.Q..I"],
+    ["#....I",
+     "#.....",
+     "#.....",
+     "#.....",
+     "#....I"],
+    ["#TTTTI",
+     "#.....",
+     "#.....",
+     "#.....",
+     "#TTTTI"]
+  ]
+}

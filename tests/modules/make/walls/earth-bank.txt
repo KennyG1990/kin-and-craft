@@ -1,0 +1,358 @@
+kit earth-bank | Earth bank with a palisade | wall-earth
+good Earth from a ditch, held by posts with logs between them. People walk up its back anywhere, so no guard ever runs for the stairs.
+needs Earth, most of all. Logs for the front, and dry grass for a few roofs.
+walk 3
+lane 1
+foot wall
+line 0
+-- One block wide: posts with lying logs between them, and only posts where the line slants.
+column p P *P P | P
+column t T *T T
+column s P *P P | P
+column u P *P P
+narrow straight=ptt slant=su bend=p
+sign B wall.front
+sign % wall.base
+
+-- Rows from the outside: the front, two to walk on, and the back that slopes down. p is a post, and t the logs between two of them.
+slice p
+P....
+P....
+P##..
+P###.
+P####
+
+slice t
+T....
+T##..
+T###.
+T####
+
+-- The bank goes down to the ground behind its front.
+slice u
+T....
+T....
+T##..
+T###.
+
+slice v
+P....
+P....
+P....
+P....
+P##..
+
+-- Over water: planks for the walk, and bars below them.
+slice g
+P....
+P....
+P==..
++....
++....
+
+slice h
+T....
+T==..
++....
++....
+
+@@bank-1|Bank, to fill a gap|straight
+run p p
+ports 1 west y3 0,1-2; 2 east y3 1,1-2
+
+@@bank-2|Bank, two long|straight
+run p t p
+ports 1 west y3 0,1-2; 2 east y3 2,1-2
+
+@@bank-3|Bank, three long|straight
+run p t t p
+ports 1 west y3 0,1-2; 2 east y3 3,1-2
+
+@@bank-5a|Bank, five long|straight
+run p t t p t p
+ports 1 west y3 0,1-2; 2 east y3 5,1-2
+
+@@bank-5b|Bank with a heap of stones to throw|straight
+run p t p t t p
+y3 %@3,3
+y2 %@2-3,3
+ports 1 west y3 0,1-2; 2 east y3 5,1-2
+
+@@bank-5c|Bank with a screen of planks|straight
+run p t t t t p
+y4 B@2-3,0
+ports 1 west y3 0,1-2; 2 east y3 5,1-2
+
+@@bank-8|Bank, eight long|straight
+run p t t p t p t t p
+ports 1 west y3 0,1-2; 2 east y3 8,1-2
+
+@@bank-up-1|Bank, one step up|up1
+run p t p+1 t+1 p+1
+ports 1 west y3 0,1-2; 2 east y4 4,1-2
+
+@@bank-up-1-steep|Bank, one step up on a steep slope|up1
+run p t t+1 p+1
+ports 1 west y3 0,1-2; 2 east y4 3,1-2
+
+@@bank-up-2-steep|Bank, two steps up on a steep slope|up2
+run p t p+1 t+2 p+2
+ports 1 west y3 0,1-2; 2 east y5 4,1-2
+
+@@bank-up-2|Bank, two steps up|up2
+run p t t+1 p+1 t+2 t+2 p+2
+ports 1 west y3 0,1-2; 2 east y5 6,1-2
+
+@@bank-corner-out|Corner of the bank|corner-out
+map y0
+PTTTTP
+#####t
+#####t
+#####t
+#####t
+ ####P
+
+map y1
+PTTTTP
+#####t
+#####t
+#####t
+..###t
+ .###P
+
+map y2
+PTTTTP
+#####t
+#####t
+...##t
+...##t
+ ..##P
+
+y3 P@0,0 T@1-4,0 P@5,0 t@5,1-4 P@5,5
+y4 P@0,0 P@5,0 P@5,5
+ports 1 west y3 0,1-2; 2 south y3 3-4,5
+
+@@bank-corner-in|Inner corner of the bank|corner-in
+map y0
+ P####
+ t####
+PP####
+######
+######
+######
+######
+
+map y1
+ P###.
+ t###.
+PP###.
+#####.
+#####.
+#####.
+......
+
+map y2
+ P##..
+ t##..
+PP##..
+####..
+####..
+......
+......
+
+y3 P@1,0 t@1,1 P@0-1,2
+y4 P@1,0 P@0-1,2
+ports 1 west y3 0,3-4; 2 north y3 2-3,0
+
+@@bank-watch-post|Watch post on the bank|tower
+good A roof of grass on four posts. The guard under it stays dry.
+at 1
+run p t t p t t p
+y3-4 I@1,1 I@5,1
+y2-4 I@1,4 I@5,4
+y3 f@2-4,4
+y2 T@2-4,4
+y4 T@3,1
+y5 T@1-5,1 T@1-5,4 t@1,2-3 t@5,2-3
+hip y6 0-6,0-5
+ports 1 west y3 0,2-3; 2 east y3 6,2-3
+
+@@bank-lookout|Lookout tower on the bank|lookout
+good A platform eight blocks up. The guard climbs steps of logs over the back of the bank.
+at 1
+run p t t p t p t t p
+y3-9 I@1,1 I@7,1
+y2-9 I@1,4 I@7,4
+y4-6 I@4,1
+y2-3 t@2,4
+y3 t@3,4
+y4 t@3-4,4
+y5 t@4-5,4
+y6 t@5-6,4
+y7 =@1-7,1-4 ,@3-5,4
+y8 I@1,1 T@2-6,1 I@7,1 t@1,2-3 t@7,2-3 I@1,4 f@2,4 f@6,4 I@7,4
+y9 I@4,1
+y10 T@1-7,1 T@1-7,4 t@1,2-3 t@7,2-3
+gable y10 0-8,0-5 east
+ports 1 west y3 0,2-3; 2 east y3 8,2-3
+
+@@bank-corner-tower|Roofed corner of the bank|corner-tower
+good Two sides of the bank meet under one roof, and the guard looks along both.
+map y0
+.......
+PTTTTP.
+#####t.
+#####t.
+#####t.
+#####t.
+ ####P.
+
+map y1
+.......
+PTTTTP.
+#####t.
+#####t.
+#####t.
+.I###t.
+ .###P.
+
+map y2
+.......
+PTTTTP.
+#####t.
+#####t.
+...##t.
+.I.##t.
+ ..##P.
+
+y3 P@0,1 T@1-4,1 P@5,1 t@5,2-5 P@5,6
+y4 P@0,1 P@5,1 P@5,6
+y3-4 I@1,1 I@5,5 I@1,5
+y4 T@3,1 t@5,3
+y5 T@1-5,1 T@1-5,5 t@1,2-4 t@5,2-4
+hip y6 0-6,0-6
+ports 1 west y3 0,2-3; 2 south y3 3-4,6
+
+@@bank-gatehouse|Gate through the bank|gate
+good A passage lined with logs, two doors, and a roofed room over it for the guards.
+at 1
+run p t p t t p t p
+map y0-1 2,1
+P,,P
+t,,t
+t,,t
+t,,t
+
+y0 {@3-4,1 t@2,5 t@5,5 ,@3-4,5
+map y2 2,1
+TTTT
+====
+====
+TTTT
+
+y3 T@2-5,1 P@2,1 P@5,1 f@2-5,4
+y4 P@2,1 P@5,1
+y3-4 I@1,1 I@6,1
+y2-4 I@1,4 I@6,4
+y5 T@1-6,1 T@1-6,4 t@1,2-3 t@6,2-3
+gable y6 0-7,0-5 east
+level 3:4,-1:7
+ports 1 west y3 0,2-3; 2 east y3 7,2-3
+
+@@bank-postern|Small door through the bank|postern
+good For one person at a time, with a roof of grass over the walk.
+at 1
+run p t t t p
+map y0-1 1,1
+P,P
+t,t
+t,t
+t,t
+
+y0 {@2,1 t@1,5 t@3,5 ,@2,5
+map y2 1,1
+TTT
+===
+===
+TTT
+
+y3-4 I@1,1 I@3,1 I@1,4 I@3,4
+y3 T@2,1 f@2,4
+y5 T@1-3,1 T@1-3,4
+gable y5 1-3,0-5 east
+level 2:2,-1:7
+ports 1 west y3 0,2-3; 2 east y3 4,2-3
+
+@@bank-steps|Steps of logs up the bank|stairs
+good Logs hold the earth where most people go up.
+run p t t t t p
+y0 T@1-4,4
+y1 T@1-4,3
+ports 1 west y3 0,1-2; 2 east y3 5,1-2
+
+@@bank-brook|Water gate for a brook|brook
+good The bank ends on both sides of the brook. Planks lead over it, and bars go down to the bed.
+run p t g h h g t p
+y-1 ~@0-7,2-5
+ports 1 west y3 0,1-2; 2 east y3 7,1-2
+
+@@bank-river|One bay of the bank over a river|river
+good A pier of earth and logs every four blocks, with bars between them.
+run p h h h p
+y-1 ~@0-4,2-5
+ports 1 west y3 0,1-2; 2 east y3 4,1-2
+
+@@bank-end|End of the bank|end
+run p t p
+ports 1 west y3 0,1-2
+
+@@bank-end-steps|Bank that runs out behind its front|end
+good The bank gets lower by a block with every step, and its front goes on as high as before.
+run p t p u v
+ports 1 west y3 0,1-2
+
+@@bank-stub-3|Short piece of bank|stub
+good For three free blocks. Its back is the way up.
+run p t p
+
+@@bank-stub-4|Watch hut on a short bank|stub
+good Four blocks long, with a roof of grass.
+at 1
+run p t t p
+y4 T@1-2,1
+y3 T@1-2,1
+y2-4 I@0,4 I@3,4
+y4 ,@1-2,1
+y5 T@0-3,1 T@0-3,4 t@0,2-3 t@3,2-3
+hip y6 0-3,0-5
+
+@@bank-narrow-gate|Gate between two posts|narrow-gate
+good Two doors below a beam.
+row 0
+map y0-1 0,0
+P,,P
+
+map y2-3 0,0
+PTTP
+
+y4 P@0,0 P@3,0
+y0 {@1-2,0
+level 1:2,-2:2
+
+@@bank-narrow-gate-roof|Gate under a roof of grass|narrow-gate
+good The first thing that a guest sees of the village.
+row 1
+map y0-1 0,0
+....
+P,,P
+....
+
+map y2-3 0,0
+....
+PTTP
+....
+
+y4 T@0-3,1
+y0 {@1-2,1
+gable y4 0-3,0-2 east
+level 1:2,-1:3

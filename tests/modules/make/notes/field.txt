@@ -1,0 +1,667 @@
+sign ω hurdle
+sign Λ gate east
+sign Γ gate north
+sign ψ straw
+sign η hedge
+sign υ trunk
+sign λ logs north
+sign π halfboard
+sign κ stonefloor
+sign τ tilth
+sign γ greens
+sign ζ roots
+sign θ rice
+sign ι flax
+sign ☼ sunflower
+sign δ berry
+sign β bramble
+sign Ψ fruittree
+sign ◌ lily
+sign ⇑ roof north
+sign ⇒ roof east
+sign ⇓ roof south
+sign ⇐ roof west
+sign ║ ridge north
+sign ═ ridge east
+sign ◆ tip
+sign ◤ hip east
+sign ◥ hip south
+sign ◢ hip west
+sign ◣ hip north
+
+@@field/bending-strips|Long strips|all|ground
+good Each family has a strip in every field. They bend a little, because a plough with its team needs room to turn. One strip rests under flowers.
+sides yard
+ports 1=path south
+map
+...................
+.xxx.ιιι.ζζζ..l....
+.xxx.ιιι.ζζζ.l.l...
+..xxx.ιιι.ζζζ.l.l..
+..xxx.ιιι.ζζζ..l...
+...xxx.ιιι.ζζζ..l..
+...xxx.ιιι.ζζζ.l.l.
+...xxx.ιιι.ζζζ..l..
+...xxx.ιιι.ζζζ.l.l.
+...xxx.ιιι.ζζζ..l..
+..xxx.ιιι.ζζζ..l...
+..xxx.ιιι.ζζζ.l.l..
+.xxx.ιιι.ζζζ.l.l...
+...................
+
+mapfloor
+...................
+.sss.sss.sss.sss...
+.sss.sss.sss.sss...
+..sss.sss.sss.sss..
+..sss.sss.sss.sss..
+...sss.sss.sss.sss.
+...sss.sss.sss.sss.
+...sss.sss.sss.sss.
+...sss.sss.sss.sss.
+...sss.sss.sss.sss.
+..sss.sss.sss.sss..
+..sss.sss.sss.sss..
+.sss.sss.sss.sss...
+........1..........
+
+@@field/rice-paddy|Rice behind banks|all|ground
+good Four plots with water all around them, and banks between them to walk on. A bundle of straw on a post keeps the birds away.
+sides yard
+ports 1=path south
+map
+.................
+.................
+..θθ.θθ...θθ.θθ..
+..θθ.θθ...θθ.θθ..
+..θθ.θθ.f.θθ.θθ..
+..θθ.θθ...θθ.θθ..
+..θθ.θθ...θθ.θθ..
+.................
+.................
+.................
+..θθ.θθ...θθ.θθ..
+..θθ.θθ...θθ.θθ..
+..θθ.θθ...θθ.θθ..
+..θθ.θθ...θθ.θθ..
+.................
+.................
+
+mapfloor
+.................
+.wwwpwww.wwwpwww.
+.wsspssw.wsspssw.
+.wsspssw.wsspssw.
+.wsspssw.wsspssw.
+.wsspssw.wsspssw.
+.wsspssw.wsspssw.
+.wwwwwww.wwwwwww.
+ppppppppppppppppp
+.wwwwwww.wwwwwww.
+.wsspssw.wsspssw.
+.wsspssw.wsspssw.
+.wsspssw.wsspssw.
+.wsspssw.wsspssw.
+.wwwpwww.wwwpwww.
+........1........
+
+y1 f@8,4
+y2 ψ@8,4
+
+@@field/rice-terraces|Rice on a slope|all|ground
+good Three steps up the hill, each with its own channel. The water comes in at the top and is let down from one to the next.
+sides yard
+ports 1=path south
+high 3
+mapground
+.................
+.eeeeeeeeeeeeeee.
+.................
+.................
+.................
+.................
+.................
+.................
+.................
+.................
+.................
+.................
+.................
+.................
+.................
+
+map
+%%%%%%%%%%%%%%%
+%▒▒▒▒▒▒▒▒▒▒▒▒▒%
+%▒▒▒▒▒▒▒▒▒▒▒▒▒%
+%▒▒▒▒▒▒▒▒▒▒▒▒▒%
+%▒▒▒▒▒▒▒▒▒▒▒▒▒%
+%wwwwwwwwwwwww%
+%sssssssssssss%
+%sssssssssssss%
+%%%%%%%%%%%%%%%
+...............
+.θθθθθθθθθθθθθ.
+.θθθθθθθθθθθθθ.
+...............
+
+mapfloor
+...............
+...............
+...............
+...............
+...............
+...............
+...............
+...............
+...............
+.wwwwwwwwwwwww.
+.sssssssssssss.
+.sssssssssssss.
+.......1.......
+
+map1
+%%%%%%%%%%%%%%%
+%wwwwwwwwwwwww%
+%sssssssssssss%
+%sssssssssssss%
+%%%%%%%%%%%%%%%
+...............
+.θθθθθθθθθθθθθ.
+.θθθθθθθθθθθθθ.
+...............
+...............
+...............
+...............
+...............
+
+map2
+...............
+...............
+.θθθθθθθθθθθθθ.
+.θθθθθθθθθθθθθ.
+...............
+...............
+...............
+...............
+...............
+...............
+...............
+...............
+...............
+
+@@field/island-field|Islands in the marsh|all|ground
+good People throw up mud from the bottom until an island stands above the water. No bed is ever dry, and the hut in the middle is for the watch.
+sides yard
+high 4
+ports 1=path south
+map
+...................
+◌.....◌.....◌.....◌
+.γγ.γγ.I...I.ιι.ιι.
+.γγ.γγ.B...K.ιι.ιι.
+.γγ.γγ.......ιι.ιι.
+◌γγ.γγ.I...I.ιι.ιι◌
+...................
+.ζζ.ζζ◌γγ.γγ◌☼☼.☼☼.
+.ζζ.ζζ.γγ.γγ.☼☼.☼☼.
+.ζζ.ζζ◌γγ.γγ◌☼☼.☼☼.
+◌ζζ.ζζ.γγ.γγ.☼☼.☼☼◌
+...................
+...................
+
+mapfloor
+...................
+www=wwwww=wwwww=www
+wsspssw.....wsspssw
+wsspssw.....wsspssw
+wsspssw.....wsspssw
+wsspssw.....wsspssw
+www=wwwww=wwwww=www
+wsspsswsspsswsspssw
+wsspsswsspsswsspssw
+wsspsswsspsswsspssw
+wsspsswsspsswsspssw
+www=wwwww=wwwww=www
+.........1.........
+
+y1 I@7,2 I@11,2 I@7,5 I@11,5
+y2 ψ@7-11,2-5
+y3 ψ@8-10,3-4
+
+@@field/quarter-garden|Garden in four quarters|all|ground
+good Water crosses it in both directions and meets in the middle. From the seat under the dome one looks along the channel to the gate.
+sides yard
+high 7
+ports 1=gate south
+map
+%%%%%%%%%%%%%%%%%
+%......ata......%
+%...............%
+%...I.I...I.I...%
+%...............%
+%..Ψ.γγ...γγ.Ψ..%
+%....γγ...γγ....%
+%.hlhlh...hlhlh.%
+%.lhlhl...lhlhl.%
+%...............%
+%...............%
+%...............%
+%.lhlhl...lhlhl.%
+%.hlhlh...hlhlh.%
+%....γγ...γγ....%
+%..Ψ.γγ...γγ.Ψ..%
+%...............%
+%...............%
+%%%%%%%%1%%%%%%%%
+
+mapfloor
+.................
+....κκκκκκκκκ....
+....κκκκκκκκκ....
+.....κ.κκκ.κ.....
+.......κκκ.......
+.....ssκκκss.....
+.....ssκwκss.....
+..sssssκwκsssss..
+..sssssκwκsssss..
+.κκκκκκwwwκκκκκκ.
+..wwwwwwwwwwwww..
+.κκκκκκwwwκκκκκκ.
+..sssssκwκsssss..
+..sssssκwκsssss..
+.....ssκwκss.....
+.....ssκκκss.....
+.......κκκ.......
+.......κκκ.......
+.................
+
+y1 %@0,0-18 %@16,0-18 %@1-15,0 %@1-7,18 %@9-15,18 I@4,3 I@6,3 I@10,3 I@12,3
+y2 %@4-12,0 I@4,3 I@6,3 I@10,3 I@12,3 %@3,0-3 %@13,0-3
+y1 %@3,0-3 %@13,0-3
+y0 %@3,1-3 %@13,1-3
+y3 #@3-13,0-3
+y4 #@6-10,0-3
+y5 #@7-9,1-2
+y6 #@8,1-2
+
+@@field/physic-garden|Beds for healing herbs|all|ground
+good Sixteen herbs once stood like this behind a house for the sick, one kind in each frame, so that nobody takes the wrong one in the dark.
+sides yard
+ports 1=gate south
+map
+fffffffffffffffffffffff
+f.....................f
+f.ππππ.ππππ.ππππ.ππππ.f
+f.πhhπ.πllπ.πγγπ.πhhπ.f
+f.πhhπ.πllπ.πγγπ.πhhπ.f
+f.πhhπ.πllπ.πγγπ.πhhπ.f
+f.ππππ.ππππ.ππππ.ππππ.f
+f.....................f
+f.ππππ.ππππ.ππππ.ππππ.f
+f.πζζπ.πhhπ.πllπ.πhhπ.f
+f.πζζπ.πhhπ.πllπ.πhhπ.f
+f.πζζπ.πhhπ.πllπ.πhhπ.f
+f.ππππ.ππππ.ππππ.ππππ.f
+f.....................f
+fffffffffff1fffffffffff
+
+mapfloor
+.......................
+......p....p....p......
+......p....p....p......
+...ss.p.ss.p.ss.p.ss...
+...ss.p.ss.p.ss.p.ss...
+...ss.p.ss.p.ss.p.ss...
+......p....p....p......
+.ppppppppppppppppppppp.
+......p....p....p......
+...ss.p.ss.p.ss.p.ss...
+...ss.p.ss.p.ss.p.ss...
+...ss.p.ss.p.ss.p.ss...
+......p....p....p......
+......p....p....p......
+.......................
+
+@@field/hedge-garden|Kitchen garden with hedges|all|ground
+good Cabbage can be beautiful too. Low hedges draw the pattern, and in the middle is a small pool to fill the can.
+sides yard
+ports 1=gate south
+map
+ωωωωωωωωωωωωωωω
+ω.............ω
+ω.ηηηη...ηηηη.ω
+ω.ηγγγη.ηζζζη.ω
+ω.ηγγη...ηζζη.ω
+ω.ηγη..l..ηζη.ω
+ω..η..lll..η..ω
+ω....ll.ll....ω
+ω..η..lll..η..ω
+ω.η☼η..l..ηγη.ω
+ω.η☼☼η...ηγγη.ω
+ω.η☼☼☼η.ηγγγη.ω
+ω.ηηηη...ηηηη.ω
+ω.............ω
+ωωωωωωω1ωωωωωωω
+
+mapfloor
+...............
+...............
+...............
+...sss...sss...
+...ss.....ss...
+...s..wsw..s...
+......sss......
+.....sswss.....
+......sss......
+...s..wsw..s...
+...ss.....ss...
+...sss...sss...
+...............
+...............
+...............
+
+@@field/fruit-walls|Fruit along warm walls|all|ground
+good The walls take in the sun and give it back at night, and the berries before them ripen first. The corner with the roof is for a rest.
+sides yard
+covered
+high 5
+ports 1=gate south
+map
+%%%%%%%%%%%%%%%%
+%βδδδδδδδδ...a.%
+%β..........at.%
+%β.............%
+%β.........I...%
+%β...Ψ.........%
+%β............δ%
+%β............δ%
+%β............δ%
+%β.......Ψ....δ%
+%β..Ψ.........δ%
+%β............δ%
+%..............%
+%%%%%1%%%%%%%%%%
+
+mapfloor
+................
+.sssssssss..κκκ.
+.s..........κκκ.
+.s..........κκκ.
+.s..............
+.s..............
+.s............s.
+.s............s.
+.s............s.
+.s............s.
+.s............s.
+.s...p........s.
+.....p..........
+................
+
+y1 %@0,0-13 %@15,0-13 %@1-14,0 %@1-4,13 %@6-14,13 I@11,4
+y2 %@11-15,0 %@15,1-4 I@11,4
+y3 T@11-15,0 T@11-15,4 λ@11,1-3 λ@15,1-3
+cap hip 11-15,0-4 4
+
+@@field/orchard|Orchard|all|ground
+good Apple and pear in rows that are set off against each other, so that every tree gets its light. Bees live between them.
+sides yard
+ports 1=gate south
+map
+fffffffffffffffff
+f...............f
+f...............f
+f..Ψ....Ψ....Ψ..f
+f...............f
+f...............f
+f*..............f
+f....Ψ.....Ψ....f
+f*..............f
+f...............f
+f.......Ψ.......f
+f..Ψ.........Ψ..f
+f...............f
+f........KK.....f
+ffffffff1ffffffff
+
+mapfloor
+.................
+.................
+.................
+.................
+.................
+.................
+.................
+.................
+.................
+.................
+.................
+.................
+.................
+.................
+.................
+
+@@field/berry-rows|Berries in rows|all|ground
+good Red ones on the outside, black ones along a fence in the middle, so that their long shoots do not lie on the ground.
+sides yard
+ports 1=gate south
+map
+ωωωωωωωωωωωωωωω
+ω.............ω
+ω.δδδδδ.δδδδδ.ω
+ω.............ω
+ω.βββββ.βββββ.ω
+ω.fffff.fffff.ω
+ω.βββββ.βββββ.ω
+ω.............ω
+ω.δδδδδ.δδδδδ.ω
+ω.............ω
+ωωωωωωω1ωωωωωωω
+
+mapfloor
+...............
+...............
+..sssss.sssss..
+...............
+..sssss.sssss..
+...............
+..sssss.sssss..
+...............
+..sssss.sssss..
+...............
+...............
+
+@@field/arbour-walk|Walk under green leaves|all|ground
+good Posts and beams with leaves over them, and berries along both sides. It leads from the house to the field, and there is a seat at its end.
+sides yard
+high 5
+ports 1=path south
+map
+.........
+.βI...Iβ.
+.β.ata.β.
+.β.....β.
+.βI...Iβ.
+.β.....β.
+.β.....β.
+.βI...Iβ.
+.β.....β.
+.β.....β.
+.βI...Iβ.
+.β.....β.
+.β.....β.
+.βI...Iβ.
+.β.....β.
+.........
+.........
+
+mapfloor
+...ppp...
+.s.....s.
+.s.....s.
+.s.....s.
+.s.ppp.s.
+.s.ppp.s.
+.s.ppp.s.
+.s.ppp.s.
+.s.ppp.s.
+.s.ppp.s.
+.s.ppp.s.
+.s.ppp.s.
+.s.ppp.s.
+.s.ppp.s.
+.s.ppp.s.
+...ppp...
+...p1p...
+
+y1 I@2,1 I@6,1 I@2,4 I@6,4 I@2,7 I@6,7 I@2,10 I@6,10 I@2,13 I@6,13
+y2 I@2,1 I@6,1 I@2,4 I@6,4 I@2,7 I@6,7 I@2,10 I@6,10 I@2,13 I@6,13
+y3 T@2-6,1 T@2-6,4 T@2-6,7 T@2-6,10 T@2-6,13 η@2-6,2-3 η@2-6,5-6 η@2-6,8-9 η@2-6,11-12
+y4 η@3-5,2 η@4,3-5 η@3-5,8 η@4,9 η@3-5,12
+
+@@field/fish-ponds|Three fish ponds|all|ground
+good One pond for the small fish, one for the large ones, and one that lies dry for a year. A jetty leads out to the nets.
+sides yard
+high 5
+ports 1=path south
+map
+...................
+...................
+...◌◌..............
+............◌..◌...
+.....◌.............
+.............◌.....
+...................
+...................
+..BK...............
+.......◌...........
+.......◌....◌...υ..
+.....◌.....◌.......
+...................
+...................
+
+mapfloor
+...................
+...wwww....wwwww...
+..wwwwww..wwwwwwww.
+.wwwwwww==wwwwwwww.
+.wwwwwww..wwwwwwww.
+.wwwwww...wwwwwww..
+..wwww.....wwwww...
+ppppppppppppppppppp
+......www==w.......
+....wwwww==www.....
+...wwwwwwwwwwww....
+....wwwwwwwwwww....
+......wwwwwww......
+.........1.........
+
+y1 υ@16,10
+y2 υ@16,10 η@15,9 η@17,11
+y3 η@15-17,9-11
+y4 η@16,9-11 η@15,10 η@17,10
+
+@@field/basin-garden|Beds around a basin|all|ground
+good The pool lies in the middle and four beds lie around it, so the way with the can is short everywhere.
+sides yard
+ports 1=gate south
+map
+    ωωωωωωω    
+  ωωω.....ωωω  
+ ωω..γγ.ζζ..ωω 
+ ω..γγγ.ζζζ..ω 
+ωω.γγγ...ζζζ.ωω
+ω.γγγ.....ζζζ.ω
+ω.γγ.......ζζ.ω
+ω......◌......ω
+ω.ιι.......☼☼.ω
+ω.ιιι.....☼☼☼.ω
+ωω.ιιι...☼☼☼.ωω
+ ω..ιιι.☼☼☼..ω 
+ ωω..ιι.☼☼..ωω 
+  ωωω.....ωωω  
+    ωωω1ωωω    
+
+mapfloor
+    .......    
+  .....p.....  
+ ....sspss.... 
+ ...ssspsss... 
+...ssspppsss...
+..ssspwwwpsss..
+..sspwwwwwpss..
+.ppppwwwwwpppp.
+..sspwwwwwpss..
+..ssspwwwpsss..
+...ssspppsss...
+ ...ssspsss... 
+ ....sspss.... 
+  .....p.....  
+    .......    
+
+@@field/round-garden|Round garden|all|ground
+good Like the wheel of a cart, with a bed on each side and one in the middle.
+sides yard
+ports 1=path east
+map
+  fffff  ..
+ ff...ff ..
+ff.....ff..
+f.......f..
+f.......Λ.1
+f.......f..
+ff.....ff..
+ ff...ff ..
+  fffff  ..
+
+mapfloor
+  .....  ..
+ ..τττ.. ..
+...........
+.τ..τ......
+.τ..τ......
+.τ..τ......
+...........
+ ..τττ.. ..
+  .....  ..
+
+@@field/long-garden|Long narrow garden|all|ground
+good One row of beds and a path beside it. It fits between a wall and the way.
+sides yard
+ports 1=path east
+map
+ffffffffffff..
+f..........f..
+f..........Λ.1
+ffffffffffff..
+
+mapfloor
+..............
+.ττττττττττ...
+..............
+..............
+
+@@field/corner-garden|Garden around a corner|all|ground
+good It goes around the corner of a house or a rock and uses the ground that is left over.
+sides yard
+ports 1=path east
+map
+ffffff     
+f....f     
+f....f     
+f....f     
+f....ffff..
+f.......f..
+f.......Λ.1
+fffffffff..
+
+mapfloor
+......     
+.τ..τ.     
+.τ..τ.     
+.τ..τ.     
+.τ..τ......
+.τ..τττ....
+...........
+...........

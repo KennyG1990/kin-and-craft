@@ -16,7 +16,7 @@ namespace VillageSample
 
         // Who can do what from the first day comes first. Each of them has work here.
         static readonly (string Duty,string Woman,string Man)[] trades=
-            {("builder","thea","arne"),("arborist","frida","ivo"),("cook","pia","bram"),("guard","sigrun","halvar"),("breeder","hilda","olaf"),("potter","tala","linus"),("smith","bera","viggo"),("baker","greta","otto"),("glass","astrid","enno")};
+            {("builder","thea","arne"),("arborist","frida","ivo"),("cook","pia","bram"),("guard","sigrun","halvar"),("breeder","hilda","olaf"),("farmer","mira","anders"),("potter","tala","linus"),("smith","bera","viggo"),("baker","greta","otto"),("butcher","ylva","torben"),("glass","astrid","enno")};
 
         internal static Arrivals Begin(double hour) => new(hour+First,Array.Empty<Guest>());
         // #425. Those of other mods come last. Two people stand for all of them, and each is dressed and named on their own.
@@ -26,9 +26,11 @@ namespace VillageSample
         internal static string Kind(string duty,string sex) => All.FirstOrDefault(t=>t.Duty==duty) is var trade && sex=="man" ? trade.Man : trade.Woman;
 
         // What the village has the fewest of. KennyG1990/society-sim#309 will decide this one day.
-        internal static string Lacks(IEnumerable<string> duties)
+        // Camp: they began by themselves. A second builder and a second guard come before somebody who has no place to work there yet (#527, #528).
+        internal static string Lacks(IEnumerable<string> duties,bool camp=false)
         {
             var there=duties.ToArray();
+            if (camp) return All.OrderBy(t=>there.Count(d=>d==t.Duty) is var n && n==0 ? (t.Duty is "smith" or "baker" or "butcher" or "glass" ? 3 : 0) : t.Duty is "builder" or "guard" ? n*2 : n*4).First().Duty;
             return All.OrderBy(t=>there.Count(d=>d==t.Duty)).First().Duty; // Of equal ones the first one in the list.
         }
 

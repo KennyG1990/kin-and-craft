@@ -19,13 +19,13 @@ SUPPLY, OTHER, SHELF = (512077, 3, 512012), (512075, 3, 512011), (512071, 3, 512
 # Who, agreement, word for the order, answer, products, what is missing afterwards, and minutes.
 TRADES = {
     "arborist": (IVO, "arborist", "Forestry", "timber", "Timber harvest ordered.", {"log-placed-pine-ud": 4}, "grown tree", 4),
-    "cook": ("villagersample:resident-pia", "cook", "Cooking", "cook", "Cooking ordered.",
+    "cook": ("kinandcraft:resident-pia", "cook", "Cooking", "cook", "Cooking ordered.",
              {"bowl-blue-meal": 1, "claypot-blue-cooked": 1}, "firepit at", 6),
-    "baker": ("villagersample:resident-otto", "baker", "Baking", "baker", "Baking ordered.",
+    "baker": ("kinandcraft:resident-otto", "baker", "Baking", "baker", "Baking ordered.",
               {"bread-spelt-perfect": 1}, "clay oven at", 8),
-    "potter": ("villagersample:resident-tala", "potter day", "Pottery", "potter", "Pottery ordered.",
+    "potter": ("kinandcraft:resident-tala", "potter day", "Pottery", "potter", "Pottery ordered.",
                {"bowl-blue-fired": 1}, "still needs", 20),
-    "glass": ("villagersample:resident-enno", "glass day", "Glassmaking", "glass", "Glassmaking ordered.",
+    "glass": ("kinandcraft:resident-enno", "glass day", "Glassmaking", "glass", "Glassmaking ordered.",
               {"glass-plain": 2}, "still needs 4 quartz", 20),
 }
 

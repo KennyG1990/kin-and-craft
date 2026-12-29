@@ -162,6 +162,8 @@ namespace VillageSample
                 Write("activity", "Awake");
             }
             if (ambientMoving || (bedPause -= dt) > 0 || authority.ResolveOwner() is not { } owner) return false;
+            // #593. Whoever is the last one up shuts the gate first.
+            if (!Guest && !ambientToBed && AtTheGate(authority, owner)) { bedPause = 1.5f; return true; }
             // The next try takes longer, for a bed that they cannot get to.
             bedPause = bedPatience;
             bedPatience = Math.Min(Late, bedPatience * 2);

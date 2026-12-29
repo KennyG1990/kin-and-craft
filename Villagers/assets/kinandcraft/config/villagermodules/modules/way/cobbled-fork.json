@@ -1,0 +1,42 @@
+{
+  "name": "cobbled-fork",
+  "category": "way",
+  "title": "Cobbled way, a fork",
+  "good": "A side way leaves here. The stone at the corner keeps wheels away from the flowers.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "yard",
+  "ports": {"1": "path north path", "2": "path south path", "3": "path east path"},
+  "floor": [
+    "O1O  ",
+    "OpO. ",
+    "OpOOO",
+    "Oppp3",
+    "OpOOO",
+    "OpO. ",
+    "O2O  "
+  ],
+  "levels": [
+    ["...  ",
+     "...% ",
+     ".....",
+     ".....",
+     ".....",
+     "...l ",
+     "...  "],
+    ["...  ",
+     ".... ",
+     ".....",
+     ".....",
+     ".....",
+     ".... ",
+     "...  "],
+    ["...  ",
+     ".... ",
+     ".....",
+     ".....",
+     ".....",
+     ".... ",
+     "...  "]
+  ]
+}

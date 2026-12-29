@@ -28,11 +28,26 @@ They find the trough and the chest by themselves.
 - **One herd.** They stop at two females and a male of one kind. More young ones are born in the pen when the animals are grown
   up and fed. Those are tamer than their parents.
 - **No more than ten.** When ten animals live in the pen nobody fills the trough any more, and without hay they have no young.
-  They do not starve. Take some out or slaughter them, and it goes on.
+  They do not starve. Take some out or slaughter them, or leave that to a butcher, and it goes on.
 
 They catch what eats dry grass and is not too big for a crate: young deer, sheep, goats and others. Which ones, and how
 often it works, is what the game says about its large trap. They leave animals alone that belong to somebody: those in a pen,
 those that were born in one, and those that a player let out of a trap. They do not go near a wolf or a bear for one.
+
+## A butcher
+
+A butcher takes the animals that the herd can spare. In your own village they need one chest: put a knife into it and leave four slots
+free. They choose a chest by themselves and put everything into it that the animal gives: meat, hide, fat and bones. When the raw meat is gone
+they take the next animal.
+
+- **The herd goes on.** One male and two females of each kind stay for good. Of the others the males go first, and the heaviest one.
+- **What they leave alone.** Young ones, females that will have young, and every animal that belongs to a player, such as one for riding.
+- **Only out of the pen.** They take what lives in the pen of your animal breeder, and no animal that stands anywhere else. Keep the ones that
+  you want for yourself in a pen of their own.
+
+In a [camp](camps.md) a butcher takes one when there is too little to eat, or when the pen is full. They also hunt for the camp. The meat goes
+to where it keeps longest, best into a cellar. When their knife is worn out they make one of flint. In a camp without a butcher the cook
+does this.
 
 ## Guard wolves
 

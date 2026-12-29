@@ -1,0 +1,32 @@
+Small maze of hedges
+  a=hedge-maze
+
+Great maze of hedges
+  a=great-hedge-maze
+
+Round maze of hedges
+  a=round-hedge-maze
+
+Maze of stone walls
+  a=stone-maze
+
+Path of many turns
+  a=turning-path
+
+Stones with eight gates
+  a=eight-gates
+
+House with a maze below it
+  a=cellar-way, b=cold-cellar 1 to a.4, m=dark-maze 1 to b.2, t=vaulted-tunnel 1 to m.2, x=thicket-exit 1 to t.2
+  out a.3
+
+House with a large maze below it
+  a=cellar-way, b=cold-cellar 1 to a.4, m=great-dark-maze 3 to b.2, x=thicket-exit 1 to m.2, y=thicket-exit 1 to m.1
+  out a.3
+
+Catacombs
+  a=cellar-way, b=cold-cellar 1 to a.4, m=catacombs 1 to b.2, x=thicket-exit 1 to m.2
+  out a.3
+
+Crooked yard before a gate
+  a=crooked-yard

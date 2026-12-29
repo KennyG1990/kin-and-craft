@@ -108,6 +108,19 @@ namespace VillageSample.Library
             return Has("front") && b.Fronts.Contains((c.X,c.Z)) ? "front" : look;
         }
 
+        // #689. The logs of a gable lie like those of the wall below it.
+        internal static void Gables(Building b)
+        {
+            if (!(b.Style.Blocks.GetValueOrDefault("wall.gable") ?? b.Style.Blocks.GetValueOrDefault("wall") ?? Array.Empty<string>()).Any(w=>w.Contains("{axis}"))) return;
+            bool Closed(Cell c) => b.Taken.TryGetValue(c,out var p) && p.Role is "wall" or "window" or "glass";
+            foreach (var p in b.Parts.Values.Where(p=>p.Role=="wall" && p.Look=="gable" && p.Side=="").ToArray())
+            {
+                int Run(string way) => (Closed(Dir.Step(p.At,way)) ? 1 : 0)+(Closed(Dir.Step(p.At,Dir.Back(way))) ? 1 : 0);
+                string side=Run("east")>Run("north") ? "east" : Run("north")>Run("east") ? "north" : b.Taken.TryGetValue(Dir.Step(p.At,"down"),out var under) && under.Side!="" ? under.Side : "north";
+                b.Parts[p.At]=b.Taken[p.At]=p with {Side=side};
+            }
+        }
+
         // Logs lie along their wall, and cross each other at the corners.
         internal static string Lies(Building b,Cell c,Func<int,int,bool> inside,string look,bool corner)
         {

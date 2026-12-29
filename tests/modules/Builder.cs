@@ -17,7 +17,7 @@ namespace VillageSample.Library
             if (Material.Spare(p.Role)) return null;
             string kind=shared.Roles[p.Role].Fill switch
             {
-                "solid" or "low" or "stairs" => "wall", _ when p.Role=="fence" => "window", "slope" or "valley" => "roof", "cap" => "ridge", "door" or "gate" => "door", "open" or "water" => null, _ => "chest"
+                "solid" or "low" or "stairs" or "half" => "wall", _ when p.Role=="fence" => "window", "slope" or "valley" => "roof", "cap" => "ridge", "door" or "gate" => "door", "open" or "water" => null, _ => "chest"
             };
             if (kind=="door") return p.Role=="biggate" ? null : p with {Role="chest",Look=""};
             return kind==null ? null : new(p.At,kind,kind is "roof" or "ridge" or "chest" ? p.Side=="" ? "north" : p.Side : "");

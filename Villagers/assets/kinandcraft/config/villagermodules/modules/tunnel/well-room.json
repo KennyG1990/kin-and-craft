@@ -1,0 +1,53 @@
+{
+  "name": "well-room",
+  "category": "tunnel",
+  "title": "Room around a well",
+  "good": "A shaft from the village above goes down to water, and the tunnel leads around it. People draw water here while there is an enemy at the gate, and the shaft brings air and daylight.",
+  "styles": ["all"],
+  "storey": "under",
+  "edge": "stone",
+  "underfoot": "stone",
+  "signs": {"¤": "shaft", "←": "sconce west", "→": "sconce east"},
+  "ports": {"1": "door north", "2": "door south", "3": "door west"},
+  "floor": [
+    ".......",
+    ".......",
+    ".......",
+    "...w...",
+    ".......",
+    ".......",
+    "......."
+  ],
+  "levels": [
+    ["%%%1%%%",
+     "%%...%%",
+     "%.....%",
+     "3.....%",
+     "%.....%",
+     "%%...%%",
+     "%%%2%%%"],
+    ["%%%%%%%",
+     "%%...%%",
+     "%.....%",
+     "%.....%",
+     "%.....%",
+     "%%...%%",
+     "%%%%%%%"],
+    ["%%%%%%%",
+     "%%...%%",
+     "%→....%",
+     "%.....%",
+     "%....←%",
+     "%%...%%",
+     "%%%%%%%"]
+  ],
+  "above": [
+    "       ",
+    "       ",
+    "       ",
+    "   ¤   ",
+    "       ",
+    "       ",
+    "       "
+  ]
+}

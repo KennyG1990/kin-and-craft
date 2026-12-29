@@ -107,7 +107,8 @@ namespace VillageSample
                     await engine.Call("bindActor", new { actorId, hostKey="resident/"+r.Terms.Person,
                         kind="villager", tags=new[] {Tag(r)}, capabilities=new[] {"witness"} });
                     await engine.Call("addNeed", new { actorId, needId="energy", level=r.Energy });
-                    await engine.Call("addNeed", new { actorId, needId="task", level=0 });
+                    // A zero need triggers emergency work before the shift and spends a reserved mill use.
+                    await engine.Call("addNeed", new { actorId, needId="task", level=100 });
                     foreach (string verb in new[] {"rest","mill"})
                     {
                         var site = verb=="rest" ? r.Terms.Bed : r.Station;

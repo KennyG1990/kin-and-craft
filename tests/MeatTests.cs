@@ -24,6 +24,10 @@ static class MeatTests
         check(Stew.Pot("claypot-blue-fired") && !Stew.Pot("claypot-blue-raw") && Stew.Full("claypot-blue-cooked") && Stew.Bowl("bowl-blue-fired") && Stew.Meal("bowl-red-meal") && !Stew.Bowl(null) && !Stew.Pot("dirtyclaypot-blue-empty"), "which vessels are which");
         check(Stew.Takes("redmeat-raw") && Stew.Takes("poultry-raw") && !Stew.Takes("bushmeat-raw") && !Stew.Takes("redmeat-cooked") && !Stew.Takes(null), "what the game takes for a stew");
         check(Stew.Servings(5, 12) == 3 && Stew.Servings(5, 4) == 2 && Stew.Servings(1, 12) == 1 && Stew.Servings(12, 40) == 6 && Stew.Servings(5, 1) == 0, "as many servings as they eat on two evenings, as far as the meat goes");
+        // #620. Porridge of grain.
+        check(Stew.Takes("grain-spelt") && Stew.Grain("grain-flax") && !Stew.Grain("flour-spelt") && !Stew.Grain(null) && Stew.Cooks("porridge") && Stew.Cooks("meatystew") && !Stew.Cooks(null), "grain goes into the pot, too");
+        check(Stew.Servings(5, 100, Stew.Mash) == 5 && Stew.Servings(12, 100, Stew.Mash) == 6 && Stew.Servings(5, 4, Stew.Mash) == 2 && Stew.Servings(5, 1, Stew.Mash) == 0, "a pot of it for two evenings, as far as the grain goes");
+        check(Stew.Enough(5, 5) && Stew.Enough(5, 2) && !Stew.Enough(5, 1) && !Stew.Enough(5, 0) && Stew.Enough(12, 6) && Stew.Enough(5, 3, Stew.Mash/2) && !Stew.Enough(12, 5, Stew.Mash/2), "nobody lights a fire for a porridge that feeds two of five");
         check(Stew.Wood(3, false, 24) * 24 >= 60 + 60 && Stew.Wood(6, true, 24) * 24 >= 160 + 60 && Stew.Wood(1, false, 24) <= 5, "enough firewood until it is done");
         check(Stew.Portions(3, 840) == 10 && Stew.Portions(0, 840) == 0 && Stew.Portions(1, 0) == 0 && Stew.Portions(.2, 840) == 0 && Stew.Portions(.25, 840) == 1, "how many eat from a pot");
         double left = 3; int fed = 0;
@@ -37,7 +41,7 @@ static class MeatTests
             if (rest != 0) stuck++;
         }
         check(stuck == 0 && most <= 125, $"of 2,000 pots none keeps a rest that nobody gets, and nobody takes more than {most} hundredths of a serving");
-        check(Meat.Called("game:claypot-blue-cooked", 1) == "a pot of stew" && Meat.Called("game:bowl-blue-meal", 1) == "a bowl of stew" && Meat.Called("game:claypot-blue-fired", 1) == null, "what they call it");
+        check(Meat.Called("game:claypot-blue-cooked", 1) == "a pot of food" && Meat.Called("game:bowl-blue-meal", 1) == "a bowl of food" && Meat.Called("game:claypot-blue-fired", 1) == null, "what they call it");
         check(Meat.Lacks(2400, 5) == 1000 && Meat.Lacks(2400, 9) < 0, "meat that still has to be roasted counts, so nobody hunts for more");
         // The spear: a stone struck into shape, and a stick.
         var have = new System.Collections.Generic.Dictionary<string, int> { ["flint"] = 2, ["stick"] = 3 };
@@ -53,5 +57,8 @@ static class MeatTests
         var again = OrderNote.Load(note.Save());
         check(again is { Stalks: true, Mines: false, Catches: false } && again.Job.Procedure == "hunting" && again.Home(0, "game:spear-generic-flint") == ("tools", -1) && again.Home(1, "game:redmeat-raw") == ("store", -1), "they know after a restart that they were hunting, and where spear and meat belong");
         check(OrderNote.Load((note with { Carries = Array.Empty<Parcel>(), Stage = "deposit" }).Save()) != null, "also when they come home with nothing");
+        // #205. The same for an animal out of the pen. It is done with a knife.
+        var cut = OrderNote.Load((note with { Duty = "butcher", Carries = new[] { new Parcel("game:sheep-bighorn-adult-male", 1, "sheep"), new Parcel("game:knife-generic-copper", 1, "knife") }, Whose = Shelf.Stock }).Save());
+        check(cut is { Stalks: true, Slaughters: true, Mines: false, Catches: false } && !again.Slaughters && cut.Job.Procedure == "slaughtering" && cut.Home(0, "game:knife-generic-copper") == ("tools", -1) && cut.Home(1, "game:fat") == ("store", -1), "and that they were slaughtering, with a knife");
     }
 }

@@ -1,0 +1,24 @@
+{
+  "name": "log-narrow-gate",
+  "category": "walls",
+  "title": "Gate between two trunks",
+  "good": "Two doors where nothing else has room.",
+  "styles": ["wall-logs"],
+  "storey": "ground",
+  "sides": "yard",
+  "holds": {},
+  "signs": {"P": "palisade", "T": "logs east", "{": "door south"},
+  "ports": {},
+  "ground": [
+    "..ll..",
+    "..ll..",
+    "..ll.."
+  ],
+  "levels": [
+    ["P{{P"],
+    ["P\"\"P"],
+    ["PTTP"],
+    ["PTTP"],
+    ["P..P"]
+  ]
+}

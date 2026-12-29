@@ -1,0 +1,73 @@
+Small vegetable garden
+  a=small-garden
+
+Vegetable garden
+  a=vegetable-garden
+
+Small field
+  a=small-field
+
+Long field
+  a=strip-field
+
+Field of grain
+  a=grain-field
+
+Long strips
+  a=bending-strips
+
+Rice behind banks
+  a=rice-paddy
+
+Rice on a slope
+  a=rice-terraces
+  for land=gentle-slope
+
+Islands in the marsh
+  a=island-field
+
+Garden in four quarters
+  a=quarter-garden
+  out a.1
+
+Beds for healing herbs
+  a=physic-garden
+  out a.1
+
+Kitchen garden with hedges
+  a=hedge-garden
+  out a.1
+
+Fruit along warm walls
+  a=fruit-walls
+  out a.1
+
+Orchard
+  a=orchard
+  out a.1
+
+Berries in rows
+  a=berry-rows
+  out a.1
+
+Walk under green leaves
+  a=arbour-walk
+
+Three fish ponds
+  a=fish-ponds
+
+Beds around a basin
+  a=basin-garden
+  out a.1
+
+Round garden
+  a=round-garden
+
+Long narrow garden
+  a=long-garden
+
+Garden around a corner
+  a=corner-garden
+
+Fields on both sides of the way
+  x=cobbled-crossing, a=bending-strips 1 to x.1, b=rice-paddy 1 to x.2, w=cobbled-way 1 to x.3, v=cobbled-way 1 to x.4

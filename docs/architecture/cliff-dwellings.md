@@ -9,6 +9,6 @@ What we took from it:
 - A front of masonry closes a hollow in the rock.
 - An open gallery in front of the rooms is the street.
 
-Modules: [loggia](../../Villagers/assets/villagersample/config/villagermodules/modules/mountain/loggia.json), [rock-chamber](../../Villagers/assets/villagersample/config/villagermodules/modules/mountain/rock-chamber.json), [rock-larder](../../Villagers/assets/villagersample/config/villagermodules/modules/mountain/rock-larder.json), [great-gate](../../Villagers/assets/villagersample/config/villagermodules/modules/mountain/great-gate.json).
+Modules: [loggia](../../Villagers/assets/kinandcraft/config/villagermodules/modules/mountain/loggia.json), [rock-chamber](../../Villagers/assets/kinandcraft/config/villagermodules/modules/mountain/rock-chamber.json), [rock-larder](../../Villagers/assets/kinandcraft/config/villagermodules/modules/mountain/rock-larder.json), [great-gate](../../Villagers/assets/kinandcraft/config/villagermodules/modules/mountain/great-gate.json).
 
 Read: [nps.gov](https://www.nps.gov/meve/learn/historyculture/cliff_palace.htm), [wikipedia.org](https://en.wikipedia.org/wiki/Cliff_Palace).

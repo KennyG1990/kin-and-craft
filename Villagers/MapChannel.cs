@@ -19,13 +19,13 @@ namespace VillageSample
         internal bool Waiting {get; private set;}
         long asked, answered; // When the window asked last, and when the server looked into it last.
         MapChannel(Entity e) : base(e) { }
-        public override string PropertyName() => "villagersample:map";
+        public override string PropertyName() => "kinandcraft:map";
 
         internal static MapChannel On(Entity player)
         {
             if (player.GetBehavior<MapChannel>() is { } here) return here;
             var made=new MapChannel(player);
-            Behaviours.Add(player,made,"villagersample:map"); // An old one can be there from before the mod was built again.
+            Behaviours.Add(player,made,"kinandcraft:map"); // An old one can be there from before the mod was built again.
             return made;
         }
 

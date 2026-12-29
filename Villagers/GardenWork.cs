@@ -8,12 +8,11 @@ using Vintagestory.GameContent;
 
 namespace VillageSample
 {
-    // #486. A camp digs beds behind a fence, sows what still gets ripe, and brings it in.
+    // #486. A camp digs beds behind a fence, sows what still gets ripe, and brings it in. #620. Its farmer has a field, too.
     internal sealed partial class Membership
     {
-        static readonly string[] Vegetables={"turnip","carrot","onion","parsnip","cabbage"};
         Garden.Crop[] crops;
-        Garden.Crop[] Crops => crops ??= Vegetables.Select(k=>
+        Garden.Crop[] Crops => crops ??= Garden.Known.Select(k=>
         {
             if (api.World.GetBlock(new AssetLocation("game","crop-"+k+"-1"))?.CropProps is not { } p || api.World.GetItem(new AssetLocation("game","seeds-"+k))==null) return null;
             double months=p.TotalGrowthDays>0 ? p.TotalGrowthDays/12 : p.TotalGrowthMonths;
@@ -34,56 +33,125 @@ namespace VillageSample
         double Today => api.World.Calendar.TotalDays;
 
         // A garden is worth its fence while something still gets ripe in it.
-        Use Plot() => Garden.Brings(Crops,Today,Weather).Length>0 ? new(Garden.Name,("tilth",Garden.Beds)) : null;
+        Use Plot(string plan) => Sacks(plan).Length>0 ? new(plan,("tilth",plan==Garden.Field ? Garden.Acre : Garden.Beds)) : null;
+        Garden.Crop[] Sacks(string plan) => plan==Garden.Field ? Garden.Sacks(Crops,Today,Weather,Centre is { } c ? unchecked(c.X*31+c.Z) : 0) : Garden.Brings(Crops.Where(c=>Garden.Fits(plan,c.Kind)),Today,Weather);
         // The seeds that they have with them for it. What they have already counts.
-        void BringSeeds(Register v,Dictionary<string,int> packs)
+        void BringSeeds(Register v,Dictionary<string,int> packs,string plan)
         {
             var chests=Rights(v) is { } self ? Kitchen(v).Append(Trunk).Where(p=>p!=null).Distinct().Select(p=>ChestAt(p,self)).Where(c=>c!=null).ToArray() : Array.Empty<IInventory>();
-            foreach (var c in Garden.Brings(Crops,Today,Weather))
+            foreach (var c in Sacks(plan))
             {
-                string code="seeds-"+c.Kind; int have=packs.GetValueOrDefault(code), more=Garden.Seeds-have-chests.Sum(chest=>chest.Where(s=>!s.Empty && Resident.Plain(s)==code).Sum(s=>s.StackSize));
+                string code="seeds-"+c.Kind; int have=packs.GetValueOrDefault(code), more=(plan==Garden.Field ? Garden.Sack : Garden.Seeds)-have-chests.Sum(chest=>chest.Where(s=>!s.Empty && Resident.Plain(s)==code).Sum(s=>s.StackSize));
                 if (more>0) packs[code]=have+more;
             }
         }
 
         // The places above the beds, where something grows.
-        (string Garden,BlockPos[] All) beds;
-        BlockPos[] GardenBeds(Register v)
+        (string Of,long Until,Beds<BlockPos>[] All) allBeds=("",0,Array.Empty<Beds<BlockPos>>());
+        const int Acres=12; // As far from the middle of their field a farmer looks after the beds of a player.
+        Beds<BlockPos>[] BedsOf(Register v)
         {
-            if (v.Buildings?.LastOrDefault(b=>b.Plan==Garden.Name && b.Done && !b.Quit) is not { } garden) return Array.Empty<BlockPos>();
-            if (beds.Garden!=garden.Id) beds=(garden.Id,Standing(garden).Tilth.Select(c=>new BlockPos(c.X,c.Y+1,c.Z,garden.At.Dimension)).ToArray());
-            return beds.All;
+            long now=api.World.ElapsedMilliseconds;
+            var built=!Alone ? Array.Empty<Building>() : (v.Buildings ?? Array.Empty<Building>()).Where(b=>b.Plan is Garden.Name or Garden.Field && b.Done && !b.Quit).ToArray();
+            var fields=Alone ? Array.Empty<Site>() : (v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>w.Duty=="farmer").Select(w=>w.Places.GetValueOrDefault("field")).Where(p=>p!=null).Distinct().ToArray();
+            string of=string.Join(' ',built.Select(b=>b.Id).Concat(fields.Select(f=>f.ToString())));
+            if (allBeds.Of==of && (Alone || now<allBeds.Until)) return allBeds.All;
+            if (Alone) return (allBeds=(of,0,built.Select(b=>new Beds<BlockPos>(b.Plan,Standing(b).Tilth.Select(c=>new BlockPos(c.X,c.Y+1,c.Z,b.At.Dimension)).ToArray())).ToArray())).All;
+            int Far(BlockPos p,Site f) => Math.Max(Math.Abs(p.X-f.X),Math.Abs(p.Z-f.Z))+4*Math.Abs(p.Y-f.Y);
+            var dug=fields.Length==0 ? Array.Empty<BlockPos>() : SettlementScan.Stations(api,v.Centre).Where(s=>s.Entity is BlockEntityFarmland).Select(s=>s.At).ToArray();
+            // Between two fields each bed belongs to the closer one.
+            return (allBeds=(of,now+5000,fields.Select(f=>new Beds<BlockPos>(Where(f),dug.Where(p=>Far(p,f)<=Acres && fields.All(o=>o==f || Far(p,o)>Far(p,f) || Far(p,o)==Far(p,f) && Array.IndexOf(fields,o)>Array.IndexOf(fields,f))).Select(p=>p.UpCopy()).ToArray())).ToArray())).All;
         }
-        internal bool OurBed(BlockPos at) => Read() is { } v && GardenBeds(v).Any(p=>p.Equals(at));
+        static string Where(Site field) => $"{field.X},{field.Y},{field.Z}";
+        Beds<BlockPos> PlotOf(BlockPos at) => Read() is { } v ? BedsOf(v).FirstOrDefault(p=>p.All.Any(b=>b.Equals(at))) : null;
+        internal bool OurBed(BlockPos at) => PlotOf(at)!=null;
+        // What grows there the farmer brings in, as long as one is up and about.
+        (long Until,bool Fit) farmers;
+        internal bool Harvests(Resident who)
+        {
+            if (Duties.Training(who.Read("trade"))=="farmer") return true;
+            long now=api.World.ElapsedMilliseconds;
+            if (now>=farmers.Until) farmers=(now+2000,api.World.LoadedEntities.Values.OfType<Resident>().Any(r=>r.Alive && Ours(r) && Farms(r)));
+            return !farmers.Fit;
+        }
+        static bool Farms(Resident r) => Duties.Training(r.Read("trade"))=="farmer" && r.Fit && !r.Careful && r.Tends==null;
 
         // A bed where nothing grows, and that somebody can dig. What died there does not count.
         bool Open(BlockPos bed,IPlayer owner)
         {
             var map=api.World.BlockAccessor; var above=map.GetBlock(bed); var soil=map.GetBlock(bed.DownCopy());
-            return (Resident.Empty(above) || Resident.Withered(above)) && (Resident.Tilled(soil) || Resident.Tillable(soil)) && Resident.MayBreak(api.World,bed,owner) && Resident.MayBreak(api.World,bed.DownCopy(),owner);
+            return (Resident.Empty(above) || Resident.Withered(above)) && (Resident.Tilled(soil) || Alone && Resident.Tillable(soil)) && Resident.MayBreak(api.World,bed,owner) && Resident.MayBreak(api.World,bed.DownCopy(),owner);
         }
         float[] Soil(BlockPos bed) => (api.World.BlockAccessor.GetBlockEntity(bed.DownCopy()) as BlockEntityFarmland)?.Nutrients ?? new float[] {50,50,50};
         // For somebody who has these seeds: what comes into this bed, or null when it is too late for all of them.
         internal string Seed(BlockPos bed,IEnumerable<(string Kind,int Count)> seeds) =>
-            Garden.Sow(new[] {Soil(bed)},seeds.Select(s=>(Crop:Crops.FirstOrDefault(c=>c.Kind==s.Kind),s.Count)).Where(s=>s.Crop!=null),RipensNow)[0]?.Kind;
+            PlotOf(bed) is not { } plot ? null : Garden.Sow(new[] {Soil(bed)},seeds.Select(s=>(Crop:Crops.FirstOrDefault(c=>c.Kind==s.Kind && Garden.Fits(plot.Plan,s.Kind)),s.Count)).Where(s=>s.Crop!=null),RipensNow)[0]?.Kind;
         bool RipensNow(Garden.Crop crop,float soil) => Garden.Ripens(crop,Today,Weather,soil);
-        internal BlockPos NextBed(BlockPos from,IPlayer owner) => Read() is { } v ? GardenBeds(v).Where(b=>Open(b,owner)).OrderBy(b=>b.ManhattenDistance(from)).ThenBy(b=>b.X).ThenBy(b=>b.Z).FirstOrDefault() : null;
+        internal BlockPos NextBed(BlockPos from,IPlayer owner,(string Kind,int Count)[] seeds) =>
+            PlotOf(from) is { } plot ? plot.All.Where(b=>Open(b,owner)).OrderBy(b=>b.ManhattenDistance(from))
+                .ThenBy(b=>b.X).ThenBy(b=>b.Z).FirstOrDefault(b=>Seed(b,seeds)!=null) : null;
 
-        // Whoever has time. One at a time, because the path is narrow. True when they began.
-        long tending;
+        // Whoever has time. One at a time, because the path is narrow. True when they began. #620. Where a farmer is up and about it is their work.
+        readonly Dictionary<string,long> tending=new();
         bool Tend(Register v,Resident who,string duty,IPlayer owner)
         {
-            long now=api.World.ElapsedMilliseconds;
-            if (!Alone || duty=="guard" || who.Careful || now<tending || who.FreePockets(duty)<2 || GardenBeds(v) is not { Length: >0 } beds || Shunned(beds[0].X,beds[0].Z)) return false;
-            tending=now+15000;
+            if (!Alone || duty=="guard" || who.Careful || who.FreePockets(duty)<2 || BedsOf(v) is not { Length: >0 } all) return false;
             var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray();
+            if (duty!="farmer" && people.Any(Farms)) return false;
+            return all.Any(plot=>Tend(v,who,duty,owner,people,plot));
+        }
+        bool Tend(Register v,Resident who,string duty,IPlayer owner,Resident[] people,Beds<BlockPos> plot)
+        {
+            long now=api.World.ElapsedMilliseconds; var beds=plot.All;
+            if (beds.Length==0) return false;
+            string one=$"{plot.Plan} {beds[0].X},{beds[0].Z}"; // There can be two fields. (#529)
+            if (now<tending.GetValueOrDefault(one) || Shunned(beds[0].X,beds[0].Z)) return false;
+            tending[one]=now+15000;
             bool There(Site s) => s!=null && beds.Any(b=>b.X==s.X && b.Z==s.Z);
             // Nor while somebody makes a hoe or brings it.
-            if (people.Any(r=>r.OpenOrder is { } o && (o.Makes==Garden.Work || o.Makes?.StartsWith("hoe",StringComparison.Ordinal)==true || o.Carries?.Any(c=>c.Code.StartsWith("game:hoe",StringComparison.Ordinal))==true || There(o.Places.GetValueOrDefault("patch"))))) return false;
+            if (people.Any(r=>r.OpenOrder is { } o && (o.Makes==Garden.Work && There(o.Places.GetValueOrDefault("tools")) || o.Makes?.StartsWith("hoe",StringComparison.Ordinal)==true || o.Carries?.Any(c=>c.Code.StartsWith("game:hoe",StringComparison.Ordinal))==true || There(o.Places.GetValueOrDefault("patch"))))) return false;
             var chests=Kitchen(v).Append(Trunk).Where(p=>p!=null).Distinct().Select(p=>(At:p,Chest:ChestAt(p,owner))).Where(c=>c.Chest!=null).ToArray();
             var soils=beds.Select(Soil).ToArray();
+            var grows=Crops.Where(c=>Garden.Fits(plot.Plan,c.Kind) && RipensNow(c,soils.Max(s=>s[c.Feeds]))).ToArray();
+            return Reap(v,who,duty,owner,beds,chests,grows.Length>0 || duty=="farmer" && plot.Plan==Garden.Field) || Sow(v,who,duty,owner,beds,chests,grows);
+        }
+
+        // #620. In a village of a player the farmer works out of one chest, with the seeds that lie there. True when they began.
+        bool Till(Register v,Resident who,string duty,Workshop home,IPlayer owner)
+        {
+            var trade=Trade.All[duty];
+            // Without its chest or its bed they look for another one.
+            bool Gone(string place,System.Func<BlockPos,bool> there) => home.Places.GetValueOrDefault(place) is { } p && !there(new(p.X,p.Y,p.Z,p.Dimension));
+            if (home==null || !trade.Keeps.All(k=>home.Places.ContainsKey(k.Place)) || Gone("supply",p=>api.World.BlockAccessor.GetBlockEntity(p) is IBlockEntityContainer) || Gone("field",p=>Resident.Tilled(api.World.BlockAccessor.GetBlock(p))))
+            {
+                var (places,problem)=who.Settle(duty,owner,v.Centre,new Chosen(who.GetName(),home));
+                if (places==null || !trade.Keeps.All(k=>places.ContainsKey(k.Place))) throw new InvalidOperationException(problem ?? "I have no field here");
+                if (Settle(who,duty,places) is { } news) Say(owner,news);
+                home=Read().Home(who.Read("identity"));
+            }
+            var at=home.Places["supply"]; string where=Location(new BlockPos(at.X,at.Y,at.Z,at.Dimension)), lacks=null;
+            if (Looking(home,"supply")) return false; // Somebody has it open just now.
+            if (ChestAt(at,owner) is not { } chest) throw new InvalidOperationException($"I cannot open the chest at {where}");
+            if (who.FreePockets(duty)<2 || BedsOf(Read()).FirstOrDefault(p=>p.Plan==Where(home.Places["field"])) is not { All.Length: >0 } plot) return false;
+            var map=api.World.BlockAccessor; System.Func<Site,bool> can=null;
+            foreach (var kind in plot.All.Select(b=>(At:b,What:Gives(map.GetBlock(b)))).Where(b=>b.What.Find?.Grown==true && Resident.MayBreak(api.World,b.At,owner)).GroupBy(b=>b.What.Goods).OrderByDescending(g=>g.Count()))
+                if (chest.Count(s=>s.Empty)<2) lacks=$"I need two free slots for the harvest in the chest at {where}";
+                else if (kind.OrderBy(b=>who.Pos.SquareDistanceTo(b.At.X+.5,b.At.Y,b.At.Z+.5)).FirstOrDefault(b=>(can??=Reach(who,owner,v.Centre))(Place(b.At))) is { At: { } first } one)
+                    return who.Gather(duty,owner,at,Place(first),kind.Key,one.What.Find.Trip);
+            var soils=plot.All.Select(Soil).ToArray();
             var grows=Crops.Where(c=>RipensNow(c,soils.Max(s=>s[c.Feeds]))).ToArray();
-            return Reap(v,who,duty,owner,beds,chests,grows.Length>0) || Sow(v,who,duty,owner,beds,chests,grows);
+            if (Sow(v,who,duty,owner,plot.All,new[] {(at,chest)},grows)) return true;
+            if (lacks==null && plot.All.Any(b=>Open(b,owner)))
+            {
+                // #718. The founder supplies seed in Creative. The weather and access still matter.
+                if (CreativeConstruction)
+                    throw new InvalidOperationException(grows.Length==0
+                        ? "No crop can ripen here before the weather turns"
+                        : "I cannot sow any of the open beds in this field");
+                var seeds=Crops.Where(c=>chest.Any(s=>!s.Empty && Resident.Plain(s)=="seeds-"+c.Kind)).ToArray();
+                lacks=seeds.Length==0 ? $"I need seeds in the chest at {where}" : !seeds.Any(grows.Contains) ? "None of our seeds gets ripe before the weather turns" : null;
+            }
+            return lacks==null ? false : throw new InvalidOperationException(lacks);
         }
 
         // What is ripe stays good in its bed. They bring it in when the bed is needed, when they want to eat it, or before the frost gets it.
@@ -92,8 +160,8 @@ namespace VillageSample
             var map=api.World.BlockAccessor;
             var ripe=beds.Select(b=>(At:b,What:Gives(map.GetBlock(b)))).Where(b=>b.What.Find?.Grown==true).ToArray();
             if (ripe.Length==0) return false;
-            bool frost=Crops.Any(c=>ripe.Any(r=>r.What.Goods=="vegetable-"+c.Kind) && Enumerable.Range(0,3).Any(d=>Weather((int)Today+d).Low<c.Cold+2));
-            if (!again && !frost && Hunger.Lacks(Larder(v,owner),Eaters(v).Length)<=0) return false;
+            bool frost=Crops.Any(c=>ripe.Any(r=>r.What.Goods.EndsWith("-"+c.Kind,StringComparison.Ordinal)) && Enumerable.Range(0,3).Any(d=>Weather((int)Today+d).Low<c.Cold+2));
+            if (!again && !frost && Hunger.Lacks(Larder(v,owner),Eaters(v).Length)-Cooked(v,owner)<=0) return false;
             foreach (var kind in ripe.GroupBy(r=>r.What.Goods).OrderByDescending(g=>g.Count()))
                 if (Piles.Select(p=>(At:p,Chest:ChestAt(p,owner))).FirstOrDefault(c=>c.Chest?.Count(s=>s.Empty)>=2) is { Chest: { } } to && Reach(who,owner,v.Centre)(Place(kind.First().At)))
                 {
@@ -106,15 +174,15 @@ namespace VillageSample
         bool Sow(Register v,Resident who,string duty,IPlayer owner,BlockPos[] beds,(Site At,IInventory Chest)[] chests,Garden.Crop[] grows)
         {
             var map=api.World.BlockAccessor;
-            var reach=Reach(who,owner,v.Centre);
-            var open=beds.Where(b=>Open(b,owner) && reach(Place(b))).ToArray();
-            if (open.Length==0 || grows.Length==0) return false;
+            if (grows.Length==0 || beds.Where(b=>Open(b,owner)).ToArray() is not { Length: >0 } open) return false;
             int Of(IInventory chest,string code) => chest.Where(s=>!s.Empty && Resident.Plain(s)==code).Sum(s=>s.StackSize);
-            var from=chests.Select(c=>(c.At,c.Chest,Seeds:grows.Select(g=>(Crop:g,Seeds:Garden.Spares(Of(c.Chest,"seeds-"+g.Kind)))).Where(s=>s.Seeds>0).ToArray())).OrderByDescending(c=>c.Seeds.Sum(s=>s.Seeds)).FirstOrDefault();
+            var from=chests.Select(c=>(c.At,c.Chest,Seeds:grows.Select(g=>(Crop:g,Seeds:CreativeConstruction ? open.Length : Garden.Spares(Of(c.Chest,"seeds-"+g.Kind)))).Where(s=>s.Seeds>0).ToArray())).OrderByDescending(c=>c.Seeds.Sum(s=>s.Seeds)).FirstOrDefault();
             if (from.Seeds is not { Length: >0 } seeds) return false;
+            var reach=Reach(who,owner,v.Centre);
+            if ((open=open.Where(b=>reach(Place(b))).ToArray()).Length==0) return false;
             ItemSlot Hoe(IInventory chest) => chest.FirstOrDefault(s=>!s.Empty && Resident.Hoe(s));
-            var hoe=Hoe(from.Chest);
-            if (hoe==null && open.Any(b=>!Resident.Tilled(map.GetBlock(b.DownCopy()))))
+            var hoe=CreativeConstruction ? null : Hoe(from.Chest);
+            if (!CreativeConstruction && hoe==null && open.Any(b=>!Resident.Tilled(map.GetBlock(b.DownCopy()))))
             {
                 var other=chests.FirstOrDefault(c=>Hoe(c.Chest)!=null);
                 if (other.Chest!=null && from.Chest.Any(s=>s.Empty))
@@ -126,10 +194,15 @@ namespace VillageSample
                 open=open.Where(b=>Resident.Tilled(map.GetBlock(b.DownCopy()))).ToArray();
                 if (open.Length==0) return false;
             }
-            var goods=Garden.Sow(open.Select(Soil),seeds.Select(s=>(s.Crop,s.Seeds)),RipensNow).Where(c=>c!=null).GroupBy(c=>c.Kind).Select(g=>new Parcel("game:seeds-"+g.Key,g.Count(),g.Key+" seeds")).OrderByDescending(g=>g.Count).Take(who.FreePockets(duty)-1).ToList();
+            // #720. A depleted bed may have no viable crop even when its neighbours do.
+            // Keep the destination paired with the seeds the farmer can actually carry.
+            var sowing=Garden.Sow(open.Select(Soil),seeds.Select(s=>(s.Crop,s.Seeds)),RipensNow);
+            var goods=sowing.Where(c=>c!=null).GroupBy(c=>c.Kind).Select(g=>new Parcel("game:seeds-"+g.Key,g.Count(),g.Key+" seeds")).OrderByDescending(g=>g.Count).Take(who.FreePockets(duty)-1).ToList();
             if (goods.Count==0) return false;
-            if (hoe!=null) goods.Add(new("game:"+Resident.Plain(hoe),1,"hoe"));
-            who.Farm(duty,owner,from.At,Place(open[0]),goods.ToArray());
+            if (CreativeConstruction && open.Any(b=>!Resident.Tilled(map.GetBlock(b.DownCopy())))) goods.Add(new("game:"+Garden.Tool,1,"hoe"));
+            else if (hoe!=null) goods.Add(new("game:"+Resident.Plain(hoe),1,"hoe"));
+            int first=Array.FindIndex(sowing,c=>c!=null && goods.Any(g=>g.Code=="game:seeds-"+c.Kind));
+            who.Farm(duty,owner,from.At,Place(open[first]),goods.ToArray());
             return true;
         }
     }
@@ -150,7 +223,7 @@ namespace VillageSample
             var map=World.BlockAccessor; var village=OurVillage; BlockPos bed=a.Site, under=bed.DownCopy();
             var bag=Pockets(b.Pack,b.Job.Duty).ToArray();
             (string Kind,int Count)[] Seeds() => bag.Where(s=>Plain(s)?.StartsWith("seeds-",StringComparison.Ordinal)==true).GroupBy(Plain).Select(g=>(g.Key["seeds-".Length..],g.Sum(s=>s.StackSize))).ToArray();
-            if (village?.NextBed(bed,owner)?.Equals(bed)==true && village.Seed(bed,Seeds()) is { } kind)
+            if (Seeds() is { Length: >0 } carried && village?.NextBed(bed,owner,carried)?.Equals(bed)==true && village.Seed(bed,carried) is { } kind)
             {
                 var soil=map.GetBlock(under);
                 if (!Tilled(soil) && bag.FirstOrDefault(Hoe) is { } hoe && World.GetBlock(new AssetLocation("game","farmland-dry-"+soil.Variant["fertility"])) is { Id: >0 } field)
@@ -183,7 +256,7 @@ namespace VillageSample
                 b.Goods=bag.Where(s=>!s.Empty).GroupBy(SmithCode).Select(g=>new Parcel(g.Key,g.Sum(s=>s.StackSize),Thing(g.First().Itemstack.GetName()))).ToArray();
                 Carrier().storeInv();
             }
-            if (Seeds() is not { Length: >0 } left || village?.NextBed(bed,owner) is not { } next || next.Equals(bed) || village.Seed(next,left)==null || !Tilled(map.GetBlock(next.DownCopy())) && !bag.Any(Hoe)) return true;
+            if (Seeds() is not { Length: >0 } left || village?.NextBed(bed,owner,left) is not { } next || next.Equals(bed) || !Tilled(map.GetBlock(next.DownCopy())) && !bag.Any(Hoe)) return true;
             MoveOn(a,next);
             return false;
         }

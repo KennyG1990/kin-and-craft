@@ -18,7 +18,7 @@ namespace VillageTestSite
             var map = world.BlockAccessor;
             map.SetBlock(world.GetBlock(new AssetLocation("bed-wood-head-south")).Id, head);
             map.SetBlock(world.GetBlock(new AssetLocation("bed-wood-feet-south")).Id, head.SouthCopy());
-            var guard = (EntityAgent)world.ClassRegistry.CreateEntity(world.GetEntityType(new AssetLocation("villagersample:resident-halvar")));
+            var guard = (EntityAgent)world.ClassRegistry.CreateEntity(world.GetEntityType(new AssetLocation("kinandcraft:resident-halvar")));
             guard.Pos.SetPos(head.X + 1.5, head.Y, head.Z + .5);
             world.SpawnEntity(guard);
             object Of(string name) => (guard.GetType().GetProperty(name, All) ?? guard.GetType().BaseType.GetProperty(name, All)).GetValue(guard);

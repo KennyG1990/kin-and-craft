@@ -1,0 +1,39 @@
+{
+  "name": "hedge-way",
+  "category": "way",
+  "title": "Way between hedges",
+  "good": "Hedges on both sides keep the wind out and the sheep off the way.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "yard",
+  "signs": {"η": "hedge", "ρ": "gravel"},
+  "ports": {"1": "path north gravel", "2": "path south gravel"},
+  "floor": [
+    ".ρ1ρ.",
+    ".ρρρ.",
+    ".ρρρ.",
+    ".ρρρ.",
+    ".ρρρ.",
+    ".ρ2ρ."
+  ],
+  "levels": [
+    ["η...η",
+     "η...η",
+     "η...η",
+     "η...η",
+     "η...η",
+     "η...η"],
+    [".....",
+     "η...η",
+     "η...η",
+     "η...η",
+     "η...η",
+     "....."],
+    [".....",
+     "η....",
+     ".....",
+     ".....",
+     "....η",
+     "....."]
+  ]
+}

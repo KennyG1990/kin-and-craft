@@ -1,0 +1,92 @@
+[
+ {
+  "ingredientPattern": "PNP,PPP,PNP",
+  "width": 3,
+  "height": 3,
+  "ingredients": {
+   "P": {
+    "type": "item",
+    "code": "game:plank-*"
+   },
+   "N": {
+    "type": "item",
+    "code": "game:metalnailsandstrips-*"
+   }
+  },
+  "output": {
+   "type": "block",
+   "code": "kinandcraft:gatebars-full0-we",
+   "quantity": 4
+  }
+ },
+ {
+  "ingredientPattern": "RAR,PNP,PPP",
+  "width": 3,
+  "height": 3,
+  "ingredients": {
+   "P": {
+    "type": "item",
+    "code": "game:plank-*"
+   },
+   "N": {
+    "type": "item",
+    "code": "game:metalnailsandstrips-*"
+   },
+   "R": {
+    "type": "item",
+    "code": "game:rope"
+   },
+   "A": {
+    "type": "block",
+    "code": "game:woodenaxle-ud"
+   }
+  },
+  "output": {
+   "type": "block",
+   "code": "kinandcraft:gatewinch-0-north"
+  }
+ },
+ {
+  "ingredientPattern": "PPP,PRP,PPP",
+  "width": 3,
+  "height": 3,
+  "ingredients": {
+   "P": {
+    "type": "item",
+    "code": "game:plank-*"
+   },
+   "R": {
+    "type": "item",
+    "code": "game:rope"
+   }
+  },
+  "output": {
+   "type": "block",
+   "code": "kinandcraft:gatebars-full0-we",
+   "quantity": 3
+  }
+ },
+ {
+  "ingredientPattern": "RLR,P_P,P_P",
+  "width": 3,
+  "height": 3,
+  "ingredients": {
+   "P": {
+    "type": "item",
+    "code": "game:plank-*"
+   },
+   "R": {
+    "type": "item",
+    "code": "game:rope"
+   },
+   "L": {
+    "type": "block",
+    "code": "game:log-placed-*-ud"
+   }
+  },
+  "output": {
+   "type": "block",
+   "code": "kinandcraft:gatewinch-0-north"
+  }
+ }
+]

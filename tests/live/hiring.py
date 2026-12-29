@@ -15,7 +15,7 @@ import load
 from server import FOUNDER, ROOT, Server, spot, wait
 
 HOME, PORT = ROOT / "run/hiring", 47896
-load.TRADES["guard"] = ("villagersample:resident-halvar", "guard", "Keeping watch")
+load.TRADES["guard"] = ("kinandcraft:resident-halvar", "guard", "Keeping watch")
 
 
 def main(engine, reads=20):
@@ -52,7 +52,7 @@ def main(engine, reads=20):
         s.healthy()
         s.stop()
         # An offer that was made once more has the time in its name.
-        asked = [r for r in (s.data / "ModData/villagersample/residents").glob("*/latest.json") if re.search(r"offer/[0-9A-F]{24}/\d+", r.read_text("utf-8"))]
+        asked = [r for r in (s.data / "ModData/kinandcraft/residents").glob("*/latest.json") if re.search(r"offer/[0-9A-F]{24}/\d+", r.read_text("utf-8"))]
         assert asked, "The offer had not run out yet, so this shows nothing."
         print("PASS the offer had run out by then, and was made once more", flush=True)
     finally:

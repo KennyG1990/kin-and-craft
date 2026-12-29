@@ -1,0 +1,451 @@
+sign ω hurdle
+sign Λ gate east
+sign Γ gate north
+sign ψ straw
+sign η hedge
+sign υ trunk
+sign λ logs north
+sign π halfboard
+sign κ stonefloor
+sign γ greens
+sign ζ roots
+sign θ rice
+sign ι flax
+sign ☼ sunflower
+sign δ berry
+sign β bramble
+sign Ψ fruittree
+sign ◌ lily
+sign ⇑ roof north
+sign ⇒ roof east
+sign ⇓ roof south
+sign ⇐ roof west
+sign ║ ridge north
+sign ═ ridge east
+sign ◆ tip
+sign ◤ hip east
+sign ◥ hip south
+sign ◢ hip west
+sign ◣ hip north
+
+@@glasshouse/glass-hut|Glass hut|all|ground
+good Two beds and a path, with a small basin in each bed. The panes rise in steps, so that rain and snow run off.
+underfoot earth
+room greenhouse
+covered
+high 4
+ports 1=door south shut
+trades gardener
+map
+%%%%%%%
+%γγ.ζζ%
+%γγ.ζζ%
+%.ζ.ι.%
+%ζζ.ιι%
+%ζζ.ιι%
+%%%1%%%
+
+map1
+IggIggI
+g.....g
+g.....g
+I.....I
+g.....g
+g.....g
+IgggggI
+
+map2
+IggIggI
+g.....g
+g.....g
+I.....I
+g.....g
+g.....g
+IgggggI
+
+mapfloor
+.......
+.ss.ss.
+.ss.ss.
+.ws.sw.
+.ss.ss.
+.ss.ss.
+.......
+
+cap glass north 0-6,0-6 3
+
+@@glasshouse/leaning-glasshouse|Glasshouse against a wall|all|ground
+good It leans on the warm side of the house and is entered from the kitchen. Nobody has to go out in the snow for a head of cabbage.
+underfoot earth
+room greenhouse
+covered
+high 4
+ports 1=door north shut
+trades gardener
+map
+%%%%1%%%%
+%.......%
+%hhhγγγζ%
+%h.hγγ.ζ%
+%%%%%%%%%
+
+map1
+%%%%%%%%%
+I.......I
+g.......g
+g.......g
+IgggggggI
+
+map2
+%%%%%%%%%
+g.......g
+g.......g
+g.......g
+ggggggggg
+
+mapfloor
+.........
+.........
+.sssssss.
+.swsssws.
+.........
+
+y3 g@0-8,0-3
+
+@@glasshouse/long-glasshouse|Long glasshouse|all|ground
+good Whoever comes in at one end walks past everything that grows and leaves at the other one. The longest that still counts as one warm room.
+underfoot earth
+room greenhouse
+covered
+high 4
+ports 1=door west shut; 2=door east shut
+trades gardener
+map
+%%%%%%%%%%%%%%%
+%γ.γγγι.ιιιζ.ζ%
+%γγγγγιιιιιζζζ%
+1.............2
+%ζζζζζ☼☼☼☼☼δδδ%
+%ζ.ζζζ☼.☼☼☼δ.δ%
+%%%%%%%%%%%%%%%
+
+map1
+IgggIggIggIgggI
+g.............g
+g.............g
+g.............g
+g.............g
+g.............g
+IgggIggIggIgggI
+
+map2
+IgggIggIggIgggI
+g.............g
+g.............g
+g.............g
+g.............g
+g.............g
+IgggIggIggIgggI
+
+mapfloor
+...............
+.swsssswssssws.
+.sssssssssssss.
+...............
+.sssssssssssss.
+.swsssswssssws.
+...............
+
+cap glass east 0-14,0-6 3
+
+@@glasshouse/glass-dome|Round glasshouse|all|ground
+good A ring of glass with a dome over it. The basin in the middle keeps the warmth of the day for the night.
+underfoot earth
+room greenhouse
+covered
+high 4
+ports 1=door south shut
+trades gardener
+map
+    %%%    
+  %%%.%%%  
+ %%γγ.ζζ%% 
+ %γ.γ.ζ.ζ% 
+%%γγ...ζζ%%
+%.........%
+%%ιι...☼☼%%
+ %ι.ι.☼.☼% 
+ %%ιι.☼☼%% 
+  %%%.%%%  
+    %1%    
+
+map1
+    ggg    
+  ggI.ggI  
+ gg.....gg 
+ g.......g 
+gI.......Ig
+I.........g
+gg.......gg
+ g.......g 
+ Ig.....gI 
+  ggI.ggI  
+    ggg    
+
+mapfloor
+    ...    
+  .......  
+ ..ss.ss.. 
+ .sws.sws. 
+..ss...ss..
+.....w.....
+..ss...ss..
+ .sws.sws. 
+ ..ss.ss.. 
+  .......  
+    ...    
+
+cap dome 0-10,0-10 2 g
+
+@@glasshouse/earth-wall-glasshouse|Glasshouse with a wall of earth|all|ground
+good The thick wall in the north drinks the sun all day and is still warm at midnight. When it freezes, the rolls of straw on top come down over the glass.
+underfoot earth
+room greenhouse
+covered
+high 6
+ports 1=door east shut
+trades gardener
+map
+▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+▒.............1
+▒.............▒
+▒.γγγ.ζζζ.γγγ.▒
+▒.γγγ.ζζζ.γγγ.▒
+▒.γγγ.ζζζ.γγγ.▒
+▒.............▒
+%%%%%%%%%%%%%%%
+
+map1
+▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+▒..............
+▒.............▒
+▒.............▒
+▒.............▒
+▒.............▒
+▒ggggggggggggg▒
+▓ggggggggggggg▓
+
+map2
+▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+▒.............▒
+▒.............▒
+▒.............▒
+▒.............▒
+▒ggggggggggggg▒
+▓ggggggggggggg▓
+...............
+
+map3
+▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+▒.............▒
+▒.............▒
+▒ggggggggggggg▒
+▓ggggggggggggg▓
+▓ggggggggggggg▓
+...............
+...............
+
+map4
+▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+▓ggggggggggggg▓
+▓ggggggggggggg▓
+▓ggggggggggggg▓
+...............
+...............
+...............
+...............
+
+map5
+▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓
+ψψψψψψψψψψψψψψψ
+...............
+...............
+...............
+...............
+...............
+...............
+...............
+
+mapfloor
+...............
+...............
+...............
+...............
+..sss.sss.sss..
+..sss.sss.sss..
+..sss.sss.sss..
+.wwwwwwwwwwwww.
+...............
+
+
+@@glasshouse/pit-glasshouse|Glasshouse in a pit|all|ground
+good Two blocks down the earth never freezes. Only the panes look out of the ground, and they lean towards the noon sun.
+underfoot earth
+room greenhouse
+covered
+edge stone
+level 2
+high 6
+ports 1=door south shut
+trades gardener
+map
+%%%%%%%%%
+%γγ.ζζ.ι%
+%γγ.ζζ.ι%
+%γγ....ι%
+%γγ.ζζ.ι%
+%γγ.ζζ.ι%
+%.......%
+%██V████%
+%███████%
+%███████%
+%%%%%%%%%
+
+map1
+%%%%%%%%%
+%.......%
+%.......%
+%.......%
+%.......%
+%.......%
+%.......%
+%██.████%
+%██V████%
+%███████%
+%%%%%%%%%
+
+map2
+%%%%%%%%%
+%.......%
+%.......%
+%.......%
+%.......%
+%.......%
+%.......%
+%ff.ffff%
+%.......%
+%B.....K%
+%%%1%%%%%
+
+map3
+%%%%%%%%%
+%.......%
+%.......%
+%.......%
+%.......%
+%ggggggg%
+%ggggggg%
+#.......#
+#.......#
+#.......#
+#########
+
+map4
+%%%%%%%%%
+%.......%
+%ggggggg%
+%ggggggg%
+%ggggggg%
+.........
+.........
+▓▓▓▓▓▓▓▓▓
+▓▓▓▓▓▓▓▓▓
+▓▓▓▓▓▓▓▓▓
+▓▓▓▓▓▓▓▓▓
+
+map5
+%%%%%%%%%
+%ggggggg%
+%ggggggg%
+.........
+.........
+.........
+.........
+.........
+.........
+.........
+.........
+
+mapfloor
+.........
+.ss.ss.s.
+.ss.ss.s.
+.ss.ww.s.
+.ss.ss.s.
+.ss.ss.s.
+.........
+.........
+.........
+.........
+.........
+
+
+@@glasshouse/orangery|Tall house of glass and stone|all|ground
+good Stone pillars with glass between them, as high as a hall. In winter people sit here among the green and forget the snow.
+underfoot earth
+room greenhouse
+covered
+high 5
+ports 1=door south shut
+trades gardener
+map
+%%%%%%%%%%%%%
+%δ.δδδ.δδδ.δ%
+%...........%
+%....ata....%
+%lhl.....lhl%
+%h.h.....h.h%
+%%%%%%1%%%%%%
+
+map1
+%gg%gg%gg%gg%
+g...........g
+g...........g
+%...........%
+g...........g
+g...........g
+%gg%gg%gg%gg%
+
+map2
+%gg%gg%gg%gg%
+g...........g
+g...........g
+%...........%
+g...........g
+g...........g
+%gg%gg%gg%gg%
+
+map3
+%%%%%%%%%%%%%
+%...........%
+%...........%
+%...........%
+%...........%
+%...........%
+%%%%%%%%%%%%%
+
+mapfloor
+.............
+.swssswsssws.
+.............
+.............
+.sss.....sss.
+.sws.....sws.
+.............
+
+cap glass east 0-12,0-6 4

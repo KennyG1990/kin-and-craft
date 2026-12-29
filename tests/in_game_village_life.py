@@ -150,7 +150,7 @@ def run():
     assert h.api("status")["process"] == pid
 
     # Spawn Orin at standard plot perimeter before installing Oak geometry.
-    orin_spawn = tool("vs_spawn_entity", code="villagersample:resident-orin", x=512042.5, y=3.1, z=512006.5)
+    orin_spawn = tool("vs_spawn_entity", code="kinandcraft:resident-orin", x=512042.5, y=3.1, z=512006.5)
     time.sleep(1.5)
     assert read("orin")[0]["id"] == orin_spawn["id"]
 
@@ -166,7 +166,7 @@ def run():
     yard_spot = (512054, 4, 512014)
     assert (yard_spot[0], 3, yard_spot[2]) in cells
     assert all((yard_spot[0], yy, yard_spot[2]) not in cells for yy in range(4, 16))
-    nell_spawn = tool("vs_spawn_entity", code="villagersample:resident-nell", x=yard_spot[0] + 0.5, y=4.1, z=yard_spot[2] + 0.5)
+    nell_spawn = tool("vs_spawn_entity", code="kinandcraft:resident-nell", x=yard_spot[0] + 0.5, y=4.1, z=yard_spot[2] + 0.5)
     time.sleep(1.5)
     nell_s, _ = read("nell")
     assert nell_s["id"] == nell_spawn["id"] and nell_s["alive"]

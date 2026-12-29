@@ -18,7 +18,7 @@ from editor import ROOT, Refused, Session, wait
 from timber import arrive, entity, join, resident
 
 HEART = (512000, 3, 511990)  # The middle of the village. The houses stand around here.
-SMITH = "villagersample:resident-bera"
+SMITH = "kinandcraft:resident-bera"
 
 
 def hamlet(s, ready):
@@ -111,13 +111,13 @@ def handbook(s):
     """The guide in the game's own handbook, from the button in the window."""
     rooms(s, "open")
     rooms(s, "guide")
-    rooms(s, "page", answer="Page villagersample-rooms of guide")
+    rooms(s, "page", answer="Page kinandcraft-rooms of guide")
     s.photo("guide")
-    rooms(s, "page", 100, "Page villagersample-rooms")
+    rooms(s, "page", 100, "Page kinandcraft-rooms")
     s.photo("guide-end")
-    rooms(s, "page", "villagersample-roomneeds", "Page villagersample-roomneeds of guide")
+    rooms(s, "page", "kinandcraft-roomneeds", "Page kinandcraft-roomneeds of guide")
     s.photo("needs")
-    rooms(s, "page", 100, "Page villagersample-roomneeds")
+    rooms(s, "page", 100, "Page kinandcraft-roomneeds")
     s.photo("needs-end")
     rooms(s, "page", "close")
     print("PASS the handbook of the game explains the rooms, and the window leads there", flush=True)

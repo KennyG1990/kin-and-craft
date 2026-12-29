@@ -12,6 +12,19 @@ using VillageSample;
 // #147. The game's own order matters: on quit it disposes mods first and saves the world after.
 // This drives the real mod class through that order with a stand-in server.
 void Check(bool ok,string what) { if (!ok) throw new Exception(what); Console.WriteLine("PASS "+what); }
+// #722. Duckcrest, section 32. The mine heads south, the wall is one block east.
+{
+    var shaft=new Shaft(new Cell(0,0,0),0,1,7,16);
+    var wall=Plan.Read("""{"name":"wall","signs":{"D":"wall"},"levels":[[".D"]],"ground":["#."],"exit":[0,0,0],"way":"here"}""");
+    bool Over(Plan plan) => Membership.WallWork(plan,plan.Space.ToArray()).Any(shaft.Below);
+    Check(wall.Space.Any(shaft.Below) && !Over(wall),"a wall can start beside a shaft at its walking entrance");
+    foreach (string role in new[] {"wall","earth","dig"})
+        Check(Over(wall.With(new[] {new Piece(shaft.Mouth,role)})),role+" at the mine mouth stays blocked");
+    Check(Over(wall.With(new[] {new Piece(shaft.At(4) with {Y=2},"wall")})) &&
+          !Over(wall.With(new[] {new Piece(shaft.At(4) with {Y=3},"wall")})),"a wall still needs four solid blocks above the tunnel");
+}
+Check(Resident.AtRim(.535,0,-.071) && Resident.AtRim(-.071,0,-.535),"a short step from the firepit rim can reach a neighbouring centre");
+Check(!Resident.AtRim(1,0,0) && !Resident.AtRim(.535,.125,0) && !Resident.AtRim(.55,0,.55),"no rim step from the middle, across a height change or diagonally");
 string Id() => Guid.NewGuid().ToString("N");
 string Folder(string world) => Path.Combine(Environment.GetEnvironmentVariable("VILLAGE_SOCIETY_HOME"),"residents",
     Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(world)))[..24]);
@@ -30,7 +43,7 @@ byte[] Pointer(string world) => File.ReadAllBytes(Path.Combine(Folder(world),"la
     Check(await Society.Try()==null && Society.Trouble==null,"until it runs again");
 }
 bool Is(byte[] a,byte[] b) => a!=null && b!=null && a.AsSpan().SequenceEqual(b);
-const string Record="villagersample:simulation", Content="villagersample:checkpoint";
+const string Record="kinandcraft:simulation", Content="kinandcraft:checkpoint";
 string Generation(string world,byte[] mark) => Path.Combine(Folder(world),JsonDocument.Parse(mark).RootElement.GetProperty("Digest").GetString()+".sim");
 Environment.SetEnvironmentVariable("VSLIVE_TEST_WORLD","vs-live-test-hooks");
 
@@ -263,6 +276,8 @@ sealed class Game
         "get_Side" => EnumAppSide.Server,
         "LoadModConfig" when Off => new Settings { Enabled=false },
         "GetOrCreateDataPath" => Path.GetTempPath(),
+        "GetMany" when method.DeclaringType==typeof(IAssetManager) => new List<IAsset>(),
+        "get_Mods" when method.DeclaringType==typeof(IModLoader) => Array.Empty<Mod>(),
         "get_EntityTypes" => new List<EntityProperties>(), // Nobody hunts anybody here.
         var n when n.StartsWith("add_") => Hook(n[4..],h=>h.Add((Delegate)args[0])),
         var n when n.StartsWith("remove_") => Hook(n[7..],h=>h.Remove((Delegate)args[0])),

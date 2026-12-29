@@ -33,7 +33,7 @@ namespace VillageSample
 
         // #447. Without the builder one of those who have already helped with a house sees to the blocks that they all stand on.
         bool InCharge(Resident[] crew) => Builds && !crew.Any(r=>r.builderBatch is {Helper: null,Trade: null}) && !crew.Any(r=>r.EntityId<EntityId && r.Builds);
-        bool Builds => !string.IsNullOrEmpty(Read("helped"));
+        bool Builds => !string.IsNullOrEmpty(Read("helped")) || Read("trade")=="Builder";
 
         internal bool Shared(string house) => Crew(house).Length>0;
         internal int Stacks => Carrier()?.Inventory?.Count(s=>!s.Empty) ?? 0;
@@ -87,9 +87,11 @@ namespace VillageSample
 
         bool Help(Register v,Resident who,string duty,IPlayer owner)
         {
-            if (duty is "builder" or "guard" || Trunk is not { } trunk || ChestAt(trunk,owner)==null || v.Buildings?.FirstOrDefault(b=>!b.Done && !b.Room && !b.Quit) is not { } house || !Many(house)) return false;
-            var plan=Standing(house);
-            return who.Help(duty,owner,house,plan,Block(trunk),Front(house,plan));
+            if (duty=="guard" || Trunk is not { } trunk || ChestAt(trunk,owner)==null) return false;
+            // #528. A builder with nothing of their own to build lends a hand like everybody else.
+            foreach (var house in Open(v).Where(Many))
+                if (Standing(house) is var plan && who.Help(duty,owner,house,plan,Block(trunk),Front(house,plan))) return true;
+            return false;
         }
     }
 }

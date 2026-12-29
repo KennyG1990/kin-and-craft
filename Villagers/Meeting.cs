@@ -18,42 +18,42 @@ namespace VillageSample
             if (mode == EnumInteractMode.Interact && Alive && Api is Vintagestory.API.Client.ICoreClientAPI client &&
                 ReferenceEquals(byEntity, client.World.Player?.Entity))
             {
-                if (Helpless) client.TriggerIngameError(this, "baby", ((Child)this).Needs.Lacks.FirstOrDefault() is { } lacks ? Lang.Get("villagersample:baby-" + lacks, GetName()) : Lang.Get("villagersample:baby", GetName()));
+                if (Helpless) client.TriggerIngameError(this, "baby", ((Child)this).Needs.Lacks.FirstOrDefault() is { } lacks ? Lang.Get("kinandcraft:baby-" + lacks, GetName()) : Lang.Get("kinandcraft:baby", GetName()));
                 else client.ModLoader.GetModSystem<Village>()?.Open(this);
             }
         }
 
         // #286. What somebody says who has read the hiring board, until they live here.
         internal string Applies() => Read("notice") is not { Length: > 0 } read || Read("home") != "" ? null : read.Split(',') is var wanted && string.Join(", ",
-            wanted.Take(1).Where(d => d != "").Select(Duties.Role).Concat(wanted.Skip(1).Where(t => t != "").Select(t => Lang.Get("villagersample:trait-" + t)).Select(t => char.ToLower(t[0]) + t[1..]))) is { Length: > 0 } like ?
-            Lang.Get("villagersample:board-applies", like) : Lang.Get("villagersample:board-applies-any");
-        internal string Greeting() => Lang.Get("villagersample:greet-" + (Nature.Greet > 1 ? "friendly" : Nature.Greet < 1 ? "gruff" : "plain"));
+            wanted.Take(1).Where(d => d != "").Select(Duties.Role).Concat(wanted.Skip(1).Where(t => t != "").Select(t => Lang.Get("kinandcraft:trait-" + t)).Select(t => char.ToLower(t[0]) + t[1..]))) is { Length: > 0 } like ?
+            Lang.Get("kinandcraft:board-applies", like) : Lang.Get("kinandcraft:board-applies-any");
+        internal string Greeting() => Lang.Get("kinandcraft:greet-" + (Nature.Greet > 1 ? "friendly" : Nature.Greet < 1 ? "gruff" : "plain"));
 
         internal VillagerPage Page()
         {
             var known = Capture();
             return new VillagerPage(GetName(), Read("trade"), Read("activity"), Read("story"), Read("opinion"), Read("home"), Read("workplace"),
-                Nature.Traits.Select(t => (Lang.Get("villagersample:trait-" + t.Code), Lang.Get("villagersample:trait-" + t.Code + "-text"), Lang.Get("villagersample:trait-" + t.Code + "-me"))).ToArray(),
-                Rest, (known?.Work ?? Array.Empty<string>()).Select((text, i) => (text, known.Facts?[i]?.Hour)).ToArray(), Able(), Lang.Get("villagersample:trait-faith-" + Sheet.Faith + "-me"), Membership.Say(Read("goal")), Read("family"),
-                this is Child child ? child.Mood() : string.Join(" ", new[] { Duties.Training(Read("trade")) is { } duty && Read("job") is "" or "done" && Tired(duty) ? Lang.Get("villagersample:worn") : "",
-                    Read("duty") is { Length: > 0 } duties ? Lang.Get("villagersample:duty-" + duties) : "",
-                    Read("hungry") is { Length: > 0 } hungry ? Lang.Get("villagersample:hungry-" + hungry) : "" }.Where(s => s != "")));
+                Nature.Traits.Select(t => (Lang.Get("kinandcraft:trait-" + t.Code), Lang.Get("kinandcraft:trait-" + t.Code + "-text"), Lang.Get("kinandcraft:trait-" + t.Code + "-me"))).ToArray(),
+                Rest, (known?.Work ?? Array.Empty<string>()).Select((text, i) => (text, known.Facts?[i]?.Hour)).ToArray(), Able(), Lang.Get("kinandcraft:trait-faith-" + Sheet.Faith + "-me"), Membership.Say(Read("goal")), Read("family"),
+                this is Child child ? child.Mood() : string.Join(" ", new[] { Duties.Training(Read("trade")) is { } duty && Read("job") is "" or "done" && Tired(duty) ? Lang.Get("kinandcraft:worn") : "",
+                    Read("duty") is { Length: > 0 } duties ? Lang.Get("kinandcraft:duty-" + duties) : "",
+                    Read("hungry") is { Length: > 0 } hungry ? Lang.Get("kinandcraft:hungry-" + hungry) : "" }.Where(s => s != "")));
         }
 
         // #461. What a child lacks, or that it is happy.
-        internal string Mood() => ((Child)this).Needs.Lacks is { Length: > 0 } lacks ? string.Join(" ", lacks.Select(l => Lang.Get("villagersample:needs-" + l))) : Lang.Get("villagersample:needs-happy");
+        internal string Mood() => ((Child)this).Needs.Lacks is { Length: > 0 } lacks ? string.Join(" ", lacks.Select(l => Lang.Get("kinandcraft:needs-" + l))) : Lang.Get("kinandcraft:needs-happy");
 
         // #280. What they say about their character sheet. They name the best and the worst of it, and not a whole list.
         string Able()
         {
-            static string Say(string key, params object[] with) => Lang.Get("villagersample:able-" + key, with);
+            static string Say(string key, params object[] with) => Lang.Get("kinandcraft:able-" + key, with);
             var sheet = Sheet;
-            string Names(int gift) => string.Join(Say("and"), sheet.Gifts.Where(g => g.Value == gift).Select(g => Lang.Get("villagersample:field-" + g.Key).ToLowerInvariant()));
+            string Names(int gift) => string.Join(Say("and"), sheet.Gifts.Where(g => g.Value == gift).Select(g => Lang.Get("kinandcraft:field-" + g.Key).ToLowerInvariant()));
             int best = sheet.Gifts.Values.DefaultIfEmpty(VillageSample.Sheet.Average).Max(), worst = VillageSample.Sheet.Never;
-            var lines = new System.Collections.Generic.List<string> { Lang.Get("villagersample:trait-hand-" + VillageSample.Sheet.Hands[sheet.Hand] + "-me") };
+            var lines = new System.Collections.Generic.List<string> { Lang.Get("kinandcraft:trait-hand-" + VillageSample.Sheet.Hands[sheet.Hand] + "-me") };
             if (best >= VillageSample.Sheet.Good) lines.Add(Say(best == VillageSample.Sheet.Born ? "born" : "good", Names(best)));
             if (Names(worst) is { Length: > 0 } never) lines.Add(Say("never", never));
-            if (sheet.Likes != null && sheet.Hates != null) lines.Add(Say("likes", Lang.Get("villagersample:field-" + sheet.Likes).ToLowerInvariant(), Lang.Get("villagersample:field-" + sheet.Hates).ToLowerInvariant()));
+            if (sheet.Likes != null && sheet.Hates != null) lines.Add(Say("likes", Lang.Get("kinandcraft:field-" + sheet.Likes).ToLowerInvariant(), Lang.Get("kinandcraft:field-" + sheet.Hates).ToLowerInvariant()));
             return string.Join(" ", lines);
         }
 

@@ -142,6 +142,7 @@ namespace VillageSample
                 var b = new PotterBatch { Stage = "gather", Slots = at.Slots, SupplyPos = Block(at.Places["supply"]),
                     BenchPos = Block(at.Places["bench"]), KilnPos = Block(at.Places["kiln"]).DownCopy(), StorePos = Block(at.Places["store"]) };
                 b.Supply = Storehouse(World, b.SupplyPos, owner);
+                ProductionInputs(b,trade);
                 b.Store = Storehouse(World, b.StorePos, owner);
                 b.Vessel = Pottery.Of(trade);
                 b.Clay = trade.Goods[0].Count;

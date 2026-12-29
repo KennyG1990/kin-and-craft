@@ -62,7 +62,7 @@ GARDEN_HELPER = r"""
 
         if (op == "move-nell")
         {
-            var nell = w.LoadedEntities.Values.FirstOrDefault(e => e.Alive && e.Code?.ToString() == "villagersample:resident-nell");
+            var nell = w.LoadedEntities.Values.FirstOrDefault(e => e.Alive && e.Code?.ToString() == "kinandcraft:resident-nell");
             if (nell == null) return TextCommandResult.Error("Missing Nell");
             nell.ServerPos.Motion.Set(0, 0, 0);
             nell.TeleportTo(new Vec3d(512058.5, 4.05, 512014.5));
@@ -340,7 +340,7 @@ def run():
     command("time set lunch", "")
     command("time calendarspeedmul 0.1", "")
 
-    spawn = tool("vs_spawn_entity", code="villagersample:resident-nell", x=NELL_SQUARE[0], y=NELL_SQUARE[1], z=NELL_SQUARE[2])
+    spawn = tool("vs_spawn_entity", code="kinandcraft:resident-nell", x=NELL_SQUARE[0], y=NELL_SQUARE[1], z=NELL_SQUARE[2])
     time.sleep(1.5)
     nell = read("nell")[0]
     assert nell["id"] == spawn["id"] and nell["watched"]["village:trade"] == "Botanist"

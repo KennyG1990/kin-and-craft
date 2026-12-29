@@ -1,0 +1,39 @@
+{
+  "name": "yamajiro-narrow-gate-roof",
+  "category": "walls",
+  "title": "Gate with a deep roof",
+  "good": "Guests wait in the dry until somebody opens.",
+  "styles": ["wall-hill-fort"],
+  "storey": "ground",
+  "sides": "yard",
+  "holds": {},
+  "signs": {"A": "roof north", "B": "wall.front", "C": "roof south", "P": "palisade", "T": "logs east", "Z": "ridge east", "{": "door south"},
+  "ports": {},
+  "ground": [
+    "..ll..",
+    "..ll..",
+    "..ll..",
+    "..ll..",
+    "..ll.."
+  ],
+  "levels": [
+    ["....",
+     "P{{P",
+     "...."],
+    ["....",
+     "P\"\"P",
+     "...."],
+    ["....",
+     "PBBP",
+     "...."],
+    ["....",
+     "PBBP",
+     "...."],
+    ["CCCC",
+     "TTTT",
+     "AAAA"],
+    ["....",
+     "ZZZZ",
+     "...."]
+  ]
+}

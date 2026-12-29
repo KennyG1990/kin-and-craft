@@ -129,7 +129,9 @@ namespace VillageSample
             var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray();
             // Meat that is there gets done before it spoils, whoever is hungry.
             if (RoastMeat(v,who,duty,owner,people)) return true;
-            int eaters=Eaters(v).Length; double lacks=Hunger.Lacks(Larder(v,owner),eaters);
+            int eaters=Eaters(v).Length; double lacks=Hunger.Lacks(Larder(v,owner),eaters)-Cooked(v,owner);
+            // #205. The last ones they bred are no better than the first, so they go when there is little to eat or the pen is full.
+            if (duty is "butcher" or "cook" && RawMeat(v,owner,people) is var raw && Slaughter(v,who,duty,v.Home(who.Read("identity")),owner,people,Meat.Lacks(lacks,raw),raw==0)) return true;
             if (lacks<=0) return false;
             if (GoHunting(v,who,duty,owner,people,Meat.Lacks(lacks,RawMeat(v,owner,people)))) return true; // Raw meat only helps when somebody roasts it.
             if (people.Count(r=>r.Picks)>=Pickers) return false;
@@ -248,7 +250,7 @@ namespace VillageSample
             }
             // There, or as close as they get.
             if (authority.Centre is { } fire) FacePoint(new Vec3d(fire.X+.5,fire.Y,fire.Z+.5),dt);
-            Write("activity",Stew.Meal(Plain(food)) ? "Eating stew" : "Eating "+Find.Name(SmithCode(food)["game:".Length..],food.Itemstack.GetName().ToLowerInvariant()));
+            Write("activity",Stew.Meal(Plain(food)) ? "Eating "+Dish(food) : "Eating "+Find.Name(SmithCode(food)["game:".Length..],food.Itemstack.GetName().ToLowerInvariant()));
             Write("ambient","balanced-sitfloor");
             if ((eating+=dt)<Bites) return true;
             double satiety=Satiety(World,food,out _); int takes=Math.Clamp((int)Math.Ceiling((100-Fed)*Hunger.Meal/100/Math.Max(1,satiety)),1,food.StackSize);

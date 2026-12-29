@@ -9,6 +9,6 @@ What we took from it:
 - A sloping end takes the wind off a high gable.
 - One fire warms two rooms when it stands between them.
 
-Modules: [bank-barn](../../Villagers/assets/villagersample/config/villagermodules/modules/hillside/bank-barn.json), [hayloft](../../Villagers/assets/villagersample/config/villagermodules/modules/storage/hayloft.json), [inglenook](../../Villagers/assets/villagersample/config/villagermodules/modules/living/inglenook.json), [fire-passage](../../Villagers/assets/villagersample/config/villagermodules/modules/hall/fire-passage.json).
+Modules: [bank-barn](../../Villagers/assets/kinandcraft/config/villagermodules/modules/hillside/bank-barn.json), [hayloft](../../Villagers/assets/kinandcraft/config/villagermodules/modules/storage/hayloft.json), [inglenook](../../Villagers/assets/kinandcraft/config/villagermodules/modules/living/inglenook.json), [fire-passage](../../Villagers/assets/kinandcraft/config/villagermodules/modules/hall/fire-passage.json).
 
 Read: [wikipedia.org](https://en.wikipedia.org/wiki/Black_Forest_house), [vogtsbauernhof.de](https://www.vogtsbauernhof.de/en/visit/museums-area).

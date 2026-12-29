@@ -1,0 +1,44 @@
+Smithy on two floors
+  a=coal-loft-smithy
+  out a.1 a.2
+  for trade=smith land=steep-slope
+
+Smithy in the bank
+  a=bank-smithy
+  out a.1
+  for trade=smith land=steep-slope
+
+Bakery on half floors
+  a=split-bakery
+  out a.1 a.2
+  for trade=baker land=steep-slope
+
+Climbing kiln
+  a=climbing-kiln, b=climbing-kiln 1 to a.2, c=climbing-kiln 1 to b.2
+  out a.1 c.2
+  for trade=potter land=steep-slope
+
+Glasshouse on a slope
+  a=slope-glasshouse
+  out a.1 a.2
+  for trade=glass land=steep-slope
+
+Saw bench in the bank
+  a=saw-bank
+  out a.1 a.2
+  for trade=carpenter land=steep-slope
+
+Smokehouse in the bank
+  a=smoke-bank
+  out a.1 a.2
+  for trade=butcher land=steep-slope
+
+Weavers' house on a slope
+  a=loom-bank
+  out a.1 a.2
+  for trade=weaver land=steep-slope
+
+Guard house on a slope
+  a=guard-bank
+  out a.1 a.2
+  for trade=guard land=steep-slope

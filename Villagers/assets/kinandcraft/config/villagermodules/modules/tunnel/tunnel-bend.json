@@ -1,0 +1,29 @@
+{
+  "name": "tunnel-bend",
+  "category": "tunnel",
+  "title": "Bend of a tunnel",
+  "good": "A tunnel turns here. The corner is cut off, so a barrel can be carried around it, and nobody sees a light behind the bend.",
+  "styles": ["all"],
+  "storey": "under",
+  "edge": "rock",
+  "underfoot": "earth",
+  "signs": {"↓": "sconce south", "█": "rock"},
+  "ports": {"1": "door south", "2": "door east"},
+  "levels": [
+    ["█████",
+     "██..█",
+     "█...2",
+     "█..I█",
+     "██1██"],
+    ["█████",
+     "██..█",
+     "█...█",
+     "█..I█",
+     "█████"],
+    ["█████",
+     "██↓.█",
+     "█...█",
+     "█..I█",
+     "█████"]
+  ]
+}

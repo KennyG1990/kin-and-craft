@@ -1,0 +1,36 @@
+{
+  "name": "strip-field",
+  "category": "farm",
+  "title": "Long field",
+  "good": "Eighteen beds along one path. It lies well along a slope or a river.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "yard",
+  "holds": {"tilth": 18},
+  "signs": {"t": "tilth", "+": "gate east"},
+  "ports": {"1": "path east"},
+  "floor": [
+    "..............",
+    ".ttttttttt....",
+    "..............",
+    ".ttttttttt....",
+    ".............."
+  ],
+  "levels": [
+    ["ffffffffffff..",
+     "f..........f..",
+     "f..........+.1",
+     "f..........f..",
+     "ffffffffffff.."],
+    ["..............",
+     "..............",
+     "..............",
+     "..............",
+     ".............."],
+    ["..............",
+     "..............",
+     "..............",
+     "..............",
+     ".............."]
+  ]
+}

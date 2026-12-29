@@ -21,7 +21,7 @@ namespace VillageSample
         internal PactReply Reply;
         string awaiting;
         public PactChannel(Resident r) : base(r) { resident = r; }
-        public override string PropertyName() => "villagersample:pact";
+        public override string PropertyName() => "kinandcraft:pact";
 
         internal string Send(ICoreClientAPI api, string action, string ticket)
         {

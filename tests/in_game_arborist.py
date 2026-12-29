@@ -324,7 +324,7 @@ def run():
     command("time set 10", "")
     command("time calendarspeedmul 0.1", "")
 
-    spawn = tool("vs_spawn_entity", code="villagersample:resident-ivo", x=IVO_SPAWN[0], y=IVO_SPAWN[1], z=IVO_SPAWN[2])
+    spawn = tool("vs_spawn_entity", code="kinandcraft:resident-ivo", x=IVO_SPAWN[0], y=IVO_SPAWN[1], z=IVO_SPAWN[2])
     time.sleep(1.5)
     ivo = read("ivo")[0]
     assert ivo["id"] == spawn["id"] and ivo["watched"]["village:trade"] == "Arborist"

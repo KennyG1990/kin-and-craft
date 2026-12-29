@@ -1,0 +1,39 @@
+{
+  "name": "way-to-door",
+  "category": "way",
+  "title": "Front garden",
+  "good": "The last steps to a house: flowers and herbs left and right, and a low fence that hens respect.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "yard",
+  "signs": {",": "lantern"},
+  "ports": {"1": "door north must", "2": "path south path"},
+  "floor": [
+    "..p..",
+    "..p..",
+    "..p..",
+    "..p..",
+    "..p..",
+    "..2.."
+  ],
+  "levels": [
+    ["..1..",
+     "l...h",
+     "j...h",
+     "l...h",
+     "ff.ff",
+     "....."],
+    [".....",
+     ".....",
+     ".....",
+     ".....",
+     ".,...",
+     "....."],
+    [".....",
+     ".....",
+     ".....",
+     ".....",
+     ".....",
+     "....."]
+  ]
+}

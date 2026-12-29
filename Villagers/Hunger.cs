@@ -34,7 +34,13 @@ namespace VillageSample
             return (one,Math.Min(Math.Min(wants,share),one.Count));
         }
 
-        internal static double Lacks(IEnumerable<Food> store,int people) => people*Daily*Days-store.Sum(f=>f.Count*f.Satiety);
+        // #529. So many people live from any land. A larger community only grows while enough lies there for all of them, and for whoever comes, for so many days.
+        internal const int AnyLand=12;
+        internal const double Secure=2;
+        internal static bool Enough(IEnumerable<Food> store,double cooked,int people) => people<=AnyLand || Lacks(store,people,Secure)<=cooked;
+        // One garden and one field for each twelve of them.
+        internal static int Beds(int people) => 1+Math.Max(0,people-1)/AnyLand;
+        internal static double Lacks(IEnumerable<Food> store,int people,double days=Days) => people*Daily*days-store.Sum(f=>f.Count*f.Satiety);
     }
 
     // Fresh: for how many hours it stays good.

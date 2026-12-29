@@ -424,7 +424,7 @@ def run():
     command("time set 7", "")
     command("time calendarspeedmul 0.1", "")
 
-    spawn = tool("vs_spawn_entity", code="villagersample:resident-enno", x=ENNO_SPAWN[0], y=ENNO_SPAWN[1], z=ENNO_SPAWN[2])
+    spawn = tool("vs_spawn_entity", code="kinandcraft:resident-enno", x=ENNO_SPAWN[0], y=ENNO_SPAWN[1], z=ENNO_SPAWN[2])
     time.sleep(1.5)
     enno = read("enno")[0]
     assert enno["id"] == spawn["id"] and enno["watched"]["village:trade"] == "Glassmaker"

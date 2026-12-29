@@ -26,10 +26,10 @@ def main(simulation):
         s.aim((x + .5, y + 1, z + .5), (x + .5, y, z + 6.5))
         for row in range(2):
             for n, code in enumerate(ROW):
-                s.command(f"entity spawnat villagersample:{code} 1 ={x + 1.6 * n - 3:.1f} ={y} ={z - 3 * row + .5} 0", "")
+                s.command(f"entity spawnat kinandcraft:{code} 1 ={x + 1.6 * n - 3:.1f} ={y} ={z - 3 * row + .5} 0", "")
         time.sleep(6)
         s.api("command", {"text": ".testhud", "wait_ms": 750})
-        seen = {code: s.api("entities?code=villagersample:" + code)["server"] for code in ROW}
+        seen = {code: s.api("entities?code=kinandcraft:" + code)["server"] for code in ROW}
         assert all(len(found) == 2 for found in seen.values()), seen
         for name, (east, up, south) in dict(front=(0, .3, 4.5), back=(0, .3, -7), left=(-6, .5, 2), near=(-1.8, 0, 2.6), baby=(-3.6, 0, 2.0), above=(0, 3, 4)).items():
             s.aim((x + .7 + dict(near=-2.2, baby=-3.7).get(name, 0), y + (.2 if name == "baby" else .8), z + .5), (x + .7 + east, y + up, z + .5 + south))

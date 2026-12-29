@@ -1,0 +1,43 @@
+{
+  "name": "pile-bridge-span",
+  "category": "bridge",
+  "title": "Bridge on piles, one span",
+  "good": "Four blocks of deck between two pairs of piles. As many of them as the river needs.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "yard",
+  "spans": true,
+  "level": 1,
+  "ports": {"1": "path north floor", "2": "path south floor"},
+  "ground": [
+    ".......",
+    ".......",
+    ".......",
+    "..www..",
+    ".......",
+    ".......",
+    "......."
+  ],
+  "levels": [
+    ["ITTTI",
+     ".....",
+     ".....",
+     ".....",
+     "ITTTI"],
+    ["==1==",
+     "=====",
+     "=====",
+     "=====",
+     "==2=="],
+    ["I...I",
+     "f...f",
+     "f...f",
+     "f...f",
+     "I...I"],
+    [".....",
+     ".....",
+     ".....",
+     ".....",
+     "....."]
+  ]
+}

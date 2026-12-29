@@ -1,9 +1,9 @@
 """Live trial: a camp with one free bed and full chests builds its next house, and does not wait for a guest (#364).
 
-    python -B tests/live/ahead.py <folder with SocietySim.Cli.dll> <saved world>
+    python -B tests/live/ahead.py <folder with SocietySim.Cli.dll> <saved world> [full]
 
 The saved world has a camp of five with three finished houses for two, and everything for the next one lies in its chests. Nobody gives
-an order, and nobody new comes.
+an order, and nobody new comes. With "full" the chest of the wood cutter has no room for enough logs and grass (#685).
 """
 import json
 from pathlib import Path
@@ -15,11 +15,12 @@ import time
 from camps import Wild, camps, near, settled, visit
 from newcomers import MIDDLE
 from server import FOUNDER, ROOT, wait
+from walls import trunk_of
 
 HOME, PORT = ROOT / "run/ahead", 47880
 
 
-def main(engine, saved):
+def main(engine, saved, full=""):
     s = Wild(engine, HOME, PORT)
     (s.data / "ModConfig").mkdir(parents=True, exist_ok=True)
     (s.data / "ModConfig/villagers.json").write_text('{"Villages": 1}', "utf-8")
@@ -33,8 +34,16 @@ def main(engine, saved):
         at, _ = camps(s)[0]
         visit(s, at)
         settled(s, at)
+        if full:
+            s.host("protects 99")  # Without a wall, which would come first.
+            x, z = MIDDLE + at[0], MIDDLE + at[2]
+            trunk = trunk_of(Path(saved), (x, at[1], z))  # Out of that one the builder works.
+            wood = [c for c in s.host(f"find {x - 48},{at[1] - 24},{z - 48} {x + 48},{at[1] + 24},{z + 48} chest-") if c != trunk and any(k.startswith("log-") for k in s.host(f"chest {c}"))]
+            for c in wood:
+                s.host(f"stuff {c} 3 stone-granite:64")
+            print("  In the chests with logs:", {c: s.host(f"chest {c}") for c in wood}, flush=True)
         people = near(s, at)
-        print(f"{len(people)} people live there. They want: {sorted({p['Now']['goal'] for p in people})}", flush=True)
+        print(f"{len(people)} people live there. They want: {sorted({p['Now']['goal'] or '' for p in people})}", flush=True)
         began = time.time()
         def wishes():
             return re.findall(r"wants (a .+?)\.", s.text())
@@ -61,4 +70,4 @@ def main(engine, saved):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]).resolve(), sys.argv[2])
+    main(Path(sys.argv[1]).resolve(), *sys.argv[2:4])

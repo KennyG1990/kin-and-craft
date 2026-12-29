@@ -18,7 +18,7 @@ from editor import ROOT, Refused, Session, wait
 # The flat test world has three layers, so the first free block is at height 3. Site.cs uses the same places.
 TOOLS, STORE, BED, TREE = (512061, 3, 512017), (512068, 3, 512017), (512064, 3, 512021), (512064, 3, 512014)
 STAND = (512064.5, 3, 512018.5)
-PERSON = "villagersample:resident-ivo"
+PERSON = "kinandcraft:resident-ivo"
 STEPS = ["walk", "equip", "walk", "fell", "collect", "walk", "stow_tool", "walk", "deposit"]
 RECEIPT = re.compile(r"Village Society Sim receipt (\w+) (\w+) (\w+)")
 

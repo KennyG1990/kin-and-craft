@@ -18,7 +18,7 @@ namespace VillageSample
         long outlineEnds;
         Dictionary<string,Plan> plans;
 
-        Dictionary<string,Plan> Plans => plans ??= api.Assets.GetMany("config/villagerplans/","villagersample")
+        Dictionary<string,Plan> Plans => plans ??= api.Assets.GetMany("config/villagerplans/","kinandcraft")
             .ToDictionary(a=>a.Name.Replace(".json",""),a=>Plan.Read(a.ToText()));
 
         // #199. A house that was to have another room and stays as it was needs nobody any more.
@@ -34,7 +34,7 @@ namespace VillageSample
         internal (Building,Plan) HouseFor(Resident who)
         {
             string id=who.Read("identity");
-            var house=chosenHouse ?? Read()?.Buildings?.Where(b=>!b.Done && !b.Room && (b.Person==id || Loaded(b.Person)?.OpenOrder==null))
+            var house=chosenHouse ?? (Alone && Read() is { } v ? Own(v,who) : null) ?? Read()?.Buildings?.Where(b=>!b.Done && !b.Room && (b.Person==id || Loaded(b.Person)?.OpenOrder==null))
                 .OrderBy(b=>b.Person!=id).ThenBy(b=>who.Pos.SquareDistanceTo(b.At.X,b.At.Y,b.At.Z)).FirstOrDefault() ??
                 throw new InvalidOperationException("Show the builder first where the door should be.");
             var plan=Standing(house);
@@ -185,6 +185,15 @@ namespace VillageSample
             return rest;
         }
 
+        internal static IEnumerable<Cell> WallWork(Plan plan,Cell[] cells)
+        {
+            // #722. A kit marks the builder's starting tile as its entire floor. Its
+            // headroom is not a foundation. Still check every block, cut and fill.
+            if (plan.Anywhere && plan.Floor is [var start] && start==plan.Front[0])
+                return plan.Pieces.SelectMany(p=>p.Takes());
+            return cells;
+        }
+
         // Why this building cannot stand there, or null. Without an order they think through how to build it, which takes a while.
         // Old: the house that gets one more room.
         string Hindrance(Register v,IPlayer owner,Plan plan,ref int[] order,Building old=null)
@@ -206,7 +215,8 @@ namespace VillageSample
                 // One that somebody pulled down does not count.
                 if (Resident.Missing(api.World,other,there).Length<there.Pieces.Length/2) return $"That is too close to the {there.Name} at {Location(Front(other,there))}.";
             }
-            if (Mines.All.FirstOrDefault(p=>ring ? cells.Any(p.Way.Below) : p.Way.Ground.Intersect(cells.Select(c=>(c.X,c.Z))).Any()) is { } pit) return $"There is a mine at {Location(Block(pit.Mouth))}.";
+            var work=ring ? WallWork(plan,cells) : cells;
+            if (Mines.All.FirstOrDefault(p=>ring ? work.Any(p.Way.Below) : p.Way.Ground.Intersect(cells.Select(c=>(c.X,c.Z))).Any()) is { } pit) return $"There is a mine at {Location(Block(pit.Mouth))}.";
             // #287. Where they level the ground first, it only has to be earth, and there has to be something below what they fill in.
             var (dug,filled)=(plan.Pieces.Where(p=>p.Digs).Select(p=>p.At).ToHashSet(),plan.Pieces.Where(p=>p.Role=="earth").Select(p=>p.At).ToHashSet());
             foreach (var c in dug.Concat(filled))
@@ -218,7 +228,7 @@ namespace VillageSample
                 if (map.GetBlock(p,BlockLayersAccess.Fluid).Id!=0) return $"There is water at {Location(p)}.";
                 if (api.World.Claims.TestAccess(owner,p,EnumBlockAccessFlags.BuildOrBreak)!=EnumWorldAccessResponse.Granted) return $"{Location(p)} is not yours to build on.";
             }
-            foreach (var c in plan.Floor.Concat(plan.Front).Where(c=>!inside.Contains(c)))
+            foreach (var c in plan.Anywhere ? Array.Empty<Cell>() : plan.Floor.Concat(plan.Front).Where(c=>!inside.Contains(c)))
                 if (!filled.Contains(c with {Y=c.Y-1}) && !map.GetBlock(At(c with {Y=c.Y-1})).SideSolid[BlockFacing.UP.Index]) return $"The ground at {Location(At(c with {Y=c.Y-1}))} is not level or not firm.";
             var has=ring ? plan.Pieces.Where(p=>!p.Ground && !p.Digs && Resident.Stands(map.GetBlock(At(p.At)),p.Role)).Select(p=>p.At).Concat(filled).ToHashSet() : new();
             foreach (var p in cells.Where(c=>!dug.Contains(c) && !has.Contains(c)).Select(At))

@@ -86,7 +86,7 @@ public sealed class HousingFixture : ModSystem
         if (int.TryParse(op,out int index) && index>=0 && index<30)
         {
             var save=api.WorldManager.SaveGame;
-            using var data=JsonDocument.Parse(save.GetData("villagersample:membership"));
+            using var data=JsonDocument.Parse(save.GetData("kinandcraft:membership"));
             var root=data.RootElement;
             var list=root.GetProperty("History");
             if (root.GetProperty("World").GetString()!=save.SavegameIdentifier ||

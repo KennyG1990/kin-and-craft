@@ -18,7 +18,7 @@ from newcomers import MIDDLE
 from server import FOUNDER, ROOT, wait
 
 HOME, PORT, SPEED = ROOT / "run/farm", 47906, 2.5
-WILD, TAME = "game:wolf-eurasian-adult-male", "villagersample:tamewolf-adult-"
+WILD, TAME = "game:wolf-eurasian-adult-male", "kinandcraft:tamewolf-adult-"
 HARM = "drifter|shiver|bowtorn|locust|wolf|bear|hyena"
 
 

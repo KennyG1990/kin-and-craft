@@ -152,6 +152,14 @@ def main(engine, saved, real=None):
         for c in chests:
             s.host(f"take {c} stone-chalk")
 
+        # #607. Somebody has used most of each coil. Those are no coils any more, so they make a new one as soon as there is twine for it.
+        wait(lambda: (it := look()[name]) and not it["Pack"] and it["Now"]["job"] == "done" and "Making" not in it["Now"]["activity"], 600, "them to have nothing to do", .5)
+        used = sum(s.host(f"mark {c} coil-flax blocks 2.5") for c in chests)
+        assert used >= 3, used
+        s.host(f"fill {heap} flaxtwine:{each}")
+        wait(lambda: lies(flax) > used, 900, "a whole coil beside the used ones", 2)
+        print(f"PASS after {since()} s there is a new coil beside the {used} that are used up but for a rest", flush=True)
+
         # Reeds grow some way off, and grow again as often as they are cut.
         ground = {}
         for k, v in s.host(f"cells {x - 30},{y - 8},{z - 30} {x + 30},{y + 8},{z + 30}").items():

@@ -1,0 +1,427 @@
+@@workshop/timber-rack|Timber store|all|ground
+good Beams and boards lie dry and in the wind for a year before anybody builds with them. The high side keeps the rain out, the low side is for carrying.
+trades carpenter woodcutter
+sides open
+roof lean-to north 5
+ports 1=gate south
+map
+###########
+#TTTe.''''#
+I........eI
+I.........I
+I....1....I
+
+y1 T@1-3,1 '@6-9,1 R@4,1 I@0,2-4 I@10,2-4 #@0,1 #@10,1
+y2 T@1-2,1 '@7-9,1 I@0,2-4 I@10,2-4 I@0-10,4
+
+@@workshop/saw-yard|Sawing yard|all|ground
+good One stands on the trunk and one below it, and a long saw goes up and down between them. Two trestles, so that the next trunk is ready.
+trades carpenter woodcutter
+sides yard
+ports 1=gate north; 2=gate south
+map
+fffff1fffff
+f.........f
+f..f...f..f
+f.........f
+f..f...f..f
+f.........f
+f''.....TTf
+fffff2fffff
+
+y1 T@2-8,2 T@2-8,4 '@1,6 T@8-9,6
+
+@@workshop/turners-hut|Turner's hut|all|ground
+good A roof that nearly touches the ground, deep in the woods. Bowls and chair legs are turned here from wood that was cut the same day.
+trades carpenter
+high 2
+roof gable north 7
+ports 1=door south; 2=door north shut
+map
+###2###
+#T...d#
+#T....#
+#t....#
+#t...K#
+#....d#
+#a....#
+###1###
+
+y1 T@1,1 )@5,1 )@5,5 o@0,3 o@0,4 J@1,6
+
+@@workshop/cook-hall|Kitchen house|all|ground
+good The fire has a house of its own, so no spark ever reaches the beds. It burns on bare earth in the middle, and the smoke gathers high under the roof.
+trades cook
+underfoot earth
+roof hip 9
+ports 1=door south; 2=door north; 3=door west shut; 4=door east shut
+map
+####2####
+#c.....v#
+#t.....v#
+#t.....B#
+3...F...4
+#t.....t#
+#a.....a#
+#c.....d#
+####1####
+
+y1 E@1,2 E@1,3 o@2,0 o@6,0 o@2,8 o@6,8 )@7,1
+y2 J@1,5 Z@7,5
+
+@@workshop/long-hearth|Cooking place of the village|all|ground
+good Three fires in a row under one long roof. Everybody cooks here before there are kitchens, and at feasts it feeds the whole village.
+trades cook
+sides open
+roof gable north 7
+ports 1=door north shut
+map
+###1###
+#c...d#
+#v...B#
+I.....I
+...F...
+a.....a
+I.....I
+a..F..a
+.......
+I.....I
+...F...
+a.....a
+I.....I
+
+y1 I@0,3 I@6,3 I@0,6 I@6,6 I@0,9 I@6,9 I@0,12 I@6,12 W@5,2
+y2 I@0,3-12 I@6,3-12 I@0-6,12
+
+@@workshop/quern-hut|Quern hut|all|ground
+good Round, low and thatched. One stone, one person, and flour for the neighbours. The walls are so low that it takes a morning to put up.
+trades miller
+high 2
+underfoot earth
+roof hip 7
+ports 1=door south
+map
+ ##### 
+##e.e##
+#v...K#
+#..Q..#
+#.....#
+##...##
+ ##1## 
+
+y1 o@0,3 o@6,3 L@3,1
+
+@@workshop/quern-row|House with three querns|all|ground
+good Three people grind side by side and talk, with their backs to the wind and the open side to the yard. Grain comes in at one end and leaves as flour at the other.
+trades miller
+sides open
+roof gable north 5
+ports 1=door north shut; 2=door south shut
+map
+##1##
+#c..I
+#v...
+#Q...
+#...I
+#Q...
+#....
+#Q..I
+#v...
+#c..I
+##2##
+
+y1 I@4,1 I@4,4 I@4,7 I@4,9
+y2 I@4,1-9 J@1,4 J@1,6
+
+@@workshop/butchers-stall|Butcher's stall|all|ground
+good Cut and salted in the dark behind the door, sold in the shade in front of it. The counter faces the street, and the door at the back leads to the smoke.
+trades butcher
+sides open
+inner walls
+roof gable north 7
+ports 1=door north shut
+map
+###1###
+#B...v#
+#B...v#
+#t...d#
+#t...d#
+###{###
+I.....I
+I.tt..I
+I.....I
+
+y1 E@1,3 E@1,4 I@0,6 I@6,6 I@0,7 I@6,7 I@0,8 I@6,8
+y2 I@0,6-8 I@6,6-8 I@0-6,8 L@2,1
+
+@@workshop/smoke-hut|Smoke hut|all|ground
+good A chimney that somebody can walk into. A small fire glows on the ground for weeks, and the hams hang high above it.
+trades butcher
+underfoot earth
+high 6
+roof gable north 5
+ports 1=door south shut
+map
+#####
+#v.B#
+#...#
+#.F.#
+#...#
+##1##
+
+y1 S@1,1
+y3 T@1-3,2 T@1-3,4
+
+@@workshop/rope-house|Rope maker's house|all|ground
+good Hemp is combed and spun here, and the thread runs out through the door. The walk begins at its porch and goes on as long as the ropes have to be.
+trades ropemaker
+sides open
+inner walls
+roof gable north 5
+ports 1=door north shut; 2=arch south
+map
+##1##
+#c.d#
+#y.K#
+#y.a#
+#y.v#
+##{##
+I...I
+.....
+I222I
+
+y1 y@1,3 I@0,6 I@4,6 I@0,8 I@4,8
+y2 I@0,6-8 I@4,6-8 L@2,1
+
+@@workshop/rope-walk|Rope walk|all|ground
+good Whoever makes a rope walks backwards, and the rope is as long as the walk. The posts in the middle carry it, so that it never touches the ground.
+trades ropemaker
+sides open
+roof gable north 5
+ports 1=arch north; 2=arch south
+map
+I111I
+.....
+..f..
+.....
+I...I
+.....
+..f..
+.....
+I222I
+
+y1 I@0,0 I@4,0 I@0,4 I@4,4 I@0,8 I@4,8
+y2 I@0,0-8 I@4,0-8
+
+@@workshop/rope-lean-to|Rope walk along a wall|all|ground
+good Half a roof along a wall of boards, which keeps the wind from the wet hemp. It fits between two rows of houses or along the edge of a field.
+trades ropemaker
+sides open
+roof lean-to west 5
+ports 1=arch north; 2=arch south
+map
+#111I
+#....
+#.f..
+#....
+#c..I
+#....
+#.f..
+#....
+#222I
+
+y1 I@4,0 I@4,4 I@4,8
+y2 I@4,0-8
+
+@@workshop/weavers-porch|Weaver's house with a porch|all|ground
+good A loom is large and needs light, so it stands on the porch. Thread and cloth stay dry behind the door, and nobody walks past without a word.
+trades weaver
+sides open
+inner walls
+roof gable north 7
+ports 1=door north shut
+map
+###1###
+#c...d#
+#y...K#
+#y...v#
+###{###
+I.....I
+I.at..I
+I..u..I
+I.ta..I
+I.....I
+
+y1 I@0,5 I@6,5 I@0,9 I@6,9 I@0,7 I@6,7
+y2 I@0,5-9 I@6,5-9 I@0-6,9 L@2,1
+
+@@workshop/tailors-booth|Tailor's booth|all|ground
+good A room for the cloth and an open booth to the street, side by side under one ridge. Whoever wants a coat is measured in the shade.
+trades tailor
+sides open
+inner walls
+roof gable east 5
+ports 1=door west
+map
+#####I...I
+#c.v#.tt..
+1...D.....
+#t.d#..a..
+#####I...I
+
+y1 I@5,0 I@9,0 I@5,4 I@9,4 S@1,1
+y2 I@5-9,0 I@5-9,4 I@9,0-4 J@1,3
+
+@@workshop/tan-shed|Tanner's shed|all|ground
+good Hides are scraped on the bench, and then they hang in the wind under a high roof until they are leather. It smells, so it stands at the edge of the village.
+trades tanner
+sides open
+high 4
+roof gable north 7
+ports 1=door north shut; 2=gate south
+map
+###1###
+#c...d#
+#t...K#
+I.....I
+.fff..▧
+.......
+I.....I
+.fff...
+.......
+I...2.I
+
+y1 ▧@6,4 f@1-3,4 f@1-3,7 I@0,3 I@6,3 I@0,6 I@6,6 I@0,9 I@6,9 (@1,2
+y2 I@0,3 I@6,3 I@0,6 I@6,6 I@0,9 I@6,9
+y3 I@0,3-9 I@6,3-9 I@0-6,9
+
+@@workshop/tan-yard|Yard with tanning barrels|all|ground
+good Bark and water, and a hide in every barrel. They stay in for months, so there are always more barrels than hands.
+trades tanner
+sides yard
+ports 1=gate north; 2=gate south
+map
+ffff1ffff
+f.......f
+f.B.B.B.f
+f.......f
+f.B.B.B.f
+f.......f
+fTT....Kf
+ffff2ffff
+
+y1 T@1-2,6
+
+@@workshop/tan-deck|Tanner's deck|all|ground
+good Hides are washed in the lake for days before they go into the barrels. The boards run out over the water, and the wind takes the smell away.
+trades tanner
+sides yard
+ports 1=gate north
+mapground
+...........
+...........
+.sssssssss.
+.sssssssss.
+.sssssssss.
+...........
+map
+ffff1ffff
+fB.B.B.Bf
+f.......f
+fffffffff
+
+floor =@0-8,2-3
+
+@@workshop/guard-hut|Guard hut|all|ground
+good A bench on each side of a fire, a spear on the wall and armour on its stand. Whoever comes in from the night watch sits down here first.
+trades guard
+underfoot earth
+roof hip 7
+ports 1=door south; 2=door north; 3=door west shut; 4=door east shut
+map
+###2###
+#†...T#
+#a...a#
+3..F..4
+#a...a#
+#T...T#
+###1###
+
+y1 "@1,1 )@5,1 )@5,5 (@1,5 o@2,0 o@4,6
+y2 J@1,2 Z@5,4
+
+@@workshop/armoury|Armoury|all|ground
+good No window, one door, and walls of whole trunks at every corner. Shields and spears for ten people wait here for a bad day.
+trades guard
+roof gable north 5
+ports 1=door south shut; 2=door north shut
+map
+I#2#I
+#†.†#
+#...#
+#c.d#
+I...I
+#K.K#
+#...#
+I#1#I
+
+y1 "@1,1 "@3,1 (@1,3 )@3,3 (@1,5 )@3,5 I@0,0 I@4,0 I@0,4 I@4,4 I@0,7 I@4,7
+y2 I@0,0 I@4,0 I@0,4 I@4,4 I@0,7 I@4,7 L@2,1
+
+@@workshop/forge-porch|Forge on the side of a house|all|ground
+good The first smith of a village hammers on the porch. The door behind the anvil leads home, and three open sides let out heat, sparks and noise.
+trades smith
+sides open
+roof gable north 7
+ports 1=door north
+map
+###1###
+#T...d#
+#T...d#
+I.....I
+...G...
+.m.F.K.
+..A....
+I.....I
+
+y1 I@0,3 I@6,3 I@0,7 I@6,7 T@1,1 )@5,1
+y2 I@0,3-7 I@6,3-7 I@0-6,7
+
+@@workshop/oven-porch|Oven on the side of a house|all|ground
+good The oven stands far out under the porch and the dough close to the door. The family bakes for itself, and soon for the neighbours.
+trades baker
+sides open
+roof gable east 7
+ports 1=door west
+map
+##I....I
+#v......
+#t....$.
+1.......
+#t......
+#c...d..
+##I....I
+
+y1 I@2,0 I@7,0 I@2,6 I@7,6 E@1,2 E@1,4
+y2 I@2-7,0 I@2-7,6 I@7,0-6
+
+@@workshop/kiln-porch|Kiln on the side of a house|all|ground
+good A room of boards for wet clay, and behind it a wide roof with a pit in the ground. No post stands near the fire, because wood is all they have.
+trades potter
+sides open
+inner walls
+roof gable east 7
+ports 1=door west
+map
+#######......I
+#c..v.#.......
+#.....#.......
+1.....D.......
+#t....#.......
+#t.a.d#.......
+#######......I
+
+floor X@10,3
+y1 E@1,4 I@13,0 I@13,6 S@4,1
+y2 I@7-13,0 I@7-13,6 I@13,0-6 J@1,2
+

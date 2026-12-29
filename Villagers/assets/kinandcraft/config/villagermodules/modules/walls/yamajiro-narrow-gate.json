@@ -1,0 +1,24 @@
+{
+  "name": "yamajiro-narrow-gate",
+  "category": "walls",
+  "title": "Gate below a beam",
+  "good": "Two posts, a beam and two doors, with the same small roof as the wall.",
+  "styles": ["wall-hill-fort"],
+  "storey": "ground",
+  "sides": "yard",
+  "holds": {},
+  "signs": {"B": "wall.front", "P": "palisade", "T": "logs east", "Z": "ridge east", "{": "door south"},
+  "ports": {},
+  "ground": [
+    "..ll..",
+    "..ll..",
+    "..ll.."
+  ],
+  "levels": [
+    ["P{{P"],
+    ["P\"\"P"],
+    ["PBBP"],
+    ["TTTT"],
+    ["ZZZZ"]
+  ]
+}

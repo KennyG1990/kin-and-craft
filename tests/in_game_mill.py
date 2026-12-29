@@ -62,7 +62,7 @@ def prepare(check_plot=None):
     assert reply["joined"] and not reply["engineRelaunched"]
     assert h.api("status")["process"] == pid
     assert nav.block((512042,2,512006))["block"].startswith("game:soil-")
-    spawn = tool("vs_spawn_entity",code="villagersample:resident-orin", x=512042.5,y=3.1,z=512006.5)
+    spawn = tool("vs_spawn_entity",code="kinandcraft:resident-orin", x=512042.5,y=3.1,z=512006.5)
     time.sleep(1.5)
     assert read("orin")[0]["id"] == spawn["id"]
     nav.join()

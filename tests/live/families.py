@@ -49,7 +49,7 @@ class Hamlet(Server):
 
     def hire(self, kind, duty, x, z, bed):
         self.host(f"move {FOUNDER} {x + 2},3,{z + 3}", 60)
-        who = self.host(f"spawn villagersample:resident-{kind} {x + 2},3,{z + 6}")
+        who = self.host(f"spawn kinandcraft:resident-{kind} {x + 2},3,{z + 6}")
         at = (bed, 3, z + 1)
         wait(lambda: self.host(f"look {FOUNDER} {spot(at)}") == spot(at), 20, "a look at the bed", 1)
         self.do("villagepact bed", "Selected bed")

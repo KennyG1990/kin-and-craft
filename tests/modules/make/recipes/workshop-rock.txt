@@ -1,0 +1,34 @@
+Smithy under the cliff
+  a=cliff-smithy
+  out a.1
+  for trade=smith land=cliff
+
+Smithy with a gable in the rock
+  a=gabled-rock-smithy
+  out a.1
+  for trade=smith land=cliff
+
+Forge under a ledge
+  a=ledge-forge
+  out a.2
+  for trade=smith land=cliff
+
+Bakery in a cave
+  a=cave-bakery
+  out a.1
+  for trade=baker land=cliff
+
+Oven in the rock
+  a=rock-oven
+  out a.1
+  for trade=baker land=cliff
+
+Pottery in the cliff
+  a=cliff-pottery
+  out a.2
+  for trade=potter land=cliff
+
+Glassworks in the rock
+  a=rock-glassworks
+  out a.1
+  for trade=glass land=cliff

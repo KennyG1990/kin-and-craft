@@ -35,12 +35,12 @@ namespace VillageSample
         bool GoHunting(Register v,Resident who,string duty,IPlayer owner,Resident[] people,double lacks)
         {
             const string game="game";
-            if (duty is "builder" or "arborist" or "guard" || lacks<Meat.Each || who.Careful || !who.Fit || !who.Willing || Hour%Day is < Meat.From or > Meat.Until || Beyond(who,game) ||
-                people.Any(r=>r.OpenOrder is { } o && (o.Stalks || o.Makes is "spearhead-flint" or "spear-generic-flint"))) return false; // One at a time.
+            if (duty is "builder" or "arborist" or "guard" || duty!="butcher" && people.Any(r=>Butchers(r) && r.Willing && !r.InBed) || lacks<Meat.Each || who.Careful || !who.Fit || !who.Willing || Hour%Day is < Meat.From or > Meat.Until || Beyond(who,game) ||
+                people.Any(r=>r.OpenOrder is { } o && (o.Stalks && !o.Slaughters || o.Makes is "spearhead-flint" or "spear-generic-flint"))) return false; // One at a time.
             var chests=Kitchen(v).Append(Trunk).Where(p=>p!=null).Distinct().Select(p=>(At:p,Chest:ChestAt(p,owner))).Where(c=>c.Chest!=null).ToArray();
             var arms=chests.FirstOrDefault(c=>c.Chest.Any(Resident.Spear));
             bool Has(IInventory chest,string code) => chest.Any(s=>Resident.Plain(s)==code);
-            if (arms.Chest==null && !chests.Any(c=>Has(c.Chest,"stick") && (Has(c.Chest,"flint") || Has(c.Chest,"spearhead-flint"))) || Pantry(v,owner) is not { } home) return false;
+            if (!CreativeConstruction && arms.Chest==null && !chests.Any(c=>Has(c.Chest,"stick") && (Has(c.Chest,"flint") || Has(c.Chest,"spearhead-flint"))) || Pantry(v,owner) is not { } home) return false;
             if (Prey(who,owner) is not { } beast) { Beyond(who,game,InVain); return false; } // The search costs a lot. They look again after a while.
             if (arms.Chest!=null) return who.Stalk(duty,owner,arms.At,home,arms.Chest.Where(Resident.Spear).OrderByDescending(Resident.Bite).First(),beast);
             return Prepare(who,duty,owner,chests,"spear-generic-flint",v);
@@ -50,9 +50,14 @@ namespace VillageSample
         // Count is how many more of it there have to be, so what is finished already does not count. (#425)
         bool Prepare(Resident who,string duty,IPlayer owner,(Site At,IInventory Chest)[] chests,string code,Register v,int count=1,Site to=null)
         {
+            if (CreativeConstruction && count>0 && chests.Length>0 && Handwork.Of(code) is { } recipe)
+            {
+                var bench=chests[0].At;
+                return who.Make(duty,owner,bench,bench,new(recipe,(count+recipe.Count-1)/recipe.Count),to);
+            }
             var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray();
             var all=chests.Select(c=>(c.At,c.Chest,Name:c.At==Trunk ? Shelf.House : Shelf.Common)).Concat(Timbers(v,owner).Select(t=>(t.At,Chest:t.Chest,Name:t.Of.Name))).DistinctBy(c=>c.At)
-                .Select(c=>(c.At,c.Name,Lies:Resident.Contents(c.Chest).Where(s=>s.Code!=null && s.Holds==null).GroupBy(s=>s.Code).Select(g=>(Code:Codes.Short(g.Key),Count:g.Sum(s=>s.Count)-people.Sum(r=>r.Promised(c.At,g.Key))))
+                .Select(c=>(c.At,c.Name,Lies:Resident.Contents(c.Chest.Where(s=>!Recipes.Rest(s.Itemstack))).Where(s=>s.Code!=null && s.Holds==null).GroupBy(s=>s.Code).Select(g=>(Code:Codes.Short(g.Key),Count:g.Sum(s=>s.Count)-people.Sum(r=>r.Promised(c.At,g.Key))))
                     .Where(g=>g.Count>0 && g.Code!=code).ToDictionary(g=>g.Code,g=>g.Count))).ToArray();
             // What this chest lacks for so many of them, what somebody can do at it now, and what they have to bring from the other chests.
             (Dictionary<string,int> Raw,Handwork.Step Step,Dictionary<string,int> Fetch) Planned(Site at,int many,bool coming)
@@ -135,7 +140,7 @@ namespace VillageSample
             var chest=Storehouse(World,a.Site,owner) ?? throw new InvalidOperationException($"I cannot open the chest at {Membership.DisplayLocation(World,a.Site)}");
             var pockets=Pockets(b.Pack,duty).ToArray();
             VerifyCook(pockets.All(s=>s.Empty),"Empty the pack first");
-            var spear=chest.Where(Spear).OrderByDescending(s=>SmithCode(s)==b.Goods[^1].Code).ThenByDescending(Bite).FirstOrDefault() ?? throw new InvalidOperationException("There is no spear left in the chest");
+            var spear=chest.Where(b.Slaughters ? Knife : Spear).OrderByDescending(s=>SmithCode(s)==b.Goods[^1].Code).ThenByDescending(Bite).FirstOrDefault() ?? throw new InvalidOperationException($"There is no {(b.Slaughters ? "knife" : "spear")} left in the chest");
             Write("unsettled",a.Intent.Token);
             spear.TryPutInto(World,pockets[0],1);
             Settle(b,chest,a.Site);
@@ -147,7 +152,7 @@ namespace VillageSample
         // One blow after the other. Then they cut it up. True when the meat is in their pack.
         bool Bring(Execution a,SideJob b)
         {
-            var beast=b.Beast; var spear=b.Pack.FirstOrDefault(Spear);
+            var beast=b.Beast; var spear=b.Pack.FirstOrDefault(b.Slaughters ? Knife : Spear);
             Pos.Yaw=(float)Math.Atan2(beast.Pos.X-Pos.X,beast.Pos.Z-Pos.Z);
             if (b.Slain)
             {
@@ -158,12 +163,13 @@ namespace VillageSample
                 return true;
             }
             if (spear==null) { b.Lost=true; return false; }
-            if (b.Hops==0 && a.Time-b.Last>=Stab && OurVillage?.Penned(beast)!=false) { b.Lost=true; return false; } // Meanwhile it went into a pen, or somebody led it there.
-            Write("ambient","balanced-spear-attack");
+            if (b.Hops==0 && a.Time-b.Last>=Stab && (b.Slaughters ? OurVillage?.CanSpare(beast)!=true : OurVillage?.Penned(beast)!=false)) { b.Lost=true; return false; } // Meanwhile it went into a pen, or somebody led it there.
+            Write("ambient",b.Slaughters ? "balanced-melee-attack" : "balanced-spear-attack");
             if (a.Time-b.Last<Stab) return false;
             b.Last=a.Time;
             // The first one comes as a surprise, and goes deep.
             float force=(float)(Bite(spear)*Sheet.Trade("fighting"))*(b.Hops++==0 ? 2 : 1);
+            if (b.Slaughters) force=Math.Max(force,(beast.GetBehavior<EntityBehaviorHealth>()?.Health ?? 0)*2+1); // One cut, and it is over.
             b.Name??=Beast(beast);
             beast.ReceiveDamage(new DamageSource {Source=EnumDamageSource.Entity,SourceEntity=this,Type=EnumDamageType.PiercingAttack,DamageTier=spear.Itemstack.Collectible.ToolTier,KnockbackStrength=.2f},force);
             spear.Itemstack.Collectible.DamageItem(World,this,spear,1);
@@ -202,7 +208,7 @@ namespace VillageSample
             }
             foreach (var s in b.Pack) s.MarkDirty();
             Carrier().storeInv();
-            b.Lost=!b.Pack.Any(s=>!s.Empty && !Spear(s));
+            b.Lost=!b.Pack.Any(s=>!s.Empty && !Spear(s) && !Knife(s));
         }
     }
 }

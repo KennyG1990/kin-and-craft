@@ -17,7 +17,7 @@ namespace VillageSample
     internal sealed partial class Membership
     {
         readonly int number; // Of this village, from nought.
-        string Kept(string what, string mod = "villagersample:") => number == 0 ? mod + what : $"{mod}{what}:{number}";
+        string Kept(string what, string mod = "kinandcraft:") => number == 0 ? mod + what : $"{mod}{what}:{number}";
         string Key => Kept("membership");
         readonly ICoreServerAPI api;
         readonly ISaveGame save;
@@ -145,7 +145,7 @@ namespace VillageSample
             if (before==null) Villages.Of(api)?.Begins(this);
             save.StoreData(Key, bytes);
             // #254. Said once in the life of a world, before there is anything to lose.
-            if (before==null) Listener(next)?.SendLocalisedMessage(GlobalConstants.GeneralChatGroup,"villagersample:keep-a-copy");
+            if (before==null) Listener(next)?.SendLocalisedMessage(GlobalConstants.GeneralChatGroup,"kinandcraft:keep-a-copy");
         }
 
         bool Current(Resident person) => person != null && person.Alive && person.InVillageWorld() &&
@@ -668,8 +668,8 @@ namespace VillageSample
             string until = words.Length==4 ? words[3] : "";
             if (words.Length is 3 or 4 && words[0] == "offer" && (words.Length==3 || until is "day" or "stay") && Duties.Lasts(words[2],until))
             {
-                Require(long.TryParse(words[1], out long id) && words[2] is "home" or "mill" or "garden" or "workshop" or "weave" or "carpentry" or "smith" or "arborist" or "potter" or "glass" or "cook" or "baker" or "builder" or "guard" or "breeder" || Crafters.Has(words[2]),
-                    "Choose a nearby resident and home, mill, garden, workshop, weave, carpentry, smith, arborist, potter, glass, cook, baker, builder, guard or breeder.");
+                Require(long.TryParse(words[1], out long id) && words[2] is "home" or "mill" or "garden" or "workshop" or "weave" or "carpentry" or "smith" or "arborist" or "potter" or "glass" or "cook" or "baker" or "builder" or "guard" or "breeder" or "farmer" or "butcher" || Crafters.Has(words[2]),
+                    "Choose a nearby resident and home, mill, garden, workshop, weave, carpentry, smith, arborist, potter, glass, cook, baker, builder, guard, breeder, farmer or butcher.");
                 var r = api.World.GetEntityById(id) as Resident;
                 Require(Near(who,r) && !r.Assigned && !r.Settling && v.Active(r.Read("identity"),Hour)==null,
                     "Resident unavailable or already a member.");
@@ -760,6 +760,8 @@ namespace VillageSample
                     "builder" => "Building in exchange for lodging.",
                     "guard" => "Keeping watch in exchange for lodging.",
                     "breeder" => "Looking after animals in exchange for lodging.",
+                    "farmer" => "Farming in exchange for lodging.",
+                    "butcher" => "Slaughtering in exchange for lodging.",
                     _ => Crafters.Of(t.Duty) is { } file ? char.ToUpperInvariant(file.Doing[0])+file.Doing[1..]+" in exchange for lodging." : "Workshop duty in exchange for lodging."
                 };
                 string bedAt = Location(new BlockPos(t.Bed.X,t.Bed.Y,t.Bed.Z,t.Bed.Dimension));

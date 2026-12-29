@@ -1,8 +1,15 @@
 {
   "type": "code",
-  "modid": "villagersample",
-  "name": "Village work sample",
-  "version": "0.3.0-rc.6",
+  "modid": "kinandcraft",
+  "name": "Kin & Craft",
+  "version": "0.3.0-rc.7",
   "side": "Universal",
-  "dependencies": { "game": "1.22.0", "survival": "1.22.0" }
+  "dependencies": {
+    "game": "1.22.0",
+    "survival": "1.22.0"
+  },
+  "description": "Living villagers with their own lives: autonomous camps, real trades, block-by-block building, and families.",
+  "authors": [
+    "Moshine"
+  ]
 }

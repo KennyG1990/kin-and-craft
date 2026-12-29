@@ -1,0 +1,567 @@
+sign ⇑ roof north
+sign ⇒ roof east
+sign ⇓ roof south
+sign ⇐ roof west
+sign ║ ridge north
+sign ═ ridge east
+sign ◆ tip
+sign ◤ hip east
+sign ◥ hip south
+sign ◢ hip west
+sign ◣ hip north
+sign Ψ fruittree
+
+@@basement/full-basement|Basement under a whole house|all|under
+good As large as the house above it. Stores are on the left, a workbench with its shelves on the right, and in the middle stand the pillars that carry the house.
+edge stone
+underfoot stone
+high 3
+above 1@1,1 1@1,2 1@1,3 1@1,4
+ports 1=stairs up north must; 2=door east shut; 3=door west shut; 4=door south shut
+map
+%%%%%%%%%%%%%%%
+%.....vvve..kk%
+%.............%
+%...%.....%.t.%
+%^.........at.%
+%...%.....%...2
+%............K%
+3.BBB.KK..B...%
+%%%%%%%%%%%%4%%
+
+map1
+%%%%%%%%%%%%%%%
+%..SS.........%
+%.............%
+%^..%.....%...%
+%.............%
+%...%.....%...%
+%.............%
+%.............%
+%%%%%%%%%%%%%%%
+
+map2
+%%%%%%%%%%%%%%%
+%....↓....↓...%
+%^............%
+%...%.....%...%
+%......@.....←%
+%...%.....%...%
+%→............%
+%....↑...↑....%
+%%%%%%%%%%%%%%%
+
+@@basement/bright-basement|Basement with light wells|all|under
+good Half of this basement lies outside under the yard, and two shafts bring daylight down into it. Somebody can write or sew here all day, and herbs grow in pots below the light.
+edge stone
+underfoot stone
+high 3
+above 1@1,1 1@1,2 1@1,3 1@1,4
+above ¤@2,8 ¤@2,9 ¤@3,8 ¤@3,9 ¤@6,8 ¤@6,9 ¤@7,8 ¤@7,9 ¤@8,8 ¤@8,9
+ports 1=stairs up north must; 2=door east shut; 3=door west shut
+map
+%%%%%%%%%%%
+%...BK.kkk%
+%.........%
+%.........2
+%^...%.r.v%
+%.........%
+%....att..%
+3......a..%
+%.........%
+%.j...j.j.%
+%%%%%%%%%%%
+
+map1
+%%%%%%%%%%%
+%.........%
+%.........%
+%^........%
+%....%....%
+%.........%
+%.........%
+%.........%
+%.........%
+%.........%
+%%%%%%%%%%%
+
+map2
+%%%%%%%%%%%
+%..↓....↓.%
+%^........%
+%.........%
+%....%....%
+%........←%
+%→........%
+%.........%
+%.........%
+%....↑....%
+%%%%%%%%%%%
+
+@@basement/deep-vault|Vault of two storeys below ground|all|under
+good The way down ends on a gallery of stone around a tall vault. A second flight goes on to its floor, where it is always cold. A winter of food for many houses fits in here.
+edge stone
+underfoot stone
+high 7
+above 1@1,1 1@1,2 1@1,3 1@1,4
+ports 1=stairs up north must; 2=door east shut; 3=door south shut
+map
+%%%%%%%%%%%%%
+%B...vv%ev..%
+%B.%...%....%
+%..........%%
+%..........%%
+%K....t...%%%
+%K........^%%
+%...........%
+%K.%...%....%
+%K...BB%v...%
+%%%%%%%%%%%%%
+
+map1
+%%%%%%%%%%%%%
+%......%....%
+%..%...%....%
+%..........%%
+%.........%%%
+%.........^%%
+%..........%%
+%...........%
+%..%...%....%
+%......%....%
+%%%%%%%%%%%%%
+
+map2
+%%%%%%%%%%%%%
+%...↓..%..↓.%
+%..%...%....%
+%......↓..%%%
+%→........^%%
+%..........%%
+%..........%%
+%......↑....%
+%..%...%....%
+%...↑..%..↑.%
+%%%%%%%%%%%%%
+
+map3
+%%%%%%%%%%%%%
+%OOOOOOOOOOO%
+%OOOOOOOOOOO%
+%OOO......^%%
+%OOO.......%%
+%OOO.......%%
+%OOO.......%%
+%OOO........%
+%OOOOOOOOOOO%
+%OOOOOOOOOOO%
+%%%%%%%%%%%%%
+
+map4
+%%%%%%%%%%%%%
+%...........2
+%..fffffff.f%
+%..f.......%%
+%^.f.......%%
+%..f.......%%
+%..f.......%%
+%..f........%
+%..fffffffff%
+%K..........%
+%%%%%%%%%%%3%
+
+map5
+%%%%%%%%%%%%%
+%...........%
+%...........%
+%^.........%%
+%..........%%
+%..........%%
+%..........%%
+%...........%
+%...........%
+%...........%
+%%%%%%%%%%%%%
+
+map6
+%%%%%%%%%%%%%
+%...↓....↓..%
+%^..........%
+%..........%%
+%..........%%
+%..........%%
+%..........%%
+%→..........%
+%...........%
+%....↑....↑.%
+%%%%%%%%%%%%%
+
+@@basement/street-cellar|Shop below the street|all|ground
+good Steps lead down from the street into a small sunken yard, and there lies the front of a shop. It is cool in summer, and on its roof is a garden. The room above it can belong to somebody else.
+sides yard
+level 4
+high 6
+floor O@1,8 O@1,9 O@1,10 O@2,8 O@2,9 O@2,10 O@3,8 O@3,9 O@3,10 O@4,8 O@4,9 O@4,10 O@5,8 O@5,9 O@5,10 O@6,8 O@6,9 O@6,10
+ports 1=path south path
+map
+%%%%%%%%%
+%kk.vv.K%
+%.......%
+%......B%
+%.a....B%
+%.tt....%
+%.......%
+%%%%{%%%%
+%j.....%%
+%......%%
+%..>%%%%%
+%%%%%%%%%
+
+map1
+%%%%%%%%%
+%.....S.%
+%.......%
+%.......%
+%.......%
+%.......%
+%.......%
+%%oo"oo%%
+%......%%
+%......%%
+%...>%%%%
+%%%%%%%%%
+
+map2
+%%%%%%%%%
+%..↓....%
+%.......%
+%→......%
+%.......%
+%......←%
+%.......%
+%%%%%%%%%
+%...↓..%%
+%......%%
+%....>%%%
+%%%%%%%%%
+
+map3
+▓▓▓▓▓▓▓▓▓
+▓▓▓▓▓▓▓▓▓
+▓▓▓▓▓▓▓▓▓
+▓▓▓▓▓▓▓▓▓
+▓▓▓▓▓▓▓▓▓
+▓▓▓▓▓▓▓▓▓
+▓▓▓▓▓▓▓▓▓
+%%%%%%%%▓
+%......%%
+%......%%
+%.....>%%
+%%%%%%%1%
+
+map4
+.........
+.....l...
+..l......
+.........
+.l....l..
+...l.l...
+.........
+≡fffffff.
+≡......f.
+≡......f.
+≡........
+≡≡≡≡≡≡≡..
+
+map5
+.........
+.........
+.........
+.........
+.........
+.........
+.........
+.........
+.........
+.........
+.........
+.........
+
+@@basement/shared-cellar|One cellar for two houses|all|under
+good Two houses stand apart, but below ground they have one cellar with a stair to each of them. A wall with a door divides it, so everybody knows whose barrels are whose.
+edge stone
+underfoot stone
+high 3
+above 1@1,1 1@1,2 1@1,3 1@1,4
+above 2@11,1 2@11,2 2@11,3 2@11,4
+ports 1=stairs up north must; 2=stairs up north must
+map
+%%%%%%%%%%%%%
+%..BBv%vBB..%
+%.....%.....%
+%.....%.....%
+%^....%....^%
+%.....D.....%
+%..vK.%.vv..%
+%%%%%%%%%%%%%
+
+map1
+%%%%%%%%%%%%%
+%.....%.....%
+%.....%.....%
+%^....%....^%
+%.....%.....%
+%.....".....%
+%.....%.....%
+%%%%%%%%%%%%%
+
+map2
+%%%%%%%%%%%%%
+%...↓.%.↓...%
+%^....%....^%
+%.....%.....%
+%.....%.....%
+%.....%.....%
+%→..↑.%.↑..←%
+%%%%%%%%%%%%%
+
+@@basement/niche-cellar|Wine cellar with niches|all|under
+good A long vault with a niche on each side for every household. Barrels lie in the dark on both sides, and people taste the wine at a table at the end.
+edge stone
+underfoot stone
+high 3
+ports 1=door north; 2=door south shut; 3=door east shut
+map
+%%%%1%%%%
+%%%...%%%
+%B.....B%
+%B.....v%
+%%%...%%%
+%B.....B%
+%K.....B%
+%%%...%%%
+%v.....B%
+%v.....B%
+%%%...%%%
+%...a...3
+%..ata..%
+%k.....v%
+%%%%2%%%%
+
+map1
+%%%%%%%%%
+%%%...%%%
+%.......%
+%.......%
+%%%...%%%
+%.......%
+%.......%
+%%%...%%%
+%.......%
+%.......%
+%%%...%%%
+%.......%
+%.......%
+%.......%
+%%%%%%%%%
+
+map2
+%%%%%%%%%
+%%%→.←%%%
+%%%...%%%
+%%%...%%%
+%%%→.←%%%
+%%%...%%%
+%%%...%%%
+%%%→.←%%%
+%%%...%%%
+%%%...%%%
+%%%→.←%%%
+%.......%
+%.......%
+%.↑...↑.%
+%%%%%%%%%
+
+@@basement/summer-room|Summer room around a basin|all|under
+good A round room below the garden of a hot country. Light falls through a shaft onto a basin of water, and seats stand around it. At noon the whole family sits here.
+edge stone
+underfoot stone
+high 3
+floor w@4,4 w@4,5 w@4,6 w@5,4 w@5,5 w@5,6 w@6,4 w@6,5 w@6,6
+above ¤@4,4 ¤@4,5 ¤@4,6 ¤@5,4 ¤@5,5 ¤@5,6 ¤@6,4 ¤@6,5 ¤@6,6
+ports 1=door north; 2=door west shut; 3=door east shut
+map
+   %%1%%
+  %.....%
+ %j..a..j%
+%......r..%
+%.a.....a.%
+2.........3
+%.a.....a.%
+%.........%
+ %j.a.a.j%
+  %.....%
+   %%%%%
+
+map1
+   %%%%%
+  %.....%
+ %.......%
+%.........%
+%.........%
+%.........%
+%.........%
+%.........%
+ %.......%
+  %.....%
+   %%%%%
+
+map2
+   %%%%%
+  %.↓.↓.%
+ %.......%
+%.........%
+%→.......←%
+%.........%
+%→.......←%
+%.........%
+ %.......%
+  %.↑.↑.%
+   %%%%%
+
+@@basement/sunken-court|Court dug into the ground|all|ground
+good Where there is no wood and the soil is deep, people dig a square court into the plain and rooms into its sides. From far away one sees only smoke and the top of a tree. A flight of steps leads down.
+sides yard
+level 4
+high 6
+floor O@1,1 O@1,2 O@1,3 O@1,4 O@1,5 O@1,6 O@1,7 O@1,8 O@1,9 O@1,10 O@1,11 O@2,1 O@2,11 O@3,1 O@3,11 O@4,1 O@4,11 O@5,1 O@5,11 O@6,1 O@6,11 O@7,1 O@7,11 O@8,1 O@8,11 O@9,1 O@9,2 O@9,3 O@9,4 O@9,5 O@9,6 O@9,7 O@9,8 O@9,9 O@9,10 O@9,11 O@10,1 O@10,2 O@10,3 O@10,4 O@10,5 O@10,6 O@10,7 O@10,8 O@10,9 O@10,10 O@10,11 O@11,1 O@11,2 O@11,3 O@11,4 O@11,5 O@11,6 O@11,7 O@11,8 O@11,9 O@11,10 O@11,11
+floor s@4,4 s@4,5 s@4,6 s@5,4 s@5,5 s@5,6 s@6,4 s@6,5 s@6,6
+ports 1=path south path; 2=door north; 3=door west; 4=door south
+map
+%%%%%%2%%%%%%
+%B.......vv%%
+%..........%%
+%..........%%
+%...l.l....%%
+%....Ψ.....%%
+3...l.l....%%
+%...........%
+%..........V%
+%..........%%
+%..aa......%%
+%j.t.......%%
+%%%%%%4%%%%%%
+
+map1
+%%%%%%%%%%%%%
+%..........%%
+%..........%%
+%..........%%
+%..........%%
+%..........%%
+%..........%%
+%...........%
+%...........%
+%..........V%
+%..........%%
+%..........%%
+%%%%%%%%%%%%%
+
+map2
+%%%%%%%%%%%%%
+%..↓.......%%
+%..........%%
+%..........%%
+%..........%%
+%..........%%
+%..........%%
+%...........%
+%...........%
+%→..........%
+%..........V%
+%..........%%
+%%%%%%%%%%%%%
+
+map3
+%%%%%%%%%%%%%
+%..........%%
+%..........%%
+%..........%%
+%..........%%
+%..........%%
+%..........%%
+%...........%
+%...........%
+%...........%
+%...........%
+%..........V%
+%%%%%%%%%%%1%
+
+map4
+≡≡≡≡≡≡≡≡≡≡≡≡≡
+≡...........≡
+≡...........≡
+≡...........≡
+≡...........≡
+≡...........≡
+≡...........≡
+≡...........≡
+≡...........≡
+≡...........≡
+≡...........≡
+≡...........≡
+≡≡≡≡≡≡≡≡≡≡≡.≡
+
+map5
+.............
+.............
+.............
+.............
+.............
+.............
+.............
+.............
+.............
+.............
+.............
+.............
+.............
+
+@@basement/cave-room|Vaulted room in the earth|all|under
+good A long room with a round ceiling, dug into the side of a sunken court or beside a cellar. It is warm in winter and cool in summer. A shaft at its end brings light and air to the two beds.
+edge stone
+high 3
+above ¤@3,2 ¤@3,3
+ports 1=door south shut; 2=door east shut; 3=door west shut
+map
+%%%%%%%
+%b.e.b%
+%"..."%
+%.....%
+%.....%
+%k..at%
+3.....2
+%v....%
+%%%1%%%
+
+map1
+%%%%%%%
+%.....%
+%.....%
+%.....%
+%→...←%
+%.....%
+%.....%
+%....←%
+%%%%%%%
+
+map2
+%%%%%%%
+%%...%%
+%%...%%
+%%...%%
+%%→..%%
+%%...%%
+%%...%%
+%%..↑%%
+%%%%%%%

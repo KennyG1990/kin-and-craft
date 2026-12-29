@@ -1,0 +1,37 @@
+House around a great chimney
+  a=great-chimney, b=childrens-room 2 to a.5, c=pantry 1 to a.2
+  out a.3
+  for people=2
+
+House with a cluster of chimneys
+  a=four-hearths, b=couple-bedroom 1 to a.3, c=couple-bedroom 1 to a.8
+  out a.1
+  for people=4
+
+House with its chimney outside
+  a=end-chimney
+  for people=2
+
+Great hall with a bay for the fire
+  h=great-hall, a=fire-bay 1 to h.4
+  out h.2
+
+House with a smoke bay
+  a=smoke-bay
+  for people=3
+
+Hall with a smoke louvre
+  a=louvre-hall
+
+Farmhouse around a floor hearth
+  a=floor-hearth
+  for people=2
+
+House with a warm wall
+  a=warm-wall, k=farm-kitchen 4 to a.3
+  out a.1
+  for people=4
+
+Kitchen with four chimneys
+  a=round-kitchen, h=long-table 1 to a.2, s=pantry 1 to a.3
+  out a.1

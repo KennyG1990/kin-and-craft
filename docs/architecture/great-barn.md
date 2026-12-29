@@ -9,6 +9,6 @@ What we took from it:
 - A large door on each side lets a cart drive through.
 - Aisles are added later along a wall that is already there.
 
-Modules: [great-barn](../../Villagers/assets/villagersample/config/villagermodules/modules/farm/great-barn.json), [warehouse](../../Villagers/assets/villagersample/config/villagermodules/modules/storage/warehouse.json), [side-aisle](../../Villagers/assets/villagersample/config/villagermodules/modules/farm/side-aisle.json), [cross-store](../../Villagers/assets/villagersample/config/villagermodules/modules/storage/cross-store.json).
+Modules: [great-barn](../../Villagers/assets/kinandcraft/config/villagermodules/modules/farm/great-barn.json), [warehouse](../../Villagers/assets/kinandcraft/config/villagermodules/modules/storage/warehouse.json), [side-aisle](../../Villagers/assets/kinandcraft/config/villagermodules/modules/farm/side-aisle.json), [cross-store](../../Villagers/assets/kinandcraft/config/villagermodules/modules/storage/cross-store.json).
 
 Read: [english-heritage.org.uk](https://www.english-heritage.org.uk/visit/places/harmondsworth-barn/history/description/), [nationaltrust.org.uk](https://nationaltrust.org.uk/visit/oxfordshire-buckinghamshire-berkshire/great-coxwell-barn/history-of-great-coxwell-barn).

@@ -7,9 +7,10 @@ namespace VillageSample
     // One kind of thing that somebody carries. Holds is what has to be in it.
     internal sealed record Parcel(string Code,int Count,string Name,string Holds=null)
     {
-        static readonly string[] Uncounted={"firewood","charcoal","clay","grass","quartz","grain","flour","bricks","nuggets","sticks","logs","hay","planks","stones","flint","seeds"};
+        static readonly string[] Uncounted={"firewood","charcoal","clay","grass","quartz","grain","flour","bricks","nuggets","sticks","logs","hay","planks","stones","flint","seeds","glass","earth"};
         static readonly string[] Several={"bricks","nuggets","sticks","logs","planks","stones","seeds"}; // Of these there can be a single one.
         string Called => Count==1 && Several.Any(Name.EndsWith) ? Name[..^1] : Name;
+        internal static string None(string name) => $"There {(Several.Any(name.EndsWith) ? "are" : "is")} no {name}"; // #695
         public override string ToString() => Meat.Called(Code,Count) ?? $"{Count} {(Count==1 ? Called : Uncounted.Any(Name.EndsWith) ? Name : Many(Name))}";
         // Two torches (extinguished).
         internal static string Many(string name)
@@ -26,8 +27,11 @@ namespace VillageSample
         internal const string Moved=""; // The owner of that chest.
         internal const string Common="*"; // It belongs to all of them.
         internal const string House="#"; // What the builder builds with.
+        internal const string Oven="="; // #622. Bread that somebody left behind in there.
+        internal const string Furnace="|"; // #673. What is left of a furnace that nobody works at any more.
         internal const string Hay="+"; // #366. It goes from there into the trough.
         internal const string Game="^"; // #203. They hunt it.
+        internal const string Stock="!"; // #205. An animal out of their own pen.
         internal const string Wild="~"; // #365. It is an animal, and it comes from around the village.
     }
 
@@ -40,7 +44,7 @@ namespace VillageSample
         // What one order needs that is not there. A place with nothing known about it needs nothing yet. Vessels are buckets
         // with something in them. Those are only for somebody who moves their own things into a room.
         internal static (string Place,Good What,int Short)[] Missing(Trade trade,IReadOnlyDictionary<string,Stock[]> own,bool vessels=false) => trade.Goods
-            .Where(g=>g.Count>0 && (g.Holds==null || vessels) && g.Fits==null && own.ContainsKey(g.Place) &&
+            .Where(g=>g.Count>0 && (g.Holds==null || vessels) && (g.Fits==null || g.Code!="") && own.ContainsKey(g.Place) &&
                 !own[g.Place].Any(s=>TradePlaces.Is(s,g) && s.Count>=g.Count && s.Left>g.Uses))
             // What they bring goes on the biggest stack.
             .Select(g=>(g.Place,g,g.Count-(g.Uses>0 ? 0 : own[g.Place].Where(s=>TradePlaces.Is(s,g)).Select(s=>s.Count).DefaultIfEmpty().Max()))).ToArray();
@@ -110,7 +114,7 @@ namespace VillageSample
 
         // Whether everything is there that nobody can bring, such as water.
         internal static bool Alone(Trade trade,IReadOnlyDictionary<string,Stock[]> own) => trade.Goods.All(g=>g.Count<=0 ||
-            own.TryGetValue(g.Place,out var chest) && (g.Holds==null && g.Fits==null || chest.Any(s=>TradePlaces.Is(s,g) && s.Count>=g.Count && s.Left>g.Uses)));
+            own.TryGetValue(g.Place,out var chest) && (g.Holds==null && (g.Fits==null || g.Code!="") || chest.Any(s=>TradePlaces.Is(s,g) && s.Count>=g.Count && s.Left>g.Uses)));
 
         // What somebody needs that this trade makes, if it lies in no store. Reaches says to which of their chests it can get.
         internal static IEnumerable<string> Wanted(Trade maker,Trade user,IReadOnlyDictionary<string,Stock[]> own,IEnumerable<Shelf> stores,Func<string,bool> reaches=null) =>

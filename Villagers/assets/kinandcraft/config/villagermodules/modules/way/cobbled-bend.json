@@ -1,0 +1,38 @@
+{
+  "name": "cobbled-bend",
+  "category": "way",
+  "title": "Cobbled way, a bend",
+  "good": "The cobbled way turns. Flowers grow on the inside, where no wheel goes.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "yard",
+  "ports": {"1": "path north path", "2": "path east path"},
+  "floor": [
+    "  O1O ",
+    " OppOO",
+    "OOppp2",
+    ".OpOOO",
+    "..... ",
+    " .... "
+  ],
+  "levels": [
+    ["  ... ",
+     " .....",
+     "......",
+     "......",
+     "..... ",
+     " ..jl "],
+    ["  ... ",
+     " .....",
+     "......",
+     "......",
+     "..... ",
+     " .... "],
+    ["  ... ",
+     " .....",
+     "......",
+     "......",
+     "..... ",
+     " .... "]
+  ]
+}

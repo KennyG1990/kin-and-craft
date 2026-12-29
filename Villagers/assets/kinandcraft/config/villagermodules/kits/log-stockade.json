@@ -1,0 +1,39 @@
+{
+  "name": "log-stockade",
+  "title": "Log stockade",
+  "good": "Trunks side by side with a walk of planks behind them. Watch posts under thatched roofs look over it.",
+  "needs": "Logs, dry grass for the roofs, and a few planks. No stone at all.",
+  "style": "wall-logs",
+  "walk": 3,
+  "lane": 1,
+  "foot": "palisade",
+  "rows": {"log-stub-3": 0, "log-stub-4": 0, "log-narrow-gate": 0, "log-narrow-gate-roof": 1},
+  "narrow": {
+    "columns": {
+      "a": {"up": ["palisade", "*palisade", "logs east", "palisade"], "crown": ["palisade"]},
+      "b": {"up": ["palisade", "*palisade", "logs east", "palisade"]},
+      "c": {"up": ["palisade", "*palisade"], "crown": ["palisade"]},
+      "d": {"up": ["palisade", "*palisade"]},
+      "p": {"up": ["palisade", "*palisade"], "crown": ["palisade", "palisade"]}
+    },
+    "straight": "abaabb", "slant": "cd", "bend": "p"
+  },
+  "pieces": {
+    "straight": ["log-wall-1", "log-wall-2", "log-wall-3", "log-wall-5a", "log-wall-5b", "log-wall-5c", "log-wall-8"],
+    "up1": ["log-up-1", "log-up-1-steep"],
+    "up2": ["log-up-2-steep", "log-up-2"],
+    "corner-out": ["log-corner-out"],
+    "corner-in": ["log-corner-in"],
+    "tower": ["log-watch-post"],
+    "corner-tower": ["log-corner-tower"],
+    "lookout": ["log-lookout"],
+    "gate": ["log-draw-gate", "log-gatehouse"],
+    "postern": ["log-postern"],
+    "stairs": ["log-steps"],
+    "brook": ["log-brook"],
+    "river": ["log-river"],
+    "end": ["log-end", "log-end-steps"],
+    "stub": ["log-stub-3", "log-stub-4"],
+    "narrow-gate": ["log-narrow-gate", "log-narrow-gate-roof"]
+  }
+}

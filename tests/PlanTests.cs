@@ -81,9 +81,24 @@ static class PlanTests
         Load Bank(int many,string chest) => Load.Of(Enumerable.Range(0,many).Select(n=>new Piece(new(n,0,0),"earth")).ToArray(),new Dictionary<string,string>(),Chest(chest),_=>64,null,0,_=>false);
         Same(Goods(Bank(25,"soil-low-none:1 soil-medium-none:24")),"soil-low-none:1 soil-medium-none:24","earth of two kinds is enough together");
         Same(Goods(Bank(25,"soil-low-none:3 soil-medium-none:20")),"soil-low-none:3 soil-medium-none:20","and what there is of it goes in when it is not enough");
+        // #706. A piece of a wall that runs aslant. Loose stones lay in front of it, so the builder stopped one step before, where a trunk goes.
+        var aslant=Plan.Read("""{"name":"wall","signs":{"#":"palisade"},"levels":[["#..",".#.","..#"],["#..",".#.","..#"]],"exit":[2,0,1],"from":[0,0],"way":"here"}""");
+        VillageSample.Fill Meadow(Cell c) => c.Y<0 ? new(false,1) : new(true,float.NaN);
+        var fence=new Construction(Meadow,(fill,more,from)=>Construction.Around(aslant,fill,more,from));
+        var (front,trunk)=(new Cell(2,0,1),new Cell(1,0,1)); var way=fence.WayOut(aslant,trunk,front);
+        Same(way,front,"whoever has stopped where a part of the wall goes gets back to the place in front of it");
+        Same(fence.WayOut(aslant,new(2,0,0),front),new Cell(2,0,0),"whoever stands beside the wall gets back to where they stand");
+        VillageSample.Fill Stony(Cell c) => c==front ? new(false,float.NaN) : Meadow(c);
+        var aside=new Construction(Stony,(fill,more,from)=>Construction.Around(aslant,fill,more,from)).WayOut(aslant,trunk,front);
+        check(aside!=front && aside!=trunk && Math.Abs(aside.X-front.X)+Math.Abs(aside.Z-front.Z)==1 && !aslant.Pieces.Any(p=>p.At==aside),$"with a stone there it is the free place next to it: {aside}");
+        check(fence.Next(trunk,aslant.Pieces.Where(p=>p.At==trunk),trunk)==null && fence.Next(trunk,aslant.Pieces.Where(p=>p.At==trunk),way)!=null,"with that way out the last trunk can come, and with their own place as the way out it never could");
         var dark=Plan.Read("""{"name":"dark","signs":{"o":"window"},"levels":[["oo"]]}""");
         Same(Goods(Take(dark,"glass-plain:1 cobblestone-granite:3")),"cobblestone-granite:1 glass-plain:1","windows are made of glass as long as there is some");
         Same(Goods(Take(dark,"cobblestone-granite:3")),"cobblestone-granite:2","without glass a wall takes its place");
+        // The first house of a camp stood still, because somebody had carried its glass away as something that it does not take.
+        Same(Take(dark,"glass-plain:2 cobblestone-granite:3").Kinds.GetValueOrDefault("window"),"glass-plain","the builder says that the windows are of glass while there is some");
+        Same(Take(dark,"glass-plain:2 cobblestone-granite:3").Used.ContainsKey("window"),false,"and settles nothing about it");
+        Same(Take(dark,"cobblestone-granite:3").Kinds.GetValueOrDefault("window"),null,"without glass they say nothing about it");
 
         // What is left over because the player helped does not become something else.
         string Of1(string pack,string kind,Dictionary<string,string> used) => Load.For(new(new(0,0,0),kind.Split('.')[0],"",kind.Contains('.') ? kind.Split('.')[1] : ""),Chest(pack),used);

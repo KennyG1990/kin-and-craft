@@ -10,8 +10,8 @@ What we took from it:
 - Several small roofs are easier to build than one large one.
 - The passage joins rooms that were built one after the other.
 
-Modules: [wind-porch](../../Villagers/assets/villagersample/config/villagermodules/modules/hall/wind-porch.json), [dairy](../../Villagers/assets/villagersample/config/villagermodules/modules/kitchen/dairy.json), [link-passage](../../Villagers/assets/villagersample/config/villagermodules/modules/hall/link-passage.json), [bunk-hall](../../Villagers/assets/villagersample/config/villagermodules/modules/bedroom/bunk-hall.json).
+Modules: [wind-porch](../../Villagers/assets/kinandcraft/config/villagermodules/modules/hall/wind-porch.json), [dairy](../../Villagers/assets/kinandcraft/config/villagermodules/modules/kitchen/dairy.json), [link-passage](../../Villagers/assets/kinandcraft/config/villagermodules/modules/hall/link-passage.json), [bunk-hall](../../Villagers/assets/kinandcraft/config/villagermodules/modules/bedroom/bunk-hall.json).
 
-Style: [turf-timber](../../Villagers/assets/villagersample/config/villagermodules/styles/turf-timber.json).
+Style: [turf-timber](../../Villagers/assets/kinandcraft/config/villagermodules/styles/turf-timber.json).
 
 Read: [wikipedia.com](https://www.wikipedia.com/wiki/Icelandic_turf_house), [daily.jstor.org](https://daily.jstor.org/life-inside-icelandic-turf-houses/), [hurstwic.org](https://hurstwic.org/history/articles/daily_living/text/Turf_Houses.htm).

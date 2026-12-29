@@ -354,7 +354,7 @@ def watch_cook(who_id, expected_orders, timeout=140):
     seen_cooking = False
     start = time.monotonic()
     while time.monotonic() - start < timeout:
-        s, c = read_resident("villagersample:resident-pia")
+        s, c = read_resident("kinandcraft:resident-pia")
         assert s["id"] == c["id"] == who_id
         w = s["watched"]
         row = [round(time.monotonic() - start, 2), s["x"], s["z"],
@@ -379,7 +379,7 @@ def watch_cook(who_id, expected_orders, timeout=140):
     assert seen_cooking, "Never observed firepit cooking on server and client"
 
     save("cook-order1-trace", rows)
-    s, c = h.wait(lambda: (lambda p: p if p[0]["watched"] == p[1]["watched"] else None)(read_resident("villagersample:resident-pia")), 5)
+    s, c = h.wait(lambda: (lambda p: p if p[0]["watched"] == p[1]["watched"] else None)(read_resident("kinandcraft:resident-pia")), 5)
     assert s["watched"] == c["watched"]
     assert s["watched"]["village:job"] == "done"
     assert s["watched"]["village:orders"] == str(expected_orders)
@@ -404,7 +404,7 @@ def watch_baker(who_id, expected_orders, timeout=240):
     seen_baking = False
     start = time.monotonic()
     while time.monotonic() - start < timeout:
-        s, c = read_resident("villagersample:resident-otto")
+        s, c = read_resident("kinandcraft:resident-otto")
         assert s["id"] == c["id"] == who_id
         w = s["watched"]
         row = [round(time.monotonic() - start, 2), s["x"], s["z"],
@@ -434,7 +434,7 @@ def watch_baker(who_id, expected_orders, timeout=240):
     assert seen_baking, "Never observed clay oven baking on server and client"
 
     save("baker-order1-trace", rows)
-    s, c = h.wait(lambda: (lambda p: p if p[0]["watched"] == p[1]["watched"] else None)(read_resident("villagersample:resident-otto")), 5)
+    s, c = h.wait(lambda: (lambda p: p if p[0]["watched"] == p[1]["watched"] else None)(read_resident("kinandcraft:resident-otto")), 5)
     assert s["watched"] == c["watched"]
     assert s["watched"]["village:job"] == "done"
     assert s["watched"]["village:orders"] == str(expected_orders)
@@ -537,11 +537,11 @@ def run():
     command("time set 7", "")
     command("time calendarspeedmul 0.1", "")
 
-    pia_spawn = tool("vs_spawn_entity", code="villagersample:resident-pia", x=PIA_SPAWN[0], y=PIA_SPAWN[1], z=PIA_SPAWN[2])
-    otto_spawn = tool("vs_spawn_entity", code="villagersample:resident-otto", x=OTTO_SPAWN[0], y=OTTO_SPAWN[1], z=OTTO_SPAWN[2])
+    pia_spawn = tool("vs_spawn_entity", code="kinandcraft:resident-pia", x=PIA_SPAWN[0], y=PIA_SPAWN[1], z=PIA_SPAWN[2])
+    otto_spawn = tool("vs_spawn_entity", code="kinandcraft:resident-otto", x=OTTO_SPAWN[0], y=OTTO_SPAWN[1], z=OTTO_SPAWN[2])
     time.sleep(1.5)
-    pia_s, _ = read_resident("villagersample:resident-pia")
-    otto_s, _ = read_resident("villagersample:resident-otto")
+    pia_s, _ = read_resident("kinandcraft:resident-pia")
+    otto_s, _ = read_resident("kinandcraft:resident-otto")
     assert pia_s["id"] == pia_spawn["id"] and pia_s["watched"]["village:trade"] == "Cook"
     assert otto_s["id"] == otto_spawn["id"] and otto_s["watched"]["village:trade"] == "Baker"
     save("residents-initial", dict(pia=pia_s, otto=otto_s))
@@ -556,7 +556,7 @@ def run():
     command("villagepact baker " + otto_id, "Need a nearby contracted baker.", True)
 
     # ---------------- Phase A: Cook Pia ----------------
-    _, cook_ticket = hire("villagersample:resident-pia", "cook", BED_2, BED_2_STAND, COOK_SUPPLY_STAND,
+    _, cook_ticket = hire("kinandcraft:resident-pia", "cook", BED_2, BED_2_STAND, COOK_SUPPLY_STAND,
                           "Cooking in exchange for lodging.", "cook-ticket")
     command("villagepact roster", "population 1")
 
@@ -605,7 +605,7 @@ def run():
     verify_cook_state(name, "order1")
     pit_after = station_view(COOK_PIT)
     assert all(sl["count"] == 0 for sl in pit_after["server"]["inventory"]["slots"]), pit_after
-    p_after, _ = read_resident("villagersample:resident-pia")
+    p_after, _ = read_resident("kinandcraft:resident-pia")
     aim((p_after["x"], 4.8, p_after["z"]), COOK_STORE_STAND)
     photo("cook39-pia")
 
@@ -620,16 +620,16 @@ def run():
 
     # Mid-order revocation during walk to supply cancels cleanly with zero phantom meal
     dispatch_cook(pia_id, cook_order1)
-    h.wait(lambda: read_resident("villagersample:resident-pia")[0]["watched"].get("village:decision") == "walk", 10)
+    h.wait(lambda: read_resident("kinandcraft:resident-pia")[0]["watched"].get("village:decision") == "walk", 10)
     command("villagepact end " + cook_ticket, "Agreement ended.")
     revoked_pia, revoked_client = h.wait(lambda: (
         lambda p: p if p[0]["watched"].get("village:job") == "blocked" and p[0]["watched"] == p[1]["watched"] else None
-    )(read_resident("villagersample:resident-pia")), 12)
+    )(read_resident("kinandcraft:resident-pia")), 12)
     assert revoked_pia["watched"]["village:orders"] == "1"
     verify_cook_state(name, "revoked")
 
     # ---------------- Phase B: Baker Otto (exact 1 L -> 0 L water boundary) ----------------
-    _, baker_ticket = hire("villagersample:resident-otto", "baker", BED_1, BED_1_STAND, BAKER_OVEN_STAND,
+    _, baker_ticket = hire("kinandcraft:resident-otto", "baker", BED_1, BED_1_STAND, BAKER_OVEN_STAND,
                            "Baking in exchange for lodging.", "baker-ticket")
     command("villagepact roster", "population 1")
 
@@ -657,7 +657,7 @@ def run():
     verify_baker_state(name, "order1", dict(liquidCode=None, liquidCount=0, litres=0))
     oven_after = station_view(BAKER_OVEN, "game:clayoven-south")
     assert all(sl["count"] == 0 for sl in oven_after["server"]["inventory"]["slots"]), oven_after
-    o_after, _ = read_resident("villagersample:resident-otto")
+    o_after, _ = read_resident("kinandcraft:resident-otto")
     aim((o_after["x"], 4.8, o_after["z"]), BAKER_STORE_STAND)
     photo("cook39-otto")
 
@@ -682,13 +682,13 @@ def run():
 
     # Test mid-order revocation during walk to supply (bucket still holds 1 L)
     dispatch_baker(otto_id, baker_order1)
-    h.wait(lambda: read_resident("villagersample:resident-otto")[0]["watched"].get("village:decision") == "walk", 10)
+    h.wait(lambda: read_resident("kinandcraft:resident-otto")[0]["watched"].get("village:decision") == "walk", 10)
     command("villagepact end " + baker_ticket, "Agreement ended.")
     revoked_otto, _ = h.wait(lambda: (
         lambda p: p if p[0]["watched"].get("village:job") == "blocked"
         and "agreement" in p[0]["watched"].get("village:activity", "").lower()
         and p[0]["watched"] == p[1]["watched"] else None
-    )(read_resident("villagersample:resident-otto")), 12)
+    )(read_resident("kinandcraft:resident-otto")), 12)
     assert revoked_otto["watched"]["village:orders"] == "1"
     expected_revoked_water = dict(liquidCode="game:waterportion", liquidCount=100, litres=1)
     verify_baker_state(name, "revoked", expected_revoked_water)
@@ -702,8 +702,8 @@ def run():
     time.sleep(1.5)
     guard(reopened=True)
 
-    r_pia_s, r_pia_c = read_resident("villagersample:resident-pia")
-    r_otto_s, r_otto_c = read_resident("villagersample:resident-otto")
+    r_pia_s, r_pia_c = read_resident("kinandcraft:resident-pia")
+    r_otto_s, r_otto_c = read_resident("kinandcraft:resident-otto")
     assert r_pia_s["id"] == pia_s["id"] and r_pia_s["watched"] == r_pia_c["watched"]
     assert r_otto_s["id"] == otto_s["id"] and r_otto_s["watched"] == r_otto_c["watched"]
     assert r_pia_s["watched"]["village:orders"] == "1" and "porridge" in r_pia_s["watched"]["village:memory"]

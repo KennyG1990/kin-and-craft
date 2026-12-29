@@ -10,6 +10,9 @@
     <Compile Include="../Villagers/Player2.cs" />
     <Compile Include="../Villagers/Society.cs" />
     <Compile Include="../Villagers/Actions.cs" />
+    <Compile Include="../Villagers/DrawGate.cs" />
+    <Compile Include="../Villagers/OldNames.cs" />
+    <Compile Include="../Villagers/GateRules.cs" />
     <Compile Include="../Villagers/Day.cs" />
     <Compile Include="../Villagers/DayPlan.cs" />
     <Compile Include="../Villagers/DaySave.cs" />
@@ -26,6 +29,7 @@
     <Compile Include="../Villagers/BakerOrder.cs" />
     <Compile Include="../Villagers/BuilderOrder.cs" />
     <Compile Include="../Villagers/Buildings.cs" />
+    <Compile Include="../Villagers/Works.cs;../Villagers/Masonry.cs" />
     <Compile Include="../Villagers/Plans.cs" />
     <Compile Include="../Villagers/Growth.cs" />
     <Compile Include="../Villagers/Footholds.cs" />
@@ -57,7 +61,7 @@
     <Compile Include="../Villagers/Watch.cs" />
     <Compile Include="../Villagers/Herd.cs" />
     <Compile Include="../Villagers/Grudge.cs" />
-    <Compile Include="../Villagers/Handwork.cs;../Villagers/Paving.cs;../Villagers/VegetableGarden.cs;../Villagers/Meat.cs;../Villagers/Pottery.cs" />
+    <Compile Include="../Villagers/Handwork.cs;../Villagers/Paving.cs;../Villagers/VegetableGarden.cs;../Villagers/Meat.cs;../Villagers/Bread.cs;../Villagers/Coal.cs;../Villagers/Hammering.cs;../Villagers/Glazing.cs;../Villagers/Forging.cs;../Villagers/Pottery.cs" />
     <Compile Include="../Villagers/VillageTitles.cs" />
     <Compile Include="../Villagers/VillagerPage.cs" />
     <Compile Include="../Villagers/TalkReplies.cs" />

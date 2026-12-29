@@ -32,7 +32,7 @@ Experience and gift show in how fast somebody works. A beginner takes about a si
 who was born for the trade is a quarter faster. Whoever helps with something else, such as cutting grass or making boards,
 goes by their gift for that.
 
-> Not yet: nobody gets [better with practice](https://github.com/KennyG1990/vs-villagers/issues/174), nobody learns another trade, and likes and beliefs only show in what people say.
+> Not yet: nobody gets [better with practice](https://github.com/KennyG1990/kin-and-craft/issues/174), nobody learns another trade, and likes and beliefs only show in what people say.
 
 ## Talking to them
 
@@ -56,7 +56,7 @@ bed, they try again later, and less and less often.
 
 ## Changing the traits
 
-They are in `assets/villagersample/config/villagertraits.json`, so a content mod can patch them. `walk` and `work` multiply the
+They are in `assets/kinandcraft/config/villagertraits.json`, so a content mod can patch them. `walk` and `work` multiply the
 speed, `morning` the speed in the first hour after waking, and `greet` how often they say hello. `sleep` is in hours. `bedtime` is
 the hour, and may be above 24 for after midnight. `exclude` lists traits that nobody has together. Names and texts are in the
 language files.

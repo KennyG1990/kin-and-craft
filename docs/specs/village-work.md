@@ -11,9 +11,9 @@ Nell is better at milling but prefers a garden. Orin remembers being fed by a mi
 ## Try a shift
 
 1. Open the sample alongside another mod in a disposable `vs-live-` world. Face level ground,
-   release the mouse and open **Output → Outliner**. Select `villagersample:resident-orin`
+   release the mouse and open **Output → Outliner**. Select `kinandcraft:resident-orin`
    and press **Spawn ahead**. This places Orin three blocks in front of the player. Turn
-   toward a different clear spot and repeat for `villagersample:resident-nell`. Select each
+   toward a different clear spot and repeat for `kinandcraft:resident-nell`. Select each
    resident and scroll to their story. For exact test coordinates use `vs_spawn_entity`.
 2. Place an unpowered quern one horizontal block beside Orin, at foot level. Stand within five
    blocks. As the local operator, use `/village assign`. An empty quern leaves him waiting.
@@ -39,7 +39,7 @@ Life events and opinions are authored. The completed work updates energy and mem
 
 ## Try a tired arrival
 
-In the sample copy, edit `assets/villagersample/config/arrivals.json`. Use an integer
+In the sample copy, edit `assets/kinandcraft/config/arrivals.json`. Use an integer
 from 0 to 100 for each resident. Set `orin` to 22, then Compile. Check the values with
 `/villageenergy` on the server and `.villageenergy` on the client. Spawn a new Orin.
 Changes affect future arrivals. Existing residents keep their own energy.

@@ -7,7 +7,7 @@ using Newtonsoft.Json.Linq;
 namespace VillageSample.Library
 {
     // Buildings and modules that have to be refused, each for its own reason. A check that never fails proves nothing.
-    internal sealed class Wrong
+    internal sealed partial class Wrong
     {
         readonly Shared shared; readonly Blocks blocks; readonly Style style; readonly string folder;
         readonly IReadOnlyDictionary<string,Module> modules;

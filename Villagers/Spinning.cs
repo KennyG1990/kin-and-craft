@@ -9,28 +9,30 @@ namespace VillageSample
     public partial class Resident
     {
         // This order uses the two plain, trait-free grid recipes only. The actual
-        // fibers, intermediate twine and linen never leave the authorized chest.
-        sealed record TextileBatch(IInventory Slots, ItemStack Fibers, ItemStack Twine, int Spun);
+        // output stays in the authorized chest. Creative flax is private to the batch.
+        sealed record TextileBatch(IInventory Slots, ItemSlot Source, ItemStack Fibers, ItemStack Twine, int Spun);
         TextileBatch textiles;
 
         internal string Linen(IPlayer owner, BlockPos chest, IInventory slots)
         {
+            bool creative=FreeProduction;
             if (!InVillageWorld() || !Alive || Assigned || HasDelivery || Settling || Read("trade")!="Weaver" ||
                 slots == null || slots.Count < 3 || !ReferenceEquals(Storehouse(World,chest,owner),slots) ||
-                slots[0].Itemstack?.Collectible.Code.ToString()!="game:flaxfibers" ||
-                slots[0].StackSize != 16 || !slots[1].Empty || !slots[2].Empty)
+                (!creative && (slots[0].Itemstack?.Collectible.Code.ToString()!="game:flaxfibers" ||
+                slots[0].StackSize != 16)) || !slots[1].Empty || !slots[2].Empty)
                 throw new InvalidOperationException("Need 16 flax fibers in slot one and two empty output slots.");
             AssignDuty(chest,owner,"weave");
-            textiles = new TextileBatch(slots,slots[0].Itemstack,null,0);
+            var flax=creative ? new DummySlot(Ingredient("flaxfibers",16)) : slots[0];
+            textiles = new TextileBatch(slots,flax,flax.Itemstack,null,0);
             Write("activity","Checking flax stock");
             return "Plain linen requested.";
         }
 
-        static bool Intact(TextileBatch t)
+        bool Intact(TextileBatch t)
         {
             var slots = t.Slots;
-            return slots[2].Empty && slots[0].StackSize == 16 - 4*t.Spun && slots[1].StackSize == t.Spun &&
-                (t.Spun==4 ? slots[0].Empty : ReferenceEquals(slots[0].Itemstack,t.Fibers) &&
+            return (t.Source is not DummySlot || t.Spun==4 || FreeProduction) && slots[2].Empty && t.Source.StackSize == 16 - 4*t.Spun && slots[1].StackSize == t.Spun &&
+                (t.Spun==4 ? t.Source.Empty : ReferenceEquals(t.Source.Itemstack,t.Fibers) &&
                     t.Fibers.Collectible.Code.ToString()=="game:flaxfibers") &&
                 (t.Spun==0 ? slots[1].Empty : ReferenceEquals(slots[1].Itemstack,t.Twine) &&
                     t.Twine.Collectible.Code.ToString()=="game:flaxtwine");
@@ -104,7 +106,7 @@ namespace VillageSample
 
         void ApplyTextile(Execution a, IPlayer owner, TextileBatch t, bool spin)
         {
-            var input = t.Slots[spin ? 0 : 1];
+            var input = spin ? t.Source : t.Slots[1];
             var target = t.Slots[spin ? 1 : 2];
             string output = spin ? "game:flaxtwine" : "game:linen-normal-down";
             var product = TextileRecipe(owner,input.Itemstack,output);

@@ -19,8 +19,8 @@ from server import FOUNDER, ROOT, Server, wait
 HOME, PORT = ROOT / "run/guard", 47854
 HUT = (512040, 512008)
 WOLF, DRIFTER, BEAR = "game:wolf-eurasian-adult-male", "game:drifter-normal", "game:bear-black-adult-male"
-load.TRADES["guard"] = ("villagersample:resident-halvar", "guard", "Keeping watch")
-load.TRADES["guard2"] = ("villagersample:resident-sigrun", "guard", "Keeping watch")
+load.TRADES["guard"] = ("kinandcraft:resident-halvar", "guard", "Keeping watch")
+load.TRADES["guard2"] = ("kinandcraft:resident-sigrun", "guard", "Keeping watch")
 
 
 def main(engine):

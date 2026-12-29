@@ -15,8 +15,8 @@ def hire():
     command("time calendarspeedmul 0.01","")
     command("time set 20","")
     aim((512052.5,3.75,512034.5),(512051.5,4,512032.5))
-    assert not h.api("entities?code=villagersample:resident-bera")["server"]
-    actor=tool("vs_spawn_entity",code="villagersample:resident-bera",x=512050.5,y=4.1,z=512030.5)
+    assert not h.api("entities?code=kinandcraft:resident-bera")["server"]
+    actor=tool("vs_spawn_entity",code="kinandcraft:resident-bera",x=512050.5,y=4.1,z=512030.5)
     time.sleep(1)
     bera=read("bera")[0]
     save("bera",bera)

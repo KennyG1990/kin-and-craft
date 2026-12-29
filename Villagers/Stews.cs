@@ -29,6 +29,14 @@ namespace VillageSample
                 return lacks;
             }
         }
+        // Whether anybody has a bowl to eat from.
+        (long Until,bool Has) bowls;
+        bool HasBowls(Register v)
+        {
+            long now=api.World.ElapsedMilliseconds;
+            if (now>=bowls.Until) bowls=(now+5000,Vessels(v,p=>Stew.Bowl(p) || Stew.Meal(p))>0);
+            return bowls.Has;
+        }
         // How many bowls are still missing, so that each of them has one.
         int LacksBowls(Register v,IPlayer owner) => Alone ? Math.Max(0,Eaters(v).Length-Vessels(v,p=>Stew.Bowl(p) || Stew.Meal(p))) : 0;
 
@@ -52,7 +60,7 @@ namespace VillageSample
                 if (!kitchen.Contains(at))
                 {
                     if (chests.FirstOrDefault(c=>c.At==Pantry(v,owner)) is not { Chest: { } } table) return false;
-                    who.StartErrand(duty,owner,new(at,table.At,whose,new[] {new Parcel("game:"+Resident.Plain(pot),1,"pot of stew")}));
+                    who.StartErrand(duty,owner,new(at,table.At,whose,new[] {new Parcel("game:"+Resident.Plain(pot),1,"pot of "+Resident.Dish(pot))}));
                     return true;
                 }
                 int there=chest.Where(s=>!s.Empty && Resident.IsEmptyBowl(s.Itemstack)).Sum(s=>s.StackSize), lacks=Math.Min(people,Stew.Portions(Resident.Servings(api.World,pot),Resident.Serving(api.World,pot,out _)))-there;
@@ -64,7 +72,7 @@ namespace VillageSample
                     {
                         // No room for them. Then the pot goes to the bowls, unless some are here already.
                         if (there>0 || !kitchen.Contains(other.At) || !other.Chest.Any(s=>s.Empty)) break;
-                        who.StartErrand(duty,owner,new(at,other.At,whose,new[] {new Parcel("game:"+Resident.Plain(pot),1,"pot of stew")}));
+                        who.StartErrand(duty,owner,new(at,other.At,whose,new[] {new Parcel("game:"+Resident.Plain(pot),1,"pot of "+Resident.Dish(pot))}));
                         return true;
                     }
                     who.StartErrand(duty,owner,new(other.At,at,other.Whose,new[] {new Parcel("game:"+Resident.Plain(bowl),Math.Min(lacks,other.Chest.Where(s=>!s.Empty && Resident.Plain(s)==Resident.Plain(bowl)).Sum(s=>s.StackSize)),"clay bowl")}));
@@ -113,6 +121,8 @@ namespace VillageSample
             var gives=BlockMeal.GetContentNutritionProperties(world,slot,inside,null);
             return gives.Any(g=>g.Health<0 || g.Intoxication>0) ? 0 : gives.Sum(g=>g.Satiety);
         }
+        // What somebody calls it who eats it.
+        internal static string Dish(ItemSlot slot) => slot.Itemstack?.Attributes?.GetString("recipeCode")==Stew.Porridge ? "porridge" : "stew";
         internal static double Servings(IWorldAccessor world,ItemSlot slot) => slot.Itemstack?.Block is IBlockMealContainer dish ? dish.GetQuantityServings(world,slot.Itemstack) : 0;
         internal static ItemStack Emptied(IWorldAccessor world,ItemStack dish) => new(world.GetBlock(new AssetLocation(dish.Block.Attributes?["emptiedBlockCode"].AsString() ?? dish.Block.Attributes?["eatenBlock"].AsString() ?? "claypot-blue-fired")));
 
@@ -140,7 +150,7 @@ namespace VillageSample
             string pot=Plain(store.First(s=>!s.Empty && Stew.Pot(Plain(s))));
             StartAside(Society.Actions.MakeJob(duty,NewTicket()),owner,new() {["goods"]=Block(chest),["tools"]=fire,["store"]=Block(chest)},
                 new[] {new Parcel("game:"+pot,1,"cooking pot"),new Parcel("game:"+raw,2*servings,Thing(NameOf(raw))),new Parcel("game:"+beside,beside==null ? 0 : servings,beside==null ? "" : Thing(NameOf(beside))),new Parcel("game:firewood",wood,"firewood"),
-                    new Parcel(SmithCode(light),1,Lit(light) ? "torch" : "firestarter")}.Where(g=>g.Count>0).ToArray(),null,Stew.Recipe);
+                    new Parcel(SmithCode(light),1,Lit(light) ? "torch" : "firestarter")}.Where(g=>g.Count>0).ToArray(),null,Stew.Grain(raw) ? Stew.Porridge : Stew.Recipe);
             return true;
         }
     }

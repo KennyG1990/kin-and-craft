@@ -12,17 +12,18 @@ namespace VillageSample
         static string GlassLocation(BlockPos p,string ticket) =>
             $"{ticket}/{p.dimension}/{p.X}/{p.Y}/{p.Z}";
 
-        // Where this villager broke their last bloomery, or null.
+        // Where this villager broke their last bloomery, or null. #673: In a community the building says where it stands, whoever worked there before.
         BlockPos LastBloomery()
         {
+            if (OurVillage?.Furnace is { } works) return Block(works);
             var at=Read("glassSite").Split('/');
             return at.Length==5 && int.TryParse(at[1],out int d) && int.TryParse(at[2],out int x) && int.TryParse(at[3],out int y) &&
                 int.TryParse(at[4],out int z) ? new BlockPos(x,y,z,d) : null;
         }
 
         internal bool SpentSite(BlockPos p,IPlayer owner) =>
-            p!=null && Read("glassOrder")!="" && Read("job")=="done" &&
-            Read("glassSite")==GlassLocation(p,Read("glassOrder")) && BuildableGlass(p,owner,false);
+            p!=null && (OurVillage?.Furnace is { } works && Spot(p)==works || Read("glassOrder")!="" && Read("job")=="done" &&
+            Read("glassSite")==GlassLocation(p,Read("glassOrder"))) && BuildableGlass(p,owner,false);
 
         bool BuildableGlass(BlockPos p,IPlayer owner,bool hasBase)
         {
@@ -75,6 +76,17 @@ namespace VillageSample
             dest.Itemstack=output.Itemstack;
             bricks.MarkDirty();
             dest.MarkDirty();
+        }
+
+        // #674. They have made a part of the furnace and will not put it up any more. The next order takes loose bricks, as many as they used.
+        void TakeApart(IInventory pack)
+        {
+            foreach (var part in pack.Where(s=>!s.Empty && Plain(s) is "bloomerybase-north" or "bloomerychimney").ToArray())
+            {
+                part.Itemstack=new ItemStack(World.GetItem(new AssetLocation(Glazing.Brick)),part.StackSize*(Plain(part)=="bloomerychimney" ? 4 : 8));
+                part.MarkDirty();
+                Carrier().storeInv();
+            }
         }
 
         void PlaceGlassPart(Execution a,GlassBatch b,IPlayer owner,bool chimney)
@@ -154,7 +166,7 @@ namespace VillageSample
             var pack=b.Pack;
             int bricks=b.Drops.Where(d=>d.Code=="game:burnedbrick-fire").Sum(d=>d.Count);
             VerifyGlass(pack[4].Empty && pack[5].Empty && bricks>0 &&
-                b.Drops.Where(d=>d.Code=="game:glass-plain").Sum(d=>d.Count)==2 &&
+                b.Drops.Where(d=>d.Code=="game:glass-plain").Sum(d=>d.Count)==2*b.Fires &&
                 b.Drops.Select(d=>d.Item.EntityId).Distinct().Count()==b.Drops.Count,"Unexpected bloomery drops");
             foreach(var (item,code,count) in b.Drops)
                 VerifyGlass(count>0 && item.Alive && ReferenceEquals(World.GetEntityById(item.EntityId),item) &&
@@ -170,7 +182,7 @@ namespace VillageSample
                 item.Die(EnumDespawnReason.PickedUp);
                 dest.MarkDirty();
             }
-            VerifyGlass(pack[4].StackSize==2 && pack[5].StackSize==bricks,"Check glass and firebrick totals");
+            VerifyGlass(pack[4].StackSize==2*b.Fires && pack[5].StackSize==bricks,"Check glass and firebrick totals");
             b.Drops.Clear();
         }
     }

@@ -9,6 +9,7 @@ static class ErrandTests
 
     internal static void Run(Action<bool,string> check)
     {
+        check(Parcel.None("logs") == "There are no logs" && Parcel.None("dry grass") == "There is no dry grass" && Parcel.None("hay bed") == "There is no hay bed", "they tell in good English what is gone");
         void Same<T>(T found,T wanted,string message) => check(Equals(found,wanted),Equals(found,wanted) ? message : $"{message}. Expected {wanted}, found {found}");
         var potter=Trade.All["potter"];
         var clay=new[] {Lies("clay-blue",10),Lies("drygrass",20),Lies("firestarter",1,1,30)};
@@ -72,6 +73,9 @@ static class ErrandTests
         Same(Axe(Array.Empty<Stock>(),Lies("axe-felling-copper",1,0,200)),"1 copper felling axe from Ivo at 10 to 2","and so is one of copper");
         Same(Axe(new[] {Lies(Handwork.FlintAxe,1,0,60)},Lies("axe-felling-copper",1,0,200)),null,"nobody needs two");
         Same(Axe(Array.Empty<Stock>(),Lies(Handwork.FlintAxe,1,0,1)),null,"one that is worn out stays there");
+        // #622. Any flour will do, one kind at a time.
+        Same(Way(baker,Chest(Lies("firewood",4),Lies("firestarter",1,1,30)),new[] {Wood(Near,Lies("flour-rye",3),Lies("flour-spelt",9))}),"4 flour from Ivo at 10 to 2","a baker fetches the flour that there is most of");
+        Same(Way(baker,Chest(Lies("firewood",4),Lies("firestarter",1,1,30)),new[] {Wood(Near,Lies("flour-rye",3))}),"3 rye flour from Ivo at 10 to 2","also when it is another kind");
         Same(Asked(arborist,potter,Own(clay),Wood(Near,Lies("stick",2))),"stick firewood","the wood cutter is asked for sticks and firewood");
         Same(Asked(arborist,potter,Own(clay),stack),"firewood","but not for what lies in a store");
         Same(Asked(cook,potter,Own(clay)),"","nor is anybody who does not make them");
@@ -182,6 +186,7 @@ static class ErrandTests
         Same(new Parcel("game:stone-granite",12,"granite stones").ToString(),"12 granite stones","one s is enough");
         Same(new Parcel("game:fruit-blueberry",4,"blueberry").ToString()+", "+new Parcel("",1,"blueberry"),"4 blueberries, 1 blueberry","berries");
         Same(new Parcel("game:seeds-turnip",8,"turnip seeds").ToString(),"8 turnip seeds","seeds");
+        Same(new Parcel("",10,"glass").ToString()+", "+new Parcel("",1,"glass"),"10 glass, 1 glass","glass");
 
         // #437. Together they bring at least what is needed, and nobody goes for a handful.
         foreach (var (needed,hands,share) in new[] {(250,1,128),(250,2,125),(250,4,63),(250,6,48),(400,4,100),(1000,3,128),(20,3,48)}) Same(Handwork.Share(needed,hands),share,$"the share of one of {hands} people of {needed} dry grass");

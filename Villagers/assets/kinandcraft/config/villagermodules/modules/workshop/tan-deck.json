@@ -1,0 +1,40 @@
+{
+  "name": "tan-deck",
+  "category": "workshop",
+  "title": "Tanner's deck",
+  "good": "Hides are washed in the lake for days before they go into the barrels. The boards run out over the water, and the wind takes the smell away.",
+  "styles": ["all"],
+  "storey": "ground",
+  "sides": "yard",
+  "trades": ["tanner"],
+  "holds": {"barrel": 4},
+  "ports": {"1": "gate north"},
+  "ground": [
+    "...........",
+    "...........",
+    ".sssssssss.",
+    ".sssssssss.",
+    ".sssssssss.",
+    "..........."
+  ],
+  "floor": [
+    ".........",
+    ".........",
+    "=========",
+    "========="
+  ],
+  "levels": [
+    ["ffff1ffff",
+     "fB.B.B.Bf",
+     "f.......f",
+     "fffffffff"],
+    [".........",
+     ".........",
+     ".........",
+     "........."],
+    [".........",
+     ".........",
+     ".........",
+     "........."]
+  ]
+}

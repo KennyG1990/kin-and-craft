@@ -15,6 +15,26 @@ static class HerdTests
         check(!Herd.Wants(new[] {"deer-fallow-adult-female","deer-fallow-adult-female"},doe),"they count when they are grown up");
         check(!Herd.Wants(new[] {doe},"goat-angora-baby-female"),"another kind stays outside");
         check(!Herd.Wants(Array.Empty<string>(),"strange-baby"),"nobody brings what could never have young");
+        // #205. What a butcher may take.
+        Herd.Head Of(string sex,double weight=10,bool kept=false,string kind="sheep-bighorn-adult") => new($"{kind}-{sex}",kept,weight);
+        Herd.Head[] pair={Of("female"),Of("male"),Of("female")};
+        check(Herd.Spare(pair,true)==-1 && Herd.Spare(Array.Empty<Herd.Head>(),true)==-1,"a male and two females stay, even when everybody is hungry");
+        check(Herd.Spare(pair.Append(Of("male",8)).ToArray(),true)==1 && Herd.Spare(pair.Append(Of("male",12)).ToArray(),true)==3,"of two males the heavier one goes");
+        check(Herd.Spare(pair.Append(Of("male")).ToArray(),false)==-1,"with enough to eat nobody touches a herd that still grows");
+        var full=pair.Concat(Enumerable.Range(0,Herd.Most-3).Select(n=>Of("female",n))).ToArray();
+        check(Herd.Spare(full,false)==0 && Herd.Spare(full.Append(Of("male",1)).ToArray(),false)==1,"a full pen gives one away, and males go first");
+        check(Herd.Spare(pair.Append(Of("male",20,true)).ToArray(),true)==1 && Herd.Spare(pair.Append(Of("female",20,true)).ToArray(),true)==0,"one with a name or with young to come stays, and counts");
+        check(Herd.Spare(pair.Concat(new[] {Of("male",3,false,"sheep-bighorn-baby"),Of("female",3,false,"sheep-bighorn-baby")}).ToArray(),true)==-1,"young ones grow up first, and do not count yet");
+        check(Herd.Spare(pair.Append(new("wolf-eurasian-adult-male",false,30)).Append(new("goat-angora-adult-male",false,30)).ToArray(),true)==-1,"nobody eats a wolf, and the only one of another kind stays too");
+        var dice=new Random(7); int wrong=0,taken=0;
+        for (int n=0;n<3000;n++)
+        {
+            var herd=Enumerable.Range(0,dice.Next(1,13)).Select(_=>new Herd.Head((dice.Next(2)==0 ? "sheep-bighorn" : "goat-angora")+(dice.Next(4)==0 ? "-baby-" : "-adult-")+(dice.Next(2)==0 ? "male" : "female"),dice.Next(5)==0,dice.Next(1,30))).ToList();
+            var before=herd.Where(h=>h.Path.Contains("-adult")).GroupBy(h=>h.Path).ToDictionary(g=>g.Key,g=>g.Count());
+            for (int one;(one=Herd.Spare(herd,true))>=0;taken++) { if (herd[one].Kept || herd[one].Path.Contains("-baby")) wrong++; herd.RemoveAt(one); }
+            foreach (var (path,count) in before) if (herd.Count(h=>h.Path==path)<Math.Min(count,path.EndsWith("female") ? Herd.Females : Herd.Males)) wrong++;
+        }
+        check(wrong==0 && taken>2000,$"3,000 herds: {taken} animals go, and no breeding pair is ever touched");
         const string pup="wolf-eurasian-baby-male", bitch="wolf-eurasian-baby-female";
         check(Pack.Pup(pup) && !Pack.Pup("wolf-eurasian-adult-male") && !Pack.Pup(doe) && !Pack.Pup(null),"only a pup can be raised");
         check(Pack.Wants(1,Array.Empty<string>(),pup) && !Pack.Wants(0,Array.Empty<string>(),pup),"nobody takes in a wolf where there is no guard");

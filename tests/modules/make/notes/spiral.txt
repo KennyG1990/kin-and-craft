@@ -1,0 +1,644 @@
+sign ⇑ roof north
+sign ⇒ roof east
+sign ⇓ roof south
+sign ⇐ roof west
+sign ║ ridge north
+sign ═ ridge east
+sign ◆ tip
+sign ◤ hip east
+sign ◥ hip south
+sign ◢ hip west
+sign ◣ hip north
+sign υ trunk
+sign σ halfstone
+sign λ logs north
+
+@@spiral/lattice-spiral|Stairs around a cage of lattice|all|ground
+good Broad and light. The steps wind around a cage of posts and lattice with a lantern in it, and on every storey a gallery goes around it, with doors on three sides.
+connects stairs
+edge stone
+underfoot stone
+roof hip 7
+high 12
+ports 1=door south; 2=door east; 3=door north; 4=door south; 5=door east; 6=door north; 7=door south; 8=door east; 9=door north
+map
+%%%3%%%
+%.....%
+%.IfI.%
+%.f,f.2
+%^IfI.%
+%.....%
+%%%1%%%
+
+map1
+%%o%o%%
+%.....%
+%.IfI.o
+o^f.f.%
+%.IfI.o
+%.....%
+%%o%o%%
+
+map2
+%%%%%%%
+%.....%
+%^IfI.%
+%.f.f.%
+%.IfI.%
+%.....%
+%%%%%%%
+
+map3
+=======
+=^=====
+=.IfI==
+=.f.f==
+=.IfI==
+=======
+=======
+
+map4
+I##6##I
+#.....#
+#.IfI.#
+#.f.f.5
+#^IfI.#
+#.....#
+I##4##I
+
+map5
+I#o#o#I
+#.....#
+#.IfI.o
+o^f.f.#
+#.IfI.o
+#.....#
+I#o#o#I
+
+map6
+I#####I
+o.....#
+#^IfI.#
+#.f.f.#
+#.IfI.#
+#.....#
+I#####I
+
+map7
+=======
+=^=====
+=.IfI==
+=.f.f==
+=.IfI==
+=======
+=======
+
+map8
+I##9##I
+#.....#
+#.IfI.#
+#.f.f.8
+#.IfI.#
+#f....#
+I##7##I
+
+map9
+I#o#o#I
+o.....#
+#.IfI.o
+o.f.f.#
+#.IfI.o
+#.....#
+I#o#o#I
+
+map10-11
+I#####I
+#.....#
+#.IfI.#
+#.f.f.#
+#.IfI.#
+#.....#
+I#####I
+
+@@spiral/double-spiral|Two stairs that never meet|all|ground
+good Two flights wind around the same lattice, one above the other. Who goes up sees who comes down, and they never meet. One is for the family and one for the guests, and each has a door of its own.
+connects stairs
+edge stone
+underfoot stone
+roof hip 7
+high 12
+ports 1=door west; 2=door south must; 3=door east; 4=door north must; 5=door north; 6=door south; 7=door south; 8=door north
+map
+%%%4%%%
+%.....3
+%.%f%V%
+%.f,f.%
+%^%f%.%
+1.....%
+%%%2%%%
+
+map1
+%%%%o%%
+%.....%
+%.%f%.%
+%^f.fV%
+%.%f%.%
+%.....%
+%%o%%%%
+
+map2
+%%%%%%%
+%.....%
+%^%f%.%
+o.f.f.o
+%.%f%V%
+%.....%
+%%%%%%%
+
+map3
+=======
+=^=====
+=.%f%.=
+=.f.f.=
+=.%f%.=
+=OOOOV=
+=======
+
+map4
+%%%5%%%
+%.....%
+%.%f%V%
+%.f.f.%
+%^%f%.%
+%.....%
+%%%6%%%
+
+map5
+%%o%o%%
+%.....o
+%.%f%.%
+%^f.fV%
+%.%f%.%
+o.....%
+%%o%o%%
+
+map6
+%%%%%%%
+%.....%
+%^%f%.%
+o.f.f.o
+%.%f%V%
+%.....%
+%%%%%%%
+
+map7
+=======
+=^OOOO=
+=.%f%.=
+=.f.f.=
+=.%f%.=
+=====V=
+=======
+
+map8
+I##8##I
+#....f#
+#.%f%.#
+#.f.f.#
+#.%f%.#
+#f....#
+I##7##I
+
+map9
+I#o#o#I
+#.....#
+o.%f%.o
+#.f.f.#
+o.%f%.o
+#.....#
+I#o#o#I
+
+map10-11
+I#####I
+#.....#
+#.%f%.#
+#.f.f.#
+#.%f%.#
+#.....#
+I#####I
+
+@@spiral/wall-stair|Stairs in a thick wall|all|ground
+good The stairs of a stone keep: straight up inside a gable three blocks thick, with a slit for light beside them. The rooms beside it stay whole.
+connects stairs
+edge stone
+underfoot stone
+roof gable north 7
+high 7
+ports 1=door south; 2=door west; 3=door south; 4=door north
+map
+%4%%%%%
+2.>%%%%
+%1%%%%%
+
+map1
+%%%%%%%
+%..>%%%
+%%%%%%%
+
+map2
+%o%%%%%
+%...>%%
+%%%%%%%
+
+map3
+%%%o%%%
+%J...>%
+%%%%%%%
+
+map4
+%%%%%%%
+%%....%
+%%%%%3%
+
+map5
+%%%%%o%
+%%%...%
+%%%%%%%
+
+map6
+%%%o%%%
+%%%%..%
+%%%%%%%
+
+@@spiral/ramp-spiral|Ramp around a pillar|all|ground
+good A round way up without a single step, for barrels that are rolled and people who carry much. The whole pillar in the middle is stone.
+connects stairs
+edge stone
+underfoot stone
+roof hip 7
+high 12
+floor O@1,4
+ports 1=door south; 2=door east; 3=door south; 4=door east; 5=door south; 6=door east
+map
+#%%%%%#
+%.....%
+%.%%%.%
+%O%%%.2
+%σ%%%.%
+%.....%
+#%%1%%#
+
+map1
+#%o%o%#
+%O....%
+oσ%%%.o
+%.%%%.%
+o.%%%.o
+%.....%
+#%o%o%#
+
+map2
+#%%%%%#
+%.σO..%
+%.%%%.%
+%.%%%.%
+%.%%%.%
+%..L..%
+#%%%%%#
+
+map3
+=======
+=...σO=
+=.%%%O=
+=.%%%O=
+=.%%%O=
+=OOOOO=
+=======
+
+map4
+#%%%%%#
+%.....%
+%.%%%.%
+%O%%%.4
+%σ%%%.%
+%.....%
+#%%3%%#
+
+map5
+#%o%o%#
+%O....%
+oσ%%%.o
+%.%%%.%
+o.%%%.o
+%.....%
+#%o%o%#
+
+map6
+#%%%%%#
+%.σO..%
+%.%%%.%
+%.%%%.%
+%.%%%.%
+%..L..%
+#%%%%%#
+
+map7
+=======
+=...σO=
+=.%%%O=
+=.%%%O=
+=.%%%O=
+=OOOOO=
+=======
+
+map8
+#%%%%%#
+%.....%
+%.%%%.%
+%.%%%.6
+%.%%%.%
+%f....%
+#%%5%%#
+
+map9
+#%o%o%#
+%.....%
+o.%%%.o
+%.%%%.%
+o.%%%.o
+%.....%
+#%o%o%#
+
+map10-11
+#%%%%%#
+%.....%
+%.%%%.%
+%.%%%.%
+%.%%%.%
+%.....%
+#%%%%%#
+
+@@spiral/trunk-spiral|Stairs around a tree trunk|all|ground
+good A whole trunk stands in the middle, and every block around it is a step. Half a turn leads to the upper storey, and the other half to a small lookout with windows on all sides.
+connects stairs
+underfoot stone
+roof hip 5
+high 12
+ports 1=door west; 2=door south; 3=door north; 4=door east; 5=door north; 6=door east
+map
+%%%5%
+%...6
+%^υ.%
+1...%
+%2%%%
+
+map1
+I###I
+#^..#
+o.υ.#
+#...#
+I#o#I
+
+map2
+I#o#I
+#.>.#
+#.υ.o
+#...#
+I###I
+
+map3
+=====
+=..>=
+=.υ.=
+=...=
+=====
+
+map4
+I##3I
+#...4
+#.υV#
+#...#
+I###I
+
+map5
+I#o#I
+#...#
+o.υ.#
+#..V#
+I#o#I
+
+map6
+I###I
+#...#
+#.υ.o
+#.<.#
+I###I
+
+map7
+=====
+=====
+==υ.=
+=<..=
+=====
+
+map8
+I###I
+#..f#
+#.υ.#
+#...#
+I###I
+
+map9
+IoooI
+o...o
+o.υ.o
+o...o
+IoooI
+
+map10-11
+I###I
+#...#
+#.υ.#
+#...#
+I###I
+
+@@spiral/garden-spiral|Winding stairs outside|all|ground
+good Winds up around a post in the open, with a railing that climbs beside the steps. Rooms above a shop get a front door of their own with it.
+connects stairs
+sides yard
+high 7
+floor O@1,3 O@1,4 O@1,5 O@1,6 O@2,3 O@2,4 O@2,5 O@2,6 O@3,4 O@3,5 O@3,6
+ports 1=door east must; 2=door east
+map
+ffff.
+f.TT.
+f^IT.
+...I.
+.....
+j....
+....2
+
+map1
+ffff.
+f^TT.
+f.IT.
+...I.
+.....
+.....
+.....
+
+map2
+ffff.
+f.>T.
+..IT.
+...I.
+.....
+.....
+.....
+
+map3
+f.ff.
+...>.
+..I=.
+...I.
+.....
+.....
+.....
+
+map4
+...f.
+.....
+..I.1
+...f.
+.....
+.....
+.....
+
+map5
+.....
+.....
+..I..
+.....
+.....
+.....
+.....
+
+map6
+.....
+.....
+..,..
+.....
+.....
+.....
+.....
+
+@@spiral/grand-spiral|Great winding stairs|all|ground
+good The entrance of a great house: steps two blocks wide turn around the corner of a hall that is open to the roof, and a gallery with four doors goes on from their top.
+connects stairs
+underfoot stone
+roof hip 11
+high 8
+ports 1=door south; 2=door east; 3=door north; 4=door west; 5=door west; 6=door north; 7=door east; 8=door north
+map
+%%%%%3%%%%%
+%j........%
+4.I..I..I.%
+%.........%
+%.........%
+%.I.....I.2
+%.........%
+%.........%
+%%%%<...I.%
+%%%%<....j%
+%%%%%%1%%%%
+
+map1
+%%o%%%%%o%%
+%.........%
+%.I..I..I.o
+o.........%
+%.........%
+%.I.....I.%
+%.........%
+%%%.......%
+%OO<....I.o
+%OO<......%
+%%%%%%%%o%%
+
+map2
+%%%%%%%%%%%
+%.........%
+%.I..I..I.%
+%.........%
+%J........%
+%.I.....I.%
+%%%.......%
+%^^.......%
+%.......I.%
+%.........%
+%%%%%%%%%%%
+
+map3
+===========
+===========
+===========
+===.....===
+===.....===
+===.....===
+=^^.....===
+=.......===
+=.......===
+=.......===
+===========
+
+map4
+I##I#6#I#8I
+#.........#
+5.fffffff.#
+I.f.....f.I
+#.f.....f.#
+#.I.....f.7
+#.......f.#
+I.......f.I
+#.......f.#
+#.......f.#
+I##I###I##I
+
+map5
+I#oIo#oIo#I
+#.........#
+o.........o
+I.........I
+#.........#
+o.........o
+#.........#
+I.........I
+o.........o
+#.........#
+Io#o#o#o#oI
+
+map6
+I##I###I##I
+#.........#
+#.........#
+I.........I
+#.........#
+o....@....#
+#.........#
+I.........I
+#.........#
+#.........#
+I##I###I##I
+
+map7
+I##I#λ#I##I
+#....λ....#
+#....λ....#
+I....λ....I
+#....λ....#
+TTTTTλTTTTT
+#....λ....#
+I....λ....I
+#....λ....#
+#....λ....#
+I##I#λ#I##I

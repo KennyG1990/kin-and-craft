@@ -15,14 +15,22 @@ namespace VillageSample.Library
             var tops=b.Taken.Where(t=>gone?.Invoke(t.Key)!=true && R(t.Value).Structure).GroupBy(t=>(t.Key.X,t.Key.Z)).ToDictionary(t=>t.Key,t=>t.Max(c=>c.Key.Y));
             var dark=b.Taken.Where(t=>gone?.Invoke(t.Key)!=true && R(t.Value).Structure && !R(t.Value).Light).GroupBy(t=>(t.Key.X,t.Key.Z)).ToDictionary(t=>t.Key,t=>t.Max(c=>c.Key.Y));
             bool Under(Dictionary<(int,int),int> over,Cell c) => c.Y<(over.TryGetValue((c.X,c.Z),out int top) ? top : -1) || c.Y<0 && (!b.Dug.Contains(c) || Enumerable.Range(c.Y+1,-1-c.Y).Any(y=>b.Natural(c with {Y=y})));
-            return new(c=>P(c) is not { } p ? c.Y>=0 || b.Dug.Contains(c) ? Stuff.Air : Stuff.Wall : R(p).Fill switch
+            bool Hill(Cell c) => b.Land!=Land.Plain && Enumerable.Range(c.Y+1,40).Any(y=>b.Natural(c with {Y=y})); // #568. A room in the mountain has rock above it.
+            return new(c=>P(c) is not { } p ? b.Natural(c) ? Stuff.Wall : Stuff.Air : R(p).Fill switch
                 {
-                    "door" => Stuff.Door, "gate" => Stuff.Gate, "fence" => Stuff.Fence, "stairs" => Stuff.Stairs, "open" => Stuff.Air, "thing" => p.Role=="ladder" ? Stuff.Ladder : Stuff.Thing,
+                    "door" => Stuff.Door, "gate" => Stuff.Gate, "fence" => Stuff.Fence, "stairs" => Stuff.Stairs, "open" => Stuff.Air, "thing" => p.Role=="ladder" ? Stuff.Ladder : p.Role=="axle" ? Stuff.Wall : Stuff.Thing,
                     "solid" when p.Role is "hay" => Stuff.Thing, _ => Stuff.Wall
                 },
-                c=>!Under(tops,c),c=>!Under(dark,c),
+                c=>!Under(tops,c) && !Hill(c),c=>!Under(dark,c) && !Hill(c),
                 c=>P(c) is { } p ? Code(p) is { } code && new[] {"cobble","stone","brick","soil","rock","slate","daub"}.Any(code.Contains) : c.Y<0 && !b.Dug.Contains(c),
-                c=>P(c) is { } p && (p.At==c || p.Role!="bed") ? kinds.Name(Code(p)) : null);
+                c=>P(c) is { } p && (p.At==c || p.Role is not ("bed" or "stand")) ? kinds.Name(Code(p)) : null);
+        }
+
+        // #568. A workshop in a cliff or on a slope is found for what it is, like one on level ground.
+        internal static IEnumerable<string> Known(Building b,Shared shared,Blocks blocks,RoomKinds kinds)
+        {
+            var found=Find(b,Look(b,shared,blocks,kinds),kinds);
+            return Compare(b,found,kinds).Concat(found.Any(f=>f.Gaps.Count>0) ? new[] {$"a hole in a closed building: {string.Join(" ",found.Select(f=>Told(f,kinds)))}"} : Array.Empty<string>());
         }
         internal static List<BuildingShape> Find(Building b,View view,RoomKinds kinds) => new RoomFinder(view).Find(
             b.Parts.Values.Where(p=>p.Role is "door" or "gate" or "biggate").Select(p=>p.At).Where(d=>view.At(d) is Stuff.Door or Stuff.Gate),b.Parts.Values.Where(p=>kinds.Place(view.Name(p.At))).Select(p=>p.At));
@@ -58,7 +66,7 @@ namespace VillageSample.Library
             ["grand-stairs"]=new[] {"entrancehall","landing"}, ["larder-passage"]=new[] {"storeroom"}, ["link-passage"]=new[] {"hallway"}, ["long-hallway"]=new[] {"entrancehall","hallway"},
             ["mudroom"]=new[] {"entrancehall"}, ["screens-passage"]=new[] {"entrancehall","storeroom","barrelroom","cellar"}, ["short-hallway"]=new[] {"hallway"}, ["sitting-hallway"]=new[] {"entrancehall","lobby"},
             ["wind-porch"]=new[] {"entrancehall"}, ["dairy"]=new[] {"dairy"}, ["great-kitchen"]=new[] {"kitchen"}, ["open-kitchen"]=new[] {"livingroom"}, ["raised-pantry"]=new[] {"storeroom","landing"},
-            ["summer-kitchen"]=new[] {"shop"}, ["family-house"]=new[] {"sharedbedroom","kitchen"}, ["hall-house"]=new[] {"storeroom","kitchen","sharedbedroom"}, ["inglenook"]=new[] {"livingroom"},
+            ["summer-kitchen"]=new[] {"kitchen"}, ["family-house"]=new[] {"sharedbedroom","kitchen"}, ["hall-house"]=new[] {"storeroom","kitchen","sharedbedroom"}, ["inglenook"]=new[] {"livingroom"},
             ["l-cottage"]=new[] {"home"}, ["library"]=new[] {"library"}, ["longhouse"]=new[] {"entrancehall","stable","home"}, ["narrow-cottage"]=new[] {"home"}, ["raised-floor-house"]=new[] {"home"},
             ["round-house"]=new[] {"home"}, ["split-house"]=new[] {"storeroom","kitchen","sharedbedroom"}, ["square-cottage"]=new[] {"home"}, ["sunken-hearth"]=new[] {"kitchen"},
             ["winter-garden"]=new[] {"livingroom"}, ["narrow-house"]=new[] {"kitchen","sharedbedroom"}, ["tower-house"]=new[] {"storeroom","kitchen","sharedbedroom"},
@@ -67,14 +75,28 @@ namespace VillageSample.Library
             ["smokehouse"]=new[] {"kitchen"}, ["tool-shed"]=new[] {"storeroom"}, ["warehouse"]=new[] {"storeroom"}, ["bakers-shop"]=new[] {"bakery"}, ["dye-house"]=new[] {"kitchen"},
             ["furnace-hall"]=new[] {"glassworks"}, ["hand-mill"]=new[] {"mill"}, ["kiln-shed"]=new[] {"pottery"}, ["loom-gallery"]=new[] {"livingroom"}, ["loom-pit"]=new[] {"diningroom"},
             ["mill-tower"]=new[] {"storeroom","mill"}, ["oven-house"]=new[] {"bakery"}, ["potters-studio"]=new[] {"storeroom"}, ["shop-front"]=new[] {"shop"}, ["shop-house"]=new[] {"storeroom","sharedbedroom"},
-            ["sunken-smithy"]=new[] {"smithy","landing","entrancehall","cellar"}, ["tailors-room"]=new[] {"livingroom"}, ["tannery"]=new[] {"carpentersshop"}, ["wheelwright"]=new[] {"carpentersshop"}
+            ["sunken-smithy"]=new[] {"smithy","landing","entrancehall","cellar"}, ["tailors-room"]=new[] {"livingroom"}, ["tannery"]=new[] {"carpentersshop"}, ["wheelwright"]=new[] {"carpentersshop"},
+            ["log-smithy"]=new[] {"smithy"}, ["forge-wing"]=new[] {"smithy"}, ["shoeing-smithy"]=new[] {"smithy"}, ["brook-smithy"]=new[] {"smithy"}, ["cliff-smithy"]=new[] {"smithy"}, ["gabled-rock-smithy"]=new[] {"smithy"},
+            ["bank-smithy"]=new[] {"smithy"}, ["coal-loft-smithy"]=new[] {"smithy","entrancehall"}, ["bread-wing"]=new[] {"bakery"}, ["village-oven"]=new[] {"bakery"}, ["cave-bakery"]=new[] {"bakery"}, ["rock-oven"]=new[] {"bakery"},
+            ["split-bakery"]=new[] {"bakery","hallway"}, ["bakers-shade"]=new[] {"shop"}, ["kiln-gallery"]=new[] {"storeroom"}, ["potters-court"]=new[] {"storeroom","pottery"}, ["sunken-pottery"]=new[] {"storeroom","landing","entrancehall"},
+            ["cliff-pottery"]=new[] {"pottery"}, ["glass-gallery"]=new[] {"glassworks"}, ["rock-glassworks"]=new[] {"glassworks"}, ["slope-glasshouse"]=new[] {"glassworks","entrancehall"},
+            ["camp-forge"]=new[] {"smithy"}, ["open-forge"]=new[] {"smithy"}, ["ledge-forge"]=new[] {"smithy"}, ["round-forge"]=new[] {"smithy"}, ["forge-porch"]=new[] {"smithy"}, ["camp-oven"]=new[] {"bakery"}, ["oven-porch"]=new[] {"bakery"},
+            ["forest-glasshouse"]=new[] {"glassworks"}, ["turners-hut"]=new[] {"carpentersshop"}, ["timber-rack"]=new[] {"veranda"}, ["cook-hall"]=new[] {"kitchen"}, ["long-hearth"]=new[] {"kitchen"}, ["quern-hut"]=new[] {"mill"},
+            ["quern-row"]=new[] {"mill"}, ["butchers-stall"]=new[] {"storeroom"}, ["smoke-hut"]=new[] {"kitchen"}, ["rope-house"]=new[] {"storeroom"}, ["weavers-porch"]=new[] {"storeroom"}, ["tailors-booth"]=new[] {"storeroom"},
+            ["kiln-porch"]=new[] {"storeroom","pottery"}, ["tan-shed"]=new[] {"tannery"}, ["tan-yard"]=new[] {"yard"}, ["tan-deck"]=new[] {"yard"}, ["guard-hut"]=new[] {"guardroom"}, ["armoury"]=new[] {"armoury"},
+            ["fish-kitchen"]=new[] {"kitchen","storeroom"}, ["fish-deck"]=new[] {"yard"}, ["windmill"]=new[] {"mill"}, ["butchers-shop"]=new[] {"kitchen","shop"}, ["hemp-loft"]=new[] {"storeroom"}, ["rope-gallery"]=new[] {"storeroom"},
+            ["smoke-bank"]=new[] {"kitchen","storeroom","cellar"}, ["loom-bank"]=new[] {"storeroom"}, ["guard-bank"]=new[] {"armoury","guardroom"}
         };
+        static Rooms() { foreach (var (name,kinds) in FarmRooms.Meant.Concat(RareRooms.Meant)) meant.Add(name,kinds); }
         // Found by their doors, or by what stands in them.
         static bool Expected(Module m) => meant.ContainsKey(m.Name);
 
+        // Yards of a farm are open on purpose, also those with a store or a dovecote in them.
+        static bool Outside(Building b) => b.Modules.All(m=>m.M.Yard && m.M.Farm || RareRooms.Open.Contains(m.M.Name));
+
         static IEnumerable<string> Compare(Building b,List<BuildingShape> found,RoomKinds kinds)
         {
-            var seen=new HashSet<int>();
+            var seen=new HashSet<int>(); // A tunnel goes on into the next piece where there is no door between them, so nobody asks for each piece.
             foreach (var shape in found)
                 for (int n=0;n<shape.Rooms.Count;n++)
                 {
@@ -89,13 +111,13 @@ namespace VillageSample.Library
                         continue;
                     }
                     if (room.Cover!=Cover.Closed) seen.UnionWith(Enumerable.Range(0,b.Modules.Count).Where(m=>In(m)>0)); // A court with the walk around it is one yard.
-                    else if (In(of)<room.Floor.Count*.8) yield return $"a room of {room.Floor.Count} is only for {In(of)} in the {module.Name}: {Told(shape,kinds)}";
+                    else if (module.Category!="tunnel" && In(of)<room.Floor.Count*.8) yield return $"a room of {room.Floor.Count} is only for {In(of)} in the {module.Name}: {Told(shape,kinds)}";
                     seen.Add(of);
                     string main=kinds.Of(shape,n).FirstOrDefault();
                     if (!meant.TryGetValue(module.Name,out var names)) { if (main!=null) yield return $"{module.Name} is no room, but it was found as {main}"; }
                     else if (!names.Contains(main)) yield return $"{module.Name} is taken for {main ?? "nothing"}: {Told(shape,kinds)}";
                 }
-            for (int m=0;m<b.Modules.Count;m++) if (!seen.Contains(m) && Expected(b.Modules[m].M)) yield return $"{b.Modules[m].M.Name} was not found";
+            for (int m=0;m<b.Modules.Count;m++) if (!seen.Contains(m) && Expected(b.Modules[m].M) && b.Modules[m].M.Category!="tunnel") yield return $"{b.Modules[m].M.Name} was not found, only {string.Join(" / ",found.Select(f=>Told(f,kinds)))}";
         }
 
         static string Sum(List<BuildingShape> found,RoomKinds kinds) => string.Join(" | ",found.Select(b=>string.Join(" + ",b.Rooms.Select((r,n)=>$"{kinds.Of(b,n).FirstOrDefault()} {r.Floor.Count} {b.Doors(n)}").OrderBy(r=>r))+$" in {b.Rooms.Count}, {b.Gaps.Count} gaps").OrderBy(b=>b));
@@ -145,14 +167,14 @@ namespace VillageSample.Library
                         var found=Find(b,view,kinds); slowest=Math.Max(slowest,watch.Elapsed.TotalMilliseconds);
                         buildings++; rooms+=found.Sum(f=>f.Rooms.Count);
                         bad.AddRange(Compare(b,found,kinds).Select(w=>$"{r.Name}, {style.Name}, turned {turn}: {w}"));
-                        if (r.Group!="defence" && found.Any(f=>f.Gaps.Count>0)) bad.Add($"{r.Name}, {style.Name}, turned {turn}: a hole in a closed building: {string.Join(" ",found.Select(f=>Told(f,kinds)))}");
+                        if (r.Group!="defence" && !Outside(b) && found.Any(f=>f.Gaps.Count>0)) bad.Add($"{r.Name}, {style.Name}, turned {turn}: a hole in a closed building: {string.Join(" ",found.Select(f=>Told(f,kinds)))}");
                         // #229. It is the same front door in every direction.
                         var book=MapBook.Read(null); book.Update(found,(f,n)=>kinds.Of(f,n),0);
                         string doors=string.Join(", ",book.Buildings.Select(k=>Fronts.Of(k,kinds.Group,((int)b.Taken.Keys.Average(c=>c.X),(int)b.Taken.Keys.Average(c=>c.Z))) is {Count: >0} ways ? $"{ways[0].Room.Kind ?? "nothing"} before {string.Join("/",ways.Skip(1).Select(w=>w.Room.Kind ?? "nothing"))}" : "none").OrderBy(d=>d,StringComparer.Ordinal));
                         if (doors.Contains("none")) bad.Add($"{r.Name}, {style.Name}, turned {turn}: no front");
                         if (turn==0 && style==styles[0]) entrances.Add($"{r.Name}: {doors}");
                         string sum=Sum(found,kinds); first??=sum;
-                        if (sum!=first && r.Group!="defence") bad.Add($"{r.Name}, {style.Name}: turned {turn} it is {sum}, but not turned it is {first}");
+                        if (sum!=first && r.Group!="defence" && !b.Modules.Any(m=>RareRooms.Winding.Contains(m.M.Name))) bad.Add($"{r.Name}, {style.Name}: turned {turn} it is {sum}, but not turned it is {first}");
                     }
                 }
             say(bad.Count==0,$"{rooms} rooms in {buildings} buildings are what they were made for, in every direction. The slowest building took {slowest:0} ms",bad); bad.Clear();
@@ -194,7 +216,7 @@ namespace VillageSample.Library
             var bad=new List<string>(); int holes=0; var dice=new Random(216);
             foreach (var r in recipes.Where(r=>r.Group is not ("defence" or "outdoors") && r.Name is not ("Pottery" or "Empty shed")))
             {
-                var b=maker.Make(r,styles[dice.Next(styles.Length)],dice.Next(4)); var whole=Look(b,shared,blocks,kinds);
+                var b=maker.Make(r,styles[dice.Next(styles.Length)],dice.Next(4)); if (Outside(b)) continue; var whole=Look(b,shared,blocks,kinds);
                 var before=Find(b,whole,kinds); string sum=string.Join("+",before.SelectMany(f=>f.Rooms.Where(k=>k.Cover==Cover.Closed).Select(k=>k.Floor.Count)).OrderBy(n=>n));
                 var inside=before.SelectMany(f=>f.Rooms.Where(k=>k.Cover==Cover.Closed).SelectMany(k=>k.Floor.SelectMany(c=>Enumerable.Range(0,k.High).Select(y=>View.Up(c,y))))).Where(whole.Airy).ToHashSet();
                 // Parts with the room on one side and the open air on the other.

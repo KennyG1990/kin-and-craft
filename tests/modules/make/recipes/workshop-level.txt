@@ -1,0 +1,75 @@
+Forge under a lean-to
+  a=camp-forge
+  for trade=smith hand=yes
+
+Oven under a roof
+  a=camp-oven
+  for trade=baker hand=yes
+
+Log smithy
+  a=log-smithy
+  for trade=smith
+
+Round forge
+  a=round-forge
+  for trade=smith
+
+Smithy with a shoeing porch
+  a=shoeing-smithy
+  out a.1
+  for trade=smith land=gentle-slope
+
+House of a smith with a wing for the forge
+  h=hearth-room, b=couple-bedroom 2 to h.1, s=forge-wing 1 to h.3
+  out h.5 s.2
+  for people=2 trade=smith private=yes
+
+Smithy by the water
+  a=brook-smithy, b=water-deck 1 to a.3
+  out a.1
+  for trade=smith land=bay foot=posts
+
+Oven of the village
+  a=village-oven
+  for trade=baker
+
+Court with two ovens
+  a=bakers-shade, b=oven-yard 1 to a.2
+  for trade=baker
+
+House of a baker with a wing for the oven
+  h=hearth-room, b=couple-bedroom 2 to h.1, s=bread-wing 1 to h.3
+  out h.5 s.2
+  for people=2 trade=baker private=yes
+
+Potter's room in the ground
+  a=sunken-pottery, k=kiln-shed 1 to a.1
+  out a.2
+  for trade=potter
+
+Potters around a court
+  a=potters-court
+  for trade=potter
+
+House of a potter with a kiln at its end
+  h=hearth-room, b=couple-bedroom 2 to h.1, s=kiln-gallery 1 to h.3
+  out h.5
+  for people=2 trade=potter private=yes
+
+Pottery by the water
+  a=brook-pottery, b=clay-deck 1 to a.2
+  out a.1
+  for trade=potter land=bay foot=posts
+
+Glasshouse in the forest
+  a=forest-glasshouse
+  for trade=glass hand=yes
+
+Glass cone
+  a=glass-cone
+  for trade=glass
+
+House of a glassmaker with a shop window
+  h=hearth-room, b=couple-bedroom 2 to h.1, s=glass-gallery 1 to h.3
+  out h.5 s.3
+  for people=2 trade=glass private=yes

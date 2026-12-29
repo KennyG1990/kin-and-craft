@@ -172,7 +172,7 @@ static class WorkshopTests
         var full=TradePlaces.Find(centre,baker,seen2,Where);
         check(full.Problem==$"The store chest near the clay oven at {Where(oven[0].At)} is part of the workplace of Bera.","says whose chest it is: "+full.Problem);
         var empty=TradePlaces.Find(centre,baker,Seen(kitchen.Concat(oven.Where((p,i)=>i!=1)).ToArray(),baker,Workshop.Others(new[] {v2},otto)),Where);
-        check(empty.Problem.Contains("has no chest with 1 spelt flour"),"does not ask to fill someone else's chest: "+empty.Problem);
+        check(empty.Problem.Contains("has no chest with flour"),"does not ask to fill someone else's chest: "+empty.Problem);
         var shared=v2.Settle(Workshop.Of(otto,"Otto","baker",new Dictionary<string,Site> {["oven"]=oven[0].At,["supply"]=oven[1].At,["store"]=kitchen[^1].At}));
         check(Reopen(shared).Workplaces.Length==2,"the player may let two villagers share a chest");
         Reject(()=>v2.Settle(Workshop.Of(otto,"Otto","smith",new Dictionary<string,Site> {["anvil"]=new(9,4,9,0),["fire"]=kitchen[0].At})),"a firepit has one owner, whatever the trade");

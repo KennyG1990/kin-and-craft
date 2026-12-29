@@ -7,8 +7,9 @@ static class NameTests
     internal static void Run(Action<bool,string> check,string json)
     {
         // The game reads files such as traits.json from every mod, and does not start when it finds something else in them.
-        var files=Directory.GetFiles("Villagers/assets/villagersample/config").Select(Path.GetFileName).ToArray();
-        check(files.Length>2 && files.All(f=>f=="arrivals.json" || f.StartsWith("villager")),"no settings file has a name that the game reads itself");
+        // It is meant to read remapentities.json, for the people of older worlds. (#707)
+        var files=Directory.GetFiles("Villagers/assets/kinandcraft/config").Select(Path.GetFileName).ToArray();
+        check(files.Length>2 && files.All(f=>f is "arrivals.json" or "remapentities.json" || f.StartsWith("villager")),"no settings file has a name that the game reads itself");
         var list=JsonSerializer.Deserialize<string[]>(json);
         check(list.Length>=50 && list.Distinct(StringComparer.OrdinalIgnoreCase).Count()==list.Length && list.All(n=>n.Length is >1 and <12 && n.All(char.IsLetter)),
             "the list has fifty different names of one word, so that commands can use them");

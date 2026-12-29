@@ -33,7 +33,7 @@ namespace VillageSample
             now = new HousePlacer(api, person, channel, plan, name);
             now.Compose();
             now.TryOpen();
-            now.Tell(Lang.Get("villagersample:place-show", person.GetName()), true);
+            now.Tell(Lang.Get("kinandcraft:place-show", person.GetName()), true);
         }
 
         public override bool Focusable => false;
@@ -44,7 +44,7 @@ namespace VillageSample
             var dialog = new ElementBounds { Alignment = EnumDialogArea.CenterBottom, BothSizing = ElementSizing.Fixed, fixedWidth = 700, fixedHeight = 5 };
             CairoFont Font(double[] color) => CairoFont.WhiteSmallText().WithColor(color).WithStroke(new double[] { 0, 0, 0, 1 }, 2)
                 .WithOrientation(EnumTextOrientation.Center);
-            SingleComposer = capi.Gui.CreateCompo("villagersample:place", dialog.FlatCopy()).BeginChildElements(dialog)
+            SingleComposer = capi.Gui.CreateCompo("kinandcraft:place", dialog.FlatCopy()).BeginChildElements(dialog)
                 .AddTranspHoverText("", Font(GuiStyle.DialogDefaultTextColor), 700, ElementBounds.Fixed(0, -245, 700, 30), "good")
                 .AddTranspHoverText("", Font(GuiStyle.ErrorTextColor), 700, ElementBounds.Fixed(0, -245, 700, 30), "bad")
                 .AddTranspHoverText("", Font(GuiStyle.DialogDefaultTextColor), 700, ElementBounds.Fixed(0, -190, 700, 30), "keys")
@@ -56,7 +56,7 @@ namespace VillageSample
                 text.SetAutoWidth(false);
                 text.SetAutoDisplay(false);
             }
-            Show("keys", Lang.Get("villagersample:place-keys"));
+            Show("keys", Lang.Get("kinandcraft:place-keys"));
         }
 
         void Show(string key, string text)
@@ -163,7 +163,7 @@ namespace VillageSample
             {
                 answered = reply.Ticket;
                 problem = reply.State == "fits" ? null : reply.Message;
-                Tell(problem ?? Lang.Get("villagersample:place-fits", name), problem == null);
+                Tell(problem ?? Lang.Get("kinandcraft:place-fits", name), problem == null);
                 return;
             }
             // They begin, or this builder cannot do it any more.

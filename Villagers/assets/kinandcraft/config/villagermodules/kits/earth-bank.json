@@ -1,0 +1,38 @@
+{
+  "name": "earth-bank",
+  "title": "Earth bank with a palisade",
+  "good": "Earth from a ditch, held by posts with logs between them. People walk up its back anywhere, so no guard ever runs for the stairs.",
+  "needs": "Earth, most of all. Logs for the front, and dry grass for a few roofs.",
+  "style": "wall-earth",
+  "walk": 3,
+  "lane": 1,
+  "foot": "wall",
+  "rows": {"bank-stub-3": 0, "bank-stub-4": 1, "bank-narrow-gate": 0, "bank-narrow-gate-roof": 1},
+  "narrow": {
+    "columns": {
+      "p": {"up": ["palisade", "*palisade", "palisade"], "crown": ["palisade"]},
+      "t": {"up": ["logs east", "*logs east", "logs east"]},
+      "s": {"up": ["palisade", "*palisade", "palisade"], "crown": ["palisade"]},
+      "u": {"up": ["palisade", "*palisade", "palisade"]}
+    },
+    "straight": "ptt", "slant": "su", "bend": "p"
+  },
+  "pieces": {
+    "straight": ["bank-1", "bank-2", "bank-3", "bank-5a", "bank-5b", "bank-5c", "bank-8"],
+    "up1": ["bank-up-1", "bank-up-1-steep"],
+    "up2": ["bank-up-2-steep", "bank-up-2"],
+    "corner-out": ["bank-corner-out"],
+    "corner-in": ["bank-corner-in"],
+    "tower": ["bank-watch-post"],
+    "corner-tower": ["bank-corner-tower"],
+    "lookout": ["bank-lookout"],
+    "gate": ["bank-draw-gate", "bank-gatehouse"],
+    "postern": ["bank-postern"],
+    "stairs": ["bank-steps"],
+    "brook": ["bank-brook"],
+    "river": ["bank-river"],
+    "end": ["bank-end", "bank-end-steps"],
+    "stub": ["bank-stub-3", "bank-stub-4"],
+    "narrow-gate": ["bank-narrow-gate", "bank-narrow-gate-roof"]
+  }
+}

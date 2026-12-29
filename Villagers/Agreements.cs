@@ -71,8 +71,9 @@ namespace VillageSample
         // #184. How much of each good the player wants the village to have.
         [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
         public System.Collections.Generic.Dictionary<string,int> Wanted { get; init; }
+        // It keeps its place among the others, because they stand in the order in which somebody began them. (#528)
         internal Register Build(Building house) => this with { Buildings = Building.Usable(
-            (Buildings ?? Array.Empty<Building>()).Where(b=>b.Id!=house.Id).Append(house).ToArray(),Centre) };
+            Buildings?.Any(b=>b.Id==house.Id)==true ? Buildings.Select(b=>b.Id==house.Id ? house : b).ToArray() : (Buildings ?? Array.Empty<Building>()).Append(house).ToArray(),Centre) };
 
         internal Workshop Home(string person) => Workplaces?.FirstOrDefault(w=>w.Person==person);
         internal Register Settle(Workshop home)
@@ -132,7 +133,7 @@ namespace VillageSample
 
         internal bool Allows(string actor, string person, string duty, double hour, string ticket)
         {
-            if (actor != Owner || duty is not ("mill" or "workshop" or "garden" or "weave" or "carpentry" or "smith" or "arborist" or "potter" or "glass" or "cook" or "baker" or "builder" or "breeder") && !Crafters.Has(duty)) return false;
+            if (actor != Owner || duty is not ("mill" or "workshop" or "garden" or "weave" or "carpentry" or "smith" or "arborist" or "potter" or "glass" or "cook" or "baker" or "builder" or "breeder" or "farmer" or "butcher") && !Crafters.Has(duty)) return false;
             var grant = Active(person, hour);
             return grant != null && grant.Terms.Duty == duty && grant.Terms.Ticket == ticket;
         }

@@ -12,7 +12,7 @@ namespace VillageSample
     // when a world could only have one. At the end there is always one that nobody has founded yet.
     internal sealed partial class Villages
     {
-        const string CountKey="villagersample:villages";
+        const string CountKey="kinandcraft:villages";
         // Between two middles. The land of a village reaches 48 blocks, so no two of them ever touch.
         internal const int Apart=128, Reach=64;
         static readonly ConditionalWeakTable<ISaveGame,Villages> open=new();
@@ -93,7 +93,7 @@ namespace VillageSample
         // #281. One that no other village has and that suits the land. The same one again as long as nothing changes, because the player has seen it.
         internal string Name(string seed,Site at)
         {
-            try { titles??=api.Assets.TryGet(new AssetLocation("villagersample:config/villagertowns.json"))?.ToObject<VillageTitles>() ?? new(); }
+            try { titles??=api.Assets.TryGet(new AssetLocation("kinandcraft:config/villagertowns.json"))?.ToObject<VillageTitles>() ?? new(); }
             catch (Newtonsoft.Json.JsonException e) { api.Logger.Warning("Village: config/villagertowns.json cannot be read. {0}",e.Message); titles=new(); }
             const int about=32; // A few steps further it is still the same land.
             var land=at?.Dimension==0 ? Wilds.Land(Looks(),at.X/about*about+about/2,at.Z/about*about+about/2) : null;

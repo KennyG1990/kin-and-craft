@@ -92,6 +92,19 @@ namespace VillageSample.Library
             return shown.OrderBy(s=>s.People).ThenBy(s=>s.Taste).GroupBy(s=>s.People).SelectMany(g=>g.DistinctBy(s=>string.Join(' ',s.B.Modules.Select(m=>m.M.Name))).Take(3)).Select(s=>{ s.B.Name=$"Home for {s.People}, villager {s.Taste}"; s.B.Group="thought"; return (s.B,s.C); }).ToList();
         }
 
+        internal static (Building B,Check C)[] Shown(Shared shared,IReadOnlyDictionary<string,Module> modules,Style[] styles,Blocks blocks,int count,ParallelOptions four)
+        {
+            var jobs=(from s in styles from n in Enumerable.Range(0,count) select (s,n)).ToArray(); var made=new (Building B,Check C)[jobs.Length];
+            Parallel.For(0,jobs.Length,four,j=>
+            {
+                var (s,n)=jobs[j]; int people=1+n%4;
+                if (new Architect(shared,modules,s,Handwork.Can,n*7+3,Builder.Can,new(),Builder.Adds,Look.Of(s,n,n*16)).Think(Wish.Home(people,true)).FirstOrDefault() is not { } idea) return;
+                var b=Whole(idea,shared); b.Name=$"{s.Title} {n+1}, for {people}"; b.Group="thought"; made[j]=(b,Check.Of(b,shared,blocks));
+                foreach (string w in made[j].C.Wrong) Console.WriteLine($"FAIL {b.Name}: {w}");
+            });
+            return made.Where(m=>m.B!=null).ToArray();
+        }
+
         // #570. The rules of a house, each by itself.
         const string Food="there is a place for food, and it is not in a bedroom";
         static readonly string[] Rules={"there is a common room with a fire","the front door leads into the common room or a hallway","no bedroom opens off another one","nobody walks through a pantry","a bedroom has at most three beds","there are as many beds as people",Food};
@@ -404,6 +417,138 @@ namespace VillageSample.Library
                 }
             say(bad.Count==0 && all>0,$"{all} shelters for a kiln can be built, at {places} places",bad.Distinct());
 
+            // #622. The bakehouse of a camp. All of it is under the roof, and somebody can stand at the quern, in front of the oven and at both chests.
+            bad.Clear(); all=places=0;
+            foreach (var style in styles.Where(s=>s.Land))
+                for (int taste=0;taste<4;taste++)
+                {
+                    var ideas=new Architect(shared,modules,style,Handwork.Can,taste,Builder.Can).Shelters(new("bakehouse",("oven",1),("quern",1),("chest",2))).ToArray();
+                    if (ideas.Length==0) bad.Add($"taste {taste}, {style.Name}: no idea");
+                    foreach (var idea in ideas)
+                    {
+                        all++;
+                        string which=$"{idea.House.Name}, {style.Name}"; var plan=idea.Plan;
+                        foreach (string wrong in Check.Of(idea.House,shared,blocks).Wrong) bad.Add($"{which}: {wrong}");
+                        var full=plan.Pieces.SelectMany(p=>p.Takes()).ToHashSet(); var things=plan.Pieces.Where(p=>p.Role is "oven" or "quern" or "chest").ToArray();
+                        if (things.Length!=4) bad.Add($"{which}: {string.Join(", ",things.Select(p=>p.Role))}");
+                        foreach (var p in things)
+                        {
+                            if (!plan.Pieces.Any(r=>Material.Roof(r.Role) && r.At.X==p.At.X && r.At.Z==p.At.Z)) bad.Add($"{which}: rain falls onto the {p.Role}");
+                            if (Ways.Sides(p.At).All(c=>full.Contains(c) || full.Contains(c with {Y=c.Y+1}))) bad.Add($"{which}: nobody can stand at the {p.Role}");
+                        }
+                        foreach (var land in new Func<int,int,int?>[] {(x,z)=>5,(x,z)=>5+(x&7)/6,(x,z)=>5+(x+z&15)/9})
+                        {
+                            var plots=Plots.Find(plan,(0,0),24,land,Array.Empty<(int,int)>(),soft:(_,_)=>new(3));
+                            if (plots.Count==0) bad.Add($"{which}: no place on rough land");
+                            places+=plots.Count;
+                        }
+                    }
+                }
+            say(bad.Count==0 && all>0,$"{all} bakehouses can be built, at {places} places",bad.Distinct());
+
+            // #639. The smithy of a camp. The smith stands on level ground beside each thing, and never where a foot can climb onto the anvil.
+            bad.Clear(); all=places=0;
+            foreach (var style in styles.Where(s=>s.Land))
+                for (int taste=0;taste<4;taste++)
+                {
+                    var ideas=new Architect(shared,modules,style,Handwork.Can,taste,Builder.Can).Shelters(new("smithy",("forge",1),("anvil",1),("mold",1),("firepit",1),("chest",3))).ToArray();
+                    if (ideas.Length==0) bad.Add($"taste {taste}, {style.Name}: no idea");
+                    foreach (var idea in ideas)
+                    {
+                        all++;
+                        string which=$"{idea.House.Name}, {style.Name}"; var plan=idea.Plan;
+                        foreach (string wrong in Check.Of(idea.House,shared,blocks).Wrong) bad.Add($"{which}: {wrong}");
+                        var full=plan.Pieces.SelectMany(p=>p.Takes()).ToHashSet(); var things=plan.Pieces.Where(p=>p.Role is "forge" or "anvil" or "mold" or "firepit" or "chest").ToArray(); var anvil=plan.Pieces.First(p=>p.Role=="anvil").At;
+                        if (things.Length!=7) bad.Add($"{which}: {string.Join(", ",things.Select(p=>p.Role))}");
+                        foreach (var p in things)
+                        {
+                            if (!plan.Pieces.Any(r=>Material.Roof(r.Role) && r.At.X==p.At.X && r.At.Z==p.At.Z)) bad.Add($"{which}: rain falls onto the {p.Role}");
+                            var stand=Ways.Sides(p.At).Where(c=>!full.Contains(c) && !full.Contains(c with {Y=c.Y+1})).ToArray();
+                            if (p.Role=="anvil" ? stand.Length<2 : !stand.Any(c=>!Ways.Sides(c).Contains(anvil))) bad.Add($"{which}: nobody can stand at the {p.Role}");
+                        }
+                        foreach (var land in new Func<int,int,int?>[] {(x,z)=>5,(x,z)=>5+(x&7)/6,(x,z)=>5+(x+z&15)/9})
+                        {
+                            var plots=Plots.Find(plan,(0,0),24,land,Array.Empty<(int,int)>(),soft:(_,_)=>new(3));
+                            if (plots.Count==0) bad.Add($"{which}: no place on rough land");
+                            places+=plots.Count;
+                        }
+                    }
+                }
+            say(bad.Count==0 && all>0,$"{all} smithies can be built, at {places} places",bad.Distinct());
+
+            // #661. The glassworks of a camp. The furnace and its chimney stand free under the roof, so that somebody gets to it on every side.
+            bad.Clear(); all=places=0;
+            foreach (var style in styles.Where(s=>s.Land))
+                for (int taste=0;taste<4;taste++)
+                {
+                    var ideas=new Architect(shared,modules,style,Handwork.Can,taste,Builder.Can).Shelters(new("glassworks",("bloomery",1),("flue",1),("chest",2))).ToArray();
+                    if (ideas.Length==0) bad.Add($"taste {taste}, {style.Name}: no idea");
+                    foreach (var idea in ideas)
+                    {
+                        all++;
+                        string which=$"{idea.House.Name}, {style.Name}"; var plan=idea.Plan;
+                        foreach (string wrong in Check.Of(idea.House,shared,blocks).Wrong) bad.Add($"{which}: {wrong}");
+                        var full=plan.Pieces.SelectMany(p=>p.Takes()).ToHashSet(); var things=plan.Pieces.Where(p=>p.Role is "bloomery" or "chest").ToArray(); var fire=plan.Pieces.First(p=>p.Role=="bloomery").At;
+                        if (things.Length!=3) bad.Add($"{which}: {string.Join(", ",things.Select(p=>p.Role))}");
+                        if (!plan.Pieces.Any(p=>p.Role=="flue" && p.At==fire with {Y=fire.Y+1})) bad.Add($"{which}: no chimney on the furnace");
+                        foreach (var p in things)
+                        {
+                            if (!plan.Pieces.Any(r=>Material.Roof(r.Role) && r.At.X==p.At.X && r.At.Z==p.At.Z)) bad.Add($"{which}: rain falls onto the {p.Role}");
+                            int stand=Ways.Sides(p.At).Count(c=>!full.Contains(c) && !full.Contains(c with {Y=c.Y+1}));
+                            if (stand<(p.Role=="bloomery" ? 4 : 1)) bad.Add($"{which}: only {stand} places at the {p.Role}");
+                        }
+                        foreach (var land in new Func<int,int,int?>[] {(x,z)=>5,(x,z)=>5+(x&7)/6,(x,z)=>5+(x+z&15)/9})
+                        {
+                            var plots=Plots.Find(plan,(0,0),24,land,Array.Empty<(int,int)>(),soft:(_,_)=>new(3));
+                            if (plots.Count==0) bad.Add($"{which}: no place on rough land");
+                            places+=plots.Count;
+                        }
+                    }
+                }
+            say(bad.Count==0 && all>0,$"{all} glassworks can be built, at {places} places",bad.Distinct());
+
+            // #638. The charcoal pit of a camp. The ground closes all of it, and nothing that burns stands close by.
+            bad.Clear(); all=places=0;
+            foreach (var style in styles.Where(s=>s.Land))
+                for (int taste=0;taste<4;taste++)
+                {
+                    var ideas=new Architect(shared,modules,style,Handwork.Can,taste,Builder.Can).Shelters(new(Coal.Name,("pit",Coal.Pits))).ToArray();
+                    if (ideas.Length==0) bad.Add($"taste {taste}, {style.Name}: no idea");
+                    foreach (var idea in ideas)
+                    {
+                        all++;
+                        string which=$"{idea.House.Name}, {style.Name}"; var plan=idea.Plan;
+                        foreach (string wrong in Check.Of(idea.House,shared,blocks).Wrong) bad.Add($"{which}: {wrong}");
+                        if (plan.Pits.Length!=Coal.Pits || plan.Pieces.Any(p=>p.Floor || Material.Roof(p.Role))) { bad.Add($"{which}: {plan.Pits.Length} pits"); continue; }
+                        for (int turn=0;turn<4;turn++)
+                        {
+                            var there=plan.Turned(turn).Moved(new(3,5,-7)); var burns=there.Pits.Append(Coal.Fire(there.Pits)).ToHashSet(); var cover=Coal.Cover(there.Pits);
+                            if (Coal.Fire(there.Pits).Y!=5 || cover.Length!=6) bad.Add($"{which}: the fire is at {Coal.Fire(there.Pits)}");
+                            foreach (var near in there.Pieces.SelectMany(p=>p.Takes()).Where(p=>burns.Any(b=>Math.Max(Math.Abs(p.X-b.X),Math.Abs(p.Z-b.Z))<3))) bad.Add($"{which}: something stands at {near}, too close to the fire");
+                            foreach (var hole in burns.SelectMany(c=>Ways.Sides(c).Append(c with {Y=c.Y+1})).Where(c=>c.Y>=5 && !burns.Contains(c) && !cover.Contains(c))) bad.Add($"{which}: open at {hole}");
+                        }
+                        foreach (var land in new Func<int,int,int?>[] {(x,z)=>5,(x,z)=>5+(x&7)/6,(x,z)=>5+(x+z&15)/9})
+                        {
+                            var plots=Plots.Find(plan,(0,0),24,land,Array.Empty<(int,int)>(),soft:(_,_)=>new(3));
+                            if (plots.Count==0) bad.Add($"{which}: no place on rough land");
+                            foreach (var p in plots)
+                            {
+                                var there=plan.Turned(p.Turn).Moved(p.Corner);
+                                var ground=there.Levelled(Plots.Ground(there,land)).Pieces.Where(q=>q.Ground).ToDictionary(q=>q.At,q=>q.Role);
+                                places++;
+                                bool Solid(Cell c) => ground.TryGetValue(c,out string what) ? what=="earth" : c.Y<land(c.X,c.Z);
+                                foreach (var pit in there.Pits)
+                                {
+                                    if (Solid(pit) || !Solid(pit with {Y=pit.Y-1})) bad.Add($"{which}: no pit at {pit} on rough land");
+                                    foreach (var gap in Ways.Sides(pit).Where(c=>!there.Pits.Contains(c) && !Solid(c))) bad.Add($"{which}: the pit is open at {gap} on rough land");
+                                }
+                                foreach (var full in Coal.Cover(there.Pits).Append(Coal.Fire(there.Pits)).Where(Solid)) bad.Add($"{which}: earth in the way at {full}");
+                            }
+                        }
+                    }
+                }
+            say(bad.Count==0 && all>0,$"{all} charcoal pits can be dug, at {places} places",bad.Distinct());
+
             // #355. The store of a camp. Rain does not fall onto a chest, and somebody can stand in front of each of them.
             bad.Clear(); all=places=0;
             var store=new Use("store",("chest",4));
@@ -479,10 +624,12 @@ namespace VillageSample.Library
             // #486. The vegetable garden. The builder leaves the beds alone, every one of them is beside the path, and nothing gets in.
             bad.Clear(); all=places=0;
             foreach (var style in styles.Where(s=>s.Land))
+                foreach (var plot in new[] {new Use(Garden.Name,("tilth",Garden.Beds)),new Use(Garden.Field,("tilth",Garden.Acre))}) // #620
                 for (int taste=0;taste<4;taste++)
                 {
-                    var ideas=new Architect(shared,modules,style,Handwork.Can,taste,Builder.Can).Shelters(new Use(Garden.Name,("tilth",Garden.Beds))).ToArray();
-                    if (ideas.Length<2) bad.Add($"taste {taste}, {style.Name}: {ideas.Length} ideas");
+                    var ideas=new Architect(shared,modules,style,Handwork.Can,taste,Builder.Can).Shelters(plot).ToArray();
+                    if (ideas.Length<2) bad.Add($"taste {taste}, {style.Name}: {ideas.Length} ideas for a {plot.Name}");
+                    if (ideas.Any(i=>i.Plan.Tilth.Length>=Garden.Acre != (plot.Name==Garden.Field))) bad.Add($"{style.Name}: a garden is as large as a field, or the other way round");
                     foreach (var idea in ideas)
                     {
                         string which=$"{idea.House.Name}, {style.Name}";

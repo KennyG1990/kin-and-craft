@@ -15,7 +15,7 @@ namespace VillageSample
     // furniture goes, and look for a place. Then it is built like a house from a plan. All thinking happens beside the game.
     internal sealed partial class Membership
     {
-        sealed record Books(Shared Shared,Dictionary<string,Module> Modules,Style[] Styles);
+        sealed record Books(Shared Shared,Dictionary<string,Module> Modules,Style[] Styles,(Kit Kit,Style Style)[] Walls);
         // A house that fits, with the places where somebody can build it.
         sealed record Thought(string Drawing,string Told,(Plots.Plot Plot,int[] Order,int[] Ground,string[] Why)[] Plots);
         sealed record Thinking(string Person,int People,Task<Thought[]> Work,bool Land=false)
@@ -25,7 +25,7 @@ namespace VillageSample
             internal Use Craft {get;init;} // #326. It is a shelter for this trade, and nobody lives there.
         }
 
-        const int Ideas=4, HomeReach=40;
+        const int Ideas=4, HomeReach=40, Stems=48; // #689. A house of laid logs takes about ten trees more than one of boards.
         internal const int MostPeople=6;
         static readonly ConcurrentDictionary<string,ConcurrentDictionary<string,bool>> homePairs=new(); // What they learned about rooms side by side.
         Task<Books> moduleBooks;
@@ -37,14 +37,15 @@ namespace VillageSample
         {
             if (moduleBooks!=null) return moduleBooks;
             const string root="config/villagermodules/";
-            string shared=api.Assets.Get("villagersample:"+root+"shared.json").ToText();
-            (string Name,string Category,string Text)[] Files(string folder) => api.Assets.GetMany(root+folder,"villagersample")
+            string shared=api.Assets.Get("kinandcraft:"+root+"shared.json").ToText();
+            (string Name,string Category,string Text)[] Files(string folder) => api.Assets.GetMany(root+folder,"kinandcraft")
                 .Select(a=>(Path.GetFileNameWithoutExtension(a.Name),Path.GetFileName(Path.GetDirectoryName(a.Location.Path)),a.ToText())).OrderBy(f=>f.Item1,StringComparer.Ordinal).ToArray();
-            var modules=Files("modules/"); var styles=Files("styles/");
+            var modules=Files("modules/"); var styles=Files("styles/"); var kits=Files("kits/");
             return moduleBooks=Task.Run(()=>
             {
                 var s=Shared.Read(shared);
-                return new Books(s,modules.Select(m=>Module.Read(m.Name,m.Category,m.Text,s)).ToDictionary(m=>m.Name),styles.Select(f=>Style.Read(f.Name,f.Text,s)).ToArray());
+                var all=modules.Select(m=>Module.Read(m.Name,m.Category,m.Text,s)).ToDictionary(m=>m.Name); var looks=styles.Select(f=>Style.Read(f.Name,f.Text,s)).ToArray();
+                return new Books(s,all,looks.Where(t=>!t.Walls).ToArray(),kits.Select(k=>Kit.Read(k.Name,k.Text,all,s)).Select(k=>(k,looks.First(t=>t.Name==k.Style))).ToArray());
             });
         }
 
@@ -89,15 +90,15 @@ namespace VillageSample
             string what=craft==null ? "a house for "+Count(people) : Sheltering(craft);
             builder.Lacking("Thinking about "+what);
             var likes=new Settling(taste,builder.Nature.Traits.Select(t=>t.Code));
+            var given=land ? Given(v) : null; int further=land ? Groves(v)?.Many ?? 0 : 0; // The wood cutter goes there too.
             homeThinking=new(person,people,Task.Run(async ()=>
             {
                 var books=await library;
-                var styles=books.Styles.Where(s=>s.Land==land).ToArray();
                 // Most people build like their village, and some as they like. No two houses look the same.
-                var style=styles[(taste%10<3 ? taste/10 : village)%styles.Length];
+                var ground=new Plain(map,dimension) {Camp=Alone}; var (water,trunks)=ground.Look(centre,HomeReach);
+                var style=Library.Style.Chosen(books.Styles.Where(s=>s.Land==land),taste%10<3 ? taste/10 : village,given==null ? null : s=>given(s) && (!s.Stacks || trunks.Count+further>=Stems));
                 var look=Library.Look.Of(style,village,taste*16+standing);
-                var ground=new Plain(map,dimension) {Camp=Alone};
-                int? Level(int x,int z) => within?.Contains((x,z))!=false && ground.At(x,z) is { } y && Math.Abs(y-height)<=8 ? y : null;
+                int? Level(int x,int z) => within?.Contains((x,z))!=false && ground.At(x,z) is { } y && Math.Abs(y-height)<=8 && (craft?.Name!=Coal.Name || ground.Holds(x,z,y)) ? y : null;
                 // Nobody thinks on when the world closes.
                 bool Works(Plan plan) => api.Server.IsShuttingDown ? throw new OperationCanceledException() : Buildable(plan);
                 var mind=new Architect(books.Shared,books.Modules,style,land ? Handwork.Can : Material.Known,taste,Works,homePairs.GetOrAdd(style.Name,_=>new()),(plan,old)=>Growth.Can(plan,old,(p,f,more,from)=>Resident.SiteWays(p,f,more,from)),look);
@@ -105,7 +106,6 @@ namespace VillageSample
                 var paths=(from x in Enumerable.Range(centre.X-HomeReach,2*HomeReach+1) from z in Enumerable.Range(centre.Z-HomeReach,2*HomeReach+1) where ground.Paved(x,z) select (x,z)).ToArray();
                 var ways=Resident.Around(map,new(v.Centre.X,v.Centre.Y,v.Centre.Z),dimension,HomeReach+16).Ways;
                 // #250. What this person knows of the land, and what they like about it.
-                var (water,trunks)=ground.Look(centre,HomeReach);
                 var (toWater,toPath,toOthers,woods)=(Settling.Near(water),Settling.Near(paths),Settling.Near(taken),Settling.Woods(trunks));
                 // #466. Where nobody can walk to there is no place. The ground at the door may still get levelled, so a step beside it is enough.
                 // When the middle of the village is shut in by itself nobody knows.
@@ -215,12 +215,22 @@ namespace VillageSample
                 while (deep<=Plots.Deepest && Resident.Earth(map.GetBlock(here.Set(x,y-1-deep,z)))) deep++;
                 return new(deep,fills);
             }
+            // #638. Whether a fire in a pit stays in there: solid ground that does not burn.
+            internal bool Holds(int x,int z,int y) => Enumerable.Range(1,3).All(n=>map.GetBlock(here.Set(x,y-n,z)) is var b && b.SideSolid.All && !(b.CombustibleProps?.BurnDuration>0));
             // How many blocks of soil lie there, from the top. Sand, gravel and clay do not hold a bank.
             internal int Loam(int x,int z)
             {
                 if (At(x,z) is not { } y) return 0;
                 int deep=0;
                 while (deep<Ringwork.Deepest && Resident.Soil(map.GetBlock(here.Set(x,y-1-deep,z)))) deep++;
+                return deep;
+            }
+            // The same, but only what they press into a bank. Good soil is too good for that. (#599)
+            internal int Poor(int x,int z)
+            {
+                if (At(x,z) is not { } y) return 0;
+                int deep=0;
+                while (deep<Ringwork.Deepest && map.GetBlock(here.Set(x,y-1-deep,z)) is var b && Resident.Soil(b) && Handwork.Poor(b.Variant?["fertility"])) deep++;
                 return deep;
             }
             // Below the eaves of a house, where somebody stands at most one block lower than inside.
@@ -308,7 +318,13 @@ namespace VillageSample
             try
             {
                 var thoughts=done.Work.GetAwaiter().GetResult();
-                if (v.Buildings?.Any(b=>b.Person==done.Person && !b.Done && !b.Room)==true) { Say(owner,$"{builder.GetName()}: I have another house to build now. Ask me again when it stands."); return; }
+                if (v.Buildings?.Any(b=>b.Person==done.Person && !b.Done && !b.Room)==true)
+                {
+                    if (done.Larger) nextLarger=Hour;
+                    if (done.Craft is { } late) sheltered.Remove(late.Name); // #694. They think of it again when that one stands.
+                    Say(owner,$"{builder.GetName()}: I have another house to build now. Ask me again when it stands.");
+                    return;
+                }
                 var old=done.Old==null ? null : v.Buildings?.FirstOrDefault(b=>b.Id==done.Old.Id && Extends(b));
                 if (done.Old!=null && old==null) return; // Somebody gave it up meanwhile.
                 foreach (var t in thoughts)
@@ -318,6 +334,7 @@ namespace VillageSample
                         var house=new Building(Guid.NewGuid().ToString("N"),done.Craft?.Name ?? "home",done.Person,new(p.Corner.X,p.Corner.Y,p.Corner.Z,v.Centre.Dimension),p.Turn,new()) {Drawing=t.Drawing,Order=known,Ground=level,Land=done.Land,Why=why?.Length>0 ? why : null};
                         if (old!=null) house=house with {Id=old.Id,Plan=old.Plan,Used=old.Used,Was=old with {Order=null},Why=old.Why};
                         if (Hindrance(v,owner,Standing(house),ref order,old) is { } problem) { api.Logger.VerboseDebug("A house cannot stand at {0}: {1}",Location(Block(house.At)),problem); continue; }
+                        if (old==null && house.Land) house=house with {Used=Footing(v,house).Concat(Masonry.Earthen(Standing(house))).GroupBy(u=>u.Key).ToDictionary(u=>u.Key,u=>u.First().Value)};
                         Store(v,v.Build(house));
                         if (old!=null) { Say(owner,$"{builder.GetName()}: I will add {t.Told} to {Called(v,old)}. Everybody can go on living there."); return; }
                         string like=house.Why!=null ? $" I like it there: {Settling.Told(house.Why)}." : "";
@@ -325,6 +342,8 @@ namespace VillageSample
                         Say(owner,$"{builder.GetName()}: I will build a house for {Count(done.People)} with {t.Told}, at {Location(Front(house,Standing(house)))}.{like}{(p.Roomy ? " There is free ground beside it for more rooms later." : "")}");
                         return;
                     }
+                // #690. Nobody looks for the same again soon, so nothing else has to wait for it.
+                if (old!=null || done.Craft!=null || done.Larger) nextHouse=Hour;
                 if (old!=null)
                 {
                     narrow[old.Id]=Hour;

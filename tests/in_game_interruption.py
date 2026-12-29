@@ -55,7 +55,7 @@ def inspect(label):
     day.command("villagepact daystatus","Active agreements 1.")
     day.command("testdoor inspect","Door open")
     pair=day.observe()
-    people=h.api("entities?code=villagersample:resident-orin")
+    people=h.api("entities?code=kinandcraft:resident-orin")
     save(label+"-residents",people)
     mark,actors=day.read_checkpoint(load("timeline"),label)
     save(label,dict(mark=mark,actors=actors,residents=pair))
@@ -182,7 +182,7 @@ def loss():
     assert day.home.name=="stop86"+h.OUT.name.split("interrupt86")[1]
     assert not (h.OUT/"timeline.json").exists() and not (day.home/"days").exists()
     first,second=load("layout")["rows"]
-    code="villagersample:resident-orin"
+    code="kinandcraft:resident-orin"
     original=h.api("entities?code="+code)
     save("loss-residents",original)
     for side in ("server","client"):
@@ -277,7 +277,7 @@ def clear():
     day.command("testdoor inspect","Door open")
     day.command("villagepact daystatus","Active agreements 2.")
     pair=day.observe()
-    save("clear-residents",h.api("entities?code=villagersample:resident-orin"))
+    save("clear-residents",h.api("entities?code=kinandcraft:resident-orin"))
     mark,actors=day.read_checkpoint(load("timeline"),"clear")
     save("clear",dict(mark=mark,actors=actors,residents=pair))
     assert all(r["orders"]=="0" and r["stock"]==[("game:grain-spelt",2),(None,0)] for r in pair)

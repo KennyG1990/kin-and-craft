@@ -1,0 +1,57 @@
+Cobbled ways and a signpost
+  s=cobbled-crossing, a=cobbled-way 1 to s.2, b=cobbled-bend 1 to a.2, c=cobbled-way 1 to s.4, d=lookout-place 1 to c.2, e=cobbled-fork 2 to s.1, f=cart-bay 1 to s.3, g=wayside-shrine 1 to e.3
+
+Way between hedges with a gate
+  g=field-gate, a=hedge-way 1 to g.2, b=hedge-bend 1 to a.2, c=hedge-way 1 to b.2, d=bench-bay 1 to g.1
+
+Way between low walls
+  a=wall-way, b=wall-bend 1 to a.2, c=wall-way 1 to b.2, d=wayside-fountain 1 to a.1, e=old-tree 1 to c.2
+
+Front garden of a cottage
+  h=cottage, a=way-to-door 1 to h.1, b=lamp-way 1 to a.2, c=winding-way 1 to b.2
+
+Garden of the moon gate
+  m=moon-gate, a=stepping-path 1 to m.2, b=round-place 1 to a.2, c=pergola-way 1 to b.4
+
+Way to a quiet place
+  t=torii-gate, a=stepping-path 2 to t.1, b=tree-way 1 to t.2, c=lamp-way 1 to b.2
+
+Way to the lych gate
+  g=lych-gate, a=tree-way 1 to g.2, b=tree-way 1 to a.2, c=old-tree 2 to g.1
+
+Market cross and the old arch
+  m=market-cross, a=stone-arch 1 to m.2, b=cobbled-way 1 to a.2, c=cobbled-way 1 to m.4, d=covered-way 1 to c.2
+
+Gate of honour
+  d=honour-gate, a=cobbled-way 1 to d.2, b=round-place 1 to d.1
+
+Council place in the shade
+  p=council-place, a=cairn-way 1 to p.2, b=talking-house 1 to p.1
+
+Wooden ways through a wet meadow
+  a=corduroy-way, b=corduroy-way 1 to a.2, c=plank-way 1 to b.2, d=plank-way 1 to c.2
+
+Sunken lane
+  a=sunken-lane-ramp, b=sunken-lane 1 to a.2, c=sunken-lane-bend 1 to b.2, d=sunken-lane 1 to c.2, e=sunken-lane-ramp 2 to d.2
+  out a.1 e.1
+  for land=meadow
+
+Broad steps up a bank
+  a=broad-steps
+  out a.1 a.2
+  for land=low-bank
+
+Steps with a turn up a high bank
+  a=turning-steps
+  out a.1 a.2
+  for land=high-bank
+
+Steps of logs up a bank
+  a=steps-of-logs
+  out a.1 a.2
+  for land=bank
+
+Ramp for barrows up a bank
+  a=slab-ramp
+  out a.1 a.2
+  for land=low-bank

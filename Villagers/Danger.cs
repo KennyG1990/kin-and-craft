@@ -27,7 +27,11 @@ namespace VillageSample
         // #387. How many blocks of the way are left.
         internal static double Left(IReadOnlyList<Cell> way,Vec3d me) => Ways.Left(way,(me.X,me.Y,me.Z));
         internal const int Dash=8;
-        const int Beneath=5; // Whatever is deeper than this under the ground is in a cave, and nobody up here notices.
+        internal const int Beneath=5; // Whatever is deeper than this under the ground is in a cave, and nobody up here notices.
+        internal static bool Cave(IBlockAccessor map,BlockPos p) => p.Y<map.GetTerrainMapheightAt(p)-Beneath;
+        // #705. The same for a hole that is open above. There the height of the land is that of its floor, so they look at the land around it.
+        static readonly (int X,int Z)[] around={(8,0),(6,6),(0,8),(-6,6),(-8,0),(-6,-6),(0,-8),(6,-6)};
+        internal static bool Hole(IBlockAccessor map,BlockPos p) => Cave(map,p) || p.Y<around.Select(o=>map.GetTerrainMapheightAt(p.AddCopy(o.X,0,o.Z))).OrderBy(h=>h).ElementAt(around.Length/2-1)-Beneath;
         static (ICoreAPI Api,TagSetFast Machine,TagSetFast Beast,TagSetFast Grown) known; // The numbers of the marks differ in each world.
 
         // The game marks its creatures: those of the rust world, mechanical ones, and wild animals that attack. The young of
@@ -726,16 +730,23 @@ namespace VillageSample
             // #342. Where they can walk to, and not down into a hole. When they are caught anywhere, every place is as good.
             var near=authority.ResolveOwner() is { } owner ? Look(owner,me,new[] {me},2500,!within).Ways.Everywhere() : null;
             if (near?.Count<60) near=null;
+            // #705. Somebody ran from a drifter down into a cave, where more of them were. So nobody goes into a cave or a hole who is not there already,
+            // and far down only when there is nothing better. Far down is from where they began to run, or from the middle of the village when that lies lower.
+            var map=World.BlockAccessor; bool under=Danger.Hole(map,me);
+            double low=Math.Min(fled.Item1?.Y ?? me.Y,authority.Middle is { } m ? m.Y : me.Y)-Danger.Beneath;
+            BlockPos deep=null; double farthest=most;
             for (int turn=0;turn<16;turn++)
                 foreach (int far in new[] {18,12,7})
                 {
                     double way=turn*Math.PI/8;
                     var at=me.AddCopy((int)Math.Round(Math.Cos(way)*far),0,(int)Math.Round(Math.Sin(way)*far));
-                    if (Math.Sqrt(at.DistanceSqTo(threat.X,threat.Y,threat.Z)) is var off && off<=most || Past(Pos.XYZ,at.ToVec3d().Add(.5,0,.5)) || around && !authority.Within(at,within ? 0 : Beyond)) continue;
+                    if (Math.Sqrt(at.DistanceSqTo(threat.X,threat.Y,threat.Z)) is var off && off<=Math.Min(most,farthest) || Past(Pos.XYZ,at.ToVec3d().Add(.5,0,.5)) || around && !authority.Within(at,within ? 0 : Beyond)) continue;
                     var spot=Enumerable.Range(0,5).SelectMany(n=>new[] {at.UpCopy(n),at.DownCopy(n)}).FirstOrDefault(p=>Footing(p) && near?.ContainsKey(At(p))!=false);
-                    if (spot!=null && !Vain(spot)) (best,most)=(spot,off);
+                    if (spot==null || Vain(spot) || Danger.Hole(map,spot) is var hole && hole && !under) continue;
+                    if (hole || spot.Y<low) { if (off>farthest) (deep,farthest)=(spot,off); }
+                    else if (off>most) (best,most)=(spot,off);
                 }
-            return best;
+            return best ?? deep;
         }
     }
 }

@@ -10,6 +10,6 @@ What we took from it:
 - The hearth is a pit that people sit around.
 - The veranda is a hallway outside.
 
-Modules: [raised-floor-house](../../Villagers/assets/villagersample/config/villagermodules/modules/living/raised-floor-house.json), [sunken-hearth](../../Villagers/assets/villagersample/config/villagermodules/modules/living/sunken-hearth.json), [l-cottage](../../Villagers/assets/villagersample/config/villagermodules/modules/living/l-cottage.json), [veranda](../../Villagers/assets/villagersample/config/villagermodules/edgings/veranda.json), [attic-store](../../Villagers/assets/villagersample/config/villagermodules/modules/attic/attic-store.json).
+Modules: [raised-floor-house](../../Villagers/assets/kinandcraft/config/villagermodules/modules/living/raised-floor-house.json), [sunken-hearth](../../Villagers/assets/kinandcraft/config/villagermodules/modules/living/sunken-hearth.json), [l-cottage](../../Villagers/assets/kinandcraft/config/villagermodules/modules/living/l-cottage.json), [veranda](../../Villagers/assets/kinandcraft/config/villagermodules/edgings/veranda.json), [attic-store](../../Villagers/assets/kinandcraft/config/villagermodules/modules/attic/attic-store.json).
 
 Read: [projects.mcah.columbia.edu](https://projects.mcah.columbia.edu/jaanus/record/minka), [wikipedia.org](https://www.wikipedia.org/wiki/Minka).

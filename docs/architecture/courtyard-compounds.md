@@ -9,6 +9,6 @@ What we took from it:
 - The outside has thick walls and few openings, the inside is wood and light.
 - A gallery on each storey takes the place of hallways.
 
-Modules: [court](../../Villagers/assets/villagersample/config/villagermodules/modules/outdoors/court.json), [gallery](../../Villagers/assets/villagersample/config/villagermodules/edgings/gallery.json), [cloister-walk](../../Villagers/assets/villagersample/config/villagermodules/modules/balcony/cloister-walk.json), [covered-walk](../../Villagers/assets/villagersample/config/villagermodules/modules/balcony/covered-walk.json), [antechamber](../../Villagers/assets/villagersample/config/villagermodules/modules/hall/antechamber.json).
+Modules: [court](../../Villagers/assets/kinandcraft/config/villagermodules/modules/outdoors/court.json), [gallery](../../Villagers/assets/kinandcraft/config/villagermodules/edgings/gallery.json), [cloister-walk](../../Villagers/assets/kinandcraft/config/villagermodules/modules/balcony/cloister-walk.json), [covered-walk](../../Villagers/assets/kinandcraft/config/villagermodules/modules/balcony/covered-walk.json), [antechamber](../../Villagers/assets/kinandcraft/config/villagermodules/modules/hall/antechamber.json).
 
 Read: [wikipedia.org](https://en.wikipedia.org/wiki/Siheyuan), [wikipedia.org](https://www.wikipedia.org/wiki/Fujian_tulou).

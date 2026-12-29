@@ -58,7 +58,7 @@ def main(engine, saved):
                     if re.search("fire|Eating", now):
                         steps.append((p["Name"], now))
                         print(f"  {time.monotonic() - began:5.0f} s, {s.host('hour') % 24:.1f} h  {p['Name']}: {now} {p['Pack'] or ''}", flush=True)
-            s.healthy("There is no ")  # Such as logs. The trial has taken them away, and two may want the last ones.
+            s.healthy("There are no ")  # Such as logs. The trial has taken them away, and two may want the last ones.
             return told
 
         def burns():

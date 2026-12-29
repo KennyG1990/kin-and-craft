@@ -41,5 +41,5 @@ rain.
 ## What is still missing
 
 - Adding other rooms than bedrooms, or a floor on top.
-- Placing rooms yourself, one after the other ([#310](https://github.com/KennyG1990/vs-villagers/issues/310)).
+- Placing rooms yourself, one after the other ([#310](https://github.com/KennyG1990/kin-and-craft/issues/310)).
 - What happens to a house that nobody needs any more.
