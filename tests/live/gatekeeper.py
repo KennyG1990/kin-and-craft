@@ -144,6 +144,8 @@ def main(engine, saved):
         print(f"PASS after {since()} s they have opened the gate, and again after a guest had shut it, with a drifter in the cave below", flush=True)
         wait(lambda: look() and hour() >= 20 and know()["Barred"], 900, "them to bar the gate in the evening", 1)
         assert not [p["Name"] for p in near(s, at) if is_out(p)], near(s, at)
+        timber = s.host(f"cells {gx - 3},{low - 1},{gz - 3} {gx + 3},{high + 3},{gz + 3} (roughhewn|wooden)fencegate|wattlegate|bamboogate")
+        assert not timber, f"Somebody has put a timber gate below the bars: {timber}"  # #872.
         print(f"PASS after {since()} s, at {hour():.1f} h, the gate is down and barred, and everybody is inside", flush=True)
 
         # Somebody is still out there.

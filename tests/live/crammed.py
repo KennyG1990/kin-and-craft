@@ -88,7 +88,8 @@ def main(engine, saved, wood=False, everything=False):
                 assert s.host(f"stuff {c} 0 flaxfibers:16") == 0, c
         before, lies = goods()
         house = max(lies, key=lambda c: lies[c]["slantedroofing-birch-east-free"])
-        assert (wood or lies[house]["drygrass"] > 120) and not lies[house]["plank-birch"] and (before["log-placed-maple-ud"] >= 48 and not before["plank-birch"] if wood else before["plank-birch"] > 200), lies
+        # With "all" they are at work already while the chests get full, so that some of the grass can be on its way.
+        assert (everything or (wood or lies[house]["drygrass"] > 200) and not lies[house]["plank-birch"]) and (before["log-placed-maple-ud"] >= 48 and not before["plank-birch"] if wood else before["plank-birch"] > 200), lies
         beds = lambda: sum(1 for v in s.host("homes") for home in v["Beds"].values() if home)
         had = beds()
         print(f"The chest of the house is {house}: {dict(lies[house])}", flush=True)

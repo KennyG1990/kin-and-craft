@@ -69,7 +69,9 @@ namespace VillageSample
                 return house.InOrder(plan).Where(p=>p.Goes ? Still(p) : !floor && !Built(world.BlockAccessor,at.Set(p.At.X,p.At.Y,p.At.Z))).ToArray();
             }
             return house.InOrder(plan).Where(p=>p.Goes ? Still(p) : p.Ground ? !house.Evened && p.Digs==Earth(world.BlockAccessor.GetBlock(at.Set(p.At.X,p.At.Y,p.At.Z))) && (p.Digs || !Built(world.BlockAccessor,at)) :
-                p.Floor ? Bare(world.BlockAccessor,at.Set(p.At.X,p.At.Y,p.At.Z)) : !Stands(world.BlockAccessor.GetBlock(at.Set(p.At.X,p.At.Y,p.At.Z)),p.Role,keepGlass) && !(p.Role=="bars" && Hangs(p))).ToArray();
+                p.Floor ? Bare(world.BlockAccessor,at.Set(p.At.X,p.At.Y,p.At.Z)) : !Stands(world.BlockAccessor.GetBlock(at.Set(p.At.X,p.At.Y,p.At.Z)),p.Role,keepGlass) && !(p.Role=="bars" && Hangs(p)) && !(p.Role=="gate" && Drawn(p))).ToArray();
+            // #872. Somebody has put a draw gate into the place of this one. It is empty there while that gate is up.
+            bool Drawn(Piece p) => GateWinch.All(world.Api).Any(w=>w.Pos.dimension==house.At.Dimension && w.Middle is { } gate && Math.Abs(p.At.Y-gate.Y)<=1.5 && w.Below(at.Set(p.At.X,p.At.Y,p.At.Z)));
             // #627. The gate is up most of the day, and then its bars hang above the places where somebody put them.
             bool Hangs(Piece p)
             {
