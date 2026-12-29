@@ -140,8 +140,11 @@ namespace VillageSample
         BlockPos CalcineFireFor(Register v, Resident who, IPlayer owner, System.Func<Site, bool> can)
         {
             var others = api.World.LoadedEntities.Values.OfType<Resident>().Where(r => r != who && r.Alive).ToArray();
+            // #868. In a player's village flint and charcoal in a firepit belong to whoever put them there. Their own they know again after an interruption.
+            var theirs = others.Append(who).Select(r => r.Read("calcines")).Where(at => at != "").ToHashSet();
             return SettlementScan.Stations(api, v.Centre)
                 .Where(s => s.Entity is Vintagestory.GameContent.BlockEntityFirepit pit &&
+                    (Alone || pit.Inventory.All(sl => sl.Empty) || theirs.Contains(Resident.Pit(s.At))) &&
                     !api.World.BlockAccessor.GetBlock(s.At).Code.Path.StartsWith("firepit-construct", StringComparison.Ordinal) &&
                     !pit.IsBurning && !pit.IsSmoldering &&
                     pit.Inventory.All(sl => sl.Empty || (sl == pit.fuelSlot && Resident.Plain(sl) == Coal.Good) || Resident.Plain(sl) is Firebricks.Flint or Firebricks.CalcinedFlint) &&
@@ -356,6 +359,8 @@ namespace VillageSample
                 },
                 null, Firebricks.CalcinedFlint);
 
+        internal static string Pit(BlockPos at) => $"{at.X},{at.Y},{at.Z},{at.dimension}";
+
         // Heats raw flint over charcoal (1300 C >= 1000 C) until calcined-flint is ready, then collects output and tools.
         bool Calcine(Execution a, SideJob b, IPlayer owner)
         {
@@ -378,6 +383,7 @@ namespace VillageSample
             {
                 if (!Smoulders() && !Dry(a, a.Site, HoursOf(240))) return false;
                 Write("unsettled", a.Intent.Token);
+                Write("calcines", Pit(a.Site));
                 raw.TryPutInto(World, pit.inputSlot, raw.StackSize);
                 VerifyCook(pit.canSmeltInput(), "Over a fire flint does not calcine");
                 Done();
@@ -412,6 +418,7 @@ namespace VillageSample
                 if (Plain(pit.fuelSlot) == Coal.Good) Take(pit.fuelSlot);
                 Done();
             }
+            Write("calcines", "");
             b.Goods = pockets.Where(s => !s.Empty)
                 .GroupBy(SmithCode)
                 .OrderByDescending(g => Codes.Short(g.Key) == Firebricks.CalcinedFlint)
