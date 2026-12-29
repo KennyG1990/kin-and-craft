@@ -66,7 +66,7 @@ namespace VillageSample
                 if (person==null && r.Id==rank) ChronicleBook.Rule(to,At(0,Left,Row-2),true);
                 int rgb=r.Colour;
                 to.AddStaticCustomDraw(At(4,13,13,6),(ctx,_,b)=>{ ctx.SetSourceRGB((rgb>>16&255)/255d,(rgb>>8&255)/255d,(rgb&255)/255d); ctx.Rectangle(b.drawX,b.drawY,b.InnerWidth,b.InnerHeight); ctx.Fill(); });
-                Button("rank-"+r.Id,Name(r),24,Left-24,()=>{ (rank,person)=(r.Id,null); again(); });
+                Button("rank-"+r.Id,Name(r),24,Left-24,()=>{ (rank,person,typed)=(r.Id,null,Name(r)); again(); });
                 y+=Row;
             }
             int height=Array.FindIndex(ranks,r=>r.Id==rank); var shown=ranks[height];
