@@ -108,7 +108,7 @@ namespace VillageSample
             ambientVisitingPeer = false;
         }
 
-        bool IsUnderRoof()
+        internal bool IsUnderRoof()
         {
             var pos = Pos.AsBlockPos;
             return SettlementScan.IsEnclosedShelter(World.BlockAccessor, pos.X, pos.Y, pos.Z, pos.dimension);

@@ -26,6 +26,7 @@ namespace VillageSample
             new("view",Calm:550),
             new("prayer",Calm:150,Faith:650),
         };
+        internal (string Need,int Gives)[] Gives => new[] {("company",Company),("play",Play),("calm",Calm),("faith",Faith)}.Where(g=>g.Item2>0).ToArray();
         internal static Pastime Of(string code) => All.FirstOrDefault(p=>p.Code==code);
         // Two people do these together.
         internal static bool Pair(string code) => code is "talk" or "stroll";

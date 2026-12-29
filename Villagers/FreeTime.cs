@@ -15,6 +15,7 @@ namespace VillageSample
     {
         const int Wander=40, Batch=8; // Blocks around the middle, and how many people are asked about at once.
         Task<Dictionary<string,string>> choosing;
+        readonly HashSet<string> askedFun=new();
         readonly Dictionary<(string Who,string Code),(BlockPos At,Entity With)> chances=new();
         double nextFree, nextShore, nextTrees; BlockPos[] shore=Array.Empty<BlockPos>(), trees=Array.Empty<BlockPos>();
 
@@ -22,18 +23,23 @@ namespace VillageSample
         {
             if (dayActive || Read() is not { } v) return;
             var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r.Alive && Ours(r) && r is not Child && !r.Guest).ToArray();
-            // Work, a meal, a child or a danger comes between.
-            foreach (var p in people.Where(p=>p.Fun is not null && (!p.CanTend || !p.AtLeisure || p.Meal!=null || p.Tends!=null || p.Keeps!=null))) p.EndFun(false);
+            // Work, a meal, a child, a danger or rain comes between.
+            foreach (var p in people.Where(p=>p.Fun is not null && (!p.CanTend || !p.AtLeisure || p.Meal!=null || p.Tends!=null || p.Keeps!=null || Rains(p) && !p.IsUnderRoof()))) p.EndFun(false);
             if (choosing!=null)
             {
                 if (!choosing.IsCompleted) return;
-                if (choosing.IsCompletedSuccessfully) foreach (var (id,code) in choosing.Result) Begin(people,id,code);
+                if (choosing.IsCompletedSuccessfully)
+                {
+                    foreach (var (id,code) in choosing.Result) Begin(people,id,code);
+                    // Nobody stands about: whoever wants nothing of all this sits down for a moment.
+                    foreach (var p in people.Where(p=>askedFun.Contains(p.Read("identity")) && !choosing.Result.ContainsKey(p.Read("identity")) && Idle(p) && !Rains(p))) p.Fun=new(Fun.Rest,p.Pos.AsBlockPos,null,true);
+                }
                 else
                 {
                     nextFree=Hour+1;
                     api.Logger.Warning("Nobody could say what they would like to do in their free time: {0}",choosing.Exception?.GetBaseException().Message);
                 }
-                choosing=null; chances.Clear();
+                choosing=null; chances.Clear(); askedFun.Clear();
                 return;
             }
             if (!Society.Installed || Hour<nextFree && nextFree-Hour<=1) return;
@@ -42,14 +48,15 @@ namespace VillageSample
             var asks=free.Select(p=>
             {
                 string id=p.Read("identity"); var offers=new Dictionary<string,int>();
+                askedFun.Add(id);
                 foreach (var (code,at,with) in Chances(v,p,people))
                 {
                     offers[code]=(int)Math.Sqrt(at.DistanceSqTo(p.Pos.X,p.Pos.Y,p.Pos.Z));
                     chances[(id,code)]=(at,with);
                 }
-                bool? happened=p.HadFun; p.HadFun=null;
+                string did=p.HadFun; p.HadFun=null;
                 p.NextFun=api.World.ElapsedMilliseconds+15000;
-                return new FreePerson(id,Pastime.Likes(id,p.Nature.Traits.Select(t=>t.Code).ToArray(),p.Sheet?.Faith),offers,happened);
+                return new FreePerson(id,Pastime.Likes(id,p.Nature.Traits.Select(t=>t.Code).ToArray(),p.Sheet?.Faith),offers,did);
             }).ToArray();
             string save=api.World.SavegameIdentifier; double hours=Hour*24/Day;
             choosing=Task.Run(()=>Society.PastimeClock.Choose(save,asks,hours));
@@ -63,7 +70,7 @@ namespace VillageSample
             if (Pastime.Pair(code))
             {
                 // The other one has found something else in the meantime.
-                if (chance.With is not Resident other || !Idle(other)) { who.HadFun=false; return; }
+                if (chance.With is not Resident other || !Idle(other)) { who.NextFun=0; return; }
                 who.Fun=new(code,chance.At,other,true);
                 other.Fun=new(code,other.Pos.AsBlockPos,who,false);
                 return;
@@ -76,7 +83,7 @@ namespace VillageSample
         {
             var map=api.World.BlockAccessor; var middle=new BlockPos(v.Centre.X,v.Centre.Y,v.Centre.Z,v.Centre.Dimension);
             if (who.Pos.Dimension!=middle.dimension || Shunned(who.Pos.X,who.Pos.Z)) yield break;
-            bool wet=api.ModLoader.GetModSystem<WeatherSystemBase>()?.GetPrecipitation(who.Pos.XYZ)>.1f, dark=Watch.Dark(Hour%Day*24/Day);
+            bool wet=Rains(who), dark=Watch.Dark(Hour%Day*24/Day);
             string id=who.Read("identity"), faith=who.Sheet?.Faith;
             // In the rain two people in one house still talk with each other.
             var pair=Families.With(id);
@@ -84,7 +91,7 @@ namespace VillageSample
                 .OrderByDescending(p=>pair?.Has(p.Read("identity"))==true).ThenByDescending(p=>faith is not (null or "none") && p.Sheet?.Faith==faith).ThenBy(p=>p.Pos.SquareDistanceTo(who.Pos)).FirstOrDefault() is { } friend)
             {
                 if (who.NextTo(friend) is { } side) yield return ("talk",side,friend);
-                if (!wet && !dark && Somewhere(who,12,24) is { } there) yield return ("stroll",there,friend);
+                if (!wet && !dark && Somewhere(middle,12,24) is { } there) yield return ("stroll",there,friend);
             }
             if (wet) yield break;
             if (Hearth(v) is { } fire)
@@ -92,7 +99,7 @@ namespace VillageSample
                 if (Seat(fire,who,people,2,3) is { } seat) yield return ("fire",seat,null);
                 if (people.Count(p=>p!=who && p.Fun is { Code: "fire" or "dance" })>0 && Seat(fire,who,people,3,4) is { } floor) yield return ("dance",floor,null);
             }
-            if (!dark && Somewhere(who,16,Wander) is { } far) yield return ("walk",far,null);
+            if (!dark && Somewhere(middle,16,Wander) is { } far) yield return ("walk",far,null);
             if (Shores(v) is { Length: >0 } water && water.Where(p=>!Shunned(p.X,p.Z) && people.All(o=>o==who || o.Fun?.At.Equals(p)!=true)).OrderBy(p=>p.DistanceSqTo(who.Pos.X,who.Pos.Y,who.Pos.Z)).FirstOrDefault() is { } bank)
             {
                 yield return ("view",bank,null);
@@ -107,25 +114,28 @@ namespace VillageSample
                 {
                     "fire" => Hearth(v) is { } warm ? Seat(warm,who,people,2,3) : null,
                     "tree" => Trees(v).Where(p=>people.All(o=>o==who || o.Fun?.At.Equals(p)!=true)).OrderBy(p=>p.DistanceSqTo(who.Pos.X,who.Pos.Y,who.Pos.Z)).FirstOrDefault(),
-                    _ => Somewhere(who,10,18)
+                    _ => Somewhere(middle,10,18)
                 };
                 if (spot!=null) yield return ("prayer",spot,null);
             }
+        }
 
-            // Dry ground some way off. Not the same each time.
-            BlockPos Somewhere(Resident r,int near,int wide)
+        bool Rains(Resident who) => api.ModLoader.GetModSystem<WeatherSystemBase>()?.GetPrecipitation(who.Pos.XYZ)>.1f;
+
+        // Dry ground some way off, but not too far from the village. Another one each time.
+        internal BlockPos Somewhere(BlockPos from,int near,int wide)
+        {
+            if (Centre is not { } middle) return null;
+            var map=api.World.BlockAccessor; var at=new BlockPos(middle.Dimension);
+            for (int n=0;n<12;n++)
             {
-                var at=new BlockPos(middle.dimension);
-                for (int n=0;n<12;n++)
-                {
-                    double turn=api.World.Rand.NextDouble()*Math.PI*2, off=near+api.World.Rand.NextDouble()*(wide-near);
-                    at.Set(middle.X+(int)(Math.Cos(turn)*off),middle.Y,middle.Z+(int)(Math.Sin(turn)*off));
-                    if (map.GetChunkAtBlockPos(at)==null) continue;
-                    at.Y=map.GetTerrainMapheightAt(at)+1;
-                    if (Math.Abs(at.Y-middle.Y)<=6 && Resident.Footing(map,at) && !Shunned(at.X,at.Z) && !BuildingSite(at)) return at.Copy();
-                }
-                return null;
+                double turn=api.World.Rand.NextDouble()*Math.PI*2, off=near+api.World.Rand.NextDouble()*(wide-near);
+                at.Set(from.X+(int)(Math.Cos(turn)*off),from.Y,from.Z+(int)(Math.Sin(turn)*off));
+                if (Math.Pow(at.X-middle.X,2)+Math.Pow(at.Z-middle.Z,2)>Wander*Wander || map.GetChunkAtBlockPos(at)==null) continue;
+                at.Y=map.GetTerrainMapheightAt(at)+1;
+                if (Math.Abs(at.Y-middle.Y)<=6 && Resident.Footing(map,at) && !Shunned(at.X,at.Z) && !BuildingSite(at)) return at.Copy();
             }
+            return null;
         }
 
         // The fire in their middle, while it burns.
@@ -184,14 +194,18 @@ namespace VillageSample
     }
 
     // What somebody is doing in their free time. Leads: the one of two who goes to the other.
-    internal sealed record Fun(string Code,BlockPos At,Entity With,bool Leads);
+    internal sealed record Fun(string Code,BlockPos At,Entity With,bool Leads)
+    {
+        internal const string Rest="rest"; // Not one of the pastimes. They sit down until they have another idea.
+        internal double Lasts => Code==Rest ? .12 : Pastime.Lasts;
+    }
 
     public partial class Resident
     {
-        Fun fun; double funBegan; long funSince, funStep; int funTries;
+        Fun fun; double funBegan; long funSince; int funTries;
         internal long NextFun { get; set; }
-        internal bool? HadFun { get; set; } // Whether the last one came about. The simulation has not heard of it yet.
-        internal Fun Fun { get => fun; set => (fun,funBegan,funSince,funStep,funTries)=(value,-1,World.ElapsedMilliseconds,0,0); }
+        internal string HadFun { get; set; } // What they did last, or "" when it came to nothing. The simulation has not heard of it yet.
+        internal Fun Fun { get => fun; set => (fun,funBegan,funSince,funTries)=(value,-1,World.ElapsedMilliseconds,0); }
 
         // The hours that are theirs. Whoever has no painted day has the two before bed, and a guard without one has a watch to keep.
         internal bool AtLeisure
@@ -206,9 +220,11 @@ namespace VillageSample
         internal void EndFun(bool happened)
         {
             if (fun is not { } f) return;
+            // Half of it is enough to remember it.
+            happened|=funBegan>=0 && (World.Calendar.TotalHours-funBegan)*24/World.Calendar.HoursPerDay>=f.Lasts/2;
             Fun=null;
-            HadFun=happened;
-            NextFun=World.ElapsedMilliseconds+(happened ? 4000 : 20000);
+            if (f.Code!=VillageSample.Fun.Rest) HadFun=happened ? f.Code : "";
+            NextFun=World.ElapsedMilliseconds+1500;
             if (ambientMoving && !ambientToBed) StopAmbient();
             Write("ambient",""); Write("activity","");
             if (f.With is Resident { fun: { } its } other && its.With==this) other.EndFun(happened);
@@ -225,8 +241,9 @@ namespace VillageSample
             double hour=World.Calendar.TotalHours;
             var other=f.With as Resident;
             if (authority==null || f.With is { Alive: false } || Pastime.Pair(f.Code) && other?.fun?.With!=this || funBegan<0 && World.ElapsedMilliseconds-funSince>Way || authority.Shunned(Pos.X,Pos.Z)) { EndFun(false); return false; }
-            if (funBegan>=0 && (hour-funBegan)*24/World.Calendar.HoursPerDay>=Pastime.Lasts) { EndFun(true); return false; }
-            if (f.Code=="stroll") return Stroll(f,other,authority,hour,dt);
+            if (funBegan>=0 && (hour-funBegan)*24/World.Calendar.HoursPerDay>=f.Lasts) { EndFun(true); return false; }
+            if (ambientPause>0) { ambientPause=Math.Max(0,ambientPause-dt); return true; } // They have just arrived, or found no way.
+            if (f.Code is "walk" or "stroll" && funBegan>=0) return Amble(f,other,authority,dt);
             // Whoever is visited waits for the other one.
             if (!f.Leads)
             {
@@ -235,47 +252,38 @@ namespace VillageSample
                 else { Write("activity","Waiting for "+other.GetName()); Write("ambient",""); }
                 return true;
             }
-            bool there=f.With!=null ? Beside(f.With,f.Code=="talk" ? 1.9 : 2.2) : Near(new Site(f.At.X,f.At.Y,f.At.Z,f.At.dimension)) && !ambientMoving;
+            bool there=f.Code==VillageSample.Fun.Rest || (f.With!=null ? Beside(f.With,f.Code is "talk" or "stroll" ? 1.9 : 2.2) : Near(new Site(f.At.X,f.At.Y,f.At.Z,f.At.dimension)));
             if (there)
             {
                 if (ambientMoving) StopAmbient();
                 if (funBegan<0) { funBegan=hour; if (other?.fun is not null && other.fun.With==this) other.funBegan=hour; }
+                if (f.With is Child child) child.Await(this);
                 if (Faces(f,authority) is { } to) FacePoint(to,dt);
                 Write("activity",Says(f));
                 Move(f);
                 return true;
             }
-            if (ambientPause>0) return false; // They did not get there just now.
             if (++funTries>6 || ResolveWalkableTarget(f.With!=null ? f.With.Pos.AsBlockPos : f.At) is not { } spot || AmbientAtTarget(spot)) { EndFun(false); return false; }
             GoTo(spot,Going(f),authority);
             return true;
         }
 
-        // Two walk together: the one who leads chooses the way, and the other keeps beside them.
-        bool Stroll(Fun f,Resident other,Membership authority,double hour,float dt)
+        // From one place to the next, until the time is up. Two people have the same places and wait for each other there.
+        bool Amble(Fun f,Resident other,Membership authority,float dt)
         {
-            if (funBegan<0) funBegan=other.funBegan>=0 ? other.funBegan : hour;
-            string says="Going for a walk with "+other.GetName();
-            if (!f.Leads)
+            Write("activity",Says(f));
+            var here=Pos.AsBlockPos;
+            if (f.At!=null && funTries<3 && !Near(new Site(f.At.X,f.At.Y,f.At.Z,f.At.dimension)) && ResolveWalkableTarget(f.At) is { } goal && !AmbientAtTarget(goal))
             {
-                if (Beside(other,3)) { if (ambientMoving) StopAmbient(); FacePoint(other.Pos.XYZ,dt); Write("activity",says); return true; }
-                if (ambientPause>0) return false;
-                if (++funTries>40 || ResolveWalkableTarget(other.Pos.AsBlockPos) is not { } near || AmbientAtTarget(near)) { ambientPause=1; return false; }
-                GoTo(near,says,authority);
+                funTries++;
+                GoTo(goal,Says(f),authority);
                 return true;
             }
-            // They wait for each other, and turn round at the end of the way.
-            if (!Beside(other,7)) { if (ambientMoving) StopAmbient(); FacePoint(other.Pos.XYZ,dt); Write("activity",says); return true; }
-            if (ambientPause>0) return false;
-            if (AmbientAtTarget(f.At) || ResolveWalkableTarget(f.At) is not { } goal || AmbientAtTarget(goal))
-            {
-                if (authority.Centre is not { } home || funStep>0) { Write("activity",says); return true; }
-                funStep=1;
-                fun=f with { At=new BlockPos(home.X+3,home.Y,home.Z+3,home.Dimension) };
-                return true;
-            }
-            if (++funTries>8) { EndFun(false); return false; }
-            GoTo(goal,says,authority);
+            if (other!=null) FacePoint(other.Pos.XYZ,dt);
+            if (!f.Leads || other?.ambientMoving==true) return true;
+            if (authority.Somewhere(here,8,18) is not { } next) return true;
+            (fun,funTries)=(f with { At=next },0);
+            if (other?.fun is { } its) (other.fun,other.funTries)=(its with { At=BlockFacing.HORIZONTALS.Select(h=>next.AddCopy(h)).FirstOrDefault(Footing) ?? next },0);
             return true;
         }
 
@@ -293,11 +301,11 @@ namespace VillageSample
         static string Going(Fun f) => f.Code switch
         {
             "fire" or "dance"=>"Going to the fire", "talk"=>"Going to see "+f.With.GetName(), "child"=>"Going to play with "+f.With.GetName(), "animal"=>"Going to the "+f.With.GetName().ToLowerInvariant(),
-            "view" or "stones"=>"Going to the water", _=>"Going for a walk"
+            "view" or "stones"=>"Going to the water", "stroll"=>"Going to see "+f.With.GetName(), _=>"Going for a walk"
         };
         string Says(Fun f) => f.Code switch
         {
-            "fire"=>"Sitting by the fire", "talk"=>"Talking with "+f.With.GetName(), "walk"=>"Enjoying the walk", "dance"=>"Dancing by the fire", "stones"=>"Skipping stones on the water",
+            "fire"=>"Sitting by the fire", "talk"=>"Talking with "+f.With.GetName(), "walk"=>"Enjoying the walk", "stroll"=>"Going for a walk with "+f.With.GetName(), "rest"=>"Taking a rest", "dance"=>"Dancing by the fire", "stones"=>"Skipping stones on the water",
             "child"=>"Playing with "+f.With.GetName(), "animal"=>"Spending time with the "+f.With.GetName().ToLowerInvariant(), "view"=>"Looking out over the water",
             "prayer"=>"Having a quiet moment", _=>""
         };
@@ -313,8 +321,9 @@ namespace VillageSample
                 "stones"=>new[] {"balanced-stone-throw","balanced-watching"},
                 "child"=>new[] {"balanced-clap","balanced-laugh","balanced-welcome"},
                 "animal"=>new[] {"balanced-tinkering-floor","balanced-watching"},
+                "stroll"=>new[] {"balanced-welcome","balanced-nod"},
                 "walk"=>new[] {"balanced-watching","balanced-idlelook"},
-                "view" or "prayer"=>new[] {"balanced-sitfloor"},
+                "view" or "prayer" or "rest"=>new[] {"balanced-sitfloor"},
                 _=>new[] {""}
             };
             long now=(World.ElapsedMilliseconds+EntityId*1700)/(f.Code=="stones" ? 3500 : 7000);

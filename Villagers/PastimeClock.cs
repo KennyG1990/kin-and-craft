@@ -8,8 +8,8 @@ using System.Threading.Tasks;
 
 namespace VillageSample
 {
-    // One person who has nothing to do for a while. Offers: what there is, and how many steps away. Before: what they did last, and whether it came about.
-    internal sealed record FreePerson(string Id,IReadOnlyDictionary<string,int> Likes,IReadOnlyDictionary<string,int> Offers,bool? Happened);
+    // One person who has nothing to do for a while. Offers: what there is, and how many steps away. Did: what they have done since the last time, "" when it came to nothing, or null.
+    internal sealed record FreePerson(string Id,IReadOnlyDictionary<string,int> Likes,IReadOnlyDictionary<string,int> Offers,string Did);
 
     internal sealed partial class Society
     {
@@ -104,7 +104,7 @@ namespace VillageSample
                 foreach (var p in Pastime.All)
                 {
                     await engine.Call("defineResource",new {resourceId="place/"+p.Code,capacity=Stock}).ConfigureAwait(false);
-                    var gives=new[] {("company",p.Company),("play",p.Play),("calm",p.Calm),("faith",p.Faith)}.Where(g=>g.Item2>0).Select(g=>new {needId=g.Item1,delta=g.Item2}).ToArray();
+                    var gives=p.Gives.Select(g=>new {needId=g.Need,delta=g.Gives}).ToArray();
                     await engine.Call("defineAction",new {actionId=p.Code,version=1,resourceId="place/"+p.Code,units=1,duration=1,effects=gives,family=p.Code}).ConfigureAwait(false);
                 }
                 await Refill().ConfigureAwait(false);
@@ -169,12 +169,22 @@ namespace VillageSample
                     await engine.Call("setInclination",new {actorId=p.Actor,family=code,affinity=likes,revision=p.Said[code],tick=now ??= await Now().ConfigureAwait(false),source="character"}).ConfigureAwait(false);
                     p.Likes[code]=likes;
                 }
+                bool told=false;
                 if (p.Intent!=null)
                 {
-                    bool happened=who.Happened==true && book.Tick>=p.Due;
+                    bool happened=who.Did==p.Doing && book.Tick>=p.Due;
                     await engine.Call("resolveAction",new {actorId=p.Actor,intentId=p.Intent,tick=book.Tick,success=happened}).ConfigureAwait(false);
-                    if (happened) p.Before=p.Before.Append(p.Doing).TakeLast(4).ToList(); else p.Vain[p.Doing]=book.Tick+Quarter;
+                    if (who.Did=="") p.Vain[p.Doing]=book.Tick+Quarter;
+                    if (happened) told=true;
                     (p.Intent,p.Doing)=(null,null);
+                }
+                if (Pastime.Of(who.Did) is { } did)
+                {
+                    // Somebody asked them to come along, whatever they had wanted. It does them as much good.
+                    if (!told)
+                        foreach (var (need,gives) in did.Gives)
+                            await engine.Call("reportNeedDelta",new {world=book.World,eventId=$"{p.Actor}/{p.Turn}/{need}",actorId=p.Actor,needId=need,delta=gives,tick=await Now().ConfigureAwait(false),source="server",reason=did.Code}).ConfigureAwait(false);
+                    p.Before=p.Before.Append(did.Code).TakeLast(4).ToList();
                 }
                 foreach (string over in p.Vain.Where(x=>x.Value<=book.Tick).Select(x=>x.Key).ToArray()) p.Vain.Remove(over);
                 var offers=Pastime.Fresh(who.Offers.Keys.Where(o=>!p.Vain.ContainsKey(o)),p.Before);

@@ -20,7 +20,7 @@ from server import FOUNDER, ROOT, wait
 HOME, PORT = ROOT / "run/freetime", 48242
 DAY = "sssssswwwwwwwwwwwllllass"
 FUN = {"fire": "Sitting by the fire", "talk": "Talking with", "walk": "Enjoying the walk", "stroll": "Going for a walk with", "dance": "Dancing by", "stones": "Skipping stones", "child": "Playing with",
-       "animal": "Spending time with", "view": "Looking out over", "prayer": "Having a quiet moment"}
+       "animal": "Spending time with", "view": "Looking out over", "prayer": "Having a quiet moment", "rest": "Taking a rest"}
 WAY = ("Going to", "Going for a walk", "Waiting for")
 MEAL = ("Getting something", "Eating", "Sitting with the others", "Putting my bowl")
 
@@ -59,7 +59,7 @@ def main(engine, saved, evenings=3):
                     what = does or ("way" if doing.startswith(WAY) else "meal" if doing.startswith(MEAL) else "work" if (p["Now"]["job"] or "") not in ("", "done") else "nothing")
                     if hour > 17.1:
                         seen[what] += 1
-                    if does and last.get(p["Id"]) != doing:
+                    if does not in (None, "rest") and last.get(p["Id"]) != doing:
                         did[p["Name"]].append((evening, does))
                         print(f"  {hour:5.2f} h  {p['Name']}: {doing}", flush=True)
                     last[p["Id"]] = doing
@@ -82,8 +82,8 @@ def main(engine, saved, evenings=3):
         few = {p["Name"]: len({c for _, c in did[p["Name"]]}) for p in people}
         assert min(few.values()) >= 3, ("Somebody did too little.", few)
         assert len({c for d in did.values() for _, c in d}) >= 5, "Hardly anything happens here."
-        assert sum(seen[c] for c in FUN) > .5 * total, "Most of the evening they do nothing."
-        assert max((n for n, _ in longest.values()), default=0) <= 40, longest
+        assert sum(seen[c] for c in FUN if c != "rest") > .5 * total, "Most of the evening they do nothing."
+        assert max((n for n, _ in longest.values()), default=0) <= 15, longest
         print("PASS the people of the camp spend their evenings in their own ways", flush=True)
         s.healthy()
     finally:

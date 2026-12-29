@@ -23,7 +23,7 @@ static class PastimeTests
         string save="pastimes-"+Guid.NewGuid().ToString("N");
         string[] traits={"friendly","gruff","easygoing","quick","hardworking","slow"}, faiths={"hearth","none","grove","bell"};
         var twelve=Enumerable.Range(0,12).Select(n=>(Id:$"{n:x32}",Traits:new[] {traits[n%6]},Faith:faiths[n%4])).ToArray();
-        var did=twelve.ToDictionary(p=>p.Id,_=>new List<string>()); var last=twelve.ToDictionary(p=>p.Id,_=>(bool?)null);
+        var did=twelve.ToDictionary(p=>p.Id,_=>new List<string>()); var last=twelve.ToDictionary(p=>p.Id,_=>(string)null);
         var clock=System.Diagnostics.Stopwatch.StartNew(); long worst=0;
         async Task Evening(int day,params string[] gone)
         {
@@ -33,7 +33,7 @@ static class PastimeTests
                 long from=clock.ElapsedMilliseconds;
                 var now=await Society.PastimeClock.Choose(save,asks,day*24+20+turn*.6);
                 worst=Math.Max(worst,clock.ElapsedMilliseconds-from);
-                foreach (var p in twelve) { last[p.Id]=now.ContainsKey(p.Id) ? true : null; if (now.TryGetValue(p.Id,out var does)) did[p.Id].Add(does); }
+                foreach (var p in twelve) { last[p.Id]=now.GetValueOrDefault(p.Id); if (now.TryGetValue(p.Id,out var does)) did[p.Id].Add(does); }
             }
         }
         for (int day=0;day<10;day++) { await Evening(day); if (day==4) await Society.PastimeClock.Release(); }
@@ -52,9 +52,17 @@ static class PastimeTests
             var now=await Society.PastimeClock.Choose(save,new[] {new FreePerson(one.Id,Pastime.Likes(one.Id,one.Traits,one.Faith),all.Where(c=>!Pastime.Never(c,one.Faith)).ToDictionary(c=>c,c=>10),last[one.Id])},300+n*.6);
             string does=now.GetValueOrDefault(one.Id);
             if (does is "talk" or "stroll") talks++;
-            last[one.Id]=does is not (null or "talk" or "stroll"); // Nobody is ever free to come along.
+            last[one.Id]=does is "talk" or "stroll" ? "" : does; // Nobody is ever free to come along.
         }
         check(talks is >0 and <12,$"whoever never finds company tries, and does other things too ({talks} of 20)");
+        // Others keep asking somebody for a talk, whatever they had chosen. Then they do not look for company on their own.
+        int alone=0;
+        for (int n=0;n<20;n++)
+        {
+            var now=await Society.PastimeClock.Choose(save,new[] {new FreePerson(one.Id,Pastime.Likes(one.Id,one.Traits,one.Faith),new[] {"talk","view","stones","animal","fire","walk"}.ToDictionary(c=>c,c=>10),"talk")},400+n*.6);
+            if (now.GetValueOrDefault(one.Id)=="talk") alone++;
+        }
+        check(alone==0,"whoever was asked for a talk by somebody else has had their talk");
         // The clock of the world was put back.
         check((await Society.PastimeClock.Choose(save,new[] {new FreePerson(one.Id,new Dictionary<string,int>(),new Dictionary<string,int> {["fire"]=3},null)},5))!=null,"a clock that goes back does no harm");
         check((await Society.PastimeClock.Choose(save,new[] {new FreePerson("somebody new",new Dictionary<string,int>(),new Dictionary<string,int>(),null)},320)).Count==0,"where there is nothing to do nobody does anything");
