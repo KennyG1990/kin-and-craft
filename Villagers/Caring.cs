@@ -188,7 +188,7 @@ namespace VillageSample
             {
                 FacePoint(at,dt);
                 Write("activity","Sitting with "+tends.GetName());
-                Write("ambient",(int)(beside/8)%2==0 ? "balanced-squatlook" : "balanced-nod");
+                Write("ambient","balanced-sitfloor"); // #319. Only children know how to squat.
                 if ((beside+=dt)<Care.Stay) return true;
                 tends.Cared=World.Calendar.TotalHours;
                 tends.Needs=tends.Needs.Visited();
