@@ -79,7 +79,7 @@ grain, too, and then looks after all beds.
 Once six people live there and all of them have a bed in a house, they put a wall around everything that they have. They think of the whole line
 first: around water, rocks and trees, and with a gate two blocks wide where they walk most. Then the builder does one piece of about eight blocks
 after the other, and begins with the gate. They dig a ditch three blocks wide and two to four deep. Its earth becomes a bank behind the ditch, with
-logs standing on its outer edge. Guards walk along on the bank, and there are ramps up to it. It takes one or two logs for each block of the way
+logs standing on its outer edge. Up to four people dig and fill together, and a piece takes half as long then. Guards walk along on the bank, and there are ramps up to it. It takes one or two logs for each block of the way
 around. A roof that somebody needs comes before the next piece. With two builders one goes on with the wall while the other one puts up a house.
 Where reeds grow by the water, the gatehouse of a finer wall gets a [draw gate](draw-gate.md): bars that go straight up, with a winch for the guard.
 When somebody knocks a hole into the wall, they close it before they go on with a house, unless somebody has no roof. Until then a guard stays

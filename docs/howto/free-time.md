@@ -19,6 +19,7 @@ Everybody has favourites. They come from their character, what they believe in, 
 nothing never prays. Then it depends on what they have missed: somebody who has not talked with anybody for days wants that first.
 
 Nobody does the same thing twice in a row, as long as there are other things to do. So a village at the water with a fire has livelier evenings than one without.
+When everybody is free before the fire of a camp burns, whoever likes to sit by it most lights it.
 
 Couples find each other first, then people who believe in the same.
 
