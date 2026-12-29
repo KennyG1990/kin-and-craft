@@ -207,3 +207,9 @@ Dressed-stone arched village footbridge
   a=stone-foot-arch
   out a.1 a.2
   for land=stream foot=posts
+
+
+Medieval stone and timber toll arch bridge
+  a=medieval-toll-arch
+  out a.1 a.2
+  for land=stream foot=posts

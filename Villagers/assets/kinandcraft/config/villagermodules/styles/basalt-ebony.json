@@ -1,0 +1,61 @@
+{
+  "name": "basalt-ebony",
+  "title": "Volcanic basalt ashlar and dark ebony shingle",
+  "good": "Medieval northern-citadel and volcanic-crag towns: dark dressed basalt ashlar and drystone courses framed in jet-black ebony timbers beneath sleek ebony shingle and slate roofs.",
+  "needs": "Basalt or slate masonry, dark ebony timber, ash or gray daub, and split ebony shingles, slate or black clay tiles.",
+  "any": {"rock": "basalt", "wood": "ebony", "cover": "ebony", "clay": "ash"},
+  "vary": {"rock": ["basalt", "slate", "andesite", "granite"], "wood": ["ebony", "walnut", "aged", "oak"], "cover": ["ebony", "slate", "blackclay", "copper"], "clay": ["ash", "blue", "tan", "brownlight"]},
+  "village": ["rock", "wood"],
+  "overhang": 1,
+  "ends": ["gable", "half-hip", "hip"],
+  "blocks": {
+    "wall": ["stonebricks-{rock}", "drystone-{rock}", "daub-{clay}-normal"],
+    "wall.base": ["cobblestone-{rock}", "stonebricks-{rock}"],
+    "wall.corner": ["stonebricks-{rock}", "debarkedlog-{wood}-ud"],
+    "wall.beam": ["debarkedlog-{wood}-{axis}", "planks-{wood}-we"],
+    "wall.upper": ["daub-{clay}-normal", "planks-{wood}-ud"],
+    "wall.gable": ["planks-{wood}-ud", "stonebricks-{rock}"],
+    "wall.cellar": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "stone": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "window": ["glass-plain", "planks-{wood}-ud"],
+    "glass": ["glass-plain"],
+    "post": ["debarkedlog-{wood}-ud", "log-placed-{wood}-ud"],
+    "stonefloor": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "floor": ["planks-{wood}-ns", "planks-aged-ns"],
+    "woodfloor": ["planks-{wood}-ud", "planks-aged-ud"],
+    "deck": ["stonebricks-{rock}", "planks-{wood}-ns"],
+    "stairs": ["stonebrickstairs-{rock}-up-{side}-free", "plankstairs-{wood}-up-{side}-free"],
+    "biggate": ["door-2x3gate-{wood}"],
+    "chimney": ["stonebricks-{rock}", "cobblestone-{rock}"],
+    "palisade": ["log-placed-{wood}-ud"],
+    "roof": ["slantedroofing-{cover}-{side}-free", "slantedroofing-ebony-{side}-free"],
+    "lowroof": ["slantedroofingbottom-{cover}-{side}-free", "slantedroofingbottom-ebony-{side}-free"],
+    "valley": ["slantedroofingcornerinner-{cover}-{side}-free", "slantedroofingcornerinner-ebony-{side}-free"],
+    "hip": ["slantedroofingcornerouter-{cover}-{side}-free", "slantedroofingcornerouter-ebony-{side}-free"],
+    "ridge": ["slantedroofingridge-{cover}-{axis}-free", "slantedroofingridge-ebony-{axis}-free"],
+    "tip": ["slantedroofingtip-{cover}-free", "slantedroofingtip-ebony-free"],
+    "door": ["door-solid-{wood}"],
+    "gate": ["woodenfencegate-{wood}-{n}-closed-left-free"],
+    "fence": ["woodenfence-{wood}-empty-free"],
+    "grate": ["roughhewnfence-aged-empty-free"],
+    "bed": ["bed-wood-head-{side}", "bed-hay-head-{side}"]
+  },
+  "fronts": [
+    {"name": "basalt ashlar and ebony shingle", "blocks": {}},
+    {"name": "obsidian citadel half-timber", "frame": [3, 4], "blocks": {
+      "wall": ["daub-{clay}-normal", "planks-{wood}-ud"],
+      "wall.frame": ["debarkedlog-{wood}-ud"],
+      "wall.beam": ["debarkedlog-{wood}-{axis}"]
+    }},
+    {"name": "black crag drystone", "blocks": {
+      "wall": ["drystone-{rock}", "stonebricks-{rock}"],
+      "wall.upper": ["planks-{wood}-ud"],
+      "wall.gable": ["planks-{wood}-ud"]
+    }},
+    {"name": "ebony timber gable", "blocks": {
+      "wall": ["planks-{wood}-ud", "stonebricks-{rock}"],
+      "wall.base": ["cobblestone-{rock}"],
+      "wall.corner": ["stonebricks-{rock}"]
+    }}
+  ]
+}

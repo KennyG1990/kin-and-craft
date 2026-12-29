@@ -85,3 +85,7 @@ Medieval village linden council green
 
 Walled abbey medicinal herb quadrangle
   a=abbey-herb-quadrangle
+
+
+Medieval cobbled village fountain plaza
+  a=century-fountain-plaza

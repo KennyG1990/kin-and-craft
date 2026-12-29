@@ -114,3 +114,7 @@ South-berth bastion zeppelin sky-dock open for a berth
 
 Atlas Core cartographer beacon spire
   a=atlas-cartographer-spire
+
+
+Half-timbered stone watch belfry
+  a=century-watch-belfry
