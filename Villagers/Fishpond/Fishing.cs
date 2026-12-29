@@ -13,11 +13,14 @@ namespace VillageSample
         // The gate of their pond, as long as it stands and somebody is near enough to see it.
         internal FishGate PondGate() => Read() is { } v && ThePond is { } site && Of(v,site) is { Done: true } ? api.World.BlockAccessor.GetBlockEntity(Block(site.Gate)) as FishGate : null;
 
+        // The trades of all others who could do it just as well.
+        static System.Collections.Generic.IEnumerable<string> Hands(Resident[] people) => people.Where(r=>r is not Child && r.Fit && !r.Careful).Select(r=>Duties.Training(r.Read("trade")));
+
         // Lacks: how much food there is too little, with the meat that is still raw. True when they went there, or made the net for it.
         bool GoFishing(Register v,Resident who,string duty,IPlayer owner,Resident[] people,double lacks)
         {
             const string angling="angling";
-            if (!Netting.Goes(duty,people.Where(r=>r is not Child && r.Fit && !r.Careful).Select(r=>Duties.Training(r.Read("trade")))) || who.Careful || !who.Willing || Beyond(who,angling) ||
+            if (!Netting.Goes(duty,Hands(people)) || who.Careful || !who.Willing || Beyond(who,angling) ||
                 people.Any(r=>r.OpenOrder is { } o && (o.Fishes || o.Makes==Netting.Net))) return false; // One at a time.
             if (PondGate() is not { Sound: true } gate) return false;
             bool eats=lacks>=Meat.Worth(Netting.Catch) && Netting.Worth(gate.Hope(Netting.Soon),gate.Grown);

@@ -41,7 +41,8 @@ namespace VillageSample
         bool RoastMeat(Register v,Resident who,string duty,IPlayer owner,Resident[] people)
         {
             // One of them does all of it, so that not everybody runs for the same firewood or the same meat.
-            if (duty is "builder" or "guard" || people.Any(r=>r.OpenOrder is { } o && (o.Makes is { } makes && (Meat.Roasted(makes) || Stew.Cooks(makes) || makes is Campfire.Order or "firewood" or "firestarter") ||
+            // #837. The builder only does it when nobody else can.
+            if (duty is "builder" or "guard" && !Netting.Goes(duty,Hands(people)) || people.Any(r=>r.OpenOrder is { } o && (o.Makes is { } makes && (Meat.Roasted(makes) || Stew.Cooks(makes) || makes is Campfire.Order or "firewood" or "firestarter") ||
                 o.Carries?.Any(g=>g.Code is "game:firewood" or "game:firestarter" || g.Code.Split(':')[^1] is var path && (Meat.Raw(path) || Stew.Grain(path) || Stew.Pot(path) || Stew.Full(path) || Stew.Bowl(path)))==true))) return false;
             (Site At,string Whose,IInventory Chest)[] Open(IEnumerable<(Site At,string Whose)> places) => places.Where(c=>c.At!=null).DistinctBy(c=>c.At).Select(c=>(c.At,c.Whose,Chest:ChestAt(c.At,owner))).Where(c=>c.Chest!=null).ToArray();
             var chests=Open(Kitchen(v).Select(p=>(At:p,Whose:Shelf.Common)).Concat(Timbers(v,owner).Select(t=>(At:t.At,Whose:t.Of.Name))).Append((At:Trunk,Whose:Shelf.House)));

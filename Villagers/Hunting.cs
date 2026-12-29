@@ -35,7 +35,9 @@ namespace VillageSample
         bool GoHunting(Register v,Resident who,string duty,IPlayer owner,Resident[] people,double lacks)
         {
             const string game="game";
-            if (duty is "builder" or "arborist" or "guard" || duty!="butcher" && people.Any(r=>Butchers(r) && r.Willing && !r.InBed) || lacks<Meat.Each || who.Careful || !who.Fit || !who.Willing || Hour%Day is < Meat.From or > Meat.Until || Beyond(who,game) ||
+            bool spare=duty is not ("builder" or "arborist");
+            // #837. In the smallest camps nobody else is there. They go when there is nothing left to pick either.
+            if (!Netting.Goes(duty,Hands(people)) || !spare && Fruits(v).High.Count>0 || duty!="butcher" && people.Any(r=>Butchers(r) && r.Willing && !r.InBed) || lacks<Meat.Each || who.Careful || !who.Fit || !who.Willing || Hour%Day is < Meat.From or > Meat.Until || Beyond(who,game) ||
                 people.Any(r=>r.OpenOrder is { } o && (o.Stalks && !o.Slaughters || o.Makes is "spearhead-flint" or "spear-generic-flint"))) return false; // One at a time.
             var chests=Kitchen(v).Append(Trunk).Where(p=>p!=null).Distinct().Select(p=>(At:p,Chest:ChestAt(p,owner))).Where(c=>c.Chest!=null).ToArray();
             var arms=chests.FirstOrDefault(c=>c.Chest.Any(Resident.Spear));
