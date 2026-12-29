@@ -13,8 +13,8 @@ TRADES = {
     "cook": ("pia", "cook", "Cooking", "bowl-blue-meal"),
     "baker": ("otto", "baker", "Baking", "bread-spelt-perfect"),
     "potter": ("tala", "potter day", "Pottery", "bowl-blue-fired"),
-    # Somebody cooks there and has no pot. It takes four pieces of clay, and a bowl takes one.
-    "pot": ("tala", "potter day", "Pottery", "claypot-blue-fired"),
+    # Somebody cooks there and has no pot. It takes four pieces of clay, and a bowl takes one. Whoever comes for a day only works when they are asked.
+    "pot": ("tala", "potter stay", "Pottery", "claypot-blue-fired"),
     "glass": ("enno", "glass day", "Glassmaking", "glass-plain"),
 }
 CHESTS = ["512077,3,512012", "512075,3,512011", "512071,3,512011"]
