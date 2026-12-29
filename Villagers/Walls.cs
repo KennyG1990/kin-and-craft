@@ -30,6 +30,7 @@ namespace VillageSample
     internal sealed partial class Membership
     {
         const int High=SettlementLogic.VerticalRadius-6; // How far above or below the middle of the village it may stand.
+        const int Hoped=20; // #539. For so many people they leave room behind the wall.
         const int WallReach=SettlementLogic.HorizontalRadius+Ringwork.Outskirts-Ringwork.Wide-3;
         // How far they walk around their middle.
         internal int Walks => TheirWall==null ? 0 : Ringwork.Outskirts;
@@ -231,6 +232,7 @@ namespace VillageSample
             var map=api.World.GetLockFreeBlockAccessor();
             int further=Groves(v)?.Many ?? 0; // The wood cutter goes there too.
             KeepLandOpen(c,WallReach+Ringwork.Wide+2);
+            int more=Math.Min(Settings.Now.MostTogether,Settings.Now.Newcomers ? Hoped : 0)-Members(v).Length; // #539. So many can still come.
             bool creative=CreativeConstruction; // Read the authoritative mode on the server thread.
             var stones=Untold(v); string rock=Masonry.Rock(1,stones) ?? (creative ? "granite" : null);
             var lying=Look(v); int ropes=Handwork.Reeds.Max(r=>Fetchable(v,lying,r,96))/Handwork.All.First(w=>w.Makes==Handwork.Rope).From[0].Count; // A plant gives one or two.
@@ -246,7 +248,7 @@ namespace VillageSample
                 int? Level(int x,int z) => (Free(x,z) ?? ground.Beneath(x,z)) is { } y && Math.Abs(y-c.Y)<=High && !over[(x,z)].Any(m=>m.Below(new(x,y,z))) ? y : null;
                 bool Tight(int x,int z) => over[(x,z)].Any() || Free(x,z)==null;
                 var paths=(from x in Enumerable.Range(c.X-HomeReach,2*HomeReach+1) from z in Enumerable.Range(c.Z-HomeReach,2*HomeReach+1) where ground.Paved(x,z) select (x,z)).ToArray();
-                if (Ringwork.Find((c.X,c.Z),keep,Level,ground.Loam,WallReach,paths,out string why,Tight,ground.Wild) is not { } ring) return (null,why);
+                if (Ringwork.Roomy((c.X,c.Z),keep,Level,ground.Loam,WallReach,paths,more,out string why,Tight,ground.Wild) is not { } ring) return (null,why);
                 var books=await library; string other=null; int trees=ground.Look((c.X,c.Z),HomeReach).Trunks.Count+further;
                 foreach (var (kit,style,made) in FineWalls.Liked(books.Walls,village,rock,creative ? int.MaxValue : ropes))
                 {

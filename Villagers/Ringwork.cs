@@ -36,13 +36,33 @@ namespace VillageSample
         static IEnumerable<(int X,int Z)> Eight((int X,int Z) c) => Ways.Select(w=>(c.X+w.X,c.Z+w.Z));
 
         // Keep is all that has to be inside. Level is where somebody stands in a column, or null where they can build nothing. Soft says how many blocks from the top they can dig out there. Paths leads the gate to where people walk.
-        internal static Ringwork Find((int X,int Z) middle,IReadOnlyCollection<(int X,int Z)> keep,Func<int,int,int?> level,Func<int,int,int> soft,int reach,IReadOnlyCollection<(int X,int Z)> paths,out string why,Func<int,int,bool> tight=null,Func<int,int,bool> wild=null)
+        // #539. So much land somebody takes who comes later: their part of a house with its yard, of a workshop, of the gardens and the pens, and of the ways between them.
+        internal const int Each=130, Roomiest=Room+12;
+        // The same line further out, so that those who are still to come find room behind it. Where the land does not allow that it comes closer.
+        internal static Ringwork Roomy((int X,int Z) middle,IReadOnlyCollection<(int X,int Z)> keep,Func<int,int,int?> level,Func<int,int,int> soft,int reach,IReadOnlyCollection<(int X,int Z)> paths,int people,out string why,Func<int,int,bool> tight=null,Func<int,int,bool> wild=null)
+        {
+            for (int room=Spare(middle,keep,reach,people);;room=room-Room>2 ? (room+Room)/2 : Room)
+                if (Find(middle,keep,level,soft,reach,paths,out why,tight,wild,room) is { } found) return found; else if (room==Room) return null;
+        }
+        // How far the line is from the last house when so many more people have their land behind the bank. What stands there already takes half as much again for its ways.
+        internal static int Spare((int X,int Z) middle,IReadOnlyCollection<(int X,int Z)> keep,int reach,int people)
+        {
+            if (people<=0) return Room;
+            var hull=Hull(keep.Append(middle)); var far=new int[Roomiest+1];
+            for (int x=middle.X-reach;x<=middle.X+reach;x++) for (int z=middle.Z-reach;z<=middle.Z+reach;z++) if (Off(hull,(x,z)) is var d && d<=Roomiest) far[Math.Max(0,(int)Math.Ceiling(d))]++;
+            const int bank=Walk+1;
+            int within=far.Take(Room-bank+1).Sum(), wants=keep.Count*3/2+people*Each, room=Room;
+            while (room<Roomiest && within<wants) within+=far[++room-bank];
+            return room;
+        }
+
+        internal static Ringwork Find((int X,int Z) middle,IReadOnlyCollection<(int X,int Z)> keep,Func<int,int,int?> level,Func<int,int,int> soft,int reach,IReadOnlyCollection<(int X,int Z)> paths,out string why,Func<int,int,bool> tight=null,Func<int,int,bool> wild=null,int room=Room)
         {
             why=null;
             var land=new Dictionary<(int,int),int?>();
             int? At((int X,int Z) c) => land.TryGetValue(c,out var h) ? h : land[c]=Math.Abs(c.X-middle.X)>reach+Wide+1 || Math.Abs(c.Z-middle.Z)>reach+Wide+1 ? null : level(c.X,c.Z);
             var hull=Hull(keep.Append(middle));
-            bool Near((int X,int Z) c) => Off(hull,c)<=Room;
+            bool Near((int X,int Z) c) => Off(hull,c)<=room;
             var near=new HashSet<(int X,int Z)>();
             for (int x=middle.X-reach;x<=middle.X+reach;x++) for (int z=middle.Z-reach;z<=middle.Z+reach;z++) if (Near((x,z))) near.Add((x,z));
             if (near.Any(c=>Math.Abs(c.X-middle.X)>=reach || Math.Abs(c.Z-middle.Z)>=reach)) { why="the village is too large for a wall"; return null; }

@@ -71,7 +71,7 @@ namespace VillageSample.Library
 
         internal static void Try(Action<bool,string,IEnumerable<string>> say,ParallelOptions four,int villages,string pictures,int each=5)
         {
-            var bad=new ConcurrentBag<string>(); var drawn=new ConcurrentBag<(int Number,object Picture)>(); var none=new ConcurrentBag<string>(); var told=new ConcurrentBag<(int N,string Text)>();
+            var bad=new ConcurrentBag<string>(); var drawn=new ConcurrentBag<(int Number,object Picture)>(); var none=new ConcurrentBag<string>(); var told=new ConcurrentBag<(int N,string Text)>(); var roomy=new ConcurrentBag<(int Free,int More,string Where)>();
             double slowest=0; int less=0, built=0; var gate=new object();
             bool slow=Environment.GetEnvironmentVariable("SLOW")!=null;
             Parallel.For(0,villages,four,n=>
@@ -96,13 +96,16 @@ namespace VillageSample.Library
                 int? Level(int x,int z) => Math.Abs(x)>Far || Math.Abs(z)>Far ? null : land[x+Far,z+Far];
                 string where=$"village {n}{(flat ? ", flat" : steep ? ", steep" : ", hills")}, {houses.Count} houses";
                 var watch=Stopwatch.StartNew();
-                var wall=Ringwork.Find((0,0),keep,Level,(_,_)=>4,Reach,null,out string why);
+                // #539. Every other village leaves room for those who are still to come.
+                int more=n%2==0 ? 0 : 20-Math.Min(20,houses.Count*2);
+                var wall=Ringwork.Roomy((0,0),keep,Level,(_,_)=>4,Reach,null,more,out string why);
                 lock (gate) slowest=Math.Max(slowest,watch.Elapsed.TotalMilliseconds);
                 if (slow) Console.WriteLine($"{where}: the line took {watch.ElapsedMilliseconds} ms");
                 if (wall==null) none.Add($"{where}: {why}");
                 else
                 {
                     foreach (var c in keep) if (!wall.Inside.Contains(c) || wall.Cells.ContainsKey(c)) { bad.Add($"{where}: {c} is not inside"); break; }
+                    if (more>0) roomy.Add((wall.Inside.Count(c=>!wall.Cells.ContainsKey(c) && Level(c.X,c.Z)!=null)-keep.Count,more,where));
                     if (!wall.Keeps((0,0),Reach+Ringwork.Wide+3,Level,false,2)) bad.Add($"{where}: somebody gets in with the gate shut");
                     if (wall.Keeps((0,0),Reach+Ringwork.Wide+3,Level,true)) bad.Add($"{where}: nobody gets in with the gate open");
                     foreach (var (c,w) in wall.Cells) if (Level(c.X,c.Z)!=w.Ground) { bad.Add($"{where}: something stands at {c}"); break; }
@@ -168,6 +171,9 @@ namespace VillageSample.Library
             Console.WriteLine($"     {none.Count} of {villages} find no line: "+string.Join("; ",none.GroupBy(x=>x[(x.LastIndexOf(':')+2)..]).Select(g=>$"{g.Count()} times {g.Key}")));
             say(bad.IsEmpty,$"{told.Count} villages have a closed wall with everything inside, a gate that lets people in, and a way on it for guards. The slowest took {slowest:0} ms",bad.OrderBy(b=>b));
             Console.WriteLine($"     {built} pieces were built. {less} blocks of the ditch stay, because nobody gets to them");
+            var narrow=roomy.Where(r=>r.Free<r.More*Ringwork.Each).Select(r=>$"{r.Where}: {r.Free} free columns for {r.More} more people").ToArray();
+            Console.WriteLine("     "+string.Join("; ",roomy.OrderBy(r=>r.Free/(double)r.More).Take(6).Select(r=>$"{r.Where}: {r.Free} free columns for {r.More} more")));
+            say(narrow.Length<=roomy.Count/5,$"{roomy.Count-narrow.Length} of {roomy.Count} villages have room behind the wall for those who are still to come",narrow);
             say(none.Count<=villages/5,$"at least four of five villages find a line for it",none);
             if (pictures!=null) File.WriteAllText(pictures,JsonSerializer.Serialize(drawn.OrderBy(d=>d.Number).Select(d=>d.Picture)));
         }
