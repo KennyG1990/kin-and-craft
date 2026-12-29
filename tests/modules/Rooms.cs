@@ -223,8 +223,8 @@ namespace VillageSample.Library
             {
                 var b=maker.Make(r,styles[dice.Next(styles.Length)],dice.Next(4)); if (Outside(b)) continue; var whole=Look(b,shared,blocks,kinds);
                 var before=Find(b,whole,kinds); string sum=string.Join("+",before.SelectMany(f=>f.Rooms.Where(k=>k.Cover==Cover.Closed).Select(k=>k.Floor.Count)).OrderBy(n=>n));
-                var inside=before.SelectMany(f=>f.Rooms.Where(k=>k.Cover==Cover.Closed).SelectMany(k=>k.Floor.SelectMany(c=>Enumerable.Range(0,k.High).Select(y=>View.Up(c,y))))).Where(whole.Airy).ToHashSet();
-                // Parts with the room on one side and the open air on the other.
+                var inside=before.SelectMany(f=>f.Rooms.Where(k=>k.Cover==Cover.Closed).SelectMany(k=>k.Floor.SelectMany(c=>Enumerable.Range(0,k.Tall[c]).Select(y=>View.Up(c,y))))).Where(whole.Airy).ToHashSet();
+                // Parts with the room on one side and the open air on the other. Over a low part of a room lies no more of it (#862).
                 var skin=b.Taken.Keys.Where(c=>whole.At(c)==Stuff.Wall && b.Taken[c].Role!="chimney" && c.Y>=0 && Enumerable.Range(0,5).Any(f=>inside.Contains(View.To(c,View.Back(f))) && whole.Airy(View.To(c,f)) && !inside.Contains(View.To(c,f)) && Free(View.To(c,f)))).OrderBy(c=>(c.X,c.Y,c.Z)).ToArray();
                 bool Free(Cell c) { for (int n=0;n<3;n++) { if (whole.Open(c)) return true; var next=Enumerable.Range(0,4).Select(f=>View.To(c,f)).Where(whole.Airy).ToArray(); if (next.Any(whole.Open)) return true; if (next.Length==0) return false; c=next[0]; } return false; }
                 foreach (var gone in skin.OrderBy(_=>dice.Next()).Take(12))
