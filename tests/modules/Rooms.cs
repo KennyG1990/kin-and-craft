@@ -174,7 +174,7 @@ namespace VillageSample.Library
                         if (doors.Contains("none")) bad.Add($"{r.Name}, {style.Name}, turned {turn}: no front");
                         if (turn==0 && style==styles[0]) entrances.Add($"{r.Name}: {doors}");
                         string sum=Sum(found,kinds); first??=sum;
-                        if (sum!=first && r.Group!="defence" && !b.Modules.Any(m=>RareRooms.Winding.Contains(m.M.Name))) bad.Add($"{r.Name}, {style.Name}: turned {turn} it is {sum}, but not turned it is {first}");
+                        if (sum!=first && r.Group!="defence") bad.Add($"{r.Name}, {style.Name}: turned {turn} it is {sum}, but not turned it is {first}");
                     }
                 }
             say(bad.Count==0,$"{rooms} rooms in {buildings} buildings are what they were made for, in every direction. The slowest building took {slowest:0} ms",bad); bad.Clear();

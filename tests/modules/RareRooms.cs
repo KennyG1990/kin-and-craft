@@ -8,8 +8,6 @@ namespace VillageSample.Library
     {
         // Their stairs come out under the open sky on purpose, so they are never closed.
         internal static readonly HashSet<string> Open=new() {"sky-keep","signal-tower","broch"};
-        // #606. Their crooked passages are cut at other places when the building is turned.
-        internal static readonly HashSet<string> Winding=new() {"broch","catacombs","lattice-spiral","hearth-room-behind","dark-maze","great-dark-maze","trunk-spiral","double-spiral","ramp-spiral","meeting-room"};
         internal static readonly IReadOnlyDictionary<string,string[]> Meant=new Dictionary<string,string[]>
         {
             ["double-spiral"]=new[] {"entrancehall","hallway","landing"}, ["grand-spiral"]=new[] {"empty","entrancehall","landing"}, ["lattice-spiral"]=new[]
