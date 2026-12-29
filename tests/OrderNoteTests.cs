@@ -108,6 +108,10 @@ static class OrderNoteTests
         var side=Creative("cook",carries:new[]{new Parcel("game:grain-spelt",4,"grain")});
         check(side.VirtualInput(0,"game:grain-spelt") && !side.VirtualInput(0,"game:bowl-blue-meal"),
             "#831 creative side job discards carried inputs only");
+        var knapped=Creative("cook",makes:"spearhead-flint",carries:new[]{new Parcel("game:spearhead-flint",1,"spearhead"),new Parcel("game:flint",1,"flint")});
+        var burned=Creative("arborist",makes:Coal.Order,carries:new[]{new Parcel("game:"+Coal.Good,32,Coal.Good),new Parcel("game:firewood",4,"firewood")});
+        check(!knapped.VirtualInput(0,"game:spearhead-flint") && knapped.VirtualInput(1,"game:flint") && !burned.VirtualInput(0,"game:"+Coal.Good) && burned.VirtualInput(1,"game:firewood"),
+            "#831 what they have made in a side job is theirs, and the rest of the free material is not");
         check(!Creative("builder",house:"house-1").VirtualInput(0,"game:door-solid-oak"),
             "#831 builder house orders are unchanged");
 

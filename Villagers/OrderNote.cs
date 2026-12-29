@@ -86,7 +86,8 @@ namespace VillageSample
                 return shortCode.StartsWith("seeds-",StringComparison.Ordinal) || shortCode==Garden.Tool;
             }
             if (Aside)
-                return Carries!=null && Carries.Any(g=>g.Code==code);
+                // What they have made of it is theirs. The same with charcoal out of the pit.
+                return Carries!=null && Codes.Short(code)!=Makes && code!="game:"+Coal.Good && Carries.Any(g=>g.Code==code);
             if (Duty=="potter" && More && code=="game:"+Firebricks.RawBrick)
                 return true;
             if (Duty=="glass" && More && code=="game:"+Glazing.Brick)
