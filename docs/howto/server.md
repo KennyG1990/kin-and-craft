@@ -17,7 +17,7 @@ There is one file for the server and for the players. The game starts the right 
 The server and all players need the same version.
 
 1. **Keep a copy of your save.** The mod changes blocks and chests in your world.
-2. Get the newest `kinandcraft_….zip` from the [releases](https://github.com/KennyG1990/kin-and-craft/releases). To make it yourself from the source,
+2. Get the newest `kinandcraft_….zip` (Kin & Craft still has this internal ID) from the [releases](https://github.com/KennyG1990/kin-and-craft/releases). To make it yourself from the source,
    with the [simulation at the pinned revision](../../README.md#development-setup) already built:
 
    ```powershell

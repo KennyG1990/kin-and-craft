@@ -13,6 +13,11 @@
     <Compile Include="../Villagers/DrawGate.cs" />
     <Compile Include="../Villagers/OldNames.cs" />
     <Compile Include="../Villagers/GateRules.cs" />
+    <Compile Include="../Villagers/Fishpond/PondScan.cs" />
+    <Compile Include="../Villagers/Fishpond/PondLife.cs" />
+    <Compile Include="../Villagers/Fishpond/PondStorm.cs" />
+    <Compile Include="../Villagers/Fishpond/BaySearch.cs" />
+    <Compile Include="../Villagers/Fishpond/PondPlan.cs" />
     <Compile Include="../Villagers/Day.cs" />
     <Compile Include="../Villagers/DayPlan.cs" />
     <Compile Include="../Villagers/DaySave.cs" />

@@ -180,6 +180,8 @@ namespace VillageSample
             ["press"]=new("fruit press","fruit presses","ns>along","fruitpress-ns"), ["churn"]=new("churn","churns","west>side","churn-west-closed"), ["skep"]=new("skep","skeps","east>side","skep-*-empty-east"),
             // #627. A draw gate. Both are blocks of this mod, and their codes say so.
             ["bars"]=new("gate bar","gate bars","we>over",DrawGate.Bar), ["winch"]=new("gate winch","gate winches","north>side",DrawGate.Winch),
+            // #703. A fishpond, of blocks of this mod too.
+            [PondPlan.Wall]=new("block of loose stone","blocks of loose stone","",PondPlan.Stone), [PondPlan.Gate]=new("fish gate","fish gates","north>side",PondPlan.Slots),
             ["quern"]=new("quern","querns","","quern-"), ["flue"]=new("bloomery chimney","bloomery chimneys","","bloomerychimney"),
             // #540. For walls: bars that let water through, a plank just above the water, and stairs upside down under what stands out.
             ["grate"]=new("grate","grates","ew>empty","roughhewnfence-*-ew-free","woodenfence-*-ew-free"), ["ledge"]=new("ledge of planks","ledges of planks","down>up","plankslab-*-down-free"),
@@ -194,11 +196,11 @@ namespace VillageSample
         internal static bool Spare(string role) => role is "rug" or "cloth" or "flower" or "bellows" or "coal" or "clay" or "sand" or "stand" or "hide" or "sail" or "axle" or "spindle" or "gear";
 
         // The walls, the roof and whatever else holds a house together, from the ground up. The rest comes when it stands.
-        static readonly HashSet<string> frame=new() {"wall","window","roof","ridge","valley","hip","stone","cobble","glass","post","palisade","logs","floor","deck","boards","chimney","lowroof","tip","stairs","fence","parapet","gate","flatroof","coping","grate","ledge","corbel"};
+        static readonly HashSet<string> frame=new() {"wall","window","roof","ridge","valley","hip","stone","cobble","glass","post","palisade","logs","floor","deck","boards","chimney",PondPlan.Wall,PondPlan.Gate,"lowroof","tip","stairs","fence","parapet","gate","flatroof","coping","grate","ledge","corbel"};
         internal static bool Frame(string role) => role==Footholds.Role || frame.Contains(role);
         internal static bool Roof(string role) => role is "roof" or "ridge" or "valley" or "hip" or "lowroof" or "tip";
         // Somebody can stand on it.
-        internal static bool Firm(string role) => role is "wall" or "window" or "stone" or "cobble" or "glass" or "post" or "palisade" or "logs" or "floor" or "deck" or "boards" or "chimney" or "stairs" or "hay" or "flatroof" or "ledge" or "corbel" or Footholds.Role;
+        internal static bool Firm(string role) => role is "wall" or PondPlan.Wall or "window" or "stone" or "cobble" or "glass" or "post" or "palisade" or "logs" or "floor" or "deck" or "boards" or "chimney" or "stairs" or "hay" or "flatroof" or "ledge" or "corbel" or Footholds.Role;
         internal static bool Pane(string role) => role is "window" or "glass";
 
         internal static string Turned(string faces,string code,string side)
@@ -247,6 +249,8 @@ namespace VillageSample
         };
 
         static bool Log(string code) => Like(code,"log-placed-") || Like(code,"debarkedlog-");
+        // What this mod itself makes for a building, whichever way it faces, and also with cracks, weeds or ice.
+        internal static bool Ours(string code) => Like(code,DrawGate.Bars) || Like(code,DrawGate.Winches) || Like(code,PondPlan.Walls) || Like(code,PondPlan.Gates);
         // Whether this part is there already, also when somebody else put it there, of something else or with snow on it.
         internal static bool Stands(string role,string code) => role switch
         {
@@ -261,6 +265,7 @@ namespace VillageSample
             "logs" => Like(code,"log-placed-") || Like(code,"debarkedlog-") || Fits("wall",code) || Like(code,"planks-"),
             "stone" or "cobble" or "post" or "palisade" or "chimney" or "floor" or "deck" or "boards" or "flatroof" => Fits("wall",code) || Fits("chimney",code) || Like(code,"planks-") || Same(more[role],code),
             "glass" => Fits("window",code) || Fits("wall",code),
+            PondPlan.Wall => Like(code,PondPlan.Walls), PondPlan.Gate => Like(code,PondPlan.Gates), // Whatever kind of wall somebody has put there, also with cracks.
             "bars" => Like(code,DrawGate.Bars), "winch" => Like(code,DrawGate.Winches), // As they hang.
             _ => more.TryGetValue(role,out var part) ? Same(part,code) : Like(code,role+"-")
         };
@@ -527,7 +532,7 @@ namespace VillageSample
 
         // True when the next thing to do takes nothing along: a part that goes, with every block there that they stand on for it.
         internal static bool Bare(int[] order,Plan plan,Piece[] missing,IEnumerable<Cell> standing) =>
-            !Footholds.Due(order,plan,missing).Except(standing).Any() && Usable(missing,p=>p.Clears,null,Ringwork.OfWall(plan.Name)).Any();
+            !Footholds.Due(order,plan,missing).Except(standing).Any() && Usable(missing,p=>p.Clears,null,PondPlan.InRows(plan.Name)).Any();
 
         // In words, with the name of the block where it has to match.
         internal string Wanting(System.Func<string,string> name)

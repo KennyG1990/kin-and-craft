@@ -36,6 +36,10 @@ namespace VillageSample
             api.RegisterBlockClass("kinandcraft.HiringBoard", typeof(BlockHiringBoard));
             api.RegisterBlockClass("kinandcraft.GateBars", typeof(BlockGateBars));
             api.RegisterBlockClass("kinandcraft.GateWinch", typeof(BlockGateWinch));
+            api.RegisterBlockClass("kinandcraft.PondWall", typeof(BlockPondWall)); // #697
+            api.RegisterBlockClass("kinandcraft.FishGate", typeof(BlockFishGate));
+            api.RegisterBlockEntityClass("kinandcraft.FishGate", typeof(FishGate));
+            api.RegisterBlockClass("kinandcraft.PondAlgae", typeof(BlockPondAlgae));
             api.Event.OnTestBlockAccess += (IPlayer who, BlockSelection at, EnumBlockAccessFlags what, ref string claimant, EnumWorldAccessResponse said) => BlockHiringBoard.Reads(api, at, what, said);
         }
 

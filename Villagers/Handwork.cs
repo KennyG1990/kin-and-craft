@@ -49,7 +49,8 @@ namespace VillageSample
             new("trough-genericwood-small-ns",1,null,("plank-*",3)), new("plankstairs-*-up-north-free",1,null,("plank-*",3)),
             // #672. Firebricks and synthetic fire clay.
             new(Firebricks.RawBrick,1,null,(Firebricks.FireClay,Firebricks.ClayPerBrick)),
-            new(Firebricks.FireClay,Firebricks.SynthClayOut,null,("clay-blue",Firebricks.SynthClayOut),(Firebricks.PowderFlint,1))
+            new(Firebricks.FireClay,Firebricks.SynthClayOut,null,("clay-blue",Firebricks.SynthClayOut),(Firebricks.PowderFlint,1)),
+            new(PondPlan.Stone,2,null,("stone-*",9)), new(PondPlan.Slots,1,null,("plank-*",3),("stick",4),(Rope,2)) // #703
         };
         static readonly HashSet<string> drystones=new()
         {
@@ -127,7 +128,7 @@ namespace VillageSample
         internal static string Wood(string code) => Star(code,Logs) ?? all.Where(w=>w.Makes.Contains('*') && w.Makes!=Cobble && !code.Contains("-thatch-") && !code.Contains("-sod-") && w.From.Any(f=>f.Code.Contains("log-") || f.Code.Contains("plank-"))).Select(w=>Star(code,w.Makes)).FirstOrDefault(s=>s!=null);
 
         // The parts of a house that need nothing else.
-        static readonly HashSet<string> parts=new() {"wall","window","glass","post","logs","floor","deck","boards","roof","ridge","valley","hip","tip","door","bed","firepit","woodfloor","stonefloor","fence","gate","manger","palisade","grate","ledge","hay","parapet","henbox","trough","flatroof","stairs"};
+        static readonly HashSet<string> parts=new() {"wall","window","glass","post","logs","floor","deck","boards","roof","ridge","valley","hip","tip","door","bed","firepit","woodfloor","stonefloor","fence","gate","manger","palisade","grate","ledge","hay","parapet","henbox","trough","flatroof","stairs",PondPlan.Wall,PondPlan.Gate};
         internal static bool Can(string role) => parts.Contains(role.Split('.')[0]);
 
         // Of what somebody makes this part: what the builder uses already, or the first that the style asks for. Rock: what they make cobblestone of. Without it they make none.

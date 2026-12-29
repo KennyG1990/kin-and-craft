@@ -262,6 +262,7 @@ namespace VillageSample
             if (TakeIn(v,Coming.Waiting) || MoveIn(v) || MoveTogether(v)) return;
             if (Retire(v)) return;
             WatchWall();
+            WatchPond();
             if (Read() is not { } current) return;
             WantRoofs(current); // #694. With the piece of the wall that they have just begun.
         }
@@ -352,19 +353,19 @@ namespace VillageSample
             var idle=members.FirstOrDefault(g=>g.Terms.Duty=="builder" && open.All(b=>b.Person!=g.Terms.Person) && Loaded(g.Terms.Person)!=null);
             if (open.Length>0)
             {
-                if (open.All(b=>!b.Mends) && Loaded(idle?.Terms.Person ?? open[^1].Person) is { } mason && Mend(v,mason)) return;
+                if (open.All(b=>!b.Mends) && Loaded(idle?.Terms.Person ?? open[^1].Person) is { } mason && (Mend(v,mason) || MendPond(v,mason))) return;
                 if (idle==null) { nextHouse=homes>0 ? Hour+1 : Hour; return; } // #693. After a piece of the wall nobody has to look for beds first.
                 if (!Unpacked(v)) return; // #528. What they brought along is for their first houses, and all of them build those.
             }
             bool housed=homes>0; // A house is on its way, and nobody thinks of one more before it stands.
-            if (Hour<nextHouse && !smaller || homeThinking!=null || wallThinking!=null || lining!=null) return; // The same builder cannot begin both.
+            if (Hour<nextHouse && !smaller || homeThinking!=null || wallThinking!=null || lining!=null || ponding!=null) return; // The same builder cannot begin both.
             if (members.Any(g=>Unsure(g.Terms.Bed))) return;
             int without=Math.Max(0,members.Count(g=>!Indoors(g.Terms.Bed))-open.Where(b=>Works.Home(b) && b.Was==null).Sum(b=>Standing(b).Pieces.Count(p=>p.Role=="bed")));
             if (Coming.Waiting.Any(g=>v.Active(g.Person,Hour)==null)) return;
             // #399. Whoever could not move in at first is on no list until the next look at who waits.
             if (api.World.LoadedEntities.Values.OfType<Resident>().Any(r=>r.Alive && r.Read("came")!="" && Ours(r) && members.All(g=>g.Terms.Person!=r.Read("identity")))) return;
             if ((idle ?? members.FirstOrDefault(g=>g.Terms.Duty=="builder")) is not { } builds || Loaded(builds.Terms.Person) is not { } builder || Founder.Beside(builder,v.Owner) is not { } self || BuilderFor(v,self) is not { } ready) return;
-            if (open.All(b=>!b.Mends) && Mend(v,ready)) return;
+            if (open.All(b=>!b.Mends) && (Mend(v,ready) || MendPond(v,ready))) return;
             // #326. Everybody sleeps under a roof. Whoever has no place for their trade gets one, when the land gives what it takes.
             if (without==0 && Gatherers(v,self) && Craft(v,members,self) is { } craft)
             {
@@ -390,6 +391,8 @@ namespace VillageSample
                 ThinkOfHome(v,ready,size,true,null,true);
                 return;
             }
+            // #703. The fishpond is less work than the wall, and it feeds them.
+            if (without==0 && open.All(b=>b.Plan!=PondPlan.Name) && WantPond(v,members,ready,self)) return;
             // #524, #686. A wall comes before a house for somebody who is not there yet, and is not held up by a free bed. Two pieces of it lean on each other, so there is one at a time, and the other builder helps with it or builds a house.
             if (without==0 && !open.Any(b=>Ringwork.OfWall(b.Plan)) && WantWall(v,members,ready,self)) return;
             int free=FreeBeds(v,self)-Expected;

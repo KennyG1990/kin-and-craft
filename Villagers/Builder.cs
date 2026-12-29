@@ -47,7 +47,7 @@ namespace VillageSample
         BuilderBatch builderBatch;
 
         internal static string Plain(ItemSlot slot) => slot.Empty ? null : Plain(slot.Itemstack.Collectible.Code);
-        static string Plain(AssetLocation code) => code?.Domain=="game" ? code.Path : code?.ToString() is { } own && (Material.Like(own,DrawGate.Bars) || Material.Like(own,DrawGate.Winches)) ? own : null;
+        static string Plain(AssetLocation code) => code?.Domain=="game" ? code.Path : code?.ToString() is { } own && Material.Ours(own) ? own : null;
 
         // Whether something stands in this cell of a building. Grass, flowers, snow and a torch on a wall give way to it.
         internal static bool Built(IBlockAccessor map,BlockPos p)
@@ -140,7 +140,7 @@ namespace VillageSample
             Construction work=null; Cell front=default;
             bool Comes(Cell c)
             {
-                if (work==null) (work,front)=(new(FillOf(World.BlockAccessor,house.At.Dimension),(fill,more,from)=>SiteWays(plan,fill,more,from)),At(OurVillage.Front(house,plan)));
+                if (work==null) (work,front)=(new(FillOf(World.BlockAccessor,house.At.Dimension,house.Plan==PondPlan.Name),(fill,more,from)=>SiteWays(plan,fill,more,from)),At(OurVillage.Front(house,plan)));
                 return work.Take(front,new[] {c},front)!=null;
             }
             Cell[] Unbury(Cell[] targets)
@@ -431,14 +431,14 @@ namespace VillageSample
                 bool Has(Piece p) => p.Clears || MaterialFor(b,house,p)!=null;
                 bool Lost(Piece p) => Room(p).Any(c=>Built(World.BlockAccessor,At(c)));
                 bool Can(Piece p) => Has(p) && !Lost(p) && !Load.Early(p,missing) && (!p.Floor && !p.Clears || Holds(b.Pack,Earth(At(p.At),owner)));
-                var able=crew.Length==0 && lead ? Load.Usable(Together.Closed(missing),Can,Lost,Ringwork.OfWall(house.Plan)) : Together.Usable(Together.Section(house.Order,plan,missing,claimed),Can,Has,crew.SelectMany(r=>r.Packed()),house.Used,Lost,Ringwork.OfWall(house.Plan));
+                var able=crew.Length==0 && lead ? Load.Usable(Together.Closed(missing),Can,Lost,PondPlan.InRows(house.Plan)) : Together.Usable(Together.Section(house.Order,plan,missing,claimed),Can,Has,crew.SelectMany(r=>r.Packed()),house.Used,Lost,Ringwork.OfWall(house.Plan));
                 // One after the other. When somebody stands in the way for a while, they think of an order in which others come first. (#373, #227)
                 var usable=(house.Order==null ? able : able.Take(crew.Length==0 ? 1 : 12)).ToArray();
                 // Before the next part there may be blocks to put down to stand on, or to take away.
                 var (stand,due)=(Steps(World,house,plan),Footholds.Due(house.Order,plan,missing));
                 var away=stand.Except(due).Where(c=>Holds(b.Pack,new[] {new ItemStack(World.BlockAccessor.GetBlock(At(c)))})).ToArray();
                 // What somebody else put there holds them just as well, if it is a whole block.
-                var holds=FillOf(World.BlockAccessor,house.At.Dimension);
+                var holds=FillOf(World.BlockAccessor,house.At.Dimension,house.Plan==PondPlan.Name);
                 var up=due.Except(stand).Where(c=>holds(c) is not {Open: false,Top: 1}).Select(Footholds.Piece).ToArray();
                 // The builder sees to what they all stand on.
                 if (!lead) { b.Unbury.Clear(); if (up.Length>0) usable=Array.Empty<Piece>(); (away,up)=(Array.Empty<Cell>(),Array.Empty<Piece>()); }
@@ -607,12 +607,12 @@ namespace VillageSample
             if (b.Rethought==null)
             {
                 service.InSight(house.At.Dimension,plan.Pieces.Select(p=>p.At));
-                var fill=FillOf(World.GetLockFreeBlockAccessor(),house.At.Dimension);
+                var fill=FillOf(World.GetLockFreeBlockAccessor(),house.At.Dimension,house.Plan==PondPlan.Name);
                 var standing=plan.Pieces.Except(missing).ToArray();
                 var steps=Steps(World,house,plan);
                 var exit=b.Exit.Value; bool adds=house.Was!=null; var before=house.Razes ? service.Before(house) : null;
                 var free=Clear(World,World.GetLockFreeBlockAccessor(),house.At,Founder.Beside(this,Attributes.GetString(Key+"owner")));
-                var (rows,steady)=Ringwork.OfWall(house.Plan) ? service.WallRows(house,plan) : (p=>p.Stage,true);
+                var (rows,steady)=service.RowsOf(house,plan);
                 b.Rethought=Task.Run(()=>
                 {
                     if (before!=null) return Growth.Raze(plan,before,standing,exit,fill,(f,more,from)=>SiteWays(plan,f,more,from),free,steps);

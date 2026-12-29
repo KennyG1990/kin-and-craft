@@ -91,6 +91,7 @@ if (args.SequenceEqual(new[]{"nights"})) await SpecialistTests.Nights(Require);
 if (args.SequenceEqual(new[]{"session"})) await SessionTests.Run(Require);
 if (args.SequenceEqual(new[]{"pairing"})) await PairingTests.Run(Require);
 if (args.SequenceEqual(new[]{"checkpoints"})) await CheckpointTests.Run(Require);
+if (args.SequenceEqual(new[]{"pond"})) { PondTests.Run(Require); PondLifeTests.Run(Require); BayTests.Run(Require); return; }
 if (args.SequenceEqual(new[]{"crafts"})) { CraftTests.Run(Require); WorksTests.Run(Require); DrawGateTests.Run(Require); return; }
 if (args.SequenceEqual(new[]{"mods"})) { ModInteractionsTests.Run(Require); GuildCommissionTests.Run(Require); return; }
 if (args.SequenceEqual(new[]{"wildlife"})) { await WildlifeTests.Run(Require); return; }

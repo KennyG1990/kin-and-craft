@@ -91,7 +91,8 @@ namespace VillageSample
         // They get no further with this piece for more than a day. A roof and the other pieces do not wait for it. What stands of it stays, and counts when they begin it again.
         bool HeldUp(Register v,Building piece)
         {
-            if (!Ringwork.OfWall(piece.Plan) || Halted(v,piece) is not { } left) return false;
+            if (!PondPlan.InRows(piece.Plan) || Halted(v,piece) is not { } left) return false;
+            if (GiveUpPond(v,piece,$"nobody gets any further with it, and {left} parts are missing")) return true;
             Leave(v,piece,$"nobody gets any further with it, and {left} parts are missing");
             return true;
         }
@@ -159,7 +160,7 @@ namespace VillageSample
         }
 
         // #602. The piece of the wall that has a hole. The only guard stays up for that as well.
-        Building Breach => Read() is { } v ? Open(v).FirstOrDefault(b=>b.Mends) : null;
+        Building Breach => Read() is { } v ? Open(v).FirstOrDefault(b=>b.Mends && Ringwork.OfWall(b.Plan)) : null;
 
         // #525. The round of the guards along the wall, once half of it stands. Before that they go around the houses.
         internal BlockPos[] Beat()

@@ -1,0 +1,337 @@
+{
+ "code": "kuapa",
+ "class": "kinandcraft.PondWall",
+ "variantgroups": [
+  {
+   "code": "kind",
+   "states": [
+    "loose",
+    "rubble",
+    "cap",
+    "daub"
+   ]
+  },
+  {
+   "code": "state",
+   "states": [
+    "whole",
+    "cracked"
+   ]
+  },
+  {
+   "code": "rock",
+   "states": [
+    "andesite",
+    "basalt",
+    "bauxite",
+    "chalk",
+    "chert",
+    "claystone",
+    "conglomerate",
+    "granite",
+    "kimberlite",
+    "limestone",
+    "peridotite",
+    "phyllite",
+    "sandstone",
+    "shale",
+    "slate",
+    "suevite"
+   ]
+  }
+ ],
+ "creativeinventory": {
+  "general": [
+   "*-whole-*"
+  ],
+  "construction": [
+   "*-whole-*"
+  ]
+ },
+ "attributesByType": {
+  "*-loose-whole-*": {
+   "pond": {
+    "leak": 1,
+    "hold": 1
+   },
+   "mapColorCode": "settlement",
+   "handbook": {
+    "groupBy": [
+     "kuapa-loose-*"
+    ]
+   }
+  },
+  "*-loose-cracked-*": {
+   "pond": {
+    "leak": 1,
+    "hold": 0.3333333333333333
+   },
+   "mapColorCode": "settlement",
+   "handbook": {
+    "groupBy": [
+     "kuapa-loose-*"
+    ]
+   }
+  },
+  "*-rubble-whole-*": {
+   "pond": {
+    "leak": 0.8,
+    "hold": 2
+   },
+   "mapColorCode": "settlement",
+   "handbook": {
+    "groupBy": [
+     "kuapa-rubble-*"
+    ]
+   }
+  },
+  "*-rubble-cracked-*": {
+   "pond": {
+    "leak": 1,
+    "hold": 0.6666666666666666
+   },
+   "mapColorCode": "settlement",
+   "handbook": {
+    "groupBy": [
+     "kuapa-rubble-*"
+    ]
+   }
+  },
+  "*-cap-whole-*": {
+   "pond": {
+    "leak": 0.5,
+    "hold": 2
+   },
+   "mapColorCode": "settlement",
+   "handbook": {
+    "groupBy": [
+     "kuapa-cap-*"
+    ]
+   }
+  },
+  "*-cap-cracked-*": {
+   "pond": {
+    "leak": 0.75,
+    "hold": 0.6666666666666666
+   },
+   "mapColorCode": "settlement",
+   "handbook": {
+    "groupBy": [
+     "kuapa-cap-*"
+    ]
+   }
+  },
+  "*-daub-whole-*": {
+   "pond": {
+    "leak": 0.03,
+    "hold": 1.5
+   },
+   "mapColorCode": "settlement",
+   "handbook": {
+    "groupBy": [
+     "kuapa-daub-*"
+    ]
+   }
+  },
+  "*-daub-cracked-*": {
+   "pond": {
+    "leak": 0.045,
+    "hold": 0.5
+   },
+   "mapColorCode": "settlement",
+   "handbook": {
+    "groupBy": [
+     "kuapa-daub-*"
+    ]
+   }
+  }
+ },
+ "shapebytype": {
+  "*-loose-whole-*": {
+   "base": "block/fishpond/loose-whole0",
+   "alternates": [
+    {
+     "base": "block/fishpond/loose-whole1"
+    },
+    {
+     "base": "block/fishpond/loose-whole2"
+    }
+   ]
+  },
+  "*-loose-cracked-*": {
+   "base": "block/fishpond/loose-cracked0",
+   "alternates": [
+    {
+     "base": "block/fishpond/loose-cracked1"
+    },
+    {
+     "base": "block/fishpond/loose-cracked2"
+    }
+   ]
+  },
+  "*-rubble-whole-*": {
+   "base": "block/fishpond/rubble-whole0",
+   "alternates": [
+    {
+     "base": "block/fishpond/rubble-whole1"
+    },
+    {
+     "base": "block/fishpond/rubble-whole2"
+    }
+   ]
+  },
+  "*-rubble-cracked-*": {
+   "base": "block/fishpond/rubble-cracked0",
+   "alternates": [
+    {
+     "base": "block/fishpond/rubble-cracked1"
+    },
+    {
+     "base": "block/fishpond/rubble-cracked2"
+    }
+   ]
+  },
+  "*-cap-whole-*": {
+   "base": "block/fishpond/cap-whole0",
+   "alternates": [
+    {
+     "base": "block/fishpond/cap-whole1"
+    },
+    {
+     "base": "block/fishpond/cap-whole2"
+    }
+   ]
+  },
+  "*-cap-cracked-*": {
+   "base": "block/fishpond/cap-cracked0",
+   "alternates": [
+    {
+     "base": "block/fishpond/cap-cracked1"
+    },
+    {
+     "base": "block/fishpond/cap-cracked2"
+    }
+   ]
+  },
+  "*-daub-whole-*": {
+   "base": "block/fishpond/daub-whole0",
+   "alternates": [
+    {
+     "base": "block/fishpond/daub-whole1"
+    },
+    {
+     "base": "block/fishpond/daub-whole2"
+    }
+   ]
+  },
+  "*-daub-cracked-*": {
+   "base": "block/fishpond/daub-cracked0",
+   "alternates": [
+    {
+     "base": "block/fishpond/daub-cracked1"
+    },
+    {
+     "base": "block/fishpond/daub-cracked2"
+    }
+   ]
+  }
+ },
+ "textures": {
+  "stone": {
+   "base": "game:block/stone/drystone/{rock}1",
+   "alternates": [
+    {
+     "base": "game:block/stone/drystone/{rock}2"
+    },
+    {
+     "base": "game:block/stone/drystone/{rock}3"
+    },
+    {
+     "base": "game:block/stone/drystone/{rock}4"
+    },
+    {
+     "base": "game:block/stone/drystone/{rock}5"
+    },
+    {
+     "base": "game:block/stone/drystone/{rock}6"
+    },
+    {
+     "base": "game:block/stone/drystone/{rock}7"
+    },
+    {
+     "base": "game:block/stone/drystone/{rock}8"
+    }
+   ]
+  },
+  "flat": {
+   "base": "game:block/stone/rock/{rock}1"
+  },
+  "gravel": {
+   "base": "game:block/stone/gravel/{rock}"
+  },
+  "coral": {
+   "base": "game:block/creature/aquatic/coral/cobble/coral1"
+  },
+  "clay": {
+   "base": "game:block/soil/cob/normal1"
+  }
+ },
+ "drawtype": "JSON",
+ "blockmaterial": "Stone",
+ "resistance": 3,
+ "replaceable": 90,
+ "requiredMiningTier": 0,
+ "lightAbsorption": 99,
+ "materialDensity": 2400,
+ "sidesolid": {
+  "all": true
+ },
+ "sideopaquebytype": {
+  "*-loose-whole-*": {
+   "all": true
+  },
+  "*-daub-*": {
+   "all": true
+  },
+  "*": {
+   "all": false
+  }
+ },
+ "faceCullMode": "NeverCull",
+ "drops": [
+  {
+   "type": "item",
+   "code": "game:stone-{rock}",
+   "quantity": {
+    "avg": 5,
+    "var": 1
+   }
+  }
+ ],
+ "sounds": {
+  "walk": "game:walk/stone",
+  "place": "game:block/rock-break-pickaxe",
+  "byTool": {
+   "Pickaxe": {
+    "hit": "game:block/rock-hit-pickaxe",
+    "break": "game:block/rock-break-pickaxe"
+   }
+  }
+ },
+ "heldTpIdleAnimation": "holdbothhandslarge",
+ "heldRightReadyAnimation": "heldblockready",
+ "heldTpUseAnimation": "twohandplaceblock",
+ "tpHandTransform": {
+  "translation": {
+   "x": -1.23,
+   "y": -0.91,
+   "z": -0.8
+  },
+  "rotation": {
+   "x": -2,
+   "y": 25,
+   "z": -78
+  },
+  "scale": 0.4
+ }
+}

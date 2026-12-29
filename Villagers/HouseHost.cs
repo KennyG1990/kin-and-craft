@@ -220,7 +220,7 @@ namespace VillageSample
             int dimension=v.Centre.Dimension;
             BlockPos At(Cell c) => new(c.X,c.Y,c.Z,dimension);
             var own=old==null ? null : Drawn(old);
-            bool ring=Ringwork.OfWall(plan.Name); // #524. What stands already of a piece of the wall is not in its own way.
+            bool ring=Ringwork.OfWall(plan.Name), wet=plan.Name==PondPlan.Name; // #524. What stands already of a piece of the wall is not in its own way.
             var (space,inside)=(own?.Space.ToHashSet() ?? new(),own?.Floor.Concat(own.Front).ToHashSet() ?? new());
             var cells=plan.Space.Where(c=>!space.Contains(c)).ToArray();
             if (cells.Select(At).FirstOrDefault(p=>!SettlementLogic.InBounds(v.Centre,dimension,p.X,p.Y,p.Z,Ringwork.Outward(plan.Name))) is { } far) return $"{Location(far)} is outside the village.";
@@ -252,14 +252,14 @@ namespace VillageSample
             }
             foreach (var c in plan.Anywhere ? Array.Empty<Cell>() : plan.Floor.Concat(plan.Front).Where(c=>!inside.Contains(c)))
                 if (!filled.Contains(c with {Y=c.Y-1}) && !map.GetBlock(At(c with {Y=c.Y-1})).SideSolid[BlockFacing.UP.Index]) return $"The ground at {Location(At(c with {Y=c.Y-1}))} is not level or not firm.";
-            var has=ring ? plan.Pieces.Where(p=>!p.Ground && !p.Digs && Resident.Stands(map.GetBlock(At(p.At)),p.Role)).Select(p=>p.At).Concat(filled).ToHashSet() : new();
+            var has=ring || wet ? plan.Pieces.Where(p=>!p.Ground && !p.Digs && Resident.Stands(map.GetBlock(At(p.At)),p.Role)).Select(p=>p.At).Concat(filled).ToHashSet() : new();
             var roomAir=plan.Floor.SelectMany(c=>new[] {c,c with {Y=c.Y+1},c with {Y=c.Y+2}}).Concat(plan.Front.SelectMany(c=>new[] {c,c with {Y=c.Y+1}})).ToHashSet();
             var wetParts=plan.Pieces.Where(p=>!p.Floor && !p.Ground && !p.Clears && !roomAir.Contains(p.At) &&
                 p.Role is "fence" or "parapet" or "post" or "palisade" or "wall" or "stone" or "cobble" or "deck" or "floor" or "boards").SelectMany(p=>p.Takes()).ToHashSet();
             foreach (var p in cells.Where(c=>!dug.Contains(c) && !has.Contains(c)).Select(At))
             {
                 var block=map.GetBlock(p);
-                if (Resident.Built(map,p) || (!wetParts.Contains(new(p.X,p.Y,p.Z)) && map.GetBlock(p,BlockLayersAccess.Fluid).Id!=0)) return $"{new ItemStack(block).GetName()} at {Location(p)} is in the way.";
+                if (Resident.Built(map,p) && !(wet && block.IsLiquid()) || !wetParts.Contains(new(p.X,p.Y,p.Z)) && map.GetBlock(p,BlockLayersAccess.Fluid) is { Id: >0 } fluid && !(wet && fluid.LiquidCode=="saltwater")) return $"{new ItemStack(block).GetName()} at {Location(p)} is in the way.";
                 if (shared && (owner==null || api.World.Claims.TestAccess(owner,p,EnumBlockAccessFlags.BuildOrBreak)!=EnumWorldAccessResponse.Granted)) return $"{Location(p)} is not yours to build on.";
             }
             // What somebody put in front of the new doorway.

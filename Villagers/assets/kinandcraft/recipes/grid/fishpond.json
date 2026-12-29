@@ -1,0 +1,185 @@
+[
+ {
+  "ingredientPattern": "SSS,SSS,SSS",
+  "width": 3,
+  "height": 3,
+  "ingredients": {
+   "S": {
+    "type": "item",
+    "code": "game:stone-*",
+    "name": "rock",
+    "allowedVariants": [
+     "andesite",
+     "basalt",
+     "bauxite",
+     "chalk",
+     "chert",
+     "claystone",
+     "conglomerate",
+     "granite",
+     "kimberlite",
+     "limestone",
+     "peridotite",
+     "phyllite",
+     "sandstone",
+     "shale",
+     "slate",
+     "suevite"
+    ]
+   }
+  },
+  "output": {
+   "type": "block",
+   "code": "kinandcraft:kuapa-loose-whole-{rock}",
+   "quantity": 2
+  }
+ },
+ {
+  "ingredientPattern": "SGS,GSG,SGS",
+  "width": 3,
+  "height": 3,
+  "ingredients": {
+   "S": {
+    "type": "item",
+    "code": "game:stone-*",
+    "name": "rock",
+    "allowedVariants": [
+     "andesite",
+     "basalt",
+     "bauxite",
+     "chalk",
+     "chert",
+     "claystone",
+     "conglomerate",
+     "granite",
+     "kimberlite",
+     "limestone",
+     "peridotite",
+     "phyllite",
+     "sandstone",
+     "shale",
+     "slate",
+     "suevite"
+    ]
+   },
+   "G": {
+    "type": "block",
+    "code": "game:gravel-*"
+   }
+  },
+  "output": {
+   "type": "block",
+   "code": "kinandcraft:kuapa-rubble-whole-{rock}",
+   "quantity": 6
+  }
+ },
+ {
+  "ingredientPattern": "SSS,WWW",
+  "width": 3,
+  "height": 2,
+  "ingredients": {
+   "S": {
+    "type": "item",
+    "code": "game:stone-*"
+   },
+   "W": {
+    "type": "block",
+    "code": "kinandcraft:kuapa-loose-whole-*",
+    "name": "rock"
+   }
+  },
+  "output": {
+   "type": "block",
+   "code": "kinandcraft:kuapa-cap-whole-{rock}",
+   "quantity": 3
+  }
+ },
+ {
+  "ingredientPattern": "CWC",
+  "width": 3,
+  "height": 1,
+  "ingredients": {
+   "W": {
+    "type": "block",
+    "code": "kinandcraft:kuapa-loose-whole-*",
+    "name": "rock"
+   },
+   "C": {
+    "type": "item",
+    "code": "game:clay-*"
+   }
+  },
+  "output": {
+   "type": "block",
+   "code": "kinandcraft:kuapa-daub-whole-{rock}",
+   "quantity": 1
+  }
+ },
+ {
+  "ingredientPattern": "RPR,SSS,PSP",
+  "width": 3,
+  "height": 3,
+  "ingredients": {
+   "R": {
+    "type": "item",
+    "code": "game:rope"
+   },
+   "P": {
+    "type": "item",
+    "code": "game:plank-*"
+   },
+   "S": {
+    "type": "item",
+    "code": "game:stick"
+   }
+  },
+  "output": {
+   "type": "block",
+   "code": "kinandcraft:makaha-standard-clear-north",
+   "quantity": 1
+  }
+ },
+ {
+  "ingredientPattern": "RPR,SSS,PSP",
+  "width": 3,
+  "height": 3,
+  "ingredients": {
+   "R": {
+    "type": "item",
+    "code": "game:rope"
+   },
+   "P": {
+    "type": "block",
+    "code": "game:log-placed-*-ud"
+   },
+   "S": {
+    "type": "item",
+    "code": "game:stick"
+   }
+  },
+  "output": {
+   "type": "block",
+   "code": "kinandcraft:makaha-standard-clear-north",
+   "quantity": 2
+  }
+ },
+ {
+  "ingredientPattern": "SRS,_S_,_S_",
+  "width": 3,
+  "height": 3,
+  "ingredients": {
+   "S": {
+    "type": "item",
+    "code": "game:stick"
+   },
+   "R": {
+    "type": "item",
+    "code": "game:rope"
+   }
+  },
+  "output": {
+   "type": "item",
+   "code": "kinandcraft:dipnet"
+  }
+ }
+]

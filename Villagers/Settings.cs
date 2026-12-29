@@ -31,6 +31,9 @@ namespace VillageSample
         // Whether the chests, beds and houses of villages that began by themselves are safe from players.
         public bool CampsAreSafe { get; set; }=true;
 
+        // #697. How the fishponds of this world live.
+        public PondSettings Fishponds { get; set; }=new();
+
         // #558. Which of the mods that work with the villagers are switched on. They are all written down here once they have been installed.
         public System.Collections.Generic.Dictionary<string,bool> Mods { get; set; }=new();
 
@@ -43,7 +46,7 @@ namespace VillageSample
             try
             {
                 Now=api.LoadModConfig<Settings>(File) ?? new();
-                Now.Mods??=new();
+                Now.Mods??=new(); Now.Fishponds??=new();
             }
             // A typing mistake in it is no reason to lose the file or to stop the server.
             catch (Exception e) { api.Logger.Error("The settings in ModConfig/{0} cannot be read, so the villagers rest until they can. {1}",File,e.Message); Now.Enabled=false; unread=true; return; }

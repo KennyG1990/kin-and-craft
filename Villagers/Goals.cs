@@ -22,6 +22,7 @@ namespace VillageSample
             {
                 if (house.Razes) return "raze";
                 if (Ringwork.OfWall(house.Plan)) return "wall";
+                if (house.Plan==PondPlan.Name) return "fishpond";
                 if (house.Plan is Kiln or Barn or Pen or Garden.Name or Garden.Field) return house.Plan;
                 if (house.Was is { } was) return "room:"+System.Math.Max(1,Standing(house).Pieces.Count(p=>p.Role=="bed")-Drawn(was).Pieces.Count(p=>p.Role=="bed"));
                 int beds=System.Math.Clamp(Standing(house).Pieces.Count(p=>p.Role=="bed"),1,MostPeople);

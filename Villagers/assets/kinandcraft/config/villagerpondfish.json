@@ -1,0 +1,15 @@
+[
+  {"Entity": "game:fish-saltwater-bream-sea-adult", "Item": "game:fishraw-saltwater-bream-sea-adult", "Full": 1.6},
+  {"Entity": "game:fish-saltwater-gurnard-cape-adult", "Item": "game:fishraw-saltwater-gurnard-cape-adult", "Full": 1.2},
+  {"Entity": "game:fish-saltwater-haddock-common-adult", "Item": "game:fishraw-saltwater-haddock-common-adult", "Full": 1.8},
+  {"Entity": "game:fish-saltwater-hake-silver-adult", "Item": "game:fishraw-saltwater-hake-silver-adult", "Full": 1.8},
+  {"Entity": "game:fish-saltwater-herring-atlantic-adult", "Item": "game:fishraw-saltwater-herring-atlantic-adult", "Full": 0.7},
+  {"Entity": "game:fish-saltwater-mackerel-atlantic-adult", "Item": "game:fishraw-saltwater-mackerel-atlantic-adult", "Full": 1},
+  {"Entity": "game:fish-saltwater-pollock-alaska-adult", "Item": "game:fishraw-saltwater-pollock-alaska-adult", "Full": 1.8},
+  {"Entity": "game:fish-saltwater-perch-pacific-adult", "Item": "game:fishraw-saltwater-perch-pacific-adult", "Full": 0.9},
+  {"Entity": "game:fish-saltwater-salmon-pink-adult", "Item": "game:fishraw-saltwater-salmon-pink-adult", "Full": 5},
+  {"Entity": "game:fish-saltwater-snapper-red-adult", "Item": "game:fishraw-saltwater-snapper-red-adult", "Full": 6},
+  {"Entity": "game:fish-saltwater-barracuda-great-adult", "Item": "game:fishraw-saltwater-barracuda-great-adult", "Full": 12, "Hunts": true},
+  {"Entity": "game:fish-saltwater-grouper-black-adult", "Item": "game:fishraw-saltwater-grouper-black-adult", "Full": 14, "Hunts": true},
+  {"Entity": "game:fish-saltwater-wolf-bering-adult", "Item": "game:fishraw-saltwater-wolf-bering-adult", "Full": 10, "Hunts": true}
+]

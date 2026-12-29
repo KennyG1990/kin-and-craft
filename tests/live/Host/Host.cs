@@ -208,6 +208,62 @@ namespace VillageTestHost
                     tell(took);
                     return;
                 }
+                case "pond": // x,y,z. What the gate of a fishpond knows. (#697)
+                {
+                    object Get(object of, string name) => of == null ? null : (object)of.GetType().GetProperty(name, All)?.GetValue(of) ?? of.GetType().GetField(name, All)?.GetValue(of);
+                    var sluice = map.GetBlockEntity(At(words[1])); if (sluice == null) { tell("nothing"); return; }
+                    var (lives_, basin_) = (Get(sluice, "Life"), Get(sluice, "Basin")); var spots_ = (System.Collections.IEnumerable)Get(sluice, "where"); var chiefAt = Get(sluice, "chief") as BlockPos;
+                    tell(new
+                    {
+                        Block = map.GetBlock(At(words[1])).Code.Path, Problem = Get(sluice, "Problem"), Where = spots_.Cast<object>().Select(p => p.ToString().Trim('(', ')').Replace(" ", "")).ToArray(), Took = Get(sluice, "Took"), Volume = Get(basin_, "Volume"), Floor = Get(basin_, "Floor"),
+                        Deepest = Get(basin_, "Deepest"), Seep = Get(basin_, "Seep"), Gates = (Get(basin_, "Gates") as System.Collections.ICollection)?.Count, Chief = chiefAt == null ? null : $"{chiefAt.X},{chiefAt.Y},{chiefAt.Z}", Count = Get(lives_, "Count"), Weight = Get(lives_, "Weight"),
+                        Grown = ((System.Collections.IEnumerable)Get(lives_, "Shoals")).Cast<object>().Where(f => (bool)Get(f, "Catchable")).Sum(f => (double)Get(f, "Count")), Oxygen = Get(lives_, "Oxygen"), Algae = Get(lives_, "Algae"), Clog = Get(lives_, "Clog"), Warmth = (float)Get(lives_, "Warmth") is var warm && float.IsNaN(warm) ? 0 : warm,
+                        Behind = (double)Get(lives_, "At") is var lately && double.IsNaN(lately) ? 9999 : api.World.Calendar.TotalHours - lately, Troubles = Get(sluice, "troubles"), Shown = Get(sluice, "Shown"), Kept = lives_.GetType().GetMethod("Store", All).Invoke(lives_, null),
+                        Gather = sluice.GetType().Assembly.GetType("VillageSample.Tide").GetMethod("Gather", All).Invoke(null, new object[] { api.World.Calendar.TotalHours })
+                    });
+                    return;
+                }
+                case "gale": // x,y,z strength luck pick. A storm at the wall of this pond, for one hour.
+                    var sluice_ = map.GetBlockEntity(At(words[1])); float Num(int n) => float.Parse(words[n], System.Globalization.CultureInfo.InvariantCulture);
+                    tell(sluice_.GetType().GetMethod("Storm", All).Invoke(sluice_, new object[] { Num(2), (double)Num(3), (double)Num(4) }) ?? "nothing");
+                    return;
+                case "notice": // x,y,z. As when a player has put a block down there or taken one away. The event of the game only comes from a real client.
+                    var ponds_ = AppDomain.CurrentDomain.GetAssemblies().Select(l => l.GetType("VillageSample.Ponds")).First(f => f != null);
+                    ponds_.GetMethod("Changed", All).Invoke(ponds_.GetMethod("Of", All).Invoke(null, new object[] { api }), new object[] { At(words[1]) });
+                    tell("noticed");
+                    return;
+                case "pondfish": // x,z how far. The fish of ponds that can be seen there.
+                    int[] pondAt = Numbers(words[1]); int pondFar = int.Parse(words[2]);
+                    tell(api.World.LoadedEntities.Values.Where(f => f.WatchedAttributes.HasAttribute("kinandcraft.pond") && Math.Abs(f.Pos.X - pondAt[0]) <= pondFar && Math.Abs(f.Pos.Z - pondAt[1]) <= pondFar).Select(f => new { Id = f.EntityId, Code = f.Code.Path, f.Alive, f.Pos.X, f.Pos.Y, f.Pos.Z }).ToArray());
+                    return;
+                case "coast": // x,z how far. Row by row how deep the sea is there. 0 is land, -1 fresh water or a hollow, and nothing where no land is loaded.
+                {
+                    int[] shoreAt = Numbers(words[1]); int shoreFar = int.Parse(words[2]);
+                    int? Depth(int x, int z)
+                    {
+                        var p = new BlockPos(x, api.World.SeaLevel - 1, z, 0); if (map.GetChunkAtBlockPos(p) == null) return null;
+                        if (map.GetBlock(p, BlockLayersAccess.Fluid).LiquidCode is not { } liquid) return map.GetBlock(p).SideSolid.All ? 0 : -1; // The water would run into a hollow at the shore.
+                        if (liquid != "saltwater") return -1;
+                        int deep = 0; while (map.GetBlock(p, BlockLayersAccess.Fluid).LiquidCode == "saltwater" && deep < 30) { deep++; p.Y--; }
+                        return deep;
+                    }
+                    tell(new { Top = api.World.SeaLevel - 1, Rows = Enumerable.Range(-shoreFar, 2 * shoreFar + 1).Select(z => Enumerable.Range(-shoreFar, 2 * shoreFar + 1).Select(x => Depth(shoreAt[0] + x, shoreAt[1] + z)).ToArray()).ToArray() });
+                    return;
+                }
+                case "hold": // name [code count]. What this player has in the hand, after they were given it.
+                {
+                    var inHand = guests[words[1]].Player.InventoryManager.ActiveHotbarSlot;
+                    if (words.Length > 2)
+                    {
+                        var thing_ = new AssetLocation(words[2]); inHand.Itemstack = words[2] == "nothing" ? null : api.World.GetItem(thing_) is { } item_ ? new ItemStack(item_, int.Parse(words[3])) : new ItemStack(api.World.GetBlock(thing_), int.Parse(words[3]));
+                        inHand.MarkDirty();
+                    }
+                    tell(inHand.Itemstack is { } has_ ? new { Code = has_.Collectible.Code.ToString(), Count = has_.StackSize, Left = has_.Collectible.GetRemainingDurability(has_) } : null);
+                    return;
+                }
+                case "bag": // name. Everything that this player carries.
+                    tell(guests[words[1]].Player.InventoryManager.Inventories.Where(i => i.Key.StartsWith("hotbar") || i.Key.StartsWith("backpack")).SelectMany(i => i.Value).Where(b => b?.Itemstack != null).GroupBy(b => b.Itemstack.Collectible.Code.Path).ToDictionary(b => b.Key, b => b.Sum(n => n.StackSize)));
+                    return;
                 case "owner": // x,y,z name. This player has put up that winch.
                     map.GetBlockEntity(At(words[1])).GetType().GetMethod("PutBy", All).Invoke(map.GetBlockEntity(At(words[1])), new object[] { guests[words[2]].Player });
                     tell(words[2]);
@@ -1009,6 +1065,38 @@ namespace VillageTestHost
                     AppDomain.CurrentDomain.GetAssemblies().Select(l => l.GetType("VillageSample.FineWalls")).First(f => f != null).GetField("Tree", All).SetValue(null, int.Parse(words[1]));
                     tell(true);
                     return;
+                case "camp": // x,y,z people. A camp begins there at once, and thinks of no house. Where its fire, the chest of the builder and the one for what they find are.
+                case "wantpond": // x,z. The closest village thinks of a fishpond now. What comes of it is in the log.
+                {
+                    var mod_ = AppDomain.CurrentDomain.GetAssemblies().First(l => l.GetType("VillageSample.Villages") != null); System.Type Kind(string n) => mod_.GetType("VillageSample." + n);
+                    var both = Kind("Villages").GetMethods(All).First(m => m.Name == "Of" && m.GetParameters()[0].ParameterType.Name == "ICoreServerAPI").Invoke(null, new object[] { api });
+                    object Its_(object of, string n) => of.GetType().GetProperty(n, All)?.GetValue(of) ?? of.GetType().GetField(n, All)?.GetValue(of);
+                    object Known_(object v) => v.GetType().GetMethod("Read", All, System.Type.EmptyTypes).Invoke(v, null);
+                    int[] near_ = Numbers(words[1]);
+                    object Closest_() => ((System.Collections.IEnumerable)Kind("Villages").GetField("all", All).GetValue(both)).Cast<object>().Where(v => Known_(v) != null)
+                        .OrderBy(v => Its_(Known_(v), "Centre") is var c ? Math.Abs((int)Its_(c, "X") - near_[0]) + Math.Abs((int)Its_(c, "Z") - near_[^1]) : 0).FirstOrDefault();
+                    if (words[0] == "camp")
+                    {
+                        object Make_(string kind, params object[] first) { var how = Kind(kind).GetConstructors(All).OrderByDescending(c => c.GetParameters().Length).First(); return how.Invoke(first.Concat(how.GetParameters().Skip(first.Length).Select(p => p.DefaultValue)).ToArray()); }
+                        var camp_ = Make_("Camp", Make_("Site", near_[0], near_[1], near_[2], 0)); var list_ = Array.CreateInstance(Kind("Camp"), 1); list_.SetValue(camp_, 0);
+                        Kind("Villages").GetProperty("Wild", All).SetValue(both, Make_("Camps", list_, int.MaxValue));
+                        Kind("Villages").GetMethod("SetUp", All).Invoke(both, new[] { camp_ });
+                        var made_ = Closest_(); if (made_ == null) { tell(null); return; }
+                        made_.GetType().GetField("nextHouse", All).SetValue(made_, 1e9);
+                        var kept_ = Kind("Villages").GetMethod("CampOf", All).Invoke(both, new[] { Its_(Known_(made_), "Id") });
+                        int[] Spot_(object p) => new[] { (int)Its_(p, "X"), (int)Its_(p, "Y"), (int)Its_(p, "Z") };
+                        tell(new { Name = Its_(Known_(made_), "Name"), Fire = Spot_(Its_(Known_(made_), "Centre")), Trunk = Spot_(Its_(kept_, "Trunk")), Heap = Spot_(Its_(kept_, "Heap")), People = Its_(kept_, "People") });
+                        return;
+                    }
+                    var home_ = Closest_(); var knows_ = Known_(home_); Kind("Membership").GetField("Fishers", All).SetValue(null, 2); Kind("Membership").GetField("nextPond", All).SetValue(home_, 0.0);
+                    var lives_ = Kind("Membership").GetMethods(All).First(m => m.Name == "Members" && m.GetParameters().Length == 1).Invoke(home_, new[] { knows_ });
+                    var builds_ = ((System.Collections.IEnumerable)lives_).Cast<object>().Select(g => Its_(g, "Terms")).ToArray(); var builder_ = builds_.FirstOrDefault(t => (string)Its_(t, "Duty") == "builder");
+                    if (builder_ == null) { tell("nobody builds: " + string.Join(", ", builds_.Select(t => Its_(t, "Duty")))); return; }
+                    var body_ = Kind("Membership").GetMethods(All).First(m => m.Name == "Loaded" && m.GetParameters().Length == 1).Invoke(home_, new[] { Its_(builder_, "Person") });
+                    var rights_ = Kind("Membership").GetMethods(All).First(m => m.Name == "Rights" && m.GetParameters().Length == 1).Invoke(home_, new[] { knows_ });
+                    tell(Kind("Membership").GetMethod("WantPond", All).Invoke(home_, new[] { knows_, lives_, body_, rights_ }));
+                    return;
+                }
                 case "protects": // n. So many people of a camp want a wall.
                     AppDomain.CurrentDomain.GetAssemblies().Select(l => l.GetType("VillageSample.Membership")).First(f => f != null).GetField("Protects", All).SetValue(null, int.Parse(words[1]));
                     tell(true);

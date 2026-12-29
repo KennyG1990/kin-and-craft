@@ -28,7 +28,7 @@ namespace VillageSample
         Resident[] Crew(string house) => ((Vintagestory.API.Server.IServerWorldAccessor)World).LoadedEntities.Values.OfType<Resident>().Where(r=>r!=this && r.Alive && r.OpenOrder is { Furnishes: false } note && note.House==house && !r.Away(note)).ToArray();
         Dictionary<string,int> Packed() => Carrier()?.Inventory is { } pack ? pack.Where(s=>Plain(s)!=null).GroupBy(Plain).ToDictionary(g=>g.Key,g=>g.Sum(s=>s.StackSize)) : new();
 
-        Construction Site(Building house,Plan plan,IPlayer owner,Resident[] crew) => new(FillOf(World.BlockAccessor,house.At.Dimension),(fill,more,from)=>SiteWays(plan,fill,more,from,(float)Pos.Y,
+        Construction Site(Building house,Plan plan,IPlayer owner,Resident[] crew) => new(FillOf(World.BlockAccessor,house.At.Dimension,house.Plan==PondPlan.Name),(fill,more,from)=>SiteWays(plan,fill,more,from,(float)Pos.Y,
             (ground,c,level,dir)=>Gate(ground,c,level,dir,owner) is { } gate ? (At(gate.At),At(gate.Exit)) : null)) {Others=crew.Select(r=>At(r.Pos.AsBlockPos)).ToArray()};
 
         // #447. Without the builder one of those who have already helped with a house sees to the blocks that they all stand on.

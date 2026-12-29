@@ -52,8 +52,8 @@ namespace VillageSample
         bool Gatherers(Register v,IPlayer self) => CreativeConstruction || Members(v).Any(g=>g.Terms.Duty=="arborist") && ToolChest(v,"saw",self)!=null && !Bare(v,self);
         // #409. No tree stands there, or no wood cutter got to one at the last look, and too little timber lies in their chests.
         // Whatever they began now would stand unfinished.
-        bool Bare(Register v,IPlayer self) => (!Wooded(v) || Members(v).Where(g=>g.Terms.Duty=="arborist").All(g=>Loaded(g.Terms.Person)?.Read("treeless")=="yes")) &&
-            Stores(v,self).SelectMany(s=>s.Goods).Where(g=>g.Code!=null && Handwork.Star(Codes.Short(g.Code),Handwork.Logs) is { Length: >0 }).Sum(g=>g.Count)<Timber;
+        bool Bare(Register v,IPlayer self) => (!Wooded(v) || Members(v).Where(g=>g.Terms.Duty=="arborist").All(g=>Loaded(g.Terms.Person)?.Read("treeless")=="yes")) && Trunks(v,self)<Timber;
+        int Trunks(Register v,IPlayer self) => Stores(v,self).SelectMany(s=>s.Goods).Where(g=>g.Code!=null && Handwork.Star(Codes.Short(g.Code),Handwork.Logs) is { Length: >0 }).Sum(g=>g.Count);
 
         // #317. What they lay by for the house after this one. About what a house for two takes.
         const int Timber=48, Straw=400;

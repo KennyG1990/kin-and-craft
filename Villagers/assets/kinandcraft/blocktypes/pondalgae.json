@@ -1,0 +1,59 @@
+{
+ "code": "pondalgae",
+ "class": "kinandcraft.PondAlgae",
+ "shape": {
+  "base": "block/fishpond/algae0",
+  "alternates": [
+   {
+    "base": "block/fishpond/algae1"
+   },
+   {
+    "base": "block/fishpond/algae2"
+   }
+  ]
+ },
+ "drawtype": "JSON",
+ "renderpass": "OpaqueNoCull",
+ "blockmaterial": "Plant",
+ "textures": {
+  "weed": {
+   "base": "game:block/plant/aquatic/seaweed/top1"
+  }
+ },
+ "resistance": 0.4,
+ "collisionbox": null,
+ "selectionbox": {
+  "x1": 0.05,
+  "y1": 0,
+  "z1": 0.05,
+  "x2": 0.95,
+  "y2": 0.35,
+  "z2": 0.95
+ },
+ "sidesolid": {
+  "all": false
+ },
+ "sideopaque": {
+  "all": false
+ },
+ "lightAbsorption": 0,
+ "faceCullMode": "NeverCull",
+ "rainPermeable": true,
+ "materialDensity": 200,
+ "replaceable": 3000,
+ "drops": [
+  {
+   "type": "item",
+   "code": "kinandcraft:algae",
+   "quantity": {
+    "avg": 1.5,
+    "var": 0.5
+   }
+  }
+ ],
+ "sounds": {
+  "place": "game:block/plant",
+  "break": "game:block/plant",
+  "hit": "game:block/plant"
+ }
+}

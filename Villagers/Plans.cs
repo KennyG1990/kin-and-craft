@@ -150,7 +150,7 @@ namespace VillageSample
                 Fair(door!=null || open==Here || sides.Contains(open),"has no door at its exit");
                 plan.exit=door!=null ? (door.At,door.Side) : (new(e[0],e[1],e[2]),open);
                 // #626. Whoever builds a piece of the wall stands on the ground there, and on a slope that is higher than the lowest log.
-                if (Ringwork.OfWall(name)) plan.floor=plan.floor?.Select(c=>c with {Y=e[1]}).ToArray();
+                if (Ringwork.OfWall(name) || name=="fishpond") plan.floor=plan.floor?.Select(c=>c with {Y=e[1]}).ToArray();
             }
             return plan;
         }

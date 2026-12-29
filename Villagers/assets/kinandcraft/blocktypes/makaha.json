@@ -1,0 +1,268 @@
+{
+ "code": "makaha",
+ "class": "kinandcraft.FishGate",
+ "entityClass": "kinandcraft.FishGate",
+ "behaviors": [
+  {
+   "name": "HorizontalOrientable",
+   "properties": {
+    "dropBlockFace": "north"
+   }
+  }
+ ],
+ "variantgroups": [
+  {
+   "code": "slot",
+   "states": [
+    "narrow",
+    "standard",
+    "wide"
+   ]
+  },
+  {
+   "code": "state",
+   "states": [
+    "clear",
+    "weedy",
+    "iced"
+   ]
+  },
+  {
+   "code": "side",
+   "states": [
+    "north",
+    "east",
+    "south",
+    "west"
+   ]
+  }
+ ],
+ "creativeinventory": {
+  "general": [
+   "*-clear-north"
+  ],
+  "decorative": [
+   "*-clear-north"
+  ]
+ },
+ "attributes": {
+  "handbook": {
+   "groupBy": [
+    "makaha-*"
+   ]
+  }
+ },
+ "shapebytype": {
+  "*-narrow-clear-north": {
+   "base": "block/fishpond/gate-narrow-clear",
+   "rotateY": 0
+  },
+  "*-narrow-clear-east": {
+   "base": "block/fishpond/gate-narrow-clear",
+   "rotateY": 270
+  },
+  "*-narrow-clear-south": {
+   "base": "block/fishpond/gate-narrow-clear",
+   "rotateY": 180
+  },
+  "*-narrow-clear-west": {
+   "base": "block/fishpond/gate-narrow-clear",
+   "rotateY": 90
+  },
+  "*-narrow-weedy-north": {
+   "base": "block/fishpond/gate-narrow-weedy",
+   "rotateY": 0
+  },
+  "*-narrow-weedy-east": {
+   "base": "block/fishpond/gate-narrow-weedy",
+   "rotateY": 270
+  },
+  "*-narrow-weedy-south": {
+   "base": "block/fishpond/gate-narrow-weedy",
+   "rotateY": 180
+  },
+  "*-narrow-weedy-west": {
+   "base": "block/fishpond/gate-narrow-weedy",
+   "rotateY": 90
+  },
+  "*-narrow-iced-north": {
+   "base": "block/fishpond/gate-narrow-iced",
+   "rotateY": 0
+  },
+  "*-narrow-iced-east": {
+   "base": "block/fishpond/gate-narrow-iced",
+   "rotateY": 270
+  },
+  "*-narrow-iced-south": {
+   "base": "block/fishpond/gate-narrow-iced",
+   "rotateY": 180
+  },
+  "*-narrow-iced-west": {
+   "base": "block/fishpond/gate-narrow-iced",
+   "rotateY": 90
+  },
+  "*-standard-clear-north": {
+   "base": "block/fishpond/gate-standard-clear",
+   "rotateY": 0
+  },
+  "*-standard-clear-east": {
+   "base": "block/fishpond/gate-standard-clear",
+   "rotateY": 270
+  },
+  "*-standard-clear-south": {
+   "base": "block/fishpond/gate-standard-clear",
+   "rotateY": 180
+  },
+  "*-standard-clear-west": {
+   "base": "block/fishpond/gate-standard-clear",
+   "rotateY": 90
+  },
+  "*-standard-weedy-north": {
+   "base": "block/fishpond/gate-standard-weedy",
+   "rotateY": 0
+  },
+  "*-standard-weedy-east": {
+   "base": "block/fishpond/gate-standard-weedy",
+   "rotateY": 270
+  },
+  "*-standard-weedy-south": {
+   "base": "block/fishpond/gate-standard-weedy",
+   "rotateY": 180
+  },
+  "*-standard-weedy-west": {
+   "base": "block/fishpond/gate-standard-weedy",
+   "rotateY": 90
+  },
+  "*-standard-iced-north": {
+   "base": "block/fishpond/gate-standard-iced",
+   "rotateY": 0
+  },
+  "*-standard-iced-east": {
+   "base": "block/fishpond/gate-standard-iced",
+   "rotateY": 270
+  },
+  "*-standard-iced-south": {
+   "base": "block/fishpond/gate-standard-iced",
+   "rotateY": 180
+  },
+  "*-standard-iced-west": {
+   "base": "block/fishpond/gate-standard-iced",
+   "rotateY": 90
+  },
+  "*-wide-clear-north": {
+   "base": "block/fishpond/gate-wide-clear",
+   "rotateY": 0
+  },
+  "*-wide-clear-east": {
+   "base": "block/fishpond/gate-wide-clear",
+   "rotateY": 270
+  },
+  "*-wide-clear-south": {
+   "base": "block/fishpond/gate-wide-clear",
+   "rotateY": 180
+  },
+  "*-wide-clear-west": {
+   "base": "block/fishpond/gate-wide-clear",
+   "rotateY": 90
+  },
+  "*-wide-weedy-north": {
+   "base": "block/fishpond/gate-wide-weedy",
+   "rotateY": 0
+  },
+  "*-wide-weedy-east": {
+   "base": "block/fishpond/gate-wide-weedy",
+   "rotateY": 270
+  },
+  "*-wide-weedy-south": {
+   "base": "block/fishpond/gate-wide-weedy",
+   "rotateY": 180
+  },
+  "*-wide-weedy-west": {
+   "base": "block/fishpond/gate-wide-weedy",
+   "rotateY": 90
+  },
+  "*-wide-iced-north": {
+   "base": "block/fishpond/gate-wide-iced",
+   "rotateY": 0
+  },
+  "*-wide-iced-east": {
+   "base": "block/fishpond/gate-wide-iced",
+   "rotateY": 270
+  },
+  "*-wide-iced-south": {
+   "base": "block/fishpond/gate-wide-iced",
+   "rotateY": 180
+  },
+  "*-wide-iced-west": {
+   "base": "block/fishpond/gate-wide-iced",
+   "rotateY": 90
+  }
+ },
+ "textures": {
+  "wood": {
+   "base": "game:block/wood/debarked/veryaged"
+  },
+  "slat": {
+   "base": "game:block/wood/debarked/aged"
+  },
+  "rope": {
+   "base": "game:block/cloth/reedrope"
+  },
+  "weed": {
+   "base": "game:block/plant/aquatic/seaweed/section1"
+  },
+  "ice": {
+   "base": "game:block/liquid/ice/lake1"
+  }
+ },
+ "drops": [
+  {
+   "type": "block",
+   "code": "kinandcraft:makaha-{slot}-clear-north"
+  }
+ ],
+ "blockmaterial": "Wood",
+ "resistance": 3,
+ "sidesolid": {
+  "all": false
+ },
+ "sideopaque": {
+  "all": false
+ },
+ "lightAbsorption": 0,
+ "faceCullMode": "NeverCull",
+ "rainPermeable": true,
+ "materialDensity": 700,
+ "collisionSelectionBoxByType": {
+  "*-north": {
+   "x1": 0,
+   "y1": 0,
+   "z1": 0.35,
+   "x2": 1,
+   "y2": 1.4,
+   "z2": 0.65
+  },
+  "*-south": {
+   "x1": 0,
+   "y1": 0,
+   "z1": 0.35,
+   "x2": 1,
+   "y2": 1.4,
+   "z2": 0.65
+  },
+  "*": {
+   "x1": 0.35,
+   "y1": 0,
+   "z1": 0,
+   "x2": 0.65,
+   "y2": 1.4,
+   "z2": 1
+  }
+ },
+ "sounds": {
+  "place": "game:block/planks",
+  "hit": "game:block/planks",
+  "break": "game:block/planks",
+  "walk": "game:walk/wood"
+ }
+}

@@ -1,0 +1,381 @@
+{
+ "editor": {
+  "allAngles": true
+ },
+ "textureWidth": 16,
+ "textureHeight": 16,
+ "textures": {},
+ "elements": [
+  {
+   "name": "tuft0",
+   "from": [
+    2.77,
+    0,
+    5.54
+   ],
+   "to": [
+    10.21,
+    6.83,
+    5.54
+   ],
+   "shade": false,
+   "climateColorMap": "climatePlantTint",
+   "rotationOrigin": [
+    6.49,
+    0,
+    5.54
+   ],
+   "rotationY": 67.5,
+   "faces": {
+    "north": {
+     "texture": "#weed",
+     "uv": [
+      7,
+      9.17,
+      14.44,
+      16
+     ],
+     "windMode": [
+      2,
+      2,
+      0,
+      0
+     ]
+    },
+    "south": {
+     "texture": "#weed",
+     "uv": [
+      7,
+      9.17,
+      14.44,
+      16
+     ],
+     "windMode": [
+      2,
+      2,
+      0,
+      0
+     ]
+    }
+   }
+  },
+  {
+   "name": "tuft1",
+   "from": [
+    8.42,
+    0,
+    11.51
+   ],
+   "to": [
+    15.06,
+    8.72,
+    11.51
+   ],
+   "shade": false,
+   "climateColorMap": "climatePlantTint",
+   "rotationOrigin": [
+    11.74,
+    0,
+    11.51
+   ],
+   "rotationY": 90,
+   "faces": {
+    "north": {
+     "texture": "#weed",
+     "uv": [
+      4,
+      7.28,
+      10.64,
+      16
+     ],
+     "windMode": [
+      2,
+      2,
+      0,
+      0
+     ]
+    },
+    "south": {
+     "texture": "#weed",
+     "uv": [
+      4,
+      7.28,
+      10.64,
+      16
+     ],
+     "windMode": [
+      2,
+      2,
+      0,
+      0
+     ]
+    }
+   }
+  },
+  {
+   "name": "tuft2",
+   "from": [
+    1.91,
+    0,
+    12.03
+   ],
+   "to": [
+    9.76,
+    7.95,
+    12.03
+   ],
+   "shade": false,
+   "climateColorMap": "climatePlantTint",
+   "rotationOrigin": [
+    5.84,
+    0,
+    12.03
+   ],
+   "rotationY": 0,
+   "faces": {
+    "north": {
+     "texture": "#weed",
+     "uv": [
+      0,
+      8.05,
+      7.85,
+      16
+     ],
+     "windMode": [
+      2,
+      2,
+      0,
+      0
+     ]
+    },
+    "south": {
+     "texture": "#weed",
+     "uv": [
+      0,
+      8.05,
+      7.85,
+      16
+     ],
+     "windMode": [
+      2,
+      2,
+      0,
+      0
+     ]
+    }
+   }
+  },
+  {
+   "name": "tuft3",
+   "from": [
+    5.57,
+    0,
+    11.16
+   ],
+   "to": [
+    11.73,
+    7.09,
+    11.16
+   ],
+   "shade": false,
+   "climateColorMap": "climatePlantTint",
+   "rotationOrigin": [
+    8.65,
+    0,
+    11.16
+   ],
+   "rotationY": 0,
+   "faces": {
+    "north": {
+     "texture": "#weed",
+     "uv": [
+      6,
+      8.91,
+      12.16,
+      16
+     ],
+     "windMode": [
+      2,
+      2,
+      0,
+      0
+     ]
+    },
+    "south": {
+     "texture": "#weed",
+     "uv": [
+      6,
+      8.91,
+      12.16,
+      16
+     ],
+     "windMode": [
+      2,
+      2,
+      0,
+      0
+     ]
+    }
+   }
+  },
+  {
+   "name": "tuft4",
+   "from": [
+    0.92,
+    0,
+    3.92
+   ],
+   "to": [
+    8.53,
+    4.33,
+    3.92
+   ],
+   "shade": false,
+   "climateColorMap": "climatePlantTint",
+   "rotationOrigin": [
+    4.73,
+    0,
+    3.92
+   ],
+   "rotationY": 67.5,
+   "faces": {
+    "north": {
+     "texture": "#weed",
+     "uv": [
+      1,
+      11.67,
+      8.61,
+      16
+     ],
+     "windMode": [
+      2,
+      2,
+      0,
+      0
+     ]
+    },
+    "south": {
+     "texture": "#weed",
+     "uv": [
+      1,
+      11.67,
+      8.61,
+      16
+     ],
+     "windMode": [
+      2,
+      2,
+      0,
+      0
+     ]
+    }
+   }
+  },
+  {
+   "name": "tuft5",
+   "from": [
+    7.8,
+    0,
+    12.96
+   ],
+   "to": [
+    14.71,
+    4.3,
+    12.96
+   ],
+   "shade": false,
+   "climateColorMap": "climatePlantTint",
+   "rotationOrigin": [
+    11.25,
+    0,
+    12.96
+   ],
+   "rotationY": 0,
+   "faces": {
+    "north": {
+     "texture": "#weed",
+     "uv": [
+      1,
+      11.7,
+      7.91,
+      16
+     ],
+     "windMode": [
+      2,
+      2,
+      0,
+      0
+     ]
+    },
+    "south": {
+     "texture": "#weed",
+     "uv": [
+      1,
+      11.7,
+      7.91,
+      16
+     ],
+     "windMode": [
+      2,
+      2,
+      0,
+      0
+     ]
+    }
+   }
+  },
+  {
+   "name": "tuft6",
+   "from": [
+    8.09,
+    0,
+    8.49
+   ],
+   "to": [
+    16.09,
+    7.1,
+    8.49
+   ],
+   "shade": false,
+   "climateColorMap": "climatePlantTint",
+   "rotationOrigin": [
+    12.09,
+    0,
+    8.49
+   ],
+   "rotationY": 67.5,
+   "faces": {
+    "north": {
+     "texture": "#weed",
+     "uv": [
+      5,
+      8.9,
+      12.99,
+      16
+     ],
+     "windMode": [
+      2,
+      2,
+      0,
+      0
+     ]
+    },
+    "south": {
+     "texture": "#weed",
+     "uv": [
+      5,
+      8.9,
+      12.99,
+      16
+     ],
+     "windMode": [
+      2,
+      2,
+      0,
+      0
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,24 @@
+{
+ "code": "algae",
+ "texture": {
+  "base": "game:block/plant/aquatic/seaweed/top2"
+ },
+ "maxstacksize": 64,
+ "materialDensity": 300,
+ "creativeinventory": {
+  "general": [
+   "*"
+  ],
+  "items": [
+   "*"
+  ]
+ },
+ "attributes": {
+  "fertilizerProps": {
+   "n": 14,
+   "p": 5,
+   "k": 16
+  },
+  "fertilizerTextureCode": "compost"
+ }
+}

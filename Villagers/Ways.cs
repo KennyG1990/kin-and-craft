@@ -295,7 +295,7 @@ namespace VillageSample
         {
             var here=In(c.X,c.Y,c.Z);
             float rise=!here.Open ? here.Top : In(c.X,c.Y-1,c.Z).Top==1 ? 0 : float.NaN;
-            return rise<1 && In(c.X,c.Y+1,c.Z).Open && (rise+Body<=2 || In(c.X,c.Y+2,c.Z).Over) ? c.Y+rise : float.NaN;
+            return rise is >=0 and <1 && In(c.X,c.Y+1,c.Z).Open && (rise+Body<=2 || In(c.X,c.Y+2,c.Z).Over) ? c.Y+rise : float.NaN;
         }
 
         // #314. Where someone lands who is in the air in this cell, up to three cells down. In a doorway nobody is in the air.

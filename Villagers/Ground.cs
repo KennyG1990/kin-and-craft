@@ -36,7 +36,7 @@ namespace VillageSample
         // #287. Wild flowers, ferns and fallen leaves too, although the game puts nothing in their place by itself. Berries, mushrooms,
         // herbs, crops and saplings are worth something, and stay.
         internal static bool Weed(Block block) => block is {Id: >0,EntityClass: null} && (block.Replaceable>=6000 ? block.BlockMaterial is EnumBlockMaterial.Plant or EnumBlockMaterial.Snow :
-            block.Code.Domain=="game" && block.FirstCodePart() is "flower" or "fern" or "fallenleaves");
+            block.Code.Domain=="game" && block.FirstCodePart() is "flower" or "fern" or "fallenleaves" or "seaweed" or "aquatic" or "aquaticplant" or "coral");
         // What the game would not have replaced leaves its flower on the ground.
         static void Pull(IBlockAccessor map,BlockPos p)
         {
@@ -55,7 +55,8 @@ namespace VillageSample
 
         // Reads the blocks for Ground. The same for everyone, and valid for as long as nothing changes.
         static Ground GroundOf(IBlockAccessor map,int dimension) => new(FillOf(map,dimension));
-        internal static System.Func<Cell,Fill> FillOf(IBlockAccessor map,int dimension)
+        // Wet: somebody builds in the sea there. (#703)
+        internal static System.Func<Cell,Fill> FillOf(IBlockAccessor map,int dimension,bool wet=false)
         {
             var at=new BlockPos(dimension);
             return c=>
@@ -64,6 +65,7 @@ namespace VillageSample
                 var block=map.GetBlock(at);
                 if (block.Id==0) return WaterBlock(map.GetBlock(at,BlockLayersAccess.Fluid)) ? new(false,float.NaN,false,true) : new(true,float.NaN);
                 if (WaterBlock(block)) return new(false,float.NaN,false,true);
+                if (wet && !Built(map,at) && WaterBlock(map.GetBlock(at,BlockLayersAccess.Fluid))) return new(false,float.NaN,false,true); // What grows in it gives way.
                 // Furniture. The game's own search gives chests, tables, chairs and roofs this cost.
                 if (block is BlockBed || block.GetTraversalCost(at,EnumAICreatureType.Humanoid)>=100) return new(false,float.NaN);
                 if (block.SideSolid[BlockFacing.UP.Index]) return new(false,1);

@@ -9,7 +9,7 @@ namespace VillageSample
     internal static class Together
     {
         internal const int Lot=48; // So many parts one of them takes along, so that the others have something to do too.
-        internal static int Most(Building house) => house.Was==null ? 3 : 2; // So many people at one house, with the builder. At a new room a third one is only in the way (#434).
+        internal static int Most(Building house) => house.Plan==PondPlan.Name ? 1 : house.Was==null ? 3 : 2; // So many people at one house, with the builder. At a new room a third one is only in the way (#434).
 
         // The parts for which nobody has anything with them yet. What somebody carries is for those that come first.
         internal static Piece[] Open(IEnumerable<Piece> missing,IEnumerable<KeyValuePair<string,int>> carried,IReadOnlyDictionary<string,string> used)
@@ -31,7 +31,7 @@ namespace VillageSample
                 for (int short_=Footholds.Due(house.Order,plan,missing).Length-standing-all.Count(p=>p.Role==Footholds.Role);short_>0;short_--) all.Insert(0,Footholds.Piece(default));
                 open=all;
             }
-            return Load.Of(open,house.Used,chest,stack,plan.Style,soil,grows,most,Ringwork.OfWall(house.Plan),Glasshouse.Is(house.Plan));
+            return Load.Of(open,house.Used,chest,stack,plan.Style,soil,grows,most,PondPlan.InRows(house.Plan),Glasshouse.Is(house.Plan));
         }
 
         // #434/#445. People sleep in the house that gets one more room. Nobody opens it before all that comes first is there, whoever carries it.
@@ -78,7 +78,7 @@ namespace VillageSample
             var due=Footholds.Due(house.Order,plan,missing);
             var up=due.Except(stand).Where(c=>holds(c) is not {Open: false,Top: 1}).ToArray();
             if (up.Length>0) return Load.Stand(missing,pack,used)!=null;
-            return Load.Usable(Closed(missing),p=>p.Clears || Load.For(p,pack,used)!=null,null,Ringwork.OfWall(house.Plan)).Any(p=>!p.Clears);
+            return Load.Usable(Closed(missing),p=>p.Clears || Load.For(p,pack,used)!=null,null,PondPlan.InRows(house.Plan)).Any(p=>!p.Clears);
         }
 
         // Deterministic site + foothold signature so equal-count swaps never masquerade as unchanged work.

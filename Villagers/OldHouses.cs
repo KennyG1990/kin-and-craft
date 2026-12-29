@@ -142,6 +142,7 @@ namespace VillageSample
             shutOut[house.Id]=Hour;
             if (Resident.Missing(api.World,house,plan).Length<plan.Pieces.Length) return false;
             if (Ringwork.OfWall(house.Plan)) { Leave(v,house,"nobody gets there"); return true; }
+            if (GiveUpPond(v,house,"nobody gets there")) return true;
             api.Logger.Notification("Village: {0} gives up a house at {1}, because nobody gets there.",v.Name,Location(Front(house,plan)));
             GiveUp(v,house);
             nextHouse=Hour;
