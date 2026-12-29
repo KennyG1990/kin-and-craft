@@ -154,6 +154,7 @@ def record(engine, hours, saved=None):
     from newcomers import MIDDLE
     from server import FOUNDER, wait
     s = Wild(engine, HOME, PORT)
+    s.brings = False  # The film begins with beds around a fire, and nothing else.
     (s.data / "ModConfig").mkdir(parents=True, exist_ok=True)
     (s.data / "ModConfig/villagers.json").write_text('{"Villages": 1}', "utf-8")
     if saved:

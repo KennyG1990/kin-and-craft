@@ -20,6 +20,8 @@ namespace VillageSample
             return ((int)Math.Round(Math.Cos(angle)*far),(int)Math.Round(Math.Sin(angle)*far));
         }
 
+        internal const int Grove=12; // #682. So many trees are enough for the first houses.
+
         // How far from the middle the wood cutters of a camp go. So far they still know the way home when something hunts them.
         internal const int Afar=48+40;
         // #410. New trees: this far from the middle at least, because closer they would rather have houses, inside the village, and so far apart.

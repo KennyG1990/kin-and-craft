@@ -14,7 +14,7 @@ namespace VillageSample
     // A place where people live by themselves. Village: its mark, once somebody came close enough for it to be there.
     // Trunk: the chest with what they brought along for their first house. Packs: what of that does not fit into it yet.
     // Later: what they only need when the walls and the roof stand. It stays packed until all the rest is out.
-    // Heap: the chest for what they find in the land. People: how many began there. House: for which house they unpacked last. Beds: how many beds they brought so far.
+    // Heap: the chest for what they find in the land. People: for how many of them they brought a house along, and 0 when all of it comes from the land (#682). House: for which house they unpacked last. Beds: how many beds they brought so far.
     internal sealed record Camp(Site At,string Village=null,Site Trunk=null,Dictionary<string,int> Packs=null,Dictionary<string,int> Later=null,int People=0,string House=null,int Beds=0,Site Heap=null);
     // Tried: how often somebody looked for a place in this world.
     internal sealed record Camps(Camp[] Places,int Tried=0);
@@ -189,7 +189,11 @@ namespace VillageSample
             Fill(There(plan.Chests[3]),new() {["bread-spelt-perfect"]=2*people}); // #495. Out of the chest that everybody eats from.
             var village=Next;
             string mark=village.Settle(There(fire),Name(save.SavegameIdentifier+"/camp/"+camp.At.X+"/"+camp.At.Z,There(fire)),Wilds.People(people,Arrivals.Trades,draw.Next),plan.Heads.Select(There).ToArray());
-            Keep(camp with {Village=mark,Trunk=There(plan.Chests[0]),Heap=There(plan.Chests[3]),People=people});
+            // #682. Tools, bread and beds of hay are all that they have. Where hardly a tree stands they could not begin like that.
+            int trees=0; for (int x=-Wilds.Reach;x<=Wilds.Reach;x++) for (int z=-Wilds.Reach;z<=Wilds.Reach;z++) if (looks(camp.At.X+x,camp.At.Z+z).Tree) trees++;
+            bool brings=Settings.Now.BringHouses || trees<Wilds.Grove;
+            api.Logger.Notification("Village: {0} trees stand around the new camp, so {1}.",trees,brings ? "they bring what their first house takes" : "all of it comes from the land");
+            Keep(camp with {Village=mark,Trunk=There(plan.Chests[0]),Heap=There(plan.Chests[3]),People=brings ? people : 0});
         }
         string Refuses(Cell fire) => Founded.Any(v=>v.Centre.Dimension==0 && Far(v.Centre,fire.X+.5,fire.Z+.5)<Apart) ? "close" : null;
 
@@ -415,7 +419,7 @@ namespace VillageSample
                 return;
             }
             nextHouse=Hour+Day/4; // Whatever comes of it, not at once again.
-            int people=more ? smaller ? 1 : 2 : Math.Min(land ? smaller ? 1 : 2 : smaller ? (noPlace+1)/2 : MostPeople,without);
+            int people=more ? smaller ? 1 : 2 : Math.Min(smaller ? (noPlace+1)/2 : land ? Largest : MostPeople,without); // #682. One house for four takes hardly more than one for two.
             noPlace=0;
             api.Logger.Notification(more ? "Village: {0} wants a house for {1} more." : "Village: {0} wants a roof for {1}.",v.Name,Count(people));
             ThinkOfHome(v,ready,people,land);

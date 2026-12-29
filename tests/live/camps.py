@@ -27,6 +27,16 @@ HOME, PORT = ROOT / "run/camps", 47832
 class Wild(World):
     villages = None
 
+    brings = True  # #682. They bring their first house along, so that a trial of something else does not wait for it.
+
+    def start(self):
+        file = self.data / "ModConfig/villagers.json"
+        now = json.loads(file.read_text("utf-8-sig")) if file.exists() else {}
+        if now.get("BringHouses") is None:
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text(json.dumps(now | {"BringHouses": self.brings}, indent=2), "utf-8")
+        super().start()
+
 
 def camps(s):
     """Where they are, and who lives there, as an admin reads it."""

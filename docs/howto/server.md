@@ -38,6 +38,7 @@ The server and all players need the same version.
    | `MostVillages` | How many villages there can be, with the camps. `8` at first. Everybody but an admin can found one. |
    | `Newcomers` | `true`: people come to the village on foot and look for a home. `false`: nobody comes by themselves. |
    | `MostVillagers` | How many villagers there can be in all villages together, with those who wait to be hired. `20` at first. Fewer cost the server less. |
+   | `BringHouses` | `false`: a new camp has tools, bread and beds of hay, and builds even its first house from the land. Where fewer than twelve trees stand they bring one along all the same. `true`: they always do, and have a roof sooner. |
    | `MostTogether` | How many people one camp gets by itself. `24` at first. With more than twelve it only grows while there is food for all of them. |
    | `Children` | `true`: villagers become couples and have [children](families.md). `false`: nobody is born. |
    | `DaysToBirth`, `DaysToGrowUp` | How many days of the world each takes. `0` at first: a season. |

@@ -4,13 +4,14 @@ A world with this mod has a couple of small camps somewhere. Nobody founds them,
 
 ## What you find
 
-Two to five people around a fire. Each has a bed of hay, and there are four chests: one with their tools and bread, one with what
-they brought along for their first house, and two empty ones: for timber, and for what they find. One of them can build and one knows wood. The others have trades of
+Two to five people around a fire. Each has a bed of hay, and there are four chests: one with their tools, one with bread, and two that are still empty,
+for timber and for what they find. One of them can build and one knows wood. The others have trades of
 their own, so no two camps are alike. The camp has a name that
 suits the land, such as Heronford by the water, and there is no house yet.
 
-They want a roof first. The builder thinks of a house for all of them, finds a place for it and builds it with what they
-brought along. When it stands, they move from the hay into its beds.
+They want a roof first. The builder thinks of a house for up to four of them and finds a place for it. Then the others fell trees, cut dry grass and make
+boards, and the builder puts it up. When it stands, they move from the hay into its beds. Where fewer than twelve trees stand around the camp
+they have the goods for their first house with them. The setting `BringHouses` gives them to every camp.
 Once everybody sleeps in a house, they take up the old beds by the fire and carry them to the chest. The next house gets them. While somebody
 has no roof yet, or is on the way to them, the old beds stay. A bed that you put down there is yours, and nobody touches it.
 
@@ -135,7 +136,7 @@ a house for two more. We need logs and dry grass for it."
 
 ## What their houses are made of
 
-They bring the first house along. Everything after that they make by hand, of what the land has:
+They make them by hand, of what the land has. Only a camp without trees brings its first house along:
 
 | House | Walls | Roof | Takes for one to four people |
 |---|---|---|---|
