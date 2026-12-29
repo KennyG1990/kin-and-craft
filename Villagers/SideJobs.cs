@@ -187,7 +187,14 @@ namespace VillageSample
                 Pos.Yaw=(float)Math.Atan2(a.Site.X+.5-Pos.X,a.Site.Z+.5-Pos.Z);
                 if (a.Time<1.5f+(verb=="split" ? .5f*b.Goods.Sum(g=>g.Count) : verb=="make" && b.Makes is not (StonePath or Garden.Work or Coal.Order or Glazing.Work) ? Math.Min(20,.25f*b.Goods.Sum(g=>g.Count)) : 0)) return;
                 bool done=verb=="deposit";
-                if (verb=="catch")
+                bool specific=false, complete=false;
+                TrySpecificSide(a,b,owner,ref specific,ref complete);
+                if (specific)
+                {
+                    KeepOrder(duty);
+                    if (!complete) return;
+                }
+                else if (verb=="catch")
                 {
                     if (a.Time-b.Last<Grab) return;
                     b.Last=a.Time;
@@ -272,6 +279,7 @@ namespace VillageSample
 
         partial void BeforeSideDeposit(Execution a, SideJob b, IPlayer owner, string duty, ref bool handled);
         partial void TrySpecificGather(Execution a, SideJob b, IPlayer owner, ref bool handled, ref bool enough);
+        partial void TrySpecificSide(Execution a, SideJob b, IPlayer owner, ref bool specific, ref bool complete);
 
         // Between one chest and the pack. They take what is there, up to what they came for.
         void Carry(Execution a,SideJob b,IPlayer owner,string duty,bool take)
