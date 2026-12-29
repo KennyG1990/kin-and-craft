@@ -87,7 +87,7 @@ namespace VillageSample.Library
             ["fish-kitchen"]=new[] {"kitchen","storeroom"}, ["fish-deck"]=new[] {"yard"}, ["windmill"]=new[] {"mill"}, ["butchers-shop"]=new[] {"kitchen","shop"}, ["hemp-loft"]=new[] {"storeroom"}, ["rope-gallery"]=new[] {"storeroom"},
             ["smoke-bank"]=new[] {"kitchen","storeroom","cellar"}, ["loom-bank"]=new[] {"storeroom"}, ["guard-bank"]=new[] {"armoury","guardroom"}
         };
-        static Rooms() { foreach (var (name,kinds) in FarmRooms.Meant.Concat(RareRooms.Meant)) meant.Add(name,kinds); }
+        static Rooms() { foreach (var (name,kinds) in FarmRooms.Meant.Concat(RareRooms.Meant).Concat(LaterRooms.Meant)) meant.Add(name,kinds); }
         // Found by their doors, or by what stands in them.
         static bool Expected(Module m) => meant.ContainsKey(m.Name);
 
