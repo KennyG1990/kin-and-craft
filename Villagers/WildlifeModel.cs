@@ -92,7 +92,11 @@ namespace VillageSample
         int Dimension,
         bool IsAir,
         bool IsMountainCoiler,
-        string Reason);
+        string Reason)
+    {
+        // #867. In the next square it would not count for this one, and another one would come every few seconds.
+        internal bool Holds(double x, double z) => WildlifeModel.ZoneOf(x, z) == (ZoneX, ZoneZ);
+    }
 
     internal sealed record WildlifeStats(
         bool EngineActive,

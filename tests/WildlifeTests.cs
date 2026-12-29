@@ -59,6 +59,13 @@ static class WildlifeTests
         check(replacePlan.Length == 1 && replacePlan[0].SpeciesCode == "chronofox" && replacePlan[0].Reason == "replacement:chronofox",
             "prioritizes replacing died species in depleted habitat once cooldown elapses");
 
+        // #867. Whoever stands close to the edge of a square gets nothing from beyond it.
+        var edge = new RespawnPlan("glimmerkit", 4, -1, 4 * 128 + 3, 110, -5, 0, false, false, "ecology");
+        var ring = Enumerable.Range(0, 360).Select(n => (X: edge.AnchorX + 40 * Math.Cos(n * Math.PI / 180), Z: edge.AnchorZ + 40 * Math.Sin(n * Math.PI / 180))).ToArray();
+        check(ring.Any(p => edge.Holds(p.X, p.Z)) && ring.Any(p => !edge.Holds(p.X, p.Z)) &&
+            ring.Where(p => edge.Holds(p.X, p.Z)).All(p => p.X >= 512 && p.X < 640 && p.Z >= -128 && p.Z < 0) && !edge.Holds(511.9, -5) && !edge.Holds(515, 0),
+            "a new creature only appears inside the square that it is meant for");
+
         var blockedByCap = WildlifeModel.PlanRespawns(
             new[] { zoneAfterDeath with { RecentLosses = new[] { ("sovereignwyrm", 10.0) } } },
             catalog,

@@ -537,6 +537,7 @@ namespace VillageSample
                 int x = (int)Math.Round(plan.AnchorX + Math.Cos(angle) * radius);
                 int z = (int)Math.Round(plan.AnchorZ + Math.Sin(angle) * radius);
 
+                if (!plan.Holds(x + 0.5, z + 0.5)) continue;
                 if (villageCentres.Any(vc => Math.Pow(x - vc.X, 2) + Math.Pow(z - vc.Z, 2) < 26.0 * 26.0))
                     continue;
 
