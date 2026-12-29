@@ -102,7 +102,14 @@ def join(s, who, duty, agreed, bed, stand=STAND, talk=None):
     if talk:
         s.api("teleport", dict(zip("xyz", talk)))
         time.sleep(1.5)
-    ticket = re.search(r"[0-9a-f]{32}", s.command(f"villagepact offer {person} {duty}", "Considering"))[0]
+
+    def asked():
+        """Whoever is in the middle of something cannot listen for a moment. A player asks again then."""
+        replies = s.api("command", {"text": f"/villagepact offer {person} {duty}", "wait_ms": 750})["replies"]
+        text = " ".join(r["text"] for r in replies)
+        assert not text or "Considering" in text or "Resident unavailable" in text, text
+        return re.search(r"[0-9a-f]{32}", text) if "Considering" in text else None
+    ticket = wait(asked, 30, "them to listen")[0]
 
     def answered():
         replies = s.api("command", {"text": "/villagepact review " + ticket, "wait_ms": 750})["replies"]
