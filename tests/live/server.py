@@ -102,7 +102,7 @@ class Server:
         config = json.loads(file.read_text("utf-8-sig"))
         # Nobody signs in. Those who play are part of the trial, and nobody else can reach it.
         # Two copies of the project can run the same trial at once, each with a shift of its own.
-        config.update(Ip="127.0.0.1", Port=port + int(os.environ.get("VILLAGE_PORT_SHIFT", 0)), AdvertiseServer=False, Upnp=False, MaxClients=4, VerifyPlayerAuth=False)
+        config.update(Ip="127.0.0.1", Port=port + int(os.environ.get("VILLAGE_PORT_SHIFT", 0)), AdvertiseServer=False, Upnp=False, MaxClients=8, VerifyPlayerAuth=False)
         # Not the name of any trial, so that the mod runs as it does for everybody.
         config["WorldConfig"].update(WorldName="A world to live in", PlayStyle="creativebuilding", PlayStyleLangCode="creativebuilding", WorldType="superflat", WorldConfiguration=self.rules)
         file.write_text(json.dumps(config, indent=2), "utf-8")
