@@ -9,7 +9,8 @@ namespace VillageSample
     internal static class Together
     {
         internal const int Lot=48; // So many parts one of them takes along, so that the others have something to do too.
-        internal static int Most(Building house) => house.Plan==PondPlan.Name ? 1 : house.Was==null ? 3 : 2; // So many people at one house, with the builder. At a new room a third one is only in the way (#434).
+        // So many people at one house, with the builder. At a new room a third one is only in the way (#434). At a wall, where most of the work is earth, a fourth one still helps (#858).
+        internal static int Most(Building house) => house.Plan==PondPlan.Name ? 1 : Ringwork.OfWall(house.Plan) ? 4 : house.Was==null ? 3 : 2;
 
         const int Least=6; // For less than that nobody walks to the house.
         // Whether there is something to do for one more. The builder levels the ground for a house alone. #858. The ditch and the bank are most of the
@@ -60,6 +61,10 @@ namespace VillageSample
             missing=missing.Where(p=>!claimed.Contains(p)).ToArray();
             return Closed(missing);
         }
+
+        // #858. Whether somebody who stands there is where one of the next parts goes. Whoever has nothing to do for a moment does not wait there, because the others may have nothing else to put down.
+        internal static bool InWay(Cell me,Piece[] missing) => missing.Take(Soon).Any(p=>!p.Clears && p.Takes().Any(c=>c==me || c==me with {Y=me.Y+1}));
+        const int Soon=24;
 
         const int Ahead=16; // So many parts somebody leaves out for whoever has what they are made of.
         // Of those the ones that somebody can put down with what they have. They leave out what the others have with them.

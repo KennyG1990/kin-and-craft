@@ -14,8 +14,8 @@ namespace VillageSample.Library
             internal int Number; internal Cell Me; internal double Clock; internal Dictionary<string,int> Pack; internal Construction.Move? Goes; internal int Put; internal double Waits;
         }
 
-        // #858. Level: how high the land lies there. Rows and steps are for a piece of the wall, whose ditch and bank they all dig and raise. Alone: only the builder does that.
-        internal static string Work(Plan plan,int people,int seed,out double minutes,bool sleeper=false,Plan old=null,System.Func<int,int,int?> level=null,System.Func<Piece,int> rows=null,bool steps_=true,bool alone=false)
+        // #858. Level: how high the land lies there. Rows and steps are for a piece of the wall, whose ditch and bank they all dig and raise. Alone: only the builder does that. Stays: they wait wherever they stand.
+        internal static string Work(Plan plan,int people,int seed,out double minutes,bool sleeper=false,Plan old=null,System.Func<int,int,int?> level=null,System.Func<Piece,int> rows=null,bool steps_=true,bool alone=false,bool stays=false)
         {
             var dice=new Random(seed); minutes=0;
             Fill Flat(Cell c) => c.Y<(level==null ? 0 : level(c.X,c.Z) ?? 99) ? new(false,1) : new(true,float.NaN);
@@ -130,7 +130,7 @@ namespace VillageSample.Library
                 if (next is { What: { Goes: true } wall } && missing.TakeWhile(p=>p!=wall).FirstOrDefault(p=>!p.Goes && !claimed.Contains(p)) is { } open) return $"opens the old house at {wall.At} while a {open.Role} of the new room is missing at {open.At}";
                 if (next is { } go) { hand.Goes=go; hand.Clock+=Math.Max(.3,(Math.Abs(go.From.X-hand.Me.X)+Math.Abs(go.From.Z-hand.Me.Z)+Math.Abs(go.From.Y-hand.Me.Y))/2.5)+dice.NextDouble(); continue; }
                 // Somebody else carries what comes next. After a while they bring theirs back, and take something else.
-                if (others.Any(o=>o.Pack!=null) && hand.Waits<(hand.Pack.Values.Sum()>0 ? 8 : 0)) { hand.Waits+=2; hand.Clock+=2; continue; }
+                if (others.Any(o=>o.Pack!=null) && hand.Waits<(rows==null ? hand.Pack.Values.Sum()>0 ? 8 : 0 : missing.Any(p=>!p.Clears && Has(p)) ? 25 : 1) && (rows==null || stays || hand.Me==exit || !Together.InWay(hand.Me,missing))) { hand.Waits+=2; hand.Clock+=2; continue; }
                 if (Around(Now,stands.Where(p=>p.Opens),hand.Me).To(exit)==null) return $"walls in number {hand.Number}, with {missing.Length} parts left";
                 hand.Goes=new(null,exit); hand.Clock+=4;
             }

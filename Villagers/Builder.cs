@@ -434,6 +434,7 @@ namespace VillageSample
                 var able=crew.Length==0 && lead ? Load.Usable(Together.Closed(missing),Can,Lost,PondPlan.InRows(house.Plan)) : Together.Usable(Together.Section(house.Order,plan,missing,claimed),Can,Has,crew.SelectMany(r=>r.Packed()),house.Used,Lost,Ringwork.OfWall(house.Plan));
                 // One after the other. When somebody stands in the way for a while, they think of an order in which others come first. (#373, #227)
                 var usable=(house.Order==null ? able : able.Take(crew.Length==0 ? 1 : 12)).ToArray();
+                bool inWay=crew.Length>0 && At(Pos.AsBlockPos)!=b.Exit && Together.InWay(At(Pos.AsBlockPos),missing); // #858. Then they wait outside.
                 // Before the next part there may be blocks to put down to stand on, or to take away.
                 var (stand,due)=(Steps(World,house,plan),Footholds.Due(house.Order,plan,missing));
                 var away=stand.Except(due).Where(c=>Holds(b.Pack,new[] {new ItemStack(World.BlockAccessor.GetBlock(At(c)))})).ToArray();
@@ -475,7 +476,7 @@ namespace VillageSample
                 if (b.Tired) (usable,blocked)=(Array.Empty<Piece>(),false);
                 if (!b.Tired && away.Length>0 && work.Take(At(Pos.AsBlockPos),away,b.Exit.Value) is { } off) b.Move=off;
                 // Somebody else has with them what comes next.
-                else if (usable.Length==0 && !blocked && crew.Length>0 && !b.Tired && missing.Length>0 && Lingers(b,missing,Has)) { Write("activity",Others); return false; }
+                else if (usable.Length==0 && !blocked && crew.Length>0 && !b.Tired && missing.Length>0 && !inWay && Lingers(b,missing,Has)) { Write("activity",Others); return false; }
                 else if (usable.Length==0 && !blocked)
                 {
                     if (At(Pos.AsBlockPos)==b.Exit)
@@ -504,10 +505,11 @@ namespace VillageSample
                         (lead && open.Length<free.Length ? work.Next(At(Pos.AsBlockPos),free,b.Exit.Value) : null);
                     if (b.Move==null && b.Helper!=null)
                     {
-                        if (Lingers(b,missing,Has)) { Write("activity",Others); return false; }
+                        if (!inWay && Lingers(b,missing,Has)) { Write("activity",Others); return false; }
                         if (At(Pos.AsBlockPos)==b.Exit) return true;
                         b.Move=new(null,b.Exit.Value);
                     }
+                    if (b.Move==null && inWay) b.Move=new(null,b.Exit.Value);
                     if (b.Move==null)
                     {
                         if ((blocked || free.Length>0) && house.Order!=null && claimed.Length==0) Rethink(b,house,plan,missing,service);
