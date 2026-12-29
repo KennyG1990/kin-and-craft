@@ -64,10 +64,12 @@ def main(simulation, out):
         wait(lambda: "ranks" in shown(s)[1].split(), 15, "the village")
         page(s, "ranks", answer="Clicked.")
         wait(lambda: any(k.startswith("ranks-") for k in shown(s)[1].split()), 15, "the ranks")
+        ranks = lambda: sum(k.startswith("ranks-rank-") for k in shown(s)[1].split())  # noqa: E731  Their names are on the buttons.
         for name in "Watch captain", "Master builder":
+            before = ranks()
             page(s, "rankname", name, answer=f"Typed [{name}]")
             page(s, "ranks-add", answer="Clicked.")
-            wait(lambda: name in shown(s)[0] or name.replace(" ", "") in shown(s)[1], 15, "the new rank")
+            wait(lambda: ranks() > before, 15, "the new rank")
             time.sleep(1)
         page(s, "ranks-rank-helper", answer="Clicked.")
         time.sleep(1)
