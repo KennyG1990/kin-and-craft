@@ -54,7 +54,11 @@ namespace VillageSample
                 }
                 catch (Exception e)
                 {
-                    warn?.Invoke($"Village: could not read fallen ledger at {path}: {e.Message}");
+                    // #866. The next death writes a new one, and then nobody could look into this one any more.
+                    string kept = $"{path}.{DateTime.UtcNow:yyyyMMddHHmmss}.damaged";
+                    try { File.Copy(path, kept, overwrite: true); }
+                    catch (Exception) { kept = "nowhere"; }
+                    warn?.Invoke($"Village: could not read fallen ledger at {path}: {e.Message}. A copy of it is kept at {kept}.");
                 }
             }
             var normalized = map == null

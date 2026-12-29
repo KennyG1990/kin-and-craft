@@ -49,6 +49,12 @@ internal static class FallenTests
             var corruptWarnings = new List<string>();
             check(!FallenLedger.IsFallen(saveId, idB, corruptWarnings.Add) && corruptWarnings.Count == 1,
                 "corrupt fallen ledger warns safely without throwing");
+            // #866. Whoever dies next writes a new list. The old one can still be looked into.
+            FallenLedger.Record(saveId, idC, 3);
+            FallenLedger.ClearCache();
+            var kept = Directory.GetFiles(temp, "*.damaged", SearchOption.AllDirectories);
+            check(FallenLedger.IsFallen(saveId, idC) && kept.Length == 1 && File.ReadAllText(kept[0]) == "{corrupt-json" && corruptWarnings[0].Contains(kept[0]),
+                "an unreadable list of the dead is kept before the next death writes a new one");
         }
         finally
         {
