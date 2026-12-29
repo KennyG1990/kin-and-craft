@@ -139,8 +139,10 @@ def main(engine, what=""):
                        and math.dist((x - 34 + i, z - 34 + j), there) > 24 and level(i, j, 3))
         assert spots, "No level ground here."
         _, i, j = spots[0]
-        _, k, m = next(p for p in spots if math.hypot(p[1] - i, p[2] - j) > 12)
-        clay, copper = (x - 34 + i, level(i, j, 3), z - 34 + j), (x - 34 + k, level(k, m, 3), z - 34 + m)
+        clay = x - 34 + i, level(i, j, 3), z - 34 + j
+        if what != "chased":  # That one needs no second place.
+            _, k, m = next(p for p in spots if math.hypot(p[1] - i, p[2] - j) > 12)
+            copper = x - 34 + k, level(k, m, 3), z - 34 + m
         s.host("set rawclay-blue-none {},{},{} {},{},{}".format(clay[0] - 2, clay[1] - 2, clay[2] - 2, clay[0] + 2, clay[1], clay[2] + 2))
         s.host("set air {},{},{} {},{},{}".format(clay[0] - 3, clay[1] + 1, clay[2] - 3, clay[0] + 3, clay[1] + 2, clay[2] + 3))
         if what == "chased":
