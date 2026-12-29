@@ -152,7 +152,15 @@ def away(s, gate, home, land, hole):
     s.host("fed 80")
     if s.host(f"find {hole} {hole} kuapa"):  # Somebody had put it there just before they left.
         pull(s, gate, hole)
-    wait(lambda: s.host("pond " + gate) not in ("nothing", None) and s.host("pond " + gate)["Problem"] == "" and not mends(), 900, "them to mend it after that", 3)
+    began, told = time.monotonic(), [0]
+
+    def closed():
+        if (now := time.monotonic() - began) >= told[0]:  # What they do meanwhile.
+            told[0] += 45
+            print(f"  {now:4.0f} s  hour {s.host('hour'):.1f}, {[b['Left'] for b in mends()]} parts open. " + "; ".join(
+                f"{p['Name']} at {p['X']:.0f},{p['Y']:.0f},{p['Z']:.0f}: {p['Now'].get('activity')} {p['Now'].get('lacking') or ''}".strip() for p in near(s, home, 120)), flush=True)
+        return (p := s.host("pond " + gate)) not in ("nothing", None) and p["Problem"] == "" and not mends()
+    wait(closed, 900, "them to mend it after that", 3)
     print("PASS they come back and close the hole", flush=True)
 
 
