@@ -271,6 +271,7 @@ namespace VillageSample
             }
 
             if (tends is { Helpless: false } && Beside(tends, 5)) tends.Await(this);
+            if (Playmate is { } mate && Beside(mate, 5)) mate.Await(this); // #545
             if (Awaits(dt)) return;
             if (ambientMoving) { AmbientWalk(dt, authority); return; }
             if (Tend(dt, authority)) return; // #460

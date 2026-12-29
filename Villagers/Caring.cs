@@ -175,6 +175,11 @@ namespace VillageSample
             if (ambientMoving) StopAmbient();
             FacePoint(comes.Pos.XYZ,dt);
             if (comes.beside>0) { Write("activity","Sitting with "+comes.GetName()); Write("ambient","balanced-sitfloor"); }
+            else if (comes.Playing)
+            {
+                Write("activity","Playing with "+comes.GetName());
+                Write("ambient","balanced-laugh"); // A child makes one of its games of it.
+            }
             return true;
         }
 

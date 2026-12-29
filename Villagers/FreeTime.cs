@@ -24,7 +24,7 @@ namespace VillageSample
             if (dayActive || Read() is not { } v) return;
             var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r.Alive && Ours(r) && r is not Child && !r.Guest).ToArray();
             // Work, a meal, a child, a danger or rain comes between.
-            foreach (var p in people.Where(p=>p.Fun is not null && (!p.CanTend || !p.AtLeisure || p.Meal!=null || p.Tends!=null || p.Keeps!=null || Rains(p) && !p.IsUnderRoof()))) p.EndFun(false);
+            foreach (var p in people.Where(p=>p.Fun is not null && (!p.CanTend || p.Retired || !p.AtLeisure || p.Meal!=null || p.Tends!=null || p.Keeps!=null || Rains(p) && !p.IsUnderRoof()))) p.EndFun(false);
             if (choosing!=null)
             {
                 if (!choosing.IsCompleted) return;
@@ -62,7 +62,7 @@ namespace VillageSample
             choosing=Task.Run(()=>Society.PastimeClock.Choose(save,asks,hours));
         }
 
-        static bool Idle(Resident p) => p.Fun==null && p.AtLeisure && p.CanTend && p.Meal==null && p.Tends==null && p.Keeps==null;
+        static bool Idle(Resident p) => p.Fun==null && p.AtLeisure && p.CanTend && !p.Retired && p.Meal==null && p.Tends==null && p.Keeps==null;
 
         void Begin(Resident[] people,string id,string code)
         {
@@ -74,6 +74,12 @@ namespace VillageSample
                 who.Fun=new(code,chance.At,other,true);
                 other.Fun=new(code,other.Pos.AsBlockPos,who,false);
                 return;
+            }
+            // Two were asked at the same moment, and both were shown the same place.
+            if (people.Any(o=>o!=who && o.Fun is { Leads: true } f && (chance.With!=null ? f.With==chance.With : f.At.Equals(chance.At))))
+            {
+                chance=Chances(Read(),who,people).Where(c=>c.Code==code).Select(c=>(c.At,c.With)).FirstOrDefault();
+                if (chance.At==null) { who.NextFun=0; return; }
             }
             who.Fun=new(code,chance.At,chance.With,true);
         }
@@ -205,7 +211,17 @@ namespace VillageSample
         Fun fun; double funBegan; long funSince; int funTries;
         internal long NextFun { get; set; }
         internal string HadFun { get; set; } // What they did last, or "" when it came to nothing. The simulation has not heard of it yet.
-        internal Fun Fun { get => fun; set => (fun,funBegan,funSince,funTries)=(value,-1,World.ElapsedMilliseconds,0); }
+        internal Fun Fun
+        {
+            get => fun;
+            set
+            {
+                if (value!=null && ambientMoving && !Retired) StopAmbient(); // They were on a stroll.
+                (fun,funBegan,funSince,funTries)=(value,-1,World.ElapsedMilliseconds,0);
+            }
+        }
+        // In bed, or on the way there.
+        internal bool Retired => InBed || ambientToBed;
 
         // The hours that are theirs. Whoever has no painted day has the two before bed, and a guard without one has a watch to keep.
         internal bool AtLeisure
@@ -225,8 +241,11 @@ namespace VillageSample
             Fun=null;
             if (f.Code!=VillageSample.Fun.Rest) HadFun=happened ? f.Code : "";
             NextFun=World.ElapsedMilliseconds+1500;
-            if (ambientMoving && !ambientToBed) StopAmbient();
-            Write("ambient",""); Write("activity","");
+            if (!Retired)
+            {
+                if (ambientMoving) StopAmbient();
+                Write("ambient",""); Write("activity","");
+            }
             if (f.With is Resident { fun: { } its } other && its.With==this) other.EndFun(happened);
         }
 
@@ -258,6 +277,7 @@ namespace VillageSample
                 if (ambientMoving) StopAmbient();
                 if (funBegan<0) { funBegan=hour; if (other?.fun is not null && other.fun.With==this) other.funBegan=hour; }
                 if (f.With is Child child) child.Await(this);
+                if (f.Code=="stroll") fun=f with { At=Pos.AsBlockPos }; // Both of them set out from here.
                 if (Faces(f,authority) is { } to) FacePoint(to,dt);
                 Write("activity",Says(f));
                 Move(f);
@@ -267,6 +287,10 @@ namespace VillageSample
             GoTo(spot,Going(f),authority);
             return true;
         }
+
+        // A child that somebody comes to play with stays where it is.
+        internal Child Playmate => fun?.With as Child;
+        internal bool Playing => funBegan>=0 && fun?.With is Child;
 
         // From one place to the next, until the time is up. Two people have the same places and wait for each other there.
         bool Amble(Fun f,Resident other,Membership authority,float dt)
