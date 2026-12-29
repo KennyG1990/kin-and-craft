@@ -1,12 +1,13 @@
 """Live trial: a camp with nothing to eat makes a spear, goes hunting, and roasts the meat over its fire (#203, #477).
 
-    python -B tests/live/hunt.py <folder with SocietySim.Cli.dll> <saved world> [roast]
+    python -B tests/live/hunt.py <folder with SocietySim.Cli.dll> <saved world> [roast | two]
 
 The saved world is that of a camp with a house. All food and every spear is taken out of its chests, no berries are ripe, and four deer
 and three hares walk about outside. Nobody gets an order. The server ends while the meat is over the fire, and nothing gets lost. The
 last two deer stay alive, and with enough food nobody goes hunting any more. Whoever is hurt while hunting comes home. With "roast" the
 meat is there from the beginning, nobody lights the fire while it rains or hunts while the meat is on its way there, and in the evening
 they eat it. A visitor has a chest with bread and boards next to the camp, and nobody uses it (#480).
+With "two" only a builder and an arborist are left of the camp, and one of them brings home game (#837).
 """
 import math
 from pathlib import Path
@@ -23,8 +24,8 @@ HOME, PORT = ROOT / "run/hunt", 47972
 MEAT = re.compile(r"(?:game:)?(redmeat|bushmeat|poultry)-(raw|cooked)")
 
 
-def main(engine, saved, roast=False):
-    s = Wild(engine, HOME.with_name("hunt" + "-roast" * roast), PORT + 2 * roast)
+def main(engine, saved, roast=False, two=False):
+    s = Wild(engine, HOME.with_name("hunt" + "-roast" * roast + "-two" * two), PORT + 2 * roast)
     config = s.data / "ModConfig/villagers.json"
     config.parent.mkdir(parents=True, exist_ok=True)
     config.write_text('{"Villages": 1, "Newcomers": false}', "utf-8")
@@ -57,6 +58,12 @@ def main(engine, saved, roast=False):
         at = begin()
         s.do("time set 8", "time set")
         s.do("time calendarspeedmul 0.5", "0.5")
+        if two:
+            for p in near(s, at, 120):
+                if p["Now"]["trade"] not in ("Builder", "Arborist", "Wood cutter"):
+                    s.host(f"gone {p['Id']}")
+            left_ = wait(lambda: len(q := near(s, at, 120)) == 2 and q, 30, "the others to be gone")
+            print("Only two are left:", [(p["Name"], p["Now"]["trade"]) for p in left_], flush=True)
         x, y, z = MIDDLE + at[0], at[1], MIDDLE + at[2]
         area = f"{x - 48},{y - 24},{z - 48} {x + 48},{y + 24},{z + 48}"
         chests = s.host(f"find {area} chest-")
@@ -153,6 +160,11 @@ def main(engine, saved, roast=False):
             s.host("heal")
         wait(lambda: look() and meat()["raw"] + meat()["cooked"] > 0, 900, "meat", 1)
         print(f"PASS after {time.monotonic() - began:.0f} s there is meat: {meat()}", flush=True)
+        if two:
+            wait(lambda: look() is not None and any(MEAT.match(k) for k in s.host(f"chests {area}")), 600, "the meat to be in a chest or over the fire", 1)
+            s.healthy()
+            print(f"PASS after {time.monotonic() - began:.0f} s a builder and an arborist by themselves have brought home game", flush=True)
+            return
         wait(lambda: look() is not None and "lit" in s.host(f"cells {fire} {fire}").get(fire, ""), 900, "the meat to be over the fire", 1)
         time.sleep(8)
         look()
@@ -204,6 +216,6 @@ def main(engine, saved, roast=False):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) not in (3, 4) or sys.argv[3:] not in ([], ["roast"]):
+    if len(sys.argv) not in (3, 4) or sys.argv[3:] not in ([], ["roast"], ["two"]):
         raise SystemExit("Give the folder that holds SocietySim.Cli.dll, and a saved world with a camp.")
-    main(Path(sys.argv[1]).resolve(), sys.argv[2], len(sys.argv) == 4)
+    main(Path(sys.argv[1]).resolve(), sys.argv[2], sys.argv[3:] == ["roast"], sys.argv[3:] == ["two"])

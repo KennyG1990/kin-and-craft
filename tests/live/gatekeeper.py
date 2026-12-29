@@ -81,7 +81,12 @@ def main(engine, saved):
             if level is not None and abs(level + 1 - low) <= 3 and all(g is not None and abs(g - level) <= 1 for row in ground for g in row):
                 winch = f"{a},{level + 1},{c}"
                 break
-        assert winch, f"No level ground for the winch near {gate}: {spots}"
+        if winch is None:  # As a player would do it, three by three blocks right behind the gate.
+            _, a, c = min(spots)
+            a, c = a + within[0], c + within[1]
+            s.host(f"set air {a - 1},{low},{c - 1} {a + 1},{low + 4},{c + 1}")
+            s.host(f"set soil-medium-none {a - 1},{low - 2},{c - 1} {a + 1},{low - 1},{c + 1}")
+            winch = f"{a},{low},{c}"
         s.host(f"set kinandcraft:gatewinch-0-{'east' if along else 'north'} {winch} {winch}")
         out = (gx - within[0] * 4, gz - within[1] * 4)
         print(f"  The gate {gate}, {'along x' if along else 'along z'}, bars from {low} to {max(high, low + 1)}, the winch at {winch}", flush=True)

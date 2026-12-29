@@ -68,6 +68,23 @@ namespace VillageSample
                     if (stand(c.X,c.Y,c.Z)) { yield return c; break; }
                 }
         }
+        // #844. Where somebody can stand on the shore to close a hole in it, the closest place first.
+        internal static IEnumerable<Cell> Beside((int X,int Y,int Z)[] hole,int top,Func<int,int,int,bool> stand)
+        {
+            var columns=hole.Select(p=>(p.X,p.Z)).ToHashSet(); const int near=2;
+            int Far(int x,int z) => columns.Min(c=>Math.Abs(c.X-x)+Math.Abs(c.Z-z));
+            return from c in (from x in Enumerable.Range(columns.Min(c=>c.X)-near,columns.Max(c=>c.X)-columns.Min(c=>c.X)+2*near+1)
+                    from z in Enumerable.Range(columns.Min(c=>c.Z)-near,columns.Max(c=>c.Z)-columns.Min(c=>c.Z)+2*near+1) where !columns.Contains((x,z)) select (X:x,Z:z,Far:Far(x,z)))
+                where c.Far<=near orderby c.Far,c.X,c.Z
+                from y in new[] {top+1,top+2} where stand(c.X,y,c.Z) select new Cell(c.X,y,c.Z);
+        }
+        // They close it from where they stand outwards, each column from the bed of the sea up.
+        internal static Func<Piece,int> Outward(Plan plan)
+        {
+            var from=plan.Front[1]; int low=plan.Pieces.Min(p=>p.At.Y);
+            return p=>64*(Math.Abs(p.At.X-from.X)+Math.Abs(p.At.Z-from.Z))+p.At.Y-low;
+        }
+
         // Buildings where the parts come in rows, and in no other order.
         internal static bool InRows(string plan) => plan==Name || Ringwork.OfWall(plan);
 

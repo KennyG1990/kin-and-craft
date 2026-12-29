@@ -190,6 +190,9 @@ namespace VillageSample
         internal double Took { get; private set; }
         internal string Owner => owner;
         internal bool Sound => problem=="";
+        // #844. The blocks of water that would close the pond where it is open to the sea. Empty when that is too wide to say, and null when it is not open or has not been looked at yet.
+        internal (int X,int Y,int Z)[] Leak => basin==null ? null : problem=="open" ? where : problem=="wide" ? Array.Empty<(int,int,int)>() : null;
+        internal bool Whole => basin!=null && Sound;
         BlockFishGate Gate => Block as BlockFishGate;
         // Whether there is something for a hand to do here: weed or ice.
         internal bool Busy => Block?.Variant["state"] is "weedy" or "iced";

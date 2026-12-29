@@ -1,8 +1,9 @@
 """#703: people of a camp at the sea close off a bay with a wall and a gate, block by block, and mend it.
 
-    python -B tests/live/pondcrew.py <engine folder> <bays.json of a whole run of fishpond.py> [which bay] [two|away]
+    python -B tests/live/pondcrew.py <engine folder> <bays.json of a whole run of fishpond.py> [which bay] [two|away|shore]
 
 With "two" only a builder and an arborist live there. Nobody else can fish. With "away" everybody leaves while they mend the wall, and the land is unloaded for two and a half days (#841).
+With "shore" somebody digs through the natural shore, far from the wall, and they close that hole too. Then comes one that is too wide, and after three days they give the pond up (#844).
 
 The coast of fishpond.py. A camp begins on the shore beside the bay and has the stones, reeds and boards for the work in its chest. It looks for the bay itself, thinks out the wall, and the
 builder puts it up from the shore. Then the gate has to see the whole pond. A block of the wall goes, as in a storm, and they put another one there.
@@ -164,7 +165,86 @@ def away(s, gate, home, land, hole):
     print("PASS they come back and close the hole", flush=True)
 
 
-def main(engine, file, which=None, leave=False):
+def dig(s, gate, wide, deep, walls=()):
+    """A channel through the natural shore, from the pond to the open sea, where the land between them is the thinnest. Says which blocks that were."""
+    gx, _, gz = (int(v) for v in gate.split(","))
+    far = 34
+    seen = s.host(f"coast {gx},{gz} {far}", 60)
+    top, depth = seen["Top"], {(gx - far + i, gz - far + j): d for j, row in enumerate(seen["Rows"]) for i, d in enumerate(row)}
+    along = s.host(f"cells {gate} {gate} makaha")
+    along = next(iter(along.values())).endswith(("north", "south")) if along else True
+    shut = {(gx, gz)} | {tuple(w[::2]) for w in walls}
+
+    def water(c):
+        """All water that hangs together with this place."""
+        found, todo = {c}, [c]
+        while todo:
+            a, b = todo.pop()
+            for n in ((a + 1, b), (a - 1, b), (a, b + 1), (a, b - 1)):
+                if n not in found and n not in shut and (depth.get(n) or 0) > 0:
+                    found.add(n)
+                    todo.append(n)
+        return found
+    beside = [(gx, gz + 1), (gx, gz - 1)] if along else [(gx + 1, gz), (gx - 1, gz)]
+    pond, sea = sorted((water(c) for c in beside), key=len)
+    assert pond.isdisjoint(sea) and len(pond) < 500, (len(pond), len(sea))
+    ways = []
+    for a, b in pond:
+        for u, v in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            way = []
+            for n in range(1, 16):
+                c = a + u * n, b + v * n
+                if c in sea:
+                    ways.append((len(way), way, (v, u)))
+                    break
+                if c in pond or c in shut or depth.get(c) != 0:
+                    break
+                way.append(c)
+    ways = [w for w in ways if w[0] and all(abs(a - p) + abs(b - q) >= 4 for a, b in w[1] for p, q in shut)]
+    assert ways, "The shore is too wide everywhere."
+    _, way, (u, v) = min(ways)
+    cells = {(a + u * n, b + v * n) for a, b in way for n in range(-(wide // 2), wide - wide // 2)} - pond - sea
+    for a, b in cells:
+        s.host(f"set air {a},{top - deep + 1},{b} {a},{top + 6},{b}")
+        s.host(f"set saltwater-still-7 {a},{top - deep + 1},{b} {a},{top},{b}")
+    s.host(f"notice {way[0][0]},{top},{way[0][1]}")
+    return way, cells, top
+
+
+def shore(s, gate, walls):
+    """The natural shore has a hole."""
+    pond = lambda: s.host("pond " + gate)  # noqa: E731
+    way, _, top = dig(s, gate, 1, 1, walls)
+    hole = wait(lambda: (p := pond())["Problem"] == "open" and p, 90, "the gate to see that the shore is open", 1)
+    print(f"  A channel of {len(way)} blocks through the shore at {way[0][0]},{top},{way[0][1]}. The gate names {hole['Where']}", flush=True)
+    began = time.monotonic()
+
+    def told(what):
+        s.healthy()
+        return next((line.split("Village: ")[1].strip() for line in s.text().splitlines() if "Village:" in line and what in line), None)
+    said = wait(lambda: told("closes a hole in the shore"), 400, "them to begin to close it", 2)
+    print(f"  after {time.monotonic() - began:.0f} s: {said}", flush=True)
+    wait(lambda: s.healthy() is None and pond()["Problem"] == "" and not [b for b in s.host("works") if b["Plan"] == "fishpond"], 900, "them to close the hole", 3)
+    assert not told("gives up its fishpond"), told("gives up its fishpond")
+    print(f"PASS they close the hole in the natural shore within {time.monotonic() - began:.0f} s", flush=True)
+
+    dig(s, gate, 7, 3, walls)
+    wait(lambda: pond()["Problem"] in ("open", "wide"), 90, "the gate to see that the shore is open", 1)
+    began, days = time.monotonic(), 0
+    while not told("gives up its fishpond"):
+        s.healthy()
+        assert time.monotonic() - began < 900 and days < 12, "They never give it up."
+        time.sleep(25)
+        s.do("time add 24 hours", "")
+        s.do("time set 9", "time set")
+        s.host("fed 80")
+        days += 1
+    tries = sum("cannot close the hole" in line for line in s.text().splitlines())
+    assert tries >= 2, tries
+    print(f"PASS one that is too wide stays open. After {tries} tries and {days} days: {told('gives up its fishpond')}", flush=True)
+
+
+def main(engine, file, which=None, leave=False, digs=False):
     bays = sorted(json.loads(Path(file).read_text("utf-8")), key=lambda b: len(b["wall"]) / b["volume"])
     # Villagers reach three blocks down into the water, and no further.
     bays = [b for b in bays if max(deep for _, _, deep in b["deep"]) <= 3] if which is None else [bays[int(which)]]
@@ -252,6 +332,10 @@ def main(engine, file, which=None, leave=False):
         began = time.monotonic()
         wait(lambda: s.host("pond " + gate[0])["Problem"] == "", 900, "them to mend it", 3)
         print(f"PASS they mend a hole at {spot(hole)} within {time.monotonic() - began:.0f} s", flush=True)
+        if digs:
+            shore(s, gate[0], wall)
+            s.healthy()
+            return
         fishers(s, camp, gate[0], home)
         s.healthy()
         print("PASS people of a camp build a fishpond, live from it and look after it", flush=True)
@@ -261,7 +345,7 @@ def main(engine, file, which=None, leave=False):
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")  # The gate is called mākāhā.
-    words = [w for w in sys.argv[2:] if w not in ("two", "away")]
+    words = [w for w in sys.argv[2:] if w not in ("two", "away", "shore")]
     if "two" in sys.argv:
         MOST["MostVillagers"] = 2
-    main(Path(sys.argv[1]).resolve(), *words, leave="away" in sys.argv)
+    main(Path(sys.argv[1]).resolve(), *words, leave="away" in sys.argv, digs="shore" in sys.argv)
