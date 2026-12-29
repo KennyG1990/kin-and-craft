@@ -92,6 +92,17 @@ static class PondTests
         var closed=wild.Look();
         check(closed.Sound && closed.Deepest==4 && closed.Mean<4,$"and closed it is a pond with deep and shallow parts ({closed.Problem} {closed.Volume}, {closed.Mean:0.0})");
 
+        // #844. A long channel through the shore. Closed at its far end it would make a pond that is too large to be one.
+        foreach (int far in new[] {8,26})
+        {
+            var ditch=new Coast(3,Bay(12,12).Select((r,z)=>r+new string(z==7 ? '1' : 'L',far)+"~~~~").ToArray()) {Beside='~'};
+            for (int x=14;x<16;x++) ditch.Put(x,109,7,'~');
+            var there=ditch.Look();
+            check(there.Problem=="open" && there.Where.Length==1 && there.Where[0].Z==7 && (far<10 ? there.Where[0].X==15+far : there.Where[0].X<=16),$"a channel of {far+2} blocks is closed {(far<10 ? "at the sea" : "close to the pond")} ({there.Problem} {string.Join(" ",there.Where)})");
+            foreach (var (x,y,z) in there.Where) ditch.Put(x,y,z,'o');
+            check(ditch.Look().Sound,"and then it is a pond");
+        }
+
         // What is wrong in every other case.
         string Of(Coast c,bool along=true) => c.Look(along).Problem;
         check(Of(new Coast(3,"~~~~~","~~G~~","~~~~~","~~~~~") {Beside='~'})=="wide" ,"a gate alone in the open sea closes nothing off");

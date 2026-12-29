@@ -180,8 +180,10 @@ namespace VillageSample
                             for (int d=0;d<6;d++) if (beside[i*6+d] is >=0 and var n)
                                 if ((s&1)==0) Back(n*2+1); else if (along[i*6+d]>0) Back(n*2);
                         }
-                        int inside=Enumerable.Range(0,all.Count).Count(i=>!sea[i*2+1]);
-                        if (inside>=Least) (best,cheapest)=(Enumerable.Range(0,all.Count).Where(i=>sea[i*2+1] && !sea[i*2]).Select(i=>all[i]).ToArray(),flow);
+                        int[] inside=Enumerable.Range(0,all.Count).Where(i=>!sea[i*2+1]).ToArray(), kept=Enumerable.Range(0,all.Count).Where(i=>came[i*2+1]!=None).ToArray();
+                        // #844. At the far end of a long channel it would leave more than a pond may be. Then as close to the gate as possible.
+                        bool close=inside.Length>=Least && kept.Length>=Least && new[] {inside.Select(i=>all[i].X),inside.Select(i=>all[i].Z)}.Any(a=>a.Max()-a.Min()>=Across);
+                        if (inside.Length>=Least) (best,cheapest)=(Enumerable.Range(0,all.Count).Where(i=>close ? came[i*2]!=None && came[i*2+1]==None : sea[i*2+1] && !sea[i*2]).Select(i=>all[i]).ToArray(),flow);
                         break;
                     }
                     int Way(int a,int b) { for (int d=0;d<6;d++) if (beside[a*6+d]==b) return a*6+d; throw new InvalidOperationException("Not beside each other."); }
