@@ -135,7 +135,7 @@ namespace VillageSample
                 try { Find(trade); }
                 catch (InvalidOperationException near) when (!chosen.ContainsKey("tree"))
                 {
-                    if (TimberChoice.ShouldWaitForNearby(nearFound: false, nearShunned))
+                    if (TimberChoice.ShouldWaitForNearby(nearFound: !None(near.Message), nearShunned))
                     {
                         NoTree = false;
                         throw new InvalidOperationException(TimberChoice.WaitNearby);
