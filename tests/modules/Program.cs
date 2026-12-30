@@ -14,7 +14,7 @@ using Look=VillageSample.Library.Look;
 // Reads the library of #200 and proves that its modules make buildings people can live and work in. See docs/howto/modules.md.
 // modules [library folder] [--do parts] [--random n] [--seed n] [--only text] [--pictures file] [--threads n]
 // Parts, with commas between them: level, land, faces, poor, cross, ways, herds, fields, passages, skies, bare, handmade, wrong, around, chance, builder, growth, rooms, used,
-// ramparts. All of them without --do. Only when asked: shops, which says what builders have to learn for each workshop.
+// ramparts. All of them without --do. Only when asked: leftout, whether several people finish a home when a part is left out for a while (#885), and shops, which says what builders have to learn for each workshop.
 string Option(string name,string other) => Array.IndexOf(args,name) is var n and >=0 ? args[n+1] : other;
 string here=AppContext.BaseDirectory;
 while (here!=null && !Directory.Exists(Path.Combine(here,"Villagers"))) here=Path.GetDirectoryName(here);
@@ -27,7 +27,7 @@ string only=Option("--only","");
 var watch=Stopwatch.StartNew();
 int failed=0;
 string[] parts=Option("--do","").Split(',',StringSplitOptions.RemoveEmptyEntries);
-string[] named="level land faces poor cross ways herds fields passages skies bare handmade wrong around looks variety chance sight builder growth rooms used ramparts fit shops homes".Split(' ');
+string[] named="level land faces poor cross ways herds fields passages skies bare handmade wrong around looks variety chance sight builder growth rooms used leftout ramparts fit shops homes".Split(' ');
 if (parts.Except(named).ToArray() is { Length: >0 } strange) { Console.WriteLine($"FAIL there is no part {string.Join(", ",strange)}. There are: {string.Join(' ',named)}"); return 1; } // #636. Else a spelling mistake passes.
 bool Do(string part) => parts.Length==0 ? only=="" || part is "level" or "land" : parts.Contains(part);
 void Say(bool ok,string what,IEnumerable<string> details=null)
@@ -583,6 +583,8 @@ string[] unused=modules.Keys.Concat(shared.Edgings.Keys).Except(used).Except(kit
     // Shelters of the camps come from no recipe. Homes.Shelters looks at each of them. (#326)
     .Where(name=>!(modules.TryGetValue(name,out var m) && m.Shelter && m.Styles.Any() && m.Styles.All(s=>every.Any(t=>t.Land && t.Name==s)))).ToArray();
 if (Do("used")) Say(unused.Length==0,$"every module is in a building of the recipes that passes",unused);
+
+if (parts.Contains("leftout")) LeftOut.Told(shared,modules,every,int.Parse(Option("--tastes","3")),four,Say);
 
 if (Option("--pictures",null) is { } pictures)
     Export.Pictures(pictures,shared,blocks,styles,modules,assembler,good.Where(g=>g.Turn==0).Select(g=>(g.B,g.C)).Concat(only=="" ? Array.Empty<(Building,Check)>() : placed.Where(p=>recipes.Any(r=>r.Name==p.B.Name && r.Land==null)).Select(p=>{ p.B.Name+=" on "+p.B.Land.Name; return p; })).OrderBy(g=>Array.FindIndex(recipes,r=>g.B.Name.StartsWith(r.Name))).ToArray());

@@ -25,7 +25,8 @@ namespace VillageSample
             internal float Since, Spent; // On this piece, and on all before it.
             internal long Again; // They do not look for the next piece before that. A look costs a lot. (#349)
             internal int Missed, Left, Put; // Tries for this piece, pieces that do not stand yet, and what they put down of this load.
-            internal Task<int[]> Rethought; // Another order for the rest, when they cannot go on with this one.
+            internal Task<(int[] Order,Piece Off)> Rethought; // Another order for the rest, when they cannot go on with this one. Off: what has to go for that first.
+            internal Piece Reopen; // #885. This part came too early and closes in another one.
             internal bool Another; // They have another order now, and may have to fetch something else for it.
             internal bool Tired, Raised, Clearing, Resumed; // Resumed: after a break nobody knows how much of this load stands already.
             // Raised: something that a house cannot do without came with this load. Clearing: nothing is left to build.
@@ -476,7 +477,13 @@ namespace VillageSample
                 var view=a.Engine.Survey;
                 b.Tired=view.Night<0 && WorkNight(view.Grant,World.Calendar.TotalHours,out _)>=0;
                 if (b.Tired) (usable,blocked)=(Array.Empty<Piece>(),false);
-                if (!b.Tired && away.Length>0 && work.Take(At(Pos.AsBlockPos),away,b.Exit.Value) is { } off) b.Move=off;
+                if (b.Reopen is { } early)
+                {
+                    var opens=missing.Contains(early) || b.Tired || !Holds(b.Pack,Earth(At(early.At),owner)) ? null : work.Next(At(Pos.AsBlockPos),new[] {Growth.Away(early)},b.Exit.Value);
+                    if (opens==null) b.Reopen=null; else b.Move=opens;
+                }
+                if (b.Move!=null) { }
+                else if (!b.Tired && away.Length>0 && work.Take(At(Pos.AsBlockPos),away,b.Exit.Value) is { } off) b.Move=off;
                 // Somebody else has with them what comes next.
                 else if (usable.Length==0 && !blocked && crew.Length>0 && !b.Tired && missing.Length>0 && !inWay && Lingers(b,missing,Has)) { Write("activity",Others); return false; }
                 else if (usable.Length==0 && !blocked)
@@ -503,8 +510,11 @@ namespace VillageSample
                     var free=usable.Where(p=>!Taken(p,this)).ToArray();
                     // #456. Where they found no way a moment ago they do not go again, as long as there is something else.
                     var open=b.Vain.Count==0 ? free : free.Where(p=>!b.Vain.Contains(p.At)).ToArray();
-                    b.Move=blocked ? null : (crew.Length>0 || Ringwork.OfWall(house.Plan) ? work.Next(At(Pos.AsBlockPos),open.Take(1),b.Exit.Value) : null) ?? work.Next(At(Pos.AsBlockPos),open,b.Exit.Value) ??
-                        (lead && open.Length<free.Length ? work.Next(At(Pos.AsBlockPos),free,b.Exit.Value) : null);
+                    // #885. Nobody closes in a part that comes before this one and does not stand yet.
+                    var closes=new Dictionary<Piece,bool>();
+                    bool Closes(Piece p) => crew.Length>0 && house.Order!=null && p.Role!=Footholds.Role && (closes.TryGetValue(p,out bool shut) ? shut : closes[p]=work.Shuts(p,missing.TakeWhile(q=>q!=p).Where(q=>!Lost(q)),b.Exit.Value));
+                    b.Move=blocked ? null : (crew.Length>0 || Ringwork.OfWall(house.Plan) ? work.Next(At(Pos.AsBlockPos),open.Where(p=>!Closes(p)).Take(1),b.Exit.Value) : null) ?? work.Next(At(Pos.AsBlockPos),open.Where(p=>!Closes(p)),b.Exit.Value) ??
+                        (lead && open.Length<free.Length ? work.Next(At(Pos.AsBlockPos),free.Where(p=>!Closes(p)),b.Exit.Value) : null);
                     if (b.Move==null && b.Helper!=null)
                     {
                         if (!inWay && Lingers(b,missing,Has)) { Write("activity",Others); return false; }
@@ -519,7 +529,7 @@ namespace VillageSample
                         if (b.Since is >=4 and <4.5f) World.Logger.VerboseDebug("Village: {0} waits. {1}. {2} parts can come now, {3} of them are free.",GetName(),NoRoom(house,plan,usable),usable.Length,free.Length);
                         Write("activity",crew.Length>0 && free.Length>0 ? Others : "Waiting for room to build");
                         AskForRoom(usable.Where(p=>!free.Contains(p)).Take(1).SelectMany(p=>p.Takes()).Select(At),b.Since>12);
-                        VerifyCook(b.Since<(claimed.Length>0 ? 90 : 30),blocked ? $"{new ItemStack(World.BlockAccessor.GetBlock(At(up[0].At))).GetName()} at {Membership.DisplayLocation(World,At(up[0].At))} is where I have to stand to get on with the {plan.Name}" :
+                        VerifyCook(b.Since<(claimed.Length>0 || b.Rethought is { IsCompleted: false } ? 90 : 30),blocked ? $"{new ItemStack(World.BlockAccessor.GetBlock(At(up[0].At))).GetName()} at {Membership.DisplayLocation(World,At(up[0].At))} is where I have to stand to get on with the {plan.Name}" :
                             NoRoom(house,plan,usable));
                         return false;
                     }
@@ -617,21 +627,28 @@ namespace VillageSample
                 var exit=b.Exit.Value; bool adds=house.Was!=null; var before=house.Razes ? service.Before(house) : null;
                 var free=Clear(World,World.GetLockFreeBlockAccessor(),house.At,Founder.Beside(this,Attributes.GetString(Key+"owner")));
                 var (rows,steady)=service.RowsOf(house,plan);
+                var was=house.Order;
                 b.Rethought=Task.Run(()=>
                 {
-                    if (before!=null) return Growth.Raze(plan,before,standing,exit,fill,(f,more,from)=>SiteWays(plan,f,more,from),free,steps);
+                    if (before!=null) return (Growth.Raze(plan,before,standing,exit,fill,(f,more,from)=>SiteWays(plan,f,more,from),free,steps),(Piece)null);
                     // #861. The bank of a wall is their ladder. Whoever went down for more logs may not get up again, and then a block to stand on has to do.
-                    foreach (bool lift in steady ? new[] {true} : new[] {false,true}) foreach (int wait in later==null ? new[] {0} : Rehearsal.Waits) foreach (var rank in rows)
+                    int[] Think(Piece[] stands,System.Func<Cell,Fill> land)
                     {
-                        var mind=new Rehearsal(fill,(p,f,more,from)=>SiteWays(p,f,more,from),lift ? free : _=>false) {Later=later,Wait=wait,Rank=rank};
-                        if ((adds ? Growth.Order(plan,standing,exit,fill,(p,f,more,from)=>SiteWays(p,f,more,from),free,steps,later,wait) : mind.Build(plan,exit,out _,standing,steps)==null ? mind.Order : null) is { } order) return order;
+                        foreach (bool lift in steady ? new[] {true} : new[] {false,true}) foreach (int wait in later==null ? new[] {0} : Rehearsal.Waits) foreach (var rank in rows)
+                        {
+                            var mind=new Rehearsal(land,(p,f,more,from)=>SiteWays(p,f,more,from),lift ? free : _=>false) {Later=later,Wait=wait,Rank=rank};
+                            if ((adds ? Growth.Order(plan,stands,exit,land,(p,f,more,from)=>SiteWays(p,f,more,from),free,steps,later,wait) : mind.Build(plan,exit,out _,stands,steps)==null ? mind.Order : null) is { } order) return order;
+                        }
+                        return null;
                     }
-                    return null;
+                    if (Think(standing,fill) is { } simply) return (simply,null);
+                    return later==null && Construction.Reopen(plan,was,missing,exit,fill,(f,more,from)=>SiteWays(plan,f,more,from),Think) is { } opened ? opened : (null,null);
                 });
             }
-            else if (b.Rethought.IsCompletedSuccessfully && b.Rethought.Result is { } order && !order.SequenceEqual(house.Order))
+            else if (b.Rethought.IsCompletedSuccessfully && b.Rethought.Result is ({ } order,var off) && (off!=null || !order.SequenceEqual(house.Order)))
             {
                 service.Keep(house with {Order=order});
+                if ((b.Reopen=off)!=null) World.Logger.VerboseDebug("Village: {0} takes away {1} at {2} for a moment. It closes in another part of the {3}.",GetName(),off.Kind,off.At,plan.Name);
                 b.Rethought=null;
                 b.Another=true;
             }
@@ -687,7 +704,7 @@ namespace VillageSample
             }
         }
 
-        static string Doing(BuilderBatch b,Plan plan,Piece what=null) => what?.Goes==true && plan.Name=="old house" ? "Taking down the old house" : what?.Goes==true ? Material.Roof(what.Look) ? "Taking down a part of the old roof" : "Making a doorway to the new room" : what?.Ground==true ? $"Levelling the ground for the {plan.Name}" : b.Clearing && b.Trade==null ? $"Clearing up at the {plan.Name}" : b.Trade==null ? $"Building the {plan.Name}" : $"Setting up my {plan.Name}";
+        static string Doing(BuilderBatch b,Plan plan,Piece what=null) => what?.Goes==true && plan.Name=="old house" ? "Taking down the old house" : what?.Goes==true && what==(b.Reopen is { } early ? Growth.Away(early) : null) ? "Opening the place of a part that was left out" : what?.Goes==true ? Material.Roof(what.Look) ? "Taking down a part of the old roof" : "Making a doorway to the new room" : what?.Ground==true ? $"Levelling the ground for the {plan.Name}" : b.Clearing && b.Trade==null ? $"Clearing up at the {plan.Name}" : b.Trade==null ? $"Building the {plan.Name}" : $"Setting up my {plan.Name}";
 
         // Grass and flowers do not grow on inside the house, nor where its walls will be.
         void PullWeeds(Plan plan,int dimension)
