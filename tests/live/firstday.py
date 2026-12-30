@@ -1,7 +1,9 @@
 """The first day in Survival (#904). A player founds a village, puts down a bed and hires a builder. There is no chest, no metal and no house, and the player never says a word. The builder has to put up the
 first cottage of cob and thatch. Its door waits for a saw. When there is one, the door goes in, and with a wood cutter the next house begins by itself.
 
-    python -B tests/live/firstday.py <engine folder> [hours]
+    python -B tests/live/firstday.py <engine folder> [hours [chest]]
+
+With "chest" an empty chest stands there and no reeds grow near. Then the builder gathers into that chest.
 """
 from pathlib import Path
 import sys
@@ -15,7 +17,7 @@ HOME, PORT = ROOT / "run/firstday", 48248
 QUIET = "Strolling", "Approaching", "Crossing", "Visiting", "Greeting", "Watching", "Chatting", "Seeking", "Walking"
 
 
-def main(engine, hours=60):
+def main(engine, hours=60, chest=""):
     hours, s = float(hours), World(engine, HOME, PORT)
     (s.data / "ModConfig/villagers.json").write_text('{"Villages": 0, "Newcomers": false, "Children": false}', "utf-8")
     seen = {}
@@ -37,10 +39,13 @@ def main(engine, hours=60):
         s.host("rain 0")
         s.do("villagepact found Dale", "Founded Dale.")
         s.do("villagepact newcomer off", "Nobody new comes to Dale.")
-        for i in range(5):  # Meadows have no water. This is what grows beside a pond.
+        for i in range(0 if chest else 5):  # Meadows have no water. This is what grows beside a pond.
             for j in range(6):
                 h = ground(x + 16 + i, z + j)
                 s.host(f"set game:tallplant-coopersreed-land-normal-free {x + 16 + i},{h},{z + j} {x + 16 + i},{h},{z + j}")
+        if chest:
+            first = x - 3, ground(x - 3, z - 8), z - 8
+            s.host(f"set game:chest-south {spot(first)} {spot(first)}")
         hire = hiring(s, x, z, ground)
         bed = x, ground(x, z + 6), z + 6
         began = clock()
@@ -68,16 +73,29 @@ def main(engine, hours=60):
 
         until(lambda now: any(p["Plan"] == "home" for p in now), "plan for a house", 6)
         passed("planned", "the builder plans the first cottage without being asked")
-        assert "wants a first cottage" in s.text(), "They plan a house, but not the cottage"
-        basket = until(lambda _: s.host(f"find {area} stationarybasket-east"), "basket", 12)
-        passed("basket", f"the builder has woven a basket: {basket}")
-        until(lambda _: "door" in (last or ("", ""))[1].lower() or any(p["State"] == "stands" for p in _), "cottage that only lacks its door", hours)
+        assert ("has no saw yet and wants a cottage" if chest else "wants a first cottage") in s.text(), "They plan a house, but not the cottage"
+        if not chest:
+            basket = until(lambda _: s.host(f"find {area} stationarybasket-east"), "basket", 12)
+            passed("basket", f"the builder has woven a basket: {basket}")
+        left = lambda: next((b["Left"] for b in s.host("works") if b["Plan"] == "home"), 0)  # noqa: E731
+        whole, lowest = left(), None
+        assert whole > 20, f"Nobody builds a cottage: {s.host('works')}"
+
+        def nearly(_):
+            nonlocal lowest
+            now = left()
+            if lowest is None or now < lowest - 9:
+                lowest = now
+                print(f"  {clock() - began:5.1f} h  {now} of {whole} parts are missing", flush=True)
+            return now <= 1
+        until(nearly, "cottage that only lacks its door", hours)
+        assert not s.host(f"find {area} door-"), "There is a door, and nobody can have made it"
         passed("door", f"the cottage stands apart from its door: {last}")
         beds = [p["Home"] for p in s.host("people")]
         print(f"  Beds: {beds}", flush=True)
 
         # Now a saw comes, and somebody who fells trees.
-        store = x - 6, ground(x - 6, z - 8), z - 8
+        store = x - 6, ground(x - 6, z - 11), z - 11
         for n, goods in enumerate(("saw-copper:1 axe-felling-copper:1 hammer-copper:1", "axe-felling-copper:1", "")):
             at = store[0] + 3 * n, ground(store[0] + 3 * n, store[2]), store[2]
             s.host(f"set game:chest-south {spot(at)} {spot(at)}")
