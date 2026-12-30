@@ -76,7 +76,7 @@ namespace VillageSample
             VerifyArborist(trunk >= 1, "Unexpected trunk block count");
             VerifyArborist(most >= Math.Min(trunk, Trade.Worn), "Our axe is worn out");
             var blocks = found.Where(p => !IsMarkedWood(map.GetBlock(p)) || woodBlocks < most && ++woodBlocks > 0).ToArray();
-            VerifyArborist(BlockFacing.HORIZONTALS.Any(face => Footing(basePos.AddCopy(face))), "No standing space at tree base");
+            VerifyArborist(Faces(basePos).Length > 0, "No standing space at tree base"); // On a slope a little below or above it, too (#910).
             return (blocks, woodBlocks, baseBlock.Code.ToString(), found.Any(TouchesBuilding));
         }
 
