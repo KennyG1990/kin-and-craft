@@ -55,12 +55,6 @@ def main(engine):
                 s.host(f"set game:air {i},{top + 1},{j} {i},{top + 3},{j}")
                 s.host(f"set game:rawclay-blue-none {i},{top},{j} {i},{top},{j}")
                 clay.append((i, top + 1, j))
-        s.do("villagepact found Dale", "Founded Dale.")
-        s.do("villagepact newcomer off", "Nobody new comes to Dale.")
-        hire = hiring(s, x, z, ground)
-        baker = hire("otto", "baker", (x, ground(x, z + 6), z + 6))
-        potter = hire("tala", "potter", (x + 3, ground(x + 3, z + 6), z + 6))
-        s.host(f"move {FOUNDER} {x + 1},{ground(x + 1, z + 12) + 1},{z + 12}", 60)
         area = f"{x - 48},{y - 12},{z - 48} {x + 48},{y + 16},{z + 48}"
         fell = s.host(f"snow {x},{z} 28")
         white = [c for c in clay if s.host(f"cells {spot(c)} {spot(c)} snowlayer")]
@@ -91,6 +85,13 @@ def main(engine):
         assert not left, f"{left} blocks of water do not stay below the ice"
         print(f"  {lake} blocks of a lake are frozen as well", flush=True)
         print(f"  Snow lies on {fell} blocks, also on the clay, and the pond is frozen", flush=True)
+        # Now they come. Whoever is there earlier digs clay before the snow falls, or fills the bucket before the lake freezes.
+        s.do("villagepact found Dale", "Founded Dale.")
+        s.do("villagepact newcomer off", "Nobody new comes to Dale.")
+        hire = hiring(s, x, z, ground)
+        baker = hire("otto", "baker", (x, ground(x, z + 6), z + 6))
+        potter = hire("tala", "potter", (x + 3, ground(x + 3, z + 6), z + 6))
+        s.host(f"move {FOUNDER} {x + 1},{ground(x + 1, z + 12) + 1},{z + 12}", 60)
         began, told, seen = time.monotonic(), {}, {}
         clock = lambda: f"{time.monotonic() - began:.0f} s"  # noqa: E731
 
