@@ -104,7 +104,8 @@ namespace VillageSample
             var piles=village?.Shelves ?? Array.Empty<Site>();
             var seen=SettlementScan.Stations(api,land).Select(s=>(At:Spot(s.At),s.Entity,Kind:StationKind(s.Entity)))
                 .Where(s=>s.Kind=="chest" || s.Kind==trade.Kind || trade.Stations.Any(t=>t.Kind==s.Kind))
-                .Where(s=>!piles.Contains(s.At) && (trade.Kind=="site" || s.At!=village?.Trunk)).ToArray(); // #277. What a camp brought along for its house is for the builder.
+                // #277. What a camp brought along for its house is for the builder. #902. The first builder of a village begins with the chest that all of them use.
+                .Where(s=>trade.Kind=="site" ? !piles.Contains(s.At) || chosen.Contains(s.At) : !piles.Contains(s.At) && s.At!=village?.Trunk).ToArray();
             List<Part> SpentParts()
             {
                 var found = new List<Part>();
