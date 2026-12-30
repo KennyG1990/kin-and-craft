@@ -138,7 +138,7 @@ namespace VillageSample
                         return !who.Tried(goods); // Looking for a way costs a lot more than all of this.
                     }) : null;
                     // Nothing changed since the last time it did not work, so it will not work now.
-                    if (who.Tried(goods)) { if (house==null) LayUp(v,who,duty,owner); return; }
+                    if (who.Tried(goods)) { if (house==null) LayUp(v,who,duty,owner); else Meanwhile(v,who,duty,home,owner); return; }
                     if (plenty) throw new InvalidOperationException(stuck);
                     if (who.GaveUp(duty) is { } reason)
                     {
@@ -169,6 +169,7 @@ namespace VillageSample
                 {
                     bool soon=e.Message==Resident.Looking; // They know more in a moment, so they ask again with the next look.
                     if (!soon) who.Failed(goods,home==null || e.Message==TimberChoice.WaitNearby);
+                    if (house!=null && who.OpenOrder==null && Meanwhile(v,who,duty,home,owner)) return;
                     if (duty=="arborist" && !soon) who.Write("treeless",who.NoTree ? "yes" : ""); // #409
                     // There may be a chest now that is meant for them. They see at the next look what that changes.
                     if (home!=null && trade.Stores && trade.Goods.Any(g=>!home.Places.ContainsKey(g.Place)) &&
@@ -184,6 +185,21 @@ namespace VillageSample
                 }
             }
             catch (Exception ex) { api.Logger.Warning("A villager found no work: {0}",ex.ToString()); }
+        }
+
+        // #441. Another builder works out of the chest with the goods, often until a whole house stands. Until then a builder with a house of their own does what everybody else does.
+        bool Meanwhile(Register v,Resident who,string duty,Workshop home,IPlayer owner)
+        {
+            if ((home?.Places.GetValueOrDefault("supply") ?? Trunk) is not { } chest || !api.World.LoadedEntities.Values.OfType<Resident>().Any(r=>r!=who && r.Alive && Ours(r) && r.Uses(chest))) return false;
+            try
+            {
+                bool brings=false;
+                if (!Help(v,who,duty,owner) && !(brings=Provide(v,who,duty,home,owner,true)) && !LayUp(v,who,duty,owner)) return false;
+                if (brings) who.Write("errand",who.Read(duty+"Order"));
+                who.Write("lacking","");
+                return true;
+            }
+            catch (InvalidOperationException) { return false; } // What keeps them from their own house is what they say.
         }
 
         IEnumerable<IInventory> Chests(Workshop home) => (home?.Places.Values ?? Enumerable.Empty<Site>())
