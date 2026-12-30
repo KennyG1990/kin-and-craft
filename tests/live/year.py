@@ -10,7 +10,8 @@ it puts the world back there, and the next call goes on where this one has ended
 many days each as it takes to begin in October. The last one ends in the middle of March and says so.
 
 Nobody gives them anything, and the weather is that of every world. No monster attacks, for siege.py is for those. A piece
-passes when the server had no error, nobody died, and nobody did nothing, was hungry or wanted the same thing for a whole day. For
+passes when the server had no error, nobody died, and nobody did nothing, was hungry or wanted the same thing for a whole day. It
+ends at once when half of them did nothing for a day, because then the rest would show nothing else. For
 each of these it says what they were missing and what lay in the chests, so that everybody can see whether it was there.
 
 With "grow" the player who founded the village does one thing: whenever a bed is free, they talk to somebody who has come and hire
@@ -29,12 +30,18 @@ import shutil
 import sys
 import time
 
-IDLE = re.compile("Resting|Strolling|Greeting|Approaching|Crossing|Visiting|Waiting|Watching|Chatting|Sitting|Awake|Trying again|No authorized|This village|There is no|I |$")
+IDLE = re.compile("Resting|Strolling|Greeting|Approaching|Crossing|Visiting|Waiting|Watching|Chatting|Sitting|Awake|Trying again|No authorized|This village|There is no|I |$"
+                  "|Going to the water|Going to see|Going for a walk|Enjoying|Talking with|Taking a rest|Dancing|Skipping|Playing|Spending time|Looking out over|On break|Between commitments")
 ASLEEP = re.compile("Sleeping|Walking to bed")
 INSIDE = re.compile("Seeking shelter|Sheltering")  # From a storm or a monster. That is no work, and no fault either.
 AWAKE, WANTS = 8, 10  # Hours of a day. Whoever was awake for less is not judged.
 MOST = 20
 NEXT = "breeder potter guard smith baker glass butcher builder arborist cook farmer guard breeder potter".split()  # After the six of ownvillage.py.
+
+
+def idle(does, lacks):
+    """Free time is no work, and neither is standing there and saying what is missing."""
+    return bool(IDLE.match(does or "") or lacks and does.rstrip(".") == lacks.rstrip("."))
 
 
 class Days:
@@ -56,7 +63,7 @@ class Days:
             if not trade or ASLEEP.match(does or "") or INSIDE.match(does or ""):  # Children have no trade.
                 continue
             self.awake[name] += past
-            if not IDLE.match(does or ""):
+            if not idle(does, lacks):
                 self.work[name] += past
             elif lacks:
                 self.wants[name][re.sub(r"-?\d+(, -?\d+)*", "#", lacks)] += past
@@ -178,8 +185,11 @@ def main(engine, folder, minutes=25, speed=4, growing=False):
         end = time.time() + 60 * float(minutes)
         while time.time() < end and not over():
             hour, people = s.host("hour"), w.people()
-            for line in days.look(hour, seen(people)):
+            ended = days.look(hour, seen(people))
+            for line in ended:
                 print(f"  {line}\n      In the chests: {w.chests()}", flush=True)
+            stood = sum("did nothing" in line for line in ended)
+            assert stood < 3 or 2 * stood < len(people), f"FAIL {stood} of {len(people)} people did nothing for a whole day. The rest of this piece would show nothing else."
             names = {p["Id"]: p["Name"] for p in people}
             gone = {i: n for i, n in told.items() if i not in {p["Id"] for p in s.host("people")}}
             assert not gone, f"Gone in hour {hour - first:.1f}: {sorted(gone.values())}"
@@ -230,8 +240,8 @@ def pace(engine, folder, speed=4):
             while (hour := s.host("hour")) < first + 10:
                 people = seen(w.people())
                 days.look(hour, people)
-                for name, trade, now, *_ in people:
-                    if trade and now != does.get(name) and not IDLE.match(now or ""):
+                for name, trade, now, lacks, _ in people:
+                    if trade and now != does.get(name) and not idle(now, lacks):
                         changes += 1
                     does[name] = now
                 time.sleep(6 / times)  # As often for them at both speeds.
@@ -259,6 +269,8 @@ def check():
     assert not lived(lambda h: "Forging"), "who works is fine"
     assert not lived(lambda h: "Forging" if h < 12 else "Strolling", "I still need 20 copper nuggets for my trade")[1:], "half a day is fine for the work"
     assert "did nothing" in lived(lambda h: "Strolling")[0], "a day without any work is found"
+    assert "did nothing" in lived(lambda h: "Skipping stones on the water")[0], "a day of free time is no work"
+    assert "did nothing" in lived(lambda h: "The house still needs 1 solid door", "The house still needs 1 solid door.")[0], "nor is saying what is missing"
     assert "I still need # copper nuggets" in lived(lambda h: "Forging" if h < 10 else "Strolling", "I still need 20 copper nuggets for my trade")[0], "so is a wish that nobody fulfils"
     assert not lived(lambda h: "Seeking shelter"), "a storm is no fault"
     assert "was hungry" in lived(lambda h: "Forging", hungry="nothing")[0], "so is a day without food"
