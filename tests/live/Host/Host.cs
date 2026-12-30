@@ -1382,8 +1382,8 @@ namespace VillageTestHost
                 case "fast": // How many times as fast as a clock. Nothing or 0: how fast it went since the last call.
                     tell(Fast.Go(api, words.Length > 1 ? float.Parse(words[1], System.Globalization.CultureInfo.InvariantCulture) : 0));
                     return;
-                case "year": // How many hours it has.
-                    tell((double)api.World.Calendar.DaysPerYear * api.World.Calendar.HoursPerDay);
+                case "month": // Which part of the year it is, from 0 for the first of January to 12.
+                    tell(new { Month = api.World.Calendar.TotalDays / api.World.Calendar.DaysPerMonth % 12, Days = api.World.Calendar.DaysPerMonth });
                     return;
                 case "hour":
                     tell(api.World.Calendar.TotalHours);
