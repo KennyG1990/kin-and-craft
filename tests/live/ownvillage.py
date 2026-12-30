@@ -18,7 +18,7 @@ from server import FOUNDER, ROOT, spot, wait
 
 HOME, PORT = ROOT / "run/ownvillage", 48198
 PEOPLE = [("thea", "builder"), ("ivo", "arborist"), ("pia", "cook"), ("mira", "farmer"), ("halvar", "guard"), ("arne", "builder")]
-BUSY = re.compile("Getting|Bringing|Fetch|Felling|Cutting|Picking|Gathering|Digging|Making|Building|Levelling|Splitting|Lighting|Laying|Planting|Hunting")
+BUSY = re.compile("Harvest|Getting|Bringing|Fetch|Felling|Cutting|Picking|Gathering|Digging|Making|Building|Levelling|Splitting|Lighting|Laying|Planting|Hunting")
 OWN = {"gear-rusty": 9, "bread-spelt-perfect": 16, "log-placed-oak-ud": 32}  # What they could well use.
 
 
