@@ -199,6 +199,11 @@ namespace VillageSample
                 (home.Places,$"We have {List(trade.Goods)}, but no chest with room for the harvest stands within {trade.Reach} blocks of the {trade.Name}");
         }
 
+        // #943. A player has put this chest right beside a station, with more than half of the goods in it that are worked with there. It is meant for whoever works there.
+        internal static bool Meant(Site chest,IReadOnlyCollection<Stock> goods,IEnumerable<(string Kind,Site At)> stations) => Trade.All.Values.Any(t=>
+            t.Goods.Where(g=>g.Count>0).GroupBy(g=>g.Place).Any(group=>2*group.Count(g=>goods.Any(s=>Is(s,g)))>group.Count()) &&
+            stations.Any(s=>s.Kind==t.Kind && Near(t,chest,s.At) && Away(chest,s.At)<=Beside));
+
         // #913. The nearest station with an empty chest beside it for each kind of goods that has none yet. Null when everything is there already, when a chest is missing,
         // or when no other one has room for what they make.
         internal static Dictionary<string,Site> Begin(Site from,Trade trade,IEnumerable<Part> seen,Func<Site,string> location,Chosen chosen)

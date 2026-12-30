@@ -2,8 +2,9 @@
 
     python -B tests/live/frost.py <folder with SocietySim.Cli.dll>
 
-It is January, snow lies on the ground, and all water has ice on it, a pond close by and the lake at the edge of the village. A baker has flour, firewood and an empty bucket. They break the
-ice, fill the bucket and bake. A potter finds clay below the snow and brings it home. Nobody gives an order.
+It is January, snow lies on the ground, and all water has ice on it, a pond close by and the lake at the edge of the village. A baker has flour, firewood and an empty bucket in the chest beside
+the oven, which stands nearer to the middle of the village than any other one (#943). They break the ice, fill the bucket and bake. A potter finds clay below the snow and brings it home. Nobody
+gives an order.
 """
 from collections import Counter
 from pathlib import Path
@@ -107,8 +108,9 @@ def main(engine):
                 if told.get(p["Id"]) != now:
                     told[p["Id"]] = now
                     print(f"  {clock():>6}  {p['Name']}: {now[0]}" + (f" ({now[1]})" if now[1] and now[1] != now[0] else "") + f" {p['Pack'] or ''}", flush=True)
-                if p["Id"] == baker and "water" in now[0]:
-                    seen.setdefault("water", clock())
+                if p["Id"] == baker and now[0].startswith("Fetching water") and "water" not in seen:  # What they lack has the word in it, too.
+                    seen["water"] = clock()
+                    print(f"PASS after {clock()} the baker works from the filled chest and goes for water", flush=True)
             if "water" not in seen:  # It must not melt before they come.
                 s.host(ice)
                 if (looks := looks + 1) % 15 == 0:
@@ -127,7 +129,7 @@ def main(engine):
         try:
             wait(look, 900, "clay and bread", 1)
         except TimeoutError:
-            raise AssertionError(f"FAIL after {clock()} only {seen}. The baker: {told.get(baker)}. The potter: {told.get(potter)}")
+            raise AssertionError(f"FAIL after {clock()} only {seen}. The baker: {told.get(baker)}. The potter: {told.get(potter)}") from None
         assert s.host(f"chest {spot(supply)}").get("woodbucket") == 1, s.host(f"chest {spot(supply)}")
         print("PASS the bucket is back in its chest", flush=True)
         s.healthy()

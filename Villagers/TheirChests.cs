@@ -31,9 +31,13 @@ namespace VillageSample
         {
             long now=api.World.ElapsedMilliseconds;
             if (now<outside.Until && (outside.At==null || IsChest(outside.At))) return outside.At;
-            outside=(now+LookAround,SettlementScan.Stations(api,v.Estate).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityGenericTypedContainer && !KeptOut(Place(s.At)) &&
+            var seen=SettlementScan.Stations(api,v.Estate).ToArray();
+            var stations=seen.Select(s=>(Kind:Resident.StationKind(s.Entity),At:Place(s.At))).Where(s=>s.Kind is not (null or "chest")).ToArray();
+            // #943. One that is filled for the station beside it comes last. As the chest of all of them nobody could work from it.
+            outside=(now+LookAround,seen.Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityGenericTypedContainer && !KeptOut(Place(s.At)) &&
                     api.World.BlockAccessor.GetBlock(s.At).FirstCodePart()=="chest" && api.World.BlockAccessor.GetRainMapHeightAt(s.At)<=s.At.Y)
-                .OrderBy(s=>s.At.DistanceTo(Block(v.Centre))).Select(s=>Place(s.At)).FirstOrDefault());
+                .OrderBy(s=>TradePlaces.Meant(Place(s.At),((Vintagestory.GameContent.BlockEntityGenericTypedContainer)s.Entity).Inventory.Select(Resident.Stocked).ToArray(),stations))
+                .ThenBy(s=>s.At.DistanceTo(Block(v.Centre))).Select(s=>Place(s.At)).FirstOrDefault());
             return outside.At;
         }
 

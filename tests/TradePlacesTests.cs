@@ -205,6 +205,11 @@ static class TradePlacesTests
         check(Look(new Chosen {["site"]=site,["supply"]=corner},Chest(corner,"door-solid-oak:1")).Found?.Places["supply"]==corner && Look(At(),Chest(corner,"door-solid-oak:1")).Found?.Places["supply"]==corner,"the house can stand at one end of the village and the chest at the other (#305)");
         check(Look(At(),Chest(near,"door-solid-oak:1"),Chest(corner,"door-solid-oak:1")).Found.Places["supply"]==near,"the nearest chest comes first all the same");
         check(trade.Keeps.Select(k=>k.Place).SequenceEqual(new[]{"supply"}),"a builder keeps the chest and not the site");
+        // #943. The first baker of a village, whose chest stands nearer to the middle than any other.
+        Site oven=new(100,70,100,0), by=oven with {X=103,Z=97}; bool For(string goods,Site at,string kind="oven") => TradePlaces.Meant(at,Box(goods),new[] {(kind,oven)});
+        const string dough="woodbucket:1 flour-spelt:8 firewood:16 firestarter:1";
+        check(For(dough,by) && !For(dough,by,"firepit") && !For(dough,oven with {X=107}) && !For(dough,by with {Y=80}) && !For("",by) && !For("flour-spelt:8 firewood:16",by) && !For("flint:32 stick:64 stone-sandstone:128",by) &&
+            !TradePlaces.Meant(by,Box(dough),Array.Empty<(string,Site)>()),"a chest with the goods for the oven right beside it is meant for a baker, and no other one");
         check(Society.Actions.JobOf("builder",Id()).Operations.Select(o=>o.site).Append("store").All(found.Places.ContainsKey),"builder knows every place of the order");
     }
 

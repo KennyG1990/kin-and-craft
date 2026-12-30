@@ -27,7 +27,7 @@ namespace VillageSample
             OpenOrder is { } note ? note.Places.Where(p=>!note.Aside || p.Key!="from" && !note.Helps && !(note.Furnishes && p.Key!="site") && !(note.Gathers && p.Key!="patch") && note.Makes==null && !(note.Carries!=null && OurVillage?.Shares(p.Value)==true)).Select(p=>Block(p.Value)) :
             Read("job")=="mill" && shipment is { } d ? new[] {d.Source,d.Mill,d.Store} : Enumerable.Empty<BlockPos>();
 
-        static string StationKind(BlockEntity be) => be switch { BlockEntityAnvil=>"anvil", BlockEntityForge=>"forge",
+        internal static string StationKind(BlockEntity be) => be switch { BlockEntityAnvil=>"anvil", BlockEntityForge=>"forge",
             BlockEntityFirepit=>"firepit", BlockEntityIngotMold=>"mold", BlockEntityOven=>"oven", BlockEntityBloomery=>"bloomery", BlockEntityTrough t=>ForHay(t) ? "trough" : "feeder",
             BlockEntityGenericTypedContainer=>"chest", BlockEntityFarmland=>"farmland", _=>null };
 
