@@ -36,7 +36,8 @@ namespace VillageSample
         // #287. Wild flowers, ferns and fallen leaves too, although the game puts nothing in their place by itself. Berries, mushrooms,
         // herbs, crops and saplings are worth something, and stay.
         internal static bool Weed(Block block) => block is {Id: >0,EntityClass: null} && (block.Replaceable>=6000 ? block.BlockMaterial is EnumBlockMaterial.Plant or EnumBlockMaterial.Snow :
-            block.Code.Domain=="game" && block.FirstCodePart() is "flower" or "fern" or "fallenleaves" or "seaweed" or "aquatic" or "aquaticplant" or "coral");
+            block.Code.Domain=="game" && block.FirstCodePart() is "flower" or "fern" or "fallenleaves" or "seaweed" or "aquatic" or "aquaticplant" or "coral" ||
+            block is BlockPondAlgae); // #844. It grows in the water of a pond, and in a hole of its wall too. There it counted as a part of the wall.
         // What the game would not have replaced leaves its flower on the ground.
         static void Pull(IBlockAccessor map,BlockPos p)
         {
