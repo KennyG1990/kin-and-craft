@@ -35,7 +35,7 @@ namespace VillageSample
         {
             var trade=Needs(duty);
             var parts=Parts(trade,owner,centre,chosen.Values.ToArray());
-            return TradePlaces.Begin(trade,parts,TradePlaces.Home(Spot(Pos.AsBlockPos),trade,parts,Named(parts,chosen),chosen).Places);
+            return TradePlaces.Begin(Spot(Pos.AsBlockPos),trade,parts,Named(parts,chosen),chosen);
         }
     }
 }

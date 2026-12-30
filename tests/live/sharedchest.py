@@ -19,23 +19,39 @@ HOME, PORT = ROOT / "run/sharedchest", 48260
 SEEDS = "seeds-turnip:8 seeds-spelt:8"
 
 
-def main(engine, saved, only=""):
-    s, saved, told = World(engine, HOME, PORT), Path(saved), {}
+def settled(s, saved):
+    """The saved village comes into this world. Its middle."""
+    saved = Path(saved)
     (s.data / "ModConfig/villagers.json").write_text('{"Villages": 0, "Newcomers": false, "Children": false}', "utf-8")
     for part in ("Saves", "ModData"):
         shutil.copytree(saved / part, s.data / part, dirs_exist_ok=True)
-    x, y, z = json.loads((saved / "village.json").read_text("utf-8"))["Middle"]
+    return json.loads((saved / "village.json").read_text("utf-8"))["Middle"]
+
+
+def morning(s, x, y, z):
+    """The founder is there on a dry morning in May."""
+    s.start()
+    s.join(FOUNDER, (x + 2, y + 1, z - 4), "admin")
+    s.host(f"mode {FOUNDER} Survival")
+    s.host("rain 0")
+    s.do("time setmonth may", "")
+    s.do("time set 9", "time set")
+    s.do("time calendarspeedmul 0.5", "0.5")
+
+
+def put_up(s):
+    """Where the people put up chests by themselves, in order."""
+    return [f"{int(a) + MIDDLE},{b},{int(c) + MIDDLE}" for a, b, c in re.findall(r"puts up another chest at (-?\d+), (-?\d+), (-?\d+)", s.text())]
+
+
+def main(engine, saved, only=""):
+    s, told = World(engine, HOME, PORT), {}
+    x, y, z = settled(s, saved)
     try:
-        s.start()
-        s.join(FOUNDER, (x + 2, y + 1, z - 4), "admin")
-        s.host(f"mode {FOUNDER} Survival")
-        s.host("rain 0")
-        s.do("time setmonth may", "")
-        s.do("time set 9", "time set")
-        s.do("time calendarspeedmul 0.5", "0.5")
+        morning(s, x, y, z)
         area = f"{x - 40},{y - 8},{z - 40} {x + 40},{y + 12},{z + 40}"
         chests = lambda: set(s.host(f"find {area} chest-"))  # noqa: E731
-        put = lambda: [f"{int(a) + MIDDLE},{b},{int(c) + MIDDLE}" for a, b, c in re.findall(r"puts up another chest at (-?\d+), (-?\d+), (-?\d+)", s.text())]  # noqa: E731
+        put = lambda: put_up(s)  # noqa: E731
 
         def look(done):
             s.healthy()

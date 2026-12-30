@@ -238,7 +238,7 @@ static class TradePlacesTests
         {
             var trade=Trade.All[duty];
             var parts=chests.Append(new Part(trade.Kind,main)).ToArray();
-            return TradePlaces.Begin(trade,parts,TradePlaces.Home(home,trade,parts,Where,new()).Places);
+            return TradePlaces.Begin(home,trade,parts,Where,new());
         }
         foreach (string duty in new[] {"potter","cook","baker","glass"})
         {
@@ -251,11 +251,13 @@ static class TradePlacesTests
             check(Look(duty,Chest(1) with {Barred=true,Busy="part of the workplace of Bram"},Chest(2),Chest(3))?["supply"]==Next(2),duty+" leaves the chest of somebody else alone");
             check(Look(duty,Chest(Trade.Around+1),Chest(2))==null,duty+" takes none that stands far away");
             var shop=Place(Trade.All[duty],main);
-            check(TradePlaces.Begin(Trade.All[duty],shop,TradePlaces.Home(home,Trade.All[duty],shop,Where,new()).Places)==null,duty+" with all goods needs nothing of this");
+            Site closer=new(home.X-1,main.Y,home.Z,0);
+            check(TradePlaces.Begin(home,Trade.All[duty],new[] {new Part(Trade.All[duty].Kind,closer),new Part(Trade.All[duty].Kind,main),Chest(11),Chest(10)},Where,new()) is { } other && other[Trade.All[duty].Place]==main && other["supply"]==Next(10),duty+" goes to the station that has the chests");
+            check(TradePlaces.Begin(home,Trade.All[duty],shop,Where,new())==null,duty+" with all goods needs nothing of this");
         }
         var smithy=Look("smith",Chest(1),Chest(2),Chest(3));
         check(smithy?["yard"]==Next(1) && smithy["bench"]==Next(2) && Look("smith",Chest(1),Chest(2))==null,"a smith needs a chest for the metal, one for the tools and one with room");
-        check(TradePlaces.Begin(Trade.All["cook"],new[] {Chest(1),Chest(2)},null)==null,"without a station there is nothing to begin");
+        check(TradePlaces.Begin(home,Trade.All["cook"],new[] {Chest(1),Chest(2)},Where,new())==null,"without a station there is nothing to begin");
     }
 
     static void Every(Action<bool,string> check)

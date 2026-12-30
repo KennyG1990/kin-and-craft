@@ -196,21 +196,30 @@ namespace VillageSample
                 (home.Places,$"We have {List(trade.Goods)}, but no chest with room for the harvest stands within {trade.Reach} blocks of the {trade.Name}");
         }
 
-        // #913. Home with an empty chest for each kind of goods that has none yet. Null when one is missing, or when no other chest has room for what they make.
-        internal static Dictionary<string,Site> Begin(Trade trade,IEnumerable<Part> seen,IReadOnlyDictionary<string,Site> home)
+        // #913. The nearest station with an empty chest beside it for each kind of goods that has none yet. Null when everything is there already, when a chest is missing,
+        // or when no other one has room for what they make.
+        internal static Dictionary<string,Site> Begin(Site from,Trade trade,IEnumerable<Part> seen,Func<Site,string> location,Chosen chosen)
         {
             var parts=seen.ToArray();
-            if (home?.GetValueOrDefault(trade.Place) is not { } at || parts.FirstOrDefault(p=>p.Kind==trade.Kind && p.At==at && !p.Barred) is not { } main) return null;
-            var places=new Dictionary<string,Site>(home);
+            if (Find(from,trade,parts,location,chosen).Found!=null) return null;
+            var pick=chosen.GetValueOrDefault(trade.Place);
+            foreach (var main in Mains(trade,parts.Where(p=>!p.Barred),from).Where(p=>pick==null || p.At==pick))
+                if (Fitted(trade,parts,main,Settle(from,trade,parts,chosen.With(new Dictionary<string,Site> {[trade.Place]=main.At}),null)) is { } places) return places;
+            return null;
+        }
+
+        static Dictionary<string,Site> Fitted(Trade trade,Part[] parts,Part main,Dictionary<string,Site> home)
+        {
+            if (home==null) return null;
+            int known=home.Count;
             var chests=parts.Where(p=>p is {Kind: "chest",Barred: false,Busy: null,Goods: not null} && Near(trade,p,main) && (!p.Slept || p.Room==main.Room))
                 .OrderBy(p=>p.Rank).ThenBy(p=>Away(p.At,main.At)).ThenBy(p=>p.At.X).ThenBy(p=>p.At.Z).ToArray();
-            foreach (string place in trade.Goods.Select(g=>g.Place).Distinct().Where(p=>!places.ContainsKey(p)))
+            foreach (string place in trade.Goods.Select(g=>g.Place).Distinct().Where(p=>!home.ContainsKey(p)))
             {
-                if (chests.FirstOrDefault(p=>p.Goods.All(s=>s.Code==null) && !places.ContainsValue(p.At)) is not { } empty) return null;
-                places[place]=empty.At;
+                if (chests.FirstOrDefault(p=>p.Goods.All(s=>s.Code==null) && !home.ContainsValue(p.At)) is not { } empty) return null;
+                home[place]=empty.At;
             }
-            if (places.Count==home.Count || !places.ContainsKey("store") && !chests.Any(p=>!places.ContainsValue(p.At) && p.Goods.Count(s=>s.Code==null)>=trade.Free)) return null;
-            return places;
+            return home.Count>known && (home.ContainsKey("store") || chests.Any(p=>!home.ContainsValue(p.At) && p.Goods.Count(s=>s.Code==null)>=trade.Free)) ? home : null;
         }
 
         internal static bool StoreReady(Trade trade,IEnumerable<Part> seen,Site store,IEnumerable<Site> used) =>
