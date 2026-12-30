@@ -118,6 +118,7 @@ namespace VillageSample
             OurVillage?.Shunned(note.Places["patch"].X,note.Places["patch"].Z)==true ? "It is not safe there" :
             note.Whose==VillageSample.Shelf.Oven ? Leftover(World,Block(note.Places["patch"]))!=null ? null : "Somebody else emptied the oven" : // #622
             note.Whose==VillageSample.Shelf.Furnace ? Remains(World,Block(note.Places["patch"]))!=null ? null : "Somebody else took the old furnace down" : // #673
+            note.Whose==VillageSample.Shelf.Loose ? OurVillage?.Idle(note.Places["patch"],this)==true ? null : "Somebody still needs that chest" :
             note.Carries[0].Code=="game:"+Coal.Good ? OurVillage?.CoalNext==Coal.Next.Open ? null : "Somebody else took the charcoal" : // #638
             note.Carries[0].Code==Codes.Full(Find.Bedding) ? OurVillage?.LeftBehind(note.Places["patch"])==true ? null : "Somebody else took the old bed" :
             OurVillage?.Onward(this,owner,Codes.Short(note.Carries[0].Code),note.Places["patch"])==null ? $"Somebody else took the {note.Carries[0].Name}" : null :
@@ -211,7 +212,7 @@ namespace VillageSample
                     b.Last=a.Time;
                     bool handled=false, enough=false;
                     TrySpecificGather(a,b,owner,ref handled,ref enough);
-                    if (!handled) enough=Gathered(b)==Find.Coals ? DigOut(a,b,owner) : b.Whose==VillageSample.Shelf.Oven ? Empty(a,b) : b.Whose==VillageSample.Shelf.Furnace ? TakeDown(a,b,owner) : Take(a,b,owner);
+                    if (!handled) enough=Gathered(b)==Find.Coals ? DigOut(a,b,owner) : b.Whose==VillageSample.Shelf.Oven ? Empty(a,b) : b.Whose==VillageSample.Shelf.Furnace ? TakeDown(a,b,owner) : b.Whose==VillageSample.Shelf.Loose ? TakeChest(a,b,owner) : Take(a,b,owner);
                     KeepOrder(duty);
                     if (!enough) return;
                 }

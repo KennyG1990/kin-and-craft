@@ -24,14 +24,15 @@ namespace VillageSample
         // Also for a name that stands for several, such as every kind of soil.
         string KindOf(string code) => code.Contains('*') ? Sorting.Kind(code) : new AssetLocation(Codes.Full(code)) is var at && ((CollectibleObject)api.World.GetItem(at) ?? api.World.GetBlock(at)) is { } what ? KindOf(what) : Sorting.Kind(code);
         Shelving Shelved(IInventory chest,int coming=0) => new(chest.Where(s=>!s.Empty).GroupBy(s=>KindOf(s.Itemstack.Collectible)).ToDictionary(g=>g.Key,g=>g.Count()),Math.Max(0,chest.Count(s=>s.Empty)-coming));
-        int Suits(Site at,string kind,IPlayer self) => kind!=null && ChestAt(at,self) is { } chest ? Sorting.Suits(Shelved(chest),kind) : 0;
+        // Into one that they are about to take down nothing goes any more, as long as there is another one.
+        int Suits(Site at,string kind,IPlayer self) => Read() is { } v && Unneeded(v).Contains(at) ? -1 : kind!=null && ChestAt(at,self) is { } chest ? Sorting.Suits(Shelved(chest),kind) : 0;
 
         // Somebody carries things to where others of their kind lie. One at a time. True when they began. Idle: they have nothing else to do.
         bool TidyUp(Register v,Resident who,string duty,IPlayer owner,Resident[] people,bool idle)
         {
             int pockets=who.FreePockets(duty);
             if (CreativeConstruction || pockets==0 || !idle && Hour<tidied+Pauses) return false;
-            var worked=(v.Workplaces ?? Array.Empty<Workshop>()).SelectMany(w=>w.Places.Values).Append(Trunk).ToHashSet();
+            var worked=(v.Workplaces ?? Array.Empty<Workshop>()).SelectMany(w=>w.Places.Values).Append(Trunk).Concat(Unneeded(v)).ToHashSet();
             var all=Piles.Where(p=>!worked.Contains(p)).Select(p=>(At:p,Chest:ChestAt(p,owner))).Where(c=>c.Chest!=null).ToArray();
             var ours=all.Select(c=>c.At).ToHashSet();
             var orders=people.Select(r=>r.OpenOrder).Where(o=>o?.Places!=null).ToArray();

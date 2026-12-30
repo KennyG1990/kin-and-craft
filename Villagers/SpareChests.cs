@@ -101,6 +101,7 @@ namespace VillageSample
             if (block.GetSounds(map,at)?.Place is { } sound) World.PlaySoundAt(sound,at,0);
             World.Logger.Notification("Village: {0} puts up another chest at {1}, because all others are full.",GetName(),Membership.DisplayLocation(World,at));
             // What they still carry goes into it.
+            OurVillage?.PutUp(Spot(at));
             b.Goods=Pockets(b.Pack,b.Job.Duty).Where(s=>!s.Empty).GroupBy(SmithCode).Select(g=>new Parcel(g.Key,g.Sum(s=>s.StackSize),Thing(g.First().Itemstack.GetName()))).ToArray();
             Carrier().storeInv();
             return true;

@@ -219,7 +219,8 @@ namespace VillageSample
             if (chests.Length==0) return false;
             var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray();
             if (Glaze(v,who,duty,owner,people)) return true; // #661
-            if (TidyUp(v,who,duty,owner,people,false)) return true;
+            if (ClearLoose(v,who,duty,owner,people) || TidyUp(v,who,duty,owner,people,false)) return true;
+            var loose=Unneeded(v);
             var shelves=chests.ToDictionary(c=>c.At,c=>Shelved(c.Chest)); // Everything goes to where others of its kind lie.
             var land=Look(v); int plenty=Plenty;
             uint taste=Convert.ToUInt32(who.Read("identity")[..8],16);
@@ -236,7 +237,7 @@ namespace VillageSample
                 var find=Find.For(goods); string code=Codes.Full(goods);
                 int lack=find.Lays*plenty-chests.Sum(c=>Resident.Contents(c.Chest).Where(s=>s.Code==code).Sum(s=>s.Count)+Bringing(people,c.At,x=>x==code));
                 bool timber=CampStorage.IsTimber(goods); string kind=KindOf(goods);
-                if (!find.Worth(lack,land.Count(goods)*find.Gives) || Beyond(who,goods) || chests.OrderBy(c=>trees.Contains(c.At)).ThenByDescending(c=>Sorting.Suits(shelves[c.At],kind)).FirstOrDefault(c=>CanStore(c.At,c.Chest,goods,find,timber)) is not { Chest: { } } to) continue;
+                if (!find.Worth(lack,land.Count(goods)*find.Gives) || Beyond(who,goods) || chests.OrderBy(c=>trees.Contains(c.At)).ThenBy(c=>loose.Contains(c.At)).ThenByDescending(c=>Sorting.Suits(shelves[c.At],kind)).FirstOrDefault(c=>CanStore(c.At,c.Chest,goods,find,timber)) is not { Chest: { } } to) continue;
                 if (Patch(land,v,who,owner,goods,to.At,people) is not { } patch) continue;
                 if (!find.Worth(lack,Around(land,v,goods,patch.At,to.At)*find.Gives)) { Beyond(who,goods,InVain); continue; } // Looking for a way there costs a lot.
                 Noted(goods,patch.At);
@@ -285,7 +286,7 @@ namespace VillageSample
             return true;
         }
         internal Site Headed => action?.Site is { } to && aside?.Places.ContainsKey("patch")==true ? Spot(to) : null; // Where they are on their way to.
-        static Find Gathered(SideJob b) => b.Whose==VillageSample.Shelf.Oven ? Find.Oven : b.Whose==VillageSample.Shelf.Furnace ? Find.Furnace : Find.For(Codes.Short(b.Goods[0].Code)) ?? Find.Straw;
+        static Find Gathered(SideJob b) => b.Whose==VillageSample.Shelf.Loose ? spareChest : b.Whose==VillageSample.Shelf.Oven ? Find.Oven : b.Whose==VillageSample.Shelf.Furnace ? Find.Furnace : Find.For(Codes.Short(b.Goods[0].Code)) ?? Find.Straw;
 
         // For the simulation it is one and the same place, so the place in their order stays as it is.
         static void MoveOn(Execution a,BlockPos to)
