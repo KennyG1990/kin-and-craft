@@ -1,11 +1,13 @@
 """Live trial: a butcher takes what the herd of the animal breeder can spare (#205).
 
-    python -B tests/live/butcher.py <folder with SocietySim.Cli.dll>
+    python -B tests/live/butcher.py <folder with SocietySim.Cli.dll> [shared]
 
 In a pen live two rams, four ewes and a lamb, and one more ewe of a player stands outside. An animal breeder and a butcher are hired, and nobody
 gives an order. A knife lies in a chest. The butcher takes a ram and two ewes, one after the other, and puts everything they give into
 the chest. While they carry home the first meat the server stops and starts again. A ram, two ewes, the lamb and the one outside stay,
 however often the meat in the chest is used up.
+
+With "shared" the knife lies in another chest that nobody works from, and one animal is enough (#908).
 """
 from collections import Counter
 from pathlib import Path
@@ -23,7 +25,7 @@ load.TRADES["butcher"] = ("kinandcraft:resident-ylva", "butcher", "Slaughtering"
 X, Z, WIDE = 512034, 512014, 9  # The north-western corner of the pen.
 
 
-def main(engine):
+def main(engine, shared=""):
     s = Server(engine, HOME, PORT)
     at = lambda p: "{},{},{}".format(*p)  # noqa: E731
     try:
@@ -77,14 +79,17 @@ def main(engine):
         named = re.search(r"knife in my work chest at (-?\d+), (-?\d+), (-?\d+)", lacks)
         assert named, told
         chest = int(named[1]) + MIDDLE, int(named[2]), int(named[3]) + MIDDLE  # A player has nothing else to go by.
-        s.host(f"fill {at(chest)} knife-generic-copper:1")
+        knives = (X + WIDE + 6, 3, Z + 12) if shared else chest
+        if shared:
+            s.host("set game:chest-east {0},{1},{2} {0},{1},{2}".format(*knives))
+        s.host(f"fill {at(knives)} knife-generic-copper:1")
 
         def used():
             """Somebody of the village eats what lies in the chest."""
             nonlocal taken
             holds = s.host("chest " + at(chest)) or {}
             if any(k.endswith("-raw") for k in holds) and not look()["Pack"]:
-                assert any(k.startswith("hide-raw") for k in holds) and "knife-generic-copper" in holds, holds
+                assert any(k.startswith("hide-raw") for k in holds) and "knife-generic-copper" in s.host("chest " + at(knives)), holds
                 got.update({k: n for k, n in holds.items() if not k.startswith("knife")})
                 taken += 1
                 print(f"PASS {clock()}  number {taken}: {holds}. In the pen: {dict(kinds())}", flush=True)
@@ -103,6 +108,8 @@ def main(engine):
         wait(lambda: used() >= 1, 600, "the first meat in the chest", 1)
         assert all(got[k] >= n for k, n in carried.items() if not k.startswith("knife")), (carried, got)
         print("PASS the server stopped while they carried it home, and nothing is gone", flush=True)
+        if shared:
+            return print("PASS the knife came from a chest that all of them share, and lies there again", flush=True)
         wait(lambda: used() >= 3, 1800, "three animals", 1)
         rest = {"adult-male": 1, "adult-female": 2, "baby-female": 1}
         assert kinds() == rest, kinds()
@@ -121,6 +128,6 @@ def main(engine):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
+    if len(sys.argv) not in (2, 3):
         sys.exit("Give the folder that holds SocietySim.Cli.dll.")
-    main(Path(sys.argv[1]).resolve())
+    main(Path(sys.argv[1]).resolve(), *sys.argv[2:])

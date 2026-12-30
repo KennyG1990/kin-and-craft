@@ -1,0 +1,76 @@
+"""In a founded village somebody breaks the chest for what all of them find (#909). They put up another one. Then seeds and a hoe lie only in there, and the farmer takes them from there for their field (#908).
+
+    python -B tests/live/sharedchest.py <engine folder> <saved world with village.json>
+"""
+from pathlib import Path
+import json
+import re
+import shutil
+import sys
+
+from newcomers import MIDDLE, World
+from server import FOUNDER, ROOT, spot, wait
+
+HOME, PORT = ROOT / "run/sharedchest", 48260
+SEEDS = "seeds-turnip:8 seeds-spelt:8"
+
+
+def main(engine, saved):
+    s, saved, told = World(engine, HOME, PORT), Path(saved), {}
+    (s.data / "ModConfig/villagers.json").write_text('{"Villages": 0, "Newcomers": false, "Children": false}', "utf-8")
+    for part in ("Saves", "ModData"):
+        shutil.copytree(saved / part, s.data / part, dirs_exist_ok=True)
+    x, y, z = json.loads((saved / "village.json").read_text("utf-8"))["Middle"]
+    try:
+        s.start()
+        s.join(FOUNDER, (x + 2, y + 1, z - 4), "admin")
+        s.host(f"mode {FOUNDER} Survival")
+        s.host("rain 0")
+        s.do("time setmonth may", "")
+        s.do("time set 9", "time set")
+        s.do("time calendarspeedmul 0.5", "0.5")
+        area = f"{x - 40},{y - 8},{z - 40} {x + 40},{y + 12},{z + 40}"
+        chests = lambda: set(s.host(f"find {area} chest-"))  # noqa: E731
+        put = lambda: [f"{int(a) + MIDDLE},{b},{int(c) + MIDDLE}" for a, b, c in re.findall(r"puts up another chest at (-?\d+), (-?\d+), (-?\d+)", s.text())]  # noqa: E731
+
+        def look(done):
+            s.healthy()
+            for p in s.host("people"):
+                now = p["Now"]["activity"] or "", p["Now"]["lacking"] or ""
+                if p["Kind"].endswith("mira") and told.get(p["Name"]) != now:
+                    told[p["Name"]] = now
+                    print(f"  {p['Name']}: {now[0]}" + (f" ({now[1]})" if now[1] else "") + f" {p['Pack'] or ''}", flush=True)
+            return done()
+        first = wait(lambda: look(lambda: [c for c in put() if c in chests()]), 300, "a shared chest", 2)[0]
+        print(f"PASS they have put up a shared chest at {first}: {s.host('chest ' + first)}", flush=True)
+        s.host(f"set game:air {first} {first}")
+        assert first not in chests()
+        second = wait(lambda: look(lambda: [c for c in put()[1:] if c in chests()]), 600, "another shared chest", 2)[0]
+        assert "the chest for what Dale finds is gone" in s.text()
+        print(f"PASS it was broken, and they have put up another one at {second}", flush=True)
+
+        # Two rows of beds near the chest of the farmer, who has neither seeds nor a hoe there.
+        own = next(c for c in sorted(chests()) if "hoe-copper" in (s.host("chest " + c) or {}))
+        for goods in ("hoe-", "seeds-"):
+            for c in chests():
+                s.host(f"take {c} {goods}")
+        i, _, j = map(int, own.split(","))
+        level = {(a, b): s.host(f"lay {a},{b} 0 1")[0][0] for a in range(i - 9, i + 10) for b in range(j - 9, j - 1)}
+        spots = [(a, b) for a, b in level if all(level.get((a + n, b + m)) == level[a, b] for n in range(5) for m in range(3))]
+        a, b = min(spots, key=lambda p: abs(p[0] + 2 - i) + abs(p[1] + 1 - j))
+        for m in (0, 2):
+            s.host(f"dig {a},{level[a, b]},{b + m} {a + 4},{level[a, b]},{b + m}")
+        beds = f"{a},{level[a, b] + 1},{b} {a + 4},{level[a, b] + 1},{b + 2}"
+        s.host(f"set game:air {beds}")
+        s.host(f"fill {second} {SEEDS} hoe-copper:1")
+        assert "seeds-turnip" in s.host("chest " + second), s.host("chest " + second)
+        print(f"  ten beds at {beds}, and seeds only in the shared chest at {second}", flush=True)
+        wait(lambda: look(lambda: len(s.host(f"cells {beds} crop-")) >= 8), 600, "sown beds", 2)
+        print(f"PASS the farmer has sown the field with seeds from the shared chest: {sorted(s.host(f'cells {beds} crop-').values())}", flush=True)
+    finally:
+        s.stop()
+    print("PASS the server ends and leaves no engine behind", flush=True)
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]).resolve(), sys.argv[2])
