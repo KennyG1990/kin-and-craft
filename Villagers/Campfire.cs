@@ -32,7 +32,6 @@ namespace VillageSample
             var fire=FireFor(v,who,owner); bool lays=fire==null && Fireless(v);
             if (lays) fire=ChestGround(v,who,owner,v.Centre);
             if (fire==null || !lays && api.World.BlockAccessor.GetBlockEntity(fire) is not BlockEntityFirepit { IsBurning: false }) return false;
-            int takes=Campfire.Wood+(lays ? Campfire.Pit : 0);
             // What lies there for any house that is not done stays there (#657).
             var can=Reach(who,owner,v.Centre); bool builds=Rising(v)!=null || CottageRises(v); int hearthWood=HearthFirewood(v);
             int Of(IInventory chest,string code) => chest.Where(s=>!s.Empty && Resident.Plain(s)==code).Sum(s=>s.StackSize);
@@ -40,6 +39,10 @@ namespace VillageSample
             bool Kindles(IInventory chest) => Of(chest,"firestarter")>0 || chest.Any(Resident.Lit);
             chests=chests.Where(c=>!(builds && c.At==Trunk) && !(hearthWood>0 && c.At==Trunk && FirewoodFree(c.At,c.Chest)<=0) && can(c.At)).ToArray();
             if (chests.Length==0) return false;
+            int logs=chests.Sum(c=>c.Chest.Where(s=>!s.Empty && Handwork.Star(Resident.Plain(s) ?? "",Handwork.Logs)!=null).Sum(s=>s.StackSize));
+            // As long as a house takes all the wood they only make the fireplace, out of one log, and sit at it. They light it when there is wood to spare (#907).
+            bool poor=lays && logs<Campfire.Spare && !chests.Any(c=>FirewoodFree(c.At,c.Chest)>=Campfire.Wood+Campfire.Pit);
+            int takes=poor ? Campfire.Pit : Campfire.Wood+(lays ? Campfire.Pit : 0);
             // All of it has to lie in one chest. One that is full of stones is no use, unless nothing is missing there.
             bool Holds(Site at,IInventory chest) => (FirewoodFree(at,chest)>=takes || Fits(chest,"firewood") && !(hearthWood>0 && at==Trunk)) &&
                 (Kindles(chest) || chest.Count(s=>s.Empty)>(FirewoodFree(at,chest)>0 ? 0 : 1));
@@ -48,8 +51,7 @@ namespace VillageSample
             if (lacks>0)
             {
                 if (hearthWood>0 && at==Trunk) return false;
-                int logs=chests.Sum(c=>c.Chest.Where(s=>!s.Empty && Handwork.Star(Resident.Plain(s) ?? "",Handwork.Logs)!=null).Sum(s=>s.StackSize));
-                return logs>=Campfire.Spare && Fits(store,"firewood") && Prepare(who,duty,owner,chests.Where(c=>c.At==at || FirewoodFree(c.At,c.Chest)>=0 && !(hearthWood>0 && c.At==Trunk)).Select(c=>(c.At,c.Chest)).OrderBy(c=>c.At!=at).ToArray(),"firewood",v,lacks,at);
+                return (logs>=Campfire.Spare || poor && logs>0) && Fits(store,"firewood") && Prepare(who,duty,owner,chests.Where(c=>c.At==at || FirewoodFree(c.At,c.Chest)>=0 && !(hearthWood>0 && c.At==Trunk)).Select(c=>(c.At,c.Chest)).OrderBy(c=>c.At!=at).ToArray(),"firewood",v,lacks,at);
             }
             if (!Kindles(store))
             {
@@ -59,7 +61,7 @@ namespace VillageSample
                 who.StartErrand(duty,owner,new(other.At,at,other.Whose,new[] {new Parcel("game:firestarter",1,"firestarter")}));
                 return true;
             }
-            lit=Hour;
+            if (!poor) lit=Hour;
             return who.Light(duty,owner,at,fire,takes,store.Where(s=>!s.Empty && (Resident.Plain(s)=="firestarter" || Resident.Lit(s))).OrderBy(s=>!Resident.Lit(s)).First());
         }
     }
