@@ -23,7 +23,7 @@ Bee keeper's garden
   a=bee-garden
   out a.1
 
-Cow house
+Long stable
   a=cow-house
   out a.1 a.2
 

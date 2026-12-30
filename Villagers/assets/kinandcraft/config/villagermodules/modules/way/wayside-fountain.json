@@ -2,7 +2,7 @@
   "name": "wayside-fountain",
   "category": "way",
   "title": "Wayside fountain",
-  "good": "Water runs from a hollow log into a long basin. Cows drink at one end and people at the other.",
+  "good": "Water runs from a hollow log into a long basin. Animals drink at one end and people at the other.",
   "styles": ["all"],
   "storey": "ground",
   "sides": "yard",

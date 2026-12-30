@@ -195,7 +195,7 @@
   {"name": "Greenhouse", "group": "farm", "trade": "gardener", "parts": ["a=greenhouse", "s=small-store 2 to a.1"], "out": ["a.2"]},
   {"name": "Garden behind a cottage", "group": "farm", "people": 1, "parts": ["a=cottage", "g=kitchen-garden 2 to a.4"], "out": ["a.1", "g.1"]},
   {"name": "Bee keeper's garden", "group": "farm", "parts": ["a=bee-garden"], "out": ["a.1"]},
-  {"name": "Cow house", "group": "farm", "parts": ["a=cow-house"], "out": ["a.1", "a.2"]},
+  {"name": "Long stable", "group": "farm", "parts": ["a=cow-house"], "out": ["a.1", "a.2"]},
   {"name": "Stable", "group": "farm", "parts": ["a=stable"], "out": ["a.2"]},
   {"name": "Great barn", "group": "farm", "parts": ["a=great-barn"], "out": ["a.2", "a.3"]},
   {"name": "Dovecote", "group": "farm", "parts": ["a=dovecote"], "out": ["a.1"]},

@@ -175,8 +175,9 @@ fff1fff
 
 floor p@3,2-4 s@1-2,4 s@4-5,4 s@1,3 s@5,3
 
-@@farm/cow-house|Cow house|all|ground
-good Eight cows in four stalls, and one way through the middle to feed them and to clean up.
+@@farm/cow-house|Long stable|all|ground
+good Sheep in four stalls, and one way through the middle to feed them and to clean up.
+keeps sheep
 underfoot earth
 roof gable north 9
 ports 1=wide north; 2=wide south
