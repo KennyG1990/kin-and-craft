@@ -1379,6 +1379,12 @@ namespace VillageTestHost
                     using (var me = System.Diagnostics.Process.GetCurrentProcess())
                         tell(new { Steps = steps.GroupBy(s => s).ToDictionary(g => g.Key.ToString(), g => g.Count()), Memory = me.WorkingSet64 >> 20, Seconds = me.TotalProcessorTime.TotalSeconds });
                     return;
+                case "fast": // How many times as fast as a clock. Nothing or 0: how fast it went since the last call.
+                    tell(Fast.Go(api, words.Length > 1 ? float.Parse(words[1], System.Globalization.CultureInfo.InvariantCulture) : 0));
+                    return;
+                case "year": // How many hours it has.
+                    tell((double)api.World.Calendar.DaysPerYear * api.World.Calendar.HoursPerDay);
+                    return;
                 case "hour":
                     tell(api.World.Calendar.TotalHours);
                     return;

@@ -1,6 +1,6 @@
 """#529: a community grows to twenty people, a piece at a time.
 
-    python -B tests/live/grow.py <engine folder> <folder of the world> [<minutes> [<people>]]
+    python -B tests/live/grow.py <engine folder> <folder of the world> [<minutes> [<people> [<how many times as fast>]]]
 
 It goes on from the world in that folder for so many minutes, 25 without a number. Then it puts the world back there, and the next call goes on where this one has ended. So nobody else waits for hours.
 When something goes wrong the folder stays as it was, and the world that shows the fault lies in run/grow.
@@ -37,7 +37,7 @@ def keep(data, folder):
     fresh.rmdir()
 
 
-def main(engine, folder, minutes=25, people=20):
+def main(engine, folder, minutes=25, people=20, speed=1):
     folder = Path(folder).resolve()
     assert (folder / "Saves").is_dir() and (folder / "ModData").is_dir(), f"No world in {folder}"
     c = Site(engine, folder, HOME, PORT, True)
@@ -45,6 +45,7 @@ def main(engine, folder, minutes=25, people=20):
     s = c.s
     try:
         c.begin()
+        s.host(f"fast {speed}")
         lives = lambda: [p for p in near(s, c.at) if p["Village"]]  # noqa: E731
         first = {p["Id"]: p["Name"] for p in lives()}
         some = next(iter(first))
@@ -82,7 +83,7 @@ def main(engine, folder, minutes=25, people=20):
                 told = len(home)
                 print(f"  {c.since():>5} s  {told} people live there: {', '.join(sorted(p['Name'] + ' ' + p['Now']['trade'].lower() for p in home))}", flush=True)
             state = s.host("arrivals")[0]
-            if state["Goal"] == "guest" and not state["Waiting"] and len(here) == len(home) and time.time() - called > 60 and end - time.time() > 180:
+            if state["Goal"] == "guest" and not state["Waiting"] and len(here) == len(home) and time.time() - called > 60 / float(speed) and end - time.time() > 180:
                 called = time.time()
                 print(f"  {c.since():>5} s  There is a free bed. {s.host(f'call {ORDER[len(home) % len(ORDER)]} {c.x},{c.z}')} comes", flush=True)
             time.sleep(5)
@@ -90,6 +91,7 @@ def main(engine, folder, minutes=25, people=20):
             wait(lambda: all(p["Village"] and p["Home"] for p in near(s, c.at)), 180, "everybody to have a bed", 3)
         except TimeoutError:
             print("  Somebody is still on the way", flush=True)
+        print(f"  The clock ran {s.host('fast 1')['Went']} times as fast", flush=True)
         s.host("pace start")
         time.sleep(30)
         pace = s.host("pace stop")
@@ -113,6 +115,6 @@ def main(engine, folder, minutes=25, people=20):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) not in (3, 4, 5):
+    if len(sys.argv) not in (3, 4, 5, 6):
         raise SystemExit(__doc__)
     main(Path(sys.argv[1]).resolve(), *sys.argv[2:])

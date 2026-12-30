@@ -19,6 +19,12 @@ A trial starts a server with the mod in a world of its own and reports what the 
 - Build check programs again before their result counts (#679).
 - Nobody changes the working copy while a trial waits or runs.
 
+## Long ones
+
+`s.host("fast 4")` lets the server count time four times as fast. A step of the server still is a thirtieth of a second for everybody in
+the world, so they walk and work as always. Pauses that the mod counts by the clock of the computer get longer by it. A trial that
+measures the pace of the server sets `fast 1` before. `grow.py` and `year.py` go on from a saved world, a piece at a time.
+
 ## When it fails
 
 - Read what the people did, then the code. After a second failure at the same place, work out from the code what has to come out before it runs again (#481).
