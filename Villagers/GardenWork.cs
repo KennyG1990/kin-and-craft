@@ -128,7 +128,7 @@ namespace VillageSample
             return Reap(v,who,duty,owner,beds,chests,grows.Length>0 || duty=="farmer" && plot.Plan==Garden.Field) || Sow(v,who,duty,owner,beds,chests,grows);
         }
 
-        // #620. In a village of a player the farmer works out of one chest, with the seeds that lie there. True when they began.
+        // #620. In a village of a player the farmer brings the harvest into one chest. Seeds and a hoe they also take from the chests of all of them (#908). True when they began.
         bool Till(Register v,Resident who,string duty,Workshop home,IPlayer owner)
         {
             var trade=Trade.All[duty];
@@ -154,11 +154,12 @@ namespace VillageSample
             if (openBeds.Length==0) return lacks==null ? false : throw new InvalidOperationException(lacks);
             var soils=openBeds.Select(Soil).ToArray();
             var grows=Crops.Where(c=>RipensNow(c,soils.Max(s=>s[c.Feeds]))).ToArray();
-            if (Sow(v,who,duty,owner,openBeds,new[] {(at,chest)},grows)) return true;
+            var chests=Kitchen(v).Append(Trunk).Where(p=>p!=null && p!=at).Distinct().Select(p=>(At:p,Chest:ChestAt(p,owner))).Where(c=>c.Chest!=null).Prepend((At:at,Chest:chest)).ToArray();
+            if (Sow(v,who,duty,owner,openBeds,chests,grows)) return true;
             if (lacks==null)
             {
                 bool weatherAllows=Crops.Any(c=>RipensNow(c,Garden.Medium));
-                var seeds=CreativeConstruction ? Array.Empty<Garden.Crop>() : Crops.Where(c=>chest.Any(s=>!s.Empty && Resident.Plain(s)=="seeds-"+c.Kind)).ToArray();
+                var seeds=CreativeConstruction ? Array.Empty<Garden.Crop>() : Crops.Where(c=>chests.Any(o=>o.Chest.Any(s=>!s.Empty && Resident.Plain(s)=="seeds-"+c.Kind))).ToArray();
                 lacks=Garden.Refusal(CreativeConstruction,weatherAllows,grows.Length>0,seeds.Length>0,
                     seeds.Any(c=>RipensNow(c,Garden.Medium)),seeds.Any(grows.Contains),where);
             }

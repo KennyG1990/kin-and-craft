@@ -27,8 +27,31 @@ namespace VillageSample
         internal void PutUp(Site at)
         {
             Spares=Spares.Append(at).Distinct().ToArray();
-            if (!Alone && Read() is { } v && StoreChests(v).Length==0 && Villages.Of(api) is { } all && all.CampOf(v.Id) is { Heap: null } camp) all.Keep(camp with {Heap=at}); // #892
+            if (Read() is { } v && StoreChests(v).Length==0 && Villages.Of(api) is { } all && all.CampOf(v.Id) is { Heap: null } camp) all.Keep(camp with {Heap=at}); // #892
         }
+
+        // #909. Somebody broke the chest for what they find, or the one that a camp builds from, or carried it away. Then another one of theirs takes its place, and without one they put up a new one.
+        const int Misses=10000; // Milliseconds.
+        long nextMissed;
+        void Missed(Register v)
+        {
+            long now=api.World.ElapsedMilliseconds;
+            if (now<nextMissed || Villages.Of(api) is not { } all || all.CampOf(v.Id) is not { } camp) return;
+            nextMissed=now+Misses;
+            if (camp.Heap is { } heap && Vanished(heap))
+            {
+                var next=StoreChests(v).Length>0 ? null : Spares.FirstOrDefault(p=>p!=heap && IsChest(p) && v.Workplaces?.Any(w=>w.Places.ContainsValue(p))!=true);
+                Spares=Spares.Where(p=>p!=heap).ToArray();
+                all.Keep(camp=camp with {Heap=next});
+                api.Logger.Notification("Village: the chest for what {0} finds is gone from {1}.",v.Name,Location(Block(heap)));
+            }
+            if (!Alone || camp.Trunk is not { } trunk || !Vanished(trunk) || Rights(v) is not { } self) return;
+            var other=SettlementScan.Stations(api,v.Estate).Where(s=>s.Entity is BlockEntityGenericTypedContainer && ChestAt(Place(s.At),self)!=null)
+                .OrderBy(s=>Place(s.At)==camp.Heap).ThenBy(s=>s.At.DistanceTo(Block(trunk))).FirstOrDefault().At;
+            if (other!=null) all.Keep(camp with {Trunk=Place(other)});
+        }
+        // It counts as there while nobody can see it.
+        bool Vanished(Site p) => api.World.BlockAccessor.GetChunkAtBlockPos(Block(p))!=null && api.World.BlockAccessor.GetBlockEntity(Block(p)) is not BlockEntityContainer;
 
         Site[] StoreChests(Register v) => (v.Buildings ?? Array.Empty<Building>()).Where(b=>b.Plan==Barn && b.Done && !b.Quit).SelectMany(b=>Standing(b).Pieces.Where(p=>p.Role=="chest").Select(p=>new Site(p.At.X,p.At.Y,p.At.Z,b.At.Dimension))).ToArray();
         // Those that nobody needs any more when there is a store: the first one for what they find, and those from times when all was full.

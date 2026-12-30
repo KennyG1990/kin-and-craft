@@ -274,6 +274,7 @@ namespace VillageSample
             if (!Alone) Villages.Of(api)?.LooksAfter(v.Centre,v.Id); // #892
             v=Tidy(v); // The server ended while somebody was moving in.
             WatchSleepers(v);
+            Missed(v);
             Unpack(v);
             // #892. In a village of a player the player decides who comes to live there. Whoever lives there moves by themselves.
             if (TakeIn(v,Alone ? Coming.Waiting : Coming.Waiting.Where(g=>g.Moves)) || MoveIn(v) || MoveTogether(v)) return;
@@ -518,16 +519,7 @@ namespace VillageSample
             // house one of them is always out, so the others get what they can use meanwhile. (#349)
             var people=Members(v).Select(g=>(g.Terms.Duty,Who:Loaded(g.Terms.Person))).Where(p=>p.Who!=null).ToArray();
             int away=people.Where(p=>p.Who.OpenOrder is { House: not null }).Sum(p=>p.Who.Stacks);
-            // Somebody took the chest away. What is still packed goes into another one of theirs.
-            if (api.World.BlockAccessor.GetChunkAtBlockPos(Block(trunk))!=null && api.World.BlockAccessor.GetBlockEntity(Block(trunk)) is not BlockEntityContainer)
-            {
-                var self=Alone ? Rights(v) : null;
-                var other=self==null ? null : SettlementScan.Stations(api,v.Estate)
-                    .Where(s=>s.Entity is BlockEntityGenericTypedContainer && ChestAt(Place(s.At),self)!=null)
-                    .OrderBy(s=>Place(s.At)==camp.Heap).ThenBy(s=>s.At.DistanceTo(Block(trunk))).FirstOrDefault().At;
-                if (other!=null) all.Keep(camp with {Trunk=Place(other)});
-                return;
-            }
+            if (Vanished(trunk)) return; // #909. What is still packed goes into the one that they take instead.
             // Some slots are for the earth and the stones that they dig out. What lies there already needs no more room.
             int earth=(api.World.BlockAccessor.GetBlockEntity(Block(trunk)) as IBlockEntityContainer)?.Inventory.Count(s=>s.Itemstack?.Collectible.Code.Path.StartsWith("soil-",StringComparison.Ordinal)==true) ?? 0;
             int free=(v.Buildings?.Any(b=>b.Plan==Barn && !b.Done && !b.Quit)==true ? 2 : Math.Max(2,4-earth))+away; // They also put back what is left over.

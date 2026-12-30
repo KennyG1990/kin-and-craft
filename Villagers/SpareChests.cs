@@ -21,8 +21,8 @@ namespace VillageSample
             if (duty=="guard" || now<fullLook || !who.HoldsMore(duty) || CottageRises(v)) return false;
             fullLook=now+FullLook;
             if ((Trunk ?? Piles.FirstOrDefault()) is not { } trunk || ChestAt(trunk,owner) is not { } house) { fullSince=0; return false; }
-            // #892. In a village of a player they first need one for what all of them find. The chests of the player are not for that.
-            bool first=!Alone && StoreChests(v).Length==0 && Villages.Of(api)?.CampOf(v.Id) is { Heap: null };
+            // #892, #909. First they need one for what all of them find. The chests of a player are not for that.
+            bool first=StoreChests(v).Length==0 && Villages.Of(api)?.CampOf(v.Id) is { Heap: null };
             // It does not count when a chest is only full for a moment.
             if (!first && (house.Count(s=>s.Empty)>Tight || Aside(v,owner)!=null)) { fullSince=0; return false; }
             if (fullSince==0) fullSince=now;

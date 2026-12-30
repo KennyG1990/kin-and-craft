@@ -59,13 +59,14 @@ namespace VillageSample
             if (duty!="butcher" && !(Alone && duty=="cook" && !people.Any(Butchers)) || !hungry && !full || who.Careful || !who.Fit || !who.Willing || who.FreePockets(duty)<3 || Beyond(who,stock) ||
                 people.Any(r=>r.OpenOrder is { } o && (o.Stalks || o.Makes is "knifeblade-flint" or Handwork.FlintKnife))) return false; // One at a time.
             var own=home?.Places.GetValueOrDefault(Trade.Chest);
-            // The knife lies with the tools of a camp. In a village of a player it lies in the work chest.
-            var chests=(Alone ? Kitchen(v).Append(Trunk).Append(ToolChest(v,"knife",owner)) : new[] {own}).Where(p=>p!=null).Distinct().Select(p=>(At:p,Chest:ChestAt(p,owner))).Where(c=>c.Chest!=null).ToArray();
+            // The knife lies in the work chest or with the tools of all of them (#908).
+            var chests=new[] {own}.Concat(Kitchen(v)).Append(Trunk).Append(ToolChest(v,"knife",owner)).Where(p=>p!=null).Distinct().Select(p=>(At:p,Chest:ChestAt(p,owner))).Where(c=>c.Chest!=null).ToArray();
             var knives=chests.FirstOrDefault(c=>c.Chest.Any(Resident.Knife));
             bool Has(IInventory chest,string code) => chest.Any(s=>Resident.Plain(s)==code);
             if (!CreativeConstruction && knives.Chest==null && !chests.Any(c=>Has(c.Chest,"stick") && (Has(c.Chest,"flint") || Has(c.Chest,"knifeblade-flint"))))
-                return Alone ? false : throw new InvalidOperationException($"I need a knife in my work chest{Named(own)}");
-            if ((Alone ? Pantry(v,owner) : own) is not { } store || ChestAt(store,owner)?.Count(s=>s.Empty)<4) return Alone ? false : throw new InvalidOperationException($"I need four free slots in my work chest{Named(own)}");
+                return own==null ? false : throw new InvalidOperationException($"I need a knife in my work chest{Named(own)}");
+            bool Holds(Site p) => ChestAt(p,owner)?.Count(s=>s.Empty)>=4;
+            if (new[] {own,Pantry(v,owner)}.FirstOrDefault(p=>p!=null && Holds(p)) is not { } store) return own==null ? false : throw new InvalidOperationException($"I need four free slots in my work chest{Named(own)}");
             if (Surplus(who,owner,hungry) is not { } beast) { Beyond(who,stock,InVain); return false; } // The search costs a lot. They look again after a while.
             if (knives.Chest!=null) return who.Butcher(duty,owner,knives.At,store,knives.Chest.First(Resident.Knife),beast);
             return Prepare(who,duty,owner,chests,Handwork.FlintKnife,v);
