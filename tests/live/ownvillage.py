@@ -123,6 +123,7 @@ def main(engine, hours=60, wall=""):
         s.start()
         (x, y, z), beds, (private, mine), ground, hire = begin(s)
         theirs = f"{mine[0] - MIDDLE}, {mine[1]}, {mine[2] - MIDDLE}"
+        (HOME / "village.json").write_text(json.dumps({"Middle": (x, y, z)}), "utf-8")  # For the trials that go on from this world, as ownsmith.py does.
 
         began = clock()
         crowd = list(zip(PEOPLE, beds))
