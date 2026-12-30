@@ -249,7 +249,7 @@ namespace VillageSample
                 int? Free(int x,int z) => open.TryGetValue((x,z),out var known) ? known : open[(x,z)]=ground.At(x,z);
                 int? Level(int x,int z) => land.Has(x,z,WallBeyond) && (Free(x,z) ?? ground.Beneath(x,z)) is { } y && Math.Abs(y-c.Y)<=High && !over[(x,z)].Any(m=>m.Below(new(x,y,z))) ? y : null;
                 bool Tight(int x,int z) => over[(x,z)].Any() || Free(x,z)==null;
-                var paths=(from x in Enumerable.Range(c.X-HomeReach,2*HomeReach+1) from z in Enumerable.Range(c.Z-HomeReach,2*HomeReach+1) where ground.Paved(x,z) select (x,z)).ToArray();
+                var paths=(from x in Enumerable.Range(c.X-land.Reach,2*land.Reach+1) from z in Enumerable.Range(c.Z-land.Reach,2*land.Reach+1) where land.Has(x,z) && ground.Paved(x,z) select (x,z)).ToArray();
                 if (Ringwork.Roomy((c.X,c.Z),keep,Level,ground.Loam,land.Reach+WallBeyond,paths,more,out string why,Tight,ground.Wild,wish) is not { } ring) return (null,why);
                 var books=await library; string other=null; int trees=ground.Look((c.X,c.Z),HomeReach).Trunks.Count+further;
                 foreach (var (kit,style,made) in FineWalls.Liked(books.Walls,village,rock,creative ? int.MaxValue : ropes))

@@ -52,6 +52,32 @@ internal static class EstateTests
         check(other.Plots.Count==Estate.First && !other.Plots.Any(start.Plots.Contains),"two that begin next to each other share no plot");
         check(start.Beside.All(start.Touches) && !start.Touches(start.Plots.First()) && !start.Touches((0,0)),"what touches it");
 
+        // The wall goes around what stands there, whatever shape the land has: lakes, neighbours, long tongues.
+        const int beyond=Ringwork.Outskirts-Ringwork.Wide-3; int walls=0, open=0, tried=0, without=0, houses=0, outside=0; long slowest=0; var whys=new Dictionary<string,int>();
+        for (int n=0;n<30;n++)
+        {
+            var luck=new Random(100+n); var at=new Site(512000+luck.Next(16),110,511400+luck.Next(16),0); var lake=(X:luck.Next(-70,71),Z:luck.Next(-70,71),R:luck.Next(0,30)); int north=at.Z-luck.Next(40,90), pull=luck.Next(3);
+            bool Water(int x,int z) => Math.Pow(x-at.X-lake.X,2)+Math.Pow(z-at.Z-lake.Z,2)<lake.R*lake.R && Math.Max(Math.Abs(x-at.X),Math.Abs(z-at.Z))>12;
+            var land=Estate.New(at); int people=luck.Next(4,55);
+            while (land.Plots.Count<Estate.Due(people) && land.Next(p=>p.Z*16<north ? null : Water(p.X*16+8,p.Z*16+8) ? 40 : pull==0 ? 0 : pull==1 ? -Math.Abs(p.X*16-at.X) : Math.Abs(p.X*16-at.X)) is { } more) land=land.With(more);
+            // A building of seven by seven on every third plot, where it is dry.
+            var keep=new List<(int X,int Z)>();
+            foreach (var p in land.Plots.OrderBy(p=>p)) if (luck.Next(3)==0)
+            {
+                int x=p.X*16+luck.Next(1,9), z=p.Z*16+luck.Next(1,9); var floor=(from a in Enumerable.Range(x,7) from b in Enumerable.Range(z,7) select (X:a,Z:b)).ToArray();
+                if (!floor.Any(f=>Water(f.X,f.Z))) keep.AddRange(floor);
+            }
+            tried++; var built=keep.ToHashSet(); var watch=System.Diagnostics.Stopwatch.StartNew();
+            var ring=Ringwork.Roomy((at.X,at.Z),keep,(x,z)=>land.Has(x,z,beyond) && !Water(x,z) ? 110 : null,(_,_)=>4,land.Reach+beyond,null,Math.Max(0,20-people),out string why,(x,z)=>built.Contains((x,z)));
+            slowest=Math.Max(slowest,watch.ElapsedMilliseconds);
+            if (ring==null) { without++; whys[why]=whys.GetValueOrDefault(why)+1; continue; }
+            walls++;
+            houses+=keep.Count/49; int left=keep.Chunk(49).Count(h=>!h.All(ring.Inside.Contains)); outside+=left;
+            bool Shore((int X,int Z)[] h) => (from a in Enumerable.Range(-3,13) from b in Enumerable.Range(-3,13) select (X:h[0].X+a,Z:h[0].Z+b)).Any(c=>Water(c.X,c.Z) || !land.Has(c.X,c.Z,beyond));
+            if (keep.Chunk(49).Any(h=>!h.All(ring.Inside.Contains) && !Shore(h)) || !ring.Line.All(c=>land.Has(c.X,c.Z,beyond) && !Water(c.X,c.Z)) || ring.Gate.Length==0 || !ring.Keeps((at.X,at.Z),land.Reach+beyond+20,(x,z)=>Water(x,z) ? null : 110,false)) open++;
+        }
+        check(open==0 && without==0,$"{walls} of {tried} communities on land of any shape get a wall, on their land and closed all around. {outside} of {houses} houses stay outside, all of them right at the water. {slowest} ms at most{string.Concat(whys.Select(w=>$"; {w.Value}: {w.Key}"))}, {open} open");
+
         // It is kept.
         check(Estate.Read(middle,shore.Kept).Plots.ToHashSet().SetEquals(shore.Plots) && Estate.Read(middle,new[] {1,2,3}).Plots.Count==49,"it is read as it was written, and something broken gives the land from before");
         var village=Register.Found("w","owner","Oak",middle);
