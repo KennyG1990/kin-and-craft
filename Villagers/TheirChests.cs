@@ -16,8 +16,13 @@ namespace VillageSample
 
         // The first chest that somebody who lives there works from. A cook without a fire has no workplace, and nobody could lay one without a place for the wood. So as long as nobody works
         // from a chest it is the nearest one that stands in the open. One under a roof may be the player's own.
-        Site FirstChest(Register v) => CottageRises(v) ? null : (v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>v.Active(w.Person,Hour)!=null).SelectMany(w=>new[] {"supply","store",Trade.Chest,"tools"}.Select(k=>w.Places.GetValueOrDefault(k)))
-            .FirstOrDefault(p=>p!=null && IsChest(p)) ?? OpenChest(v);
+        // #941. The basket of the first builder has only eight slots, and is the last choice.
+        Site FirstChest(Register v)
+        {
+            if (CottageRises(v)) return null;
+            var theirs=(v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>v.Active(w.Person,Hour)!=null).SelectMany(w=>new[] {"supply","store",Trade.Chest,"tools"}.Select(k=>w.Places.GetValueOrDefault(k))).Where(p=>p!=null && IsChest(p)).ToArray();
+            return theirs.FirstOrDefault(p=>api.World.BlockAccessor.GetBlock(Block(p)).FirstCodePart()!="stationarybasket") ?? OpenChest(v) ?? theirs.FirstOrDefault();
+        }
         bool IsChest(Site p) => api.World.BlockAccessor.GetBlockEntity(Block(p)) is Vintagestory.GameContent.BlockEntityGenericTypedContainer;
 
         const int LookAround=10000; // Milliseconds. It goes through all that stands in the village.

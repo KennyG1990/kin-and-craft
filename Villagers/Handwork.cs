@@ -135,13 +135,15 @@ namespace VillageSample
 
         // Of what somebody makes this part: what the builder uses already, or the first that the style asks for. Rock: what they make cobblestone of. Without it they make none.
         // Stone: the rock of the loose stones that lie there. (#889)
-        internal static string For(string kind,IReadOnlyDictionary<string,string> made,IReadOnlyDictionary<string,string[]> style,string wood,bool thatch=true,string rock=null,Func<string,bool> can=null,bool keepGlass=false,string stone=null)
+        internal static string For(string kind,IReadOnlyDictionary<string,string> made,IReadOnlyDictionary<string,string[]> style,string wood,bool thatch=true,string rock=null,Func<string,bool> can=null,bool keepGlass=false,string stone=null,bool anyDoor=false)
         {
             stone=stone!=null && rocks.Contains(stone) ? stone : rock ?? "granite";
             string role=kind.Split('.')[0];
             if (made?.GetValueOrDefault(kind) is { } known) return known;
             if (role is "grass") return Grass;
             if (role is "firewood") return role;
+            // #941. The plan of the first cottage says nothing about its door. Without anyDoor nobody makes one there.
+            if (anyDoor && role=="door" && style?.ContainsKey(kind)!=true && style?.ContainsKey(role)!=true && "door-solid-"+wood is var leaf && Of(leaf)!=null) return leaf;
             if (!keepGlass && role is "window" or "glass") role=kind="wall"; // Nobody makes glass there, so the wall is closed.
             string roof=role is "ridge" or "valley" or "hip" or "tip" ? made?.GetValueOrDefault("roof")?.Split('-')[1] : null;
             if (roof!=null) wood=roof; // Whatever else they build with.
