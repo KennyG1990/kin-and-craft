@@ -814,6 +814,8 @@ namespace VillageTestHost
                     var one_ = book.GetType().Assembly.GetType("VillageSample.Helper"); var all_ = Array.CreateInstance(one_, 1);
                     all_.SetValue(one_.GetConstructors(All).First(c => c.GetParameters().Length == 2).Invoke(new object[] { helper.PlayerUID, helper.PlayerName }), 0);
                     where_.GetType().GetMethods(All).First(m => m.Name == "Store" && m.GetParameters().Length == 2).Invoke(where_, new[] { book, book.GetType().GetMethods(All).First(m => m.Name == "Helped").Invoke(book, new object[] { all_ }) });
+                    // Whoever asked before has made it remember the ranks of that moment.
+                    if (where_.GetType().GetField("charter", All) is { } ranks_) ranks_.SetValue(where_, Activator.CreateInstance(ranks_.FieldType));
                     tell("manages");
                     return;
                 }

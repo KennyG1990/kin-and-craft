@@ -105,7 +105,7 @@ namespace VillageSample
         {
             if (!Alone || Read() is not { } v) return null;
             var trees=Timbers(v,self).Select(t=>t.At).ToHashSet();
-            bool timber=CampStorage.IsTimber(Resident.Plain(goods));
+            bool timber=CampStorage.IsTimber(Resident.Plain(goods)); string kind=KindOf(goods.Itemstack?.Collectible);
             int Room(Site at)
             {
                 if (not.Contains(at) || ChestAt(at,self) is not { } chest) return 0;
@@ -114,17 +114,17 @@ namespace VillageSample
                 if (!timber && !CampStorage.AcceptsNonTimber(empty,merges,trees.Contains(at),Tight)) return 0;
                 return merges || empty>0 ? 1+empty : 0;
             }
-            return Piles.Where(p=>Room(p)>0).OrderBy(p=>trees.Contains(p)).ThenByDescending(Room).FirstOrDefault() ??
+            return Piles.Where(p=>Room(p)>0).OrderBy(p=>trees.Contains(p)).ThenByDescending(p=>Suits(p,kind,self)).ThenByDescending(Room).FirstOrDefault() ??
                 Nobodys(v).Where(p=>!ComesDown(v,p) && Room(p)>0).OrderBy(p=>Math.Abs(p.X-from.X)+Math.Abs(p.Z-from.Z)).FirstOrDefault();
         }
 
         // #513. Where they put what is in the way at a house: with what they find, and when it is full there into the nearest chest that
         // nobody works from. The logs of the next tree need room, too, and so does the next meal in the chest of a house.
-        (Site At,int Room)? Aside(Register v,IPlayer self,Site exclude=null,bool allowTimberDest=true)
+        (Site At,int Room)? Aside(Register v,IPlayer self,Site exclude=null,bool allowTimberDest=true,string kind=null)
         {
             var trees=Timbers(v,self).Select(t=>t.At).ToHashSet();
             int Room(Site at) => at!=Trunk && at!=exclude && (allowTimberDest || !trees.Contains(at)) && ChestAt(at,self) is { } chest ? chest.Count(s=>s.Empty)-(trees.Contains(at) ? Tight : 0) : 0;
-            var all=Piles.Select(p=>(At:p,Room:Room(p))).OrderBy(p=>trees.Contains(p.At)).ThenByDescending(p=>p.Room>=Tight).Concat(Nobodys(v).Where(p=>!ComesDown(v,p)).OrderBy(p=>Math.Abs(p.X-v.Centre.X)+Math.Abs(p.Z-v.Centre.Z)).Select(p=>(At:p,Room:Room(p)-2)));
+            var all=Piles.Select(p=>(At:p,Room:Room(p))).OrderBy(p=>trees.Contains(p.At)).ThenByDescending(p=>p.Room>1 ? Suits(p.At,kind,self) : 0).ThenByDescending(p=>p.Room>=Tight).Concat(Nobodys(v).Where(p=>!ComesDown(v,p)).OrderBy(p=>Math.Abs(p.X-v.Centre.X)+Math.Abs(p.Z-v.Centre.Z)).Select(p=>(At:p,Room:Room(p)-2)));
             foreach (var one in all) if (one.Room>0) return one;
             return null;
         }
@@ -141,9 +141,9 @@ namespace VillageSample
         {
             if (duty=="guard" || who.Leftovers(duty) is not (> 0 and var many)) return false;
             var trees=Timbers(v,owner).Select(t=>t.At).ToHashSet();
-            bool timberOnly=who.OnlyTimberLeft(duty);
+            bool timberOnly=who.OnlyTimberLeft(duty); var piles=Piles.ToHashSet(); string kind=who.FirstLeft(duty) is { } first ? KindOf(first) : null;
             var chest=Piles.Append(home?.Places.GetValueOrDefault("store")).Concat((v.Workplaces ?? Array.Empty<Workshop>()).Select(w=>w.Places.GetValueOrDefault("store")))
-                .Where(p=>p!=null).Distinct().OrderBy(trees.Contains)
+                .Where(p=>p!=null).Distinct().OrderBy(trees.Contains).ThenByDescending(p=>piles.Contains(p) ? 1+Suits(p,kind,owner) : 0)
                 .FirstOrDefault(p=>ChestAt(p,owner) is { } box && CampStorage.FreeFor(box.Count(s=>s.Empty),trees.Contains(p),timberOnly,Tight)>=many);
             return chest!=null && who.Unload(duty,owner,chest);
         }
@@ -207,11 +207,14 @@ namespace VillageSample
         // What takes the most room goes first. True when they began.
         bool CarryOver(Register v,Resident who,string duty,IPlayer owner,Site from,string whose,IInventory chest,System.Func<string,int,bool> goes,bool allowTimberDest=true)
         {
-            var stacks=chest.Where(s=>!s.Empty && s.Itemstack.Collectible.Tool==null && Resident.Plain(s)!=null && Resident.Stocked(s).Holds==null).Select(s=>(Code:Resident.Plain(s),s.StackSize,Name:s.Itemstack.GetName(),Lights:Resident.Lights(s))).Where(s=>goes(s.Code,s.StackSize)).ToArray();
-            if (stacks.Length==0 || Aside(v,owner,from,allowTimberDest) is not { } aside || aside.At==from) return false;
+            var stacks=chest.Where(s=>!s.Empty && s.Itemstack.Collectible.Tool==null && Resident.Plain(s)!=null && Resident.Stocked(s).Holds==null).Select(s=>(Code:Resident.Plain(s),s.StackSize,Name:s.Itemstack.GetName(),Lights:Resident.Lights(s),Kind:KindOf(s.Itemstack.Collectible))).Where(s=>goes(s.Code,s.StackSize)).ToArray();
+            if (stacks.Length==0) return false;
+            string leads=stacks.GroupBy(s=>s.Kind).OrderByDescending(g=>g.Count()).ThenBy(g=>g.Key,StringComparer.Ordinal).First().Key;
+            if (Aside(v,owner,from,allowTimberDest,leads) is not { } aside || aside.At==from) return false;
+            if (Piles.Length>4) stacks=stacks.Where(s=>s.Kind==leads).ToArray(); // With only a few chests they take along whatever is in the way.
             if (!Piles.Contains(aside.At)) stacks=stacks.Where(s=>!s.Lights).ToArray(); // The guards look for torches where everybody's things lie, and not in the houses.
             if (stacks.Length==0) return false;
-            var goods=stacks.GroupBy(s=>s.Code).OrderByDescending(g=>g.Count()).ThenBy(g=>g.Key,StringComparer.Ordinal).SelectMany(g=>g).Take(Math.Min(who.FreePockets(duty),aside.Room))
+            var goods=stacks.GroupBy(s=>s.Code).OrderByDescending(g=>g.First().Kind==leads).ThenByDescending(g=>g.Count()).ThenBy(g=>g.Key,StringComparer.Ordinal).SelectMany(g=>g).Take(Math.Min(who.FreePockets(duty),aside.Room))
                 .GroupBy(s=>s.Code).Select(g=>new Parcel(Codes.Full(g.Key),g.Sum(s=>s.StackSize),g.First().Name.ToLowerInvariant())).ToArray(); // #666
             who.StartErrand(duty,owner,new(from,aside.At,whose,goods));
             return true;

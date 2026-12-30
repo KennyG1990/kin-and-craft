@@ -219,6 +219,8 @@ namespace VillageSample
             if (chests.Length==0) return false;
             var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray();
             if (Glaze(v,who,duty,owner,people)) return true; // #661
+            if (TidyUp(v,who,duty,owner,people,false)) return true;
+            var shelves=chests.ToDictionary(c=>c.At,c=>Shelved(c.Chest)); // Everything goes to where others of its kind lie.
             var land=Look(v); int plenty=Plenty;
             uint taste=Convert.ToUInt32(who.Read("identity")[..8],16);
             bool CanStore(Site at,IInventory chest,string goods,Find find,bool isTimber)
@@ -233,14 +235,14 @@ namespace VillageSample
             {
                 var find=Find.For(goods); string code=Codes.Full(goods);
                 int lack=find.Lays*plenty-chests.Sum(c=>Resident.Contents(c.Chest).Where(s=>s.Code==code).Sum(s=>s.Count)+Bringing(people,c.At,x=>x==code));
-                bool timber=CampStorage.IsTimber(goods);
-                if (!find.Worth(lack,land.Count(goods)*find.Gives) || Beyond(who,goods) || chests.FirstOrDefault(c=>CanStore(c.At,c.Chest,goods,find,timber)) is not { Chest: { } } to) continue;
+                bool timber=CampStorage.IsTimber(goods); string kind=KindOf(goods);
+                if (!find.Worth(lack,land.Count(goods)*find.Gives) || Beyond(who,goods) || chests.OrderBy(c=>trees.Contains(c.At)).ThenByDescending(c=>Sorting.Suits(shelves[c.At],kind)).FirstOrDefault(c=>CanStore(c.At,c.Chest,goods,find,timber)) is not { Chest: { } } to) continue;
                 if (Patch(land,v,who,owner,goods,to.At,people) is not { } patch) continue;
                 if (!find.Worth(lack,Around(land,v,goods,patch.At,to.At)*find.Gives)) { Beyond(who,goods,InVain); continue; } // Looking for a way there costs a lot.
                 Noted(goods,patch.At);
                 return who.Gather(duty,owner,to.At,patch.At,goods,Math.Min(lack,find.Trip));
             }
-            return Dig(v,who,duty,owner,people) || Pave(v,who,duty,owner,people);
+            return Dig(v,who,duty,owner,people) || Pave(v,who,duty,owner,people) || TidyUp(v,who,duty,owner,people,true);
         }
     }
 

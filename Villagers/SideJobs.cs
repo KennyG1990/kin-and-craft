@@ -38,6 +38,7 @@ namespace VillageSample
         static IEnumerable<ItemSlot> Pockets(IInventory pack,string duty) => duty=="smith" ? pack.Take(3) : pack;
         internal int Leftovers(string duty) => Carrier()?.Inventory is { } pack ? Pockets(pack,duty).Count(s=>!s.Empty) : 0;
         internal bool OnlyTimberLeft(string duty) => Carrier()?.Inventory is { } pack && Pockets(pack,duty).Where(s=>!s.Empty).All(s=>Plain(s) is { } code && CampStorage.IsTimber(code));
+        internal CollectibleObject FirstLeft(string duty) => Carrier()?.Inventory is { } pack ? Pockets(pack,duty).FirstOrDefault(s=>!s.Empty)?.Itemstack.Collectible : null;
         internal int FreePockets(string duty) => Carrier()?.Inventory is { } pack && Pockets(pack,duty).All(s=>s.Empty) ? Pockets(pack,duty).Count() : 0;
 
         internal bool Told; // #482. A player gives them this order just now, and a potter who is asked makes a bowl.

@@ -23,6 +23,8 @@ namespace VillageTestSite
             var one = mod.GetType("VillageSample.Helper"); var helpers = Array.CreateInstance(one, 1);
             helpers.SetValue(one.GetConstructors(All).First(c => c.GetParameters().Length == 2).Invoke(new object[] { who.PlayerUID, who.PlayerName }), 0);
             village.GetType().GetMethods(All).First(m => m.Name == "Store" && m.GetParameters().Length == 2).Invoke(village, new[] { book, book.GetType().GetMethods(All).First(m => m.Name == "Helped").Invoke(book, new object[] { helpers }) });
+            // Whoever asked before has made it remember the ranks of that moment.
+            if (village.GetType().GetField("charter", All) is { } ranks) ranks.SetValue(village, Activator.CreateInstance(ranks.FieldType));
             return TextCommandResult.Success("Helps " + book.GetType().GetProperty("Name", All).GetValue(book) + ".");
         }
     }
