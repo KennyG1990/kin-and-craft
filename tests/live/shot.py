@@ -36,7 +36,19 @@ def main(engine):
         s.host(f"mode {FOUNDER} Spectator")
         s.host(f"move {FOUNDER} {x},{ground(x, z) + 12},{z}", 60)
         who = lambda: next(iter(p for p in s.host("people") if p["Id"] == thea), None)  # noqa: E731
-        wait(lambda: "Sleeping" in (who()["Now"]["activity"] or ""), 180, "somebody asleep", 1)
+        # Always the same person: one who walks slowly, which is the hardest case, and goes to bed at ten. A night owl would be up until one.
+        s.host(f"nature {thea} slow")
+        said = []
+
+        def asleep():
+            if (now := (p := who())["Now"]["activity"] or "Nothing") not in said[-1:]:
+                said.append(now)
+                print(f"  Before it comes: {now} ({p['Who'].split(' ', 1)[-1]})", flush=True)
+            return "Sleeping" in now
+        try:
+            wait(asleep, 180, "somebody asleep", 1)
+        except TimeoutError:
+            raise AssertionError(f"FAIL nobody sleeps, so nothing is shown. {who()['Now']} Within 40 blocks: {s.host(f'about {x},{z} 40')}") from None
         i, j = x, z - 16
         foe = s.host(f"spawn bowtorn-surface {i},{ground(i, j)},{j} awake")
         began, last, had, hits = time.monotonic(), None, None, []
