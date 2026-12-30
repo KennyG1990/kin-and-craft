@@ -1,7 +1,9 @@
 """In a founded village somebody breaks the chest for what all of them find (#909). They put up another one. Then seeds and a hoe lie only in there, and the farmer takes them from there for their field (#908).
 In the end the server starts again without the founder, and they go on while only a guest is there (#892).
 
-    python -B tests/live/sharedchest.py <engine folder> <saved world with village.json>
+    python -B tests/live/sharedchest.py <engine folder> <saved world with village.json> [field]
+
+With "field" nobody breaks the chest, and it begins with the seeds.
 """
 from pathlib import Path
 import json
@@ -17,7 +19,7 @@ HOME, PORT = ROOT / "run/sharedchest", 48260
 SEEDS = "seeds-turnip:8 seeds-spelt:8"
 
 
-def main(engine, saved):
+def main(engine, saved, only=""):
     s, saved, told = World(engine, HOME, PORT), Path(saved), {}
     (s.data / "ModConfig/villagers.json").write_text('{"Villages": 0, "Newcomers": false, "Children": false}', "utf-8")
     for part in ("Saves", "ModData"):
@@ -45,11 +47,13 @@ def main(engine, saved):
             return done()
         first = wait(lambda: look(lambda: [c for c in put() if c in chests()]), 300, "a shared chest", 2)[0]
         print(f"PASS they have put up a shared chest at {first}: {s.host('chest ' + first)}", flush=True)
-        s.host(f"set game:air {first} {first}")
-        assert first not in chests()
-        second = wait(lambda: look(lambda: [c for c in put()[1:] if c in chests()]), 600, "another shared chest", 2)[0]
-        assert "the chest for what Dale finds is gone" in s.text()
-        print(f"PASS it was broken, and they have put up another one at {second}", flush=True)
+        second = first
+        if only != "field":
+            s.host(f"set game:air {first} {first}")
+            assert first not in chests()
+            second = wait(lambda: look(lambda: [c for c in put()[1:] if c in chests()]), 600, "another shared chest", 2)[0]
+            assert "the chest for what Dale finds is gone" in s.text()
+            print(f"PASS it was broken, and they have put up another one at {second}", flush=True)
 
         # Two rows of beds near the chest of the farmer, who has neither seeds nor a hoe there.
         own = next(c for c in sorted(chests()) if "hoe-copper" in (s.host("chest " + c) or {}))
@@ -67,7 +71,11 @@ def main(engine, saved):
         s.host(f"fill {second} {SEEDS} hoe-copper:1")
         assert "seeds-turnip" in s.host("chest " + second), s.host("chest " + second)
         print(f"  ten beds at {beds}, and seeds only in the shared chest at {second}", flush=True)
-        wait(lambda: look(lambda: len(s.host(f"cells {beds} crop-")) >= 8), 600, "sown beds", 2)
+
+        def sown():
+            assert not any("seeds" in lacks for _, lacks in told.values()), f"The farmer does not see the seeds: {told}"
+            return len(s.host(f"cells {beds} crop-")) >= 8
+        wait(lambda: look(sown), 900, "sown beds", 2)  # They may be at work on a house for some minutes.
         print(f"PASS the farmer has sown the field with seeds from the shared chest: {sorted(s.host(f'cells {beds} crop-').values())}", flush=True)
 
         s.stop()
@@ -84,4 +92,4 @@ def main(engine, saved):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]).resolve(), sys.argv[2])
+    main(Path(sys.argv[1]).resolve(), *sys.argv[2:])

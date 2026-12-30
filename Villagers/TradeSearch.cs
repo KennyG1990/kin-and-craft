@@ -193,15 +193,15 @@ namespace VillageSample
             return at=>Membership.DisplayLocation(World,pits.Contains(at) ? Block(at).DownCopy() : Block(at));
         }
 
-        // #159. Where this villager will work, or null, and what is still missing there.
-        internal (Dictionary<string,Site> Places,string Problem) Settle(string duty,IPlayer owner,Site centre,Chosen chosen)
+        // #159. Where this villager will work, or null, and what is still missing there. Shared: what a farmer needs lies in a chest of all of them (#908).
+        internal (Dictionary<string,Site> Places,string Problem) Settle(string duty,IPlayer owner,Site centre,Chosen chosen,bool shared=false)
         {
             var here=Spot(Pos.AsBlockPos);
             (Dictionary<string,Site> Places,string Problem) Look(Trade trade)
             {
                 trade=Production(trade);
                 var parts=Parts(trade,owner,centre,chosen.Values.ToArray());
-                return TradePlaces.Home(here,trade,parts,Named(parts,chosen),chosen);
+                return shared ? TradePlaces.Shared(here,trade,parts,Named(parts,chosen),chosen) : TradePlaces.Home(here,trade,parts,Named(parts,chosen),chosen);
             }
             var home=Look(duty=="smith" ? Equipped(Carrier()?.Inventory) : Trade.All[duty]);
             if (duty!="glass" || (home.Places!=null && home.Problem==null)) return home;

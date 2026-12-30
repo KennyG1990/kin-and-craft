@@ -136,7 +136,8 @@ namespace VillageSample
             bool Gone(string place,System.Func<BlockPos,bool> there) => home.Places.GetValueOrDefault(place) is { } p && !there(new(p.X,p.Y,p.Z,p.Dimension));
             if (home==null || !trade.Keeps.All(k=>home.Places.ContainsKey(k.Place)) || Gone("supply",p=>api.World.BlockAccessor.GetBlockEntity(p) is IBlockEntityContainer) || Gone("field",p=>Resident.Tilled(api.World.BlockAccessor.GetBlock(p))))
             {
-                var (places,problem)=who.Settle(duty,owner,v.Centre,new Chosen(who.GetName(),home));
+                bool shared=Kitchen(v).Append(Trunk).Where(p=>p!=null).Distinct().Select(p=>ChestAt(p,owner)).Any(c=>c?.Any(s=>!s.Empty && Resident.Plain(s)?.StartsWith("seeds-",StringComparison.Ordinal)==true)==true);
+                var (places,problem)=who.Settle(duty,owner,v.Centre,new Chosen(who.GetName(),home),shared);
                 if (places==null || !trade.Keeps.All(k=>places.ContainsKey(k.Place))) throw new InvalidOperationException(problem ?? "I have no field here");
                 if (Settle(who,duty,places) is { } news) Say(owner,news);
                 home=Read().Home(who.Read("identity"));

@@ -136,6 +136,7 @@ static class TradePlacesTests
         CopperBitsFirst(check, door);
 
         Every(check);
+        Farmer(check);
         Builder(check);
 
         // Where to stand at the forge.
@@ -204,6 +205,26 @@ static class TradePlacesTests
         check(Look(At(),Chest(near,"door-solid-oak:1"),Chest(corner,"door-solid-oak:1")).Found.Places["supply"]==near,"the nearest chest comes first all the same");
         check(trade.Keeps.Select(k=>k.Place).SequenceEqual(new[]{"supply"}),"a builder keeps the chest and not the site");
         check(Society.Actions.JobOf("builder",Id()).Operations.Select(o=>o.site).Append("store").All(found.Places.ContainsKey),"builder knows every place of the order");
+    }
+
+    // #908. A farmer without a field yet. The seeds lie in a chest that all of them share, which is not among the parts.
+    static void Farmer(Action<bool,string> check)
+    {
+        var trade=Trade.All["farmer"];
+        Site home=new(40,70,-300,0), beds=new(44,70,-296,0), near=beds with {X=beds.X+3}, next=beds with {X=beds.X+6}, far=beds with {X=beds.X+trade.Reach+1};
+        Part Chest(Site at,string goods,int slots=16) => new("chest",at,null,Box(goods,slots));
+        (Dictionary<string,Site> Places,string Problem) Look(params Part[] chests) => TradePlaces.Shared(home,trade,chests.Append(new Part("farmland",beds)),Where,new());
+        bool Takes((Dictionary<string,Site> Places,string Problem) l,Site at) => l.Problem==null && l.Places?.Count==2 && l.Places["field"]==beds && l.Places["supply"]==at;
+        check(Takes(Look(Chest(near,"stick:5"),Chest(next,"")),near),"a farmer takes the nearest chest when the seeds lie in a shared one: "+Look(Chest(near,"stick:5"),Chest(next,"")).Problem);
+        check(Takes(Look(Chest(near,""),Chest(next,"seeds-turnip:8")),next),"a chest with seeds beside the field still comes first");
+        check(Takes(Look(Chest(near,"stick:5",TradePlaces.Harvest),Chest(next,"")),next),"a chest without room for the harvest is not taken");
+        check(Takes(Look(Chest(near,"") with {Busy="the workplace of Bram",Barred=true},Chest(next,"")),next),"nor one that belongs to somebody");
+        check(Takes(Look(Chest(near,"") with {Slept=true,Room=7},Chest(next,"")),next),"nor one in a bedroom");
+        var open=Look(Chest(near,"seeds-turnip:8") with {Busy="open"},Chest(next,""));
+        check(open.Places?.GetValueOrDefault("supply")==near,"they wait for their own chest while somebody looks into it");
+        var none=Look(Chest(far,""));
+        check(none.Places?.ContainsKey("supply")==false && none.Problem?.StartsWith("We have seeds, but no chest with room")==true && Trade.AtCamp("farmer",none.Problem)==none.Problem,"without a chest near the field they say so: "+none.Problem);
+        check(TradePlaces.Shared(home,trade,new[] {Chest(near,"")},Where,new()) is {Places: null,Problem: "This village has no field with dug beds."},"without a field nothing else matters");
     }
 
     static void Every(Action<bool,string> check)

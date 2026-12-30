@@ -182,6 +182,20 @@ namespace VillageSample
             return (home,found==null && home?.ContainsKey(trade.Place)==true ? Find(from,trade,parts,location,chosen.With(home)).Problem : problem);
         }
 
+        // #908. The goods lie in a chest that all of them share. The own chest comes first when there are some in it too. Otherwise any near one will do that has room for what comes back.
+        internal const int Harvest=2; // Empty slots.
+        internal static (Dictionary<string,Site> Places,string Problem) Shared(Site from,Trade trade,IEnumerable<Part> seen,
+            Func<Site,string> location,Chosen chosen)
+        {
+            var parts=seen.ToArray();
+            var home=Home(from,trade,parts,location,chosen);
+            if (home.Places?.ContainsKey(trade.Place)!=true || home.Places.ContainsKey(trade.Supply)) return home;
+            var roomy=parts.Where(p=>p.Kind!="chest" || p.Goods?.Count(s=>s.Code==null)>=Harvest);
+            var near=Home(from,trade with {Goods=trade.Goods.Select(g=>g with {Count=0}).ToArray()},roomy,location,chosen);
+            return near.Places?.ContainsKey(trade.Supply)==true ? near :
+                (home.Places,$"We have {List(trade.Goods)}, but no chest with room for the harvest stands within {trade.Reach} blocks of the {trade.Name}");
+        }
+
         internal static bool StoreReady(Trade trade,IEnumerable<Part> seen,Site store,IEnumerable<Site> used) =>
             !used.Contains(store) &&
             seen.FirstOrDefault(p=>p.Kind=="chest" && p.At==store) is { Barred: false, Busy: null, Goods: { } goods } &&
