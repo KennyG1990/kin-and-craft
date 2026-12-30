@@ -39,7 +39,7 @@ internal static class Making
             {
                 if ((bool?)r["enabled"]==false || r["output"]?["code"] is not { } made) continue;
                 string pattern=((string)r["ingredientPattern"]).Replace(",","").Replace("\t","").Replace("\n","").Replace("\r","");
-                var takes=new Dictionary<string,int>(); string tool=null, flint=null; // The name of what may be flint, among other things.
+                var takes=new Dictionary<string,int>(); string tool=null, flint=null, clay=null; // The names of what may be flint or any clay.
                 foreach (var p in ((JObject)r["ingredients"]).Properties())
                 {
                     int times=pattern.Count(c=>c.ToString()==p.Name);
@@ -47,12 +47,13 @@ internal static class Making
                     string code=((string)p.Value["code"])?.Replace("game:","");
                     if (code is "spearhead-*" or "hoehead-*" or "axehead-*" or "knifeblade-*" && (p.Value["allowedVariants"] is not JArray kinds || kinds.Any(k=>(string)k=="flint"))) (code,flint)=(code.Replace("*","flint"),(string)p.Value["name"]);
                     if (code=="soil-*" && p.Value["allowedVariants"] is JArray soils && soils.All(k=>((string)k).EndsWith("-none"))) code=Handwork.Soil; // Without grass on it.
+                    if (code=="clay-*") clay=(string)p.Value["name"];
                     if (code!=null) takes[code]=takes.GetValueOrDefault(code)+times*((int?)p.Value["quantity"] ?? 1);
                 }
                 // #608. They know every rock that the game takes for it, and no other.
                 if ((string)made=="cobblestone-{rock}" && ((JObject)r["ingredients"]).Properties().Select(p=>p.Value).First(p=>(string)p["code"]=="stone-*")["allowedVariants"] is JArray rocks)
                     say(rocks.All(k=>Handwork.Rock("cobblestone-"+k)!=null) && Handwork.Rock("cobblestone-coral")==null && Handwork.Rock("cobblestone-obsidian")==null,$"cobblestone is made of {rocks.Count} rocks",null);
-                known.Add((((string)made).Replace("{wood}","*").Replace("{rock}","*").Replace("{"+flint+"}","flint"),(int?)r["output"]["quantity"] ?? 1,tool,takes));
+                known.Add((((string)made).Replace("{wood}","*").Replace("{rock}","*").Replace("{"+flint+"}","flint").Replace("{"+clay+"}","fire"),(int?)r["output"]["quantity"] ?? 1,tool,takes));
             }
         var wrong=Handwork.All.Where(w=>!known.Any(k=>k.Out==w.Makes && k.Count==w.Count && (w.Tool==null) == (k.Tool==null) && (w.Tool==null || k.Tool=="tool-"+w.Tool) &&
             k.In.Count==w.From.Length && w.From.All(f=>k.In.GetValueOrDefault(f.Code)==f.Count || w.Makes=="firewood" && k.In.GetValueOrDefault("log-*")==f.Count || Handwork.Clays.Contains(f.Code) && k.In.GetValueOrDefault("clay-*")==f.Count || f.Code==Handwork.Soil && k.In.GetValueOrDefault("soil-*")==f.Count))).Select(w=>$"{w.Count} {w.Makes} of {string.Join(" and ",w.From.Select(f=>f.Count+" "+f.Code))}").ToArray();

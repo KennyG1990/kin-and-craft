@@ -62,7 +62,7 @@ namespace VillageSample.Library
         internal IEnumerable<Pattern> For(Purpose purpose) => All.Where(p=>purpose.Fits(p));
 
         // What stands inside comes out of a chest: a community that has nobody for it brings it along or gets it from a player. (#568)
-        static readonly HashSet<string> things=new() {"anvil","forge","mold","oven","bloomery","flue","quern","chest","table","chair","barrel","crate","vessel","shelf","rack","lamp","sconce","chandelier","display","firepit","books","hay","stand","hide"};
+        static readonly HashSet<string> things=new() {"anvil","forge","mold","oven","bloomery","flue","quern","chest","table","chair","barrel","crate","vessel","shelf","rack","lamp","sconce","chandelier","lantern","planter","display","firepit","books","hay","stand","hide"};
         internal static bool Thing(string role) => things.Contains(role);
         // On the ground, but no part of the building: beds of a garden with everything that grows there, the water between them, and a path. Somebody plants the beds later, and paths
         // are laid by whoever walks there (see StonePaths). Until then it is grass.

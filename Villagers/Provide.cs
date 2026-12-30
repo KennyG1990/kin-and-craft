@@ -220,6 +220,9 @@ namespace VillageSample
                 Keep(house with {Used=house.Used.Where(u=>!over.Contains(u.Key)).ToDictionary(u=>u.Key,u=>u.Value)});
                 return null;
             }
+            // #889. The rock of which the most stones lie around, in the chests and on the ground.
+            string stones=null; string Stone() => stones??=(there.Concat(near).Concat(Loose(v).Where(l=>!Barren(l.Key))).Select(l=>(Rock:Handwork.Star(l.Key,"stone-*"),l.Value)).Where(l=>!string.IsNullOrEmpty(l.Rock)).GroupBy(l=>l.Rock)
+                .OrderByDescending(g=>g.Sum(l=>l.Value)).ThenBy(g=>g.Key,StringComparer.Ordinal).Select(g=>g.Key).FirstOrDefault() ?? "");
             bool Has(string tool) => ToolChest(v,tool,owner)!=null; bool HasFor(Handwork.Work work) => ToolChest(v,work,owner)!=null;
             var fetch=new Dictionary<string,int>(); var idle=new Dictionary<string,int>();
             // The logs of the wood cutters, and those that somebody is bringing.
@@ -238,7 +241,7 @@ namespace VillageSample
                     string role=kind.Split('.')[0], roof=role=="lowroof" ? house.Used.GetValueOrDefault("roof")?.Split('-')[1] : null; // The builder lays no thatch below a roof of boards.
                     string Lies() => near.Where(n=>n.Value>0 && Material.Fits(role,n.Key) && (roof==null || n.Key.Split('-')[1]==roof)).OrderByDescending(n=>n.Value).ThenBy(n=>n.Key,StringComparer.Ordinal).FirstOrDefault().Key;
                     // Nobody makes earth, so any that lies there will do. A door or a bed does not have to go with the rest, so one that is there comes before a new one.
-                    if (((role is "door" or "bed" && !house.Used.ContainsKey(kind) ? Lies() : null) ?? Handwork.For(kind,load.Kinds,plan.Style,any,thatch,can:Can,keepGlass:Glasshouse.Is(house.Plan)) ?? Lies() ?? (role=="earth" ? Handwork.Soils.Where(s=>Dug(land??=Look(v),s)).OrderBy(s=>s==Handwork.Turf).FirstOrDefault() : null)) is { } code)
+                    if (((role is "door" or "bed" && !house.Used.ContainsKey(kind) ? Lies() : null) ?? Handwork.For(kind,load.Kinds,plan.Style,any,thatch,can:Can,keepGlass:Glasshouse.Is(house.Plan),stone:role is "parapet" or "halfstone" ? Stone() : null) ?? Lies() ?? (role=="earth" ? Handwork.Soils.Where(s=>Dug(land??=Look(v),s)).OrderBy(s=>s==Handwork.Turf).FirstOrDefault() : null)) is { } code)
                         needs[code]=(needs.TryGetValue(code,out int some) ? some : there.GetValueOrDefault(code))+count; // What is there of it already is meant for other parts.
                 }
                 return Handwork.Plan(needs,there,HasFor,any,c=>Stony(c) ? !Barren(c) && Loose(v).GetValueOrDefault(c)>0 : Handwork.Earth(c) ? Dug(land??=Look(v),c) : (land??=Look(v)).Count(c)>0,near:lie,fetch:trees ?? fetch,idle:trees==null ? idle : null);

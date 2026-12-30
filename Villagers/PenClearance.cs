@@ -43,7 +43,7 @@ namespace VillageSample
         {
             if (plan == null) return Array.Empty<Ledge>();
             var parts = plan.Pieces.Where(p => !p.Ground && !p.Clears && !p.Floor &&
-                p.Role is not ("fence" or "gate" or "parapet") &&
+                p.Role is not ("fence" or "gate" or "parapet" or "hurdle") &&
                 (Material.Firm(p.Role) || Material.Roof(p.Role) || p.Role is "flatroof" or "stairs" or "coping")).ToArray();
             var solids = parts.SelectMany(p => p.Takes()).ToHashSet();
             var skip = existing as HashSet<Cell> ?? existing?.ToHashSet();

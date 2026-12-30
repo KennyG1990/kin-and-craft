@@ -256,7 +256,7 @@ namespace VillageSample
             var has=ring || wet ? plan.Pieces.Where(p=>!p.Ground && !p.Digs && Resident.Stands(map.GetBlock(At(p.At)),p.Role)).Select(p=>p.At).Concat(filled).ToHashSet() : new();
             var roomAir=plan.Floor.SelectMany(c=>new[] {c,c with {Y=c.Y+1},c with {Y=c.Y+2}}).Concat(plan.Front.SelectMany(c=>new[] {c,c with {Y=c.Y+1}})).ToHashSet();
             var wetParts=plan.Pieces.Where(p=>!p.Floor && !p.Ground && !p.Clears && !roomAir.Contains(p.At) &&
-                p.Role is "fence" or "parapet" or "post" or "palisade" or "wall" or "stone" or "cobble" or "deck" or "floor" or "boards").SelectMany(p=>p.Takes()).ToHashSet();
+                p.Role is "fence" or "parapet" or "hurdle" or "post" or "palisade" or "wall" or "stone" or "cobble" or "deck" or "floor" or "boards").SelectMany(p=>p.Takes()).ToHashSet();
             foreach (var p in cells.Where(c=>!dug.Contains(c) && !has.Contains(c)).Select(At))
             {
                 var block=map.GetBlock(p);

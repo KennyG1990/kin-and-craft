@@ -192,6 +192,9 @@ namespace VillageSample
             ["quern"]=new("quern","querns","","quern-"), ["flue"]=new("bloomery chimney","bloomery chimneys","","bloomerychimney"),
             // #540. For walls: bars that let water through, a plank just above the water, and stairs upside down under what stands out.
             ["grate"]=new("grate","grates","ew>empty","roughhewnfence-*-ew-free","woodenfence-*-ew-free"), ["ledge"]=new("ledge of planks","ledges of planks","down>up","plankslab-*-down-free"),
+            // #875. For the buildings of the pattern book.
+            ["straw"]=new("bale of straw","bales of straw","","hay-normal-ud","hay-aged-ud"), ["trunk"]=new("tree trunk","tree trunks","","log-placed-*-ud","debarkedlog-*-ud"), ["hurdle"]=new("hurdle","hurdles","ew>empty","wattle-sticks-ew-free","wattle-*-ew-free"),
+            ["halfboard"]=new("slab of planks","slabs of planks","","plankslab-*-down-free"), ["halfstone"]=new("slab of stone","slabs of stone","","cobblestoneslab-*-down-free"), ["ladder"]=new("ladder","ladders","north>back","ladder-wood-*-north"),
             ["corbel"]=new("corbel","corbels","up-north>down-side","stonebrickstairs-*-up-north-free","cobblestonestairs-*-up-north-free","plankstairs-*-up-north-free")
         };
         // The game keeps more than a name of these, such as the wood of a crate. What else somebody has made special, such as
@@ -203,11 +206,11 @@ namespace VillageSample
         internal static bool Spare(string role) => role is "rug" or "cloth" or "flower" or "bellows" or "coal" or "clay" or "sand" or "stand" or "hide" or "sail" or "axle" or "spindle" or "gear";
 
         // The walls, the roof and whatever else holds a house together, from the ground up. The rest comes when it stands.
-        static readonly HashSet<string> frame=new() {"wall","window","roof","ridge","valley","hip","stone","cobble","glass","post","palisade","logs","floor","deck","boards","chimney",PondPlan.Wall,PondPlan.Gate,"lowroof","tip","stairs","fence","parapet","gate","flatroof","coping","grate","ledge","corbel"};
+        static readonly HashSet<string> frame=new() {"wall","window","roof","ridge","valley","hip","stone","cobble","glass","post","palisade","logs","floor","deck","boards","chimney",PondPlan.Wall,PondPlan.Gate,"lowroof","tip","stairs","fence","parapet","gate","flatroof","coping","grate","ledge","corbel","straw","trunk","hurdle","halfboard","halfstone"};
         internal static bool Frame(string role) => role==Footholds.Role || frame.Contains(role);
         internal static bool Roof(string role) => role is "roof" or "ridge" or "valley" or "hip" or "lowroof" or "tip";
         // Somebody can stand on it.
-        internal static bool Firm(string role) => role is "wall" or PondPlan.Wall or "window" or "stone" or "cobble" or "glass" or "post" or "palisade" or "logs" or "floor" or "deck" or "boards" or "chimney" or "stairs" or "hay" or "flatroof" or "ledge" or "corbel" or Footholds.Role;
+        internal static bool Firm(string role) => role is "wall" or PondPlan.Wall or "window" or "stone" or "cobble" or "glass" or "post" or "palisade" or "logs" or "floor" or "deck" or "boards" or "chimney" or "stairs" or "hay" or "flatroof" or "ledge" or "corbel" or "straw" or "trunk" or Footholds.Role;
         internal static bool Pane(string role) => role is "window" or "glass";
 
         internal static string Turned(string faces,string code,string side)
