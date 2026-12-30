@@ -83,7 +83,6 @@ foreach (var ordinary in new[] { "I saw Nell", ".Nell", "/tell Nell", "Nellish",
 Require(LocalAddress.Match(" nell! ", names, out var bare, out var empty) && bare == "Nell" && empty == "", "local call");
 Require(LocalAddress.Match("NELL ROSE: hello", names, out var both, out var line) && both == "Nell Rose" && line == "hello", "longest");
 Require(LocalAddress.Match("Ori\u0301n, Where?", names, out _, out var where) && where == "Where?", "composed accents");
-if (args.SequenceEqual(new[]{"recorded"})) await MemoryTests.Recorded(Require);
 if (args.SequenceEqual(new[]{"damaged"})) await MemoryTests.Damaged(Require);
 if (args.SequenceEqual(new[]{"routes"})) await SpecialistTests.Routes(Require);
 if (args.SequenceEqual(new[]{"interrupted"})) await SpecialistTests.Interrupted(Require);

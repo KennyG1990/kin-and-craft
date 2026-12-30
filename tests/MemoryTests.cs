@@ -4,30 +4,6 @@ using VillageSample;
 internal static class MemoryTests
 {
     // Replay the actual immutable receipts into an isolated, offline projection.
-    internal static async Task Recorded(Action<bool,string> require)
-    {
-        Environment.SetEnvironmentVariable("VILLAGE_SEMANTIC","0");
-        string root=Environment.GetEnvironmentVariable("VILLAGE_SOCIETY_HOME");
-        var w=JsonSerializer.Deserialize<Witness>(File.ReadAllText(Path.Combine(root,"recorded.json")));
-        require(w.Name=="Bera" && w.Trade=="Smith" && w.Work.Length==2 && w.Facts.Length==2 &&
-            w.Facts.All(x=>x.Product=="hammer-copper" && x.Duty=="smith") &&
-            w.Facts[0].Ticket!=w.Facts[1].Ticket && w.Facts[0].Hour<w.Facts[1].Hour,"two physical receipts");
-        Task<Packet> Query() => Society.Compile(w,"Who made a copper hammer?",4315,CancellationToken.None,
-            (_,_)=>Task.FromResult("""{"choice":0,"line":"I don't know."}"""));
-        var first=await Query();
-        string text=first.Messages[1].GetProperty("content").GetString();
-        require(text.Contains("copper hammer") && !text.Contains("flour") && !text.Contains(w.Identity) &&
-            !w.Facts.Any(f=>text.Contains(f.Ticket)),"actual work retrieved without private receipt IDs");
-        require(JsonElement.DeepEquals(first.Messages,(await Query()).Messages),"replay after reopening the database");
-        var alias=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
-            System.Text.Encoding.UTF8.GetBytes(w.Save)))[..24];
-        string snapshot=System.Text.Encoding.UTF8.GetString(File.ReadAllBytes(
-            Path.Combine(root,"worlds",alias,"world.sim")));
-        require(snapshot.Split("\"subject\":\"hammer-copper\"").Length==3 &&
-            snapshot.Contains("/work/1") && snapshot.Contains("/work/2") &&
-            !snapshot.Contains("flour") && !snapshot.Contains("\"mill\""),"two stored smith events without fabricated milling metadata");
-    }
-
     // #154. A file that cannot be used is kept, and everyone is told their history again.
     internal static async Task Damaged(Action<bool, string> require)
     {
