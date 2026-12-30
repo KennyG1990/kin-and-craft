@@ -13,8 +13,8 @@ namespace VillageSample
     // Something with a higher Rank is taken only if there is nothing better. Order is what an order at this
     // main place needs, when that depends on the place. Barred means that it will not be free later either.
     // Theirs is a station where someone else works who still needs chests. Those around it are for them. Roof is how high the first
-    // ceiling above it is.
-    internal sealed record Part(string Kind,Site At,string Busy=null,Stock[] Goods=null,int Rank=0,Trade Order=null,bool Barred=false,bool Theirs=false,int Roof=int.MaxValue);
+    // ceiling above it is. Room is a closed room that a player built, or 0. Slept: somebody has a bed in there (#902).
+    internal sealed record Part(string Kind,Site At,string Busy=null,Stock[] Goods=null,int Rank=0,Trade Order=null,bool Barred=false,bool Theirs=false,int Roof=int.MaxValue,int Room=0,bool Slept=false);
 
     // Goods that must lie in the chest at Place, in one stack. A tool needs more than Uses left. A Count of 0
     // asks only for Room for that many, and a negative one for nothing.
@@ -341,10 +341,13 @@ namespace VillageSample
             bool Meant(Part p) => !Clear(p) && Trade.All.Values.Where(t=>t.Kind!=trade.Kind)
                 .SelectMany(t=>t.Goods.Where(g=>g.Count>0 && g.Fits==null).GroupBy(g=>g.Place))
                 .Any(goods=>2*goods.Count(g=>p.Goods.Any(s=>Is(s,g)))>goods.Count());
+            // #902. What a player keeps in their house is theirs: in a room with a bed, or between other things, and nobody works in there.
+            var rooms=parts.Where(p=>p.Room!=0 && (p.At==main.At || places.ContainsValue(p.At))).Select(p=>p.Room).ToHashSet();
+            bool Private(Part p) => p.Room!=0 && !rooms.Contains(p.Room) && (p.Slept || !Clear(p));
             var roomy=stores.Where(p=>kept!=null || (Space(p)>=trade.Free && !used.Contains(p.At))).ToArray();
-            problem??=Pick("store",roomy.Where(p=>kept!=null || p.Barred || !(Elsewhere(p) || Meant(p))).OrderBy(p=>!Clear(p)).ToArray(),"store chest",
+            problem??=Pick("store",roomy.Where(p=>kept!=null || p.Barred || !(Private(p) || Elsewhere(p) || Meant(p))).OrderBy(p=>!Clear(p)).ToArray(),"store chest",
                 $"The {where} has no other chest with {room} {around}."+
-                (roomy.Length>0 ? $" The one at {location(roomy[0].At)} {(Meant(roomy[0]) ? "holds things for another trade" : "stands closer to another workplace")}." : ""));
+                (roomy.Length>0 ? $" The one at {location(roomy[0].At)} {(Private(roomy[0]) ? "is in a house and may be yours" : Meant(roomy[0]) ? "holds things for another trade" : "stands closer to another workplace")}." : ""));
             return problem==null ? new(places,slots.ToArray()) : null;
         }
     }

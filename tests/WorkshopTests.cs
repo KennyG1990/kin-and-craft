@@ -217,6 +217,14 @@ static class WorkshopTests
         check(camp.Problem==null && camp.Places["store"]==logs.At && camp.Places["tools"]==tools.At,"a wood cutter finds a store although a cook works nearby: "+camp.Problem);
         var close=TradePlaces.Home(centre,cutter,new[] {woods[0],tools,logs,stove with {At=logs.At with {Z=1}}},Where,new());
         check(close.Problem?.Contains("stands closer to another workplace")==true,"but does not take the chest beside the firepit: "+close.Problem);
+        // #902. What a player keeps in their own house is not for the logs, unless the player says so.
+        var theirsOwn=logs with {Goods=Box(("game:gear-rusty",9),("game:log-placed-oak-ud",32)),Room=7};
+        (Dictionary<string,Site> Places,string Problem) Logs(Part chest,Part tool=null,Chosen said=null) => TradePlaces.Home(centre,cutter,new[] {woods[0],tool ?? tools,chest},Where,said ?? new());
+        check(Logs(theirsOwn with {Room=0}).Places["store"]==logs.At,"between other things in the open there is room for logs");
+        check(Logs(theirsOwn).Problem?.Contains("is in a house and may be yours")==true,"but not between the things in a house: "+Logs(theirsOwn).Problem);
+        check(Logs(logs with {Room=7}).Problem==null && Logs(logs with {Room=7,Slept=true}).Problem!=null,"an empty chest in a shed will do, and one beside a bed will not");
+        check(Logs(theirsOwn with {Slept=true},tools with {Room=7,Slept=true}).Problem==null,"whoever has their tools in that room may use the other chest there as well");
+        check(Logs(theirsOwn,said:new Chosen {["store"]=theirsOwn.At}).Problem==null,"and what the player picks counts");
         check(TradePlaces.Home(centre,cutter,new[] {woods[0],tools,logs with {At=new(5,4,16,0)},stove with {At=new(5,4,29,0)}},Where,new()).Problem==null,
             "a chest that is far from every station belongs to nobody");
 

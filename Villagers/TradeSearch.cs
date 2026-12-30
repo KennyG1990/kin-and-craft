@@ -152,7 +152,8 @@ namespace VillageSample
                 var goods=s.Kind=="chest" ? box.Select(Stocked).ToArray() : null;
                 // #425. Whoever works at a chest takes one with something that they need in it, or else an empty one. They choose no chest of the player.
                 if (trade.Duty!=null && s.Kind==trade.Kind && !chosen.Contains(s.At) && goods.Any(g=>g.Code!=null) && !Crafters.Uses(trade.Duty,goods.Select(g=>g.Code))) never??="full of other things";
-                return new Part(s.Kind,s.At,never ?? (open ? "open" : StationBusy(World,s.Entity)),goods,Rank:2*Rank(p,s.Kind=="chest")+(trade.Duty!=null && goods?.All(g=>g.Code==null)==true ? 1 : 0),Barred:never!=null,Theirs:taken && who.Waits,Roof:Roof(p));
+                var (room,slept)=village?.HouseRoom(s.At) ?? default; // #902. They would rather not take their goods out of a bedroom.
+                return new Part(s.Kind,s.At,never ?? (open ? "open" : StationBusy(World,s.Entity)),goods,Rank:2*Rank(p,s.Kind=="chest")+(trade.Duty!=null && goods?.All(g=>g.Code==null)==true ? 1 : 0)+(slept && s.Kind=="chest" ? 4 : 0),Barred:never!=null,Theirs:taken && who.Waits,Roof:Roof(p),Room:room,Slept:slept);
             }));
             // Stations of other trades matter too, because chests stand around them.
             parts.AddRange(others.Where(o=>o.Value.Kind!="chest" && !parts.Any(p=>p.At==o.Key))

@@ -551,7 +551,7 @@ namespace VillageSample
                 note?.Places.ContainsKey("store")==true ? new[] {Block(note.Places["store"])} : Array.Empty<BlockPos>();
             var others=SettlementScan.Stations(api,Estate.New(Spot(Pos.AsBlockPos))).Where(s=>s.Entity is BlockEntityGenericTypedContainer)
                 .Select(s=>s.At.Copy()).Where(p=>!taken.Contains(p) && (OurVillage is not { Alone: true } camp || camp.Grounds(p))).OrderByDescending(p=>OurVillage?.Fitting(Spot(p),goods,owner) ?? 0).ThenBy(p=>Pos.SquareDistanceTo(p.X+.5,p.Y,p.Z+.5));
-            return own.Concat(others).FirstOrDefault(p=>!r.Skipped.Contains(p) && OurVillage?.KeptOut(Spot(p))!=true &&
+            return own.Concat(others).FirstOrDefault(p=>!r.Skipped.Contains(p) && OurVillage?.KeptOut(Spot(p))!=true && OurVillage?.InBedroom(Spot(p))!=true &&
                 Shelf(note,p,owner,carried,goods)!=null);
         }
     }

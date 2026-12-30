@@ -208,7 +208,7 @@ namespace VillageSample
                 StockLevel.Count(trade,store.Where(s=>!s.Empty).Select(s=>(s.Itemstack.Collectible.Code.ToString(),s.StackSize))) : 0;
 
         // Null when nobody may use it.
-        internal IInventory ChestAt(Site at,IPlayer owner) => KeptOut(at) ? null : Resident.Storehouse(api.World,new BlockPos(at.X,at.Y,at.Z,at.Dimension),owner);
+        internal IInventory ChestAt(Site at,IPlayer owner) => KeptOut(at) || InBedroom(at) ? null : Resident.Storehouse(api.World,new BlockPos(at.X,at.Y,at.Z,at.Dimension),owner);
 
         // What lies in the chests that somebody works from. One that they do not know yet, or that is open now, is left out.
         Dictionary<string,Stock[]> Supplies(Trade trade,Workshop home,IPlayer owner)

@@ -131,8 +131,8 @@ namespace VillageSample
             return true;
         }
 
-        int FreeBeds(Register v,IPlayer self) => SettlementScan.Stations(api,v.Estate).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityBed).Select(s=>Place(s.At))
-            .Count(p=>!KeptOut(p) && Indoors(p) && Available(v,self,p));
+        int FreeBeds(Register v,IPlayer self,System.Func<Site,bool> where=null) => SettlementScan.Stations(api,v.Estate).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityBed).Select(s=>Place(s.At))
+            .Count(p=>!KeptOut(p) && !PlayersBed(p) && Indoors(p) && where?.Invoke(p)!=false && Available(v,self,p));
 
         // #457. A child sleeps in the house of its mother or its father, and otherwise as close to them as there is a bed.
         Site Cot(Register v,IPlayer self,string mother,string father)
@@ -142,7 +142,7 @@ namespace VillageSample
             bool With(Site p,Site bed) => House(bed) is >0 and var house && House(p)==house;
             if ((hers ?? his) is not { } theirs) return FreeBed(v,self,false);
             double Far(Site p) => Math.Pow(p.X-theirs.X,2)+Math.Pow(p.Y-theirs.Y,2)+Math.Pow(p.Z-theirs.Z,2);
-            return SettlementScan.Stations(api,v.Estate).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityBed).Select(s=>Place(s.At)).Where(p=>!KeptOut(p) && !promised.ContainsValue(p) && !cots.Any(o=>o.Key!=mother && o.Value==p) && Indoors(p))
+            return SettlementScan.Stations(api,v.Estate).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityBed).Select(s=>Place(s.At)).Where(p=>!KeptOut(p) && !PlayersBed(p) && !promised.ContainsValue(p) && !cots.Any(o=>o.Key!=mother && o.Value==p) && Indoors(p))
                 .OrderBy(p=>With(p,hers) ? 0 : With(p,his) ? 1 : 2).ThenBy(Far).FirstOrDefault(p=>Available(v,self,p)) ?? FreeBed(v,self,false);
         }
 

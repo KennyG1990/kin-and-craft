@@ -273,6 +273,7 @@ namespace VillageSample
             if (Read() is not { } v || dayActive || Rights(v) is not IServerPlayer) return;
             if (!Alone) Villages.Of(api)?.LooksAfter(v.Centre,v.Id); // #892
             v=Tidy(v); // The server ended while somebody was moving in.
+            WatchSleepers(v);
             Unpack(v);
             // #892. In a village of a player the player decides who comes to live there. Whoever lives there moves by themselves.
             if (TakeIn(v,Alone ? Coming.Waiting : Coming.Waiting.Where(g=>g.Moves)) || MoveIn(v) || MoveTogether(v)) return;
@@ -307,7 +308,7 @@ namespace VillageSample
             foreach (var guest in guests.Where(g=>v.Active(g.Person,Hour)==null))
             {
                 if (Loaded(guest.Person) is not { } who || who.Assigned || who.Settling || who.MountedOn!=null) continue;
-                if (Founder.Beside(who,v.Owner) is not { } self || (promised.TryGetValue(guest.Person,out var theirs) && Available(v,self,theirs) ? theirs : Families.Of(guest.Person) is { Settled: false } kid ? Cot(v,self,Orphans.Carers(kid,Families).ElementAtOrDefault(0) ?? "",Orphans.Carers(kid,Families).ElementAtOrDefault(1) ?? "") : FreeBed(v,self,false)) is not { } best) { nextAsked=Hour+.25; api.Logger.VerboseDebug("Village: there is no bed for {0} in {1}.",who.GetName(),v.Name); return false; }
+                if (Founder.Beside(who,v.Owner) is not { } self || (promised.TryGetValue(guest.Person,out var theirs) && Available(v,self,theirs) ? theirs : Families.Of(guest.Person) is { Settled: false } kid ? Cot(v,self,Orphans.Carers(kid,Families).ElementAtOrDefault(0) ?? "",Orphans.Carers(kid,Families).ElementAtOrDefault(1) ?? "") : FreeBed(v,self,false,guest.Moves ? MovesTo(v) : null)) is not { } best) { nextAsked=Hour+.25; api.Logger.VerboseDebug("Village: there is no bed for {0} in {1}.",who.GetName(),v.Name); return false; }
                 var picked=bed; // The one that the founder looked at last.
                 bed=best;
                 try { Handle(self,new[] {"offer",who.EntityId.ToString(),guest.Duty,"stay"}); return true; }
@@ -328,7 +329,8 @@ namespace VillageSample
             foreach (var g in Members(v).Where(g=>g.Current(Hour) && !g.AwaitingReceipt && (Alone || g.Terms.Stays) && !Indoors(g.Terms.Bed) && !Unsure(g.Terms.Bed)).OrderBy(g=>Turn(g.Terms.Person)).ToArray()) // #549
             {
                 if (Loaded(g.Terms.Person) is not { } who || who.Assigned || who.Settling || who.MountedOn!=null || who.InTalk || Founder.Beside(who,v.Owner) is not { } self) continue;
-                if (FreeBed(v,self,false) is not { } better || !Indoors(better)) continue;
+                if (FreeBed(v,self,false,MovesTo(v)) is not { } better || !Indoors(better)) continue;
+                if (!Alone) promised[g.Terms.Person]=better;
                 Store(v,v.Release(v.Owner,g.Terms.Ticket)); // They keep their workplace.
                 Coming=Coming.Come(new(g.Terms.Person,who.GetName(),g.Terms.Duty,Hour,Moves:!Alone));
                 return true;
@@ -421,7 +423,7 @@ namespace VillageSample
             if (without==0 && open.All(b=>b.Plan!=PondPlan.Name) && WantPond(v,members,ready,self)) return;
             // #524, #686. A wall comes before a house for somebody who is not there yet, and is not held up by a free bed. Two pieces of it lean on each other, so there is one at a time, and the other builder helps with it or builds a house.
             if (without==0 && !open.Any(b=>Ringwork.OfWall(b.Plan)) && WantWall(v,members,ready,self)) return;
-            int free=FreeBeds(v,self)-Expected;
+            int free=FreeBeds(v,self,MovesTo(v))-Expected; // One that nobody moves into holds up no house (#892).
             // #676. Where nobody can come any more, a free bed holds nobody up.
             if (free>0 && !(housed && without==0) && (without>0 || MayGrow(v,members,self))) // Somebody has only not moved in yet, or somebody new can come. The bed of a child to come is not free.
             {

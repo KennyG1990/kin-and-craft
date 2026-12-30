@@ -46,7 +46,7 @@ namespace VillageSample
             foreach (var beds in houses.GroupBy(h=>h.Value))
             {
                 var house=v.Buildings[beds.Key-1];
-                if (lived.Contains(beds.Key) || !Alone && (!house.Land || house.Asked) || !Bare(v,house,self)) continue; // #892. What a player asked for stays.
+                if (lived.Contains(beds.Key) || !Alone && (!house.Land || house.Asked || beds.Any(b=>PlayersBed(b.Key))) || !Bare(v,house,self)) continue; // #892. What a player asked for stays.
                 since[house.Id]=Empties.Since.TryGetValue(house.Id,out double was) && was<=Hour ? was : Hour;
                 empty.Add(new(house.Id,beds.Count(),(Hour-since[house.Id])/Day));
             }

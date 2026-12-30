@@ -23,7 +23,7 @@ OWN = {"gear-rusty": 9, "bread-spelt-perfect": 16, "log-placed-oak-ud": 32}  # W
 
 
 def begin(s):
-    """A player founds a village on a meadow and gets everything ready for six people. Returns the middle, the beds, the private chest, how high the land is, and how somebody is hired."""
+    """A player founds a village on a meadow and gets everything ready for six people. Returns the middle, the beds, the chest and the bed of the player, how high the land is, and how somebody is hired."""
     uneven, (x, y, z) = s.meadow()
     print(f"A meadow at {x}, {y}, {z}, {uneven:.1f} blocks uneven", flush=True)
     s.join(FOUNDER, (x, y, z), "admin")
@@ -40,27 +40,35 @@ def begin(s):
         s.host(f"set game:{code} {i},{h},{j} {i},{h},{j}")
         return i, h, j
 
-    # The hut of the player, seven by six, as somebody puts one up on the first day.
+    def hut(hx, hz):
+        """Seven by six, as somebody puts one up on the first day. The door is in the west."""
+        floor = max(ground(i, j) for i in range(hx, hx + 7) for j in range(hz, hz + 6))
+        for code, a, b in (("air", (0, 0, 0), (6, 5, 5)), ("soil-medium-none", (0, -4, 0), (6, -1, 5)), ("planks-oak-ud", (0, 0, 0), (6, 3, 5)), ("air", (1, 0, 1), (5, 2, 4))):
+            s.host(f"set game:{code} " + " ".join(f"{hx + i},{floor + h},{hz + j}" for i, h, j in (a, b)))
+        s.host(f"set game:soil-medium-none {hx - 3},{floor - 4},{hz} {hx - 1},{floor - 1},{hz + 5}")
+        s.host(f"set game:air {hx - 3},{floor},{hz} {hx - 1},{floor + 3},{hz + 5}")
+        s.host(f"set game:air {hx},{floor},{hz + 2} {hx},{floor + 1},{hz + 2}")
+        s.host(f"move {FOUNDER} {hx - 2},{floor},{hz + 2}", 60)
+        door = s.host(f"put {FOUNDER} game:door-solid-oak {hx},{floor},{hz + 2}")
+        assert door.startswith("game:door-solid"), door
+        return floor
+
+    # One for the first two people, and one that the player keeps: with a bed and a chest, and without a word to anybody.
     hx, hz = x + 9, z - 3
-    floor = max(ground(i, j) for i in range(hx, hx + 7) for j in range(hz, hz + 6))
-    for code, a, b in (("air", (0, 0, 0), (6, 5, 5)), ("soil-medium-none", (0, -4, 0), (6, -1, 5)), ("planks-oak-ud", (0, 0, 0), (6, 3, 5)), ("air", (1, 0, 1), (5, 2, 4))):
-        s.host(f"set game:{code} " + " ".join(f"{hx + i},{floor + h},{hz + j}" for i, h, j in (a, b)))
-    s.host(f"set game:soil-medium-none {hx - 3},{floor - 4},{hz} {hx - 1},{floor - 1},{hz + 5}")
-    s.host(f"set game:air {hx - 3},{floor},{hz} {hx - 1},{floor + 3},{hz + 5}")
-    s.host(f"set game:air {hx},{floor},{hz + 2} {hx},{floor + 1},{hz + 2}")
-    s.host(f"move {FOUNDER} {hx - 2},{floor},{hz + 2}", 60)
-    door = s.host(f"put {FOUNDER} game:door-solid-oak {hx},{floor},{hz + 2}")
-    assert door.startswith("game:door-solid"), door
+    own, floor = hut(hx, hz + 9), hut(hx, hz)
+    mine = hx + 2, own, hz + 11
+    assert s.host("bed " + spot(mine)) == "BlockEntityBed"
     beds = [(hx + 2, floor, hz + 2), (hx + 4, floor, hz + 2)]
     for n, i in enumerate((-6, -3, 0, 3)):
         beds.append((x + i, ground(x + i, z + 8), z + 8))
     chests = {who: put("chest-south", x - 8 + 3 * n, z - 8) for n, (who, _) in enumerate(PEOPLE)}
     s.host(f"fill {spot(chests['thea'])} hammer-copper:1 saw-copper:1 axe-felling-copper:1 knife-generic-copper:1 pickaxe-copper:1")
     s.host(f"fill {spot(chests['ivo'])} axe-felling-copper:1")
+    put("chest-south", chests["ivo"][0], z - 10)  # For the logs. Without it a wood cutter has no place to work.
     s.host(f"fill {spot(chests['mira'])} hoe-copper:1 knife-generic-copper:1")
     s.host(f"fill {spot(chests['halvar'])} spear-generic-copper:1")
     s.host(f"fill {spot(chests['pia'])} bread-spelt-perfect:24")
-    private = put("chest-south", hx + 5, hz + 4, floor)
+    private = put("chest-south", hx + 5, hz + 13, own)
     s.host(f"fill {spot(private)} " + " ".join(f"{k}:{n}" for k, n in OWN.items()))
 
     def hire(kind, duty, bed):
@@ -82,7 +90,7 @@ def begin(s):
         wait(lambda: "in exchange for" in s.do("villagepact review " + ticket), 30, "an answer to the offer", 1)
         s.do("villagepact confirm " + ticket, "Joined")
         return who
-    return (x, y, z), beds, private, ground, hire
+    return (x, y, z), beds, (private, mine), ground, hire
 
 
 def main(engine, hours=60, wall=""):
@@ -107,7 +115,8 @@ def main(engine, hours=60, wall=""):
 
     try:
         s.start()
-        (x, y, z), beds, private, ground, hire = begin(s)
+        (x, y, z), beds, (private, mine), ground, hire = begin(s)
+        theirs = f"{mine[0] - MIDDLE}, {mine[1]}, {mine[2] - MIDDLE}"
 
         began = clock()
         crowd = list(zip(PEOPLE, beds))
@@ -130,6 +139,7 @@ def main(engine, hours=60, wall=""):
             s.healthy()
             assert owns() == first, f"Somebody took something out of the player's own chest: {first} {owns()}"
             folk = s.host("people")
+            assert all(p["Home"] != theirs for p in folk), f"Somebody moved into the bed of the player: {[(p['Name'], p['Home']) for p in folk]}"
             for p in folk:
                 doing = p["Now"]["activity"] or ""
                 lacks = p["Now"]["lacking"] or ""
@@ -171,12 +181,13 @@ def main(engine, hours=60, wall=""):
 
         s.stop()
         s.start()
-        s.join(FOUNDER, (x + 2, ground(x + 2, z - 4) + 1, z - 4), "admin")
-        s.host(f"mode {FOUNDER} Survival")
+        # The founder stays away. On a server the village goes on while somebody else is near.
+        s.join("Wanderer", (x + 2, ground(x + 2, z - 4) + 1, z - 4), "suplayer")
+        s.host("mode Wanderer Survival")
         wait(lambda: s.host("people"), 60, "the people", 1)
         assert owns() == first
         works_on = wait(lambda: next((p["Now"]["activity"] for p in s.host("people") if BUSY.match(p["Now"]["activity"] or "")), None), 600, "somebody to go on", 2)
-        print(f"PASS after a restart they go on: {works_on}", flush=True)
+        print(f"PASS after a restart they go on while the founder is away: {works_on}", flush=True)
         s.healthy()
     finally:
         s.stop()

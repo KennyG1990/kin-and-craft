@@ -124,13 +124,14 @@ namespace VillageSample
 
         // The bed that the player selected or stands beside, or else the closest free one in a closed room, or anywhere.
         // Nobody moves into a room that the player keeps for themself.
-        Site FreeBed(Register v, IPlayer owner, bool selected)
+        // Where: somebody moves without being asked, and only there.
+        Site FreeBed(Register v, IPlayer owner, bool selected, System.Func<Site, bool> where = null)
         {
             if (selected && Available(v, owner, bed)) return bed;
             double Far(Site p) => owner.Entity.Pos.SquareDistanceTo(p.X + .5, p.Y, p.Z + .5);
-            bool chooses = !Alone && Founder.Here(owner); // A player means the bed beside them.
+            bool chooses = !Alone && where == null && Founder.Here(owner); // A player means the bed beside them.
             var shared = chooses ? null : Lodgings(v);
-            return SettlementScan.Stations(api,v.Estate).Where(s => s.Entity is BlockEntityBed).Select(s => Place(s.At)).Where(p => !KeptOut(p) && !promised.ContainsValue(p))
+            return SettlementScan.Stations(api,v.Estate).Where(s => s.Entity is BlockEntityBed).Select(s => Place(s.At)).Where(p => !KeptOut(p) && !PlayersBed(p) && !promised.ContainsValue(p) && where?.Invoke(p) != false)
                 .OrderBy(p => Far(p) <= 9 && chooses ? 0 : Indoors(p) ? 1 : 2).ThenBy(p => shared?.Invoke(p) ?? 0).ThenBy(Far)
                 .FirstOrDefault(p => !passed.Contains(p) && Available(v, owner, p));
         }

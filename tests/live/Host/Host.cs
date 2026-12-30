@@ -825,7 +825,7 @@ namespace VillageTestHost
                 case "openworks": // id. What is to be built in the village of that person, in the order in which they work on it, and who has no roof. (#892)
                 {
                     var town = api.World.GetEntityById(long.Parse(words[1])) is { } one_ ? one_.GetType().GetProperty("OurVillage", All).GetValue(one_) : null; var kind_ = town.GetType();
-                    object Ask_(string name, params object[] with) => kind_.GetMethods(All).First(m => m.Name == name && m.GetParameters().Length == with.Length).Invoke(town, with);
+                    object Ask_(string name, params object[] with) => kind_.GetMethods(All).First(m => m.Name == name && m.GetParameters() is var takes && takes.Length == with.Length && takes.Zip(with).All(p => p.Second == null || p.First.ParameterType.IsInstanceOfType(p.Second))).Invoke(town, with);
                     var record = Ask_("Read"); object Part_(object from, string name) => from.GetType().GetProperty(name, All).GetValue(from);
                     tell(new
                     {

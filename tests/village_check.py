@@ -15,7 +15,7 @@ OTHER = {"Conversation.cs", "VillageChat.cs", "Ramparts.cs", "TakingIn.cs", "Fam
 REASONS = {
     "Affairs.cs": (1, "the window says whose village it is"),
     "Campfire.cs": (2, "a camp begins with a fireplace, and anybody else lays one first"),
-    "Camps.cs": (12, "hiring and guests, the goods that a camp brings along, and which chest the builder uses"),
+    "Camps.cs": (13, "hiring and guests, the goods that a camp brings along, and which chest the builder uses"),
     "Crafting.cs": (1, "a workplace that the player gave"),
     "DeedsHost.cs": (1, "what a player has done for a village of somebody else"),
     "Families.cs": (3, "how a child gets its bed"),
@@ -42,7 +42,8 @@ REASONS = {
     "Smithy.cs": (2, "OPEN: the smith of a player works by the stock that the player wants (#897)"),
     "SpareChests.cs": (1, "a camp begins with a shared chest"),
     "Stews.cs": (1, "a chest that a visitor put down beside a camp"),
-    "TheirChests.cs": (2, "a chest that the player put up is the player's"),
+    "TheirBeds.cs": (3, "a bed that a player has slept in is the player's, and so is a house in which none of the others live"),
+    "TheirChests.cs": (4, "a chest that the player put up is the player's, and so is what stands in their house"),
     "VillageTalk.cs": (1, "a player means the bed beside them"),
     "Villages.cs": (2, "who may give orders there"),
     "Walls.cs": (1, "the workplaces that the player gave come behind the wall"),

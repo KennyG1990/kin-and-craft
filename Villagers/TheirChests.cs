@@ -45,6 +45,12 @@ namespace VillageSample
             return indoors.All.Contains(p);
         }
 
+        // #902. The closed room of a player's house in which this stands, and whether there is a bed in it. 0 in the open, in what the people built for themselves, and in a camp.
+        internal (int Room,bool Slept) HouseRoom(Site p) => Alone || Common(p) || Map.At(new(p.X,p.Y,p.Z))?.Room is not { Shape: { Cover: Cover.Closed } shape } room ? default : (room.Id,shape.Count("bed")>0);
+
+        // Nobody opens a chest in a room of the player's house where somebody sleeps, for a building site or for anything else. The one that somebody works from is not meant.
+        internal bool InBedroom(Site p) => p!=null && !Alone && Read()?.Workplaces?.Any(w=>w.Places.ContainsValue(p))!=true && HouseRoom(p).Slept;
+
         // Where food lies in a village of a player: also with those who work with it.
         IEnumerable<Site> Larders(Register v) => Alone ? Array.Empty<Site>() : (v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>w.Duty is "cook" or "baker" or "butcher" or "farmer")
             .SelectMany(w=>w.Places.Where(p=>p.Key is "store" or "supply" or Trade.Chest).Select(p=>p.Value));
