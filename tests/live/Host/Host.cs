@@ -1106,7 +1106,7 @@ namespace VillageTestHost
                     api.Event.RegisterGameTickListener(_ => journal.Look(), 1000);
                     tell("begun");
                     return;
-                case "works": // #528. What each village builds now, in the order in which it matters, and how many parts are missing.
+                case "works": // [parts] #528. What each village builds now, in the order in which it matters, and how many parts are missing. With "parts" also what each of them is and where it goes.
                 {
                     var mod = AppDomain.CurrentDomain.GetAssemblies().First(l => l.GetType("VillageSample.Villages") != null);
                     var owners = mod.GetType("VillageSample.Villages");
@@ -1119,11 +1119,13 @@ namespace VillageTestHost
                         {
                             object Part(string name) => building.GetType().GetProperty(name, All).GetValue(building);
                             var shape = v.GetType().GetMethods(All | BindingFlags.Static).First(m => m.Name == "Standing" && m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType == building.GetType()).Invoke(v, new[] { building });
-                            open.Add(new { Id = (string)Part("Id"), Plan = (string)Part("Plan"), Person = (string)Part("Person"), Mends = (bool)Part("Mends"),
+                            var lacks = (Array)lacking.Invoke(null, new[] { api.World, building, shape });
+                            string Piece(object piece) { object Its(object of, string name) => of.GetType().GetProperty(name, All).GetValue(of); var cell = Its(piece, "At"); return $"{Its(piece, "Role")} {Its(cell, "X")},{Its(cell, "Y")},{Its(cell, "Z")}"; }
+                            open.Add(new { Id = (string)Part("Id"), Parts = words.Length > 1 ? lacks.Cast<object>().Select(Piece).ToArray() : null, Plan = (string)Part("Plan"), Person = (string)Part("Person"), Mends = (bool)Part("Mends"),
                                 // Who is at it as a builder, and not as a helper.
                                 By = api.World.LoadedEntities.Values.Where(e => { object of = e; var kind = e.GetType(); while (kind != null && kind.Name != "Resident") kind = kind.BaseType; var order = kind?.GetProperty("OpenOrder", All)?.GetValue(of);
                                     return order != null && Equals(order.GetType().GetProperty("House", All).GetValue(order), Part("Id")) && Equals(order.GetType().GetProperty("Duty", All).GetValue(order), "builder") && !(bool)order.GetType().GetProperty("Helps", All).GetValue(order); })
-                                    .Select(e => e.WatchedAttributes.GetString("village:identity")).ToArray(), Left = ((Array)lacking.Invoke(null, new[] { api.World, building, shape })).Length, At = Part("At"), Used = Part("Used"), Pattern = Part("Pattern") });
+                                    .Select(e => e.WatchedAttributes.GetString("village:identity")).ToArray(), Left = lacks.Length, At = Part("At"), Used = Part("Used"), Pattern = Part("Pattern") });
                         }
                     }
                     tell(open);
