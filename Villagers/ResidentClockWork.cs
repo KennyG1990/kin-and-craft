@@ -12,7 +12,11 @@ namespace VillageSample
     internal sealed record WorkSurvey(Grant Grant,WorkSite[] Sites,double Hour,long Night,double WakeAt,string Full=null)
     {
         // #418. No way leads to their work and none to their bed. They look for a way to climb out of there by themselves.
-        internal const string CutOff="I cannot get anywhere from here.";
+        internal const string CutOff="I cannot get anywhere"+Away;
+        internal const string Away=" from here.";
+        // They can walk around, but not to where the next step of their work is. A gate was shut, or they stand in the hole that they dug. (#879)
+        internal string NoWay(string next) => Sites.All(s=>s.Steps<0) ? CutOff : Sites.FirstOrDefault(s=>s.Name==next) is { Steps: <0 } ?
+            (next is "store" or "tools" ? "I cannot get to the chest" : "I cannot get to my work")+Away : null;
     }
     internal sealed record Job(string Id,string Duty,string Procedure,string First,
         (string verb,string result,string site)[] Operations);
@@ -347,7 +351,8 @@ namespace VillageSample
                         await c.Unasked();
                     }
                     Require(step.ValueKind==JsonValueKind.Object,stage=="deposit" && view.Full!=null ? view.Full :
-                        view.Sites.All(s=>s.Steps<0) ? WorkSurvey.CutOff : "No authorized action. Check route, needs and supplies.");
+                        view.NoWay(stage=="deposit" ? "store" : job.Operations.FirstOrDefault(o=>o.verb==stage).site) ??
+                        $"No authorized action. Check route, needs and supplies. ({stage} at {place}: {string.Join(", ",view.Sites.Select(s=>$"{s.Name} {s.Steps}{(s.Access ? "" : " closed")}{(s.Accepting ? "" : " full")}"))})");
                     string purpose=step.GetProperty("purpose").GetString();
                     string targetId=step.GetProperty("destination").GetString();
                     var target=view.Sites.Single(s=>c.Named(s)==targetId);
