@@ -797,6 +797,16 @@ namespace VillageTestHost
                     if (words.Length > 2) day_.SetString("village:timetable", words[2] == "-" ? "" : words[2]);
                     tell(day_.GetString("village:timetable", ""));
                     return;
+                case "estate": // name id json. What the page with the map of the land asks for, for the community of that person, and all that it gets. (VILLAGE PLAN)
+                {
+                    var of_ = api.World.GetEntityById(long.Parse(words[2])); var home_ = of_.GetType().GetProperty("OurVillage", All).GetValue(of_);
+                    string asks_ = line[words.Take(3).Sum(w => w.Length + 1)..];
+                    var ask_ = JsonSerializer.Deserialize(asks_, home_.GetType().Assembly.GetType("VillageSample.LandAsk"));
+                    var took_ = System.Diagnostics.Stopwatch.StartNew();
+                    var said_ = home_.GetType().GetMethods(All).First(m => m.Name == "Survey" && m.GetParameters().Length == 2 && m.GetParameters()[1].ParameterType == ask_.GetType()).Invoke(home_, new object[] { guests[words[1]].Player, ask_ });
+                    tell(new { Took = took_.Elapsed.TotalMilliseconds, Reply = JsonSerializer.SerializeToElement(said_, said_.GetType()) });
+                    return;
+                }
                 case "manages": // name id. From now on this player helps to manage the village of that person.
                 {
                     var whose = api.World.GetEntityById(long.Parse(words[2])); var helper = guests[words[1]].Player;
