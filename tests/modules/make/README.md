@@ -45,6 +45,7 @@ y1 o@2,0 J@1,3-4                                 single signs on level 1: a wind
 ## recipes/<group>.txt
 
 `workshop-rock.txt` belongs to the group `workshop` too: what comes after the first `-` is only for sorting.
+They become `villagermodules/patterns.json`, the [pattern book](../../../docs/howto/modules.md#the-pattern-book) that the game reads. A new group needs a purpose in `Purposes.cs`.
 
 ```
 Cottage for three

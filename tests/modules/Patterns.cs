@@ -38,7 +38,7 @@ namespace VillageSample.Library
                 foreach (var s in poor)
                 {
                     if (book.Lacks(j.p,s,j.stones ? Stony : Handwork.Can) is { } lacks) { why=lacks; continue; }
-                    if (j.stones && Read(book,j.p,s,shop || Array.IndexOf(poor,s)==turn) is { } wrong) { if (wrong==Stuck) { why=wrong; stuck.Add($"{j.p.Name} in {s.Name}"); } else bad.Add($"{j.p.Name}, {s.Name}: {wrong}"); continue; }
+                    if (j.stones && Read(book,j.p,s,shop || Array.IndexOf(poor,s)==turn) is { } wrong) { if (wrong==Stuck) { why=wrong; stuck.Add($"{j.p.Name} in {s.Name}"); } else { why=wrong; bad.Add($"{j.p.Name}, {s.Name}: {wrong}"); } continue; }
                     ok++; most=Math.Max(most,book.Of(j.p,s).Stones);
                 }
                 could[(j.p.Name,j.stones)]=(ok,why,most);
