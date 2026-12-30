@@ -466,13 +466,14 @@ namespace VillageSample
         void StopForReview(string reason)
         {
             stopReason ??= reason;
+            string doing=Read("activity");
             Halt();
             if (Assigned) Write("job", "blocked");
             Write("activity", "Action suspended. Review required.");
             if (!Alive) World.Logger.Notification("{0} is dead, so this ends: {1}", GetName(), reason);
             // A full chest is nothing that the owner of a server has to repair, and neither is a building that somebody stopped.
             else if (Usual(reason) || Afraid || spoiled!=null) World.Logger.Notification("{0} waits: {1}", GetName(), reason);
-            else World.Logger.Warning("Village Society Sim suspended: {0}{1}", reason, stopReason==reason ? "" : $" ({GetName()}: {stopReason})");
+            else World.Logger.Warning("Village Society Sim suspended: {0}{1}", reason, $" ({GetName()}, {doing}{(stopReason==reason ? "" : ": "+stopReason)})");
             ReleaseExecution();
         }
 
