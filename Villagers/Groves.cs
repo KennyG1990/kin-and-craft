@@ -141,11 +141,15 @@ namespace VillageSample
             if (village.Groves() is not { } far) throw new InvalidOperationException(Looking);
             var map=World.BlockAccessor;
             var left=far.Trees.Select(Block).Where(p=>Stem(map,p) && Of(p,only) && !village.Shunned(p.X,p.Z) && (brave || !village.Haunted(p.X,p.Z))).ToDictionary(p=>p,Faces);
-            if (left.Count==0) yield break;
+            if (left.Count==0) { if (far.Trees.Length>0) World.Logger.VerboseDebug("Village: of {0} trees outside {1} may go to none for {2}.",far.Trees.Length,GetName(),only ?? "any wood"); yield break; }
             var ways=Look(owner,Pos.AsBlockPos,left.Keys).Ways;
             for (int n=0;n<3 && left.Count>0;n++)
             {
-                if (ways.To(left.Values.SelectMany(f=>f).ToArray()) is not { } way) yield break;
+                if (ways.To(left.Values.SelectMany(f=>f).ToArray()) is not { } way)
+                {
+                    if (n==0) World.Logger.VerboseDebug("Village: {0} finds no way to any of these trees outside: {1}",GetName(),string.Join(", ",left.Keys.Select(t=>Membership.DisplayLocation(World,t))));
+                    yield break;
+                }
                 var tree=left.First(t=>t.Value.Contains(way[^1].At)).Key;
                 left.Remove(tree);
                 yield return tree;
