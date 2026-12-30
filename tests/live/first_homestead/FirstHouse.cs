@@ -20,6 +20,7 @@ namespace VillageSample
             CheckCosts();
             CheckChoices();
             CheckCutter();
+            CheckCopperTrips();
             return 0;
         }
 
