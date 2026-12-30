@@ -22,6 +22,30 @@ BUSY = re.compile("Harvest|Getting|Bringing|Fetch|Felling|Cutting|Picking|Gather
 OWN = {"gear-rusty": 9, "bread-spelt-perfect": 16, "log-placed-oak-ud": 32}  # What they could well use.
 
 
+def hiring(s, x, z, ground, inside=()):
+    """How the founder hires somebody for a bed. Inside: beds with a wall behind them."""
+    def hire(kind, duty, bed):
+        i, h, j = bed
+        assert s.host("bed " + spot(bed)) == "BlockEntityBed"
+        s.host(f"move {FOUNDER} {i},{h},{j - 1 if bed in inside else j - 2}", 60)
+        who = s.host(f"spawn kinandcraft:resident-{kind} {x + 1},{ground(x + 1, z - 3)},{z - 3}")
+        wait(lambda: s.host(f"look {FOUNDER} {spot(bed)}") == spot(bed), 20, "a look at the bed", 1)
+        s.do("villagepact bed", "Selected bed")
+
+        def offered():
+            now = next(p for p in s.host("people") if p["Id"] == who)
+            s.host(f"move {FOUNDER} {int(now['X']) + 1},{int(now['Y'] + .9)},{int(now['Z']) + 1}", 60)
+            try:
+                return s.do(f"villagepact offer {who} {duty} stay", "Considering")
+            except AssertionError:
+                return None
+        ticket = re.search(r"[0-9a-f]{32}", wait(offered, 60, "an offer"))[0]
+        wait(lambda: "in exchange for" in s.do("villagepact review " + ticket), 30, "an answer to the offer", 1)
+        s.do("villagepact confirm " + ticket, "Joined")
+        return who
+    return hire
+
+
 def begin(s):
     """A player founds a village on a meadow and gets everything ready for six people. Returns the middle, the beds, the chest and the bed of the player, how high the land is, and how somebody is hired."""
     uneven, (x, y, z) = s.meadow()
@@ -71,25 +95,7 @@ def begin(s):
     private = put("chest-south", hx + 5, hz + 13, own)
     s.host(f"fill {spot(private)} " + " ".join(f"{k}:{n}" for k, n in OWN.items()))
 
-    def hire(kind, duty, bed):
-        i, h, j = bed
-        assert s.host("bed " + spot(bed)) == "BlockEntityBed"
-        s.host(f"move {FOUNDER} {i},{h},{j - 1 if bed in beds[:2] else j - 2}", 60)
-        who = s.host(f"spawn kinandcraft:resident-{kind} {x + 1},{ground(x + 1, z - 3)},{z - 3}")
-        wait(lambda: s.host(f"look {FOUNDER} {spot(bed)}") == spot(bed), 20, "a look at the bed", 1)
-        s.do("villagepact bed", "Selected bed")
-
-        def offered():
-            now = next(p for p in s.host("people") if p["Id"] == who)
-            s.host(f"move {FOUNDER} {int(now['X']) + 1},{int(now['Y'] + .9)},{int(now['Z']) + 1}", 60)
-            try:
-                return s.do(f"villagepact offer {who} {duty} stay", "Considering")
-            except AssertionError:
-                return None
-        ticket = re.search(r"[0-9a-f]{32}", wait(offered, 60, "an offer"))[0]
-        wait(lambda: "in exchange for" in s.do("villagepact review " + ticket), 30, "an answer to the offer", 1)
-        s.do("villagepact confirm " + ticket, "Joined")
-        return who
+    hire = hiring(s, x, z, ground, beds[:2])
     return (x, y, z), beds, (private, mine), ground, hire
 
 

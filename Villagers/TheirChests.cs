@@ -45,20 +45,29 @@ namespace VillageSample
             return indoors.All.Contains(p);
         }
 
-        // #902. The closed room of a player's house in which this stands, and whether there is a bed in it. 0 in the open, in what the people built for themselves, and in a camp.
+        // #902. The closed room of a player's house in which this stands, and whether there is a bed in it and none of the people sleeps there. 0 in the open, in what the people built for themselves, and in a camp.
         // The village looks at new buildings only now and then. A chest under a roof that it has not looked at since then may be the player's as well.
         long seenSince=-1; // When the last look that is done began.
         readonly Dictionary<Site,long> roofed=new();
         internal (int Room,bool Slept) HouseRoom(Site p)
         {
             if (Alone || Common(p)) return default;
-            if (Map.At(new(p.X,p.Y,p.Z))?.Room is { } room) return room.Shape is { Cover: Cover.Closed } shape ? (room.Id,shape.Count("bed")>0) : default;
+            if (Map.At(new(p.X,p.Y,p.Z))?.Room is { } room) return room.Shape is { Cover: Cover.Closed } shape ? (room.Id,shape.Count("bed")>0 && !SleepIn(room)) : default;
             if (api.World.BlockAccessor.GetRainMapHeightAt(Block(p))<=p.Y) return default;
             if (!roofed.TryGetValue(p,out long since)) roofed[p]=since=api.World.ElapsedMilliseconds;
             return seenSince>since ? default : (-1,true);
         }
 
-        // Nobody opens a chest in a room of the player's house where somebody sleeps, for a building site or for anything else. The one that somebody works from is not meant.
+        (long Until,HashSet<KnownRoom> Rooms) bedrooms=(0,new());
+        bool SleepIn(KnownRoom room)
+        {
+            long now=api.World.ElapsedMilliseconds;
+            if (now>=bedrooms.Until && Read() is { } v)
+                bedrooms=(now+2000,Members(v).Select(g=>g.Terms.Bed).Where(p=>p!=null).Select(p=>Map.At(new(p.X,p.Y,p.Z))?.Room).Where(r=>r!=null).ToHashSet());
+            return bedrooms.Rooms.Contains(room);
+        }
+
+        // Nobody opens a chest in a room where only the player sleeps, for a building site or for anything else. The one that somebody works from is not meant.
         internal bool InBedroom(Site p) => p!=null && !Alone && Read()?.Workplaces?.Any(w=>w.Places.ContainsValue(p))!=true && HouseRoom(p).Slept;
 
         // Where food lies in a village of a player: also with those who work with it.

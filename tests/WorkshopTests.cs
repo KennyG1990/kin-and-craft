@@ -223,7 +223,8 @@ static class WorkshopTests
         check(Logs(theirsOwn with {Room=0}).Places["store"]==logs.At,"between other things in the open there is room for logs");
         check(Logs(theirsOwn).Problem?.Contains("is in a house and may be yours")==true,"but not between the things in a house: "+Logs(theirsOwn).Problem);
         check(Logs(logs with {Room=7}).Problem==null && Logs(logs with {Room=7,Slept=true}).Problem!=null,"an empty chest in a shed will do, and one beside a bed will not");
-        check(Logs(theirsOwn with {Slept=true},tools with {Room=7,Slept=true}).Problem==null,"whoever has their tools in that room may use the other chest there as well");
+        check(Logs(theirsOwn,tools with {Room=7}).Problem==null,"whoever has their tools in that room may use the other chest there as well");
+        check(Logs(logs,tools with {Room=7,Slept=true}).Problem!=null && Logs(logs,tools with {Room=7,Slept=true},new Chosen {["tools"]=tools.At}).Problem==null,"nobody takes tools out of the bedroom of a player, unless the player says so");
         check(Logs(theirsOwn,said:new Chosen {["store"]=theirsOwn.At}).Problem==null,"and what the player picks counts");
         check(TradePlaces.Home(centre,cutter,new[] {woods[0],tools,logs with {At=new(5,4,16,0)},stove with {At=new(5,4,29,0)}},Where,new()).Problem==null,
             "a chest that is far from every station belongs to nobody");

@@ -1,0 +1,98 @@
+"""The first day in Survival (#904). A player founds a village, puts down a bed and hires a builder. There is no chest, no metal and no house, and the player never says a word. The builder has to put up the
+first cottage of cob and thatch. Its door waits for a saw. When there is one, the door goes in, and with a wood cutter the next house begins by itself.
+
+    python -B tests/live/firstday.py <engine folder> [hours]
+"""
+from pathlib import Path
+import sys
+import time
+
+from newcomers import World
+from ownvillage import hiring
+from server import FOUNDER, ROOT, spot, wait
+
+HOME, PORT = ROOT / "run/firstday", 48248
+QUIET = "Strolling", "Approaching", "Crossing", "Visiting", "Greeting", "Watching", "Chatting", "Seeking", "Walking"
+
+
+def main(engine, hours=60):
+    hours, s = float(hours), World(engine, HOME, PORT)
+    (s.data / "ModConfig/villagers.json").write_text('{"Villages": 0, "Newcomers": false, "Children": false}', "utf-8")
+    seen = {}
+    clock = lambda: s.host("hour")  # noqa: E731
+
+    def passed(what, words):
+        if what not in seen:
+            seen[what] = clock()
+            print(f"PASS after {seen[what] - began:.1f} hours {words}", flush=True)
+    try:
+        s.start()
+        uneven, (x, y, z) = s.meadow()
+        print(f"A meadow at {x}, {y}, {z}, {uneven:.1f} blocks uneven", flush=True)
+        ground = lambda i, j: s.host(f"lay {i},{j} 0 1")[0][0] + 1  # noqa: E731
+        s.join(FOUNDER, (x, y, z), "admin")
+        s.host(f"mode {FOUNDER} Survival")
+        s.do("time set 9", "time set")
+        s.do("time calendarspeedmul 0.5", "0.5")
+        s.host("rain 0")
+        s.do("villagepact found Dale", "Founded Dale.")
+        s.do("villagepact newcomer off", "Nobody new comes to Dale.")
+        for i in range(5):  # Meadows have no water. This is what grows beside a pond.
+            for j in range(6):
+                h = ground(x + 16 + i, z + j)
+                s.host(f"set game:tallplant-coopersreed-land-normal-free {x + 16 + i},{h},{z + j} {x + 16 + i},{h},{z + j}")
+        hire = hiring(s, x, z, ground)
+        bed = x, ground(x, z + 6), z + 6
+        began = clock()
+        thea = hire("thea", "builder", bed)
+        s.host(f"move {FOUNDER} {x + 2},{ground(x + 2, z - 4) + 1},{z - 4}", 60)
+        area = f"{x - 48},{y - 12},{z - 48} {x + 48},{y + 16},{z + 48}"
+        last = None
+
+        def look():
+            nonlocal last
+            s.healthy()
+            for p in s.host("people"):
+                now = p["Now"]["activity"] or "", p["Now"]["lacking"] or ""
+                if p["Id"] == thea and now != last and not now[0].startswith(QUIET):
+                    print(f"  {clock() - began:5.1f} h  {p['Name']}: {now[0]}" + (f" ({now[1]})" if now[1] and now[1] != now[0] else "") + f" {p['Pack'] or ''}", flush=True)
+                last = now if p["Id"] == thea else last
+            return s.host(f"estate {FOUNDER} {thea} {{}}")["Reply"]["Places"]
+
+        def until(done, words, most):
+            end = clock() + most
+            while not (got := done(look())):
+                assert clock() < end, f"After {most} hours there is still no {words}: {look()}"
+                time.sleep(4)
+            return got
+
+        until(lambda now: any(p["Plan"] == "home" for p in now), "plan for a house", 6)
+        passed("planned", "the builder plans the first cottage without being asked")
+        assert "wants a first cottage" in s.text(), "They plan a house, but not the cottage"
+        basket = until(lambda _: s.host(f"find {area} stationarybasket-east"), "basket", 12)
+        passed("basket", f"the builder has woven a basket: {basket}")
+        until(lambda _: "door" in (last or ("", ""))[1].lower() or any(p["State"] == "stands" for p in _), "cottage that only lacks its door", hours)
+        passed("door", f"the cottage stands apart from its door: {last}")
+        beds = [p["Home"] for p in s.host("people")]
+        print(f"  Beds: {beds}", flush=True)
+
+        # Now a saw comes, and somebody who fells trees.
+        store = x - 6, ground(x - 6, z - 8), z - 8
+        for n, goods in enumerate(("saw-copper:1 axe-felling-copper:1 hammer-copper:1", "axe-felling-copper:1", "")):
+            at = store[0] + 3 * n, ground(store[0] + 3 * n, store[2]), store[2]
+            s.host(f"set game:chest-south {spot(at)} {spot(at)}")
+            if goods:
+                s.host(f"fill {spot(at)} {goods}")
+        hire("ivo", "arborist", (x - 6, ground(x - 6, z + 6), z + 6))
+        until(lambda now: any(p["Plan"] == "home" and p["State"] == "stands" for p in now), "finished cottage", hours)
+        passed("stands", "with a saw the cottage gets its door")
+        until(lambda now: sum(p["Plan"] == "home" for p in now) > 1, "second house", hours)
+        passed("second", "the next house begins by itself")
+        s.healthy()
+    finally:
+        s.stop()
+    print("PASS the server ends and leaves no engine behind", flush=True)
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]).resolve(), *sys.argv[2:])
