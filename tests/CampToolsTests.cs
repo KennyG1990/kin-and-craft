@@ -30,6 +30,8 @@ internal static class CampToolsTests
         check(CampTools.MissingFlintAxeRaw(1, 0, 1) == null, "has axehead and stick -> ready to assemble axe");
         check(CampTools.MissingFlintAxeRaw(0, 1, 1) == null, "has flint and stick -> ready for Prepare");
 
+        check(CampTools.OnlyWood(new[] {"door","firewood"}) && CampTools.OnlyWood(new[] {"door"}) && CampTools.OnlyWood(new[] {"firewood","grass"}) && !CampTools.OnlyWood(new[] {"grass"}) && !CampTools.OnlyWood(new[] {"door","roof.south"}) && !CampTools.OnlyWood(Array.Empty<string>()),
+            "a first cottage is left to all of them when only its door and its firewood are missing (#941)");
         check(CampTools.NeedsSawMessage(more: false, land: true, hasArborist: true, hasSaw: false, bare: false),
             "unsupplied sawless camp with trees emits saw requirement message");
         check(!CampTools.NeedsSawMessage(more: true, land: true, hasArborist: true, hasSaw: false, bare: false),

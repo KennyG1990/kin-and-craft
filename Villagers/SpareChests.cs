@@ -29,10 +29,12 @@ namespace VillageSample
             if (!first && now-fullSince<FullFor) return false;
             var spare=Nobodys(v).ToArray();
             if (spare.Length>=Members(v).Count()+SparesBeyond) return false;
+            // #941. Enough has to stay for the door and the fireplace of a first cottage. No other house begins before it is finished.
+            int least=v.Buildings?.Any(b=>SuppliesCottage(b with {Land=false}))==true ? 2 : 1;
             var wood=Piles.Append(trunk).Concat((v.Workplaces ?? Array.Empty<Workshop>()).SelectMany(w=>w.Places.Values)).Concat(spare).Distinct()
                 .Select(p=>(At:p,Chest:ChestAt(p,owner))).Where(p=>p.Chest!=null)
                 .SelectMany(p=>Resident.Contents(p.Chest).Where(s=>s.Code!=null).GroupBy(s=>s.Code).Select(g=>(p.At,Code:g.Key,Count:g.Sum(s=>s.Count),Takes:Resident.ChestTakes(g.Key))))
-                .Where(s=>s.Takes>0 && s.Count>=s.Takes).OrderByDescending(s=>s.Takes).ThenByDescending(s=>s.Count).FirstOrDefault();
+                .Where(s=>s.Takes>0 && s.Count>=least*s.Takes).OrderByDescending(s=>s.Takes).ThenByDescending(s=>s.Count).FirstOrDefault();
             if (wood.At==null || ChestGround(v,who,owner,trunk) is not { } at) return false;
             who.PutUpChest(duty,owner,wood.At,at,wood.Code,wood.Takes);
             fullLook=now+NextChest;

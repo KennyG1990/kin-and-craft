@@ -2,12 +2,15 @@
 first cottage of cob and thatch. Its door and the wood for its fireplace wait for a saw and somebody who fells trees. When both are there, the cottage
 is finished, and the next house begins by itself.
 
-    python -B tests/live/firstday.py <engine folder> [hours [chest]]
+    python -B tests/live/firstday.py <engine folder> [hours [chest | soon]]
 
 With "chest" an empty chest stands there and no reeds grow near. Then the builder gathers into that chest. That trial ends when the cottage stands
 apart from these two, because the rest is the same.
 
-When nothing has moved on for three hours of a day, the trial fails and says what is missing.
+With "soon" the walls and the roof lie in the basket as soon as it is woven, and grass for the bed. Then the trial takes about 25 minutes instead of 50.
+
+When nothing has moved on for three hours of a day, or half of that with "soon", the trial fails and says what is missing. Nothing hunts anybody in this
+world: the bed is under the open sky, and what comes at night has trials of its own (#931).
 """
 from pathlib import Path
 import sys
@@ -22,8 +25,13 @@ STILL = 3  # Hours of the day in the game.
 QUIET = "Strolling", "Approaching", "Crossing", "Visiting", "Greeting", "Watching", "Chatting", "Seeking", "Walking"
 
 
-def main(engine, hours=60, chest=""):
-    hours, s = float(hours), World(engine, HOME, PORT)
+class Calm(World):
+    rules = {"creatureHostility": "off"}  # From the beginning. The mod reads it only when the world opens, and "peace" comes later.
+
+
+def main(engine, hours=60, way=""):
+    hours, s, chest, soon = float(hours), Calm(engine, HOME, PORT), way == "chest", way == "soon"
+    most_still = STILL / 2 if soon else STILL
     (s.data / "ModConfig/villagers.json").write_text('{"Villages": 0, "Newcomers": false, "Children": false}', "utf-8")
     seen = {}
     clock = lambda: s.host("hour")  # noqa: E731
@@ -39,8 +47,9 @@ def main(engine, hours=60, chest=""):
         ground = lambda i, j: s.host(f"lay {i},{j} 0 1")[0][0] + 1  # noqa: E731
         s.join(FOUNDER, (x, y, z), "admin")
         s.host(f"mode {FOUNDER} Survival")
-        s.do("time set 9", "time set")
-        s.do("time calendarspeedmul 0.5", "0.5")
+        s.do("worldconfig creatureHostility", "off")
+        s.do("time set " + ("7" if soon else "9"), "time set")
+        s.do("time calendarspeedmul " + ("0.25" if soon else "0.5"), "")
         s.host("rain 0")
         s.do("villagepact found Dale", "Founded Dale.")
         s.do("villagepact newcomer off", "Nobody new comes to Dale.")
@@ -55,18 +64,23 @@ def main(engine, hours=60, chest=""):
         bed = x, ground(x, z + 6), z + 6
         began = clock()
         thea = hire("thea", "builder", bed)
-        s.host(f"move {FOUNDER} {x + 2},{ground(x + 2, z - 4) + 1},{z - 4}", 60)
+        away = (x + 10, z + 10) if soon else (x + 2, z - 4)
+        s.host(f"move {FOUNDER} {away[0]},{ground(*away) + 1},{away[1]}", 60)
         area = f"{x - 48},{y - 12},{z - 48} {x + 48},{y + 16},{z + 48}"
-        last = None
+        last, told = None, {}
 
         def look():
             nonlocal last
             s.healthy()
             for p in s.host("people"):
                 now = p["Now"]["activity"] or "", p["Now"]["lacking"] or ""
-                if p["Id"] == thea and now != last and not now[0].startswith(QUIET):
+                if now != told.get(p["Id"]) and not now[0].startswith(QUIET):
                     print(f"  {clock() - began:5.1f} h  {p['Name']}: {now[0]}" + (f" ({now[1]})" if now[1] and now[1] != now[0] else "") + f" {p['Pack'] or ''}", flush=True)
+                told[p["Id"]] = now
                 last = now if p["Id"] == thea else last
+                if p["Id"] == thea and f"{FOUNDER} stands where the next " in " ".join(now):  # #931. They say so, and a player who reads it steps aside.
+                    print(f"  {clock() - began:5.1f} h  The player is in the way of the house, and steps aside", flush=True)
+                    s.host(f"move {FOUNDER} {x + 10},{ground(x + 10, z + 10) + 1},{z + 10}", 60)
             return s.host(f"estate {FOUNDER} {thea} {{}}")["Reply"]["Places"]
 
         def until(done, words, most):
@@ -78,7 +92,8 @@ def main(engine, hours=60, chest=""):
                 state = [(b["Plan"], b["Left"]) for b in s.host("works")], [(p["Plan"], p["State"]) for p in places], [p["Pack"] for p in s.host("people")]
                 still = 0.0 if state != before else still + (now - then if 7 <= now % 24 < 20 else 0)
                 before = state
-                assert still < STILL, f"FAIL Nothing has moved on for {STILL} hours, and there is no {words}: {last}, {state}"
+                assert state[2], f"FAIL Nobody lives here any more, and there is no {words}: {last}, {state}"
+                assert still < most_still, f"FAIL Nothing has moved on for {most_still} hours, and there is no {words}: {last}, {state}"
                 assert now - start < most, f"FAIL After {most} hours there is still no {words}: {last}, {state}"
                 time.sleep(4)
             return got
@@ -89,6 +104,9 @@ def main(engine, hours=60, chest=""):
         if not chest:
             basket = until(lambda _: s.host(f"find {area} stationarybasket-east"), "basket", 12)
             passed("basket", f"the builder has woven a basket: {basket}")
+            if soon:
+                s.host(f"fill {basket[0]} cob-none:40 slantedroofing-thatch-east-free:22 slantedroofingridge-thatch-ns-free:6 drygrass:32")
+                print(f"  The walls, the roof and grass for a bed lie in it: {s.host('chest ' + basket[0])}", flush=True)
         left = lambda: next((b["Left"] for b in s.host("works") if b["Plan"] == "home"), 0)  # noqa: E731
         whole, lowest = left(), None
         assert whole > 20, f"Nobody builds a cottage: {s.host('works')}"
@@ -116,7 +134,7 @@ def main(engine, hours=60, chest=""):
                 s.host(f"set game:chest-south {spot(at)} {spot(at)}")
                 if goods:
                     s.host(f"fill {spot(at)} {goods}")
-            hire("ivo", "arborist", (x - 6, ground(x - 6, z + 6), z + 6))
+            hiring(s, x - 7, z + 12, ground)("ivo", "arborist", (x - 6, ground(x - 6, z + 6), z + 6))  # Where the first one came from stands the cottage now.
             until(lambda now: any(p["Plan"] == "home" and p["State"] == "stands" for p in now), "finished cottage", hours)
             passed("stands", "with a saw and a wood cutter the cottage gets its door and its fireplace")
             until(lambda now: sum(p["Plan"] == "home" for p in now) > 1, "second house", hours)

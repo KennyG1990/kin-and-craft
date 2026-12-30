@@ -320,6 +320,14 @@ namespace VillageSample
             }
             if (house.Razes && Spared(house,plan,owner)) return false;
             if (who.Covered(house,plan)) return false; // The others have the rest with them. (#349)
+            // #941. A builder alone works from the basket that they have woven, and nobody else brings anything into it. When all that is still missing is of wood, and a saw is there and somebody
+            // who fells trees, or logs, the cottage becomes a house like every other one, and all of them make the rest.
+            if (SuppliesCottage(house) && Read() is { } ours && Trunk is { } woven && ChestAt(woven,owner) is { } reeds && who.Needing(house,plan,reeds).Lacks.Keys is var lacks && CampTools.OnlyWood(lacks) && !CreativeConstruction &&
+                (Gatherers(ours,owner) || Trunks(ours,owner)>0 && ToolChest(ours,"saw",owner)!=null && (!lacks.Contains("firewood") || ToolChest(ours,"axe",owner)!=null)))
+            {
+                api.Logger.Notification("Village: all of {0} finish the {1} now, because there is wood and a saw.",ours.Name,plan.Name);
+                Keep(house=house with {Land=true});
+            }
             // #328. Nobody in a camp brings more of what they began with, unless it grows there. Then they go on with what they have,
             // and the others make what is missing of what the land gives. (#348)
             if (Alone && !house.Land && !house.Razes && !Glasshouse.Is(house.Plan) && !who.Shared(house.Id) && Unpacked(Read()) && Trunk is { } trunk && ChestAt(trunk,owner)!=null &&

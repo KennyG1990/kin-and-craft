@@ -215,6 +215,9 @@ static class CraftTests
                 check(Handwork.Can(role), $"Handwork.Can allows {role}");
             check(Handwork.Wood("drystonefence-granite-ew-free") == null, "drystonefence rock variant is not treated as wood");
             check(Handwork.For("parapet", null, null, "oak") == "drystonefence-granite-ew-free", "parapet resolves to real granite drystone fence instead of oak");
+            check(Handwork.For("door", null, null, "pine") == null && Handwork.For("door", null, null, "pine", anyDoor: true) == "door-solid-pine" &&
+                Handwork.Plan(new Dictionary<string, int> { ["door-solid-pine"] = 1 }, new Dictionary<string, int> { ["log-placed-pine-ud"] = 1 }) is { Raw.Count: 0, Now.Work.Makes: "plank-pine" },
+                "the first cottage gets a door of the wood that lies there, although its plan names none (#941)");
             check(Handwork.For("hay", null, null, "oak") == "hay-normal-ud", "hay resolves to hay-normal-ud without style override");
             check(Handwork.Of("drystonefence-obsidian-ew-free") == null && Handwork.Of("drystonefence-mixed-ew-free") == null, "un-craftable and mixed drystone fences are excluded from generic stone recipe");
             check(Material.Lying("stairs", "plankstairs-oak-up-east-free") == "plankstairs-oak-up-north-free", "oriented stairs map to chest form");
