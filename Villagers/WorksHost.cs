@@ -7,7 +7,19 @@ namespace VillageSample
 {
     internal sealed partial class Membership
     {
-        internal Building[] Open(Register v) => Works.InOrder(v?.Buildings,()=>Members(v).Any(g=>!Indoors(g.Terms.Bed) && !Unsure(g.Terms.Bed)));
+        internal Building[] Open(Register v) => Works.InOrder(v?.Buildings,()=>Members(v).Any(g=>!Indoors(g.Terms.Bed) && !Unsure(g.Terms.Bed)),Nearly);
+
+        // #910. Whether a house lacks only its last few parts, such as the door. They count that now and then.
+        readonly Dictionary<string,(long Until,bool Yes)> nearly=new();
+        bool Nearly(Building b)
+        {
+            if (!Works.Home(b) || b.Was!=null) return false;
+            long now=api.World.ElapsedMilliseconds;
+            if (nearly.TryGetValue(b.Id,out var known) && now<known.Until) return known.Yes;
+            var plan=Standing(b); bool yes=InSight(plan,b.At.Dimension) && Resident.Missing(api.World,b,plan).Length is >0 and <=Works.Last;
+            nearly[b.Id]=(now+10000,yes);
+            return yes;
+        }
 
         // What this builder goes on with. Where nothing is there for the first of theirs it is the next one.
         internal Building Own(Register v,Resident who)
@@ -36,7 +48,7 @@ namespace VillageSample
         // Nothing stays of what is finished or given up. A piece of the wall that is mended later begins anew.
         void Forget(Building[] open)
         {
-            foreach (string id in still.Keys.Concat(shutOut.Keys).Concat(meant.Keys).Distinct().Where(id=>open.All(b=>b.Id!=id)).ToArray()) { still.Remove(id); shutOut.Remove(id); meant.Remove(id); }
+            foreach (string id in still.Keys.Concat(shutOut.Keys).Concat(meant.Keys).Concat(nearly.Keys).Distinct().Where(id=>open.All(b=>b.Id!=id)).ToArray()) { still.Remove(id); shutOut.Remove(id); meant.Remove(id); nearly.Remove(id); }
         }
 
         // #608. Stones and clay that lie around the village. Clay counts only where somebody can dig it up.

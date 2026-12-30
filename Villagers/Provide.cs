@@ -52,7 +52,8 @@ namespace VillageSample
         bool Gatherers(Register v,IPlayer self) => CreativeConstruction || Members(v).Any(g=>g.Terms.Duty=="arborist") && ToolChest(v,"saw",self)!=null && !Bare(v,self);
         // #409. No tree stands there, or no wood cutter got to one at the last look, and too little timber lies in their chests.
         // Whatever they began now would stand unfinished.
-        bool Bare(Register v,IPlayer self) => (!Wooded(v) || Members(v).Where(g=>g.Terms.Duty=="arborist").All(g=>Loaded(g.Terms.Person)?.Read("treeless")=="yes")) && Trunks(v,self)<Timber;
+        bool Bare(Register v,IPlayer self) => Felled(v) && Trunks(v,self)<Timber;
+        bool Felled(Register v) => !Wooded(v) || Members(v).Where(g=>g.Terms.Duty=="arborist").All(g=>Loaded(g.Terms.Person)?.Read("treeless")=="yes");
         int Trunks(Register v,IPlayer self) => Stores(v,self).SelectMany(s=>s.Goods).Where(g=>g.Code!=null && Handwork.Star(Codes.Short(g.Code),Handwork.Logs) is { Length: >0 }).Sum(g=>g.Count);
 
         // #317. What they lay by for the house after this one. About what a house for two takes.
@@ -217,10 +218,19 @@ namespace VillageSample
                 Keep(house with {Used=house.Used.ToDictionary(u=>u.Key,u=>Must(u.Key) && u.Value==gone ? Masonry.Block(instead) : u.Value)});
                 return null;
             }
-            var over=built ? Array.Empty<string>() : house.Used.Where(u=>Ends(u.Key,u.Value) || Bare(u.Key,u.Value) || load.Short(u.Key,house.Used) && (Handwork.Rock(u.Value) is { } rock ? !Must(u.Key) && Runs(u.Value,rock) : !who.Makes(u.Value,plan.Style) || Handwork.Wood(u.Value) is { Length: >0 } wood && Left(wood)<12 && most!=null && most!=wood)).Select(u=>u.Key).ToArray();
+            var over=built ? Array.Empty<string>() : house.Used.Where(u=>Ends(u.Key,u.Value) || Bare(u.Key,u.Value) || load.Short(u.Key,house.Used) && (Handwork.Rock(u.Value) is { } rock ? !Must(u.Key) && Runs(u.Value,rock) : u.Value!=Handwork.Cob && !who.Makes(u.Value,plan.Style) || Handwork.Wood(u.Value) is { Length: >0 } wood && Left(wood)<12 && most!=null && most!=wood)).Select(u=>u.Key).ToArray();
             if (over.Length>0)
             {
                 Keep(house with {Used=house.Used.Where(u=>!over.Contains(u.Key)).ToDictionary(u=>u.Key,u=>u.Value)});
+                return null;
+            }
+            // #910. The last tree is felled, and what lies there is not enough for these walls. So they become of stone and clay, or else of cob. The wood is for the floor and the door.
+            if (!built && Works.Home(house) && house.Pattern==null && load.Lacks.Where(l=>l.Key.Split('.')[0]=="wall" && (house.Used.GetValueOrDefault(l.Key) is not { } of || Handwork.Wood(of) is { Length: >0 } w && Left(w)<12)).ToArray() is { Length: >0 } walls &&
+                walls.Sum(l=>l.Value) is var blocks && blocks*4>(most==null ? 0 : Left(most)) && Felled(v) &&
+                (Masonry.Rock(blocks,Untold(v,house.Id)) is { Length: >0 } quarry ? Masonry.Block(quarry) : Can(Handwork.Cob) ? Handwork.Cob : null) is { } wall)
+            {
+                api.Logger.Notification("Village: no tree is left for a house in {0}, so its walls go on with {1}.",v.Name,wall);
+                Keep(house with {Used=house.Used.Where(u=>walls.All(l=>l.Key!=u.Key)).Concat(walls.Select(l=>KeyValuePair.Create(l.Key,wall))).ToDictionary(u=>u.Key,u=>u.Value)});
                 return null;
             }
             // #889. The rock of which the most stones lie around, in the chests and on the ground.

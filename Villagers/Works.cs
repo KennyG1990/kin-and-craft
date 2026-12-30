@@ -8,12 +8,13 @@ namespace VillageSample
     internal static class Works
     {
         internal static bool Home(Building b) => b.Plan=="home" && !b.Razes;
-        // What a player asked for comes first (#892). Cold: somebody has no roof. Then a house comes first, and a hole in the wall next. Everything else keeps the order in which they began it.
-        static int Rank(Building b,bool cold) => b.Asked ? 0 : cold && Home(b) && b.Was==null ? 1 : b.Mends ? 2 : 3;
-        internal static Building[] InOrder(IEnumerable<Building> all,Func<bool> cold)
+        // A house that lacks only a few parts is finished before anything else takes the wood for them (#910). Then comes what a player asked for (#892). Cold: somebody has no roof. Then a house comes first, and a hole in the wall next. Everything else keeps the order in which they began it.
+        internal const int Last=6; // Parts.
+        static int Rank(Building b,bool cold,Func<Building,bool> nearly) => nearly?.Invoke(b)==true ? -1 : b.Asked ? 0 : cold && Home(b) && b.Was==null ? 1 : b.Mends ? 2 : 3;
+        internal static Building[] InOrder(IEnumerable<Building> all,Func<bool> cold,Func<Building,bool> nearly=null)
         {
             var open=(all ?? Array.Empty<Building>()).Where(b=>!b.Done && !b.Room && !b.Quit).ToArray();
-            return open.Length<2 ? open : cold() is var none ? open.OrderBy(b=>Rank(b,none)).ToArray() : open;
+            return open.Length<2 ? open : cold() is var none ? open.OrderBy(b=>Rank(b,none,nearly)).ToArray() : open;
         }
 
         // What is left in the chest for whatever comes after a building: all but its next load, and nothing of what nobody can make again. When it waits for something the rest that it needs stays there too.

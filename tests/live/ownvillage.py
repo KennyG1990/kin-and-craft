@@ -203,6 +203,9 @@ def main(engine, hours=60, wall="", saved=""):
             if "built" in seen and len(row["Roofless"]) < 4:
                 passed("inside", "somebody from the open has moved into it")
             time.sleep(4)
+        debug = (s.data / "Logs/server-debug.log").read_text("utf-8", errors="replace").splitlines()
+        for line in dict.fromkeys(line.split("] ", 1)[-1] for line in debug if re.search(r"trees outside|walls go on with|gets wood for", line)):  # Why nobody goes to a tree far away (#910).
+            print(f"  log: {line}", flush=True)
         missing = wanted - set(seen)
         assert not missing, f"After {hours} hours this has not happened: {sorted(missing)}. {places()}"
 
