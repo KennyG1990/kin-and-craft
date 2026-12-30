@@ -67,7 +67,7 @@ namespace VillageSample
                 var stacks=chest.Where(s=>!s.Empty && Resident.Plain(s)!=null && Resident.Stocked(s).Holds==null).ToArray();
                 if (stacks.Length==0) continue; // What they cannot carry keeps its chest.
                 string kind=stacks.GroupBy(s=>KindOf(s.Itemstack.Collectible)).OrderByDescending(g=>g.Count()).ThenBy(g=>g.Key,StringComparer.Ordinal).First().Key;
-                var into=store.Where(c=>c.Room>0).OrderByDescending(c=>Sorting.Suits(Shelved(c.Chest),kind)).ThenByDescending(c=>c.Room).First();
+                var into=store.Where(c=>c.Room>0).OrderByDescending(c=>Sorting.Suits(Shelved(c.At,c.Chest),kind)).ThenByDescending(c=>c.Room).First();
                 var goods=stacks.Where(s=>KindOf(s.Itemstack.Collectible)==kind).Take(Math.Min(pockets,into.Room)).GroupBy(Resident.Plain)
                     .Select(g=>new Parcel(Codes.Full(g.Key),g.Sum(s=>s.StackSize),g.First().Itemstack.GetName().ToLowerInvariant())).ToArray();
                 who.StartErrand(duty,owner,new(p,into.At,Shelf.Common,goods));

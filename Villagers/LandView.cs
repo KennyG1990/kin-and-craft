@@ -14,9 +14,11 @@ namespace VillageSample
         internal IEnumerable<(int X,int Z)> Cells { get { for (int n=0;n+2<Rows.Length;n+=3) for (int x=0;x<Rows[n+2];x++) yield return (Rows[n]+x,Rows[n+1]); } }
     }
     internal sealed record LandPerson(string Name,string Trade,int X,int Z);
+    // A shared chest that somebody clicked on. Set: the kind that a player has given it, or nothing when the villagers decide.
+    internal sealed record LandChest(int X,int Y,int Z,string Leads,string Set,Dictionary<string,int> Kinds,int Empty);
     // Around: x and z of each plot of ground that is new, and its number. Without Plots nothing but the ground and the people is new.
     internal sealed record LandReply(string Id,string Name,int X,int Y,int Z,int[] Around,byte[] Ground,bool More,LandPerson[] People,int Rest,int[] Plots=null,int Due=0,LandPlace[] Places=null,Zone[] Zones=null,bool Draws=false,string Problem=null,
-        int Price=0,int Bought=0,bool Buys=false);
+        int Price=0,int Bought=0,bool Buys=false,LandChest[] Goods=null,bool Sorts=false);
 
     // What the ground looks like from above.
     internal enum GroundLook : byte { Unknown, Grass, Soil, Sand, Gravel, Rock, Snow, Forest, Water, Deep, Field, Path, Timber, Masonry, Roof, Ice, Other }
@@ -33,6 +35,8 @@ namespace VillageSample
         internal bool Inside { get; private set; } internal bool Draws { get; private set; } internal bool More { get; private set; } // Inside: they may see who lives here and what is planned.
         internal int Price { get; private set; } internal int Bought { get; private set; } internal bool Buys { get; private set; } // What the next plot costs, how many they have bought, and whether this player may.
         internal string Problem;
+        internal bool Sorts { get; private set; } // They may say what a chest is for.
+        internal LandChest[] Goods { get; private set; }=Array.Empty<LandChest>(); // What lies in the shared chests of the building that they clicked on.
         internal int GroundAt { get; private set; } internal int Rest { get; private set; } internal int Turn { get; private set; } // Turn goes on with everything but the people.
         readonly Dictionary<(int X,int Z),byte[]> ground=new();
         readonly Dictionary<(int X,int Z),LandPlace> over=new();
@@ -58,16 +62,19 @@ namespace VillageSample
                 Turn++;
             }
             if (r.Problem!=null) Problem=r.Problem;
+            if (r.Goods!=null) Goods=r.Goods;
             if (r.Plots==null) return;
             bool first=Estate==null;
             (Estate,Due,Places,Zones,Draws,Rest)=(Estate.Read(Middle,r.Plots),r.Due,r.Places ?? Array.Empty<LandPlace>(),new((r.Zones ?? Array.Empty<Zone>()).Where(z=>z?.Rows!=null)),r.Draws,r.Rest);
-            (Price,Bought,Buys)=(r.Price,r.Bought,r.Buys);
+            (Price,Bought,Buys,Sorts)=(r.Price,r.Bought,r.Buys,r.Sorts);
             over.Clear(); foreach (var p in Places) foreach (var c in p.Cells) if (!over.TryGetValue(c,out var there) || there.State=="planned") over[c]=p;
             if (first) Scale=0; // The paper shows all of it at first.
             Turn++;
         }
+        internal void NoGoods() => Goods=Array.Empty<LandChest>();
         void Forget()
         {
+            NoGoods();
             ground.Clear(); over.Clear(); (Id,Name,Estate,Places,People,Zones,Draws,More,Problem,GroundAt,Rest,Due)=(null,null,null,Array.Empty<LandPlace>(),Array.Empty<LandPerson>(),Zones.None,false,false,null,0,0,0);
         }
 

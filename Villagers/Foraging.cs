@@ -221,7 +221,7 @@ namespace VillageSample
             if (Glaze(v,who,duty,owner,people)) return true; // #661
             if (ClearLoose(v,who,duty,owner,people) || ClearShop(v,who,duty,owner,people) || TidyUp(v,who,duty,owner,people,false)) return true;
             var loose=Unneeded(v);
-            var shelves=chests.ToDictionary(c=>c.At,c=>Shelved(c.Chest)); // Everything goes to where others of its kind lie.
+            var shelves=chests.ToDictionary(c=>c.At,c=>Shelved(c.At,c.Chest)); // Everything goes to where others of its kind lie.
             var land=Look(v); int plenty=Plenty;
             uint taste=Convert.ToUInt32(who.Read("identity")[..8],16);
             bool CanStore(Site at,IInventory chest,string goods,Find find,bool isTimber)

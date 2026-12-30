@@ -50,7 +50,7 @@ namespace VillageSample
         }
         internal void Survey(ICoreClientAPI api,string what=null,string kind=null,int[] box=null,int id=0,string text=null)
         {
-            if (what!=null) Land.Problem=null; // Why something was refused stays there until they do something else.
+            if (what is not (null or "goods")) Land.Problem=null; // Why something was refused stays there until they do something else.
             api.Network.SendEntityPacket(entity.EntityId,LandId,JsonSerializer.SerializeToUtf8Bytes(Land.Next(what,kind,box,id,text)));
         }
         long looked, drew; // When the server showed the land last, and when it changed a zone for them.

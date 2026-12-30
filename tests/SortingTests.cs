@@ -42,6 +42,10 @@ internal static class SortingTests
         foreach (var (duty,trade) in Trade.All) foreach (var g in trade.Goods.Where(g=>g.Code!=""))
             foreach (string code in new[] {g.Code,g.Or}.Where(c=>c!=null)) check(ShopShelves.Keeps(duty,g.Place,code,Sorting.Kind(code,new(Tool:g.Uses>1)))!=false,$"the {duty} keeps {code} at the place {g.Place}");
 
+        var said=new[] {Chest(16) with {Set=Sorting.Timber},Chest(4,(Sorting.Timber,9),(Sorting.Hides,2)),Chest(10,(Sorting.Plants,2),(Sorting.Timber,3)) with {Set=Sorting.Any},Chest(2,(Sorting.Hides,3)) with {Set=Sorting.Fresh}};
+        check(Sorting.Order(said,Sorting.Timber).First()==0 && Sorting.Order(said,Sorting.Hides).Last()==3 && Sorting.Tidy(said)==null,"what a player says about a chest counts: wood goes into the one for wood, and nobody clears out the one for everything");
+        check(Sorting.Tidy(new[] {Chest(12,(Sorting.Hides,3)) with {Set=Sorting.Fresh},Chest(16),Chest(16)}) is { From: 0, Kind: Sorting.Hides },"what does not belong into a chest that got another kind goes out of it");
+
         // Many mixed stores. Nothing gets lost, it comes to an end, and then as many things lie where they belong as the chests allow.
         var draw=new Random(7); int steps=0, longest=0; double before=0, after=0;
         for (int village=0;village<300;village++)

@@ -7,9 +7,10 @@ namespace VillageSample
     // What the game says about a thing, as far as it matters for where it is kept. Fresh: hours until it begins to spoil, or nothing when it never does.
     internal sealed record Makeup(bool Eaten=false,double? Fresh=null,bool Tool=false,bool Worn=false,string Material=null);
     // What lies in a chest: how many slots of each kind, and how many are empty.
-    internal sealed record Shelving(IReadOnlyDictionary<string,int> Kinds,int Empty)
+    // Set: what a player says that it is for.
+    internal sealed record Shelving(IReadOnlyDictionary<string,int> Kinds,int Empty,string Set=null)
     {
-        internal string Leads => Kinds.Count==0 ? null : Kinds.OrderByDescending(k=>k.Value).ThenBy(k=>Array.IndexOf(Sorting.Kinds,k.Key)).First().Key;
+        internal string Leads => Set!=null && Set!=Sorting.Any ? Set : Kinds.Count==0 ? null : Kinds.OrderByDescending(k=>k.Value).ThenBy(k=>Array.IndexOf(Sorting.Kinds,k.Key)).First().Key;
         internal int Of(string kind) => Kinds.GetValueOrDefault(kind);
     }
 
@@ -17,8 +18,9 @@ namespace VillageSample
     // other one will do.
     internal static class Sorting
     {
-        internal const string Timber="timber", Earth="earth", Plants="plants", Fresh="fresh", Dry="dry", Hides="hides", Metal="metal", Wares="wares", Tools="tools", Other="other";
+        internal const string Timber="timber", Earth="earth", Plants="plants", Fresh="fresh", Dry="dry", Hides="hides", Metal="metal", Wares="wares", Tools="tools", Other="other", Any="any";
         internal static readonly string[] Kinds={Timber,Earth,Plants,Fresh,Dry,Hides,Metal,Wares,Tools,Other};
+        internal static bool Known(string kind) => kind==Any || Kinds.Contains(kind);
         // Those that share a chest sooner than others while there are only a few.
         static readonly string[][] families={new[] {Timber,Earth,Metal},new[] {Fresh,Dry},new[] {Plants,Hides,Wares,Tools,Other}};
         internal static bool Kin(string a,string b) => a!=null && b!=null && families.Any(f=>f.Contains(a) && f.Contains(b));
@@ -52,7 +54,7 @@ namespace VillageSample
         }
 
         // How well a chest suits a kind. The larger the better, and none is wrong.
-        internal static int Suits(Shelving chest,string kind) => chest.Leads is not { } leads ? 3 : leads==kind ? 4 : chest.Of(kind)>0 ? 2 : Kin(leads,kind) ? 1 : 0;
+        internal static int Suits(Shelving chest,string kind) => chest.Set==Any ? 2 : chest.Set!=null && chest.Set!=kind ? -1 : chest.Leads is not { } leads ? 3 : leads==kind ? 4 : chest.Of(kind)>0 ? 2 : Kin(leads,kind) ? 1 : 0;
         // In which order somebody tries the chests. First: they come before all others, such as one that is a store for this kind because a player has said so.
         internal static IEnumerable<int> Order(IReadOnlyList<Shelving> chests,string kind) =>
             Enumerable.Range(0,chests.Count).OrderByDescending(n=>Suits(chests[n],kind)).ThenByDescending(n=>chests[n].Empty>0).ThenBy(n=>n);
@@ -73,11 +75,11 @@ namespace VillageSample
         {
             (int From,int To,string Kind)? best=null; int most=0;
             int spare=chests.Count(c=>c.Leads==null);
-            for (int from=0;from<chests.Count;from++)
+            for (int from=0;from<chests.Count;from++) if (chests[from].Set!=Any)
                 foreach (var (kind,slots) in chests[from].Kinds)
                 {
                     if (kind==chests[from].Leads || slots<=most || may?.Invoke(from,kind)==false) continue;
-                    var to=Enumerable.Range(0,chests.Count).Where(n=>n!=from && chests[n].Empty>0 && (chests[n].Leads==kind || chests[n].Leads==null && spare>1))
+                    var to=Enumerable.Range(0,chests.Count).Where(n=>n!=from && chests[n].Empty>0 && chests[n].Set!=Any && (chests[n].Leads==kind || chests[n].Leads==null && spare>1))
                         .OrderByDescending(n=>Suits(chests[n],kind)).ThenByDescending(n=>chests[n].Empty).Select(n=>(int?)n).FirstOrDefault();
                     if (to is { } there) (best,most)=((from,there,kind),slots);
                 }

@@ -18,6 +18,7 @@ namespace VillageSample
         internal string Tool=Look;
         internal int[] Box; // What is marked: x and z of two corners.
         internal LandPlace Chosen; internal int ZoneId; internal (int X,int Z)? Plot; // What they clicked on. A plot is land that is not theirs.
+        int chest; float stale; (int X,int Z) clicked; // The chest that they look at, and when the server tells anew what lies there.
         string drawn="", typed; float wait; MapReply known; LandPlace[] shapes=Array.Empty<LandPlace>(); int turn=-1;
         internal int Shape { get; private set; } // Goes on with every change of what stands there.
 
@@ -90,8 +91,10 @@ namespace VillageSample
         internal void Choose(int x,int z)
         {
             Plot=View.Estate.Has(x,z) ? null : Estate.Plot(x,z);
-            Chosen=Plot==null ? At(x,z) : null; ZoneId=Chosen==null && Plot==null ? View.Zones.At(x,z)?.Id ?? 0 : 0; Box=null; typed=null; Later();
+            Chosen=Plot==null ? At(x,z) : null; ZoneId=Chosen==null && Plot==null ? View.Zones.At(x,z)?.Id ?? 0 : 0; Box=null; typed=null; View.NoGoods(); chest=0; clicked=(x,z); stale=0; Later();
         }
+        internal void Keeps(LandChest c,string kind) { Channel.Survey(api,"keeps",kind,new[] {c.X,c.Y,c.Z}); wait=.2f; }
+        internal static string Goods(string kind) => Lang.Get("kinandcraft:goods-"+kind);
         internal void Buy((int X,int Z) plot) { Channel.Survey(api,"buy",null,new[] {plot.X,plot.Z}); wait=.2f; }
         int Money => Membership.Money(api.World.Player);
         bool Rich => api.World.Player.WorldData.CurrentGameMode==Vintagestory.API.Common.EnumGameMode.Creative || Money>=View.Price;
@@ -109,13 +112,14 @@ namespace VillageSample
             // What they clicked on is another one after each change, in the same place.
             if (Chosen!=null && !Shapes.Any(s=>ReferenceEquals(s,Chosen))) Chosen=Shapes.FirstOrDefault(s=>s.Rows.Length>1 && s.Rows[0]==Chosen.Rows[0] && s.Rows[1]==Chosen.Rows[1]);
             if (Plot is { } bought && View.Estate?.Plots.Contains(bought)==true) Plot=null;
+            if (Chosen!=null && View.Inside && (stale-=dt)<0) { stale=3; Channel.Survey(api,"goods",null,new[] {clicked.X,clicked.Z}); }
             if ((wait-=dt)<0) { wait=View.More ? .3f : 1; Channel.Survey(api); if (Channel.Reply==null || !Channel.Waiting) Channel.Ask(api); }
             return Shown()!=drawn && composer?.GetElement("zonename") is not GuiElementTextInput { HasFocus: true };
         }
         string Shown()
         {
             var z=View.Zones.All.FirstOrDefault(o=>o.Id==ZoneId);
-            return $"{View.Id}|{View.Estate!=null}|{View.Draws}|{View.Inside}|{View.Problem}|{View.Estate?.Plots.Count}|{View.Due}|{View.Bought}{View.Buys}{View.Price}|{Plot}{(Plot==null ? 0 : Money)}|{z?.Kind}{z?.Name}{z?.Size}|{(Chosen==null ? "" : Title(Chosen)+Chosen.State+string.Join('/',About(Chosen)))}|{(Box==null ? "" : string.Join(',',Box))}|{Tool}";
+            return string.Join(";",View.Goods.Select(g=>$"{g.X}{g.Y}{g.Z}{g.Set}{g.Leads}{g.Empty}{string.Join(",",g.Kinds.OrderBy(k=>k.Key).Select(k=>k.Key+k.Value))}"))+$"{chest}{View.Sorts}{View.Id}|{View.Estate!=null}|{View.Draws}|{View.Inside}|{View.Problem}|{View.Estate?.Plots.Count}|{View.Due}|{View.Bought}{View.Buys}{View.Price}|{Plot}{(Plot==null ? 0 : Money)}|{z?.Kind}{z?.Name}{z?.Size}|{(Chosen==null ? "" : Title(Chosen)+Chosen.State+string.Join('/',About(Chosen)))}|{(Box==null ? "" : string.Join(',',Box))}|{Tool}";
         }
         internal void Composed(GuiComposer composer) { if (composer.GetElement("zonename") is GuiElementTextInput field) { field.SetValue(View.Zones.All.FirstOrDefault(z=>z.Id==ZoneId)?.Name ?? ""); typed=null; } }
 
@@ -158,6 +162,21 @@ namespace VillageSample
             else if (Chosen is { } place)
             {
                 Text(Title(place),bold); Text(string.Join("\n",About(place)),small);
+                if (View.Goods.Length>0)
+                {
+                    var all=View.Goods; chest=Math.Clamp(chest,0,all.Length-1); var one=all[chest];
+                    if (all.Length>1)
+                    {
+                        Text(Say("goods-all",all.Length,all.Sum(c=>c.Empty))+" "+string.Join(", ",all.SelectMany(c=>c.Kinds).GroupBy(k=>k.Key).OrderByDescending(g=>g.Sum(k=>k.Value)).Take(5).Select(g=>Goods(g.Key)+" "+g.Sum(k=>k.Value))),small);
+                        to.AddDropDown(all.Select((_,n)=>n.ToString()).ToArray(),all.Select((c,n)=>Say("chest",n+1,c.Leads==null ? Say("chest-empty") : Goods(c.Leads))).ToArray(),chest,(value,_)=>{ chest=int.Parse(value); Later(); },At(0,Side,27),CairoFont.WhiteSmallText(),"goodschest"); y+=32;
+                    }
+                    Text(one.Kinds.Count==0 ? Say("chest-free",one.Empty) : string.Join(", ",one.Kinds.OrderByDescending(k=>k.Value).Take(4).Select(k=>Goods(k.Key)+" "+k.Value))+". "+Say("chest-free",one.Empty),small);
+                    if (View.Sorts)
+                    {
+                        var kinds=new[] {"",Sorting.Any}.Concat(Sorting.Kinds).ToArray();
+                        to.AddDropDown(kinds,kinds.Select(k=>k=="" ? Say("chest-own") : Goods(k)).ToArray(),Math.Max(0,Array.IndexOf(kinds,one.Set ?? "")),(value,_)=>Keeps(one,value),At(0,Side,27),CairoFont.WhiteSmallText(),"goodskind"); y+=32;
+                    }
+                }
                 if (Building(place) is { } b) { to.AddSmallButton(Say("plan"),()=>{ plan(b.Id); return true; },At(0,Side,25),EnumButtonStyle.Small,"plan"); y+=31; }
             }
             else if (View.Zones.All.FirstOrDefault(z=>z.Id==ZoneId) is { } zone)

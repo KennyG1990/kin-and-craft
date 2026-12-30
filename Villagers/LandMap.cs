@@ -26,6 +26,8 @@ namespace VillageSample
             if (Read() is not { } v) return new(null,null,0,0,0,null,null,false,null,0,Problem:"village");
             bool inside=May(v,who,Right.See), draws=May(v,who,Right.Build), buys=May(v,who,Right.Land); string problem=null;
             if (ask.What=="buy") { problem=Buy(v,who,ask.Box); v=Read() ?? v; }
+            else if (ask.What=="keeps") problem=Label(v,who,ask.Box,ask.Kind);
+            else if (ask.What=="goods") { }
             else if (ask.What!=null)
             {
                 if (!draws) problem="owner";
@@ -43,9 +45,10 @@ namespace VillageSample
             // The people move all the time, and everything else hardly ever.
             var people=!inside ? null : api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r.Alive && r.Pos.Dimension==v.Centre.Dimension && Ours(r)).Select(r=>new LandPerson(r.GetName(),r.Read("trade"),(int)Math.Floor(r.Pos.X),(int)Math.Floor(r.Pos.Z))).ToArray();
             Lay(v);
-            int rest=HashCode.Combine(places.Turn,zoned,inside,draws,buys,Sales.Length,v.Name)|1; string id=v.Id;
-            if (problem==null && ask.Of==id && ask.Rest==rest) return new(id,v.Name,v.Centre.X,v.Centre.Y,v.Centre.Z,around,look,more,people,rest);
-            return new(id,v.Name,v.Centre.X,v.Centre.Y,v.Centre.Z,around,look,more,people,rest,v.Plots ?? v.Estate.Kept,Estate.Due(Living(v),Sales.Length),inside ? places.It : Array.Empty<LandPlace>(),inside ? Zoned.All.ToArray() : Array.Empty<Zone>(),draws,problem,LandSale.Price(Sales.Length),Sales.Length,buys);
+            var goods=inside && ask.What is "goods" or "keeps" ? Goods(v,ask.What=="goods" ? ask.Box : ask.Box is { Length: 3 } c ? new[] {c[0],c[2]} : null) : null;
+            int rest=HashCode.Combine(places.Turn,zoned,inside,draws,buys,May(v,who,Right.Stock),Sales.Length,v.Name)|1; string id=v.Id;
+            if (problem==null && ask.Of==id && ask.Rest==rest) return new(id,v.Name,v.Centre.X,v.Centre.Y,v.Centre.Z,around,look,more,people,rest,Goods:goods);
+            return new(id,v.Name,v.Centre.X,v.Centre.Y,v.Centre.Z,around,look,more,people,rest,v.Plots ?? v.Estate.Kept,Estate.Due(Living(v),Sales.Length),inside ? places.It : Array.Empty<LandPlace>(),inside ? Zoned.All.ToArray() : Array.Empty<Zone>(),draws,problem,LandSale.Price(Sales.Length),Sales.Length,buys,goods,May(v,who,Right.Stock));
         }
 
         // Why there is no place, when the player's own zones are the reason.

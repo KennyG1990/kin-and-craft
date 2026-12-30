@@ -23,9 +23,10 @@ namespace VillageSample
         }
         // Also for a name that stands for several, such as every kind of soil.
         string KindOf(string code) => code.Contains('*') ? Sorting.Kind(code) : new AssetLocation(Codes.Full(code)) is var at && ((CollectibleObject)api.World.GetItem(at) ?? api.World.GetBlock(at)) is { } what ? KindOf(what) : Sorting.Kind(code);
+        Shelving Shelved(Site at,IInventory chest,int coming=0) => Shelved(chest,coming) with {Set=Labels.GetValueOrDefault(at)};
         Shelving Shelved(IInventory chest,int coming=0) => new(chest.Where(s=>!s.Empty).GroupBy(s=>KindOf(s.Itemstack.Collectible)).ToDictionary(g=>g.Key,g=>g.Count()),Math.Max(0,chest.Count(s=>s.Empty)-coming));
         // Into one that they are about to take down nothing goes any more, as long as there is another one.
-        int Suits(Site at,string kind,IPlayer self) => Read() is { } v && Unneeded(v).Contains(at) ? -1 : kind!=null && ChestAt(at,self) is { } chest ? Sorting.Suits(Shelved(chest),kind) : 0;
+        int Suits(Site at,string kind,IPlayer self) => Read() is { } v && Unneeded(v).Contains(at) ? -1 : kind!=null && ChestAt(at,self) is { } chest ? Sorting.Suits(Shelved(at,chest),kind) : 0;
 
         // Somebody carries things to where others of their kind lie. One at a time. True when they began. Idle: they have nothing else to do.
         bool TidyUp(Register v,Resident who,string duty,IPlayer owner,Resident[] people,bool idle)
@@ -37,7 +38,7 @@ namespace VillageSample
             var ours=all.Select(c=>c.At).ToHashSet();
             var orders=people.Select(r=>r.OpenOrder).Where(o=>o?.Places!=null).ToArray();
             if (all.Length<2 || orders.Any(o=>o.Places.TryGetValue("from",out var from) && ours.Contains(from) && ours.Contains(o.Places.GetValueOrDefault("store")))) return false;
-            var shelves=all.Select(c=>Shelved(c.Chest,orders.Count(o=>o.Places.GetValueOrDefault("store")==c.At))).ToArray();
+            var shelves=all.Select(c=>Shelved(c.At,c.Chest,orders.Count(o=>o.Places.GetValueOrDefault("store")==c.At))).ToArray();
             var wrong=all.SelectMany((c,n)=>shelves[n].Kinds.Keys.Where(k=>k!=shelves[n].Leads).Select(k=>(c.At,k))).ToHashSet();
             foreach (var gone in misplaced.Keys.Where(k=>ours.Contains(k.At) && !wrong.Contains(k)).ToArray()) misplaced.Remove(gone);
             foreach (var one in wrong) misplaced.TryAdd(one,Hour);
