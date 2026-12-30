@@ -49,6 +49,7 @@
     <Compile Include="../Villagers/Works.cs;../Villagers/Masonry.cs" />
     <Compile Include="../Villagers/Plans.cs" />
     <Compile Include="../Villagers/Growth.cs" />
+    <Compile Include="../Villagers/Reopening.cs" />
     <Compile Include="../Villagers/Footholds.cs" />
     <Compile Include="../Villagers/Together.cs" />
     <Compile Include="../Villagers/Modules/Plots.cs" />

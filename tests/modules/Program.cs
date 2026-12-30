@@ -14,7 +14,7 @@ using Look=VillageSample.Library.Look;
 // Reads the library of #200 and proves that its modules make buildings people can live and work in. See docs/howto/modules.md.
 // modules [library folder] [--do parts] [--random n] [--seed n] [--only text] [--pictures file] [--threads n]
 // Parts, with commas between them: level, land, faces, poor, cross, ways, herds, fields, passages, skies, bare, handmade, wrong, around, chance, builder, growth, rooms, used,
-// ramparts. All of them without --do. Only when asked: patterns, what the pattern book has for each purpose (#875), moves, whether a trade can move into a closed workshop, and shops, which says what builders have to learn for each workshop.
+// ramparts. All of them without --do. Only when asked: patterns, what the pattern book has for each purpose (#875), moves, whether a trade can move into a closed workshop, leftout, whether several people finish a home when a part is left out for a while (#885), and shops, which says what builders have to learn for each workshop.
 string Option(string name,string other) => Array.IndexOf(args,name) is var n and >=0 ? args[n+1] : other;
 string here=AppContext.BaseDirectory;
 while (here!=null && !Directory.Exists(Path.Combine(here,"Villagers"))) here=Path.GetDirectoryName(here);
@@ -27,7 +27,7 @@ string only=Option("--only","");
 var watch=Stopwatch.StartNew();
 int failed=0;
 string[] parts=Option("--do","").Split(',',StringSplitOptions.RemoveEmptyEntries);
-string[] named="level land faces poor cross ways herds fields passages skies bare handmade wrong around looks variety chance sight builder growth rooms used chosen patterns moves ramparts fit shops homes".Split(' ');
+string[] named="level land faces poor cross ways herds fields passages skies bare handmade wrong around looks variety chance sight builder growth rooms used chosen patterns moves leftout ramparts fit shops homes".Split(' ');
 if (parts.Except(named).ToArray() is { Length: >0 } strange) { Console.WriteLine($"FAIL there is no part {string.Join(", ",strange)}. There are: {string.Join(' ',named)}"); return 1; } // #636. Else a spelling mistake passes.
 bool Do(string part) => parts.Length==0 ? only=="" || part is "level" or "land" : parts.Contains(part);
 void Say(bool ok,string what,IEnumerable<string> details=null)
@@ -586,6 +586,7 @@ if (Do("used")) Say(unused.Length==0,$"every module is in a building of the reci
 
 var book=new PatternBook(File.ReadAllText(Path.Combine(folder,"patterns.json")),shared,modules);
 if (parts.Contains("patterns")) Patterns.Told(book,every,four,Say);
+if (parts.Contains("leftout")) LeftOut.Told(shared,modules,every,int.Parse(Option("--tastes","3")),four,Say);
 if (parts.Contains("moves")) Moves.Told(File.ReadAllText(Path.Combine(folder,"patterns.json")),shared,modules,every,blocks,four,Say);
 if (parts.Contains("chosen")) Picked.Told(shared,modules,every,kits.SelectMany(k=>k.Pieces).Select(p=>p.M.Name).Distinct(),int.Parse(Option("--tastes","24")),book,four,Say);
 
