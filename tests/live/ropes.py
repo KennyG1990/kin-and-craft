@@ -198,7 +198,7 @@ def main(engine, saved, real=None):
         one_less()
         wait(lambda: (does := look()[name]["Now"]["activity"]).startswith("Making") and "rope" in does, 600, "them to begin one more", .3)
         s.stop()
-        away = s.home.with_name(s.home.name + "-away")
+        away = s.work / "away"
         shutil.rmtree(away, ignore_errors=True)
         shutil.move(mod, away)
         ours[0] = None

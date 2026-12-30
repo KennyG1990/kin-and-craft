@@ -78,9 +78,9 @@ def main(old, new):
         assert sum(p["Now"]["job"] not in ("", "done", None) for p in before.values()) >= 5, report["old"]
         s.stop()
 
-        package(new, GAME, s.home)
+        package(new, GAME, s.work)
         shutil.copy(s.package, s.data / "Mods")
-        shutil.copytree(s.data / "ModData", s.home / "ModData-old")
+        shutil.copytree(s.data / "ModData", s.work / "ModData-old")
         begin()
         now = people()
         assert {i: p["Who"] for i, p in now.items()} == {i: p["Who"] for i, p in before.items()}, (before, now)
@@ -104,7 +104,7 @@ def main(old, new):
 
         # Back to the old one. It may refuse a record of the new one, but it must say so and leave it alone.
         kept = {f.relative_to(s.data): f.read_bytes() for f in (s.data / "ModData").rglob("latest.json")}
-        package(old, GAME, s.home)
+        package(old, GAME, s.work)
         shutil.copy(s.package, s.data / "Mods")
         begin()
         time.sleep(15)
