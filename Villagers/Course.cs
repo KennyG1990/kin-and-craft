@@ -66,6 +66,10 @@ namespace VillageSample
         }
 
         // #705. Pick safe refuge over deeper hollows/pits: 1 = better safe spot, 2 = better low fallback, 0 = ignore.
+        // #705. What a place to run to is worth. Off: how far it is from what they run from. Home: how far it is from the closest house, from somebody else, or from the middle of the village.
+        // Far away from all of them nobody hears a call for help. Beyond Lost it makes no difference any more.
+        const double Near = .5, Lost = 60;
+        internal static double Worth(double off, double home) => off - Near * Math.Min(home, Lost);
         internal static int BetterRefuge(double off, bool isLow, double mostSafe, double mostLow) =>
             !isLow ? (off > mostSafe ? 1 : 0) : (off > mostLow ? 2 : 0);
     }

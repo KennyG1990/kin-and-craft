@@ -768,7 +768,11 @@ namespace VillageSample
             }
             bool within=!Chased() && authority.Within(me), around=authority.Within(me,Beyond); // Newcomers begin their way outside.
             BlockPos bestSafe=null, bestLow=null;
-            double mostSafe=Pos.DistanceTo(threat)+3, mostLow=mostSafe;
+            double least=Pos.DistanceTo(threat)+3, mostSafe=double.MinValue, mostLow=double.MinValue;
+            // #705. Among the places that are far enough from it they like those that are close to the houses and to the others. Whoever runs themself is no help.
+            var others=((ICoreServerAPI)Api).World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=this && r.Alive && !r.flight && r.Pos.Dimension==Pos.Dimension && ReferenceEquals(r.OurVillage,authority)).Select(r=>(r.Pos.X,r.Pos.Z)).ToList();
+            if (authority.Middle is { } middle && middle.Dimension==Pos.Dimension) others.Add((middle.X+.5,middle.Z+.5));
+            double Home(BlockPos p) => others.Select(o=>Math.Sqrt(Math.Pow(o.Item1-p.X-.5,2)+Math.Pow(o.Item2-p.Z-.5,2))).Append(authority.FromRoom(p.X+.5,p.Z+.5)).Min();
             // #342, #705. Where they can walk to, and not down into a cave or open pit. When caught anywhere, every place is as good.
             var near=authority.ResolveOwner() is { } owner ? Look(owner,me,new[] {me},2500,!within).Ways.Everywhere() : null;
             if (near?.Count<60) near=null;
@@ -781,14 +785,15 @@ namespace VillageSample
                     double way=turn*Math.PI/8;
                     var at=me.AddCopy((int)Math.Round(Math.Cos(way)*far),0,(int)Math.Round(Math.Sin(way)*far));
                     double off=Math.Sqrt(at.DistanceSqTo(threat.X,threat.Y,threat.Z));
-                    if (off<=Math.Min(mostSafe,mostLow) || Past(Pos.XYZ,at.ToVec3d().Add(.5,0,.5)) || around && !authority.Within(at,within ? 0 : Beyond)) continue;
+                    double worth=Course.Worth(off,Home(at));
+                    if (off<=least || worth<=Math.Min(mostSafe,mostLow) || Past(Pos.XYZ,at.ToVec3d().Add(.5,0,.5)) || around && !authority.Within(at,within ? 0 : Beyond)) continue;
                     var spot=Enumerable.Range(0,5).SelectMany(n=>new[] {at.UpCopy(n),at.DownCopy(n)}).FirstOrDefault(p=>Footing(p) && near?.ContainsKey(At(p))!=false);
                     if (spot!=null && !Vain(spot) && !(startedAbove && UndergroundOrPit(spot)) && !(Danger.Hole(map,spot) && !under))
                     {
                         bool poor=Course.IsLowRefuge(spot.Y,startY,villageY) || near!=null && !Course.LeadsOn(near,At(spot),(threat.X,threat.Z));
-                        int pick=Course.BetterRefuge(off,poor,mostSafe,mostLow);
-                        if (pick==1) (bestSafe,mostSafe)=(spot,off);
-                        else if (pick==2) (bestLow,mostLow)=(spot,off);
+                        int pick=Course.BetterRefuge(worth,poor,mostSafe,mostLow);
+                        if (pick==1) (bestSafe,mostSafe)=(spot,worth);
+                        else if (pick==2) (bestLow,mostLow)=(spot,worth);
                     }
                 }
             return bestSafe ?? bestLow;

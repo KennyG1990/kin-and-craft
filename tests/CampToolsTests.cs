@@ -142,6 +142,14 @@ internal static class CampToolsTests
             Course.BetterRefuge(19.0, isLow: true, mostSafe: 18.0, mostLow: 15.0) == 2 &&
             Course.BetterRefuge(12.0, isLow: false, mostSafe: 18.0, mostLow: 15.0) == 0,
             "#705 refuge selector prefers farther safe surface over deeper low fallback");
+        // Somebody stands 30 blocks from the houses, and a drifter comes from the side away from them, 7 blocks off. Then from the side of the houses.
+        double Best(double foe) => Enumerable.Range(0, 16).Select(n => n * Math.PI / 8).Where(a => Math.Cos(a - foe) < .7)
+            .MaxBy(a => Course.Worth(Gap(18 * Math.Cos(a) - 7 * Math.Cos(foe), 18 * Math.Sin(a) - 7 * Math.Sin(foe)), Gap(18 * Math.Cos(a) + 30, 18 * Math.Sin(a))));
+        double Gap(double x, double z) => Math.Sqrt(x * x + z * z);
+        check(Math.Abs(Best(0) - Math.PI) < .01, "#705 whoever can flee to the houses does");
+        check(Math.Cos(Best(Math.PI / 2)) < -.3, "#705 from one that comes from the side they run away from it and towards the houses");
+        check(Math.Cos(Best(Math.PI)) is > -.7 and < .99, "#705 when it stands between them and the houses they do not run straight away from everybody");
+        check(Course.Worth(20, 100) == Course.Worth(20, 1000) && Course.Worth(20, 100) > Course.Worth(12, 100), "#705 far away from everybody only the distance to it counts");
 
         // #705. Open land to the east, and to the west a yard with a fence around it. Somebody stands between them, and what they run from comes from the north.
         var ways = new Dictionary<Cell, int>();
