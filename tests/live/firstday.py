@@ -48,7 +48,7 @@ def main(engine, hours=60, way=""):
         s.join(FOUNDER, (x, y, z), "admin")
         s.host(f"mode {FOUNDER} Survival")
         s.do("worldconfig creatureHostility", "off")
-        s.do("time set " + ("7" if soon else "9"), "time set")
+        s.do("time set 9", "time set")  # A night owl gets up now, and everybody else has been up for a while.
         s.do("time calendarspeedmul " + ("0.25" if soon else "0.5"), "")
         s.host("rain 0")
         s.do("villagepact found Dale", "Founded Dale.")
@@ -84,13 +84,13 @@ def main(engine, hours=60, way=""):
             return s.host(f"estate {FOUNDER} {thea} {{}}")["Reply"]["Places"]
 
         def until(done, words, most):
-            """At night everybody sleeps, so only the hours from 7 to 20 count for those in which nothing moves on."""
+            """Only the hours from 7 to 20 count for those in which nothing moves on, and only when somebody is up: a night owl sleeps until nine."""
             now = start = clock()
             still, before = 0.0, None
             while not (got := done(places := look())):
                 then, now = now, clock()
                 state = [(b["Plan"], b["Left"]) for b in s.host("works")], [(p["Plan"], p["State"]) for p in places], [p["Pack"] for p in s.host("people")]
-                still = 0.0 if state != before else still + (now - then if 7 <= now % 24 < 20 else 0)
+                still = 0.0 if state != before else still + (now - then if 7 <= now % 24 < 20 and not all((p["Now"]["activity"] or "").startswith("Sleeping") for p in s.host("people")) else 0)
                 before = state
                 assert state[2], f"FAIL Nobody lives here any more, and there is no {words}: {last}, {state}"
                 assert still < most_still, f"FAIL Nothing has moved on for {most_still} hours, and there is no {words}: {last}, {state}"
