@@ -5,9 +5,11 @@
 The timber and the grass for the houses lie there, and food for some days. Somebody comes for every free bed. When eleven live there somebody takes all of their food away. From then on they begin no
 house, and they say why. Then the food is back, and they build on until as many live there as asked for, 14 without a number. Everybody has a bed of their own then, and work.
 Trades may move into closed workshops meanwhile (#875), and every few minutes it says how much cob there is, in chests and in hands (#880).
+Their land grows with them (#873): no plot is lost, it stays in one piece, and in the end there are as many as so many people get.
 """
 from collections import Counter
 from pathlib import Path
+import json
 import re
 import sys
 import time
@@ -39,6 +41,14 @@ def main(engine, saved, people=14):
         told, called, stocked, work = 0, 0, 0, Counter()
         s.host("closed on")
         counted, places = 0, {}
+        some = next(iter(first))
+
+        def land():
+            kept = s.host(f"estate {FOUNDER} {some} {json.dumps({})}")["Reply"]
+            return set(zip(kept["Plots"][::2], kept["Plots"][1::2])), kept["Due"], [(p["Plan"], p["State"], {(x >> 4, z >> 4) for x, z in zip(p["Rows"][::3], p["Rows"][1::3])}) for p in kept["Places"]]
+        had = land()[0]
+        owned = set(had)
+        print(f"  They have {len(had)} plots of land", flush=True)
         bread, larder = "bread-spelt-perfect", trunk_of(Path(saved), (c.x, c.y, c.z), "Heap")
 
         def food(much=True):
@@ -58,7 +68,7 @@ def main(engine, saved, people=14):
                 s.host(f"stuff {larder} {max(0, s.host(f'stuff {larder} 99 {bread}:32') - 3)} {bread}:32")
 
         def look(eat=True):
-            nonlocal told, called, counted
+            nonlocal told, called, counted, owned
             c.look()
             food(eat)
             here = near(s, c.at)
@@ -74,6 +84,11 @@ def main(engine, saved, people=14):
                 for k in [k for k in places if k not in works]:
                     print(f"  {c.since():>5} s  Nobody works any more at: {places.pop(k)[0]} {k}", flush=True)
                 places.update(works)
+                now = land()[0]
+                assert owned <= now, f"They lost land: {owned - now}"
+                if now != owned:
+                    print(f"  {c.since():>5} s  Their land has {len(now)} plots now, {len(lives)} people live there", flush=True)
+                owned = now
                 print(f"  {c.since():>5} s  cob: {sum(g.get('cob-none', 0) for g in lie.values())} in chests, {sum(hold.values())} in hands {({n: h for n, h in hold.items() if h} or '')}", flush=True)
             for p in lives:
                 work[p["Name"]] += not p["Now"]["activity"].startswith(("Strolling", "Resting", "Sleeping", "Visiting", "Greeting"))
@@ -117,6 +132,19 @@ def main(engine, saved, people=14):
             print(f"PASS all {lies['People']} sleep behind the wall, on {lies['Land']} blocks of land", flush=True)
         else:
             print(f"  They have no wall yet: {lies}", flush=True)
+        # #873. The land has grown with them.
+        plots, due, stand = land()
+        assert len(plots) >= due and had <= plots, (len(plots), due)
+        seen, todo = set(), [min(plots)]
+        while todo:
+            if (p := todo.pop()) in plots and p not in seen:
+                seen.add(p)
+                todo += [(p[0] + 1, p[1]), (p[0] - 1, p[1]), (p[0], p[1] + 1), (p[0], p[1] - 1)]
+        assert seen == plots, "Their land is in more than one piece."
+        outside = [(plan, at - plots) for plan, state, at in stand if at - plots and not plan.startswith("wall")]
+        assert not outside, outside
+        on = sorted(plan for plan, state, at in stand if at & (plots - had))
+        print(f"PASS {people} people have {len(plots)} plots, {len(plots - had)} of them new, all in one piece, and nothing that stands is outside. On the new ones: {', '.join(on) or 'nothing yet'}", flush=True)
         s.host("pace start")
         for _ in range(12):
             look()
