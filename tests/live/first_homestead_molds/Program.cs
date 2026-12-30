@@ -542,3 +542,86 @@ void Probe(FirstHomesteadPottery order,Layout sites,View[] parts)
     Verify(accepted==48 && shorts==7 && initial==17 && both==7,"selection totals");
     Console.WriteLine($"PASS {checks874} yard checks. {accepted} on explicit floor, {initial} before, {shorts} after, {both} on both partial automatic lists.");
 }
+
+// #888. Use the captured graph as terrain, never pass a candidate layout
+// to the search. Move the entire site away from the recorded coordinates.
+{
+    var data=JObject.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"yard.json")));
+    var count=0;
+    void Require(bool ok,string note)
+    {
+        if(!ok)throw new Exception("Workshop search "+note);
+        count++;
+    }
+    foreach(var rotation in Enumerable.Range(0,4))
+    foreach(bool reflect in new[]{false,true})
+    {
+        Site Pt(JToken point)
+        {
+            int x=(int)point[0],z=(int)point[2];
+            if(reflect)x=-x;
+            for(int i=0;i<rotation;i++)(x,z)=(-z,x);
+            return new(8000+x,10+(int)point[1],6000+z,0);
+        }
+        var map=data["steps"].ToDictionary(row=>Pt(row[0]),row=>row[1].Select(Pt).ToArray());
+        var floor=data["floor"].Select(Pt).ToHashSet();
+        var preserve=data["protected"].Select(Pt).ToArray();
+        var benches=data["cases"].Where(c=>(bool)c["initial"]).Select(c=>Pt(c["points"][3])).Distinct().ToArray();
+        var space=data["cases"].SelectMany(c=>c["points"].Skip(3).Take(3)).Select(Pt).ToHashSet();
+        var basis=data["cases"][0]["points"].Select(Pt).ToArray();
+        var home=basis[0]; var ore=basis[1]; var fire=basis[2]; var board=preserve[0];
+        var worker=basis[9]; var entry=basis[10]; var primary=basis[11]; var other=basis[12];
+        var outer=Pt(new JArray(-29,119,-20));
+        var pit=new Part("pit",fire);
+        var parts=benches.Select(b=>new Part("floor",b)).Append(pit).ToArray();
+        FirstHomesteadPotterYard.Result Search(Part[] offered=null,Site denied=null,Site blocked=null,
+            bool permit=true,bool kiln=true,bool trapping=false,Site person=null,Site[] keep=null,Site taken=null,bool noReturn=false)
+        {
+            var reads=new HashSet<Site>();
+            Site[] Edges(Site p)
+            {
+                if(!reads.Add(p))throw new Exception("Repeated step survey");
+                var adj=map.GetValueOrDefault(p,Array.Empty<Site>());
+                if(noReturn && p==outer)return adj.Where(a=>a!=entry).ToArray();
+                return trapping ? adj.Where(a=>a!=worker).ToArray() : adj;
+            }
+            return FirstHomesteadPotterSearch.Find(person??worker,home,ore,board,new[]{entry,outer},keep??preserve,
+                offered??parts,p=>kiln && p==fire?primary:null,(p,f)=>f==fire && benches.Contains(p),
+                p=>permit && p!=denied && space.Contains(p),p=>floor.Contains(p) && p!=blocked,Edges,p=>p!=taken);
+        }
+        var found=Search();
+        Require(found!=null,"missing terrain candidate "+rotation+" "+reflect);
+        var yard=found.Yard;
+        Require(yard.Plan.Kiln==fire && benches.Contains(yard.Plan.Bench) &&
+            space.Contains(yard.Plan.Outlet) && space.Contains(yard.Plan.Supply),"off the survey");
+        Require(yard.Plan.Home==home && yard.Plan.Ore==ore && yard.Entry==entry &&
+            yard.Primary==primary && yard.Secondary==other,"lost access");
+        Require(Search(offered:parts.Reverse().ToArray())==found,"unordered survey");
+        Require(Search(blocked:entry)==null && Search(blocked:primary)==null && Search(blocked:other)==null,"blocked access");
+        Require(Search(blocked:outer)==null && Search(noReturn:true)==null,"outer step blocked");
+        foreach(var stand in new[]{yard.Primary,yard.Secondary})
+        {
+            var rim=fire with {X=fire.X+(stand.X-fire.X)/2,Z=fire.Z+(stand.Z-fire.Z)/2};
+            Require(Search(taken:rim)==null,"only remaining kiln approach has a busy rim");
+        }
+        foreach(var taken in new[]{yard.Primary,yard.Secondary,yard.AtSupply,yard.AtOutlet,yard.AtBench})
+        {
+            var changed=Search(taken:taken)?.Yard;
+            Require(changed==null || !new[]{changed.Primary,changed.Secondary,changed.AtSupply,changed.AtOutlet,
+                changed.AtBench}.Contains(taken),"occupied standing place");
+        }
+        Require(Search(permit:false)==null && Search(kiln:false)==null,"denied ground or missing pit");
+        Require(Search(trapping:true)==null && Search(person:worker with {Dimension=1})==null,"one-way trap");
+        Require(Search(keep:preserve.Skip(1).ToArray())==null && Search(keep:preserve.Append(board).ToArray())==null,"incomplete reserves");
+        foreach(var cell in new[]{yard.Plan.Bench,yard.Plan.Outlet,yard.Plan.Supply})
+        {
+            var next=Search(denied:cell);
+            Require(next==null || !new[]{next.Yard.Plan.Bench,next.Yard.Plan.Outlet,next.Yard.Plan.Supply}.Contains(cell),"changed permission");
+        }
+        foreach(var refused in new[]{pit with {Barred=true},pit with {Theirs=true},pit with {Busy="taken"},
+            pit with {Order=Trade.All["potter"]},pit with {Roof=fire.Y}})
+            Require(Search(parts.Where(p=>p!=pit).Append(refused).ToArray())==null,"busy or invalid pit");
+        Require(Search(parts.Where(p=>p!=pit).ToArray())==null && Search(new[]{pit})==null,"station gone");
+    }
+    Console.WriteLine($"PASS {count} automatic workshop checks across eight hillside orientations");
+}

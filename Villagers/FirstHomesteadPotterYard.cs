@@ -92,11 +92,18 @@ namespace VillageSample
 {
     internal sealed partial class Membership
     {
-        // Called on an explicit survey only, never in a resident tick.
+        // A one-shot survey. A failed fixed preview must never silently
+        // switch to a different plot.
         internal FirstHomesteadPotterYard.Result PreviewYard(Resident potter,IPlayer owner,
+            FirstHomesteadPotterYard yard,bool pin) =>
+            yard?.Plan==null ? null : SurveyYard(potter,owner,yard,pin);
+        internal FirstHomesteadPotterYard.Result FindYard(Resident potter,IPlayer owner) =>
+            SurveyYard(potter,owner,null,false);
+
+        FirstHomesteadPotterYard.Result SurveyYard(Resident potter,IPlayer owner,
             FirstHomesteadPotterYard yard,bool pin)
         {
-            if (potter==null || yard?.Plan is not { } sites || api.World.Side!=EnumAppSide.Server ||
+            if (potter==null || api.World.Side!=EnumAppSide.Server ||
                 owner?.Entity?.Alive!=true || owner.WorldData?.CurrentGameMode!=EnumGameMode.Survival ||
                 owner.Entity.Pos.Dimension!=0 || Alone || CreativeConstruction || !Current(potter) ||
                 !Ours(potter) || potter.Pos.Dimension!=0 || potter.Guest || potter.Helpless || potter.Assigned ||
@@ -106,62 +113,80 @@ namespace VillageSample
                 v.Active(potter.Read("identity"),Hour)?.Terms is not { } terms ||
                 !FirstHomesteadPotterYard.BeforeOrder(terms.Duty,terms.Ticket,Permit(potter,v.Owner,"potter"),
                     potter.Assigned,potter.HasDelivery,potter.Read("unsettled")!="",potter.OpenOrder!=null) ||
-                Hanging==null ||
+                Hanging is not { } board ||
                 v.Buildings?.Count(b=>!b.Quit)!=1 || v.Buildings.First(b=>!b.Quit) is not { } house ||
-                house.Done || house.Room || house.Razes || house.Land || house.Was!=null || house.Drawing==null ||
+                !SuppliesCottage(house) ||
                 v.Home(house.Person)?.Duty!="builder" || Loaded(house.Person) is not {Alive:true} builder ||
-                !Current(builder) || !Ours(builder) || sites.Home==null || sites.Ore==null ||
-                FoodBasket(house.Id,builder.Read("firstBasket"),v.Centre)!=sites.Home ||
-                SampleStore(house.Id,builder.Read("oreBasket"),sites.Home,v.Centre)!=sites.Ore ||
-                ChestAt(sites.Home,owner) is not {Count:8} box || ChestAt(sites.Ore,owner) is not {Count:8} ore ||
+                !Current(builder) || !Ours(builder) ||
+                FoodBasket(house.Id,builder.Read("firstBasket"),v.Centre) is not { } home ||
+                SampleStore(house.Id,builder.Read("oreBasket"),home,v.Centre) is not { } bin ||
+                yard!=null && (yard.Plan.Home!=home || yard.Plan.Ore!=bin) ||
+                ChestAt(home,owner) is not {Count:8} box || ChestAt(bin,owner) is not {Count:8} ore ||
                 ReferenceEquals(box,ore) || box.PutLocked || box.TakeLocked || ore.PutLocked || ore.TakeLocked ||
                 Within(v)!=null || Mines.All.Any() || WallGround.Any())return null;
             var plan=Standing(house);
             if(plan.Name!="woodland cottage" || !OnlyCottage(Map,plan) ||
                 !DoorWaiting(Resident.Missing(api.World,house,plan),Resident.Contents(box)) ||
-                !plan.Front.Any(c=>new Site(c.X,c.Y,c.Z,0)==yard.Entry)) return null;
+                yard!=null && !plan.Front.Any(c=>new Site(c.X,c.Y,c.Z,0)==yard.Entry)) return null;
             var taken=plan.Front.Concat(plan.Space).Select(c=>(c.X,c.Z)).ToHashSet();
             var beds=SettlementScan.Stations(api,v.Centre).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityBed)
-                .Select(s=>s.At.Copy()).Where(p=>!SealedCottageBed(v,owner,plan,p)).Select(Place).Append(Hanging).ToArray();
-            return potter.CheckYard(this,owner,v.Centre,yard,pin,taken,beds);
+                .Select(s=>s.At.Copy()).Where(p=>!SealedCottageBed(v,owner,plan,p)).Select(Place).Append(board).ToArray();
+            var entry=plan.Front.Select(c=>new Site(c.X,c.Y,c.Z,0)).ToArray();
+            return potter.CheckYard(this,owner,v.Centre,yard,pin,taken,beds,home,bin,board,entry);
         }
     }
 
     public partial class Resident
     {
         internal FirstHomesteadPotterYard.Result CheckYard(Membership v,IPlayer owner,Site centre,
-            FirstHomesteadPotterYard yard,bool pin,HashSet<(int,int)> taken,Site[] beds)
+            FirstHomesteadPotterYard yard,bool pin,HashSet<(int,int)> taken,Site[] beds,
+            Site home,Site bin,Site board,Site[] entries)
         {
-            var layout=yard.Plan;
-            var jobs=new[]{layout.Kiln,layout.Bench,layout.Supply,layout.Outlet};
             bool Inside(Site p)=>p?.Dimension==0 && SettlementLogic.InBounds(centre,0,p.X,p.Y,p.Z);
-            if(Api is not Vintagestory.API.Server.ICoreServerAPI server)return null;
+            if(Api is not Vintagestory.API.Server.ICoreServerAPI server ||
+                centre==null || !ReferenceEquals(v,OurVillage))return null;
             var world=server.World;
             var map=world.BlockAccessor;
-            if(centre==null || jobs.Any(p=>!Inside(p) || taken.Contains((p.X,p.Z)) || v.KeptOut(p)) ||
-                !Inside(yard.Hub) || !Inside(yard.Entry) || !ReferenceEquals(v,OurVillage))return null;
-            var flame=Block(layout.Kiln);
-            var pit=flame.DownCopy();
             var floor=SurveyFloor(owner,centre);
-            if(!ValidKilnPit(world,pit,owner) || KilnBusy(pit,owner)!=null ||
-                !IsBench(Block(layout.Bench),layout.Kiln) || FindKilnStand(world,pit,floor.ContainsKey)==null)return null;
-            var parts=Parts(Trade.All["potter"],owner,centre,pin?jobs.Take(2).ToArray():Array.Empty<Site>());
+            bool Room(Site p)=>Inside(p) && !taken.Contains((p.X,p.Z)) && !v.KeptOut(p);
+            Site Stand(Site fire)
+            {
+                if (!Room(fire))return null;
+                var pit=Block(fire).DownCopy();
+                return ValidKilnPit(world,pit,owner) && KilnBusy(pit,owner)==null &&
+                    FindKilnStand(world,pit,floor.ContainsKey) is { } pair ? Spot(pair.Stand) : null;
+            }
+            if(yard!=null)
+            {
+                var layout=yard.Plan;
+                if(!Inside(yard.Hub) || !Inside(yard.Entry) || !Room(layout.Bench) ||
+                    !Room(layout.Supply) || !Room(layout.Outlet) || Stand(layout.Kiln)==null ||
+                    !IsBench(Block(layout.Bench),layout.Kiln))return null;
+            }
+            var parts=Parts(Trade.All["potter"],owner,centre,pin ?
+                new[]{yard.Plan.Kiln,yard.Plan.Bench} : Array.Empty<Site>());
             var used=world.LoadedEntities.Values.OfType<Resident>().Where(r=>r.Alive)
                 .SelectMany(r=>r.HeldPlaces()).Select(Spot).ToHashSet();
             var other=v.Others(Read("identity"));
             bool Walk(Site p) => Inside(p) && floor.ContainsKey(Block(p));
+            bool ClearForWork(Site p)
+            {
+                if(!Walk(p) || !Room(p) || used.Contains(p) || other.ContainsKey(p) || Shuns?.Contains(p)==true)return false;
+                var at=Block(p);
+                return map.GetChunkAtBlockPos(at)!=null && MayHandle(world,at,owner) &&
+                    !world.GetEntitiesAround(at.ToVec3d().Add(.5,1,.5),1.5f,2.6f,e=>e.Alive)
+                        .Any(e=>Math.Abs(e.Pos.X-p.X-.5)<.9 && Math.Abs(e.Pos.Z-p.Z-.5)<.9);
+            }
             bool Fits(Site p)
             {
                 var at=Block(p);
                 var down=at.DownCopy();
-                return Walk(p) && !used.Contains(p) && !other.ContainsKey(p) && MayBreak(world,at,owner) &&
+                return ClearForWork(p) && MayBreak(world,at,owner) &&
                     world.Claims.TestAccess(owner,at,EnumBlockAccessFlags.BuildOrBreak)==EnumWorldAccessResponse.Granted &&
                     map.GetChunkAtBlockPos(at)!=null && map.GetChunkAtBlockPos(down)!=null &&
                     map.GetBlock(at).Id==0 && map.GetBlock(at,BlockLayersAccess.Fluid).Id==0 &&
                     map.GetBlockEntity(at)==null && map.GetBlockEntity(down)==null &&
-                    Earth(map.GetBlock(down)) && map.GetBlock(down).SideSolid[BlockFacing.UP.Index] &&
-                    !world.GetEntitiesAround(at.ToVec3d().Add(.5,1,.5),1.5f,2.6f,e=>e.Alive)
-                        .Any(e=>Math.Abs(e.Pos.X-p.X-.5)<.9 && Math.Abs(e.Pos.Z-p.Z-.5)<.9);
+                    Earth(map.GetBlock(down)) && map.GetBlock(down).SideSolid[BlockFacing.UP.Index];
             }
             var ground=GroundOf(map,0);
             IEnumerable<Site> Steps(Site p)
@@ -171,7 +196,20 @@ namespace VillageSample
                 foreach(var d in BlockFacing.HORIZONTALS)
                     if(ground.Step(here,feet,d.Normali.X,d.Normali.Z) is { } c) yield return Spot(At(c));
             }
-            return yard.Check(Spot(Pos.AsBlockPos),parts,beds,Fits,Walk,Steps);
+            var worker=Spot(Pos.AsBlockPos);
+            if(yard!=null)
+            {
+                if (entries is not [var a,var b] || !Walk(a) || !Walk(b) ||
+                    !Steps(a).Contains(b) || !Steps(b).Contains(a))return null;
+                var fire=yard.Plan.Kiln;
+                Site Rim(Site p)=>p with {X=fire.X+(p.X-fire.X)/2,Z=fire.Z+(p.Z-fire.Z)/2};
+                var working=new[]{yard.Primary,yard.Secondary,yard.AtSupply,yard.AtOutlet,yard.AtBench};
+                if (!working.All(ClearForWork) || !ClearForWork(Rim(yard.Primary)) ||
+                    !ClearForWork(Rim(yard.Secondary)))return null;
+                return yard.Check(worker,parts,beds,Fits,Walk,Steps);
+            }
+            return FirstHomesteadPotterSearch.Find(worker,home,bin,board,entries,beds,parts,Stand,
+                (p,fire)=>IsBench(Block(p),fire),Fits,Walk,Steps,ClearForWork);
         }
     }
 }
