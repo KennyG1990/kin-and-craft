@@ -4,6 +4,7 @@
 
 The timber and the grass for the houses lie there, and food for some days. Somebody comes for every free bed. When eleven live there somebody takes all of their food away. From then on they begin no
 house, and they say why. Then the food is back, and they build on until as many live there as asked for, 14 without a number. Everybody has a bed of their own then, and work.
+Trades may move into closed workshops meanwhile (#875), and every few minutes it says how much cob there is, in chests and in hands (#880).
 """
 from collections import Counter
 from pathlib import Path
@@ -36,6 +37,8 @@ def main(engine, saved, people=14):
         assert said["Days"]["New"] == timetable.DAYS["day"], (said["Problem"], said["Days"])
         chests = lambda: s.host(f"find {c.x - 48},{c.y - 24},{c.z - 48} {c.x + 48},{c.y + 24},{c.z + 48} chest-")
         told, called, stocked, work = 0, 0, 0, Counter()
+        s.host("closed on")
+        counted, places = 0, {}
         bread, larder = "bread-spelt-perfect", trunk_of(Path(saved), (c.x, c.y, c.z), "Heap")
 
         def food(much=True):
@@ -55,11 +58,23 @@ def main(engine, saved, people=14):
                 s.host(f"stuff {larder} {max(0, s.host(f'stuff {larder} 99 {bread}:32') - 3)} {bread}:32")
 
         def look(eat=True):
-            nonlocal told, called
+            nonlocal told, called, counted
             c.look()
             food(eat)
             here = near(s, c.at)
             lives = [p for p in here if p["Village"]]
+            if time.time() - counted > 240:
+                counted = time.time()
+                lie = {x: s.host(f"chest {x}") for x in chests()}
+                hold = {p["Name"]: sum((p["Pack"] or {}).get(k, 0) for k in ("cob-none", "game:cob-none")) for p in lives}
+                works = {b["Id"][:4]: (b["Pattern"] or b["Plan"], b["Left"]) for b in s.host("works")}
+                for k, (plan, left) in works.items():
+                    if k not in places:
+                        print(f"  {c.since():>5} s  They want this: {plan} {k}, {left} parts", flush=True)
+                for k in [k for k in places if k not in works]:
+                    print(f"  {c.since():>5} s  Nobody works any more at: {places.pop(k)[0]} {k}", flush=True)
+                places.update(works)
+                print(f"  {c.since():>5} s  cob: {sum(g.get('cob-none', 0) for g in lie.values())} in chests, {sum(hold.values())} in hands {({n: h for n, h in hold.items() if h} or '')}", flush=True)
             for p in lives:
                 work[p["Name"]] += not p["Now"]["activity"].startswith(("Strolling", "Resting", "Sleeping", "Visiting", "Greeting"))
             if len(lives) != told:

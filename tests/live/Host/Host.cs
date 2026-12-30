@@ -561,6 +561,10 @@ namespace VillageTestHost
                     foreach (var one_of_them in hunters) one_of_them.Die(EnumDespawnReason.Removed);
                     tell(hunters.Length);
                     return;
+                case "closed": // on or off. #875. Whether a trade may want a closed workshop out of the pattern book.
+                    AppDomain.CurrentDomain.GetAssemblies().Select(l => l.GetType("VillageSample.ClosedShop")).First(f => f != null).GetField("On", All).SetValue(null, words[1] == "on");
+                    tell(words[1]);
+                    return;
                 case "only": // duty. From now on everybody in a new camp has this trade, except for the first two.
                     var listed = (Array)AppDomain.CurrentDomain.GetAssemblies().Select(l => l.GetType("VillageSample.Arrivals")).First(f => f != null).GetField("trades", All).GetValue(null);
                     var picked = listed.Cast<object>().First(t => (string)t.GetType().GetField("Item1").GetValue(t) == words[1]);
@@ -1082,7 +1086,7 @@ namespace VillageTestHost
                                 // Who is at it as a builder, and not as a helper.
                                 By = api.World.LoadedEntities.Values.Where(e => { object of = e; var kind = e.GetType(); while (kind != null && kind.Name != "Resident") kind = kind.BaseType; var order = kind?.GetProperty("OpenOrder", All)?.GetValue(of);
                                     return order != null && Equals(order.GetType().GetProperty("House", All).GetValue(order), Part("Id")) && Equals(order.GetType().GetProperty("Duty", All).GetValue(order), "builder") && !(bool)order.GetType().GetProperty("Helps", All).GetValue(order); })
-                                    .Select(e => e.WatchedAttributes.GetString("village:identity")).ToArray(), Left = ((Array)lacking.Invoke(null, new[] { api.World, building, shape })).Length, At = Part("At"), Used = Part("Used") });
+                                    .Select(e => e.WatchedAttributes.GetString("village:identity")).ToArray(), Left = ((Array)lacking.Invoke(null, new[] { api.World, building, shape })).Length, At = Part("At"), Used = Part("Used"), Pattern = Part("Pattern") });
                         }
                     }
                     tell(open);
