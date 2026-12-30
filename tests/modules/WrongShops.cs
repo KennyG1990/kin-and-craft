@@ -38,7 +38,7 @@ namespace VillageSample.Library
             Refused("a climbing kiln on a meadow","needs earth or rock",()=>On(level,"a=climbing-kiln","a.1 a.2"));
             Refused("a smithy in the bank on a meadow","needs earth up to its roof",()=>On(level,"a=bank-smithy","a.1"));
             Refused("a deck for a smith far from the water","needs water within reach",()=>On(level,"a=brook-smithy, b=water-deck 1 to a.3","a.1","posts"));
-            Refused("a cellar below a room on half floors","would not lie in the ground",()=>Make("a=bedroom-wing, b=split-stair~ 3 to a.1, c=smithy~ 2 to b.6, d=cellar-way 3 to c.4, e=cold-cellar~ 1 to d.4","b.2"));
+            Refused("a cellar below a room on half floors","does not lie in the ground",()=>Make("a=bedroom-wing, b=split-stair~ 3 to a.1, c=smithy~ 2 to b.6, d=cellar-way 3 to c.4, e=cold-cellar~ 1 to d.4","b.2"));
             // A shop in the house is reached from the common room, and never through a bedroom.
             Refused("a forge behind a bedroom","walk through a bedroom",()=>new Assembler(shared,modules).Make(new("test",new[] {"h=hearth-room","b=couple-bedroom 2 to h.1","s=forge-wing 1 to b.4"},new[] {"h.5"},Private:true),style));
             Refused("a kiln right beside a wall of wood","would catch fire",()=>Make("a=kiln-gallery","a.1",with:Changed("kiln-gallery",j=>{ var f=(Newtonsoft.Json.Linq.JArray)j["floor"]; f[3]=((string)f[3]).Replace('X',' '); var row=((string)f[3]).ToCharArray(); row[9]='X'; f[3]=new string(row); })));
