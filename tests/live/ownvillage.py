@@ -20,6 +20,69 @@ PEOPLE = [("thea", "builder"), ("ivo", "arborist"), ("pia", "cook"), ("mira", "f
 OWN = {"gear-rusty": 9, "bread-spelt-perfect": 16, "log-placed-oak-ud": 32}  # What they could well use.
 
 
+def begin(s):
+    """A player founds a village on a meadow and gets everything ready for six people. Returns the middle, the beds, the private chest, how high the land is, and how somebody is hired."""
+    uneven, (x, y, z) = s.meadow()
+    print(f"A meadow at {x}, {y}, {z}, {uneven:.1f} blocks uneven", flush=True)
+    s.join(FOUNDER, (x, y, z), "admin")
+    s.host(f"mode {FOUNDER} Survival")
+    s.do("time set 9", "time set")
+    s.do("time calendarspeedmul 0.5", "0.5")
+    s.host("rain 0")
+    s.do("villagepact found Dale", "Founded Dale.")
+    s.do("villagepact newcomer off", "Nobody new comes to Dale.")
+    ground = lambda i, j: s.host(f"lay {i},{j} 0 1")[0][0] + 1  # noqa: E731
+
+    def put(code, i, j, h=None):
+        h = ground(i, j) if h is None else h
+        s.host(f"set game:{code} {i},{h},{j} {i},{h},{j}")
+        return i, h, j
+
+    # The hut of the player, seven by six, as somebody puts one up on the first day.
+    hx, hz = x + 9, z - 3
+    floor = max(ground(i, j) for i in range(hx, hx + 7) for j in range(hz, hz + 6))
+    for code, a, b in (("air", (0, 0, 0), (6, 5, 5)), ("soil-medium-none", (0, -4, 0), (6, -1, 5)), ("planks-oak-ud", (0, 0, 0), (6, 3, 5)), ("air", (1, 0, 1), (5, 2, 4))):
+        s.host(f"set game:{code} " + " ".join(f"{hx + i},{floor + h},{hz + j}" for i, h, j in (a, b)))
+    s.host(f"set game:soil-medium-none {hx - 3},{floor - 4},{hz} {hx - 1},{floor - 1},{hz + 5}")
+    s.host(f"set game:air {hx - 3},{floor},{hz} {hx - 1},{floor + 3},{hz + 5}")
+    s.host(f"set game:air {hx},{floor},{hz + 2} {hx},{floor + 1},{hz + 2}")
+    s.host(f"move {FOUNDER} {hx - 2},{floor},{hz + 2}", 60)
+    door = s.host(f"put {FOUNDER} game:door-solid-oak {hx},{floor},{hz + 2}")
+    assert door.startswith("game:door-solid"), door
+    beds = [(hx + 2, floor, hz + 2), (hx + 4, floor, hz + 2)]
+    for n, i in enumerate((-6, -3, 0, 3)):
+        beds.append((x + i, ground(x + i, z + 8), z + 8))
+    chests = {who: put("chest-south", x - 8 + 3 * n, z - 8) for n, (who, _) in enumerate(PEOPLE)}
+    s.host(f"fill {spot(chests['thea'])} hammer-copper:1 saw-copper:1 axe-felling-copper:1 knife-generic-copper:1 pickaxe-copper:1")
+    s.host(f"fill {spot(chests['ivo'])} axe-felling-copper:1")
+    s.host(f"fill {spot(chests['mira'])} hoe-copper:1 knife-generic-copper:1")
+    s.host(f"fill {spot(chests['halvar'])} spear-generic-copper:1")
+    s.host(f"fill {spot(chests['pia'])} bread-spelt-perfect:24")
+    private = put("chest-south", hx + 5, hz + 4, floor)
+    s.host(f"fill {spot(private)} " + " ".join(f"{k}:{n}" for k, n in OWN.items()))
+
+    def hire(kind, duty, bed):
+        i, h, j = bed
+        assert s.host("bed " + spot(bed)) == "BlockEntityBed"
+        s.host(f"move {FOUNDER} {i},{h},{j - 1 if bed in beds[:2] else j - 2}", 60)
+        who = s.host(f"spawn kinandcraft:resident-{kind} {x + 1},{ground(x + 1, z - 3)},{z - 3}")
+        wait(lambda: s.host(f"look {FOUNDER} {spot(bed)}") == spot(bed), 20, "a look at the bed", 1)
+        s.do("villagepact bed", "Selected bed")
+
+        def offered():
+            now = next(p for p in s.host("people") if p["Id"] == who)
+            s.host(f"move {FOUNDER} {int(now['X']) + 1},{int(now['Y'] + .9)},{int(now['Z']) + 1}", 60)
+            try:
+                return s.do(f"villagepact offer {who} {duty} stay", "Considering")
+            except AssertionError:
+                return None
+        ticket = re.search(r"[0-9a-f]{32}", wait(offered, 60, "an offer"))[0]
+        wait(lambda: "in exchange for" in s.do("villagepact review " + ticket), 30, "an answer to the offer", 1)
+        s.do("villagepact confirm " + ticket, "Joined")
+        return who
+    return (x, y, z), beds, private, ground, hire
+
+
 def main(engine, hours=60):
     hours, s = float(hours), World(engine, HOME, PORT)
     (s.data / "ModConfig/villagers.json").write_text('{"Villages": 0, "Newcomers": false, "Children": false}', "utf-8")
@@ -47,71 +110,17 @@ def main(engine, hours=60):
 
     try:
         s.start()
-        uneven, (x, y, z) = s.meadow()
-        print(f"A meadow at {x}, {y}, {z}, {uneven:.1f} blocks uneven", flush=True)
-        s.join(FOUNDER, (x, y, z), "admin")
-        s.host(f"mode {FOUNDER} Survival")
-        s.do("time set 9", "time set")
-        s.do("time calendarspeedmul 0.5", "0.5")
-        s.host("rain 0")
-        s.do("villagepact found Dale", "Founded Dale.")
-        s.do("villagepact newcomer off", "Nobody new comes to Dale.")
-        ground = lambda i, j: s.host(f"lay {i},{j} 0 1")[0][0] + 1  # noqa: E731
-
-        def put(code, i, j, h=None):
-            h = ground(i, j) if h is None else h
-            s.host(f"set game:{code} {i},{h},{j} {i},{h},{j}")
-            return i, h, j
-
-        # The hut of the player, seven by six, as somebody puts one up on the first day.
-        hx, hz = x + 9, z - 3
-        floor = max(ground(i, j) for i in range(hx, hx + 7) for j in range(hz, hz + 6))
-        for code, a, b in (("air", (0, 0, 0), (6, 5, 5)), ("soil-medium-none", (0, -4, 0), (6, -1, 5)), ("planks-oak-ud", (0, 0, 0), (6, 3, 5)), ("air", (1, 0, 1), (5, 2, 4))):
-            s.host("set " + ("0" if code == "air" else "game:" + code) + " " + " ".join(f"{hx + i},{floor + h},{hz + j}" for i, h, j in (a, b)))
-        s.host(f"set game:soil-medium-none {hx - 3},{floor - 4},{hz} {hx - 1},{floor - 1},{hz + 5}")
-        s.host(f"set 0 {hx},{floor},{hz + 2} {hx},{floor + 1},{hz + 2}")
-        assert s.host(f"doorway {hx},{floor},{hz + 2}"), "No door."
-        beds = [(hx + 2, floor, hz + 1), (hx + 4, floor, hz + 1)]
-        for n, i in enumerate((-6, -3, 0, 3)):
-            beds.append((x + i, ground(x + i, z + 8), z + 8))
-        chests = {who: put("chest-south", x - 8 + 3 * n, z - 8) for n, (who, _) in enumerate(PEOPLE)}
-        s.host(f"fill {spot(chests['thea'])} hammer-copper:1 saw-copper:1 axe-felling-copper:1 knife-generic-copper:1 pickaxe-copper:1")
-        s.host(f"fill {spot(chests['ivo'])} axe-felling-copper:1")
-        s.host(f"fill {spot(chests['mira'])} hoe-copper:1 knife-generic-copper:1")
-        s.host(f"fill {spot(chests['halvar'])} spear-generic-copper:1")
-        s.host(f"fill {spot(chests['pia'])} bread-spelt-perfect:24")
-        private = put("chest-south", hx + 5, hz + 4, floor)
-        s.host(f"fill {spot(private)} " + " ".join(f"{k}:{n}" for k, n in OWN.items()))
-
-        def hire(kind, duty, bed):
-            i, h, j = bed
-            assert s.host("bed " + spot(bed)) == "BlockEntityBed"
-            s.host(f"move {FOUNDER} {i},{h},{j + 3 if h == floor and i >= hx else j - 2}", 60)
-            who = s.host(f"spawn kinandcraft:resident-{kind} {x + 1},{ground(x + 1, z - 3)},{z - 3}")
-            wait(lambda: s.host(f"look {FOUNDER} {spot(bed)}") == spot(bed), 20, "a look at the bed", 1)
-            s.do("villagepact bed", "Selected bed")
-
-            def offered():
-                now = next(p for p in s.host("people") if p["Id"] == who)
-                s.host(f"move {FOUNDER} {int(now['X']) + 1},{int(now['Y'] + .9)},{int(now['Z']) + 1}", 60)
-                try:
-                    return s.do(f"villagepact offer {who} {duty} stay", "Considering")
-                except AssertionError:
-                    return None
-            ticket = re.search(r"[0-9a-f]{32}", wait(offered, 60, "an offer"))[0]
-            wait(lambda: "in exchange for" in s.do("villagepact review " + ticket), 30, "an answer to the offer", 1)
-            s.do("villagepact confirm " + ticket, "Joined")
-            homes[kind] = who
+        (x, y, z), beds, private, ground, hire = begin(s)
 
         began = clock()
         for (kind, duty), bed in list(zip(PEOPLE, beds))[2:]:
-            hire(kind, duty, bed)
+            homes[kind] = hire(kind, duty, bed)
         print("  four of them sleep in the open", flush=True)
         time.sleep(45)
         assert not lines("looks after itself") and page()["Runs"] == "later" and not places(), places()
         print("PASS as long as nobody sleeps under a roof they wait for the player, as before", flush=True)
         for (kind, duty), bed in list(zip(PEOPLE, beds))[:2]:
-            hire(kind, duty, bed)
+            homes[kind] = hire(kind, duty, bed)
         wait(lambda: lines("Dale looks after itself from now on"), 90, "them to look after themselves", 1)
         told = [h["Say"] for h in s.host("heard " + FOUNDER) if "see for themselves" in (h.get("Say") or "")]
         passed("begins", f"they look after themselves, because two sleep in the hut. The player reads: {told}")
