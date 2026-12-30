@@ -70,7 +70,8 @@ namespace VillageSample
                 return LightFire(v,who,duty,owner,chests);
             }
             if (store==null && !forgotten) { waited=-1; return LightFire(v,who,duty,owner,chests); }
-            if (FireFor(v,who,owner) is not { } fire || CookComes(who,duty,people)) return false;
+            if (FireFor(v,who,owner) is not { } fire) return LightFire(v,who,duty,owner,chests,true); // #907
+            if (CookComes(who,duty,people)) return false;
             // What somebody left over the fire is taken care of, too. A pot needs more pockets than a smith has.
             if (who.FreePockets(duty)<=4 && api.World.BlockAccessor.GetBlockEntity(fire) is BlockEntityFirepit { Inventory: { } hot } && hot.Any(s=>!s.Empty && (Stew.Pot(Resident.Plain(s)) || Stew.Full(Resident.Plain(s))))) return false;
             string raw=store?.Where(s=>!s.Empty).Select(Resident.Plain).First(Meat.Raw); double burns=Resident.Burns(api.World,"firewood");

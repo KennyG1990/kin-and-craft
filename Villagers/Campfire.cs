@@ -26,11 +26,12 @@ namespace VillageSample
         bool Fireless(Register v) => !Alone && !Hearths(v).Any(p=>Campfire.Near(p,v.Centre));
 
         // True when somebody went to light it, or gets what it needs. Without wood to spare they sit at a cold one.
-        bool LightFire(Register v,Resident who,string duty,IPlayer owner,(Site At,string Whose,IInventory Chest)[] chests)
+        // Meat: some lies there raw, and there is nothing to roast it on. That does not wait until the evening.
+        bool LightFire(Register v,Resident who,string duty,IPlayer owner,(Site At,string Whose,IInventory Chest)[] chests,bool meat=false)
         {
-            if (!Campfire.Due(Hour*24/Day,lit*24/Day)) return false;
-            var fire=FireFor(v,who,owner); bool lays=fire==null && Fireless(v);
-            if (lays) fire=ChestGround(v,who,owner,v.Centre);
+            if (!Campfire.Due(Hour*24/Day,lit*24/Day) && !(meat && Fireless(v))) return false;
+            // The hearth of a house is no place where all of them meet (#907).
+            bool lays=Fireless(v); var fire=lays ? ChestGround(v,who,owner,v.Centre) : FireFor(v,who,owner);
             if (fire==null || !lays && api.World.BlockAccessor.GetBlockEntity(fire) is not BlockEntityFirepit { IsBurning: false }) return false;
             // What lies there for any house that is not done stays there (#657).
             var can=Reach(who,owner,v.Centre); bool builds=Rising(v)!=null || CottageRises(v); int hearthWood=HearthFirewood(v);
@@ -41,7 +42,7 @@ namespace VillageSample
             if (chests.Length==0) return false;
             int logs=chests.Sum(c=>c.Chest.Where(s=>!s.Empty && Handwork.Star(Resident.Plain(s) ?? "",Handwork.Logs)!=null).Sum(s=>s.StackSize));
             // As long as a house takes all the wood they only make the fireplace, out of one log, and sit at it. They light it when there is wood to spare (#907).
-            bool poor=lays && logs<Campfire.Spare && !chests.Any(c=>FirewoodFree(c.At,c.Chest)>=Campfire.Wood+Campfire.Pit);
+            bool poor=lays && (meat || logs<Campfire.Spare && !chests.Any(c=>FirewoodFree(c.At,c.Chest)>=Campfire.Wood+Campfire.Pit));
             int takes=poor ? Campfire.Pit : Campfire.Wood+(lays ? Campfire.Pit : 0);
             // All of it has to lie in one chest. One that is full of stones is no use, unless nothing is missing there.
             bool Holds(Site at,IInventory chest) => (FirewoodFree(at,chest)>=takes || Fits(chest,"firewood") && !(hearthWood>0 && at==Trunk)) &&
