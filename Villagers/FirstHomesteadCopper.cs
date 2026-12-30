@@ -21,7 +21,7 @@ namespace VillageSample
     internal sealed partial class Membership
     {
         // #821. Loose ore can come home with sticks and stones. Keep
-        // the first basket for the cottage and give the founder a choice.
+        // the first basket for the cottage and give a choice to whoever may put things into the chests.
         (string Owner,long Worker,string House,Site From,ItemStack Stack,int Count,long Until) oreOffer;
 
         static bool OreContribution(string order,Site store,string tag,string placing,int count,
@@ -45,7 +45,7 @@ namespace VillageSample
                 !worker.Fights && !worker.HasDelivery && !worker.Careful && worker.OpenOrder==null &&
                 !worker.InBed && worker.MountedOn==null && worker.Pos.Dimension==v.Centre.Dimension &&
                 worker.FreePockets("builder")==6 && !Called(worker) && worker.CanSupplyHome();
-            bool Offering() => player.PlayerUID==v.Owner && player.Entity?.Alive==true &&
+            bool Offering() => May(v,player,Right.PutIn) && player.Entity?.Alive==true &&
                 player.WorldData?.CurrentGameMode==EnumGameMode.Survival && player.Entity.Controls.ShiftKey &&
                 player.Entity.Pos.Dimension==v.Centre.Dimension && player.Entity.Pos.SquareDistanceTo(worker.Pos.XYZ)<=16 &&
                 ReferenceEquals(player.InventoryManager.ActiveHotbarSlot,source) && source.CanTake() && ReedWork.Tops(source);
@@ -123,9 +123,9 @@ namespace VillageSample
             string target=$"{house.Id} {place.X} {place.Y} {place.Z} {place.dimension}";
             bool StillClear()
             {
-                if (!Idle() || OnlyStore(true)!=from || !Manages(player) || worker.Read("firstBasket")!=first ||
+                if (!Idle() || OnlyStore(true)!=from || !May(player,Right.PutIn) || worker.Read("firstBasket")!=first ||
                     worker.Read("oreBasket")!="placing "+target || Read() is not { } latest ||
-                    latest.Owner!=player.PlayerUID || latest.Revision!=v.Revision ||
+                    latest.Owner!=v.Owner || latest.Revision!=v.Revision ||
                     player.Entity?.Alive!=true || player.WorldData?.CurrentGameMode!=EnumGameMode.Survival ||
                     player.Entity.Pos.Dimension!=v.Centre.Dimension || player.Entity.Pos.SquareDistanceTo(worker.Pos.XYZ)>16 ||
                     worker.Pos.SquareDistanceTo(place.X+.5,place.Y,place.Z+.5)>Resident.Swath*Resident.Swath ||

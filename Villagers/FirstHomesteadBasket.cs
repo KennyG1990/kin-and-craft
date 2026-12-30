@@ -99,7 +99,7 @@ namespace VillageSample
         internal string FirstBasket(Resident worker,IServerPlayer player,ItemSlot source)
         {
             var v=Read();
-            if (v==null || Alone || CreativeConstruction || !Manages(player) || !Ours(worker) ||
+            if (v==null || Alone || CreativeConstruction || !May(v,player,Right.PutIn) || !Ours(worker) ||
                 !worker.Alive || worker.Guest || worker.Helpless || worker.Assigned || worker.OpenOrder!=null ||
                 worker.InBed || Lodging(worker)?.Terms.Duty!="builder" || Rights(v) is not IServerPlayer owner ||
                 v.Buildings?.Count(b=>!b.Quit)!=1 ||
