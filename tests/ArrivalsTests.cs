@@ -4,8 +4,21 @@ using VillageSample;
 // #276. Who comes to a village to be hired, when, and where they come into sight.
 static class ArrivalsTests
 {
+    // #918. How long nobody moves by themselves in a village from an earlier version, second by second.
+    static void Earlier(Action<bool,string> check)
+    {
+        EarlierBeds Lived(params int?[] days) => days.Aggregate(new EarlierBeds(),(b,d)=>b.Next(d,false).Next(d,false));
+        check(new EarlierBeds().Wait && Lived(7,8,9).Wait && !Lived(7,8,9,10).Wait,"they move on the fourth day of the founder");
+        check(Lived(7,null,null,12,null,null,20).Wait && !Lived(7,null,12,20,null,31).Wait,"a day without the founder does not count");
+        check(!Lived(7).Next(7,true).Wait && !new EarlierBeds().Next(null,true).Wait,"they move once the bed of the player is known");
+        check(ReferenceEquals(EarlierBeds.None.Next(7,false),EarlierBeds.None) && !EarlierBeds.None.Wait,"nobody waits in a new village");
+        var kept=JsonSerializer.Deserialize<EarlierBeds>(JsonSerializer.Serialize(Lived(7,8)));
+        check(kept==Lived(7,8) && kept.Wait && !kept.Next(9,false).Next(10,false).Wait,"it goes on after a restart");
+    }
+
     internal static void Run(Action<bool,string> check)
     {
+        Earlier(check);
         const double day=24;
         // Hour by hour, as the village looks. Everybody who comes is hired after so many hours, or never.
         static (List<(double At,string Duty)> Came,Arrivals Now) Live(double from,double hours,int most,double hired,List<string> people)

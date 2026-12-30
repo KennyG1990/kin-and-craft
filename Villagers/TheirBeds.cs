@@ -26,6 +26,21 @@ namespace VillageSample
 
         bool PlayersBed(Site p) => !Alone && Slept.Contains(p);
 
+        string EarlierKey => Kept("earlierbeds");
+        EarlierBeds earlier; // Null as long as nobody has looked.
+        bool Waits => !Alone && earlier?.Wait==true;
+        void WatchEarlier(Register v)
+        {
+            var known=earlier;
+            if (known==null && save.GetData(EarlierKey) is { } raw)
+                try { known=earlier=JsonSerializer.Deserialize<EarlierBeds>(raw); }
+                catch (JsonException e) { api.Logger.Warning("How long nobody moves in a village from an earlier version cannot be read: {0}",e.Message); }
+            bool there=api.World.PlayerByUid(v.Owner) is { Entity: { } self } owner && Founder.Here(owner) && Place(self.Pos.AsBlockPos) is var at && SettlementLogic.InBounds(v.Estate,v.Centre.Dimension,at.X,at.Y,at.Z);
+            var next=(known ?? (v.History.Length==0 ? EarlierBeds.None : new())).Next(there ? (int)(Hour/Day) : null,Slept.Length>0); // Nobody has lived in a new one yet.
+            if (next==earlier) return;
+            save.StoreData(EarlierKey,JsonSerializer.SerializeToUtf8Bytes(next)); earlier=next;
+        }
+
         // Each second. In a camp a guest only sleeps there for a night.
         void WatchSleepers(Register v)
         {
@@ -36,6 +51,7 @@ namespace VillageSample
                     Slept=Slept.Append(at).ToArray();
             bool Gone(Site p) => map.GetChunkAtBlockPos(Block(p))!=null && map.GetBlockEntity(Block(p)) is not BlockEntityBed;
             if (Slept.Any(Gone)) Slept=Slept.Where(p=>!Gone(p)).ToArray();
+            WatchEarlier(v);
         }
 
         // Where they move without being asked: into the houses that they built, into one where some of them live, and back to a bed that one of them had.

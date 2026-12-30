@@ -57,7 +57,7 @@ namespace VillageSample
         bool MoveTogether(Register v)
         {
             foreach (string id in promised.Keys.Where(p => v.Active(p, Hour) != null || Coming.Waiting.All(g => g.Person != p)).ToArray()) promised.Remove(id);
-            if (promised.Count > 0 || Hour < nextMove && nextMove - Hour < 1 || Families.Couples.Length == 0) return false;
+            if (Waits || promised.Count > 0 || Hour < nextMove && nextMove - Hour < 1 || Families.Couples.Length == 0) return false;
             nextMove = Hour + .1;
             var members = Members(v);
             if (Rights(v) is not { } self || members.Any(g => !g.Current(Hour) || g.AwaitingReceipt || Unsure(g.Terms.Bed))) return false;

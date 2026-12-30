@@ -77,6 +77,7 @@
     <Compile Include="../Villagers/Sheet.cs;../Villagers/Family.cs;../Villagers/Care.cs;../Villagers/Orphans.cs;../Villagers/Childhood.cs;../Villagers/OneHouse.cs;../Villagers/Moved.cs" />
     <Compile Include="../Villagers/Names.cs" />
     <Compile Include="../Villagers/Arrivals.cs" />
+    <Compile Include="../Villagers/EarlierBeds.cs" />
     <Compile Include="../Villagers/HiringBoard.cs" />
     <Compile Include="../Villagers/Wilds.cs" />
     <Compile Include="../Villagers/Watch.cs" />

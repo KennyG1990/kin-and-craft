@@ -61,7 +61,9 @@ namespace VillageSample
 
         static IEnumerable<(int X,int Z)> Box((int X,int Z) a,(int X,int Z) b)
         {
-            for (int z=Math.Min(a.Z,b.Z);z<=Math.Max(a.Z,b.Z);z++) for (int x=Math.Min(a.X,b.X);x<=Math.Max(a.X,b.X);x++) yield return (x,z);
+            // It counts how wide the box is, and not up to its last block: after the highest number comes the lowest one, and that would never end.
+            int west=Math.Min(a.X,b.X), north=Math.Min(a.Z,b.Z), wide=Math.Max(a.X,b.X)-west, deep=Math.Max(a.Z,b.Z)-north;
+            for (int z=0;z<=deep;z++) for (int x=0;x<=wide;x++) yield return (west+x,north+z);
         }
         static int[] Rows(IEnumerable<(int X,int Z)> of)
         {

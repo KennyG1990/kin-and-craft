@@ -34,7 +34,7 @@ namespace VillageSample
     {
         const string CampsKey="kinandcraft:camps";
         const int InSightOf=160; // Blocks between a player and a camp that begins.
-        Camps camps; bool looking; long pause;
+        Camps camps; bool looking, unreadable; long pause;
 
         Camps Wild
         {
@@ -42,10 +42,10 @@ namespace VillageSample
             {
                 if (camps!=null) return camps;
                 try { if (save.GetData(CampsKey) is { } raw) camps=JsonSerializer.Deserialize<Camps>(raw); }
-                catch (Exception e) { api.Logger.Warning("The camps of this world cannot be read, so no new ones begin: {0}",e.Message); camps=new(Array.Empty<Camp>(),int.MaxValue); }
+                catch (Exception e) { api.Logger.Warning("The camps of this world cannot be read, so no new ones begin: {0}",e.Message); camps=new(Array.Empty<Camp>(),int.MaxValue); unreadable=true; }
                 return camps=new((camps?.Places ?? Array.Empty<Camp>()).Where(c=>c?.At!=null).ToArray(),camps?.Tried ?? 0) {Own=(camps?.Own ?? Array.Empty<Camp>()).Where(c=>c?.At!=null && c.Village!=null).ToArray()};
             }
-            set { save.StoreData(CampsKey,JsonSerializer.SerializeToUtf8Bytes(value)); camps=value; }
+            set { if (!unreadable) save.StoreData(CampsKey,JsonSerializer.SerializeToUtf8Bytes(value)); camps=value; } // What cannot be read stays as it is, for somebody who can mend it.
         }
         internal Camp CampOf(string village) => Wild.Places.Concat(Wild.Own).FirstOrDefault(c=>c.Village==village);
         internal void Keep(Camp camp) => Wild=Wild.Own.Any(c=>c.Village==camp.Village) ? Wild with {Own=Wild.Own.Select(c=>c.Village==camp.Village ? camp : c).ToArray()} : Wild with {Places=Wild.Places.Select(c=>c.At==camp.At ? camp : c).ToArray()};
@@ -328,6 +328,7 @@ namespace VillageSample
         // Whoever sleeps under the open sky moves into a house as soon as there is a bed for them.
         bool MoveIn(Register v)
         {
+            if (Waits) return false; // #918
             foreach (var g in Members(v).Where(g=>g.Current(Hour) && !g.AwaitingReceipt && (Alone || g.Terms.Stays) && !Indoors(g.Terms.Bed) && !Unsure(g.Terms.Bed)).OrderBy(g=>Turn(g.Terms.Person)).ToArray()) // #549
             {
                 if (Loaded(g.Terms.Person) is not { } who || who.Assigned || who.Settling || who.MountedOn!=null || who.InTalk || Founder.Beside(who,v.Owner) is not { } self) continue;
@@ -542,16 +543,16 @@ namespace VillageSample
         {
             if (Read() is not { } v || Villages.Of(api) is not { } all || all.CampOf(v.Id) is not { } camp || v.Buildings?.Any(b=>!b.Done && !b.Room && !b.Quit)!=true) return;
             var packs=new Dictionary<string,int>(camp.Packs ?? new());
-            foreach (var slot in pack.Where(s=>s.Itemstack is { Collectible: { Tool: null } what } && what.Code.Domain=="game" && Material.All.Concat(new[] {"firewood","grass","earth"}).Any(r=>Material.Fits(r,what.Code.Path))).ToArray())
+            foreach (var slot in pack.Where(s=>s.Itemstack is { Collectible: { Tool: null } what } && (Alone || s.Itemstack.Attributes.Count==0) && what.Code.Domain=="game" && Material.All.Concat(new[] {"firewood","grass","earth"}).Any(r=>Material.Fits(r,what.Code.Path))).ToArray())
             {
                 packs[slot.Itemstack.Collectible.Code.Path]=packs.GetValueOrDefault(slot.Itemstack.Collectible.Code.Path)+slot.StackSize;
                 slot.Itemstack=null;
                 slot.MarkDirty();
             }
             if (packs.Count==0) return;
-            // Beds and chests are for later, and in the way of the walls now. They go back as well.
+            // Beds and chests are for later, and in the way of the walls now. They go back as well. In a village of a player that chest and what lies in it are the player's.
             var later=new Dictionary<string,int>(camp.Later ?? new());
-            if (Trunk is { } trunk && api.World.BlockAccessor.GetBlockEntity(Block(trunk)) is BlockEntityContainer box && !Looked(trunk))
+            if (Alone && Trunk is { } trunk && api.World.BlockAccessor.GetBlockEntity(Block(trunk)) is BlockEntityContainer box && !Looked(trunk))
             {
                 foreach (var slot in box.Inventory.Where(s=>s.Itemstack?.Collectible.Code is { Domain: "game" } code && Material.All.Where(r=>Material.Fits(r,code.Path)).ToArray() is { Length: >0 } roles &&
                     !roles.Any(r=>Material.Frame(r) || r is "woodfloor" or "stonefloor")).ToArray())

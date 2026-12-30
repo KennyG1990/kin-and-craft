@@ -25,7 +25,7 @@ namespace VillageSample
                 }
                 var houses=HouseOfBed(v);
                 int House(string id) => members.FirstOrDefault(g=>g.Terms.Person==id)?.Terms.Bed is { } bed ? houses.GetValueOrDefault(bed) : 0;
-                var free=Rights(v) is { } self ? houses.Keys.Where(p=>!KeptOut(p) && !promised.ContainsValue(p) && Available(v,self,p)).Select(p=>houses[p]).ToHashSet() : new();
+                var free=Rights(v) is { } self ? houses.Keys.Where(p=>!KeptOut(p) && !PlayersBed(p) && !promised.ContainsValue(p) && Available(v,self,p)).Select(p=>houses[p]).ToHashSet() : new();
                 bool Kin(string id) => Families.Of(id) is { } k && (k.Mother==kid.Mother || k.Father==kid.Father) || new[] {kid.Mother,kid.Father}.Select(Families.Of).Any(p=>p!=null && (p.Mother==id || p.Father==id));
                 var people=members.Where(g=>g.Terms.Ends>=Proposal.Never && Families.Of(g.Terms.Person) is not { Settled: false }).Select(g=>Loaded(g.Terms.Person)).Where(p=>p is { Alive: true } and not Child).Select(p=>
                 {

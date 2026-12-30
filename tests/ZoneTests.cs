@@ -19,6 +19,10 @@ internal static class ZoneTests
         check(edge.All[0].Cells.All(c=>Ours(c.X,c.Z)) && edge.All[0].Size is >0 and <=20,"it ends at the border");
         check(none.Draw(Zones.Homes,(0,0),(5,5),Ours).Problem=="outside" && none.Draw("castle",(990,990),(991,991),Ours).Problem=="kind" && none.Draw(Zones.Homes,(990,990),(int.MaxValue,int.MinValue),Ours).Problem=="large","somewhere else, with an unknown kind or without an end it is refused");
 
+        // #917. Boxes at the end of all numbers. Each one is answered at once.
+        const int far=int.MaxValue, low=int.MinValue;
+        check(Task.Run(()=>new[] {(far,far),(low,low),(far,0),(0,far),(far,low)}.All(c=>none.Draw(Zones.Homes,c,c,Ours).Problem=="outside") && none.Draw(Zones.Homes,(far-5,far-5),(far,far),Ours).Problem=="outside").Wait(5000),"a box at the end of all numbers is somewhere else, and does not take for ever");
+
         // Two that touch become one, two that do not stay two, and a new one takes over what is below it.
         var two=Done(one.Draw(Zones.Homes,(1000,990),(1004,992),Ours));
         check(two.All.Count==1 && two.All[0].Size==75 && two.All[0].Id==one.All[0].Id,"one of the same kind beside it joins it");

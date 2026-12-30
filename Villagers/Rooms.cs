@@ -99,7 +99,7 @@ namespace VillageSample
             string id=who.Read("identity");
             var taken=Others(id).Keys.Concat(Unfinished(v).Where(b=>b.Person!=id).Select(b=>b.From)).ToHashSet();
             return SettlementScan.Stations(api,v.Estate).Where(s=>s.Entity is BlockEntityGenericTypedContainer && !taken.Contains(Place(s.At)) && !KeptOut(Place(s.At))).Select(s=>s.At.Copy())
-                .OrderBy(p=>who.Pos.SquareDistanceTo(p.X+.5,p.Y,p.Z+.5)).Where(p=>Resident.Storehouse(api.World,p,owner) is { } box && who.Holds(needs,used,box));
+                .OrderBy(p=>who.Pos.SquareDistanceTo(p.X+.5,p.Y,p.Z+.5)).Where(p=>ChestAt(Place(p),owner) is { } box && who.Holds(needs,used,box));
         }
 
         // They have decided already what goes where. False when they had better begin again.
