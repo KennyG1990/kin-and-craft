@@ -112,6 +112,8 @@ namespace VillageSample
             var within=Within(v); // #524. Everything new comes behind the wall, as long as there is room.
             var yards=(v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Room && !b.Quit).SelectMany(b=>Standing(b).Yard).Select(c=>(c.X,c.Z)).Distinct().ToArray();
             var pens=GoatPens(v);
+            var gates=(v.Buildings ?? Array.Empty<Building>()).Where(b=>b.Plan==Ringwork.WallGate && b.Done && !b.Quit).SelectMany(b=>Standing(b).Pieces.Where(p=>Library.Kit.Opens(p.Role)))
+                .SelectMany(p=>Enumerable.Range(0,3).Select(n=>p.At with {Y=p.At.Y+n})).ToHashSet();
             var map=api.World.GetLockFreeBlockAccessor();
             KeepLandOpen(v.Centre);
             var library=ModuleBooks();
@@ -131,9 +133,9 @@ namespace VillageSample
                 // Nobody thinks on when the world closes.
                 bool Works(Plan plan) => api.Server.IsShuttingDown ? throw new OperationCanceledException() : Buildable(plan);
                 var mind=new Architect(books.Shared,books.Modules,style,land ? Handwork.Can : Material.Known,taste,Works,homePairs.GetOrAdd(style.Name,_=>new()),(plan,old)=>Growth.Can(plan,old,(p,f,more,from)=>Resident.SiteWays(p,f,more,from)),look);
-                var thoughts=new List<Thought>(); int houses=0, places=0;
+                var thoughts=new List<Thought>(); int houses=0, places=0; var why=new Dictionary<string,int>(); // Why nobody can build at a place.
                 var paths=(from x in Enumerable.Range(centre.X-HomeReach,2*HomeReach+1) from z in Enumerable.Range(centre.Z-HomeReach,2*HomeReach+1) where ground.Paved(x,z) select (x,z)).ToArray();
-                var ways=Resident.Around(map,new(v.Centre.X,v.Centre.Y,v.Centre.Z),dimension,HomeReach+16).Ways;
+                var ways=Resident.Around(map,new(v.Centre.X,v.Centre.Y,v.Centre.Z),dimension,HomeReach+16,gates).Ways;
                 // #250. What this person knows of the land, and what they like about it.
                 var (toWater,toPath,toOthers,woods)=(Settling.Near(water),Settling.Near(paths),Settling.Near(taken),Settling.Woods(trunks));
                 // #466. Where nobody can walk to there is no place. The ground at the door may still get levelled, so a step beside it is enough.
@@ -169,9 +171,11 @@ namespace VillageSample
                         var there=idea.Plan.Turned(p.Turn).Moved(p.Corner);
                         var level=Plots.Ground(there,Level);
                         there=there.Levelled(level);
-                        if (!Gets(there.Front[1])) return (Plot:p,Order:null,Ground:level,l.Why);
+                        void No(string what) => why[what]=why.GetValueOrDefault(what)+1;
+                        if (!Gets(there.Front[1])) { No("nobody gets to the door"); return (Plot:p,Order:null,Ground:level,l.Why); }
                         var order=new Rehearsal(fill,(p,f,more,from)=>Resident.SiteWays(p,f,more,from),free);
-                        return (Plot:p,Order:order.Build(there,there.Front[1],out _)==null ? order.Order : null,Ground:level,l.Why);
+                        if (order.Build(there,there.Front[1],out var at) is { } no) { No(no+(at>=0 && at<there.Pieces.Length ? $" ({there.Pieces[at].Role}, {there.Pieces[at].At.Y-p.Corner.Y} up)" : "")); return (Plot:p,Order:null,Ground:level,l.Why); }
+                        return (Plot:p,Order:order.Order,Ground:level,l.Why);
                     }).Where(p=>p.Order!=null).Take(4).ToArray();
                     if (plots.Length>0) thoughts.Add(new(idea.Drawing,idea.Told,plots));
                     if (thoughts.Any(t=>mind.Tight || t.Plots[0].Plot.Roomy)) break;
@@ -183,7 +187,8 @@ namespace VillageSample
                 if (thoughts.Count==0)
                 {
                     int open=Enumerable.Range(-HomeReach,2*HomeReach+1).Sum(x=>Enumerable.Range(-HomeReach,2*HomeReach+1).Count(z=>Level(centre.X+x,centre.Z+z)!=null));
-                    api.Logger.Notification("No place for a house for {0}. {1} houses came to mind with {2} modules in the style {3}, on {4} open blocks of land there were {5} places, and none could be built on.",Count(people),houses,books.Modules.Count,style.Name,open,places);
+                    api.Logger.Notification("No place for a house for {0}. {1} houses came to mind with {2} modules in the style {3}, on {4} open blocks of land there were {5} places, and none could be built on: {6}.",Count(people),houses,books.Modules.Count,style.Name,open,places,
+                        why.Count==0 ? "none of them was free" : string.Join("; ",why.OrderByDescending(w=>w.Value).Take(6).Select(w=>$"{w.Value} x {w.Key}")));
                 }
                 return thoughts.ToArray();
             }),land) {Craft=craft,Larger=larger};

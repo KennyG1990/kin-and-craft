@@ -194,10 +194,13 @@ namespace VillageSample
     public partial class Resident
     {
         // The middle of the village where somebody can stand, and how far every place around it is on foot. Doors are not on the way.
-        internal static (Cell Middle,Dictionary<Cell,int> Ways) Around(IBlockAccessor map,Cell middle,int dimension,int reach=44)
+        internal static (Cell Middle,Dictionary<Cell,int> Ways) Around(IBlockAccessor map,Cell middle,int dimension,int reach=44,IReadOnlySet<Cell> gates=null)
         {
             const int aside=8, room=150;
-            var ground=GroundOf(map,dimension);
+            // Their own gate is on the way, also while it is shut. Otherwise everything outside of a finished wall is out of reach. (#873)
+            var fill=FillOf(map,dimension);
+            var ground=gates is { Count: >0 } ? new Ground(c=>gates.Contains(c) ? new(true,float.NaN) : fill(c)) : GroundOf(map,dimension);
+            int most=Math.Max(20000,(2*reach+1)*(2*reach+1)*3/2);
             var links=new List<Ways.Link>(4);
             IEnumerable<Ways.Link> Links(Cell c)
             {
@@ -215,7 +218,7 @@ namespace VillageSample
                               orderby x*x+z*z+4*y*y,y,x,z select new Cell(middle.X+x,middle.Y+y,middle.Z+z))
             {
                 if (seen.Contains(c) || !ground.Clear(c)) continue;
-                var ways=new Ways(c,Links,20000).Everywhere();
+                var ways=new Ways(c,Links,most).Everywhere();
                 seen.UnionWith(ways.Keys);
                 if (ways.Count>best.Ways.Count) best=(c,ways);
                 if (ways.Count>=room) break;
