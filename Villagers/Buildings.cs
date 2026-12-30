@@ -43,6 +43,13 @@ namespace VillageSample
         // Its floor stays then: it is of packed earth, or there was no earth to put in its place.
         [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
         public bool Floored {get;init;}
+        // #875. The design of the pattern book that it was built from, when it was finished, and whether what stands inside is still packed.
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+        public string Pattern {get;init;}
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+        public double Since {get;init;}
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+        public bool Unfurnished {get;init;}
         // #199. The house that stands there while somebody adds a room to it.
         [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
         public Building Was {get;init;}

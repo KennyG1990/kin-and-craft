@@ -29,6 +29,13 @@ namespace VillageSample
             var parts=Parts(plan);
             return hurry || parts.Count==0 || Rock(parts.Values.Sum(),lies()) is not { } rock ? new() : parts.ToDictionary(p=>p.Key,_=>Block(rock));
         }
+        // #875. The same for a building of the pattern book. What has to be of stone comes first, and the rest is too when there is enough for all of it. Null when it is not even enough for that.
+        internal static Dictionary<string,string> Needed(Plan plan,IReadOnlyDictionary<string,int> lies)
+        {
+            var parts=Parts(plan); var must=parts.Where(p=>Must(p.Key)).ToDictionary(p=>p.Key,p=>p.Value);
+            foreach (var some in new[] {parts,must}) if (some.Count>0 && Rock(some.Values.Sum(),lies) is { } rock) return some.ToDictionary(p=>p.Key,_=>Block(rock));
+            return must.Count==0 ? new() : null;
+        }
         // #689. Walls that are meant to be of cob are of cob from the first block on. There are always some boards in the chest, for the floor, and they would take those.
         // The same for a roof of sod. Two pieces of thatch that are left over from the last house would decide about all of it.
         internal static Dictionary<string,string> Earthen(Plan plan)

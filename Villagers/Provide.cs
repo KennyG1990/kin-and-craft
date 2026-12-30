@@ -195,18 +195,26 @@ namespace VillageSample
             // #604. A ridge is made of the wood of its roof. When no such tree grows here any more it may be of another one.
             bool Ends(string kind,string of) => kind=="roof" && load.Lacks.Keys.Any(k=>Material.Topped(k.Split('.')[0])) && Handwork.Wood(of) is { Length: >0 } wood && NoSuchTree(wood) && Left(wood)<12 && most!=null && most!=wood;
             // #608. What is meant to be of stone becomes of wood when there is not enough stone or clay any more.
-            bool Runs(string of,string rock)
+            bool Runs(string of,string rock) => Enough(of,rock)==null;
+            string Enough(string of,string rock) // The rock that there is enough of for what is missing, or null. Without a rock any will do.
             {
                 int blocks=load.Lacks.Where(l=>(house.Used.GetValueOrDefault(l.Key) ?? house.Used.GetValueOrDefault(l.Key.Split('.')[0]))==of).Sum(l=>l.Value);
-                blocks-=near.GetValueOrDefault(of); if (blocks<=0) return false;
+                blocks-=near.GetValueOrDefault(of); if (blocks<=0) return rock ?? "";
                 var lies=Rubble(v); foreach (var (code,count) in coming) if (Stony(code)) lies[code]=lies.GetValueOrDefault(code)+count;
-                return Masonry.Rock(blocks,lies,rock)==null;
+                return Masonry.Rock(blocks,lies,rock);
             }
             int laid=stores.Where(s=>cut.Contains(s.At)).Sum(s=>s.Goods.Where(g=>g.Code==straw).Sum(g=>g.Count))+coming.GetValueOrDefault(Handwork.Grass);
             // #689. The same for cob and for sod, when there is no earth or no grass left.
             bool Can(string block) => !Handwork.OfEarth(block) || load.Spoil>0 && block!=Handwork.Cob || Earthy(land??=Look(v),block,c=>there.GetValueOrDefault(c)+near.GetValueOrDefault(c)+(c==Handwork.Grass ? laid : coming.GetValueOrDefault(c))+(c==Handwork.Turf ? load.Spoil : 0));
             bool Bare(string kind,string of) => Handwork.OfEarth(of) && (load.Short(kind,house.Used) || kind=="roof" && load.Lacks.Keys.Any(k=>Material.Topped(k.Split('.')[0]))) && !Can(of);
-            var over=built ? Array.Empty<string>() : house.Used.Where(u=>Ends(u.Key,u.Value) || Bare(u.Key,u.Value) || load.Short(u.Key,house.Used) && (Handwork.Rock(u.Value) is { } rock ? Runs(u.Value,rock) : !who.Makes(u.Value,plan.Style) || Handwork.Wood(u.Value) is { Length: >0 } wood && Left(wood)<12 && most!=null && most!=wood)).Select(u=>u.Key).ToArray();
+            // #875. A chimney does not become of wood. When that stone runs out they go on with another one, as soon as there is enough of any.
+            bool Must(string kind) => house.Pattern!=null && Masonry.Must(kind);
+            if (!built && house.Used.FirstOrDefault(u=>Must(u.Key) && load.Short(u.Key,house.Used) && Handwork.Rock(u.Value) is { } rock && Runs(u.Value,rock)).Value is { } gone && Enough(gone,null) is { Length: >0 } instead)
+            {
+                Keep(house with {Used=house.Used.ToDictionary(u=>u.Key,u=>Must(u.Key) && u.Value==gone ? Masonry.Block(instead) : u.Value)});
+                return null;
+            }
+            var over=built ? Array.Empty<string>() : house.Used.Where(u=>Ends(u.Key,u.Value) || Bare(u.Key,u.Value) || load.Short(u.Key,house.Used) && (Handwork.Rock(u.Value) is { } rock ? !Must(u.Key) && Runs(u.Value,rock) : !who.Makes(u.Value,plan.Style) || Handwork.Wood(u.Value) is { Length: >0 } wood && Left(wood)<12 && most!=null && most!=wood)).Select(u=>u.Key).ToArray();
             if (over.Length>0)
             {
                 Keep(house with {Used=house.Used.Where(u=>!over.Contains(u.Key)).ToDictionary(u=>u.Key,u=>u.Value)});

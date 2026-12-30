@@ -40,7 +40,7 @@ namespace VillageSample
                     return Architect.IsStrawStyle(books.Shared,look?.Style ?? st);
                 }
                 : null;
-            return b.Done && !b.Quit && !b.Room && b.Was==null &&
+            return b.Done && !b.Quit && !b.Room && b.Was==null && b.Pattern==null && // #875. A design of the pattern book is whole as it is.
                 !((use==null || use.Of("bed")>0) && narrow.TryGetValue(b.Id,out double since) && Hour-since is >=0 and <24) &&
                 b.Drawing!=null && Building.Drawn(b.Drawing) is { Rooms: { Length: >=3 } } plan &&
                 RoomExpansion.CanExtendFor(plan,b.Used,use,MostBeds,styleIsStraw);

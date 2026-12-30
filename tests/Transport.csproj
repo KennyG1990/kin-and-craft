@@ -113,6 +113,6 @@
     <Compile Include="../Villagers/Modules/Spans.cs" />
     <Compile Include="../Villagers/Modules/Mills.cs" />
     <Compile Include="../Villagers/Modules/Settling.cs" />
-    <Compile Include="../Villagers/Modules/Architect.cs" />
+    <Compile Include="../Villagers/Modules/Architect.cs;../Villagers/Modules/PatternBook.cs;../Villagers/Modules/Purposes.cs;../Villagers/ClosedShop.cs" />
   </ItemGroup>
 </Project>

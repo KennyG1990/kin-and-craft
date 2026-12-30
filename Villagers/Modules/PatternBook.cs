@@ -64,8 +64,9 @@ namespace VillageSample.Library
         // What stands inside comes out of a chest: a community that has nobody for it brings it along or gets it from a player. (#568)
         static readonly HashSet<string> things=new() {"anvil","forge","mold","oven","bloomery","flue","quern","chest","table","chair","barrel","crate","vessel","shelf","rack","lamp","sconce","chandelier","display","firepit","books","hay","stand","hide"};
         internal static bool Thing(string role) => things.Contains(role);
-        // In the ground, but no part of the building: beds of a garden, the water between them, and a path. Paths are laid by whoever walks there (see StonePaths), and until then it is grass.
-        internal static bool Grown(string role) => role is "soil" or "crop" or "herb" or "water" or "tilth" or "path";
+        // On the ground, but no part of the building: beds of a garden with everything that grows there, the water between them, and a path. Somebody plants the beds later, and paths
+        // are laid by whoever walks there (see StonePaths). Until then it is grass.
+        internal static bool Grown(string role) => role is "soil" or "crop" or "herb" or "water" or "tilth" or "path" or "greens" or "roots" or "rice" or "flax" or "sunflower" or "berry" or "bramble" or "fruittree" or "lily" or "vines" or "vinetip";
         // Whatever lies right under the feet is a floor for the builder, who digs one block for it.
         static bool Floor(Put p) => p.At.Y==-1 && p.Role is "woodfloor" or "stonefloor" or "floor" or "boards" or "deck" or "stone" or "cobble";
 
@@ -111,7 +112,7 @@ namespace VillageSample.Library
             try { b=Make(p,style,look); } catch (Misfit) { return null; }
             if (Digs(b)>0) return null;
             var uses=b.Modules.Select(m=>Use(p,m)).ToArray();
-            Idea In(int at,(Cell,string)? way=null) => new(b,uses,Array.Empty<Put>(),at,0) {Way=way};
+            Idea In(int at,(Cell,string)? way=null) => new(b,uses,Array.Empty<Put>(),at,0) {Way=way,Pattern=p.Name};
             // The door comes first that has a door leaf on level ground, then a gate or a path, and then any open side.
             var outside=b.Joins.Where(j=>j.B==-1 && j.From.Feet[0].Y==0).ToArray();
             if (outside.FirstOrDefault(j=>b.Parts.TryGetValue(j.From.Cells[0],out var leaf) && leaf.Role=="door") is { } door && b.Joins.First(j=>j.B<0)==door) return In(door.A);

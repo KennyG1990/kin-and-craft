@@ -29,7 +29,7 @@ namespace VillageSample.Library
         static bool Indoors(Pattern p) => !p.Lives && p.Modules.Any(m=>m.Closed);
         // Somebody works there and nobody sleeps, and everything that the trade needs stands behind walls. What only another trade works at is not in there.
         static readonly (string Trade,string Kind)[] stations={("smith","anvil"),("smith","forge"),("glass","bloomery"),("baker","oven"),("potter","pit")};
-        static Purpose Shop(string trade,params (string Kind,int Count)[] needs) => new("closed workshop for "+trade,$"a closed workshop for {(trade=="arborist" ? "an" : "a")} {trade}",
+        static Purpose Shop(string trade,params (string Kind,int Count)[] needs) => new("closed workshop for "+trade,"a closed workshop for a "+(trade=="glass" ? "glassmaker" : trade=="arborist" ? "wood cutter" : trade),
             p=>p.Group is "workshop" or "storage" or "levels" or "farm" && !p.Lives && p.Trades.Contains(trade) && stations.All(s=>s.Trade==trade || p.Of(s.Kind)==0) && needs.All(n=>(n.Kind=="pit" ? p.Of(n.Kind) : p.Inside(n.Kind))>=n.Count)) /* A pit kiln burns in the open. */ {Trade=trade,Needs=new(trade+" workshop",needs)};
         static readonly Purpose[] finer=
         {

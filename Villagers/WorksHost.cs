@@ -80,7 +80,7 @@ namespace VillageSample
         }
         static bool Stony(string code) => code.StartsWith("stone-",StringComparison.Ordinal) || Handwork.Clays.Contains(code);
         // What the parts on the ground are made of from the beginning.
-        Dictionary<string,string> Footing(Register v,Building b) => !Alone ? new() : Masonry.Used(Standing(b),Members(v).Any(g=>!Indoors(g.Terms.Bed) && !Unsure(g.Terms.Bed)),()=>Untold(v,b.Id));
+        Dictionary<string,string> Footing(Register v,Building b) => !Alone ? new() : b.Pattern!=null ? Masonry.Needed(Standing(b),Untold(v,b.Id)) ?? new() : Masonry.Used(Standing(b),Members(v).Any(g=>!Indoors(g.Terms.Bed) && !Unsure(g.Terms.Bed)),()=>Untold(v,b.Id));
 
         // Raw goods in the chest of the builders that somebody is going to make parts of, for each building, as of the last look.
         readonly Dictionary<string,(Dictionary<string,int> Goods,double At)> meant=new();

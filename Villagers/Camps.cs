@@ -341,6 +341,7 @@ namespace VillageSample
                 if (!begun.Razes && !Ringwork.OfWall(begun.Plan) && begun.Plan is not (Pen or Kiln or Barn or Garden.Name or Glasshouse.Plan) &&
                     CampTools.WaitsForBedsAfter(begun.Plan,begun.Razes,Standing(begun).Pieces.Any(p=>p.Role=="bed")))
                     nextHouse=Hour+1; // Once it stands, somebody has to find the free beds in it first. Non-bed structures do not wait (#693).
+                if (begun.Unfurnished && !begun.Quit && ClosedShop.Stands(Resident.Missing(api.World,begun,Standing(begun)))) { Furnish(v,begun); return; } // #875
                 // Nobody brings anything for this one, and nobody gathers for it. So they think again (#341).
                 if (Glasshouse.CancelUnpacked(begun.Plan,begun.Land,begun.Razes) && Villages.Of(api)?.CampOf(v.Id) is { People: >0, House: { } last } && last!=begun.Id && Unpacked(v))
                 {
@@ -564,11 +565,12 @@ namespace VillageSample
             return seen.OrderByDescending(w=>w.Value).ThenBy(w=>w.Key,StringComparer.Ordinal).Select(w=>w.Key).FirstOrDefault();
         }
 
+        // What the game has, with what is of the stone and the wood of this place first.
+        string[] Sold(Building house) => Load.Local(api.World.Blocks.Where(b=>b?.Code?.Domain=="game" && b.Id!=0 && (b.CreativeInventoryTabs?.Length>0 || b.CreativeInventoryStacks?.Length>0)).OrderBy(b=>b.CreativeInventoryTabs?.Length>0 ? 0 : 1).Select(b=>b.Code.Path)
+            .Concat(new[] {"firewood","drygrass"}),Rock(Block(house.At)),Wood(Block(house.At)));
         (Dictionary<string,int> First,Dictionary<string,int> Then,Dictionary<string,string> Made) Brought(Building house,Plan plan)
         {
-            var sold=api.World.Blocks.Where(b=>b?.Code?.Domain=="game" && b.Id!=0 && (b.CreativeInventoryTabs?.Length>0 || b.CreativeInventoryStacks?.Length>0)).OrderBy(b=>b.CreativeInventoryTabs?.Length>0 ? 0 : 1).Select(b=>b.Code.Path)
-                .Concat(new[] {"firewood","drygrass"}).ToArray();
-            sold=Load.Local(sold,Rock(Block(house.At)),Wood(Block(house.At)));
+            var sold=Sold(house);
             int spoil=plan.Pieces.Count(p=>p.Digs && Resident.Soil(api.World.BlockAccessor.GetBlock(new BlockPos(p.At.X,p.At.Y,p.At.Z,house.At.Dimension))));
             var (goods,after,made)=Load.Brought(plan,house.InOrder(plan),spoil,sold,out var none,house.Used);
             // #675. A glassworks brings enough extra firebricks for about nine fires after breaking and rebuilding its bloomery.

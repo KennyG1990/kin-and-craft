@@ -12,7 +12,7 @@ namespace VillageSample
     internal sealed partial class Membership
     {
         const string Kiln="kiln", Clay="clay-blue", Barn="store", Pen="pen";
-        static string Sheltering(Use craft) => craft.Name==Barn ? "a store" : craft.Name==Pen ? "a pen for animals" : craft.Name==Garden.Name ? "a vegetable garden" : craft.Name==Garden.Field ? "a field of grain" : craft.Name==Bakehouse ? "a bakehouse" : craft.Name==Coal.Name ? "a charcoal pit" : craft.Name==Smithy ? "a smithy" : craft.Name==Glassworks ? "a glassworks" : Glasshouse.Is(craft.Name) ? "a greenhouse" : "a shelter for a "+craft.Name;
+        static string Sheltering(Use craft) => craft.Purpose!=null ? Purposes.Of(craft.Purpose).Called : craft.Name==Barn ? "a store" : craft.Name==Pen ? "a pen for animals" : craft.Name==Garden.Name ? "a vegetable garden" : craft.Name==Garden.Field ? "a field of grain" : craft.Name==Bakehouse ? "a bakehouse" : craft.Name==Coal.Name ? "a charcoal pit" : craft.Name==Smithy ? "a smithy" : craft.Name==Glassworks ? "a glassworks" : Glasshouse.Is(craft.Name) ? "a greenhouse" : "a shelter for a "+craft.Name;
 
         // #581. A village builds a glasshouse only when it has a glassmaker and real glass (or quartz ready at a bloomery).
         bool CanBuildGlasshouse(Register v,Grant[] members,IPlayer self,out bool already)
@@ -54,6 +54,8 @@ namespace VillageSample
                 if (clay) return new(Kiln,("pit",1),("chest",2));
             }
             if (beds!=null) return beds;
+            // #875. After two days in the open they want walls around their work.
+            if (Alone && ClosedShop.Wants(members.Where(g=>g.Current(Hour)).Select(g=>g.Terms.Duty).ToHashSet(),v.Buildings,Hour,Day,b=>WorkedIn(v,b),b=>Full(v,b),Due) is { } move) return new(move.Plan,Purposes.Of(move.Purpose).Needs?.Needs ?? Array.Empty<(string,int)>()) {Purpose=move.Purpose};
             return Due(Glasshouse.Plan) && CanBuildGlasshouse(v,members,self,out _) ? new(Glasshouse.Plan,("chest",1)) : null;
         }
 
@@ -69,6 +71,25 @@ namespace VillageSample
             else if (craft.Of("bloomery")>0) packs[GlassParts.BrickPath]=packs.GetValueOrDefault(GlassParts.BrickPath)+GlassParts.StartingFirebricks;
             if (craft.Name is Garden.Name or Garden.Field) BringSeeds(v,packs,craft.Name);
             all.Keep(camp with {Packs=packs});
+        }
+
+        // Whether somebody who lives here has their trade in this building.
+        bool WorkedIn(Register v,Building b) => ClosedShop.Moves.FirstOrDefault(m=>m.Plan==b.Plan) is { } move && ClosedShop.Places(move,Standing(b),false) is { } places &&
+            v.Workplaces?.Any(w=>w.Duty==move.Duty && w.Places.ContainsValue(new(places.Main.X,places.Main.Y,places.Main.Z,b.At.Dimension)) && v.Active(w.Person,Hour)!=null)==true;
+        // Whether no more animals live in this pen.
+        bool Full(Register v,Building b) => Standing(b).Pieces.FirstOrDefault(p=>p.Role=="manger") is { } trough && Animals(PenAt(new(trough.At.X,trough.At.Y,trough.At.Z,b.At.Dimension)),b.At.Dimension).Length>=Herd.Most;
+
+        // #875. What stands in a building of the pattern book comes when its roof is on.
+        void Furnish(Register v,Building house)
+        {
+            if (Villages.Of(api) is not { } all || all.CampOf(v.Id) is not { } camp) return;
+            var plan=Standing(house); var packs=new Dictionary<string,int>(camp.Packs ?? new());
+            var brings=ClosedShop.Brings(plan,Sold(house),out var none);
+            foreach (var (code,count) in brings) packs[code]=packs.GetValueOrDefault(code)+count;
+            all.Keep(camp with {Packs=packs});
+            Keep(house with {Unfurnished=false});
+            if (none.Length>0) api.Logger.Warning("The game has nothing for these parts of a building: {0}",string.Join(", ",none));
+            api.Logger.Notification("Village: for {0} at {1} they brought {2}.",plan.Name,Location(Front(house,plan)),string.Join(", ",brings.Select(g=>g.Value+" "+g.Key)));
         }
 
         static bool Placed(Register v,string plan) => v.Buildings?.Any(b=>b.Plan==plan && b.Done && !b.Quit)==true;
@@ -228,9 +249,10 @@ namespace VillageSample
             if (key==null || v.Buildings?.LastOrDefault(b=>b.Plan==place && b.Done && !b.Quit) is not { } shelter) return false;
             var plan=Standing(shelter);
             Site At(Cell c) => new(c.X,c.Y,c.Z,shelter.At.Dimension);
+            int Off(Site c,Site from) => shelter.Pattern==null ? 0 : Math.Abs(c.X-from.X)+Math.Abs(c.Z-from.Z)+4*Math.Abs(c.Y-from.Y); // #875. A larger building has more chests than they need, so these are the nearest ones.
             var main=role!=null ? plan.Pieces.Where(p=>p.Role==role).Select(p=>At(p.At)).FirstOrDefault() : plan.Pits.Select(p=>At(p with {Y=p.Y+1})).FirstOrDefault(); // The flame cell of a kiln.
             if (main==null || home?.Places.GetValueOrDefault(key)==main || v.Workplaces?.Any(w=>w.Person!=who.Read("identity") && w.Places.ContainsValue(main) && v.Active(w.Person,Hour)!=null)==true) return false;
-            var chests=plan.Pieces.Where(p=>p.Role=="chest").Select(p=>At(p.At)).Where(c=>ChestAt(c,owner)!=null).ToArray();
+            var chests=plan.Pieces.Where(p=>p.Role=="chest").Select(p=>At(p.At)).Where(c=>ChestAt(c,owner)!=null).OrderBy(c=>Off(c,main)).ToArray();
             string[] uses=duty=="smith" ? new[] {"yard","bench","store"} : Trade.All[duty].Stores ? new[] {"supply","store"} : new[] {"supply"};
             if (chests.Length<uses.Length) return false;
             var wants=uses.Select((u,i)=>(u,chests[i])).Append((key,main)).ToDictionary(w=>w.Item1,w=>w.Item2);
