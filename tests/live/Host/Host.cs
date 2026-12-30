@@ -407,6 +407,19 @@ namespace VillageTestHost
                     var foot = due.FirstOrDefault(c => !firm.Contains(c));
                     tell(foot == null ? $"{((Array)left).Length} parts are missing, and {firm.Count} blocks to stand on are there, of {(Of(site[0], "Order") as int[])?.Count(o => o < 0)} at any time" : $"{Of(foot, "X")},{Of(foot, "Y")},{Of(foot, "Z")}");
                     return;
+                case "way": // entity limit x,y,z ... #910. How far it is for somebody to the nearest of these trees when they look at so many places at most. Without a way: how many places they have seen, and whether that is all they can reach.
+                    var hiker = api.World.GetEntityById(long.Parse(words[1])); var hikes = hiker.GetType(); while (hikes.Name != "Resident") hikes = hikes.BaseType;
+                    var woods = words.Skip(3).Select(w => w.Split(',').Select(int.Parse).ToArray()).Select(p => new BlockPos(p[0], p[1], p[2], hiker.Pos.Dimension)).ToArray();
+                    var trail = (System.Runtime.CompilerServices.ITuple)hikes.GetMethods(All).First(m => m.Name == "Look" && m.GetParameters().Length == 5)
+                        .Invoke(hiker, new object[] { api.World.AllOnlinePlayers.First(), hiker.Pos.AsBlockPos, woods, int.Parse(words[2]), true });
+                    var edges = woods.SelectMany(g => ((Array)hikes.GetMethods(All).First(m => m.Name == "Faces" && m.GetParameters().Length == 1).Invoke(hiker, new object[] { g })).Cast<object>()).ToArray();
+                    var rims = Array.CreateInstance(hikes.Assembly.GetType("VillageSample.Cell"), edges.Length); edges.CopyTo(rims, 0);
+                    var timer = System.Diagnostics.Stopwatch.StartNew();
+                    var track = (System.Collections.IEnumerable)trail[0].GetType().GetMethod("To", All).Invoke(trail[0], new object[] { rims });
+                    long spent = timer.ElapsedMilliseconds; var last = track?.Cast<object>().Last();
+                    tell(new { Steps = last?.GetType().GetProperty("Cost", All).GetValue(last), Seen = ((System.Collections.ICollection)trail[0].GetType().GetField("known", All).GetValue(trail[0])).Count,
+                        Everything = trail[0].GetType().GetField("all", All).GetValue(trail[0]) != null, Beside = edges.Length, Ms = spent });
+                    return;
                 case "nature": // entity trait,trait. What somebody is like from now on.
                     api.World.GetEntityById(long.Parse(words[1])).WatchedAttributes.SetString("village:traits", words[2]);
                     tell(words[2]);

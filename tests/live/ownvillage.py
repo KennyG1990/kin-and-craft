@@ -143,6 +143,8 @@ def main(engine, hours=60, wall="", saved=""):
         if saved:  # What came before is known already.
             homes = {p["Kind"]: p["Id"] for p in wait(lambda: s.host("people"), 60, "the people", 1)}
             seen = dict.fromkeys(("alone", "begun", "first"), began)
+            if s.host(f"find {x - 12},{y - 6},{z - 12} {x + 12},{y + 8},{z + 12} firepit"):  # They made it before the world was kept.
+                seen["pit"] = began
             for c in s.host(f"find {x - 40},{y - 8},{z - 40} {x + 40},{y + 12},{z + 40} chest-"):
                 print(f"  {c}: {s.host('chest ' + c)}", flush=True)
         else:
