@@ -2,7 +2,7 @@
 
 - **Branch / Base:** `gemini/modules` (after Batch 09 `7e8e23d`)
 - **Project 66 Spec:** [Batch 10 Draft Card](https://github.com/users/KennyG1990/projects/66/views/21?pane=issue&itemId=358506167)
-- **Theme:** Add two scholarly/metallurgical craft rooms aligned with Vintage Story's temporal/Jonas lore and the theme of **Fracture & Foundry** plus two subterranean food-and-drink aging cellars, paired with a Milestone 10 full-library `--do used` coverage sweep across all 721 modules.
+- **Theme:** Add two scholarly/metallurgical craft rooms aligned with Vintage Story's temporal/Jonas lore and the planned **Fracture & Foundry** direction plus two subterranean food-and-drink aging cellars, paired with a Milestone 10 full-library `--do used` coverage sweep across all 721 modules.
 - **Architecture guide:** [deep-craft-and-cellars.md](../architecture/deep-craft-and-cellars.md)
 
 ## Modules Added

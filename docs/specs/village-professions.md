@@ -6,7 +6,7 @@ status: Proposed
 
 # A profession spans a workplace
 
-Full v1 proposal. #249 controls authority, #250 schedules work and #255 verifies each effect. Whoever builds it does not verify it. Start with an isolated noncombat interruption.
+Full v1 proposal. #249 controls authority, #250 schedules work and #255 verifies each effect. Start with an isolated noncombat interruption.
 
 **The profession** describes a person's learned skills, interests and eligible operations. **The workplace** is an area with one or more usable locations for each operation. A worker can change workplaces without losing skill. Multiple workers can share a room without owning every station in it.
 

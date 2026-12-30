@@ -1,6 +1,6 @@
 # Batch 31 — Seasonal Harvest Commons & Rural Barns
 
-- **Project 66 Draft:** `[MODULES] Batch 31 — Seasonal Harvest Commons & Rural Barns` (`PVTI_lAHODy9vBc4BvnC4zhVlfuQ`, `Surface: Modules`)
+- **Project 66 Draft:** `[MODULES] Batch 31 — Seasonal Harvest Commons & Rural Barns` (`PVTI_lAHODy9vBc4BvnC4zhVlfuQ`, `Surface: Modules`, `Review`)
 - **Tradition Guide:** [harvest-commons.md](../architecture/harvest-commons.md)
 
 ## Added Modules (`+4`, library total: `805`)

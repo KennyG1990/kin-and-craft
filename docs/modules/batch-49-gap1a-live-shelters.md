@@ -1,7 +1,7 @@
 # Batch 49 — Gap 1A: Live Camp Stores, Grain Fields & Gardens (`Shelters.cs`)
 
 - **Project 66 Spec:** `[SPEC] 20x70 Gap 1` (`PVTI_lAHODy9vBc4BvnC4zhVtV78`)
-- **Project 66 Draft:** `[MODULES] Batch 49 — Gap 1A: Live Camp Stores, Grain Fields & Gardens (Shelters.cs)` (`PVTI_lAHODy9vBc4BvnC4zhVtXLw`, `Surface: Modules`)
+- **Project 66 Draft:** `[MODULES] Batch 49 — Gap 1A: Live Camp Stores, Grain Fields & Gardens (Shelters.cs)` (`PVTI_lAHODy9vBc4BvnC4zhVtXLw`, `Surface: Modules`, `Review`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md)
 
 ## Added Live Modules (`+4`, library total: `865`)

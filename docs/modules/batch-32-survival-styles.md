@@ -1,6 +1,6 @@
 # Batch 32 — Survival Vernacular Styles & Handwork Cottages II
 
-- **Project 66 Draft:** `[MODULES] Batch 32 — Survival Vernacular Styles & Handwork Cottages II` (`PVTI_lAHODy9vBc4BvnC4zhVlfyA`, `Surface: Modules`)
+- **Project 66 Draft:** `[MODULES] Batch 32 — Survival Vernacular Styles & Handwork Cottages II` (`PVTI_lAHODy9vBc4BvnC4zhVlfyA`, `Surface: Modules`, `Review`)
 - **Tradition Guide:** [survival-wood-roofs.md](../architecture/survival-wood-roofs.md)
 
 ## Added `"land": true` Survival Styles (`+2`, library total: `8` survival + `14` regional = `22` house styles)

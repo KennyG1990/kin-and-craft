@@ -1,7 +1,7 @@
 # Batch 88 — `1,000,000+` VERIFIED BLOCK CODES MILESTONE! (`48` Regional Styles, `1,022` Modules, `813` Recipes)
 
 - **Branch:** `gemini/modules`
-- **Project 66 Spec Card:** `[MODULES] Batch 88 — 1,000,000+ VERIFIED BLOCK CODES MILESTONE! (48 Regional Styles, 1,022 Modules, 813 Recipes)` (`Surface: Modules`)
+- **Project 66 Spec Card:** `[MODULES] Batch 88 — 1,000,000+ VERIFIED BLOCK CODES MILESTONE! (48 Regional Styles, 1,022 Modules, 813 Recipes)` (`Surface: Modules`, `Review`)
 - **Milestone Totals after Batch 88:** **`1,022` modules** across 36 categories (`+4`), **`813` recipes** (`+4`, `2/4` buildable today), **`48` regional + `9/9` survival = `57` total house styles** (`+2`), **`196` fronts**, **`1,025,335` verified Vintage Story block codes**, **`0` twins AND `0` near-twins across `6,960` within-village pairs!**
 
 ## Architectural Motivation

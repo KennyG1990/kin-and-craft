@@ -1,7 +1,7 @@
 # Batch 80 — Milestone 40 Regional Styles, Thin Categories Lift & Full 23-Part Offline Certification
 
 - **Branch:** `gemini/modules`
-- **Project 66 Spec Card:** `[MODULES] Batch 80 — Milestone 40 Regional Styles, Thin Categories Lift & Full 23-Part Offline Certification (990 Modules)` (`Surface: Modules`)
+- **Project 66 Spec Card:** `[MODULES] Batch 80 — Milestone 40 Regional Styles, Thin Categories Lift & Full 23-Part Offline Certification (990 Modules)` (`Surface: Modules`, `Review`)
 - **Milestone Totals after Batch 80:** **990 modules** across 36 categories (`+4`, `+323` net above RC7 baseline `667`), **786 recipes** (`+4`), **40 regional + 9/9 survival = 49 house styles** (`+2`), **164 fronts**, **`856,176` verified Vintage Story block codes**.
 
 ## Architectural Motivation

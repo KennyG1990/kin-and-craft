@@ -1,7 +1,7 @@
 # Batch 46 — Gap 4A: Two New Medieval Regional House Styles (`peridotite-birch`, `conglomerate-baldcypress`) & Four Medieval Civic / Miller Landmarks
 
 - **Project 66 Spec:** `[SPEC] 20x70 Gap 4 — Medieval Regional House Styles Expansion (16 -> 22+ Styles)` (`PVTI_lAHODy9vBc4BvnC4zhVtWIA`, `itemId=359487616`, `In Progress`)
-- **Project 66 Draft:** `[MODULES] Batch 46 — Medieval Market Cross, Archery Butts, Pilgrim Shrine, Post-Mill & Two Medieval Regional Styles` (`PVTI_lAHODy9vBc4BvnC4zhVs5H4`, `itemId=359457918`)
+- **Project 66 Draft:** `[MODULES] Batch 46 — Medieval Market Cross, Archery Butts, Pilgrim Shrine, Post-Mill & Two Medieval Regional Styles` (`PVTI_lAHODy9vBc4BvnC4zhVs5H4`, `itemId=359457918`, `Review`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md) — Strictly medieval Vintage Story vernacular, zero monolithic houses.
 
 ## Added Medieval Regional House Styles (`+2`, Regional: `16 -> 18`, Total: `25 -> 27`, Fronts: `68 -> 76`)

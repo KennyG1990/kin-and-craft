@@ -7,7 +7,7 @@ status: Review
 
 # What I look like
 
-Proposed v1 · [#246](https://github.com/KennyG1990/vs-live/issues/246) · Full · built by Codex, verified by somebody else.
+Proposed v1 · [#246](https://github.com/KennyG1990/vs-live/issues/246) · Full · Codex builds.
 The [appearance system](village-appearance.md) already preserves native outfit choices.
 `Resident.Capture` currently passes stories and work to [Society Sim](village-dialogue.md) without appearance.
 

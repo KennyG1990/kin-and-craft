@@ -1,6 +1,6 @@
 # Batch 34 — Woodland Timber Crafts & Alpine Waystations (Edge & Sinew / Wild Pulse)
 
-- **Project 66 Draft:** `[MODULES] Batch 34 — Woodland Timber Crafts & Alpine Waystations (Edge & Sinew / Wild Pulse)` (`PVTI_lAHODy9vBc4BvnC4zhVoJiA`, `Surface: Modules`)
+- **Project 66 Draft:** `[MODULES] Batch 34 — Woodland Timber Crafts & Alpine Waystations (Edge & Sinew / Wild Pulse)` (`PVTI_lAHODy9vBc4BvnC4zhVoJiA`, `Surface: Modules`, `Review`)
 - **Tradition Guide:** [woodland-crafts.md](../architecture/woodland-crafts.md)
 
 ## Added Modules (`+4`, library total: `817`)

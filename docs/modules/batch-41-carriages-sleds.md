@@ -1,6 +1,6 @@
 # Batch 41 — Horizons Draft-Elk Harness Barns, Coach-Houses & Winter Wolf-Sled Kennels
 
-- **Project 66 Draft:** `[MODULES] Batch 41 — Horizons Draft-Elk Harness Barns, Coach-Houses & Winter Wolf-Sled Kennels` (`PVTI_lAHODy9vBc4BvnC4zhVsBF4`, `Surface: Modules`)
+- **Project 66 Draft:** `[MODULES] Batch 41 — Horizons Draft-Elk Harness Barns, Coach-Houses & Winter Wolf-Sled Kennels` (`PVTI_lAHODy9vBc4BvnC4zhVsBF4`, `Surface: Modules`, `Review`)
 - **Tradition Guide:** [carriages-and-sleds.md](../architecture/carriages-and-sleds.md)
 
 ## Added Modules (`+4`, library total: `841`)

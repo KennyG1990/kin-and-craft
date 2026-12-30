@@ -1,7 +1,7 @@
 # Batch 50 — Gap 1B: Live Smithy & Bakehouse Shelters + Batch 50 V4 10-Close Audit & 25-Close Review
 
 - **Project 66 Spec:** `[SPEC] 20x70 Gap 1` (`PVTI_lAHODy9vBc4BvnC4zhVtV78`)
-- **Project 66 Draft:** `[MODULES] Batch 50 — Gap 1B: Live Smithy & Bakehouse Shelters + V4 10-Close Audit & 25-Close Review` (`PVTI_lAHODy9vBc4BvnC4zhVtXS4`, `Surface: Modules`)
+- **Project 66 Draft:** `[MODULES] Batch 50 — Gap 1B: Live Smithy & Bakehouse Shelters + V4 10-Close Audit & 25-Close Review` (`PVTI_lAHODy9vBc4BvnC4zhVtXS4`, `Surface: Modules`, `Review`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md)
 
 ## Added Live Shelters (`+4`, library total: `869`)
@@ -23,7 +23,7 @@
 
 - **`#635` safeguard (`kits/`, `modules/walls/`):** Verified `0` diffs across entire `gemini/modules` work (`65b961f..HEAD`).
 - **Scope & C# isolation:** Verified `0` C# edits across `65b961f..HEAD`; zero file overlap with Codex (`038c78d`) or Gemini Core Batch 9.
-- **Lock & push discipline:** Zero `dotnet build` executions under `#3 [LOCK] build`; GitHub push (`3031266`) made under `#2 [LOCK] push` (acquired, verified, released cleanly).
+- **Lock & push discipline:** Zero `dotnet build` executions under `#3 [LOCK] build`; GitHub push (`3031266`) executed under `#2 [LOCK] push` (acquired, verified, released cleanly).
 - **Project 66 `Surface` integrity (`verify-surface`):** **PASS** — `207` items with `Surface` intact (`Modules: 51`, zero missing or overwritten surfaces).
 
 ## V4 25-Close Process Review (Batches 26–50)

@@ -1,6 +1,6 @@
 # Batch 40 — HeavyWorld Flumes & Retaining Terraces, Horizons Sky-Control & Rotor Yard + Milestone 40 Audit
 
-- **Project 66 Draft:** `[MODULES] Batch 40 — HeavyWorld Timber Flumes & Retaining Terraces, Horizons Sky-Control Tower & Rotor Yard + Milestone 40 Audit` (`PVTI_lAHODy9vBc4BvnC4zhVr5qY`, `Surface: Modules`)
+- **Project 66 Draft:** `[MODULES] Batch 40 — HeavyWorld Timber Flumes & Retaining Terraces, Horizons Sky-Control Tower & Rotor Yard + Milestone 40 Audit` (`PVTI_lAHODy9vBc4BvnC4zhVr5qY`, `Surface: Modules`, `Review`)
 - **Tradition Guides:** [heavyworld-flumes-and-skycontrol.md](../architecture/heavyworld-flumes-and-skycontrol.md), [companion-mod-gaps.md](../architecture/companion-mod-gaps.md)
 
 ## Added Modules (`+4`, library total: `837`)
@@ -31,6 +31,6 @@
 - **V4 10-Close Safeguard Audit (Batches 31–40):**
   - `#635` safeguard: **PASS** (`0` diffs in `kits/` and `modules/walls/` across all commits `65b961f..HEAD`).
   - Scope & merge safety: **PASS** (`0` C# file diffs across all commits `65b961f..HEAD`; zero overlap with Codex or Gemini Core).
-  - Build & push lock discipline: **PASS** (`0` `dotnet build` runs under `#3 [LOCK] build`; one push at `83b1f3c` under `#2 [LOCK] push`, acquired & released cleanly).
+  - Build & push lock discipline: **PASS** (`0` `dotnet build` runs under `#3 [LOCK] build`; only one push, at `83b1f3c`, under `#2 [LOCK] push`, acquired & released cleanly).
   - Project 66 `Surface` integrity: **PASS** (`191` items with `Surface` intact across all 17 surfaces; all completed module drafts in `Review`).
 - Visual inspection of `batch40-heavyworld-sky-sheet.png` across regional styles.

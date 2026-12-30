@@ -1,6 +1,6 @@
 # Batch 74 — Complete `>= 10` Core Profession Floor (`woodcutter`/`butcher -> 10`, `arborist -> 7`) & RopeWerks Arched Timber Bridge
 
-- **Project 66 Draft:** `[MODULES] Batch 74 — Complete >=10 Profession Floor (Woodcutter & Butcher -> 10, Arborist -> 7) + RopeWerks Arched Timber Bridge` (`Surface: Modules`)
+- **Project 66 Draft:** `[MODULES] Batch 74 — Complete >=10 Profession Floor (Woodcutter & Butcher -> 10, Arborist -> 7) + RopeWerks Arched Timber Bridge` (`Surface: Modules`, `Review`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md) — Strictly medieval Vintage Story vernacular, 4 active mods (Kin & Craft, Atlas Core, RopeWerks, Horizons & Hulls), zero residential leaks, **Polish-Test-Push-First** standard.
 
 ## Added Modules (`+4`, Library Total: `966`, Recipes: `765`)

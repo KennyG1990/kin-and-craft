@@ -1,7 +1,7 @@
 # Batch 52 — Gap 2B: Atomic `Handwork.Can` 1-Bed & 3-Bed Bedrooms, Bay Hearth, Hip Empty Shell & `log-wood` Fronts (Completes Priority 2 / Gap 2)
 
 - **Project 66 Spec:** `[SPEC] 20x70 Gap 2` (`PVTI_lAHODy9vBc4BvnC4zhVtWAM` -> `Review`)
-- **Project 66 Draft:** `[MODULES] Batch 52 — Gap 2B: Atomic Handwork.Can 1-Bed & 3-Bed Bedrooms + Survival Style Fronts` (`PVTI_lAHODy9vBc4BvnC4zhVtq0E`, `Surface: Modules`)
+- **Project 66 Draft:** `[MODULES] Batch 52 — Gap 2B: Atomic Handwork.Can 1-Bed & 3-Bed Bedrooms + Survival Style Fronts` (`PVTI_lAHODy9vBc4BvnC4zhVtq0E`, `Surface: Modules`, `Review`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md) — **100% Atomic Combinable Rooms (ZERO monolithic whole houses)**
 
 ## Added Atomic `Handwork.Can` Modules (`+4`, library total: `882`, recipes: `694`) & Survival Style Fronts

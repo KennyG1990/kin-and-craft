@@ -1,6 +1,6 @@
 # Batch 63 — 2 Medieval Regional Styles (`limestone-thatch`, `conglomerate-kapok`), Live Hearth Halls, Pillory Green & Caravel Slipway
 
-- **Project 66 Draft:** `[MODULES] Batch 63 — 2 Regional Styles (limestone-thatch & conglomerate-kapok), Live Hearth Halls, Pillory Green & Caravel Slipway` (`Surface: Modules`)
+- **Project 66 Draft:** `[MODULES] Batch 63 — 2 Regional Styles (limestone-thatch & conglomerate-kapok), Live Hearth Halls, Pillory Green & Caravel Slipway` (`Surface: Modules`, `Review`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md) — Strictly medieval Vintage Story vernacular, active 4-mod scope (Kin & Craft, RopeWerks, Horizons & Hulls), **100% atomic residential rooms**, zero residential leaks, **Polish-Test-Push-First** standard.
 
 ## Added Medieval Regional House Styles (`+2`, Regional Styles: `28`, Total Styles: `37`, Fronts: `116`)

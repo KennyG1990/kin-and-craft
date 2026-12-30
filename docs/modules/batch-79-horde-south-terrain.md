@@ -1,7 +1,7 @@
 # Batch 79 — 4th WoW Horde Zeppelin Sky-Dock (`berth south`) & Terrain/Cellar Expansion
 
 - **Branch:** `gemini/modules`
-- **Project 66 Spec Card:** `[MODULES] Batch 79 — 4th WoW Horde Zeppelin Sky-Dock (berth south) & Terrain/Cellar Expansion` (`Surface: Modules`)
+- **Project 66 Spec Card:** `[MODULES] Batch 79 — 4th WoW Horde Zeppelin Sky-Dock (berth south) & Terrain/Cellar Expansion` (`Surface: Modules`, `Review`)
 - **Totals after Batch 79:** **986 modules** across 36 categories (`+4`), **782 recipes** (`+5`), **38 regional + 9/9 survival = 47 house styles**, **156 fronts**, **815,275 verified VS block codes**.
 
 ## Architectural Motivation

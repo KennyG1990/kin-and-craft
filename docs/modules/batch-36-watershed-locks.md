@@ -1,6 +1,6 @@
 # Batch 36 — Watershed Aqueducts, RopeWerks Drawbridges, Canal Locks & Atlas Ferry Landings
 
-- **Project 66 Draft:** `[MODULES] Batch 36 — Watershed Aqueducts, Canal Locks & Ferry Landings` (`PVTI_lAHODy9vBc4BvnC4zhVoJqc`, `Surface: Modules`)
+- **Project 66 Draft:** `[MODULES] Batch 36 — Watershed Aqueducts, Canal Locks & Ferry Landings` (`PVTI_lAHODy9vBc4BvnC4zhVoJqc`, `Surface: Modules`, `Review`)
 - **Tradition Guides:** [watershed-locks.md](../architecture/watershed-locks.md), [companion-mod-gaps.md](../architecture/companion-mod-gaps.md)
 
 ## Added Modules (`+4`, library total: `821`)

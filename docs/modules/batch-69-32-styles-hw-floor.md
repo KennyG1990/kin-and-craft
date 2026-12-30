@@ -1,6 +1,6 @@
 # Batch 69 — 2 New Medieval Regional Styles (`slate-aged`, `bauxite-purpleheart` -> `32` Regional Styles) + Live `Handwork.Can` `>= 4` Floor, Stone Larder & Hipped Stair Hall
 
-- **Project 66 Draft:** `[MODULES] Batch 69 — 2 New Regional Styles (slate-aged, bauxite-purpleheart) + Live Handwork 1/3-Bed (>=4 All Pools!), Stone Larder & Hipped Stair Hall` (`Surface: Modules`)
+- **Project 66 Draft:** `[MODULES] Batch 69 — 2 New Regional Styles (slate-aged, bauxite-purpleheart) + Live Handwork 1/3-Bed (>=4 All Pools!), Stone Larder & Hipped Stair Hall` (`Surface: Modules`, `Review`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md) — Strictly medieval Vintage Story vernacular, **100% atomic combinable rooms**, zero residential leaks, **Polish-Test-Push-First** standard.
 
 ## Added Medieval Regional House Styles (`+2`, Regional Total: `32` / Total Styles: `41`, `132` Fronts, `680,881` Block Codes)

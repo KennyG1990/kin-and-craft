@@ -1,6 +1,6 @@
 # Batch 72 — Live `Architect.cs` Upper Landing (`5 -> 6`) & North-Gable 3-Bed Chamber, Horizons Shipwright Launching Ways & Atlas Toll Barrier
 
-- **Project 66 Draft:** `[MODULES] Batch 72 — Live Architect Upper Landing (5 -> 6) & North-Gable 3-Bed Chamber, Horizons Shipwright Launching Ways & Atlas Toll Barrier` (`Surface: Modules`)
+- **Project 66 Draft:** `[MODULES] Batch 72 — Live Architect Upper Landing (5 -> 6) & North-Gable 3-Bed Chamber, Horizons Shipwright Launching Ways & Atlas Toll Barrier` (`Surface: Modules`, `Review`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md) — Strictly medieval Vintage Story vernacular, 4 active mods (Kin & Craft, Atlas Core, RopeWerks, Horizons & Hulls), 100% atomic residential rooms, zero `Material.Spare` traps, zero residential leaks, **Polish-Test-Push-First** standard.
 
 ## Added Modules (`+4`, Library Total: `958`, Recipes: `756`)

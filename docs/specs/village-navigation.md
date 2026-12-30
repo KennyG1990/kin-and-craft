@@ -6,7 +6,7 @@ status: Proposed
 
 # Getting back to work in a changing world
 
-Full v1. Local travel tests fall under #255. Long-distance simulation and persistent settlement changes are outside this scope and need a spec and independent verification of their own.
+Full v1. Local travel tests fall under #255. Long-distance simulation and persistent settlement changes are separate work with independent verification.
 
 **First proof.** A resident accepts a job in an unfamiliar elevated workshop. Record their actual positions. Change the usable entrance and interrupt them. They must find a valid route from where they now stand, reach a usable side and finish once. Rotate or move the workshop without changing the mod. Seal it completely and the same order must stop visibly with its materials intact.
 

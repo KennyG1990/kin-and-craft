@@ -7,7 +7,7 @@ status: In Progress
 
 # From a decision to a physical result
 
-Full v1. Isolated movement, eating, crafting and building. Whoever builds it does not verify it.
+Full v1. Scope: isolated movement, eating, crafting and building. Verification is independent.
 No changes to player worlds, installation or credentials. No inference or billing needed.
 This extends [work](village-management.md) and keeps [permissions](village-membership.md) authoritative.
 

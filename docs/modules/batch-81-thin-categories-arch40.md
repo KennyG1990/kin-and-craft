@@ -1,7 +1,7 @@
 # Batch 81 — Thin Categories Lift II (`attic`, `dining`, `hearth`, `antechamber`) & `Arch living = 40`
 
 - **Branch:** `gemini/modules`
-- **Project 66 Spec Card:** `[MODULES] Batch 81 — Thin Categories Lift II (Attic, Dining, Hearth, Antechamber) & Arch Living 40 (994 Modules)` (`Surface: Modules`)
+- **Project 66 Spec Card:** `[MODULES] Batch 81 — Thin Categories Lift II (Attic, Dining, Hearth, Antechamber) & Arch Living 40 (994 Modules)` (`Surface: Modules`, `Review`)
 - **Totals after Batch 81:** **994 modules** across 36 categories (`+4`), **789 recipes** (`+3`), **40 regional + 9/9 survival = 49 house styles**, **164 fronts**, **856,176 verified VS block codes**, **`Arch living (bed:0) = 40`**.
 
 ## Architectural Motivation

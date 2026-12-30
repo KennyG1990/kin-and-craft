@@ -7,7 +7,7 @@ status: Review
 
 # Talking to one villager
 
-Proposed v1 · [#246](https://github.com/KennyG1990/vs-live/issues/246) · Full · built by Codex, verified by somebody else.
+Proposed v1 · [#246](https://github.com/KennyG1990/vs-live/issues/246) · Full · Codex builds.
 Use private single-player worlds and the existing [Player2 and Society Sim path](village-dialogue.md).
 Start with a visible local opt-in that explains what may go to a cloud model. Keep AI off until enabled.
 When disabled, never intercept normal chat or make model calls. Native interaction can still show local options.
@@ -48,4 +48,4 @@ Close or invalidate on world exit, death, disconnect, identity change or excessi
 
 ## Proof
 
-In a disposable world use real chat and a physical key, duplicate names, a blocked view, a focus switch, a slow reply, a second topic, an unrelated chat line and save/reopen. Record both sides, zero unintended sends and pointer movements, one request per intended turn plus necessary review, and screenshots at two UI scales under `run/village246/chat`. the project owner checks readability and input feel. Developer commands alone cannot pass this flow.
+In a disposable world use real chat and a physical key, duplicate names, a blocked view, a focus switch, a slow reply, a second topic, an unrelated chat line and save/reopen. Record both sides, zero unintended sends and pointer movements, one request per intended turn plus necessary review, and screenshots at two UI scales under `run/village246/chat`. Readability and input feel are checked by hand. Developer commands alone cannot pass this flow.

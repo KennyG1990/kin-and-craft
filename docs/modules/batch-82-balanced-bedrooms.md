@@ -1,7 +1,7 @@
 # Batch 82 — Balanced Live Bedrooms (`Handwork.Can` `5/5/5` & Regional `6/6/6`)
 
 - **Branch:** `gemini/modules`
-- **Project 66 Spec Card:** `[MODULES] Batch 82 — Balanced Live Bedrooms (Handwork 5/5/5 & Regional 6/6/6, 998 Modules)` (`Surface: Modules`)
+- **Project 66 Spec Card:** `[MODULES] Batch 82 — Balanced Live Bedrooms (Handwork 5/5/5 & Regional 6/6/6, 998 Modules)` (`Surface: Modules`, `Review`)
 - **Totals after Batch 82:** **998 modules** across 36 categories (`+4`), **792 recipes** (`+3`, **3/3 buildable today!**), **40 regional + 9/9 survival = 49 house styles**, **164 fronts**, **856,176 block codes**.
 
 ## Architectural Motivation

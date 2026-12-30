@@ -1,6 +1,6 @@
 # Batch 78 — Live `Architect.cs` Two-Storey Stairs (`12 -> 14`) & Regional Upper/Any 1/2-Bed Chambers (`6/6/5` Balance, `982` Modules)
 
-- **Project 66 Draft:** `[MODULES] Batch 78 — Live Architect Two-Storey Stairs (12 -> 14) & Regional Upper/Any 1/2-Bed Chambers (6/6/5 Balance, 982 Modules)` (`Surface: Modules`)
+- **Project 66 Draft:** `[MODULES] Batch 78 — Live Architect Two-Storey Stairs (12 -> 14) & Regional Upper/Any 1/2-Bed Chambers (6/6/5 Balance, 982 Modules)` (`Surface: Modules`, `Review`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md) — Strictly medieval Vintage Story vernacular, 100% atomic residential rooms, zero `Material.Spare` traps, zero residential leaks, **Polish-Test-Push-First** standard.
 
 ## Added Modules (`+4`, Library Total: `982`, Recipes: `777`)

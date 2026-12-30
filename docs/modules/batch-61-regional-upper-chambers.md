@@ -1,6 +1,6 @@
 # Batch 61 — Regional `Architect.cs` Upper/Any 2-Bed & 3-Bed Atomic Chambers
 
-- **Project 66 Draft:** `[MODULES] Batch 61 — Regional Architect.cs Upper/Any 2-Bed & 3-Bed Atomic Chambers` (`Surface: Modules`)
+- **Project 66 Draft:** `[MODULES] Batch 61 — Regional Architect.cs Upper/Any 2-Bed & 3-Bed Atomic Chambers` (`Surface: Modules`, `Review`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md) — Strictly medieval Vintage Story vernacular, **100% atomic combinable chambers** (zero pre-baked whole houses), zero `Material.Spare` traps, **Polish-Test-Push-First** standard.
 
 ## Added Atomic Regional Chambers (`+4`, Library Total: `914`, Recipes: `717`)

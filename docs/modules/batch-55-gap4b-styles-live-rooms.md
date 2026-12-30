@@ -1,7 +1,7 @@
 # Batch 55 — Gap 4B: Two New Medieval Regional House Styles (`phyllite-pine`, `limestone-walnut` -> 20 Regional Styles) & Four Live-Buildable Atomic Rooms
 
 - **Project 66 Spec:** `[SPEC] 20x70 Gap 4 — Medieval Regional House Styles Expansion (16 -> 22+ Styles)` (`PVTI_lAHODy9vBc4BvnC4zhVtWIA`, `itemId=359487616`, `In Progress`)
-- **Project 66 Draft:** `[MODULES] Batch 55 — Gap 4B: Phyllite-Pine, Limestone-Walnut & Live Upper Landings / Survival Bedrooms` (`Surface: Modules`)
+- **Project 66 Draft:** `[MODULES] Batch 55 — Gap 4B: Phyllite-Pine, Limestone-Walnut & Live Upper Landings / Survival Bedrooms` (`Surface: Modules`, `Review`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md) — Strictly medieval Vintage Story vernacular, **100% atomic combinable rooms** (`0` monolithic houses), **Polish-Test-Push-First** standard.
 
 ## Added Medieval Regional House Styles (`+2`, Regional: `18 -> 20`, Total: `27 -> 29`, Fronts: `76 -> 84`)

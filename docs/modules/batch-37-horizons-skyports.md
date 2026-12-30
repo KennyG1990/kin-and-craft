@@ -1,6 +1,6 @@
 # Batch 37 — Horizons & Hulls Skyports, VOR Wind-Beacon & Airship/Boat Framing Yards
 
-- **Project 66 Draft:** `[MODULES] Batch 37 — Horizons & Hulls Skyports, VOR Wind-Beacon & Airship/Boat Framing Yards` (`PVTI_lAHODy9vBc4BvnC4zhVroAM`, `Surface: Modules`)
+- **Project 66 Draft:** `[MODULES] Batch 37 — Horizons & Hulls Skyports, VOR Wind-Beacon & Airship/Boat Framing Yards` (`PVTI_lAHODy9vBc4BvnC4zhVroAM`, `Surface: Modules`, `Review`)
 - **Tradition Guides:** [horizons-skyports.md](../architecture/horizons-skyports.md), [companion-mod-gaps.md](../architecture/companion-mod-gaps.md)
 
 ## Added Modules (`+4`, library total: `825`)

@@ -1,6 +1,6 @@
 # Batch 28 — Bridges, Boathouse Slipway & Guild Clock Belfry
 
-- **Project 66 Draft:** `[MODULES] Batch 28 — Bridges, Boathouse Slipway & Guild Clock Belfry` (`PVTI_lAHODy9vBc4BvnC4zhVlOX8`, `Surface: Modules`)
+- **Project 66 Draft:** `[MODULES] Batch 28 — Bridges, Boathouse Slipway & Guild Clock Belfry` (`PVTI_lAHODy9vBc4BvnC4zhVlOX8`, `Surface: Modules`, `Review`)
 - **Tradition Guide:** [bridges-and-belfries.md](../architecture/bridges-and-belfries.md)
 
 ## Added Modules (`+4`, library total: `793`)

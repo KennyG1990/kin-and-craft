@@ -1,6 +1,6 @@
 # Batch 65 — RopeWerks Open Truss Bridge, Live `Architect.cs` Upper Landing & 1-Bed Chamber, Abbey Sundial Green
 
-- **Project 66 Draft:** `[MODULES] Batch 65 — RopeWerks Truss Bridge, Live Architect Upper Landing & 1-Bed Chamber, Abbey Sundial Green` (`Surface: Modules`)
+- **Project 66 Draft:** `[MODULES] Batch 65 — RopeWerks Truss Bridge, Live Architect Upper Landing & 1-Bed Chamber, Abbey Sundial Green` (`Surface: Modules`, `Review`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md) — Strictly medieval Vintage Story vernacular, active 4-mod scope (Kin & Craft + RopeWerks), **100% atomic combinable rooms**, zero residential leaks, **Polish-Test-Push-First** standard.
 
 ## Added Modules (`+4`, Library Total: `930`, Recipes: `734`)

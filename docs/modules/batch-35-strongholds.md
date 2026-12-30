@@ -1,6 +1,6 @@
 # Batch 35 — Subterranean Strongholds & Fracture-and-Foundry Caverns
 
-- **Project 66 Draft:** `[MODULES] Batch 35 — Subterranean Strongholds & Fracture-and-Foundry Caverns + Milestone 35 Sweep` (`PVTI_lAHODy9vBc4BvnC4zhVoJmQ`, `Surface: Modules`)
+- **Project 66 Draft:** `[MODULES] Batch 35 — Subterranean Strongholds & Fracture-and-Foundry Caverns + Milestone 35 Sweep` (`PVTI_lAHODy9vBc4BvnC4zhVoJmQ`, `Surface: Modules`, `Review`)
 - **Tradition Guide:** [subterranean-strongholds.md](../architecture/subterranean-strongholds.md)
 
 ## Added Modules (`+4`, library total: `849`)
