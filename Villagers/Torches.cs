@@ -21,7 +21,7 @@ namespace VillageSample
             get
             {
                 long now=api.World.ElapsedMilliseconds;
-                if (lamps.At>=0 && now-lamps.At<30000 || !Alone || Read() is not { } v) return Alone ? lamps.All : Array.Empty<(BlockPos,BlockFacing)>();
+                if (lamps.At>=0 && now-lamps.At<30000 || !Runs || Read() is not { } v) return Runs ? lamps.All : Array.Empty<(BlockPos,BlockFacing)>();
                 var map=api.World.BlockAccessor; int dimension=v.Centre.Dimension;
                 BlockPos At(int x,int y,int z) => new(x,y,z,dimension);
                 var found=new List<(BlockPos,BlockFacing)>();
@@ -71,7 +71,7 @@ namespace VillageSample
         // True when somebody began to make some.
         bool Kindle(Register v,Resident who,string duty,IPlayer owner,Resident[] people)
         {
-            if (!Alone || who.Careful || people.Any(r=>r.OpenOrder is { Makes: Handwork.Torch })) return false;
+            if (!Runs || who.Careful || people.Any(r=>r.OpenOrder is { Makes: Handwork.Torch })) return false;
             int wants=people.Append(who).Count(r=>r.Guards && r.OtherHand?.Empty==true)+Lamps.Count(l=>!Shines(l.At));
             // A roof takes all the dry grass first.
             if (wants==0 || Rising(v)!=null && !Members(v).All(g=>Indoors(g.Terms.Bed))) return false;

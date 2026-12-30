@@ -52,15 +52,17 @@ namespace VillageSample
         Beds<BlockPos>[] BedsOf(Register v)
         {
             long now=api.World.ElapsedMilliseconds;
-            var built=!Alone ? Array.Empty<Building>() : (v.Buildings ?? Array.Empty<Building>()).Where(b=>b.Plan is Garden.Name or Garden.Field && b.Done && !b.Quit).ToArray();
+            var built=!Runs ? Array.Empty<Building>() : (v.Buildings ?? Array.Empty<Building>()).Where(b=>b.Plan is Garden.Name or Garden.Field && b.Done && !b.Quit).ToArray();
             var fields=Alone ? Array.Empty<Site>() : (v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>w.Duty=="farmer").Select(w=>w.Places.GetValueOrDefault("field")).Where(p=>p!=null).Distinct().ToArray();
             string of=string.Join(' ',built.Select(b=>b.Id).Concat(fields.Select(f=>f.ToString())));
-            if (allBeds.Of==of && (Alone || now<allBeds.Until)) return allBeds.All;
-            if (Alone) return (allBeds=(of,0,built.Select(b=>new Beds<BlockPos>(b.Plan,Standing(b).Tilth.Select(c=>new BlockPos(c.X,c.Y+1,c.Z,b.At.Dimension)).ToArray())).ToArray())).All;
+            if (allBeds.Of==of && (fields.Length==0 || now<allBeds.Until)) return allBeds.All;
+            var own=built.Select(b=>new Beds<BlockPos>(b.Plan,Standing(b).Tilth.Select(c=>new BlockPos(c.X,c.Y+1,c.Z,b.At.Dimension)).ToArray())).ToArray();
+            if (fields.Length==0) return (allBeds=(of,0,own)).All;
+            var ours=own.SelectMany(b=>b.All).ToHashSet(); // What they dug themselves is not a bed of the player's field.
             int Far(BlockPos p,Site f) => Math.Max(Math.Abs(p.X-f.X),Math.Abs(p.Z-f.Z))+4*Math.Abs(p.Y-f.Y);
-            var dug=fields.Length==0 ? Array.Empty<BlockPos>() : SettlementScan.Stations(api,v.Estate).Where(s=>s.Entity is BlockEntityFarmland).Select(s=>s.At).ToArray();
+            var dug=fields.Length==0 ? Array.Empty<BlockPos>() : SettlementScan.Stations(api,v.Estate).Where(s=>s.Entity is BlockEntityFarmland && !ours.Contains(s.At.UpCopy())).Select(s=>s.At).ToArray();
             // Between two fields each bed belongs to the closer one.
-            return (allBeds=(of,now+5000,fields.Select(f=>new Beds<BlockPos>(Where(f),dug.Where(p=>Far(p,f)<=Acres && fields.All(o=>o==f || Far(p,o)>Far(p,f) || Far(p,o)==Far(p,f) && Array.IndexOf(fields,o)>Array.IndexOf(fields,f))).Select(p=>p.UpCopy()).ToArray())).ToArray())).All;
+            return (allBeds=(of,now+5000,own.Concat(fields.Select(f=>new Beds<BlockPos>(Where(f),dug.Where(p=>Far(p,f)<=Acres && fields.All(o=>o==f || Far(p,o)>Far(p,f) || Far(p,o)==Far(p,f) && Array.IndexOf(fields,o)>Array.IndexOf(fields,f))).Select(p=>p.UpCopy()).ToArray()))).ToArray())).All;
         }
         static string Where(Site field) => $"{field.X},{field.Y},{field.Z}";
         Beds<BlockPos> PlotOf(BlockPos at) => Read() is { } v ? BedsOf(v).FirstOrDefault(p=>p.All.Any(b=>b.Equals(at))) : null;
@@ -80,7 +82,7 @@ namespace VillageSample
         bool Open(BlockPos bed,IPlayer owner)
         {
             var map=api.World.BlockAccessor; var above=map.GetBlock(bed); var soil=map.GetBlock(bed.DownCopy());
-            return (Resident.Empty(above) || Resident.Withered(above)) && (Resident.Tilled(soil) || Alone && Resident.Tillable(soil)) && Resident.MayBreak(api.World,bed,owner) && Resident.MayBreak(api.World,bed.DownCopy(),owner);
+            return (Resident.Empty(above) || Resident.Withered(above)) && (Resident.Tilled(soil) || Runs && Resident.Tillable(soil)) && Resident.MayBreak(api.World,bed,owner) && Resident.MayBreak(api.World,bed.DownCopy(),owner);
         }
         float[] Soil(BlockPos bed)
         {
@@ -105,7 +107,7 @@ namespace VillageSample
         readonly Dictionary<string,long> tending=new();
         bool Tend(Register v,Resident who,string duty,IPlayer owner)
         {
-            if (!Alone || duty=="guard" || who.Careful || who.FreePockets(duty)<2 || BedsOf(v) is not { Length: >0 } all) return false;
+            if (!Runs || duty=="guard" || who.Careful || who.FreePockets(duty)<2 || BedsOf(v).Where(b=>b.Plan is Garden.Name or Garden.Field).ToArray() is not { Length: >0 } all) return false;
             var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray();
             if (duty!="farmer" && people.Any(Farms)) return false;
             return all.Any(plot=>Tend(v,who,duty,owner,people,plot));

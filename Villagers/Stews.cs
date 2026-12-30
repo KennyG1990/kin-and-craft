@@ -23,8 +23,8 @@ namespace VillageSample
             {
                 long now=api.World.ElapsedMilliseconds;
                 if (now<pots.Until) return pots.Lacks;
-                bool lacks=Read() is { } v && Rights(v) is { } self && (Alone || Members(v).Any(g=>g.Terms.Duty=="cook")) && Vessels(v,p=>Stew.Pot(p) || Stew.Full(p))==0 &&
-                    (Alone || CreativeConstruction || Vessels(v,p=>p==Pottery.Pot.Goods[0].Code)>=Pottery.Pot.Goods[0].Count); // In a village of a player they make a bowl of what is there. #713. In Creative the clay lies nowhere.
+                bool lacks=Read() is { } v && Rights(v) is { } self && (Runs || Members(v).Any(g=>g.Terms.Duty=="cook")) && Vessels(v,p=>Stew.Pot(p) || Stew.Full(p))==0 &&
+                    (Runs || CreativeConstruction || Vessels(v,p=>p==Pottery.Pot.Goods[0].Code)>=Pottery.Pot.Goods[0].Count); // In a village of a player they make a bowl of what is there. #713. In Creative the clay lies nowhere.
                 pots=(now+2000,lacks);
                 return lacks;
             }
@@ -38,7 +38,7 @@ namespace VillageSample
             return bowls.Has;
         }
         // How many bowls are still missing, so that each of them has one.
-        int LacksBowls(Register v,IPlayer owner) => Alone ? Math.Max(0,Eaters(v).Length-Vessels(v,p=>Stew.Bowl(p) || Stew.Meal(p))) : 0;
+        int LacksBowls(Register v,IPlayer owner) => Runs ? Math.Max(0,Eaters(v).Length-Vessels(v,p=>Stew.Bowl(p) || Stew.Meal(p))) : 0;
 
         // Meat is work for the cook. Others leave it to them for a while, as long as the cook is up and about.
         double waited=-1;

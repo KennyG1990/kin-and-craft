@@ -28,7 +28,7 @@ namespace VillageSample
             foreach (var c in Families.Couples)
             {
                 if (Loaded(c.Mother) is not { Alive: true } mother || Loaded(c.Father) is not { Alive: true } father) continue;
-                bool Eats(Resident p) => p.Meal!=null || Alone && !Hungry && Hunger.Due(clock,Hour-p.Ate,p.Fed);
+                bool Eats(Resident p) => p.Meal!=null || Runs && !Hungry && Hunger.Due(clock,Hour-p.Ate,p.Fed);
                 if (!talks.TryGetValue(c.Mother,out var talk))
                 {
                     // #492. They eat first, and put away what they had for it. At home they would miss the meal.

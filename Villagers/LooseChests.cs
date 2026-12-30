@@ -24,15 +24,19 @@ namespace VillageSample
             }
             set { save.StoreData(SparesKey,JsonSerializer.SerializeToUtf8Bytes(value)); spares=value; }
         }
-        internal void PutUp(Site at) => Spares=Spares.Append(at).Distinct().ToArray();
+        internal void PutUp(Site at)
+        {
+            Spares=Spares.Append(at).Distinct().ToArray();
+            if (!Alone && Read() is { } v && StoreChests(v).Length==0 && Villages.Of(api) is { } all && all.CampOf(v.Id) is { Heap: null } camp) all.Keep(camp with {Heap=at}); // #892
+        }
 
         Site[] StoreChests(Register v) => (v.Buildings ?? Array.Empty<Building>()).Where(b=>b.Plan==Barn && b.Done && !b.Quit).SelectMany(b=>Standing(b).Pieces.Where(p=>p.Role=="chest").Select(p=>new Site(p.At.X,p.At.Y,p.At.Z,b.At.Dimension))).ToArray();
         // Those that nobody needs any more when there is a store: the first one for what they find, and those from times when all was full.
         Site[] Unneeded(Register v)
         {
-            if (!Alone || Villages.Of(api)?.CampOf(v.Id) is not { } camp || Spares.Length==0 && camp.Heap==null || StoreChests(v).Length==0) return Array.Empty<Site>();
+            if (!Runs || Villages.Of(api)?.CampOf(v.Id) is not { } camp || Spares.Length==0 && camp.Heap==null || StoreChests(v).Length==0) return Array.Empty<Site>();
             var used=(v.Workplaces ?? Array.Empty<Workshop>()).SelectMany(w=>w.Places.Values).Append(Trunk).ToHashSet();
-            return Spares.Append(camp.Heap).Where(p=>p!=null && !used.Contains(p)).Distinct().ToArray();
+            return (Alone ? Spares.Append(camp.Heap) : Spares).Where(p=>p!=null && !used.Contains(p)).Distinct().ToArray();
         }
         // Nothing is in there, and nobody is on the way to it.
         internal bool Idle(Site p,Resident but) => Read() is { } v && Unneeded(v).Contains(p) && ChestAt(p,Rights(v)) is { } chest && chest.All(s=>s.Empty) &&

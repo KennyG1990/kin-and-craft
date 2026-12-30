@@ -39,7 +39,7 @@ namespace VillageSample
             if (startingHouseId!=null && Read()?.Buildings?.FirstOrDefault(b=>b.Id==startingHouseId && !b.Done && !b.Quit && !b.Room) is { } targeted)
                 return (targeted,Standing(targeted));
             var chosen=chosenPaused || chosenBuyerUid==null ? null : chosenHouses.GetValueOrDefault(chosenBuyerUid);
-            var house=chosen ?? (Alone && Read() is { } v ? Own(v,who) : null) ?? Read()?.Buildings?.Where(b=>!b.Done && !b.Room && (b.Person==id || Loaded(b.Person)?.OpenOrder==null))
+            var house=chosen ?? (Runs && Read() is { } v ? Own(v,who) : null) ?? Read()?.Buildings?.Where(b=>!b.Done && !b.Room && (b.Person==id || Loaded(b.Person)?.OpenOrder==null))
                 .OrderBy(b=>b.Person!=id).ThenBy(b=>who.Pos.SquareDistanceTo(b.At.X,b.At.Y,b.At.Z)).FirstOrDefault() ??
                 throw new InvalidOperationException("Show the builder first where the door should be.");
             var plan=Standing(house);

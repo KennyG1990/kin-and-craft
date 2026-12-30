@@ -822,6 +822,18 @@ namespace VillageTestHost
                     tell(new { Chests = chests_, Things = things_ });
                     return;
                 }
+                case "openworks": // id. What is to be built in the village of that person, in the order in which they work on it, and who has no roof. (#892)
+                {
+                    var town = api.World.GetEntityById(long.Parse(words[1])) is { } one_ ? one_.GetType().GetProperty("OurVillage", All).GetValue(one_) : null; var kind_ = town.GetType();
+                    object Ask_(string name, params object[] with) => kind_.GetMethods(All).First(m => m.Name == name && m.GetParameters().Length == with.Length).Invoke(town, with);
+                    var record = Ask_("Read"); object Part_(object from, string name) => from.GetType().GetProperty(name, All).GetValue(from);
+                    tell(new
+                    {
+                        Open = ((System.Collections.IEnumerable)Ask_("Open", record)).Cast<object>().Select(b => new { Id = Part_(b, "Id"), Plan = Part_(b, "Plan"), Asked = Part_(b, "Asked"), By = Part_(b, "Person") }).ToArray(),
+                        Roofless = ((System.Collections.IEnumerable)Ask_("Members", record)).Cast<object>().Select(g => Part_(g, "Terms")).Where(t => !(bool)Ask_("Indoors", Part_(t, "Bed"))).Select(t => Part_(t, "Person")).ToArray()
+                    });
+                    return;
+                }
                 case "manages": // name id. From now on this player helps to manage the village of that person.
                 {
                     var whose = api.World.GetEntityById(long.Parse(words[2])); var helper = guests[words[1]].Player;

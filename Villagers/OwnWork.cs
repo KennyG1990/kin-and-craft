@@ -24,8 +24,8 @@ namespace VillageSample
                 string id=who.Read("identity");
                 if (v?.Active(id,Hour)?.Terms is not { } terms || terms.Duty!=duty || !Current(who) ||
                     Rights(v) is not { } owner || who.Pos.Dimension!=v.Centre.Dimension) return;
-                var house=duty=="builder" ? (Alone ? Own(v,who) : null) ?? v.Buildings?.FirstOrDefault(b=>!b.Done && !b.Room && b.Person==id) : null;
-                if (duty=="builder" && house==null && !Alone)
+                var house=duty=="builder" ? (Runs ? Own(v,who) : null) ?? v.Buildings?.FirstOrDefault(b=>!b.Done && !b.Room && b.Person==id) : null;
+                if (duty=="builder" && house==null && !Runs)
                 {
                     // #425. In a player's village a builder waits for orders, and makes what a mod gives them until then.
                     if (terms.Stays && Crafters.Makes(duty).Any() && who.MayWork(duty,false,false)) Craft(v,who,duty,v.Home(id) is { } place && place.Duty==duty ? place : null,owner);
@@ -35,7 +35,7 @@ namespace VillageSample
                 // #302. While a camp gathers for a house, nobody takes a break between two jobs.
                 bool rising=Rising(v)!=null || Saving(v,owner);
                 // Nor while there is a house that they can help with. (#349)
-                bool lend=house==null && !rising && Alone && Open(v).Any(Many);
+                bool lend=house==null && !rising && Runs && Open(v).Any(Many);
                 if (!who.MayWork(duty,house!=null || who.Asked>0,rising || lend)) return;
                 who.Careful=Families.With(id) is { } pair && pair.Mother==id && Care.Careful(pair.Due,Hour,Carrying,Day);
                 var home=v.Home(id) is { } own && own.Duty==duty ? own : null;
@@ -70,18 +70,22 @@ namespace VillageSample
                     if (house==null && Plant(v,who,duty,owner)) { who.Write("lacking",""); return; } // #410
                     if (duty=="farmer") // #620
                     {
-                        if (Alone) LayUp(v,who,duty,owner);
-                        else if (!who.Careful && !who.Tried(goods))
+                        if (!Alone && !who.Careful && !who.Tried(goods))
                         {
-                            if (Till(v,who,duty,home,owner)) who.Started();
+                            bool began=Till(v,who,duty,home,owner);
+                            if (began) who.Started();
                             who.Write("lacking","");
+                            if (began) return;
                         }
+                        if (Runs) LayUp(v,who,duty,owner);
                         return;
                     }
                     if (duty=="butcher") // #205
                     {
-                        if (Alone) LayUp(v,who,duty,owner);
-                        else if (!who.Tried(goods)) { Butchery(v,who,duty,home,owner); who.Write("lacking",""); }
+                        if (!Alone && !who.Tried(goods))
+                            try { Butchery(v,who,duty,home,owner); who.Write("lacking",""); }
+                            catch (InvalidOperationException e) when (Runs) { who.Lacking(e.Message); }
+                        if (Runs && who.OpenOrder==null) LayUp(v,who,duty,owner);
                         return;
                     }
                     if (home==null && house==null && Furnish(v,who,duty,owner)) return;
@@ -97,7 +101,7 @@ namespace VillageSample
                     {
                         // #528. Whoever can do nothing for their own building gathers for the others.
                         try { if (!StillToBuild(who,house,home,owner)) return; }
-                        catch (InvalidOperationException) when (Alone)
+                        catch (InvalidOperationException) when (Runs)
                         {
                             if (!Provide(v,who,duty,home,owner,true)) throw;
                             who.Write("errand",who.Read(duty+"Order"));
@@ -115,7 +119,7 @@ namespace VillageSample
                         if (duty=="smith" && Alone) wanted=Forges!=null ? there+1 : 0; // #639
                         if (duty=="glass" && Alone) wanted=WantsGlass(v,owner) ? there+1 : 0; // #661
                         // #317. #692. Whoever found no tree looks again until there is enough to begin something. Until then nobody begins anything.
-                        if (duty=="arborist" && CampTools.NeedsTimberTarget(rising,Alone,who.Read("treeless")=="yes")) wanted=Math.Max(wanted,Timber);
+                        if (duty=="arborist" && CampTools.NeedsTimberTarget(rising,Runs,who.Read("treeless")=="yes")) wanted=Math.Max(wanted,Timber);
                         if (duty=="arborist" && (WoodWanted!=null || SticksWanted)) wanted=Math.Max(wanted,there+1); // #604, #659
                         if (duty=="potter" && Firebricks.IsBrickTrade(trade)) wanted=Math.Max(wanted,there+trade.Goods[0].Count); // #672
                         else if (duty=="potter" && trade!=Pottery.Pot) wanted=Math.Max(wanted,there+LacksBowls(v,owner));

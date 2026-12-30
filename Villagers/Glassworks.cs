@@ -18,7 +18,7 @@ namespace VillageSample
         {
             get
             {
-                if (!Alone || Read() is not { } v) return Array.Empty<Site>();
+                if (!Runs || Read() is not { } v) return Array.Empty<Site>();
                 if (Hour<shut.Until && shut.Until-Hour<=.1) return shut.Windows;
                 var map=api.World.BlockAccessor; var at=new BlockPos(v.Centre.Dimension);
                 string Lies(Cell c) => map.GetChunkAtBlockPos(at.Set(c.X,c.Y,c.Z))!=null && map.GetBlock(at) is { Code: { Domain: "game" } code } ? code.Path : null;
@@ -75,7 +75,7 @@ namespace VillageSample
         bool Glaze(Register v,Resident who,string duty,IPlayer owner,Resident[] people)
         {
             long now=api.World.ElapsedMilliseconds;
-            if (!Alone || now<glazing || people.Any(r=>r.OpenOrder?.Makes==Glazing.Work) || api.World.Calendar.HourOfDay is <7 or >18 || who.FreePockets(duty)<3 || Shut.Length==0) return false;
+            if (!Runs || now<glazing || people.Any(r=>r.OpenOrder?.Makes==Glazing.Work) || api.World.Calendar.HourOfDay is <7 or >18 || who.FreePockets(duty)<3 || Shut.Length==0) return false;
             glazing=now+Paves;
             int Of(IInventory chest) => chest.Where(s=>!s.Empty && Resident.Plain(s)==Glazing.Glass).Sum(s=>s.StackSize);
             var can=Reach(who,owner,v.Centre);

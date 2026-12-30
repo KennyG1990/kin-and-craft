@@ -24,7 +24,7 @@ namespace VillageSample
         // True when the wood cutter went to do something for it.
         bool BurnCoal(Register v,Resident who,string duty,IPlayer owner)
         {
-            if (duty!="arborist" || !Alone || who.FreePockets(duty)<4 || CoalPit is not { } pit) return false;
+            if (duty!="arborist" || !Runs || who.FreePockets(duty)<4 || CoalPit is not { } pit) return false;
             int d=v.Centre.Dimension;
             var next=Resident.AtCoal(api.World,pit,d);
             if (next==Coal.Next.Wait) return false;

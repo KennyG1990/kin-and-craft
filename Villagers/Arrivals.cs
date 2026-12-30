@@ -6,7 +6,7 @@ namespace VillageSample
 {
     // Somebody who came to be hired. Since: the hour in which they came. Sent: they lived here before, and were sent away.
     // Noticed: they came because of a notice on the hiring board (#286).
-    internal sealed record Guest(string Person,string Name,string Duty,double Since,bool Sent=false,bool Noticed=false);
+    internal sealed record Guest(string Person,string Name,string Duty,double Since,bool Sent=false,bool Noticed=false,bool Moves=false);
 
     // #276. When somebody comes to a village, and who. One waits at a time. Next: the hour from which the next one can come.
     internal sealed record Arrivals(double Next,Guest[] Waiting,bool Closed=false)
@@ -55,7 +55,7 @@ namespace VillageSample
             this with {Waiting=Waiting.Where(g=>g.Person!=person).ToArray(),Next=gone.Noticed ? Math.Max(Next,hour+Soon) : hour+(people<Few ? Soon : day)};
 
         // Who was sent away gets one more day to change the founder's mind.
-        internal static bool Leaves(Guest guest,double hour,double day) => hour-guest.Since>=(guest.Sent ? 1 : Days)*day;
+        internal static bool Leaves(Guest guest,double hour,double day) => !guest.Moves && hour-guest.Since>=(guest.Sent ? 1 : Days)*day;
 
         // Where they come from, as a player says it.
         internal static string From(int x,int z) => Math.Abs(x)>Math.Abs(z) ? x>0 ? "east" : "west" : z>0 ? "south" : "north";

@@ -123,7 +123,7 @@ namespace VillageSample
         // Somebody wants a child and there is no bed for it. Said once in a while, for whoever builds there.
         void Crowded(Register v)
         {
-            if (Alone || Hour<crowdedAt || Everybody+Expected>=Settings.Now.MostVillagers) return;
+            if (Runs || Hour<crowdedAt || Everybody+Expected>=Settings.Now.MostVillagers) return;
             foreach (var c in Families.Couples)
             {
                 if (!Family.Wants(c,Hour,Day,Growing) || Loaded(c.Mother) is not { } mother || Loaded(c.Father)==null || Founder.Beside(mother,v.Owner) is not { } self || FreeBeds(v,self)>Expected) continue;

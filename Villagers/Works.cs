@@ -8,8 +8,8 @@ namespace VillageSample
     internal static class Works
     {
         internal static bool Home(Building b) => b.Plan=="home" && !b.Razes;
-        // Cold: somebody has no roof. Then a house comes first, and a hole in the wall next. Everything else keeps the order in which they began it.
-        static int Rank(Building b,bool cold) => cold && Home(b) && b.Was==null ? 0 : b.Mends ? 1 : 2;
+        // What a player asked for comes first (#892). Cold: somebody has no roof. Then a house comes first, and a hole in the wall next. Everything else keeps the order in which they began it.
+        static int Rank(Building b,bool cold) => b.Asked ? 0 : cold && Home(b) && b.Was==null ? 1 : b.Mends ? 2 : 3;
         internal static Building[] InOrder(IEnumerable<Building> all,Func<bool> cold)
         {
             var open=(all ?? Array.Empty<Building>()).Where(b=>!b.Done && !b.Room && !b.Quit).ToArray();

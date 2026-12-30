@@ -82,7 +82,7 @@ namespace VillageSample
     internal sealed partial class Membership
     {
         // The house of a camp that several people can build at the same time, or a room that is added to one (#434).
-        internal bool Many(Building house) => Alone && house.Order!=null && !house.Room && !house.Razes && Members(Read()).Count(g=>g.Terms.Duty is not ("builder" or "guard" or "home"))>0;
+        internal bool Many(Building house) => Runs && house.Order!=null && !house.Room && !house.Razes && Members(Read()).Count(g=>g.Terms.Duty is not ("builder" or "guard" or "home"))>0;
 
         bool Help(Register v,Resident who,string duty,IPlayer owner)
         {

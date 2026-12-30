@@ -11,7 +11,7 @@ namespace VillageSample
     internal sealed partial class Membership
     {
         // Where food lies: with what they find, and in the chests of the houses. When the first one is full of stones and earth, it goes into one of those.
-        IEnumerable<Site> Kitchen(Register v) => Piles.Concat(Nobodys(v)).Distinct();
+        IEnumerable<Site> Kitchen(Register v) => Piles.Concat(Nobodys(v)).Concat(Larders(v)).Distinct();
         Site Pantry(Register v,IPlayer owner) => Kitchen(v).Select(p=>(At:p,Free:ChestAt(p,owner)?.Count(s=>s.Empty) ?? 0)).Where(c=>c.Free>1).OrderBy(c=>c.Free<Tight).ThenBy(c=>ForFood(c.At)).Select(c=>c.At).FirstOrDefault();
         // #570. Food keeps longest in a cellar. Then comes a pantry, then the room with the fire, then a chest outside. Beside a bed it goes last.
         int ForFood(Site p)

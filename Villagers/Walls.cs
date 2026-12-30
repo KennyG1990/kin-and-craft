@@ -144,7 +144,7 @@ namespace VillageSample
         // True when they think about it or begin a piece. Nothing more urgent is left when this is asked.
         bool WantWall(Register v,Grant[] members,Resident builder,IPlayer self)
         {
-            if (!Alone || Hour<nextWall || members.Length<Protects || !Gatherers(v,self)) return false;
+            if (!Runs || Hour<nextWall || members.Length<Protects || !Gatherers(v,self)) return false;
             if (TheirWall is { } known)
             {
                 if (wallThinking!=null) return true;
@@ -210,12 +210,15 @@ namespace VillageSample
         }
 
         // What has to be inside of the wall, and the mines, over which no bank can stand.
+        const int Homestead=32; // As far from the middle a workplace of a player's village comes behind the wall.
         ((int X,int Z)[] Keep,Shaft[] Mines) Enclosed(Register v)
         {
             var c=v.Centre;
             var houses=(v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Room && !b.Quit).Select(Standing).ToArray();
             var keep=Map.Standing.SelectMany(s=>s.Room.Shape.Floor).Select(f=>(f.X,f.Z)).Concat(houses.SelectMany(h=>h.Space.Concat(h.Yard)).Select(s=>(s.X,s.Z)))
                 .Concat(Members(v).Select(g=>(g.Terms.Bed.X,g.Terms.Bed.Z))).Concat(SettlementScan.Stations(api,v.Estate).Where(s=>Grounds(s.At)).Select(s=>(s.At.X,s.At.Z)))
+                // Where a player gave somebody a place to work.
+                .Concat(Alone ? Array.Empty<(int,int)>() : (v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>v.Active(w.Person,Hour)!=null).SelectMany(w=>w.Places.Values).Where(p=>p.Dimension==c.Dimension && Math.Max(Math.Abs(p.X-c.X),Math.Abs(p.Z-c.Z))<=Homestead).Select(p=>(p.X,p.Z)))
                 .Where(p=>v.Estate.Has(p.Item1,p.Item2)).Distinct().ToArray();
             var mines=Mines.All.Select(p=>p.Way).ToArray();
             return (keep,mines);

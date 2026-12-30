@@ -59,7 +59,7 @@ namespace VillageSample
         const int Timber=48, Straw=400;
 
         // They are going to want another house, and nobody can work on it yet. So nobody waits for the builder.
-        bool Saving(Register v,IPlayer self) => Alone && Rising(v)==null && v.Buildings?.Any(b=>!b.Done && !b.Room && !b.Quit && b.Was!=null)!=true && RoomForMore(v,Members(v),self);
+        bool Saving(Register v,IPlayer self) => Runs && Rising(v)==null && v.Buildings?.Any(b=>!b.Done && !b.Room && !b.Quit && b.Was!=null)!=true && RoomForMore(v,Members(v),self);
 
         // #364. Nobody waits for a guest beside full chests. When all that the next house takes lies there, they build it, for whoever comes
         // after that. Where no more grass grows the roof is of boards.
@@ -122,12 +122,12 @@ namespace VillageSample
         bool Meant(string part) => meantFor.TryGetValue(part,out double until) && Hour<until && until-Hour<=2;
 
         // The house that they gather for.
-        Building Rising(Register v) => Alone ? Open(v).FirstOrDefault(b=>Glasshouse.Gathers(b.Plan,b.Land)) : null;
+        Building Rising(Register v) => Runs ? Open(v).FirstOrDefault(b=>Glasshouse.Gathers(b.Plan,b.Land)) : null;
 
         // True when they began something. Others: a builder gathers for what somebody else builds as well.
         bool Provide(Register v,Resident who,string duty,Workshop home,IPlayer owner,bool others=false)
         {
-            if (Alone && Rising(v)==null && Clear(v,who,duty,owner,api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray())) return true;
+            if (Runs && Rising(v)==null && Clear(v,who,duty,owner,api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray())) return true;
             if (CreativeConstruction) return false;
             if (LayBy(v,who,duty,home,owner)) return true;
             if (Rising(v)==null || Trunk is not { } trunk || ChestAt(trunk,owner) is not { } chest || who.FreePockets(duty)==0) return false;
@@ -348,7 +348,7 @@ namespace VillageSample
         bool NewAxe(Register v,Resident who,string duty,Workshop home,IPlayer owner)
         {
             var tools=home?.Places.GetValueOrDefault("tools");
-            if (!Alone || tools!=null && ChestAt(tools,owner)?.Any(s=>Resident.Fells(s,Trade.Worn))==true || api.World.LoadedEntities.Values.OfType<Resident>().Any(r=>r.Alive && Ours(r) && r.CarriesAxe)) return false;
+            if (!Runs || tools!=null && ChestAt(tools,owner)?.Any(s=>Resident.Fells(s,Trade.Worn))==true || api.World.LoadedEntities.Values.OfType<Resident>().Any(r=>r.Alive && Ours(r) && r.CarriesAxe)) return false;
             var chests=new[] {tools}.Concat(Kitchen(v)).Append(Trunk).Concat(Piles).Concat(SettlementScan.Stations(api,v.Estate).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityGenericTypedContainer && Grounds(s.At)).Select(s=>Place(s.At)))
                 .Where(p=>p!=null).Distinct().Select(p=>(At:p,Chest:ChestAt(p,owner))).Where(c=>c.Chest!=null).ToArray();
             // One in a store they can fetch, and nobody works out of the trunk or a heap. So one in there is of no use to somebody who still looks for a workplace.

@@ -8,8 +8,8 @@ namespace VillageSample
     internal static class TalkReplies
     {
         // May: which rights the player has in the village. Duty: what this villager does here, or null if they do not live here.
-        // Building: a house that this builder has not finished. Moves: they have a place to work, and could look for another one. Grows: there is one that can have another room. Wolf: they have one to give.
-        internal static IEnumerable<string> For(string trade, bool test, bool village, Func<Right, bool> may, string duty, bool joining, bool building, bool grows = false, bool wolf = false, bool moves = false)
+        // Building: a house that this builder has not finished. Later: nobody asked for that one, so it waits when somebody asks for another (#892). Moves: they have a place to work, and could look for another one. Grows: there is one that can have another room. Wolf: they have one to give.
+        internal static IEnumerable<string> For(string trade, bool test, bool village, Func<Right, bool> may, string duty, bool joining, bool building, bool grows = false, bool wolf = false, bool moves = false, bool later = false)
         {
             string training = Duties.Training(trade);
             bool works = training != null && Duties.CanOffer(trade, training, test) && Duties.Stay(training);
@@ -26,8 +26,9 @@ namespace VillageSample
                 if (Order(duty) != null && may(Right.Orders)) yield return "order";
                 if (duty == "builder" && may(Right.Build))
                 {
-                    yield return building ? "progress" : "house";
-                    if (building) yield return "stophouse"; else if (grows) yield return "room";
+                    if (!building || later) yield return "house";
+                    if (grows && (!building || later)) yield return "room";
+                    if (building) { yield return "progress"; yield return "stophouse"; }
                 }
                 if (wolf && duty == "breeder" && may(Right.Wolves)) yield return "wolf";
                 if (moves && may(Right.Places)) yield return "workplace";

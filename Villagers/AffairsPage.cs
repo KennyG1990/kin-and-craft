@@ -109,6 +109,17 @@ namespace VillageSample
                     y+=32;
                 }
                 y+=6;
+                if (reply.Runs is { } runs)
+                {
+                    Text(Say("runs"),bold,left);
+                    Text(Say("runs-"+runs),small,left);
+                    if (reply.May(Right.Build))
+                    {
+                        to.AddSmallButton(Say(runs=="off" ? "runs-do" : "runs-stop"),()=>Do("runs",null,runs=="off" ? 1 : 0),At(0,Button+60,26),EnumButtonStyle.Small,"runs");
+                        y+=32;
+                    }
+                    y+=6;
+                }
                 Text(Say("helpers"),bold,left);
                 var ranked=reply.Ranks?.Now.Everybody ?? Array.Empty<Ranked>();
                 Text(ranked.Length==0 ? Say("helpers-none") : string.Join(", ",ranked.Take(12).Select(p=>$"{p.Name} ({RanksPage.Name(reply.Ranks.Now.Of(p.Uid))})"))+".",small,left);

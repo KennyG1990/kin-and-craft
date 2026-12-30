@@ -11,8 +11,10 @@ namespace VillageSample
     internal static class Campfire
     {
         internal const string Order="campfire";
-        internal const int Wood=6, Spare=24; // Pieces for one evening, and how many logs have to be there before somebody splits one for it.
+        internal const int Wood=6, Pit=4, Spare=24; // Pieces for one evening, how many more a new fireplace takes (#892), and how many logs have to be there before somebody splits one for it.
         const double From=16.75, Until=20;
+        internal const int Around=10; // Blocks from the middle of the village.
+        internal static bool Near(BlockPos fire,Site middle) => Math.Abs(fire.X-middle.X)<=Around && Math.Abs(fire.Z-middle.Z)<=Around;
         internal static bool Due(double hour,double lit) => hour%24 is >=From and <Until && hour-lit>12;
     }
 
@@ -20,10 +22,17 @@ namespace VillageSample
     {
         double lit=double.MinValue/2, nextKindle;
 
+        // None that they could sit at, whoever put it there.
+        bool Fireless(Register v) => Runs && !Alone && !Hearths(v).Any(p=>Campfire.Near(p,v.Centre));
+
         // True when somebody went to light it, or gets what it needs. Without wood to spare they sit at a cold one.
         bool LightFire(Register v,Resident who,string duty,IPlayer owner,(Site At,string Whose,IInventory Chest)[] chests)
         {
-            if (!Campfire.Due(Hour*24/Day,lit*24/Day) || FireFor(v,who,owner) is not { } fire || api.World.BlockAccessor.GetBlockEntity(fire) is not BlockEntityFirepit { IsBurning: false }) return false;
+            if (!Campfire.Due(Hour*24/Day,lit*24/Day)) return false;
+            var fire=FireFor(v,who,owner); bool lays=fire==null && Fireless(v);
+            if (lays) fire=ChestGround(v,who,owner,v.Centre);
+            if (fire==null || !lays && api.World.BlockAccessor.GetBlockEntity(fire) is not BlockEntityFirepit { IsBurning: false }) return false;
+            int takes=Campfire.Wood+(lays ? Campfire.Pit : 0);
             // What lies there for any house that is not done stays there (#657).
             var can=Reach(who,owner,v.Centre); bool builds=Rising(v)!=null; int hearthWood=HearthFirewood(v);
             int Of(IInventory chest,string code) => chest.Where(s=>!s.Empty && Resident.Plain(s)==code).Sum(s=>s.StackSize);
@@ -32,10 +41,10 @@ namespace VillageSample
             chests=chests.Where(c=>!(builds && c.At==Trunk) && !(hearthWood>0 && c.At==Trunk && FirewoodFree(c.At,c.Chest)<=0) && can(c.At)).ToArray();
             if (chests.Length==0) return false;
             // All of it has to lie in one chest. One that is full of stones is no use, unless nothing is missing there.
-            bool Holds(Site at,IInventory chest) => (FirewoodFree(at,chest)>=Campfire.Wood || Fits(chest,"firewood") && !(hearthWood>0 && at==Trunk)) &&
+            bool Holds(Site at,IInventory chest) => (FirewoodFree(at,chest)>=takes || Fits(chest,"firewood") && !(hearthWood>0 && at==Trunk)) &&
                 (Kindles(chest) || chest.Count(s=>s.Empty)>(FirewoodFree(at,chest)>0 ? 0 : 1));
-            var (at,_,store)=chests.OrderByDescending(c=>Holds(c.At,c.Chest)).ThenByDescending(c=>Math.Min(Campfire.Wood,FirewoodFree(c.At,c.Chest))).ThenByDescending(c=>Kindles(c.Chest)).First();
-            int lacks=Campfire.Wood-FirewoodFree(at,store);
+            var (at,_,store)=chests.OrderByDescending(c=>Holds(c.At,c.Chest)).ThenByDescending(c=>Math.Min(takes,FirewoodFree(c.At,c.Chest))).ThenByDescending(c=>Kindles(c.Chest)).First();
+            int lacks=takes-FirewoodFree(at,store);
             if (lacks>0)
             {
                 if (hearthWood>0 && at==Trunk) return false;
@@ -51,7 +60,7 @@ namespace VillageSample
                 return true;
             }
             lit=Hour;
-            return who.Light(duty,owner,at,fire,store.Where(s=>!s.Empty && (Resident.Plain(s)=="firestarter" || Resident.Lit(s))).OrderBy(s=>!Resident.Lit(s)).First());
+            return who.Light(duty,owner,at,fire,takes,store.Where(s=>!s.Empty && (Resident.Plain(s)=="firestarter" || Resident.Lit(s))).OrderBy(s=>!Resident.Lit(s)).First());
         }
     }
 
@@ -60,7 +69,7 @@ namespace VillageSample
         // #860. Nobody works in their free hours. But when all of them are free before anybody has lit the fire, whoever likes to sit there most does it now.
         bool Kindle(Register v,Resident[] free,Resident[] people)
         {
-            if (!Alone || Hour<nextKindle && nextKindle-Hour<=1 || !Campfire.Due(Hour*24/Day,lit*24/Day) || Hearth(v)!=null || Rights(v) is not { } owner ||
+            if (!Runs || Hour<nextKindle && nextKindle-Hour<=1 || !Campfire.Due(Hour*24/Day,lit*24/Day) || Hearth(v)!=null || Rights(v) is not { } owner ||
                 people.Any(r=>r.OpenOrder is { } o && (o.Makes is Campfire.Order || o.Carries?.Any(g=>g.Code is "game:firewood" or "game:firestarter")==true))) return false;
             nextKindle=Hour+.1;
             var chests=Pantries(v,owner);
@@ -72,10 +81,10 @@ namespace VillageSample
 
     public partial class Resident
     {
-        internal bool Light(string duty,IPlayer owner,Site chest,BlockPos fire,ItemSlot light)
+        internal bool Light(string duty,IPlayer owner,Site chest,BlockPos fire,int wood,ItemSlot light)
         {
             StartAside(Society.Actions.MakeJob(duty,NewTicket()),owner,new() {["goods"]=Block(chest),["tools"]=fire,["store"]=Block(chest)},
-                new[] {new Parcel("game:firewood",Campfire.Wood,"firewood"),new Parcel(SmithCode(light),1,Lit(light) ? "torch" : "firestarter")},null,Campfire.Order);
+                new[] {new Parcel("game:firewood",wood,"firewood"),new Parcel(SmithCode(light),1,Lit(light) ? "torch" : "firestarter")},null,Campfire.Order);
             return true;
         }
 
@@ -86,10 +95,24 @@ namespace VillageSample
             else VerifyCook(bag.Any(Lit),"I have nothing to light the fire with");
         }
 
-        // True when it burns, or when it rains now. What is left goes home with them.
-        bool Light(Execution a,SideJob b)
+        // #892. In a village of a player nobody has put one there yet. The game takes grass and four pieces of firewood for it.
+        BlockEntityFirepit LayFire(Execution a,ItemSlot wood,IPlayer owner)
         {
-            var pit=World.BlockAccessor.GetBlockEntity(a.Site) as BlockEntityFirepit ?? throw new InvalidOperationException("The fire is gone");
+            if (OurVillage is not { Runs: true, Alone: false } || !HoldsChest(World,a.Site,owner) || wood==null || wood.StackSize<Campfire.Pit) return null;
+            var map=World.BlockAccessor; var at=a.Site;
+            Write("unsettled",a.Intent.Token);
+            wood.TakeOut(Campfire.Pit); wood.MarkDirty(); Carrier().storeInv();
+            foreach (var p in new[] {at,at.UpCopy()}) if (map.GetBlock(p).Id!=0) map.SetBlock(0,p); // Grass and flowers.
+            map.SetBlock(World.GetBlock(new AssetLocation("game","firepit-cold")).Id,at);
+            map.TriggerNeighbourBlockUpdate(at);
+            World.Logger.Notification("Village: {0} makes a fireplace at {1}.",GetName(),Membership.DisplayLocation(World,at));
+            return map.GetBlockEntity(at) as BlockEntityFirepit;
+        }
+
+        // True when it burns, or when it rains now. What is left goes home with them.
+        bool Light(Execution a,SideJob b,IPlayer owner)
+        {
+            var pit=World.BlockAccessor.GetBlockEntity(a.Site) as BlockEntityFirepit ?? LayFire(a,Pockets(b.Pack,b.Job.Duty).FirstOrDefault(s=>Plain(s)=="firewood"),owner) ?? throw new InvalidOperationException("The fire is gone");
             var bag=Pockets(b.Pack,b.Job.Duty).ToArray(); var wood=bag.FirstOrDefault(s=>Plain(s)=="firewood");
             Write("activity","Lighting the fire");
             Write("ambient","");

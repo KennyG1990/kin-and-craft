@@ -211,7 +211,7 @@ namespace VillageSample
         // Whoever has nothing else to do in a camp brings home what the land has. Each of them begins with something else.
         bool LayUp(Register v,Resident who,string duty,IPlayer owner)
         {
-            if (!Alone || who.FreePockets(duty)==0) return false;
+            if (!Runs || who.FreePockets(duty)==0) return false;
             if (RoomForTrees(v,who,duty,null,owner)) return true; // #555. Clear non-timber out of wood cutter stores before foraging more.
             var trees=Timbers(v,owner).Select(t=>t.At).ToHashSet();
             var chests=Piles.Select(h=>(At:h,Chest:ChestAt(h,owner),Room:trees.Contains(h) ? Tight : 2)).Concat(Timbers(v,owner).Select(t=>(t.At,t.Chest,Room:Tight)))

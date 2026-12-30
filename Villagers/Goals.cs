@@ -26,10 +26,10 @@ namespace VillageSample
                 if (house.Plan is Kiln or Barn or Pen or Garden.Name or Garden.Field) return house.Plan;
                 if (house.Was is { } was) return "room:"+System.Math.Max(1,Standing(house).Pieces.Count(p=>p.Role=="bed")-Drawn(was).Pieces.Count(p=>p.Role=="bed"));
                 int beds=System.Math.Clamp(Standing(house).Pieces.Count(p=>p.Role=="bed"),1,MostPeople);
-                return (house.Land ? "gather" : Alone ? "roof" : "house")+":"+beds;
+                return (house.Land ? "gather" : Runs ? "roof" : "house")+":"+beds;
             }
             if (homeThinking!=null) return "think";
-            if (!Alone) return "founder";
+            if (!Runs) return "founder";
             var members=Members(v);
             if (members.Any(g=>Unsure(g.Terms.Bed))) return goal ?? "content"; // They have only just looked around.
             if (members.Any(g=>!Indoors(g.Terms.Bed))) return "wantroof";

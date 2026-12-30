@@ -18,12 +18,15 @@ namespace VillageSample
         bool MakeChest(Register v,Resident who,string duty,IPlayer owner)
         {
             long now=api.World.ElapsedMilliseconds;
-            if (!Alone || duty=="guard" || now<fullLook || !who.HoldsMore(duty)) return false;
+            if (!Runs || duty=="guard" || now<fullLook || !who.HoldsMore(duty)) return false;
             fullLook=now+FullLook;
+            if (Trunk is not { } trunk || ChestAt(trunk,owner) is not { } house) { fullSince=0; return false; }
+            // #892. In a village of a player they first need one for what all of them find. The chests of the player are not for that.
+            bool first=!Alone && StoreChests(v).Length==0 && Villages.Of(api)?.CampOf(v.Id) is { Heap: null };
             // It does not count when a chest is only full for a moment.
-            if (Trunk is not { } trunk || ChestAt(trunk,owner) is not { } house || house.Count(s=>s.Empty)>Tight || Aside(v,owner)!=null) { fullSince=0; return false; }
+            if (!first && (house.Count(s=>s.Empty)>Tight || Aside(v,owner)!=null)) { fullSince=0; return false; }
             if (fullSince==0) fullSince=now;
-            if (now-fullSince<FullFor) return false;
+            if (!first && now-fullSince<FullFor) return false;
             var spare=Nobodys(v).ToArray();
             if (spare.Length>=Members(v).Count()+SparesBeyond) return false;
             var wood=Piles.Append(trunk).Concat((v.Workplaces ?? Array.Empty<Workshop>()).SelectMany(w=>w.Places.Values)).Concat(spare).Distinct()

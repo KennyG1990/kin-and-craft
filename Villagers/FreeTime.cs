@@ -151,7 +151,8 @@ namespace VillageSample
             var at=new BlockPos(v.Centre.Dimension);
             for (int y=-1;y<2;y++) for (int x=-1;x<2;x++) for (int z=-1;z<2;z++)
                 if (api.World.BlockAccessor.GetBlockEntity(at.Set(v.Centre.X+x,v.Centre.Y+y,v.Centre.Z+z)) is BlockEntityFirepit { IsBurning: true }) return at.Copy();
-            return null;
+            // A player puts the fire where they like, close to the middle and under the open sky.
+            return Alone || !Runs ? null : Hearths(v).FirstOrDefault(p=>Campfire.Near(p,v.Centre) && api.World.BlockAccessor.GetRainMapHeightAt(p)<=p.Y && api.World.BlockAccessor.GetBlockEntity(p) is BlockEntityFirepit { IsBurning: true });
         }
         // A place in the ring around it that nobody has taken.
         BlockPos Seat(BlockPos fire,Resident who,Resident[] people,int near,int far)

@@ -265,7 +265,7 @@ namespace VillageSample
                     if (!enough) return;
                 }
                 else if (verb=="make" && b.Makes==Firebricks.CalcinedFlint) { if (!Calcine(a,b,owner)) return; }
-                else if (verb=="make" && b.Makes==Campfire.Order) { if (!Light(a,b)) return; } // #506
+                else if (verb=="make" && b.Makes==Campfire.Order) { if (!Light(a,b,owner)) return; } // #506
                 else if (verb=="make") { if (!Produce(a,b,owner)) return; }
                 else if (b.Catches) { Write("unsettled",a.Intent.Token); b.Lost|=!HasBeast; if (!b.Lost) LetOut(a.Site); }
                 else

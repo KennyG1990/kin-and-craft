@@ -37,6 +37,9 @@ namespace VillageSample
         // #302. They gather and make themselves what this house takes.
         [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
         public bool Land {get;init;}
+        // #892. Somebody asked for this one. It comes before all that the village wants by itself.
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+        public bool Asked {get;init;}
         // #454. Nobody needs this house any more, and somebody takes it down.
         [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
         public bool Razes {get;init;}

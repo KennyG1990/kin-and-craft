@@ -26,7 +26,7 @@ namespace VillageSample
         Shelving Shelved(Site at,IInventory chest,int coming=0) => Shelved(chest,coming) with {Set=Labels.GetValueOrDefault(at)};
         Shelving Shelved(IInventory chest,int coming=0) => new(chest.Where(s=>!s.Empty).GroupBy(s=>KindOf(s.Itemstack.Collectible)).ToDictionary(g=>g.Key,g=>g.Count()),Math.Max(0,chest.Count(s=>s.Empty)-coming));
         // Into one that they are about to take down nothing goes any more, as long as there is another one.
-        internal int Fitting(Site at,ItemSlot goods,IPlayer self) => !Alone ? 0 : Suits(at,KindOf(goods.Itemstack?.Collectible),self)+(Piles.Contains(at) ? 3 : 0); // First those that everybody uses.
+        internal int Fitting(Site at,ItemSlot goods,IPlayer self) => !Runs ? 0 : Suits(at,KindOf(goods.Itemstack?.Collectible),self)+(Piles.Contains(at) ? 3 : 0); // First those that everybody uses.
         int Suits(Site at,string kind,IPlayer self) => Read() is { } v && Unneeded(v).Contains(at) ? -1 : kind!=null && ChestAt(at,self) is { } chest ? Sorting.Suits(Shelved(at,chest),kind) : 0;
 
         // Somebody carries things to where others of their kind lie. One at a time. True when they began. Idle: they have nothing else to do.

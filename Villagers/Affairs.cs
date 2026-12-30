@@ -14,10 +14,10 @@ namespace VillageSample
     // A place where nobody has been yet has no name. Ago: how many days it is since they saw it like that, or -1 when it is like that now.
     internal sealed record AffairsPlace(string Id,string Name,int People,int X,int Y,int Z,int Dimension,bool Mine,double Ago=-1);
     // Founds: they can begin a village of their own. Mine: they belong to it. What they may do there stands in the ranks. Comes: this server lets people come by themselves.
-    // Camp: it belongs to the people who live there. Asked: what the player did. An answer without it only tells how things are now.
+    // Runs: whether a village of a player looks after itself: on, off, or later when nobody sleeps under a roof yet (#892). Camp: it belongs to the people who live there. Asked: what the player did. An answer without it only tells how things are now.
     internal sealed record AffairsReply(string Id,string Village,bool Mine,bool Comes,bool Open,string News,Dictionary<string,int> Keeps,
         AffairsPlace[] Places,string Note=null,string Problem=null,bool Founds=false,bool Camp=false,string Asked=null,
-        LinkedMod[] Mods=null,bool Admin=false,SavedDays Days=null,RanksReply Ranks=null)
+        LinkedMod[] Mods=null,bool Admin=false,SavedDays Days=null,RanksReply Ranks=null,string Runs=null)
     {
         internal bool May(Right right) => Ranks is { } r && (r.May>>(int)right&1)!=0;
         internal static readonly AffairsReply Nothing=new(null,null,false,false,false,null,new(),Array.Empty<AffairsPlace>());
@@ -33,7 +33,7 @@ namespace VillageSample
             bool mine=HasRank(v,who) || May(v,who,Right.See); // The owner can let guests look on as well.
             return new(v.Id,v.Name,mine,Settings.Now.Newcomers,!Coming.Closed,May(v,who,Right.See) ? NewcomerCommand(who,v,new[] {"newcomer"}) : null,
                 mine ? Usual.Keys.ToDictionary(t=>t,t=>StockLevel.Wanted(v.Wanted,Usual,t)) : new(),
-                Array.Empty<AffairsPlace>(),Camp:Alone,Days:mine ? Days : null,Ranks:RanksFor(v,who,changes));
+                Array.Empty<AffairsPlace>(),Camp:Alone,Days:mine ? Days : null,Ranks:RanksFor(v,who,changes),Runs:Alone || !mine ? null : v.Runs switch { true=>"on", false=>"off", _=>"later" });
         }
 
         // Why something cannot be, or null when it is done.
@@ -53,6 +53,7 @@ namespace VillageSample
             try
             {
                 if (ask.What=="name") Rename(who,name);
+                if (ask.What=="runs") Will(who,ask.Count>0);
                 if (ask.What is "keepday" or "dropday" or "newday") DecideDays(who,ask.What,ask.Value);
                 if (ask.What is "rank" or "single" or "tick" or "addrank" or "callrank" or "moverank" or "droprank") DecideRanks(who,ask.What,ask.Value,ask.Count);
                 if (words!=null) Handle(who,words);

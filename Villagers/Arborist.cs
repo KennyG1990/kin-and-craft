@@ -140,7 +140,7 @@ namespace VillageSample
                         NoTree = false;
                         throw new InvalidOperationException(TimberChoice.WaitNearby);
                     }
-                    if (OurVillage?.Alone != true) throw;
+                    if (OurVillage?.Runs != true) throw;
                     // #413. Nothing is left that they can fell close by.
                     bool none = None(near.Message);
                     looked = 0;
