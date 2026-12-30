@@ -810,7 +810,7 @@ namespace VillageTestHost
                 case "shelves": // id. What lies in the shared chests of the community of that person, by kind, and which other things of the game have no kind of their own.
                 {
                     var of_ = api.World.GetEntityById(long.Parse(words[1])); var home_ = of_.GetType().GetProperty("OurVillage", All).GetValue(of_); var type_ = home_.GetType();
-                    var shelved_ = type_.GetMethods(All).First(m => m.Name == "Shelved"); var kind_ = type_.GetMethods(All).First(m => m.Name == "KindOf" && m.GetParameters()[0].ParameterType == typeof(CollectibleObject));
+                    var shelved_ = type_.GetMethods(All).First(m => m.Name == "Shelved" && m.GetParameters().Length == 2); var kind_ = type_.GetMethods(All).First(m => m.Name == "KindOf" && m.GetParameters()[0].ParameterType == typeof(CollectibleObject));
                     var piles_ = ((System.Collections.IEnumerable)type_.GetProperty("Piles", All).GetValue(home_)).Cast<object>().Select(p => (dynamic)new { X = (int)p.GetType().GetProperty("X", All).GetValue(p), Y = (int)p.GetType().GetProperty("Y", All).GetValue(p), Z = (int)p.GetType().GetProperty("Z", All).GetValue(p) }).ToArray();
                     var chests_ = piles_.Select(p => { var box = map.GetBlockEntity(new BlockPos((int)p.X, (int)p.Y, (int)p.Z, 0)) as IBlockEntityContainer; var one = box == null ? null : shelved_.Invoke(home_, new object[] { box.Inventory, 0 });
                         return one == null ? null : new { At = $"{p.X},{p.Y},{p.Z}", Kinds = one.GetType().GetProperty("Kinds", All).GetValue(one), Leads = one.GetType().GetProperty("Leads", All).GetValue(one), Empty = one.GetType().GetProperty("Empty", All).GetValue(one) }; }).Where(c => c != null).ToArray();
