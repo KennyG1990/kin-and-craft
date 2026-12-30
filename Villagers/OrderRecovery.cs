@@ -100,6 +100,7 @@ namespace VillageSample
             internal BlockPos Chest;
             internal int Carried;
             internal float Rest,Away;
+            internal int Nowhere; // #478. So often no chest had room for what they carry.
             internal int Caged; // So often there was no room to let the animal out.
             internal readonly HashSet<BlockPos> Skipped=new();
         }
@@ -339,8 +340,9 @@ namespace VillageSample
             // #535. The others took the materials while they walked there. They come again when there are some.
             if (left==null && note.House!=null && r.Why.Contains(StillNeeds,StringComparison.Ordinal) && Carrier()?.Inventory.All(s=>s.Empty)!=false) left=r.Why;
             // #478. Another chest has room for it, so nobody waits in front of the full one.
+            // When none of those that it belongs into has any, they soon look for any chest at all.
             bool full=note is { Carries: { }, Stage: "deposit" or "stow" } && CarriedHome(note) is { } load && Storehouse(World,Block(note.Places["store"]),owner) is { } box && !box.Any(s=>s.CanTakeFrom(load)) &&
-                service.RoomFor(load,owner,note.Places["store"],Array.Empty<Site>())!=null;
+                (r.Patience.Twice || service.RoomFor(load,owner,note.Places["store"],Array.Empty<Site>())!=null);
             // #909. Nobody tries a chest again that is not there any more. They take the goods to another one.
             bool broken=note is { Carries: { }, Stage: "deposit" or "stow" } && ChestGone(Block(note.Places["store"]));
             // #505. They chose this tree before they knew that an animal keeps coming back to it. The next one they look for is somewhere else.
@@ -426,6 +428,8 @@ namespace VillageSample
                 Carrier().storeInv();
                 return;
             }
+            // #478. Every chest is full. They keep it in their pack and do something else, such as making a chest, until there is room.
+            if (carried>=0 && r.Nowhere>1) carried=-1;
             if (carried<0)
             {
                 if (!r.StationCleared && StationClear.Owned(note) is { } owned && note.Places.TryGetValue(owned.SiteKey,out var stationSite))
@@ -500,6 +504,7 @@ namespace VillageSample
                 r.Chest=ChestFor(r,note,owner,carried,goods);
                 if (r.Chest==null)
                 {
+                    if (note.Aside && !note.Catches && note.Count("creative")!=1 && ++r.Nowhere>1) return;
                     r.Ending=false;
                     r.Why=$"I cannot reach a chest with room for {goods.Itemstack.GetName()}";
                     r.Patience.Stuck();

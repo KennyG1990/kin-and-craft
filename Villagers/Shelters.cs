@@ -146,12 +146,12 @@ namespace VillageSample
 
         // #513. Where they put what is in the way at a house: with what they find, and when it is full there into the nearest chest that
         // nobody works from. The logs of the next tree need room, too, and so does the next meal in the chest of a house.
-        (Site At,int Room)? Aside(Register v,IPlayer self,Site exclude=null,bool allowTimberDest=true,string kind=null)
+        (Site At,int Room)? Aside(Register v,IPlayer self,Site exclude=null,bool allowTimberDest=true,string kind=null,int over=0)
         {
             var trees=Timbers(v,self).Select(t=>t.At).ToHashSet();
             int Room(Site at) => at!=Trunk && at!=exclude && (allowTimberDest || !trees.Contains(at)) && ChestAt(at,self) is { } chest ? chest.Count(s=>s.Empty)-(trees.Contains(at) ? Tight : 0) : 0;
             var all=Piles.Select(p=>(At:p,Room:Room(p))).OrderBy(p=>trees.Contains(p.At)).ThenByDescending(p=>p.Room>1 ? Suits(p.At,kind,self) : 0).ThenByDescending(p=>p.Room>=Tight).Concat(Nobodys(v).Where(p=>!ComesDown(v,p)).OrderBy(p=>Math.Abs(p.X-v.Centre.X)+Math.Abs(p.Z-v.Centre.Z)).Select(p=>(At:p,Room:Room(p)-2)));
-            foreach (var one in all) if (one.Room>0) return one;
+            foreach (var one in all) if (one.Room>over) return one;
             return null;
         }
 

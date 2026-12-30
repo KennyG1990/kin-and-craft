@@ -12,6 +12,7 @@ namespace VillageSample
     // beginning with whatever they carry around themselves.
     internal sealed partial class Membership
     {
+        const int NearlyFull=2; // #478. With so few free places in each of them they already make the next one.
         const int FullLook=20000, FullFor=60000, NextChest=240000, ChestsAway=24, SparesBeyond=16;
         long fullLook, fullSince;
 
@@ -24,7 +25,7 @@ namespace VillageSample
             // #892, #909. First they need one for what all of them find. The chests of a player are not for that.
             bool first=StoreChests(v).Length==0 && Villages.Of(api)?.CampOf(v.Id) is { Heap: null };
             // It does not count when a chest is only full for a moment.
-            if (!first && (house.Count(s=>s.Empty)>Tight || Aside(v,owner)!=null)) { fullSince=0; return false; }
+            if (!first && (house.Count(s=>s.Empty)>Tight || Aside(v,owner,over:NearlyFull)!=null)) { fullSince=0; return false; }
             if (fullSince==0) fullSince=now;
             if (!first && now-fullSince<FullFor) return false;
             var spare=Nobodys(v).ToArray();
