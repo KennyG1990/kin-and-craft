@@ -29,6 +29,36 @@ static class WildlifeTests
         check(WildlifeModel.BuildOffers(bondedFox, 18.5f, 1).Any(o => o.ActionId == "visit_village_hearth"),
             "bonded dusk companion receives visit_village_hearth offer");
 
+        // #891. Whoever is full is not sent to eat, and strolling is no foraging.
+        var fedFox = hungryFox with { EntityId = 110, Satiety = 0.95f };
+        check(WildlifeModel.BuildOffers(fedFox, 12f, 1).All(o => o.Directive != "forage") && WildlifeModel.BuildOffers(fedFox, 12f, 1).Any(o => o.Directive == "roam") &&
+              WildlifeModel.BuildOffers(fedFox with { Satiety = 0.9f }, 12f, 1).Count(o => o.Directive == "forage") == 1,
+            "a creature that is full strolls and is not sent to eat");
+
+        // #891. An order ends by what the creature says. Each line: what it says, whether it still carries out something, whether its time is up, and what comes of it at once and a round later.
+        foreach (var (state, active, up, now, later) in new[]
+        {
+            ("going", true, false, OrderEnd.Open, OrderEnd.Open), ("there", true, false, OrderEnd.Open, OrderEnd.Open),
+            ("done", false, false, OrderEnd.Kept, OrderEnd.Kept), ("done", true, false, OrderEnd.Kept, OrderEnd.Kept),
+            ("broken", false, false, OrderEnd.Failed, OrderEnd.Failed),
+            ("refused", true, false, OrderEnd.Open, OrderEnd.Open), ("refused", false, true, OrderEnd.Failed, OrderEnd.Failed),
+            ("there", true, true, OrderEnd.Open, OrderEnd.Kept), ("going", true, true, OrderEnd.Open, OrderEnd.Failed),
+            ("", true, false, OrderEnd.Open, OrderEnd.Open), ("", false, false, OrderEnd.Kept, OrderEnd.Kept), ("", true, true, OrderEnd.Kept, OrderEnd.Kept)
+        })
+        {
+            bool waited = false;
+            var says = fedFox with { HasActiveDirective = active, Order = state == "" ? 0 : 7, OrderState = state };
+            check(WildlifeModel.Settle(says, 7, up, ref waited) == now && WildlifeModel.Settle(says, 7, up, ref waited) == later,
+                $"an order that is \"{state}\"{(up ? " when its time is up" : "")} ends as it should");
+            check(state == "" || WildlifeModel.Settle(says, 8, up, ref waited) == (active && !up ? OrderEnd.Open : OrderEnd.Kept), "a word about another order says nothing about this one");
+        }
+        var own = fedFox with { HasActiveDirective = true };
+        check(WildlifeModel.Busy(own, false) && !WildlifeModel.Busy(own, true) && !WildlifeModel.Busy(own with { Order = 7, OrderState = "done" }, true) &&
+              WildlifeModel.Busy(own with { Order = 7, OrderState = "going" }, true),
+            "what a creature does by itself does not keep it from the next order");
+        long number = WildlifeModel.NextOrder();
+        check(number > 0 && WildlifeModel.NextOrder() > number, "each order has a higher number than the last one");
+
         // 2. Ecological respawn planning obeys climate matching, superflat generalist fallback, maxQuantity, and death replacement.
         var catalog = new CreatureSpecies[]
         {
@@ -210,6 +240,31 @@ static class WildlifeTests
                 6);
             check(r6.EngineActive && r6.SimClosing == 3 && r6.Directives.Any(d => d.EntityId == wildFlyer.EntityId && d.Directive != "avoid_village"),
                 $"Society Sim settles invalidated avoid_village directive cleanly and replaces it immediately when flyer bonds mid-directive (closing={r6.SimClosing})");
+
+            // #891. The simulation takes hunger and rest from the creature. At 90 of 100 a stroll is worth a little more than a meal, so any other figure shows.
+            await Society.WildlifeClock.Release();
+            double hour = 12.0; int round = 0;
+            Task<Society.WildlifeStepResult> Go(params CreatureSnapshot[] all) =>
+                Society.WildlifeClock.Step("test-wildlife-orders", all, Array.Empty<CreatureLoss>(), new HashSet<long>(), hour += 0.02, 12f, ++round);
+            var deer = fedFox with { EntityId = 120, Satiety = 0.90f, Energy = 0.95f };
+            var first = await Go(deer);
+            check(first.Directives.Length == 1 && first.Directives[0].Directive == "roam" && first.Directives[0].Order > 0, "the first order goes by what the creature says about its hunger");
+            long last = first.Directives[0].Order;
+            for (int n = 0; n < 20; n++)
+                check((await Go(deer with { HasActiveDirective = true, Order = last, OrderState = "going" })).Directives.Length == 0, "nobody disturbs it on its way");
+            foreach (string state in new[] { "done", "broken", "done" })
+            {
+                // By itself it has taken up something else already.
+                var next = await Go(deer with { HasActiveDirective = true, Order = last, OrderState = state });
+                check(next.Directives.Length == 1 && next.Directives[0].Order > last && (state == "broken" || next.Directives[0].Directive == "roam"),
+                    $"after \"{state}\" the next order comes at once, and long rounds do not make it hungry");
+                last = next.Directives[0].Order;
+                for (int n = 0; n < 6; n++) await Go(deer with { HasActiveDirective = true, Order = last, OrderState = "there" });
+            }
+            await Society.WildlifeClock.Release();
+            check((await Go(deer with { HasActiveDirective = true })).Directives.Length == 0, "after a restart it says nothing about its order, and the clock decides");
+            hour += 3;
+            check((await Go(deer with { HasActiveDirective = true })).Directives.Length == 1 || (await Go(deer)).Directives.Length == 1, "and when the time is over it gets the next one");
         }
         finally
         {

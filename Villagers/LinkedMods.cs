@@ -40,6 +40,7 @@ namespace VillageSample
             foreach (string id in off) world.SetBool(Setting+"-"+id,true);
             if (off.Length==0) world.RemoveAttribute(Setting); else world.SetString(Setting,string.Join(",",off));
             api.ObjectCache[Note]=off;
+            api.ObjectCache[WildlifeHost.ContractCacheKey]=WildlifeHost.Contract;
         }
         // On the players' side. The windows there must not offer the trades of a mod that rests.
         internal static void Hear(ICoreAPI api) => api.ObjectCache[Note]=off=(api.World.Config?.GetString(Setting) ?? "").Split(',',StringSplitOptions.RemoveEmptyEntries);
