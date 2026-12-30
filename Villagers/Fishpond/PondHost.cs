@@ -58,7 +58,7 @@ namespace VillageSample
         // True when they think about it.
         bool WantPond(Register v,Grant[] members,Resident builder,IPlayer self)
         {
-            if (!Runs || !Settings.Now.Fishponds.Villages || Hour<nextPond && nextPond-Hour<=Day*4 || members.Length<Fishers) return false;
+            if (!Settings.Now.Fishponds.Villages || Hour<nextPond && nextPond-Hour<=Day*4 || members.Length<Fishers) return false;
             // Somebody has to fetch the stones. There are few trees by the sea, and the gate and the plank over it take hardly any wood.
             if (members.All(g=>g.Terms.Duty!="arborist") || ToolChest(v,"saw",self)==null || !Gatherers(v,self) && Trunks(v,self)<GateLogs)
             {

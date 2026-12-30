@@ -23,7 +23,7 @@ namespace VillageSample
         double lit=double.MinValue/2, nextKindle;
 
         // None that they could sit at, whoever put it there.
-        bool Fireless(Register v) => Runs && !Alone && !Hearths(v).Any(p=>Campfire.Near(p,v.Centre));
+        bool Fireless(Register v) => !Alone && !Hearths(v).Any(p=>Campfire.Near(p,v.Centre));
 
         // True when somebody went to light it, or gets what it needs. Without wood to spare they sit at a cold one.
         bool LightFire(Register v,Resident who,string duty,IPlayer owner,(Site At,string Whose,IInventory Chest)[] chests)
@@ -69,7 +69,7 @@ namespace VillageSample
         // #860. Nobody works in their free hours. But when all of them are free before anybody has lit the fire, whoever likes to sit there most does it now.
         bool Kindle(Register v,Resident[] free,Resident[] people)
         {
-            if (!Runs || Hour<nextKindle && nextKindle-Hour<=1 || !Campfire.Due(Hour*24/Day,lit*24/Day) || Hearth(v)!=null || Rights(v) is not { } owner ||
+            if (Hour<nextKindle && nextKindle-Hour<=1 || !Campfire.Due(Hour*24/Day,lit*24/Day) || Hearth(v)!=null || Rights(v) is not { } owner ||
                 people.Any(r=>r.OpenOrder is { } o && (o.Makes is Campfire.Order || o.Carries?.Any(g=>g.Code is "game:firewood" or "game:firestarter")==true))) return false;
             nextKindle=Hour+.1;
             var chests=Pantries(v,owner);
@@ -98,7 +98,7 @@ namespace VillageSample
         // #892. In a village of a player nobody has put one there yet. The game takes grass and four pieces of firewood for it.
         BlockEntityFirepit LayFire(Execution a,ItemSlot wood,IPlayer owner)
         {
-            if (OurVillage is not { Runs: true, Alone: false } || !HoldsChest(World,a.Site,owner) || wood==null || wood.StackSize<Campfire.Pit) return null;
+            if (OurVillage is not { Alone: false } || !HoldsChest(World,a.Site,owner) || wood==null || wood.StackSize<Campfire.Pit) return null;
             var map=World.BlockAccessor; var at=a.Site;
             Write("unsettled",a.Intent.Token);
             wood.TakeOut(Campfire.Pit); wood.MarkDirty(); Carrier().storeInv();

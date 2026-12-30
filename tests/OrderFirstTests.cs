@@ -1,16 +1,14 @@
 using System.Text.Json;
 using VillageSample;
 
-// #892. A village that a player founded looks after itself, and what the player asks for comes first.
-static class OwnWillTests
+// #892. Every village acts by itself. In a village of a player what the player asks for comes first.
+static class OrderFirstTests
 {
     internal static void Run(Action<bool, string> check)
     {
         string Id() => Guid.NewGuid().ToString("N");
         var village = Register.Found("w", "owner", "Oak", new Site(0, 4, 0, 0));
         Register Again(Register v) => JsonSerializer.Deserialize<Register>(JsonSerializer.Serialize(v));
-        check(village.Runs == null && !JsonSerializer.Serialize(village).Contains("Runs"), "a new village has not begun with it, and its record is as before");
-        check(Again(village).Runs == null && Again(village with { Runs = true }).Runs == true && Again(village with { Runs = false }).Runs == false, "it is kept whether they do, or whether the founder has switched it off");
 
         Building B(string id, bool asked = false, bool mends = false, string plan = "home") => new(id, plan, Id(), new(3, 4, 3, 0), 0, new()) { Asked = asked, Mends = mends };
         string Order(bool cold, params Building[] all) => string.Join(" ", Works.InOrder(all, () => cold).Select(b => b.Id));

@@ -16,7 +16,7 @@ namespace VillageSample
         bool Pave(Register v,Resident who,string duty,IPlayer owner,Resident[] people)
         {
             long now=api.World.ElapsedMilliseconds;
-            if (!Runs || now<paving || people.Any(r=>r.OpenOrder?.Makes==Resident.StonePath)) return false;
+            if (now<paving || people.Any(r=>r.OpenOrder?.Makes==Resident.StonePath)) return false;
             paving=now+Paves;
             int pockets=who.FreePockets(duty);
             if (NextStone(owner,null,Reach(who,owner,v.Centre)) is not { } at) return false;

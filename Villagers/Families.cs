@@ -15,7 +15,7 @@ namespace VillageSample
     {
         string FamiliesKey => Kept("families");
         Households families;
-        double nextFamily, crowdedAt;
+        double nextFamily;
 
         internal Households Families
         {
@@ -63,7 +63,6 @@ namespace VillageSample
             foreach (var k in Families.Kids.Where(k=>string.IsNullOrEmpty(k.Of))) if (Families.With(k.Mother) is { } two && two.Has(k.Father)) { Families=Families.Now(k with {Of=Both(two)}); break; }
             if (GrowUp(v,members,Lives) || Bear(v)) return;
             Orphaned(v,members,Lives);
-            Crowded(v);
             Pair(v,members);
             bool spare=Families.Couples.Select(c=>Loaded(c.Mother)).FirstOrDefault(p=>p!=null) is { } one && Founder.Beside(one,v.Owner) is { } self && FreeBeds(v,self)>Expected;
             lacks=Everybody+Expected>=Settings.Now.MostVillagers ? "there is no room for more people in this land" : spare ? null : "we have no bed for it";
@@ -120,19 +119,6 @@ namespace VillageSample
         Couple Longing(Register v,IPlayer self) => Everybody+Expected<Settings.Now.MostVillagers && FreeBeds(v,self)<=Expected ?
             Families.Couples.FirstOrDefault(c=>Family.Wants(c,Hour,Day,Growing) && Loaded(c.Mother)!=null && Loaded(c.Father)!=null) : null;
 
-        // Somebody wants a child and there is no bed for it. Said once in a while, for whoever builds there.
-        void Crowded(Register v)
-        {
-            if (Runs || Hour<crowdedAt || Everybody+Expected>=Settings.Now.MostVillagers) return;
-            foreach (var c in Families.Couples)
-            {
-                if (!Family.Wants(c,Hour,Day,Growing) || Loaded(c.Mother) is not { } mother || Loaded(c.Father)==null || Founder.Beside(mother,v.Owner) is not { } self || FreeBeds(v,self)>Expected) continue;
-                crowdedAt=Hour+Day*3;
-                Tell(v,$"{Both(c)} would like to have a child. It needs a bed of its own in a house."+
-                    (HouseOf(v,c)!=null && Members(v).Any(g=>g.Terms.Duty=="builder") ? " A builder can add a room to theirs. Ask one of them." : ""));
-                return;
-            }
-        }
 
         // A child needs a bed under a roof that nobody else was promised, and the server has to have room for one more. False when it has not.
         bool Expect(Register v,Couple c)

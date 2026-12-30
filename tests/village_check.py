@@ -1,0 +1,68 @@
+"""People act by themselves in every village, whoever founded it (#139, #892). A village of a player is no separate mode.
+
+    python -B tests/village_check.py
+
+`Alone` says that a village belongs to nobody but the people in it. New code must not ask that before somebody does something. Each place that asks it stands here with the reason. There are
+three good ones: whose chests, beds and houses those are, who decides about hiring and orders, and what a camp brings along when it begins. A new place fails this check until it has a reason.
+"""
+from collections import Counter
+from pathlib import Path
+import re
+import sys
+
+VILLAGERS = Path(__file__).resolve().parents[1] / "Villagers"
+OTHER = {"Conversation.cs", "VillageChat.cs", "Ramparts.cs", "TakingIn.cs", "Family.cs", "Errands.cs"}  # The word means something else there.
+REASONS = {
+    "Affairs.cs": (1, "the window says whose village it is"),
+    "Campfire.cs": (2, "a camp begins with a fireplace, and anybody else lays one first"),
+    "Camps.cs": (12, "hiring and guests, the goods that a camp brings along, and which chest the builder uses"),
+    "Crafting.cs": (1, "a workplace that the player gave"),
+    "DeedsHost.cs": (1, "what a player has done for a village of somebody else"),
+    "Families.cs": (3, "how a child gets its bed"),
+    "FirebrickKiln.cs": (9, "OPEN: the potter works by the stock that the player wants, and in a camp by what is missing (#897)"),
+    "FreeTime.cs": (1, "a player puts the fire where they like"),
+    "GardenWork.cs": (1, "a field that belongs to the player"),
+    "Gatekeeping.cs": (1, "a gate that belongs to the player"),
+    "Glassworks.cs": (3, "OPEN: no glassworks without a furnace that somebody gives (#897)"),
+    "Goals.cs": (1, "a player hires, so they say who is missing"),
+    "HomePlans.cs": (3, "an order of the player comes first"),
+    "HouseHost.cs": (1, "the goods that a camp brings along"),
+    "HouseTalk.cs": (1, "an order of the player comes first"),
+    "LooseChests.cs": (2, "a chest that the player put up stays"),
+    "MoreRoom.cs": (1, "a house for which the player gives the goods"),
+    "MovingTogether.cs": (4, "whoever the player hired for a while keeps their bed"),
+    "Newcomers.cs": (6, "a player decides who is hired"),
+    "OldBeds.cs": (2, "a bed that the player put down stays"),
+    "OldHouses.cs": (1, "a house that the player asked for stays"),
+    "OrderRecovery.cs": (1, "a chest that a visitor put down beside a camp"),
+    "OwnWork.cs": (5, "a field and a work chest that the player gave. OPEN: the smith and the glassmaker (#897)"),
+    "Provide.cs": (1, "a chest that a visitor put down beside a camp"),
+    "Shelters.cs": (5, "a chest that a visitor put down beside a camp, and the first shared chest. OPEN: smithy, glassworks and closed workshops (#897)"),
+    "Slaughter.cs": (4, "the animals belong to the player, so only a butcher takes one"),
+    "Smithy.cs": (2, "OPEN: the smith of a player works by the stock that the player wants (#897)"),
+    "SpareChests.cs": (1, "a camp begins with a shared chest"),
+    "Stews.cs": (1, "a chest that a visitor put down beside a camp"),
+    "TheirChests.cs": (2, "a chest that the player put up is the player's"),
+    "VillageTalk.cs": (1, "a player means the bed beside them"),
+    "Villages.cs": (2, "who may give orders there"),
+    "Walls.cs": (1, "the workplaces that the player gave come behind the wall"),
+}
+
+
+def main():
+    found = Counter()
+    for file in VILLAGERS.rglob("*.cs"):
+        if file.name in OTHER:
+            continue
+        for line in file.read_text("utf-8-sig").splitlines():
+            code = line.split("//")[0]
+            if re.search(r"(?<![.\w])Alone\b|(?:OurVillage|village|v)\??\.Alone\b", code) and "bool Alone =>" not in code:
+                found[file.name] += 1
+    wrong = [f"{name} asks {found[name]} times who owns the village, and {REASONS[name][0] if name in REASONS else 'none'} of them have a reason in tests/village_check.py"
+             for name in sorted(set(found) | set(REASONS)) if found[name] != (REASONS[name][0] if name in REASONS else 0)]
+    print("\n".join("FAIL " + w for w in wrong) if wrong else f"PASS {sum(found.values())} places ask who owns a village, each with a reason, {sum('OPEN' in r for _, r in REASONS.values())} files are still open")
+    return bool(wrong)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

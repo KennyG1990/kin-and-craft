@@ -94,7 +94,7 @@ if (args.SequenceEqual(new[]{"checkpoints"})) await CheckpointTests.Run(Require)
 if (args.SequenceEqual(new[]{"timetable"})) { TimetableTests.Run(Require); return; }
 if (args.SequenceEqual(new[]{"ranks"})) { RanksTests.Run(Require); StandingTests.Run(Require); VillagerPageTests.Run(Require); HerdTests.Run(Require); return; }
 if (args.SequenceEqual(new[]{"pond"})) { PondTests.Run(Require); PondLifeTests.Run(Require); NettingTests.Run(Require); BayTests.Run(Require); return; }
-if (args.SequenceEqual(new[]{"crafts"})) { CraftTests.Run(Require); WorksTests.Run(Require); OwnWillTests.Run(Require); DrawGateTests.Run(Require); EstateTests.Run(Require); ZoneTests.Run(Require); LandViewTests.Run(Require); LandSaleTests.Run(Require); SortingTests.Run(Require); PatternTests.Run(Require); return; }
+if (args.SequenceEqual(new[]{"crafts"})) { CraftTests.Run(Require); WorksTests.Run(Require); OrderFirstTests.Run(Require); DrawGateTests.Run(Require); EstateTests.Run(Require); ZoneTests.Run(Require); LandViewTests.Run(Require); LandSaleTests.Run(Require); SortingTests.Run(Require); PatternTests.Run(Require); return; }
 if (args.SequenceEqual(new[]{"mods"})) { ModInteractionsTests.Run(Require); GuildCommissionTests.Run(Require); return; }
 if (args.SequenceEqual(new[]{"pastimes"})) { await PastimeTests.Run(Require); return; }
 if (args.SequenceEqual(new[]{"wildlife"})) { await WildlifeTests.Run(Require); return; }

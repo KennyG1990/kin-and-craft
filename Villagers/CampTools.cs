@@ -24,8 +24,8 @@ namespace VillageSample
         internal static bool NeedsSawMessage(bool more, bool land, bool hasArborist, bool hasSaw, bool bare) =>
             !more && land && hasArborist && !hasSaw && !bare;
 
-        internal static bool NeedsTimberTarget(bool rising, bool alone, bool treeless) =>
-            rising || alone && treeless;
+        internal static bool NeedsTimberTarget(bool rising, bool treeless) =>
+            rising || treeless;
 
         internal static bool WaitsForBedsAfter(string plan, bool razes, bool hasBed) =>
             !razes && hasBed && !Ringwork.OfWall(plan);

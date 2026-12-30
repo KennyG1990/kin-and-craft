@@ -137,7 +137,7 @@ namespace VillageSample
             var frontPos = Front(house, plan);
             stations.Add(new("Building site", "ok", Location(frontPos)));
 
-            Site supplySite = home?.Places.GetValueOrDefault("supply") ?? (Runs ? Trunk : null);
+            Site supplySite = home?.Places.GetValueOrDefault("supply") ?? Trunk;
             IInventory supplyChest = supplySite != null && owner != null ? ChestAt(supplySite, owner) : null;
             if (supplyChest != null)
                 chests.Add(new("Supply chest", "ok", Location(new BlockPos(supplySite.X, supplySite.Y, supplySite.Z, supplySite.Dimension))));
@@ -385,7 +385,7 @@ namespace VillageSample
                 .Concat(Piles)
                 .Concat(Stores(v, owner).Select(s => s.At))
                 .Concat((v.Workplaces ?? Array.Empty<Workshop>()).Select(w => w.Places.GetValueOrDefault("tools")))
-                .Concat(Runs ? Nobodys(v) : Array.Empty<Site>())
+                .Concat(Nobodys(v))
                 .Where(p => p != null)
                 .Distinct()
                 .Select(p => ChestAt(p, owner))

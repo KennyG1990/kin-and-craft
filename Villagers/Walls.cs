@@ -144,7 +144,7 @@ namespace VillageSample
         // True when they think about it or begin a piece. Nothing more urgent is left when this is asked.
         bool WantWall(Register v,Grant[] members,Resident builder,IPlayer self)
         {
-            if (!Runs || Hour<nextWall || members.Length<Protects || !Gatherers(v,self)) return false;
+            if (Hour<nextWall || members.Length<Protects || !Gatherers(v,self)) return false;
             if (TheirWall is { } known)
             {
                 if (wallThinking!=null) return true;
@@ -246,7 +246,7 @@ namespace VillageSample
             var fill=Resident.FillOf(map,dimension);
             lining=Task.Run<(Wall,string)>(async ()=>
             {
-                var ground=new Plain(map,dimension) {Camp=true};
+                var ground=new Plain(map,dimension);
                 var over=mines.SelectMany(m=>m.Ground.Select(g=>(g,m))).ToLookup(m=>m.g,m=>m.m);
                 var open=new Dictionary<(int,int),int?>(); // The search comes back to each column dozens of times.
                 int? Free(int x,int z) => open.TryGetValue((x,z),out var known) ? known : open[(x,z)]=ground.At(x,z);

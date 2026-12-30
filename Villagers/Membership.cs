@@ -221,7 +221,7 @@ namespace VillageSample
                 return true;
             var chests = Supplies(Trade.All["glass"], home, owner).Values
                 .Concat(Stores(v, owner).Select(s => s.Goods))
-                .Concat(Runs ? Nobodys(v).Select(p => ChestAt(p, owner)).Where(c => c != null).Select(c => Resident.Contents(c)) : Enumerable.Empty<Stock[]>())
+                .Concat(Nobodys(v).Select(p => ChestAt(p, owner)).Where(c => c != null).Select(c => Resident.Contents(c)))
                 .ToArray();
             return who.KnownBloomeries().Any(p => who.CanRebuild(p, owner, out bool basePlaced) && GlassParts.CanRebuildFrom(chests, basePlaced));
         }

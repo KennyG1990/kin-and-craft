@@ -52,7 +52,7 @@ namespace VillageSample
         // Each second, after the children have had their turn.
         internal void WatchMeals()
         {
-            if (!Runs || dayActive || Read() is not { } v || Rights(v) is not { } self) return;
+            if (dayActive || Read() is not { } v || Rights(v) is not { } self) return;
             var people=Eaters(v);
             foreach (var p in people) p.Starve();
             WatchRot(v,self,people);
@@ -125,7 +125,7 @@ namespace VillageSample
         const int Pickers=2;
         bool Provision(Register v,Resident who,string duty,IPlayer owner)
         {
-            if (!Runs || duty=="guard" || who.FreePockets(duty)==0) return false;
+            if (duty=="guard" || who.FreePockets(duty)==0) return false;
             var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray();
             // Meat that is there gets done before it spoils, whoever is hungry.
             if (RoastMeat(v,who,duty,owner,people)) return true;

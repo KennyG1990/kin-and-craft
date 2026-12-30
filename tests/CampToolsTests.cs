@@ -42,13 +42,11 @@ internal static class CampToolsTests
             "brought-stock first house does not trigger saw warning");
 
         // #692: treeless arborists in a camp get lifted to Timber target (48) so standstill breaks.
-        check(CampTools.NeedsTimberTarget(rising: false, alone: true, treeless: true),
-            "#692 lifts arborist timber target in treeless camp");
-        check(!CampTools.NeedsTimberTarget(rising: false, alone: false, treeless: true),
-            "player village does not auto-lift treeless timber target");
-        check(CampTools.NeedsTimberTarget(rising: true, alone: false, treeless: false),
+        check(CampTools.NeedsTimberTarget(rising: false, treeless: true),
+            "#692, #892 lifts arborist timber target where no trees are left, in every village");
+        check(CampTools.NeedsTimberTarget(rising: true, treeless: false),
             "rising building always lifts timber target");
-        check(!CampTools.NeedsTimberTarget(rising: false, alone: true, treeless: false),
+        check(!CampTools.NeedsTimberTarget(rising: false, treeless: false),
             "camp without treeless note or rising building keeps normal stock target");
 
         // #693: only actual houses with beds (non-razing, non-wall) defer nextHouse to find free beds.

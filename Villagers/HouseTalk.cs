@@ -135,7 +135,7 @@ namespace VillageSample
             if (request.Action == "ownhouse")
             {
                 Require(int.TryParse(request.Ticket, out int people) && people is >= 1 and <= MostPeople, "I do not know what you mean.");
-                ThinkOfHome(v, person, people, Runs, asked: true);
+                ThinkOfHome(v, person, people, true, asked: true);
                 return ("done", "Give me a moment. I will tell you what I have in mind, and where it will stand.");
             }
             if (request.Action == "room")
@@ -221,7 +221,7 @@ namespace VillageSample
                     problem = Hindrance(v, owner, plan, ref order);
                 Require(problem == null, problem);
                 Outline(who, null);
-                Store(v, v.Build(house with { Order = order, Asked = Runs && !Alone }));
+                Store(v, v.Build(house with { Order = order, Asked = !Alone }));
                 return ("done", Begin(who, person, house.Id));
                 }
                 finally

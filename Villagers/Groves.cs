@@ -55,7 +55,7 @@ namespace VillageSample
         bool Plant(Register v,Resident who,string duty,IPlayer owner)
         {
             long now=api.World.ElapsedMilliseconds;
-            if (!Runs || duty!="arborist" || now<sown) return false;
+            if (duty!="arborist" || now<sown) return false;
             sown=now+30000;
             var seeds=(v.Workplaces ?? Array.Empty<Workshop>()).SelectMany(w=>w.Places.Values).Concat(Piles).Append(Trunk).Where(p=>p!=null).Distinct()
                 .Select(p=>(At:p,Chest:ChestAt(p,owner))).Where(p=>p.Chest!=null)
@@ -94,7 +94,7 @@ namespace VillageSample
     {
         // #410. Whoever fells a tree of a camp puts one of its seeds into the ground there, and another one a few steps on.
         bool Replant(BlockPos stump,IInventory pack,IPlayer owner) =>
-            OurVillage is { Runs: true, Centre: { } middle } && Math.Max(Math.Abs(stump.X-middle.X),Math.Abs(stump.Z-middle.Z))>=Wilds.Groves && Sow(stump,pack,owner,2)>0;
+            OurVillage is { Centre: { } middle } && Math.Max(Math.Abs(stump.X-middle.X),Math.Abs(stump.Z-middle.Z))>=Wilds.Groves && Sow(stump,pack,owner,2)>0;
 
         internal const string Grove="sapling"; // What they make when they plant trees.
         internal void PlantOut(string duty,IPlayer owner,Site chest,BlockPos at,string seed,int count) =>
@@ -137,7 +137,7 @@ namespace VillageSample
         // Up to three of them that somebody can walk to, the shortest way first.
         IEnumerable<BlockPos> Trees(IPlayer owner,string only)
         {
-            if (OurVillage is not { Runs: true } village) yield break;
+            if (OurVillage is not { } village) yield break;
             if (village.Groves() is not { } far) throw new InvalidOperationException(Looking);
             var map=World.BlockAccessor;
             var left=far.Trees.Select(Block).Where(p=>Stem(map,p) && Of(p,only) && !village.Shunned(p.X,p.Z) && (brave || !village.Haunted(p.X,p.Z))).ToDictionary(p=>p,Faces);

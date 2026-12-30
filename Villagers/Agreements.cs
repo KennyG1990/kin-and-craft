@@ -66,9 +66,6 @@ namespace VillageSample
         // #256. Who else belongs to the village. What they may do is up to their rank.
         [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
         public Helper[] Helpers { get; init; }
-        // #892. Whether they see for themselves what the village needs. Null as long as nobody there sleeps under a roof, and false when the founder does not want it.
-        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
-        public bool? Runs { get; init; }
         internal bool Managed(string uid) => uid==Owner || Helpers?.Any(h=>h.Uid==uid)==true;
         internal Register Helped(Helper[] helpers) => this with { Helpers = Helper.Usable(helpers) };
         // #184. How much of each good the player wants the village to have.

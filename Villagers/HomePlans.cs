@@ -91,7 +91,7 @@ namespace VillageSample
             }
             Require(words.Length==2 && int.TryParse(words[1],out people) && people is >=1 and <=MostPeople,"Say for how many people, from 1 to 6, or for one more room at the closest house");
             var builder=BuilderFor(v,who) ?? throw new InvalidOperationException("No builder lives here who has time for a house.");
-            ThinkOfHome(v,builder,people,Runs,asked:true);
+            ThinkOfHome(v,builder,people,true,asked:true);
             return $"{builder.GetName()} is thinking about a house for {Count(people)}.";
         }
 
@@ -103,7 +103,7 @@ namespace VillageSample
             .OrderBy(r=>v.Buildings?.Any(b=>b.Person==r.Read("identity") && !b.Done && !b.Room)==true).ThenBy(r=>r.Pos.SquareDistanceTo(who.Entity.Pos)).FirstOrDefault();
 
         // Whether this waits when a player asks for something. A roof that is open does not.
-        bool Later(Building b) => Runs && !Alone && !b.Asked && !Opened(b);
+        bool Later(Building b) => !Alone && !b.Asked && !Opened(b);
         // Their own thoughts are gone when a player asks. They think of the same again later.
         void Listen()
         {
@@ -145,7 +145,7 @@ namespace VillageSample
             {
                 var books=await library;
                 // Most people build like their village, and some as they like. No two houses look the same.
-                var ground=new Plain(map,dimension) {Camp=Runs}; var (water,trunks)=ground.Look(centre,HomeReach);
+                var ground=new Plain(map,dimension); var (water,trunks)=ground.Look(centre,HomeReach);
                 var style=Library.Style.Chosen(books.Styles.Where(s=>s.Land==land),taste%10<3 ? taste/10 : village,given==null ? null : s=>given(s) && (!s.Stacks || trunks.Count+further>=Stems));
                 var look=Library.Look.Of(style,village,taste*16+standing);
                 bool own=wish.Any(kind);
@@ -233,7 +233,6 @@ namespace VillageSample
             // Not what the player paved.
             static readonly HashSet<string> natural=new() {"soil","forestfloor","gravel","dirtygravel","muddygravel","sludgygravel","sand","sandwavy","peat","rawclay","rock","crackedrock","regolith","creativegrass"};
             internal static bool Natural(Block block) => natural.Contains(block.Code.FirstCodePart());
-            internal bool Camp {get;init;} // Then the packed earth is what is left of one of their houses.
             internal Plain(IBlockAccessor map,int dimension) { this.map=map; here=new(dimension); }
             // Where water is, and where trees stand.
             internal (List<(int X,int Z)> Water,List<(int X,int Z)> Trunks) Look((int X,int Z) middle,int reach)
@@ -318,7 +317,7 @@ namespace VillageSample
                 {
                     var block=map.GetBlock(here.Set(x,y-1-down,z));
                     if (block.Id==0 || block.Replaceable>=6000 || Resident.Weed(block)) continue;
-                    return map.GetBlock(here,BlockLayersAccess.Fluid).Id==0 && block.SideSolid[BlockFacing.UP.Index] && block.Code.Domain=="game" && (natural.Contains(block.Code.FirstCodePart()) || Camp && block.Code.Path=="packeddirt") ? y-down : null;
+                    return map.GetBlock(here,BlockLayersAccess.Fluid).Id==0 && block.SideSolid[BlockFacing.UP.Index] && block.Code.Domain=="game" && (natural.Contains(block.Code.FirstCodePart()) || block.Code.Path=="packeddirt") ? y-down : null;
                 }
                 return null;
             }
@@ -365,7 +364,7 @@ namespace VillageSample
                     if (block.Id==0 || block.Replaceable>=6000 || Resident.Weed(block)) continue;
                     // Saplings, torches and signs do not count as ground for the rain, and are in the way.
                     for (int up=1;up<3;up++) if (Resident.Built(map,here.Set(x,y+up,z))) return null;
-                    return block.SideSolid[BlockFacing.UP.Index] && block.Code.Domain=="game" && (natural.Contains(block.Code.FirstCodePart()) || Camp && block.Code.Path=="packeddirt") ? y+1 : null;
+                    return block.SideSolid[BlockFacing.UP.Index] && block.Code.Domain=="game" && (natural.Contains(block.Code.FirstCodePart()) || block.Code.Path=="packeddirt") ? y+1 : null;
                 }
                 return null;
             }
@@ -416,7 +415,7 @@ namespace VillageSample
                     foreach (var (p,known,level,why) in t.Plots)
                     {
                         var order=known;
-                        var house=new Building(Guid.NewGuid().ToString("N"),done.Craft?.Name ?? "home",done.Person,new(p.Corner.X,p.Corner.Y,p.Corner.Z,v.Centre.Dimension),p.Turn,new()) {Drawing=t.Drawing,Order=known,Ground=level,Land=done.Land,Asked=done.Asked && Runs && !Alone,Why=why?.Length>0 ? why : null,Pattern=t.Pattern,Unfurnished=t.Pattern!=null};
+                        var house=new Building(Guid.NewGuid().ToString("N"),done.Craft?.Name ?? "home",done.Person,new(p.Corner.X,p.Corner.Y,p.Corner.Z,v.Centre.Dimension),p.Turn,new()) {Drawing=t.Drawing,Order=known,Ground=level,Land=done.Land,Asked=done.Asked && !Alone,Why=why?.Length>0 ? why : null,Pattern=t.Pattern,Unfurnished=t.Pattern!=null};
                         if (old!=null) house=house with {Id=old.Id,Plan=old.Plan,Used=old.Used,Was=old with {Order=null},Why=old.Why};
                         if (Hindrance(v,owner,Standing(house),ref order,old) is { } problem) { api.Logger.VerboseDebug("A house cannot stand at {0}: {1}",Location(Block(house.At)),problem); continue; }
                         if (old==null && house.Land) house=house with {Used=Footing(v,house).Concat(Masonry.Earthen(Standing(house))).GroupBy(u=>u.Key).ToDictionary(u=>u.Key,u=>u.First().Value)};

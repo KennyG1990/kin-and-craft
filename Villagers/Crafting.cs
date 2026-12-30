@@ -120,7 +120,7 @@ namespace VillageSample
             }
             var mine=home?.Places.GetValueOrDefault(own ? Trade.Chest : "store");
             // Players put things anywhere, also into the chest with the tools.
-            var chests=new[] {mine}.Concat(Piles).Concat(Stores(v,owner).Select(s=>s.At)).Concat((v.Workplaces ?? Array.Empty<Workshop>()).Select(w=>w.Places.GetValueOrDefault("tools"))).Concat(Runs ? Nobodys(v) : Array.Empty<Site>()).Where(p=>p!=null).Distinct().Select(p=>(At:p,Chest:ChestAt(p,owner))).Where(c=>c.Chest!=null).ToArray();
+            var chests=new[] {mine}.Concat(Piles).Concat(Stores(v,owner).Select(s=>s.At)).Concat((v.Workplaces ?? Array.Empty<Workshop>()).Select(w=>w.Places.GetValueOrDefault("tools"))).Concat(Nobodys(v)).Where(p=>p!=null).Distinct().Select(p=>(At:p,Chest:ChestAt(p,owner))).Where(c=>c.Chest!=null).ToArray();
             if (chests.Length==0) return false;
             var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray();
             int Stock(string code) => chests.Sum(c=>who.FreshStock(owner,c.Chest,code));

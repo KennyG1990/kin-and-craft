@@ -266,12 +266,12 @@ namespace VillageSample
         internal void WatchOwn()
         {
             if (Read() is not { } v || dayActive || Rights(v) is not IServerPlayer) return;
-            if (!Alone) { WatchWill(v); if (!Runs || (v=Read())==null) return; }
+            if (!Alone) Villages.Of(api)?.LooksAfter(v.Centre,v.Id); // #892
             v=Tidy(v); // The server ended while somebody was moving in.
             Unpack(v);
-            // #892. In a village of a player the player hires people and gives out the beds. Only whoever sleeps in the open moves into a house by themselves.
-            if (TakeIn(v,Alone ? Coming.Waiting : Coming.Waiting.Where(g=>g.Moves)) || MoveIn(v) || Alone && MoveTogether(v)) return;
-            if (Alone && Retire(v)) return;
+            // #892. In a village of a player the player decides who comes to live there. Whoever lives there moves by themselves.
+            if (TakeIn(v,Alone ? Coming.Waiting : Coming.Waiting.Where(g=>g.Moves)) || MoveIn(v) || MoveTogether(v)) return;
+            if (Retire(v)) return;
             WatchWall();
             WatchPond();
             if (Read() is not { } current) return;
@@ -428,7 +428,7 @@ namespace VillageSample
             if (more && housed) return;
             if (more || !land || Gatherers(v,self)) stranded=null;
             else if (SendForHouse(v,members,0)) { nextHouse=Hour; return; }
-            if (!Alone && members.All(g=>g.Terms.Duty!="arborist")) { if (!more) builder.Lacking("We need a wood cutter before we can build a house"); return; }
+            if (!Alone && !CreativeConstruction && members.All(g=>g.Terms.Duty!="arborist")) { if (!more) builder.Lacking("We need a wood cutter before we can build a house"); return; }
             if (more ? !RoomForMore(v,members,self) : land && !Gatherers(v,self))
             {
                 if (CampTools.NeedsSawMessage(more,land,members.Any(g=>g.Terms.Duty=="arborist"),ToolChest(v,"saw",self)!=null,Bare(v,self)))
@@ -473,7 +473,7 @@ namespace VillageSample
         }
 
         // The chest of a camp that only its builder uses. In a village of a player it is the one that the builder takes the goods from.
-        internal Site Trunk => Read() is not { } v ? null : Alone ? Villages.Of(api)?.CampOf(v.Id)?.Trunk : Runs ? Bench(v) : null;
+        internal Site Trunk => Read() is not { } v ? null : Alone ? Villages.Of(api)?.CampOf(v.Id)?.Trunk : Bench(v);
 
         // They brought along what their first house takes. What does not fit into the chest at once stays packed.
         void Unpack(Register v)
@@ -526,7 +526,7 @@ namespace VillageSample
         // they brought along. On the ground it would be gone after ten minutes, and nobody could finish the house.
         internal void BringBack(IInventory pack)
         {
-            if (Read() is not { } v || !Runs || Villages.Of(api) is not { } all || all.CampOf(v.Id) is not { } camp || v.Buildings?.Any(b=>!b.Done && !b.Room && !b.Quit)!=true) return;
+            if (Read() is not { } v || Villages.Of(api) is not { } all || all.CampOf(v.Id) is not { } camp || v.Buildings?.Any(b=>!b.Done && !b.Room && !b.Quit)!=true) return;
             var packs=new Dictionary<string,int>(camp.Packs ?? new());
             foreach (var slot in pack.Where(s=>s.Itemstack is { Collectible: { Tool: null } what } && what.Code.Domain=="game" && Material.All.Concat(new[] {"firewood","grass","earth"}).Any(r=>Material.Fits(r,what.Code.Path))).ToArray())
             {

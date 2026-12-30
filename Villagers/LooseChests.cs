@@ -34,7 +34,7 @@ namespace VillageSample
         // Those that nobody needs any more when there is a store: the first one for what they find, and those from times when all was full.
         Site[] Unneeded(Register v)
         {
-            if (!Runs || Villages.Of(api)?.CampOf(v.Id) is not { } camp || Spares.Length==0 && camp.Heap==null || StoreChests(v).Length==0) return Array.Empty<Site>();
+            if (Villages.Of(api)?.CampOf(v.Id) is not { } camp || Spares.Length==0 && camp.Heap==null || StoreChests(v).Length==0) return Array.Empty<Site>();
             var used=(v.Workplaces ?? Array.Empty<Workshop>()).SelectMany(w=>w.Places.Values).Append(Trunk).ToHashSet();
             return (Alone ? Spares.Append(camp.Heap) : Spares).Where(p=>p!=null && !used.Contains(p)).Distinct().ToArray();
         }

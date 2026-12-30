@@ -33,7 +33,7 @@ namespace VillageSample
         {
             // #355. The chests are full of what they found and of what was left of a house.
             bool Due(string plan) => Hour>=sheltered.GetValueOrDefault(plan);
-            if (Runs && Due(Barn) && Piles is { Length: >0 } piles && piles.Select(p=>ChestAt(p,self)).Where(c=>c!=null).ToArray() is { Length: >0 } chests && (v.Buildings?.Count(b=>b.Plan==Barn && !b.Quit) ?? 0) is var barns &&
+            if (Due(Barn) && Piles is { Length: >0 } piles && piles.Select(p=>ChestAt(p,self)).Where(c=>c!=null).ToArray() is { Length: >0 } chests && (v.Buildings?.Count(b=>b.Plan==Barn && !b.Quit) ?? 0) is var barns &&
                 (barns<Barns && chests.All(c=>c.Count(s=>s.Empty)<Tight) || Sorting.Store(chests.Select(c=>Shelved(c)).ToArray(),barns,members.Length))) return new(Barn,("chest",4));
             // #529. One garden and one field for each twelve of them, and one of everything else.
             int Wants(string plan) => plan is Garden.Name or Garden.Field ? Hunger.Beds(members.Length) : 1;
@@ -41,13 +41,13 @@ namespace VillageSample
             bool Lacks(string plan,string duty) => Due(plan) && Few(plan) && members.Any(g=>g.Terms.Duty==duty && g.Current(Hour));
             if (Lacks(Pen,"breeder")) return new(Pen,("manger",1),("chest",1));
             // #486. Vegetables grow slowly, so they begin with them before anybody is hungry.
-            Use beds=(Runs && Due(Garden.Name) && Few(Garden.Name) ? Plot(Garden.Name) : null) ?? (Runs && Lacks(Garden.Field,"farmer") ? Plot(Garden.Field) : null); // #620
-            if (Runs && Lacks(Bakehouse,"baker") && Harvested(v,self)) beds=new(Bakehouse,("oven",1),("quern",1),("chest",2)); // #622
+            Use beds=(Due(Garden.Name) && Few(Garden.Name) ? Plot(Garden.Name) : null) ?? (Lacks(Garden.Field,"farmer") ? Plot(Garden.Field) : null); // #620
+            if (Lacks(Bakehouse,"baker") && Harvested(v,self)) beds=new(Bakehouse,("oven",1),("quern",1),("chest",2)); // #622
             // #639. As soon as there is copper for a tool. #638. Without charcoal they can begin nothing.
             if (Alone && beds==null && Lacks(Smithy,"smith") && HasCopper(v,self)) beds=new(Smithy,("forge",1),("anvil",1),("mold",1),("firepit",1),("chest",3));
             // #661. When there is quartz for a first fire and a window that waits for glass.
             if (Alone && beds==null && Lacks(Glassworks,"glass") && Shut.Length>0 && InChests(v,self,Glazing.Quartz)>=Glazing.Melt) beds=new(Glassworks,("bloomery",1),("flue",1),("chest",2));
-            if (Runs && beds==null && (Lacks(Coal.Name,"smith") && HasCopper(v,self) || Lacks(Coal.Name,"glass") && Placed(v,Glassworks)) && members.Any(g=>g.Terms.Duty=="arborist" && g.Current(Hour))) beds=new(Coal.Name,("pit",Coal.Pits));
+            if (beds==null && (Lacks(Coal.Name,"smith") && HasCopper(v,self) || Lacks(Coal.Name,"glass") && Placed(v,Glassworks)) && members.Any(g=>g.Terms.Duty=="arborist" && g.Current(Hour))) beds=new(Coal.Name,("pit",Coal.Pits));
             if (Lacks(Kiln,"potter"))
             {
                 bool clay=Stores(v,self).Any(s=>s.Goods.Any(g=>(g.Code=="game:"+Clay || g.Code=="game:"+Firebricks.FireClay && Placed(v,Glassworks)) && g.Count>0)) || Look(v).High.ContainsKey(Clay) || Placed(v,Glassworks) && Look(v).High.ContainsKey(Firebricks.FireClay); // The builder may have dug it out under a house.
@@ -104,7 +104,7 @@ namespace VillageSample
                 if (Read() is not { } v || Villages.Of(api)?.CampOf(v.Id) is not { } camp) return Array.Empty<Site>();
                 // #473, #555. Completed storehouse chests precede the arborist's heap so general finds stop crowding timber storage.
                 var trees=(v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>w.Duty=="arborist").Select(w=>w.Places.GetValueOrDefault("store")).Where(p=>p!=null && p!=camp.Trunk).ToHashSet();
-                Site heap=camp.Heap ?? trees.FirstOrDefault();
+                Site heap=camp.Heap ?? trees.FirstOrDefault() ?? (Alone ? null : FirstChest(v)); // #892. Until they have one for all of them, the chest of whoever was hired first.
                 var barns=(v.Buildings ?? Array.Empty<Building>()).Where(b=>b.Plan==Barn && b.Done && !b.Quit).SelectMany(b=>Standing(b).Pieces.Where(p=>p.Role=="chest").Select(p=>new Site(p.At.X,p.At.Y,p.At.Z,b.At.Dimension))).ToArray();
                 if (heap==null && barns.Length==0) return Array.Empty<Site>();
                 return CampStorage.OrderPiles(barns,heap,trees);
@@ -112,7 +112,7 @@ namespace VillageSample
         }
         // #441. Everybody in a camp works out of these, also at once. #631: and out of those in their houses that nobody works from. With all
         // others full they stood in front of the last one with room, as long as somebody carried something there.
-        internal bool Shares(Site chest) => Trunk==chest || Piles.Contains(chest) || Runs && Common(chest) && Read() is { } v && v.Workplaces?.Any(w=>w.Places.ContainsValue(chest))!=true &&
+        internal bool Shares(Site chest) => Trunk==chest || Piles.Contains(chest) || Common(chest) && Read() is { } v && v.Workplaces?.Any(w=>w.Places.ContainsValue(chest))!=true &&
             api.World.BlockAccessor.GetBlockEntity(new BlockPos(chest.X,chest.Y,chest.Z,chest.Dimension)) is Vintagestory.GameContent.BlockEntityGenericTypedContainer;
         // Also those of a store that is not finished. Nobody makes a workplace of them.
         internal Site[] Shelves => Read() is not { } v ? Array.Empty<Site>() : (v.Buildings ?? Array.Empty<Building>()).Where(b=>b.Plan==Barn && !b.Done && !b.Quit)
@@ -125,7 +125,7 @@ namespace VillageSample
         // nearest that nobody works from.
         internal Site RoomFor(ItemSlot goods,IPlayer self,Site from,IReadOnlyCollection<Site> not)
         {
-            if (!Runs || Read() is not { } v) return null;
+            if (Read() is not { } v) return null;
             var trees=Timbers(v,self).Select(t=>t.At).ToHashSet();
             bool timber=CampStorage.IsTimber(Resident.Plain(goods)); string kind=KindOf(goods.Itemstack?.Collectible);
             int Room(Site at)
@@ -207,7 +207,7 @@ namespace VillageSample
         // #645, #555. What is not timber leaves the store of the wood cutter as soon as another chest of the community has room.
         bool RoomForTrees(Register v,Resident who,string duty,Workshop home,IPlayer owner)
         {
-            if (!Runs || who.FreePockets(duty)==0) return false;
+            if (who.FreePockets(duty)==0) return false;
             Site own=home?.Places.GetValueOrDefault("store");
             var candidates=own!=null ? Timbers(v,owner).OrderByDescending(t=>t.At==own) : Timbers(v,owner);
             foreach (var (of,store,chest) in candidates)

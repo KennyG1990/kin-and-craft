@@ -64,7 +64,7 @@ namespace VillageSample
         {
             if (asked) Listen();
             Require(homeThinking==null,"Somebody is thinking about a house already.");
-            bool land=Alone || Runs && house.Land; // What a player had brought for it before is not what the land gives.
+            bool land=Alone || house.Land; // What a player had brought for it before is not what the land gives.
             use??=Library.Wish.Bedroom(2,land);
             bool needsBed=use.Of("bed")>0;
             Require(Extends(house,use),"Nobody can add a room to that house.");
@@ -85,7 +85,7 @@ namespace VillageSample
             {
                 var books=await library;
                 if (Architect.Remember(drawn,books.Shared,books.Modules,books.Styles) is not { } now) return Array.Empty<Thought>();
-                var ground=new Plain(map,dimension) {Camp=Runs};
+                var ground=new Plain(map,dimension);
                 Ways Around(Plan p,System.Func<Cell,Fill> f,IEnumerable<Piece> more,Cell from) => api.Server.IsShuttingDown ? throw new OperationCanceledException() : Resident.SiteWays(p,f,more,from);
                 var mind=new Architect(books.Shared,books.Modules,books.Styles.First(s=>s.Name==now.House.Style.Name),land ? Handwork.Can : Material.Known,taste,Buildable,homePairs.GetOrAdd(now.House.Style.Name,_=>new()),(plan,old)=>Growth.Can(plan,old,Around),now.House.Look);
                 // The house is level already. Below its eaves the ground may not be.
