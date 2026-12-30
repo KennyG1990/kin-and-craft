@@ -62,7 +62,7 @@ namespace VillageSample
             bool wet=wetFor>=Soaked;
             stuckFor=wetFor=idleFor=0;
             var owner=village.ResolveOwner();
-            if (owner==null) return false;
+            if (owner==null || !wet && WaitsForGate(village)) return false;
             var map=World.BlockAccessor;
             // #342. A cave can be large, and still nobody gets home from there.
             if (!Guest && Standing && Region(village,owner) is { } home)

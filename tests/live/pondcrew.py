@@ -28,6 +28,7 @@ fishpond.HOME, fishpond.PORT = ROOT / "run/pondcrew", 48044
 FOOD = ("fruit-", "mushroom-", "bread-", "redmeat", "bushmeat", "poultry", "fish-", "vegetable", "grain", "legume", "dough", "flour")
 
 
+STEP = "I cannot get to the next block to stand on"  # #876. It goes on by itself a moment later. More than twice is another matter.
 MOST = {}
 
 
@@ -51,7 +52,7 @@ def fishers(s, camp, gate, home):
             if told.get(p["Name"]) != a and re.search("net|pond|fish|Fish|Roast|stew|fire|rope|could not|is full|meat", a):
                 print(f"  {time.monotonic() - began:5.0f} s  {p['Name']}: {a} {p['Pack'] or ''}", flush=True)
             told[p["Name"]] = a
-        s.healthy()
+        s.healthy(STEP)
         return folk
 
     def a_day():
@@ -220,11 +221,12 @@ def shore(s, gate, walls):
     began = time.monotonic()
 
     def told(what):
-        s.healthy()
+        s.healthy(STEP)
+        assert s.text().count("suspended: " + STEP) <= 2, "The builder stops again and again."
         return next((line.split("Village: ")[1].strip() for line in s.text().splitlines() if "Village:" in line and what in line), None)
     said = wait(lambda: told("closes a hole in the shore"), 400, "them to begin to close it", 2)
     print(f"  after {time.monotonic() - began:.0f} s: {said}", flush=True)
-    wait(lambda: s.healthy() is None and pond()["Problem"] == "" and not [b for b in s.host("works") if b["Plan"] == "fishpond"], 900, "them to close the hole", 3)
+    wait(lambda: s.healthy(STEP) is None and pond()["Problem"] == "" and not [b for b in s.host("works") if b["Plan"] == "fishpond"], 900, "them to close the hole", 3)
     assert not told("gives up its fishpond"), told("gives up its fishpond")
     print(f"PASS they close the hole in the natural shore within {time.monotonic() - began:.0f} s", flush=True)
 
@@ -232,7 +234,7 @@ def shore(s, gate, walls):
     wait(lambda: pond()["Problem"] in ("open", "wide"), 90, "the gate to see that the shore is open", 1)
     began, days = time.monotonic(), 0
     while not told("gives up its fishpond"):
-        s.healthy()
+        s.healthy(STEP)
         assert time.monotonic() - began < 900 and days < 12, "They never give it up."
         time.sleep(25)
         s.do("time add 24 hours", "")
@@ -337,7 +339,7 @@ def main(engine, file, which=None, leave=False, digs=False):
             s.healthy()
             return
         fishers(s, camp, gate[0], home)
-        s.healthy()
+        s.healthy(STEP)
         print("PASS people of a camp build a fishpond, live from it and look after it", flush=True)
     finally:
         s.stop()

@@ -153,7 +153,18 @@ def main(engine, saved):
         level = s.host(f"lay {out[0]},{out[1]} 1 1")[1][1]
         s.host(f"bring {who['Id']} {out[0]},{level + 1},{out[1]}")
         assert is_out(next(p for p in near(s, at) if p["Id"] == who["Id"]))
-        wait(lambda: look() and know()["Up"], 300, f"them to open for {who['Name']}", .5)
+        seen = [0]
+
+        def late():
+            """Where they are, and what else is out there that keeps the gate shut."""
+            p = next((p for p in look() if p["Id"] == who["Id"]), None)
+            if time.time() - seen[0] > 15:
+                seen[0] = time.time()
+                beasts = [f"{b['Code']} {((b['X'] - gx) ** 2 + (b['Z'] - gz) ** 2) ** .5:.0f}" for b in s.host(f"herd {gx},{gz} 40")]
+                print(f"  {since():5d} s  {hour():4.1f} h  {who['Name']} {'gone' if p is None else ('outside' if is_out(p) else 'inside') + f' at {p["X"]:.0f},{p["Y"]:.0f},{p["Z"]:.0f}: ' + p['Now']['activity'][:70]}; within 40 of the gate: {', '.join(beasts) or 'nothing'}", flush=True)
+            return know()["Up"]
+
+        wait(late, 300, f"them to open for {who['Name']}", .5)
         opened = since()
         wait(lambda: not is_out(next(p for p in look() if p["Id"] == who["Id"])), 300, f"{who['Name']} to come in", .5)
         wait(lambda: look() and know()["Barred"], 300, "them to shut it again", .5)
