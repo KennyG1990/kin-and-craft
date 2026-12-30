@@ -37,7 +37,9 @@ namespace VillageSample
         // The game marks its creatures: those of the rust world, mechanical ones, and wild animals that attack. The young of
         // these do not. A mod that marks its own creatures in the same way needs nothing else. From the second generation on
         // the game counts an animal as used to people.
-        internal static bool Of(Entity e) => e is EntityAgent && e is not (EntityPlayer or Resident) && e.Alive && Kind(e.Api,e.Properties) && e.WatchedAttributes.GetInt("generation")<2;
+        internal static bool Of(Entity e) => e is EntityAgent && e is not (EntityPlayer or Resident) && e.Alive && Kind(e.Api,e.Properties) && e.WatchedAttributes.GetInt("generation")<2 && (!Raised(e) || Hunt.AfterPeople(e));
+        // #914. A wolf that a player raises or has raised by hand. SledWerks notes that on it, and it stays one of generation 0.
+        internal static bool Raised(Entity e) => e.WatchedAttributes.GetInt("sledwerksMeals")>0 || e.WatchedAttributes.GetBool("sledwerksTrusts");
         internal static bool Kind(ICoreAPI api,EntityProperties kind)
         {
             if (kind.Code.Path.Contains("hacked",StringComparison.Ordinal)) return false;
@@ -158,8 +160,8 @@ namespace VillageSample
                     {
                         if (!hunts.Contains((string)task["code"])) continue;
                         if (task["entityCodes"] is null) task["entityCodes"]=new JArray("player"); // What the game takes when nothing is said.
-                        if (task["entityCodes"] is not JArray whom || whom.All(w=>(string)w!="player") || whom.Any(w=>(string)w==Prey)) continue;
-                        whom.Add(Prey);
+                        if (task["entityCodes"] is not JArray whom || whom.All(w=>(string)w!="player") || whom.Any(w=>(string)w==Villagers)) continue;
+                        whom.Add(Villagers);
                         any=true;
                         if ((string)task["code"]!="seekentity" || task["whenInEmotionState"]!=null) continue;
                         if (!chases.TryGetValue(kind.Code,out var c)) c=new(0,0,-999,0,0);
@@ -172,7 +174,7 @@ namespace VillageSample
             }
             return kinds;
         }
-        const string Prey="resident-*";
+        const string Villagers="resident-*";
 
         // From how far each kind goes after somebody, also when it is cold, and how fast. People run away from whatever is slower.
         // They run about four blocks a second. A creature with this speed does too.
@@ -197,8 +199,10 @@ namespace VillageSample
             foe.GetBehavior<EntityBehaviorTaskAI>()?.TaskManager?.ActiveTasksBySlot?[0] is { } rests && rests.PriorityForCancel>=c.Eager;
         internal static bool Faster(Entity foe) => chases.TryGetValue(foe.Code,out var c) && c.Speed>Running;
         // Whether it goes for them right now, and not for somebody else or for nobody.
-        internal static bool After(Entity foe,Entity whom) => foe.GetBehavior<EntityBehaviorTaskAI>()?.TaskManager?.ActiveTasksBySlot is { } tasks &&
-            tasks.Any(t=>t is not (AiTaskFleeEntity or AiTaskFleeEntityR) && ReferenceEquals((t as AiTaskBaseTargetable)?.TargetEntity ?? (t as AiTaskBaseTargetableR)?.TargetEntity,whom));
+        internal static bool After(Entity foe,Entity whom) => Prey(foe).Any(e=>ReferenceEquals(e,whom));
+        internal static bool AfterPeople(Entity foe) => Prey(foe).Any(e=>e is Resident);
+        static IEnumerable<Entity> Prey(Entity foe) => (foe.GetBehavior<EntityBehaviorTaskAI>()?.TaskManager?.ActiveTasksBySlot ?? Array.Empty<IAiTask>())
+            .Where(t=>t is not (AiTaskFleeEntity or AiTaskFleeEntityR)).Select(t=>(t as AiTaskBaseTargetable)?.TargetEntity ?? (t as AiTaskBaseTargetableR)?.TargetEntity).Where(e=>e!=null);
         static double Now(Entity foe) => !chases.TryGetValue(foe.Code,out var c) || c.Speed<=Running ? 0 :
             c.Below>-99 && foe.World.BlockAccessor.GetClimateAt(foe.Pos.AsBlockPos,EnumGetClimateMode.NowValues)?.Temperature<=c.Below ? c.Cold : c.Range;
     }

@@ -82,8 +82,10 @@ def wait(ready, seconds, what, every=.5):
 
 
 def workshop(home):
-    """The folder of a run. It lies in the folder for temporary files that all projects of this computer share, if there is one."""
+    """The folder of a run. It lies in the folder for the runs of all projects of this computer, or in the one for their temporary files, if there is one."""
     shared = next((p / ".tmp" for p in ROOT.parents if (p / ".tmp").is_dir()), None)
+    if shared:
+        shared = next((runs for runs in shared.glob("*/runs") if runs.is_dir()), shared)
     return shared / "kin-craft" / f"{ROOT.name}-{home.name}" if shared else home / "work"
 
 

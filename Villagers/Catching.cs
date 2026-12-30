@@ -25,7 +25,7 @@ namespace VillageSample
         internal Entity[] Animals(HashSet<Cell> pen,int dimension) => pen==null ? Array.Empty<Entity>() : api.World.LoadedEntities.Values.Where(e=>e.Alive && e is EntityAgent && e is not (EntityPlayer or Resident) && e.Properties.Attributes?["creatureDiet"].Exists==true &&
             e.Pos.Dimension==dimension && About(e).Any(p=>pen.Contains(new(p.X,p.Y,p.Z)) || pen.Contains(new(p.X,p.Y+1,p.Z)))).ToArray();
         // #365. The game writes that on whatever a player let out of a trap or a crate. It is theirs, wherever it runs now.
-        static bool Released(Entity e) => e.Attributes.GetString("origin")=="playerplaced";
+        static bool Released(Entity e) => e.Attributes.GetString("origin")=="playerplaced" || Danger.Raised(e);
 
         // Whoever leans on a fence is in the cell of the fence. Their body shows on which side of it they are.
         static IEnumerable<BlockPos> About(Entity e) => (from x in new[] {-.3,.3} from z in new[] {-.3,.3} select new BlockPos((int)Math.Floor(e.Pos.X+x),e.Pos.AsBlockPos.Y,(int)Math.Floor(e.Pos.Z+z),e.Pos.Dimension)).Distinct();
@@ -125,7 +125,7 @@ namespace VillageSample
             if (b.Lost) return;
             if (b.Hunts==0) b.Hunts=World.ElapsedMilliseconds;
             bool there=b.Beast!=null && World.GetEntityById(b.Beast.EntityId)!=null;
-            if (!b.Stalks) { if (!there || !b.Beast.Alive) b.Beast=OurVillage?.Quarry(this,owner,b.Places["store"],b.Goods[0].Code); }
+            if (!b.Stalks) { if (!there || !b.Beast.Alive || Danger.Raised(b.Beast)) b.Beast=OurVillage?.Quarry(this,owner,b.Places["store"],b.Goods[0].Code); }
             // #203. Nobody follows it to the end of the world. What they have killed waits for them.
             else if (!there || !b.Beast.Alive && !b.Slain || b.Beast.Alive && OurVillage?.Within(b.Beast.Pos.AsBlockPos,2*Outing)!=true)
             {
