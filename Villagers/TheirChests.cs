@@ -12,9 +12,23 @@ namespace VillageSample
         // The chest that the builder takes the goods from. With several builders it is that of the first one, as in a camp.
         Site Bench(Register v) => (v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>w.Duty=="builder" && w.Places.ContainsKey("supply")).OrderBy(w=>v.Active(w.Person,Hour)==null).Select(w=>w.Places["supply"]).FirstOrDefault();
 
-        // The first chest that somebody who lives there works from.
+        // The first chest that somebody who lives there works from. A cook without a fire has no workplace, and nobody could lay one without a place for the wood. So as long as nobody works
+        // from a chest it is the nearest one that stands in the open. One under a roof may be the player's own.
         Site FirstChest(Register v) => (v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>v.Active(w.Person,Hour)!=null).SelectMany(w=>new[] {"supply","store",Trade.Chest,"tools"}.Select(k=>w.Places.GetValueOrDefault(k)))
-            .FirstOrDefault(p=>p!=null && api.World.BlockAccessor.GetBlockEntity(Block(p)) is Vintagestory.GameContent.BlockEntityGenericTypedContainer);
+            .FirstOrDefault(p=>p!=null && IsChest(p)) ?? OpenChest(v);
+        bool IsChest(Site p) => api.World.BlockAccessor.GetBlockEntity(Block(p)) is Vintagestory.GameContent.BlockEntityGenericTypedContainer;
+
+        const int LookAround=10000; // Milliseconds. It goes through all that stands in the village.
+        (long Until,Site At) outside;
+        Site OpenChest(Register v)
+        {
+            long now=api.World.ElapsedMilliseconds;
+            if (now<outside.Until && (outside.At==null || IsChest(outside.At))) return outside.At;
+            outside=(now+LookAround,SettlementScan.Stations(api,v.Estate).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityGenericTypedContainer && !KeptOut(Place(s.At)) &&
+                    api.World.BlockAccessor.GetBlock(s.At).FirstCodePart()=="chest" && api.World.BlockAccessor.GetRainMapHeightAt(s.At)<=s.At.Y)
+                .OrderBy(s=>s.At.DistanceTo(Block(v.Centre))).Select(s=>Place(s.At)).FirstOrDefault());
+            return outside.At;
+        }
 
         // The chests of a player are the player's. All of them use only those that they put up themselves, and those in the houses that they built for themselves.
         (Register Of,HashSet<Site> All) indoors;
