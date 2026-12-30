@@ -133,7 +133,7 @@ def main(engine, hours=60, way=""):
                 s.host(f"set game:chest-south {spot(at)} {spot(at)}")
                 if goods:
                     s.host(f"fill {spot(at)} {goods}")
-            hire("ivo", "arborist", (x - 6, ground(x - 6, z + 6), z + 6))
+            hiring(s, x - 7, z + 12, ground)("ivo", "arborist", (x - 6, ground(x - 6, z + 6), z + 6))  # Where the first one came from stands the cottage now.
             until(lambda now: any(p["Plan"] == "home" and p["State"] == "stands" for p in now), "finished cottage", hours)
             passed("stands", "with a saw and a wood cutter the cottage gets its door and its fireplace")
             until(lambda now: sum(p["Plan"] == "home" for p in now) > 1, "second house", hours)
