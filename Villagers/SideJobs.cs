@@ -299,11 +299,16 @@ namespace VillageSample
         partial void TrySpecificGather(Execution a, SideJob b, IPlayer owner, ref bool handled, ref bool enough);
         partial void TrySpecificSide(Execution a, SideJob b, IPlayer owner, ref bool specific, ref bool complete);
 
+        // #909. Somebody broke it while they were on their way. Land that is not loaded says nothing about it.
+        bool ChestGone(BlockPos at) => World.BlockAccessor.GetChunkAtBlockPos(at)!=null && World.BlockAccessor.GetBlockEntity(at) is not IBlockEntityContainer;
+        const string NotThere=" is gone";
+
         // Between one chest and the pack. They take what is there, up to what they came for.
         void Carry(Execution a,SideJob b,IPlayer owner,string duty,bool take)
         {
             var at=a.Site;
-            var chest=(take ? Storehouse(World,at,owner) : Takes(World,at,owner)) ?? throw new InvalidOperationException($"I cannot {(b.Whose==VillageSample.Shelf.Hay && !take ? "get to the trough" : "open the chest")} at {Membership.DisplayLocation(World,at)}");
+            var chest=(take ? Storehouse(World,at,owner) : Takes(World,at,owner)) ??
+                throw new InvalidOperationException(ChestGone(at) ? $"The chest at {Membership.DisplayLocation(World,at)}{NotThere}" : $"I cannot {(b.Whose==VillageSample.Shelf.Hay && !take ? "get to the trough" : "open the chest")} at {Membership.DisplayLocation(World,at)}");
             if (take && FreeProduction && ProductionParcel(b.Makes,b.Whose,b.Goods)) chest=b.Inputs=(InventoryGeneric)Ingredients(b.Goods);
             var room=Trough(World,at,owner)==chest ? chest.Take(1).ToArray() : chest.ToArray(); // #366. The food in a trough lies in its first slot.
             var pockets=(b.Places.ContainsKey("patch") ? Bag(b) : Pockets(b.Pack,duty)).ToArray();

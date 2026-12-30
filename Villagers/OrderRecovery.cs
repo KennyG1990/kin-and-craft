@@ -341,9 +341,11 @@ namespace VillageSample
             // #478. Another chest has room for it, so nobody waits in front of the full one.
             bool full=note is { Carries: { }, Stage: "deposit" or "stow" } && CarriedHome(note) is { } load && Storehouse(World,Block(note.Places["store"]),owner) is { } box && !box.Any(s=>s.CanTakeFrom(load)) &&
                 service.RoomFor(load,owner,note.Places["store"],Array.Empty<Site>())!=null;
+            // #909. Nobody tries a chest again that is not there any more. They take the goods to another one.
+            bool broken=note is { Carries: { }, Stage: "deposit" or "stow" } && ChestGone(Block(note.Places["store"]));
             // #505. They chose this tree before they knew that an animal keeps coming back to it. The next one they look for is somewhere else.
             bool haunted=note.Stage is "equip" or "fell" && note.Places.TryGetValue("tree",out var stem) && service.Haunted(stem.X,stem.Z);
-            if (!known || !permitted || !wanted || left!=null || spoiled!=null || outside || full || haunted || r.Patience.Exhausted)
+            if (!known || !permitted || !wanted || left!=null || spoiled!=null || outside || full || broken || haunted || r.Patience.Exhausted)
             {
                 if (!permitted) r.Why="The work agreement ended";
                 else if (!wanted)

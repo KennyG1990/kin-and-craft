@@ -478,7 +478,7 @@ namespace VillageSample
         }
 
         // #372. This happens in every village now and then.
-        static bool Usual(string reason) => reason != null && (reason.StartsWith("The chest at ", StringComparison.Ordinal) && reason.Contains(" is full") || reason.StartsWith(TookIt, StringComparison.Ordinal) || reason==Unwanted || reason==OtherTree || reason.EndsWith(WorkSurvey.Away, StringComparison.Ordinal) ||
+        static bool Usual(string reason) => reason != null && (reason.StartsWith("The chest at ", StringComparison.Ordinal) && (reason.Contains(" is full") || reason.EndsWith(NotThere, StringComparison.Ordinal)) || reason.StartsWith(TookIt, StringComparison.Ordinal) || reason==Unwanted || reason==OtherTree || reason.EndsWith(WorkSurvey.Away, StringComparison.Ordinal) ||
             reason.Contains(Blocking, StringComparison.Ordinal) || (reason.StartsWith("There is no", StringComparison.Ordinal) || reason.StartsWith("There are no", StringComparison.Ordinal)) && reason.Contains(" left in ") || Parcel.IsShortage(reason) || reason.Contains(StillNeeds, StringComparison.Ordinal)); // #514, #534, #535, #695
         const string StillNeeds=" still needs ";
         const string Blocking=" stands where the next ";
