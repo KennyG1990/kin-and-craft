@@ -71,7 +71,7 @@ namespace VillageSample
             if (CreativeConstruction) return true;
             var stores=Timbers(v,self).ToArray();
             if (stores.Length==0) return false;
-            var goods=stores.SelectMany(s=>Resident.Contents(s.Chest)).Where(g=>g.Code!=null).Select(g=>(Code:Codes.Short(g.Code),g.Count)).ToArray();
+            var goods=LaidBy(v,self).Where(g=>g.Code!=null).Select(g=>(Code:Codes.Short(g.Code),g.Count)).ToArray();
             int logs=goods.Where(g=>Handwork.Star(g.Code,Handwork.Logs) is { Length: >0 }).Sum(g=>g.Count), grass=goods.Where(g=>g.Code==Handwork.Grass).Sum(g=>g.Count);
             int maxEmpty=stores.Max(s=>s.Chest.Count(slot=>slot.Empty));
             // Of boards it takes more logs. They fetch those when they know the plan. A full timber chest counts as enough (#685).
@@ -88,9 +88,12 @@ namespace VillageSample
             if (stores.FirstOrDefault(s=>s.Chest.Count(slot=>slot.Empty)>LogRoom) is not { Chest: { } } barn) return false; // The rest is for logs.
             var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray();
             string grass=Codes.Full(Handwork.Grass);
-            int lack=Straw-stores.Sum(s=>Resident.Contents(s.Chest).Where(g=>g.Code==grass).Sum(g=>g.Count))-Bringing(people,barn.At,c=>c==grass);
+            int lack=Straw-LaidBy(v,owner).Where(g=>g.Code==grass).Sum(g=>g.Count)-Bringing(people,barn.At,c=>c==grass);
             return lack>0 && Patch(Look(v),v,who,owner,Handwork.Grass,barn.At,people) is { } patch && who.Gather(duty,owner,barn.At,patch.At,Handwork.Grass,Math.Min(lack,Sheaf));
         }
+
+        // #899. What lies ready for the next house: beside the logs, and in the chests for all of them, where they carry what has no room there.
+        IEnumerable<Stock> LaidBy(Register v,IPlayer owner) => Timbers(v,owner).Select(s=>s.At).Concat(Piles).Distinct().Select(p=>ChestAt(p,owner)).Where(c=>c!=null).SelectMany(c=>Resident.Contents(c));
 
         // Where the wood cutters put their logs. In a camp their tools lie in the chest of the builder.
         IEnumerable<(Workshop Of,Site At,IInventory Chest)> Timbers(Register v,IPlayer owner) => (v.Workplaces ?? Array.Empty<Workshop>())
