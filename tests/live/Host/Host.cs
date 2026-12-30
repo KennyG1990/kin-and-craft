@@ -372,10 +372,11 @@ namespace VillageTestHost
                 case "heard": // name
                     tell(guests[words[1]].Heard.ToArray());
                     return;
-                case "spawn": // code x,y,z [asleep|released]. With that it sleeps from the first moment on, or a player has let it out of a trap.
+                case "spawn": // code x,y,z [asleep|released|awake [raised]]. With that it sleeps from the first moment on, or a player has let it out of a trap. Raised: it has the note of a wolf that a player has raised (#914).
                     var who = api.World.ClassRegistry.CreateEntity(api.World.GetEntityType(new AssetLocation(words[1])));
                     who.Pos.SetPos(At(words[2]).ToVec3d().Add(.5, .1, .5));
                     if (words.ElementAtOrDefault(3) == "released") who.Attributes.SetString("origin", "playerplaced");
+                    if (words.ElementAtOrDefault(4) == "raised") who.WatchedAttributes.SetBool("sledwerksTrusts", true);
                     api.World.SpawnEntity(who);
                     if (words.ElementAtOrDefault(3) == "asleep")
                     {
