@@ -79,13 +79,14 @@ namespace VillageSample.Library
         internal Dictionary<string,int> Needs => Parts.GroupBy(p=>p.Role).ToDictionary(g=>g.Key,g=>g.Count());
         // An open shelter has no door. People come in where its path ends.
         internal Join Door => House.Joins.FirstOrDefault(j=>j.B<0) ?? new(Entrance,House.Modules[Entrance].Port(House.Modules[Entrance].M.Ports.First(p=>p.Kind=="path")),-1,null);
+        internal (Cell At,string Side)? Way {get;init;} // #875. Where they come in when no door stands there: at a gate, or on the open side of a roof.
         // #326. Where somebody digs a pit for a kiln.
         Cell[] Pits => Under("pit");
         Cell[] Under(string what) => House.Modules.SelectMany(m=>m.M.Below.Where(p=>p.Role==what).Select(p=>m.To(p.At))).ToArray();
         // The same house for the builder.
         string drawing;
-        internal string Drawing => drawing ??= VillageSample.Plan.Draw(House.Name,Pieces,Ground,Door.From.Cells[0],House.Style.Lying,yard,Written,Pits,Door.From.Kind=="path" ? Door.From.Side : null,Under("tilth").Concat(Under("soil")).ToArray());
-        Piece[] Pieces => Parts.Where(p=>!Material.Spare(p.Role) && p.Role is not ("soil" or "crop" or "herb" or "water")).Select(p=>new Piece(p.At,Under(p),p.Side,p.Look)).ToArray();
+        internal string Drawing => drawing ??= VillageSample.Plan.Draw(House.Name,Pieces,Ground,Way?.At ?? Door.From.Cells[0],House.Style.Lying,yard,Written,Pits,Way?.Side ?? (Door.From.Kind=="path" ? Door.From.Side : null),Under("tilth").Concat(Under("soil")).ToArray());
+        Piece[] Pieces => Parts.Where(p=>!Material.Spare(p.Role) && p.Role is not ("soil" or "crop" or "herb" or "water" or "path")).Select(p=>new Piece(p.At,Under(p),p.Side,p.Look)).ToArray();
         // A hallway may have a floor of its own. For the builder it is one of boards or one of stone.
         internal static string Under(Put p) => p.At.Y>=0 || p.Role is "woodfloor" or "stonefloor" ? p.Role : p.Role is "floor" or "boards" or "deck" ? "woodfloor" : "stonefloor";
         // #311. The ground that this house can still grow over, which nobody else builds on. And the rooms, so that somebody
@@ -371,6 +372,20 @@ namespace VillageSample.Library
                 try { assembler.Finish(b); } catch (Misfit) { continue; }
                 var idea=new Idea(b,new[] {use},Array.Empty<Put>(),0,0);
                 if (b.Parts.Values.All(p=>can(p.Role) || use.Of(p.Role)>0) && built(idea.Plan)) yield return idea;
+            }
+        }
+        // #875. Finished designs of the book for a purpose, in their style. What they like best comes first, and what stands there already last. They put one together
+        // when somebody asks for the next one, so whoever is content with the first pays for no others. Has: whether they have this one already. Left: why others stay in the book.
+        internal IEnumerable<Idea> Patterns(PatternBook book,Purpose purpose,Predicate<Pattern> has=null,IDictionary<string,string> left=null)
+        {
+            foreach (var p in book.For(purpose).OrderBy(p=>has?.Invoke(p)==true).ThenBy(p=>Like(purpose.Name+p.Name)))
+            {
+                string why=book.Lacks(p,plain,can); Idea idea=null;
+                if (why==null && (idea=book.Draw(p,plain,look))==null) why="nobody can draw it";
+                // A pot on a flat roof and the like come with the look of this one house.
+                if (why==null && PatternBook.Unmade(idea.House.Parts.Values.Select(q=>q.Role),can) is { Length: >0 } more) why=$"nobody makes {string.Join(", ",more)}";
+                if (why==null && !built(idea.Plan)) why="nobody can finish it";
+                if (why==null) yield return idea; else if (left!=null) left[p.Name]=why;
             }
         }
         // The house as it was thought of once, from its drawing. Null when its modules are not there any more.

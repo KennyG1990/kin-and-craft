@@ -65,7 +65,7 @@ namespace VillageSample
             var floors=pieces.Where(p=>p.Floor).ToArray();
             var all=pieces.Except(floors).SelectMany(p=>p.Takes().Select(c=>(At:c,What:p))).ToArray();
             var inside=ground.ToArray();
-            var cells=all.Select(a=>a.At).Concat(inside).ToArray();
+            var cells=all.Select(a=>a.At).Concat(inside).Concat(floors.Select(f=>f.At)).ToArray(); // #875. A pavement may lie outside of the walls.
             var (x0,z0,x1,z1,y1)=(cells.Min(c=>c.X),cells.Min(c=>c.Z),cells.Max(c=>c.X),cells.Max(c=>c.Z),cells.Max(c=>c.Y));
             const string letters="#oDbc><|ABCEFGHIJKLMNOPQRSTUVWXYZadefghijklmnpqrstuvwxyz0123456789+-*=%&@!?;:,()[]{}^~";
             char Letter(int n) => n<letters.Length ? letters[n] : (char)(0x100+n-letters.Length); // Enough for everything in a large house.
