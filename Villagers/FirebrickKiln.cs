@@ -12,8 +12,7 @@ namespace VillageSample
     {
         bool NeedsGlassForFirebricks(Register v, IPlayer owner)
         {
-            if (Alone)
-                return Someone(v, "glass") && (Placed(v, Glassworks) || Furnace != null || BloomerySites(v).Length > 0 || Shut.Length > 0);
+            if (Someone(v, "glass") && (Placed(v, Glassworks) || Furnace != null || BloomerySites(v).Length > 0 || Shut.Length > 0)) return true;
             return Members(v).Any(g => g.Terms.Duty == "glass" && g.Current(Hour)) &&
                 (BloomerySites(v).Length > 0 || v.Workplaces?.Any(w => w.Duty == "glass") == true ||
                     SettlementScan.Stations(api,v.Estate).Any(s => s.Entity is BlockEntityBloomery));
@@ -24,7 +23,7 @@ namespace VillageSample
             if (Alone) return LacksBowls(v, owner);
             int wanted = StockLevel.Wanted(v.Wanted, Usual, "potter");
             int there = InStore(Trade.All["potter"], home, owner);
-            return Math.Max(0, wanted - there) + Awaited(v, Trade.All["potter"], home, owner).Count;
+            return Math.Max(LacksBowls(v, owner), wanted - there) + Awaited(v, Trade.All["potter"], home, owner).Count;
         }
 
         IInventory[] AllBrickChests(Register v, IPlayer owner, Site include)
@@ -312,7 +311,7 @@ namespace VillageSample
                     {
                         if (FetchBrickItem(v, who, duty, owner, supply, supplyChest, sources, "firestarter", 1, "firestarter"))
                             return true;
-                        if (Alone && Prepare(who, duty, owner, reachableChests.Length > 0 ? sources.Prepend((At: supply, Chest: supplyChest)).ToArray() : Array.Empty<(Site, IInventory)>(), "firestarter", v, 1, supply))
+                        if (Prepare(who, duty, owner, reachableChests.Length > 0 ? sources.Prepend((At: supply, Chest: supplyChest)).ToArray() : Array.Empty<(Site, IInventory)>(), "firestarter", v, 1, supply))
                             return true;
                         return false;
                     }
@@ -322,7 +321,7 @@ namespace VillageSample
             }
 
             // Tier 4: camp fallback gathering for missing regular clay or flint when a quern is available.
-            if (Alone && step == null && AnyQuern(v, who, owner, can) != null)
+            if (step == null && AnyQuern(v, who, owner, can) != null)
             {
                 if (regularClay < Firebricks.SynthClayOut)
                 {

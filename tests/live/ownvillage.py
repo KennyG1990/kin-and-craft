@@ -8,6 +8,7 @@ of them gather, put up a chest for everybody, make a fireplace, light it in the 
 restarts, and they go on. A chest that the player keeps for themselves is never touched.
 """
 import json
+from pathlib import Path
 import re
 import sys
 import time
@@ -183,4 +184,4 @@ def main(engine, hours=60, wall=""):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    main(Path(sys.argv[1]).resolve(), *sys.argv[2:])

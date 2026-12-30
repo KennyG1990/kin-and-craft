@@ -41,13 +41,13 @@ namespace VillageSample
         bool WantsGlass(Register v,IPlayer self) => Rounds(v,self)>0;
         int Rounds(Register v,IPlayer self) => Shut.Length is var windows and >0 && Builds(v,self) && InChests(v,self,Glazing.Glass) is { } ready ? Glazing.Rounds(windows,ready+OnTheWay(Glazing.Glass)) : 0;
         int OnTheWay(string code) => api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r.Alive && Ours(r)).SelectMany(r=>r.Carries()).Where(s=>!s.Empty && Resident.Plain(s)==code).Sum(s=>s.StackSize);
-        // How much they melt at once. In a village of a player that is what the player asks for.
-        internal int Fires(Resident who) => Alone && who.Asked==0 && Read() is { } v && Rights(v) is { } self ? Rounds(v,self) : 1;
+        // How much they melt at once. What a player asks for, or what is only for the store, is one round.
+        internal int Fires(Resident who) => who.Asked==0 && Read() is { } v && Rights(v) is { } self ? Alone ? Rounds(v,self) : Math.Max(1,Rounds(v,self)) : 1;
 
         // They bring together what the next fire takes. Quartz that nobody has yet they pick up themselves. True when they began with something.
         bool ForGlass(Register v,Resident who,string duty,Workshop home,IPlayer owner)
         {
-            if (duty!="glass" || !Alone || home?.Places.GetValueOrDefault("supply") is not { } supply || Looking(home) || !WantsGlass(v,owner)) return false;
+            if (duty!="glass" || home?.Places.GetValueOrDefault("supply") is not { } supply || Looking(home) || !WantsGlass(v,owner)) return false;
             if (ChestAt(supply,owner) is not { } chest || who.FreePockets(duty)==0) return false;
             var others=Others(v,who,owner,supply);
             bool Get(System.Func<ItemSlot,bool> what,int count,string code,bool coal=false) => Supply(v,who,duty,owner,coal ? NoFire(v,duty,others) : others,supply,chest,what,count,code);

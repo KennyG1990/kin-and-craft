@@ -38,15 +38,16 @@ namespace VillageSample
             // #529. One garden and one field for each twelve of them, and one of everything else.
             int Wants(string plan) => plan is Garden.Name or Garden.Field ? Hunger.Beds(members.Length) : 1;
             bool Few(string plan) => (v.Buildings?.Count(b=>b.Plan==plan && !b.Quit) ?? 0)<Wants(plan);
-            bool Lacks(string plan,string duty) => Due(plan) && Few(plan) && members.Any(g=>g.Terms.Duty==duty && g.Current(Hour));
+            // #897. Whoever has a place to work that the player gave them needs no other one.
+            bool Lacks(string plan,string duty) => Due(plan) && Few(plan) && members.Any(g=>g.Terms.Duty==duty && g.Current(Hour) && (Alone || v.Home(g.Terms.Person)?.Duty!=duty));
             if (Lacks(Pen,"breeder")) return new(Pen,("manger",1),("chest",1));
             // #486. Vegetables grow slowly, so they begin with them before anybody is hungry.
             Use beds=(Due(Garden.Name) && Few(Garden.Name) ? Plot(Garden.Name) : null) ?? (Lacks(Garden.Field,"farmer") ? Plot(Garden.Field) : null); // #620
             if (Lacks(Bakehouse,"baker") && Harvested(v,self)) beds=new(Bakehouse,("oven",1),("quern",1),("chest",2)); // #622
             // #639. As soon as there is copper for a tool. #638. Without charcoal they can begin nothing.
-            if (Alone && beds==null && Lacks(Smithy,"smith") && HasCopper(v,self)) beds=new(Smithy,("forge",1),("anvil",1),("mold",1),("firepit",1),("chest",3));
+            if (beds==null && Lacks(Smithy,"smith") && HasCopper(v,self)) beds=new(Smithy,("forge",1),("anvil",1),("mold",1),("firepit",1),("chest",3));
             // #661. When there is quartz for a first fire and a window that waits for glass.
-            if (Alone && beds==null && Lacks(Glassworks,"glass") && Shut.Length>0 && InChests(v,self,Glazing.Quartz)>=Glazing.Melt) beds=new(Glassworks,("bloomery",1),("flue",1),("chest",2));
+            if (beds==null && Lacks(Glassworks,"glass") && Shut.Length>0 && InChests(v,self,Glazing.Quartz)>=Glazing.Melt) beds=new(Glassworks,("bloomery",1),("flue",1),("chest",2));
             if (beds==null && (Lacks(Coal.Name,"smith") && HasCopper(v,self) || Lacks(Coal.Name,"glass") && Placed(v,Glassworks)) && members.Any(g=>g.Terms.Duty=="arborist" && g.Current(Hour))) beds=new(Coal.Name,("pit",Coal.Pits));
             if (Lacks(Kiln,"potter"))
             {
@@ -55,7 +56,7 @@ namespace VillageSample
             }
             if (beds!=null) return beds;
             // #875. After two days in the open they want walls around their work.
-            if (Alone && ClosedShop.Wants(members.Where(g=>g.Current(Hour)).Select(g=>g.Terms.Duty).ToHashSet(),v.Buildings,Hour,Day,b=>WorkedIn(v,b),b=>Full(v,b),Due) is { } move) return new(move.Plan,Purposes.Of(move.Purpose).Needs?.Needs ?? Array.Empty<(string,int)>()) {Purpose=move.Purpose};
+            if (ClosedShop.Wants(members.Where(g=>g.Current(Hour)).Select(g=>g.Terms.Duty).ToHashSet(),v.Buildings,Hour,Day,b=>WorkedIn(v,b),b=>Full(v,b),Due) is { } move) return new(move.Plan,Purposes.Of(move.Purpose).Needs?.Needs ?? Array.Empty<(string,int)>()) {Purpose=move.Purpose};
             return Due(Glasshouse.Plan) && CanBuildGlasshouse(v,members,self,out _) ? new(Glasshouse.Plan,("chest",1)) : null;
         }
 
@@ -63,6 +64,9 @@ namespace VillageSample
         void Bring(Use craft)
         {
             if (Read() is not { } v || Villages.Of(api) is not { } all || all.CampOf(v.Id) is not { } camp) return;
+            // #897. A player could give up a building again and again, and keep what they brought for it. So there is that only once for each one that stands.
+            int given=camp.Given?.GetValueOrDefault(craft.Name) ?? 0;
+            if (!Alone && given>(v.Buildings?.Count(b=>b.Plan==craft.Name && b.Done && !b.Quit) ?? 0)) return;
             var packs=new Dictionary<string,int>(camp.Packs ?? new());
             if (craft.Of("chest")>0) packs["chest-east"]=packs.GetValueOrDefault("chest-east")+craft.Of("chest");
             if (craft.Name==Bakehouse) foreach (string thing in new[] {"quern-granite","clayoven-north","woodbucket"}) packs[thing]=packs.GetValueOrDefault(thing)+1;
@@ -70,7 +74,7 @@ namespace VillageSample
             if (craft.Name==Glassworks) foreach (var (thing,n) in new[] {("bloomerybase-north",1),("bloomerychimney",1),("pickaxe-copper",1),(Glazing.Brick,Glazing.Spares)}) packs[thing]=packs.GetValueOrDefault(thing)+n; // #661, #675
             else if (craft.Of("bloomery")>0) packs[GlassParts.BrickPath]=packs.GetValueOrDefault(GlassParts.BrickPath)+GlassParts.StartingFirebricks;
             if (craft.Name is Garden.Name or Garden.Field) BringSeeds(v,packs,craft.Name);
-            all.Keep(camp with {Packs=packs});
+            all.Keep(camp with {Packs=packs,Given=new(camp.Given ?? new()) {[craft.Name]=given+1}});
         }
 
         // Whether somebody who lives here has their trade in this building.

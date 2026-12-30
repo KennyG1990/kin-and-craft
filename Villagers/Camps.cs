@@ -15,7 +15,12 @@ namespace VillageSample
     // Trunk: the chest with what they brought along for their first house. Packs: what of that does not fit into it yet.
     // Later: what they only need when the walls and the roof stand. It stays packed until all the rest is out.
     // Heap: the chest for what they find in the land. People: for how many of them they brought a house along, and 0 when all of it comes from the land (#682). House: for which house they unpacked last. Beds: how many beds they brought so far.
-    internal sealed record Camp(Site At,string Village=null,Site Trunk=null,Dictionary<string,int> Packs=null,Dictionary<string,int> Later=null,int People=0,string House=null,int Beds=0,Site Heap=null);
+    internal sealed record Camp(Site At,string Village=null,Site Trunk=null,Dictionary<string,int> Packs=null,Dictionary<string,int> Later=null,int People=0,string House=null,int Beds=0,Site Heap=null)
+    {
+        // #897. For how many buildings of each kind they have brought along what they cannot make yet.
+        [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public Dictionary<string,int> Given {get;init;}
+    }
     // Tried: how often somebody looked for a place in this world.
     internal sealed record Camps(Camp[] Places,int Tried=0)
     {

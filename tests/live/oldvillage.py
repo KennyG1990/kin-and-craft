@@ -83,4 +83,5 @@ def go(engine, folder):
 
 
 if __name__ == "__main__":
-    make(sys.argv[1], sys.argv[3]) if sys.argv[2] == "make" else go(sys.argv[1], sys.argv[2])
+    engine = Path(sys.argv[1]).resolve()
+    make(engine, sys.argv[3]) if sys.argv[2] == "make" else go(engine, sys.argv[2])
