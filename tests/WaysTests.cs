@@ -67,6 +67,9 @@ static class WaysTests
     internal static void Run(Action<bool,string> check)
     {
         // #632. A point counts as reached by whoever goes past it, not by whoever still comes, stands, or is too far to the side.
+        // #933. The way back to the middle of a village led past a bowtorn that hits at 29 blocks. Then one that leads away from it, and one that stays far enough from it.
+        check(Course.Nears((-20,45),(-3,-3),(-8,32),30) && Course.Nears((0,40),(0,-40),(0,0),30),"The way home leads past something that shoots, and nobody notices");
+        check(!Course.Nears((-20,45),(-32,58),(-8,32),30) && !Course.Nears((0,18),(0,18),(0,0),30) && !Course.Nears((60,40),(60,-40),(0,0),30) && !Course.Nears((0,60),(0,31),(0,0),30),"Nobody dares to go where it does not reach them");
         check(Course.Passed((0,0),(1,0),(.6,.1),.25),"Somebody went past a point, and it does not count");
         check(!Course.Passed((0,0),(.5,0),(.6,.1),.25),"A point counts although they have not come to it yet");
         check(!Course.Passed((0,0),(1,0),(.6,.4),.25),"A point counts that they only saw from afar");

@@ -252,6 +252,11 @@ namespace VillageSample
                 drove[one.EntityId]=(one,hours);
             }
         }
+        // #933. What has hit one of them from afar reaches the others too. They stay away from as far as it shoots, for some minutes after the last hit and for as long as it takes aim at somebody.
+        readonly Dictionary<long,long> shooters=new(); // Until when.
+        internal void Shot(Entity by) { if (Hunt.Shoots(by)>0) shooters[by.EntityId]=api.World.ElapsedMilliseconds+Shuns; }
+        internal double Reach(Entity foe) => shooters.TryGetValue(foe.EntityId,out long until) && api.World.ElapsedMilliseconds<until ? Hunt.Shoots(foe)+1 : 0;
+        internal bool UnderFire(Vec3d from,BlockPos to) => roams.Any(f=>f.Alive && Reach(f) is >0 and var reach && Course.Nears((from.X,from.Z),(to.X+.5,to.Z+.5),(f.Pos.X,f.Pos.Z),reach) && Danger.Off(f,from)<double.MaxValue);
         // #505. An animal that lives where they have to go drives them from their work again and again.
         readonly Dictionary<long,(Entity Who,List<double> Hours)> drove=new();
         bool Nuisance(Entity by) => drove.TryGetValue(by.EntityId,out var d) && d.Hours.Count(h=>Hour-h<Day)>=Watch.Often;
@@ -269,8 +274,9 @@ namespace VillageSample
             bool Near(Entity f,bool high)
             {
                 double off=Math.Sqrt(Math.Pow(f.Pos.X-x,2)+Math.Pow(f.Pos.Z-z,2));
-                if (!f.Alive || off>=Danger.Farthest+calm) return false;
-                if (off>=Danger.Calm)
+                double reach=Reach(f);
+                if (!f.Alive || off>=Math.Max(Danger.Farthest,reach)+calm) return false;
+                if (off>=Danger.Calm && off>=reach+calm)
                 {
                     if (room<0) room=FromRoom(x,z);
                     if (off>=Danger.Sees(f,room)+calm) return false;
@@ -304,12 +310,14 @@ namespace VillageSample
             var middle=new Vec3d(v.Centre.X+.5,v.Centre.Y,v.Centre.Z+.5);
             var foes=api.World.GetEntitiesAround(middle,v.Estate.Reach+(Haunts ? Watch.Out : Danger.Calm+Danger.Farthest),48,Danger.Of);
             foreach (long gone in stays.Keys.Except(foes.Select(f=>f.EntityId)).ToArray()) stays.Remove(gone);
+            foreach (long past in shooters.Where(s=>s.Value<now).Select(s=>s.Key).ToArray()) shooters.Remove(past);
+            foreach (var foe in foes.Where(f=>Reach(f)>0 && Hunt.AfterPeople(f))) Shot(foe);
             var enemies=Enemies(); // #370
             if (foes.Length==0 && band!=null) Lead(band,people,now); // Nothing is left of it.
             if (foes.Length+enemies.Length==0) return;
             about=true;
             if (foes.Length==0) { WatchGuards(v,people,enemies); return; }
-            var penned=foes.Where(f=>Penned(f,now)).ToHashSet();
+            var penned=foes.Where(f=>Penned(f,now) && Reach(f)==0).ToHashSet(); // It shoots over a fence.
             roams=foes.Where(f=>!penned.Contains(f)).ToArray();
             var scared=new HashSet<Entity>();
             if (now-roomsSeen>Rests) (rooms,roomsSeen)=(people[0].Inside(this).Select(p=>(p.X,p.Z)).Distinct().ToArray(),now);
@@ -319,7 +327,7 @@ namespace VillageSample
                 double room=FromRoom(at.X,at.Z);
                 // How much farther away it is than they can bear.
                 double Off(Entity f) => penned.Contains(f) ? Danger.Off(f,at)-Beside :
-                    Math.Min(Danger.Off(f,at)-Math.Max(Danger.Sees(f,room),person.ShotBy(f))-(person.Afraid && !person.Reassured ? Danger.Calm-Danger.Sight : 0),person.Behind(f,this));
+                    Math.Min(Danger.Off(f,at)-Math.Max(Danger.Sees(f,room),Reach(f))-(person.Afraid && !person.Reassured ? Danger.Calm-Danger.Sight : 0),person.Behind(f,this));
                 var near=foes.OrderBy(Off).First();
                 if (Off(near)>0 || !person.Afraid && person.InBed) continue;
                 if (!person.Guards && !person.Afraid && person.Against(near) && person.Undaunted) continue; // #450
@@ -439,7 +447,7 @@ namespace VillageSample
         const int Waits=90000;
         (Vec3d At,long Since) fled;
         internal double Behind(Entity foe,Membership village) => flight && threat!=null && fled.At!=null && World.ElapsedMilliseconds-fled.Since<Waits ?
-            Danger.Off(foe,fled.At)-Danger.Sees(foe,village.FromRoom(fled.At.X,fled.At.Z)) : double.MaxValue;
+            Danger.Off(foe,fled.At)-Math.Max(Danger.Sees(foe,village.FromRoom(fled.At.X,fled.At.Z)),village.Reach(foe)) : double.MaxValue;
         (Entity Who,long Until) outside; // Something dangerous is out there, and they are in a closed room.
         internal void Outside(Entity who,int ms) => outside=(who,World.ElapsedMilliseconds+ms);
         Room Here => Api.ModLoader.GetModSystem<RoomRegistry>()?.GetRoomForPosition(Pos.AsBlockPos);
@@ -489,9 +497,7 @@ namespace VillageSample
             if (falls && InVillageWorld()) OurVillage?.Mourn(this,source?.GetCauseEntity() ?? source?.SourceEntity);
         }
 
-        // #933. How far they get away from something that has just hit them from afar, or 0. Whoever only watches it from where it reaches them is shot again and again.
-        internal double ShotBy(Entity foe) => ReferenceEquals(bite.By,foe) && World.ElapsedMilliseconds-bite.At<Shot && Hunt.Shoots(foe) is >0 and var far ? far+1 : 0;
-        const int Shot=30000;
+        const int Afar=5; // What hits them from farther away than this shoots or throws.
         // Whoever is hurt by somebody gets away from there, also out of bed. A guard turns on them.
         public override bool ReceiveDamage(DamageSource source,float damage)
         {
@@ -504,6 +510,7 @@ namespace VillageSample
             {
                 if (ReferenceEquals(by,foe)) taken+=damage;
                 bite=(by,World.ElapsedMilliseconds);
+                if (by.Pos.DistanceTo(Pos)>Afar) OurVillage?.Shot(by);
                 if (Guards && Undaunted && (Danger.Of(by) || OurVillage?.Angry(by)==true) && (Fights || Watch.Dares(Health(by),OurVillage?.Near(by) ?? 1))) Engage(by);
                 else if (Guards || !Against(by) || !Undaunted) Fear(by,10000); // #450. They began it together, and one blow does not end it.
             }
@@ -635,7 +642,7 @@ namespace VillageSample
             if ((breath-=dt)>0) return true;
             breath=1;
             double off=threat==null ? double.MaxValue : Pos.DistanceTo(threat);
-            double sees=chaser==null ? Danger.Sight : Math.Max(ShotBy(chaser),Danger.Sees(chaser,authority.FromRoom(Pos.X,Pos.Z)));
+            double sees=chaser==null ? Danger.Sight : Math.Max(authority.Reach(chaser),Danger.Sees(chaser,authority.FromRoom(Pos.X,Pos.Z)));
             var site=(threat!=null && World.ElapsedMilliseconds<crowded ? null : Refuge(authority,threat)) ?? (threat!=null && off>=Danger.Sight ? Homeward(authority,sees) : null) ??
                 (off<sees ? Rally(authority) ?? Away(authority) : null);
             if (site==null && threat==null) { afraid=0; looked=World.ElapsedMilliseconds+30000; return true; }
@@ -685,7 +692,7 @@ namespace VillageSample
             {
                 if (Vain(p) || others.Contains(p) || !Footing(p) || open.Any(o=>o.Contains(p))) continue;
                 if (threat!=null && !(faster && p.DistanceTo(Pos.AsBlockPos)<=Danger.Dash) && (p.DistanceTo(threat.AsBlockPos)<=4 || Past(Pos.XYZ,p.ToVec3d().Add(.5,0,.5)) ||
-                    Chased() && Ways.Meets((Pos.X,Pos.Z),(p.X+.5,p.Z+.5),(threat.X,threat.Z)))) continue;
+                    Chased() && Ways.Meets((Pos.X,Pos.Z),(p.X+.5,p.Z+.5),(threat.X,threat.Z)) || p.DistanceTo(Pos.AsBlockPos)>Dodge && authority.UnderFire(Pos.XYZ,p))) continue;
                 if (rooms?.GetRoomForPosition(p) is not { } room) continue;
                 if (Safe(room,threat)) return p;
                 open.Add(room);
@@ -693,6 +700,7 @@ namespace VillageSample
             }
             return null;
         }
+        const int Dodge=16; // Four seconds. It takes longer to aim.
         bool Past(Vec3d from,Vec3d to)
         {
             double wx=to.X-from.X, wz=to.Z-from.Z, tx=threat.X-from.X, tz=threat.Z-from.Z, way=Math.Sqrt(wx*wx+wz*wz), off=Math.Sqrt(tx*tx+tz*tz);
@@ -705,7 +713,7 @@ namespace VillageSample
             if (authority.Roofed || authority.Middle is not { } c || c.Dimension!=Pos.Dimension) return null;
             var middle=new BlockPos(c.X,c.Y,c.Z,c.Dimension);
             if (middle.DistanceTo(Pos.AsBlockPos)<=Danger.Sight || middle.DistanceTo(threat.AsBlockPos)<=sees) return null;
-            return new[] {(3,0),(-3,0),(0,3),(0,-3),(4,4),(-4,4),(4,-4),(-4,-4)}.Select(d=>middle.AddCopy(d.Item1,0,d.Item2)).Where(p=>!Vain(p) && !Past(Pos.XYZ,p.ToVec3d().Add(.5,0,.5)))
+            return new[] {(3,0),(-3,0),(0,3),(0,-3),(4,4),(-4,4),(4,-4),(-4,-4)}.Select(d=>middle.AddCopy(d.Item1,0,d.Item2)).Where(p=>!Vain(p) && !Past(Pos.XYZ,p.ToVec3d().Add(.5,0,.5)) && !authority.UnderFire(Pos.XYZ,p))
                 .Select(p=>Enumerable.Range(0,4).SelectMany(n=>new[] {p.UpCopy(n),p.DownCopy(n)}).FirstOrDefault(Footing)).Where(p=>p!=null && !Vain(p)).OrderBy(p=>p.DistanceTo(Pos.AsBlockPos)).FirstOrDefault();
         }
 
@@ -779,9 +787,10 @@ namespace VillageSample
                 }
                 return Course.IsOpenPit(spot.Y,rim);
             }
-            bool within=!Chased() && authority.Within(me), around=authority.Within(me,Beyond); // Newcomers begin their way outside.
-            BlockPos bestSafe=null, bestLow=null;
-            double least=Pos.DistanceTo(threat)+3, mostSafe=double.MinValue, mostLow=double.MinValue;
+            bool fire=chaser!=null && authority.Reach(chaser)>0; // #933. It comes after them past the edge as well, and hits whoever stands still.
+            bool within=!Chased() && !fire && authority.Within(me), around=authority.Within(me,Beyond); // Newcomers begin their way outside.
+            BlockPos bestSafe=null, bestLow=null, aside=null;
+            double least=Pos.DistanceTo(threat)+3, mostSafe=double.MinValue, mostLow=double.MinValue, mostAside=double.MinValue;
             // #705. Among the places that are far enough from it they like those that are close to the houses and to the others. Whoever runs themself is no help.
             var others=((ICoreServerAPI)Api).World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=this && r.Alive && !r.flight && r.Pos.Dimension==Pos.Dimension && ReferenceEquals(r.OurVillage,authority)).Select(r=>(r.Pos.X,r.Pos.Z)).ToList();
             if (authority.Middle is { } middle && middle.Dimension==Pos.Dimension) others.Add((middle.X+.5,middle.Z+.5));
@@ -799,17 +808,19 @@ namespace VillageSample
                     var at=me.AddCopy((int)Math.Round(Math.Cos(way)*far),0,(int)Math.Round(Math.Sin(way)*far));
                     double off=Math.Sqrt(at.DistanceSqTo(threat.X,threat.Y,threat.Z));
                     double worth=Course.Worth(off,Home(at));
-                    if (off<=least || worth<=Math.Min(mostSafe,mostLow) || Past(Pos.XYZ,at.ToVec3d().Add(.5,0,.5)) || around && !authority.Within(at,within ? 0 : Beyond)) continue;
+                    bool closer=off<=least;
+                    if (closer && !(fire && off>Danger.Calm && worth>mostAside) || !closer && worth<=Math.Min(mostSafe,mostLow) || Past(Pos.XYZ,at.ToVec3d().Add(.5,0,.5)) || around && !authority.Within(at,within ? 0 : Beyond)) continue;
                     var spot=Enumerable.Range(0,5).SelectMany(n=>new[] {at.UpCopy(n),at.DownCopy(n)}).FirstOrDefault(p=>Footing(p) && near?.ContainsKey(At(p))!=false);
                     if (spot!=null && !Vain(spot) && !(startedAbove && UndergroundOrPit(spot)) && !(Danger.Hole(map,spot) && !under))
                     {
+                        if (closer) { (aside,mostAside)=(spot,worth); continue; }
                         bool poor=Course.IsLowRefuge(spot.Y,startY,villageY) || near!=null && !Course.LeadsOn(near,At(spot),(threat.X,threat.Z));
                         int pick=Course.BetterRefuge(worth,poor,mostSafe,mostLow);
                         if (pick==1) (bestSafe,mostSafe)=(spot,worth);
                         else if (pick==2) (bestLow,mostLow)=(spot,worth);
                     }
                 }
-            return bestSafe ?? bestLow;
+            return bestSafe ?? bestLow ?? aside;
         }
     }
 }

@@ -442,7 +442,7 @@ namespace VillageSample
                 var raw = new BlockPos(destCell.X, destCell.Y, destCell.Z, snap.Dimension);
                 var walkPos = ResolveWalkableTarget(raw);
                 bool far = SettlementLogic.Outside(snap, selfPos.X, selfPos.Y, selfPos.Z); // Out there it is not safer to wait.
-                if (walkPos != null && !AmbientAtTarget(walkPos) && !authority.Shunned(walkPos.X, walkPos.Z) && (preferShelter || far || !authority.Shunned(Pos.X, Pos.Z)) && !authority.BuildingSite(walkPos))
+                if (walkPos != null && !AmbientAtTarget(walkPos) && !authority.Shunned(walkPos.X, walkPos.Z) && !authority.UnderFire(Pos.XYZ, walkPos) && (preferShelter || far || !authority.Shunned(Pos.X, Pos.Z)) && !authority.BuildingSite(walkPos))
                 {
                     bool visiting = !preferShelter && peerCoords.Any(p => p.X == destCell.X && p.Y == destCell.Y && p.Z == destCell.Z);
                     ambientOwner = owner;

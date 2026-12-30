@@ -2,7 +2,8 @@
 
     python -B tests/live/shot.py <folder with SocietySim.Cli.dll>
 
-Somebody sleeps under the open sky at night, and a bowtorn comes to 22 blocks. It shoots from up to 29. What they do, how far away it is and how they are is written down for three minutes.
+Somebody sleeps under the open sky at night, and a bowtorn comes to 22 blocks. It shoots from up to 29 and walks after them. What they do, where, how far away it is and how they are is written
+down for three minutes.
 It passes when they live, and nothing hits them any more once they had half a minute to get away.
 """
 from pathlib import Path
@@ -50,9 +51,10 @@ def main(engine):
                 hits.append(round(now))
                 print(f"  {now:4.0f} s  hit, {me['Health']:.1f} left, {off:.0f} blocks away", flush=True)
             had = me["Health"]
+            spot = f"{me['X'] - x:.0f}, {me['Z'] - z:.0f} from the middle, it at {it['X'] - x:.0f}, {it['Z'] - z:.0f}"
             if p["Now"]["activity"] != last:
                 last = p["Now"]["activity"]
-                print(f"  {now:4.0f} s  {last}, {off:.0f} blocks away", flush=True)
+                print(f"  {now:4.0f} s  {last or 'Nothing'}, {off:.0f} blocks away, {spot}", flush=True)
             s.healthy()
             time.sleep(1)
         assert hits, "FAIL The bowtorn never hit them, so nothing is shown"
