@@ -226,6 +226,8 @@ namespace VillageSample
             var cells=plan.Space.Where(c=>!space.Contains(c)).ToArray();
             if (cells.Select(At).FirstOrDefault(p=>!SettlementLogic.InBounds(v.Estate,dimension,p.X,p.Y,p.Z,Ringwork.Outward(plan.Name))) is { } far) return $"{Location(far)} is outside the village.";
             if (cells.Select(At).FirstOrDefault(p=>map.GetChunkAtBlockPos(p)==null) is { } unseen) return $"{Location(unseen)} is too far away to see.";
+            // #911. Somebody may have begun to build on the line of the wall or in the bay since they thought of it.
+            if ((ring || wet) && taken.Count>0 && plan.Pieces.FirstOrDefault(p=>taken.Contains((p.At.X,p.At.Z))) is { } onIt) return $"Somebody builds at {Location(At(onIt.At))} or has claimed that land.";
             foreach (var other in (v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Quit && b.Id!=old?.Id && (b.Drawing!=null || Plans.ContainsKey(b.Plan))))
             {
                 var there=Standing(other);

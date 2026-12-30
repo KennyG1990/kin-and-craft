@@ -4,7 +4,8 @@ Villagers run from it. [Guards](guards.md) fight it.
 
 ## What they run from
 
-Drifters, bowtorns, shivers, locusts, and grown wolves, bears and hyenas, once one is within 12 blocks.
+Drifters, bowtorns, shivers, locusts, and grown wolves, bears and hyenas, once one is within 12 blocks. Whoever is hit from farther away, such as by a
+bowtorn, runs until it does not reach them any more.
 Bears, wolves and hyenas are faster than they are. Where no closed room is close by they run from those before they are
 seen: 4 blocks farther away than the animal hunts from. That is 20 blocks for a bear and 19 for a wolf, and more in hard frost.
 While a wolf sleeps, 12 blocks are enough: only a player, a blow or shouting wakes it. It can also wake up by itself, and then they run from farther away. A bear gets up for anybody. They go by the

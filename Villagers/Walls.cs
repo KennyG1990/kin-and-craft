@@ -192,6 +192,12 @@ namespace VillageSample
                 if (found!=null && why!=null) api.Logger.Notification("Village: {0} cannot have the wall that it likes best: {1}.",v.Name,why);
                 if (found==null) { nextWall=Hour+Day*3; api.Logger.Notification("Village: {0} has no line for a wall, because {1}.",v.Name,why); return; }
                 TheirWall=found;
+                if (!ReferenceEquals(taken,linedAround) && WallGround.Overlaps(taken.Except(linedAround)))
+                {
+                    TheirWall=null;
+                    api.Logger.Notification("Village: {0} draws its wall again, because somebody has begun to build there.",v.Name);
+                    return;
+                }
                 api.Logger.Notification("Village: {0} wants a wall{2}. It takes {1} pieces of work.",v.Name,found.Parts.Length,found.Parts[0].Kit is { } kit ? $" ({kit})" : "");
             }
             if (wallThinking is not { Work.IsCompleted: true } thought) return;
@@ -224,6 +230,7 @@ namespace VillageSample
             return (keep,mines);
         }
 
+        HashSet<(int X,int Z)> linedAround=new(); // What others had there when they began to think of the line.
         string[] linedFor=Array.Empty<string>(); // What stood or was planned when they began to think of the line.
         static IEnumerable<string> Planned(Register v) => (v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Room && !b.Quit).Select(b=>b.Id);
 
@@ -237,7 +244,7 @@ namespace VillageSample
             int further=Groves(v)?.Many ?? 0; // The wood cutter goes there too.
             KeepLandOpen(c,v.Estate.Reach+WallBeyond+Ringwork.Wide+2);
             int more=Math.Min(Settings.Now.MostTogether,Settings.Now.Newcomers ? Hoped : 0)-Members(v).Length; // #539. So many can still come.
-            var others=theirLots.SelectMany(l=>l.Cells).Concat(theirPlots).Concat(claimed).ToHashSet(); // #911. No wall runs over the land of somebody else.
+            var others=linedAround=taken; // #911. No wall runs over the land of somebody else. It crosses a road or a fence, as far away from the rest of it as it can.
             bool creative=CreativeConstruction; // Read the authoritative mode on the server thread.
             var zoned=Zoned; System.Func<int,int,int> wish=zoned.All.Count==0 ? null : zoned.Wall;
             var stones=Untold(v); string rock=Masonry.Rock(1,stones) ?? (creative ? "granite" : null);

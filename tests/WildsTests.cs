@@ -16,6 +16,7 @@ static class WildsTests
 
         // A meadow with a brook in the west and a wood in the east.
         Look Meadow(int x,int z) => x is <-30 and >-36 ? new(null,Water:true) : x>30 && (x*7+z*13)%5==0 ? new(100,Tree:true) : new(100);
+        check(Wilds.Chops(1,0,0) && Wilds.Chops(0,-2,-1) && Wilds.Chops(-1,1,0) && !Wilds.Chops(0,-3,1) && !Wilds.Chops(0,2,1) && !Wilds.Chops(1,0,1) && !Wilds.Chops(0,-1,0),"a tree on a slope is felled from a little lower or higher, but not from under it");
         check(Wilds.Middle(Meadow,0,0,0) is { Y: 100 } found && Math.Abs(found.X)<=12 && Math.Abs(found.Z)<=12,"people live on a meadow by a brook");
         check(Wilds.Middle((x,z)=>new(null,Water:true),0,0,59)==null,"nobody lives on a lake");
         check(Wilds.Middle((x,z)=>Meadow(x,z) is var l && l.Ground!=null ? l with {Ground=100+x+z} : l,0,0,59)==null,"nobody lives on a steep slope");

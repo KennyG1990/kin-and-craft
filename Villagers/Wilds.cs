@@ -23,6 +23,9 @@ namespace VillageSample
         internal const int Grove=12; // #682. So many trees are enough for the first houses.
 
         // How far from the middle the wood cutters of a camp go. So far they still know the way home when something hunts them.
+        // #910. Where somebody can stand to fell a tree, from the lowest block of its trunk: beside it, up to two steps further down the slope, or one step further up.
+        internal const int Below=2, Above=1;
+        internal static bool Chops(int x,int y,int z) => Math.Abs(x)+Math.Abs(z)==1 && y>=-Below && y<=Above;
         internal const int Beyond=40, Afar=48+Beyond;
         // #410. New trees: this far from the middle at least, because closer they would rather have houses, inside the village, and so far apart.
         internal const int Groves=24, Edge=46, Between=3;

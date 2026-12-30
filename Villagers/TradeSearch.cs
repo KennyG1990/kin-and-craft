@@ -74,7 +74,8 @@ namespace VillageSample
             string duty=trade.Kind switch { "anvil"=>"smith","pit"=>"potter","bloomery" or "spent"=>"glass","firepit"=>"cook","oven"=>"baker","tree"=>"arborist","trough"=>"breeder","farmland"=>"farmer",_=>trade.Duty ?? "" };
             Membership.Wish Said(BlockPos p,bool chest=false) => village?.Wanted(new(p.X,p.Y,p.Z),duty,chest) ?? default;
             int Rank(BlockPos p,bool chest=false) => Said(p,chest) switch { Membership.Wish.Better=>-1,Membership.Wish.Closed=>1,_=>0 };
-            var wish=trade.Kind is "tree" or "pit" ? village?.Zoned : null; // What stands on land that is kept free stays, and nobody digs there.
+            // What stands on land that the player keeps free stays, and nobody digs there. What players have begun is no reason: they may build a room around the pit of a potter (#911).
+            var wish=trade.Kind is "tree" or "pit" ? village?.Wishes : null;
             string Shut(BlockPos p) => running.Contains(Spot(p)) ? "in use by another villager" : wish?.Kept(p.X,p.Z)==true ? "on land that is kept free" : Said(p)==Membership.Wish.Kept ? "in a room that nobody may use" :
                 !MayHandle(World,p,owner) || ReservedMill(p) ? "locked or not yours to use" : null;
             var land=village?.Estate is { } ours && ours.Middle==centre ? ours : Estate.New(centre);
@@ -82,7 +83,8 @@ namespace VillageSample
             // Asking about locks is slow, so ask only for the best ones. The player's choice is always among them.
             IEnumerable<BlockPos> Best(IEnumerable<BlockPos> cells,int count,System.Func<BlockPos,double> cost) =>
                 cells.Where(Inside).OrderBy(p=>chosen.Contains(Spot(p)) ? double.MinValue : cost(p)).Take(count);
-            double Walk(BlockPos p) => BlockFacing.HORIZONTALS.Min(d=>floor.GetValueOrDefault(p.AddCopy(d),int.MaxValue));
+            int[] levels=trade.Kind=="tree" ? Enumerable.Range(-Wilds.Below,Wilds.Below+Wilds.Above+1).ToArray() : new[] {0}; // #910
+            double Walk(BlockPos p) => BlockFacing.HORIZONTALS.Min(d=>levels.Min(y=>floor.GetValueOrDefault(p.AddCopy(d.Normali.X,y,d.Normali.Z),int.MaxValue)));
             bool Tended(BlockPos p) => trade.Kind=="farmland" && World.BlockAccessor.GetBlockEntity(p) is BlockEntityFarmland && Reached(p.UpCopy()); // #620. They stand beside it, one higher.
             bool Reached(BlockPos p) => BlockFacing.HORIZONTALS.Any(d=>floor.ContainsKey(p.AddCopy(d)));
 

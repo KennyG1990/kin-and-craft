@@ -438,7 +438,9 @@ namespace VillageSample
             failed[goods]=World.ElapsedMilliseconds+(blind || mishap ? Blind : Later);
             mishap=false;
         }
-        internal bool Occupied(string duty) => Read(duty+"Problem").Contains(Blocking,StringComparison.Ordinal); // #932
+        // #932. Somebody stands where the next part of their own house goes. The reason that they gave is gone as soon as they do something else.
+        long occupiedUntil;
+        internal bool Occupied(string duty) => World.ElapsedMilliseconds<occupiedUntil && occupiedUntil-World.ElapsedMilliseconds<=Blind || Read(duty+"Problem").Contains(Blocking,StringComparison.Ordinal);
         internal bool Tried(long goods) => failed.TryGetValue(goods,out long until) && World.ElapsedMilliseconds<until;
 
         // Why they brought everything back. They try again after a while.

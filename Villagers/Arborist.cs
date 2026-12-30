@@ -181,7 +181,10 @@ namespace VillageSample
         IEnumerable<BlockPos> Trunks(IEnumerable<BlockPos> floor, string only = null)
         {
             var map = World.BlockAccessor;
-            var all = floor.SelectMany(stand => BlockFacing.HORIZONTALS.Select(f => stand.AddCopy(f))).Distinct()
+            var stands = floor.ToHashSet();
+            // Where they can stand beside each other there is no trunk between, whatever the ground is like (#910).
+            var all = stands.SelectMany(stand => BlockFacing.HORIZONTALS.Select(f => stand.AddCopy(f))).Where(p => !stands.Contains(p))
+                .SelectMany(p => Enumerable.Range(-Wilds.Above, Wilds.Below + Wilds.Above + 1).Select(y => p.AddCopy(0, y, 0))).Distinct()
                 .Where(p => Stem(map, p) && Of(p, only)).ToArray();
             if (all.Any(p => OurVillage?.Shunned(p.X, p.Z) == true && OurVillage?.Haunted(p.X, p.Z) != true))
                 nearShunned = true;

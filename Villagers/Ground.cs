@@ -170,7 +170,7 @@ namespace VillageSample
         // The clear cells beside a station or bed, where someone can work or lie down (#180).
         Cell[] Faces(BlockPos place) => BedFoot(World.BlockAccessor, place) is { } foot
             ? BedAccess.Sides(At(place), At(foot), c => Footing(At(c)))
-            : BlockFacing.HORIZONTALS.Select(d=>place.AddCopy(d)).Where(Footing).Select(At).ToArray();
+            : BlockFacing.HORIZONTALS.Select(d=>place.AddCopy(d)).SelectMany(p=>OnSlope(place) ? Enumerable.Range(-Wilds.Below,Wilds.Below+Wilds.Above+1).Select(y=>p.AddCopy(0,y,0)) : new[] {p}).Where(Footing).Select(At).ToArray();
 
         // How far it is to the nearest working face of each of these places. The others are left out.
         Dictionary<BlockPos,int> SurveyFloor(IPlayer owner,IEnumerable<BlockPos> places)

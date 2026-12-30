@@ -79,7 +79,8 @@ namespace VillageSample
             if (Math.Abs(top-c.Y)>SettlementLogic.VerticalRadius-4) return false;
             KeepLandOpen(c,v.Estate.Reach); var ours=v.Estate;
             var map=api.World.GetLockFreeBlockAccessor(); var can=Reach(builder,self,c); var fill=Resident.FillOf(map,dimension,true);
-            ponding=(builder.Read("identity"),rock,false,Task.Run(()=>ThinkOfPond(map,ours,top,blocks,p=>can(p),fill)));
+            var others=taken;
+            ponding=(builder.Read("identity"),rock,false,Task.Run(()=>ThinkOfPond(map,ours,top,blocks,p=>can(p),fill,others)));
             return true;
         }
         const int Rough=16; // Stones that they do not count on.
@@ -87,7 +88,7 @@ namespace VillageSample
         // How much of it lies in the chests of the builder and of those who gather.
         int Held(IPlayer owner,string code) => Piles.Append(Trunk).Where(p=>p!=null).Distinct().Select(p=>ChestAt(p,owner)).Where(c=>c!=null).SelectMany(Resident.Contents).Where(g=>g.Code!=null && Codes.Short(g.Code)==code).Sum(g=>g.Count);
 
-        (PondSite Pond,int[] Order,string Why) ThinkOfPond(IBlockAccessor map,Estate ours,int top,int blocks,System.Func<Site,bool> can,System.Func<Cell,Fill> fill)
+        (PondSite Pond,int[] Order,string Why) ThinkOfPond(IBlockAccessor map,Estate ours,int top,int blocks,System.Func<Site,bool> can,System.Func<Cell,Fill> fill,HashSet<(int X,int Z)> others)
         {
             var known=new Dictionary<(int,int),int?>(); var c=ours.Middle;
             int? Depth(int x,int z) => known.TryGetValue((x,z),out var d) ? d : known[(x,z)]=Sea(map,top,x,z,c.Dimension);
@@ -98,6 +99,7 @@ namespace VillageSample
                 if (api.Server.IsShuttingDown) throw new OperationCanceledException();
                 if (PondPlan.Fit(found,top,Depth) is not { } bay) { why??="the gate has no place"; continue; }
                 var pieces=PondPlan.Pieces(bay,top).Concat(PondPlan.Bridge(bay,top,Depth)).ToArray(); int stones=pieces.Count(p=>p.Role==PondPlan.Wall);
+                if (others.Count>0 && pieces.Any(p=>others.Contains((p.At.X,p.At.Z)))) { why??="somebody builds there or has claimed it"; continue; } // #911
                 if (stones>blocks) { why??=$"it takes {stones} blocks, and the stones are enough for {blocks}"; continue; }
                 foreach (bool first in new[] {true,false})
                     foreach (var shore in PondPlan.Shores(bay,top,first,(x,y,z)=>Resident.Footing(map,new(x,y,z,c.Dimension))))

@@ -150,7 +150,7 @@ namespace VillageSample
         internal static int Begin(ICoreAPI api)
         {
             int kinds=0;
-            chases.Clear();
+            chases.Clear(); shots.Clear();
             if (api.World.Config.GetString("creatureHostility") is "passive" or "off") return 0; // Then nobody is hunted in this world.
             foreach (var kind in api.World.EntityTypes.Where(k=>k.Code!=null && Danger.Kind(api,k)))
             {
@@ -165,6 +165,7 @@ namespace VillageSample
                         if (task["entityCodes"] is not JArray whom || whom.All(w=>(string)w!="player") || whom.Any(w=>(string)w==Villagers)) continue;
                         whom.Add(Villagers);
                         any=true;
+                        if ((string)task["code"] is "turretmode" or "shootatentity" or "throwatentity") shots[kind.Code]=Math.Max(shots.GetValueOrDefault(kind.Code),(float?)task["firingRangeMax"] ?? (float?)task["maxDist"] ?? 15);
                         if ((string)task["code"]!="seekentity" || task["whenInEmotionState"]!=null) continue;
                         if (!chases.TryGetValue(kind.Code,out var c)) c=new(0,0,-999,0,0);
                         float range=(float?)task["seekingRange"] ?? 25;
@@ -183,6 +184,9 @@ namespace VillageSample
         const float Running=.034f;
         readonly record struct Chase(float Range,float Cold,float Below,float Speed,float Eager);
         static readonly Dictionary<AssetLocation,Chase> chases=new();
+        // #933. From how far it shoots or throws. A bowtorn hits somebody at 29 blocks.
+        static readonly Dictionary<AssetLocation,float> shots=new();
+        internal static double Shoots(Entity foe) => shots.GetValueOrDefault(foe.Code);
         // The weather is asked for every few seconds only, because people look at hundreds of places for something to gather.
         static readonly Dictionary<long,(double Range,long Until)> ranges=new();
         internal static double Range(Entity foe)
@@ -315,7 +319,7 @@ namespace VillageSample
                 double room=FromRoom(at.X,at.Z);
                 // How much farther away it is than they can bear.
                 double Off(Entity f) => penned.Contains(f) ? Danger.Off(f,at)-Beside :
-                    Math.Min(Danger.Off(f,at)-Danger.Sees(f,room)-(person.Afraid && !person.Reassured ? Danger.Calm-Danger.Sight : 0),person.Behind(f,this));
+                    Math.Min(Danger.Off(f,at)-Math.Max(Danger.Sees(f,room),person.ShotBy(f))-(person.Afraid && !person.Reassured ? Danger.Calm-Danger.Sight : 0),person.Behind(f,this));
                 var near=foes.OrderBy(Off).First();
                 if (Off(near)>0 || !person.Afraid && person.InBed) continue;
                 if (!person.Guards && !person.Afraid && person.Against(near) && person.Undaunted) continue; // #450
@@ -485,6 +489,9 @@ namespace VillageSample
             if (falls && InVillageWorld()) OurVillage?.Mourn(this,source?.GetCauseEntity() ?? source?.SourceEntity);
         }
 
+        // #933. How far they get away from something that has just hit them from afar, or 0. Whoever only watches it from where it reaches them is shot again and again.
+        internal double ShotBy(Entity foe) => ReferenceEquals(bite.By,foe) && World.ElapsedMilliseconds-bite.At<Shot && Hunt.Shoots(foe) is >0 and var far ? far+1 : 0;
+        const int Shot=30000;
         // Whoever is hurt by somebody gets away from there, also out of bed. A guard turns on them.
         public override bool ReceiveDamage(DamageSource source,float damage)
         {
@@ -628,7 +635,7 @@ namespace VillageSample
             if ((breath-=dt)>0) return true;
             breath=1;
             double off=threat==null ? double.MaxValue : Pos.DistanceTo(threat);
-            double sees=chaser==null ? Danger.Sight : Danger.Sees(chaser,authority.FromRoom(Pos.X,Pos.Z));
+            double sees=chaser==null ? Danger.Sight : Math.Max(ShotBy(chaser),Danger.Sees(chaser,authority.FromRoom(Pos.X,Pos.Z)));
             var site=(threat!=null && World.ElapsedMilliseconds<crowded ? null : Refuge(authority,threat)) ?? (threat!=null && off>=Danger.Sight ? Homeward(authority,sees) : null) ??
                 (off<sees ? Rally(authority) ?? Away(authority) : null);
             if (site==null && threat==null) { afraid=0; looked=World.ElapsedMilliseconds+30000; return true; }

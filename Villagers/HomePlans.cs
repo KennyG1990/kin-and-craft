@@ -393,14 +393,6 @@ namespace VillageSample
             try
             {
                 var thoughts=done.Work.GetAwaiter().GetResult();
-                if (done.Zoned!=zoned) // The player has drawn a zone meanwhile, so they look for a place again.
-                {
-                    if (done.Craft!=null) sheltered.Remove(done.Craft.Name);
-                    if (done.Larger) nextLarger=0;
-                    nextHouse=0;
-                    builder.Lacking("");
-                    return;
-                }
                 if (v.Buildings?.Any(b=>b.Person==done.Person && !b.Done && !b.Room && !(done.Asked && Later(b)))==true)
                 {
                     if (done.Craft is { } late) sheltered.Remove(late.Name); // #694. They think of it again when that one stands.
@@ -411,12 +403,15 @@ namespace VillageSample
                 }
                 var old=done.Old==null ? null : v.Buildings?.FirstOrDefault(b=>b.Id==done.Old.Id && Extends(b,done.AddUse));
                 if (done.Old!=null && old==null) return; // Somebody gave it up meanwhile.
+                var stood=old==null ? null : Drawn(old).Space.Select(c=>(c.X,c.Z)).ToHashSet();
                 foreach (var t in thoughts)
                     foreach (var (p,known,level,why) in t.Plots)
                     {
                         var order=known;
                         var house=new Building(Guid.NewGuid().ToString("N"),done.Craft?.Name ?? "home",done.Person,new(p.Corner.X,p.Corner.Y,p.Corner.Z,v.Centre.Dimension),p.Turn,new()) {Drawing=t.Drawing,Order=known,Ground=level,Land=done.Land,Asked=done.Asked && !Alone,Why=why?.Length>0 ? why : null,Pattern=t.Pattern,Unfurnished=t.Pattern!=null};
                         if (old!=null) house=house with {Id=old.Id,Plan=old.Plan,Used=old.Used,Was=old with {Order=null},Why=old.Why};
+                        // The land may be meant for something else since they began to think, or somebody builds there now.
+                        if (done.Zoned!=zoned && !Standing(house).Space.All(c=>stood?.Contains((c.X,c.Z))==true || Zoned.Fits(Zones.For(done.Craft?.Name),c.X,c.Z,false))) continue;
                         if (Hindrance(v,owner,Standing(house),ref order,old) is { } problem) { api.Logger.VerboseDebug("A house cannot stand at {0}: {1}",Location(Block(house.At)),problem); continue; }
                         if (old==null && house.Land) house=house with {Used=Footing(v,house).Concat(Masonry.Earthen(Standing(house))).GroupBy(u=>u.Key).ToDictionary(u=>u.Key,u=>u.First().Value)};
                         Store(v,v.Build(house));
@@ -432,6 +427,14 @@ namespace VillageSample
                         Say(owner,$"{builder.GetName()}: I will build a house for {Count(done.People)} with {t.Told}, at {Location(Front(house,Standing(house)))}.{like}{(p.Roomy ? " There is free ground beside it for more rooms later." : "")}");
                         return;
                     }
+                if (done.Zoned!=zoned) // What they have thought of has no place any more, or there is more land now. So they look again.
+                {
+                    if (done.Craft!=null) sheltered.Remove(done.Craft.Name);
+                    if (done.Larger) nextLarger=0;
+                    nextHouse=thoughts.Length==0 ? Hour+.25 : 0; // They found nothing before either. A player who builds all day must not keep them searching all day.
+                    builder.Lacking("");
+                    return;
+                }
                 // #690. Nobody looks for the same again soon, so nothing else has to wait for it.
                 if (old!=null || done.Craft!=null || done.Larger) nextHouse=Hour;
                 if (old!=null)

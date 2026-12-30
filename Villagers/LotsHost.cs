@@ -12,7 +12,16 @@ namespace VillageSample
     {
         const string LotsKey="kinandcraft:begun";
         Lots lots; double lotsDay=-1, lotsSwept; int lotsKept;
-        internal Lots Lots => lots??=Lots.Read(save.GetData(LotsKey));
+        internal Lots Lots
+        {
+            get
+            {
+                if (lots!=null) return lots;
+                lots=Lots.Read(save.GetData(LotsKey));
+                lotsKept=lots.Count; // When all of them are gone before the world is saved, that has to be saved too.
+                return lots;
+            }
+        }
 
         void WatchLots()
         {
@@ -77,6 +86,7 @@ namespace VillageSample
         Zones open; HashSet<(int X,int Z)> theirRoom=new();
         List<Lot> theirLots=new(); HashSet<(int X,int Z)> theirPlots=new(), claimed=new(); // What players have begun, what the founder has claimed for themself, and what others have.
         (int Lots,int Claims,double Day) theirs=(-1,0,-1); long nextTheirs; int theirTurn;
+        HashSet<(int X,int Z)> taken=new(); // All of that together, without roads and fences, which go right through the land.
         const int LookForTheirs=5000;
         internal Zones Zoned => open ?? Wishes;
 
@@ -85,13 +95,20 @@ namespace VillageSample
             long now=api.World.ElapsedMilliseconds;
             if (now<nextTheirs && nextTheirs-now<=LookForTheirs || Read() is not { } v || Villages.Of(api) is not { } all) return;
             nextTheirs=now+LookForTheirs;
-            var c=v.Centre; int far=v.Estate.Reach+Lots.Room; var land=(West:c.X-far,North:c.Z-far,East:c.X+far,South:c.Z+far);
+            var c=v.Centre; int far=v.Estate.Reach+Ringwork.Outskirts+1; var land=(West:c.X-far,North:c.Z-far,East:c.X+far,South:c.Z+far);
             var claims=Claims(v,far); double day=Math.Floor(api.World.Calendar.TotalDays*2)/2;
             var seen=(all.Lots.Turn,claims.Aggregate(v.Estate.Plots.Count,(sum,one)=>HashCode.Combine(sum,one)),day);
             if (seen==theirs) return;
             theirs=seen;
             HashSet<(int X,int Z)> Cells(bool own) => claims.Where(a=>a.Own==own).SelectMany(a=>from x in Enumerable.Range(a.West,a.East-a.West+1) from z in Enumerable.Range(a.North,a.South-a.North+1) select (x,z)).ToHashSet();
             (theirLots,theirPlots,claimed)=(all.Lots.Begun(land,c.Dimension,api.World.Calendar.TotalDays,all.Year),Cells(true),Cells(false));
+            var before=taken; taken=theirLots.Where(l=>!l.Long).SelectMany(l=>l.Cells).Concat(theirPlots).Concat(claimed).ToHashSet();
+            // A wall of which nothing stands yet goes around what is new there. Otherwise only the pieces wait that would lie on it.
+            if (TheirWall is { } ring && !ring.Parts.Any(p=>Of(v,p)!=null) && WallGround.Overlaps(taken.Except(before)))
+            {
+                TheirWall=null; nextWall=Hour;
+                api.Logger.Notification("Village: {0} thinks of another line for the wall, because somebody has begun to build there or has claimed the land.",v.Name);
+            }
             var room=Lots.Around(theirLots.SelectMany(l=>l.Cells).Concat(theirPlots).Concat(claimed)); room.RemoveWhere(p=>!v.Estate.Has(p.X,p.Z,Ringwork.Outskirts+1));
             if (room.SetEquals(theirRoom)) return;
             bool more=!room.IsSubsetOf(theirRoom);
@@ -100,7 +117,7 @@ namespace VillageSample
             if (more) Replan(v);
         }
 
-        // Claims of the game on this land, as far as it goes. One of the founder in which the villagers live protects the village, and is no plot of the founder.
+        // Claims of the game on this land, as far as it goes. One in which the villagers live and the founder may build protects the village, whoever made it: the founder, their group or a friend.
         (int West,int North,int East,int South,bool Own)[] Claims(Register v,int far)
         {
             var c=v.Centre; var around=new Cuboidi(c.X-far,c.Y-SettlementLogic.VerticalRadius,c.Z-far,c.X+far+1,c.Y+SettlementLogic.VerticalRadius,c.Z+far+1);
@@ -109,17 +126,23 @@ namespace VillageSample
             (int X,int Z)[] homes=null;
             bool Protects(LandClaim o)
             {
-                homes??=Members(v).Select(g=>g.Terms.Bed).Where(b=>b!=null).Select(b=>(b.X,b.Z)).Concat((v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Room && !b.Quit && Underway(b,Standing(b))).Select(b=>(b.At.X,b.At.Z))).Append((c.X,c.Z)).ToArray();
+                homes??=Members(v).Select(g=>g.Terms.Bed).Where(b=>b!=null).Select(b=>(b.X,b.Z)).Concat((v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Room && !b.Quit && (b.Done || Known(b) is { } plan && Underway(b,plan))).Select(b=>(b.At.X,b.At.Z))).Append((c.X,c.Z)).ToArray();
                 return o.Areas.Any(a=>homes.Any(h=>h.X>=a.MinX && h.X<a.MaxX && h.Z>=a.MinZ && h.Z<a.MaxZ));
             }
-            return claims.Select(o=>(Claim:o,Own:o.OwnedByPlayerUid==v.Owner)).Where(o=>!o.Own || !Protects(o.Claim)).SelectMany(o=>o.Claim.Areas.Where(a=>a.Intersects(around)).Select(a=>
+            var self=Rights(v);
+            bool Lets(LandClaim o) => o.OwnedByPlayerUid==v.Owner || self!=null && o.TestPlayerAccess(self,EnumBlockAccessFlags.BuildOrBreak) is
+                EnumPlayerAccessResult.OkOwner or EnumPlayerAccessResult.OkGroup or EnumPlayerAccessResult.OkGrantedPlayer or EnumPlayerAccessResult.OkGrantedGroup;
+            return claims.Select(o=>(Claim:o,Own:o.OwnedByPlayerUid==v.Owner)).Where(o=>!Lets(o.Claim) || !Protects(o.Claim)).SelectMany(o=>o.Claim.Areas.Where(a=>a.Intersects(around)).Select(a=>
                 (Math.Max(a.MinX,around.MinX),Math.Max(a.MinZ,around.MinZ),Math.Min(a.MaxX,around.MaxX)-1,Math.Min(a.MaxZ,around.MaxZ)-1,o.Own))).Where(a=>a.Item3>=a.Item1 && a.Item4>=a.Item2).Distinct().OrderBy(a=>a).ToArray();
         }
 
         // Whether the villagers have begun with it. A block that a player put there for a house of their own does not make it one of the village.
-        bool Underway(Building b,Plan plan) => b.Done || b.Begun || plan.Pieces.Length>Resident.Missing(api.World,b,plan).Length && Villages.Of(api)?.Lots is var lots && plan.Space.All(p=>lots?.Has(p.X,p.Z,b.At.Dimension)!=true);
-        internal bool Builds(int x,int z) => Read()?.Buildings?.Any(b=>!b.Room && !b.Quit && Math.Max(Math.Abs(b.At.X-x),Math.Abs(b.At.Z-z))<=Broadest && Standing(b) is var plan &&
+        // Nor is a house forgotten that an earlier version has opened already for another room.
+        bool Underway(Building b,Plan plan) => b.Done || b.Begun || b.Was is { } old && Known(old) is { } whole && Resident.Missing(api.World,old,whole).Length>0 || plan.Pieces.Length>Resident.Missing(api.World,b,plan).Length && Villages.Of(api)?.Lots is var lots && plan.Space.All(p=>lots?.Has(p.X,p.Z,b.At.Dimension)!=true);
+        internal bool Builds(int x,int z) => Read()?.Buildings?.Any(b=>!b.Room && !b.Quit && Math.Max(Math.Abs(b.At.X-x),Math.Abs(b.At.Z-z))<=Broadest && Known(b) is { } plan &&
             plan.Space.Concat(plan.Yard).Any(p=>p.X==x && p.Z==z) && Underway(b,plan))==true;
+        // Its plan, or null when that is not here any more.
+        Plan Known(Building b) { try { return Standing(b); } catch (InvalidOperationException) { return null; } }
         const int Broadest=48; // No house reaches further from its corner.
         // A villager has put the first part of it there, or taken the first bit of earth away.
         internal void Touched(Building house) { if (!house.Begun) Keep(house with {Begun=true}); }

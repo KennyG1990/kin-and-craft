@@ -37,9 +37,9 @@ namespace VillageSample
                 (barns<Barns && chests.All(c=>c.Count(s=>s.Empty)<Tight) || Sorting.Store(chests.Select(c=>Shelved(c)).ToArray(),barns,members.Length))) return new(Barn,("chest",4));
             // #529. One garden and one field for each twelve of them, and one of everything else.
             int Wants(string plan) => plan is Garden.Name or Garden.Field ? Hunger.Beds(members.Length) : 1;
-            bool Few(string plan,int wants=0) => (v.Buildings?.Count(b=>b.Plan==plan && !b.Quit) ?? 0)<Math.Max(wants,Wants(plan));
+            bool Few(string plan) => (v.Buildings?.Count(b=>b.Plan==plan && !b.Quit) ?? 0)<Wants(plan);
             // #897. Whoever has a place to work that the player gave them needs no other one.
-            bool Lacks(string plan,string duty,int wants=0) => Due(plan) && Few(plan,wants) && members.Any(g=>g.Terms.Duty==duty && g.Current(Hour) && (Alone || v.Home(g.Terms.Person)?.Duty!=duty));
+            bool Lacks(string plan,string duty) => Due(plan) && Few(plan) && members.Any(g=>g.Terms.Duty==duty && g.Current(Hour) && (Alone || v.Home(g.Terms.Person)?.Duty!=duty));
             if (Lacks(Pen,"breeder")) return new(Pen,("manger",1),("chest",1));
             // #486. Vegetables grow slowly, so they begin with them before anybody is hungry.
             Use beds=(Due(Garden.Name) && Few(Garden.Name) ? Plot(Garden.Name) : null) ?? (Lacks(Garden.Field,"farmer") ? Plot(Garden.Field) : null); // #620
@@ -56,7 +56,14 @@ namespace VillageSample
             }
             if (beds!=null) return beds;
             // #930. When everything else stands they lay out more fields, until the grain lasts from one harvest to the next.
-            if (members.Any(g=>g.Terms.Duty=="farmer") && Sacks(Garden.Field) is { Length: >0 } sacks && Lacks(Garden.Field,"farmer",Hunger.Fields(members.Length,Lean(sacks[0])))) return Plot(Garden.Field);
+            // A field that the player gave the farmer is one of them (#897). It is not one that they laid out themselves.
+            var farmers=members.Where(g=>g.Terms.Duty=="farmer" && g.Current(Hour)).ToArray();
+            if (farmers.Length>0 && Due(Garden.Field) && Sacks(Garden.Field) is { Length: >0 } sacks)
+            {
+                var fields=(v.Buildings ?? Array.Empty<Building>()).Where(b=>b.Plan==Garden.Field && !b.Quit).ToArray();
+                bool given=farmers.Any(g=>v.Home(g.Terms.Person) is { Duty: "farmer" } home && home.Places.GetValueOrDefault("field") is { } at && !fields.Any(b=>Known(b)?.Space.Any(c=>c.X==at.X && c.Z==at.Z)==true));
+                if (fields.Length+(given ? 1 : 0)<Hunger.Fields(members.Length,Lean(sacks[0]))) return Plot(Garden.Field);
+            }
             // #875. After two days in the open they want walls around their work.
             if (ClosedShop.Wants(members.Where(g=>g.Current(Hour)).Select(g=>g.Terms.Duty).ToHashSet(),v.Buildings,Hour,Day,b=>WorkedIn(v,b),b=>Full(v,b),Due) is { } move) return new(move.Plan,Purposes.Of(move.Purpose).Needs?.Needs ?? Array.Empty<(string,int)>()) {Purpose=move.Purpose};
             return Due(Glasshouse.Plan) && CanBuildGlasshouse(v,members,self,out _) ? new(Glasshouse.Plan,("chest",1)) : null;
@@ -67,6 +74,8 @@ namespace VillageSample
         {
             if (Read() is not { } v || Villages.Of(api) is not { } all || all.CampOf(v.Id) is not { } camp) return;
             // #897. A player could give up a building again and again, and keep what they brought for it. So there is that only once for each one that stands.
+            // #911. In a camp a player could build on the place of a planned workshop again and again. It is the same workshop then.
+            if (moved.Remove(craft.Name)) return;
             int given=camp.Given?.GetValueOrDefault(craft.Name) ?? 0;
             if (!Alone && given>(v.Buildings?.Count(b=>b.Plan==craft.Name && b.Done && !b.Quit) ?? 0)) return;
             var packs=new Dictionary<string,int>(camp.Packs ?? new());

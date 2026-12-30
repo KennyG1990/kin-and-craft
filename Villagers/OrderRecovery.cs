@@ -362,7 +362,7 @@ namespace VillageSample
                 else if (left!=null) r.Why=left;
                 else if (spoiled!=null) r.Why=spoiled;
                 else if (outside) (r.Why,mishap)=("Nobody is near the place that I was going to",true); // They look again after a minute.
-                else if (occupied) mishap=true;
+                else if (occupied) { mishap=true; occupiedUntil=World.ElapsedMilliseconds+Blind; }
                 r.Ending=true;
                 r.Chest=null;
                 r.Skipped.Clear();
