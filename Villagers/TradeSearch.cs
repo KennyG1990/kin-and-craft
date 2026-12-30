@@ -74,8 +74,8 @@ namespace VillageSample
             string duty=trade.Kind switch { "anvil"=>"smith","pit"=>"potter","bloomery" or "spent"=>"glass","firepit"=>"cook","oven"=>"baker","tree"=>"arborist","trough"=>"breeder","farmland"=>"farmer",_=>trade.Duty ?? "" };
             Membership.Wish Said(BlockPos p,bool chest=false) => village?.Wanted(new(p.X,p.Y,p.Z),duty,chest) ?? default;
             int Rank(BlockPos p,bool chest=false) => Said(p,chest) switch { Membership.Wish.Better=>-1,Membership.Wish.Closed=>1,_=>0 };
-            // What stands on land that the player keeps free stays, and nobody digs there. What players have begun is no reason: they may build a room around the pit of a potter (#911).
-            var wish=trade.Kind is "tree" or "pit" ? village?.Wishes : null;
+            // What stands on land that the player keeps free stays, and nobody digs there. The same for a tree where players have begun to build (#911), but they may build a room around the pit of a potter (#935).
+            var wish=trade.Kind=="tree" ? village?.Zoned : trade.Kind=="pit" ? village?.Wishes : null;
             string Shut(BlockPos p) => running.Contains(Spot(p)) ? "in use by another villager" : wish?.Kept(p.X,p.Z)==true ? "on land that is kept free" : Said(p)==Membership.Wish.Kept ? "in a room that nobody may use" :
                 !MayHandle(World,p,owner) || ReservedMill(p) ? "locked or not yours to use" : null;
             var land=village?.Estate is { } ours && ours.Middle==centre ? ours : Estate.New(centre);

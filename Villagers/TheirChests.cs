@@ -20,9 +20,13 @@ namespace VillageSample
         Site FirstChest(Register v)
         {
             if (CottageRises(v)) return null;
-            var theirs=(v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>v.Active(w.Person,Hour)!=null).SelectMany(w=>new[] {"supply","store",Trade.Chest,"tools"}.Select(k=>w.Places.GetValueOrDefault(k))).Where(p=>p!=null && IsChest(p)).ToArray();
-            return theirs.FirstOrDefault(p=>api.World.BlockAccessor.GetBlock(Block(p)).FirstCodePart()!="stationarybasket") ?? OpenChest(v) ?? theirs.FirstOrDefault();
+            var theirs=Worked(v);
+            return theirs.FirstOrDefault(NoBasket) ?? OpenChest(v) ?? theirs.FirstOrDefault();
         }
+        Site[] Worked(Register v) => (v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>v.Active(w.Person,Hour)!=null).SelectMany(w=>new[] {"supply","store",Trade.Chest,"tools"}.Select(k=>w.Places.GetValueOrDefault(k))).Where(p=>p!=null && IsChest(p)).ToArray();
+        bool NoBasket(Site p) => api.World.BlockAccessor.GetBlock(Block(p)).FirstCodePart()!="stationarybasket";
+        // #943. Only for lack of another one do all of them use this chest. The first one who can work from it does, whatever their trade is, and it stays the chest of all.
+        bool Stopgap(Register v,Site p) => Villages.Of(api)?.CampOf(v.Id)?.Heap==null && !Worked(v).Any(NoBasket) && p==OpenChest(v);
         bool IsChest(Site p) => api.World.BlockAccessor.GetBlockEntity(Block(p)) is Vintagestory.GameContent.BlockEntityGenericTypedContainer;
 
         const int LookAround=10000; // Milliseconds. It goes through all that stands in the village.

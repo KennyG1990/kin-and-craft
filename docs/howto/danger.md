@@ -17,6 +17,9 @@ Something that has stayed in one place for a minute, and cannot walk away from t
 wall. A bear that sleeps in the open is not. When it is penned in, people go on with their
 work and only keep 4 blocks away from it, until it moves again.
 
+A bowtorn also shoots over a fence. Once it has hit somebody, all of them stay out of its reach, whether it is penned in or not, and go nowhere on a way that leads closer to it. That ends five minutes after the
+last time that it hit somebody or took aim at them. In a closed room nobody has to run from it.
+
 Whatever attacks players goes after villagers too. In a world whose own setting for hostile creatures is passive or off,
 nothing does.
 

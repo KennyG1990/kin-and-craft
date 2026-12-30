@@ -131,7 +131,7 @@ namespace VillageSample
             api.World.BlockAccessor.GetBlockEntity(new BlockPos(chest.X,chest.Y,chest.Z,chest.Dimension)) is Vintagestory.GameContent.BlockEntityGenericTypedContainer;
         // Also those of a store that is not finished. Nobody makes a workplace of them.
         internal Site[] Shelves => Read() is not { } v ? Array.Empty<Site>() : (v.Buildings ?? Array.Empty<Building>()).Where(b=>b.Plan==Barn && !b.Done && !b.Quit)
-            .SelectMany(b=>Standing(b).Pieces.Where(p=>p.Role=="chest").Select(p=>new Site(p.At.X,p.At.Y,p.At.Z,b.At.Dimension))).Concat(Piles.Where(p=>v.Workplaces?.Any(w=>w.Places.ContainsValue(p))!=true)).ToArray();
+            .SelectMany(b=>Standing(b).Pieces.Where(p=>p.Role=="chest").Select(p=>new Site(p.At.X,p.At.Y,p.At.Z,b.At.Dimension))).Concat(Piles.Where(p=>v.Workplaces?.Any(w=>w.Places.ContainsValue(p))!=true && !Stopgap(v,p))).ToArray();
         // With each store they want as much again of everything that the land has.
         int Plenty => Math.Max(1,1+(Piles.Length-1)/4);
         internal Site Pile => Piles is { Length: >0 } all ? Rights(Read()) is { } self && all.FirstOrDefault(p=>ChestAt(p,self)?.Count(s=>s.Empty)>=Tight) is { } room ? room : all[0] : null;

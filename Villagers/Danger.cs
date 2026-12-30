@@ -207,6 +207,9 @@ namespace VillageSample
         // Whether it goes for them right now, and not for somebody else or for nobody.
         internal static bool After(Entity foe,Entity whom) => Prey(foe).Any(e=>ReferenceEquals(e,whom));
         internal static bool AfterPeople(Entity foe) => Prey(foe).Any(e=>e is Resident);
+        // #933. It sees somebody and is about to shoot. While it only follows them it keeps them in mind also behind a wall, and for ever.
+        internal static bool Aims(Entity foe) => (foe.GetBehavior<EntityBehaviorTaskAI>()?.TaskManager?.ActiveTasksBySlot ?? Array.Empty<IAiTask>())
+            .Any(t=>t is AiTaskTurretMode or AiTaskThrowAtEntity && ((AiTaskBaseTargetable)t).TargetEntity is Resident || t is AiTaskTurretModeR or AiTaskShootAtEntityR && ((AiTaskBaseTargetableR)t).TargetEntity is Resident);
         static IEnumerable<Entity> Prey(Entity foe) => (foe.GetBehavior<EntityBehaviorTaskAI>()?.TaskManager?.ActiveTasksBySlot ?? Array.Empty<IAiTask>())
             .Where(t=>t is not (AiTaskFleeEntity or AiTaskFleeEntityR)).Select(t=>(t as AiTaskBaseTargetable)?.TargetEntity ?? (t as AiTaskBaseTargetableR)?.TargetEntity).Where(e=>e!=null);
         static double Now(Entity foe) => !chases.TryGetValue(foe.Code,out var c) || c.Speed<=Running ? 0 :
@@ -311,7 +314,7 @@ namespace VillageSample
             var foes=api.World.GetEntitiesAround(middle,v.Estate.Reach+(Haunts ? Watch.Out : Danger.Calm+Danger.Farthest),48,Danger.Of);
             foreach (long gone in stays.Keys.Except(foes.Select(f=>f.EntityId)).ToArray()) stays.Remove(gone);
             foreach (long past in shooters.Where(s=>s.Value<now).Select(s=>s.Key).ToArray()) shooters.Remove(past);
-            foreach (var foe in foes.Where(f=>Reach(f)>0 && Hunt.AfterPeople(f))) Shot(foe);
+            foreach (var foe in foes.Where(f=>Reach(f)>0 && Hunt.Aims(f))) Shot(foe);
             var enemies=Enemies(); // #370
             if (foes.Length==0 && band!=null) Lead(band,people,now); // Nothing is left of it.
             if (foes.Length+enemies.Length==0) return;

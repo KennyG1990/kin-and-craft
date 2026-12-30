@@ -76,6 +76,9 @@ def main(engine):
         late = [h for h in hits if h > hits[0] + GRACE]
         assert not late, f"FAIL They were hit again after {late} s, and first after {hits[0]} s"
         print(f"PASS after the first hit at {hits[0]} s nothing hit them any more from {GRACE} s later on: {hits}", flush=True)
+        s.host(f"gone {foe}")
+        wait(lambda: "Sleeping" in (who()["Now"]["activity"] or ""), 120, "them to go back to bed when it is gone", 1)
+        print("PASS once it is gone they are in bed again", flush=True)
     finally:
         s.stop()
     print("PASS the server ends and leaves no engine behind", flush=True)

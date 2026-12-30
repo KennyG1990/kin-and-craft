@@ -105,6 +105,8 @@ def main(engine):
         def look():
             s.healthy()
             for p in s.host("people"):
+                if p["Id"] == baker:
+                    where = p["X"], p["Z"]
                 now = p["Now"]["activity"] or "", p["Now"]["lacking"] or ""
                 if told.get(p["Id"]) != now:
                     told[p["Id"]] = now
@@ -114,7 +116,7 @@ def main(engine):
                     print(f"PASS after {clock()} the baker works from the filled chest and goes for water", flush=True)
             if "water" not in seen:  # It must not melt before they set out.
                 freeze()
-            if "water" in seen and "ice" not in seen and (holes := unfrozen()):  # In the pond or in the lake. It was all below ice when they set out.
+            if "water" in seen and "ice" not in seen and (holes := [c for c in unfrozen() if abs(c[0] - where[0]) + abs(c[2] - where[1]) < 8]):  # In the pond or in the lake. It was all below ice when they set out.
                 seen["ice"] = clock()
                 print(f"PASS after {clock()} the ice is gone where the baker was: {holes[:3]}", flush=True)
             if "ice" in seen and "bucket" not in seen and (full := [v for v in s.host(f"holds {spot(supply)}") if v["What"] == "waterportion"]):

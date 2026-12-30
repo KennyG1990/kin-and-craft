@@ -3,7 +3,7 @@
     python -B tests/live/slopetree.py <folder with SocietySim.Cli.dll>
 
 Three small trees stand on the land of a village: one a step higher than the ground around it, one two steps higher, and one a step lower. No other tree is left close by.
-The wood cutter has an axe and a chest, and nobody gives an order. All three have to be felled, and the timber has to get home. It ends as soon as it is there.
+The wood cutter is the first one in the village, and the chest with the axe stands nearer to the middle than the empty one, so it is also the one that all of them would use (#943). Nobody gives an order. All three have to be felled, and the timber has to get home. It ends as soon as it is there.
 """
 from pathlib import Path
 import sys
@@ -46,7 +46,7 @@ def main(engine):
             s.host(f"set leaves-grown1-oak {i - 1},{foot + LOGS},{j - 1} {i + 1},{foot + LOGS},{j + 1}")
             stems[what] = i, foot, j
         store = x - 6, z - 8
-        for n, goods in enumerate(("axe-felling-copper:1", "")):
+        for n, goods in enumerate(("", "axe-felling-copper:1")):
             at = store[0] + 3 * n, ground(store[0] + 3 * n, store[1]), store[1]
             s.host(f"set game:chest-south {spot(at)} {spot(at)}")
             if goods:
