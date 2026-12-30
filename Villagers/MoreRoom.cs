@@ -76,7 +76,7 @@ namespace VillageSample
             var pens=GoatPens(v);
             var oldCells=was.Pieces.Where(p=>!p.Floor && !p.Ground && !p.Clears).SelectMany(p=>p.Takes()).ToArray();
             var map=api.World.GetLockFreeBlockAccessor();
-            KeepLandOpen(v.Centre);
+            KeepLandOpen(v.Centre); var wish=Zoned;
             InSight(dimension,was.Pieces.Select(p=>p.At));
             var library=ModuleBooks();
             builder.Lacking("Thinking about "+told+" for a house");
@@ -91,7 +91,7 @@ namespace VillageSample
                 var inside=was.Floor.Concat(was.Front).Concat(was.Pieces.Where(p=>!p.Floor && !p.Ground && !Material.Roof(p.Role)).Select(p=>p.At)).Select(c=>(c.X,c.Z)).ToHashSet();
                 var over=was.Space.Select(c=>(c.X,c.Z)).ToHashSet();
                 int base_=was.Front[0].Y;
-                int? Level(int x,int z) => inside.Contains((x,z)) ? base_ : over.Contains((x,z)) ? ground.Under(x,z,base_) : ground.At(x,z) is { } y && Math.Abs(y-height)<=8 ? y : null;
+                int? Level(int x,int z) => inside.Contains((x,z)) ? base_ : over.Contains((x,z)) ? ground.Under(x,z,base_) : wish.Fits(Zones.Homes,x,z,false) && ground.At(x,z) is { } y && Math.Abs(y-height)<=8 ? y : null;
                 var fill=Resident.FillOf(map,dimension);
                 var free=Resident.Clear(api.World,map,v.Centre,owner,v.Estate.Reach);
                 var thoughts=new List<Thought>(); int tries=0;

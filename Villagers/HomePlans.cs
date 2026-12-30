@@ -115,6 +115,7 @@ namespace VillageSample
             var gates=(v.Buildings ?? Array.Empty<Building>()).Where(b=>b.Plan==Ringwork.WallGate && b.Done && !b.Quit).SelectMany(b=>Standing(b).Pieces.Where(p=>Library.Kit.Opens(p.Role)))
                 .SelectMany(p=>Enumerable.Range(0,3).Select(n=>p.At with {Y=p.At.Y+n})).ToHashSet();
             var map=api.World.GetLockFreeBlockAccessor();
+            var wish=Zoned; string kind=Zones.For(craft?.Name); // The player says where it may stand.
             var estate=v.Estate; int wide=Math.Max(HomeReach,estate.Reach-4); // Close to the middle first, and then all over their land.
             KeepLandOpen(v.Centre,wide+Settling.Far);
             var library=ModuleBooks();
@@ -130,7 +131,8 @@ namespace VillageSample
                 var ground=new Plain(map,dimension) {Camp=Alone}; var (water,trunks)=ground.Look(centre,HomeReach);
                 var style=Library.Style.Chosen(books.Styles.Where(s=>s.Land==land),taste%10<3 ? taste/10 : village,given==null ? null : s=>given(s) && (!s.Stacks || trunks.Count+further>=Stems));
                 var look=Library.Look.Of(style,village,taste*16+standing);
-                int? Level(int x,int z) => estate.Has(x,z) && within?.Contains((x,z))!=false && ground.At(x,z) is { } y && Math.Abs(y-height)<=8 && (craft?.Name!=Coal.Name || ground.Holds(x,z,y)) ? y : null;
+                bool own=wish.Any(kind);
+                int? Level(int x,int z) => estate.Has(x,z) && wish.Fits(kind,x,z,own) && within?.Contains((x,z))!=false && ground.At(x,z) is { } y && Math.Abs(y-height)<=8 && (craft?.Name!=Coal.Name || ground.Holds(x,z,y)) ? y : null;
                 // Nobody thinks on when the world closes.
                 bool Works(Plan plan) => api.Server.IsShuttingDown ? throw new OperationCanceledException() : Buildable(plan);
                 var mind=new Architect(books.Shared,books.Modules,style,land ? Handwork.Can : Material.Known,taste,Works,homePairs.GetOrAdd(style.Name,_=>new()),(plan,old)=>Growth.Can(plan,old,(p,f,more,from)=>Resident.SiteWays(p,f,more,from)),look);
@@ -150,6 +152,7 @@ namespace VillageSample
                     int most=mind.Under=least; mind.Tight=true;
                     foreach (var idea in mind.Think(Library.Wish.Home(people,land)).Where(i=>i.Plan.Wide*i.Plan.Deep<most).Take(2*Ideas)) yield return idea;
                 }
+                var all=within;
                 for (int far=HomeReach;;)
                 {
                 foreach (var idea in (craft==null ? mind.Lasting(Library.Wish.Home(people,land),land) : mind.Shelters(craft)).Take(Ideas).Concat(Narrow()))
@@ -181,9 +184,10 @@ namespace VillageSample
                     if (plots.Length>0) thoughts.Add(new(idea.Drawing,idea.Told,plots));
                     if (thoughts.Any(t=>mind.Tight || t.Plots[0].Plot.Roomy)) break;
                 }
-                if (thoughts.Count>0 || far>=wide && within==null) break;
+                if (thoughts.Count>0 || far>=wide && within==null && !own) break;
                 (mind.Under,mind.Tight,least)=(int.MaxValue,false,int.MaxValue);
-                if (far<wide) far=wide; else (within,far)=(null,HomeReach);
+                // Everywhere behind the wall, then outside of it, and when its zone is full on land that is not meant for anything else.
+                if (far<wide) far=wide; else if (within!=null) (within,far)=(null,HomeReach); else (own,within,far)=(false,all,HomeReach);
                 }
                 thoughts=thoughts.OrderByDescending(t=>t.Plots[0].Plot.Roomy).ToList();
                 if (thoughts.Count==0)
@@ -410,7 +414,7 @@ namespace VillageSample
                 {
                     sheltered[done.Craft.Name]=Math.Max(sheltered.GetValueOrDefault(done.Craft.Name),Hour+Day*2);
                     if (CampTools.ClearsCooldownOnNoPlace(false,true,false)) nextHouse=0; // #690.
-                    builder.Lacking("There is no good place for "+Sheltering(done.Craft));
+                    builder.Lacking("There is no good place for "+Sheltering(done.Craft)+Full(Zones.For(done.Craft.Name)));
                     return;
                 }
                 if (done.Larger)
@@ -420,7 +424,7 @@ namespace VillageSample
                     if (CampTools.ClearsCooldownOnNoPlace(false,false,true)) nextHouse=0; // #690.
                 }
                 else noPlace=done.People;
-                builder.Lacking("There is no good place for a house for "+Count(done.People));
+                builder.Lacking("There is no good place for a house for "+Count(done.People)+Full(Zones.Homes));
                 Say(owner,$"{builder.GetName()}: I found no good place for a house for {Count(done.People)}. I need room for it that is not too steep, without trees or water.");
             }
             catch (Exception e)

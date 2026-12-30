@@ -18,7 +18,7 @@ namespace VillageSample
             long now=api.World.ElapsedMilliseconds;
             if (now<nextLand || Read() is not { } v) return;
             nextLand=now+10000;
-            int people=Members(v).Select(g=>g.Terms.Person).Union(Families.Kids.Where(k=>LivesHere(k.Id)).Select(k=>k.Id)).Count();
+            int people=Living(v);
             if (v.Estate.Plots.Count>=Estate.Due(people) || Villages.Of(api) is not { } all) return;
             var others=all.Lands(this);
             if (v.Estate.Next(p=>others.Any(o=>o.Plots.Contains(p)) ? null : Worth(v,p)) is not { } plot) return;
@@ -26,6 +26,8 @@ namespace VillageSample
             blocksChanged=true; // Something can stand there already.
             api.Logger.Notification("Village: {0} has more land now, {1} plots for {2} people. The new one is at {3}.",v.Name,v.Estate.Plots.Count+1,people,Location(new(plot.X*Estate.Size+Estate.Size/2,v.Centre.Y,plot.Z*Estate.Size+Estate.Size/2,v.Centre.Dimension)));
         }
+
+        int Living(Register v) => Members(v).Select(g=>g.Terms.Person).Union(Families.Kids.Where(k=>LivesHere(k.Id)).Select(k=>k.Id)).Count();
 
         // How good a plot is, in blocks that it may lie further away. Nothing when somebody else has claimed some of it, or while nobody can see it.
         double? Worth(Register v,(int X,int Z) p)

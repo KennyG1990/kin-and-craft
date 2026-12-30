@@ -143,6 +143,7 @@ namespace VillageSample.Library
 
         // In an empty room they need space to walk. In a furnished one everything is there, and little that nobody asked for.
         static bool Serves(Module m,Use use) => Lies(m,use) && Holds(m,use);
+        internal IEnumerable<string> Serve(Use use) => (use.IsWorkshop ? workshopModules : modules).Where(m=>Serves(m,use)).Select(m=>m.Name);
         // Nothing on the ground needs a hole or a layer of its own below it: a plan begins with its floor.
         // Stairs begin on the ground, and lead to doors or to a room above them. Everything else has a roof, and no stairs that go on.
         static bool FloorBelowOnly(Module m,Use use) => m.Level==0 && m.Below.All(p=>p.Role is "stone" or "cobble" or "woodfloor" or "stonefloor" or "floor" or "boards" or "deck" || (use.WorkshopTrade=="potter" && p.Role=="pit"));
