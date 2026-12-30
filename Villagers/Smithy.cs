@@ -12,12 +12,13 @@ namespace VillageSample
         internal const string Smithy="smithy";
         (double Until,Forging Next) forging;
 
-        // What the smith should make next, or null. In a village of a player they make what the player asks for.
+        // Explicit orders bypass this automatic selection in Resident.Needs.
         internal Forging Forges
         {
             get
             {
-                if (!Alone || Read() is not { } v || Rights(v) is not { } self) return null;
+                if (Read() is not { } v || Rights(v) is not { } self) return null;
+                if (!Alone) return FirstSaw(v,self);
                 if (Hour<forging.Until && forging.Until-Hour<=.1) return forging.Next;
                 // While somebody looks into a chest nobody knows what is in there.
                 var chests=Stocks(v).Where(p=>api.World.BlockAccessor.GetBlock(Block(p)).FirstCodePart()=="chest").Select(p=>ChestAt(p,self)).ToArray();
