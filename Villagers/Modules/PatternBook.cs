@@ -102,7 +102,8 @@ namespace VillageSample.Library
             if (!p.Suits(style)) return "it does not suit their style";
             if (Unmade(p.Drawn,can) is { Length: >0 } drawn) return $"nobody makes {string.Join(", ",drawn)}";
             var all=Of(p,style);
-            return all.Wrong is { } wrong ? $"it cannot be put together, {wrong}" : Unmade(all.Parts.Keys,can) is { Length: >0 } more ? $"nobody makes {string.Join(", ",more)}" : all.Digs>0 ? $"{all.Digs} blocks have to be dug out" : null;
+            return all.Wrong is { } wrong ? $"it cannot be put together, {wrong}" : Unmade(all.Parts.Keys,can) is { Length: >0 } more ? $"nobody makes {string.Join(", ",more)}" : all.Digs>0 ? $"{all.Digs} blocks have to be dug out" :
+                all.Parts.Keys.All(Material.Spare) ? "there are only beds for plants in it, and nothing to build" : null;
         }
 
         // The building as somebody thinks of it, or null when nobody can draw it. What each room is for follows from what stands in it.

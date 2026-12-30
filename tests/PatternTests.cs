@@ -44,6 +44,7 @@ static class PatternTests
         check(book.Lacks(bakery, style, Handwork.Can)?.Contains("chimney") == true && book.Lacks(bakery, style, stony) == null, "with their hands alone nobody makes its chimney, and with stones they do");
         check(book.Lacks(book["Barn on a bank"], style, stony)?.Contains("steep slope") == true, "a design for a slope is not for level ground");
         check(book.Lacks(book["House over a full basement"], style, _ => true)?.Contains("dug out") == true, "what has to be dug out stays in the book");
+        check(book.Lacks(book["Long strips"], style, _ => true)?.Contains("nothing to build") == true, "a field of beds alone is no work for a builder");
         check(PatternBook.Unmade(new[] { "wall", "oven", "chimney", "crop", "rug", "planter" }, Handwork.Can).SequenceEqual(new[] { "chimney", "planter" }), "an oven comes out of a chest, a rug is missed by nobody, and a planter is made by nobody");
 
         // The search: their taste, what they have already last, and a reason for each that stays away. It thinks of the next one only when somebody asks.

@@ -11,10 +11,10 @@ namespace VillageSample
     internal static class ClosedShop
     {
         // Nobody asks for one as long as this is off, and it is off until somebody has watched a move in the game. Ready: the trades for which every step that can be checked without the game is checked (tests/modules, --do moves).
-        // Not ready: the cook, the butcher, the builder and the arborist have no shelter that they could move out of. The glassmaker takes the furnace apart after every fire, and nobody has seen yet
+        // Not ready: the cook, the butcher, the builder and the arborist have no shelter that they could move out of. All potteries of the book are too large for one of the three rough lands of the check. The glassmaker takes the furnace apart after every fire, and nobody has seen yet
         // where the glass falls between walls. A breeder looks after one trough only, and nobody leads animals from one pen to another.
         internal static bool On=false;
-        internal static readonly HashSet<string> Ready=new() {"baker","smith","potter"};
+        internal static readonly HashSet<string> Ready=new() {"baker","smith"};
 
         internal sealed record Move(string Duty,string Plan,string Purpose,string Main,params string[] Chests);
         internal static readonly Move[] Moves=
