@@ -3,7 +3,7 @@
 Everything has its place: wood lies with wood, food with food, ore with metal. There are ten kinds of goods: wood, earth and stone, plants and fibre, fresh food, food that keeps, hides and bones,
 ore with metal and coal, pottery and glass, tools and clothes, and other things. Goods of other mods fall into place by themselves.
 
-This is what villagers do who live by themselves. In a village of your own you put the chests where you like.
+Villagers do this in a camp and in a village of your own. A chest that you keep for yourself stays as it is, and you can put more chests where you like.
 
 ## Shared chests
 

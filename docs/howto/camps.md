@@ -105,7 +105,7 @@ fills a bowl from the pot, eats at the fire and puts the bowl back into the ches
 Nobody starves. Hungry people walk slower, by a fifth at most, and say so when you ask them what they are doing. When there is nothing to eat
 they go on with their work. Berries do not last through a winter, and meat does when there are enough animals around.
 
-In a village of your own nobody takes food from your chests.
+In a village of your own they eat from the chests that everybody shares. Nobody takes food from a chest that you keep for yourself.
 
 What has rotted does not stay in the chests of a camp. Whoever is free takes it out and drops it 14 to 22 blocks away from the
 fire. Nobody touches a chest of yours.

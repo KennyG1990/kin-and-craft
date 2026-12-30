@@ -1,6 +1,6 @@
 # Mines
 
-The people of a [camp](camps.md) dig for ore and stones when there is nothing left to pick up around them. Nobody tells them to.
+The people of a [camp](camps.md) and of a village of your own dig for ore and stones when there is nothing left to pick up around them. Nobody tells them to.
 
 ## What you see
 
@@ -32,8 +32,7 @@ An admin finds the places in the log of the server: "they begin a mine at", and 
 
 ## What they cannot do yet
 
-- They build nothing of the stones, and nobody in a camp melts the copper.
-- In your own village nobody digs a mine by themselves.
+- Without a [smith](smithy.md) nobody melts the copper.
 - Camps from an older version of the mod have no pickaxe.
 - The mine is not on the map of buildings.
 
