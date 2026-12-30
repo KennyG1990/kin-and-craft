@@ -57,6 +57,15 @@ namespace VillageSample
         internal static IEnumerable<int> Order(IReadOnlyList<Shelving> chests,string kind) =>
             Enumerable.Range(0,chests.Count).OrderByDescending(n=>Suits(chests[n],kind)).ThenByDescending(n=>chests[n].Empty>0).ThenBy(n=>n);
 
+        // Whether they want another store. The first one as soon as they keep more kinds of goods than they have chests, and each further one before the others are full.
+        internal const int Few=3, Each=4; // Stores of a small community, and people for each one of a large one.
+        internal static bool Store(IReadOnlyList<Shelving> chests,int stores,int people)
+        {
+            if (chests.Count==0 || stores>=Math.Max(Few,people/Each)) return false;
+            int full=chests.Sum(c=>c.Kinds.Values.Sum()), empty=chests.Sum(c=>c.Empty);
+            return stores==0 && full>empty/2 && chests.SelectMany(c=>c.Kinds.Keys).Distinct().Count()>chests.Count || empty<(full+empty)/5;
+        }
+
         // What somebody carries over who has nothing else to do: one kind out of a chest where something else leads, into the one where it belongs, or into an empty one. Null when all is in order.
         // Every such step makes the mixed chests less mixed, so there is an end to it. One chest stays empty for whatever comes.
         // May: whether anything of this kind can leave that chest now.

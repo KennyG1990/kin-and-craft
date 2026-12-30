@@ -27,6 +27,11 @@ internal static class SortingTests
         var few=new[] {Chest(6,(Sorting.Earth,10)),Chest(6,(Sorting.Plants,10))};
         check(Sorting.Order(few,Sorting.Timber).First()==0 && Sorting.Order(few,Sorting.Hides).First()==1,"with two chests wood lies with stones, and hides with plants");
 
+        var mixed=new[] {Chest(4,(Sorting.Plants,4),(Sorting.Timber,4),(Sorting.Fresh,4))};
+        check(Sorting.Store(mixed,0,4) && !Sorting.Store(new[] {Chest(14,(Sorting.Plants,1),(Sorting.Timber,1))},0,4),"a camp wants a store as soon as it keeps more kinds of goods than it has chests, but not for two handfuls");
+        var four=Enumerable.Range(0,4).Select(n=>Chest(n==0 ? 4 : 2,(Sorting.Kinds[n],10),(Sorting.Kinds[n+4],3))).ToArray(); var roomy=Enumerable.Range(0,4).Select(n=>Chest(8,(Sorting.Kinds[n],8))).ToArray();
+        check(Sorting.Store(four,1,4) && !Sorting.Store(roomy,1,4) && !Sorting.Store(four,3,8) && Sorting.Store(four,3,20) && !Sorting.Store(four,5,20),"the next one comes before the first is full, and how many there are follows from how many people live there");
+
         // Many mixed stores. Nothing gets lost, it comes to an end, and then as many things lie where they belong as the chests allow.
         var draw=new Random(7); int steps=0, longest=0; double before=0, after=0;
         for (int village=0;village<300;village++)

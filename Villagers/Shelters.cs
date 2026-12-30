@@ -33,7 +33,8 @@ namespace VillageSample
         {
             // #355. The chests are full of what they found and of what was left of a house.
             bool Due(string plan) => Hour>=sheltered.GetValueOrDefault(plan);
-            if (Alone && Due(Barn) && Piles is { Length: >0 } piles && (v.Buildings?.Count(b=>b.Plan==Barn && !b.Quit) ?? 0)<Barns && piles.Select(p=>ChestAt(p,self)).Where(c=>c!=null).ToArray() is { Length: >0 } chests && chests.All(c=>c.Count(s=>s.Empty)<Tight)) return new(Barn,("chest",4));
+            if (Alone && Due(Barn) && Piles is { Length: >0 } piles && piles.Select(p=>ChestAt(p,self)).Where(c=>c!=null).ToArray() is { Length: >0 } chests && (v.Buildings?.Count(b=>b.Plan==Barn && !b.Quit) ?? 0) is var barns &&
+                (barns<Barns && chests.All(c=>c.Count(s=>s.Empty)<Tight) || Sorting.Store(chests.Select(c=>Shelved(c)).ToArray(),barns,members.Length))) return new(Barn,("chest",4));
             // #529. One garden and one field for each twelve of them, and one of everything else.
             int Wants(string plan) => plan is Garden.Name or Garden.Field ? Hunger.Beds(members.Length) : 1;
             bool Few(string plan) => (v.Buildings?.Count(b=>b.Plan==plan && !b.Quit) ?? 0)<Wants(plan);

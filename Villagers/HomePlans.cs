@@ -114,6 +114,7 @@ namespace VillageSample
             var pens=GoatPens(v);
             var gates=(v.Buildings ?? Array.Empty<Building>()).Where(b=>b.Plan==Ringwork.WallGate && b.Done && !b.Quit).SelectMany(b=>Standing(b).Pieces.Where(p=>Library.Kit.Opens(p.Role)))
                 .SelectMany(p=>Enumerable.Range(0,3).Select(n=>p.At with {Y=p.At.Y+n})).ToHashSet();
+            var hubs=(v.Buildings ?? Array.Empty<Building>()).Where(b=>b.Plan==Barn && !b.Quit).Select(b=>(b.At.X,b.At.Z)).DefaultIfEmpty(Trunk is { } trunk ? (trunk.X,trunk.Z) : (v.Centre.X,v.Centre.Z)).ToArray();
             var map=api.World.GetLockFreeBlockAccessor();
             var wish=Zoned; string kind=Zones.For(craft?.Name); // The player says where it may stand.
             var estate=v.Estate; int wide=Math.Max(HomeReach,estate.Reach-4); // Close to the middle first, and then all over their land.
@@ -168,7 +169,14 @@ namespace VillageSample
                         double off=Math.Sqrt((x-centre.X)*(double)(x-centre.X)+(z-centre.Z)*(double)(z-centre.Z));
                         return new[] {toWater(x,z),toOthers(x,z),Settling.Middle(off,HomeReach),toPath(x,z),(Math.Clamp(p.Corner.Y-height,-8,8)+8)/16.0,woods(x,z)};
                     }
-                    var liked=Plots.Apart(likes.Order(Plots.All(idea.Plan,centre,far,Level,taken,paths,ground.Soft,ways.ContainsKey,yards,ground.Tills,pens),Facts),p=>p.Plot,12);
+                    var liking=likes.Order(Plots.All(idea.Plan,centre,far,Level,taken,paths,ground.Soft,ways.ContainsKey,yards,ground.Tills,pens),Facts);
+                    // All stores stand together, and the first one close to where they work now. Among those places they take what they like.
+                    if (craft?.Name==Barn) liking=liking.OrderBy(l=>
+                    {
+                        var plan=idea.Plan.Turned(l.Plot.Turn); int x=l.Plot.Corner.X+plan.Wide/2, z=l.Plot.Corner.Z+plan.Deep/2;
+                        return hubs.Min(h=>Math.Abs(h.X-x)+Math.Abs(h.Z-z))/8;
+                    }).ToArray();
+                    var liked=Plots.Apart(liking,p=>p.Plot,12);
                     var plots=liked.Select(l=>
                     {
                         var p=l.Plot; places++;
