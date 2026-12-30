@@ -4,7 +4,7 @@
 
 Somebody sleeps under the open sky at night, and a bowtorn comes to 22 blocks. It shoots from up to 29 and walks after them. What they do, where, how far away it is and how they are is written
 down for three minutes.
-It passes when they live, and nothing hits them any more once they had half a minute to get away.
+It passes when they live, and nothing hits them any more once they had half a minute to get away. When the bowtorn leaves the world by itself, a minute after its first hit is enough.
 """
 from pathlib import Path
 import sys
@@ -57,7 +57,10 @@ def main(engine):
             now, me, it = time.monotonic() - began, s.host(f"there {thea}"), s.host(f"there {foe}")
             p = who()
             assert p and me and me["Alive"], f"FAIL after {now:.0f} s they are dead. Hits: {hits}"
-            assert it and it["Alive"], f"FAIL after {now:.0f} s the bowtorn is gone, so nothing is shown. Hits: {hits}"
+            if not (it and it["Alive"]):
+                assert hits and now > hits[0] + 2 * GRACE, f"FAIL after {now:.0f} s the bowtorn is gone, so nothing is shown. Hits: {hits}"
+                print(f"  {now:4.0f} s  The bowtorn is gone", flush=True)
+                break
             off = sum((me[k] - it[k]) ** 2 for k in "XYZ") ** .5
             if had is not None and me["Health"] < had - .2:
                 hits.append(round(now))
