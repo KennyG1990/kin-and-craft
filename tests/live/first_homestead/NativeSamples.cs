@@ -23,18 +23,58 @@ internal static class NativeSamples
     static bool Same(Dictionary<string,byte[]> a,Dictionary<string,byte[]> b) =>
         a.Count==b.Count && a.All(row=>b.TryGetValue(row.Key,out var other) && row.Value.SequenceEqual(other));
     static Site from=new(4,4,1,0),to=new(7,4,1,0),bed=new(1,4,2,0);
-    static async Task<(Proposal Terms,Society.Actions Agent,Job Job)> Hire(string world,int distance=2)
+    static async Task<(Proposal Terms,Society.Actions Agent,Job Job)> Hire(string world,int distance=2,bool reeds=false)
     {
         var terms=new Proposal(world,Id(),1,"owner",Id(),"builder",bed,Id(),100,16,40);
         var offer=await terms.Consider("builder",90);
         Check(offer.Answer=="endorse" && offer.Option=="builder","Society endorsed builder");
         Check(await Society.ResidentClock.Confirm(offer)==82,"grant confirmed");
-        var ticket=Membership.CopperTicket(Id());
+        var ticket=reeds ? ReedWork.Ticket(Id()) : Membership.CopperTicket(Id());
         var job=Society.Actions.GatherJob("builder",ticket);
         var view=new WorkSurvey(new Grant(terms,offer.Evidence,false),new []{
             new WorkSite("patch",from,distance,true,false),new WorkSite("store",to,2,true,true),
             new WorkSite("bed",bed,2,true,false)},17,-1,0);
         return (terms,new Society.Actions(world,terms.Person,"builder-"+ticket) {Survey=view},job);
+    }
+
+    // The clock must distinguish an interrupted reed trip from a completed
+    // deposit after the service has closed and opened again.
+    static async Task Basket(bool interrupted)
+    {
+        var (t,a,job)=await Hire(Id(),reeds:true);
+        using var agent=a;
+        Check(ReedWork.Order(job.Id) && !Membership.IsCopper(job.Id) &&
+            !Membership.PantryOrder(job.Id),"first basket has its own builder order");
+        string stage="gather";
+        for (int i=0;i<14;i++)
+        {
+            var step=await agent.NextOf(job,stage);
+            var verb=step.Offer.Verb;
+            Check(verb=="walk" || verb==stage,"basket action follows the observed stage");
+            if (interrupted && verb=="gather")
+            {
+                await Society.ResidentClock.Release();
+                var status=await Society.ResidentClock.Reconcile(t.World,t.Person,job,stage,false,from);
+                Check(status==Reconciled.Open,"unfinished reed load reopens without a delivery");
+                Check(await Society.ResidentClock.Return(t.World,t.Person,job),"close unfinished gathering as returned");
+                await Society.ResidentClock.Release();
+                Check(await Society.ResidentClock.Reconcile(t.World,t.Person,job,"deposit",false,from)==Reconciled.Different,
+                    "a returned gathering trip cannot resume in the deposit stage");
+                return;
+            }
+            Check(await agent.Settle(step,true,verb=="gather" ? 192 : 6)=="completed","basket action acknowledged");
+            if (verb=="deposit")
+            {
+                await Society.ResidentClock.Release();
+                Check(await Society.ResidentClock.Reconcile(t.World,t.Person,job,stage,true,to)==Reconciled.Delivered,
+                    "basket delivery confirmed on cold open");
+                Check(await Society.ResidentClock.Reconcile(t.World,t.Person,job,stage,false,to)==Reconciled.Different,
+                    "completed basket does not reopen as work");
+                return;
+            }
+            if (verb=="gather") stage="deposit";
+        }
+        throw new InvalidOperationException("basket trip never ended");
     }
 
     static async Task Cold()
@@ -222,6 +262,8 @@ internal static class NativeSamples
         }
         try
         {
+            await Basket(true);
+            await Basket(false);
             await Cook(false);
             await Cook(true);
             await NearbyWorker();

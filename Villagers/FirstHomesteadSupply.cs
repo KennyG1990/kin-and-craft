@@ -27,16 +27,18 @@ namespace VillageSample
             if (who.Read("trade").Equals("arborist",StringComparison.OrdinalIgnoreCase))
                 return FirstTimber(who,owner);
             string tagged=who.Read("firstBasket");
-            if (string.IsNullOrEmpty(tagged) || api.World.ElapsedMilliseconds<nextForage ||
+            if (api.World.ElapsedMilliseconds<nextForage ||
                 !who.Alive || who.Guest || who.Helpless || who.InBed || who.Assigned || who.Fights ||
                 who.Careful || who.OpenOrder!=null || Alone || CreativeConstruction || Called(who) ||
                 Read() is not { } v || owner.PlayerUID!=v.Owner || !Current(who) ||
                 who.Pos.Dimension!=v.Centre.Dimension || !Ours(who)) return false;
             string id=who.Read("identity");
             if (v.Active(id,Hour)?.Terms.Duty!="builder" || Unfinished(v,id) is not { Drawing:not null } house ||
-                house.Person!=id || house.Land || house.Was!=null || !tagged.StartsWith(house.Id+" ",StringComparison.Ordinal))
+                house.Person!=id || house.Land || house.Was!=null)
                 return false;
             nextForage=api.World.ElapsedMilliseconds+15000;
+            if (string.IsNullOrEmpty(tagged)) return FirstReeds(who,owner,v,house);
+            if (!tagged.StartsWith(house.Id+" ",StringComparison.Ordinal)) return false;
             if (tagged.Split(' ') is not [_,var x,var y,var z,var d] ||
                 !int.TryParse(x,out int a) || !int.TryParse(y,out int b) || !int.TryParse(z,out int c) ||
                 !int.TryParse(d,out int dimension) || !SettlementLogic.InBounds(v.Centre,dimension,a,b,c)) return false;

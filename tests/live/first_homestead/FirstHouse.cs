@@ -19,9 +19,36 @@ namespace VillageSample
             if (args.Length!=0) return 2;
             CheckCosts();
             CheckChoices();
+            CheckReedTrip();
             CheckCutter();
             CheckCopperTrips();
             return 0;
+        }
+
+        static void CheckReedTrip()
+        {
+            int before=CountChecks;
+            var normal=Guid.NewGuid().ToString("N");
+            var id=ReedWork.Ticket(normal);
+            var order=new ReedWork.Trip(id,"world","founder","worker","permit","home",
+                new Site(12,3,22,0),new Site(22,3,19,0));
+            var saved=JsonSerializer.Serialize(order);
+            Must(ReedWork.Trip.Load(saved)==order && order.Matches(saved),"specific return survives load");
+            Must(ReedWork.Trip.Load(saved[..^1])==null && !order.Matches(null),"damaged or absent record");
+            foreach (var other in new[]{normal,"",null,id[..31],CopperTicket(normal),PantryTicket(normal,true)})
+                Must(!ReedWork.Order(other),"other order may not deliver to bare ground");
+            foreach (var changed in new[]{order with {Ticket=ReedWork.Ticket(Guid.NewGuid().ToString("N"))},
+                order with {World="different"},order with {Owner="different"},order with {Worker="different"},
+                order with {Agreement="different"},order with {House="different"},order with {Patch=order.Store},
+                order with {Store=order.Store with {Dimension=1}},order with {Store=order.Store with {Z=5}}})
+                Must(!changed.Matches(saved),"reject changed agreement, site or order after interruption");
+            for (int n=-1;n<=25;n++)
+            for (int observed=-1;observed<=25;observed++)
+            {
+                Must(ReedWork.Pack(n,observed,false)==(n>=0 && n<=24 && observed==n),"retain exact partial stock");
+                Must(ReedWork.Pack(n,observed,true)==(n==24 && observed==24),"place only with 24 real tops");
+            }
+            Console.WriteLine($"PASS {CountChecks-before} first-basket ticket, return site and stock checks");
         }
 
         // Check shape independently of Cottage and ExactCottage. The ridge runs

@@ -40,7 +40,7 @@ namespace VillageSample
         }
     }
 
-    internal static class ReedWork
+    internal static partial class ReedWork
     {
         internal const int Need=24;
         internal static bool Tops(ItemSlot slot) => slot?.Itemstack?.Item?.Code?.ToString()=="game:cattailtops";
@@ -66,6 +66,12 @@ namespace VillageSample
     {
         internal static bool FirstStoreKind(string code,BlockEntityGenericTypedContainer box) =>
             box is {isPerPlayer:false,retrieveOnly:false} && TradeStorage(code,box);
+
+        internal void RememberBasket()
+        {
+            Write("memory","I wove our first chest from 24 cattail tops.");
+            Write("activity","Weaving a reed chest");
+        }
     }
 
     internal sealed partial class Membership
@@ -96,7 +102,7 @@ namespace VillageSample
                 v.Buildings?.Count(b=>!b.Quit)!=1 ||
                 Unfinished(v,worker.Read("identity")) is not { Drawing: not null } house ||
                 house.Person!=worker.Read("identity") || !ReedWork.Tops(source)) return null;
-            if (reedFault) return "Check the last basket before giving me more reeds.";
+            if (reedFault || worker.Read("basketPending")!="") return "Check the last basket before giving me more reeds.";
             if (worker.Read("firstBasket")!="" || worker.Read("oreBasket")!="")
                 return OreBasket(v,house,worker,player,source);
             var world=api.World;
@@ -141,20 +147,32 @@ namespace VillageSample
             if (at==null) return "I need clear, solid ground beside me for the chest.";
             var chest=ReedWork.Weave(world,player,source);
             if (chest==null) return "I cannot weave a chest from these reeds here.";
+            return PlaceBasket(worker,owner,house,at,source,chest,false) ?? "Our first chest is ready.";
+        }
+
+        string PlaceBasket(Resident worker,IPlayer owner,Building house,BlockPos at,ItemSlot source,ItemStack chest,bool fromPack)
+        {
+            var map=api.World.BlockAccessor;
             reedFault=true;
+            var target=$"{house.Id} {at.X} {at.Y} {at.Z} {at.dimension}";
+            worker.Write("basketPending",target);
+            // Both changes run in this server tick. Never debit an unverified
+            // placement or replay a partially completed exchange on reload.
+            map.SetBlock(chest.Block.Id,at,chest);
+            if (map.GetBlock(at).Id!=chest.Block.Id ||
+                Resident.Storehouse(api.World,at,owner) is not { Count:8 } slots || slots.Any(s=>!s.Empty))
+                return "Check the new chest before trying again.";
             var taken=source.TakeOut(ReedWork.Need);
             source.MarkDirty();
+            if (fromPack) worker.SaveReedPack();
             if (taken?.StackSize!=ReedWork.Need) return "Check the reed contribution before trying again.";
-            map.SetBlock(chest.Block.Id,at,chest);
-            if (Resident.Storehouse(world,at,owner) is not { Count:8 } slots || slots.Any(s=>!s.Empty))
-                return "Check the new chest before trying again.";
             map.MarkBlockDirty(at);
+            worker.Write("firstBasket",target);
+            worker.Write("basketPending","");
             reedFault=false;
-            worker.Write("firstBasket",$"{house.Id} {at.X} {at.Y} {at.Z} {at.dimension}");
             worker.Pos.Yaw=(float)Math.Atan2(at.X+.5-worker.Pos.X,at.Z+.5-worker.Pos.Z);
-            worker.Write("memory","I wove our first chest from 24 cattail tops.");
-            worker.Write("activity","Weaving a reed chest");
-            return "Our first chest is ready.";
+            worker.RememberBasket();
+            return null;
         }
     }
 }
