@@ -12,7 +12,7 @@ namespace VillageSample
     // also work after the editor has built the mod again while the world stays open.
     internal sealed class MapChannel : EntityBehavior
     {
-        const int PacketId=52514, BoardId=52515, AffairsId=52516, LandId=52517, MostAsked=1024, Often=1000;
+        const int PacketId=52514, BoardId=52515, AffairsId=52516, LandId=52521, MostAsked=1024, Often=1000;
         internal MapReply Reply {get; private set;}
         internal BoardReply Board {get; private set;} // #286. What the hiring board says that was read last.
         internal AffairsReply Affairs {get; private set;} // #467
@@ -62,6 +62,7 @@ namespace VillageSample
                 if (JsonSerializer.Deserialize<LandAsk>(data) is not { } ask) return;
                 long now=api.World.ElapsedMilliseconds;
                 if (ask.What==null ? looked>0 && now-looked<Often/5 : drew>0 && now-drew<Often/10) return; // They ask again.
+                if (looked==0) api.Logger.VerboseDebug("Village: {0} looks at the map of the land.",player.PlayerName);
                 if (ask.What==null) looked=now; else drew=now;
                 // Somebody who draws and walks into another village still means the one that they saw.
                 var village=(ask.What==null ? null : villages.With(ask.Of)) ?? villages.For(player);
@@ -121,7 +122,7 @@ namespace VillageSample
             if (packetid==LandId)
             {
                 try { Land.Take(JsonSerializer.Deserialize<LandReply>(data)); }
-                catch (Exception e) when (e is JsonException or System.IO.InvalidDataException) { }
+                catch (Exception e) when (e is JsonException or System.IO.InvalidDataException) { entity.Api.Logger.Warning("Village: the map of the land came in pieces. {0}",e.Message); }
                 return;
             }
             if (packetid==AffairsId)

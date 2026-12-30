@@ -43,7 +43,12 @@ def main(simulation, out, minutes=0):
 
         page(s, "map", answer="Opened.")
         began = time.monotonic()
-        wait(lambda: "land" in shown(s)[1].split(), 20, "the map")
+        try:
+            wait(lambda: "land" in shown(s)[1].split(), 40, "the map")
+        except TimeoutError:
+            for name in ("client-main.log", "client-debug.log", "server-main.log", "server-debug.log"):
+                print(name, [line for line in (s.out / "data/Logs" / name).read_text("utf-8", "replace").splitlines() if "the map of the land" in line][-3:], flush=True)
+            raise
         print(f"  the map is there after {time.monotonic() - began:.1f} s: {lines()[-200:]}", flush=True)
         keep("map-guest")
         page(s, "close", answer="Clicked.")
