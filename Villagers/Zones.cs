@@ -38,6 +38,18 @@ namespace VillageSample
         // Whether a building of this kind may stand on a block. Own: only in a zone that is meant for it. Otherwise also where nobody has said anything, but never in one for something else.
         internal bool Fits(string kind,int x,int z,bool own) => cells.Count==0 ? !own : At(x,z) is { } there ? there.Kind==kind : !own;
 
+        // Where they look for a place, one after the other: in a zone for it before land that nobody has said anything about, behind the wall before the land outside of it, and close to the
+        // middle before all of their land. Near and wide are how far that is.
+        internal static IEnumerable<(bool Own,bool Walled,int Far)> Rounds(bool zoned,bool walled,int near,int wide)
+        {
+            foreach (bool own in zoned ? new[] {true,false} : new[] {false})
+                foreach (bool wall in walled ? new[] {true,false} : new[] {false})
+                {
+                    yield return (own,wall,near);
+                    if (wide>near) yield return (own,wall,wide);
+                }
+        }
+
         // What a building is mainly for. A house stays a home, whatever they do in there besides, and whatever is hot or smokes is industry.
         internal static string For(string plan) => plan switch
         {

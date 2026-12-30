@@ -157,8 +157,9 @@ namespace VillageSample
                     foreach (var idea in mind.Think(Library.Wish.Home(people,land)).Where(i=>i.Plan.Wide*i.Plan.Deep<most).Take(2*Ideas)) yield return idea;
                 }
                 var all=within;
-                for (int far=HomeReach;;)
+                foreach (var (inOwn,behind,far) in Zones.Rounds(own,within!=null,HomeReach,wide))
                 {
+                (own,within)=(inOwn,behind ? all : null);
                 foreach (var idea in (craft==null ? mind.Lasting(Library.Wish.Home(people,land),land) : purpose!=null ? mind.Patterns(books.Patterns.Value,purpose,p=>have.Contains(p.Name),left,plan=>ClosedShop.Against(craft.Purpose,plan,land ? lies : null)) : mind.Shelters(craft)).Take(Ideas).Concat(Narrow()))
                 {
                     least=Math.Min(least,idea.Plan.Wide*idea.Plan.Deep);
@@ -195,10 +196,8 @@ namespace VillageSample
                     if (plots.Length>0) thoughts.Add(new(idea.Drawing,idea.Told,plots,idea.Pattern));
                     if (thoughts.Any(t=>mind.Tight || t.Plots[0].Plot.Roomy)) break;
                 }
-                if (thoughts.Count>0 || far>=wide && within==null && !own) break;
+                if (thoughts.Count>0) break;
                 (mind.Under,mind.Tight,least)=(int.MaxValue,false,int.MaxValue);
-                // Everywhere behind the wall, then outside of it, and when its zone is full on land that is not meant for anything else.
-                if (far<wide) far=wide; else if (within!=null) (within,far)=(null,HomeReach); else (own,within,far)=(false,all,HomeReach);
                 }
                 thoughts=thoughts.OrderByDescending(t=>t.Plots[0].Plot.Roomy).ToList();
                 if (thoughts.Count==0)

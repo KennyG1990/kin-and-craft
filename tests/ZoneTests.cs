@@ -66,7 +66,51 @@ internal static class ZoneTests
         var kept=Zones.Read(quiet.Save());
         check(kept.All.Count==quiet.All.Count && kept.All.Zip(quiet.All).All(p=>p.First.Id==p.Second.Id && p.First.Kind==p.Second.Kind && p.First.Name==p.Second.Name && p.First.Rows.SequenceEqual(p.Second.Rows)),"they are read as they were written");
         check(Zones.Read(null).All.Count==0 && Zones.Read(new byte[] {1,2,3}).All.Count==0 && Zones.Read(System.Text.Encoding.UTF8.GetBytes("[null,{\"Id\":1,\"Kind\":\"moon\",\"Rows\":[1,1,1]},{\"Id\":2,\"Kind\":\"homes\",\"Rows\":[1,1]},{\"Id\":3,\"Kind\":\"homes\",\"Rows\":[1,1,2000000000]},{\"Id\":4,\"Kind\":\"homes\",\"Rows\":[1,1,3]}]")).All.Single().Id==4,"a broken one costs nothing but itself");
+        Many(check);
         var watch=System.Diagnostics.Stopwatch.StartNew(); var large=none; for (int n=0;n<20;n++) large=Done(large.Draw(Zones.Kinds[n%8],(950+n,950),(1050,1050-n),(_,_)=>true));
         check(watch.ElapsedMilliseconds<1500,$"twenty boxes over a large land take {watch.ElapsedMilliseconds} ms");
+    }
+
+    // Many communities on uneven land, with zones that somebody has drawn at random, and one building after the other.
+    static void Many(Action<bool,string> check)
+    {
+        var huts=new[] {(5,5),(7,5),(9,7),(13,9)}.Select(s=>Plan.Read(Hut(s.Item1,s.Item2))).ToArray(); var plans=new[] {null,"store","pen",Garden.Field,"smithy","bakehouse"};
+        int built=0, own=0, open=0, none=0, wrong=0, missed=0, unzoned=0, same=0; var random=new Random(873);
+        for (int n=0;n<120;n++)
+        {
+            var centre=new Site(1000+random.Next(400),110,1000+random.Next(400),0); var land=Estate.New(centre); int seed=random.Next(1000), wide=Math.Max(40,land.Reach-4);
+            int? Height(int x,int z) => land.Has(x,z) && Math.Abs(Math.Sin((x+seed)*.11)*Math.Cos((z-seed)*.09))<.93 ? 110+(x+seed)/23%2+(z+seed)/29%2 : null;
+            var wish=Zones.None; int zones=n%6==0 ? 0 : 1+random.Next(9);
+            for (int i=0;i<zones;i++)
+            {
+                int x=centre.X+random.Next(-48,49), z=centre.Z+random.Next(-48,49);
+                wish=wish.Draw(Zones.Kinds[random.Next(Zones.Kinds.Length)],(x,z),(x+random.Next(4,40),z+random.Next(4,40)),(a,b)=>land.Has(a,b)).Now ?? wish;
+            }
+            var taken=new HashSet<(int X,int Z)>();
+            for (int i=0;i<7;i++)
+            {
+                var hut=huts[random.Next(huts.Length)]; string kind=Zones.For(plans[random.Next(plans.Length)]); bool any=wish.Any(kind);
+                Plots.Plot? First(Zones zoned,bool mine,int far) => Plots.Find(hut,(centre.X,centre.Z),far,(x,z)=>zoned.Fits(kind,x,z,mine) ? Height(x,z) : null,taken,1) is { Count: >0 } found ? found[0] : null;
+                Plots.Plot? place=null; bool inOwn=false;
+                foreach (var (mine,_,far) in Zones.Rounds(any,false,40,wide)) if ((place=First(wish,mine,far))!=null) { inOwn=mine; break; }
+                if (place is not { } p) { none++; if (Enumerable.Range(0,2).Any(k=>First(wish,k==0,wide)!=null)) missed++; continue; }
+                built++; if (inOwn) own++; else if (wish.All.Count>0) open++;
+                var on=hut.Turned(p.Turn).Moved(p.Corner).Space.Select(c=>(c.X,c.Z)).Distinct().ToArray();
+                if (on.Any(c=>wish.At(c.X,c.Z) is { } there && there.Kind!=kind) || inOwn && on.Any(c=>wish.At(c.X,c.Z)?.Kind!=kind)) wrong++;
+                if (!inOwn && any && First(wish,true,wide)!=null) missed++; // There was room in its own zone.
+                if (wish.All.Count==0) { unzoned++; if (First(new(Array.Empty<Zone>()),false,40) is { } usual ? usual.Corner==p.Corner && usual.Turn==p.Turn : First(new(Array.Empty<Zone>()),false,wide) is { } far && far.Corner==p.Corner) same++; }
+                foreach (var (x,z) in on) for (int dx=-1;dx<=1;dx++) for (int dz=-1;dz<=1;dz++) taken.Add((x+dx,z+dz));
+            }
+        }
+        check(built>400 && own>60 && open>60 && wrong==0 && missed==0,$"of {built} buildings of 120 communities with random zones {own} stand in the zone for them, {open} where nobody has said anything because theirs was full or nobody had drawn one, and {wrong} in a wrong one. {none} found no place, and nobody overlooked one");
+        check(unzoned>50 && same==unzoned,$"without a zone all {unzoned} stand where they stood before there were zones");
+        check(Zones.Rounds(true,true,40,60).SequenceEqual(new[] {(true,true,40),(true,true,60),(true,false,40),(true,false,60),(false,true,40),(false,true,60),(false,false,40),(false,false,60)}) && Zones.Rounds(false,false,40,40).SequenceEqual(new[] {(false,false,40)}),
+            "they look in their zone first, and there behind the wall, close to the middle and then further out");
+    }
+    static string Hut(int wide,int deep)
+    {
+        string Row(int z,string door) => z==0 ? new string('#',wide) : z==deep-1 ? new string('#',wide/2)+door+new string('#',wide-wide/2-1) : "#"+new string('.',wide-2)+"#";
+        string Level(string door) => "["+string.Join(",",Enumerable.Range(0,deep).Select(z=>"\""+Row(z,door)+"\""))+"]";
+        return "{\"name\":\"hut\",\"signs\":{\"#\":\"wall\",\"D\":\"door south\"},\"ground\":["+string.Join(",",Enumerable.Repeat("\""+new string('#',wide)+"\"",deep))+"],\"levels\":["+Level("D")+","+Level("\\\"")+"]}";
     }
 }
