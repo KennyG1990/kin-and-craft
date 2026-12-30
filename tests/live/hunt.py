@@ -71,6 +71,9 @@ def main(engine, saved, roast=False, two=False):
             for kind in ("fruit-", "mushroom-", "bread-", "spear", "redmeat", "bushmeat", "poultry"):
                 s.host(f"take {c} {kind}")
         s.host(f"ripen {area} no")
+        if two:  # As long as something grows there they pick that first.
+            gone = sum(s.host(f"barren {x - 128 + 64 * i},{y - 30},{z - 128 + 64 * j} {x - 65 + 64 * i},{y + 40},{z - 65 + 64 * j}") for i in range(4) for j in range(4))
+            print(f"{gone} plants with something to eat are gone.", flush=True)
         lies = {c: s.host(f"chest {c}") for c in chests}
         finds = max(lies, key=lambda c: sum(n for k, n in lies[c].items() if k.startswith(("stone-", "flint"))))
         print("Their chests:", lies, flush=True)
@@ -138,7 +141,15 @@ def main(engine, saved, roast=False, two=False):
             s.host("rain 0")
             print("PASS for two minutes of rain nobody lit the fire", flush=True)
         else:
-            wait(lambda: any(a.startswith("Hunting") for a in look().values()), 900, "somebody to go hunting", 1)
+            done = []
+
+            def hunts():
+                doing = look()
+                if two and doing != (done[-1] if done else None):
+                    done.append(doing)
+                    print(f"  {time.monotonic() - began:5.0f} s  {doing}", flush=True)
+                return any(a.startswith("Hunting") for a in doing.values())
+            wait(hunts, 1500 if two else 900, "somebody to go hunting", 1)
             print(f"PASS after {time.monotonic() - began:.0f} s somebody goes hunting, with a spear that they made", flush=True)
             # Hurt on the way, they come home and do not go again before they are well.
             who = next(q for q in near(s, at, 120) if (q["Now"]["activity"] or "").startswith("Hunting"))

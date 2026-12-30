@@ -549,6 +549,12 @@ namespace VillageTestHost
                     foreach (var stem in stems) map.SetBlock(0, stem);
                     tell(stems.Count);
                     return;
+                case "barren": // x,y,z x,y,z. Nothing to eat grows there any more.
+                    var eatable = new List<BlockPos>();
+                    map.WalkBlocks(At(words[1]), At(words[2]), (block, bx, by, bz) => { if (block.Code?.Path is { } grows && System.Text.RegularExpressions.Regex.IsMatch(grows, "^(mushroom|fruitingbush|smallberrybush|bigberrybush|crop|beehive|skep|fruittree)")) eatable.Add(new BlockPos(bx, by, bz, 0)); });
+                    foreach (var grown in eatable) map.SetBlock(0, grown);
+                    tell(eatable.Count);
+                    return;
                 case "calm": // x,z how far [but these]. Nothing that people run from is there. Danger has trials of its own.
                     var hunters = api.World.LoadedEntities.Values.Where(e => e.Alive && !words.Skip(3).Contains(e.EntityId.ToString()) && System.Text.RegularExpressions.Regex.IsMatch(e.Code.Path, "^(wolf|bear|hyena|drifter|bowtorn|shiver|locust)") &&
                         Math.Abs(e.Pos.X - double.Parse(words[1].Split(',')[0])) <= double.Parse(words[2]) && Math.Abs(e.Pos.Z - double.Parse(words[1].Split(',')[1])) <= double.Parse(words[2])).ToArray();
