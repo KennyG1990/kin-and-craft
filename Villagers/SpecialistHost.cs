@@ -76,8 +76,9 @@ namespace VillageSample
                 {
                     var slots=Takes(World,p,owner);
                     bool trough=slots!=null && Trough(World,p,owner)==slots; // #366. All the food lies in the first slot of it.
+                    // #513, #782. Only the worker making this store can return to empty ground.
+                    bool comes=access && slots==null && (aside?.Makes==SpareChest || WeavingHere(aside,owner,p));
                     access &= slots!=null;
-                    bool comes=aside?.Makes==SpareChest && slots==null && MayHandle(World,p,owner); // #513. They put the chest up there themselves.
                     IEnumerable<ItemSlot> Load()=>Pockets(Carrier().Inventory,aside!=null ? grant.Terms.Duty : "");
                     accepting=access && (aside?.Catches==true || trough ? aside?.Catches==true || slots[0].Empty || slots[0].StackSize<Fodder.Full && TakesBack(slots.Take(1),Load()) : slots.Any(s=>s.Empty) || (aside!=null || OpenOrder?.House!=null || grant.Terms.Duty=="builder") && TakesBack(slots,Load()));
                     if (comes) access=accepting=true;

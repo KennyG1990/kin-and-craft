@@ -414,6 +414,9 @@ namespace VillageSample
                 Carrier().storeInv();
             }
             int carried=note.NextToPutAway(pack.Select(SmithCode).ToArray());
+            // #782. No chest exists yet. Return the unfinished order, keeping
+            // its verified reeds in the same pack for the next outing.
+            if (carried>=0 && KeepFirstReeds(note,owner,pack)) carried=-1;
             if (carried>=0 && note.VirtualInput(carried,SmithCode(pack[carried])))
             {
                 pack[carried].Itemstack=null;

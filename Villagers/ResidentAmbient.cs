@@ -325,7 +325,14 @@ namespace VillageSample
             ambientClock = 0;
             ambientPhase++;
 
-            if (!coming && !Guest && AtTheGate(authority, authority.ResolveOwner())) return; // #593
+            // Gate duty has priority. Supply the first home on idle daytime
+            // turns only. The bedtime gate check must never dispatch an errand.
+            if (!coming && !Guest && authority.ResolveOwner() is { } present)
+            {
+                if (AtTheGate(authority, present)) return;
+                if (!night && present.WorldData?.CurrentGameMode==EnumGameMode.Survival &&
+                    !authority.Alone && authority.FirstSupplies(this, present)) return;
+            }
 
             if (preferShelter && IsUnderRoof() && !coming)
             {

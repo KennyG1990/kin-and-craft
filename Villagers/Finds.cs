@@ -21,13 +21,15 @@ namespace VillageSample
         internal bool Worth(int lack,int lies) => Dear ? lack>0 && lies>0 : lack>=Load && lies>=Few;
 
         internal static readonly Find Straw=new("tallgrass-",Handwork.Grass,"Cutting dry grass","cut","balanced-knife-cutgrass",1.5f,128,0,4);
+        static readonly Find Earth=new("soil-","soil-*-none","Digging earth","dug up","balanced-mattock-till",2,64,0,12) {Digs=true};
         internal static readonly Find[] All=
         {
             Straw,
             new("looseores-","nugget-*","Picking up ore","picked up","balanced-tinkering-floor",1.5f,32,64) {Dear=true},
             new("looseores-","ore-*","Picking up ore","picked up","balanced-tinkering-floor",1.5f,32,32) {Dear=true},
             new("rawclay-","clay-*","Digging clay","dug up","balanced-mattock-till",3,64,128) {Digs=true},
-            new("soil-","soil-*-none","Digging earth","dug up","balanced-mattock-till",2,64,0,12) {Digs=true}, // #689. For walls of cob and roofs of sod.
+            Earth, // #689. For walls of cob and roofs of sod.
+            Earth with { Blocks="forestfloor-" }, // #789. Match the actual soil drop and retain the same digging restrictions.
             new("looseboulders-","stone-*","Picking up stones","picked up","balanced-tinkering-floor",3,64,128) {Gives=4},
             new("looseflints-","flint","Picking up flint","picked up","balanced-tinkering-floor",1.5f,16,32),
             new("loosestones-","stone-*","Picking up stones","picked up","balanced-tinkering-floor",1.5f,64,128),
