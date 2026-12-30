@@ -86,7 +86,7 @@ namespace VillageSample
         // All ways from here. They stay in the village, or around these places if one of them is somewhere else.
         (Ways Ways,Ground Ground) Look(IPlayer owner,BlockPos from,IEnumerable<BlockPos> places,int limit=20000,bool beyond=false)
         {
-            const int margin=48; // A village has 97 x 97 cells on one level.
+            const int margin=48; // Outside of their land they look so far around the places they want to get to.
             var ground=GroundOf(World.BlockAccessor,from.dimension);
             var start=At(from);
             float level=ground.Feet(start);
