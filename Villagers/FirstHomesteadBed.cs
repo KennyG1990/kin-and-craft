@@ -114,10 +114,7 @@ namespace VillageSample
                 admitting.Count!=0 || v.History.Any(g=>g.AwaitingReceipt && !g.Released) ||
                 v.Home(worker.Read("identity")) is not {Duty:"builder"} home || !home.Places.ContainsValue(basket) ||
                 v.Workplaces.Any(w=>w.Person!=house.Person && w.Places.ContainsValue(basket)) ||
-                !v.History.Any(g=>g.Current(Hour) && g.Terms is {Duty:"arborist",Bed:{ } bed} &&
-                    worker.Read("firstCot")==$"{bed.X} {bed.Y} {bed.Z} {bed.Dimension}" &&
-                    Loaded(g.Terms.Person) is {Alive:true} cutter && Current(cutter) && Ours(cutter) &&
-                    UsableBed(owner,bed,cutter.InBed ? cutter : null))) return null;
+                !HousedCutter(v,owner)) return null;
             var player=api.World.PlayerByUid(v.Owner);
             var waiting=Coming.Waiting;
             var invitation=CheckBoardGuest(worker,v,house,others,waiting);

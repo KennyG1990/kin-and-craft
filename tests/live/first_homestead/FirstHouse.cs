@@ -19,6 +19,7 @@ namespace VillageSample
             if (args.Length!=0) return 2;
             CheckCosts();
             CheckChoices();
+            CheckCutter();
             return 0;
         }
 
@@ -35,6 +36,43 @@ namespace VillageSample
                 if (tiles.Count(t=>t.At==new Cell(x,levels[x],z) && t.Side==sides[x] &&
                     t.Role==(x==2 ? "ridge" : "roof"))!=1) return false;
             return true;
+        }
+
+        static void CheckCutter()
+        {
+            int checks=0;
+            var site=new Site(500,120,500,0);
+            var v=Register.Found("world","founder","Oakwood",site);
+            Grant Hire(string job,int x) => new(new(v.World,v.Id,1,v.Owner,Guid.NewGuid().ToString("N"),
+                job,site with {X=site.X+x},Guid.NewGuid().ToString("N"),900,1,Proposal.Never),"",false);
+            Grant builder=Hire("builder",1), wood=Hire("arborist",2), cook=Hire("cook",3);
+            void Expect(bool offered,params Grant[] roster)
+            {
+                var test=v with {History=roster};
+                var answer=CottageCutter(test,10);
+                if (offered ? answer!=wood.Terms : answer!=null) throw new Exception("cutter case "+checks);
+                checks++;
+            }
+            Expect(true,builder,wood);
+            Expect(true,wood,builder);
+            Expect(true,builder,cook,wood);
+            Expect(true,cook,wood,builder);
+            Expect(true,builder,wood,cook);
+            Expect(true,builder,wood,Hire("arborist",4) with {Released=true});
+            Expect(false,builder,cook);
+            Expect(false,builder,wood,Hire("arborist",4));
+            Expect(false,builder,wood,Hire("cook",2));
+            Expect(false,builder,wood,cook with {AwaitingReceipt=true});
+            Expect(false,builder,wood with {Released=true});
+            Expect(false,builder,wood with {AwaitingReceipt=true});
+            Expect(false,builder,wood,cook with {Terms=cook.Terms with {Person=wood.Terms.Person}});
+            var terms=wood.Terms;
+            foreach (var bad in new[]{
+                terms with {World="another"}, terms with {Owner="other"}, terms with {VillageId="another"},
+                terms with {Starts=11}, terms with {Ends=9}, terms with {Ends=12}, terms with {Bed=null},
+                terms with {Bed=site with {Dimension=2}}, terms with {Bed=site with {X=9000}}})
+                Expect(false,builder,wood with {Terms=bad});
+            Console.WriteLine("PASS "+checks+" woodcutter agreements and bed assignments");
         }
 
         static void CheckChoices()

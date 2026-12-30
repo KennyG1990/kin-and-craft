@@ -6,7 +6,7 @@ namespace VillageSample
 {
     internal sealed partial class Membership
     {
-        // #799. A cutter hired into the builder's spare bed can borrow the
+        // #799. A hired cutter with a usable bed can borrow the
         // first axe for a single tree. The basket stays the builder's workplace.
         long nextTimber;
         internal static bool FirstLog(Stock[] items)
@@ -15,6 +15,35 @@ namespace VillageSample
             if (items.Any(s=>s.Code!=null && (s.Code=="game:firewood" ||
                 s.Code.StartsWith("game:log-placed-",StringComparison.Ordinal)))) return false;
             return items.Any(s=>s.Code=="game:"+Handwork.FlintAxe && s.Count==1 && s.Left>Trade.Worn);
+        }
+
+        // A real, occupied agreement establishes who the spare bed is for.
+        // The builder's firstCot marker only prevents building the same bed twice.
+        static Proposal CottageCutter(Register v,double hour)
+        {
+            Proposal cutter=null;
+            foreach (var g in v.History)
+            {
+                if (g.AwaitingReceipt && !g.Released) return null;
+                if (!g.Current(hour) || g.Terms.Duty!="arborist") continue;
+                if (cutter!=null) return null;
+                cutter=g.Terms;
+            }
+            if (cutter is not { Valid:true,Stays:true,Bed:{ } bed } ||
+                cutter.World!=v.World || cutter.VillageId!=v.Id || cutter.Owner!=v.Owner ||
+                !SettlementLogic.InBounds(v.Centre,bed.Dimension,bed.X,bed.Y,bed.Z) ||
+                v.History.Any(g=>g.Current(hour) && !ReferenceEquals(g.Terms,cutter) &&
+                    (g.Terms.Person==cutter.Person || g.Terms.Bed==bed))) return null;
+            return cutter;
+        }
+
+        bool HousedCutter(Register v,IPlayer owner,Resident expected=null)
+        {
+            if (CottageCutter(v,Hour) is not { } agreement ||
+                Loaded(agreement.Person) is not {Alive:true} cutter ||
+                expected!=null && !ReferenceEquals(expected,cutter) ||
+                !Current(cutter) || !Ours(cutter)) return false;
+            return UsableBed(owner,agreement.Bed,cutter.InBed ? cutter : null);
         }
 
         bool FirstTimber(Resident who,IPlayer owner)
@@ -27,16 +56,15 @@ namespace VillageSample
                 who.Pos.Dimension!=v.Centre.Dimension || owner.Entity?.Pos.Dimension!=v.Centre.Dimension ||
                 StockLevel.Wanted(v.Wanted,Usual,"arborist")==0 || !who.AwaitingFirstTree()) return false;
             string id=who.Read("identity");
-            if (v.Active(id,Hour)?.Terms is not { Duty:"arborist",Stays:true,Bed: { } bed } ||
-                v.Home(id)!=null || !Current(who) || v.History.Count(g=>g.Current(Hour))!=2 ||
+            if (v.Home(id)!=null || !Current(who) ||
                 who.FreePockets("arborist")!=6 || !who.ReadyForFirstTree()) return false;
             nextTimber=now+5000;
             var house=v.Buildings.First(b=>!b.Quit);
-            if (house.Done || house.Land || house.Was!=null || house.Room || house.Drawing==null ||
+            if (!SuppliesCottage(house) ||
                 string.IsNullOrEmpty(house.Person) || v.Active(house.Person,Hour)?.Terms.Duty!="builder" ||
                 Loaded(house.Person) is not { } builder || !Ours(builder) || !Current(builder) ||
                 builder.Pos.Dimension!=v.Centre.Dimension || builder.OpenOrder!=null || builder.Assigned ||
-                builder.Read("firstCot")!=$"{bed.X} {bed.Y} {bed.Z} {bed.Dimension}" ||
+                !HousedCutter(v,owner,who) ||
                 builder.Read("firstBasket")?.Split(' ') is not [var source,var x,var y,var z,var dim] ||
                 source!=house.Id || !int.TryParse(x,out int a) || !int.TryParse(y,out int b) ||
                 !int.TryParse(z,out int c) || !int.TryParse(dim,out int d) ||
@@ -45,7 +73,9 @@ namespace VillageSample
             if (v.Home(house.Person) is not {Duty:"builder"} home || !home.Places.ContainsValue(at) ||
                 v.Workplaces.Any(w=>w.Person!=house.Person && w.Places.ContainsValue(at)) ||
                 ChestAt(at,owner) is not {Count:8} box || builder.Uses(at) ||
-                api.World.BlockAccessor.GetBlock(Block(at)).Code.FirstCodePart()!="stationarybasket" ||
+                api.World.LoadedEntities.Values.OfType<Resident>().Any(r=>r!=who && r!=builder && r.Alive &&
+                    Ours(r) && (r.Uses(at) || r.OpenOrder?.Places?.Values.Contains(at)==true)) ||
+                api.World.BlockAccessor.GetBlock(Block(at)).Code.ToString()!="game:stationarybasket-east" ||
                 !FirstLog(Resident.Contents(box)) || box.Count(s=>Resident.Fells(s,0))!=1) return false;
             var plan=Standing(house);
             if (plan?.Name!="woodland cottage" || !builder.Needing(house,plan,box).Lacks.ContainsKey("firewood")) return false;
