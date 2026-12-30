@@ -179,7 +179,8 @@ namespace VillageSample
                             .Select(o=>"the "+Spot((o.Name,grown.Places[o.Place]))))} from now on.");
                         return;
                     }
-                    if (who.Lacking(!Alone ? e.Message : duty=="cook" ? CookLacks(v,owner) : Trade.AtCamp(duty,e.Message))) Say(owner,$"{who.GetName()}: {e.Message.TrimEnd('.')}.");
+                    string says=house is {Land:true} ? Trade.Gathers(e.Message) : !Alone && home!=null ? e.Message : duty=="cook" ? CookLacks(v,owner) : Trade.AtCamp(duty,e.Message);
+                    if (who.Lacking(says)) Say(owner,$"{who.GetName()}: {says.TrimEnd('.')}.");
                 }
             }
             catch (Exception ex) { api.Logger.Warning("A villager found no work: {0}",ex.ToString()); }

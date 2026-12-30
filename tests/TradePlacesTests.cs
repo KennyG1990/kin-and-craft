@@ -208,6 +208,9 @@ static class TradePlacesTests
 
     static void Every(Action<bool,string> check)
     {
+        const string lacks="The house still needs 64 wall blocks. Put it into the chest at 1, 2, 3"; // #892
+        check(Trade.Gathers(lacks)=="The house still needs 64 wall blocks. We gather it ourselves, and what you put into the chest at 1, 2, 3 helps","they say that they gather for their own house: "+Trade.Gathers(lacks));
+        check(Trade.Gathers("The ground is too steep")=="The ground is too steep","anything else about a house stays as it is");
         Site home=new(40,70,-300,0), main=new(44,70,-296,0);
         foreach (var (duty,trade) in Trade.All.Where(t=>t.Value.Stores))
         {
@@ -241,7 +244,7 @@ static class TradePlacesTests
                 var problem=Look(Place(trade,main,g=>g==gone ? default : All(g))).Problem;
                 check(problem.Contains(alone ? $"has no chest with {what}" : still) && problem.Contains(Where(main)),$"{duty} without {gone.Code}: {problem}");
                 string plain=Trade.AtCamp(duty,problem); // #444
-                check(duty is "cook" or "baker" or "potter" or "smith" or "glass" ? plain==$"I still need {what} for my trade, so I help where I can." : plain==problem,$"{duty} in a camp without {gone.Code}: {plain}");
+                check(duty is "cook" or "baker" or "potter" or "smith" or "glass" or "farmer" ? plain==$"I still need {what} for my trade, so I help where I can." : plain==problem,$"{duty} in a camp without {gone.Code}: {plain}");
                 if (gone.Uses>0)
                 {
                     problem=Look(Place(trade,main,g=>g==gone ? All(g) with {Left=gone.Uses} : All(g))).Problem;

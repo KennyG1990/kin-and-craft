@@ -50,13 +50,17 @@ namespace VillageSample
         // #444. Nobody fills the chests of a camp for them, so they do not say where a chest should stand. They say what they are missing.
         internal static string AtCamp(string duty,string problem)
         {
-            if (duty is not ("cook" or "baker" or "potter" or "smith" or "glass")) return problem;
+            if (duty is not ("cook" or "baker" or "potter" or "smith" or "glass" or "farmer")) return problem;
             if (problem==Without(All[duty].Name)) return $"There is no {All[duty].Name} here yet, so I help where I can.";
             foreach (string says in new[] {" has no chest with "," still needs "})
                 if (problem.IndexOf(says,StringComparison.Ordinal) is >0 and var at && problem[(at+says.Length)..].Split(" within ")[0].TrimEnd('.') is var list)
                     return $"I still need {list} for my trade, so I help where I can.";
             return problem;
         }
+        // #892. The people gather for a house that they thought of themselves, so it does not sound as if they waited for the player.
+        const string Bring=". Put it into the chest at ";
+        internal static string Gathers(string problem) => problem.IndexOf(Bring,StringComparison.Ordinal) is >0 and var at ?
+            $"{problem[..at]}. We gather it ourselves, and what you put into the chest at {problem[(at+Bring.Length)..].TrimEnd('.')} helps" : problem;
         static string ChestName(string place) => place switch { "bench" or "tools"=>"tool chest", "store"=>"store chest", _=>"supply chest" };
         // What a villager keeps from one order to the next. A tree is gone afterwards, and any clear floor will do.
         internal IEnumerable<(string Place,string Kind,string Name)> Keeps => Stations.Prepend((Place,Kind,Name)).Where(s=>s.Kind is not ("tree" or "floor" or "site"))
