@@ -34,7 +34,7 @@ namespace VillageSample
             if (fire==null || !lays && api.World.BlockAccessor.GetBlockEntity(fire) is not BlockEntityFirepit { IsBurning: false }) return false;
             int takes=Campfire.Wood+(lays ? Campfire.Pit : 0);
             // What lies there for any house that is not done stays there (#657).
-            var can=Reach(who,owner,v.Centre); bool builds=Rising(v)!=null; int hearthWood=HearthFirewood(v);
+            var can=Reach(who,owner,v.Centre); bool builds=Rising(v)!=null || CottageRises(v); int hearthWood=HearthFirewood(v);
             int Of(IInventory chest,string code) => chest.Where(s=>!s.Empty && Resident.Plain(s)==code).Sum(s=>s.StackSize);
             int FirewoodFree(Site at,IInventory chest) => CampTools.FreeFirewood(Of(chest,"firewood"),hearthWood,at==Trunk);
             bool Kindles(IInventory chest) => Of(chest,"firestarter")>0 || chest.Any(Resident.Lit);

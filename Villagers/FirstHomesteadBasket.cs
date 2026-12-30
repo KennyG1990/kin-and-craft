@@ -91,7 +91,7 @@ namespace VillageSample
                 if (entity is not BlockEntityGenericTypedContainer box ||
                     !Resident.FirstStoreKind(world.BlockAccessor.GetBlock(at).Code?.ToString(),box) ||
                     !ReferenceEquals(world.BlockAccessor.GetBlockEntity(at),box) ||
-                    KeptOut(Place(at)) || !Resident.MayHandle(world,at,owner) ||
+                    KeptOut(Place(at)) || InBedroom(Place(at)) || !Resident.MayHandle(world,at,owner) ||
                     box.Inventory is not {Count:>0,PutLocked:false,TakeLocked:false}) continue;
                 yield return at;
             }

@@ -8,7 +8,24 @@ namespace VillageSample
 {
     internal sealed partial class Membership
     {
-        // Direct home requests from HouseTalk and HomeCommand use three arguments.
+        // #904. Nobody can fell and saw yet, and nobody has put up a chest. Then a builder alone puts up the small cottage and weaves a basket for it, asked or not.
+        bool FirstCottage(Register v,IPlayer self) => !Alone && !CreativeConstruction && !Gatherers(v,self) && self.WorldData?.CurrentGameMode==EnumGameMode.Survival &&
+            v.Buildings?.Any(b=>!b.Quit)!=true && !Map.Standing.Any() && !FirstStores(v.Estate,self).Any();
+        // While it is built its basket is for nothing else. It has only eight slots.
+        bool CottageRises(Register v) => !Alone && v.Buildings?.Any(SuppliesCottage)==true;
+        // A player asks for a home. Otherwise the people gather for it, as for every house that they plan themselves.
+        void AskForHome(Register v,Resident builder,int people)
+        {
+            if (people is 1 or 2 && Rights(v) is { } self && FirstCottage(v,self))
+            {
+                Listen();
+                ThinkOfHome(v,builder,people);
+                if (homeThinking is { } first) homeThinking=first with {Asked=true};
+            }
+            else ThinkOfHome(v,builder,people,true,asked:true);
+        }
+
+        // The first home of a village on its first day. Everything else goes to the method with more arguments.
         // Camps, extensions and trade buildings pass their own design policy.
         void ThinkOfHome(Register village, Resident builder, int people)
         {

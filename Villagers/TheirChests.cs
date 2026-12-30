@@ -14,7 +14,7 @@ namespace VillageSample
 
         // The first chest that somebody who lives there works from. A cook without a fire has no workplace, and nobody could lay one without a place for the wood. So as long as nobody works
         // from a chest it is the nearest one that stands in the open. One under a roof may be the player's own.
-        Site FirstChest(Register v) => (v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>v.Active(w.Person,Hour)!=null).SelectMany(w=>new[] {"supply","store",Trade.Chest,"tools"}.Select(k=>w.Places.GetValueOrDefault(k)))
+        Site FirstChest(Register v) => CottageRises(v) ? null : (v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>v.Active(w.Person,Hour)!=null).SelectMany(w=>new[] {"supply","store",Trade.Chest,"tools"}.Select(k=>w.Places.GetValueOrDefault(k)))
             .FirstOrDefault(p=>p!=null && IsChest(p)) ?? OpenChest(v);
         bool IsChest(Site p) => api.World.BlockAccessor.GetBlockEntity(Block(p)) is Vintagestory.GameContent.BlockEntityGenericTypedContainer;
 
@@ -46,7 +46,17 @@ namespace VillageSample
         }
 
         // #902. The closed room of a player's house in which this stands, and whether there is a bed in it. 0 in the open, in what the people built for themselves, and in a camp.
-        internal (int Room,bool Slept) HouseRoom(Site p) => Alone || Common(p) || Map.At(new(p.X,p.Y,p.Z))?.Room is not { Shape: { Cover: Cover.Closed } shape } room ? default : (room.Id,shape.Count("bed")>0);
+        // The village looks at new buildings only now and then. A chest under a roof that it has not looked at since then may be the player's as well.
+        long seenSince=-1; // When the last look that is done began.
+        readonly Dictionary<Site,long> roofed=new();
+        internal (int Room,bool Slept) HouseRoom(Site p)
+        {
+            if (Alone || Common(p)) return default;
+            if (Map.At(new(p.X,p.Y,p.Z))?.Room is { } room) return room.Shape is { Cover: Cover.Closed } shape ? (room.Id,shape.Count("bed")>0) : default;
+            if (api.World.BlockAccessor.GetRainMapHeightAt(Block(p))<=p.Y) return default;
+            if (!roofed.TryGetValue(p,out long since)) roofed[p]=since=api.World.ElapsedMilliseconds;
+            return seenSince>since ? default : (-1,true);
+        }
 
         // Nobody opens a chest in a room of the player's house where somebody sleeps, for a building site or for anything else. The one that somebody works from is not meant.
         internal bool InBedroom(Site p) => p!=null && !Alone && Read()?.Workplaces?.Any(w=>w.Places.ContainsValue(p))!=true && HouseRoom(p).Slept;

@@ -54,7 +54,7 @@ namespace VillageSample
             {
                 if (looking is { IsCompleted: true } done)
                 {
-                    looking=null;
+                    looking=null; seenSince=lastMapLook;
                     var (found,sight)=done.GetAwaiter().GetResult();
                     Learn(found,sight);
                 }

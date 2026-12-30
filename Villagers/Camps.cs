@@ -435,6 +435,13 @@ namespace VillageSample
             if (more && housed) return;
             if (more || !land || Gatherers(v,self)) stranded=null;
             else if (SendForHouse(v,members,0)) { nextHouse=Hour; return; }
+            if (!more && open.Length==0 && FirstCottage(v,self))
+            {
+                nextHouse=Hour+Day/4;
+                api.Logger.Notification("Village: {0} wants a first cottage of cob and thatch.",v.Name);
+                ThinkOfHome(v,ready,Math.Min(2,without));
+                return;
+            }
             if (!Alone && !CreativeConstruction && members.All(g=>g.Terms.Duty!="arborist")) { if (!more) builder.Lacking("We need a wood cutter before we can build a house"); return; }
             if (more ? !RoomForMore(v,members,self) : land && !Gatherers(v,self))
             {

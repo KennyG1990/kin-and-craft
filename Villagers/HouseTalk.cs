@@ -135,7 +135,7 @@ namespace VillageSample
             if (request.Action == "ownhouse")
             {
                 Require(int.TryParse(request.Ticket, out int people) && people is >= 1 and <= MostPeople, "I do not know what you mean.");
-                ThinkOfHome(v, person, people, true, asked: true);
+                AskForHome(v, person, people);
                 return ("done", "Give me a moment. I will tell you what I have in mind, and where it will stand.");
             }
             if (request.Action == "room")

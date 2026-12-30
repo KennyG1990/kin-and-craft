@@ -18,7 +18,7 @@ namespace VillageSample
         bool MakeChest(Register v,Resident who,string duty,IPlayer owner)
         {
             long now=api.World.ElapsedMilliseconds;
-            if (duty=="guard" || now<fullLook || !who.HoldsMore(duty)) return false;
+            if (duty=="guard" || now<fullLook || !who.HoldsMore(duty) || CottageRises(v)) return false;
             fullLook=now+FullLook;
             if ((Trunk ?? Piles.FirstOrDefault()) is not { } trunk || ChestAt(trunk,owner) is not { } house) { fullSince=0; return false; }
             // #892. In a village of a player they first need one for what all of them find. The chests of the player are not for that.
