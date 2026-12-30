@@ -16,8 +16,11 @@ namespace VillageSample
 
         // The first chest that somebody who lives there works from. A cook without a fire has no workplace, and nobody could lay one without a place for the wood. So as long as nobody works
         // from a chest it is the nearest one that stands in the open. One under a roof may be the player's own.
-        Site FirstChest(Register v) => CottageRises(v) ? null : (v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>v.Active(w.Person,Hour)!=null).SelectMany(w=>new[] {"supply","store",Trade.Chest,"tools"}.Select(k=>w.Places.GetValueOrDefault(k)))
-            .FirstOrDefault(p=>p!=null && IsChest(p)) ?? OpenChest(v);
+        Site FirstChest(Register v) => CottageRises(v) ? null : Worked(v) ?? OpenChest(v);
+        Site Worked(Register v) => (v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>v.Active(w.Person,Hour)!=null).SelectMany(w=>new[] {"supply","store",Trade.Chest,"tools"}.Select(k=>w.Places.GetValueOrDefault(k)))
+            .FirstOrDefault(p=>p!=null && IsChest(p));
+        // #943. Only for lack of another one do all of them use this chest. The first one who can work from it does, whatever their trade is, and it stays the chest of all.
+        bool Stopgap(Register v,Site p) => Villages.Of(api)?.CampOf(v.Id)?.Heap==null && Worked(v)==null && p==OpenChest(v);
         bool IsChest(Site p) => api.World.BlockAccessor.GetBlockEntity(Block(p)) is Vintagestory.GameContent.BlockEntityGenericTypedContainer;
 
         const int LookAround=10000; // Milliseconds. It goes through all that stands in the village.
