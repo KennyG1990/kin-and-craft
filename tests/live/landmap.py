@@ -88,6 +88,20 @@ def main(simulation, out, minutes=0):
         time.sleep(1)
         print("  A click in the middle:", lines()[-260:], shown(s)[1:], flush=True)
         keep("map-clicked")
+        # What a building says when somebody clicks on it, and what a plot outside of the border costs.
+        page(s, "whole", answer="Clicked.")
+        time.sleep(1)
+        for kind in ("home", "store", "garden"):
+            if "Clicked." in page(s, "land", "on " + kind):
+                time.sleep(2)
+                print(f"  The {kind}:", lines()[-400:], shown(s)[1:], flush=True)
+                keep("map-" + kind)
+            else:
+                print(f"  No {kind} stands yet", flush=True)
+        page(s, "land", "on plot", answer="Clicked.")
+        time.sleep(1.5)
+        print("  A plot:", lines()[-260:], shown(s)[1:], flush=True)
+        keep("map-plot")
         page(s, "whole", answer="Clicked.")
         keep("map-whole-again")
         s.healthy()

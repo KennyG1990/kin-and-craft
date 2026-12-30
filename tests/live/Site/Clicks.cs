@@ -72,6 +72,35 @@ namespace VillageTestSite
             return TextCommandResult.Success("Clicked. " + string.Join("+", list.SelectedValues));
         }
 
+        // "on home" on the map of the land is the middle of the first house that stands, and "on plot" the middle of a plot beside the border that nobody has.
+        static string LandAt(GuiElement map, string kind)
+        {
+            const System.Reflection.BindingFlags inside = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+            object Of(object from, string name) => from.GetType().GetProperty(name, inside).GetValue(from);
+            var view = Of(map, "View"); double wide = (double)Of(map, "W"), high = (double)Of(map, "H"); var own = Of(view, "Estate"); (double X, double Z)? at = null;
+            if (kind == "plot")
+            {
+                var touches = own.GetType().GetMethod("Touches", inside); var has = own.GetType().GetMethods(inside).First(m => m.Name == "Has" && m.GetParameters().Length >= 2);
+                var middle = Of(view, "Middle"); int px = (int)Of(middle, "X") >> 4, pz = (int)Of(middle, "Z") >> 4;
+                foreach (var (x, z) in from r in Enumerable.Range(1, 12) from i in Enumerable.Range(-r, 2 * r + 1) from c in new[] { (px + i, pz - r), (px + i, pz + r), (px - r, pz + i), (px + r, pz + i) } select c)
+                {
+                    var center = new object[] { x * 16 + 8, z * 16 + 8 }.Concat(has.GetParameters().Skip(2).Select(p => p.DefaultValue)).ToArray();
+                    if (!(bool)has.Invoke(own, center) && (bool)touches.Invoke(own, new object[] { (x, z) })) { at = (x * 16 + 8, z * 16 + 8); break; }
+                }
+            }
+            else foreach (var place in (Array)Of(view, "Places"))
+                if ((string)Of(place, "Plan") == kind && (string)Of(place, "State") == "stands")
+                {
+                    var rows = (int[])Of(place, "Rows"); var cells = Enumerable.Range(0, rows.Length / 3).SelectMany(n => Enumerable.Range(0, rows[3 * n + 2]).Select(i => (X: rows[3 * n] + i, Z: rows[3 * n + 1]))).ToArray();
+                    double mx = cells.Average(c => c.X), mz = cells.Average(c => c.Z); var near = cells.OrderBy(c => Math.Abs(c.X - mx) + Math.Abs(c.Z - mz)).First(); at = (near.X + .5, near.Z + .5);
+                    break;
+                }
+            if (at is not { } there) return null;
+            var spot = ((double X, double Y))view.GetType().GetMethod("Paper", inside).Invoke(view, new object[] { there.X, there.Z, wide, high });
+            double all = map.Bounds.fixedHeight;
+            return FormattableString.Invariant($"at {spot.X / wide:0.0000} {spot.Y / all:0.0000}");
+        }
+
         // #467. The third page of the window of the village. "open" is its key and its tab. Another word is a button, a list or a field, and
         // the text goes into the field letter by letter, as a keyboard sends it.
         internal static TextCommandResult Page(ICoreClientAPI api, string what, string text)
@@ -93,6 +122,7 @@ namespace VillageTestSite
                 string.Join(" ", new[] { "begin", "name" }.Select(k => shown.GetElement(k)).OfType<GuiElementTextInput>().Select(i => "[" + i.GetText() + "]")));
             if (shown.GetElement(what) is not { } element) return TextCommandResult.Error("There is no " + what + ".");
             var game = api.Input.GetType().GetField("game", inside).GetValue(api.Input);
+            if (what == "land" && text.StartsWith("on ")) { if (LandAt(element, text[3..]) is not { } spot) return TextCommandResult.Success("There is none."); text = spot; }
             // "right 0.3 0.7" is the other button, and "wheel 3 0.3 0.7" turns the wheel there.
             var button = text.StartsWith("right ") ? EnumMouseButton.Right : EnumMouseButton.Left; int turns = text.StartsWith("wheel ") ? int.Parse(text.Split(' ')[1]) : 0;
             if (button == EnumMouseButton.Right) text = "at " + text[6..];
