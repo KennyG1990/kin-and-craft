@@ -16,6 +16,7 @@ internal static class SortingTests
             ("game:grain-flax",new(true,9000),Sorting.Dry), ("game:bread-spelt-perfect",new(true,300),Sorting.Dry), ("game:redmeat-cured",new(true,5000),Sorting.Dry),
             ("game:hide-raw-small",null,Sorting.Hides), ("game:nugget-nativecopper",null,Sorting.Metal), ("game:ingot-copper",null,Sorting.Metal), ("game:charcoal",null,Sorting.Metal),
             ("game:bowl-blue-fired",new(Material:"Ceramic"),Sorting.Wares), ("game:axe-felling-copper",new(Tool:true),Sorting.Tools), ("game:torch-basic-lit-up",new(Material:"Wood"),Sorting.Tools),
+            ("game:looseores-nativecopper-granite-free",new(Material:"Stone"),Sorting.Metal), ("game:coral-brain-blue",new(true,24,Material:"Plant"),Sorting.Plants), ("game:claytile-red",new(Material:"Stone"),Sorting.Wares),
             ("game:clothes-foot-worn-leather-boots",new(Worn:true),Sorting.Tools), ("othermod:strangething",null,Sorting.Other), ("othermod:strangebeam",new(Material:"Wood"),Sorting.Timber), (null,null,Sorting.Other)
         }) check(Sorting.Kind(code,its)==kind,$"{code} is {Sorting.Kind(code,its)}, and should be {kind}");
         check(true,"what the game and other mods have falls into ten kinds");

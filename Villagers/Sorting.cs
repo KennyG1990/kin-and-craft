@@ -31,12 +31,12 @@ namespace VillageSample
         {
             (Timber,"log stick firewood plank board woodbeam supportbeam debarkedlog roughhewnfence roughhewnfencegate woodenfence woodenfencegate ladder bamboostakes"),
             (Earth,"soil clay rawclay cob daub sand gravel stonebrick tile stone rock flint cobblestone packeddirt peat peatbrick mortar quicklime slakedlime lime brick rawbrick burnedbrick refractorybrick saltpeter salt"),
-            (Plants,"drygrass cattailtops papyrustops catttailtops oakbark plantdebris reeds seeds treeseed flaxfibers flaxtwine rope coil cloth linen thatch hay compost flower sapling herbbundle basket reedchest resin"),
+            (Plants,"drygrass cattailtops papyrustops catttailtops oakbark plantdebris reeds seeds treeseed flaxfibers flaxtwine rope coil cloth linen thatch hay compost flower sapling herbbundle basket reedchest resin coral coralchunk"),
             (Dry,"grain flour dough bread legume honeycomb pemmican spice"),
             (Hides,"hide leather bone antler tusk feather fat fat-rendered beeswax candle glueportion sinew horn"),
-            (Metal,"ore nugget crushed crystalizedore ingot metalbit metalplate metalscale metalchain metallamellae metalnailsandstrips rod coal charcoal coke gear slag powder ironbloom blistersteel strip solderbar metalchain gem largegear"),
-            (Wares,"bowl crock jug claypot cookingpot storagevessel crucible toolmold ingotmold flowerpot planter shingle glass glassslab quartz lantern wateringcan claybrick waxseal"),
-            (Tools,"torch arrow bullets armor shield clothes bandage poultice toolhead axehead knifeblade shovelhead hoehead spearhead pickaxehead hammerhead sawblade chiselblade scythehead arrowhead firestarter bag backpack quiver net fishtrap")
+            (Metal,"ore looseores nugget crushed crystalizedore ingot metalbit metalplate metalscale metalchain metallamellae metalnailsandstrips rod coal charcoal coke gear slag powder ironbloom blistersteel strip solderbar metalchain gem largegear"),
+            (Wares,"bowl crock jug claypot cookingpot storagevessel crucible toolmold ingotmold flowerpot planter shingle glass glassslab quartz lantern wateringcan claybrick claytile clayplanter waxseal"),
+            (Tools,"torch arrow bullets armor shield clothes bandage poultice toolhead axehead knifeblade shovelhead hoehead spearhead pickaxehead hammerhead sawblade chiselblade scythehead arrowhead firestarter bag backpack quiver net fishtrap hoovedwearables")
         }.SelectMany(k=>k.Item2.Split(' ').Select(w=>(w,k.Item1))).GroupBy(w=>w.w).ToDictionary(g=>g.Key,g=>g.First().Item2);
 
         internal static string Kind(string code,Makeup its=null)
