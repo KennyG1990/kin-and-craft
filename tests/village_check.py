@@ -49,7 +49,7 @@ REASONS = {
     "Shelters.cs": (4, "a chest that a visitor put down beside a camp, whoever has a workplace from the player, and that nobody gets goods for nothing twice"),
     "Slaughter.cs": (4, "the animals belong to the player, so only a butcher takes one"),
     "Smithy.cs": (2, "a player can want nothing from the smith, and the first saw is for the cottage of a player"),
-    "SpareChests.cs": (1, "a camp begins with a shared chest"),
+    "SpareChests.cs": (2, "a camp begins with a shared chest, and keeps its chests on its own ground"),
     "Stews.cs": (1, "a chest that a visitor put down beside a camp"),
     "TheirBeds.cs": (3, "a bed that a player has slept in is the player's, and so is a house in which none of the others live"),
     "TheirChests.cs": (4, "a chest that the player put up is the player's, and so is what stands in their house"),

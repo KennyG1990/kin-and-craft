@@ -178,7 +178,7 @@ namespace VillageSample
             near.UnionWith(WallGround);
             var wish=Zoned; // A chest leaves the ground as it is, and a hole does not.
             foreach (var zone in wish.All) near.UnionWith(zone.Cells.Where(c=>digs ? wish.Whole(c.X,c.Z) : wish.Kept(c.X,c.Z)));
-            const int fire=10;
+            int fire=digs ? 10 : 4; // A chest only leaves the fire and the seats around it free. With ten blocks no ground was left near the middle (#906).
             for (int i=-fire;i<=fire;i++) for (int j=-fire;j<=fire;j++) near.Add((v.Centre.X+i,v.Centre.Z+j));
             return near;
         }

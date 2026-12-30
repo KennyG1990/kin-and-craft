@@ -49,7 +49,7 @@ namespace VillageSample
             {
                 if (reserved.Contains((x,z)) || Haunted(x,z) || map.GetMapChunkAtBlockPos(new BlockPos(x,trunk.Y,z,trunk.Dimension))==null) continue;
                 var at=new BlockPos(x,map.GetRainMapHeightAt(x,z)+1,z,trunk.Dimension);
-                if (Math.Abs(at.Y-trunk.Y)>4 || !Grounds(at) || !Resident.HoldsChest(api.World,at,owner)) continue;
+                if (Math.Abs(at.Y-trunk.Y)>4 || !(Alone ? Grounds(at) : v.Estate.Has(x,z)) || !Resident.HoldsChest(api.World,at,owner)) continue;
                 if (++asked>6) return null;
                 if (Reach(who,owner,v.Centre)(Place(at))) return at;
             }
