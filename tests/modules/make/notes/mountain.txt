@@ -2,15 +2,16 @@
 good The front of a mountain hall: dressed stone around a great gate, and a guard's bench behind it.
 edge rock
 high 4
+roof lean-to north 5
 ports 1=portal north
 mapground
-rrrrrrrrrr
+....rr....
 ..........
 ..........
 ..........
 ..........
 ..........
-.aaaaaaaa.
+...aaaa...
 map
 ███11███
 █......█
@@ -316,15 +317,16 @@ map7
 @@mountain/back-door|Back door of the mountain|all|rock
 good A second way out, small and easy to bar. Nobody wants to be caught in a hall with one door.
 edge rock
+roof gable north 5
 ports 1=door south must; 2=door north must
 mapground
-rrrrrrr
 .......
 .......
 .......
 .......
 .......
-.aaaaa.
+.......
+..aaa..
 map
 ██2██
 █...█
@@ -334,6 +336,106 @@ map
 
 y1 o@1,4 o@3,4
 y2 →@1,1 %@2,4
+
+@@mountain/loggia-gate|Gate with a loggia above it|all|rock
+good A great gate, and over it an open hall with pillars and a stone rail that looks far over the valley. Stairs lead up to its door.
+covered
+edge rock
+high 8
+roof lean-to north 8
+ports 1=portal north
+mapground
+......rr......
+..............
+..............
+..............
+..............
+..............
+..............
+..............
+..............
+.....aaaa.....
+map
+█████11█████
+█%........d█
+█%........d█
+█%.........█
+█%........a█
+█^........a█
+█..........█
+%%%%%|"%%%%%
+
+map1
+████████████
+█%.........█
+█%.........█
+█%.........█
+█^.........█
+█..........█
+█..........█
+%%%%%""%%%%%
+
+map2
+████████████
+█%.........█
+█%.........█
+█^.........█
+█..........█
+█..........█
+█..........█
+%%%%%""%%%%%
+
+y2 →@2,2 ←@10,3 @@6,4
+map3
+████████████
+█==========█
+█^=========█
+█.=========█
+█.=========█
+█.=========█
+█==========█
+%%%%%%%%%%%%
+
+map4
+████████████
+█.D........█
+█.%........█
+█.%.█..█...█
+█.%.a..a...█
+█.%.t..t...█
+█%%........█
+%%%≡%≡≡%≡%%%
+
+map5
+████████████
+█."........█
+█.%........█
+█.%.█..█...█
+█.%........█
+█.%........█
+█%%........█
+%%%.%..%.%%%
+
+map6
+████████████
+█.%........█
+█.%........█
+█.%.█..█...█
+█.%........█
+█.%........█
+█%%........█
+%%%.%..%.%%%
+
+y6 →@1,2 →@3,3 ←@10,3 →@3,6 ←@10,6 ↓@7,1
+map7
+████████████
+█%%........█
+█%%........█
+█%%.█..█...█
+█%%........█
+█%%........█
+█%%........█
+%%%%%%%%%%%%
 
 @@mountain/loggia|Loggia over the valley|all|rock
 good An open hall high in the cliff, with pillars and a stone rail. The best view of the village.
@@ -417,16 +519,17 @@ y3 █@2,2 █@7,2 █@2,4 █@7,4
 good The front of a mountain town. Twelve blocks of dressed stone, windows above the gate and a hall for the guards behind it.
 edge rock
 high 5
+roof lean-to north 6
 ports 1=portal north
 mapground
-rrrrrrrrrrrrrr
+......rr......
 ..............
 ..............
 ..............
 ..............
 ..............
 ..............
-.aaaaaaaaaaaa.
+.....aaaa.....
 map
 █████11█████
 █..........█
