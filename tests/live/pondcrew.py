@@ -220,8 +220,8 @@ def shore(s, gate, walls):
     print(f"  A channel of {len(way)} blocks through the shore at {way[0][0]},{top},{way[0][1]}. The gate names {hole['Where']}", flush=True)
     began = time.monotonic()
 
-    def told(what):
-        s.healthy(STEP)
+    def told(what, but=STEP):
+        s.healthy(but)
         assert s.text().count("suspended: " + STEP) <= 2, "The builder stops again and again."
         return next((line.split("Village: ")[1].strip() for line in s.text().splitlines() if "Village:" in line and what in line), None)
     said = wait(lambda: told("closes a hole in the shore"), 400, "them to begin to close it", 2)
@@ -233,8 +233,9 @@ def shore(s, gate, walls):
     dig(s, gate, 7, 3, walls)
     wait(lambda: pond()["Problem"] in ("open", "wide"), 90, "the gate to see that the shore is open", 1)
     began, days = time.monotonic(), 0
-    while not told("gives up its fishpond"):
-        s.healthy(STEP)
+    cut = STEP, "No route to the work area"  # Whoever was at work behind the shore stands on the other side of the water now. They climb out by themselves.
+    while not told("gives up its fishpond", cut):
+        s.healthy(cut)
         assert time.monotonic() - began < 900 and days < 12, "They never give it up."
         time.sleep(25)
         s.do("time add 24 hours", "")
@@ -243,7 +244,7 @@ def shore(s, gate, walls):
         days += 1
     tries = sum("cannot close the hole" in line for line in s.text().splitlines())
     assert tries >= 2, tries
-    print(f"PASS one that is too wide stays open. After {tries} tries and {days} days: {told('gives up its fishpond')}", flush=True)
+    print(f"PASS one that is too wide stays open. After {tries} tries and {days} days: {told('gives up its fishpond', cut)}", flush=True)
 
 
 def main(engine, file, which=None, leave=False, digs=False):
