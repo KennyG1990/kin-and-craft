@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace VillageSample
 {
@@ -23,6 +25,10 @@ namespace VillageSample
 
         internal static bool NeedsSawMessage(bool more, bool land, bool hasArborist, bool hasSaw, bool bare) =>
             !more && land && hasArborist && !hasSaw && !bare;
+
+        // #941. What a building still lacks is a door or firewood, and nothing else but the handful of grass that belongs into the fireplace.
+        internal static bool OnlyWood(IEnumerable<string> lacks) =>
+            lacks.ToArray() is { Length: >0 } all && all.Any(kind => kind != "grass") && all.All(kind => kind.Split('.')[0] is "door" or "firewood" or "grass");
 
         internal static bool NeedsTimberTarget(bool rising, bool treeless) =>
             rising || treeless;

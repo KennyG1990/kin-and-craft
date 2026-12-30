@@ -2,7 +2,7 @@
 
     python -B tests/live/frost.py <folder with SocietySim.Cli.dll>
 
-It is January, snow lies on the ground, and the only water is a pond with ice on it. A baker has flour, firewood and an empty bucket. They break the
+It is January, snow lies on the ground, and all water has ice on it, a pond close by and the lake at the edge of the village. A baker has flour, firewood and an empty bucket. They break the
 ice, fill the bucket and bake. A potter finds clay below the snow and brings it home. Nobody gives an order.
 """
 from collections import Counter
@@ -38,7 +38,8 @@ def main(engine):
             return at
         put("clayoven-north", x - 6, z - 6)
         supply, store = put("chest-south", x - 3, z - 9), put("chest-south", x - 9, z - 9)
-        put("chest-south", x + 5, z - 9)  # For what everybody finds.
+        shared = put("chest-south", x + 5, z - 9)  # For what everybody finds. There is enough of everything else in it, so they go for clay.
+        s.host(f"fill {spot(shared)} flint:32 stick:64 stone-sandstone:128")
         s.host(f"fill {spot(supply)} woodbucket:1 flour-spelt:8 firewood:16 firestarter:1")
         # A pond of five times five blocks with ice on it, and as much clay on the other side.
         a, h, b = x - 16, ground(x - 14, z + 2) - 1, z
@@ -63,8 +64,28 @@ def main(engine):
         fell = s.host(f"snow {x},{z} 28")
         white = [c for c in clay if s.host(f"cells {spot(c)} {spot(c)} snowlayer")]
         assert len(white) == len(clay), f"Snow lies on {len(white)} of {len(clay)} blocks of clay"
-        open_water = [c for c in s.host(f"find {area} water-") if int(c.split(",")[1]) != h - 1]
-        assert not open_water, f"There is open water, so the ice shows nothing: {open_water[:5]}"
+
+        def freeze():
+            """Ice on all water that has none yet. The game takes days for that. How many blocks it was."""
+            wet, frozen = ({tuple(map(int, c.split(","))) for c in s.host(f"find {area} {kind}")} for kind in ("water-", "lakeice"))
+            below, rows = wet | frozen, {}
+            bare = [(i, k, j) for i, k, j in wet if (i, k + 1, j) not in below]
+            for i, k, j in bare:
+                rows.setdefault((k, j), []).append(i)
+            for (k, j), row in rows.items():
+                row.sort()
+                while row:
+                    n = next((n for n in range(1, len(row)) if row[n] != row[0] + n), len(row))
+                    s.host(f"set game:lakeice {row[0]},{k},{j} {row[n - 1]},{k},{j}")
+                    row = row[n:]
+            return len(bare)
+        lake = left = freeze()
+        for _ in range(5):  # What flows away from under the first ice.
+            time.sleep(1)
+            if not (left := freeze()):
+                break
+        assert not left, f"{left} blocks of water do not stay below the ice"
+        print(f"  {lake} blocks of a lake are frozen as well", flush=True)
         print(f"  Snow lies on {fell} blocks, also on the clay, and the pond is frozen", flush=True)
         began, told, seen = time.monotonic(), {}, {}
         clock = lambda: f"{time.monotonic() - began:.0f} s"  # noqa: E731
@@ -76,7 +97,10 @@ def main(engine):
                 lie.update(p["Pack"] or {})
             return lie
 
+        looks = 0
+
         def look():
+            nonlocal looks
             s.healthy()
             for p in s.host("people"):
                 now = p["Now"]["activity"] or "", p["Now"]["lacking"] or ""
@@ -85,8 +109,10 @@ def main(engine):
                     print(f"  {clock():>6}  {p['Name']}: {now[0]}" + (f" ({now[1]})" if now[1] and now[1] != now[0] else "") + f" {p['Pack'] or ''}", flush=True)
                 if p["Id"] == baker and "water" in now[0]:
                     seen.setdefault("water", clock())
-            if "water" not in seen:
-                s.host(ice)  # It must not melt before they come.
+            if "water" not in seen:  # It must not melt before they come.
+                s.host(ice)
+                if (looks := looks + 1) % 15 == 0:
+                    freeze()
             if "ice" not in seen and (holes := s.host(f"cells {pond} water-still")):
                 assert "water" in seen, "The ice has gone without the baker"
                 seen["ice"] = clock()

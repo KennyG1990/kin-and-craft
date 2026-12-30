@@ -67,15 +67,16 @@ def main(engine, hours=60, way=""):
         away = (x + 10, z + 10) if soon else (x + 2, z - 4)
         s.host(f"move {FOUNDER} {away[0]},{ground(*away) + 1},{away[1]}", 60)
         area = f"{x - 48},{y - 12},{z - 48} {x + 48},{y + 16},{z + 48}"
-        last = None
+        last, told = None, {}
 
         def look():
             nonlocal last
             s.healthy()
             for p in s.host("people"):
                 now = p["Now"]["activity"] or "", p["Now"]["lacking"] or ""
-                if p["Id"] == thea and now != last and not now[0].startswith(QUIET):
+                if now != told.get(p["Id"]) and not now[0].startswith(QUIET):
                     print(f"  {clock() - began:5.1f} h  {p['Name']}: {now[0]}" + (f" ({now[1]})" if now[1] and now[1] != now[0] else "") + f" {p['Pack'] or ''}", flush=True)
+                told[p["Id"]] = now
                 last = now if p["Id"] == thea else last
                 if p["Id"] == thea and f"{FOUNDER} stands where the next " in " ".join(now):  # #931. They say so, and a player who reads it steps aside.
                     print(f"  {clock() - began:5.1f} h  The player is in the way of the house, and steps aside", flush=True)
