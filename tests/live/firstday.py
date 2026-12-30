@@ -1,10 +1,13 @@
 """The first day in Survival (#904). A player founds a village, puts down a bed and hires a builder. There is no chest, no metal and no house, and the player never says a word. The builder has to put up the
-first cottage of cob and thatch. Its door waits for a saw. When there is one, the door goes in, and with a wood cutter the next house begins by itself.
+first cottage of cob and thatch. Its door and the wood for its fireplace wait for a saw and somebody who fells trees. When both are there, the cottage
+is finished, and the next house begins by itself.
 
     python -B tests/live/firstday.py <engine folder> [hours [chest]]
 
 With "chest" an empty chest stands there and no reeds grow near. Then the builder gathers into that chest. That trial ends when the cottage stands
-apart from its door, because the rest is the same.
+apart from these two, because the rest is the same.
+
+When nothing has moved on for three hours of a day, the trial fails and says what is missing.
 """
 from pathlib import Path
 import sys
@@ -15,6 +18,7 @@ from ownvillage import hiring
 from server import FOUNDER, ROOT, spot, wait
 
 HOME, PORT = ROOT / "run/firstday", 48248
+STILL = 3  # Hours of the day in the game.
 QUIET = "Strolling", "Approaching", "Crossing", "Visiting", "Greeting", "Watching", "Chatting", "Seeking", "Walking"
 
 
@@ -66,9 +70,16 @@ def main(engine, hours=60, chest=""):
             return s.host(f"estate {FOUNDER} {thea} {{}}")["Reply"]["Places"]
 
         def until(done, words, most):
-            end = clock() + most
-            while not (got := done(look())):
-                assert clock() < end, f"After {most} hours there is still no {words}: {look()}"
+            """At night everybody sleeps, so only the hours from 7 to 20 count for those in which nothing moves on."""
+            now = start = clock()
+            still, before = 0.0, None
+            while not (got := done(places := look())):
+                then, now = now, clock()
+                state = [(b["Plan"], b["Left"]) for b in s.host("works")], [(p["Plan"], p["State"]) for p in places], [p["Pack"] for p in s.host("people")]
+                still = 0.0 if state != before else still + (now - then if 7 <= now % 24 < 20 else 0)
+                before = state
+                assert still < STILL, f"FAIL Nothing has moved on for {STILL} hours, and there is no {words}: {last}, {state}"
+                assert now - start < most, f"FAIL After {most} hours there is still no {words}: {last}, {state}"
                 time.sleep(4)
             return got
 
@@ -88,10 +99,12 @@ def main(engine, hours=60, chest=""):
             if lowest is None or now < lowest - 9:
                 lowest = now
                 print(f"  {clock() - began:5.1f} h  {now} of {whole} parts are missing", flush=True)
-            return now <= 1
-        until(nearly, "cottage that only lacks its door", hours)
+            return now <= 2 and "solid door" in " ".join(last or ())
+        until(nearly, "cottage that only lacks its door and its fire", hours)
+        assert left() < 2 or "firewood" in last[1] + last[0], f"Something else is missing: {last}"
         assert not s.host(f"find {area} door-"), "There is a door, and nobody can have made it"
-        passed("door", f"the cottage stands apart from its door: {last}")
+        passed("door", f"the cottage stands apart from what only a saw and an axe can make: {last}")
+        assert any(p["Home"] for p in s.host("people")), "Nobody has a bed"
         beds = [p["Home"] for p in s.host("people")]
         print(f"  Beds: {beds}", flush=True)
 
@@ -105,7 +118,7 @@ def main(engine, hours=60, chest=""):
                     s.host(f"fill {spot(at)} {goods}")
             hire("ivo", "arborist", (x - 6, ground(x - 6, z + 6), z + 6))
             until(lambda now: any(p["Plan"] == "home" and p["State"] == "stands" for p in now), "finished cottage", hours)
-            passed("stands", "with a saw the cottage gets its door")
+            passed("stands", "with a saw and a wood cutter the cottage gets its door and its fireplace")
             until(lambda now: sum(p["Plan"] == "home" for p in now) > 1, "second house", hours)
             passed("second", "the next house begins by itself")
         s.healthy()
