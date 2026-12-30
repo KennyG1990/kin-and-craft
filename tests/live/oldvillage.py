@@ -13,7 +13,7 @@ import sys
 import time
 
 from newcomers import World
-from ownvillage import BUSY, PEOPLE, begin
+from ownvillage import BUSY, MIDDLE, PEOPLE, begin
 from server import FOUNDER, ROOT, spot, wait
 
 HOME, PORT = ROOT / "run/oldvillage", 48228
@@ -30,12 +30,12 @@ def make(engine, folder):
     (s.data / "ModConfig/villagers.json").write_text('{"Villages": 0, "Newcomers": false, "Children": false}', "utf-8")
     try:
         s.start()
-        middle, beds, private, _, hire = begin(s)
+        middle, beds, (private, mine), _, hire = begin(s)
         for n in HIRED:
             hire(*PEOPLE[n], beds[n])
         time.sleep(20)
         places = s.do("villagepact workplace", "")
-        kept = dict(Middle=middle, Private=private, People=known(s), Places=places, Chest=s.host("chest " + spot(private)))
+        kept = dict(Middle=middle, Private=private, Mine=mine, People=known(s), Places=places, Chest=s.host("chest " + spot(private)))
     finally:
         s.stop()
     folder = Path(folder)
@@ -77,6 +77,9 @@ def go(engine, folder):
         print(f"PASS they build by themselves: {[p['Plan'] for p in places]}", flush=True)
         assert s.host("chest " + spot(before["Private"])) == before["Chest"], "Somebody was at the player's own chest."
         print("PASS the player's own chest is untouched", flush=True)
+        x, y, z = before["Mine"]
+        assert all(p["Home"] != f"{x - MIDDLE}, {y}, {z - MIDDLE}" for p in s.host("people")), "Somebody moved into the player's own bed."
+        print("PASS nobody moved into the player's own bed", flush=True)
     finally:
         s.stop()
     print("PASS the server ends and leaves no engine behind", flush=True)

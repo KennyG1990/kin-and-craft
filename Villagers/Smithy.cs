@@ -5,8 +5,8 @@ using Vintagestory.API.Common;
 
 namespace VillageSample
 {
-    // #639. The smith of a community that nobody owns. They forge the tool that nobody has any more, out of copper that the others brought home and
-    // charcoal from the wood cutter.
+    // #639, #897. A smith who acts by themselves forges the tool that nobody has any more, out of copper that the others brought home and charcoal from the
+    // wood cutter. In a village of a player that comes on top of the stock that the player wants, unless they want nothing from the smith.
     internal sealed partial class Membership
     {
         internal const string Smithy="smithy";
@@ -18,7 +18,8 @@ namespace VillageSample
             get
             {
                 if (Read() is not { } v || Rights(v) is not { } self) return null;
-                if (!Alone) return FirstSaw(v,self);
+                if (!Alone && (CreativeConstruction || StockLevel.Wanted(v.Wanted,Usual,"smith")==0)) return null;
+                if (!Alone && FirstSaw(v,self) is { } saw) return saw;
                 if (Hour<forging.Until && forging.Until-Hour<=.1) return forging.Next;
                 // While somebody looks into a chest nobody knows what is in there.
                 var chests=Stocks(v).Where(p=>api.World.BlockAccessor.GetBlock(Block(p)).FirstCodePart()=="chest").Select(p=>ChestAt(p,self)).ToArray();
@@ -38,7 +39,7 @@ namespace VillageSample
         // True consumes this work check, including a wait for a competing withdrawal.
         bool ForForge(Register v,Resident who,string duty,Workshop home,IPlayer owner)
         {
-            if (duty!="smith" || !Alone || Forges is not { } next || home?.Places.GetValueOrDefault("yard") is not { } yard || home.Places.GetValueOrDefault("bench") is not { } bench || Looking(home)) return false;
+            if (duty!="smith" || Forges is not { } next || home?.Places.GetValueOrDefault("yard") is not { } yard || home.Places.GetValueOrDefault("bench") is not { } bench || Looking(home)) return false;
             if (ChestAt(yard,owner) is not { } coals || ChestAt(bench,owner) is not { } tools || who.FreePockets(duty)==0) return false;
             if (!HasCopper(v,owner)) return false; // #671. Nothing else is of any use without it.
             var others=Others(v,who,owner,yard,bench);

@@ -110,7 +110,7 @@ namespace VillageSample
                         if (Looking(home)) return;
                         int wanted=StockLevel.Wanted(v.Wanted,Usual,duty), there=InStore(trade,home,owner);
                         if (duty=="baker") wanted=BreadFor(v); // #622
-                        if (duty=="smith" && Alone) wanted=Forges!=null ? there+1 : 0; // #639
+                        if (duty=="smith") wanted=Math.Max(Alone ? 0 : wanted,Forges!=null ? there+1 : 0); // #639, #897
                         if (duty=="glass") wanted=Math.Max(Alone ? 0 : wanted,WantsGlass(v,owner) ? there+1 : 0); // #661, #897
                         // #317. #692. Whoever found no tree looks again until there is enough to begin something. Until then nobody begins anything.
                         if (duty=="arborist" && CampTools.NeedsTimberTarget(rising,who.Read("treeless")=="yes")) wanted=Math.Max(wanted,Timber);
