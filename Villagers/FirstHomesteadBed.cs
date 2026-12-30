@@ -23,7 +23,7 @@ namespace VillageSample
                     r.Read("trade").Equals("arborist",StringComparison.OrdinalIgnoreCase) &&
                     r.Pos.SquareDistanceTo(basket.X+.5,basket.Y,basket.Z+.5)<=144)) return false;
             // Include declined beds. A declined offer is no reason to make more.
-            return !SettlementScan.Stations(api,v.Centre).Any(s=>s.Entity is BlockEntityBed &&
+            return !SettlementScan.Stations(api,v.Estate).Any(s=>s.Entity is BlockEntityBed &&
                 Available(v,owner,Place(s.At)));
         }
 
@@ -131,7 +131,7 @@ namespace VillageSample
             var map=api.World.BlockAccessor;
             if (plan.Pieces.SelectMany(p=>p.Takes()).Any(c=>
                 map.GetChunkAtBlockPos(new BlockPos(c.X,c.Y,c.Z,basket.Dimension))==null)) return null;
-            return SettlementScan.Stations(api,v.Centre).Any(s=>s.Entity is BlockEntityBed &&
+            return SettlementScan.Stations(api,v.Estate).Any(s=>s.Entity is BlockEntityBed &&
                 Available(v,owner,Place(s.At))) ? null : person;
         }
 
@@ -259,14 +259,14 @@ namespace VillageSample
             bool Clear(BlockPos p) => map.GetChunkAtBlockPos(p)!=null && !KeptOut(Place(p)) && Resident.MayBreak(world,p,owner) &&
                 map.GetBlock(p).Id==0 && map.GetBlock(p,BlockLayersAccess.Fluid).Id==0 && map.GetBlockEntity(p)==null;
             bool Usable(Cell c) => !reserved.Contains((c.X,c.Z)) &&
-                SettlementLogic.InBounds(v.Centre,basket.Dimension,c.X,c.Y,c.Z) &&
+                SettlementLogic.InBounds(v.Estate,basket.Dimension,c.X,c.Y,c.Z) &&
                 Clear(BlockAt(c)) && Clear(BlockAt(c).UpCopy()) && Resident.Footing(map,BlockAt(c));
             System.Func<Cell,bool> open=null;
             System.Func<Cell,Cell,Cell,bool> reachable=null;
             BlockPos[] enclosed=Array.Empty<BlockPos>();
             if (guest!=null)
             {
-                var beds=SettlementScan.Stations(api,v.Centre).Where(s=>s.Entity is BlockEntityBed)
+                var beds=SettlementScan.Stations(api,v.Estate).Where(s=>s.Entity is BlockEntityBed)
                     .Select(s=>s.At.Copy()).ToArray();
                 enclosed=beds.Where(p=>SealedCottageBed(v,owner,plan,p)).ToArray();
                 var protectedBeds=beds.Except(enclosed).ToArray();
@@ -275,7 +275,7 @@ namespace VillageSample
             }
             bool Safe(Cell c)
             {
-                if (!Usable(c) || open?.Invoke(c)==false || worker.Pos.SquareDistanceTo(c.X+.5,c.Y,c.Z+.5)>10) return false;
+                if (!Zoned.Fits(Zones.Homes,c.X,c.Z,false) || !Usable(c) || open?.Invoke(c)==false || worker.Pos.SquareDistanceTo(c.X+.5,c.Y,c.Z+.5)>10) return false;
                 var p=BlockAt(c);
                 if (!Resident.Earth(map.GetBlock(p.DownCopy())) || map.GetBlockEntity(p.DownCopy())!=null) return false;
                 BlockSelection obstruction=null;

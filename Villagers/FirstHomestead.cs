@@ -18,17 +18,22 @@ namespace VillageSample
             // Read actual storage on the server thread before the terrain search.
             bool starter = first && Rights(village) is { } founder &&
                 founder.WorldData?.CurrentGameMode==EnumGameMode.Survival &&
-                !FirstStores(village.Centre,founder).Any();
+                !FirstStores(village.Estate,founder).Any();
             ThinkOfHome(village, builder, people, land:false);
             if (!first) return;
             var original = homeThinking;
+            var land=village.Estate;
+            var feet=builder.Pos.AsBlockPos;
+            if (feet.dimension!=land.Middle.Dimension) return;
+            var start=new Cell(feet.X,feet.Y,feet.Z);
+            var zones=Zoned;
             var owner = Rights(village);
             var map = api.World.GetLockFreeBlockAccessor();
             homeThinking = original with { Work = Task.Run(async () =>
             {
                 var usual = await original.Work;
                 if (api.Server.IsShuttingDown) return usual;
-                return FirstChoices(starter, usual, () => FirstPlots(village.Centre, owner, map, people));
+                return FirstChoices(starter, usual, () => FirstPlots(land, zones, start, owner, map, people));
             }) };
         }
 
@@ -88,26 +93,63 @@ namespace VillageSample
             });
         }
 
-        Thought[] FirstPlots(Site centre, IPlayer owner, IBlockAccessor map, int people)
+        internal static bool CottageLand(Estate land,Zones zones,int x,int z,bool own=false) =>
+            land.Has(x,z) && zones.Fits(Zones.Homes,x,z,own);
+
+        internal static IEnumerable<(bool Own,bool Walled,int Far)> CottageRounds(Estate land,Zones zones) =>
+            Zones.Rounds(zones.Any(Zones.Homes),false,HomeReach,Math.Max(HomeReach,land.Reach-4));
+
+        // A route over unowned ground would be refused by the builder.
+        // Take the worker's position before starting the off-thread search.
+        internal static HashSet<Cell> CottageRoutes(Estate land,Cell start,Ground ground)
         {
+            bool Owned(Cell p) => SettlementLogic.InBounds(land,land.Middle.Dimension,p.X,p.Y,p.Z);
+            if (!Owned(start) || float.IsNaN(ground.Feet(start))) return new();
+            IEnumerable<Ways.Link> Steps(Cell p)
+            {
+                float feet=ground.Feet(p);
+                foreach(var side in Ways.Sides(p))
+                    if (Owned(side) && ground.Step(p,feet,side.X-p.X,side.Z-p.Z) is { } next && Owned(next))
+                        yield return new(next);
+            }
+            int limit=Math.Max(20000,land.Plots.Count*Estate.Size*Estate.Size*2);
+            return new Ways(start,Steps,limit).Everywhere().Keys.Where(ground.Clear).ToHashSet();
+        }
+
+        Thought[] FirstPlots(Estate land, Zones zones, Cell start, IPlayer owner, IBlockAccessor map, int people)
+        {
+            var ways=CottageRoutes(land,start,new Ground(Resident.FillOf(map,land.Middle.Dimension)));
+            if (ways.Count==0) return Array.Empty<Thought>();
+            foreach(var (own,_,reach) in CottageRounds(land,zones))
+            {
+                if (api.Server.IsShuttingDown) break;
+                var plans=FirstPlotsIn(land,zones,owner,map,people,own,reach,ways);
+                if (plans.Length>0) return plans;
+            }
+            return Array.Empty<Thought>();
+        }
+
+        Thought[] FirstPlotsIn(Estate land,Zones zones,IPlayer owner,IBlockAccessor map,int people,bool own,int reach,HashSet<Cell> ways)
+        {
+            var centre=land.Middle;
             var drawing = Cottage(people);
             var plan = Plan.Read(drawing);
             var plain = new Plain(map,centre.Dimension);
-            var ways = Resident.Around(map,new(centre.X,centre.Y,centre.Z),centre.Dimension,HomeReach+16).Ways;
             var seen = new Dictionary<(int,int),int?>();
             int? Level(int x,int z)
             {
                 if (seen.TryGetValue((x,z),out var known)) return known;
+                if (!CottageLand(land,zones,x,z,own)) return seen[(x,z)] = null;
                 var height = plain.At(x,z) ?? plain.Beneath(x,z);
                 return seen[(x,z)] = height is int y && Math.Abs(y-centre.Y)<=8 ? y : null;
             }
-            var plots = Plots.Find(plan,(centre.X,centre.Z),HomeReach,Level,Array.Empty<(int,int)>(),
-                soft:plain.Soft,reached:ways.ContainsKey);
+            var plots = Plots.Find(plan,(centre.X,centre.Z),reach,Level,Array.Empty<(int,int)>(),
+                soft:plain.Soft,reached:ways.Contains);
             var usable = new List<(Plots.Plot,int[],int[],string[])>();
             // On woodland sites leave the surrounding terrain alone. Never level a
             // tree, cut into an unknown bank or assume the crew can walk through it.
             var options = plots.Select(p=>(Plot:p,Small:false)).Concat(
-                Woodland(plan,centre,Level,plain,ways.ContainsKey).Select(p=>(Plot:p,Small:true)));
+                Woodland(plan,centre,reach,Level,plain,ways.Contains).Select(p=>(Plot:p,Small:true)));
             int checkedCount=0;
             foreach (var (plot,small) in options)
             {
@@ -117,9 +159,10 @@ namespace VillageSample
                 var firm = Plots.Firm(there).ToHashSet();
                 var level = Plots.Ground(there,(x,z)=>!small || firm.Contains((x,z)) ? Level(x,z) : null);
                 there = there.Levelled(level);
-                if (!ways.ContainsKey(there.Front[1])) continue;
+                if (!ways.Contains(there.Front[1]) ||
+                    there.Space.Concat(there.Front).Any(c=>!CottageLand(land,zones,c.X,c.Z,own))) continue;
                 var rehearsal = new Rehearsal(Resident.FillOf(map,centre.Dimension),
-                    (fill,more,from)=>Resident.SiteWays(there,fill,more,from),Resident.Clear(api.World,map,centre,owner));
+                    (fill,more,from)=>Resident.SiteWays(there,fill,more,from),Resident.Clear(api.World,map,centre,owner,land.Reach));
                 if (rehearsal.Build(there,there.Front[1],out _)==null)
                     usable.Add((plot,rehearsal.Order,level,null));
                 if (usable.Count==4) break;
@@ -129,7 +172,7 @@ namespace VillageSample
                 new[] { new Thought(drawing,"one room and a hearth",usable.ToArray()) };
         }
 
-        static IEnumerable<Plots.Plot> Woodland(Plan plan,Site centre,System.Func<int,int,int?> level,
+        static IEnumerable<Plots.Plot> Woodland(Plan plan,Site centre,int reach,System.Func<int,int,int?> level,
             Plain plain,System.Func<Cell,bool> reached)
         {
             var choices = new List<Plots.Plot>();
@@ -139,8 +182,8 @@ namespace VillageSample
                 var first=facing.Front[0];
                 var step=facing.Front[1];
                 var columns=Plots.Firm(facing).ToArray();
-                for (int x=centre.X-HomeReach;x<=centre.X+HomeReach;x++)
-                for (int z=centre.Z-HomeReach;z<=centre.Z+HomeReach;z++)
+                for (int x=centre.X-reach;x<=centre.X+reach;x++)
+                for (int z=centre.Z-reach;z<=centre.Z+reach;z++)
                 {
                     int a=x+step.X,b=z+step.Z;
                     if (level(a,b) is not int y || level(x+first.X,z+first.Z)!=y || !reached(new(a,y,b))) continue;

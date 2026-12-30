@@ -37,14 +37,45 @@ namespace VillageSample
 
     internal sealed partial class Membership
     {
+        // Take searches the whole swath. Reject a boundary patch rather than
+        // letting an adjacent unowned plant become the next harvest.
+        internal static bool ReedReach(Estate land,Site patch)
+        {
+            const int r=Resident.Swath;
+            for (int x=-r;x<=r;x++) for (int z=-r;z<=r;z++)
+                if (x*x+z*z<=r*r && !SettlementLogic.InBounds(land,patch.Dimension,patch.X+x,patch.Y,patch.Z+z))
+                    return false;
+            return true;
+        }
+
+        internal bool OwnReeds(Site patch) => Read() is { } v && ReedReach(v.Estate,patch);
+
+        internal static void KeepReedPatches(Estate estate,Site centre,int[,] heights)
+        {
+            for (int x=0;x<=2*Wide;x++) for (int z=0;z<=2*Wide;z++)
+                if (heights[x,z]>0 && !ReedReach(estate,new Site(centre.X-Wide+x,heights[x,z],centre.Z-Wide+z,centre.Dimension)))
+                    heights[x,z]=0;
+        }
+
+        Lying ReedSurvey(Register v)
+        {
+            var land=Look(v);
+            if (land.High.TryGetValue(ReedWork.Goods,out var heights)) KeepReedPatches(v.Estate,v.Centre,heights);
+            return land;
+        }
+
+        internal Site NextReeds(Resident who,IPlayer owner,Site from) => Read() is { } v ?
+            Patch(ReedSurvey(v),v,who,owner,ReedWork.Goods,from,
+                api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray())?.At : null;
+
         bool FirstReeds(Resident who,IPlayer owner,Register v,Building house)
         {
             if (who.Settling || who.HasDelivery || !who.CanSupplyHome() ||
-                !ReedHome(who,owner,v,house) || FirstStores(v.Centre,owner).Any()) return false;
+                !ReedHome(who,owner,v,house) || FirstStores(v.Estate,owner).Any()) return false;
             int carried=who.PreviousReeds(this,owner,house.Id);
             if (carried<0) return false;
             int missing=ReedWork.Need-carried;
-            var land=Look(v);
+            var land=ReedSurvey(v);
             if (missing>0 && (land.Count(ReedWork.Goods)<missing ||
                 Fetchable(v,land,ReedWork.Goods,missing)<missing))
             {
@@ -68,7 +99,7 @@ namespace VillageSample
             var patch=missing>0 ? Patch(land,v,who,owner,ReedWork.Goods,Place(ground),others)?.At :
                 BlockFacing.HORIZONTALS.Select(f=>who.Pos.AsBlockPos.AddCopy(f))
                     .Where(p=>!p.Equals(ground) && Resident.MayHandle(api.World,p,owner) &&
-                        SettlementLogic.InBounds(v.Centre,p.dimension,p.X,p.Y,p.Z)).Select(Place).FirstOrDefault();
+                        SettlementLogic.InBounds(v.Estate,p.dimension,p.X,p.Y,p.Z)).Select(Place).FirstOrDefault();
             if (patch==null) return false;
             try
             {
@@ -92,7 +123,7 @@ namespace VillageSample
         {
             var world=api.World;
             var map=world.BlockAccessor;
-            return SettlementLogic.InBounds(v.Centre,p.dimension,p.X,p.Y,p.Z) && map.GetChunkAtBlockPos(p)!=null &&
+            return StarterStorage(v.Estate,Zoned,p.dimension,p.X,p.Y,p.Z) && map.GetChunkAtBlockPos(p)!=null &&
                 map.GetBlock(p).Id==0 && map.GetBlockEntity(p)==null && map.GetBlockEntity(p.DownCopy())==null &&
                 !plan.Space.Concat(plan.Front).Concat(plan.Yard).Any(c=>c.X==p.X && c.Z==p.Z) &&
                 !Paths.ContainsKey((p.X,p.Z)) && !WallGround.Contains((p.X,p.Z)) &&
@@ -104,14 +135,14 @@ namespace VillageSample
         {
             if (Read() is not { } v || Unfinished(v,trip.Worker) is not { } house ||
                 !(trip with {House=house.Id}).Matches(saved) || !ReedHome(worker,owner,v,house) ||
-                !SettlementLogic.InBounds(v.Centre,trip.Patch.Dimension,trip.Patch.X,trip.Patch.Y,trip.Patch.Z) ||
+                !SettlementLogic.InBounds(v.Estate,trip.Patch.Dimension,trip.Patch.X,trip.Patch.Y,trip.Patch.Z) ||
                 !BasketGround(v,owner,Standing(house),Block(trip.Store))) return null;
             return house;
         }
 
         internal string WeaveHere(Resident worker,IPlayer owner,Building house,BlockPos at,ItemSlot source,string token)
         {
-            if (Read() is not { } v || FirstStores(v.Centre,owner).Any() ||
+            if (Read() is not { } v || FirstStores(v.Estate,owner).Any() ||
                 ReedWork.Weave(api.World,owner,source) is not { } chest) return "Check the first chest site and recipe.";
             worker.Write("unsettled",token);
             return PlaceBasket(worker,owner,house,at,source,chest,true);
@@ -119,7 +150,7 @@ namespace VillageSample
 
         internal bool StillNeedsBasket(Resident worker,IPlayer owner,string id) =>
             Read() is { } v && Unfinished(v,worker.Read("identity")) is { } house && house.Id==id &&
-            ReedHome(worker,owner,v,house) && !FirstStores(v.Centre,owner).Any();
+            ReedHome(worker,owner,v,house) && !FirstStores(v.Estate,owner).Any();
     }
 
     public partial class Resident
@@ -210,7 +241,13 @@ namespace VillageSample
                 b.Last=a.Time;
                 if (n==ReedWork.Need) { complete=true; return; }
                 var wanted=b.Goods;
-                bool exhausted=Take(a,b,owner);
+                VerifyCook(OurVillage.OwnReeds(Spot(a.Site)),CheckReeds);
+                // Keep the ordinary harvest, but rank each subsequent patch
+                // against current land before moving instead of using Onward.
+                int hops=b.Hops;
+                bool exhausted;
+                try { b.Hops=Hops; exhausted=Take(a,b,owner); }
+                finally { b.Hops=hops; }
                 int now=CarriedReeds(b.Pack);
                 VerifyCook(now>=n && now<=n+1,CheckReeds);
                 Attributes.SetInt(ReedCount,now);
@@ -220,7 +257,7 @@ namespace VillageSample
                 // deposit it on bare ground. Look beyond the route home too.
                 b.Goods=wanted;
                 b.Lost=false;
-                var next=OurVillage.Onward(this,owner,ReedWork.Goods,Spot(a.Site));
+                var next=OurVillage.NextReeds(this,owner,Spot(a.Site));
                 VerifyCook(next!=null && !Block(next).Equals(a.Site) && ++b.Hops<=ReedWork.Need,
                     "There are no more cattails left in reach.");
                 MoveOn(a,Block(next));

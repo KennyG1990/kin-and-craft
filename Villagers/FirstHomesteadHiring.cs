@@ -118,7 +118,7 @@ namespace VillageSample
                 !Around(owner,who) || who.InTalk || who.Asked!=0 || who.Told || who.Settling ||
                 who.HasDelivery || who.Read("unsettled")!="" || !who.CanSupplyHome() ||
                 v.Home(house.Person) is not {Duty:"builder"} builder || !builder.Places.ContainsValue(first) ||
-                SampleStore(house.Id,who.Read("oreBasket"),first,v.Centre) is not { } bin ||
+                SampleStore(house.Id,who.Read("oreBasket"),first,v.Estate) is not { } bin ||
                 v.Workplaces.Any(w=>w.Places.ContainsValue(bin) || w.Person!=house.Person && w.Places.ContainsValue(first)) ||
                 ToolChest(v,"saw",owner)!=null || store.TakeLocked || store.PutLocked ||
                 others.Any(r=>r.Carries().Any(s=>Resident.IsTool(s,"saw"))) ||
@@ -155,7 +155,7 @@ namespace VillageSample
             var sticks=store[job.Sticks];
             if (!wood.CanTake() || !sticks.CanTake() ||
                 BoardRecipe(world,owner,wood.Itemstack,sticks.Itemstack,job.Split!=null) is not { } board) return false;
-            var beds=SettlementScan.Stations(api,v.Centre).Where(s=>s.Entity is BlockEntityBed)
+            var beds=SettlementScan.Stations(api,v.Estate).Where(s=>s.Entity is BlockEntityBed)
                 .Select(s=>s.At.Copy()).ToArray();
             var indoors=beds.Where(p=>SealedCottageBed(v,owner,plan,p)).ToArray();
             var keep=who.CotAccess(owner,beds.Except(indoors).Append(Block(bin)).ToArray(),
@@ -168,12 +168,12 @@ namespace VillageSample
             bool Clear(BlockPos p)=>map.GetChunkAtBlockPos(p)!=null && !KeptOut(Place(p)) &&
                 Resident.MayBreak(world,p,owner) && Resident.MayBreak(world,p,founder) && map.GetBlock(p).Id==0 &&
                 map.GetBlock(p,BlockLayersAccess.Fluid).Id==0 && map.GetBlockEntity(p)==null;
-            bool Walk(Cell c)=>SettlementLogic.InBounds(v.Centre,first.Dimension,c.X,c.Y,c.Z) &&
+            bool Walk(Cell c)=>SettlementLogic.InBounds(v.Estate,first.Dimension,c.X,c.Y,c.Z) &&
                 !occupied.Contains((c.X,c.Z)) && Clear(Point(c)) && Clear(Point(c).UpCopy()) &&
                 Resident.Footing(map,Point(c));
             bool Fits(Cell c)
             {
-                if (!keep(c) || !Walk(c) || who.Pos.SquareDistanceTo(c.X+.5,c.Y,c.Z+.5)>9) return false;
+                if (Zoned.Kept(c.X,c.Z) || !keep(c) || !Walk(c) || who.Pos.SquareDistanceTo(c.X+.5,c.Y,c.Z+.5)>9) return false;
                 var at=Point(c);
                 var under=at.DownCopy();
                 if (!Resident.Earth(map.GetBlock(under)) || !map.GetBlock(under).SideSolid[BlockFacing.UP.Index] ||

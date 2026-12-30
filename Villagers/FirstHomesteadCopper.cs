@@ -54,7 +54,7 @@ namespace VillageSample
                 Mines.All.Any() || WallGround.Any() || Within(v)!=null) return null;
             Site OnlyStore(bool debited=false)
             {
-                var stores=FirstStores(v.Centre,player).Take(2).ToArray();
+                var stores=FirstStores(v.Estate,player).Take(2).ToArray();
                 if (stores is not [var one] || map.GetBlock(one).Code.ToString()!="game:stationarybasket-east") return null;
                 var site=Place(one);
                 if (!builder.Places.ContainsValue(site) || v.Workplaces.Any(w=>w.Person!=house.Person &&
@@ -85,7 +85,7 @@ namespace VillageSample
             bool Free(Cell c)
             {
                 var p=AtCell(c);
-                return !reserved.Contains((c.X,c.Z)) && SettlementLogic.InBounds(v.Centre,p.dimension,c.X,c.Y,c.Z) &&
+                return !reserved.Contains((c.X,c.Z)) && StarterStorage(v.Estate,Zoned,p.dimension,c.X,c.Y,c.Z) &&
                     Empty(p) && Empty(p.UpCopy()) && map.GetChunkAtBlockPos(p.DownCopy())!=null &&
                     map.GetBlockEntity(p.DownCopy())==null && Resident.Earth(map.GetBlock(p.DownCopy())) &&
                     Resident.Footing(map,p);
@@ -100,7 +100,7 @@ namespace VillageSample
                     ref hit,ref nobody,(pos,block)=>block.CollisionBoxes is {Length:>0},_=>false);
                 return hit==null;
             }
-            var beds=SettlementScan.Stations(api,v.Centre).Where(s=>s.Entity is BlockEntityBed)
+            var beds=SettlementScan.Stations(api,v.Estate).Where(s=>s.Entity is BlockEntityBed)
                 .Select(s=>s.At.Copy()).ToArray();
             var sealedBeds=beds.Where(p=>SealedCottageBed(v,player,plan,p)).ToArray();
             var keep=worker.CotAccess(player,beds.Except(sealedBeds).ToArray(),plan.Front.First(),Block(from),out var path);
@@ -133,7 +133,7 @@ namespace VillageSample
                     !DoorWaiting(Resident.Missing(world,house,plan),Resident.Contents(original)) ||
                     !OnlyCottage(Map,plan) || Mines.All.Any() || WallGround.Any() || Within(v)!=null ||
                     sealedBeds.Any(p=>!SealedCottageBed(v,player,plan,p))) return false;
-                var current=SettlementScan.Stations(api,v.Centre).Where(s=>s.Entity is BlockEntityBed)
+                var current=SettlementScan.Stations(api,v.Estate).Where(s=>s.Entity is BlockEntityBed)
                     .Select(s=>s.At.Copy()).ToArray();
                 if (!beds.ToHashSet().SetEquals(current)) return false;
                 var open=worker.CotAccess(player,current.Except(sealedBeds).ToArray(),plan.Front.First(),Block(from),out var fresh);

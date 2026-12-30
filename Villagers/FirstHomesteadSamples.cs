@@ -13,14 +13,15 @@ namespace VillageSample
         // #819. Two twenty-nugget casts come before deeper mining. A gathering
         // job can bring other loose goods back with the ore. Leave room for
         // every pack slot, even if the known sample is only one nugget.
-        static Site SampleStore(string order,string tag,Site basket,Site centre)
+        static Site SampleStore(string order,string tag,Site basket,Estate land)
         {
+            var centre=land?.Middle;
             if (string.IsNullOrWhiteSpace(order) || basket==null || centre is not { Dimension:0 } ||
                 tag?.Split(' ') is not [var id,var a,var b,var c,var d] || id!=order ||
                 !int.TryParse(a,out int x) || !int.TryParse(b,out int y) || !int.TryParse(c,out int z) ||
-                !int.TryParse(d,out int dim) || Math.Abs((long)x-centre.X)>SettlementLogic.HorizontalRadius ||
-                Math.Abs((long)z-centre.Z)>SettlementLogic.HorizontalRadius ||
-                Math.Abs((long)y-centre.Y)>SettlementLogic.VerticalRadius || !SettlementLogic.InBounds(centre,dim,x,y,z) ||
+                !int.TryParse(d,out int dim) || Math.Abs((long)x-centre.X)>land.Reach ||
+                Math.Abs((long)z-centre.Z)>land.Reach ||
+                Math.Abs((long)y-centre.Y)>SettlementLogic.VerticalRadius || !SettlementLogic.InBounds(land,dim,x,y,z) ||
                 dim!=basket.Dimension || tag!=$"{order} {x} {y} {z} {dim}") return null;
             var at=new Site(x,y,z,dim);
             return at==basket ? null : at;
@@ -108,7 +109,7 @@ namespace VillageSample
                 owner.Entity.Pos.Dimension!=v.Centre.Dimension || worker.InTalk || worker.Asked!=0 || worker.Told ||
                 worker.Settling || worker.HasDelivery || worker.Read("unsettled")!="" || !worker.CanSupplyHome() ||
                 v.Home(house.Person) is not {Duty:"builder"} builder || !builder.Places.ContainsValue(first) ||
-                SampleStore(house.Id,worker.Read("oreBasket"),first,v.Centre) is not { } bin ||
+                SampleStore(house.Id,worker.Read("oreBasket"),first,v.Estate) is not { } bin ||
                 v.Workplaces.Any(w=>w.Places.ContainsValue(bin) || w.Person!=house.Person && w.Places.ContainsValue(first)) ||
                 ToolChest(v,"saw",owner)!=null || others.Any(r=>r.Carries().Any(s=>Resident.IsTool(s,"saw"))) ||
                 Beyond(worker,SurfaceMetal)) return false;
@@ -130,7 +131,7 @@ namespace VillageSample
             bool Visible(int x,int y,int z)
             {
                 var p=new BlockPos(x,y,z,v.Centre.Dimension);
-                if (!SettlementLogic.InBounds(v.Centre,p.dimension,x,y,z) || access.Contains((x,z)) ||
+                if (!SettlementLogic.InBounds(v.Estate,p.dimension,x,y,z) || access.Contains((x,z)) ||
                     map.GetChunkAtBlockPos(p)==null || map.GetChunkAtBlockPos(p.UpCopy())==null) return false;
                 var block=map.GetBlock(p);
                 return SampleVisible(block.Code?.ToString(),Gives(block).Goods,y,map.GetTerrainMapheightAt(p),

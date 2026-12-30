@@ -118,8 +118,8 @@ namespace VillageSample
                 !SuppliesCottage(house) ||
                 v.Home(house.Person)?.Duty!="builder" || Loaded(house.Person) is not {Alive:true} builder ||
                 !Current(builder) || !Ours(builder) ||
-                FoodBasket(house.Id,builder.Read("firstBasket"),v.Centre) is not { } home ||
-                SampleStore(house.Id,builder.Read("oreBasket"),home,v.Centre) is not { } bin ||
+                FoodBasket(house.Id,builder.Read("firstBasket"),v.Estate) is not { } home ||
+                SampleStore(house.Id,builder.Read("oreBasket"),home,v.Estate) is not { } bin ||
                 yard!=null && (yard.Plan.Home!=home || yard.Plan.Ore!=bin) ||
                 ChestAt(home,owner) is not {Count:8} box || ChestAt(bin,owner) is not {Count:8} ore ||
                 ReferenceEquals(box,ore) || box.PutLocked || box.TakeLocked || ore.PutLocked || ore.TakeLocked ||
@@ -129,26 +129,27 @@ namespace VillageSample
                 !DoorWaiting(Resident.Missing(api.World,house,plan),Resident.Contents(box)) ||
                 yard!=null && !plan.Front.Any(c=>new Site(c.X,c.Y,c.Z,0)==yard.Entry)) return null;
             var taken=plan.Front.Concat(plan.Space).Select(c=>(c.X,c.Z)).ToHashSet();
-            var beds=SettlementScan.Stations(api,v.Centre).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityBed)
+            var beds=SettlementScan.Stations(api,v.Estate).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityBed)
                 .Select(s=>s.At.Copy()).Where(p=>!SealedCottageBed(v,owner,plan,p)).Select(Place).Append(board).ToArray();
             var entry=plan.Front.Select(c=>new Site(c.X,c.Y,c.Z,0)).ToArray();
-            return potter.CheckYard(this,owner,v.Centre,yard,pin,taken,beds,home,bin,board,entry);
+            return potter.CheckYard(this,owner,v.Estate,yard,pin,taken,beds,home,bin,board,entry);
         }
     }
 
     public partial class Resident
     {
-        internal FirstHomesteadPotterYard.Result CheckYard(Membership v,IPlayer owner,Site centre,
+        internal FirstHomesteadPotterYard.Result CheckYard(Membership v,IPlayer owner,Estate land,
             FirstHomesteadPotterYard yard,bool pin,HashSet<(int,int)> taken,Site[] beds,
             Site home,Site bin,Site board,Site[] entries)
         {
-            bool Inside(Site p)=>p?.Dimension==0 && SettlementLogic.InBounds(centre,0,p.X,p.Y,p.Z);
+            var centre=land?.Middle;
+            bool Inside(Site p)=>p?.Dimension==0 && SettlementLogic.InBounds(land,0,p.X,p.Y,p.Z);
             if(Api is not Vintagestory.API.Server.ICoreServerAPI server ||
                 centre==null || !ReferenceEquals(v,OurVillage))return null;
             var world=server.World;
             var map=world.BlockAccessor;
             var floor=SurveyFloor(owner,centre);
-            bool Room(Site p)=>Inside(p) && !taken.Contains((p.X,p.Z)) && !v.KeptOut(p);
+            bool Room(Site p)=>Inside(p) && v.Zoned.Fits(Zones.For("kiln"),p.X,p.Z,false) && !taken.Contains((p.X,p.Z)) && !v.KeptOut(p);
             Site Stand(Site fire)
             {
                 if (!Room(fire))return null;

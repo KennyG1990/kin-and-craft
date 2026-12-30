@@ -84,7 +84,7 @@ namespace VillageSample
                 v.Active(trip.Person,Hour)?.Terms is not {Duty:"builder"} grant || grant.Ticket!=trip.Agreement ||
                 grant.World!=trip.WorldId || grant.Owner!=v.Owner ||
                 worker.Read("firstBasket")!=$"{trip.House} {trip.First.X} {trip.First.Y} {trip.First.Z} {trip.First.Dimension}" ||
-                SampleStore(trip.House,worker.Read("oreBasket"),trip.First,v.Centre)!=trip.Bin ||
+                SampleStore(trip.House,worker.Read("oreBasket"),trip.First,v.Estate)!=trip.Bin ||
                 v.Home(worker.Read("identity")) is not {Duty:"builder"} home || !home.Places.ContainsValue(trip.First) ||
                 v.Workplaces.Any(w=>w.Places.ContainsValue(trip.Bin)) ||
                 !ReferenceEquals(ChestAt(trip.Bin,owner),trip.Store) || trip.Store.Count!=8 ||
@@ -97,7 +97,7 @@ namespace VillageSample
                 house.Person!=worker.Read("identity") || ChestAt(trip.First,owner) is not {Count:8} original ||
                 Standing(house) is not { Name:"woodland cottage" } plan ||
                 !DoorWaiting(Resident.Missing(api.World,house,plan),Resident.Contents(original)) ||
-                ToolChest(v,"saw",owner)!=null || !SettlementLogic.InBounds(v.Centre,site.Dimension,site.X,site.Y,site.Z))
+                ToolChest(v,"saw",owner)!=null || !SettlementLogic.InBounds(v.Estate,site.Dimension,site.X,site.Y,site.Z))
                 return false;
             var map=api.World.BlockAccessor;
             var pos=Block(site);

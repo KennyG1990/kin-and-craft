@@ -31,7 +31,7 @@ namespace VillageSample
             }
             if (cutter is not { Valid:true,Stays:true,Bed:{ } bed } ||
                 cutter.World!=v.World || cutter.VillageId!=v.Id || cutter.Owner!=v.Owner ||
-                !SettlementLogic.InBounds(v.Centre,bed.Dimension,bed.X,bed.Y,bed.Z) ||
+                !SettlementLogic.InBounds(v.Estate,bed.Dimension,bed.X,bed.Y,bed.Z) ||
                 v.History.Any(g=>g.Current(hour) && !ReferenceEquals(g.Terms,cutter) &&
                     (g.Terms.Person==cutter.Person || g.Terms.Bed==bed))) return null;
             return cutter;
@@ -68,7 +68,7 @@ namespace VillageSample
                 builder.Read("firstBasket")?.Split(' ') is not [var source,var x,var y,var z,var dim] ||
                 source!=house.Id || !int.TryParse(x,out int a) || !int.TryParse(y,out int b) ||
                 !int.TryParse(z,out int c) || !int.TryParse(dim,out int d) ||
-                !SettlementLogic.InBounds(v.Centre,d,a,b,c)) return false;
+                !SettlementLogic.InBounds(v.Estate,d,a,b,c)) return false;
             var at=new Site(a,b,c,d);
             if (v.Home(house.Person) is not {Duty:"builder"} home || !home.Places.ContainsValue(at) ||
                 v.Workplaces.Any(w=>w.Person!=house.Person && w.Places.ContainsValue(at)) ||

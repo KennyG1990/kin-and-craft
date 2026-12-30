@@ -20,6 +20,7 @@ namespace VillageSample
             CheckCosts();
             CheckChoices();
             CheckReedTrip();
+            CheckStarterPlots();
             CheckCutter();
             CheckCopperTrips();
             return 0;
@@ -49,6 +50,77 @@ namespace VillageSample
                 Must(ReedWork.Pack(n,observed,true)==(n==24 && observed==24),"place only with 24 real tops");
             }
             Console.WriteLine($"PASS {CountChecks-before} first-basket ticket, return site and stock checks");
+        }
+
+        static void CheckStarterPlots()
+        {
+            int before=CountChecks;
+            var home=new Site(500,120,500,0);
+            // Extend an arm east. The nearby plot to the south belongs to nobody here.
+            var land=new Estate(home,Enumerable.Range(31,6).Select(x=>(x,31))
+                .Concat(new[]{(31,32),(33,32),(31,33),(32,33),(33,33)}));
+            var rules=new Zones(new[] {new Zone(1,Zones.Industry,"kilns",new[]{505,500,2}),
+                new Zone(2,Zones.Homes,"homes",new[]{506,501,1,570,501,2}),
+                new Zone(3,Zones.Free,"open",new[]{508,500,1})});
+            foreach (var owned in new[]{land,Estate.Read(home,land.Kept)})
+            {
+                bool Accept(int x,int z)
+                {
+                    string key=$"house {x} 120 {z} 0";
+                    var expected=new Site(x,120,z,0);
+                    var food=FoodBasket("house",key,owned);
+                    var sample=SampleStore("house",key,home,owned);
+                    Must(food==sample,"both stores agree");
+                    return food==expected;
+                }
+                Must(Accept(570,500),"owned extension");
+                Must(Accept(500,512),"northern link");
+                Must(!Accept(520,519),"missing plot surrounded by four owned neighbours");
+                Must(!Accept(570,512),"bounding box is not ownership");
+                Must(!Accept(592,500),"east edge");
+                Must(CottageLand(owned,rules,570,500),"unassigned plot");
+                Must(CottageLand(owned,rules,506,501),"home zone");
+                Must(!CottageLand(owned,rules,505,500),"industrial zone");
+                Must(!CottageLand(owned,rules,520,519),"unowned house");
+                Must(!StarterStorage(owned,rules,0,520,120,519),"no basket inside a plot hole");
+                Must(!StarterStorage(owned,rules,0,508,120,500),"reserved open ground");
+                Must(StarterStorage(owned,rules,0,509,120,500),"unreserved beside it");
+                Must(!StarterStorage(owned,rules,1,509,120,500),"foreign dimension");
+                var first=CottageRounds(owned,rules).First(r=>
+                    CottageLand(owned,rules,501,500,r.Own) ||
+                    r.Far>=70 && CottageLand(owned,rules,570,501,r.Own));
+                Must(first.Own && first.Far>=70,"a distant home zone precedes undesignated nearby land");
+                Must(!CottageLand(owned,rules,508,500),"no house on land set aside");
+                Must(CottageRounds(owned,Zones.None).All(r=>!r.Own),"without zoning no dedicated round");
+                Must(!Accept(int.MinValue,500) && !Accept(500,int.MaxValue),"damaged marker");
+            }
+            var cell=new Cell(500,120,500);
+            var target=new Cell(535,120,500);
+            Must(!ReedReach(land,new Site(520,120,519,0)), "reed patch outside owned land");
+            Must(!ReedReach(land,new Site(518,120,500,1)), "reed patch in another dimension");
+            Must(ReedReach(land,new Site(536,120,504,0)), "harvest inside the eastern arm");
+            Must(!ReedReach(land,new Site(520,120,511,0)), "reach across a border");
+            // A nearer, denser cluster would otherwise win the next patch.
+            var mixed=new int[2*Wide+1,2*Wide+1];
+            for (int x=519;x<=522;x++) for (int z=510;z<=514;z++)
+                mixed[x-home.X+Wide,z-home.Z+Wide]=120;
+            mixed[536-home.X+Wide,504-home.Z+Wide]=120;
+            KeepReedPatches(land,home,mixed);
+            Must(mixed.Cast<int>().Count(h=>h>0)==1 && mixed[536-home.X+Wide,504-home.Z+Wide]==120,
+                "rank only owned alternative on the return survey");
+            KeepReedPatches(new Estate(home,new[]{(31,31)}),home,mixed);
+            Must(!mixed.Cast<int>().Any(h=>h>0),"recheck when the remaining plot is lost");
+            var ends=new Estate(home,new[]{(31,31),(33,31)});
+            var diverted=new Estate(home,new[]{(31,31),(31,32),(32,32),(33,32),(33,31)});
+            Fill Floor(Cell p)=>p.Y<120 ? new(false,1) : new(true,float.NaN);
+            var detached=CottageRoutes(ends,cell,new Ground(Floor));
+            Must(!detached.Contains(target) && detached.Contains(cell with {X=505}),"keep a local fallback without crossing the gap");
+            Must(CottageRoutes(diverted,cell,new Ground(Floor)).Contains(target),"detour through owned plots");
+            Must(!CottageRoutes(diverted,cell,new Ground(p=>p.X==522 ? new Fill(false,1) : Floor(p))).Contains(target),
+                "owned but impassable");
+            Must(CottageRoutes(diverted,cell with {X=520},new Ground(Floor)).Count==0,"start in gap");
+            Must(CottageRoutes(ends,cell with {Y=160},new Ground(Floor)).Count==0,"wrong elevation");
+            Console.WriteLine("PASS "+(CountChecks-before)+" estate checks for first homes and baskets");
         }
 
         // Check shape independently of Cottage and ExactCottage. The ridge runs
@@ -133,7 +205,7 @@ namespace VillageSample
                 var step=Footholds.Number(plan,new(505,119,502));
                 var h=new Building(Guid.NewGuid().ToString("N"),"home",Guid.NewGuid().ToString("N"),new(505,120,502,0),turn,new()) {Drawing=drawing, Ground=new[]{step}};
                 var copy=JsonSerializer.Deserialize<Building>(JsonSerializer.Serialize(h));
-                var approved=Building.Usable(new[]{copy},centre);
+                var approved=Building.Usable(new[]{copy},Estate.New(centre));
                 Must(approved is [var saved] && SuppliesCottage(saved) && saved.Turn==turn && saved.Ground.SequenceEqual(h.Ground),"original drawing on reload");
                 Must(ExactCottage(plan.Levelled(copy.Ground),legacy),"same turned and graded geometry");
                 Must(!SuppliesCottage(h with {Drawing=null}),"blank drawing");

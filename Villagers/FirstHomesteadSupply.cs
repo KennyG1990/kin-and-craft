@@ -41,7 +41,7 @@ namespace VillageSample
             if (!tagged.StartsWith(house.Id+" ",StringComparison.Ordinal)) return false;
             if (tagged.Split(' ') is not [_,var x,var y,var z,var d] ||
                 !int.TryParse(x,out int a) || !int.TryParse(y,out int b) || !int.TryParse(z,out int c) ||
-                !int.TryParse(d,out int dimension) || !SettlementLogic.InBounds(v.Centre,dimension,a,b,c)) return false;
+                !int.TryParse(d,out int dimension) || !SettlementLogic.InBounds(v.Estate,dimension,a,b,c)) return false;
             var at=new Site(a,b,c,dimension);
             if (ChestAt(at,owner) is not { Count:8 } box ||
                 api.World.BlockAccessor.GetBlock(Block(at)).Code.ToString()!="game:stationarybasket-east" ||

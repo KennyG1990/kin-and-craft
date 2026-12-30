@@ -80,10 +80,13 @@ namespace VillageSample
         bool reedFault;
         // A shared container remains a store while a player has it open.
         // Actual delivery still goes through Storehouse and requires closed slots.
-        System.Collections.Generic.IEnumerable<BlockPos> FirstStores(Site centre,IPlayer owner)
+        internal static bool StarterStorage(Estate land,Zones zones,int dimension,int x,int y,int z) =>
+            SettlementLogic.InBounds(land,dimension,x,y,z) && !zones.Kept(x,z);
+
+        System.Collections.Generic.IEnumerable<BlockPos> FirstStores(Estate land,IPlayer owner)
         {
             var world=api.World;
-            foreach (var (at,entity) in SettlementScan.Stations(api,centre))
+            foreach (var (at,entity) in SettlementScan.Stations(api,land))
             {
                 if (entity is not BlockEntityGenericTypedContainer box ||
                     !Resident.FirstStoreKind(world.BlockAccessor.GetBlock(at).Code?.ToString(),box) ||
@@ -108,7 +111,7 @@ namespace VillageSample
             var world=api.World;
             var map=world.BlockAccessor;
             if (!SuppliesCottage(house)) return "This house needs a stocked chest. Keep the reeds.";
-            if (FirstStores(v.Centre,owner).Any()) return null;
+            if (FirstStores(v.Estate,owner).Any()) return null;
             if (source.StackSize<ReedWork.Need) return "I need 24 cattail tops for our first chest.";
             if (reedOffer.Player!=player.PlayerUID || reedOffer.Worker!=worker.EntityId ||
                 !ReferenceEquals(reedOffer.Stack,source.Itemstack) || world.ElapsedMilliseconds>reedOffer.Until)
@@ -120,7 +123,7 @@ namespace VillageSample
             var plan=Standing(house);
             var reserved=plan.Space.Concat(plan.Front).Select(c=>(c.X,c.Z)).ToHashSet();
             var feet=worker.Pos.AsBlockPos;
-            bool Safe(BlockPos p) => SettlementLogic.InBounds(v.Centre,p.dimension,p.X,p.Y,p.Z) &&
+            bool Safe(BlockPos p) => StarterStorage(v.Estate,Zoned,p.dimension,p.X,p.Y,p.Z) &&
                 !reserved.Contains((p.X,p.Z)) && Resident.MayBreak(world,p,owner) && Resident.MayBreak(world,p,player) &&
                 map.GetBlock(p).Id==0 && map.GetBlock(p,BlockLayersAccess.Fluid).Id==0 && map.GetBlockEntity(p)==null &&
                 map.GetBlock(p.DownCopy()).SideSolid[BlockFacing.UP.Index] && map.GetBlockEntity(p.DownCopy())==null &&

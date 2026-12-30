@@ -310,11 +310,14 @@ namespace VillageSample
                 blocked[7]=new(Codes.Full(FirstCot),1);
                 Check(Help(basket:blocked)==0,"spare cot has priority");
                 var centre825=new Site(100,122,200,0);
-                Check(FoodBasket("c","c 99 121 201 0",centre825)==new Site(99,121,201,0),"bound first basket");
+                var missingPlot=Estate.New(centre825,p=>p==Estate.Plot(99,250));
+                Check(FoodBasket("c","c 99 98 250 0",Estate.New(centre825))==new Site(99,98,250,0),
+                    "a valid owned plot can now extend past the former fixed radius");
+                Check(FoodBasket("c","c 99 121 201 0",Estate.New(centre825))==new Site(99,121,201,0),"bound first basket");
                 foreach(var mark in new[]{null,"","b 99 121 201 0","c 99 121 201 1","c 99 121 201 0 extra",
                     "c 99 121 0201 0","c -2147483648 121 201 0","c 99 -2147483648 201 0",
                     "c 99 121 -2147483648 0","c 99 98 250 0","c 99 147 200 0"})
-                    Check(FoodBasket("c",mark,centre825)==null,"reject foreign or damaged basket");
+                    Check(FoodBasket("c",mark,missingPlot)==null,"reject foreign or damaged basket");
                 const string goodCap="mushroom-lobster-normal";
                 bool Simple(string code=goodCap,float sat=80,float hp=0,float drunk=0,float odd=0) =>
                     SimpleFood(code,new Vintagestory.API.Common.FoodNutritionProperties{
@@ -533,7 +536,7 @@ namespace VillageSample
                     "a cancellation cannot advance the shared clock or interrupt a rest");
                 var centre819=new Site(100,120,430,0);
                 const string oreTag="cottage 100 120 433 0";
-                Site Read819(string input)=>SampleStore("cottage",input,centre819,centre819);
+                Site Read819(string input)=>SampleStore("cottage",input,centre819,Estate.New(centre819));
                 Check(Read819(oreTag)==new Site(100,120,433,0),"second store read back");
                 foreach (var bad in new[]{null,"","placing "+oreTag,oreTag+" ","cottage 100 120 433 1",
                     "other 100 120 433 0","cottage 1100 120 433 0","cottage 100 120 430 0","cottage 100 120 0433 0","cottage -2147483548 120 433 0"})

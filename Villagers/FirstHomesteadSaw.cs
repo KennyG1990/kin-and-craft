@@ -38,7 +38,7 @@ namespace VillageSample
                 builder.Read("firstBasket")?.Split(' ') is not [var id,var x,var y,var z,var dim] ||
                 id!=house.Id || !int.TryParse(x,out int a) || !int.TryParse(y,out int b) ||
                 !int.TryParse(z,out int c) || !int.TryParse(dim,out int d) ||
-                !SettlementLogic.InBounds(v.Centre,d,a,b,c) || owner.Entity?.Pos.Dimension!=d ||
+                !SettlementLogic.InBounds(v.Estate,d,a,b,c) || owner.Entity?.Pos.Dimension!=d ||
                 house.At.Dimension!=d || builder.Pos.Dimension!=d) return null;
             var smiths=v.History.Where(g=>g.Current(Hour) && g.Terms.Duty=="smith").ToArray();
             if (smiths.Length!=1 || !smiths[0].Terms.Stays ||

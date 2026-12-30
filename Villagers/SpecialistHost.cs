@@ -56,7 +56,8 @@ namespace VillageSample
                 {
                     bool keep=false;
                     KeepSpecificPatch(dug,ref keep);
-                    if (!keep && service.Onward(this,owner,dug.Goods[0].Code["game:".Length..],new Site(p.X,p.Y,p.Z,p.dimension)) is { } on)
+                    if (!keep && (ReedWork.Order(dug.Ticket) ? service.NextReeds(this,owner,Spot(p)) :
+                        service.Onward(this,owner,dug.Goods[0].Code["game:".Length..],Spot(p))) is { } on)
                     {
                         dug.Onto=Block(on);
                         steps=Steps(SurveyFloor(owner,new[] {dug.Onto}),dug.Onto);

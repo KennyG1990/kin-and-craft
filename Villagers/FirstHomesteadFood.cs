@@ -85,7 +85,7 @@ namespace VillageSample
                 owner?.Entity?.Alive!=true || owner.WorldData?.CurrentGameMode!=EnumGameMode.Survival ||
                 Read() is not { } v || v.Owner!=owner.PlayerUID || v.Centre.Dimension!=0 ||
                 at?.Dimension!=0 || cook.Pos.Dimension!=0 || !cook.Alive || cook.Guest ||
-                !SettlementLogic.InBounds(v.Centre,at.Dimension,at.X,at.Y,at.Z) ||
+                !SettlementLogic.InBounds(v.Estate,at.Dimension,at.X,at.Y,at.Z) ||
                 cook.Read("cookOrder")!=ticket || cook.Read("firstFoodOwner")!=v.Owner ||
                 cook.Read("firstFoodWorld")!=api.World.SavegameIdentifier ||
                 api.World.BlockAccessor.GetBlock(Block(at)).Code?.ToString()!="game:stationarybasket-east" ||
@@ -100,7 +100,7 @@ namespace VillageSample
             bool linked=!returning && v.Buildings?.FirstOrDefault(h=>h.Id==cook.Read("firstFoodHouse") && !h.Quit)
                 is { } house && house.Person==person && FirstKitchen(v,cook.Read("identity"),Standing(house),owner) && Loaded(person) is {Alive:true} builder &&
                 Ours(builder) && Current(builder) && builder.Read("firstPantry")==ticket &&
-                FoodBasket(house.Id,builder.Read("firstBasket"),v.Centre)==at &&
+                FoodBasket(house.Id,builder.Read("firstBasket"),v.Estate)==at &&
                 v.Home(person) is {Duty:"builder"} home && home.Places.ContainsValue(at);
             if (!SameBin(at,cook.Read("firstFoodBin"),foreign,linked,returning)) return false;
             box=slots;
@@ -119,16 +119,17 @@ namespace VillageSample
 
         // The starter basket is the one the worker actually made for this building.
         // No search through the player's other containers. No new workstation.
-        static Site FoodBasket(string house,string mark,Site centre)
+        static Site FoodBasket(string house,string mark,Estate land)
         {
+            var centre=land?.Middle;
             if (string.IsNullOrWhiteSpace(house) || centre is not {Dimension:0} ||
                 mark?.Split(' ') is not [var entry,var x,var y,var z,var dim] || entry!=house ||
                 !int.TryParse(x,out int a) || !int.TryParse(y,out int b) || !int.TryParse(z,out int c) ||
                 dim!="0" || mark!=$"{house} {a} {b} {c} 0" ||
-                Math.Abs((long)centre.X-a)>SettlementLogic.HorizontalRadius ||
+                Math.Abs((long)centre.X-a)>land.Reach ||
                 Math.Abs((long)centre.Y-b)>SettlementLogic.VerticalRadius ||
-                Math.Abs((long)centre.Z-c)>SettlementLogic.HorizontalRadius ||
-                !SettlementLogic.InBounds(centre,0,a,b,c)) return null;
+                Math.Abs((long)centre.Z-c)>land.Reach ||
+                !SettlementLogic.InBounds(land,0,a,b,c)) return null;
             return new Site(a,b,c,0);
         }
 
@@ -173,7 +174,7 @@ namespace VillageSample
                 v.Active(house.Person,Hour)?.Terms.Duty!="builder" ||
                 Loaded(house.Person) is not {Alive:true} builder || !Ours(builder) || !Current(builder) ||
                 builder.OpenOrder!=null || builder.Assigned || builder.Pos.Dimension!=0 ||
-                FoodBasket(house.Id,builder.Read("firstBasket"),v.Centre) is not { } at ||
+                FoodBasket(house.Id,builder.Read("firstBasket"),v.Estate) is not { } at ||
                 v.Home(house.Person) is not {Duty:"builder"} home || !home.Places.ContainsValue(at) ||
                 v.Workplaces.Any(w=>w.Person!=house.Person && w.Places.ContainsValue(at)) ||
                 Standing(house) is not {Name:"woodland cottage"} plan || !FirstKitchen(v,id,plan,owner) ||
