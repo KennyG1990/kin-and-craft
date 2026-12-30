@@ -1,6 +1,6 @@
 # Batch 64 — 30 Regional Styles Milestone (`chalk-oak`, `sandstone-walnut`), Live Shelters Field/Pen, Atlas Milestone Post & Abbey Tithe Barn
 
-- **Project 66 Draft:** `[MODULES] Batch 64 — 30 Regional Styles Milestone (chalk-oak & sandstone-walnut), Live Shelters Field/Pen, Atlas Milestone Post & Abbey Tithe Barn` (`Surface: Modules`, `Review` / `Awaiting: Ken`)
+- **Project 66 Draft:** `[MODULES] Batch 64 — 30 Regional Styles Milestone (chalk-oak & sandstone-walnut), Live Shelters Field/Pen, Atlas Milestone Post & Abbey Tithe Barn` (`Surface: Modules`, `Review`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md) — Strictly medieval Vintage Story vernacular, active 4-mod scope (Kin & Craft + Atlas Core), live survival `Shelters.cs` expansion, zero residential leaks, **Polish-Test-Push-First** standard.
 
 ## Added Medieval Regional House Styles (`+2`, Regional Styles: **`30`**, Total Styles: **`39`**, Fronts: **`124`**)

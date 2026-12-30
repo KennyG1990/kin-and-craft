@@ -1,6 +1,6 @@
 # Batch 62 — Thin Professions Final Floor Lift (Every Kin & Craft Profession >= 8 Workshops)
 
-- **Project 66 Draft:** `[MODULES] Batch 62 — Thin Professions Final Floor Lift (Every Profession >= 8 Workshops)` (`Surface: Modules`, `Review` / `Awaiting: Ken`)
+- **Project 66 Draft:** `[MODULES] Batch 62 — Thin Professions Final Floor Lift (Every Profession >= 8 Workshops)` (`Surface: Modules`, `Review`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md) — Strictly medieval Vintage Story vernacular, zero residential leaks (`trades` on all 4 workshops), **Polish-Test-Push-First** standard.
 
 ## Added Medieval Workshops (`+4`, Library Total: `918`, Recipes: `723`)

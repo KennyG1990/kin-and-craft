@@ -1,6 +1,6 @@
 # Batch 42 — Horizons Helicopter Pads, Canyon Supply Ledges & HeavyWorld Snow-Shedding Alpine Halls
 
-- **Project 66 Draft:** `[MODULES] Batch 42 — Horizons Helicopter Pads, Canyon Supply Ledges & HeavyWorld Snow-Shedding Alpine Halls` (`PVTI_lAHODy9vBc4BvnC4zhVsBGs`, `Surface: Modules`, `Review` / `Awaiting: Ken`)
+- **Project 66 Draft:** `[MODULES] Batch 42 — Horizons Helicopter Pads, Canyon Supply Ledges & HeavyWorld Snow-Shedding Alpine Halls` (`PVTI_lAHODy9vBc4BvnC4zhVsBGs`, `Surface: Modules`, `Review`)
 - **Tradition Guide:** [vtol-and-alpine-halls.md](../architecture/vtol-and-alpine-halls.md)
 
 ## Added Modules (`+4`, library total: `845`)

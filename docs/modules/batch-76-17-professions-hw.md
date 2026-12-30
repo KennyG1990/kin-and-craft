@@ -1,6 +1,6 @@
 # Batch 76 — Complete ALL `17/17` Professions `>= 10` (`arborist -> 10`) + Live `Handwork.Can` & `Wish.Pantry` Atomic Rooms (`974` Modules)
 
-- **Project 66 Draft:** `[MODULES] Batch 76 — Complete ALL 17/17 Professions >= 10 (Arborist -> 10) + Live Handwork & Wish.Pantry Atomic Rooms (974 Modules)` (`Surface: Modules`, `Review` / `Awaiting: Ken`)
+- **Project 66 Draft:** `[MODULES] Batch 76 — Complete ALL 17/17 Professions >= 10 (Arborist -> 10) + Live Handwork & Wish.Pantry Atomic Rooms (974 Modules)` (`Surface: Modules`, `Review`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md) — Strictly medieval Vintage Story vernacular, 100% atomic residential rooms, zero `Material.Spare` traps, zero residential leaks, **Polish-Test-Push-First** standard.
 
 ## Milestone Achieved: Universal `>= 10` Workshop Floor Across ALL `17/17` Kin & Craft Professions

@@ -1,6 +1,6 @@
 # Batch 43 — Medieval Village Parks, Well-Greens, Stone Fountains & Cloister Gardens
 
-- **Project 66 Draft:** `[MODULES] Batch 43 — Medieval Village Parks, Well-Greens, Stone Fountains & Cloister Gardens` (`PVTI_lAHODy9vBc4BvnC4zhVsYNM`, `Surface: Modules`, `Review` / `Awaiting: Ken`)
+- **Project 66 Draft:** `[MODULES] Batch 43 — Medieval Village Parks, Well-Greens, Stone Fountains & Cloister Gardens` (`PVTI_lAHODy9vBc4BvnC4zhVsYNM`, `Surface: Modules`, `Review`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md)
 
 ## Added Modules (`+4`, library total: `853`)

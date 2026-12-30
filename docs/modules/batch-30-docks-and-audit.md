@@ -1,6 +1,6 @@
 # Batch 30 — Maritime Grand Docks & Milestone 30 Full-Library Sweep + V4 10-Close Safeguard Audit
 
-- **Project 66 Draft:** `[MODULES] Batch 30 — Maritime Grand Docks & Milestone 30 Full-Library Sweep + V4 10-Close Audit` (`PVTI_lAHODy9vBc4BvnC4zhVlfrY`, `Surface: Modules`, `Review` / `Awaiting: Ken`)
+- **Project 66 Draft:** `[MODULES] Batch 30 — Maritime Grand Docks & Milestone 30 Full-Library Sweep + V4 10-Close Audit` (`PVTI_lAHODy9vBc4BvnC4zhVlfrY`, `Surface: Modules`, `Review`)
 - **Tradition Guide:** [grand-docks-and-navigation.md](../architecture/grand-docks-and-navigation.md)
 
 ## Added Modules (`+4`, library total: `801` — crossed 800-module milestone!)

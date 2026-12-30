@@ -1,6 +1,6 @@
 # Batch 38 — RopeWerks Chain Forge, Compact Cordage Shed, Cliff Hoist & Mine Headframe
 
-- **Project 66 Draft:** `[MODULES] Batch 38 — RopeWerks Chain Forge, Compact Cordage Shed, Cliff Hoist & Mine Headframe` (`PVTI_lAHODy9vBc4BvnC4zhVroBU`, `Surface: Modules`, `Review` / `Awaiting: Ken`)
+- **Project 66 Draft:** `[MODULES] Batch 38 — RopeWerks Chain Forge, Compact Cordage Shed, Cliff Hoist & Mine Headframe` (`PVTI_lAHODy9vBc4BvnC4zhVroBU`, `Surface: Modules`, `Review`)
 - **Tradition Guides:** [ropewerks-lifting.md](../architecture/ropewerks-lifting.md), [companion-mod-gaps.md](../architecture/companion-mod-gaps.md)
 
 ## Added Modules (`+4`, library total: `829`)

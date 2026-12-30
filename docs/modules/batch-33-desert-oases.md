@@ -1,6 +1,6 @@
 # Batch 33 — Desert Caravanserai, Oases & 2 Arid/Clinker Regional Styles
 
-- **Project 66 Draft:** `[MODULES] Batch 33 — Desert Caravanserai, Oases & 2 Arid/Clinker Regional Styles` (`PVTI_lAHODy9vBc4BvnC4zhVoJcI`, `Surface: Modules`, `Review` / `Awaiting: Ken`)
+- **Project 66 Draft:** `[MODULES] Batch 33 — Desert Caravanserai, Oases & 2 Arid/Clinker Regional Styles` (`PVTI_lAHODy9vBc4BvnC4zhVoJcI`, `Surface: Modules`, `Review`)
 - **Tradition Guide:** [desert-oases-and-styles.md](../architecture/desert-oases-and-styles.md)
 
 ## Added Regional Styles (`+2`, library total: `16` regional + `8` survival = `24` house styles)

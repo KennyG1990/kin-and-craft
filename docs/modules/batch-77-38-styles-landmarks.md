@@ -1,6 +1,6 @@
 # Batch 77 — `38` Regional Medieval Styles (`rammed-bamboo` & `brick-creamclay`) + Horizons Tidal Mill Wharf, Atlas Semaphore Belfry, Oxen Wain Barn & Abbey Rose Labyrinth (`978` Modules)
 
-- **Project 66 Draft:** `[MODULES] Batch 77 — 38 Regional Styles (Rammed-Bamboo & Brick-Creamclay) + Horizons Tidal Mill Wharf, Atlas Semaphore Belfry, Oxen Wain Barn & Abbey Rose Labyrinth (978 Modules)` (`Surface: Modules`, `Review` / `Awaiting: Ken`)
+- **Project 66 Draft:** `[MODULES] Batch 77 — 38 Regional Styles (Rammed-Bamboo & Brick-Creamclay) + Horizons Tidal Mill Wharf, Atlas Semaphore Belfry, Oxen Wain Barn & Abbey Rose Labyrinth (978 Modules)` (`Surface: Modules`, `Review`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md) — Strictly medieval Vintage Story vernacular, 4 active mods (Kin & Craft, Atlas Core, RopeWerks, Horizons & Hulls), zero residential leaks, **Polish-Test-Push-First** standard.
 
 ## Added Regional Medieval House Styles (`+2`, Total: `38` Regional + `9/9` Survival = `47` Styles, `156` Fronts)

@@ -1,6 +1,6 @@
 # Batch 29 — Cultural Civic Plazas & 2 Regional Architectural Styles
 
-- **Project 66 Draft:** `[MODULES] Batch 29 — Cultural Civic Plazas & 2 Regional Architectural Styles` (`PVTI_lAHODy9vBc4BvnC4zhVlfoA`, `Surface: Modules`, `Review` / `Awaiting: Ken`)
+- **Project 66 Draft:** `[MODULES] Batch 29 — Cultural Civic Plazas & 2 Regional Architectural Styles` (`PVTI_lAHODy9vBc4BvnC4zhVlfoA`, `Surface: Modules`, `Review`)
 - **Tradition Guide:** [civic-plazas-and-styles.md](../architecture/civic-plazas-and-styles.md)
 
 ## Added Regional Styles (`+2`, library total: `14` regional + `6` survival)

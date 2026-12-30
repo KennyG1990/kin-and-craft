@@ -1,6 +1,6 @@
-# Polish & Cleanup Pass — Zero Residential Leaks, Style Fixes, Pre-Directive Prune, Horde Air-Docks & Full 23-Part Suite Certification
+# Polish & Cleanup Pass — Zero Residential Leaks, Style Fixes, Early-Module Prune, Horde Air-Docks & Full 23-Part Suite Certification
 
-- **Project 66 Draft:** `[MODULES] Polish & Cleanup — Fix Leaks, Styles, Pre-Directive Prune, Horde Air-Docks & Residential Unlocks` (`PVTI_lAHODy9vBc4BvnC4zhVuvNY`, `itemId=359578838`, `Surface: Modules`, `Review` / `Awaiting: Ken`)
+- **Project 66 Draft:** `[MODULES] Polish & Cleanup — Fix Leaks, Styles, Early-Module Prune, Horde Air-Docks & Residential Unlocks` (`PVTI_lAHODy9vBc4BvnC4zhVuvNY`, `itemId=359578838`, `Surface: Modules`, `Review`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md) — Strictly medieval Vintage Story vernacular, strictly 4 active mods (**Kin & Craft**, **Atlas Core**, **RopeWerks**, **Horizons & Hulls**), **100% atomic combinable residential modules** (`0` monolithic houses).
 - **Post-Polish Library Totals:** **`882` modules** (`36` categories), **`687` recipes** (`573` level + `114` uneven), **`25` house styles** (`9/9` survival `"land": true` + `16` regional medieval, `352,287` verified block codes).
 
@@ -17,9 +17,9 @@
 - **Verified `styles/log-wood.json` `"overhang": 0`:** Tested `overhang: 1` against `--making`; board-roof overhang pushed camp shelters to `64–72 > 60` logs, confirming `"overhang": 0` is intentional and required for survival log budgets.
 - All 9 `"land": true` survival styles dynamically spread **`89–124 / 1,000`** villages (`Making.Chosen` PASS).
 
-## Issue 3 — Pre-Directive Prune (`-10` Modules, `-15` Recipes) & WoW Horde-Style Zeppelin Air-Docks (`+2` Modules)
+## Issue 3 — Early-Module Prune (`-10` Modules, `-15` Recipes) & WoW Horde-Style Zeppelin Air-Docks (`+2` Modules)
 
-- **Pruned 10 pre-directive modern / VTOL / VOR / discontinued-mod modules** (`notes/`, `recipes/`, `modules/`): `outdoors/heli-landing-pad`, `outpost/canyon-heli-outpost`, `workshop/rotor-test-yard`, `tower/sky-control-tower`, `tower/sky-beacon-mast`, `tower/wind-beacon-tower`, `workshop/wing-wrights-hall`, `workshop/boiler-works`, `workshop/stamp-mill`, `mountain/rock-foundry` (and `15` recipes; updated `Subterranean stronghold complex` to `ore-gallery`).
+- **Pruned 10 early modern / VTOL / VOR / discontinued-mod modules** (`notes/`, `recipes/`, `modules/`): `outdoors/heli-landing-pad`, `outpost/canyon-heli-outpost`, `workshop/rotor-test-yard`, `tower/sky-control-tower`, `tower/sky-beacon-mast`, `tower/wind-beacon-tower`, `workshop/wing-wrights-hall`, `workshop/boiler-works`, `workshop/stamp-mill`, `mountain/rock-foundry` (and `15` recipes; updated `Subterranean stronghold complex` to `ore-gallery`).
 - **Cleaned flavor wording** (`HeavyWorld`, `apartment`, `boiler`, `skyport`) from medieval buildings (`barn/alpine-snow-barn`, `gully/log-flume-landing`, `hillside/retaining-terrace`, `workshop/masons-lodge`, `gully/canal-house`, `loft/merchant-shophouse`, `outdoors/airship-pad`, `tower/sky-cargo-tower`).
 - **Built 2 new WoW Horde-style medieval Zeppelin Air-Docks** for **Horizons & Hulls**:
   - `tower/zeppelin-air-dock` (`15×11`, `high 24`, `cap hip 1-9,1-9 19`, `ports 1=path south path; 2=berth east`) — fortified stone gatehouse, banded timber shaft, flared brackets, protruding east wooden gangplank with flanking lanterns, pitched hipped timber canopy (`Skies.cs` `768/768` PASS).

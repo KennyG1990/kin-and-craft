@@ -1,6 +1,6 @@
 # Batch 57 — Under-Served Kin & Craft Professions I (Tailor, Woodcutter, Butcher & Tanner)
 
-- **Project 66 Draft:** `[MODULES] Batch 57 — Under-Served Kin & Craft Professions I (Dyehouse, Furrier, Feller's Lodge & Smokery)` (`Surface: Modules`, `Review` / `Awaiting: Ken`)
+- **Project 66 Draft:** `[MODULES] Batch 57 — Under-Served Kin & Craft Professions I (Dyehouse, Furrier, Feller's Lodge & Smokery)` (`Surface: Modules`, `Review`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md) — Strictly medieval Vintage Story vernacular, zero residential leaks (`trades` on all 4 workshops), **Polish-Test-Push-First** standard.
 
 ## Added Medieval Workshops (`+4`, Library Total: `898`, Recipes: `703`)

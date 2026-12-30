@@ -1,7 +1,7 @@
 # Batch 86 — `44` Regional Styles (`aged-ashlar-thatch`, `brick-copper`) & Thinnest Categories Lift (`1,014` Modules, `806` Recipes)
 
 - **Branch:** `gemini/modules`
-- **Project 66 Spec Card:** `[MODULES] Batch 86 — 44 Regional Styles (Aged Ashlar & Hanseatic Brick-Copper) + Thinnest Categories Lift (1,014 Modules, 806 Recipes)` (`Surface: Modules`, `Review / Ken`)
+- **Project 66 Spec Card:** `[MODULES] Batch 86 — 44 Regional Styles (Aged Ashlar & Hanseatic Brick-Copper) + Thinnest Categories Lift (1,014 Modules, 806 Recipes)` (`Surface: Modules`, `Review`)
 - **Totals after Batch 86:** **`1,014` modules** across 36 categories (`+4`), **`806` recipes** (`+4`, `2/4` buildable today), **`44` regional + `9/9` survival = `53` total house styles** (`+2`), **`180` fronts**, **`943,082` verified VS block codes**!
 
 ## Architectural Motivation

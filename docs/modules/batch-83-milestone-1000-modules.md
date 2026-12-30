@@ -1,7 +1,7 @@
 # Batch 83 — `1,000+` MODULES MILESTONE! Four-Mod Grand Medieval Showcase Quartet
 
 - **Branch:** `gemini/modules`
-- **Project 66 Spec Card:** `[MODULES] Batch 83 — 1,000+ MODULES MILESTONE! Four-Mod Grand Medieval Showcase Quartet (1,002 Modules)` (`Surface: Modules`, `Review / Ken`)
+- **Project 66 Spec Card:** `[MODULES] Batch 83 — 1,000+ MODULES MILESTONE! Four-Mod Grand Medieval Showcase Quartet (1,002 Modules)` (`Surface: Modules`, `Review`)
 - **Milestone Totals after Batch 83:** **`1,002` modules** across 36 categories (`+4`, **`+335` net above RC7 baseline `667`!**), **`796` recipes** (`+4`), **40 regional + 9/9 survival = 49 house styles**, **164 fronts**, **856,176 verified VS block codes**, **`240` distinct live autonomous home modules**!
 
 ## Architectural Motivation

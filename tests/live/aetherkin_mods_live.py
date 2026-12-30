@@ -118,7 +118,7 @@ def main(simulation):
                     return data, mods
                 return None
 
-            data, mods = wait(mods_ready, 25, "all five Ken mods to appear on Mods tab")
+            data, mods = wait(mods_ready, 25, "all five mods to appear on Mods tab")
             print("Mods detected:", list(mods.keys()), flush=True)
             for mid in ("aetherkin", "fangforge", "atlasphysics", "ropewerks", "bridgewerks"):
                 m = mods[mid]

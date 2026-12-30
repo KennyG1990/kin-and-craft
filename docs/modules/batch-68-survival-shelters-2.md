@@ -1,6 +1,6 @@
 # Batch 68 — Live Survival Camp Shelters II (`Shelters.cs` Store, Smithy, Bakehouse & Glassworks `3 -> 4`)
 
-- **Project 66 Draft:** `[MODULES] Batch 68 — Live Survival Camp Shelters II (Store, Smithy, Bakehouse & Glassworks 3 -> 4)` (`Surface: Modules`, `Review` / `Awaiting: Ken`)
+- **Project 66 Draft:** `[MODULES] Batch 68 — Live Survival Camp Shelters II (Store, Smithy, Bakehouse & Glassworks 3 -> 4)` (`Surface: Modules`, `Review`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md) — Strictly medieval Vintage Story vernacular, live `Shelters.cs` Survival camp diversity (`<= 60` logs across all 9 survival styles), zero residential leaks, **Polish-Test-Push-First** standard.
 
 ## Added Live Survival Shelters (`+4`, Library Total: `942`, Recipes: `743`)

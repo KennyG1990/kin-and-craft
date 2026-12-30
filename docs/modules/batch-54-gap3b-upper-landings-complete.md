@@ -1,7 +1,7 @@
 # Batch 54 — Gap 3B: Zero-Rug `Architect.cs`-Eligible Upper Landings & Medieval Timber Stairs (Completes Priority 3 / Gap 3)
 
-- **Project 66 Spec:** `[SPEC] 20x70 Gap 3` (`PVTI_lAHODy9vBc4BvnC4zhVtWFM` -> `Review` / `Awaiting: Ken`)
-- **Project 66 Draft:** `[MODULES] Batch 54 — Gap 3B: Zero-Rug Architect-Eligible Upper Landings & Medieval Timber Stairs` (`PVTI_lAHODy9vBc4BvnC4zhVtq74`, `Surface: Modules`, `Review` / `Awaiting: Ken`)
+- **Project 66 Spec:** `[SPEC] 20x70 Gap 3` (`PVTI_lAHODy9vBc4BvnC4zhVtWFM` -> `Review`)
+- **Project 66 Draft:** `[MODULES] Batch 54 — Gap 3B: Zero-Rug Architect-Eligible Upper Landings & Medieval Timber Stairs` (`PVTI_lAHODy9vBc4BvnC4zhVtq74`, `Surface: Modules`, `Review`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md) — **100% Atomic Combinable Modules (ZERO monolithic whole houses, ZERO `Material.Spare` props)**
 
 ## Added `Architect.cs`-Eligible Upper Landings & Stairs (`+4`, library total: `890`, recipes: `699`)
