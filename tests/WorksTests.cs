@@ -14,7 +14,7 @@ static class WorksTests
         check(Order(true, B("a") with { Razes = true }, B("c", "wall", mends: true)) == "c a", "a house that they pull down is no roof for anybody");
 
         string Near(string last, params Building[] all) => string.Join(" ", Works.InOrder(all, () => true, b => b.Id == last).Select(b => b.Id));
-        check(Near("b", B("a") with { Asked = true }, B("b"), B("c")) == "b a c" && Near("b", B("b")) == "b", "a house that lacks only its door is finished before any other takes the wood (#910)");
+        check(Near("b", B("a") with { Asked = true }, B("b"), B("c")) == "b a c" && Near("b", B("b")) == "b", "a house that lacks only its door is finished before any other takes the wood, when the village says so (#910)");
 
         // Every load and every step of a builder writes the building down again. It must not go to the end of the row by that.
         string Id() => Guid.NewGuid().ToString("N");

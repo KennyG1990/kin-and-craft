@@ -7,7 +7,9 @@ namespace VillageSample
 {
     internal sealed partial class Membership
     {
-        internal Building[] Open(Register v) => Works.InOrder(v?.Buildings,()=>Members(v).Any(g=>!Indoors(g.Terms.Bed) && !Unsure(g.Terms.Bed)),Nearly);
+        internal Building[] Open(Register v) => Works.InOrder(v?.Buildings,()=>Members(v).Any(g=>!Indoors(g.Terms.Bed) && !Unsure(g.Terms.Bed)),
+            // What a player asked for only waits for wood anyway when no tree is left. Otherwise nothing goes before it (#892).
+            b=>Nearly(b) && (!v.Buildings.Any(o=>o.Asked && !o.Done && !o.Quit) || Felled(v)));
 
         // #910. Whether a house lacks only its last few parts, such as the door. They count that now and then.
         readonly Dictionary<string,(long Until,bool Yes)> nearly=new();
