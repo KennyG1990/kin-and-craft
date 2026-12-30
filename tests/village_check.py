@@ -24,7 +24,6 @@ REASONS = {
     "FirstHomesteadBasket.cs": (1, "a camp brings its first goods along, and the first cottage is for a village that has nothing"),
     "FirstHomesteadFood.cs": (2, "a camp brings its first goods along, and the first cottage is for a village that has nothing"),
     "FirstHomesteadHiring.cs": (1, "a camp brings its first goods along, and the first cottage is for a village that has nothing"),
-    "FirstHomesteadPotterYard.cs": (1, "a camp brings its first goods along, and the first cottage is for a village that has nothing"),
     "FirstHomesteadReeds.cs": (1, "a camp brings its first goods along, and the first cottage is for a village that has nothing"),
     "FirstHomesteadSampleTrip.cs": (1, "a camp brings its first goods along, and the first cottage is for a village that has nothing"),
     "FirstHomesteadSupply.cs": (1, "a camp brings its first goods along, and the first cottage is for a village that has nothing"),

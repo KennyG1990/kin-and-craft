@@ -1,10 +1,9 @@
 # First house in Survival
 
-Run from the repository root with .NET 10 and Vintage Story 1.22.8. These tests compile the actual mod sources. The second group reads the game's recipes and a terrain survey stored as relative coordinates.
+Run from the repository root with .NET 10 and Vintage Story 1.22.8. These tests compile the actual mod sources.
 
 ```powershell
 dotnet run --project tests/live/first_homestead/FirstHouse.csproj
-dotnet run --project tests/live/first_homestead_molds/StarterMolds.csproj -- "$env:APPDATA\Vintagestory"
 ```
 
 For the Society Sim trip and recovery checks, use a test engine built with the revision in scripts/village-sim.ps1. Set $engine to the engine folder and $testRoot to a new disposable directory. Run the following in a separate PowerShell process. The runner refuses a reused directory.
