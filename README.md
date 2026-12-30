@@ -52,6 +52,8 @@ Start at this repository's root. The helper checks the revision and requires a f
 ```powershell
 . ./scripts/village-sim.ps1 -Source ../society-sim -Output ./run/local-01
 dotnet build ./tests/Transport.csproj
+python -B tests/offline.py ./tests/bin/Debug/net10.0 ./run/local-01/engine '<engine of an earlier version>'  # all groups
+# Or one group by itself:
 dotnet run --no-build --project ./tests/Transport.csproj -- session
 dotnet run --no-build --project ./tests/Transport.csproj -- pairing
 dotnet run --project ./tests/host/Hooks.csproj
