@@ -240,6 +240,7 @@ namespace VillageTestSite
                 "hole" => Hole(api.World),
                 "time" => Time(api.World, player),
                 "survey" => Land.Survey(api, player),
+                "helps" => Helps.Give((ICoreServerAPI)api, (IServerPlayer)player),
                 "settle" => Land.Settle(api, player, new Land.Wanted[]
                     {
                         new("smith", at => SmithyPlan(at, (x, z) => (x, z)), at => Smithy(api.World, at, (x, z) => (x, z), true)),

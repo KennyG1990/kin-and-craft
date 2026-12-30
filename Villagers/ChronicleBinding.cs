@@ -161,6 +161,9 @@ namespace VillageSample
                     Disc(15,15,10,thread); Disc(15,15,8,Pine);
                     Mark(14,8,2,8); Mark(14,14,6,2);
                     break;
+                case 7: // Three fields and a way.
+                    Mark(6,6,8,8); Mark(17,6,7,5); Mark(6,17,8,7); Box(17,14,7,10,Gold); Box(15,5,1,20,Rust);
+                    break;
                 default:
                     Mark(6,7,18,6); Mark(8,6,14,8); Mark(13,15,4,9);
                     Box(10,7,2,6,Gold); Box(18,7,2,6,Gold);

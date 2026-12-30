@@ -1,0 +1,93 @@
+"""Pictures of the map of the land, in the game of a player: a community with a wall, its zones, and what a click tells.
+
+    $env:VS_EDITOR_HOME = 'the published stable editor'
+    python -B tests/live/landmap.py <engine folder> <data folder of a saved community> <folder for the pictures>
+
+First as a guest, who sees the ground and the border only. Then the player gets a rank there, and draws and changes zones with the mouse.
+"""
+from pathlib import Path
+import re
+import shutil
+import sys
+import time
+
+from editor import ROOT, Refused, Session, wait
+from page import page, shown
+
+MIDDLE = 512000
+
+
+def main(simulation, saved, out):
+    out = Path(out).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    with Session(simulation, [ROOT / "Villagers", ROOT / "tests/live/Site"], saved) as s:
+        def keep(name):
+            time.sleep(1.5)
+            s.photo(name)
+            shutil.copy2(s.out / f"{name}.png", out)
+            print("  picture", name, flush=True)
+
+        def lines():
+            return shown(s)[0]
+        s.command("gamemode spectator", "")
+        text = wait(lambda: re.findall(r"(-?\d+), (-?\d+), (-?\d+) \(([^)]*people)[^)]*\)", s.command("villagepact camps", "")), 120, "the community")
+        x, y, z = (int(n) for n in text[0][:3])
+        print("  communities:", text, flush=True)
+        s.api("teleport", dict(x=x + MIDDLE, y=y + 12, z=z + MIDDLE))
+        s.command("time set 10", "")
+        s.command("time calendarspeedmul 0.1", "")
+        time.sleep(25)
+
+        page(s, "map", answer="Opened.")
+        began = time.monotonic()
+        wait(lambda: "land" in shown(s)[1].split(), 20, "the map")
+        print(f"  the map is there after {time.monotonic() - began:.1f} s: {lines()[-200:]}", flush=True)
+        keep("map-guest")
+        page(s, "close", answer="Clicked.")
+        print("  " + s.command("testsite helps", "Helps"), flush=True)
+        time.sleep(1)
+        page(s, "map", answer="Opened.")
+        wait(lambda: "land" in shown(s)[1].split() and "Draw" in lines(), 20, "the map of somebody with a rank")
+        time.sleep(4)
+        keep("map-whole")
+
+        # The list beside it: look, mark, nine kinds, and the rubber.
+        def tool(n):
+            page(s, "zones", f"at .5 {(n + .5) / 12:.4f}", answer="Clicked.")
+            time.sleep(.6)
+        tool(2)
+        page(s, "land", "at .30 .30 .46 .50", answer="Clicked.")
+        tool(4)
+        page(s, "land", "at .56 .30 .68 .44", answer="Clicked.")
+        tool(6)
+        page(s, "land", "at .40 .60 .60 .74", answer="Clicked.")
+        time.sleep(1.5)
+        keep("map-zones")
+        tool(1)
+        page(s, "land", "at .20 .55 .34 .70", answer="Clicked.")
+        time.sleep(1)
+        assert "are marked" in lines(), lines()
+        page(s, "land", "right .27 .62", answer="Clicked.")
+        keep("map-menu")
+        page(s, "land", "at .27 .62", answer="Clicked.")  # Closes it. What is below the mouse there is the word above the list.
+        tool(0)
+        page(s, "land", "at .38 .40", answer="Clicked.")
+        time.sleep(1)
+        print("  A click:", lines()[-260:], shown(s)[1:], flush=True)
+        page(s, "land", "wheel 6 .5 .5", answer="Turned.")
+        keep("map-close")
+        page(s, "land", "at .5 .5", answer="Clicked.")
+        time.sleep(1)
+        print("  A click in the middle:", lines()[-260:], shown(s)[1:], flush=True)
+        keep("map-clicked")
+        page(s, "whole", answer="Clicked.")
+        keep("map-whole-again")
+        s.healthy()
+    print("PASS look at the pictures", flush=True)
+
+
+if __name__ == "__main__":
+    try:
+        main(Path(sys.argv[1]).resolve(), sys.argv[2], sys.argv[3])
+    except Refused as reason:
+        raise SystemExit(f"Not started. {reason}")

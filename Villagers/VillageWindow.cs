@@ -16,11 +16,12 @@ namespace VillageSample
         internal const string Key = "village", Colours = "village-rooms";
         const int Wide = 660, High = 432, Cell = 67;
         readonly Action<Resident> about;
-        const int ChroniclePage = 5, DaysPage = 6;
+        const int ChroniclePage = 5, DaysPage = 6, LandsPage = 7;
         readonly ChronicleBook chronicle;
         readonly BuildingPage buildings;
         readonly AffairsPage affairs;
         readonly DayPage days;
+        readonly LandPage lands;
         int page;
         ElementBounds clip;
         float check;
@@ -33,6 +34,7 @@ namespace VillageSample
             buildings = new(api, Again);
             affairs = new(api, Again);
             days = new(api, Again, People);
+            lands = new(api, Again, id => { page = 1; Opened(); buildings.Show(id); Again(); });
             Register(Key, GlKeys.K, false);
             Register(Colours, GlKeys.K, true);
             api.Input.SetHotKeyHandler(Key, _ => { Toggle(); return true; });
@@ -54,7 +56,7 @@ namespace VillageSample
             if (!IsOpened()) TryOpen(); else { Opened(); Compose(); }
         }
 
-        void Opened() { if (page == 1) buildings.Open(); else if (page == DaysPage) days.Open(); else if (page > 1 && page != ChroniclePage) affairs.Open(page); }
+        void Opened() { if (page == 1) buildings.Open(); else if (page == DaysPage) days.Open(); else if (page == LandsPage) lands.Open(); else if (page > 1 && page != ChroniclePage) affairs.Open(page); }
 
         public override string ToggleKeyCombinationCode => Key;
 
@@ -77,6 +79,7 @@ namespace VillageSample
         public override void OnGuiClosed()
         {
             buildings.KeepName();
+            lands.KeepName();
             chronicle.Leave();
             if (page == ChroniclePage) page = 0;
             base.OnGuiClosed();
@@ -87,6 +90,7 @@ namespace VillageSample
             if (page == ChroniclePage) chronicle.OnKeyDown(args);
             if (!args.Handled) base.OnKeyDown(args);
             if (page == 1 && args.KeyCode == (int)GlKeys.Enter) buildings.KeepName();
+            if (page == LandsPage && args.KeyCode == (int)GlKeys.Enter) lands.Later();
         }
 
         public override void OnMouseDown(MouseEvent args)
@@ -98,6 +102,7 @@ namespace VillageSample
         void Turn(int to)
         {
             buildings.KeepName();
+            lands.KeepName();
             if (page == ChroniclePage) chronicle.Leave();
             page = to;
             Opened();
@@ -112,22 +117,24 @@ namespace VillageSample
                 var tabs = ElementBounds.Fixed(0, 26, Wide, 28);
                 SingleComposer = chronicle.Compose(Begin(background, tabs), tabs);
             }
-            else if (page == 1) ComposeBuildings(); else if (page == DaysPage) ComposeDays(); else if (page > 1) ComposeAffairs(); else ComposePeople();
+            else if (page == 1) ComposeBuildings(); else if (page == DaysPage) ComposeDays(); else if (page == LandsPage) ComposeLand(); else if (page > 1) ComposeAffairs(); else ComposePeople();
         }
 
         GuiComposer Begin(ElementBounds background, ElementBounds tabs)
         {
             background.BothSizing = ElementSizing.FitToChildren;
             var font = CairoFont.WhiteSmallText();
+            GuiTab[] tabbed;
             var made = capi.Gui.CreateCompo("village-people", ElementStdBounds.AutosizedMainDialog.WithAlignment(EnumDialogArea.CenterMiddle)).AddShadedDialogBG(background)
                 .AddDialogTitleBar(Lang.Get("kinandcraft:village-title"), () => TryClose())
                 .BeginChildElements(background)
-                .AddHorizontalTabs(new GuiTab[] { new() { Name = Lang.Get("kinandcraft:map-tab-people"), DataInt = 0 }, new() { Name = Lang.Get("kinandcraft:map-tab-buildings"), DataInt = 1 },
+                .AddHorizontalTabs(tabbed = new GuiTab[] { new() { Name = Lang.Get("kinandcraft:map-tab-people"), DataInt = 0 }, new() { Name = Lang.Get("kinandcraft:map-tab-land"), DataInt = LandsPage },
+                    new() { Name = Lang.Get("kinandcraft:map-tab-buildings"), DataInt = 1 },
                     new() { Name = Lang.Get("kinandcraft:map-tab-affairs"), DataInt = 2 }, new() { Name = Lang.Get("kinandcraft:map-tab-places"), DataInt = 3 },
                     new() { Name = Lang.Get("kinandcraft:map-tab-mods"), DataInt = 4 }, new() { Name = Lang.Get("kinandcraft:map-tab-chronicle"), DataInt = ChroniclePage },
                     new() { Name = Lang.Get("kinandcraft:map-tab-days"), DataInt = DaysPage } },
                     tabs, Turn, font, font.Clone().WithColor(GuiStyle.ActiveButtonTextColor), "tabs");
-            made.GetHorizontalTabs("tabs").activeElement = page;
+            made.GetHorizontalTabs("tabs").activeElement = Array.FindIndex(tabbed, t => t.DataInt == page);
             return made;
         }
 
@@ -144,6 +151,21 @@ namespace VillageSample
             SingleComposer = made.AddSmallButton(Lang.Get("kinandcraft:map-guide"), () => TryClose() && Handbook.Open(capi, Handbook.Rooms), guide, EnumButtonStyle.Normal, "guide")
                 .AddSmallButton(Lang.Get("general-close"), TryClose, close).EndChildElements().Compose();
             buildings.Composed(SingleComposer);
+        }
+
+        void ComposeLand() // The map of the land, with the zones of the player.
+        {
+            var background = ElementBounds.Fill.WithFixedPadding(GuiStyle.ElementToDialogPadding);
+            var tabs = ElementBounds.Fixed(0, 26, lands.Wide, 28);
+            var made = Begin(background, tabs);
+            var sheet = chronicle.Bind(made, tabs, LandsPage, lands.Wide, lands.View.Name is { } name ? Lang.Get("kinandcraft:land-of", name) : Lang.Get("kinandcraft:map-tab-land"), out var body);
+            sheet.fixedHeight = 56 + lands.High + 20;
+            lands.Compose(made, body);
+            var close = ElementBounds.Fixed(EnumDialogArea.RightFixed, 0, 10, 0, 0).WithFixedPadding(20, 4).FixedUnder(sheet);
+            var whole = ElementBounds.Fixed(0, 10, 0, 0).WithFixedPadding(20, 4).FixedUnder(sheet);
+            SingleComposer = made.AddSmallButton(Lang.Get("kinandcraft:land-whole"), () => { lands.Whole(); return true; }, whole, EnumButtonStyle.Normal, "whole")
+                .AddSmallButton(Lang.Get("general-close"), TryClose, close).EndChildElements().Compose();
+            lands.Composed(SingleComposer);
         }
 
         void ComposeDays() // #546
@@ -239,6 +261,11 @@ namespace VillageSample
             if (page == DaysPage)
             {
                 if (days.Changed(SingleComposer, dt)) capi.Event.EnqueueMainThreadTask(() => { if (IsOpened() && page == DaysPage) Compose(); }, "village-changed");
+                return;
+            }
+            if (page == LandsPage)
+            {
+                if (lands.Changed(SingleComposer, dt)) capi.Event.EnqueueMainThreadTask(() => { if (IsOpened() && page == LandsPage) Compose(); }, "village-changed");
                 return;
             }
             if (page is > 1 and < ChroniclePage)

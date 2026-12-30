@@ -9,20 +9,9 @@ using Vintagestory.API.MathTools;
 
 namespace VillageSample
 {
-    // What the page with the map of the land asks for, and what it gets. Ground and Rest say what the window knows already.
-    internal sealed record LandAsk(string Of=null,string What=null,string Kind=null,int[] Box=null,int Id=0,string Text=null,int Ground=0,int Rest=0);
-    // Something that stands, is being built or is planned. Rows are its blocks as x, z and how long each row is.
-    internal sealed record LandPlace(string Plan,string State,int[] Rows);
-    internal sealed record LandPerson(string Name,string Trade,int X,int Z);
-    // Without Plots nothing but the ground and the people is new.
-    internal sealed record LandReply(string Id,string Name,int X,int Y,int Z,int[] Around,byte[] Ground,int GroundAt,bool More,LandPerson[] People,int Rest,int[] Plots=null,int Due=0,LandPlace[] Places=null,Zone[] Zones=null,bool Draws=false,string Problem=null);
-
-    // What the ground looks like from above.
-    internal enum GroundLook : byte { Unknown, Grass, Soil, Sand, Gravel, Rock, Snow, Forest, Water, Deep, Field, Path, Timber, Masonry, Roof, Ice, Other }
-
     internal sealed partial class Membership
     {
-        const int PlotBytes=256*2, AtOnce=48, Anew=10000; // Bytes of one plot, plots in one answer, and how old a look may be.
+        const int PlotBytes=LandView.PlotBytes, AtOnce=48, Anew=10000; // Plots in one answer, and how old a look may be.
         string ZonesKey => Kept("zones");
         Zones zones; int zoned;
         internal Zones Zoned => zones??=Zones.Read(save.GetData(ZonesKey));
@@ -34,7 +23,7 @@ namespace VillageSample
 
         internal LandReply Survey(IPlayer who,LandAsk ask)
         {
-            if (Read() is not { } v) return new(null,null,0,0,0,null,null,0,false,null,0,Problem:"village");
+            if (Read() is not { } v) return new(null,null,0,0,0,null,null,false,null,0,Problem:"village");
             bool inside=May(v,who,Right.See), draws=May(v,who,Right.Build); string problem=null;
             if (ask.What!=null)
             {
@@ -54,8 +43,8 @@ namespace VillageSample
             var people=!inside ? null : api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r.Alive && r.Pos.Dimension==v.Centre.Dimension && Ours(r)).Select(r=>new LandPerson(r.GetName(),r.Read("trade"),(int)Math.Floor(r.Pos.X),(int)Math.Floor(r.Pos.Z))).ToArray();
             Lay(v);
             int rest=HashCode.Combine(places.Turn,zoned,inside,draws,v.Name)|1; string id=v.Id;
-            if (problem==null && ask.Of==id && ask.Rest==rest) return new(id,v.Name,v.Centre.X,v.Centre.Y,v.Centre.Z,around,look,groundAt,more,people,rest);
-            return new(id,v.Name,v.Centre.X,v.Centre.Y,v.Centre.Z,around,look,groundAt,more,people,rest,v.Plots ?? v.Estate.Kept,Estate.Due(Living(v)),places.It,inside ? Zoned.All.ToArray() : Array.Empty<Zone>(),draws,problem);
+            if (problem==null && ask.Of==id && ask.Rest==rest) return new(id,v.Name,v.Centre.X,v.Centre.Y,v.Centre.Z,around,look,more,people,rest);
+            return new(id,v.Name,v.Centre.X,v.Centre.Y,v.Centre.Z,around,look,more,people,rest,v.Plots ?? v.Estate.Kept,Estate.Due(Living(v)),inside ? places.It : Array.Empty<LandPlace>(),inside ? Zoned.All.ToArray() : Array.Empty<Zone>(),draws,problem);
         }
 
         // Why there is no place, when the player's own zones are the reason.

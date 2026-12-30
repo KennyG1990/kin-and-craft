@@ -78,10 +78,10 @@ namespace VillageTestSite
         {
             const System.Reflection.BindingFlags inside = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
             GuiDialog Open() => api.Gui.OpenedGuis.FirstOrDefault(g => g.GetType().Name == "VillageWindow");
-            if (what is "open" or "places" or "mods" or "days")
+            if (what is "open" or "places" or "mods" or "days" or "map")
             {
                 if (Open() == null) api.Input.HotKeys["village"].Handler(null);
-                Open().GetType().GetMethod("Show", inside).Invoke(Open(), new object[] { what == "places" ? 3 : what == "mods" ? 4 : what == "days" ? 6 : 2 });
+                Open().GetType().GetMethod("Show", inside).Invoke(Open(), new object[] { what == "places" ? 3 : what == "mods" ? 4 : what == "days" ? 6 : what == "map" ? 7 : 2 });
                 return TextCommandResult.Success("Opened.");
             }
             if (Open() is not { } window) return TextCommandResult.Error("The window is closed.");
@@ -93,15 +93,30 @@ namespace VillageTestSite
                 string.Join(" ", new[] { "begin", "name" }.Select(k => shown.GetElement(k)).OfType<GuiElementTextInput>().Select(i => "[" + i.GetText() + "]")));
             if (shown.GetElement(what) is not { } element) return TextCommandResult.Error("There is no " + what + ".");
             var game = api.Input.GetType().GetField("game", inside).GetValue(api.Input);
-            // With "at 0.3 0.7" the mouse goes to that part of it, and with a third number it is held and drawn over to there. (#546)
+            // "right 0.3 0.7" is the other button, and "wheel 3 0.3 0.7" turns the wheel there.
+            var button = text.StartsWith("right ") ? EnumMouseButton.Right : EnumMouseButton.Left; int turns = text.StartsWith("wheel ") ? int.Parse(text.Split(' ')[1]) : 0;
+            if (button == EnumMouseButton.Right) text = "at " + text[6..];
+            if (turns != 0) text = "at " + string.Join(' ', text.Split(' ').Skip(2));
+            // With "at 0.3 0.7" the mouse goes to that part of it, and with a third number it is held and drawn over to there. (#546) With four it goes to another height as well.
             var part = text.StartsWith("at ") ? text[3..].Split(' ').Select(n => double.Parse(n, System.Globalization.CultureInfo.InvariantCulture)).ToArray() : new[] { .5, .5 };
             double x = element.Bounds.renderX + element.Bounds.InnerWidth * part[0], y = element.Bounds.renderY + element.Bounds.InnerHeight * part[1];
             if (y < 0 || y > api.Render.FrameHeight) return TextCommandResult.Error(what + " is out of view.");
             game.GetType().GetField("MouseCurrentX").SetValue(game, (int)x);
             game.GetType().GetField("MouseCurrentY").SetValue(game, (int)y);
-            window.OnMouseDown(new MouseEvent((int)x, (int)y, EnumMouseButton.Left, 0));
-            if (part.Length > 2) window.OnMouseMove(new MouseEvent((int)(x = element.Bounds.renderX + element.Bounds.InnerWidth * part[2]), (int)y, EnumMouseButton.Left, 0));
-            window.OnMouseUp(new MouseEvent((int)x, (int)y, EnumMouseButton.Left, 0));
+            if (turns != 0)
+            {
+                for (int n = 0; n < Math.Abs(turns); n++) window.OnMouseWheel(new MouseWheelEventArgs { delta = Math.Sign(turns), deltaPrecise = Math.Sign(turns) });
+                return TextCommandResult.Success("Turned.");
+            }
+            window.OnMouseDown(new MouseEvent((int)x, (int)y, button, 0));
+            if (part.Length > 3) y = element.Bounds.renderY + element.Bounds.InnerHeight * part[3];
+            if (part.Length > 2) window.OnMouseMove(new MouseEvent((int)(x = element.Bounds.renderX + element.Bounds.InnerWidth * part[2]), (int)y, button, 0));
+            if (part.Length > 2)
+            {
+                game.GetType().GetField("MouseCurrentX").SetValue(game, (int)x);
+                game.GetType().GetField("MouseCurrentY").SetValue(game, (int)y);
+            }
+            window.OnMouseUp(new MouseEvent((int)x, (int)y, button, 0));
             if (element is GuiElementTextInput field && text != "")
             {
                 for (int n = field.GetText().Length; n > 0; n--) window.OnKeyDown(new KeyEvent { KeyCode = (int)GlKeys.BackSpace });
