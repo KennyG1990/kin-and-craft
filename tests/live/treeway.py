@@ -3,7 +3,8 @@
     python -B tests/live/treeway.py <engine folder> <folder with the kept world of ownvillage.py>
 
 A villager of the kept village is asked for the way to each tree that they found none to, once with as many places as the search looks at in the game, and then with ten times as many. It says
-how long the way is, how many places they have seen, whether that is all they can reach, and how long the search takes. Nothing is changed. About a minute.
+how long the way is, how many places they have seen, whether that is all they can reach, and how long the search takes. Then it shows what lies on each side of the trunk, from two blocks
+below it to two above. Nothing is changed. About a minute.
 """
 import json
 from pathlib import Path
@@ -41,6 +42,11 @@ def main(engine, folder):
             reached += many["Steps"] is not None
             print(f"{shown}: {few} | {many}", flush=True)
         print(f"all of them, {10 * INGAME} places: {s.host(f'way {who['Id']} {10 * INGAME} ' + ' '.join(at), 120)}", flush=True)
+        # What stands around each trunk, from the ground beside it up to the head of whoever would fell it.
+        for shown, (a, h, b) in zip(TREES, trees):
+            found = s.host(f"cells {a - 1},{h - 2},{b - 1} {a + 1},{h + 2},{b + 1}")
+            for side, (i, j) in dict(north=(0, -1), east=(1, 0), south=(0, 1), west=(-1, 0)).items():
+                print(f"{shown} {side}: " + ", ".join(str(found.get(f"{a + i},{h + up},{b + j}", "-")).removeprefix("game:") for up in range(-2, 3)), flush=True)
         print(f"PASS to {reached} of {len(trees)} trees there is a way", flush=True)
     finally:
         s.stop()
