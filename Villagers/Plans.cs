@@ -479,6 +479,9 @@ namespace VillageSample
             return best ?? me;
         }
 
+        // #876. Whether they still get from here to the place where they return to. Somebody else may have dug or built there since.
+        internal bool Returns(Cell me,Cell exit) => me==exit || ways(fill,Array.Empty<Piece>(),me).To(exit)!=null;
+
         // The piece with the shortest way to it, or null. Afterwards they can still get to the exit.
         internal Move? Next(Cell me,IEnumerable<Piece> missing,Cell exit)
         {

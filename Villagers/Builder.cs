@@ -522,6 +522,14 @@ namespace VillageSample
                         b.Move=new(null,b.Exit.Value);
                     }
                     if (b.Move==null && inWay) b.Move=new(null,b.Exit.Value);
+                    // #876. Nothing can come any more when they could not get back afterwards. So they return to another place from now on.
+                    if (b.Move==null && b.Trade==null && b.Since>=4 && b.Exit is { } gone && !work.Returns(At(Pos.AsBlockPos),gone) && work.Exit(At(Pos.AsBlockPos),At(b.SitePos),missing) is var other && other!=gone)
+                    {
+                        World.Logger.VerboseDebug("Village: {0} cannot get back to {1} any more, where they began with the {2}, and returns to {3} from now on.",GetName(),gone,plan.Name,other);
+                        b.Exit=other;
+                        b.Since=0;
+                        return false;
+                    }
                     if (b.Move==null)
                     {
                         if ((blocked || free.Length>0) && house.Order!=null && claimed.Length==0) Rethink(b,house,plan,missing,service);

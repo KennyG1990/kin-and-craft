@@ -419,6 +419,16 @@ static class PlanTests
             check(SimulateWall(true,false,stopInLog)==null,"#706 relocated exit completes aslant wall when front is clear");
             check(SimulateWall(true,true,stopInLog)==null,"#706 relocated exit completes aslant wall when loose boulder blocks front cell");
 
+            // #876. Somebody else digs a pit where the builder began. From then on no part may come, until they return to another place.
+            var pit=new Cell(6,0,6); bool dug=false;
+            var beside=new Construction(c=>dug && c.X==pit.X && c.Z==pit.Z && c.Y>=-4 ? new(true,float.NaN) : c.Y<angledWall.Corner.Y ? new(false,1) : new(true,float.NaN),WallWays);
+            var stands=new Cell(8,0,8);
+            check(beside.Returns(stands,pit) && beside.Next(stands,angledWall.Pieces,pit)!=null,"#876 on whole ground they get back to where they began, and the next part can come");
+            dug=true;
+            check(!beside.Returns(stands,pit) && beside.Next(stands,angledWall.Pieces,pit)==null,"#876 with a pit there they do not get back, and no part can come");
+            var instead=beside.Exit(stands,angledWall.Front[1],angledWall.Pieces);
+            check(instead!=pit && beside.Returns(stands,instead) && beside.Next(stands,angledWall.Pieces,instead)!=null,$"#876 from another place they go on (instead={instead})");
+
             var boulderWork=new Construction(c=>c==angledWall.Front[1] ? new(false,float.NaN) : c.Y<angledWall.Corner.Y ? new(false,1) : new(true,float.NaN),WallWays);
             var picked=boulderWork.Exit(stopInLog,angledWall.Front[1],angledWall.Pieces);
             check(picked!=stopInLog && picked!=angledWall.Front[1] && Math.Abs(picked.X-angledWall.Front[1].X)+Math.Abs(picked.Z-angledWall.Front[1].Z)==1,
