@@ -196,6 +196,23 @@ namespace VillageSample
                 (home.Places,$"We have {List(trade.Goods)}, but no chest with room for the harvest stands within {trade.Reach} blocks of the {trade.Name}");
         }
 
+        // #913. Home with an empty chest for each kind of goods that has none yet. Null when one is missing, or when no other chest has room for what they make.
+        internal static Dictionary<string,Site> Begin(Trade trade,IEnumerable<Part> seen,IReadOnlyDictionary<string,Site> home)
+        {
+            var parts=seen.ToArray();
+            if (home?.GetValueOrDefault(trade.Place) is not { } at || parts.FirstOrDefault(p=>p.Kind==trade.Kind && p.At==at && !p.Barred) is not { } main) return null;
+            var places=new Dictionary<string,Site>(home);
+            var chests=parts.Where(p=>p is {Kind: "chest",Barred: false,Busy: null,Goods: not null} && Near(trade,p,main) && (!p.Slept || p.Room==main.Room))
+                .OrderBy(p=>p.Rank).ThenBy(p=>Away(p.At,main.At)).ThenBy(p=>p.At.X).ThenBy(p=>p.At.Z).ToArray();
+            foreach (string place in trade.Goods.Select(g=>g.Place).Distinct().Where(p=>!places.ContainsKey(p)))
+            {
+                if (chests.FirstOrDefault(p=>p.Goods.All(s=>s.Code==null) && !places.ContainsValue(p.At)) is not { } empty) return null;
+                places[place]=empty.At;
+            }
+            if (places.Count==home.Count || !places.ContainsKey("store") && !chests.Any(p=>!places.ContainsValue(p.At) && p.Goods.Count(s=>s.Code==null)>=trade.Free)) return null;
+            return places;
+        }
+
         internal static bool StoreReady(Trade trade,IEnumerable<Part> seen,Site store,IEnumerable<Site> used) =>
             !used.Contains(store) &&
             seen.FirstOrDefault(p=>p.Kind=="chest" && p.At==store) is { Barred: false, Busy: null, Goods: { } goods } &&

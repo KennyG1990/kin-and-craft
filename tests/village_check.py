@@ -30,6 +30,7 @@ REASONS = {
     "FirstHomesteadSupply.cs": (1, "a camp brings its first goods along, and the first cottage is for a village that has nothing"),
     "FirstHomesteadTimber.cs": (1, "a camp brings its first goods along, and the first cottage is for a village that has nothing"),
     "FreeTime.cs": (1, "a player puts the fire where they like"),
+    "FirstGoods.cs": (1, "an empty chest that the player put beside a station is for whoever works there"),
     "GardenWork.cs": (1, "a field that belongs to the player"),
     "Gatekeeping.cs": (1, "a gate that belongs to the player"),
     "Glassworks.cs": (2, "which furnace is theirs, and one round of glass for the stock that the player wants"),

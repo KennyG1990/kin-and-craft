@@ -89,6 +89,7 @@ namespace VillageSample
                     if (Crafters.Has(duty)) { LayUp(v,who,duty,owner); return; }
                     // #404. The first house of a camp is planned within seconds, and nobody goes for stones just before that.
                     if (house==null && duty=="builder" && who.Asked==0 && (homeThinking!=null || noPlace==0 && !(v.Buildings?.Length>0) && Brings(v))) return;
+                    if (house==null && !CreativeConstruction && FirstGoods(v,who,duty,home,owner)) { who.Write("lacking",""); return; } // #913
                     // #318. Whoever has no place for their own trade yet, or nothing to do there, brings home what the land has.
                     if (house==null && (home==null || duty=="builder")) { if (LayUp(v,who,duty,owner) || duty=="builder") return; }
                     if (house!=null)
