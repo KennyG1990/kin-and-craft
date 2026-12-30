@@ -22,6 +22,6 @@ Each tool takes 20 nuggets or bits of copper, 10 pieces of charcoal, one piece o
 They melt the copper, pour it, heat the ingot and forge it with blows that follow the rules of the anvil, as you would. An axe takes about 36 blows
 and a saw about 63, and each blow wears the hammer once. When the copper gets cold before they are done, they make bits of it and begin again.
 
-In your own village a smith makes copper hammers, and you give them [a workplace](workplaces.md).
+In your own village a smith does the same. They also make the copper hammers that you ask for, and you can give them [a workplace](workplaces.md).
 
 For developers: `Hammering.cs` finds the blows for any shape out of one ingot. `tests/live/smithy.py` has the anvil of the game check them for each recipe.

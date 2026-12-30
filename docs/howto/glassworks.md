@@ -24,6 +24,6 @@ open. They do it between seven in the morning and seven in the evening, and not 
 
 A window stays closed when nobody gets close enough to it: they reach four blocks up. The wall around a camp has no glass. What somebody else put into an opening stays there.
 
-In your own village a glassmaker makes what you ask for, and the builder uses the glass that lies in the chest for [a new house](houses.md).
+In your own village a glassmaker also makes what you ask for, and the builder uses the glass that lies in the chest for [a new house](houses.md).
 
 For developers: `Glazing.cs` says which windows count, and `tests/live/glassworks.py` plays all of it.

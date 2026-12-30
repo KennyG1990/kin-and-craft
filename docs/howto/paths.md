@@ -37,7 +37,7 @@ Stairs come first. Nobody waits until such a place is as worn as the others, and
 stair. When nobody comes up there any more, for example because a house was built below, a flat piece takes its place. A stair that you
 laid stays the way you laid it.
 
-In a village of your own, laying stones is up to you.
+They do the same in a village of your own. A stone that you laid stays the way you laid it.
 
 ## Where they go
 

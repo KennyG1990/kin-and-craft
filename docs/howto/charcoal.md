@@ -1,7 +1,7 @@
 # Charcoal
 
-A smith and a [glassmaker](glassworks.md) can do nothing without charcoal. In a camp where one of them lives, the wood cutter makes it. In your own village
-nobody does that yet, and you put the charcoal into the chest.
+A smith and a [glassmaker](glassworks.md) can do nothing without charcoal. In a camp or a village of your own where one of them lives,
+the wood cutter makes it. You can also put charcoal into their chest yourself.
 
 ## The pit
 

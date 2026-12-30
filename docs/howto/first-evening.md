@@ -12,8 +12,8 @@ server to found a village, or set `Founders` to `everyone`.
 
 Go to open ground that is not steep, with trees not far away. It does not have to be level. Land that you have claimed is fine, and so is a claim where you may build.
 Stand where the middle of the village should be, press **K**, choose **Village**, and then *Begin a village here*. The name can have
-several words, up to 30 letters, and you can change it later. Without a name the village gets one that suits the land, such as Heronford or Upper Oakshaw. It reaches 48
-blocks from there in every direction.
+several words, up to 30 letters, and you can change it later. Without a name the village gets one that suits the land, such as Heronford or Upper Oakshaw. Its land is
+36 plots of 16 by 16 blocks around that place. With more people it gets more, and you can buy more on its map.
 
 It cannot be moved. The next village can begin anywhere else, with its middle at least 128 blocks away from this one.
 
@@ -33,18 +33,21 @@ Visitors go on after three days if nobody hires them. The next one comes about t
 people live in the village, somebody comes about once a day. The trades that the village lacks come first: a builder, a wood
 cutter, a cook, a [guard](guards.md), a potter, a smith, a baker, a glassmaker, a [farmer](farming.md), an [animal breeder](animals.md) and a [butcher](animals.md#a-butcher).
 
-## 4. Give them work
+## 4. See what they do, or give them work
 
-| Who | What they need in a chest near the middle |
+Whoever lives there begins by themselves. They gather, put up a chest for all of them, make a fireplace, and build a house as
+soon as there is a builder. What you ask for comes first. With these things they get on faster:
+
+| Who | What helps them |
 | --- | --- |
-| Builder | Stone, logs or planks, thatch for the roof, beds, a door. Ask "Could you build a house?" and let them think of one. They say what is missing. |
-| Wood cutter | A copper felling axe, and a second chest for the logs. They fell the grown trees in the village. |
+| Builder | A saw for boards and doors, and a chest near the middle with whatever you want built in. Ask "Could you build a house?" and let them think of one. They say what is missing. |
+| Wood cutter | A felling axe of copper, and a second chest for the logs. They fell the grown trees in the village. |
 | Guard | Nothing. They bring their spear and walk [their round](guards.md) by themselves. |
 | Animal breeder | A pen with a large trough, and a chest for hay outside. [More about animals](animals.md) |
 | Farmer | Beds that you have dug, and a chest with seeds beside them. [More about farming](farming.md) |
-| The others | [Their station and tools](workplaces.md) |
+| The others | [Their station and tools](workplaces.md), with most of what they need in the chest beside it |
 
-From then on they [find work themselves](own-work.md) and sleep in their bed at night. Everybody needs a bed of their own.
+They [find work themselves](own-work.md) from then on, and sleep in their bed at night. Everybody needs a bed of their own.
 
 ## 5. Let others help
 
