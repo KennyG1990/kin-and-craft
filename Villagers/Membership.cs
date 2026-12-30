@@ -88,7 +88,7 @@ namespace VillageSample
                     wrong ??= energy<0 ? "the simulation refused" : !Current(resident) || resident.Read("identity")!=terms.Person ? "they are not here any more" :
                         owner==null ? "the founder is not here" : Hour>=terms.Ends || Hour<terms.Starts ? "it was for another time" : "the bed cannot be used";
                     api.Logger.Warning("Village admission failed or expired. No work rights granted. {0}: {1}.",resident.GetName(),wrong);
-                    Tell(v,$"{v.Name}: {resident.GetName()} did not move in after all. Ask them again."); // Before that they read "Joined" (#392).
+                    Tell(v,$"{v.Name}: {resident.GetName()} did not move in after all."); // Before that they read "Joined" (#392).
                     return;
                 }
                 Store(v,v.Admission(terms.Ticket,false));
