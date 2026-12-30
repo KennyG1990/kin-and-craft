@@ -39,7 +39,7 @@ namespace VillageSample
             if (all.Length<2 || orders.Any(o=>o.Places.TryGetValue("from",out var from) && ours.Contains(from) && ours.Contains(o.Places.GetValueOrDefault("store")))) return false;
             var shelves=all.Select(c=>Shelved(c.Chest,orders.Count(o=>o.Places.GetValueOrDefault("store")==c.At))).ToArray();
             var wrong=all.SelectMany((c,n)=>shelves[n].Kinds.Keys.Where(k=>k!=shelves[n].Leads).Select(k=>(c.At,k))).ToHashSet();
-            foreach (var gone in misplaced.Keys.Where(k=>!wrong.Contains(k)).ToArray()) misplaced.Remove(gone);
+            foreach (var gone in misplaced.Keys.Where(k=>ours.Contains(k.At) && !wrong.Contains(k)).ToArray()) misplaced.Remove(gone);
             foreach (var one in wrong) misplaced.TryAdd(one,Hour);
             // What somebody takes out of there for their work stays for them, and so does what nobody can carry in a pack.
             ItemSlot[] Loose(int n,string kind)

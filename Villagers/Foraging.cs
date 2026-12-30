@@ -219,7 +219,7 @@ namespace VillageSample
             if (chests.Length==0) return false;
             var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray();
             if (Glaze(v,who,duty,owner,people)) return true; // #661
-            if (ClearLoose(v,who,duty,owner,people) || TidyUp(v,who,duty,owner,people,false)) return true;
+            if (ClearLoose(v,who,duty,owner,people) || ClearShop(v,who,duty,owner,people) || TidyUp(v,who,duty,owner,people,false)) return true;
             var loose=Unneeded(v);
             var shelves=chests.ToDictionary(c=>c.At,c=>Shelved(c.Chest)); // Everything goes to where others of its kind lie.
             var land=Look(v); int plenty=Plenty;

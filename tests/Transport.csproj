@@ -16,6 +16,7 @@
     <Compile Include="../Villagers/LandView.cs" />
     <Compile Include="../Villagers/LandSale.cs" />
     <Compile Include="../Villagers/Sorting.cs" />
+    <Compile Include="../Villagers/ShopShelves.cs" />
     <Compile Include="../Villagers/OldNames.cs" />
     <Compile Include="../Villagers/GateRules.cs" />
     <Compile Include="../Villagers/Fishpond/PondScan.cs" />

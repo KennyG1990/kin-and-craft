@@ -32,6 +32,16 @@ internal static class SortingTests
         var four=Enumerable.Range(0,4).Select(n=>Chest(n==0 ? 4 : 2,(Sorting.Kinds[n],10),(Sorting.Kinds[n+4],3))).ToArray(); var roomy=Enumerable.Range(0,4).Select(n=>Chest(8,(Sorting.Kinds[n],8))).ToArray();
         check(Sorting.Store(four,1,4) && !Sorting.Store(roomy,1,4) && !Sorting.Store(four,3,8) && Sorting.Store(four,3,20) && !Sorting.Store(four,5,20),"the next one comes before the first is full, and how many there are follows from how many people live there");
 
+        var forge=new[] {("smith","yard"),("smith","bench"),("smith","store")};
+        (bool,string) Of(int n,string code,string kind) => ShopShelves.Judge(new[] {forge[n]},forge.Where((_,i)=>i!=n),code,kind);
+        check(Of(0,"nugget-nativecopper",Sorting.Metal)==(false,null) && Of(0,"drygrass",Sorting.Plants)==(true,null) && Of(0,"pickaxe-copper",Sorting.Tools)==(true,"store") && Of(2,"ingot-copper",Sorting.Metal)==(true,"yard") && Of(2,"sawblade-copper",Sorting.Tools)==(false,null),
+            "at the forge ore stays with the materials, a finished pickaxe goes to the finished pieces, and grass goes to the store of all");
+        check(!ShopShelves.Judge(forge,Array.Empty<(string,string)>(),"pickaxe-copper",Sorting.Tools).Moves && ShopShelves.Judge(forge,Array.Empty<(string,string)>(),"soil-medium-none",Sorting.Earth).Moves,"with one chest for all three places everything of the trade stays in it, and earth does not");
+        check(!ShopShelves.Judge(new[] {("cooper","bench")},Array.Empty<(string,string)>(),"drygrass",Sorting.Plants).Moves && !ShopShelves.Judge(new[] {("smith","tools")},Array.Empty<(string,string)>(),"drygrass",Sorting.Plants).Moves,"nobody clears out a workshop of a trade that only another mod knows");
+        // Nothing that an order needs is ever carried away from the place where it has to lie.
+        foreach (var (duty,trade) in Trade.All) foreach (var g in trade.Goods.Where(g=>g.Code!=""))
+            foreach (string code in new[] {g.Code,g.Or}.Where(c=>c!=null)) check(ShopShelves.Keeps(duty,g.Place,code,Sorting.Kind(code,new(Tool:g.Uses>1)))!=false,$"the {duty} keeps {code} at the place {g.Place}");
+
         // Many mixed stores. Nothing gets lost, it comes to an end, and then as many things lie where they belong as the chests allow.
         var draw=new Random(7); int steps=0, longest=0; double before=0, after=0;
         for (int village=0;village<300;village++)
