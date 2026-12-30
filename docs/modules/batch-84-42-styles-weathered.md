@@ -1,7 +1,7 @@
 # Batch 84 — `42` Regional Styles (Mossy Abbey & Lichen Shingle) + `Arch` Stairs/Landing, Scriptorium Crypt & Beacon Post
 
 - **Branch:** `gemini/modules`
-- **Project 66 Spec Card:** `[MODULES] Batch 84 — 42 Regional Styles (Mossy Abbey & Lichen Shingle) + Arch Stairs/Landing, Crypt & Beacon Post (1,006 Modules)` (`Surface: Modules`, `Review / Ken`)
+- **Project 66 Spec Card:** `[MODULES] Batch 84 — 42 Regional Styles (Mossy Abbey & Lichen Shingle) + Arch Stairs/Landing, Crypt & Beacon Post (1,006 Modules)` (`Surface: Modules`)
 - **Totals after Batch 84:** **`1,006` modules** across 36 categories (`+4`), **`799` recipes** (`+3`, **`2/3` buildable today!**), **`42` regional + `9/9` survival = `51` total house styles** (`+2`), **`172` fronts**, **`897,235` verified VS block codes**!
 
 ## Architectural Motivation

@@ -1,6 +1,6 @@
 # Polish & Cleanup Pass — Zero Residential Leaks, Style Fixes, Pre-Directive Prune, Horde Air-Docks & Full 23-Part Suite Certification
 
-- **Project 66 Draft:** `[MODULES] Polish & Cleanup — Fix Leaks, Styles, Pre-Directive Prune, Horde Air-Docks & Residential Unlocks` (`PVTI_lAHODy9vBc4BvnC4zhVuvNY`, `itemId=359578838`, `Surface: Modules`, `Review` / `Awaiting: Ken`)
+- **Project 66 Draft:** `[MODULES] Polish & Cleanup — Fix Leaks, Styles, Pre-Directive Prune, Horde Air-Docks & Residential Unlocks` (`PVTI_lAHODy9vBc4BvnC4zhVuvNY`, `itemId=359578838`, `Surface: Modules`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md) — Strictly medieval Vintage Story vernacular, strictly 4 active mods (**Kin & Craft**, **Atlas Core**, **RopeWerks**, **Horizons & Hulls**), **100% atomic combinable residential modules** (`0` monolithic houses).
 - **Post-Polish Library Totals:** **`882` modules** (`36` categories), **`687` recipes** (`573` level + `114` uneven), **`25` house styles** (`9/9` survival `"land": true` + `16` regional medieval, `352,287` verified block codes).
 

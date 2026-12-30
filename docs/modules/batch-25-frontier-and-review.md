@@ -38,8 +38,8 @@ Per `UNIVERSAL_WORKFLOW.md` ("Pilot a review every 25 substantial closes, separa
 - **Hand-maintained camp-shelter style lists** (caught by Batch 22 `--shelters`/`--homes`): adding `"land": true` styles requires updating the 5 `*-shelter.json` files outside `notes/*.txt`.
 - **Same-height parallel roof gutters & hip-pyramid growth churn** (caught by `level` and `--homes 1`): side-by-side same-height roofs need a 5-wide connector or ridge alignment, and `"land": true` styles using `"half-hip"` instead of `"hip"` avoid the 46-part `Homes.cs:199` growth-churn failure.
 
-### 2. Costly Rules — Hazard Prevented & Recommendation (Owner: Ken)
-| Rule / Check | Cost / Friction | Hazard Still Prevented | Proposal (for Ken's decision) |
+### 2. Costly Rules — Hazard Prevented & Recommendation
+| Rule / Check | Cost / Friction | Hazard Still Prevented | Proposal |
 |---|---|---|---|
 | Restore `kits/` & `modules/walls/` after every `modules.py` run (`#635`) | Manual command every batch | Prevents accidental overwrite of RC7 draw-gate kits | **Keep** until `#635` is fixed in `walls.py`; automate as a guard flag or post-step if authorized. |
 | Project 66 draft card upsert + reopen verification (`p66_drafts.py`) | ~5–15s per batch | Prevents silent field loss, duplicate cards, and missing `Surface` tags | **Keep** — `p66_drafts.py` already reduced overhead to one idempotent CLI call. |

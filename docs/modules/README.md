@@ -14,7 +14,7 @@ This folder is the per-topic documentation space for expanding the Kin & Craft m
    - Audit zero residential leaks (`trades` on every closed non-residential module) and zero `Material.Spare` traps or dead monolithic residential rooms (every residential room must be atomic & usable by `Handwork.Can` or `Architect.cs`).
    - Run full verification with `modules.exe` (`--do level,land,looks,around,wrong,bare,builder`, `--one --do level,land,used,variety,bare`, `--shelters`, and `--making` whenever survival rooms/styles are touched) — zero stuck builder pieces (`0` another order of work on new recipes).
    - Render isometric exteriors and cutaways with `draw.py`, visually inspect every contact sheet at high resolution, fix any visual or geometric bugs first, and verify `git diff --check`.
-5. **Commit, Auto-Push & Update Project 66:** Commit on `gemini/modules`, take `#2 [LOCK] push`, push straight to `origin/gemini/modules`, verify remote tip with `git ls-remote`, release `#2 [LOCK] push`, update the Project 66 draft card in place (`Review`, `Awaiting: Ken`, pushed commit SHA, full evidence), reopen and verify the saved card (`verify-surface`), then roll into the next batch.
+5. **Commit, Auto-Push & Update Project 66:** Commit on `gemini/modules`, take `#2 [LOCK] push`, push straight to `origin/gemini/modules`, verify remote tip with `git ls-remote`, release `#2 [LOCK] push`, update the Project 66 draft card in place (`Review`, `Awaiting: Claude`, pushed commit SHA, full evidence), reopen and verify the saved card (`verify-surface`), then roll into the next batch.
 
 ## Completed & Active Batch Notes
 

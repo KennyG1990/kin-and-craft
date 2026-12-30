@@ -6,8 +6,8 @@ status: Proposed
 
 # From an order to delivery
 
-Full v1. Limit execution to the disposable imported settlement. the project owner retains independent
-acceptance. No player saves, private supplies, game installation edits, payment system or
+Full v1. Limit execution to the disposable imported settlement. Whoever builds it
+does not verify it. No player saves, private supplies, game installation edits, payment system or
 new dependencies. Use the server's installed rules and registered recipes to validate each
 operation. The handbook explains prerequisites. Its text alone cannot authorize an effect.
 

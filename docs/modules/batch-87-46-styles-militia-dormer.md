@@ -1,7 +1,7 @@
 # Batch 87 — `46` Regional Styles (`chert-redclay`, `basalt-slate`) + 3-Bed Attic Dormer, Stone Lobby, `Dining 10` & Militia Guardhouse
 
 - **Branch:** `gemini/modules`
-- **Project 66 Spec Card:** `[MODULES] Batch 87 — 46 Regional Styles (Chert-Redclay & Basalt-Slate) + 3-Bed Attic Dormer, Stone Lobby, Dining 10 & Militia Guardhouse (1,018 Modules)` (`Surface: Modules`, `Review / Ken`)
+- **Project 66 Spec Card:** `[MODULES] Batch 87 — 46 Regional Styles (Chert-Redclay & Basalt-Slate) + 3-Bed Attic Dormer, Stone Lobby, Dining 10 & Militia Guardhouse (1,018 Modules)` (`Surface: Modules`)
 - **Totals after Batch 87:** **`1,018` modules** across 36 categories (`+4`), **`809` recipes** (`+3`, **`2/3` buildable today!**), **`46` regional + `9/9` survival = `55` total house styles** (`+2`), **`188` fronts**, **`984,152` verified VS block codes**!
 
 ## Architectural Motivation

@@ -1,6 +1,6 @@
 # Batch 66 — Live Survival East-Gable Empty Shell & Wide 2-Bed Croft, Horizons Harbor Beacon Pier, RopeWerks Timber Crane Yard
 
-- **Project 66 Draft:** `[MODULES] Batch 66 — Live Survival East-Gable Empty Shell & Wide 2-Bed Croft, Horizons Harbor Beacon Pier, RopeWerks Timber Crane Yard` (`Surface: Modules`, `Review` / `Awaiting: Ken`)
+- **Project 66 Draft:** `[MODULES] Batch 66 — Live Survival East-Gable Empty Shell & Wide 2-Bed Croft, Horizons Harbor Beacon Pier, RopeWerks Timber Crane Yard` (`Surface: Modules`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md) — Strictly medieval Vintage Story vernacular, active 4-mod scope (Kin & Craft + Horizons & Hulls + RopeWerks + Atlas Core), **100% atomic combinable rooms**, zero residential leaks, **Polish-Test-Push-First** standard.
 
 ## Added Modules (`+4`, Library Total: `934`, Recipes: `738`)

@@ -1,7 +1,7 @@
 # Batch 50 — Gap 1B: Live Smithy & Bakehouse Shelters + Batch 50 V4 10-Close Audit & 25-Close Review
 
 - **Project 66 Spec:** `[SPEC] 20x70 Gap 1` (`PVTI_lAHODy9vBc4BvnC4zhVtV78`)
-- **Project 66 Draft:** `[MODULES] Batch 50 — Gap 1B: Live Smithy & Bakehouse Shelters + V4 10-Close Audit & 25-Close Review` (`PVTI_lAHODy9vBc4BvnC4zhVtXS4`, `Surface: Modules`, `Review` / `Awaiting: Ken`)
+- **Project 66 Draft:** `[MODULES] Batch 50 — Gap 1B: Live Smithy & Bakehouse Shelters + V4 10-Close Audit & 25-Close Review` (`PVTI_lAHODy9vBc4BvnC4zhVtXS4`, `Surface: Modules`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md)
 
 ## Added Live Shelters (`+4`, library total: `869`)
@@ -23,7 +23,7 @@
 
 - **`#635` safeguard (`kits/`, `modules/walls/`):** Verified `0` diffs across entire `gemini/modules` work (`65b961f..HEAD`).
 - **Scope & C# isolation:** Verified `0` C# edits across `65b961f..HEAD`; zero file overlap with Codex (`038c78d`) or Gemini Core Batch 9.
-- **Lock & push discipline:** Zero `dotnet build` executions under `#3 [LOCK] build`; GitHub push (`3031266`) executed strictly after explicit Ken authorization under `#2 [LOCK] push` (acquired, verified, released cleanly).
+- **Lock & push discipline:** Zero `dotnet build` executions under `#3 [LOCK] build`; GitHub push (`3031266`) made under `#2 [LOCK] push` (acquired, verified, released cleanly).
 - **Project 66 `Surface` integrity (`verify-surface`):** **PASS** — `207` items with `Surface` intact (`Modules: 51`, zero missing or overwritten surfaces).
 
 ## V4 25-Close Process Review (Batches 26–50)
@@ -36,8 +36,8 @@ Per `UNIVERSAL_WORKFLOW.md`, reviewing Batches 26–50 (`781 -> 869` modules, `+
 - **Duplicate `edit_file` matches on shared `y1`/`y2` endings:** Occurred in `tower.txt`, `gully.txt`, `cellar.txt`, and `workshop-trades.txt`; immediately caught by checking `Made N replacements` and prevented by always including the unique `@@category/name` header block in `Target`.
 - **`tilth` cardinal-walkway rule (`walled-patch-garden`):** Every `tilth` cell must touch at least one non-tilth walkable `.` neighbor cardinally (farmers never step on tilled beds to reach another bed).
 
-### 2. Costly Rules — Hazard Prevented & Recommendation (Owner: Ken)
-| Rule / Check | Cost / Friction | Hazard Still Prevented | Proposal (for Ken's decision) |
+### 2. Costly Rules — Hazard Prevented & Recommendation
+| Rule / Check | Cost / Friction | Hazard Still Prevented | Proposal |
 |---|---|---|---|
 | Restore `kits/` & `modules/walls/` after every `modules.py` run (`#635`) | 1 command per batch | Prevents destructive draw-gate kit overwrites | **Keep** until Core fixes `#635` (blocks Gap 5 wall kits). |
 | GitHub Project 66 V4 spec cards (`Surface: Modules`) + zero local roadmaps | ~10–30s per card | Survives compaction; gives Core/Codex/Claude live visibility of Gaps 1–6 | **Keep** — proved essential for `#755`/`#730` cross-agent coordination. |

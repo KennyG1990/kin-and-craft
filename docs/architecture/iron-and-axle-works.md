@@ -2,7 +2,7 @@
 
 ## Vernacular & Mod-Ecosystem Fit
 
-Batch 07 builds out the mechanized timber, ore-processing, and wagon-haulage district aligned with Ken's **Iron & Axle** vision using 100% vanilla Vintage Story block roles (`shared.json`):
+Batch 07 builds out the mechanized timber, ore-processing, and wagon-haulage district in the theme of **Iron & Axle**, using 100% vanilla Vintage Story block roles (`shared.json`):
 
 1. **`workshop/sawmill-shed`** (`9×9×4`, `sides open`): An open-sided timber-framed sawing shed where full logs (`T`) feed a long central carriage bench (`ttt`) and sawn boards (`'`) dry along the opposite bay, leaving three sides open for dragging long beams.
 2. **`workshop/stamp-mill`** (`7×11×5`, `edge stone`): A stone-walled mechanized crushing and smithing hall pairing a charcoal forge (`FG`, `▪`, `A`, `m`) at the north end with **twin mechanical crushing stones (`Q`) driven by vertical spindles (`│`) and an overhead bevel-gear/axle shaft (`╬ ═ Φ`)** under heavy overhead log tie beams (`T@y4`).

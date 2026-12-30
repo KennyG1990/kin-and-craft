@@ -7,7 +7,7 @@ status: Review
 
 # Talking to one villager
 
-Proposed v1 · [#246](https://github.com/KennyG1990/vs-live/issues/246) · Full · Codex builds, the project owner approves and verifies.
+Proposed v1 · [#246](https://github.com/KennyG1990/vs-live/issues/246) · Full · built by Codex, verified by somebody else.
 Use private single-player worlds and the existing [Player2 and Society Sim path](village-dialogue.md).
 Start with a visible local opt-in that explains what may go to a cloud model. Keep AI off until enabled.
 When disabled, never intercept normal chat or make model calls. Native interaction can still show local options.

@@ -1,6 +1,6 @@
 # Batch 73 — Medieval Professions Floor Lift I (`arborist 3 -> 5`, `tanner/tailor/potter -> 10`)
 
-- **Project 66 Draft:** `[MODULES] Batch 73 — Medieval Professions Floor Lift: Arborist Grafting House & Bark-Tannin Mill, Tailor Booth & Glazed Earthenware Shop` (`Surface: Modules`, `Review` / `Awaiting: Ken`)
+- **Project 66 Draft:** `[MODULES] Batch 73 — Medieval Professions Floor Lift: Arborist Grafting House & Bark-Tannin Mill, Tailor Booth & Glazed Earthenware Shop` (`Surface: Modules`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md) — Strictly medieval Vintage Story vernacular, zero residential leaks, **Polish-Test-Push-First** standard.
 
 ## Added Modules (`+4`, Library Total: `962`, Recipes: `761`)

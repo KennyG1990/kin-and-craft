@@ -2,7 +2,7 @@
 
 - **Branch / Base:** `gemini/modules` (after Batch 06 `fd57cd0`)
 - **Project 66 Spec:** [Batch 07 Draft Card](https://github.com/users/KennyG1990/projects/66/views/21?pane=issue&itemId=358505990)
-- **Theme:** Add four mechanized timber, ore-processing, millwrighting, and freight-logistics buildings aligned with Ken's **Iron & Axle** vision using 100% vanilla Vintage Story block roles (`shared.json`).
+- **Theme:** Add four mechanized timber, ore-processing, millwrighting, and freight-logistics buildings in the theme of **Iron & Axle**, using 100% vanilla Vintage Story block roles (`shared.json`).
 - **Architecture guide:** [iron-and-axle-works.md](../architecture/iron-and-axle-works.md)
 
 ## Modules Added

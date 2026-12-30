@@ -7,8 +7,8 @@ status: In Progress
 
 # From a decision to a physical result
 
-Full v1. the project owner approved isolated movement, eating, crafting and building. the project owner retains independent
-verification. No changes to player worlds, installation or credentials. No inference or billing needed.
+Full v1. Isolated movement, eating, crafting and building. Whoever builds it does not verify it.
+No changes to player worlds, installation or credentials. No inference or billing needed.
 This extends [work](village-management.md) and keeps [permissions](village-membership.md) authoritative.
 
 ## Contract

@@ -1,6 +1,6 @@
 # Batch 58 — Under-Served Kin & Craft Professions II & RopeWerks (900+ Modules Milestone)
 
-- **Project 66 Draft:** `[MODULES] Batch 58 — Under-Served Kin & Craft Professions II & RopeWerks (Sausage Kitchen, Currier, Armoury & Twine Walk)` (`Surface: Modules`, `Review` / `Awaiting: Ken`)
+- **Project 66 Draft:** `[MODULES] Batch 58 — Under-Served Kin & Craft Professions II & RopeWerks (Sausage Kitchen, Currier, Armoury & Twine Walk)` (`Surface: Modules`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md) — Strictly medieval Vintage Story vernacular, active 4-mod scope (Kin & Craft + RopeWerks), zero residential leaks (`trades` on all 4 workshops), **Polish-Test-Push-First** standard.
 
 ## Added Medieval Workshops (`+4`, Library Total: `902`, Recipes: `708`)

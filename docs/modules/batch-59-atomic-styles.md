@@ -1,6 +1,6 @@
 # Batch 59 — Live Atomic Residential Pools II & 2 Medieval Regional Styles (`granite-maple`, `chert-acacia`)
 
-- **Project 66 Draft:** `[MODULES] Batch 59 — Live Atomic Residential Pools II & 2 Medieval Regional Styles (granite-maple & chert-acacia)` (`Surface: Modules`, `Review` / `Awaiting: Ken`)
+- **Project 66 Draft:** `[MODULES] Batch 59 — Live Atomic Residential Pools II & 2 Medieval Regional Styles (granite-maple & chert-acacia)` (`Surface: Modules`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md) — Strictly medieval Vintage Story vernacular, **100% atomic combinable rooms** (zero pre-baked whole houses), zero `Material.Spare` traps, **Polish-Test-Push-First** standard.
 
 ## Added Medieval Regional House Styles (`+2`, Regional Styles: `24`, Total Styles: `33`, Fronts: `100`)

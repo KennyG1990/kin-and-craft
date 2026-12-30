@@ -1,6 +1,6 @@
 # Medieval Vintage Story Design Charter & Profession Gap Roadmap
 
-This charter establishes the standing architectural direction for all Kin & Craft module and house-style expansion work on `gemini/modules` (per Ken's direction, 2026-12-27).
+This charter establishes the standing architectural direction for all Kin & Craft module and house-style expansion work on `gemini/modules`.
 
 ## Core Aesthetic Rules
 

@@ -1,7 +1,7 @@
 # Batch 85 — Live `Handwork` Living/Hall (`7/6`), `Wish.Pantry 5` & Medieval Wool Barn (`1,010` Modules, `800+` Recipes!)
 
 - **Branch:** `gemini/modules`
-- **Project 66 Spec Card:** `[MODULES] Batch 85 — Live Handwork Living/Hall (7/6), Wish.Pantry 5 & Medieval Wool Barn (1,010 Modules, 800+ Recipes!)` (`Surface: Modules`, `Review / Ken`)
+- **Project 66 Spec Card:** `[MODULES] Batch 85 — Live Handwork Living/Hall (7/6), Wish.Pantry 5 & Medieval Wool Barn (1,010 Modules, 800+ Recipes!)` (`Surface: Modules`)
 - **Totals after Batch 85:** **`1,010` modules** across 36 categories (`+4`), **`802` recipes** (`+3`, **breaking `800+` recipes!**), **`42` regional + `9/9` survival = `51` total house styles**, **`172` fronts**, **`897,235` verified VS block codes**.
 
 ## Architectural Motivation

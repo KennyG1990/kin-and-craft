@@ -126,4 +126,4 @@ the helper's `-Semantic` switch and may incur charges. Keep credentials out of t
 The game, third-party map, account data, simulation databases and generated evidence are excluded.
 The mod is under the [MIT license](LICENSE): anybody may use, change and publish the code, as long as the copyright notice stays with it.
 The Society Sim engine in a release file is a project of its own, see [NOTICE](NOTICE).
-A public release needs the owner's word.
+All versions so far are release candidates. They are listed under [Releases](https://github.com/KennyG1990/kin-and-craft/releases).

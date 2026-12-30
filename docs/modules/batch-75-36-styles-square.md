@@ -1,6 +1,6 @@
 # Batch 75 — `36` Regional Medieval Styles (`travertine-orangeclay` & `suevite-grayclay`), Live Hearth Hall, Guild Bell Square & Arborist Floor Lift (`970` Modules)
 
-- **Project 66 Draft:** `[MODULES] Batch 75 — 36 Regional Styles (Travertine-Orangeclay & Suevite-Grayclay) + Live Hearth Hall, Guild Bell Square & Arborist Floor Lift (970 Modules)` (`Surface: Modules`, `Review` / `Awaiting: Ken`)
+- **Project 66 Draft:** `[MODULES] Batch 75 — 36 Regional Styles (Travertine-Orangeclay & Suevite-Grayclay) + Live Hearth Hall, Guild Bell Square & Arborist Floor Lift (970 Modules)` (`Surface: Modules`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md) — Strictly medieval Vintage Story vernacular, 100% atomic residential rooms, zero `Material.Spare` traps, zero residential leaks, **Polish-Test-Push-First** standard.
 
 ## Added Regional Medieval House Styles (`+2`, Total: `36` Regional + `9/9` Survival = `45` Styles, `148` Fronts)

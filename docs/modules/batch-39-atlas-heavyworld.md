@@ -1,6 +1,6 @@
 # Batch 39 — Atlas Core / HeavyWorld Structural Yards, Airship Pad, Boarding Quay & 9th Survival Style (`log-wood`)
 
-- **Project 66 Draft:** `[MODULES] Batch 39 — Atlas Core / HeavyWorld Structural Yards, Airship Pad, Boarding Quay & 9th Survival Style (log-wood)` (`PVTI_lAHODy9vBc4BvnC4zhVroCc`, `Surface: Modules`, `Review` / `Awaiting: Ken`)
+- **Project 66 Draft:** `[MODULES] Batch 39 — Atlas Core / HeavyWorld Structural Yards, Airship Pad, Boarding Quay & 9th Survival Style (log-wood)` (`PVTI_lAHODy9vBc4BvnC4zhVroCc`, `Surface: Modules`)
 - **Tradition Guides:** [atlas-structural-yards.md](../architecture/atlas-structural-yards.md), [companion-mod-gaps.md](../architecture/companion-mod-gaps.md)
 
 ## Added `"land": true` Survival Style (`+1`, library total: `9` survival + `16` regional = `25` house styles)

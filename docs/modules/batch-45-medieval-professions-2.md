@@ -1,6 +1,6 @@
 # Batch 45 — Under-Served Kin & Craft Professions II (Tailor, Tanner, Butcher & Cook) + Milestone 45 Sweep
 
-- **Project 66 Draft:** `[MODULES] Batch 45 — Under-Served Kin & Craft Professions II (Tailor, Tanner, Butcher & Cook) + Milestone 45 Sweep` (`PVTI_lAHODy9vBc4BvnC4zhVsYVg`, `Surface: Modules`, `Review` / `Awaiting: Ken`)
+- **Project 66 Draft:** `[MODULES] Batch 45 — Under-Served Kin & Craft Professions II (Tailor, Tanner, Butcher & Cook) + Milestone 45 Sweep` (`PVTI_lAHODy9vBc4BvnC4zhVsYVg`, `Surface: Modules`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md)
 
 ## Added Modules (`+4`, library total: `861`)

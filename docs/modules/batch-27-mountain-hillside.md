@@ -1,6 +1,6 @@
 # Batch 27 — High-Altitude Mountain & Hillside Architecture
 
-- **Project 66 Draft:** `[MODULES] Batch 27 — High-Altitude Mountain & Hillside Architecture` (`PVTI_lAHODy9vBc4BvnC4zhVlOTE`, `Surface: Modules`, `Review` / `Awaiting: Ken`)
+- **Project 66 Draft:** `[MODULES] Batch 27 — High-Altitude Mountain & Hillside Architecture` (`PVTI_lAHODy9vBc4BvnC4zhVlOTE`, `Surface: Modules`)
 - **Tradition Guide:** [mountain-and-hillside.md](../architecture/mountain-and-hillside.md)
 
 ## Added Modules (`+4`, library total: `789`)

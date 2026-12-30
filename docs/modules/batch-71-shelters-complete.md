@@ -1,6 +1,6 @@
 # Batch 71 — Live Survival Camp Shelters III (ALL 6 Core Stations at `144`, `252` Pens & `1,728` Gardens)
 
-- **Project 66 Draft:** `[MODULES] Batch 71 — Live Shelters III (Kiln & Charcoal 108 -> 144 Completing 144 Across ALL 6 Core Stations + 7th Garden & 7th Pen)` (`Surface: Modules`, `Review` / `Awaiting: Ken`)
+- **Project 66 Draft:** `[MODULES] Batch 71 — Live Shelters III (Kiln & Charcoal 108 -> 144 Completing 144 Across ALL 6 Core Stations + 7th Garden & 7th Pen)` (`Surface: Modules`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md) — Strictly medieval Vintage Story vernacular, live `Shelters.cs` Survival camp diversity (`<= 60` logs across all 9 survival styles), zero residential leaks, **Polish-Test-Push-First** standard.
 
 ## Added Live `Shelters.cs` Modules (`+4`, Library Total: `954`, Recipes: `753`)

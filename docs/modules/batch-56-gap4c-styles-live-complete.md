@@ -1,7 +1,7 @@
 # Batch 56 — Gap 4C: Two Final Medieval Regional Styles (`claystone-ebony`, `shale-oak` -> 22 Regional / 31 Total Styles!) & Four Live NPC-Buildable Modules (Completes Priority 4 / Gap 4!)
 
-- **Project 66 Spec:** `[SPEC] 20x70 Gap 4 — Medieval Regional House Styles Expansion (16 -> 22+ Styles)` (`PVTI_lAHODy9vBc4BvnC4zhVtWIA`, `itemId=359487616` -> **`Review` / `Awaiting: Ken`** — **COMPLETE!**)
-- **Project 66 Draft:** `[MODULES] Batch 56 — Gap 4C: Claystone-Ebony, Shale-Oak, Live Living/Hallway/Stair & 3rd Charcoal Yard` (`Surface: Modules`, `Review` / `Awaiting: Ken`)
+- **Project 66 Spec:** `[SPEC] 20x70 Gap 4 — Medieval Regional House Styles Expansion (16 -> 22+ Styles)` (`PVTI_lAHODy9vBc4BvnC4zhVtWIA`, `itemId=359487616` -> `Review` — **COMPLETE!**)
+- **Project 66 Draft:** `[MODULES] Batch 56 — Gap 4C: Claystone-Ebony, Shale-Oak, Live Living/Hallway/Stair & 3rd Charcoal Yard` (`Surface: Modules`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md) — Strictly medieval Vintage Story vernacular, **100% atomic combinable rooms** (`0` monolithic houses), **Polish-Test-Push-First** standard.
 
 ## Added Medieval Regional House Styles (`+2`, Regional: `20 -> 22`, Total: `29 -> 31`, Fronts: `84 -> 92`)

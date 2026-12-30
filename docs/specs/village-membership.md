@@ -7,7 +7,7 @@ status: Review
 
 # When a villager joins
 
-Proposed v1 · [#246](https://github.com/KennyG1990/vs-live/issues/246) · Full · Codex builds, the project owner approves and verifies.
+Proposed v1 · [#246](https://github.com/KennyG1990/vs-live/issues/246) · Full · built by Codex, verified by somebody else.
 See the [terms](../../GLOSSARY.md), [conversation](village-chat.md) and [management panel](village-management.md).
 The sample currently selects a nearby willing miller with server operator privilege. It has no agreement check.
 That shortcut must be closed before enabling owner controls.

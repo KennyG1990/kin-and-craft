@@ -1,6 +1,6 @@
 # Batch 67 — 3rd Horde Zeppelin Sky-Dock (West Berth), Miller's Pond Green, Abbey Chapter House & Bell-Founder's Foundry
 
-- **Project 66 Draft:** `[MODULES] Batch 67 — 3rd Horde Zeppelin Sky-Dock (West Berth), Miller's Pond Green, Abbey Chapter House & Bell-Founder's Foundry` (`Surface: Modules`, `Review` / `Awaiting: Ken`)
+- **Project 66 Draft:** `[MODULES] Batch 67 — 3rd Horde Zeppelin Sky-Dock (West Berth), Miller's Pond Green, Abbey Chapter House & Bell-Founder's Foundry` (`Surface: Modules`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md) — Strictly medieval Vintage Story vernacular, active 4-mod scope (Kin & Craft + Horizons & Hulls), **WoW Horde-style medieval Zeppelin Air-Dock**, zero residential leaks, **Polish-Test-Push-First** standard.
 
 ## Added Modules (`+4`, Library Total: `938`, Recipes: `743`)

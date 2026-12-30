@@ -2,7 +2,7 @@
 
 ## Ecosystem Fit
 
-Batch 06 bridges three core pillars of Vintage Story settlement life and Ken's planned ecosystem (**Watershed** and **Wild Pulse**), staying 100% within vanilla `shared.json` block roles:
+Batch 06 bridges three core pillars of Vintage Story settlement life and the planned ecosystem (**Watershed** and **Wild Pulse**), staying 100% within vanilla `shared.json` block roles:
 
 1. **Watershed river architecture (`gully/watermill-house`, `gully/wharf-store`)**
    - `gully/watermill-house` straddles a brook (`mapground` with `www`, `for land=gully foot=posts`), combining Vintage Story's vanilla mechanical gear train (`│` spindle, `╬` bevel gear, `═` axle) over a central quern (`Q`) with grain intake on the north bank and flour barreling on the south bank.

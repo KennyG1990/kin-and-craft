@@ -1,6 +1,6 @@
 # Batch 70 — Milestone 70 (`950` Modules, `750` Recipes, `34` Regional / `43` Total Styles, Artisan Halls & Full 23-Part Suite Certification)
 
-- **Project 66 Draft:** `[MODULES] Batch 70 — Milestone 70 (950 Modules, 34 Regional Styles, Medieval Artisan Halls & Full 23-Part Suite Certification)` (`Surface: Modules`, `Review` / `Awaiting: Ken`)
+- **Project 66 Draft:** `[MODULES] Batch 70 — Milestone 70 (950 Modules, 34 Regional Styles, Medieval Artisan Halls & Full 23-Part Suite Certification)` (`Surface: Modules`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md) — Strictly medieval Vintage Story vernacular, active 4-mod scope, **100% atomic combinable rooms**, zero residential leaks, **Polish-Test-Push-First** standard.
 
 ## Added Medieval Regional House Styles (`+2`, Regional Total: `34` / Total Styles: `43`, `140` Fronts, `726,683` Block Codes)

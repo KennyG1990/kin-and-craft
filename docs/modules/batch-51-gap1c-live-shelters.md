@@ -1,7 +1,7 @@
 # Batch 51 — Gap 1C: Live Kiln, Glassworks & Charcoal Shelters (Completes Priority 1 / Gap 1)
 
-- **Project 66 Spec:** `[SPEC] 20x70 Gap 1` (`PVTI_lAHODy9vBc4BvnC4zhVtV78` -> `Review` / `Awaiting: Ken`)
-- **Project 66 Draft:** `[MODULES] Batch 51 — Gap 1C: Live Kiln, Glassworks & Charcoal Shelters (Shelters.cs)` (`PVTI_lAHODy9vBc4BvnC4zhVtczE`, `Surface: Modules`, `Review` / `Awaiting: Ken`)
+- **Project 66 Spec:** `[SPEC] 20x70 Gap 1` (`PVTI_lAHODy9vBc4BvnC4zhVtV78` -> `Review`)
+- **Project 66 Draft:** `[MODULES] Batch 51 — Gap 1C: Live Kiln, Glassworks & Charcoal Shelters (Shelters.cs)` (`PVTI_lAHODy9vBc4BvnC4zhVtczE`, `Surface: Modules`)
 - **Design Charter:** [medieval-design-charter.md](../architecture/medieval-design-charter.md)
 
 ## Added Live Shelters (`+5`, library total: `874`, recipes: `687`)
