@@ -264,6 +264,10 @@ static class TradePlacesTests
     {
         const string lacks="The house still needs 64 wall blocks. Put it into the chest at 1, 2, 3"; // #892
         check(Trade.Gathers(lacks)=="The house still needs 64 wall blocks. We gather it ourselves, and what you put into the chest at 1, 2, 3 helps","they say that they gather for their own house: "+Trade.Gathers(lacks));
+        const string cottage="The woodland cottage still needs 1 solid door and 4 firewood. Put it into the chest at 1, 2, 3.";
+        check(Trade.Gathers(cottage,Trade.Awaits(false,false))=="The woodland cottage still needs 1 solid door and 4 firewood. We gather it ourselves as soon as a wood cutter and a saw are here, and what you put into the chest at 1, 2, 3 helps","nobody promises a door that they cannot make: "+Trade.Gathers(cottage,Trade.Awaits(false,false)));
+        check(Trade.Gathers(cottage,Trade.Awaits(true,false)).Contains("ourselves as soon as a saw is here,") && Trade.Gathers(cottage,Trade.Awaits(false,true)).Contains("ourselves as soon as a wood cutter is here,") && Trade.Gathers(cottage,Trade.Awaits(true,true)).Contains("ourselves, and"),"they name only what is missing");
+        check(Trade.Gathers(lacks,Trade.Awaits(false,false))==Trade.Gathers(lacks),"walls of cob wait for nobody");
         check(Trade.Gathers("The ground is too steep")=="The ground is too steep","anything else about a house stays as it is");
         Site home=new(40,70,-300,0), main=new(44,70,-296,0);
         foreach (var (duty,trade) in Trade.All.Where(t=>t.Value.Stores))

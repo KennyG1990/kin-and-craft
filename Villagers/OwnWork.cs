@@ -181,7 +181,7 @@ namespace VillageSample
                             .Select(o=>"the "+Spot((o.Name,grown.Places[o.Place]))))} from now on.");
                         return;
                     }
-                    string says=house is {Land:true} ? Trade.Gathers(e.Message) : !Alone && home!=null ? e.Message : duty=="cook" ? CookLacks(v,owner) : Trade.AtCamp(duty,e.Message);
+                    string says=house is {Land:true} ? Trade.Gathers(e.Message,Trade.Awaits(Members(v).Any(g=>g.Terms.Duty=="arborist"),ToolChest(v,"saw",owner)!=null)) : !Alone && home!=null ? e.Message : duty=="cook" ? CookLacks(v,owner) : Trade.AtCamp(duty,e.Message);
                     if (who.Lacking(says)) Say(owner,$"{who.GetName()}: {says.TrimEnd('.')}.");
                 }
             }

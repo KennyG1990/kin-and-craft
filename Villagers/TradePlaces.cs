@@ -59,8 +59,11 @@ namespace VillageSample
         }
         // #892. The people gather for a house that they thought of themselves, so it does not sound as if they waited for the player.
         const string Bring=". Put it into the chest at ";
-        internal static string Gathers(string problem) => problem.IndexOf(Bring,StringComparison.Ordinal) is >0 and var at ?
-            $"{problem[..at]}. We gather it ourselves, and what you put into the chest at {problem[(at+Bring.Length)..].TrimEnd('.')} helps" : problem;
+        // Nobody makes a door or firewood before somebody fells and saws. Until: what the village waits for, such as "a saw is here".
+        internal static string Gathers(string problem,string until=null) => problem.IndexOf(Bring,StringComparison.Ordinal) is >0 and var at ?
+            $"{problem[..at]}. We gather it ourselves{(until!=null && Wooden.Any(w=>problem[..at].Contains(w,StringComparison.Ordinal)) ? $" as soon as {until}" : "")}, and what you put into the chest at {problem[(at+Bring.Length)..].TrimEnd('.')} helps" : problem;
+        static readonly string[] Wooden={"door","firewood"," log"," board","plank","of wood"};
+        internal static string Awaits(bool cutter,bool saw) => (cutter,saw) switch { (true,true)=>null, (false,true)=>"a wood cutter is here", (true,false)=>"a saw is here", _=>"a wood cutter and a saw are here" };
         static string ChestName(string place) => place switch { "bench" or "tools"=>"tool chest", "store"=>"store chest", _=>"supply chest" };
         // What a villager keeps from one order to the next. A tree is gone afterwards, and any clear floor will do.
         internal IEnumerable<(string Place,string Kind,string Name)> Keeps => Stations.Prepend((Place,Kind,Name)).Where(s=>s.Kind is not ("tree" or "floor" or "site"))
