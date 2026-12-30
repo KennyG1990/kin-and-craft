@@ -110,7 +110,7 @@ namespace VillageSample
                 }
                 if (thoughts.Count==0) api.Logger.Notification("No way to add a room to the house at {0},{1},{2}. {3} ways fit on the ground.",was.Front[0].X,was.Front[0].Y,was.Front[0].Z,tries);
                 return thoughts.ToArray();
-            }),land) {Old=house,AddNeedsBed=needsBed,AddUse=use};
+            }),land) {Old=house,AddNeedsBed=needsBed,AddUse=use,Zoned=zoned};
         }
         const int Rooms=24; // Ways to add one that they think through on this ground.
 

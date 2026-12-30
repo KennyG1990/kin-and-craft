@@ -24,6 +24,7 @@ namespace VillageSample
             internal bool AddNeedsBed {get;init;}=true; // #600. Pantries and workshops do not add new beds.
             internal Use AddUse {get;init;} // #600. Requested extension use for eligibility rechecks.
             internal bool Larger {get;init;} // #453. A family needs it, and moves there.
+            internal int Zoned {get;init;} // How often the zones had changed when they began to think.
             internal Use Craft {get;init;} // #326. It is a shelter for this trade, and nobody lives there.
         }
 
@@ -205,7 +206,7 @@ namespace VillageSample
                         why.Count==0 ? "none of them was free" : string.Join("; ",why.OrderByDescending(w=>w.Value).Take(6).Select(w=>$"{w.Value} x {w.Key}")));
                 }
                 return thoughts.ToArray();
-            }),land) {Craft=craft,Larger=larger};
+            }),land) {Craft=craft,Larger=larger,Zoned=zoned};
         }
 
         static bool Buildable(Plan plan) => new Rehearsal(c=>c.Y<0 ? new(false,1) : new(true,float.NaN),(f,more,from)=>Resident.SiteWays(plan,f,more,from)).Build(plan,plan.Front[1],out _)==null;
@@ -378,6 +379,14 @@ namespace VillageSample
             try
             {
                 var thoughts=done.Work.GetAwaiter().GetResult();
+                if (done.Zoned!=zoned) // The player has drawn a zone meanwhile, so they look for a place again.
+                {
+                    if (done.Craft!=null) sheltered.Remove(done.Craft.Name);
+                    if (done.Larger) nextLarger=0;
+                    nextHouse=0;
+                    builder.Lacking("");
+                    return;
+                }
                 if (v.Buildings?.Any(b=>b.Person==done.Person && !b.Done && !b.Room)==true)
                 {
                     if (done.Craft is { } late) sheltered.Remove(late.Name); // #694. They think of it again when that one stands.

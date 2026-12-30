@@ -38,7 +38,7 @@ namespace VillageSample
                         "zone" when ask.Box is { Length: 4 } b => Zoned.Draw(ask.Kind ?? "",(b[0],b[1]),(b[2],b[3]),(x,z)=>v.Estate.Has(x,z)),
                         "turn" => Zoned.Turn(ask.Id,ask.Kind), "call" => Zoned.Call(ask.Id,ask.Text), "drop" => Zoned.Drop(ask.Id), _ => (null,"kind")
                     };
-                    if (now==null) problem=no; else { Zone(now); nextHouse=Math.Min(nextHouse,Hour+.25); sheltered.Clear(); } // What had no place can have one now.
+                    if (now==null) problem=no; else { Zone(now); nextHouse=Math.Min(nextHouse,Hour+.25); sheltered.Clear(); v=Replan(v); } // What had no place can have one now.
                 }
             }
             var (around,look,more)=Ground(v,ask.Of==v.Id ? ask.Ground : 0);
@@ -49,6 +49,23 @@ namespace VillageSample
             int rest=HashCode.Combine(places.Turn,zoned,inside,draws,buys,May(v,who,Right.Stock),Sales.Length,v.Name)|1; string id=v.Id;
             if (problem==null && ask.Of==id && ask.Rest==rest) return new(id,v.Name,v.Centre.X,v.Centre.Y,v.Centre.Z,around,look,more,people,rest,Goods:goods);
             return new(id,v.Name,v.Centre.X,v.Centre.Y,v.Centre.Z,around,look,more,people,rest,v.Plots ?? v.Estate.Kept,Estate.Due(Living(v),Sales.Length),inside ? places.It : Array.Empty<LandPlace>(),inside ? Zoned.All.ToArray() : Array.Empty<Zone>(),draws,problem,LandSale.Price(Sales.Length),Sales.Length,buys,goods,May(v,who,Right.Stock));
+        }
+
+        // What they have only planned so far, in a zone that is for something else now, comes to another place. What they have begun stays.
+        Register Replan(Register v)
+        {
+            foreach (var b in (v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Done && !b.Room && !b.Quit && !b.Razes && !Ringwork.OfWall(b.Plan) && b.Plan!=PondPlan.Name))
+                try
+                {
+                    var plan=Standing(b); string kind=Zones.For(b.Plan);
+                    if (plan.Space.All(c=>Zoned.Fits(kind,c.X,c.Z,false)) || Resident.Missing(api.World,b,plan).Length<plan.Pieces.Count()) continue;
+                    api.Logger.Notification("Village: {0} looks for another place for {1}, because that land is meant for something else now.",v.Name,plan.Name);
+                    Forget(b);
+                    if (Trade.All.ContainsKey(b.Plan) || kind!=Zones.Homes) sheltered.Remove(b.Plan); else (noPlace,nextLarger)=(0,0);
+                    nextHouse=0;
+                }
+                catch (InvalidOperationException) { } // Its plan is not here any more.
+            return Read() ?? v;
         }
 
         // Why there is no place, when the player's own zones are the reason.
