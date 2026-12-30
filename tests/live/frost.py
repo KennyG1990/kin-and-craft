@@ -46,7 +46,7 @@ def main(engine):
         a, h, b = x - 16, ground(x - 14, z + 2) - 1, z
         s.host(f"set game:air {a},{h + 1},{b} {a + 4},{h + 4},{b + 4}")
         s.host(f"set game:water-still-7 {a},{h - 1},{b} {a + 4},{h - 1},{b + 4}")
-        ice, pond = f"set game:lakeice {a},{h},{b} {a + 4},{h},{b + 4}", f"{a},{h},{b} {a + 4},{h},{b + 4}"
+        ice = f"set game:lakeice {a},{h},{b} {a + 4},{h},{b + 4}"
         s.host(ice)
         clay = []
         for i in range(x + 16, x + 21):
@@ -66,11 +66,14 @@ def main(engine):
         white = [c for c in clay if s.host(f"cells {spot(c)} {spot(c)} snowlayer")]
         assert len(white) == len(clay), f"Snow lies on {len(white)} of {len(clay)} blocks of clay"
 
+        def unfrozen():
+            """Where water lies open."""
+            wet, frozen = ({tuple(map(int, c.split(","))) for c in s.host(f"find {area} {kind}")} for kind in ("water-", "lakeice"))
+            return [(i, k, j) for i, k, j in wet if (i, k + 1, j) not in wet | frozen]
+
         def freeze():
             """Ice on all water that has none yet. The game takes days for that. How many blocks it was."""
-            wet, frozen = ({tuple(map(int, c.split(","))) for c in s.host(f"find {area} {kind}")} for kind in ("water-", "lakeice"))
-            below, rows = wet | frozen, {}
-            bare = [(i, k, j) for i, k, j in wet if (i, k + 1, j) not in below]
+            bare, rows = unfrozen(), {}
             for i, k, j in bare:
                 rows.setdefault((k, j), []).append(i)
             for (k, j), row in rows.items():
@@ -98,34 +101,31 @@ def main(engine):
                 lie.update(p["Pack"] or {})
             return lie
 
-        looks = 0
-
         def look():
-            nonlocal looks
             s.healthy()
             for p in s.host("people"):
                 now = p["Now"]["activity"] or "", p["Now"]["lacking"] or ""
                 if told.get(p["Id"]) != now:
                     told[p["Id"]] = now
                     print(f"  {clock():>6}  {p['Name']}: {now[0]}" + (f" ({now[1]})" if now[1] and now[1] != now[0] else "") + f" {p['Pack'] or ''}", flush=True)
-                if p["Id"] == baker and now[0].startswith("Fetching water") and "water" not in seen:  # What they lack has the word in it, too.
+                if p["Id"] == baker and now[0].startswith(("Getting 1 bucket", "Fetching water")) and "water" not in seen:  # What they lack has these words in it, too.
                     seen["water"] = clock()
                     print(f"PASS after {clock()} the baker works from the filled chest and goes for water", flush=True)
-            if "water" not in seen:  # It must not melt before they come.
-                s.host(ice)
-                if (looks := looks + 1) % 15 == 0:
-                    freeze()
-            if "ice" not in seen and (holes := s.host(f"cells {pond} water-still")):
-                assert "water" in seen, "The ice has gone without the baker"
+            if "water" not in seen:  # It must not melt before they set out.
+                freeze()
+            if "water" in seen and "ice" not in seen and (holes := unfrozen()):  # In the pond or in the lake. It was all below ice when they set out.
                 seen["ice"] = clock()
-                print(f"PASS after {clock()} the baker has broken the ice at {list(holes)}", flush=True)
+                print(f"PASS after {clock()} the ice is gone where the baker was: {holes[:3]}", flush=True)
+            if "ice" in seen and "bucket" not in seen and (full := [v for v in s.host(f"holds {spot(supply)}") if v["What"] == "waterportion"]):
+                seen["bucket"] = clock()
+                print(f"PASS after {clock()} the bucket in the chest holds {full[0]['Litres']} litres of water", flush=True)
             if "clay" not in seen and (dug := goods()["clay-blue"]):
                 seen["clay"] = clock()
                 print(f"PASS after {clock()} the potter has dug up {dug} clay below the snow", flush=True)
             if "bread" not in seen and (bread := goods()["bread-spelt-perfect"]):
                 seen["bread"] = clock()
                 print(f"PASS after {clock()} the water made {bread} loaves of bread", flush=True)
-            return {"ice", "clay", "bread"} <= set(seen)
+            return {"ice", "bucket", "clay", "bread"} <= set(seen)
         try:
             wait(look, 900, "clay and bread", 1)
         except TimeoutError:

@@ -705,6 +705,10 @@ namespace VillageTestHost
                 case "chest": // x,y,z
                     tell(((IBlockEntityContainer)map.GetBlockEntity(At(words[1]))).Inventory.Where(s => !s.Empty).GroupBy(s => s.Itemstack.Collectible.Code.Path).ToDictionary(g => g.Key, g => g.Sum(s => s.StackSize)));
                     return;
+                case "holds": // x,y,z. What is in the buckets and bowls of this chest, and how many litres of it.
+                    tell(((IBlockEntityContainer)map.GetBlockEntity(At(words[1]))).Inventory.Where(s => s.Itemstack?.Block is Vintagestory.GameContent.BlockLiquidContainerBase).Select(s => (Vessel: (Vintagestory.GameContent.BlockLiquidContainerBase)s.Itemstack.Block, s.Itemstack))
+                        .Where(s => s.Vessel.GetContent(s.Itemstack) != null).Select(s => new { In = s.Itemstack.Collectible.Code.Path, What = s.Vessel.GetContent(s.Itemstack).Collectible.Code.Path, Litres = s.Vessel.GetCurrentLitres(s.Itemstack) }).ToArray());
+                    return;
                 case "dig": // x,y,z x,y,z. Beds, as after a hoe.
                     var (digFrom, digTo) = (At(words[1]), At(words[2]));
                     var (turned, field) = (api.World.GetBlock(new AssetLocation("soil-medium-none")), api.World.GetBlock(new AssetLocation("farmland-dry-medium")));
