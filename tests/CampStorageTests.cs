@@ -37,6 +37,13 @@ static class CampStorageTests
         check(Room("log", 0, ("grass", 10)) == 4 && Room("grass", 0, ("grass", 10)) == 54 && Room("grass", 0, ("log", 4)) == 64 && Room("grass", 0, ("log", 5)) == 0 &&
             Room("log", 0, ("grass", 65)) == 4, "what is on its way there counts, also when it takes no slot of its own");
 
+        // #880. The part has a name with two halves. With one free slot left a village waited for ever for the cob that this slot was kept for.
+        string[] raw = { "log-", "stick", "drygrass", "soil-" };
+        bool For(string first, string code) => CampStorage.Serves(first, code, raw);
+        check(new[] { "wall", "wall.base", "wall.corner", "wall.gable" }.All(w => For(w, "cob-none") && For(w, "planks-birch-ud") && For(w, "drygrass") && !For(w, "door-solid-birch") && !For(w, "bed-hay-head-north")),
+            "what a wall is made of is for its base, its corners and its gable as well");
+        check(For("earth", "soil-medium-none") && !For("earth", "drygrass") && !For("earth", "cob-none") && For(null, "torch-basic-lit-up"), "for the ground only earth will do, and with nothing missing anything may go in");
+
         // #856. A tree has to fit in. 152 logs, and more dry grass than anybody needs.
         string Shed(string needed, params (string Code, int Count)[] stacks)
         {
