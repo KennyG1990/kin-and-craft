@@ -1,4 +1,5 @@
 """In a founded village somebody breaks the chest for what all of them find (#909). They put up another one. Then seeds and a hoe lie only in there, and the farmer takes them from there for their field (#908).
+In the end the server starts again without the founder, and they go on while only a guest is there (#892).
 
     python -B tests/live/sharedchest.py <engine folder> <saved world with village.json>
 """
@@ -9,7 +10,8 @@ import shutil
 import sys
 
 from newcomers import MIDDLE, World
-from server import FOUNDER, ROOT, spot, wait
+from ownvillage import BUSY
+from server import FOUNDER, ROOT, wait
 
 HOME, PORT = ROOT / "run/sharedchest", 48260
 SEEDS = "seeds-turnip:8 seeds-spelt:8"
@@ -67,6 +69,15 @@ def main(engine, saved):
         print(f"  ten beds at {beds}, and seeds only in the shared chest at {second}", flush=True)
         wait(lambda: look(lambda: len(s.host(f"cells {beds} crop-")) >= 8), 600, "sown beds", 2)
         print(f"PASS the farmer has sown the field with seeds from the shared chest: {sorted(s.host(f'cells {beds} crop-').values())}", flush=True)
+
+        s.stop()
+        s.start()
+        s.join("Wanderer", (x + 2, y + 1, z - 4), "suplayer")
+        s.host("mode Wanderer Survival")
+        s.do("time set 10", "time set")
+        busy = wait(lambda: next((p["Now"]["activity"] for p in s.host("people") if BUSY.match(p["Now"]["activity"] or "")), None), 600, "somebody to go on", 2)
+        print(f"PASS after a restart they go on while the founder is away: {busy}", flush=True)
+        s.healthy()
     finally:
         s.stop()
     print("PASS the server ends and leaves no engine behind", flush=True)
