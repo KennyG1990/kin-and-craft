@@ -19,7 +19,7 @@ namespace VillageSample
             if (now<nextLand || Read() is not { } v) return;
             nextLand=now+10000;
             int people=Living(v);
-            if (v.Estate.Plots.Count>=Estate.Due(people) || Villages.Of(api) is not { } all) return;
+            if (v.Estate.Plots.Count>=Estate.Due(people,Sales.Length) || Villages.Of(api) is not { } all) return;
             var others=all.Lands(this);
             if (v.Estate.Next(p=>others.Any(o=>o.Plots.Contains(p)) ? null : Worth(v,p)) is not { } plot) return;
             Store(v,v with {Plots=v.Estate.With(plot).Kept});
@@ -29,13 +29,20 @@ namespace VillageSample
 
         int Living(Register v) => Members(v).Select(g=>g.Terms.Person).Union(Families.Kids.Where(k=>LivesHere(k.Id)).Select(k=>k.Id)).Count();
 
+        // Whether somebody else has a claim of the game there.
+        bool Claimed(Register v,(int X,int Z) p)
+        {
+            var c=v.Centre; int x=p.X*Estate.Size, z=p.Z*Estate.Size;
+            var box=new Cuboidi(x,c.Y-SettlementLogic.VerticalRadius,z,x+Estate.Size,c.Y+SettlementLogic.VerticalRadius,z+Estate.Size);
+            return api.World.Claims.All?.Any(o=>o.OwnedByPlayerUid!=v.Owner && o.Areas?.Any(a=>a.Intersects(box))==true)==true;
+        }
+
         // How good a plot is, in blocks that it may lie further away. Nothing when somebody else has claimed some of it, or while nobody can see it.
         double? Worth(Register v,(int X,int Z) p)
         {
             var map=api.World.BlockAccessor; var c=v.Centre; int x=p.X*Estate.Size, z=p.Z*Estate.Size;
             if (map.GetMapChunkAtBlockPos(new BlockPos(x,c.Y,z,c.Dimension))==null) return null;
-            var box=new Cuboidi(x,c.Y-SettlementLogic.VerticalRadius,z,x+Estate.Size,c.Y+SettlementLogic.VerticalRadius,z+Estate.Size);
-            if (api.World.Claims.All?.Any(o=>o.OwnedByPlayerUid!=v.Owner && o.Areas?.Any(a=>a.Intersects(box))==true)==true) return null;
+            if (Claimed(v,p)) return null;
             var at=new BlockPos(c.Dimension); var heights=new List<int>();
             for (int a=2;a<Estate.Size;a+=4) for (int b=2;b<Estate.Size;b+=4)
             {

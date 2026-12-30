@@ -15,7 +15,8 @@ namespace VillageSample
     }
     internal sealed record LandPerson(string Name,string Trade,int X,int Z);
     // Around: x and z of each plot of ground that is new, and its number. Without Plots nothing but the ground and the people is new.
-    internal sealed record LandReply(string Id,string Name,int X,int Y,int Z,int[] Around,byte[] Ground,bool More,LandPerson[] People,int Rest,int[] Plots=null,int Due=0,LandPlace[] Places=null,Zone[] Zones=null,bool Draws=false,string Problem=null);
+    internal sealed record LandReply(string Id,string Name,int X,int Y,int Z,int[] Around,byte[] Ground,bool More,LandPerson[] People,int Rest,int[] Plots=null,int Due=0,LandPlace[] Places=null,Zone[] Zones=null,bool Draws=false,string Problem=null,
+        int Price=0,int Bought=0,bool Buys=false);
 
     // What the ground looks like from above.
     internal enum GroundLook : byte { Unknown, Grass, Soil, Sand, Gravel, Rock, Snow, Forest, Water, Deep, Field, Path, Timber, Masonry, Roof, Ice, Other }
@@ -30,6 +31,7 @@ namespace VillageSample
         internal LandPlace[] Places { get; private set; }=Array.Empty<LandPlace>(); internal LandPerson[] People { get; private set; }=Array.Empty<LandPerson>();
         internal Zones Zones { get; private set; }=Zones.None;
         internal bool Inside { get; private set; } internal bool Draws { get; private set; } internal bool More { get; private set; } // Inside: they may see who lives here and what is planned.
+        internal int Price { get; private set; } internal int Bought { get; private set; } internal bool Buys { get; private set; } // What the next plot costs, how many they have bought, and whether this player may.
         internal string Problem;
         internal int GroundAt { get; private set; } internal int Rest { get; private set; } internal int Turn { get; private set; } // Turn goes on with everything but the people.
         readonly Dictionary<(int X,int Z),byte[]> ground=new();
@@ -59,6 +61,7 @@ namespace VillageSample
             if (r.Plots==null) return;
             bool first=Estate==null;
             (Estate,Due,Places,Zones,Draws,Rest)=(Estate.Read(Middle,r.Plots),r.Due,r.Places ?? Array.Empty<LandPlace>(),new((r.Zones ?? Array.Empty<Zone>()).Where(z=>z?.Rows!=null)),r.Draws,r.Rest);
+            (Price,Bought,Buys)=(r.Price,r.Bought,r.Buys);
             over.Clear(); foreach (var p in Places) foreach (var c in p.Cells) if (!over.TryGetValue(c,out var there) || there.State=="planned") over[c]=p;
             if (first) Scale=0; // The paper shows all of it at first.
             Turn++;

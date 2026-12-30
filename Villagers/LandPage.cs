@@ -17,7 +17,7 @@ namespace VillageSample
         readonly ICoreClientAPI api; readonly Action again; readonly Action<int> plan;
         internal string Tool=Look;
         internal int[] Box; // What is marked: x and z of two corners.
-        internal LandPlace Chosen; internal int ZoneId; // What they clicked on.
+        internal LandPlace Chosen; internal int ZoneId; internal (int X,int Z)? Plot; // What they clicked on. A plot is land that is not theirs.
         string drawn="", typed; float wait; MapReply known; LandPlace[] shapes=Array.Empty<LandPlace>(); int turn=-1;
         internal int Shape { get; private set; } // Goes on with every change of what stands there.
 
@@ -81,13 +81,20 @@ namespace VillageSample
         // A box that somebody has drawn with what they hold.
         internal void Draw(int[] box)
         {
-            if (Tool==Mark) { Box=box; (Chosen,ZoneId)=(null,0); Later(); }
+            if (Tool==Mark) { Box=box; (Chosen,ZoneId,Plot)=(null,0,null); Later(); }
             else if (Tool!=Look && View.Draws) Zone(Tool==Rub ? "" : Tool,box);
         }
         internal void Zone(string kind,int[] box) { Channel.Survey(api,"zone",kind,box); Box=null; wait=.2f; }
         internal void Turn(int id,string kind) { Channel.Survey(api,"turn",kind,null,id); wait=.2f; }
         internal void Drop(int id) { Channel.Survey(api,"drop",null,null,id); wait=.2f; }
-        internal void Choose(int x,int z) { Chosen=At(x,z); ZoneId=Chosen==null ? View.Zones.At(x,z)?.Id ?? 0 : 0; Box=null; typed=null; Later(); }
+        internal void Choose(int x,int z)
+        {
+            Plot=View.Estate.Has(x,z) ? null : Estate.Plot(x,z);
+            Chosen=Plot==null ? At(x,z) : null; ZoneId=Chosen==null && Plot==null ? View.Zones.At(x,z)?.Id ?? 0 : 0; Box=null; typed=null; Later();
+        }
+        internal void Buy((int X,int Z) plot) { Channel.Survey(api,"buy",null,new[] {plot.X,plot.Z}); wait=.2f; }
+        int Money => Membership.Money(api.World.Player);
+        bool Rich => api.World.Player.WorldData.CurrentGameMode==Vintagestory.API.Common.EnumGameMode.Creative || Money>=View.Price;
         internal bool Later() { KeepName(); again(); return true; }
         internal void KeepName()
         {
@@ -101,13 +108,14 @@ namespace VillageSample
         {
             // What they clicked on is another one after each change, in the same place.
             if (Chosen!=null && !Shapes.Any(s=>ReferenceEquals(s,Chosen))) Chosen=Shapes.FirstOrDefault(s=>s.Rows.Length>1 && s.Rows[0]==Chosen.Rows[0] && s.Rows[1]==Chosen.Rows[1]);
+            if (Plot is { } bought && View.Estate?.Plots.Contains(bought)==true) Plot=null;
             if ((wait-=dt)<0) { wait=View.More ? .3f : 1; Channel.Survey(api); if (Channel.Reply==null || !Channel.Waiting) Channel.Ask(api); }
             return Shown()!=drawn && composer?.GetElement("zonename") is not GuiElementTextInput { HasFocus: true };
         }
         string Shown()
         {
             var z=View.Zones.All.FirstOrDefault(o=>o.Id==ZoneId);
-            return $"{View.Id}|{View.Estate!=null}|{View.Draws}|{View.Inside}|{View.Problem}|{View.Estate?.Plots.Count}|{View.Due}|{z?.Kind}{z?.Name}{z?.Size}|{(Chosen==null ? "" : Title(Chosen)+Chosen.State+string.Join('/',About(Chosen)))}|{(Box==null ? "" : string.Join(',',Box))}|{Tool}";
+            return $"{View.Id}|{View.Estate!=null}|{View.Draws}|{View.Inside}|{View.Problem}|{View.Estate?.Plots.Count}|{View.Due}|{View.Bought}{View.Buys}{View.Price}|{Plot}{(Plot==null ? 0 : Money)}|{z?.Kind}{z?.Name}{z?.Size}|{(Chosen==null ? "" : Title(Chosen)+Chosen.State+string.Join('/',About(Chosen)))}|{(Box==null ? "" : string.Join(',',Box))}|{Tool}";
         }
         internal void Composed(GuiComposer composer) { if (composer.GetElement("zonename") is GuiElementTextInput field) { field.SetValue(View.Zones.All.FirstOrDefault(z=>z.Id==ZoneId)?.Name ?? ""); typed=null; } }
 
@@ -140,6 +148,13 @@ namespace VillageSample
             to.AddInteractiveElement(new LandTools(api,At(0,Side,list),this),"zones"); y+=list+6;
             if (View.Problem is { } no) Text(Say("no-"+no),small);
             if (Box is { } box) Text(Say("marked",Math.Abs(box[2]-box[0])+1,Math.Abs(box[3]-box[1])+1),small);
+            else if (Plot is { } plot)
+            {
+                Text(Say("foreign"),bold);
+                bool beside=View.Estate.Touches(plot);
+                Text(!beside ? Say("no-apart") : View.Buys ? Say("price",View.Price)+" "+Say("money",Money) : View.Inside ? Say("no-buyer") : Say("price",View.Price),small);
+                if (beside && View.Buys && Rich) { to.AddSmallButton(Say("buy",View.Price),()=>{ Buy(plot); return true; },At(0,Side,25),EnumButtonStyle.Small,"buyland"); y+=31; }
+            }
             else if (Chosen is { } place)
             {
                 Text(Title(place),bold); Text(string.Join("\n",About(place)),small);
@@ -156,7 +171,7 @@ namespace VillageSample
                 }
                 else Text(zone.Name ?? "",small);
             }
-            else Text(Say(View.Draws ? "hint" : View.Inside ? "hint-look" : "hint-guest")+"\n"+(View.Due>View.Estate.Plots.Count ? Say("grows",View.Estate.Plots.Count,View.Due) : Say("plots",View.Estate.Plots.Count)),small);
+            else Text(Say(View.Draws ? "hint" : View.Inside ? "hint-look" : "hint-guest")+"\n"+(View.Due>View.Estate.Plots.Count ? Say("grows",View.Estate.Plots.Count,View.Due) : Say("plots",View.Estate.Plots.Count))+(View.Bought>0 ? " "+Say("bought",View.Bought) : "")+(View.Buys ? "\n"+Say("hint-buy") : ""),small);
         }
     }
 }

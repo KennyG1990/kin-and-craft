@@ -102,7 +102,7 @@ namespace VillageSample
             if (View.Estate==null) return;
             if (!View.Shown) View.Fit(W,H);
             var me=api.World.Player.Entity.Pos; var (mx,my)=In(api.Input.MouseX,api.Input.MouseY);
-            string now=$"{View.Turn}|{page.Shapes.Length}{page.Shape}|{View.X:0.##},{View.Z:0.##},{View.Scale:0.##}|{Below}|{from}{(from==null ? "" : to)}|{(page.Box==null ? "" : string.Join(',',page.Box))}|{page.Tool}|{page.Chosen?.GetHashCode()}|{page.ZoneId}|{(int)me.X},{(int)me.Z},{(int)(me.Yaw*4)}|{menu}{(menu==null ? 0 : (int)(my/Line))}|"+string.Join(',',View.People.Select(p=>p.X*7919+p.Z));
+            string now=$"{View.Turn}|{page.Shapes.Length}{page.Shape}|{View.X:0.##},{View.Z:0.##},{View.Scale:0.##}|{Below}|{from}{(from==null ? "" : to)}|{(page.Box==null ? "" : string.Join(',',page.Box))}|{page.Tool}|{page.Plot}|{page.Chosen?.GetHashCode()}|{page.ZoneId}|{(int)me.X},{(int)me.Z},{(int)(me.Yaw*4)}|{menu}{(menu==null ? 0 : (int)(my/Line))}|"+string.Join(',',View.People.Select(p=>p.X*7919+p.Z));
             if ((wait-=dt)<0 && now!=drawn)
             {
                 (drawn,wait)=(now,.03f);
@@ -189,6 +189,12 @@ namespace VillageSample
             pen.Fill(); pen.FillRule=FillRule.Winding;
             LandInk.Colour(pen,LandInk.Paper,.9); pen.LineWidth=3; Trace(border); LandInk.Colour(pen,LandInk.Rust); pen.LineWidth=1.4; Trace(border);
 
+            if (page.Plot is { } plot)
+            {
+                var (a,b)=P(plot.X*16,plot.Z*16); double w=16*s; bool beside=View.Estate.Touches(plot);
+                LandInk.Colour(pen,LandInk.Paper,beside ? .3 : .12); pen.Rectangle(a,b,w,w); pen.FillPreserve(); LandInk.Colour(pen,LandInk.Paper); pen.LineWidth=2; if (!beside) pen.SetDash(new[] {4d,3},0); pen.Stroke(); pen.SetDash(Array.Empty<double>(),0);
+                if (beside && w>34) LandInk.Text(pen,LandPage.Say("gears",View.Price),a+w/2,b+w/2+5,13,LandInk.Paper,Math.Max(60,w-4),true,true,LandInk.Night);
+            }
             if ((from is { } f ? new[] {f.X,f.Z,to.X,to.Z} : page.Box) is { } box)
             {
                 int colour=LandInk.Kinds.GetValueOrDefault(page.Tool,page.Tool==LandPage.Rub ? LandInk.Rust : 0xffffff);
