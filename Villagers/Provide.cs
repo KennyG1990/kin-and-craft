@@ -262,7 +262,7 @@ namespace VillageSample
             // #853. Nobody sets out with more than the chest takes, and one slot stays free for what the next part of the house is made of. Earth
             // comes as it is. For everything else they may first need what it is made from.
             var slots=chest.Select(s=>(s.Empty ? null : Codes.Short(s.Itemstack.Collectible.Code.ToString()),s.StackSize)).ToArray();
-            bool Serves(string code) => load.First is not { } next || Material.Fits(next,code) || next!="earth" && Raw.Any(r=>code.StartsWith(r,StringComparison.Ordinal));
+            bool Serves(string code) => CampStorage.Serves(load.First,code,Raw);
             int Room(string code) => Codes.Short(code) is var good ? CampStorage.Room(slots,good,who.StackOf,coming,Serves(good) ? 0 : 1) : 0;
             bool Fits(string code) => Room(code)>0;
             // It is full of what comes later. The last of that waits in another chest.
@@ -286,7 +286,7 @@ namespace VillageSample
             // Nobody else can fell a tree. So whoever knows wood does that first, as long as there are trees.
             if (duty=="arborist" && people.Length>0 && wood>logs.Sum(l=>l.Count) && !who.Tried(Goods(home,owner))) return false;
             // What lies there already comes first.
-            foreach (var (at,good,left) in shelves.SelectMany(s=>s.Lies.Select(l=>(s.At,Good:l.Key,Left:l.Value))).OrderBy(s=>load.First!=null && Material.Fits(load.First,s.Good) ? 0 : 1))
+            foreach (var (at,good,left) in shelves.SelectMany(s=>s.Lies.Select(l=>(s.At,Good:l.Key,Left:l.Value))).OrderBy(s=>load.First!=null && Material.Fits(load.First.Split('.')[0],s.Good) ? 0 : 1))
                 if (Math.Min(Math.Min(left,fetch.GetValueOrDefault(good)-coming.GetValueOrDefault(good)),Room(good)) is > 0 and var some && Codes.Full(good) is var full)
                 {
                     who.StartErrand(duty,owner,new(at,trunk,cut.Contains(at) ? stores.First(s=>s.At==at).Owner : Shelf.Common,new[] {new Parcel(full,Math.Min(some,full==straw ? Sheaf : Heap),who.NameOf(good).ToLowerInvariant())}));

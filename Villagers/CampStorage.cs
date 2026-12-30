@@ -35,6 +35,10 @@ namespace VillageSample
             return Math.Max(0, Beside(code) + Math.Max(0, empty) * stack(code) - (coming?.GetValueOrDefault(code) ?? 0));
         }
 
+        // #853, #880. Whether this is for the next part of the house, or something that they make it of. First: that part, which may be "wall.base". Earth comes as it is.
+        internal static bool Serves(string first, string code, IEnumerable<string> raw) => first?.Split('.')[0] is not { } next || Material.Fits(next, code) ||
+            next != "earth" && raw.Any(r => code.StartsWith(r, StringComparison.Ordinal));
+
         // #856. The village waits for a tree, and the chest of the wood cutter has no room for it. Says of one stack after the other whether it goes: first dry grass,
         // all but one stack, and without any to spare logs. So many logs stay that nobody fells a tree only to replace them. Needed: the wood that a building waits for.
         internal static System.Func<string, int, bool> Sheds(IReadOnlyCollection<(string Code, int Count)> stacks, string needed = null, int keep = 96)
