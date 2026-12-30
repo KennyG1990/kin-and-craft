@@ -3,7 +3,8 @@ first cottage of cob and thatch. Its door waits for a saw. When there is one, th
 
     python -B tests/live/firstday.py <engine folder> [hours [chest]]
 
-With "chest" an empty chest stands there and no reeds grow near. Then the builder gathers into that chest.
+With "chest" an empty chest stands there and no reeds grow near. Then the builder gathers into that chest. That trial ends when the cottage stands
+apart from its door, because the rest is the same.
 """
 from pathlib import Path
 import sys
@@ -94,18 +95,19 @@ def main(engine, hours=60, chest=""):
         beds = [p["Home"] for p in s.host("people")]
         print(f"  Beds: {beds}", flush=True)
 
-        # Now a saw comes, and somebody who fells trees.
-        store = x - 6, ground(x - 6, z - 11), z - 11
-        for n, goods in enumerate(("saw-copper:1 axe-felling-copper:1 hammer-copper:1", "axe-felling-copper:1", "")):
-            at = store[0] + 3 * n, ground(store[0] + 3 * n, store[2]), store[2]
-            s.host(f"set game:chest-south {spot(at)} {spot(at)}")
-            if goods:
-                s.host(f"fill {spot(at)} {goods}")
-        hire("ivo", "arborist", (x - 6, ground(x - 6, z + 6), z + 6))
-        until(lambda now: any(p["Plan"] == "home" and p["State"] == "stands" for p in now), "finished cottage", hours)
-        passed("stands", "with a saw the cottage gets its door")
-        until(lambda now: sum(p["Plan"] == "home" for p in now) > 1, "second house", hours)
-        passed("second", "the next house begins by itself")
+        if not chest:  # From here on both of them are the same.
+            # Now a saw comes, and somebody who fells trees.
+            store = x - 6, ground(x - 6, z - 11), z - 11
+            for n, goods in enumerate(("saw-copper:1 axe-felling-copper:1 hammer-copper:1", "axe-felling-copper:1", "")):
+                at = store[0] + 3 * n, ground(store[0] + 3 * n, store[2]), store[2]
+                s.host(f"set game:chest-south {spot(at)} {spot(at)}")
+                if goods:
+                    s.host(f"fill {spot(at)} {goods}")
+            hire("ivo", "arborist", (x - 6, ground(x - 6, z + 6), z + 6))
+            until(lambda now: any(p["Plan"] == "home" and p["State"] == "stands" for p in now), "finished cottage", hours)
+            passed("stands", "with a saw the cottage gets its door")
+            until(lambda now: sum(p["Plan"] == "home" for p in now) > 1, "second house", hours)
+            passed("second", "the next house begins by itself")
         s.healthy()
     finally:
         s.stop()
