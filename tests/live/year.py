@@ -91,7 +91,8 @@ class Winter:
         for part in ("Saves", "ModData"):
             shutil.copytree(self.folder / part, s.data / part, dirs_exist_ok=True)
         (s.data / "ModConfig").mkdir(parents=True, exist_ok=True)
-        founded = json.loads((self.folder / "village.json").read_text("utf-8"))["Middle"] if (self.folder / "village.json").exists() else None
+        village = json.loads((self.folder / "village.json").read_text("utf-8")) if (self.folder / "village.json").exists() else {}
+        founded, self.bed = village.get("Middle"), village.get("Mine")
         (s.data / "ModConfig/villagers.json").write_text(json.dumps(dict(Villages=0 if founded else 1)), "utf-8")
         s.start()
         s.join(FOUNDER, (MIDDLE, 150, MIDDLE), "admin")
@@ -111,6 +112,17 @@ class Winter:
     def people(self):
         from camps import near
         return [p for p in near(self.s, self.at, 160) if p["Village"]]
+
+    def rest(self):
+        """The founder lies down in their own bed once, as every player does on the first evening. From then on it is known whose it is."""
+        from server import FOUNDER, spot
+        i, h, j = self.bed
+        self.s.host(f"mode {FOUNDER} Survival")
+        self.s.host(f"move {FOUNDER} {i},{h},{j - 1}", 60)
+        assert self.s.host(f"liesdown {FOUNDER} {spot(self.bed)}"), "The founder cannot lie down in their bed."
+        time.sleep(3)
+        self.s.host(f"liesdown {FOUNDER}")
+        self.s.host(f"mode {FOUNDER} Spectator")
 
     def hire(self, live):
         """The founder talks to somebody who has come and has no home yet. When nobody is there, somebody comes."""
@@ -160,6 +172,8 @@ def main(engine, folder, minutes=25, speed=4, growing=False):
     try:
         first = began = s.host("hour")
         print(f"  The month is {s.host('month')['Month']:.1f}, counted from 0 for January", flush=True)
+        if growing and w.bed:
+            w.rest()
         s.host(f"fast {speed}")
         end = time.time() + 60 * float(minutes)
         while time.time() < end and not over():

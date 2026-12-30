@@ -1325,6 +1325,10 @@ namespace VillageTestHost
                         return y + " " + string.Join(" ", Enumerable.Range(0, 4).Select(n => new BlockPos(top[0] + x, y - n, top[1] + z, 0)).Select(b => map.GetBlock(b).Code.Path + (map.GetBlock(b, BlockLayersAccess.Fluid).Id != 0 ? "~" : "") + (map.GetBlock(b).Replaceable >= 6000 ? "+" : "")));
                     }).ToArray()).ToArray());
                     return;
+                case "liesdown": // name x,y,z. A player lies down in the bed whose head is there. Without a place they get up. (#918)
+                    var lying = guests[words[1]].Player.Entity;
+                    tell(words.Length > 2 ? map.GetBlockEntity(At(words[2])) is IMountableSeat seatOf && lying.TryMount(seatOf) : lying.TryUnmount());
+                    return;
                 case "bed": // x,y,z. A bed of wood with its head there and its foot to the south. What grows there goes.
                     var pillow = At(words[1]);
                     foreach (var p in new[] { pillow, pillow.SouthCopy(), pillow.EastCopy(), pillow.WestCopy(), pillow.NorthCopy() })
