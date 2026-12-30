@@ -1,7 +1,7 @@
-"""Pictures of the map of the land, in the game of a player: a community with a wall, its zones, and what a click tells.
+"""Pictures of the map of the land, in the game of a player: a camp on natural ground, zones, and what a click tells.
 
     $env:VS_EDITOR_HOME = 'the published stable editor'
-    python -B tests/live/landmap.py <engine folder> <data folder of a saved community> <folder for the pictures>
+    python -B tests/live/landmap.py <engine folder> <folder for the pictures> [minutes that the camp works before]
 
 First as a guest, who sees the ground and the border only. Then the player gets a rank there, and draws and changes zones with the mouse.
 """
@@ -11,16 +11,16 @@ import shutil
 import sys
 import time
 
-from editor import ROOT, Refused, Session, wait
+from editor import ROOT, Refused, Session, country, wait
 from page import page, shown
 
 MIDDLE = 512000
 
 
-def main(simulation, saved, out):
+def main(simulation, out, minutes=0):
     out = Path(out).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    with Session(simulation, [ROOT / "Villagers", ROOT / "tests/live/Site"], saved) as s:
+    with Session(simulation, [country(ROOT), ROOT / "tests/live/Site"]) as s:
         def keep(name):
             time.sleep(1.5)
             s.photo(name)
@@ -30,13 +30,16 @@ def main(simulation, saved, out):
         def lines():
             return shown(s)[0]
         s.command("gamemode spectator", "")
-        text = wait(lambda: re.findall(r"(-?\d+), (-?\d+), (-?\d+) \(([^)]*people)[^)]*\)", s.command("villagepact camps", "")), 120, "the community")
-        x, y, z = (int(n) for n in text[0][:3])
-        print("  communities:", text, flush=True)
-        s.api("teleport", dict(x=x + MIDDLE, y=y + 12, z=z + MIDDLE))
-        s.command("time set 10", "")
-        s.command("time calendarspeedmul 0.1", "")
-        time.sleep(25)
+        camps = lambda: re.findall(r"(-?\d+), (-?\d+), (-?\d+) \(([^)]*)\)", s.command("villagepact camps", ""))  # noqa: E731
+        x, y, z = (int(n) for n in wait(camps, 600, "the mod to choose a place for a camp")[0][:3])
+        s.api("teleport", dict(x=x + MIDDLE, y=y + 25, z=z + MIDDLE))
+        s.command("time set 8", "")
+        wait(lambda: " people" in camps()[0][3], 240, "the people of the camp")
+        print("  communities:", camps(), flush=True)
+        end = time.monotonic() + 60 * minutes + 20
+        while time.monotonic() < end:
+            time.sleep(5)
+            s.healthy()
 
         page(s, "map", answer="Opened.")
         began = time.monotonic()
@@ -88,6 +91,6 @@ def main(simulation, saved, out):
 
 if __name__ == "__main__":
     try:
-        main(Path(sys.argv[1]).resolve(), sys.argv[2], sys.argv[3])
+        main(Path(sys.argv[1]).resolve(), sys.argv[2], *map(float, sys.argv[3:]))
     except Refused as reason:
         raise SystemExit(f"Not started. {reason}")

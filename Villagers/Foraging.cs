@@ -169,13 +169,15 @@ namespace VillageSample
             return s=>(!s.Takes(Handwork.Cob) || earth>=Turfs && grass>=Mown) && (!s.Takes("slantedroofing-sod-") || turf>=Turfs && grass>=Mown);
         }
         // Where nobody digs: houses and the ground that they keep for more rooms, paths, and around the fire.
-        HashSet<(int X,int Z)> Spoken(Register v)
+        HashSet<(int X,int Z)> Spoken(Register v,bool digs=true)
         {
             var all=Map.Standing.SelectMany(s=>s.Room.Shape.Floor).Select(c=>(c.X,c.Z)).ToHashSet();
             foreach (var plan in (v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Room).Select(Standing)) all.UnionWith(plan.Space.Concat(plan.Yard).Select(c=>(c.X,c.Z)));
             var near=all.SelectMany(c=>from i in Enumerable.Range(-2,5) from j in Enumerable.Range(-2,5) select (c.X+i,c.Z+j)).ToHashSet();
             near.UnionWith(Paths.Keys);
             near.UnionWith(WallGround);
+            var wish=Zoned; // A chest leaves the ground as it is, and a hole does not.
+            foreach (var zone in wish.All) near.UnionWith(zone.Cells.Where(c=>digs ? wish.Whole(c.X,c.Z) : wish.Kept(c.X,c.Z)));
             const int fire=10;
             for (int i=-fire;i<=fire;i++) for (int j=-fire;j<=fire;j++) near.Add((v.Centre.X+i,v.Centre.Z+j));
             return near;

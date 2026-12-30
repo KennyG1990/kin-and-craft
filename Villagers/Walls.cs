@@ -235,6 +235,7 @@ namespace VillageSample
             KeepLandOpen(c,v.Estate.Reach+WallBeyond+Ringwork.Wide+2);
             int more=Math.Min(Settings.Now.MostTogether,Settings.Now.Newcomers ? Hoped : 0)-Members(v).Length; // #539. So many can still come.
             bool creative=CreativeConstruction; // Read the authoritative mode on the server thread.
+            var zoned=Zoned; System.Func<int,int,int> wish=zoned.All.Count==0 ? null : zoned.Wall;
             var stones=Untold(v); string rock=Masonry.Rock(1,stones) ?? (creative ? "granite" : null);
             var lying=Look(v); int ropes=Handwork.Reeds.Max(r=>Fetchable(v,lying,r,96))/Handwork.All.First(w=>w.Makes==Handwork.Rope).From[0].Count; // A plant gives one or two.
             api.Logger.VerboseDebug("Village: {0} thinks of a wall with reeds for {1} ropes within reach.",v.Name,ropes);
@@ -249,7 +250,7 @@ namespace VillageSample
                 int? Level(int x,int z) => land.Has(x,z,WallBeyond) && (Free(x,z) ?? ground.Beneath(x,z)) is { } y && Math.Abs(y-c.Y)<=High && !over[(x,z)].Any(m=>m.Below(new(x,y,z))) ? y : null;
                 bool Tight(int x,int z) => over[(x,z)].Any() || Free(x,z)==null;
                 var paths=(from x in Enumerable.Range(c.X-HomeReach,2*HomeReach+1) from z in Enumerable.Range(c.Z-HomeReach,2*HomeReach+1) where ground.Paved(x,z) select (x,z)).ToArray();
-                if (Ringwork.Roomy((c.X,c.Z),keep,Level,ground.Loam,land.Reach+WallBeyond,paths,more,out string why,Tight,ground.Wild) is not { } ring) return (null,why);
+                if (Ringwork.Roomy((c.X,c.Z),keep,Level,ground.Loam,land.Reach+WallBeyond,paths,more,out string why,Tight,ground.Wild,wish) is not { } ring) return (null,why);
                 var books=await library; string other=null; int trees=ground.Look((c.X,c.Z),HomeReach).Trunks.Count+further;
                 foreach (var (kit,style,made) in FineWalls.Liked(books.Walls,village,rock,creative ? int.MaxValue : ropes))
                 {

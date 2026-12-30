@@ -39,10 +39,10 @@ namespace VillageSample
         // #539. So much land somebody takes who comes later: their part of a house with its yard, of a workshop, of the gardens and the pens, and of the ways between them.
         internal const int Each=130, Roomiest=Room+12;
         // The same line further out, so that those who are still to come find room behind it. Where the land does not allow that it comes closer.
-        internal static Ringwork Roomy((int X,int Z) middle,IReadOnlyCollection<(int X,int Z)> keep,Func<int,int,int?> level,Func<int,int,int> soft,int reach,IReadOnlyCollection<(int X,int Z)> paths,int people,out string why,Func<int,int,bool> tight=null,Func<int,int,bool> wild=null)
+        internal static Ringwork Roomy((int X,int Z) middle,IReadOnlyCollection<(int X,int Z)> keep,Func<int,int,int?> level,Func<int,int,int> soft,int reach,IReadOnlyCollection<(int X,int Z)> paths,int people,out string why,Func<int,int,bool> tight=null,Func<int,int,bool> wild=null,Func<int,int,int> wish=null)
         {
             for (int room=Spare(middle,keep,reach,people);;room=room-Room>2 ? (room+Room)/2 : Room)
-                if (Find(middle,keep,level,soft,reach,paths,out why,tight,wild,room) is { } found) return found; else if (room==Room) return null;
+                if (Find(middle,keep,level,soft,reach,paths,out why,tight,wild,room,wish) is { } found) return found; else if (room==Room) return null;
         }
         // How far the line is from the last house when so many more people have their land behind the bank. What stands there already takes half as much again for its ways.
         internal static int Spare((int X,int Z) middle,IReadOnlyCollection<(int X,int Z)> keep,int reach,int people)
@@ -56,7 +56,7 @@ namespace VillageSample
             return room;
         }
 
-        internal static Ringwork Find((int X,int Z) middle,IReadOnlyCollection<(int X,int Z)> keep,Func<int,int,int?> level,Func<int,int,int> soft,int reach,IReadOnlyCollection<(int X,int Z)> paths,out string why,Func<int,int,bool> tight=null,Func<int,int,bool> wild=null,int room=Room)
+        internal static Ringwork Find((int X,int Z) middle,IReadOnlyCollection<(int X,int Z)> keep,Func<int,int,int?> level,Func<int,int,int> soft,int reach,IReadOnlyCollection<(int X,int Z)> paths,out string why,Func<int,int,bool> tight=null,Func<int,int,bool> wild=null,int room=Room,Func<int,int,int> wish=null)
         {
             why=null;
             var land=new Dictionary<(int,int),int?>();
@@ -68,7 +68,7 @@ namespace VillageSample
             if (near.Any(c=>Math.Abs(c.X-middle.X)>=reach || Math.Abs(c.Z-middle.Z)>=reach)) { why="the village is too large for a wall"; return null; }
             foreach (double turn in new[] {1.0,3.0}) // Straighter when there is no place for a gate.
             {
-                if (Around(middle,reach,near,At,c=>tight?.Invoke(c.X,c.Z)==true,c=>wild?.Invoke(c.X,c.Z)==true,turn) is not { } way) { why="nothing fits all the way around it"; return null; }
+                if (Around(middle,reach,near,At,c=>tight?.Invoke(c.X,c.Z)==true,c=>wild?.Invoke(c.X,c.Z)==true,turn,wish) is not { } way) { why="nothing fits all the way around it"; return null; }
                 if (Build(way.Line,way.Narrow,middle,reach,At,soft,paths,c=>tight?.Invoke(c.X,c.Z)==true) is { } wall && wall.Sections()!=null) return wall;
             }
             why="there is no level place for a gate";
@@ -78,7 +78,7 @@ namespace VillageSample
         // The shortest way around everything, with few turns and few steps. Whoever crosses the line from the middle to the north has been around once.
         // Where a bank and a ditch have no room it is a palisade alone. That takes more logs, so it is only for the places that need it. Outside of it there may be
         // water, a tree, or a drop as deep as it wants. Only from higher ground somebody gets over. Inside somebody has to stand there to build it.
-        static ((int X,int Z)[] Line,HashSet<(int X,int Z)> Narrow)? Around((int X,int Z) middle,int reach,HashSet<(int X,int Z)> near,Func<(int X,int Z),int?> at,Func<(int X,int Z),bool> tight,Func<(int X,int Z),bool> wild,double turning)
+        static ((int X,int Z)[] Line,HashSet<(int X,int Z)> Narrow)? Around((int X,int Z) middle,int reach,HashSet<(int X,int Z)> near,Func<(int X,int Z),int?> at,Func<(int X,int Z),bool> tight,Func<(int X,int Z),bool> wild,double turning,Func<int,int,int> wish)
         {
             int size=2*reach+1, all=size*size*16;
             var cost=new double[size*size]; // What a column adds, or infinity.
@@ -95,7 +95,7 @@ namespace VillageSample
                 // #587. Whoever stands more than four blocks higher close by leaps down over any wall. So it keeps away from such a slope where it can.
                 int over=0;
                 for (int a=-3;a<=3;a++) for (int b=-3;b<=3;b++) if (at((c.X+a,c.Z+b)) is { } o) over=Math.Max(over,o-h-4);
-                double shuns=over>0 ? 6+2*Math.Min(over,6) : 0;
+                double shuns=(over>0 ? 6+2*Math.Min(over,6) : 0)+(wish?.Invoke(c.X,c.Z) ?? 0);
                 if (steep<=Steep && open) { cost[n]=Math.Max(0,steep-1)*2+shuns; continue; }
                 narrow.Add(c);
                 cost[n]=1.5+shuns;

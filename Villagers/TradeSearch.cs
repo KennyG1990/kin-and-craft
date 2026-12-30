@@ -74,7 +74,8 @@ namespace VillageSample
             string duty=trade.Kind switch { "anvil"=>"smith","pit"=>"potter","bloomery" or "spent"=>"glass","firepit"=>"cook","oven"=>"baker","tree"=>"arborist","trough"=>"breeder","farmland"=>"farmer",_=>trade.Duty ?? "" };
             Membership.Wish Said(BlockPos p,bool chest=false) => village?.Wanted(new(p.X,p.Y,p.Z),duty,chest) ?? default;
             int Rank(BlockPos p,bool chest=false) => Said(p,chest) switch { Membership.Wish.Better=>-1,Membership.Wish.Closed=>1,_=>0 };
-            string Shut(BlockPos p) => running.Contains(Spot(p)) ? "in use by another villager" : Said(p)==Membership.Wish.Kept ? "in a room that nobody may use" :
+            var wish=trade.Kind is "tree" or "pit" ? village?.Zoned : null; // What stands on land that is kept free stays, and nobody digs there.
+            string Shut(BlockPos p) => running.Contains(Spot(p)) ? "in use by another villager" : wish?.Kept(p.X,p.Z)==true ? "on land that is kept free" : Said(p)==Membership.Wish.Kept ? "in a room that nobody may use" :
                 !MayHandle(World,p,owner) || ReservedMill(p) ? "locked or not yours to use" : null;
             var land=village?.Estate is { } ours && ours.Middle==centre ? ours : Estate.New(centre);
             bool Inside(BlockPos p) => SettlementLogic.InBounds(land,p.dimension,p.X,p.Y,p.Z);

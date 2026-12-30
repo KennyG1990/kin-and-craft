@@ -207,9 +207,7 @@ def close_windows(pid):
 class Session:
     """One editor, one game and one disposable world. Use it in a with block."""
 
-    def __init__(self, simulation, mods, saved=None):
-        """Saved: the data folder of a server trial. Its world is copied, and the player joins that instead of a new one."""
-        self.saved = saved and Path(saved).resolve()
+    def __init__(self, simulation, mods):
         self.simulation, self.sources = Path(simulation).resolve(), [Path(m).resolve() for m in mods]
         if not (self.simulation / "SocietySim.Cli.exe").is_file():
             raise Refused(f"No Society Sim program in {self.simulation}. Build it with scripts/village-sim.ps1.")
@@ -235,10 +233,6 @@ class Session:
                 self.process = Opened(self.desk["process"])
                 self.settle()
             self.supply()
-            if self.saved:
-                self.save.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(next((self.saved / "Saves").glob("*.vcdbs")), self.save)
-                shutil.copytree(self.saved / "ModData", self.out / "data/ModData", dirs_exist_ok=True)
             if self.desk:
                 print("Editor", self.facts["version"], "stays open, process", self.process.pid, "world", self.world, flush=True)
                 self.editor("open", {"mod": str(self.mods / self.sources[0].name)})  # A new world starts with the last one opened.

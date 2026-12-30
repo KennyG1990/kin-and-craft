@@ -50,6 +50,19 @@ internal static class ZoneTests
         check(new[] {(null,Zones.Homes),("home",Zones.Homes),("store",Zones.Stores),("pen",Zones.Animals),(Garden.Name,Zones.Fields),(Garden.Field,Zones.Fields),(Glasshouse.Plan,Zones.Fields),("smithy",Zones.Industry),("glassworks",Zones.Industry),("kiln",Zones.Industry),(Coal.Name,Zones.Industry),("bakehouse",Zones.Crafts),("weaver",Zones.Crafts)}
             .All(p=>Zones.For(p.Item1)==p.Item2),"every building knows which zone it belongs to");
 
+        // Nobody digs a hole where something is to stand, only where nobody has said anything and among what is hot and dirty.
+        check(over.Whole(992,991) && !over.Whole(996,991) && !over.Whole(1000,1010) && quiet.Whole(1002,1012) && !none.Whole(992,991),"nobody digs for clay among the homes");
+        // The wall. It takes a longer way through a zone for it, and rather goes around one for homes.
+        (int X,int Z)[] houses=(from x in Enumerable.Range(-6,13) from z in Enumerable.Range(-6,13) select (x,z)).ToArray();
+        (int X,int Z)[] Wall(Zones wish) => Ringwork.Find((0,0),houses,(_,_)=>100,(_,_)=>4,58,null,out _,null,null,Ringwork.Room,wish.All.Count==0 ? null : wish.Wall)?.Line;
+        var plain=Wall(none);
+        int east=plain.Max(c=>c.X);
+        var outer=Done(none.Draw(Zones.Defence,(east+4,-30),(east+7,30),(_,_)=>true));
+        var line=Wall(outer);
+        check(line.Count(c=>outer.At(c.X,c.Z)!=null)>=8 && line.Max(c=>c.X)>=east+4 && !plain.Any(c=>outer.At(c.X,c.Z)!=null),$"the wall goes along a zone for it: {line.Count(c=>outer.At(c.X,c.Z)!=null)} of {line.Length} blocks, and {plain.Length} without");
+        var homes=Done(none.Draw(Zones.Homes,(east-1,-5),(east+1,5),(_,_)=>true));
+        check(plain.Any(c=>homes.At(c.X,c.Z)!=null) && !Wall(homes).Any(c=>homes.At(c.X,c.Z)!=null),"and around a zone for homes");
+
         var kept=Zones.Read(quiet.Save());
         check(kept.All.Count==quiet.All.Count && kept.All.Zip(quiet.All).All(p=>p.First.Id==p.Second.Id && p.First.Kind==p.Second.Kind && p.First.Name==p.Second.Name && p.First.Rows.SequenceEqual(p.Second.Rows)),"they are read as they were written");
         check(Zones.Read(null).All.Count==0 && Zones.Read(new byte[] {1,2,3}).All.Count==0 && Zones.Read(System.Text.Encoding.UTF8.GetBytes("[null,{\"Id\":1,\"Kind\":\"moon\",\"Rows\":[1,1,1]},{\"Id\":2,\"Kind\":\"homes\",\"Rows\":[1,1]},{\"Id\":3,\"Kind\":\"homes\",\"Rows\":[1,1,2000000000]},{\"Id\":4,\"Kind\":\"homes\",\"Rows\":[1,1,3]}]")).All.Single().Id==4,"a broken one costs nothing but itself");

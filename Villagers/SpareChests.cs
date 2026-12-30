@@ -40,7 +40,7 @@ namespace VillageSample
         // Open and level ground that belongs to nothing, as close to the chest of the house as possible. Nobody's way leads along there, because all around it is free too.
         BlockPos ChestGround(Register v,Resident who,IPlayer owner,Site trunk)
         {
-            var map=api.World.BlockAccessor; var reserved=Spoken(v); int asked=0;
+            var map=api.World.BlockAccessor; var reserved=Spoken(v,false); int asked=0;
             var around=from x in Enumerable.Range(-ChestsAway,2*ChestsAway+1) from z in Enumerable.Range(-ChestsAway,2*ChestsAway+1) orderby x*x+z*z select (X:trunk.X+x,Z:trunk.Z+z);
             foreach (var (x,z) in around)
             {

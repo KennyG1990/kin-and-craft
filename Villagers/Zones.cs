@@ -30,6 +30,10 @@ namespace VillageSample
         internal Zone At(int x,int z) => cells.GetValueOrDefault((x,z));
         internal bool Any(string kind) => All.Any(z=>z.Kind==kind);
         internal bool Kept(int x,int z) => cells.Count>0 && At(x,z)?.Kind==Free;
+        // Where nobody digs a hole for clay or stone. Land that is set aside stays level, except where the smoke and the dirt belong.
+        internal bool Whole(int x,int z) => cells.Count>0 && At(x,z) is { } there && there.Kind!=Industry;
+        // What a wall costs more there. It runs through a zone for it where there is one, and rather not through one for something else.
+        internal int Wall(int x,int z) => cells.Count==0 ? 0 : At(x,z) is not { } there ? Any(Defence) ? 4 : 0 : there.Kind==Defence ? 0 : 8;
 
         // Whether a building of this kind may stand on a block. Own: only in a zone that is meant for it. Otherwise also where nobody has said anything, but never in one for something else.
         internal bool Fits(string kind,int x,int z,bool own) => cells.Count==0 ? !own : At(x,z) is { } there ? there.Kind==kind : !own;
