@@ -42,6 +42,13 @@ def main(engine, saved, hours=30):
         for kind, names in sorted(first["Things"].items()):
             print(f"  {kind}: {sum(int(n.rsplit(' ', 1)[1]) for n in names)} things of the game, such as {', '.join(names[:12])}", flush=True)
         shared = {c["At"] for c in first["Chests"]}
+        x, y, z = MIDDLE + at[0], at[1], MIDDLE + at[2]
+
+        def everything():
+            """All chests there, also those of the workshops and in the houses."""
+            for c in s.host(f"find {x - 64},{y - 24},{z - 64} {x + 64},{y + 24},{z + 64} chest-"):
+                print(f"    {'shared ' if c in shared else ''}{c}, {s.host(f'stuff {c} 99 stick:1')} free: {s.host(f'chest {c}')}", flush=True)
+            print(f"    being built: {[(b['Plan'], b['Id'][:4]) for b in s.host('works')]}", flush=True)
 
         def right(state):
             slots = sum(sum(c["Kinds"].values()) for c in state["Chests"])
@@ -52,6 +59,7 @@ def main(engine, saved, hours=30):
                 print(f"    {c['At']}: {json.dumps(c['Kinds'])}, {c['Empty']} empty", flush=True)
         print(f"  {len(shared)} chests for all of them. {100 * right(first):.0f} % of what is in there lies with its own kind", flush=True)
         tell(first)
+        everything()
         assert len(shared) > 1 and right(first) < .95, "Nothing here needs any order."
 
         def look():
@@ -78,6 +86,8 @@ def main(engine, saved, hours=30):
                 print(f"  {time.monotonic() - began:5.0f} s  {100 * trips[-1]:.0f} % lie with their own kind", flush=True)
         last = s.host(f"shelves {who}")
         tell(last)
+        shared = {c["At"] for c in last["Chests"]}
+        everything()
         print(f"  On the way: {', '.join(f'{100 * t:.0f}' for t in trips)} %. They waited {100 * busy['waits'] / max(1, busy['all']):.1f} % of the time", flush=True)
         assert right(last) > right(first) + .1 or right(last) > .9, (right(first), right(last))
         print(f"PASS {100 * right(first):.0f} % of the goods lay with their own kind, and now {100 * right(last):.0f} % do", flush=True)
