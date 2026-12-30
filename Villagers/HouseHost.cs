@@ -326,7 +326,7 @@ namespace VillageSample
                 who.LoadFor(house,plan,Resident.Storehouse(api.World,Block(trunk),owner)) is { Goods.Count: 0, Lacks.Count: >0 } load)
                 Keep(house=house with {Used=house.Used.Where(u=>!load.Short(u.Key,house.Used)).ToDictionary(u=>u.Key,u=>u.Value),Land=true});
             // A look into their own chest is enough most of the time. In a camp that is the chest for the house. (#328)
-            if (home?.Places.TryGetValue("supply",out var own)==true && (Trunk ?? own)==own && new BlockPos(own.X,own.Y,own.Z,own.Dimension) is var chest &&
+            if ((home?.Places.GetValueOrDefault("supply") ?? Trunk) is { } own && (Trunk ?? own)==own && new BlockPos(own.X,own.Y,own.Z,own.Dimension) is var chest &&
                 Resident.Storehouse(api.World,chest,owner)!=null && who.Short(house,plan,chest,owner) is { } problem) throw new InvalidOperationException(problem);
             return true;
         }

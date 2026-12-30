@@ -442,6 +442,13 @@ namespace VillageSample
                 ThinkOfHome(v,ready,Math.Min(2,without));
                 return;
             }
+            if (!more && open.Length==0 && PlainCottage(v,self))
+            {
+                nextHouse=Hour+Day/4;
+                api.Logger.Notification("Village: {0} has no saw yet and wants a cottage of cob and thatch.",v.Name);
+                ThinkOfCottage(v,ready,Math.Min(2,without));
+                return;
+            }
             if (!Alone && !CreativeConstruction && members.All(g=>g.Terms.Duty!="arborist")) { if (!more) builder.Lacking("We need a wood cutter before we can build a house"); return; }
             if (more ? !RoomForMore(v,members,self) : land && !Gatherers(v,self))
             {

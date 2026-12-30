@@ -9,11 +9,10 @@ namespace VillageSample
     // belong to all of them, and in a village of a player those that the player put up are the player's.
     internal sealed partial class Membership
     {
-        // The chest that the builder takes the goods from. With several builders it is that of the first one, as in a camp.
-        Site Bench(Register v) => (v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>w.Duty=="builder" && w.Places.ContainsKey("supply")).OrderBy(w=>v.Active(w.Person,Hour)==null).Select(w=>w.Places["supply"]).FirstOrDefault();
-
-        // Where a builder takes the goods for this house from. For one that they gather for themselves, the first builder begins with the chest that all of them use. It is empty at first (#902).
-        internal Site Materials(Building house) => Trunk ?? (!Alone && house.Land && Read() is { } v ? FirstChest(v) : null);
+        // The chest that the builder takes the goods from. With several builders it is that of the first one, as in a camp. As long as no builder has one, they gather for their first house in
+        // the chest that all of them use (#902).
+        Site Bench(Register v) => (v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>w.Duty=="builder" && w.Places.ContainsKey("supply")).OrderBy(w=>v.Active(w.Person,Hour)==null).Select(w=>w.Places["supply"]).FirstOrDefault()
+            ?? (Rising(v)!=null ? FirstChest(v) : null);
 
         // The first chest that somebody who lives there works from. A cook without a fire has no workplace, and nobody could lay one without a place for the wood. So as long as nobody works
         // from a chest it is the nearest one that stands in the open. One under a roof may be the player's own.

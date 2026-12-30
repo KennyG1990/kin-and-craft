@@ -11,6 +11,13 @@ namespace VillageSample
         // #904. Nobody can fell and saw yet, and nobody has put up a chest. Then a builder alone puts up the small cottage and weaves a basket for it, asked or not.
         bool FirstCottage(Register v,IPlayer self) => !Alone && !CreativeConstruction && !Gatherers(v,self) && self.WorldData?.CurrentGameMode==EnumGameMode.Survival &&
             v.Buildings?.Any(b=>!b.Quit)!=true && !Map.Standing.Any() && !FirstStores(v.Estate,self).Any();
+        // The same where a chest stands already. All of them gather for the cottage and lay it into that chest, and only its door waits for a saw.
+        bool PlainCottage(Register v,IPlayer self) => !Alone && !CreativeConstruction && !Gatherers(v,self) && v.Buildings?.Any(b=>!b.Quit)!=true && FirstChest(v) is { } chest && ChestAt(chest,self)!=null;
+        void ThinkOfCottage(Register v,Resident builder,int people)
+        {
+            ThinkOfHome(v,builder,people,land:true,asked:false);
+            if (homeThinking is { } usual) homeThinking=usual with {Work=Cottages(v,builder,people,true,usual.Work)};
+        }
         // While it is built its basket is for nothing else. It has only eight slots.
         bool CottageRises(Register v) => !Alone && v.Buildings?.Any(SuppliesCottage)==true;
         // A player asks for a home. Otherwise the people gather for it, as for every house that they plan themselves.
@@ -20,6 +27,12 @@ namespace VillageSample
             {
                 Listen();
                 ThinkOfHome(v,builder,people);
+                if (homeThinking is { } first) homeThinking=first with {Asked=true};
+            }
+            else if (people is 1 or 2 && Rights(v) is { } owner && PlainCottage(v,owner))
+            {
+                Listen();
+                ThinkOfCottage(v,builder,people);
                 if (homeThinking is { } first) homeThinking=first with {Asked=true};
             }
             else ThinkOfHome(v,builder,people,true,asked:true);
@@ -39,19 +52,25 @@ namespace VillageSample
             ThinkOfHome(village, builder, people, land:false);
             if (!first) return;
             var original = homeThinking;
+            homeThinking = original with { Work = Cottages(village,builder,people,starter,original.Work) };
+        }
+
+        // The small cottage first, and then what they have thought of otherwise.
+        Task<Thought[]> Cottages(Register village,Resident builder,int people,bool starter,Task<Thought[]> work)
+        {
             var land=village.Estate;
             var feet=builder.Pos.AsBlockPos;
-            if (feet.dimension!=land.Middle.Dimension) return;
+            if (feet.dimension!=land.Middle.Dimension) return work;
             var start=new Cell(feet.X,feet.Y,feet.Z);
             var zones=Zoned;
             var owner = Rights(village);
             var map = api.World.GetLockFreeBlockAccessor();
-            homeThinking = original with { Work = Task.Run(async () =>
+            return Task.Run(async () =>
             {
-                var usual = await original.Work;
+                var usual = await work;
                 if (api.Server.IsShuttingDown) return usual;
                 return FirstChoices(starter, usual, () => FirstPlots(land, zones, start, owner, map, people));
-            }) };
+            });
         }
 
         // #883. Keep the normal plots for the final claims and access check.
