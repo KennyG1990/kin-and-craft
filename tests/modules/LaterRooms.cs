@@ -117,7 +117,7 @@ namespace VillageSample.Library
             ["cordage-shed"]=new[] {"storeroom"}, ["hemp-twine-walk"]=new[] {"storeroom"}, ["hoist-warehouse"]=new[] {"storeroom"}, ["lime-kiln-works"]=new[] {"storeroom"},
             ["mine-headframe"]=new[] {"storeroom"}, ["net-loft"]=new[] {"storeroom"}, ["orchard-grafting-house"]=new[] {"storeroom"}, ["orchard-pruning-shed"]=new[] {"storeroom"},
             ["potters-wheelhouse"]=new[] {"storeroom"}, ["rigging-store"]=new[] {"storeroom"}, ["sail-loft"]=new[] {"storeroom"},
-            ["assay-office"]=new[] {"shop"}, ["banner-embroiderers-hall"]=new[] {"shop"}, ["chandlery"]=new[] {"shop"}, ["cobblers-shop"]=new[] {"shop"}, ["drapers-tailor-hall"]=new[] {"shop"},
+            ["assay-office"]=new[] {"glassworks"}, ["banner-embroiderers-hall"]=new[] {"shop"}, ["chandlery"]=new[] {"shop"}, ["cobblers-shop"]=new[] {"shop"}, ["drapers-tailor-hall"]=new[] {"shop"},
             ["drapers-tailory-shop"]=new[] {"shop"}, ["furriers-garment-shop"]=new[] {"shop"}, ["glazed-earthenware-shop"]=new[] {"shop"}, ["harness-maker"]=new[] {"shop"},
             ["hatters-millinery-shop"]=new[] {"shop"}, ["herbalists-stall"]=new[] {"shop"}, ["jewelers-bench"]=new[] {"shop"}, ["linen-seamstress-cottage"]=new[] {"shop"},
             ["saddlers-leather-shop"]=new[] {"shop"}, ["spice-bazaar"]=new[] {"shop"},

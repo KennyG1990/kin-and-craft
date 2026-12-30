@@ -398,7 +398,7 @@ roof gable north 7
 ports 1=door north; 2=door west; 3=door south; 4=door east
 map
 %%%1%%%
-%▪..m.%
+%▪..m!%
 %B....%
 %k..ta%
 2.....4
@@ -407,8 +407,8 @@ map
 %c...d%
 %%%3%%%
 
-y1 E@1,7 W@5,7 o@1,0 o@0,2 o@6,3 o@0,6 o@6,6 o@1,8 o@5,8
-y2 J@1,4 Z@5,5
+y1 U@5,1 E@1,7 W@5,7 o@1,0 o@0,2 o@6,3 o@0,6 o@6,6 o@1,8 o@5,8
+y2 C@5,1 J@1,4 Z@5,5
 
 @@workshop/clockwork-study|Clockwork and mechanism study|all|ground
 good A bright tinkering workshop where twin spindles and an overhead bevel-gear test rig turn between shelves of technical manuals, display benches and twin drafting desks.
@@ -852,10 +852,10 @@ roof gable north 7
 ports 1=door south; 2=door north; 3=door west; 4=door east
 map
 ###2###
-#Y...B#
+#Y..YB#
 #B.ta.#
 3.....4
-#K..Yu#
+#K...u#
 #c...d#
 ###1###
 
@@ -1574,9 +1574,9 @@ ports 1=door south; 2=door north; 3=door west; 4=door east
 map
 ###2###
 #B...B#
-#k.ta.#
+#k.ta▧#
 3.....4
-#B.t▧K#
+#B.t.K#
 #c...d#
 ###1###
 

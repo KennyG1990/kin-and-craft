@@ -12,10 +12,10 @@
   "ports": {"1": "door south", "2": "door north", "3": "door west", "4": "door east"},
   "levels": [
     ["###2###",
-     "#Y...B#",
+     "#Y..YB#",
      "#B.ta.#",
      "3.....4",
-     "#K..Yu#",
+     "#K...u#",
      "#c...d#",
      "###1###"],
     ["#o###o#",

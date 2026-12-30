@@ -538,9 +538,9 @@ ports 1=door north; 2=door east; 3=door west; 4=door south
 map
 ###1###
 #k...j#
-#.ata.#
+#..ta.#
 3..ta.2
-CF....#
+CF.a..#
 #c...d#
 ###4###
 
@@ -937,8 +937,8 @@ map
 ##C#2####
 #vF....k#
 #....ta.#
-3.....a.4
-#....ta.#
+3.......4
+#...ata.#
 #c.....d#
 ####1####
 
@@ -951,9 +951,9 @@ roof gable north 7
 ports 1=door south; 2=door north; 3=door west; 4=door east
 map
 ###2###
-#v..ak#
+#v...k#
 CF..at#
-#...at#
+#..aat#
 3.....4
 #.....#
 #....B#
@@ -1002,9 +1002,9 @@ ports 1=door south; 2=door north; 3=door west; 4=door east
 map
 ##C2###
 #vF..k#
-#ata..#
-3.a...4
-#j...B#
+#.ta..#
+3.....4
+#j.aaB#
 #c...d#
 ###1###
 
@@ -1018,9 +1018,9 @@ ports 1=door south; 2=door north; 3=door west; 4=door east
 map
 #C##2####
 #F.v...k#
-#.atta..#
+#..tta..#
 3.......4
-#B.ta..j#
+#B.taa.j#
 #c.....d#
 ####1####
 

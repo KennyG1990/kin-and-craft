@@ -99,10 +99,10 @@ map
 ███████████
 █%%%%%%%C%█
 █%B....aF%█
-█%†.a....%█
+█%..a....%█
 █%.at...a%█
-█%.....†.%█
-█%K......%█
+█%.......%█
+█%K.†..†.%█
 █%%%%{%%%%█
 ████%V%████
 ████%%%████
@@ -173,7 +173,7 @@ map5
 ...........
 ...........
 
-y1 "@7,5 "@2,3
+y1 "@4,6 "@7,6
 
 @@outpost/covered-trench|Trench with a covered part|all|ground
 good A walk two blocks deep, bent twice so that no arrow flies far along it. Woven hurdles shield it, and the middle has a roof of logs. Guards cross open ground in it without being seen.
@@ -503,9 +503,9 @@ ports 1=path south path
 map
 .#%%C%%#.
 .#..F.B#.
-.#.†..K#.
-.#†.a..#.
-.#..t..#.
+.#†...K#.
+.#..a..#.
+.#..t.†#.
 .#^...K#.
 .#....d#.
 .#%%{%%#.
@@ -581,7 +581,7 @@ y3 ^@2,2
 y7 C@4,0
 y8 C@4,0
 y9 C@4,0
-y1 "@3,2 "@2,3
+y1 "@2,2 "@6,4
 
 @@outpost/wayfarers-shrine|Wayside lantern shrine|all|ground
 good A four-pillared stone pavilion at the village road junction, sheltering a glowing lantern altar, stone resting benches and flower planters under a hip roof.
@@ -650,14 +650,14 @@ roof gable east 7
 ports 1=door south; 2=door north; 3=door west; 4=door east
 map
 %%C%2%%%%
-%vF†.Y.k%
-%...ta..%
+%vF..Y.k%
+%.†.ta..%
 3.......4
-%B†.t..K%
+%B.†t..K%
 %c.....d%
 %%%%1%%%%
 
-y1 "@2,4 "@3,1 (@1,4 )@7,2 )@7,4 E@1,5 W@7,5 o@6,0 o@0,2 o@2,6 o@6,6
+y1 "@3,4 "@2,2 (@1,4 )@7,2 )@7,4 E@1,5 W@7,5 o@6,0 o@0,2 o@2,6 o@6,6
 y2 J@1,3 Z@7,3
 
 @@outpost/atlas-toll-barrier|Atlas Core highway toll barrier|all|ground
@@ -669,14 +669,14 @@ roof hip 7
 ports 1=wide south; 2=wide north; 3=door west; 4=door east
 map
 %C%22%%%%
-%F†..Y.k%
-%B.....K%
+%F...Y.k%
+%B.†...K%
 3.......4
 %ta..†.K%
 %c.....d%
 %%%11%%%%
 
-y1 "@5,4 "@2,1 (@1,2 )@7,2 )@7,4 E@1,5 W@7,5 o@6,0 o@0,4 o@2,6 o@6,6
+y1 "@5,4 "@3,2 (@1,2 )@7,2 )@7,4 E@1,5 W@7,5 o@6,0 o@0,4 o@2,6 o@6,6
 y2 J@1,3 Z@7,3
 
 @@outpost/atlas-beacon-post|Atlas Core stone beacon watchpost|all|ground
@@ -692,10 +692,10 @@ map
 %...at%
 %B...K%
 3.....4
-%v..†K%
-%..Y..%
+%v...K%
+%†.Y..%
 %c...d%
 %%%1%%%
 
-y1 "@4,5 "@2,1 (@1,3 )@5,3 )@5,5 E@1,7 W@5,7 o@2,0 o@5,0 o@0,2 o@6,2 o@0,6 o@6,6 o@1,8 o@5,8
+y1 "@1,6 "@2,1 (@1,3 )@5,3 )@5,5 E@1,7 W@5,7 o@2,0 o@5,0 o@0,2 o@6,2 o@0,6 o@6,6 o@1,8 o@5,8
 y2 J@1,4 Z@5,4

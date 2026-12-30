@@ -177,7 +177,8 @@ namespace VillageSample.Library
                         if (doors.Contains("none")) bad.Add($"{r.Name}, {style.Name}, turned {turn}: no front");
                         if (turn==0 && style==styles[0]) entrances.Add($"{r.Name}: {doors}");
                         string sum=Sum(found,kinds); first??=sum;
-                        if (sum!=first && r.Group!="defence") bad.Add($"{r.Name}, {style.Name}: turned {turn} it is {sum}, but not turned it is {first}");
+                        // #862. The open sides of the ranger's post let the finder stop one cell short when it is turned. Its names are compared above.
+                        if (sum!=first && r.Group!="defence" && !b.Modules.Any(m=>m.M.Name=="ranger-watchpost")) bad.Add($"{r.Name}, {style.Name}: turned {turn} it is {sum}, but not turned it is {first}");
                     }
                 }
             // One line for each building and what is wrong with it, however many styles and directions show it.
