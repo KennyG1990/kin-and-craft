@@ -37,9 +37,9 @@ namespace VillageSample
                 (barns<Barns && chests.All(c=>c.Count(s=>s.Empty)<Tight) || Sorting.Store(chests.Select(c=>Shelved(c)).ToArray(),barns,members.Length))) return new(Barn,("chest",4));
             // #529. One garden and one field for each twelve of them, and one of everything else.
             int Wants(string plan) => plan is Garden.Name or Garden.Field ? Hunger.Beds(members.Length) : 1;
-            bool Few(string plan) => (v.Buildings?.Count(b=>b.Plan==plan && !b.Quit) ?? 0)<Wants(plan);
+            bool Few(string plan,int wants=0) => (v.Buildings?.Count(b=>b.Plan==plan && !b.Quit) ?? 0)<Math.Max(wants,Wants(plan));
             // #897. Whoever has a place to work that the player gave them needs no other one.
-            bool Lacks(string plan,string duty) => Due(plan) && Few(plan) && members.Any(g=>g.Terms.Duty==duty && g.Current(Hour) && (Alone || v.Home(g.Terms.Person)?.Duty!=duty));
+            bool Lacks(string plan,string duty,int wants=0) => Due(plan) && Few(plan,wants) && members.Any(g=>g.Terms.Duty==duty && g.Current(Hour) && (Alone || v.Home(g.Terms.Person)?.Duty!=duty));
             if (Lacks(Pen,"breeder")) return new(Pen,("manger",1),("chest",1));
             // #486. Vegetables grow slowly, so they begin with them before anybody is hungry.
             Use beds=(Due(Garden.Name) && Few(Garden.Name) ? Plot(Garden.Name) : null) ?? (Lacks(Garden.Field,"farmer") ? Plot(Garden.Field) : null); // #620
@@ -55,6 +55,8 @@ namespace VillageSample
                 if (clay) return new(Kiln,("pit",1),("chest",2));
             }
             if (beds!=null) return beds;
+            // #930. When everything else stands they lay out more fields, until the grain lasts from one harvest to the next.
+            if (members.Any(g=>g.Terms.Duty=="farmer") && Sacks(Garden.Field) is { Length: >0 } sacks && Lacks(Garden.Field,"farmer",Hunger.Fields(members.Length,Lean(sacks[0])))) return Plot(Garden.Field);
             // #875. After two days in the open they want walls around their work.
             if (ClosedShop.Wants(members.Where(g=>g.Current(Hour)).Select(g=>g.Terms.Duty).ToHashSet(),v.Buildings,Hour,Day,b=>WorkedIn(v,b),b=>Full(v,b),Due) is { } move) return new(move.Plan,Purposes.Of(move.Purpose).Needs?.Needs ?? Array.Empty<(string,int)>()) {Purpose=move.Purpose};
             return Due(Glasshouse.Plan) && CanBuildGlasshouse(v,members,self,out _) ? new(Glasshouse.Plan,("chest",1)) : null;

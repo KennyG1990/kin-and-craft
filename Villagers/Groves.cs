@@ -81,7 +81,7 @@ namespace VillageSample
             {
                 int x=c.X+draw.Next(-Wilds.Edge,Wilds.Edge+1), z=c.Z+draw.Next(-Wilds.Edge,Wilds.Edge+1);
                 if (Math.Max(Math.Abs(x-c.X),Math.Abs(z-c.Z))<Wilds.Groves || reserved.Contains((x,z)) || Haunted(x,z) || Shunned(x,z) || map.GetMapChunkAtBlockPos(new BlockPos(x,c.Y,z,c.Dimension))==null) continue;
-                var at=new BlockPos(x,map.GetRainMapHeightAt(x,z)+1,z,c.Dimension);
+                var at=new BlockPos(x,Resident.Surface(map,x,z,c.Dimension)+1,z,c.Dimension);
                 if (Math.Abs(at.Y-c.Y)>=SettlementLogic.VerticalRadius || !Resident.Grows(api.World,at,owner) || Wooded(at)) continue;
                 asked++;
                 if (Reach(who,owner,c)(Place(at))) return at;

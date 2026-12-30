@@ -153,7 +153,7 @@ namespace VillageSample
                 for (;at.Y>1;at.Down())
                 {
                     var block=map.GetBlock(at);
-                    if (map.GetBlock(at,BlockLayersAccess.Fluid) is { Id: >0 } wet) return new(null,Water:wet.Code.Path.StartsWith("water",StringComparison.Ordinal),Tree:tree);
+                    if (map.GetBlock(at,BlockLayersAccess.Fluid) is { Id: >0 } wet) return new(null,Water:wet.Code.Path.StartsWith("water",StringComparison.Ordinal) || Resident.Frozen(wet),Tree:tree);
                     if (block.Id==0 || block.BlockMaterial is EnumBlockMaterial.Plant or EnumBlockMaterial.Leaves or EnumBlockMaterial.Snow) continue;
                     if (block.Code.Path.StartsWith("log-grown-",StringComparison.Ordinal)) { tree=true; continue; }
                     if (Membership.Natural(block)) return new(at.Y+1,Tree:tree);

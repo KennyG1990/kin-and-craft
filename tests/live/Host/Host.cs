@@ -634,8 +634,9 @@ namespace VillageTestHost
                             for (int sz = fillFrom.Z; sz <= fillTo.Z; sz++)
                             {
                                 var cell = new BlockPos(sx, sy, sz, 0);
-                                map.SetBlock(filling.IsLiquid() ? 0 : filling.Id, cell);
-                                map.SetBlock(filling.IsLiquid() ? filling.Id : 0, cell, BlockLayersAccess.Fluid);
+                                bool flows = filling.IsLiquid() || filling.ForFluidsLayer; // Ice lies where the water was.
+                                map.SetBlock(flows ? 0 : filling.Id, cell);
+                                map.SetBlock(flows ? filling.Id : 0, cell, BlockLayersAccess.Fluid);
                             }
                     tell(filling.Id);
                     return;
@@ -1386,6 +1387,18 @@ namespace VillageTestHost
                     return;
                 case "fast": // How many times as fast as a clock. Nothing or 0: how fast it went since the last call.
                     tell(Fast.Go(api, words.Length > 1 ? float.Parse(words[1], System.Globalization.CultureInfo.InvariantCulture) : 0));
+                    return;
+                case "snow": // x,z how far. Snow lies on all open ground there. How many blocks of it.
+                    int[] drift = Numbers(words[1]); int flakes = 0; var layer = api.World.GetBlock(new AssetLocation("game:snowlayer-2"));
+                    for (int sx = drift[0] - int.Parse(words[2]); sx <= drift[0] + int.Parse(words[2]); sx++)
+                        for (int sz = drift[1] - int.Parse(words[2]); sz <= drift[1] + int.Parse(words[2]); sz++)
+                        {
+                            var open = new BlockPos(sx, map.GetRainMapHeightAt(sx, sz), sz, 0);
+                            if (map.GetBlock(open) is not { BlockMaterial: EnumBlockMaterial.Soil or EnumBlockMaterial.Gravel or EnumBlockMaterial.Sand or EnumBlockMaterial.Stone } bare || !bare.SideSolid[BlockFacing.UP.Index] ||
+                                map.GetBlock(open.UpCopy()).Id != 0) continue;
+                            map.SetBlock(layer.Id, open.UpCopy()); flakes++;
+                        }
+                    tell(flakes);
                     return;
                 case "month": // Which part of the year it is, from 0 for the first of January to 12.
                     tell(new { Month = api.World.Calendar.TotalDays / api.World.Calendar.DaysPerMonth % 12, Days = api.World.Calendar.DaysPerMonth });

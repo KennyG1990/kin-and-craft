@@ -17,6 +17,8 @@ The baker needs a clay oven that stands free, and two chests that they can walk 
 They bake up to four loaves over one fire. The bread goes into the second chest. Whoever asks for one loaf gets one, and then it takes
 four pieces of firewood just for that one. A second bucket in the same chest is a reserve: when the first one is empty, they fill it from there.
 
+When the lake is frozen they break the ice at its edge, and fill the bucket there.
+
 You can also ask somebody else in the village for firewood. The baker gets it from the wood cutter by themselves. Nobody grinds flour in
 your village yet.
 

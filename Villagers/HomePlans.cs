@@ -245,7 +245,7 @@ namespace VillageSample
                         here.Set(x,0,z);
                         if (map.GetChunkAtBlockPos(here)==null) continue;
                         int y=map.GetRainMapHeightAt(x,z);
-                        if (map.GetBlock(here.Set(x,y,z),BlockLayersAccess.Fluid).LiquidCode is "water" or "saltwater") { water.Add((x,z)); continue; }
+                        if (Resident.Watery(map.GetBlock(here.Set(x,y,z),BlockLayersAccess.Fluid))) { water.Add((x,z)); continue; }
                         // Under the leaves, down to the ground.
                         for (int n=0;n<24;n++,y--)
                         {
@@ -345,7 +345,7 @@ namespace VillageSample
                 for (int y=map.GetRainMapHeightAt(x,z),n=0;n<40;n++,y--)
                 {
                     var block=map.GetBlock(here.Set(x,y,z));
-                    if (map.GetBlock(here,BlockLayersAccess.Fluid).LiquidCode is "water" or "saltwater") return true;
+                    if (Resident.Watery(map.GetBlock(here,BlockLayersAccess.Fluid))) return true;
                     if (block.Id==0 || block.Replaceable>=6000 || block.BlockMaterial==EnumBlockMaterial.Leaves || Resident.Weed(block)) continue;
                     return block.BlockMaterial==EnumBlockMaterial.Wood && block.Code.Path.StartsWith("log-grown");
                 }

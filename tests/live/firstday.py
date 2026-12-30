@@ -21,6 +21,8 @@ HOME, PORT = ROOT / "run/firstday", 48248
 STILL = 3  # Hours of the day in the game.
 QUIET = "Strolling", "Approaching", "Crossing", "Visiting", "Greeting", "Watching", "Chatting", "Seeking", "Walking"
 
+ELSEWHERE = "Cutting", "Gathering", "Picking", "Digging", "Making", "Getting"  # What a builder does who waits for nothing.
+
 
 def main(engine, hours=60, chest=""):
     hours, s = float(hours), World(engine, HOME, PORT)
@@ -57,16 +59,24 @@ def main(engine, hours=60, chest=""):
         thea = hire("thea", "builder", bed)
         s.host(f"move {FOUNDER} {x + 2},{ground(x + 2, z - 4) + 1},{z - 4}", 60)
         area = f"{x - 48},{y - 12},{z - 48} {x + 48},{y + 16},{z + 48}"
-        last = None
+        last, blocked = None, None
 
         def look():
-            nonlocal last
+            nonlocal last, blocked
             s.healthy()
             for p in s.host("people"):
                 now = p["Now"]["activity"] or "", p["Now"]["lacking"] or ""
                 if p["Id"] == thea and now != last and not now[0].startswith(QUIET):
                     print(f"  {clock() - began:5.1f} h  {p['Name']}: {now[0]}" + (f" ({now[1]})" if now[1] and now[1] != now[0] else "") + f" {p['Pack'] or ''}", flush=True)
                 last = now if p["Id"] == thea else last
+                if p["Id"] == thea and blocked != "aside":
+                    # #931. The player stands idle where the house goes. They say so, and soon do something else (#932). Then the player steps aside.
+                    if f"{FOUNDER} stands where the next " in " ".join(now):
+                        blocked = blocked or clock()
+                    elif blocked and now[0].startswith(ELSEWHERE):
+                        passed("meanwhile", f"the builder does something else after {clock() - blocked:.1f} hours, because the player stands on the building site: {now[0]}")
+                        s.host(f"move {FOUNDER} {x + 10},{ground(x + 10, z + 10) + 1},{z + 10}", 60)
+                        blocked = "aside"
             return s.host(f"estate {FOUNDER} {thea} {{}}")["Reply"]["Places"]
 
         def until(done, words, most):

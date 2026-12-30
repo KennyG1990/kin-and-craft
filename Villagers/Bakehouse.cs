@@ -111,11 +111,11 @@ namespace VillageSample
             StartAside(Society.Actions.MakeJob(duty,NewTicket()),owner,new() {["goods"]=Block(chest),["tools"]=bank,["store"]=Block(chest)},
                 new[] {new Parcel("game:woodbucket",1,"bucket",holds)},null,Bread.Water);
 
-        // Fresh water that lies open, at this place or right below it.
+        // Fresh water that lies open or under ice, at this place or right below it.
         BlockPos Spring(BlockPos at)
         {
             var map=World.BlockAccessor;
-            bool Wet(BlockPos p) => map.GetBlock(p,BlockLayersAccess.Fluid).LiquidCode=="water" && map.GetBlock(p,BlockLayersAccess.Solid).Id==0;
+            bool Wet(BlockPos p) => map.GetBlock(p,BlockLayersAccess.Fluid) is var fluid && (fluid.LiquidCode=="water" || Frozen(fluid)) && map.GetBlock(p,BlockLayersAccess.Solid).Id==0;
             return Wet(at) ? at.Copy() : map.GetBlock(at,BlockLayersAccess.Solid) is var over && (over.Id==0 || Weed(over)) && Wet(at.DownCopy()) ? at.DownCopy() : null;
         }
         // The nearest place beside water, seen from the bank where they can stand. Null when there is none.
@@ -126,8 +126,10 @@ namespace VillageSample
         {
             var bucket=Pockets(b.Pack,b.Job.Duty).FirstOrDefault(s=>!s.Empty && SmithCode(s)=="game:woodbucket");
             VerifyCook(bucket?.Itemstack.Block is BlockLiquidContainerBase,"My bucket is gone");
-            VerifyCook(Spring(at) is not null,"There is no water here any more");
-            ((BlockLiquidContainerBase)bucket.Itemstack.Block).TryFillFromBlock(bucket,this,Spring(at));
+            var spring=Spring(at);
+            VerifyCook(spring is not null,"There is no water here any more");
+            if (World.BlockAccessor.GetBlock(spring,BlockLayersAccess.Fluid) is var ice && Frozen(ice)) ice.OnBlockBroken(World,spring,null); // #928. Water is below it.
+            ((BlockLiquidContainerBase)bucket.Itemstack.Block).TryFillFromBlock(bucket,this,spring);
             bucket.MarkDirty();
             VerifyCook(Stocked(bucket).Holds=="waterportion","I could not fill my bucket");
             b.Goods=new[] {new Parcel("game:woodbucket",1,"bucket of water","waterportion")};

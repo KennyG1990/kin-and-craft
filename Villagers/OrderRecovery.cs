@@ -347,7 +347,9 @@ namespace VillageSample
             bool broken=note is { Carries: { }, Stage: "deposit" or "stow" } && ChestGone(Block(note.Places["store"]));
             // #505. They chose this tree before they knew that an animal keeps coming back to it. The next one they look for is somewhere else.
             bool haunted=note.Stage is "equip" or "fell" && note.Places.TryGetValue("tree",out var stem) && service.Haunted(stem.X,stem.Z);
-            if (!known || !permitted || !wanted || left!=null || spoiled!=null || outside || full || broken || haunted || r.Patience.Exhausted)
+            // #932. Somebody stands idle where the next part goes. They do something else meanwhile, and look again a minute later.
+            bool occupied=r.Patience.Twice && r.Why.Contains(Blocking,StringComparison.Ordinal);
+            if (!known || !permitted || !wanted || left!=null || spoiled!=null || outside || full || broken || haunted || occupied || r.Patience.Exhausted)
             {
                 if (!permitted) r.Why="The work agreement ended";
                 else if (!wanted)
@@ -360,6 +362,7 @@ namespace VillageSample
                 else if (left!=null) r.Why=left;
                 else if (spoiled!=null) r.Why=spoiled;
                 else if (outside) (r.Why,mishap)=("Nobody is near the place that I was going to",true); // They look again after a minute.
+                else if (occupied) mishap=true;
                 r.Ending=true;
                 r.Chest=null;
                 r.Skipped.Clear();

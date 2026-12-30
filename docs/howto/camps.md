@@ -45,7 +45,9 @@ each of them, from the clay, grass, sticks and wood that all of them brought hom
 
 When all their chests are nearly full, the builder puts up a store: a wall of boards with four chests in front of it, and a
 thatch roof on posts. What they find goes there from then on, and somebody with time carries over what no house needs. A camp has up to
-three of them, and with each one they lay by as much again of everything. For more than twelve people they put up a second garden and a second field.
+three of them, and with each one they lay by as much again of everything. For more than twelve people they put up a second garden.
+The number of fields follows the weather of their land: as many as it takes to live half on bread from one harvest to the next, and at most
+three for each twelve people. In a land with a winter and months of nine days that is three for a camp of twelve. The first one comes early, the others when everything else stands.
 
 While no more than two beds are free and everything for the next house lies there, they build that house already. With more free beds they wait for people.
 

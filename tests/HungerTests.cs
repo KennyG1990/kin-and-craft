@@ -38,6 +38,8 @@ static class HungerTests
         int need=(int)Math.Ceiling(14*Hunger.Daily*Hunger.Secure/Bread(1).Satiety);
         check(!Hunger.Enough(new[] {Bread(need-1)},0,14) && Hunger.Enough(new[] {Bread(need)},0,14) && Hunger.Enough(new[] {Bread(need-1)},Bread(1).Satiety,14),$"{need} loaves, or one less and a meal in the pot, are enough for fourteen");
         check(new[] {1,12,13,24,25}.Select(Hunger.Beds).SequenceEqual(new[] {1,1,2,2,3}),"a second garden with the thirteenth of them, and a third one with the twenty-fifth");
+        check(Hunger.Fields(4,60)==1 && Hunger.Fields(12,0)==1 && Hunger.Fields(20,0)==2,"nobody has fewer fields than before");
+        check(Hunger.Fields(12,60)==3 && Hunger.Fields(12,400)==3 && Hunger.Fields(20,60)==5,"with a long winter there are more, and at most three times as many");
         check(Find.For("fruit-blueberry") is { Eaten: true,Ripens: true } && Find.For("mushroom-fieldmushroom-normal") is { Eaten: true,Ripens: false } && Find.All.Where(f=>f.Eaten).All(f=>f.Lays==0),"berries and mushrooms are food, and nobody lays them by like stones");
     }
 }

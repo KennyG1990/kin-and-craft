@@ -24,13 +24,21 @@ namespace VillageSample
         (float Low,float High) Weather(int day)
         {
             if (weather.TryGetValue(day,out var known)) return known;
-            if (weather.Count>500) weather.Clear();
+            if (weather.Count>2000) weather.Clear();
             var at=Block(Centre);
             float At(double hour) => api.World.BlockAccessor.GetClimateAt(at,EnumGetClimateMode.ForSuppliedDate_TemperatureOnly,day+hour/24)?.Temperature ?? 0;
             float early=At(5), noon=At(14);
             return weather[day]=(Math.Min(early,noon),Math.Max(early,noon));
         }
         double Today => api.World.Calendar.TotalDays;
+        // #930. How many days the grain of a harvest has to last here. The length of a year can change in a world that goes on.
+        (string Kind,int Year,int Days) lean;
+        int Lean(Garden.Crop grain)
+        {
+            int year=api.World.Calendar.DaysPerYear;
+            if (lean.Kind!=grain.Kind || lean.Year!=year) lean=(grain.Kind,year,Garden.Lean(grain,year,Weather));
+            return lean.Days;
+        }
 
         // A garden is worth its fence while something still gets ripe in it.
         Use Plot(string plan) => Sacks(plan).Length>0 ? new(plan,("tilth",plan==Garden.Field ? Garden.Acre : Garden.Beds)) : null;

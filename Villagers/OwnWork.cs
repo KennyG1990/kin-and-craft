@@ -189,9 +189,10 @@ namespace VillageSample
         }
 
         // #441. Another builder works out of the chest with the goods, often until a whole house stands. Until then a builder with a house of their own does what everybody else does.
+        // #932. So they do while somebody stands idle on the building site.
         bool Meanwhile(Register v,Resident who,string duty,Workshop home,IPlayer owner)
         {
-            if ((home?.Places.GetValueOrDefault("supply") ?? Trunk) is not { } chest || !api.World.LoadedEntities.Values.OfType<Resident>().Any(r=>r!=who && r.Alive && Ours(r) && r.Uses(chest))) return false;
+            if ((home?.Places.GetValueOrDefault("supply") ?? Trunk) is not { } chest || !who.Occupied(duty) && !api.World.LoadedEntities.Values.OfType<Resident>().Any(r=>r!=who && r.Alive && Ours(r) && r.Uses(chest))) return false;
             try
             {
                 bool brings=false;
@@ -437,6 +438,7 @@ namespace VillageSample
             failed[goods]=World.ElapsedMilliseconds+(blind || mishap ? Blind : Later);
             mishap=false;
         }
+        internal bool Occupied(string duty) => Read(duty+"Problem").Contains(Blocking,StringComparison.Ordinal); // #932
         internal bool Tried(long goods) => failed.TryGetValue(goods,out long until) && World.ElapsedMilliseconds<until;
 
         // Why they brought everything back. They try again after a while.

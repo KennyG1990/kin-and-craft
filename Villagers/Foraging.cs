@@ -65,7 +65,7 @@ namespace VillageSample
             var map=api.World.BlockAccessor; var at=new BlockPos(v.Centre.Dimension); var high=new Dictionary<string,int[,]>(); var much=new Dictionary<string,int>();
             for (int x=0;x<=2*Wide;x++) for (int z=0;z<=2*Wide;z++)
             {
-                int y=map.GetRainMapHeightAt(v.Centre.X-Wide+x,v.Centre.Z-Wide+z);
+                int y=Resident.Surface(map,v.Centre.X-Wide+x,v.Centre.Z-Wide+z,v.Centre.Dimension); // Clay and earth lie below the snow. (#929)
                 for (int up=0;up<2;up++)
                 {
                     if (Math.Abs(y+up-v.Centre.Y)>8 || Gives(map.GetBlock(at.Set(v.Centre.X-Wide+x,y+up,v.Centre.Z-Wide+z))) is not { Find: { } find } it) continue;
@@ -322,6 +322,7 @@ namespace VillageSample
             {
                 Pos.Yaw=(float)Math.Atan2(next.X+.5-Pos.X,next.Z+.5-Pos.Z);
                 var from=find.Digs ? next.DownCopy() : next;
+                if (find.Digs && map.GetBlock(next).BlockMaterial==EnumBlockMaterial.Snow) map.SetBlock(0,next); // They clear it away first.
                 string what=Lies(from);
                 // What a player gets for it.
                 var plant=find.Eaten && !find.Ripens && !find.Grown ? new ItemStack(map.GetBlock(from)) : null;

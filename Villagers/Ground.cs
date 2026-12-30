@@ -52,6 +52,17 @@ namespace VillageSample
                 if (MayWeed(World,p,owner)) Pull(World.BlockAccessor,p);
         }
 
+        // #928. A lake with ice on it is still water: nobody builds there, and whoever breaks the ice can fill a bucket.
+        internal static bool Frozen(Block fluid) => fluid is BlockLakeIce && fluid.Attributes?["stayIceWhenBroken"].AsBool()!=true;
+        internal static bool Watery(Block fluid) => fluid is { LiquidCode: "water" or "saltwater" } || Frozen(fluid);
+        // #929. How high the land is, or whatever keeps the rain off it. Snow that lies on top of it does not count.
+        internal static int Surface(IBlockAccessor map,int x,int z,int dimension)
+        {
+            var at=new BlockPos(x,map.GetRainMapHeightAt(x,z),z,dimension);
+            while (at.Y>1 && map.GetBlock(at).BlockMaterial==EnumBlockMaterial.Snow) at.Down();
+            return at.Y;
+        }
+
         static bool WaterBlock(Block block) => block != null && block.IsLiquid() && block.LiquidCode is "water" or "saltwater";
 
         // Reads the blocks for Ground. The same for everyone, and valid for as long as nothing changes.
