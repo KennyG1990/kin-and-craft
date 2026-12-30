@@ -339,7 +339,7 @@ namespace VillageSample
             // #535. The others took the materials while they walked there. They come again when there are some.
             if (left==null && note.House!=null && r.Why.Contains(StillNeeds,StringComparison.Ordinal) && Carrier()?.Inventory.All(s=>s.Empty)!=false) left=r.Why;
             // #478. Another chest has room for it, so nobody waits in front of the full one.
-            bool full=note is { Carries: { }, Stage: "deposit" } && Carrier()?.Inventory.FirstOrDefault(s=>!s.Empty) is { } load && Storehouse(World,Block(note.Places["store"]),owner) is { } box && !box.Any(s=>s.CanTakeFrom(load)) &&
+            bool full=note is { Carries: { }, Stage: "deposit" or "stow" } && CarriedHome(note) is { } load && Storehouse(World,Block(note.Places["store"]),owner) is { } box && !box.Any(s=>s.CanTakeFrom(load)) &&
                 service.RoomFor(load,owner,note.Places["store"],Array.Empty<Site>())!=null;
             // #505. They chose this tree before they knew that an animal keeps coming back to it. The next one they look for is somewhere else.
             bool haunted=note.Stage is "equip" or "fell" && note.Places.TryGetValue("tree",out var stem) && service.Haunted(stem.X,stem.Z);
@@ -368,6 +368,9 @@ namespace VillageSample
             r.Active=false;
             BeginExecution(note.Duty,note.Ticket,owner.PlayerUID);
         }
+
+        // What they bring home, without the tool that belongs somewhere else.
+        ItemSlot CarriedHome(OrderNote note) => Carrier()?.Inventory.Where((s,n)=>!s.Empty && note.Home(n,SmithCode(s))?.Site!="tools").FirstOrDefault();
 
         void EndOrder(OrderNote note,string result,string activity)
         {
@@ -547,7 +550,7 @@ namespace VillageSample
             var own=note?.Home(carried,SmithCode(goods))?.Site is { } s ? new[] {Block(note.Places[s]),Block(note.Places["store"])} :
                 note?.Places.ContainsKey("store")==true ? new[] {Block(note.Places["store"])} : Array.Empty<BlockPos>();
             var others=SettlementScan.Stations(api,Estate.New(Spot(Pos.AsBlockPos))).Where(s=>s.Entity is BlockEntityGenericTypedContainer)
-                .Select(s=>s.At.Copy()).Where(p=>!taken.Contains(p) && (OurVillage is not { Alone: true } camp || camp.Grounds(p))).OrderBy(p=>Pos.SquareDistanceTo(p.X+.5,p.Y,p.Z+.5));
+                .Select(s=>s.At.Copy()).Where(p=>!taken.Contains(p) && (OurVillage is not { Alone: true } camp || camp.Grounds(p))).OrderByDescending(p=>OurVillage?.Fitting(Spot(p),goods,owner) ?? 0).ThenBy(p=>Pos.SquareDistanceTo(p.X+.5,p.Y,p.Z+.5));
             return own.Concat(others).FirstOrDefault(p=>!r.Skipped.Contains(p) && OurVillage?.KeptOut(Spot(p))!=true &&
                 Shelf(note,p,owner,carried,goods)!=null);
         }
