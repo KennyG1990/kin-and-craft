@@ -31,7 +31,9 @@ namespace VillageSample
         internal static bool Cave(IBlockAccessor map,BlockPos p) => p.Y<map.GetTerrainMapheightAt(p)-Beneath;
         // #705. The same for a hole that is open above. There the height of the land is that of its floor, so they look at the land around it.
         static readonly (int X,int Z)[] around={(8,0),(6,6),(0,8),(-6,6),(-8,0),(-6,-6),(0,-8),(6,-6)};
-        internal static bool Hole(IBlockAccessor map,BlockPos p) => Cave(map,p) || p.Y<around.Select(o=>map.GetTerrainMapheightAt(p.AddCopy(o.X,0,o.Z))).OrderBy(h=>h).ElementAt(around.Length/2-1)-Beneath;
+        internal static bool Hole(IBlockAccessor map,BlockPos p) => Cave(map,p) || p.Y<Land(map,p)-Beneath;
+        // How high the land around it is.
+        internal static int Land(IBlockAccessor map,BlockPos p) => around.Select(o=>map.GetTerrainMapheightAt(p.AddCopy(o.X,0,o.Z))).OrderBy(h=>h).ElementAt(around.Length/2-1);
         static (ICoreAPI Api,TagSetFast Machine,TagSetFast Beast,TagSetFast Grown) known; // The numbers of the marks differ in each world.
 
         // The game marks its creatures: those of the rust world, mechanical ones, and wild animals that attack. The young of

@@ -33,7 +33,10 @@ namespace VillageSample
         internal static void Retire(ICoreServerAPI api)
         {
             if (api.WorldManager?.SaveGame is { } game && open.TryGetValue(game,out var here) && ReferenceEquals(here.api.World,api.World))
+            {
+                here.LeaveLots();
                 foreach (var village in here.all) village.RetireDay();
+            }
         }
 
         Villages(ICoreServerAPI api,ISaveGame game)
@@ -42,6 +45,7 @@ namespace VillageSample
             int count=Math.Max(1,game.GetData<int>(CountKey));
             for (int n=0;n<count;n++) all.Add(new(api,game,n));
             api.Event.PlayerDeath+=(who,_)=>{ if (who.Entity is { } dead) foreach (var village in all) village.Paid(dead); }; // #370
+            WatchLots();
         }
 
         internal IEnumerable<Membership> Founded => all.Where(v=>v.Centre!=null);

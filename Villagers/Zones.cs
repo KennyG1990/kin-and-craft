@@ -27,6 +27,8 @@ namespace VillageSample
             All=all.Where(z=>z.Rows.Length>0).ToArray();
             foreach (var z in All) foreach (var c in z.Cells) cells[c]=z;
         }
+        // The same with land on which nobody but its owner builds. Nobody has drawn that, so it is never saved.
+        internal Zones With(IReadOnlyCollection<(int X,int Z)> theirs) => theirs.Count==0 ? this : new(All.Append(new(0,Free,null,Rows(theirs))));
         internal Zone At(int x,int z) => cells.GetValueOrDefault((x,z));
         internal bool Any(string kind) => All.Any(z=>z.Kind==kind);
         internal bool Kept(int x,int z) => cells.Count>0 && At(x,z)?.Kind==Free;

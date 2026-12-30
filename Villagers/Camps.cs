@@ -116,6 +116,7 @@ namespace VillageSample
         bool Lived(Site at)
         {
             const int size=GlobalConstants.ChunkSize, wide=Wilds.Reach;
+            if (BegunNear(at,wide)) return true; // #911
             var ruins=Made(new(at.X-wide-size,0,at.Z-wide-size,at.X+wide+size,0,at.Z+wide+size)).Select(m=>m.Location).ToArray();
             for (int x=(at.X-wide)/size;x<=(at.X+wide)/size;x++) for (int z=(at.Z-wide)/size;z<=(at.Z+wide)/size;z++) for (int y=0;y<api.WorldManager.MapSizeY/size;y++)
                 foreach (var thing in api.WorldManager.GetChunk(x,y,z)?.BlockEntities?.Values.ToArray() ?? Array.Empty<BlockEntity>())

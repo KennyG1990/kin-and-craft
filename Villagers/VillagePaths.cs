@@ -53,7 +53,7 @@ namespace VillageSample
             var planned=(v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Done && !b.Room).Select(Standing).ToArray();
             var ends=PathEnds(v,planned);
             // A path may lie where a new room comes.
-            string now=string.Join(" ",ends.Select(c=>$"{c.X},{c.Y},{c.Z}").Concat((v.Buildings ?? Array.Empty<Building>()).Where(b=>b.Was!=null).Select(b=>b.Id)));
+            string now=theirTurn+" "+string.Join(" ",ends.Select(c=>$"{c.X},{c.Y},{c.Z}").Concat((v.Buildings ?? Array.Empty<Building>()).Where(b=>b.Was!=null).Select(b=>b.Id)));
             if (now==pathsFor || ends.Length<2) return;
             pathsFor=now;
             var steps=new[] {-PathReach,0,PathReach};
@@ -63,6 +63,10 @@ namespace VillageSample
             // #311. Nor over the ground where a house may grow, or it could not any more. The way to a door stays open.
             var doors=ends.Select(c=>(c.X,c.Z)).ToHashSet();
             closed.UnionWith((v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Room && !b.Quit).SelectMany(b=>Standing(b).Yard).Select(c=>(c.X,c.Z)).Where(c=>!doors.Contains(c)));
+            // #911. Nor through what a player has begun. A house that they know already has its own way to the door.
+            var floors=Map.Standing.SelectMany(s=>s.Room.Shape.Floor).Select(c=>(c.X,c.Z)).ToHashSet();
+            foreach (var lot in theirLots) if (!lot.Cells.Overlaps(floors)) closed.UnionWith(lot.Cells);
+            closed.UnionWith(claimed.Concat(theirPlots).Where(c=>!doors.Contains(c)));
             var known=Paths.Keys.ToArray(); var land=new Land(api.World.GetLockFreeBlockAccessor(),v.Centre,closed);
             var middle=v.Centre;
             var from=ends.Select(e=>PathNet.Outside(e,land.At,land.Stands) ?? e).Distinct().ToArray();

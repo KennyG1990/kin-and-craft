@@ -25,6 +25,9 @@ namespace VillageSample
         // The ground has been level. What somebody digs there or puts there since is theirs.
         [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
         public bool Evened {get;init;}
+        // #911. A villager has begun with it. Before that a player can still build there.
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+        public bool Begun {get;init;}
         // #602. A piece of the wall that stood already, and has a hole now.
         [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
         public bool Mends {get;init;}

@@ -58,6 +58,12 @@ namespace VillageTestHost
         void Tell(string number, bool ok, object answer) => api.Logger.Notification("HOST|" + number + "|" + JsonSerializer.Serialize(new { ok, answer }).Replace("{", "{{").Replace("}", "}}"));
 
         static int[] Numbers(string text) => text.Split(',').Select(int.Parse).ToArray();
+        // The game tells mods about a block only when the click of a player comes in over the network.
+        void Report(string what, params object[] told)
+        {
+            var events = api.World.GetType().GetFields(All).Select(f => f.GetValue(api.World)).First(v => v?.GetType().GetMethod(what, All) != null);
+            events.GetType().GetMethod(what, All).Invoke(events, told);
+        }
         static BlockPos At(string text) { var n = Numbers(text); return new BlockPos(n[0], n[1], n[2], 0); }
 
         void Run(string line, Action<object> tell)
@@ -163,11 +169,15 @@ namespace VillageTestHost
                     var put = api.World.GetBlock(new AssetLocation(words[2]));
                     string refused = "";
                     var on = new BlockSelection { Position = At(words[3]), Face = BlockFacing.UP, HitPosition = new Vec3d(.5, 0, .5), DidOffset = true };
+                    int before = map.GetBlock(on.Position).Id;
                     bool stands = put.TryPlaceBlock(api.World, guests[words[1]].Player, new ItemStack(put), on, ref refused);
+                    if (stands) Report("TriggerDidPlaceBlock", guests[words[1]].Player, before, on, new ItemStack(put));
                     tell(stands ? map.GetBlock(on.Position).Code.ToString() + " " + map.GetBlock(on.Position.UpCopy()).Code : "no " + refused);
                     return;
                 case "break": // name x,y,z
+                    int broken = map.GetBlock(At(words[2])).Id;
                     map.BreakBlock(At(words[2]), guests[words[1]].Player);
+                    Report("TriggerDidBreakBlock", guests[words[1]].Player, broken, new BlockSelection { Position = At(words[2]) });
                     tell(map.GetBlock(At(words[2])).Code.ToString() + " " + map.GetBlock(At(words[2]).Up()).Code);
                     return;
                 case "look": // name x,y,z. They turn their head, and the server finds out what is in front of them.

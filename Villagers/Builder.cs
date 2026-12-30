@@ -584,7 +584,7 @@ namespace VillageSample
             }
             if (move.What.Clears)
             {
-                if (Excavate(owner,at,move.What)) { b.Missed=0; b.Put++; }
+                if (Excavate(owner,at,move.What)) { b.Missed=0; b.Put++; service.Touched(house); }
                 else VerifyCook(++b.Missed<20,move.What.Goes ? $"I cannot take away the {Material.Name(move.What.Look,1)} at {Membership.DisplayLocation(World,at)} for the {plan.Name}" :
                     $"I cannot level the ground for the {plan.Name} at {Membership.DisplayLocation(World,at)}");
                 return false;
@@ -598,7 +598,7 @@ namespace VillageSample
             b.Missed=0;
             b.Put++;
             if (move.What.Role==Footholds.Role) service.Stepped(house,plan,move.What.At,true);
-            else b.Raised|=!move.What.Comfort && !move.What.Ground;
+            else { b.Raised|=!move.What.Comfort && !move.What.Ground; service.Touched(house); }
             return false;
         }
 

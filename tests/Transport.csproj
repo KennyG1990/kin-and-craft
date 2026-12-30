@@ -13,6 +13,7 @@
     <Compile Include="../Villagers/DrawGate.cs" />
     <Compile Include="../Villagers/Estate.cs" />
     <Compile Include="../Villagers/Zones.cs" />
+    <Compile Include="../Villagers/Lots.cs" />
     <Compile Include="../Villagers/LandView.cs" />
     <Compile Include="../Villagers/LandSale.cs" />
     <Compile Include="../Villagers/Sorting.cs" />

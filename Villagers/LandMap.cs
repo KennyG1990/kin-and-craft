@@ -14,8 +14,8 @@ namespace VillageSample
         const int PlotBytes=LandView.PlotBytes, AtOnce=48, Anew=10000; // Plots in one answer, and how old a look may be.
         string ZonesKey => Kept("zones");
         Zones zones; int zoned;
-        internal Zones Zoned => zones??=Zones.Read(save.GetData(ZonesKey));
-        void Zone(Zones now) { zones=now; zoned++; save.StoreData(ZonesKey,now.Save()); }
+        internal Zones Wishes => zones??=Zones.Read(save.GetData(ZonesKey));
+        void Zone(Zones now) { zones=now; open=now.With(theirRoom); zoned++; save.StoreData(ZonesKey,now.Save()); }
 
         readonly Dictionary<(int X,int Z),(byte[] Look,int At,long When)> ground=new(); int groundAt;
         (int[] Of,(int X,int Z)[] Shown) shows;
@@ -35,8 +35,8 @@ namespace VillageSample
                 {
                     var (now,no)=ask.What switch
                     {
-                        "zone" when ask.Box is { Length: 4 } b => Zoned.Draw(ask.Kind ?? "",(b[0],b[1]),(b[2],b[3]),(x,z)=>v.Estate.Has(x,z)),
-                        "turn" => Zoned.Turn(ask.Id,ask.Kind), "call" => Zoned.Call(ask.Id,ask.Text), "drop" => Zoned.Drop(ask.Id), _ => (null,"kind")
+                        "zone" when ask.Box is { Length: 4 } b => Wishes.Draw(ask.Kind ?? "",(b[0],b[1]),(b[2],b[3]),(x,z)=>v.Estate.Has(x,z)),
+                        "turn" => Wishes.Turn(ask.Id,ask.Kind), "call" => Wishes.Call(ask.Id,ask.Text), "drop" => Wishes.Drop(ask.Id), _ => (null,"kind")
                     };
                     if (now==null) problem=no; else { Zone(now); nextHouse=Math.Min(nextHouse,Hour+.25); sheltered.Clear(); v=Replan(v); } // What had no place can have one now.
                 }
@@ -48,7 +48,7 @@ namespace VillageSample
             var goods=inside && ask.What is "goods" or "keeps" ? Goods(v,ask.What=="goods" ? ask.Box : ask.Box is { Length: 3 } c ? new[] {c[0],c[2]} : null) : null;
             int rest=HashCode.Combine(places.Turn,zoned,inside,draws,buys,May(v,who,Right.Stock),Sales.Length,v.Name)|1; string id=v.Id;
             if (problem==null && ask.Of==id && ask.Rest==rest) return new(id,v.Name,v.Centre.X,v.Centre.Y,v.Centre.Z,around,look,more,people,rest,Goods:goods);
-            return new(id,v.Name,v.Centre.X,v.Centre.Y,v.Centre.Z,around,look,more,people,rest,v.Plots ?? v.Estate.Kept,Estate.Due(Living(v),Sales.Length),inside ? places.It : Array.Empty<LandPlace>(),inside ? Zoned.All.ToArray() : Array.Empty<Zone>(),draws,problem,LandSale.Price(Sales.Length),Sales.Length,buys,goods,May(v,who,Right.Stock));
+            return new(id,v.Name,v.Centre.X,v.Centre.Y,v.Centre.Z,around,look,more,people,rest,v.Plots ?? v.Estate.Kept,Estate.Due(Living(v),Sales.Length),inside ? places.It : Array.Empty<LandPlace>(),inside ? Wishes.All.ToArray() : Array.Empty<Zone>(),draws,problem,LandSale.Price(Sales.Length),Sales.Length,buys,goods,May(v,who,Right.Stock));
         }
 
         // What they have only planned so far, in a zone that is for something else now, comes to another place. What they have begun stays.
@@ -58,7 +58,7 @@ namespace VillageSample
                 try
                 {
                     var plan=Standing(b); string kind=Zones.For(b.Plan);
-                    if (plan.Space.All(c=>Zoned.Fits(kind,c.X,c.Z,false)) || Resident.Missing(api.World,b,plan).Length<plan.Pieces.Count()) continue;
+                    if (plan.Space.All(c=>Zoned.Fits(kind,c.X,c.Z,false)) || Underway(b,plan)) continue;
                     api.Logger.Notification("Village: {0} looks for another place for {1}, because that land is meant for something else now.",v.Name,plan.Name);
                     Forget(b);
                     if (Trade.All.ContainsKey(b.Plan) || kind!=Zones.Homes) sheltered.Remove(b.Plan); else (noPlace,nextLarger)=(0,0);
@@ -69,7 +69,7 @@ namespace VillageSample
         }
 
         // Why there is no place, when the player's own zones are the reason.
-        string Full(string kind) => Zoned.All.Count==0 ? "" : Zoned.Any(kind) ? ". The zone for it is full" : ". All land that is left is meant for something else";
+        string Full(string kind) => Wishes.All.Count==0 ? "" : Wishes.Any(kind) ? ". The zone for it is full" : ". All land that is left is meant for something else";
 
         // Everything that they have planned or built, by the blocks that it takes. What stands in there is on the map of the buildings.
         void Lay(Register v)

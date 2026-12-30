@@ -215,7 +215,7 @@ namespace VillageSample
         {
             var c=v.Centre;
             var houses=(v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Room && !b.Quit).Select(Standing).ToArray();
-            var keep=Map.Standing.SelectMany(s=>s.Room.Shape.Floor).Select(f=>(f.X,f.Z)).Concat(houses.SelectMany(h=>h.Space.Concat(h.Yard)).Select(s=>(s.X,s.Z)))
+            var keep=Map.Standing.SelectMany(s=>s.Room.Shape.Floor).Select(f=>(f.X,f.Z)).Concat(theirLots.Where(l=>!l.Long).SelectMany(l=>l.Cells)).Concat(theirPlots).Concat(houses.SelectMany(h=>h.Space.Concat(h.Yard)).Select(s=>(s.X,s.Z)))
                 .Concat(Members(v).Select(g=>(g.Terms.Bed.X,g.Terms.Bed.Z))).Concat(SettlementScan.Stations(api,v.Estate).Where(s=>Grounds(s.At)).Select(s=>(s.At.X,s.At.Z)))
                 // Where a player gave somebody a place to work.
                 .Concat(Alone ? Array.Empty<(int,int)>() : (v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>v.Active(w.Person,Hour)!=null).SelectMany(w=>w.Places.Values).Where(p=>p.Dimension==c.Dimension && Math.Max(Math.Abs(p.X-c.X),Math.Abs(p.Z-c.Z))<=Homestead).Select(p=>(p.X,p.Z)))
@@ -237,6 +237,7 @@ namespace VillageSample
             int further=Groves(v)?.Many ?? 0; // The wood cutter goes there too.
             KeepLandOpen(c,v.Estate.Reach+WallBeyond+Ringwork.Wide+2);
             int more=Math.Min(Settings.Now.MostTogether,Settings.Now.Newcomers ? Hoped : 0)-Members(v).Length; // #539. So many can still come.
+            var others=theirLots.SelectMany(l=>l.Cells).Concat(theirPlots).Concat(claimed).ToHashSet(); // #911. No wall runs over the land of somebody else.
             bool creative=CreativeConstruction; // Read the authoritative mode on the server thread.
             var zoned=Zoned; System.Func<int,int,int> wish=zoned.All.Count==0 ? null : zoned.Wall;
             var stones=Untold(v); string rock=Masonry.Rock(1,stones) ?? (creative ? "granite" : null);
@@ -250,7 +251,7 @@ namespace VillageSample
                 var over=mines.SelectMany(m=>m.Ground.Select(g=>(g,m))).ToLookup(m=>m.g,m=>m.m);
                 var open=new Dictionary<(int,int),int?>(); // The search comes back to each column dozens of times.
                 int? Free(int x,int z) => open.TryGetValue((x,z),out var known) ? known : open[(x,z)]=ground.At(x,z);
-                int? Level(int x,int z) => land.Has(x,z,WallBeyond) && (Free(x,z) ?? ground.Beneath(x,z)) is { } y && Math.Abs(y-c.Y)<=High && !over[(x,z)].Any(m=>m.Below(new(x,y,z))) ? y : null;
+                int? Level(int x,int z) => land.Has(x,z,WallBeyond) && !others.Contains((x,z)) && (Free(x,z) ?? ground.Beneath(x,z)) is { } y && Math.Abs(y-c.Y)<=High && !over[(x,z)].Any(m=>m.Below(new(x,y,z))) ? y : null;
                 bool Tight(int x,int z) => over[(x,z)].Any() || Free(x,z)==null;
                 var paths=(from x in Enumerable.Range(c.X-land.Reach,2*land.Reach+1) from z in Enumerable.Range(c.Z-land.Reach,2*land.Reach+1) where land.Has(x,z) && ground.Paved(x,z) select (x,z)).ToArray();
                 if (Ringwork.Roomy((c.X,c.Z),keep,Level,ground.Loam,land.Reach+WallBeyond,paths,more,out string why,Tight,ground.Wild,wish) is not { } ring) return (null,why);
