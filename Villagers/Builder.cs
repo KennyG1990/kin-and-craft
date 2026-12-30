@@ -186,7 +186,7 @@ namespace VillageSample
             chosen["site"]=Spot(front);
             // #328. A camp has everything for its house in one chest. They dig first, and that takes nothing out of any chest. Without
             // this they took the closest one for that, and looked there for the walls ever after.
-            if (service.Trunk is { } trunk && service.ChestAt(trunk,owner)!=null) chosen["supply"]=trunk;
+            if (service.Materials(house) is { } trunk && service.ChestAt(trunk,owner)!=null) chosen["supply"]=trunk;
             if (chosen.ContainsKey("supply") || service.CreativeConstruction) trade=trade.With(0,""); // It may be empty. The builder says what the house needs then.
             BuilderBatch batch=null;
             Search(trade,owner,centre,chosen,at=>

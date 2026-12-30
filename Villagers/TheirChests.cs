@@ -12,6 +12,9 @@ namespace VillageSample
         // The chest that the builder takes the goods from. With several builders it is that of the first one, as in a camp.
         Site Bench(Register v) => (v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>w.Duty=="builder" && w.Places.ContainsKey("supply")).OrderBy(w=>v.Active(w.Person,Hour)==null).Select(w=>w.Places["supply"]).FirstOrDefault();
 
+        // Where a builder takes the goods for this house from. For one that they gather for themselves, the first builder begins with the chest that all of them use. It is empty at first (#902).
+        internal Site Materials(Building house) => Trunk ?? (!Alone && house.Land && Read() is { } v ? FirstChest(v) : null);
+
         // The first chest that somebody who lives there works from. A cook without a fire has no workplace, and nobody could lay one without a place for the wood. So as long as nobody works
         // from a chest it is the nearest one that stands in the open. One under a roof may be the player's own.
         Site FirstChest(Register v) => CottageRises(v) ? null : (v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>v.Active(w.Person,Hour)!=null).SelectMany(w=>new[] {"supply","store",Trade.Chest,"tools"}.Select(k=>w.Places.GetValueOrDefault(k)))
