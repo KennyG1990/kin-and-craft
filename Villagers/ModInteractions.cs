@@ -13,6 +13,15 @@ namespace VillageSample
 
         static readonly IReadOnlyDictionary<string, Entry> Known = new Dictionary<string, Entry>(StringComparer.OrdinalIgnoreCase)
         {
+            ["aethelbough"] = new(
+                "Colossal World Trees, Darnassian Twilight Groves, living Moonleaf Elf enclaves, and Elven craftsmanship.",
+                new[]
+                {
+                    "Drives Moonleaf Elf enclave citizens across 6 job castes through Society Sim with home-anchor attachment to their World Tree.",
+                    "Keeps tree-bound Elvish architects, grovekeepers, artisans, sentinels, beastkeepers, and lorekeepers working inside and around their home tree while declining distant away errands.",
+                    "Records enclave construction milestones and chronicles inside Society Sim's persistent world memory.",
+                    "Adds Elven Craft trades so Kin & Craft village artisans can craft Moonwood bows and Moonstone relics into village chests."
+                }),
             ["aetherkin"] = new(
                 "Fantasy companions, sky-mounts, Prism Wright crafting, and Society Sim creature ecology.",
                 new[]
