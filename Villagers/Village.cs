@@ -63,6 +63,7 @@ namespace VillageSample
         Handbook handbook;
         ICoreServerAPI server;
         WildlifeHost wildlife;
+        EnclaveHost enclaves;
         bool ended;
         internal void Open(Resident person) => conversation?.Open(person);
         internal BoardWindow board;
@@ -83,15 +84,18 @@ namespace VillageSample
                 ended = true;
                 wildlife?.Dispose();
                 wildlife = null;
+                enclaves?.Dispose();
+                enclaves = null;
                 Villages.Retire(server);
                 // On quit the game disposes mods before its final save. Let work in flight finish, record
                 // it now, and stay subscribed so that save has it whichever comes first.
                 var ending = System.Threading.Tasks.Task.Run(Society.ResidentClock.Release);
                 var wildlifeEnding = System.Threading.Tasks.Task.Run(Society.WildlifeClock.Release);
+                var enclaveEnding = System.Threading.Tasks.Task.Run(Society.EnclaveClock.Release);
                 var freeEnding = System.Threading.Tasks.Task.Run(Society.PastimeClock.Release);
                 if (server.Server.IsShuttingDown || server.Server.CurrentRunPhase >= EnumServerRunPhase.Shutdown)
                 {
-                    try { System.Threading.Tasks.Task.WhenAll(ending, wildlifeEnding, freeEnding).Wait(5000); }
+                    try { System.Threading.Tasks.Task.WhenAll(ending, wildlifeEnding, enclaveEnding, freeEnding).Wait(5000); }
                     catch (System.AggregateException e) { server.Logger.Error("Closing the villagers' simulation. {0}", e.InnerException?.Message); }
                     Saving();
                 }
@@ -106,6 +110,8 @@ namespace VillageSample
             {
                 wildlife?.Dispose();
                 wildlife = null;
+                enclaves?.Dispose();
+                enclaves = null;
                 Founder.Forget(server.World);
                 server.Event.UnregisterGameTickListener(mapTick);
                 server.Event.UnregisterGameTickListener(dangerTick);
@@ -128,6 +134,7 @@ namespace VillageSample
             SharedChests.Keep(api);
             TradeShelf.Load(api);
             wildlife = WildlifeHost.TryStart(api);
+            enclaves = EnclaveHost.Start(api);
             if (api.Server.CurrentRunPhase == EnumServerRunPhase.RunGame) TradeShelf.Learn(api); else api.Event.ServerRunPhase(EnumServerRunPhase.WorldReady, () => TradeShelf.Learn(api));
             Society.Settle(OldId.Folder(api), Mod?.GetType().GetProperty("FolderPath")?.GetValue(Mod) as string ?? Mod?.SourcePath);
             api.Event.SaveGameLoaded += Opened;
@@ -227,6 +234,7 @@ namespace VillageSample
             var save = server.WorldManager.SaveGame;
             if (!Membership.Allowed(save)) return;
             wildlife?.Begin(save.SavegameIdentifier);
+            enclaves?.Begin(save.SavegameIdentifier);
             if (reopened) server.Logger.Notification("Village: {0} kinds of creatures hunt villagers here.", Hunt.Begin(server));
             TrySimulation();
             if (Society.ResidentClock.Pair(save.SavegameIdentifier, save.GetData(RecordKey) ?? Society.ResidentClock.Before(save.SavegameIdentifier), save.GetData(ContentKey), reopened).GetAwaiter().GetResult() == null) return;
@@ -253,6 +261,8 @@ namespace VillageSample
         {
             var save = server.WorldManager.SaveGame;
             if (!Membership.Allowed(save)) return;
+            try { Society.EnclaveClock.Flush().Wait(2000); }
+            catch { }
             foreach (var village in Villages.Of(server).Founded)
                 try { village.KeepCopies(); village.KeepDoors(); }
                 catch (Exception e) { server.Logger.Error("Could not keep copies of the villagers with this save. {0}", e); }

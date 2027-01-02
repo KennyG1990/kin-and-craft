@@ -7,8 +7,8 @@ static class ModInteractionsTests
 {
     internal static void Run(Action<bool, string> check)
     {
-        // 1. All 7 Moshine mods are recognized and carry non-empty interaction metadata.
-        string[] known = { "aetherkin", "fangforge", "atlasphysics", "heavyworld", "ropewerks", "bridgewerks", "horizonshulls" };
+        // 1. All 8 Moshine mods are recognized and carry non-empty interaction metadata.
+        string[] known = { "aethelbough", "aetherkin", "fangforge", "atlasphysics", "heavyworld", "ropewerks", "bridgewerks", "horizonshulls" };
         foreach (string id in known)
         {
             check(ModInteractions.IsKnown(id) && ModInteractions.IsKnown(id.ToUpperInvariant()), $"recognizes known mod {id}");
