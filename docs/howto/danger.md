@@ -4,7 +4,8 @@ Villagers run from it. [Guards](guards.md) fight it.
 
 ## What they run from
 
-Drifters, bowtorns, shivers, locusts, and grown wolves, bears and hyenas, once one is within 12 blocks.
+Drifters, bowtorns, shivers, locusts, and grown wolves, bears and hyenas, once one is within 12 blocks. Whoever is hit from farther away, such as by a
+bowtorn, runs until it does not reach them any more.
 Bears, wolves and hyenas are faster than they are. Where no closed room is close by they run from those before they are
 seen: 4 blocks farther away than the animal hunts from. That is 20 blocks for a bear and 19 for a wolf, and more in hard frost.
 While a wolf sleeps, 12 blocks are enough: only a player, a blow or shouting wakes it. It can also wake up by itself, and then they run from farther away. A bear gets up for anybody. They go by the
@@ -15,6 +16,9 @@ generation on, do not count. Whoever is hurt runs too, also from a player.
 Something that has stayed in one place for a minute, and cannot walk away from there, is penned in, in a pit or behind a
 wall. A bear that sleeps in the open is not. When it is penned in, people go on with their
 work and only keep 4 blocks away from it, until it moves again.
+
+A bowtorn also shoots over a fence. Once it has hit somebody, all of them stay out of its reach, whether it is penned in or not, and go nowhere on a way that leads closer to it. That ends five minutes after the
+last time that it hit somebody or took aim at them. In a closed room nobody has to run from it.
 
 Whatever attacks players goes after villagers too. In a world whose own setting for hostile creatures is passive or off,
 nothing does.

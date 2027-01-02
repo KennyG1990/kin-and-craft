@@ -11,6 +11,13 @@
     <Compile Include="../Villagers/Society.cs" />
     <Compile Include="../Villagers/Actions.cs" />
     <Compile Include="../Villagers/DrawGate.cs" />
+    <Compile Include="../Villagers/Estate.cs" />
+    <Compile Include="../Villagers/Zones.cs" />
+    <Compile Include="../Villagers/Lots.cs" />
+    <Compile Include="../Villagers/LandView.cs" />
+    <Compile Include="../Villagers/LandSale.cs" />
+    <Compile Include="../Villagers/Sorting.cs" />
+    <Compile Include="../Villagers/ShopShelves.cs" />
     <Compile Include="../Villagers/OldNames.cs" />
     <Compile Include="../Villagers/GateRules.cs" />
     <Compile Include="../Villagers/Fishpond/PondScan.cs" />
@@ -72,6 +79,7 @@
     <Compile Include="../Villagers/Sheet.cs;../Villagers/Family.cs;../Villagers/Care.cs;../Villagers/Orphans.cs;../Villagers/Childhood.cs;../Villagers/OneHouse.cs;../Villagers/Moved.cs" />
     <Compile Include="../Villagers/Names.cs" />
     <Compile Include="../Villagers/Arrivals.cs" />
+    <Compile Include="../Villagers/EarlierBeds.cs" />
     <Compile Include="../Villagers/HiringBoard.cs" />
     <Compile Include="../Villagers/Wilds.cs" />
     <Compile Include="../Villagers/Watch.cs" />
@@ -110,6 +118,6 @@
     <Compile Include="../Villagers/Modules/Spans.cs" />
     <Compile Include="../Villagers/Modules/Mills.cs" />
     <Compile Include="../Villagers/Modules/Settling.cs" />
-    <Compile Include="../Villagers/Modules/Architect.cs" />
+    <Compile Include="../Villagers/Modules/Architect.cs;../Villagers/Modules/PatternBook.cs;../Villagers/Modules/Purposes.cs;../Villagers/ClosedShop.cs" />
   </ItemGroup>
 </Project>

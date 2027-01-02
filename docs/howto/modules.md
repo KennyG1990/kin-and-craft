@@ -10,8 +10,9 @@ Villagers choose from it when they [think of a house](houses.md). They take only
 | `.../villagermodules/edgings/<name>.json` | what goes along the outside of a house: balconies, verandas, terraces |
 | `.../villagermodules/styles/<style>.json` | which blocks a village builds with |
 | `.../villagermodules/shared.json` | signs that every map may use, and what each part (role) does |
+| `.../villagermodules/patterns.json` | the pattern book: finished buildings of several modules, each with a name. Written from `tests/modules/make/recipes/` |
 | `Villagers/Modules/` | game code: reader, assembler, ground (`Land.cs`), balconies (`Edging.cs`), looks (`Look.cs`), walking (`OnFoot.cs`) |
-| `tests/modules/` | check, pictures, villages, and `recipes.json` with the named buildings |
+| `tests/modules/` | check, pictures and villages |
 | `tests/modules/make/` | the short notes that all modules and recipes are written from, see its README |
 
 Whole walls around a village have their own page: [wall kits](wall-kits.md).
@@ -179,6 +180,21 @@ home from them yet: a planner has to know first when a village wants a tower or 
 - `berth east` is a port of 3 x 3 in the railing of a platform in the sky. Unused it is railing. `out a.2` opens it for a bridge that comes later. `sky-keep`, `sky-stave` and
   `sky-spiral` have one.
 - From the second floor up a visible piece of wall of one block is never larger than 4 x 3. A band of beams, a corner post or a window breaks it up.
+
+## The pattern book
+
+`patterns.json` holds every recipe as a finished design, and the game reads it from there ([#875](https://github.com/KennyG1990/kin-and-craft/issues/875)). Homes are still thought up room by room. The book is
+for what a community wants as a whole: a closed workshop, a granary, a hall.
+
+- `PatternBook.cs` says for a design who works in it, which animals live in it, what stands inside, how large it is, how many blocks have to be dug out, and what nobody there can make. A design is only put
+  together when somebody thinks of it.
+- `Purposes.cs` has the names that somebody can ask for. Every group of the book has one, so a new group needs a line there. The finer ones, such as `closed workshop for smith` or `stable`, choose by what the modules say.
+- `Architect.Patterns(book, purpose)` gives the designs one after the other, what the villager likes best first and what stands there already last. For each that stays in the book it says why.
+- A design with something to dig out, or with a part that no builder knows, stays in the book. What stands inside comes out of a chest. Paths, beds of a garden and what grows in them are left to whoever walks or works there.
+- `ClosedShop.cs` has the first wish: after two days in its open shelter a trade wants walls. `ClosedShop.On` is the switch for it. **It is off** until somebody has watched a move in the game.
+
+`--do patterns` lists for every purpose how many designs people can build who own nothing but their land, and what the others lack. `--do moves` walks the whole way of a trade into a closed workshop, as far
+as that goes without the game. `--do chosen` counts the modules that villagers can come to, with and without the book.
 
 ## A style
 

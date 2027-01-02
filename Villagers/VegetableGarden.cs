@@ -33,17 +33,33 @@ namespace VillageSample
 
         // Whether it gets ripe when somebody sows it on this day. Weather: the coldest and the warmest hour of a day.
         // Soil: what the bed has of what it lives from. Below ten degrees it grows less with each degree, and in frost not at all.
-        internal static bool Ripens(Crop crop,double day,Func<int,(float Low,float High)> weather,double soil=Medium)
+        internal static bool Ripens(Crop crop,double day,Func<int,(float Low,float High)> weather,double soil=Medium) => Ripe(crop,day,weather,soil)!=null;
+        // The day on which it is ripe then, or null.
+        internal static int? Ripe(Crop crop,double day,Func<int,(float Low,float High)> weather,double soil=Medium)
         {
-            if (weather((int)Math.Floor(day)).High<Mild) return false;
+            if (weather((int)Math.Floor(day)).High<Mild) return null;
             double left=crop.Days*Slowed(crop,soil)*Luck/Wet;
-            for (int d=(int)Math.Floor(day);left>0;d++)
+            int d=(int)Math.Floor(day);
+            for (;left>0;d++)
             {
                 var (low,high)=weather(d);
-                if (d>day+Longest || low<crop.Cold+2 || high>crop.Heat-1) return false;
+                if (d>day+Longest || low<crop.Cold+2 || high>crop.Heat-1) return null;
                 left-=(Math.Clamp(low/10,0,1)+Math.Clamp(high/10,0,1))/2;
             }
-            return true;
+            return d;
+        }
+        // #930. The longest time between two harvests of a field, in days, when they sow it again as soon as something in it can get ripe. 0 where that never happens.
+        internal static int Lean(Crop crop,int year,Func<int,(float Low,float High)> weather)
+        {
+            int longest=0, last=-1;
+            for (int d=0;d<3*year;)
+                if (Ripe(crop,d,weather) is { } ripe)
+                {
+                    if (last>=0) longest=Math.Max(longest,ripe-last);
+                    d=last=ripe;
+                }
+                else d++;
+            return longest;
         }
         // Some seeds stay in the chest, for when something goes wrong with all the others.
         internal static int Spares(int seeds) => seeds-Math.Min(2,seeds/3);

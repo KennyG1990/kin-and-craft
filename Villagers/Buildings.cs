@@ -25,6 +25,9 @@ namespace VillageSample
         // The ground has been level. What somebody digs there or puts there since is theirs.
         [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
         public bool Evened {get;init;}
+        // #911. A villager has begun with it. Before that a player can still build there.
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+        public bool Begun {get;init;}
         // #602. A piece of the wall that stood already, and has a hole now.
         [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
         public bool Mends {get;init;}
@@ -37,12 +40,22 @@ namespace VillageSample
         // #302. They gather and make themselves what this house takes.
         [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
         public bool Land {get;init;}
+        // #892. Somebody asked for this one. It comes before all that the village wants by itself.
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+        public bool Asked {get;init;}
         // #454. Nobody needs this house any more, and somebody takes it down.
         [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
         public bool Razes {get;init;}
         // Its floor stays then: it is of packed earth, or there was no earth to put in its place.
         [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
         public bool Floored {get;init;}
+        // #875. The design of the pattern book that it was built from, when it was finished, and whether what stands inside is still packed.
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+        public string Pattern {get;init;}
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+        public double Since {get;init;}
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+        public bool Unfurnished {get;init;}
         // #199. The house that stands there while somebody adds a room to it.
         [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
         public Building Was {get;init;}
@@ -61,9 +74,9 @@ namespace VillageSample
         // The player said that nobody may use this room.
         internal bool Kept(string village) => Room && Done && Person==village;
         internal Cell Corner => new(At.X,At.Y,At.Z);
-        internal bool Valid(Site centre) => Guid.TryParseExact(Id,"N",out _) && Guid.TryParseExact(Person,"N",out _) && !string.IsNullOrEmpty(Plan) &&
+        internal bool Valid(Estate land) => Guid.TryParseExact(Id,"N",out _) && Guid.TryParseExact(Person,"N",out _) && !string.IsNullOrEmpty(Plan) &&
             At!=null && Turn is >=0 and <4 && Used!=null && (!Room || From!=null && Places!=null && Furnishing.For(Plan)!=null &&
-                Things.All(t=>t?.Role!=null && Material.Known(t.Role))) && (Drawing==null || Drawn(Drawing)!=null) && (Was==null || Was.Id==Id && Was.Was==null && !Room && !Was.Room && Was.Valid(centre)) && SettlementLogic.InBounds(centre,At.Dimension,At.X,At.Y,At.Z,Ringwork.Outward(Plan));
+                Things.All(t=>t?.Role!=null && Material.Known(t.Role))) && (Drawing==null || Drawn(Drawing)!=null) && (Was==null || Was.Id==Id && Was.Was==null && !Room && !Was.Room && Was.Valid(land)) && SettlementLogic.InBounds(land,At.Dimension,At.X,At.Y,At.Z,Ringwork.Outward(Plan));
 
         // The plan of a drawing, or null when nobody can read it.
         static readonly System.Collections.Concurrent.ConcurrentDictionary<string,Plan> drawn=new();
@@ -77,11 +90,11 @@ namespace VillageSample
         }
 
         // One that cannot be read is forgotten. What stands of it stays.
-        internal static Building[] Usable(Building[] saved,Site centre)
+        internal static Building[] Usable(Building[] saved,Estate land)
         {
             // The chimney of a bloomery had another name once.
             var kept=(saved ?? Array.Empty<Building>()).Select(b=>b?.Things?.Any(t=>t?.Role=="chimney")!=true ? b : b with {Things=b.Things.Select(t=>t?.Role=="chimney" ? t with {Role="flue"} : t).ToArray()})
-                .Where(b=>b?.Valid(centre)==true).DistinctBy(b=>b.Id).ToArray();
+                .Where(b=>b?.Valid(land)==true).DistinctBy(b=>b.Id).ToArray();
             return kept.Length>0 ? kept : null;
         }
     }
@@ -185,6 +198,9 @@ namespace VillageSample
             ["quern"]=new("quern","querns","","quern-"), ["flue"]=new("bloomery chimney","bloomery chimneys","","bloomerychimney"),
             // #540. For walls: bars that let water through, a plank just above the water, and stairs upside down under what stands out.
             ["grate"]=new("grate","grates","ew>empty","roughhewnfence-*-ew-free","woodenfence-*-ew-free"), ["ledge"]=new("ledge of planks","ledges of planks","down>up","plankslab-*-down-free"),
+            // #875. For the buildings of the pattern book.
+            ["straw"]=new("bale of straw","bales of straw","","hay-normal-ud","hay-aged-ud"), ["trunk"]=new("tree trunk","tree trunks","","log-placed-*-ud","debarkedlog-*-ud"), ["hurdle"]=new("hurdle","hurdles","ew>empty","wattle-sticks-ew-free","wattle-*-ew-free"),
+            ["halfboard"]=new("slab of planks","slabs of planks","","plankslab-*-down-free"), ["halfstone"]=new("slab of stone","slabs of stone","","cobblestoneslab-*-down-free"), ["ladder"]=new("ladder","ladders","north>back","ladder-wood-*-north"),
             ["corbel"]=new("corbel","corbels","up-north>down-side","stonebrickstairs-*-up-north-free","cobblestonestairs-*-up-north-free","plankstairs-*-up-north-free")
         };
         // The game keeps more than a name of these, such as the wood of a crate. What else somebody has made special, such as
@@ -196,11 +212,11 @@ namespace VillageSample
         internal static bool Spare(string role) => role is "rug" or "cloth" or "flower" or "bellows" or "coal" or "clay" or "sand" or "stand" or "hide" or "sail" or "axle" or "spindle" or "gear";
 
         // The walls, the roof and whatever else holds a house together, from the ground up. The rest comes when it stands.
-        static readonly HashSet<string> frame=new() {"wall","window","roof","ridge","valley","hip","stone","cobble","glass","post","palisade","logs","floor","deck","boards","chimney",PondPlan.Wall,PondPlan.Gate,"lowroof","tip","stairs","fence","parapet","gate","flatroof","coping","grate","ledge","corbel"};
+        static readonly HashSet<string> frame=new() {"wall","window","roof","ridge","valley","hip","stone","cobble","glass","post","palisade","logs","floor","deck","boards","chimney",PondPlan.Wall,PondPlan.Gate,"lowroof","tip","stairs","fence","parapet","gate","flatroof","coping","grate","ledge","corbel","straw","trunk","hurdle","halfboard","halfstone"};
         internal static bool Frame(string role) => role==Footholds.Role || frame.Contains(role);
         internal static bool Roof(string role) => role is "roof" or "ridge" or "valley" or "hip" or "lowroof" or "tip";
         // Somebody can stand on it.
-        internal static bool Firm(string role) => role is "wall" or PondPlan.Wall or "window" or "stone" or "cobble" or "glass" or "post" or "palisade" or "logs" or "floor" or "deck" or "boards" or "chimney" or "stairs" or "hay" or "flatroof" or "ledge" or "corbel" or Footholds.Role;
+        internal static bool Firm(string role) => role is "wall" or PondPlan.Wall or "window" or "stone" or "cobble" or "glass" or "post" or "palisade" or "logs" or "floor" or "deck" or "boards" or "chimney" or "stairs" or "hay" or "flatroof" or "ledge" or "corbel" or "straw" or "trunk" or Footholds.Role;
         internal static bool Pane(string role) => role is "window" or "glass";
 
         internal static string Turned(string faces,string code,string side)

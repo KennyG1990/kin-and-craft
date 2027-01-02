@@ -12,24 +12,30 @@ namespace VillageSample
     // beginning with whatever they carry around themselves.
     internal sealed partial class Membership
     {
+        const int NearlyFull=2; // #478. With so few free places in each of them they already make the next one.
         const int FullLook=20000, FullFor=60000, NextChest=240000, ChestsAway=24, SparesBeyond=16;
         long fullLook, fullSince;
 
         bool MakeChest(Register v,Resident who,string duty,IPlayer owner)
         {
             long now=api.World.ElapsedMilliseconds;
-            if (!Alone || duty=="guard" || now<fullLook || !who.HoldsMore(duty)) return false;
+            if (duty=="guard" || now<fullLook || !who.HoldsMore(duty) || CottageRises(v)) return false;
             fullLook=now+FullLook;
+            if ((Trunk ?? Piles.FirstOrDefault()) is not { } trunk || ChestAt(trunk,owner) is not { } house) { fullSince=0; return false; }
+            // #892, #909. First they need one for what all of them find. The chests of a player are not for that.
+            bool first=StoreChests(v).Length==0 && Villages.Of(api)?.CampOf(v.Id) is { Heap: null };
             // It does not count when a chest is only full for a moment.
-            if (Trunk is not { } trunk || ChestAt(trunk,owner) is not { } house || house.Count(s=>s.Empty)>Tight || Aside(v,owner)!=null) { fullSince=0; return false; }
+            if (!first && (house.Count(s=>s.Empty)>Tight || Aside(v,owner,over:NearlyFull)!=null)) { fullSince=0; return false; }
             if (fullSince==0) fullSince=now;
-            if (now-fullSince<FullFor) return false;
+            if (!first && now-fullSince<FullFor) return false;
             var spare=Nobodys(v).ToArray();
             if (spare.Length>=Members(v).Count()+SparesBeyond) return false;
+            // #941. Enough has to stay for the door and the fireplace of a first cottage. No other house begins before it is finished.
+            int least=v.Buildings?.Any(b=>SuppliesCottage(b with {Land=false}))==true ? 2 : 1;
             var wood=Piles.Append(trunk).Concat((v.Workplaces ?? Array.Empty<Workshop>()).SelectMany(w=>w.Places.Values)).Concat(spare).Distinct()
                 .Select(p=>(At:p,Chest:ChestAt(p,owner))).Where(p=>p.Chest!=null)
                 .SelectMany(p=>Resident.Contents(p.Chest).Where(s=>s.Code!=null).GroupBy(s=>s.Code).Select(g=>(p.At,Code:g.Key,Count:g.Sum(s=>s.Count),Takes:Resident.ChestTakes(g.Key))))
-                .Where(s=>s.Takes>0 && s.Count>=s.Takes).OrderByDescending(s=>s.Takes).ThenByDescending(s=>s.Count).FirstOrDefault();
+                .Where(s=>s.Takes>0 && s.Count>=least*s.Takes).OrderByDescending(s=>s.Takes).ThenByDescending(s=>s.Count).FirstOrDefault();
             if (wood.At==null || ChestGround(v,who,owner,trunk) is not { } at) return false;
             who.PutUpChest(duty,owner,wood.At,at,wood.Code,wood.Takes);
             fullLook=now+NextChest;
@@ -40,13 +46,13 @@ namespace VillageSample
         // Open and level ground that belongs to nothing, as close to the chest of the house as possible. Nobody's way leads along there, because all around it is free too.
         BlockPos ChestGround(Register v,Resident who,IPlayer owner,Site trunk)
         {
-            var map=api.World.BlockAccessor; var reserved=Spoken(v); int asked=0;
+            var map=api.World.BlockAccessor; var reserved=Spoken(v,false); int asked=0;
             var around=from x in Enumerable.Range(-ChestsAway,2*ChestsAway+1) from z in Enumerable.Range(-ChestsAway,2*ChestsAway+1) orderby x*x+z*z select (X:trunk.X+x,Z:trunk.Z+z);
             foreach (var (x,z) in around)
             {
                 if (reserved.Contains((x,z)) || Haunted(x,z) || map.GetMapChunkAtBlockPos(new BlockPos(x,trunk.Y,z,trunk.Dimension))==null) continue;
-                var at=new BlockPos(x,map.GetRainMapHeightAt(x,z)+1,z,trunk.Dimension);
-                if (Math.Abs(at.Y-trunk.Y)>4 || !Grounds(at) || !Resident.HoldsChest(api.World,at,owner)) continue;
+                var at=new BlockPos(x,Resident.Surface(map,x,z,trunk.Dimension)+1,z,trunk.Dimension);
+                if (Math.Abs(at.Y-trunk.Y)>4 || !(Alone ? Grounds(at) : v.Estate.Has(x,z)) || !Resident.HoldsChest(api.World,at,owner)) continue;
                 if (++asked>6) return null;
                 if (Reach(who,owner,v.Centre)(Place(at))) return at;
             }
@@ -101,6 +107,7 @@ namespace VillageSample
             if (block.GetSounds(map,at)?.Place is { } sound) World.PlaySoundAt(sound,at,0);
             World.Logger.Notification("Village: {0} puts up another chest at {1}, because all others are full.",GetName(),Membership.DisplayLocation(World,at));
             // What they still carry goes into it.
+            OurVillage?.PutUp(Spot(at));
             b.Goods=Pockets(b.Pack,b.Job.Duty).Where(s=>!s.Empty).GroupBy(SmithCode).Select(g=>new Parcel(g.Key,g.Sum(s=>s.StackSize),Thing(g.First().Itemstack.GetName()))).ToArray();
             Carrier().storeInv();
             return true;

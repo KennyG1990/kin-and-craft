@@ -179,6 +179,7 @@ namespace VillageSample
                 // Whoever is still on their way into the world has no more than a name.
                 foreach (var player in server.World.AllOnlinePlayers.OfType<IServerPlayer>())
                     if (player.ConnectionState == EnumClientState.Playing && player.Entity is { } entity) { MapChannel.On(entity); all.Meets(player); }
+                all.CountDays(server.World.AllOnlinePlayers.OfType<IServerPlayer>().Where(p => p.ConnectionState == EnumClientState.Playing));
             }
             catch (Exception e) { server.Logger.Warning("The villages cannot be looked at: {0}", e.ToString()); }
             // What goes wrong in one of them does not hold up the others.
@@ -186,6 +187,7 @@ namespace VillageSample
             {
                 try
                 {
+                    village.LookForLots(); // Before anybody thinks of a place for something.
                     village.LookAtBuildings();
                     village.WatchHomes();
                     village.WatchPaths();
@@ -193,7 +195,7 @@ namespace VillageSample
                     village.WatchDoors();
                 }
                 catch (Exception e) { server.Logger.Warning("The village could not look at its buildings: {0}", e.ToString()); }
-                try { village.WatchOwn(); village.KeepSafe(); }
+                try { village.WatchOwn(); village.KeepSafe(); village.GrowLand(); }
                 catch (Exception e) { server.Logger.Warning("A camp could not look after itself: {0}", e.ToString()); }
                 try { village.WatchArrivals(); }
                 catch (Exception e) { server.Logger.Warning("Nobody could come to the village: {0}", e.ToString()); }
@@ -263,6 +265,7 @@ namespace VillageSample
             if (!Membership.Allowed(save)) return;
             try { Society.EnclaveClock.Flush().Wait(2000); }
             catch { }
+            Villages.Of(server).KeepLots();
             foreach (var village in Villages.Of(server).Founded)
                 try { village.KeepCopies(); village.KeepDoors(); }
                 catch (Exception e) { server.Logger.Error("Could not keep copies of the villagers with this save. {0}", e); }

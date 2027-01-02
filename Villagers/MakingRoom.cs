@@ -45,7 +45,7 @@ namespace VillageSample
             if (beast is EntityTradingHumanoid || Danger.Of(beast) && !Danger.Shy(beast) || OurVillage is not { } village) return false;
             var at=beast.Pos.AsBlockPos; var map=World.BlockAccessor;
             var to=(from x in Enumerable.Range(-Yard,2*Yard+1) from z in Enumerable.Range(-Yard,2*Yard+1) orderby x*x+z*z
-                let p=new BlockPos(at.X+x,map.GetRainMapHeightAt(at.X+x,at.Z+z)+1,at.Z+z,at.dimension) where p.Y>=at.Y-6 && p.Y<=at.Y+2 && !village.AtBuilding(p) && Footing(p) select p).FirstOrDefault();
+                let p=new BlockPos(at.X+x,Surface(map,at.X+x,at.Z+z,at.dimension)+1,at.Z+z,at.dimension) where p.Y>=at.Y-6 && p.Y<=at.Y+2 && !village.AtBuilding(p) && Footing(p) select p).FirstOrDefault();
             if (to==null) return false;
             World.Logger.Notification("Village: {0} leads a {1} out of the building, to {2}.",GetName(),beast.GetName(),Membership.DisplayLocation(World,to));
             beast.TeleportTo(to);

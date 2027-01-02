@@ -38,6 +38,7 @@ namespace VillageSample
         static IEnumerable<ItemSlot> Pockets(IInventory pack,string duty) => duty=="smith" ? pack.Take(3) : pack;
         internal int Leftovers(string duty) => Carrier()?.Inventory is { } pack ? Pockets(pack,duty).Count(s=>!s.Empty) : 0;
         internal bool OnlyTimberLeft(string duty) => Carrier()?.Inventory is { } pack && Pockets(pack,duty).Where(s=>!s.Empty).All(s=>Plain(s) is { } code && CampStorage.IsTimber(code));
+        internal CollectibleObject FirstLeft(string duty) => Carrier()?.Inventory is { } pack ? Pockets(pack,duty).FirstOrDefault(s=>!s.Empty)?.Itemstack.Collectible : null;
         internal int FreePockets(string duty) => Carrier()?.Inventory is { } pack && Pockets(pack,duty).All(s=>s.Empty) ? Pockets(pack,duty).Count() : 0;
 
         internal bool Told; // #482. A player gives them this order just now, and a potter who is asked makes a bowl.
@@ -117,6 +118,7 @@ namespace VillageSample
             OurVillage?.Shunned(note.Places["patch"].X,note.Places["patch"].Z)==true ? "It is not safe there" :
             note.Whose==VillageSample.Shelf.Oven ? Leftover(World,Block(note.Places["patch"]))!=null ? null : "Somebody else emptied the oven" : // #622
             note.Whose==VillageSample.Shelf.Furnace ? Remains(World,Block(note.Places["patch"]))!=null ? null : "Somebody else took the old furnace down" : // #673
+            note.Whose==VillageSample.Shelf.Loose ? OurVillage?.Idle(note.Places["patch"],this)==true ? null : "Somebody still needs that chest" :
             note.Carries[0].Code=="game:"+Coal.Good ? OurVillage?.CoalNext==Coal.Next.Open ? null : "Somebody else took the charcoal" : // #638
             note.Carries[0].Code==Codes.Full(Find.Bedding) ? OurVillage?.LeftBehind(note.Places["patch"])==true ? null : "Somebody else took the old bed" :
             OurVillage?.Onward(this,owner,Codes.Short(note.Carries[0].Code),note.Places["patch"])==null ? $"Somebody else took the {note.Carries[0].Name}" : null :
@@ -210,7 +212,7 @@ namespace VillageSample
                     b.Last=a.Time;
                     bool handled=false, enough=false;
                     TrySpecificGather(a,b,owner,ref handled,ref enough);
-                    if (!handled) enough=Gathered(b)==Find.Coals ? DigOut(a,b,owner) : b.Whose==VillageSample.Shelf.Oven ? Empty(a,b) : b.Whose==VillageSample.Shelf.Furnace ? TakeDown(a,b,owner) : Take(a,b,owner);
+                    if (!handled) enough=Gathered(b)==Find.Coals ? DigOut(a,b,owner) : b.Whose==VillageSample.Shelf.Oven ? Empty(a,b) : b.Whose==VillageSample.Shelf.Furnace ? TakeDown(a,b,owner) : b.Whose==VillageSample.Shelf.Loose ? TakeChest(a,b,owner) : Take(a,b,owner);
                     KeepOrder(duty);
                     if (!enough) return;
                 }
@@ -263,7 +265,7 @@ namespace VillageSample
                     if (!enough) return;
                 }
                 else if (verb=="make" && b.Makes==Firebricks.CalcinedFlint) { if (!Calcine(a,b,owner)) return; }
-                else if (verb=="make" && b.Makes==Campfire.Order) { if (!Light(a,b)) return; } // #506
+                else if (verb=="make" && b.Makes==Campfire.Order) { if (!Light(a,b,owner)) return; } // #506
                 else if (verb=="make") { if (!Produce(a,b,owner)) return; }
                 else if (b.Catches) { Write("unsettled",a.Intent.Token); b.Lost|=!HasBeast; if (!b.Lost) LetOut(a.Site); }
                 else
@@ -281,6 +283,7 @@ namespace VillageSample
                     Write("memory",b.Fishes ? b.Goods.Length==0 ? "I looked after our fishpond." : $"I caught fish in our pond, and brought home {b.List}." : b.Stalks ? b.Lost ? $"A {b.Name ?? "wild animal"} got away from me." : (b.Slaughters ? $"I slaughtered a {b.Name ?? "young animal"}, and put away {b.List}." : $"I went hunting, and brought home {b.List}.") : b.Makes==Stew.Recipe ? "I made a stew over our fire." : b.Makes==Stew.Porridge ? "I made porridge over our fire." : Meat.Roasted(b.Makes) ? $"I roasted {b.List} over our fire." : b.Lost ? b.Catches ? $"A {b.Goods[0].Name} got away from me." : $"I went for {b.Goods[0].Name}, and somebody else had taken them." : b.Catches ? Pack.Pup(b.Goods[0].Code) ? $"I took in a {b.Goods[0].Name}. It will watch over us." : $"I caught a {b.Goods[0].Name} for our pen." : b.Whose==VillageSample.Shelf.Hay ? "I gave our animals something to eat." : b.Makes==Grove ? "I planted new trees." : b.Makes==SpareChest ? "Our chests were full, so I made another one." : b.Makes==StonePath ? "I laid stones on our path." : b.Makes==Glazing.Work ? "I put glass into our windows." : b.Makes==Garden.Work ? "I sowed vegetables in our garden." : b.Makes==Bread.Water ? "I fetched water for the dough." : Bread.Flour(b.Makes) ? $"I ground {b.List} for our bread." : b.Makes==Firebricks.PowderFlint ? $"I ground {b.List} into powdered flint." : b.Makes==Firebricks.CalcinedFlint ? $"I calcined flint over charcoal." : b.Makes==Campfire.Order ? "I lit our fire for the evening." : b.Makes==Coal.Order ? "I worked at our charcoal pit." : b.Goods.Length==0 ? b.Whose==VillageSample.Shelf.Furnace ? "I took down an unused furnace." : "Our mine was worked out." : b.Whose==VillageSample.Shelf.Furnace ? $"I emptied the old furnace and brought {b.List} back." : b.Job.Procedure=="mining" ? $"I dug out {b.List} in our mine." : b.Places.ContainsKey("patch") ? $"I {Gathered(b).Did} {b.List}{(Gathered(b)==Find.Straw ? " for our next house" : "")}." : b.Makes!=null ? $"I made {b.List} for our next house." : b.Whose==null ? $"I split logs and stored {b.List}." : $"I fetched {b.List} from {Shop(b)}.");
                 }
                 else b.Stage=Society.Actions.OutputOf(b.Job,verb);
+                if (done && ReedWork.Order(b.Ticket)) RememberBasket();
                 Acknowledge(true,done);
             }
             catch (Exception ex)
@@ -296,11 +299,16 @@ namespace VillageSample
         partial void TrySpecificGather(Execution a, SideJob b, IPlayer owner, ref bool handled, ref bool enough);
         partial void TrySpecificSide(Execution a, SideJob b, IPlayer owner, ref bool specific, ref bool complete);
 
+        // #909. Somebody broke it while they were on their way. Land that is not loaded says nothing about it.
+        bool ChestGone(BlockPos at) => World.BlockAccessor.GetChunkAtBlockPos(at)!=null && World.BlockAccessor.GetBlockEntity(at) is not IBlockEntityContainer;
+        const string NotThere=" is gone";
+
         // Between one chest and the pack. They take what is there, up to what they came for.
         void Carry(Execution a,SideJob b,IPlayer owner,string duty,bool take)
         {
             var at=a.Site;
-            var chest=(take ? Storehouse(World,at,owner) : Takes(World,at,owner)) ?? throw new InvalidOperationException($"I cannot {(b.Whose==VillageSample.Shelf.Hay && !take ? "get to the trough" : "open the chest")} at {Membership.DisplayLocation(World,at)}");
+            var chest=(take ? Storehouse(World,at,owner) : Takes(World,at,owner)) ??
+                throw new InvalidOperationException(ChestGone(at) ? $"The chest at {Membership.DisplayLocation(World,at)}{NotThere}" : $"I cannot {(b.Whose==VillageSample.Shelf.Hay && !take ? "get to the trough" : "open the chest")} at {Membership.DisplayLocation(World,at)}");
             if (take && FreeProduction && ProductionParcel(b.Makes,b.Whose,b.Goods)) chest=b.Inputs=(InventoryGeneric)Ingredients(b.Goods);
             var room=Trough(World,at,owner)==chest ? chest.Take(1).ToArray() : chest.ToArray(); // #366. The food in a trough lies in its first slot.
             var pockets=(b.Places.ContainsKey("patch") ? Bag(b) : Pockets(b.Pack,duty)).ToArray();

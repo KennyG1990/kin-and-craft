@@ -89,7 +89,7 @@ def make(engine, saved, to):
         time.sleep(60)  # They are at work, and some carry something.
         before = seen(w)
         before["At"] = w.trunk
-        before["Warnings"] = sorted({line.split("suspended: ")[1] for line in s.text().splitlines() if "Society Sim suspended: " in line})
+        before["Warnings"] = sorted({line.split("suspended: ")[1].split(" (")[0] for line in s.text().splitlines() if "Society Sim suspended: " in line})
         assert before["Wolves"] and before["Boards"] and len(before["People"]) >= 4, before
         s.stop()
         to = Path(to)
@@ -105,7 +105,7 @@ def make(engine, saved, to):
 def healthy(s, before):
     """The older version may have had its troubles in this world already. Nothing new may come."""
     known = before["Warnings"]
-    new = [line for line in s.text().splitlines() if "Society Sim suspended: " in line and line.split("suspended: ")[1] not in known]
+    new = [line for line in s.text().splitlines() if "Society Sim suspended: " in line and line.split("suspended: ")[1].split(" (")[0] not in known]
     assert not new, new[:5]
     s.healthy("Society Sim suspended: ")
 

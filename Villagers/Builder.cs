@@ -167,10 +167,10 @@ namespace VillageSample
         Cell[] Spare(Building house,Plan plan,Piece[] missing) => Steps(World,house,plan).Except(Footholds.Due(house.Order,plan,missing)).ToArray();
 
         // Where they may put a block to stand on: where nothing grows, and not on the land of somebody else.
-        internal static System.Predicate<Cell> Clear(IWorldAccessor world,IBlockAccessor map,Site middle,IPlayer owner)
+        internal static System.Predicate<Cell> Clear(IWorldAccessor world,IBlockAccessor map,Site middle,IPlayer owner,int reach)
         {
             if (owner==null) return _=>false;
-            const int wide=SettlementLogic.HorizontalRadius+16;
+            int wide=reach+16;
             var around=new Cuboidi(middle.X-wide,0,middle.Z-wide,middle.X+wide,map.MapSizeY,middle.Z+wide);
             bool shared=world.Claims.All?.Any(c=>c.Areas?.Any(a=>a.Intersects(around))==true)==true ||
                 world.Claims.TestAccess(owner,new BlockPos(middle.X,middle.Y,middle.Z,middle.Dimension),EnumBlockAccessFlags.BuildOrBreak)!=EnumWorldAccessResponse.Granted;
@@ -522,6 +522,14 @@ namespace VillageSample
                         b.Move=new(null,b.Exit.Value);
                     }
                     if (b.Move==null && inWay) b.Move=new(null,b.Exit.Value);
+                    // #876. Nothing can come any more when they could not get back afterwards. So they return to another place from now on.
+                    if (b.Move==null && b.Trade==null && b.Since>=4 && b.Exit is { } gone && !work.Returns(At(Pos.AsBlockPos),gone) && work.Exit(At(Pos.AsBlockPos),At(b.SitePos),missing) is var other && other!=gone)
+                    {
+                        World.Logger.VerboseDebug("Village: {0} cannot get back to {1} any more, where they began with the {2}, and returns to {3} from now on.",GetName(),gone,plan.Name,other);
+                        b.Exit=other;
+                        b.Since=0;
+                        return false;
+                    }
                     if (b.Move==null)
                     {
                         if ((blocked || free.Length>0) && house.Order!=null && claimed.Length==0) Rethink(b,house,plan,missing,service);
@@ -576,7 +584,7 @@ namespace VillageSample
             }
             if (move.What.Clears)
             {
-                if (Excavate(owner,at,move.What)) { b.Missed=0; b.Put++; }
+                if (Excavate(owner,at,move.What)) { b.Missed=0; b.Put++; service.Touched(house); }
                 else VerifyCook(++b.Missed<20,move.What.Goes ? $"I cannot take away the {Material.Name(move.What.Look,1)} at {Membership.DisplayLocation(World,at)} for the {plan.Name}" :
                     $"I cannot level the ground for the {plan.Name} at {Membership.DisplayLocation(World,at)}");
                 return false;
@@ -590,7 +598,7 @@ namespace VillageSample
             b.Missed=0;
             b.Put++;
             if (move.What.Role==Footholds.Role) service.Stepped(house,plan,move.What.At,true);
-            else b.Raised|=!move.What.Comfort && !move.What.Ground;
+            else { b.Raised|=!move.What.Comfort && !move.What.Ground; service.Touched(house); }
             return false;
         }
 
@@ -625,7 +633,7 @@ namespace VillageSample
                 var standing=plan.Pieces.Except(missing).ToArray();
                 var steps=Steps(World,house,plan);
                 var exit=b.Exit.Value; bool adds=house.Was!=null; var before=house.Razes ? service.Before(house) : null;
-                var free=Clear(World,World.GetLockFreeBlockAccessor(),house.At,Founder.Beside(this,Attributes.GetString(Key+"owner")));
+                var free=Clear(World,World.GetLockFreeBlockAccessor(),house.At,Founder.Beside(this,Attributes.GetString(Key+"owner")),32);
                 var (rows,steady)=service.RowsOf(house,plan);
                 var was=house.Order;
                 b.Rethought=Task.Run(()=>

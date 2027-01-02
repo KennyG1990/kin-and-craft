@@ -28,6 +28,7 @@ namespace VillageSample
                 public string World { get; set; }
                 public bool Initialized { get; set; }
                 public long Tick { get; set; }
+                public long Clock { get; set; } // #891. Where the simulation of what they do stands. It only moves when somebody chooses or finishes something.
                 public int Cycles { get; set; }
                 public Dictionary<long, CreatureRecord> Actors { get; set; } = new();
                 public Dictionary<string, TargetSupply> Targets { get; set; } = new();
@@ -49,6 +50,9 @@ namespace VillageSample
                 public string PendingActionId { get; set; }
                 public long PendingDueTick { get; set; }
                 public double DirectiveUntilHour { get; set; }
+                public long PendingOrder { get; set; }
+                public bool Waited { get; set; }
+                public long Reports { get; set; } // So often their hunger and rest were taken from what they say.
                 public bool Active { get; set; } = true;
             }
 
@@ -225,6 +229,31 @@ namespace VillageSample
                 return $"zone_{(zx >= 0 ? $"p{zx}" : $"m{-zx}")}_{(zz >= 0 ? $"p{zz}" : $"m{-zz}")}";
             }
 
+            // #891. How hungry and how tired it is, it knows best. A need can only be set at the moment where the simulation stands, and
+            // would go on from there, so a turn without any choice brings it to now first.
+            static async Task TakeReport(Society host, WildlifeMap map, CreatureRecord rec, CreatureSnapshot snap)
+            {
+                if (map.Clock != map.Tick)
+                {
+                    await host.Call("chooseAction", new { actorId = rec.ActorId, turn = ++rec.Turn, tick = map.Tick, contextId = "wildlife", opportunities = Array.Empty<object>() }).ConfigureAwait(false);
+                    map.Clock = map.Tick;
+                }
+                rec.Reports++;
+                foreach (var (needId, share) in new[] { ("satiety", snap.Satiety), ("rest", snap.Energy) })
+                    await host.Call("reconcileNeedLevel", new
+                    {
+                        world = map.World,
+                        actorId = rec.ActorId,
+                        needId,
+                        level = Math.Clamp((int)Math.Round(share * 100f), 0, 100),
+                        revision = rec.Reports,
+                        tick = map.Tick,
+                        source = "aetherkin",
+                        reason = "What the creature says itself.",
+                        wake = false
+                    }).ConfigureAwait(false);
+            }
+
             internal static async Task<WildlifeStepResult> Step(
                 string save,
                 CreatureSnapshot[] snapshots,
@@ -273,6 +302,7 @@ namespace VillageSample
                                     tick = map.Tick,
                                     success = false
                                 }).ConfigureAwait(false);
+                                map.Clock = map.Tick;
                                 rec.PendingIntentId = null;
                                 rec.PendingTargetId = null;
                                 rec.PendingActionId = null;
@@ -305,11 +335,13 @@ namespace VillageSample
                         if (!byEntity.TryGetValue(kv.Key, out var snap)) continue;
                         string reqTag = RequiredTagForAction(rec.PendingActionId);
                         bool tagLost = reqTag != null && !WildlifeModel.TagsFor(snap).Contains(reqTag, StringComparer.Ordinal);
-                        if (!tagLost && snap.HasActiveDirective && nowHours < rec.DirectiveUntilHour) continue;
+                        bool waited = rec.Waited;
+                        var end = WildlifeModel.Settle(snap, rec.PendingOrder, nowHours >= rec.DirectiveUntilHour, ref waited);
+                        if (!tagLost && end == OrderEnd.Open) { rec.Waited = waited; continue; }
 
                         long settleTick = Math.Max(map.Tick, rec.PendingDueTick);
                         map.Tick = settleTick;
-                        bool completed = !tagLost;
+                        bool completed = !tagLost && end == OrderEnd.Kept;
                         if (tagLost) invalidated.Add(kv.Key);
                         await host.Call("resolveAction", new
                         {
@@ -318,6 +350,7 @@ namespace VillageSample
                             tick = settleTick,
                             success = completed
                         }).ConfigureAwait(false);
+                        map.Clock = settleTick;
 
                         if (completed && rec.PendingTargetId != null && map.Targets.TryGetValue(rec.PendingTargetId, out var ts))
                             ts.Units = Math.Max(0, ts.Units - 1);
@@ -399,11 +432,12 @@ namespace VillageSample
                     if (snapshots != null)
                     {
                         int chosenCount = 0;
+                        bool speaks = snapshots.Any(s => s.Order != 0);
                         foreach (var snap in snapshots)
                         {
                             if (chosenCount >= MaxDecisionsPerTick) break;
                             if (!map.Actors.TryGetValue(snap.EntityId, out var rec) || !rec.Active) continue;
-                            if (rec.PendingIntentId != null || (snap.HasActiveDirective && !invalidated.Contains(snap.EntityId))) continue;
+                            if (rec.PendingIntentId != null || (WildlifeModel.Busy(snap, speaks) && !invalidated.Contains(snap.EntityId))) continue;
 
                             var offers = WildlifeModel.BuildOffers(snap, hourOfDay, seed);
                             if (offers.Length == 0) continue;
@@ -434,6 +468,7 @@ namespace VillageSample
                                 opportunities.Add(new { targetId, cost = offer.Cost });
                             }
 
+                            await TakeReport(host, map, rec, snap).ConfigureAwait(false);
                             var result = await host.Call("chooseAction", new
                             {
                                 actorId = rec.ActorId,
@@ -442,6 +477,7 @@ namespace VillageSample
                                 contextId = "wildlife",
                                 opportunities
                             }).ConfigureAwait(false);
+                            map.Clock = map.Tick;
 
                             if (result.GetProperty("state").GetString() == "pending")
                             {
@@ -457,6 +493,8 @@ namespace VillageSample
                                 rec.PendingActionId = chosenAction;
                                 rec.PendingDueTick = dueTick;
                                 rec.DirectiveUntilHour = nowHours + matched.DurationHours;
+                                rec.PendingOrder = WildlifeModel.NextOrder();
+                                rec.Waited = false;
 
                                 directives.Add(new CreatureDirective(
                                     snap.EntityId,
@@ -466,7 +504,8 @@ namespace VillageSample
                                     matched.TargetY,
                                     matched.TargetZ,
                                     matched.DurationHours,
-                                    chosenAction));
+                                    chosenAction,
+                                    rec.PendingOrder));
                                 chosenCount++;
                                 dirty = true;
                             }

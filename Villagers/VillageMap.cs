@@ -43,9 +43,9 @@ namespace VillageSample
 
         internal void BlocksChanged(Vec3i chunk,EnumChunkDirtyReason reason)
         {
-            if (blocksChanged || reason==EnumChunkDirtyReason.NewlyCreated || roster?.Centre is not { } c) return;
+            if (blocksChanged || reason==EnumChunkDirtyReason.NewlyCreated || roster?.Estate is not { } land) return;
             const int size=GlobalConstants.ChunkSize;
-            if (Math.Abs(chunk.X*size+size/2-c.X)<=SettlementLogic.HorizontalRadius+size && Math.Abs(chunk.Z*size+size/2-c.Z)<=SettlementLogic.HorizontalRadius+size) blocksChanged=true;
+            if (land.Has(chunk.X*size+size/2,chunk.Z*size+size/2,size)) blocksChanged=true;
         }
 
         internal void LookAtBuildings()
@@ -54,7 +54,7 @@ namespace VillageSample
             {
                 if (looking is { IsCompleted: true } done)
                 {
-                    looking=null;
+                    looking=null; seenSince=lastMapLook;
                     var (found,sight)=done.GetAwaiter().GetResult();
                     Learn(found,sight);
                 }
@@ -79,7 +79,7 @@ namespace VillageSample
         Task<(List<BuildingShape>,HashSet<(int,int)>)> Survey(Register v)
         {
             var doors=new List<Cell>(); var things=new List<Cell>(); var swing=new HashSet<Cell>();
-            foreach (var (at,entity) in SettlementScan.Stations(api,v.Centre))
+            foreach (var (at,entity) in SettlementScan.Stations(api,v.Estate))
             {
                 var c=new Cell(at.X,at.Y,at.Z);
                 if (entity.GetBehavior<BEBehaviorDoor>() is { } door)

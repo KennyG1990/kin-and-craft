@@ -11,7 +11,7 @@ namespace VillageSample
     internal sealed partial class Membership
     {
         // Where food lies: with what they find, and in the chests of the houses. When the first one is full of stones and earth, it goes into one of those.
-        IEnumerable<Site> Kitchen(Register v) => Piles.Concat(Nobodys(v)).Distinct();
+        IEnumerable<Site> Kitchen(Register v) => Piles.Concat(Nobodys(v)).Concat(Larders(v)).Distinct();
         Site Pantry(Register v,IPlayer owner) => Kitchen(v).Select(p=>(At:p,Free:ChestAt(p,owner)?.Count(s=>s.Empty) ?? 0)).Where(c=>c.Free>1).OrderBy(c=>c.Free<Tight).ThenBy(c=>ForFood(c.At)).Select(c=>c.At).FirstOrDefault();
         // #570. Food keeps longest in a cellar. Then comes a pantry, then the room with the fire, then a chest outside. Beside a bed it goes last.
         int ForFood(Site p)
@@ -70,7 +70,8 @@ namespace VillageSample
                 return LightFire(v,who,duty,owner,chests);
             }
             if (store==null && !forgotten) { waited=-1; return LightFire(v,who,duty,owner,chests); }
-            if (FireFor(v,who,owner) is not { } fire || CookComes(who,duty,people)) return false;
+            if (FireFor(v,who,owner) is not { } fire) return LightFire(v,who,duty,owner,chests,true); // #907
+            if (CookComes(who,duty,people)) return false;
             // What somebody left over the fire is taken care of, too. A pot needs more pockets than a smith has.
             if (who.FreePockets(duty)<=4 && api.World.BlockAccessor.GetBlockEntity(fire) is BlockEntityFirepit { Inventory: { } hot } && hot.Any(s=>!s.Empty && (Stew.Pot(Resident.Plain(s)) || Stew.Full(Resident.Plain(s))))) return false;
             string raw=store?.Where(s=>!s.Empty).Select(Resident.Plain).First(Meat.Raw); double burns=Resident.Burns(api.World,"firewood");
@@ -180,7 +181,7 @@ namespace VillageSample
         }
 
         // The fires of the camp itself. A visitor may have one next to it, and that one is theirs.
-        IEnumerable<BlockPos> Hearths(Register v) => SettlementScan.Stations(api,v.Centre).Where(s=>s.Entity is BlockEntityFirepit && Grounds(s.At) && !KeptOut(Place(s.At))).Select(s=>s.At)
+        IEnumerable<BlockPos> Hearths(Register v) => SettlementScan.Stations(api,v.Estate).Where(s=>s.Entity is BlockEntityFirepit && Grounds(s.At) && !KeptOut(Place(s.At))).Select(s=>s.At)
             .OrderBy(p=>p.DistanceSqTo(v.Centre.X,v.Centre.Y,v.Centre.Z));
 
         // The one in the middle first, and one with something in it before that. Not where a cook is at work.

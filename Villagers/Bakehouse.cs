@@ -16,12 +16,12 @@ namespace VillageSample
         double dry=double.MinValue/2; // When somebody last found no water that they can walk to.
 
         // How many loaves should lie there.
-        int BreadFor(Register v) => Math.Max(StockLevel.Wanted(v.Wanted,Usual,"baker"),Alone ? 2*Eaters(v).Length : 0);
+        int BreadFor(Register v) => Math.Max(StockLevel.Wanted(v.Wanted,Usual,"baker"),2*Eaters(v).Length);
 
         // What the next bread needs and nobody brings: a bucket, water in it, and flour. True when they began with something.
         bool ForBread(Register v,Resident who,string duty,Workshop home,IPlayer owner)
         {
-            if (duty!="baker" || !Alone || home?.Places.GetValueOrDefault("supply") is not { } at || ChestAt(at,owner) is not { } supply || who.FreePockets(duty)==0 || Looking(home)) return false;
+            if (duty!="baker" || home?.Places.GetValueOrDefault("supply") is not { } at || ChestAt(at,owner) is not { } supply || who.FreePockets(duty)==0 || Looking(home)) return false;
             // Somebody who died or went away has left something in the oven, and nobody bakes in a full one.
             if (home.Places.GetValueOrDefault("oven") is { } stands && home.Places.GetValueOrDefault("store") is { } shelf && Resident.Leftover(api.World,Block(stands)) is { } left && ChestAt(shelf,owner)?.Any(s=>s.Empty)==true &&
                 !api.World.LoadedEntities.Values.OfType<Resident>().Any(r=>r!=who && r.Alive && r.Uses(stands))) { who.Unbake(duty,owner,stands,shelf,left); return true; }
@@ -111,11 +111,11 @@ namespace VillageSample
             StartAside(Society.Actions.MakeJob(duty,NewTicket()),owner,new() {["goods"]=Block(chest),["tools"]=bank,["store"]=Block(chest)},
                 new[] {new Parcel("game:woodbucket",1,"bucket",holds)},null,Bread.Water);
 
-        // Fresh water that lies open, at this place or right below it.
+        // Fresh water that lies open or under ice, at this place or right below it.
         BlockPos Spring(BlockPos at)
         {
             var map=World.BlockAccessor;
-            bool Wet(BlockPos p) => map.GetBlock(p,BlockLayersAccess.Fluid).LiquidCode=="water" && map.GetBlock(p,BlockLayersAccess.Solid).Id==0;
+            bool Wet(BlockPos p) => map.GetBlock(p,BlockLayersAccess.Fluid) is var fluid && (fluid.LiquidCode=="water" || Frozen(fluid)) && map.GetBlock(p,BlockLayersAccess.Solid).Id==0;
             return Wet(at) ? at.Copy() : map.GetBlock(at,BlockLayersAccess.Solid) is var over && (over.Id==0 || Weed(over)) && Wet(at.DownCopy()) ? at.DownCopy() : null;
         }
         // The nearest place beside water, seen from the bank where they can stand. Null when there is none.
@@ -126,8 +126,10 @@ namespace VillageSample
         {
             var bucket=Pockets(b.Pack,b.Job.Duty).FirstOrDefault(s=>!s.Empty && SmithCode(s)=="game:woodbucket");
             VerifyCook(bucket?.Itemstack.Block is BlockLiquidContainerBase,"My bucket is gone");
-            VerifyCook(Spring(at) is not null,"There is no water here any more");
-            ((BlockLiquidContainerBase)bucket.Itemstack.Block).TryFillFromBlock(bucket,this,Spring(at));
+            var spring=Spring(at);
+            VerifyCook(spring is not null,"There is no water here any more");
+            if (World.BlockAccessor.GetBlock(spring,BlockLayersAccess.Fluid) is var ice && Frozen(ice)) ice.OnBlockBroken(World,spring,null); // #928. Water is below it.
+            ((BlockLiquidContainerBase)bucket.Itemstack.Block).TryFillFromBlock(bucket,this,spring);
             bucket.MarkDirty();
             VerifyCook(Stocked(bucket).Holds=="waterportion","I could not fill my bucket");
             b.Goods=new[] {new Parcel("game:woodbucket",1,"bucket of water","waterportion")};

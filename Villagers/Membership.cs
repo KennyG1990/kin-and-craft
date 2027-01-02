@@ -88,7 +88,7 @@ namespace VillageSample
                     wrong ??= energy<0 ? "the simulation refused" : !Current(resident) || resident.Read("identity")!=terms.Person ? "they are not here any more" :
                         owner==null ? "the founder is not here" : Hour>=terms.Ends || Hour<terms.Starts ? "it was for another time" : "the bed cannot be used";
                     api.Logger.Warning("Village admission failed or expired. No work rights granted. {0}: {1}.",resident.GetName(),wrong);
-                    Tell(v,$"{v.Name}: {resident.GetName()} did not move in after all. Ask them again."); // Before that they read "Joined" (#392).
+                    Tell(v,$"{v.Name}: {resident.GetName()} did not move in after all."); // Before that they read "Joined" (#392).
                     return;
                 }
                 Store(v,v.Admission(terms.Ticket,false));
@@ -214,14 +214,14 @@ namespace VillageSample
             if (home.Places.TryGetValue("bloomery", out var site) &&
                 api.World.BlockAccessor.GetBlock(new BlockPos(site.X, site.Y, site.Z, site.Dimension)) is BlockBloomery)
                 return true;
-            if (SettlementScan.Stations(api, v.Centre).Any(s =>
+            if (SettlementScan.Stations(api,v.Estate).Any(s =>
                 s.Entity is BlockEntityBloomery &&
                 !(v.Workplaces ?? Array.Empty<Workshop>()).Any(w => w.Person != home.Person && w.Places.GetValueOrDefault("bloomery") == Place(s.At) && v.Active(w.Person, Hour) != null && Loaded(w.Person) != null) &&
                 Resident.ValidBloomery(api.World, s.At, owner)))
                 return true;
             var chests = Supplies(Trade.All["glass"], home, owner).Values
                 .Concat(Stores(v, owner).Select(s => s.Goods))
-                .Concat(Alone ? Nobodys(v).Select(p => ChestAt(p, owner)).Where(c => c != null).Select(c => Resident.Contents(c)) : Enumerable.Empty<Stock[]>())
+                .Concat(Nobodys(v).Select(p => ChestAt(p, owner)).Where(c => c != null).Select(c => Resident.Contents(c)))
                 .ToArray();
             return who.KnownBloomeries().Any(p => who.CanRebuild(p, owner, out bool basePlaced) && GlassParts.CanRebuildFrom(chests, basePlaced));
         }
@@ -233,7 +233,7 @@ namespace VillageSample
             var people = api.World.LoadedEntities.Values.OfType<Resident>().Where(r => r != who && r.Alive && Ours(r)).ToArray();
             var can = Reach(who, owner, v.Centre);
             Site bloomery = null;
-            foreach (var s in SettlementScan.Stations(api, v.Centre).Where(s => s.Entity is BlockEntityBloomery))
+            foreach (var s in SettlementScan.Stations(api,v.Estate).Where(s => s.Entity is BlockEntityBloomery))
             {
                 var p = Place(s.At);
                 if (people.Any(r => r.Uses(p))) continue;
@@ -284,7 +284,7 @@ namespace VillageSample
                 if (w.Places.GetValueOrDefault("supply") is { } wsp) storeCandidates.Add(wsp);
             }
             if (Trunk != null) storeCandidates.Add(Trunk);
-            foreach (var st in SettlementScan.Stations(api, v.Centre))
+            foreach (var st in SettlementScan.Stations(api,v.Estate))
                 if (st.Entity is BlockEntityGenericTypedContainer)
                     storeCandidates.Add(Place(st.At));
 
@@ -411,7 +411,7 @@ namespace VillageSample
         bool Available(Register v, IPlayer owner, Site site)
         {
             if (site == null || site.Dimension != v.Centre.Dimension || site.Dimension != owner.Entity.Pos.Dimension ||
-                Math.Abs(site.X-v.Centre.X)>48 || Math.Abs(site.Z-v.Centre.Z)>48 || Math.Abs(site.Y-v.Centre.Y)>24 ||
+                !SettlementLogic.InBounds(v.Estate,v.Centre.Dimension,site.X,site.Y,site.Z) ||
                 v.History.Any(g => (g.Current(Hour) || g.AwaitingReceipt && !g.Released) && g.Terms.Bed == site) || ComesDown(v,site)) return false;
             return UsableBed(As(owner,v),site);
         }
@@ -562,7 +562,7 @@ namespace VillageSample
 
         static bool InBounds(IPlayer owner, Register v, BlockPos p) =>
             p != null && p.dimension == v.Centre.Dimension && p.dimension == owner.Entity.Pos.Dimension &&
-            Math.Abs(p.X-v.Centre.X) <= 48 && Math.Abs(p.Z-v.Centre.Z) <= 48 && Math.Abs(p.Y-v.Centre.Y) <= 24 &&
+            SettlementLogic.InBounds(v.Estate,p.dimension,p.X,p.Y,p.Z) &&
             owner.Entity.Pos.SquareDistanceTo(p.X+.5, p.Y, p.Z+.5) <= 25;
 
         // Nobody has claimed it, or only this player and those who let them build there. An admin in creative mode is no exception.
@@ -570,6 +570,12 @@ namespace VillageSample
         bool Free(BlockPos p, IPlayer who) => api.World.Claims.Get(p)?.All(c => who != null && c.TestPlayerAccess(who, EnumBlockAccessFlags.BuildOrBreak)
             is EnumPlayerAccessResult.OkOwner or EnumPlayerAccessResult.OkGroup or EnumPlayerAccessResult.OkGrantedPlayer or EnumPlayerAccessResult.OkGrantedGroup) != false;
 
+        // Without what others have already.
+        Estate Beginning(Site middle)
+        {
+            var others=(Villages.Of(api)?.Founded ?? Array.Empty<Membership>()).Where(v=>v!=this && v.Centre.Dimension==middle.Dimension).Select(v=>v.Estate).ToArray();
+            return Estate.New(middle,p=>others.Any(o=>o.Plots.Contains(p)));
+        }
         // A village begins where the player stands.
         Register Founding(IPlayer who, string name)
         {
@@ -582,7 +588,7 @@ namespace VillageSample
                 api.World.Claims.TestAccess(who,p,EnumBlockAccessFlags.BuildOrBreak)==EnumWorldAccessResponse.Granted,
                 "Choose solid ground that nobody else has claimed.");
             Require(VillageTitles.Allowed(name), "Use a short name for the village: letters, digits and spaces, 30 at most.");
-            return Register.Found(save.SavegameIdentifier, who.PlayerUID, name, Place(p)).SetLiving(true); // Nobody has to switch village life on.
+            return Register.Found(save.SavegameIdentifier, who.PlayerUID, name, Place(p), Beginning(Place(p))).SetLiving(true); // Nobody has to switch village life on.
         }
 
         string Handle(IPlayer who, string[] words, Register draft = null)

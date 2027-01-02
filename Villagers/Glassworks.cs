@@ -18,7 +18,7 @@ namespace VillageSample
         {
             get
             {
-                if (!Alone || Read() is not { } v) return Array.Empty<Site>();
+                if (Read() is not { } v) return Array.Empty<Site>();
                 if (Hour<shut.Until && shut.Until-Hour<=.1) return shut.Windows;
                 var map=api.World.BlockAccessor; var at=new BlockPos(v.Centre.Dimension);
                 string Lies(Cell c) => map.GetChunkAtBlockPos(at.Set(c.X,c.Y,c.Z))!=null && map.GetBlock(at) is { Code: { Domain: "game" } code } ? code.Path : null;
@@ -41,13 +41,13 @@ namespace VillageSample
         bool WantsGlass(Register v,IPlayer self) => Rounds(v,self)>0;
         int Rounds(Register v,IPlayer self) => Shut.Length is var windows and >0 && Builds(v,self) && InChests(v,self,Glazing.Glass) is { } ready ? Glazing.Rounds(windows,ready+OnTheWay(Glazing.Glass)) : 0;
         int OnTheWay(string code) => api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r.Alive && Ours(r)).SelectMany(r=>r.Carries()).Where(s=>!s.Empty && Resident.Plain(s)==code).Sum(s=>s.StackSize);
-        // How much they melt at once. In a village of a player that is what the player asks for.
-        internal int Fires(Resident who) => Alone && who.Asked==0 && Read() is { } v && Rights(v) is { } self ? Rounds(v,self) : 1;
+        // How much they melt at once. What a player asks for, or what is only for the store, is one round.
+        internal int Fires(Resident who) => who.Asked==0 && Read() is { } v && Rights(v) is { } self ? Alone ? Rounds(v,self) : Math.Max(1,Rounds(v,self)) : 1;
 
         // They bring together what the next fire takes. Quartz that nobody has yet they pick up themselves. True when they began with something.
         bool ForGlass(Register v,Resident who,string duty,Workshop home,IPlayer owner)
         {
-            if (duty!="glass" || !Alone || home?.Places.GetValueOrDefault("supply") is not { } supply || Looking(home) || !WantsGlass(v,owner)) return false;
+            if (duty!="glass" || home?.Places.GetValueOrDefault("supply") is not { } supply || Looking(home) || !WantsGlass(v,owner)) return false;
             if (ChestAt(supply,owner) is not { } chest || who.FreePockets(duty)==0) return false;
             var others=Others(v,who,owner,supply);
             bool Get(System.Func<ItemSlot,bool> what,int count,string code,bool coal=false) => Supply(v,who,duty,owner,coal ? NoFire(v,duty,others) : others,supply,chest,what,count,code);
@@ -75,7 +75,7 @@ namespace VillageSample
         bool Glaze(Register v,Resident who,string duty,IPlayer owner,Resident[] people)
         {
             long now=api.World.ElapsedMilliseconds;
-            if (!Alone || now<glazing || people.Any(r=>r.OpenOrder?.Makes==Glazing.Work) || api.World.Calendar.HourOfDay is <7 or >18 || who.FreePockets(duty)<3 || Shut.Length==0) return false;
+            if (now<glazing || people.Any(r=>r.OpenOrder?.Makes==Glazing.Work) || api.World.Calendar.HourOfDay is <7 or >18 || who.FreePockets(duty)<3 || Shut.Length==0) return false;
             glazing=now+Paves;
             int Of(IInventory chest) => chest.Where(s=>!s.Empty && Resident.Plain(s)==Glazing.Glass).Sum(s=>s.StackSize);
             var can=Reach(who,owner,v.Centre);

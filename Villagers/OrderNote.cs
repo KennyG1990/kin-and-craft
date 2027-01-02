@@ -108,6 +108,7 @@ namespace VillageSample
         float wait;
 
         internal bool Exhausted => failures>Waits.Length;
+        internal bool Twice => failures>1; // A second try changed nothing.
         internal void Failed(string at)
         {
             if (at!=step) failures=0;

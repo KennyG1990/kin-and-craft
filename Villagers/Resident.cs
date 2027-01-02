@@ -134,8 +134,10 @@ namespace VillageSample
         public bool Adjacent(BlockPos p)
         {
             var at = Pos.AsBlockPos;
-            return at.dimension == p.dimension && at.Y == p.Y && Math.Abs(p.X - at.X) + Math.Abs(p.Z - at.Z) == 1;
+            return at.dimension == p.dimension && (at.Y == p.Y ? Math.Abs(p.X - at.X) + Math.Abs(p.Z - at.Z) == 1 : Wilds.Chops(at.X - p.X, at.Y - p.Y, at.Z - p.Z) && OnSlope(p));
         }
+        // #910. On a slope no ground beside a tree is level with it. The place where they have just felled one counts too.
+        bool OnSlope(BlockPos p) => arboristBatch?.Trunk?.Equals(p) == true || Stem(World.BlockAccessor, p);
 
         internal static BlockPos BedFoot(IBlockAccessor map, BlockPos head)
         {

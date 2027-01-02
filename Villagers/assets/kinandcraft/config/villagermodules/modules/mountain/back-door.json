@@ -7,16 +7,17 @@
   "storey": "rock",
   "edge": "rock",
   "holds": {"barrel": 1},
+  "roof": {"shape": "gable", "ridge": "north", "width": 5},
   "signs": {"→": "sconce east", "█": "rock"},
   "ports": {"1": "door south must", "2": "door north must"},
   "ground": [
-    "rrrrrrr",
     ".......",
     ".......",
     ".......",
     ".......",
     ".......",
-    ".aaaaa."
+    ".......",
+    "..aaa.."
   ],
   "levels": [
     ["██2██",

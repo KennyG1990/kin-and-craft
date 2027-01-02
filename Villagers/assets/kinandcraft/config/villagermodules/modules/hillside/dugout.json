@@ -11,14 +11,14 @@
   "signs": {"L": "lamp south", "b": "bed south", "c": "chest east", "d": "chest west"},
   "ports": {"1": "door south", "2": "door east", "3": "door west"},
   "ground": [
-    ".hhhhhhh.",
-    ".eeeeeee.",
+    "...hhh...",
+    "...eee...",
     ".........",
     ".........",
     ".........",
     ".........",
     ".........",
-    ".aaaaaaa."
+    "...aaa..."
   ],
   "levels": [
     ["%%%%%%%",

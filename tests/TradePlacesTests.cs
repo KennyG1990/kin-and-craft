@@ -136,6 +136,8 @@ static class TradePlacesTests
         CopperBitsFirst(check, door);
 
         Every(check);
+        Farmer(check);
+        FirstGoods(check);
         Builder(check);
 
         // Where to stand at the forge.
@@ -203,11 +205,75 @@ static class TradePlacesTests
         check(Look(new Chosen {["site"]=site,["supply"]=corner},Chest(corner,"door-solid-oak:1")).Found?.Places["supply"]==corner && Look(At(),Chest(corner,"door-solid-oak:1")).Found?.Places["supply"]==corner,"the house can stand at one end of the village and the chest at the other (#305)");
         check(Look(At(),Chest(near,"door-solid-oak:1"),Chest(corner,"door-solid-oak:1")).Found.Places["supply"]==near,"the nearest chest comes first all the same");
         check(trade.Keeps.Select(k=>k.Place).SequenceEqual(new[]{"supply"}),"a builder keeps the chest and not the site");
+        // #943. The first baker of a village, whose chest stands nearer to the middle than any other.
+        Site oven=new(100,70,100,0), by=oven with {X=103,Z=97}; bool For(string goods,Site at,string kind="oven") => TradePlaces.Meant(at,Box(goods),new[] {(kind,oven)});
+        const string dough="woodbucket:1 flour-spelt:8 firewood:16 firestarter:1";
+        check(For(dough,by) && !For(dough,by,"firepit") && !For(dough,oven with {X=107}) && !For(dough,by with {Y=80}) && !For("",by) && !For("flour-spelt:8 firewood:16",by) && !For("flint:32 stick:64 stone-sandstone:128",by) &&
+            !TradePlaces.Meant(by,Box(dough),Array.Empty<(string,Site)>()),"a chest with the goods for the oven right beside it is meant for a baker, and no other one");
         check(Society.Actions.JobOf("builder",Id()).Operations.Select(o=>o.site).Append("store").All(found.Places.ContainsKey),"builder knows every place of the order");
+    }
+
+    // #908. A farmer without a field yet. The seeds lie in a chest that all of them share, which is not among the parts.
+    static void Farmer(Action<bool,string> check)
+    {
+        var trade=Trade.All["farmer"];
+        Site home=new(40,70,-300,0), beds=new(44,70,-296,0), near=beds with {X=beds.X+3}, next=beds with {X=beds.X+6}, far=beds with {X=beds.X+trade.Reach+1};
+        Part Chest(Site at,string goods,int slots=16) => new("chest",at,null,Box(goods,slots));
+        (Dictionary<string,Site> Places,string Problem) Look(params Part[] chests) => TradePlaces.Shared(home,trade,chests.Append(new Part("farmland",beds)),Where,new());
+        bool Takes((Dictionary<string,Site> Places,string Problem) l,Site at) => l.Problem==null && l.Places?.Count==2 && l.Places["field"]==beds && l.Places["supply"]==at;
+        check(Takes(Look(Chest(near,"stick:5"),Chest(next,"")),near),"a farmer takes the nearest chest when the seeds lie in a shared one: "+Look(Chest(near,"stick:5"),Chest(next,"")).Problem);
+        check(Takes(Look(Chest(near,""),Chest(next,"seeds-turnip:8")),next),"a chest with seeds beside the field still comes first");
+        check(Takes(Look(Chest(near,"stick:5",TradePlaces.Harvest),Chest(next,"")),next),"a chest without room for the harvest is not taken");
+        check(Takes(Look(Chest(near,"") with {Busy="the workplace of Bram",Barred=true},Chest(next,"")),next),"nor one that belongs to somebody");
+        check(Takes(Look(Chest(near,"") with {Slept=true,Room=7},Chest(next,"")),next),"nor one in a bedroom");
+        var open=Look(Chest(near,"seeds-turnip:8") with {Busy="open"},Chest(next,""));
+        check(open.Places?.GetValueOrDefault("supply")==near,"they wait for their own chest while somebody looks into it");
+        var none=Look(Chest(far,""));
+        check(none.Places?.ContainsKey("supply")==false && none.Problem?.StartsWith("We have seeds, but no chest with room")==true && Trade.AtCamp("farmer",none.Problem)==none.Problem,"without a chest near the field they say so: "+none.Problem);
+        check(TradePlaces.Shared(home,trade,new[] {Chest(near,"")},Where,new()) is {Places: null,Problem: "This village has no field with dug beds."},"without a field nothing else matters");
+    }
+
+    // #913. A station with empty chests beside it. The goods lie somewhere else in the village.
+    static void FirstGoods(Action<bool,string> check)
+    {
+        Site home=new(40,70,-300,0), main=new(44,70,-296,0);
+        Site Next(int n) => main with {X=main.X+1+n};
+        Part Chest(int n,string goods="",int slots=16) => new("chest",Next(n),null,Box(goods,slots));
+        Dictionary<string,Site> Look(string duty,params Part[] chests)
+        {
+            var trade=Trade.All[duty];
+            var parts=chests.Append(new Part(trade.Kind,main)).ToArray();
+            return TradePlaces.Begin(home,trade,parts,Where,new());
+        }
+        foreach (string duty in new[] {"potter","cook","baker","glass"})
+        {
+            var found=Look(duty,Chest(1),Chest(2),Chest(3));
+            check(found?.Count==2 && found[Trade.All[duty].Place]==main && found["supply"]==Next(1),duty+" takes the nearest empty chest for the goods");
+            check(Look(duty,Chest(1,"dirt:3"),Chest(2),Chest(3))?["supply"]==Next(2),duty+" leaves a chest with something else in it alone");
+            check(Look(duty,Chest(1))==null,duty+" does not begin when no chest is left for what they make");
+            check(Look(duty,Chest(1),Chest(2,"dirt:3"))?["supply"]==Next(1),duty+" can put what they make into a chest with room");
+            check(Look(duty,Chest(1) with {Slept=true,Room=7},Chest(2),Chest(3))?["supply"]==Next(2),duty+" leaves the chest in a bedroom alone");
+            check(Look(duty,Chest(1) with {Barred=true,Busy="part of the workplace of Bram"},Chest(2),Chest(3))?["supply"]==Next(2),duty+" leaves the chest of somebody else alone");
+            check(Look(duty,Chest(Trade.Around+1),Chest(2))==null,duty+" takes none that stands far away");
+            var shop=Place(Trade.All[duty],main);
+            Site closer=new(home.X-1,main.Y,home.Z,0);
+            check(TradePlaces.Begin(home,Trade.All[duty],new[] {new Part(Trade.All[duty].Kind,closer),new Part(Trade.All[duty].Kind,main),Chest(11),Chest(10)},Where,new()) is { } other && other[Trade.All[duty].Place]==main && other["supply"]==Next(10),duty+" goes to the station that has the chests");
+            check(TradePlaces.Begin(home,Trade.All[duty],shop,Where,new())==null,duty+" with all goods needs nothing of this");
+        }
+        var smithy=Look("smith",Chest(1),Chest(2),Chest(3));
+        check(smithy?["yard"]==Next(1) && smithy["bench"]==Next(2) && Look("smith",Chest(1),Chest(2))==null,"a smith needs a chest for the metal, one for the tools and one with room");
+        check(TradePlaces.Begin(home,Trade.All["cook"],new[] {Chest(1),Chest(2)},Where,new())==null,"without a station there is nothing to begin");
     }
 
     static void Every(Action<bool,string> check)
     {
+        const string lacks="The house still needs 64 wall blocks. Put it into the chest at 1, 2, 3"; // #892
+        check(Trade.Gathers(lacks)=="The house still needs 64 wall blocks. We gather it ourselves, and what you put into the chest at 1, 2, 3 helps","they say that they gather for their own house: "+Trade.Gathers(lacks));
+        const string cottage="The woodland cottage still needs 1 solid door and 4 firewood. Put it into the chest at 1, 2, 3.";
+        check(Trade.Gathers(cottage,Trade.Awaits(false,false))=="The woodland cottage still needs 1 solid door and 4 firewood. We gather it ourselves as soon as a wood cutter and a saw are here, and what you put into the chest at 1, 2, 3 helps","nobody promises a door that they cannot make: "+Trade.Gathers(cottage,Trade.Awaits(false,false)));
+        check(Trade.Gathers(cottage,Trade.Awaits(true,false)).Contains("ourselves as soon as a saw is here,") && Trade.Gathers(cottage,Trade.Awaits(false,true)).Contains("ourselves as soon as a wood cutter is here,") && Trade.Gathers(cottage,Trade.Awaits(true,true)).Contains("ourselves, and"),"they name only what is missing");
+        check(Trade.Gathers(lacks,Trade.Awaits(false,false))==Trade.Gathers(lacks),"walls of cob wait for nobody");
+        check(Trade.Gathers("The ground is too steep")=="The ground is too steep","anything else about a house stays as it is");
         Site home=new(40,70,-300,0), main=new(44,70,-296,0);
         foreach (var (duty,trade) in Trade.All.Where(t=>t.Value.Stores))
         {
@@ -241,7 +307,7 @@ static class TradePlacesTests
                 var problem=Look(Place(trade,main,g=>g==gone ? default : All(g))).Problem;
                 check(problem.Contains(alone ? $"has no chest with {what}" : still) && problem.Contains(Where(main)),$"{duty} without {gone.Code}: {problem}");
                 string plain=Trade.AtCamp(duty,problem); // #444
-                check(duty is "cook" or "baker" or "potter" or "smith" or "glass" ? plain==$"I still need {what} for my trade, so I help where I can." : plain==problem,$"{duty} in a camp without {gone.Code}: {plain}");
+                check(duty is "cook" or "baker" or "potter" or "smith" or "glass" or "farmer" ? plain==$"I still need {what} for my trade, so I help where I can." : plain==problem,$"{duty} in a camp without {gone.Code}: {plain}");
                 if (gone.Uses>0)
                 {
                     problem=Look(Place(trade,main,g=>g==gone ? All(g) with {Left=gone.Uses} : All(g))).Problem;

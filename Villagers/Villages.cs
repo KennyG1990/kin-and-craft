@@ -13,8 +13,8 @@ namespace VillageSample
     internal sealed partial class Villages
     {
         const string CountKey="kinandcraft:villages";
-        // Between two middles. The land of a village reaches 48 blocks, so no two of them ever touch.
-        internal const int Apart=128, Reach=64;
+        // Between two middles when the second one begins, and how far from its border somebody is still close to a village, or a stranger to all of them.
+        internal const int Apart=128, Beside=16, Strange=80;
         static readonly ConditionalWeakTable<ISaveGame,Villages> open=new();
         readonly ICoreServerAPI api; readonly ISaveGame save;
         readonly List<Membership> all=new();
@@ -33,7 +33,10 @@ namespace VillageSample
         internal static void Retire(ICoreServerAPI api)
         {
             if (api.WorldManager?.SaveGame is { } game && open.TryGetValue(game,out var here) && ReferenceEquals(here.api.World,api.World))
+            {
+                here.LeaveLots();
                 foreach (var village in here.all) village.RetireDay();
+            }
         }
 
         Villages(ICoreServerAPI api,ISaveGame game)
@@ -42,6 +45,7 @@ namespace VillageSample
             int count=Math.Max(1,game.GetData<int>(CountKey));
             for (int n=0;n<count;n++) all.Add(new(api,game,n));
             api.Event.PlayerDeath+=(who,_)=>{ if (who.Entity is { } dead) foreach (var village in all) village.Paid(dead); }; // #370
+            WatchLots();
         }
 
         internal IEnumerable<Membership> Founded => all.Where(v=>v.Centre!=null);
@@ -70,19 +74,24 @@ namespace VillageSample
 
         static double Far(Site middle,double x,double z) => Math.Max(Math.Abs(middle.X+.5-x),Math.Abs(middle.Z+.5-z));
         // The village whose land this is, or is close to.
-        internal Membership At(EntityPos at,int reach=Reach) => Founded.Where(v=>v.Centre.Dimension==at.Dimension && Far(v.Centre,at.X,at.Z)<=reach).MinBy(v=>Far(v.Centre,at.X,at.Z));
+        internal Membership At(EntityPos at,int beside=Beside)
+        {
+            int x=(int)Math.Floor(at.X), z=(int)Math.Floor(at.Z);
+            return Founded.FirstOrDefault(v=>v.Centre.Dimension==at.Dimension && v.Estate.Has(x,z)) ??
+                Founded.Where(v=>v.Centre.Dimension==at.Dimension && v.Estate.Has(x,z,beside)).MinBy(v=>Far(v.Centre,at.X,at.Z));
+        }
 
         // The village of a player whose houses or whose middle this is. Camps have their land claimed, and the game itself keeps it. (#295)
         internal Membership Owning(Vintagestory.API.MathTools.BlockPos at,System.Func<Membership,bool> which=null) =>
-            Founded.FirstOrDefault(v=>!v.Alone && v.Centre.Dimension==at.dimension && Far(v.Centre,at.X,at.Z)<=Apart && which?.Invoke(v)!=false && v.Grounds(at));
+            Founded.FirstOrDefault(v=>!v.Alone && v.Centre.Dimension==at.dimension && Far(v.Centre,at.X,at.Z)<=v.Estate.Reach+Strange && which?.Invoke(v)!=false && v.Grounds(at));
         // The closest one that a player founded, when this is on its land or beside it.
-        internal Membership Around(Vintagestory.API.MathTools.BlockPos at) => Founded.Where(v=>!v.Alone && v.Centre.Dimension==at.dimension && Far(v.Centre,at.X,at.Z)<=Reach).MinBy(v=>Far(v.Centre,at.X,at.Z));
+        internal Membership Around(Vintagestory.API.MathTools.BlockPos at) => Founded.Where(v=>!v.Alone && v.Centre.Dimension==at.dimension && v.Estate.Has(at.X,at.Z,Beside)).MinBy(v=>Far(v.Centre,at.X,at.Z));
 
         // Where somebody lives, or where they came to look for a home. A stranger far from every village could begin the next one.
         internal Membership Of(Resident who)
         {
             string id=who.Read("identity");
-            return all.FirstOrDefault(v=>v.LivesHere(id)) ?? all.FirstOrDefault(v=>v.Awaits(id)) ?? At(who.Pos,Apart) ?? Next;
+            return all.FirstOrDefault(v=>v.LivesHere(id)) ?? all.FirstOrDefault(v=>v.Awaits(id)) ?? At(who.Pos,Strange) ?? Next;
         }
 
         // Whom a player means who is not talking to anybody: the village where they stand, or else the closest one that is theirs.
@@ -111,7 +120,7 @@ namespace VillageSample
         {
             if (Broken!=null) return Membership.Unread;
             if (Named(name)) return $"There is a village with the name {name} already.";
-            var close=Founded.Where(v=>v.Centre.Dimension==middle.Dimension && Far(v.Centre,middle.X+.5,middle.Z+.5)<Apart).Select(v=>v.Title).FirstOrDefault();
+            var close=Founded.Where(v=>v.Centre.Dimension==middle.Dimension && (Far(v.Centre,middle.X+.5,middle.Z+.5)<Apart || v.Estate.Has(middle.X,middle.Z,Apart/2))).Select(v=>v.Title).FirstOrDefault();
             if (close!=null) return $"This is too close to {close}. The middles of two villages are at least {Apart} blocks apart.";
             if (Founded.Count()>=Settings.Now.MostVillages) return Settings.Now.MostVillages==1 ? "This server allows only one village." : $"This server allows no more than {Settings.Now.MostVillages} villages.";
             return !who.HasPrivilege(Privilege.controlserver) && Founded.Any(v=>v.Begun==who.PlayerUID) ? "You have a village already." : null;

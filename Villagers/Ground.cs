@@ -52,6 +52,17 @@ namespace VillageSample
                 if (MayWeed(World,p,owner)) Pull(World.BlockAccessor,p);
         }
 
+        // #928. A lake with ice on it is still water: nobody builds there, and whoever breaks the ice can fill a bucket.
+        internal static bool Frozen(Block fluid) => fluid is BlockLakeIce && fluid.Attributes?["stayIceWhenBroken"].AsBool()!=true;
+        internal static bool Watery(Block fluid) => fluid is { LiquidCode: "water" or "saltwater" } || Frozen(fluid);
+        // #929. How high the land is, or whatever keeps the rain off it. Snow that lies on top of it does not count.
+        internal static int Surface(IBlockAccessor map,int x,int z,int dimension)
+        {
+            var at=new BlockPos(x,map.GetRainMapHeightAt(x,z),z,dimension);
+            while (at.Y>1 && map.GetBlock(at).BlockMaterial==EnumBlockMaterial.Snow) at.Down();
+            return at.Y;
+        }
+
         static bool WaterBlock(Block block) => block != null && block.IsLiquid() && block.LiquidCode is "water" or "saltwater";
 
         // Reads the blocks for Ground. The same for everyone, and valid for as long as nothing changes.
@@ -86,22 +97,22 @@ namespace VillageSample
         // All ways from here. They stay in the village, or around these places if one of them is somewhere else.
         (Ways Ways,Ground Ground) Look(IPlayer owner,BlockPos from,IEnumerable<BlockPos> places,int limit=20000,bool beyond=false)
         {
-            const int margin=48; // A village has 97 x 97 cells on one level.
+            const int margin=48; // Outside of their land they look so far around the places they want to get to.
             var ground=GroundOf(World.BlockAccessor,from.dimension);
             var start=At(from);
             float level=ground.Feet(start);
             Cell? floor=null;
             if (float.IsNaN(level)) (level,floor)=((float)Pos.Y,ground.Landing(start)); // In a doorway, on an edge, or in the middle of a jump.
             var ends=places.Append(from).ToArray();
-            var centre=OurVillage?.Centre;
+            var land=OurVillage?.Estate;
             int more=OurVillage?.Walks ?? 0; // #524. As far as the wall, and around it.
-            if (beyond || !ends.All(p=>SettlementLogic.InBounds(centre,p.dimension,p.X,p.Y,p.Z,more))) centre=null;
-            if ((centre==null || more>0) && !beyond) limit*=2; // #413. A tree outside, and around whatever is on the way to it.
+            if (beyond || !ends.All(p=>SettlementLogic.InBounds(land,p.dimension,p.X,p.Y,p.Z,more))) land=null;
+            if ((land==null || more>0) && !beyond) limit*=2; // #413. A tree outside, and around whatever is on the way to it.
             var (west,east,north,south)=(ends.Min(p=>p.X)-margin,ends.Max(p=>p.X)+margin,ends.Min(p=>p.Z)-margin,ends.Max(p=>p.Z)+margin);
             // A path is worth a way that is a little longer.
             var paths=Trodden; int rough=paths?.Count>0 ? 3 : 0;
             int Rough(Cell c) => rough==0 || paths.ContainsKey((c.X,c.Z)) ? 0 : rough;
-            bool Inside(Cell c) => centre!=null ? SettlementLogic.InBounds(centre,from.dimension,c.X,c.Y,c.Z,more) :
+            bool Inside(Cell c) => land!=null ? SettlementLogic.InBounds(land,from.dimension,c.X,c.Y,c.Z,more) :
                 c.X>=west && c.X<=east && c.Z>=north && c.Z<=south;
             // #403. Whoever is pushed against a fence stands in its cell. They only get out on their own side of it.
             bool leans=float.IsNaN(ground.Feet(start)) && from.Equals(Pos.AsBlockPos) && BlockFacing.HORIZONTALS.Any(f=>!Barred(f));
@@ -159,7 +170,7 @@ namespace VillageSample
         // The clear cells beside a station or bed, where someone can work or lie down (#180).
         Cell[] Faces(BlockPos place) => BedFoot(World.BlockAccessor, place) is { } foot
             ? BedAccess.Sides(At(place), At(foot), c => Footing(At(c)))
-            : BlockFacing.HORIZONTALS.Select(d=>place.AddCopy(d)).Where(Footing).Select(At).ToArray();
+            : BlockFacing.HORIZONTALS.Select(d=>place.AddCopy(d)).SelectMany(p=>OnSlope(place) ? Enumerable.Range(-Wilds.Below,Wilds.Below+Wilds.Above+1).Select(y=>p.AddCopy(0,y,0)) : new[] {p}).Where(Footing).Select(At).ToArray();
 
         // How far it is to the nearest working face of each of these places. The others are left out.
         Dictionary<BlockPos,int> SurveyFloor(IPlayer owner,IEnumerable<BlockPos> places)

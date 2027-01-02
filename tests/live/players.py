@@ -187,7 +187,7 @@ def main(engine):
         # Somebody takes the mod away, plays, and puts it back.
         there, stands = s.host("people"), s.host("tally 511990,1,511990 512110,20,512090")
         s.stop()
-        away = s.home / s.package.name.replace(".zip", ".away")
+        away = s.work / s.package.name.replace(".zip", ".away")
         (s.data / "Mods" / s.package.name).rename(away)
         s.start()
         s.join(GUEST, (512050, 3, 512010))

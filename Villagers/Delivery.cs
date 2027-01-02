@@ -36,11 +36,21 @@ namespace VillageSample
                 locks != null && locks.GetReinforcment(p)?.Locked != true && !locks.IsLockedForInteract(p,owner);
         }
 
+        // A reed chest shares its block code with other baskets, including loot containers.
+        // Only the ordinary shared reed inventory is village stock.
+        static bool TradeStorage(string code, IBlockEntityContainer box) => code switch
+        {
+            "game:chest-east" or "game:chest-west" or "game:chest-north" or "game:chest-south" => true,
+            "game:stationarybasket-east" or "game:stationarybasket-west" or
+            "game:stationarybasket-north" or "game:stationarybasket-south" =>
+                box is BlockEntityGenericTypedContainer { type: "reed", isPerPlayer: false, retrieveOnly: false },
+            _ => false
+        };
+
         internal static IInventory Storehouse(IWorldAccessor world, BlockPos p, IPlayer owner)
         {
             if (!MayHandle(world,p,owner) || world.BlockAccessor.GetBlockEntity(p) is not IBlockEntityContainer box ||
-                world.BlockAccessor.GetBlock(p).Code.ToString() is not
-                    ("game:chest-east" or "game:chest-west" or "game:chest-north" or "game:chest-south"))
+                !TradeStorage(world.BlockAccessor.GetBlock(p).Code.ToString(), box))
                 return null;
             var slots = box.Inventory;
             return slots == null || slots.PutLocked || slots.TakeLocked || world.AllOnlinePlayers.Any(slots.HasOpened)

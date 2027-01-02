@@ -325,7 +325,14 @@ namespace VillageSample
             ambientClock = 0;
             ambientPhase++;
 
-            if (!coming && !Guest && AtTheGate(authority, authority.ResolveOwner())) return; // #593
+            // Gate duty has priority. Supply the first home on idle daytime
+            // turns only. The bedtime gate check must never dispatch an errand.
+            if (!coming && !Guest && authority.ResolveOwner() is { } present)
+            {
+                if (AtTheGate(authority, present)) return;
+                if (!night && present.WorldData?.CurrentGameMode==EnumGameMode.Survival &&
+                    !authority.Alone && authority.FirstSupplies(this, present)) return;
+            }
 
             if (preferShelter && IsUnderRoof() && !coming)
             {
@@ -435,7 +442,7 @@ namespace VillageSample
                 var raw = new BlockPos(destCell.X, destCell.Y, destCell.Z, snap.Dimension);
                 var walkPos = ResolveWalkableTarget(raw);
                 bool far = SettlementLogic.Outside(snap, selfPos.X, selfPos.Y, selfPos.Z); // Out there it is not safer to wait.
-                if (walkPos != null && !AmbientAtTarget(walkPos) && !authority.Shunned(walkPos.X, walkPos.Z) && (preferShelter || far || !authority.Shunned(Pos.X, Pos.Z)) && !authority.BuildingSite(walkPos))
+                if (walkPos != null && !AmbientAtTarget(walkPos) && !authority.Shunned(walkPos.X, walkPos.Z) && !authority.UnderFire(Pos.XYZ, walkPos) && (preferShelter || far || !authority.Shunned(Pos.X, Pos.Z)) && !authority.BuildingSite(walkPos))
                 {
                     bool visiting = !preferShelter && peerCoords.Any(p => p.X == destCell.X && p.Y == destCell.Y && p.Z == destCell.Z);
                     ambientOwner = owner;

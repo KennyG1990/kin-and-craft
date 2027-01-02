@@ -40,7 +40,11 @@ namespace VillageSample
         double PeakX,
         double PeakY,
         double PeakZ,
-        string Circadian = "diurnal");
+        string Circadian = "diurnal",
+        long Order = 0, // #891. The number of the last order that it took up, and how that went. 0 and nothing when it did not say.
+        string OrderState = "");
+
+    internal enum OrderEnd { Open, Kept, Failed }
 
     internal sealed record CreatureOffer(
         string ActionId,
@@ -60,7 +64,8 @@ namespace VillageSample
         double Y,
         double Z,
         double DurationHours,
-        string Reason);
+        string Reason,
+        long Order);
 
     internal sealed record CreatureLoss(
         long EntityId,
@@ -151,6 +156,33 @@ namespace VillageSample
             _ => false
         };
 
+        // #891. Numbers are never used twice, not after a restart of the server either. A creature remembers the last one that it heard.
+        static long orders = DateTime.UtcNow.Ticks / TimeSpan.TicksPerMillisecond;
+        internal static long NextOrder() => System.Threading.Interlocked.Increment(ref orders);
+
+        // #891. How an order went, by what the creature says itself. Its time ends a moment later than here, and its word takes a few
+        // seconds, so it has one more round to say it. Without a word the clock decides.
+        internal static OrderEnd Settle(CreatureSnapshot c, long order, bool timeUp, ref bool waited)
+        {
+            if (order == 0 || c.Order != order || string.IsNullOrEmpty(c.OrderState))
+                return c.HasActiveDirective && !timeUp ? OrderEnd.Open : OrderEnd.Kept;
+            switch (c.OrderState)
+            {
+                case "done": return OrderEnd.Kept;
+                case "broken": return OrderEnd.Failed;
+                case "refused": return timeUp ? OrderEnd.Failed : OrderEnd.Open; // Its owner has it. Nobody asks again before the time is over.
+            }
+            if (!timeUp) return OrderEnd.Open;
+            if (!waited) { waited = true; return OrderEnd.Open; }
+            return c.OrderState == "there" ? OrderEnd.Kept : OrderEnd.Failed;
+        }
+
+        // #891. Whether it still carries out an order. What it has taken up by itself is none. Speaks: creatures here say how their orders went.
+        internal static bool Busy(CreatureSnapshot c, bool speaks) =>
+            c.HasActiveDirective && (c.Order != 0 ? c.OrderState is "going" or "there" : !speaks);
+
+        const float Fed = 0.9f; // Above this nobody is sent to eat.
+
         internal static CreatureOffer[] BuildOffers(CreatureSnapshot c, float hourOfDay, int seed)
         {
             var offers = new List<CreatureOffer>();
@@ -181,7 +213,7 @@ namespace VillageSample
                 fz = c.Z + Math.Sin(angle) * 24.0;
             }
             int forageCost = c.Satiety < 0.45f ? 1 : 14;
-            offers.Add(new("forage", "glade", "forage", forageCost, fx, fy, fz, 1.2));
+            if (c.Satiety <= Fed) offers.Add(new("forage", "glade", "forage", forageCost, fx, fy, fz, 1.2));
 
             // 2. Roost / rest during circadian rest or fatigue
             bool resting = IsRestWindow(c.Circadian, hourOfDay);
@@ -224,7 +256,7 @@ namespace VillageSample
             double rx = c.X + Math.Cos(angle + 1.1) * 28.0;
             double ry = c.IsAir ? c.Y + 8.0 : c.Y;
             double rz = c.Z + Math.Sin(angle + 1.1) * 28.0;
-            offers.Add(new("roam", "wilds", c.IsAir ? "patrol_perimeter" : "forage", 10, rx, ry, rz, 1.0));
+            offers.Add(new("roam", "wilds", c.IsAir ? "patrol_perimeter" : "roam", 10, rx, ry, rz, 1.0));
 
             return offers.ToArray();
         }

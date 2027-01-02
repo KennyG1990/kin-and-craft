@@ -223,7 +223,7 @@ static class PlanTests
         check(kept.Quit && kept.Steps.Single()==stood[0].Key && kept.Order.SequenceEqual(climb.Order),"a saved house knows what they put there to stand on");
         check(!System.Text.Json.JsonSerializer.Serialize(new Building(home,"small-house",home,here,0,new())).Contains("Quit"),"and nothing is saved where there is nothing");
         var glass=new Building(home,"glass",home,here,0,new()) {Things=new Piece[] {new(new(0,0,0),"bloomery"),new(new(0,1,0),"chimney")},Places=new(),From=here};
-        Same(string.Join(" ",Building.Usable(new[] {glass},here)?.Single().Things.Select(t=>t.Role) ?? Array.Empty<string>()),"bloomery flue","the pipe of an old bloomery is still a pipe");
+        Same(string.Join(" ",Building.Usable(new[] {glass},Estate.New(here))?.Single().Things.Select(t=>t.Role) ?? Array.Empty<string>()),"bloomery flue","the pipe of an old bloomery is still a pipe");
 
         // #199. A house that gets one more room: the wall between them is opened, and the rest of the old house stays.
         var cot=Plan.Read("""{"name":"hut","signs":{"#":"wall","d":"door north"},"levels":[["d##","#.#","###"],["\"..","...","..."]]}""");
@@ -239,8 +239,8 @@ static class PlanTests
         check(!Load.Bare(null,over,ahead.OrderBy(p=>p.Goes).ToArray(),Array.Empty<Cell>()) && Load.Bare(null,over,ahead.OrderBy(p=>!p.Goes).ToArray(),Array.Empty<Cell>()),"somebody with empty hands can only begin when the old wall goes first");
         var before=new Building(home,"home",home,here,0,new()) {Done=true};
         var grows=System.Text.Json.JsonSerializer.Deserialize<Building>(System.Text.Json.JsonSerializer.Serialize(before with {Done=false,Was=before}));
-        check(grows.Was is {Done: true} && grows.Was.Id==home && !grows.Done && grows.Valid(here),"a saved house knows what it was before");
-        check(!(grows with {Was=grows}).Valid(here) && !(grows with {Was=before with {Id=Guid.NewGuid().ToString("N")}}).Valid(here),"it was only one house before, and the same one");
+        check(grows.Was is {Done: true} && grows.Was.Id==home && !grows.Done && grows.Valid(Estate.New(here)),"a saved house knows what it was before");
+        check(!(grows with {Was=grows}).Valid(Estate.New(here)) && !(grows with {Was=before with {Id=Guid.NewGuid().ToString("N")}}).Valid(Estate.New(here)),"it was only one house before, and the same one");
 
         // #445. A solo builder whose next new-room part is blocked must not open the old house early.
         var soloClosed=Together.Closed(ahead.OrderBy(p=>p.Goes).ToArray());
@@ -418,6 +418,16 @@ static class PlanTests
             check(SimulateWall(false,true,stopInLog)!=null,"#706 baseline with exit on log cell gets stuck on aslant wall");
             check(SimulateWall(true,false,stopInLog)==null,"#706 relocated exit completes aslant wall when front is clear");
             check(SimulateWall(true,true,stopInLog)==null,"#706 relocated exit completes aslant wall when loose boulder blocks front cell");
+
+            // #876. Somebody else digs a pit where the builder began. From then on no part may come, until they return to another place.
+            var pit=new Cell(6,0,6); bool dug=false;
+            var beside=new Construction(c=>dug && c.X==pit.X && c.Z==pit.Z && c.Y>=-4 ? new(true,float.NaN) : c.Y<angledWall.Corner.Y ? new(false,1) : new(true,float.NaN),WallWays);
+            var stands=new Cell(8,0,8);
+            check(beside.Returns(stands,pit) && beside.Next(stands,angledWall.Pieces,pit)!=null,"#876 on whole ground they get back to where they began, and the next part can come");
+            dug=true;
+            check(!beside.Returns(stands,pit) && beside.Next(stands,angledWall.Pieces,pit)==null,"#876 with a pit there they do not get back, and no part can come");
+            var instead=beside.Exit(stands,angledWall.Front[1],angledWall.Pieces);
+            check(instead!=pit && beside.Returns(stands,instead) && beside.Next(stands,angledWall.Pieces,instead)!=null,$"#876 from another place they go on (instead={instead})");
 
             var boulderWork=new Construction(c=>c==angledWall.Front[1] ? new(false,float.NaN) : c.Y<angledWall.Corner.Y ? new(false,1) : new(true,float.NaN),WallWays);
             var picked=boulderWork.Exit(stopInLog,angledWall.Front[1],angledWall.Pieces);

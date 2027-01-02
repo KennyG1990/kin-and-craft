@@ -26,11 +26,12 @@ namespace VillageSample
                 if (house.Plan is Kiln or Barn or Pen or Garden.Name or Garden.Field) return house.Plan;
                 if (house.Was is { } was) return "room:"+System.Math.Max(1,Standing(house).Pieces.Count(p=>p.Role=="bed")-Drawn(was).Pieces.Count(p=>p.Role=="bed"));
                 int beds=System.Math.Clamp(Standing(house).Pieces.Count(p=>p.Role=="bed"),1,MostPeople);
-                return (house.Land ? "gather" : Alone ? "roof" : "house")+":"+beds;
+                return (house.Land ? "gather" : "roof")+":"+beds;
             }
             if (homeThinking!=null) return "think";
-            if (!Alone) return "founder";
             var members=Members(v);
+            // #892. A player hires whoever comes, so they say who is missing. A camp takes in somebody like that by itself.
+            if (!Alone && !CreativeConstruction && new[] {"builder","arborist"}.FirstOrDefault(d=>members.All(g=>g.Terms.Duty!=d)) is { } lacks) return lacks;
             if (members.Any(g=>Unsure(g.Terms.Bed))) return goal ?? "content"; // They have only just looked around.
             if (members.Any(g=>!Indoors(g.Terms.Bed))) return "wantroof";
             if (Rights(v) is not { } self) return "content";

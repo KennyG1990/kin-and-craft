@@ -44,6 +44,7 @@ namespace VillageSample
         internal const string House="#"; // What the builder builds with.
         internal const string Oven="="; // #622. Bread that somebody left behind in there.
         internal const string Furnace="|"; // #673, #683. An abandoned bloomery taken down for its glass and bricks.
+        internal const string Loose="%"; // A chest that nobody needs any more, once there is a store.
         internal const string Hay="+"; // #366. It goes from there into the trough.
         internal const string Game="^"; // #203. They hunt it.
         internal const string Pond="@"; // #703. Fish out of their own pond.
@@ -56,6 +57,7 @@ namespace VillageSample
             Common => "the chest with our finds",
             House => "the building materials",
             Furnace => "the old furnace",
+            Loose => "the old chest",
             null => "my store",
             _ when whose == selfName => "my store",
             _ => whose + "'s store"

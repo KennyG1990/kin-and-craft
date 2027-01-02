@@ -76,7 +76,7 @@ namespace VillageSample
             VerifyArborist(trunk >= 1, "Unexpected trunk block count");
             VerifyArborist(most >= Math.Min(trunk, Trade.Worn), "Our axe is worn out");
             var blocks = found.Where(p => !IsMarkedWood(map.GetBlock(p)) || woodBlocks < most && ++woodBlocks > 0).ToArray();
-            VerifyArborist(BlockFacing.HORIZONTALS.Any(face => Footing(basePos.AddCopy(face))), "No standing space at tree base");
+            VerifyArborist(Faces(basePos).Length > 0, "No standing space at tree base"); // On a slope a little below or above it, too (#910).
             return (blocks, woodBlocks, baseBlock.Code.ToString(), found.Any(TouchesBuilding));
         }
 
@@ -140,7 +140,7 @@ namespace VillageSample
                         NoTree = false;
                         throw new InvalidOperationException(TimberChoice.WaitNearby);
                     }
-                    if (OurVillage?.Alone != true) throw;
+                    if (OurVillage == null) throw;
                     // #413. Nothing is left that they can fell close by.
                     bool none = None(near.Message);
                     looked = 0;
@@ -181,7 +181,10 @@ namespace VillageSample
         IEnumerable<BlockPos> Trunks(IEnumerable<BlockPos> floor, string only = null)
         {
             var map = World.BlockAccessor;
-            var all = floor.SelectMany(stand => BlockFacing.HORIZONTALS.Select(f => stand.AddCopy(f))).Distinct()
+            var stands = floor.ToHashSet();
+            // Where they can stand beside each other there is no trunk between, whatever the ground is like (#910).
+            var all = stands.SelectMany(stand => BlockFacing.HORIZONTALS.Select(f => stand.AddCopy(f))).Where(p => !stands.Contains(p))
+                .SelectMany(p => Enumerable.Range(-Wilds.Above, Wilds.Below + Wilds.Above + 1).Select(y => p.AddCopy(0, y, 0))).Distinct()
                 .Where(p => Stem(map, p) && Of(p, only)).ToArray();
             if (all.Any(p => OurVillage?.Shunned(p.X, p.Z) == true && OurVillage?.Haunted(p.X, p.Z) != true))
                 nearShunned = true;

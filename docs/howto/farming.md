@@ -23,7 +23,7 @@ chest, with the new seeds. Leave at least two slots free. With two farmers each 
 ## In a camp
 
 A [camp](camps.md) with a farmer lays out a field by itself, once everybody there has a bed in a house: 16 to 24 beds behind a fence,
-with paths between them. They have seeds of one kind of grain with them, not the same one in every camp, and of flax. The farmer also looks
+with paths between them. More of them follow when one harvest does not last until the next. They have seeds of one kind of grain with them, not the same one in every camp, and of flax. The farmer also looks
 after the vegetable garden. While a farmer is up and about, nobody else works in the beds.
 
 One plant of ripe grain is worth about as much as one person eats in nine days, once it is cooked. It stays good for a long time,

@@ -23,7 +23,10 @@ namespace VillageSample
         internal const int Grove=12; // #682. So many trees are enough for the first houses.
 
         // How far from the middle the wood cutters of a camp go. So far they still know the way home when something hunts them.
-        internal const int Afar=48+40;
+        // #910. Where somebody can stand to fell a tree, from the lowest block of its trunk: beside it, up to two steps further down the slope, or one step further up.
+        internal const int Below=2, Above=1;
+        internal static bool Chops(int x,int y,int z) => Math.Abs(x)+Math.Abs(z)==1 && y>=-Below && y<=Above;
+        internal const int Beyond=40, Afar=48+Beyond;
         // #410. New trees: this far from the middle at least, because closer they would rather have houses, inside the village, and so far apart.
         internal const int Groves=24, Edge=46, Between=3;
         // #413. The trees between two distances from a place, those of the nearest ring first. It looks no further once there are enough
@@ -97,6 +100,7 @@ namespace VillageSample
         }
 
         // A house for the largest camp, as large as most of those that they think of. Only its outline matters.
+        const int Homes=36; // So far from the middle the first houses stand.
         static readonly Plan box=Box(8,13);
         static Plan Box(int wide,int deep)
         {
@@ -116,7 +120,7 @@ namespace VillageSample
             var taken=(from x in Enumerable.Range(-9,19) from z in Enumerable.Range(-9,19) select (middle.X+x,middle.Z+z)).ToHashSet(); // The fire and their beds.
             for (int n=0;n<Village;n++)
             {
-                var best=Plots.Find(box,(middle.X,middle.Z),SettlementLogic.HorizontalRadius-12,(x,z)=>level(x,z) is { } y && Math.Abs(y-middle.Y)<=8 ? y : null,taken,1,soft: soft);
+                var best=Plots.Find(box,(middle.X,middle.Z),Homes,(x,z)=>level(x,z) is { } y && Math.Abs(y-middle.Y)<=8 ? y : null,taken,1,soft: soft);
                 if (best.Count==0) return n;
                 var at=best[0];
                 taken.UnionWith(box.Turned(at.Turn).Moved(at.Corner).Space.Select(c=>(c.X,c.Z)));

@@ -215,9 +215,7 @@ def make(note):
     walls = [walls] * high
     lost = [y for y in [*maps, *extra] if isinstance(y, int) and y >= high]
     if lost:
-        what = f'{name}: level {max(lost)} is drawn, but high is {high}, so it is left out.'
-        if name != 'bedroom-wing':  # Known, and changing it would change houses.
-            raise SystemExit(what)
+        raise SystemExit(f'{name}: level {max(lost)} is drawn, but high is {high}, so it would be left out.')
     if extra.pop('inner', False):
         # Walls between the rooms of a module, and the doors in them.
         def rise(y, x, z, c):

@@ -8,10 +8,14 @@ Mountain home
   for people=6 land=cliff
 
 Mountain hall on two levels
-  a=mountain-gate, b=gallery-hall 1 to a.1, s=crossing-with-a-light-shaft 1 to b.2, k=rock-larder 1 to s.2, c=rock-chamber 1 to b.4, w=rock-loom 1 to b.3, l=rock-niches 1 to b.6
+  a=mountain-gate, b=gallery-hall 1 to a.1, s=crossing-with-a-light-shaft 1 to b.2, k=rock-larder 1 to s.4, c=rock-chamber 1 to b.4, w=rock-loom 1 to b.3, l=rock-niches 1 to b.6
   for people=6 trade=weaver land=cliff
 
 Hall with a loggia
+  a=loggia-gate, b=fire-hall 1 to a.1, s=crossing-with-a-light-shaft 1 to b.3, c=rock-chamber 1 to s.4
+  for land=cliff people=2
+
+Hall with a loggia on its side
   a=mountain-gate, b=fire-hall 1 to a.1, s=rock-steps 1 to b.3, p=crossing-with-a-light-shaft 1 to s.2, l=loggia 1 to p.3
   for land=cliff
 
@@ -29,11 +33,11 @@ Cliff monastery
   for people=2 land=cliff
 
 Mountain mining gallery
-  a=mountain-gate, b=ore-gallery 1 to a.1, c=rock-smithy 1 to b.2, s=crossing-with-a-light-shaft 1 to b.3, k=rock-larder 1 to s.3, e=rock-chamber 1 to b.4
+  a=mountain-gate, b=ore-gallery 1 to a.1, c=rock-smithy 1 to b.2, s=crossing-with-a-light-shaft 1 to b.3, k=rock-larder 1 to s.4, e=rock-chamber 1 to b.4
   for people=2 trade=smith land=cliff
 
 Grand mountain cloister
-  a=mountain-gate, b=cliff-monastery 1 to a.1, c=crossing-with-a-light-shaft 1 to b.2, d=rock-larder 1 to c.2, p=rock-passage 1 to b.3, e=ore-gallery 2 to p.2
+  a=mountain-gate, b=cliff-monastery 1 to a.1, c=crossing-with-a-light-shaft 1 to b.2, d=rock-larder 1 to c.4, p=rock-passage 1 to b.3, e=ore-gallery 2 to p.2
   for land=cliff
 
 Mountain cliff hoist station

@@ -73,6 +73,18 @@ static class VegetableTests
         require(Enumerable.Range(0,40).Select(v=>Garden.Sacks(grown,40,mild,v)).ToArray() is var fields && fields.All(f=>f.Length==2 && f[0].Kind is "spelt" or "rye" && f[1]==flax),"a field gets one grain that ripens in this land, and flax: "+string.Join(", ",fields[0].Select(f=>f.Kind)));
         require(fields.Select(f=>f[0].Kind).Distinct().Count()==2,"not every village grows the same grain");
         require(Garden.Sacks(grown,0,mild,1).Length==0 && Garden.Sacks(grown,40,north,1).Length==0 && Garden.Sacks(new[] {flax,turnip},40,mild,1).Length==0,"nobody begins a field in winter, nor for flax alone");
+        // #930. How long the grain has to last. The same land with months of nine days and of three.
+        Func<int,(float,float)> Quick(Func<int,(float,float)> land) => d=>land(3*d);
+        Garden.Crop Short(Garden.Crop c) => c with {Days=c.Days/3};
+        foreach (var grain in new[] {spelt,rye})
+        {
+            int winter=Garden.Lean(grain,year,mild), brief=Garden.Lean(Short(grain),year/3,Quick(mild)), most=Garden.Lean(grain,year,Place(17,3));
+            require(winter>45 && winter<=year,$"with months of nine days there are up to {winter} days between two harvests of {grain.Kind}");
+            require(Math.Abs(3*brief-winter)<=12,$"with months of three days that is a third: {brief}");
+            require(most>15 && most<winter,$"where no winter comes it is less: {most}");
+            require(Hunger.Fields(12,winter)==3 && Hunger.Fields(12,brief) is 1 or 2,$"twelve people want {Hunger.Fields(12,winter)} fields then, and {Hunger.Fields(12,brief)} with short months");
+            require(Garden.Lean(grain,year,north)==0,$"where no {grain.Kind} grows there is no harvest to wait for");
+        }
         require(Garden.Sacks(grown,40,mild,-7).Length==2,"a village west of the middle has a field, too");
         require(Garden.Fits(Garden.Name,"turnip") && !Garden.Fits(Garden.Name,"spelt") && Garden.Fits(Garden.Field,"spelt") && !Garden.Fits(Garden.Field,"turnip") && Garden.Fits(Garden.Field,"flax") && Garden.Fits("5,60,7","turnip") && Garden.Fits("5,60,7","spelt"),"vegetables grow in the garden, grain in the field, and in the beds of a player whatever they have seeds for");
         // Year after year: what one harvest takes out of a bed the next one does not need.

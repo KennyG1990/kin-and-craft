@@ -65,7 +65,7 @@ namespace VillageSample
             var map=api.World.BlockAccessor; var at=new BlockPos(v.Centre.Dimension); var high=new Dictionary<string,int[,]>(); var much=new Dictionary<string,int>();
             for (int x=0;x<=2*Wide;x++) for (int z=0;z<=2*Wide;z++)
             {
-                int y=map.GetRainMapHeightAt(v.Centre.X-Wide+x,v.Centre.Z-Wide+z);
+                int y=Resident.Surface(map,v.Centre.X-Wide+x,v.Centre.Z-Wide+z,v.Centre.Dimension); // Clay and earth lie below the snow. (#929)
                 for (int up=0;up<2;up++)
                 {
                     if (Math.Abs(y+up-v.Centre.Y)>8 || Gives(map.GetBlock(at.Set(v.Centre.X-Wide+x,y+up,v.Centre.Z-Wide+z))) is not { Find: { } find } it) continue;
@@ -169,14 +169,16 @@ namespace VillageSample
             return s=>(!s.Takes(Handwork.Cob) || earth>=Turfs && grass>=Mown) && (!s.Takes("slantedroofing-sod-") || turf>=Turfs && grass>=Mown);
         }
         // Where nobody digs: houses and the ground that they keep for more rooms, paths, and around the fire.
-        HashSet<(int X,int Z)> Spoken(Register v)
+        HashSet<(int X,int Z)> Spoken(Register v,bool digs=true)
         {
             var all=Map.Standing.SelectMany(s=>s.Room.Shape.Floor).Select(c=>(c.X,c.Z)).ToHashSet();
             foreach (var plan in (v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Room).Select(Standing)) all.UnionWith(plan.Space.Concat(plan.Yard).Select(c=>(c.X,c.Z)));
             var near=all.SelectMany(c=>from i in Enumerable.Range(-2,5) from j in Enumerable.Range(-2,5) select (c.X+i,c.Z+j)).ToHashSet();
             near.UnionWith(Paths.Keys);
             near.UnionWith(WallGround);
-            const int fire=10;
+            var wish=Zoned; // A chest leaves the ground as it is, and a hole does not.
+            foreach (var zone in wish.All) near.UnionWith(zone.Cells.Where(c=>digs ? wish.Whole(c.X,c.Z) : wish.Kept(c.X,c.Z)));
+            int fire=digs ? 10 : 4; // A chest only leaves the fire and the seats around it free. With ten blocks no ground was left near the middle (#906).
             for (int i=-fire;i<=fire;i++) for (int j=-fire;j<=fire;j++) near.Add((v.Centre.X+i,v.Centre.Z+j));
             return near;
         }
@@ -209,7 +211,7 @@ namespace VillageSample
         // Whoever has nothing else to do in a camp brings home what the land has. Each of them begins with something else.
         bool LayUp(Register v,Resident who,string duty,IPlayer owner)
         {
-            if (!Alone || who.FreePockets(duty)==0) return false;
+            if (who.FreePockets(duty)==0) return false;
             if (RoomForTrees(v,who,duty,null,owner)) return true; // #555. Clear non-timber out of wood cutter stores before foraging more.
             var trees=Timbers(v,owner).Select(t=>t.At).ToHashSet();
             var chests=Piles.Select(h=>(At:h,Chest:ChestAt(h,owner),Room:trees.Contains(h) ? Tight : 2)).Concat(Timbers(v,owner).Select(t=>(t.At,t.Chest,Room:Tight)))
@@ -217,6 +219,9 @@ namespace VillageSample
             if (chests.Length==0) return false;
             var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray();
             if (Glaze(v,who,duty,owner,people)) return true; // #661
+            if (ClearLoose(v,who,duty,owner,people) || ClearShop(v,who,duty,owner,people) || TidyUp(v,who,duty,owner,people,false)) return true;
+            var loose=Unneeded(v);
+            var shelves=chests.ToDictionary(c=>c.At,c=>Shelved(c.At,c.Chest)); // Everything goes to where others of its kind lie.
             var land=Look(v); int plenty=Plenty;
             uint taste=Convert.ToUInt32(who.Read("identity")[..8],16);
             bool CanStore(Site at,IInventory chest,string goods,Find find,bool isTimber)
@@ -231,14 +236,14 @@ namespace VillageSample
             {
                 var find=Find.For(goods); string code=Codes.Full(goods);
                 int lack=find.Lays*plenty-chests.Sum(c=>Resident.Contents(c.Chest).Where(s=>s.Code==code).Sum(s=>s.Count)+Bringing(people,c.At,x=>x==code));
-                bool timber=CampStorage.IsTimber(goods);
-                if (!find.Worth(lack,land.Count(goods)*find.Gives) || Beyond(who,goods) || chests.FirstOrDefault(c=>CanStore(c.At,c.Chest,goods,find,timber)) is not { Chest: { } } to) continue;
+                bool timber=CampStorage.IsTimber(goods); string kind=KindOf(goods);
+                if (!find.Worth(lack,land.Count(goods)*find.Gives) || Beyond(who,goods) || chests.OrderBy(c=>trees.Contains(c.At)).ThenBy(c=>loose.Contains(c.At)).ThenByDescending(c=>Sorting.Suits(shelves[c.At],kind)).FirstOrDefault(c=>CanStore(c.At,c.Chest,goods,find,timber)) is not { Chest: { } } to) continue;
                 if (Patch(land,v,who,owner,goods,to.At,people) is not { } patch) continue;
                 if (!find.Worth(lack,Around(land,v,goods,patch.At,to.At)*find.Gives)) { Beyond(who,goods,InVain); continue; } // Looking for a way there costs a lot.
                 Noted(goods,patch.At);
                 return who.Gather(duty,owner,to.At,patch.At,goods,Math.Min(lack,find.Trip));
             }
-            return Dig(v,who,duty,owner,people) || Pave(v,who,duty,owner,people);
+            return Dig(v,who,duty,owner,people) || Pave(v,who,duty,owner,people) || TidyUp(v,who,duty,owner,people,true);
         }
     }
 
@@ -281,7 +286,7 @@ namespace VillageSample
             return true;
         }
         internal Site Headed => action?.Site is { } to && aside?.Places.ContainsKey("patch")==true ? Spot(to) : null; // Where they are on their way to.
-        static Find Gathered(SideJob b) => b.Whose==VillageSample.Shelf.Oven ? Find.Oven : b.Whose==VillageSample.Shelf.Furnace ? Find.Furnace : Find.For(Codes.Short(b.Goods[0].Code)) ?? Find.Straw;
+        static Find Gathered(SideJob b) => b.Whose==VillageSample.Shelf.Loose ? spareChest : b.Whose==VillageSample.Shelf.Oven ? Find.Oven : b.Whose==VillageSample.Shelf.Furnace ? Find.Furnace : Find.For(Codes.Short(b.Goods[0].Code)) ?? Find.Straw;
 
         // For the simulation it is one and the same place, so the place in their order stays as it is.
         static void MoveOn(Execution a,BlockPos to)
@@ -317,6 +322,7 @@ namespace VillageSample
             {
                 Pos.Yaw=(float)Math.Atan2(next.X+.5-Pos.X,next.Z+.5-Pos.Z);
                 var from=find.Digs ? next.DownCopy() : next;
+                if (find.Digs && map.GetBlock(next).BlockMaterial==EnumBlockMaterial.Snow) map.SetBlock(0,next); // They clear it away first.
                 string what=Lies(from);
                 // What a player gets for it.
                 var plant=find.Eaten && !find.Ripens && !find.Grown ? new ItemStack(map.GetBlock(from)) : null;

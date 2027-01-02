@@ -7,6 +7,7 @@ namespace VillageSample.Library
     // What one room of a house is for, and what has to be in it.
     internal sealed record Use(string Name,params (string Kind,int Count)[] Needs)
     {
+        internal string Purpose { get; init; } // #875. They look for it in the pattern book: the name of one of Purposes.
         internal int Of(string kind) => Needs.Where(n=>n.Kind==kind).Sum(n=>n.Count);
         // The things to put into an empty room. Whoever sleeps there wants the chest near the bed.
         internal Furniture[] Things => Needs.SelectMany(n=>Enumerable.Range(1,n.Count).Select(i=>new Furniture(n.Kind+i,n.Kind,n.Kind))).ToArray();
@@ -79,13 +80,15 @@ namespace VillageSample.Library
         internal Dictionary<string,int> Needs => Parts.GroupBy(p=>p.Role).ToDictionary(g=>g.Key,g=>g.Count());
         // An open shelter has no door. People come in where its path ends.
         internal Join Door => House.Joins.FirstOrDefault(j=>j.B<0) ?? new(Entrance,House.Modules[Entrance].Port(House.Modules[Entrance].M.Ports.First(p=>p.Kind=="path")),-1,null);
+        internal string Pattern {get;init;} // #875. The name of its design in the pattern book.
+        internal (Cell At,string Side)? Way {get;init;} // #875. Where they come in when no door stands there: at a gate, or on the open side of a roof.
         // #326. Where somebody digs a pit for a kiln.
         Cell[] Pits => Under("pit");
         Cell[] Under(string what) => House.Modules.SelectMany(m=>m.M.Below.Where(p=>p.Role==what).Select(p=>m.To(p.At))).ToArray();
         // The same house for the builder.
         string drawing;
-        internal string Drawing => drawing ??= VillageSample.Plan.Draw(House.Name,Pieces,Ground,Door.From.Cells[0],House.Style.Lying,yard,Written,Pits,Door.From.Kind=="path" ? Door.From.Side : null,Under("tilth").Concat(Under("soil")).ToArray());
-        Piece[] Pieces => Parts.Where(p=>!Material.Spare(p.Role) && p.Role is not ("soil" or "crop" or "herb" or "water")).Select(p=>new Piece(p.At,Under(p),p.Side,p.Look)).ToArray();
+        internal string Drawing => drawing ??= VillageSample.Plan.Draw(House.Name,Pieces,Ground,Way?.At ?? Door.From.Cells[0],House.Style.Lying,yard,Written,Pits,Way?.Side ?? (Door.From.Kind=="path" ? Door.From.Side : null),Under("tilth").Concat(Under("soil")).ToArray());
+        Piece[] Pieces => Parts.Where(p=>!Material.Spare(p.Role) && !PatternBook.Grown(p.Role)).Select(p=>new Piece(p.At,Under(p),p.Side,p.Look)).ToArray();
         // A hallway may have a floor of its own. For the builder it is one of boards or one of stone.
         internal static string Under(Put p) => p.At.Y>=0 || p.Role is "woodfloor" or "stonefloor" ? p.Role : p.Role is "floor" or "boards" or "deck" ? "woodfloor" : "stonefloor";
         // #311. The ground that this house can still grow over, which nobody else builds on. And the rooms, so that somebody
@@ -143,6 +146,7 @@ namespace VillageSample.Library
 
         // In an empty room they need space to walk. In a furnished one everything is there, and little that nobody asked for.
         static bool Serves(Module m,Use use) => Lies(m,use) && Holds(m,use);
+        internal IEnumerable<string> Serve(Use use) => (use.IsWorkshop ? workshopModules : modules).Where(m=>Serves(m,use)).Select(m=>m.Name);
         // Nothing on the ground needs a hole or a layer of its own below it: a plan begins with its floor.
         // Stairs begin on the ground, and lead to doors or to a room above them. Everything else has a roof, and no stairs that go on.
         static bool FloorBelowOnly(Module m,Use use) => m.Level==0 && m.Below.All(p=>p.Role is "stone" or "cobble" or "woodfloor" or "stonefloor" or "floor" or "boards" or "deck" || (use.WorkshopTrade=="potter" && p.Role=="pit"));
@@ -370,6 +374,21 @@ namespace VillageSample.Library
                 try { assembler.Finish(b); } catch (Misfit) { continue; }
                 var idea=new Idea(b,new[] {use},Array.Empty<Put>(),0,0);
                 if (b.Parts.Values.All(p=>can(p.Role) || use.Of(p.Role)>0) && built(idea.Plan)) yield return idea;
+            }
+        }
+        // #875. Finished designs of the book for a purpose, in their style. What they like best comes first, and what stands there already last. They put one together
+        // when somebody asks for the next one, so whoever is content with the first pays for no others. Has: whether they have this one already. Left: why others stay in the book. Against: what else speaks against one, or null.
+        internal IEnumerable<Idea> Patterns(PatternBook book,Purpose purpose,Predicate<Pattern> has=null,IDictionary<string,string> left=null,Func<VillageSample.Plan,string> against=null)
+        {
+            foreach (var p in book.For(purpose).OrderBy(p=>has?.Invoke(p)==true).ThenBy(p=>Like(purpose.Name+p.Name)))
+            {
+                string why=book.Lacks(p,plain,can); Idea idea=null;
+                if (why==null && (idea=book.Draw(p,plain,look))==null) why="nobody can draw it";
+                // A pot on a flat roof and the like come with the look of this one house.
+                if (why==null && PatternBook.Unmade(idea.House.Parts.Values.Select(q=>q.Role),can) is { Length: >0 } more) why=$"nobody makes {string.Join(", ",more)}";
+                why??=against?.Invoke(idea.Plan);
+                if (why==null && !built(idea.Plan)) why="nobody can finish it";
+                if (why==null) yield return idea; else if (left!=null) left[p.Name]=why;
             }
         }
         // The house as it was thought of once, from its drawing. Null when its modules are not there any more.

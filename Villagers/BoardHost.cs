@@ -129,7 +129,7 @@ namespace VillageSample
             village.Hangs(ask.At);
             return village.Board(who,ask);
         }
-        internal Membership Hung(Site at) => At(new EntityPos(at.X+.5,at.Y,at.Z+.5) {Dimension=at.Dimension},SettlementLogic.HorizontalRadius);
+        internal Membership Hung(Site at) => At(new EntityPos(at.X+.5,at.Y,at.Z+.5) {Dimension=at.Dimension},0);
     }
 
     // Two blocks high, so that it can be read. It stands in a village, and everybody can read it.

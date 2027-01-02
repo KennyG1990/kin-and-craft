@@ -1,10 +1,11 @@
 {
   "name": "cow-house",
   "category": "farm",
-  "title": "Cow house",
-  "good": "Eight cows in four stalls, and one way through the middle to feed them and to clean up.",
+  "title": "Long stable",
+  "good": "Sheep in four stalls, and one way through the middle to feed them and to clean up.",
   "styles": ["all"],
   "storey": "ground",
+  "keeps": ["sheep"],
   "underfoot": "earth",
   "holds": {"hay": 4, "trough": 8},
   "roof": {"shape": "gable", "ridge": "north", "width": 9},

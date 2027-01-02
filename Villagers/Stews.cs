@@ -12,7 +12,7 @@ namespace VillageSample
     {
         // Every pot and bowl that somebody here could use, wherever it is just now: in a chest, over a fire, or in a pack.
         // Also in a chest that a player has open, and in other vessels. What belongs to a visitor beside a camp does not count.
-        int Vessels(Register v,System.Func<string,bool> what) => SettlementScan.Stations(api,v.Centre).Where(s=>!Alone || Grounds(s.At)).Select(s=>s.Entity).Distinct().OfType<IBlockEntityContainer>().Where(c=>c.Inventory!=null).SelectMany(c=>c.Inventory)
+        int Vessels(Register v,System.Func<string,bool> what) => SettlementScan.Stations(api,v.Estate).Where(s=>!Alone || Grounds(s.At)).Select(s=>s.Entity).Distinct().OfType<IBlockEntityContainer>().Where(c=>c.Inventory!=null).SelectMany(c=>c.Inventory)
             .Concat(api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r.Alive && Ours(r)).SelectMany(r=>r.Carried)).Where(s=>!s.Empty && what(Resident.Plain(s) ?? "")).Sum(s=>s.StackSize);
 
         // Whether the potter makes a cooking pot next: a camp has none, or somebody in a village cooks and has none.
@@ -23,8 +23,7 @@ namespace VillageSample
             {
                 long now=api.World.ElapsedMilliseconds;
                 if (now<pots.Until) return pots.Lacks;
-                bool lacks=Read() is { } v && Rights(v) is { } self && (Alone || Members(v).Any(g=>g.Terms.Duty=="cook")) && Vessels(v,p=>Stew.Pot(p) || Stew.Full(p))==0 &&
-                    (Alone || CreativeConstruction || Vessels(v,p=>p==Pottery.Pot.Goods[0].Code)>=Pottery.Pot.Goods[0].Count); // In a village of a player they make a bowl of what is there. #713. In Creative the clay lies nowhere.
+                bool lacks=Read() is { } v && Rights(v) is { } self && Vessels(v,p=>Stew.Pot(p) || Stew.Full(p))==0;
                 pots=(now+2000,lacks);
                 return lacks;
             }
@@ -38,7 +37,7 @@ namespace VillageSample
             return bowls.Has;
         }
         // How many bowls are still missing, so that each of them has one.
-        int LacksBowls(Register v,IPlayer owner) => Alone ? Math.Max(0,Eaters(v).Length-Vessels(v,p=>Stew.Bowl(p) || Stew.Meal(p))) : 0;
+        int LacksBowls(Register v,IPlayer owner) => Math.Max(0,Eaters(v).Length-Vessels(v,p=>Stew.Bowl(p) || Stew.Meal(p)));
 
         // Meat is work for the cook. Others leave it to them for a while, as long as the cook is up and about.
         double waited=-1;

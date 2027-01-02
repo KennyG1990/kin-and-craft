@@ -103,7 +103,7 @@ namespace VillageSample
             var about=here!=null && mine.Contains(here) ? here : mine.Where(v=>v.Centre.Dimension==who.Entity.Pos.Dimension).MinBy(v=>Far(v.Centre,who.Entity.Pos.X,who.Entity.Pos.Z)) ?? here ?? mine.FirstOrDefault();
             // Whoever has a village sees that they can begin another one only where there is room for it.
             bool founds=Settings.MayFound(who) && Broken==null && Founded.Count()<Settings.Now.MostVillages &&
-                (who.HasPrivilege(Privilege.controlserver) || Founded.All(v=>v.Begun!=who.PlayerUID)) && (mine.Length==0 || At(who.Entity.Pos,Apart)==null);
+                (who.HasPrivilege(Privilege.controlserver) || Founded.All(v=>v.Begun!=who.PlayerUID)) && (mine.Length==0 || At(who.Entity.Pos,Strange)==null);
             return (about?.Affairs(who,ask.What=="changes" || ask.What==null && ask.Count>0) ?? AffairsReply.Nothing) with {Places=Places(who),Note=Searching(who),Problem=problem,Founds=founds,Asked=ask.What,Mods=LinkedMods.All(api),Admin=who.HasPrivilege(Privilege.controlserver)};
         }
 

@@ -25,7 +25,7 @@ namespace VillageSample
         internal Entity[] Animals(HashSet<Cell> pen,int dimension) => pen==null ? Array.Empty<Entity>() : api.World.LoadedEntities.Values.Where(e=>e.Alive && e is EntityAgent && e is not (EntityPlayer or Resident) && e.Properties.Attributes?["creatureDiet"].Exists==true &&
             e.Pos.Dimension==dimension && About(e).Any(p=>pen.Contains(new(p.X,p.Y,p.Z)) || pen.Contains(new(p.X,p.Y+1,p.Z)))).ToArray();
         // #365. The game writes that on whatever a player let out of a trap or a crate. It is theirs, wherever it runs now.
-        static bool Released(Entity e) => e.Attributes.GetString("origin")=="playerplaced";
+        static bool Released(Entity e) => e.Attributes.GetString("origin")=="playerplaced" || Danger.Raised(e);
 
         // Whoever leans on a fence is in the cell of the fence. Their body shows on which side of it they are.
         static IEnumerable<BlockPos> About(Entity e) => (from x in new[] {-.3,.3} from z in new[] {-.3,.3} select new BlockPos((int)Math.Floor(e.Pos.X+x),e.Pos.AsBlockPos.Y,(int)Math.Floor(e.Pos.Z+z),e.Pos.Dimension)).Distinct();
@@ -39,7 +39,7 @@ namespace VillageSample
             if (mine.Length>=Herd.Females+Herd.Males && Herd.Wants(mine,mine[0])==false && code==null && mine.Select(Herd.Kind).Distinct().Count()==1 && mine.Count(p=>Herd.Female(p)==true)>=Herd.Females && mine.Any(p=>Herd.Female(p)==false)) return null;
             var hay=new ItemStack(api.World.GetItem(new AssetLocation("game:drygrass")));
             var young=api.World.LoadedEntities.Values.Where(e=>e.Alive && !herd.Contains(e) && e.Code.Domain=="game" && e.Code.Path.Contains("-baby") && e.Pos.Dimension==trough.dimension && (code==null || e.Code.ToString()==code) &&
-                    SettlementLogic.InBounds(v.Centre,e.Pos.Dimension,(int)e.Pos.X,(int)e.Pos.Y,(int)e.Pos.Z) && Herd.Wants(mine,e.Code.Path) && Resident.CatchChance(e)>0 &&
+                    SettlementLogic.InBounds(v.Estate,e.Pos.Dimension,(int)e.Pos.X,(int)e.Pos.Y,(int)e.Pos.Z) && Herd.Wants(mine,e.Code.Path) && Resident.CatchChance(e)>0 &&
                     e.WatchedAttributes.GetInt("generation")==0 && !Released(e) && !box.UnsuitableForEntity(e.Code.Path) && e.Properties.Attributes?["creatureDiet"].AsObject<CreatureDiet>()?.Matches(hay)==true && !Shunned(e.Pos.X,e.Pos.Z))
                 .ToArray();
             // A herd needs both. They begin with a kind that has both around here, if there is one.
@@ -76,7 +76,7 @@ namespace VillageSample
                 if (!b.Quit && b.Plan==Pen && (b.Drawing!=null || Plans.ContainsKey(b.Plan)))
                     foreach (var p in Standing(b).Pieces)
                         if (p.Role is "manger" or "trough") troughs.Add(new(p.At.X,p.At.Y,p.At.Z,b.At.Dimension));
-            foreach (var (at,entity) in SettlementScan.Stations(api,v.Centre))
+            foreach (var (at,entity) in SettlementScan.Stations(api,v.Estate))
                 if (entity?.Block is BlockTroughBase) troughs.Add(at.Copy());
             var result=new List<Cell[]>();
             var anchors=new HashSet<Cell>();
@@ -125,7 +125,7 @@ namespace VillageSample
             if (b.Lost) return;
             if (b.Hunts==0) b.Hunts=World.ElapsedMilliseconds;
             bool there=b.Beast!=null && World.GetEntityById(b.Beast.EntityId)!=null;
-            if (!b.Stalks) { if (!there || !b.Beast.Alive) b.Beast=OurVillage?.Quarry(this,owner,b.Places["store"],b.Goods[0].Code); }
+            if (!b.Stalks) { if (!there || !b.Beast.Alive || Danger.Raised(b.Beast)) b.Beast=OurVillage?.Quarry(this,owner,b.Places["store"],b.Goods[0].Code); }
             // #203. Nobody follows it to the end of the world. What they have killed waits for them.
             else if (!there || !b.Beast.Alive && !b.Slain || b.Beast.Alive && OurVillage?.Within(b.Beast.Pos.AsBlockPos,2*Outing)!=true)
             {

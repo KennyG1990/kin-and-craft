@@ -46,7 +46,7 @@ namespace VillageSample
             foreach (var beds in houses.GroupBy(h=>h.Value))
             {
                 var house=v.Buildings[beds.Key-1];
-                if (lived.Contains(beds.Key) || !Bare(v,house,self)) continue;
+                if (lived.Contains(beds.Key) || !Alone && (!house.Land || house.Asked || beds.Any(b=>PlayersBed(b.Key))) || !Bare(v,house,self)) continue; // #892. What a player asked for stays.
                 since[house.Id]=Empties.Since.TryGetValue(house.Id,out double was) && was<=Hour ? was : Hour;
                 empty.Add(new(house.Id,beds.Count(),(Hour-since[house.Id])/Day));
             }
@@ -61,7 +61,7 @@ namespace VillageSample
             var goes=old with {Razes=true,Floored=old.Land || Soils(v,self)<before.Pieces.Count(p=>Growth.Boards(p.Role))}; var plan=Standing(goes);
             InSight(old.At.Dimension,plan.Pieces.Select(p=>p.At));
             var fill=Resident.FillOf(api.World.GetLockFreeBlockAccessor(),old.At.Dimension); var front=Front(goes,plan); var exit=new Cell(front.X,front.Y,front.Z);
-            var free=Resident.Clear(api.World,api.World.GetLockFreeBlockAccessor(),v.Centre,self);
+            var free=Resident.Clear(api.World,api.World.GetLockFreeBlockAccessor(),v.Centre,self,v.Estate.Reach);
             var gone=plan.Pieces.Except(Resident.Missing(api.World,goes,plan)).ToArray();
             razing=(old,goes.Floored,ready.Read("identity"),Task.Run(()=>Growth.Raze(plan,before,gone,exit,fill,(f,more,from)=>api.Server.IsShuttingDown ? throw new OperationCanceledException() : Resident.SiteWays(plan,f,more,from),free)));
             return true;

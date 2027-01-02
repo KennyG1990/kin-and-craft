@@ -157,7 +157,7 @@ def main(engine):
         s.stop()
 
         # Taken out, and back again. The knots cannot be there without the ropes.
-        away = s.home.with_name(s.home.name + "-away")
+        away = s.work / "away"
         shutil.rmtree(away, ignore_errors=True)
         away.mkdir(parents=True)
         for one in ("ropes", "knots"):

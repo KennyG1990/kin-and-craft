@@ -17,6 +17,8 @@ namespace VillageSample
         internal const string SightingEvent = "aetherkin:village-sighting";
         internal const string DirectiveEvent = "aetherkin:society-directive";
         internal const string ActorsCacheKey = "aetherkin.society.actors";
+        internal const string ContractCacheKey = "aetherkin.society.contract"; // #891. Which version of this exchange is spoken here.
+        internal const int Contract = 1;
 
         const int TickIntervalMs = 8000;
         const int ZoneTargetWild = 4;
@@ -303,7 +305,9 @@ namespace VillageSample
                         peak.X,
                         peak.Y,
                         peak.Z,
-                        circadian));
+                        circadian,
+                        busRec?.GetLong("order", 0) ?? 0,
+                        busRec?.GetString("orderState", "") ?? ""));
                 }
 
                 // Build active habitat zones centered on villages & loaded online players.
@@ -442,7 +446,7 @@ namespace VillageSample
             int issuedNow = 0;
             foreach (var d in stepResult.Directives)
             {
-                PushDirective(d.EntityId, d.Directive, d.X, d.Y, d.Z, d.DurationHours);
+                PushDirective(d.EntityId, d.Directive, d.X, d.Y, d.Z, d.DurationHours, d.Order);
                 issuedNow++;
             }
 
@@ -466,7 +470,7 @@ namespace VillageSample
                         }
 
                         string openDirective = plan.IsMountainCoiler ? "coil_peak" : plan.IsAir ? "patrol_perimeter" : "forage";
-                        PushDirective(spawned.EntityId, openDirective, spawned.Pos.X, spawned.Pos.Y, spawned.Pos.Z, 1.5);
+                        PushDirective(spawned.EntityId, openDirective, spawned.Pos.X, spawned.Pos.Y, spawned.Pos.Z, 1.5, WildlifeModel.NextOrder());
                         openingDirectives++;
                     }
                 }
@@ -490,7 +494,7 @@ namespace VillageSample
             }
         }
 
-        void PushDirective(long entityId, string directive, double x, double y, double z, double durationHours)
+        void PushDirective(long entityId, string directive, double x, double y, double z, double durationHours, long order)
         {
             var tree = new TreeAttribute();
             tree.SetLong("entityId", entityId);
@@ -499,6 +503,7 @@ namespace VillageSample
             tree.SetDouble("y", y);
             tree.SetDouble("z", z);
             tree.SetDouble("durationHours", durationHours);
+            tree.SetLong("order", order);
             api.Event.PushEvent(DirectiveEvent, tree);
         }
 

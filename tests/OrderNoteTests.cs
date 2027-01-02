@@ -124,7 +124,7 @@ static class OrderNoteTests
         foreach (int expected in new[]{5,10,20,40,60})
         {
             patience.Failed("form/0/3");
-            check(!patience.Exhausted && Seconds(patience)==expected,"waits "+expected+" seconds");
+            check(!patience.Exhausted && patience.Twice==(expected>5) && Seconds(patience)==expected,"waits "+expected+" seconds");
         }
         patience.Failed("form/0/3");
         check(patience.Exhausted && Seconds(patience)==5,"five tries without getting further are enough");

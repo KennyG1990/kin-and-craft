@@ -182,11 +182,17 @@ namespace VillageSample
             if (ambientMoving || (bedPause -= dt) > 0 || authority.ResolveOwner() is not { } owner) return false;
             // #593. Whoever is the last one up shuts the gate first.
             if (!Guest && !ambientToBed && AtTheGate(authority, owner)) { bedPause = 1.5f; return true; }
+            var terms = grant.Terms.Bed;
+            var head = new BlockPos(terms.X, terms.Y, terms.Z, terms.Dimension);
+            // #933. Not past something that shoots, unless it is only a few steps to a closed room.
+            if (authority.UnderFire(Pos.XYZ, head) && !(head.DistanceTo(Pos.AsBlockPos) <= Dodge && Safe(Api.ModLoader.GetModSystem<RoomRegistry>()?.GetRoomForPosition(head), null)))
+            {
+                bedPause = 5;
+                return false;
+            }
             // The next try takes longer, for a bed that they cannot get to.
             bedPause = bedPatience;
             bedPatience = Math.Min(Late, bedPatience * 2);
-            var terms = grant.Terms.Bed;
-            var head = new BlockPos(terms.X, terms.Y, terms.Z, terms.Dimension);
             if (!authority.BedAvailable(owner, terms) || World.BlockAccessor.GetBlockEntity(head) is not BlockEntityBed bed) return false;
             if (BesideBed(head))
             {

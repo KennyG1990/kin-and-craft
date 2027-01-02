@@ -40,7 +40,7 @@ namespace VillageSample
                     return Architect.IsStrawStyle(books.Shared,look?.Style ?? st);
                 }
                 : null;
-            return b.Done && !b.Quit && !b.Room && b.Was==null &&
+            return b.Done && !b.Quit && !b.Room && b.Was==null && b.Pattern==null && // #875. A design of the pattern book is whole as it is.
                 !((use==null || use.Of("bed")>0) && narrow.TryGetValue(b.Id,out double since) && Hour-since is >=0 and <24) &&
                 b.Drawing!=null && Building.Drawn(b.Drawing) is { Rooms: { Length: >=3 } } plan &&
                 RoomExpansion.CanExtendFor(plan,b.Used,use,MostBeds,styleIsStraw);
@@ -60,10 +60,11 @@ namespace VillageSample
 
         string Called(Register v,Building house) => (Living(v,house) is {Length: >0} names ? $"the house of {names}" : "the house")+$" at {Location(Front(house,Drawn(house)))}";
 
-        void ThinkOfRoom(Register v,Resident builder,Building house,Library.Use use=null)
+        void ThinkOfRoom(Register v,Resident builder,Building house,Library.Use use=null,bool asked=false)
         {
+            if (asked) Listen();
             Require(homeThinking==null,"Somebody is thinking about a house already.");
-            bool land=Alone;
+            bool land=Alone || house.Land; // What a player had brought for it before is not what the land gives.
             use??=Library.Wish.Bedroom(2,land);
             bool needsBed=use.Of("bed")>0;
             Require(Extends(house,use),"Nobody can add a room to that house.");
@@ -76,7 +77,7 @@ namespace VillageSample
             var pens=GoatPens(v);
             var oldCells=was.Pieces.Where(p=>!p.Floor && !p.Ground && !p.Clears).SelectMany(p=>p.Takes()).ToArray();
             var map=api.World.GetLockFreeBlockAccessor();
-            KeepLandOpen(v.Centre);
+            KeepLandOpen(v.Centre); var wish=Zoned;
             InSight(dimension,was.Pieces.Select(p=>p.At));
             var library=ModuleBooks();
             builder.Lacking("Thinking about "+told+" for a house");
@@ -84,16 +85,16 @@ namespace VillageSample
             {
                 var books=await library;
                 if (Architect.Remember(drawn,books.Shared,books.Modules,books.Styles) is not { } now) return Array.Empty<Thought>();
-                var ground=new Plain(map,dimension) {Camp=Alone};
+                var ground=new Plain(map,dimension);
                 Ways Around(Plan p,System.Func<Cell,Fill> f,IEnumerable<Piece> more,Cell from) => api.Server.IsShuttingDown ? throw new OperationCanceledException() : Resident.SiteWays(p,f,more,from);
                 var mind=new Architect(books.Shared,books.Modules,books.Styles.First(s=>s.Name==now.House.Style.Name),land ? Handwork.Can : Material.Known,taste,Buildable,homePairs.GetOrAdd(now.House.Style.Name,_=>new()),(plan,old)=>Growth.Can(plan,old,Around),now.House.Look);
                 // The house is level already. Below its eaves the ground may not be.
                 var inside=was.Floor.Concat(was.Front).Concat(was.Pieces.Where(p=>!p.Floor && !p.Ground && !Material.Roof(p.Role)).Select(p=>p.At)).Select(c=>(c.X,c.Z)).ToHashSet();
                 var over=was.Space.Select(c=>(c.X,c.Z)).ToHashSet();
                 int base_=was.Front[0].Y;
-                int? Level(int x,int z) => inside.Contains((x,z)) ? base_ : over.Contains((x,z)) ? ground.Under(x,z,base_) : ground.At(x,z) is { } y && Math.Abs(y-height)<=8 ? y : null;
+                int? Level(int x,int z) => inside.Contains((x,z)) ? base_ : over.Contains((x,z)) ? ground.Under(x,z,base_) : wish.Fits(Zones.Homes,x,z,false) && ground.At(x,z) is { } y && Math.Abs(y-height)<=8 ? y : null;
                 var fill=Resident.FillOf(map,dimension);
-                var free=Resident.Clear(api.World,map,v.Centre,owner);
+                var free=Resident.Clear(api.World,map,v.Centre,owner,v.Estate.Reach);
                 var thoughts=new List<Thought>(); int tries=0;
                 foreach (var idea in mind.Grow(now,use))
                 {
@@ -110,7 +111,7 @@ namespace VillageSample
                 }
                 if (thoughts.Count==0) api.Logger.Notification("No way to add a room to the house at {0},{1},{2}. {3} ways fit on the ground.",was.Front[0].X,was.Front[0].Y,was.Front[0].Z,tries);
                 return thoughts.ToArray();
-            }),land) {Old=house,AddNeedsBed=needsBed,AddUse=use};
+            }),land) {Old=house,AddNeedsBed=needsBed,AddUse=use,Zoned=zoned,Asked=asked};
         }
         const int Rooms=24; // Ways to add one that they think through on this ground.
 
@@ -123,6 +124,6 @@ namespace VillageSample
 
         // Without an order nobody goes on with it. The house stays what it was.
         static Register Without(Register v,Building house) => house.Was is { } was ? v.Build(was with {Done=true}) :
-            v with {Buildings=Building.Usable(v.Buildings.Where(b=>b.Id!=house.Id).ToArray(),v.Centre)};
+            v with {Buildings=Building.Usable(v.Buildings.Where(b=>b.Id!=house.Id).ToArray(),v.Estate)};
     }
 }

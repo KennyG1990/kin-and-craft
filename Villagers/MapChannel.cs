@@ -12,10 +12,11 @@ namespace VillageSample
     // also work after the editor has built the mod again while the world stays open.
     internal sealed class MapChannel : EntityBehavior
     {
-        const int PacketId=52514, BoardId=52515, AffairsId=52516, MostAsked=1024, Often=1000;
+        const int PacketId=52514, BoardId=52515, AffairsId=52516, LandId=52521, MostAsked=1024, Often=1000;
         internal MapReply Reply {get; private set;}
         internal BoardReply Board {get; private set;} // #286. What the hiring board says that was read last.
         internal AffairsReply Affairs {get; private set;} // #467
+        internal LandView Land {get;}=new(); // The map of the land, and which part of it lies on the paper.
         internal bool Waiting {get; private set;}
         long asked, answered; // When the window asked last, and when the server looked into it last.
         MapChannel(Entity e) : base(e) { }
@@ -47,6 +48,29 @@ namespace VillageSample
             if ((anew || ask.What!=null) && Affairs!=null) Affairs=Affairs with {Problem=null};
             api.Network.SendEntityPacket(entity.EntityId,AffairsId,JsonSerializer.SerializeToUtf8Bytes(ask));
         }
+        internal void Survey(ICoreClientAPI api,string what=null,string kind=null,int[] box=null,int id=0,string text=null)
+        {
+            if (what is not (null or "goods")) Land.Problem=null; // Why something was refused stays there until they do something else.
+            api.Network.SendEntityPacket(entity.EntityId,LandId,JsonSerializer.SerializeToUtf8Bytes(Land.Next(what,kind,box,id,text)));
+        }
+        long looked, drew; // When the server showed the land last, and when it changed a zone for them.
+        void Survey(IServerPlayer player,byte[] data)
+        {
+            if (data==null || data.Length>MostAsked || player.Entity!=entity || entity.Api is not ICoreServerAPI api || Villages.Of(api) is not { } villages) return;
+            try
+            {
+                if (JsonSerializer.Deserialize<LandAsk>(data) is not { } ask) return;
+                long now=api.World.ElapsedMilliseconds;
+                if (ask.What==null ? looked>0 && now-looked<Often/5 : drew>0 && now-drew<Often/10) return; // They ask again.
+                if (looked==0) api.Logger.VerboseDebug("Village: {0} looks at the map of the land.",player.PlayerName);
+                if (ask.What==null) looked=now; else drew=now;
+                // Somebody who draws and walks into another village still means the one that they saw.
+                var village=(ask.What==null ? null : villages.With(ask.Of)) ?? villages.For(player);
+                api.Network.SendEntityPacket(player,entity.EntityId,LandId,JsonSerializer.SerializeToUtf8Bytes(village?.Survey(player,ask) ?? new(null,null,0,0,0,null,null,false,null,0,Problem:"village")));
+            }
+            catch (JsonException) { }
+            catch (Exception e) { api.Logger.Warning("Village: the map of the land cannot be shown. {0}",e.ToString()); }
+        }
         long told, acted; // When the server answered last what the village decides, and when it did what they asked.
         void Decide(IServerPlayer player,byte[] data)
         {
@@ -74,6 +98,7 @@ namespace VillageSample
         {
             if (packetid==BoardId) { handled=EnumHandling.PreventSubsequent; Read(player,data); }
             if (packetid==AffairsId) { handled=EnumHandling.PreventSubsequent; Decide(player,data); }
+            if (packetid==LandId) { handled=EnumHandling.PreventSubsequent; Survey(player,data); }
             if (packetid!=PacketId) return;
             handled=EnumHandling.PreventSubsequent;
             if (data==null || data.Length>MostAsked || player.Entity!=entity || entity.Api is not ICoreServerAPI api || Villages.Of(api)?.For(player) is not { } village) return;
@@ -92,8 +117,14 @@ namespace VillageSample
 
         public override void OnReceivedServerPacket(int packetid,byte[] data,ref EnumHandling handled)
         {
-            if (packetid is not (PacketId or BoardId or AffairsId)) return;
+            if (packetid is not (PacketId or BoardId or AffairsId or LandId)) return;
             handled=EnumHandling.PreventSubsequent;
+            if (packetid==LandId)
+            {
+                try { Land.Take(JsonSerializer.Deserialize<LandReply>(data)); }
+                catch (Exception e) when (e is JsonException or System.IO.InvalidDataException) { entity.Api.Logger.Warning("Village: the map of the land came in pieces. {0}",e.Message); }
+                return;
+            }
             if (packetid==AffairsId)
             {
                 try

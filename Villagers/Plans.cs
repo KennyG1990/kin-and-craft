@@ -65,7 +65,7 @@ namespace VillageSample
             var floors=pieces.Where(p=>p.Floor).ToArray();
             var all=pieces.Except(floors).SelectMany(p=>p.Takes().Select(c=>(At:c,What:p))).ToArray();
             var inside=ground.ToArray();
-            var cells=all.Select(a=>a.At).Concat(inside).ToArray();
+            var cells=all.Select(a=>a.At).Concat(inside).Concat(floors.Select(f=>f.At)).ToArray(); // #875. A pavement may lie outside of the walls.
             var (x0,z0,x1,z1,y1)=(cells.Min(c=>c.X),cells.Min(c=>c.Z),cells.Max(c=>c.X),cells.Max(c=>c.Z),cells.Max(c=>c.Y));
             const string letters="#oDbc><|ABCEFGHIJKLMNOPQRSTUVWXYZadefghijklmnpqrstuvwxyz0123456789+-*=%&@!?;:,()[]{}^~";
             char Letter(int n) => n<letters.Length ? letters[n] : (char)(0x100+n-letters.Length); // Enough for everything in a large house.
@@ -478,6 +478,9 @@ namespace VillageSample
                 .Select(kv=>(Cell?)kv.Key).FirstOrDefault();
             return best ?? me;
         }
+
+        // #876. Whether they still get from here to the place where they return to. Somebody else may have dug or built there since.
+        internal bool Returns(Cell me,Cell exit) => me==exit || ways(fill,Array.Empty<Piece>(),me).To(exit)!=null;
 
         // The piece with the shortest way to it, or null. Afterwards they can still get to the exit.
         internal Move? Next(Cell me,IEnumerable<Piece> missing,Cell exit)

@@ -338,20 +338,18 @@ namespace VillageSample
             {
                 // Look for the way as soon as they stand somewhere, and check it for doors.
                 if (a.Pause > 0) return false;
-                if (!Standing)
+                // #886. Whoever has come to rest on the edge of a block stays there. After a moment they look from where they are, and the first step takes them down.
+                if (StepSettle.ShouldWait(Standing, a.StepWaits))
                 {
-                    if (StepSettle.ShouldWait(Standing, a.StepWaits))
-                    {
-                        a.StepWaits++;
-                        a.Pause = StepSettle.PauseSeconds;
-                        Halt();
-                        ServerPos.Motion.X = 0;
-                        ServerPos.Motion.Z = 0;
-                        Write("activity", "Checking another route");
-                        return true;
-                    }
-                    return false;
+                    a.StepWaits++;
+                    a.Pause = StepSettle.PauseSeconds;
+                    Halt();
+                    ServerPos.Motion.X = 0;
+                    ServerPos.Motion.Z = 0;
+                    Write("activity", "Checking another route");
+                    return true;
                 }
+                if (!Standing && !OnGround) return false;
                 a.StepWaits = 0;
                 var found = Survey(a.Site, a.Face is { } side && side.Site.Equals(a.Site) ? side.At : null, owner);
                 a.Lost = found == null;

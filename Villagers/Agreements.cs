@@ -47,12 +47,12 @@ namespace VillageSample
     internal sealed record Register(int Schema, string World, string Id, string Name, string Owner,
         Site Centre, int Revision, Grant[] History, bool Living = false)
     {
-        internal static Register Found(string world, string owner, string name, Site centre)
+        internal static Register Found(string world, string owner, string name, Site centre, Estate land = null)
         {
             if (string.IsNullOrWhiteSpace(world) || string.IsNullOrWhiteSpace(owner) || centre == null ||
                 !VillageTitles.Allowed(name))
                 throw new InvalidDataException("Invalid founding details.");
-            return new Register(1, world, Guid.NewGuid().ToString("N"), name, owner, centre, 1, Array.Empty<Grant>(), false);
+            return new Register(1, world, Guid.NewGuid().ToString("N"), name, owner, centre, 1, Array.Empty<Grant>(), false) { Plots = (land ?? Estate.New(centre)).Kept };
         }
 
         internal Register SetLiving(bool enabled) => this with { Living = enabled };
@@ -75,14 +75,28 @@ namespace VillageSample
         // #673. Remembered bloomery sites belonging to this village so a new glassmaker can rebuild after a predecessor dies.
         [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
         public Site[] Bloomeries { get; init; }
+        // The land that is theirs, plot by plot. Without it they are from before there were plots.
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+        public int[] Plots { get; init; }
+        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object,Estate> lands=new();
+        internal Estate Estate
+        {
+            get
+            {
+                object of=Plots ?? (object)Centre;
+                if (of==null) return null;
+                if (!lands.TryGetValue(of,out var land) || land.Middle!=Centre) lands.AddOrUpdate(of,land=Estate.Read(Centre,Plots));
+                return land;
+            }
+        }
         internal Register Build(Building house) => this with { Buildings = Building.Usable(
-            Buildings?.Any(b=>b.Id==house.Id)==true ? Buildings.Select(b=>b.Id==house.Id ? house : b).ToArray() : (Buildings ?? Array.Empty<Building>()).Append(house).ToArray(),Centre) };
+            Buildings?.Any(b=>b.Id==house.Id)==true ? Buildings.Select(b=>b.Id==house.Id ? house : b).ToArray() : (Buildings ?? Array.Empty<Building>()).Append(house).ToArray(),Estate) };
 
         internal Workshop Home(string person) => Workplaces?.FirstOrDefault(w=>w.Person==person);
         internal Register Settle(Workshop home)
         {
             var rest = (Workplaces ?? Array.Empty<Workshop>()).Where(w=>w.Person!=home.Person).ToArray();
-            if (!home.Valid(Centre) || rest.Any(w=>w.Shares(home)))
+            if (!home.Valid(Estate) || rest.Any(w=>w.Shares(home)))
                 throw new InvalidOperationException("That place cannot be the workplace of "+home.Name+".");
             var bloomeries = Bloomeries;
             if (home.Duty == "glass" && home.Places.TryGetValue("bloomery", out var bSite) &&
@@ -94,10 +108,10 @@ namespace VillageSample
             ? this
             : this with { Bloomeries = (Bloomeries ?? Array.Empty<Site>()).Append(at).ToArray() };
         internal Register Vacate(string person) => Home(person)==null && Furnished(person)==Buildings ? this :
-            this with { Workplaces = Workshop.Usable(Workplaces?.Where(w=>w.Person!=person).ToArray(),Centre), Buildings = Furnished(person) };
+            this with { Workplaces = Workshop.Usable(Workplaces?.Where(w=>w.Person!=person).ToArray(),Estate), Buildings = Furnished(person) };
         // Without the room that somebody has not finished yet.
         Building[] Furnished(string person) => Buildings?.Any(b=>b.Room && !b.Done && b.Person==person)!=true ? Buildings :
-            Building.Usable(Buildings.Where(b=>!(b.Room && !b.Done && b.Person==person)).ToArray(),Centre);
+            Building.Usable(Buildings.Where(b=>!(b.Room && !b.Done && b.Person==person)).ToArray(),Estate);
 
         internal static Register Decode(byte[] bytes, string world)
         {
@@ -117,7 +131,7 @@ namespace VillageSample
             // #425. A trade whose mod is not there any more stays a trade, so that these people keep their home, their chest and their order.
             foreach (string duty in v.History.Where(g=>!g.Released).Select(g=>g.Terms.Duty).Distinct()) Crafters.Remember(duty);
             return v.Workplaces==null && v.Buildings==null ? v :
-                v with { Workplaces = Workshop.Usable(v.Workplaces,v.Centre), Buildings = Building.Usable(v.Buildings,v.Centre) };
+                v with { Workplaces = Workshop.Usable(v.Workplaces,v.Estate), Buildings = Building.Usable(v.Buildings,v.Estate) };
         }
 
         // The current clock can be earlier than a saved grant after a rewind.

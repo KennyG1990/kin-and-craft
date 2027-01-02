@@ -83,7 +83,7 @@ What becomes of an empty house in a camp:
 - It stays when something lies in its chest, or when something stands in it that does not belong to the house, such as a barrel of yours. It also
   stays while the chests of the camp have no room for what comes out of it.
 
-In your own village nobody takes a house down. You say what becomes of it.
+In your own village a house that you asked for is never taken down. You say what becomes of it.
 
 ## From birth to a trade
 

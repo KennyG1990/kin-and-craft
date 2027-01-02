@@ -39,10 +39,17 @@ namespace VillageSample
         // #539. So much land somebody takes who comes later: their part of a house with its yard, of a workshop, of the gardens and the pens, and of the ways between them.
         internal const int Each=130, Roomiest=Room+12;
         // The same line further out, so that those who are still to come find room behind it. Where the land does not allow that it comes closer.
-        internal static Ringwork Roomy((int X,int Z) middle,IReadOnlyCollection<(int X,int Z)> keep,Func<int,int,int?> level,Func<int,int,int> soft,int reach,IReadOnlyCollection<(int X,int Z)> paths,int people,out string why,Func<int,int,bool> tight=null,Func<int,int,bool> wild=null)
+        internal static Ringwork Roomy((int X,int Z) middle,IReadOnlyCollection<(int X,int Z)> keep,Func<int,int,int?> level,Func<int,int,int> soft,int reach,IReadOnlyCollection<(int X,int Z)> paths,int people,out string why,Func<int,int,bool> tight=null,Func<int,int,bool> wild=null,Func<int,int,int> wish=null)
         {
             for (int room=Spare(middle,keep,reach,people);;room=room-Room>2 ? (room+Room)/2 : Room)
-                if (Find(middle,keep,level,soft,reach,paths,out why,tight,wild,room) is { } found) return found; else if (room==Room) return null;
+                if (Find(middle,keep,level,soft,reach,paths,out why,tight,wild,room,wish) is { } found) return found;
+                else if (room==Room) break;
+            string first=why;
+            if (Find(middle,keep,level,soft,reach,paths,out why,tight,wild,Room,wish,true) is { } close) return close;
+            // What stands right at the water or at the land of somebody else stays outside. The others have their wall.
+            var dry=Dry(middle,keep,c=>level(c.X,c.Z),reach);
+            if (dry.Count>0 && dry.Count<keep.Count && Find(middle,dry,level,soft,reach,paths,out why,tight,wild,Room,wish,true) is { } most) return most;
+            why=first; return null;
         }
         // How far the line is from the last house when so many more people have their land behind the bank. What stands there already takes half as much again for its ways.
         internal static int Spare((int X,int Z) middle,IReadOnlyCollection<(int X,int Z)> keep,int reach,int people)
@@ -56,7 +63,7 @@ namespace VillageSample
             return room;
         }
 
-        internal static Ringwork Find((int X,int Z) middle,IReadOnlyCollection<(int X,int Z)> keep,Func<int,int,int?> level,Func<int,int,int> soft,int reach,IReadOnlyCollection<(int X,int Z)> paths,out string why,Func<int,int,bool> tight=null,Func<int,int,bool> wild=null,int room=Room)
+        internal static Ringwork Find((int X,int Z) middle,IReadOnlyCollection<(int X,int Z)> keep,Func<int,int,int?> level,Func<int,int,int> soft,int reach,IReadOnlyCollection<(int X,int Z)> paths,out string why,Func<int,int,bool> tight=null,Func<int,int,bool> wild=null,int room=Room,Func<int,int,int> wish=null,bool close=false)
         {
             why=null;
             var land=new Dictionary<(int,int),int?>();
@@ -64,21 +71,69 @@ namespace VillageSample
             var hull=Hull(keep.Append(middle));
             bool Near((int X,int Z) c) => Off(hull,c)<=room;
             var near=new HashSet<(int X,int Z)>();
-            for (int x=middle.X-reach;x<=middle.X+reach;x++) for (int z=middle.Z-reach;z<=middle.Z+reach;z++) if (Near((x,z))) near.Add((x,z));
+            if (!close) { for (int x=middle.X-reach;x<=middle.X+reach;x++) for (int z=middle.Z-reach;z<=middle.Z+reach;z++) if (Near((x,z))) near.Add((x,z)); }
+            else
+            {
+                // #873. Their land can have any shape, with a lake or somebody else's land in a bay of it. Then the line follows the houses: a few steps from each of them, better a few more, and around the ways between them.
+                var ours=Reaching(middle,keep,At,reach); if (ours==null) { why="water or somebody else's land lies between their houses"; return null; }
+                near=ours; var by=Wider(keep,room); var other=wish; wish=(x,z)=>(other?.Invoke(x,z) ?? 0)+(by.Contains((x,z)) ? 4 : 0);
+            }
             if (near.Any(c=>Math.Abs(c.X-middle.X)>=reach || Math.Abs(c.Z-middle.Z)>=reach)) { why="the village is too large for a wall"; return null; }
             foreach (double turn in new[] {1.0,3.0}) // Straighter when there is no place for a gate.
             {
-                if (Around(middle,reach,near,At,c=>tight?.Invoke(c.X,c.Z)==true,c=>wild?.Invoke(c.X,c.Z)==true,turn) is not { } way) { why="nothing fits all the way around it"; return null; }
+                if (Around(middle,reach,near,At,c=>tight?.Invoke(c.X,c.Z)==true,c=>wild?.Invoke(c.X,c.Z)==true,turn,wish) is not { } way) { why="nothing fits all the way around it"; return null; }
                 if (Build(way.Line,way.Narrow,middle,reach,At,soft,paths,c=>tight?.Invoke(c.X,c.Z)==true) is { } wall && wall.Sections()!=null) return wall;
             }
             why="there is no level place for a gate";
             return null;
         }
 
+        const int Closest=2; // So much stays free between a house and the line where there is no more land.
+        static HashSet<(int X,int Z)> Wider(IEnumerable<(int X,int Z)> of,int most)
+        {
+            var around=(from x in Enumerable.Range(-most,2*most+1) from z in Enumerable.Range(-most,2*most+1) where x*x+z*z<=most*most select (x,z)).ToArray();
+            var all=new HashSet<(int X,int Z)>(); foreach (var c in of) foreach (var (x,z) in around) all.Add((c.X+x,c.Z+z));
+            return all;
+        }
+        // The houses with enough land around them for the line, to which a way over land leads.
+        static List<(int X,int Z)> Dry((int X,int Z) middle,IReadOnlyCollection<(int X,int Z)> keep,Func<(int X,int Z),int?> at,int reach)
+        {
+            var known=new Dictionary<(int X,int Z),bool>(); bool Land((int X,int Z) c) => known.TryGetValue(c,out bool l) ? l : known[c]=Math.Max(Math.Abs(c.X-middle.X),Math.Abs(c.Z-middle.Z))<=reach && at(c)!=null;
+            var all=keep.ToHashSet(); var ways=Flood(new[] {middle},Land); var good=new List<(int X,int Z)>();
+            while (all.Count>0)
+            {
+                var house=Flood(new[] {all.First()},all.Contains); all.ExceptWith(house);
+                if (ways.Overlaps(house) && Wider(house,Closest+1).All(Land)) good.AddRange(house);
+            }
+            return good;
+        }
+        // What has to be inside, in one piece: every house, and the shortest ways over their land that hold them together. Null when there is none to one of them.
+        static HashSet<(int X,int Z)> Reaching((int X,int Z) middle,IReadOnlyCollection<(int X,int Z)> keep,Func<(int X,int Z),int?> at,int reach)
+        {
+            var all=Wider(keep.Append(middle),Closest); var joined=Flood(new[] {middle},all.Contains); bool edges=false;
+            while (joined.Count<all.Count)
+            {
+                var from=joined.ToDictionary(c=>c,c=>c); var todo=new Queue<(int X,int Z)>(joined); (int X,int Z)? there=null;
+                bool Room((int X,int Z) c) => at(c)!=null && (edges || Ways.All(w=>at((c.X+3*w.X,c.Z+3*w.Z))!=null)); // The line has to get past this way too.
+                while (there==null && todo.TryDequeue(out var c)) foreach (var (dx,dz) in Four)
+                {
+                    var o=(X:c.X+dx,Z:c.Z+dz);
+                    if (Math.Max(Math.Abs(o.X-middle.X),Math.Abs(o.Z-middle.Z))>=reach-Closest || from.ContainsKey(o)) continue;
+                    bool found=all.Contains(o); if (!found && !Room(o)) continue;
+                    from[o]=c; if (found) { there=o; break; }
+                    todo.Enqueue(o);
+                }
+                if (there is not { } p) { if (edges) return null; edges=true; continue; }
+                var way=new List<(int X,int Z)>(); while (!joined.Contains(p)) { way.Add(p); p=from[p]; }
+                all.UnionWith(Wider(way,1)); joined=Flood(new[] {middle},all.Contains);
+            }
+            return all;
+        }
+
         // The shortest way around everything, with few turns and few steps. Whoever crosses the line from the middle to the north has been around once.
         // Where a bank and a ditch have no room it is a palisade alone. That takes more logs, so it is only for the places that need it. Outside of it there may be
         // water, a tree, or a drop as deep as it wants. Only from higher ground somebody gets over. Inside somebody has to stand there to build it.
-        static ((int X,int Z)[] Line,HashSet<(int X,int Z)> Narrow)? Around((int X,int Z) middle,int reach,HashSet<(int X,int Z)> near,Func<(int X,int Z),int?> at,Func<(int X,int Z),bool> tight,Func<(int X,int Z),bool> wild,double turning)
+        static ((int X,int Z)[] Line,HashSet<(int X,int Z)> Narrow)? Around((int X,int Z) middle,int reach,HashSet<(int X,int Z)> near,Func<(int X,int Z),int?> at,Func<(int X,int Z),bool> tight,Func<(int X,int Z),bool> wild,double turning,Func<int,int,int> wish)
         {
             int size=2*reach+1, all=size*size*16;
             var cost=new double[size*size]; // What a column adds, or infinity.
@@ -95,10 +150,17 @@ namespace VillageSample
                 // #587. Whoever stands more than four blocks higher close by leaps down over any wall. So it keeps away from such a slope where it can.
                 int over=0;
                 for (int a=-3;a<=3;a++) for (int b=-3;b<=3;b++) if (at((c.X+a,c.Z+b)) is { } o) over=Math.Max(over,o-h-4);
-                double shuns=over>0 ? 6+2*Math.Min(over,6) : 0;
+                double shuns=(over>0 ? 6+2*Math.Min(over,6) : 0)+(wish?.Invoke(c.X,c.Z) ?? 0);
                 if (steep<=Steep && open) { cost[n]=Math.Max(0,steep-1)*2+shuns; continue; }
                 narrow.Add(c);
                 cost[n]=1.5+shuns;
+            }
+            // Where water or a border comes up to what has to be inside there is no way around it, and nothing to search for.
+            var shut=new HashSet<int>(); var spread=new Queue<int>(near.Where(c=>Math.Abs(c.X-middle.X)<=reach && Math.Abs(c.Z-middle.Z)<=reach).Select(c=>c.X-middle.X+reach+(c.Z-middle.Z+reach)*size)); foreach (int n in spread) shut.Add(n);
+            while (spread.TryDequeue(out int n))
+            {
+                int x=n%size, z=n/size; if (x==0 || z==0 || x==size-1 || z==size-1) return null;
+                foreach (int o in new[] {n-1,n+1,n-size,n+size}) if (double.IsInfinity(cost[o]) && shut.Add(o)) spread.Enqueue(o);
             }
             var fits=new sbyte[size*size*40];
             // A palisade there, for somebody who comes in one direction and goes on in the other. The village is on the right hand.

@@ -27,8 +27,8 @@ not count. The store is a different chest. One
 that holds nothing, or only earlier products of the trade, comes first. One that stands closer to someone
 else's station is left alone.
 
-Villagers find every place in their village that they can walk to. The village reaches 48 blocks from its
-centre. They go up and down stairs, slabs and single blocks, and through doors that you may use. They need
+Villagers find every place in their village that they can walk to. The village reaches to the border of its
+[land](land.md). They go up and down stairs, slabs and single blocks, and through doors that you may use. They need
 two free blocks of height, and one more where they step up. They do not climb ladders or two blocks at once,
 and do not walk over fences, furniture, beds or water. Tall grass and flowers are never in their way.
 The potter pulls out what grows or lies in the pit and around it before lighting a fire.

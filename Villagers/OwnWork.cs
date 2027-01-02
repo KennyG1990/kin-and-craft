@@ -24,18 +24,12 @@ namespace VillageSample
                 string id=who.Read("identity");
                 if (v?.Active(id,Hour)?.Terms is not { } terms || terms.Duty!=duty || !Current(who) ||
                     Rights(v) is not { } owner || who.Pos.Dimension!=v.Centre.Dimension) return;
-                var house=duty=="builder" ? (Alone ? Own(v,who) : null) ?? v.Buildings?.FirstOrDefault(b=>!b.Done && !b.Room && b.Person==id) : null;
-                if (duty=="builder" && house==null && !Alone)
-                {
-                    // #425. In a player's village a builder waits for orders, and makes what a mod gives them until then.
-                    if (terms.Stays && Crafters.Makes(duty).Any() && who.MayWork(duty,false,false)) Craft(v,who,duty,v.Home(id) is { } place && place.Duty==duty ? place : null,owner);
-                    return;
-                }
+                var house=duty=="builder" ? Own(v,who) ?? v.Buildings?.FirstOrDefault(b=>!b.Done && !b.Room && b.Person==id) : null;
                 if (duty!="builder" && !terms.Stays && who.Asked==0) return;
                 // #302. While a camp gathers for a house, nobody takes a break between two jobs.
                 bool rising=Rising(v)!=null || Saving(v,owner);
                 // Nor while there is a house that they can help with. (#349)
-                bool lend=house==null && !rising && Alone && Open(v).Any(Many);
+                bool lend=house==null && !rising && Open(v).Any(Many);
                 if (!who.MayWork(duty,house!=null || who.Asked>0,rising || lend)) return;
                 who.Careful=Families.With(id) is { } pair && pair.Mother==id && Care.Careful(pair.Due,Hour,Carrying,Day);
                 var home=v.Home(id) is { } own && own.Duty==duty ? own : null;
@@ -70,18 +64,22 @@ namespace VillageSample
                     if (house==null && Plant(v,who,duty,owner)) { who.Write("lacking",""); return; } // #410
                     if (duty=="farmer") // #620
                     {
-                        if (Alone) LayUp(v,who,duty,owner);
-                        else if (!who.Careful && !who.Tried(goods))
+                        if (!Alone && !who.Careful && !who.Tried(goods))
                         {
-                            if (Till(v,who,duty,home,owner)) who.Started();
+                            bool began=Till(v,who,duty,home,owner);
+                            if (began) who.Started();
                             who.Write("lacking","");
+                            if (began) return;
                         }
+                        LayUp(v,who,duty,owner);
                         return;
                     }
                     if (duty=="butcher") // #205
                     {
-                        if (Alone) LayUp(v,who,duty,owner);
-                        else if (!who.Tried(goods)) { Butchery(v,who,duty,home,owner); who.Write("lacking",""); }
+                        if (!Alone && !who.Tried(goods))
+                            try { Butchery(v,who,duty,home,owner); who.Write("lacking",""); }
+                            catch (InvalidOperationException e) { who.Lacking(e.Message); }
+                        if (who.OpenOrder==null) LayUp(v,who,duty,owner);
                         return;
                     }
                     if (home==null && house==null && Furnish(v,who,duty,owner)) return;
@@ -91,13 +89,14 @@ namespace VillageSample
                     if (Crafters.Has(duty)) { LayUp(v,who,duty,owner); return; }
                     // #404. The first house of a camp is planned within seconds, and nobody goes for stones just before that.
                     if (house==null && duty=="builder" && who.Asked==0 && (homeThinking!=null || noPlace==0 && !(v.Buildings?.Length>0) && Brings(v))) return;
+                    if (house==null && !CreativeConstruction && FirstGoods(v,who,duty,home,owner)) { who.Write("lacking",""); return; } // #913
                     // #318. Whoever has no place for their own trade yet, or nothing to do there, brings home what the land has.
                     if (house==null && (home==null || duty=="builder")) { if (LayUp(v,who,duty,owner) || duty=="builder") return; }
                     if (house!=null)
                     {
                         // #528. Whoever can do nothing for their own building gathers for the others.
                         try { if (!StillToBuild(who,house,home,owner)) return; }
-                        catch (InvalidOperationException) when (Alone)
+                        catch (InvalidOperationException)
                         {
                             if (!Provide(v,who,duty,home,owner,true)) throw;
                             who.Write("errand",who.Read(duty+"Order"));
@@ -112,10 +111,10 @@ namespace VillageSample
                         if (Looking(home)) return;
                         int wanted=StockLevel.Wanted(v.Wanted,Usual,duty), there=InStore(trade,home,owner);
                         if (duty=="baker") wanted=BreadFor(v); // #622
-                        if (duty=="smith" && Alone) wanted=Forges!=null ? there+1 : 0; // #639
-                        if (duty=="glass" && Alone) wanted=WantsGlass(v,owner) ? there+1 : 0; // #661
+                        if (duty=="smith") wanted=Math.Max(Alone ? 0 : wanted,Forges!=null ? there+1 : 0); // #639, #897
+                        if (duty=="glass") wanted=Math.Max(Alone ? 0 : wanted,WantsGlass(v,owner) ? there+1 : 0); // #661, #897
                         // #317. #692. Whoever found no tree looks again until there is enough to begin something. Until then nobody begins anything.
-                        if (duty=="arborist" && CampTools.NeedsTimberTarget(rising,Alone,who.Read("treeless")=="yes")) wanted=Math.Max(wanted,Timber);
+                        if (duty=="arborist" && CampTools.NeedsTimberTarget(rising,who.Read("treeless")=="yes")) wanted=Math.Max(wanted,Timber);
                         if (duty=="arborist" && (WoodWanted!=null || SticksWanted)) wanted=Math.Max(wanted,there+1); // #604, #659
                         if (duty=="potter" && Firebricks.IsBrickTrade(trade)) wanted=Math.Max(wanted,there+trade.Goods[0].Count); // #672
                         else if (duty=="potter" && trade!=Pottery.Pot) wanted=Math.Max(wanted,there+LacksBowls(v,owner));
@@ -140,7 +139,7 @@ namespace VillageSample
                         return !who.Tried(goods); // Looking for a way costs a lot more than all of this.
                     }) : null;
                     // Nothing changed since the last time it did not work, so it will not work now.
-                    if (who.Tried(goods)) { if (house==null) LayUp(v,who,duty,owner); return; }
+                    if (who.Tried(goods)) { if (house==null) LayUp(v,who,duty,owner); else Meanwhile(v,who,duty,home,owner); return; }
                     if (plenty) throw new InvalidOperationException(stuck);
                     if (who.GaveUp(duty) is { } reason)
                     {
@@ -171,6 +170,7 @@ namespace VillageSample
                 {
                     bool soon=e.Message==Resident.Looking; // They know more in a moment, so they ask again with the next look.
                     if (!soon) who.Failed(goods,home==null || e.Message==TimberChoice.WaitNearby);
+                    if (house!=null && who.OpenOrder==null && Meanwhile(v,who,duty,home,owner)) return;
                     if (duty=="arborist" && !soon) who.Write("treeless",who.NoTree ? "yes" : ""); // #409
                     // There may be a chest now that is meant for them. They see at the next look what that changes.
                     if (home!=null && trade.Stores && trade.Goods.Any(g=>!home.Places.ContainsKey(g.Place)) &&
@@ -181,10 +181,27 @@ namespace VillageSample
                             .Select(o=>"the "+Spot((o.Name,grown.Places[o.Place]))))} from now on.");
                         return;
                     }
-                    if (who.Lacking(!Alone ? e.Message : duty=="cook" ? CookLacks(v,owner) : Trade.AtCamp(duty,e.Message))) Say(owner,$"{who.GetName()}: {e.Message.TrimEnd('.')}.");
+                    string says=house is {Land:true} ? Trade.Gathers(e.Message,Trade.Awaits(Members(v).Any(g=>g.Terms.Duty=="arborist"),ToolChest(v,"saw",owner)!=null)) : !Alone && home!=null ? e.Message : duty=="cook" ? CookLacks(v,owner) : Trade.AtCamp(duty,e.Message);
+                    if (who.Lacking(says)) Say(owner,$"{who.GetName()}: {says.TrimEnd('.')}.");
                 }
             }
             catch (Exception ex) { api.Logger.Warning("A villager found no work: {0}",ex.ToString()); }
+        }
+
+        // #441. Another builder works out of the chest with the goods, often until a whole house stands. Until then a builder with a house of their own does what everybody else does.
+        // #932. So they do while somebody stands idle on the building site.
+        bool Meanwhile(Register v,Resident who,string duty,Workshop home,IPlayer owner)
+        {
+            if ((home?.Places.GetValueOrDefault("supply") ?? Trunk) is not { } chest || !who.Occupied(duty) && !api.World.LoadedEntities.Values.OfType<Resident>().Any(r=>r!=who && r.Alive && Ours(r) && r.Uses(chest))) return false;
+            try
+            {
+                bool brings=false;
+                if (!Help(v,who,duty,owner) && !(brings=Provide(v,who,duty,home,owner,true)) && !LayUp(v,who,duty,owner)) return false;
+                if (brings) who.Write("errand",who.Read(duty+"Order"));
+                who.Write("lacking","");
+                return true;
+            }
+            catch (InvalidOperationException) { return false; } // What keeps them from their own house is what they say.
         }
 
         IEnumerable<IInventory> Chests(Workshop home) => (home?.Places.Values ?? Enumerable.Empty<Site>())
@@ -210,7 +227,7 @@ namespace VillageSample
                 StockLevel.Count(trade,store.Where(s=>!s.Empty).Select(s=>(s.Itemstack.Collectible.Code.ToString(),s.StackSize))) : 0;
 
         // Null when nobody may use it.
-        internal IInventory ChestAt(Site at,IPlayer owner) => KeptOut(at) ? null : Resident.Storehouse(api.World,new BlockPos(at.X,at.Y,at.Z,at.Dimension),owner);
+        internal IInventory ChestAt(Site at,IPlayer owner) => KeptOut(at) || InBedroom(at) ? null : Resident.Storehouse(api.World,new BlockPos(at.X,at.Y,at.Z,at.Dimension),owner);
 
         // What lies in the chests that somebody works from. One that they do not know yet, or that is open now, is left out.
         Dictionary<string,Stock[]> Supplies(Trade trade,Workshop home,IPlayer owner)
@@ -421,6 +438,9 @@ namespace VillageSample
             failed[goods]=World.ElapsedMilliseconds+(blind || mishap ? Blind : Later);
             mishap=false;
         }
+        // #932. Somebody stands where the next part of their own house goes. The reason that they gave is gone as soon as they do something else.
+        long occupiedUntil;
+        internal bool Occupied(string duty) => World.ElapsedMilliseconds<occupiedUntil && occupiedUntil-World.ElapsedMilliseconds<=Blind || Read(duty+"Problem").Contains(Blocking,StringComparison.Ordinal);
         internal bool Tried(long goods) => failed.TryGetValue(goods,out long until) && World.ElapsedMilliseconds<until;
 
         // Why they brought everything back. They try again after a while.

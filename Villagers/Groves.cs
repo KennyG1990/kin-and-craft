@@ -30,20 +30,21 @@ namespace VillageSample
             if (grove==null && now>=groveUntil && Villages.Of(api) is { } all)
             {
                 var land=all.Looks(); var c=v.Centre;
-                var others=all.Founded.Where(o=>o!=this && o.Centre.Dimension==c.Dimension).Select(o=>o.Centre).ToArray();
-                grove=Task.Run(()=>Around(land,c,others));
+                var others=all.Founded.Where(o=>o!=this && o.Centre.Dimension==c.Dimension).Select(o=>o.Estate).ToArray(); var own=v.Estate;
+                grove=Task.Run(()=>Around(land,own,others));
             }
             return known;
         }
 
-        (Site[] Trees,bool Whole,int Many) Around(System.Func<int,int,Look> land,Site c,Site[] others)
+        (Site[] Trees,bool Whole,int Many) Around(System.Func<int,int,Look> land,Estate own,Estate[] others)
         {
+            var c=own.Middle;
             var watch=System.Diagnostics.Stopwatch.StartNew();
             var map=api.World.BlockAccessor;
             // Of a wide tree only the trunk counts. What stands in another village is theirs.
             var (trees,whole,many)=Wilds.Trees((x,z)=>map.GetMapChunkAtBlockPos(new BlockPos(x,c.Y,z,c.Dimension))==null ? null :
-                land(x,z) is var there && there is { Tree: true, Ground: { } y } && (!Resident.Stem(map,new BlockPos(x,y,z,c.Dimension)) || others.Any(o=>SettlementLogic.InBounds(o,c.Dimension,x,y,z))) ? there with { Tree=false } : there,
-                (c.X,c.Y,c.Z),SettlementLogic.HorizontalRadius+1,Wilds.Afar,SettlementLogic.VerticalRadius,Enough,(x,y,z)=>map.GetBlock(new BlockPos(x,y,z,c.Dimension)).Variant?["wood"],Each);
+                land(x,z) is var there && there is { Tree: true, Ground: { } y } && (!Resident.Stem(map,new BlockPos(x,y,z,c.Dimension)) || own.Has(x,z) || others.Any(o=>SettlementLogic.InBounds(o,c.Dimension,x,y,z))) ? there with { Tree=false } : there,
+                (c.X,c.Y,c.Z),own.Clear+1,Math.Max(Wilds.Afar,own.Reach+Wilds.Beyond),SettlementLogic.VerticalRadius,Enough,(x,y,z)=>map.GetBlock(new BlockPos(x,y,z,c.Dimension)).Variant?["wood"],Each);
             api.Logger.VerboseDebug("Village: {0} trees further away{1}, after {2} ms.",many,whole ? "" : ", and some land is not loaded",watch.ElapsedMilliseconds);
             return (trees.Select(t=>new Site(t.X,t.Y,t.Z,c.Dimension)).ToArray(),whole,many);
         }
@@ -54,7 +55,7 @@ namespace VillageSample
         bool Plant(Register v,Resident who,string duty,IPlayer owner)
         {
             long now=api.World.ElapsedMilliseconds;
-            if (!Alone || duty!="arborist" || now<sown) return false;
+            if (duty!="arborist" || now<sown) return false;
             sown=now+30000;
             var seeds=(v.Workplaces ?? Array.Empty<Workshop>()).SelectMany(w=>w.Places.Values).Concat(Piles).Append(Trunk).Where(p=>p!=null).Distinct()
                 .Select(p=>(At:p,Chest:ChestAt(p,owner))).Where(p=>p.Chest!=null)
@@ -80,7 +81,7 @@ namespace VillageSample
             {
                 int x=c.X+draw.Next(-Wilds.Edge,Wilds.Edge+1), z=c.Z+draw.Next(-Wilds.Edge,Wilds.Edge+1);
                 if (Math.Max(Math.Abs(x-c.X),Math.Abs(z-c.Z))<Wilds.Groves || reserved.Contains((x,z)) || Haunted(x,z) || Shunned(x,z) || map.GetMapChunkAtBlockPos(new BlockPos(x,c.Y,z,c.Dimension))==null) continue;
-                var at=new BlockPos(x,map.GetRainMapHeightAt(x,z)+1,z,c.Dimension);
+                var at=new BlockPos(x,Resident.Surface(map,x,z,c.Dimension)+1,z,c.Dimension);
                 if (Math.Abs(at.Y-c.Y)>=SettlementLogic.VerticalRadius || !Resident.Grows(api.World,at,owner) || Wooded(at)) continue;
                 asked++;
                 if (Reach(who,owner,c)(Place(at))) return at;
@@ -93,7 +94,7 @@ namespace VillageSample
     {
         // #410. Whoever fells a tree of a camp puts one of its seeds into the ground there, and another one a few steps on.
         bool Replant(BlockPos stump,IInventory pack,IPlayer owner) =>
-            OurVillage is { Alone: true, Centre: { } middle } && Math.Max(Math.Abs(stump.X-middle.X),Math.Abs(stump.Z-middle.Z))>=Wilds.Groves && Sow(stump,pack,owner,2)>0;
+            OurVillage is { Centre: { } middle } && Math.Max(Math.Abs(stump.X-middle.X),Math.Abs(stump.Z-middle.Z))>=Wilds.Groves && Sow(stump,pack,owner,2)>0;
 
         internal const string Grove="sapling"; // What they make when they plant trees.
         internal void PlantOut(string duty,IPlayer owner,Site chest,BlockPos at,string seed,int count) =>
@@ -136,15 +137,19 @@ namespace VillageSample
         // Up to three of them that somebody can walk to, the shortest way first.
         IEnumerable<BlockPos> Trees(IPlayer owner,string only)
         {
-            if (OurVillage is not { Alone: true } village) yield break;
+            if (OurVillage is not { } village) yield break;
             if (village.Groves() is not { } far) throw new InvalidOperationException(Looking);
             var map=World.BlockAccessor;
             var left=far.Trees.Select(Block).Where(p=>Stem(map,p) && Of(p,only) && !village.Shunned(p.X,p.Z) && (brave || !village.Haunted(p.X,p.Z))).ToDictionary(p=>p,Faces);
-            if (left.Count==0) yield break;
+            if (left.Count==0) { if (far.Trees.Length>0) World.Logger.VerboseDebug("Village: of {0} trees outside {1} may go to none for {2}.",far.Trees.Length,GetName(),only ?? "any wood"); yield break; }
             var ways=Look(owner,Pos.AsBlockPos,left.Keys).Ways;
             for (int n=0;n<3 && left.Count>0;n++)
             {
-                if (ways.To(left.Values.SelectMany(f=>f).ToArray()) is not { } way) yield break;
+                if (ways.To(left.Values.SelectMany(f=>f).ToArray()) is not { } way)
+                {
+                    if (n==0) World.Logger.VerboseDebug("Village: {0} finds no way to any of these trees outside: {1}",GetName(),string.Join(", ",left.Keys.Select(t=>Membership.DisplayLocation(World,t))));
+                    yield break;
+                }
                 var tree=left.First(t=>t.Value.Contains(way[^1].At)).Key;
                 left.Remove(tree);
                 yield return tree;

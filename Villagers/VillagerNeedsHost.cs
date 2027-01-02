@@ -137,7 +137,7 @@ namespace VillageSample
             var frontPos = Front(house, plan);
             stations.Add(new("Building site", "ok", Location(frontPos)));
 
-            Site supplySite = home?.Places.GetValueOrDefault("supply") ?? (Alone ? Trunk : null);
+            Site supplySite = home?.Places.GetValueOrDefault("supply") ?? Trunk;
             IInventory supplyChest = supplySite != null && owner != null ? ChestAt(supplySite, owner) : null;
             if (supplyChest != null)
                 chests.Add(new("Supply chest", "ok", Location(new BlockPos(supplySite.X, supplySite.Y, supplySite.Z, supplySite.Dimension))));
@@ -242,7 +242,7 @@ namespace VillageSample
             bool FoundNearby(string kind)
             {
                 if (v == null) return false;
-                nearby ??= SettlementScan.Stations(api, v.Centre)
+                nearby ??= SettlementScan.Stations(api,v.Estate)
                     .Select(s => (s.At, Kind: KindOf(s.Entity)))
                     .Where(s => s.Kind != null)
                     .ToArray();
@@ -385,7 +385,7 @@ namespace VillageSample
                 .Concat(Piles)
                 .Concat(Stores(v, owner).Select(s => s.At))
                 .Concat((v.Workplaces ?? Array.Empty<Workshop>()).Select(w => w.Places.GetValueOrDefault("tools")))
-                .Concat(Alone ? Nobodys(v) : Array.Empty<Site>())
+                .Concat(Nobodys(v))
                 .Where(p => p != null)
                 .Distinct()
                 .Select(p => ChestAt(p, owner))

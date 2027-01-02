@@ -51,7 +51,7 @@ def engines(s):
     """How many engines run, and how much memory they take."""
     found = subprocess.run(["powershell", "-NoProfile", "-Command", "Get-CimInstance Win32_Process -Filter \"Name='dotnet.exe'\" | "
                             "ForEach-Object { \"$($_.WorkingSetSize) $($_.CommandLine)\" }"], capture_output=True, text=True).stdout
-    sizes = [int(line.split()[0]) >> 20 for line in found.splitlines() if str(s.home) in line]
+    sizes = [int(line.split()[0]) >> 20 for line in found.splitlines() if str(s.work) in line]
     return len(sizes), sum(sizes)
 
 

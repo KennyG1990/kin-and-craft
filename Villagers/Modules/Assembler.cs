@@ -594,6 +594,10 @@ namespace VillageSample.Library
                         if (y>=top) set(new(c,"glass"),i);
                         else { b.Left.Remove(c); b.Dug.Add(c); }
                     }
+                    // #585. On a steep face it stands out of the rock on one side before it has reached its top. There it gets a wall.
+                    for (int y=foot.Y;y<top;y++)
+                        foreach (string d in Dir.All)
+                            if (Dir.Step(foot with {Y=y},d) is var n && !b.Natural(n) && !b.Taken.ContainsKey(n) && !b.Modules.Any(m=>m.Over(n.X,n.Z) && m.Y<=y && m.Ceiling>y)) set(new(n,"stone"),i);
                 }
         }
 

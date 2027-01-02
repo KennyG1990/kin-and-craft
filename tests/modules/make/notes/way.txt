@@ -833,7 +833,7 @@ y3 ©@3-4,2 '@3-4,3 ©@3-4,4
 y4 ©@3-4,3
 
 @@way/wayside-fountain|Wayside fountain|all|ground
-good Water runs from a hollow log into a long basin. Cows drink at one end and people at the other.
+good Water runs from a hollow log into a long basin. Animals drink at one end and people at the other.
 sides yard
 high 4
 ports 1=path north path; 2=path south path

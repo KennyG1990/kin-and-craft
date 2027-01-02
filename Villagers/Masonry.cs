@@ -8,7 +8,9 @@ namespace VillageSample
     internal static class Masonry
     {
         const string Stone="stone-*"; const int Spare=8; // A few stones more than they need, because nobody gets to all of them.
-        static bool Wants(string kind,IReadOnlyDictionary<string,string[]> style) => kind.Split('.')[0] is "wall" or "stonefloor" or "stone" or "cobble" &&
+        // #875. A chimney is of stone or it is not there at all, and so is what lies below a fire. No boards do for these.
+        internal static bool Must(string kind) => kind.Split('.')[0] is "chimney" or "stone" or "cobble";
+        static bool Wants(string kind,IReadOnlyDictionary<string,string[]> style) => kind.Split('.')[0] is "wall" or "stonefloor" or "stone" or "cobble" or "chimney" &&
             (style?.GetValueOrDefault(kind) ?? style?.GetValueOrDefault(kind.Split('.')[0]))?.FirstOrDefault() is { } like && Handwork.Star(like,Handwork.Cobble)!=null;
         // The parts of this plan that are meant to be of it.
         internal static Dictionary<string,int> Parts(Plan plan) => plan.Pieces.Where(p=>Wants(p.Kind,plan.Style)).GroupBy(p=>p.Kind).ToDictionary(g=>g.Key,g=>g.Count());
@@ -26,6 +28,13 @@ namespace VillageSample
         {
             var parts=Parts(plan);
             return hurry || parts.Count==0 || Rock(parts.Values.Sum(),lies()) is not { } rock ? new() : parts.ToDictionary(p=>p.Key,_=>Block(rock));
+        }
+        // #875. The same for a building of the pattern book. What has to be of stone comes first, and the rest is too when there is enough for all of it. Null when it is not even enough for that.
+        internal static Dictionary<string,string> Needed(Plan plan,IReadOnlyDictionary<string,int> lies)
+        {
+            var parts=Parts(plan); var must=parts.Where(p=>Must(p.Key)).ToDictionary(p=>p.Key,p=>p.Value);
+            foreach (var some in new[] {parts,must}) if (some.Count>0 && Rock(some.Values.Sum(),lies) is { } rock) return some.ToDictionary(p=>p.Key,_=>Block(rock));
+            return must.Count==0 ? new() : null;
         }
         // #689. Walls that are meant to be of cob are of cob from the first block on. There are always some boards in the chest, for the floor, and they would take those.
         // The same for a roof of sod. Two pieces of thatch that are left over from the last house would decide about all of it.

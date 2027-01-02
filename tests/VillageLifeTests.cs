@@ -9,10 +9,11 @@ internal static class VillageLifeTests
     internal static Task Run(Action<bool, string> check)
     {
         var centre = new Site(100, 10, 200, 0);
-        check(SettlementLogic.InBounds(centre, 0, 148, 34, 248), "in-bounds perimeter inclusive");
-        check(!SettlementLogic.InBounds(centre, 0, 149, 10, 200), "out-of-bounds X rejected");
-        check(!SettlementLogic.InBounds(centre, 0, 100, 35, 200), "out-of-bounds Y rejected");
-        check(!SettlementLogic.InBounds(centre, 1, 100, 10, 200), "wrong dimension rejected");
+        var land = Estate.Read(centre, null);
+        check(SettlementLogic.InBounds(land, 0, 148, 34, 248), "in-bounds perimeter inclusive");
+        check(!SettlementLogic.InBounds(land, 0, land.Edge.East + 1, 10, 200) && SettlementLogic.InBounds(land, 0, land.Edge.East + 1, 10, 200, 1), "out-of-bounds X rejected");
+        check(!SettlementLogic.InBounds(land, 0, 100, 35, 200), "out-of-bounds Y rejected");
+        check(!SettlementLogic.InBounds(land, 1, 100, 10, 200), "wrong dimension rejected");
 
         check(SettlementLogic.ClassifyBlockCode("game:bed-wood-head-north") == VillageFeatureKind.Bed, "bed head classified");
         check(SettlementLogic.ClassifyBlockCode("game:bed-wood-feet-north") == null, "bed foot ignored to avoid double count");

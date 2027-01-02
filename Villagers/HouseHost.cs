@@ -39,7 +39,7 @@ namespace VillageSample
             if (startingHouseId!=null && Read()?.Buildings?.FirstOrDefault(b=>b.Id==startingHouseId && !b.Done && !b.Quit && !b.Room) is { } targeted)
                 return (targeted,Standing(targeted));
             var chosen=chosenPaused || chosenBuyerUid==null ? null : chosenHouses.GetValueOrDefault(chosenBuyerUid);
-            var house=chosen ?? (Alone && Read() is { } v ? Own(v,who) : null) ?? Read()?.Buildings?.Where(b=>!b.Done && !b.Room && (b.Person==id || Loaded(b.Person)?.OpenOrder==null))
+            var house=chosen ?? (Read() is { } v ? Own(v,who) : null) ?? Read()?.Buildings?.Where(b=>!b.Done && !b.Room && (b.Person==id || Loaded(b.Person)?.OpenOrder==null))
                 .OrderBy(b=>b.Person!=id).ThenBy(b=>who.Pos.SquareDistanceTo(b.At.X,b.At.Y,b.At.Z)).FirstOrDefault() ??
                 throw new InvalidOperationException("Show the builder first where the door should be.");
             var plan=Standing(house);
@@ -105,14 +105,14 @@ namespace VillageSample
             if (house.Razes)
             {
                 var all=Read();
-                Store(all,all with {Buildings=Building.Usable(all.Buildings.Where(b=>b.Id!=house.Id).ToArray(),all.Centre)});
+                Store(all,all with {Buildings=Building.Usable(all.Buildings.Where(b=>b.Id!=house.Id).ToArray(),all.Estate)});
                 api.Logger.Notification("Village: {0} took down the old house at {1}.",who.GetName(),Location(Front(house,plan)));
                 if (Listener(all) is { } told) Say(told,$"{who.GetName()} took down the old house at {Location(Front(house,plan))}. What it was made of is in the chest.");
                 return;
             }
             var beds=house.Was is { } was ? Beds(Drawn(was),house.At.Dimension).ToHashSet() : new();
             who.Did("homes"); // #549
-            Keep(house.Was==null ? house with {Done=true} : house with {Done=true,Was=null,Order=null}); // The order was one for the work on both.
+            Keep(house.Was==null ? house with {Done=true,Since=Hour} : house with {Done=true,Was=null,Order=null}); // The order was one for the work on both.
             if (Listener(Read()) is { } owner)
             {
                 var v=Read();
@@ -142,7 +142,7 @@ namespace VillageSample
                     var others=v.Buildings.Where(b=>b.Id!=given.Id);
                     // Otherwise they would come back to the same room.
                     if (!given.Done) others=others.Append(new(Guid.NewGuid().ToString("N"),given.Plan,v.Id,given.At,0,new()) {Things=Array.Empty<Piece>(),Places=new(),From=given.From,Done=true});
-                    Store(v,v with {Buildings=Building.Usable(others.ToArray(),v.Centre)});
+                    Store(v,v with {Buildings=Building.Usable(others.ToArray(),v.Estate)});
                     return given.Done ? $"The room at {Location(Block(given.At))} may become a workplace again." :
                         $"The room at {Location(Block(given.At))} will not be a workplace. Enter this again to allow it. What stands already is yours.";
                 }
@@ -224,8 +224,10 @@ namespace VillageSample
             bool ring=Ringwork.OfWall(plan.Name), wet=plan.Name==PondPlan.Name; // #524. What stands already of a piece of the wall is not in its own way.
             var (space,inside)=(own?.Space.ToHashSet() ?? new(),own?.Floor.Concat(own.Front).ToHashSet() ?? new());
             var cells=plan.Space.Where(c=>!space.Contains(c)).ToArray();
-            if (cells.Select(At).FirstOrDefault(p=>!SettlementLogic.InBounds(v.Centre,dimension,p.X,p.Y,p.Z,Ringwork.Outward(plan.Name))) is { } far) return $"{Location(far)} is outside the village.";
+            if (cells.Select(At).FirstOrDefault(p=>!SettlementLogic.InBounds(v.Estate,dimension,p.X,p.Y,p.Z,Ringwork.Outward(plan.Name))) is { } far) return $"{Location(far)} is outside the village.";
             if (cells.Select(At).FirstOrDefault(p=>map.GetChunkAtBlockPos(p)==null) is { } unseen) return $"{Location(unseen)} is too far away to see.";
+            // #911. Somebody may have begun to build on the line of the wall or in the bay since they thought of it.
+            if ((ring || wet) && taken.Count>0 && plan.Pieces.FirstOrDefault(p=>taken.Contains((p.At.X,p.At.Z))) is { } onIt) return $"Somebody builds at {Location(At(onIt.At))} or has claimed that land.";
             foreach (var other in (v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Quit && b.Id!=old?.Id && (b.Drawing!=null || Plans.ContainsKey(b.Plan))))
             {
                 var there=Standing(other);
@@ -256,7 +258,7 @@ namespace VillageSample
             var has=ring || wet ? plan.Pieces.Where(p=>!p.Ground && !p.Digs && Resident.Stands(map.GetBlock(At(p.At)),p.Role)).Select(p=>p.At).Concat(filled).ToHashSet() : new();
             var roomAir=plan.Floor.SelectMany(c=>new[] {c,c with {Y=c.Y+1},c with {Y=c.Y+2}}).Concat(plan.Front.SelectMany(c=>new[] {c,c with {Y=c.Y+1}})).ToHashSet();
             var wetParts=plan.Pieces.Where(p=>!p.Floor && !p.Ground && !p.Clears && !roomAir.Contains(p.At) &&
-                p.Role is "fence" or "parapet" or "post" or "palisade" or "wall" or "stone" or "cobble" or "deck" or "floor" or "boards").SelectMany(p=>p.Takes()).ToHashSet();
+                p.Role is "fence" or "parapet" or "hurdle" or "post" or "palisade" or "wall" or "stone" or "cobble" or "deck" or "floor" or "boards").SelectMany(p=>p.Takes()).ToHashSet();
             foreach (var p in cells.Where(c=>!dug.Contains(c) && !has.Contains(c)).Select(At))
             {
                 var block=map.GetBlock(p);
@@ -281,7 +283,7 @@ namespace VillageSample
             var map=api.World.BlockAccessor;
             int dimension=v.Centre.Dimension;
             BlockPos At(Cell c) => new(c.X,c.Y,c.Z,dimension);
-            var mind=new Rehearsal(Resident.FillOf(map,dimension),(fill,more,from)=>Resident.SiteWays(plan,fill,more,from),Resident.Clear(api.World,map,v.Centre,owner));
+            var mind=new Rehearsal(Resident.FillOf(map,dimension),(fill,more,from)=>Resident.SiteWays(plan,fill,more,from),Resident.Clear(api.World,map,v.Centre,owner,v.Estate.Reach));
             if (mind.Build(plan,plan.Front[1],out _) is { } stuck) return $"The ground around the {plan.Name} is too steep or not free. Nobody could build the part at {Location(At(stuck.At))}.";
             order=mind.Order;
             return null;
@@ -320,13 +322,21 @@ namespace VillageSample
             }
             if (house.Razes && Spared(house,plan,owner)) return false;
             if (who.Covered(house,plan)) return false; // The others have the rest with them. (#349)
+            // #941. A builder alone works from the basket that they have woven, and nobody else brings anything into it. When all that is still missing is of wood, and a saw is there and somebody
+            // who fells trees, or logs, the cottage becomes a house like every other one, and all of them make the rest.
+            if (SuppliesCottage(house) && Read() is { } ours && Trunk is { } woven && ChestAt(woven,owner) is { } reeds && who.Needing(house,plan,reeds).Lacks.Keys is var lacks && CampTools.OnlyWood(lacks) && !CreativeConstruction &&
+                (Gatherers(ours,owner) || Trunks(ours,owner)>0 && ToolChest(ours,"saw",owner)!=null && (!lacks.Contains("firewood") || ToolChest(ours,"axe",owner)!=null)))
+            {
+                api.Logger.Notification("Village: all of {0} finish the {1} now, because there is wood and a saw.",ours.Name,plan.Name);
+                Keep(house=house with {Land=true});
+            }
             // #328. Nobody in a camp brings more of what they began with, unless it grows there. Then they go on with what they have,
             // and the others make what is missing of what the land gives. (#348)
             if (Alone && !house.Land && !house.Razes && !Glasshouse.Is(house.Plan) && !who.Shared(house.Id) && Unpacked(Read()) && Trunk is { } trunk && ChestAt(trunk,owner)!=null &&
                 who.LoadFor(house,plan,Resident.Storehouse(api.World,Block(trunk),owner)) is { Goods.Count: 0, Lacks.Count: >0 } load)
                 Keep(house=house with {Used=house.Used.Where(u=>!load.Short(u.Key,house.Used)).ToDictionary(u=>u.Key,u=>u.Value),Land=true});
             // A look into their own chest is enough most of the time. In a camp that is the chest for the house. (#328)
-            if (home?.Places.TryGetValue("supply",out var own)==true && (Trunk ?? own)==own && new BlockPos(own.X,own.Y,own.Z,own.Dimension) is var chest &&
+            if ((home?.Places.GetValueOrDefault("supply") ?? Trunk) is { } own && (Trunk ?? own)==own && new BlockPos(own.X,own.Y,own.Z,own.Dimension) is var chest &&
                 Resident.Storehouse(api.World,chest,owner)!=null && who.Short(house,plan,chest,owner) is { } problem) throw new InvalidOperationException(problem);
             return true;
         }

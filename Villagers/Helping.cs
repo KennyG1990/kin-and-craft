@@ -82,13 +82,15 @@ namespace VillageSample
     internal sealed partial class Membership
     {
         // The house of a camp that several people can build at the same time, or a room that is added to one (#434).
-        internal bool Many(Building house) => Alone && house.Order!=null && !house.Room && !house.Razes && Members(Read()).Count(g=>g.Terms.Duty is not ("builder" or "guard" or "home"))>0;
+        internal bool Many(Building house) => house.Order!=null && !house.Room && !house.Razes && Members(Read()).Count(g=>g.Terms.Duty is not ("builder" or "guard" or "home"))>0;
 
         bool Help(Register v,Resident who,string duty,IPlayer owner)
         {
             if (duty=="guard" || Trunk is not { } trunk || ChestAt(trunk,owner)==null) return false;
             // #528. A builder with nothing of their own to build lends a hand like everybody else.
-            foreach (var house in Open(v).Where(Many))
+            // #932. While somebody stands in the way of their own house there is nothing to help with there.
+            bool blocked=who.Occupied(duty); string me=who.Read("identity");
+            foreach (var house in Open(v).Where(b=>Many(b) && !(blocked && b.Person==me)))
                 if (Standing(house) is var plan && who.Help(duty,owner,house,plan,Block(trunk),Front(house,plan))) return true;
             return false;
         }

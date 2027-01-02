@@ -27,7 +27,7 @@ namespace VillageSample
             OpenOrder is { } note ? note.Places.Where(p=>!note.Aside || p.Key!="from" && !note.Helps && !(note.Furnishes && p.Key!="site") && !(note.Gathers && p.Key!="patch") && note.Makes==null && !(note.Carries!=null && OurVillage?.Shares(p.Value)==true)).Select(p=>Block(p.Value)) :
             Read("job")=="mill" && shipment is { } d ? new[] {d.Source,d.Mill,d.Store} : Enumerable.Empty<BlockPos>();
 
-        static string StationKind(BlockEntity be) => be switch { BlockEntityAnvil=>"anvil", BlockEntityForge=>"forge",
+        internal static string StationKind(BlockEntity be) => be switch { BlockEntityAnvil=>"anvil", BlockEntityForge=>"forge",
             BlockEntityFirepit=>"firepit", BlockEntityIngotMold=>"mold", BlockEntityOven=>"oven", BlockEntityBloomery=>"bloomery", BlockEntityTrough t=>ForHay(t) ? "trough" : "feeder",
             BlockEntityGenericTypedContainer=>"chest", BlockEntityFarmland=>"farmland", _=>null };
 
@@ -74,13 +74,17 @@ namespace VillageSample
             string duty=trade.Kind switch { "anvil"=>"smith","pit"=>"potter","bloomery" or "spent"=>"glass","firepit"=>"cook","oven"=>"baker","tree"=>"arborist","trough"=>"breeder","farmland"=>"farmer",_=>trade.Duty ?? "" };
             Membership.Wish Said(BlockPos p,bool chest=false) => village?.Wanted(new(p.X,p.Y,p.Z),duty,chest) ?? default;
             int Rank(BlockPos p,bool chest=false) => Said(p,chest) switch { Membership.Wish.Better=>-1,Membership.Wish.Closed=>1,_=>0 };
-            string Shut(BlockPos p) => running.Contains(Spot(p)) ? "in use by another villager" : Said(p)==Membership.Wish.Kept ? "in a room that nobody may use" :
+            // What stands on land that the player keeps free stays, and nobody digs there. The same for a tree where players have begun to build (#911), but they may build a room around the pit of a potter (#935).
+            var wish=trade.Kind=="tree" ? village?.Zoned : trade.Kind=="pit" ? village?.Wishes : null;
+            string Shut(BlockPos p) => running.Contains(Spot(p)) ? "in use by another villager" : wish?.Kept(p.X,p.Z)==true ? "on land that is kept free" : Said(p)==Membership.Wish.Kept ? "in a room that nobody may use" :
                 !MayHandle(World,p,owner) || ReservedMill(p) ? "locked or not yours to use" : null;
-            bool Inside(BlockPos p) => SettlementLogic.InBounds(centre,p.dimension,p.X,p.Y,p.Z);
+            var land=village?.Estate is { } ours && ours.Middle==centre ? ours : Estate.New(centre);
+            bool Inside(BlockPos p) => SettlementLogic.InBounds(land,p.dimension,p.X,p.Y,p.Z);
             // Asking about locks is slow, so ask only for the best ones. The player's choice is always among them.
             IEnumerable<BlockPos> Best(IEnumerable<BlockPos> cells,int count,System.Func<BlockPos,double> cost) =>
                 cells.Where(Inside).OrderBy(p=>chosen.Contains(Spot(p)) ? double.MinValue : cost(p)).Take(count);
-            double Walk(BlockPos p) => BlockFacing.HORIZONTALS.Min(d=>floor.GetValueOrDefault(p.AddCopy(d),int.MaxValue));
+            int[] levels=trade.Kind=="tree" ? Enumerable.Range(-Wilds.Below,Wilds.Below+Wilds.Above+1).ToArray() : new[] {0}; // #910
+            double Walk(BlockPos p) => BlockFacing.HORIZONTALS.Min(d=>levels.Min(y=>floor.GetValueOrDefault(p.AddCopy(d.Normali.X,y,d.Normali.Z),int.MaxValue)));
             bool Tended(BlockPos p) => trade.Kind=="farmland" && World.BlockAccessor.GetBlockEntity(p) is BlockEntityFarmland && Reached(p.UpCopy()); // #620. They stand beside it, one higher.
             bool Reached(BlockPos p) => BlockFacing.HORIZONTALS.Any(d=>floor.ContainsKey(p.AddCopy(d)));
 
@@ -100,9 +104,10 @@ namespace VillageSample
                 Shut(p) is { } shut ? new(trade.Kind,Spot(p),shut,Barred:true) : new(trade.Kind,Spot(p),busy,Rank:Rank(p),Order:order,Roof:Roof(p));
 
             var piles=village?.Shelves ?? Array.Empty<Site>();
-            var seen=SettlementScan.Stations(api,centre).Select(s=>(At:Spot(s.At),s.Entity,Kind:StationKind(s.Entity)))
+            var seen=SettlementScan.Stations(api,land).Select(s=>(At:Spot(s.At),s.Entity,Kind:StationKind(s.Entity)))
                 .Where(s=>s.Kind=="chest" || s.Kind==trade.Kind || trade.Stations.Any(t=>t.Kind==s.Kind))
-                .Where(s=>!piles.Contains(s.At) && (trade.Kind=="site" || s.At!=village?.Trunk)).ToArray(); // #277. What a camp brought along for its house is for the builder.
+                // #277. What a camp brought along for its house is for the builder. #902. The first builder of a village begins with the chest that all of them use.
+                .Where(s=>trade.Kind=="site" ? !piles.Contains(s.At) || chosen.Contains(s.At) : !piles.Contains(s.At) && s.At!=village?.Trunk).ToArray();
             List<Part> SpentParts()
             {
                 var found = new List<Part>();
@@ -126,7 +131,7 @@ namespace VillageSample
                 "pit" => Best(KilnPits(floor.Keys),12,Walk).Select(p=>Main(p,Shut(p.DownCopy()) ?? KilnBusy(p.DownCopy(),owner))).ToList(),
                 "spent" => SpentParts(),
                 // #869. The wall runs outside of the village, and so does the ground in front of some of its pieces. They walk there, as everybody who helps them does.
-                "site" => chosen.Select(Block).Where(p=>SettlementLogic.InBounds(centre,p.dimension,p.X,p.Y,p.Z,village?.Walks ?? 0) && World.BlockAccessor.GetBlockEntity(p)==null)
+                "site" => chosen.Select(Block).Where(p=>SettlementLogic.InBounds(land,p.dimension,p.X,p.Y,p.Z,village?.Walks ?? 0) && World.BlockAccessor.GetBlockEntity(p)==null)
                     .Select(p=>Main(p,Reached(p) ? null : "out of reach")).ToList(),
                 _ => new List<Part>()
             };
@@ -150,7 +155,8 @@ namespace VillageSample
                 var goods=s.Kind=="chest" ? box.Select(Stocked).ToArray() : null;
                 // #425. Whoever works at a chest takes one with something that they need in it, or else an empty one. They choose no chest of the player.
                 if (trade.Duty!=null && s.Kind==trade.Kind && !chosen.Contains(s.At) && goods.Any(g=>g.Code!=null) && !Crafters.Uses(trade.Duty,goods.Select(g=>g.Code))) never??="full of other things";
-                return new Part(s.Kind,s.At,never ?? (open ? "open" : StationBusy(World,s.Entity)),goods,Rank:2*Rank(p,s.Kind=="chest")+(trade.Duty!=null && goods?.All(g=>g.Code==null)==true ? 1 : 0),Barred:never!=null,Theirs:taken && who.Waits,Roof:Roof(p));
+                var (room,slept)=village?.HouseRoom(s.At) ?? default; // #902. They would rather not take their goods out of a bedroom.
+                return new Part(s.Kind,s.At,never ?? (open ? "open" : StationBusy(World,s.Entity)),goods,Rank:2*Rank(p,s.Kind=="chest")+(trade.Duty!=null && goods?.All(g=>g.Code==null)==true ? 1 : 0)+(slept && s.Kind=="chest" ? 4 : 0),Barred:never!=null,Theirs:taken && who.Waits,Roof:Roof(p),Room:room,Slept:slept);
             }));
             // Stations of other trades matter too, because chests stand around them.
             parts.AddRange(others.Where(o=>o.Value.Kind!="chest" && !parts.Any(p=>p.At==o.Key))
@@ -189,15 +195,15 @@ namespace VillageSample
             return at=>Membership.DisplayLocation(World,pits.Contains(at) ? Block(at).DownCopy() : Block(at));
         }
 
-        // #159. Where this villager will work, or null, and what is still missing there.
-        internal (Dictionary<string,Site> Places,string Problem) Settle(string duty,IPlayer owner,Site centre,Chosen chosen)
+        // #159. Where this villager will work, or null, and what is still missing there. Shared: what a farmer needs lies in a chest of all of them (#908).
+        internal (Dictionary<string,Site> Places,string Problem) Settle(string duty,IPlayer owner,Site centre,Chosen chosen,bool shared=false)
         {
             var here=Spot(Pos.AsBlockPos);
             (Dictionary<string,Site> Places,string Problem) Look(Trade trade)
             {
                 trade=Production(trade);
                 var parts=Parts(trade,owner,centre,chosen.Values.ToArray());
-                return TradePlaces.Home(here,trade,parts,Named(parts,chosen),chosen);
+                return shared ? TradePlaces.Shared(here,trade,parts,Named(parts,chosen),chosen) : TradePlaces.Home(here,trade,parts,Named(parts,chosen),chosen);
             }
             var home=Look(duty=="smith" ? Equipped(Carrier()?.Inventory) : Trade.All[duty]);
             if (duty!="glass" || (home.Places!=null && home.Problem==null)) return home;

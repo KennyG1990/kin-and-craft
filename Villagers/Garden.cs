@@ -9,6 +9,7 @@ namespace VillageSample
 {
     public partial class Resident
     {
+        const string Seedling = "game:sapling-oak-free", SnowySeedling = "game:sapling-oak-snow"; // #929. The same tree with snow on it.
         // The selected nursery chest and seed bed must share a working position.
         // A stale selection after a reload is never reconstructed from coordinates.
         sealed record Nursery(BlockPos Source, IInventory Slots, ItemSlot Input, ItemStack Seed, int Count, BlockPos Bed, Block Soil);
@@ -60,7 +61,7 @@ namespace VillageSample
             if (map.GetChunkAtBlockPos(target) == null)
                 throw new InvalidOperationException("Nursery area is not loaded.");
             var hitCode = map.GetBlock(target)?.Code?.ToString();
-            var bed = hitCode is "game:sapling-oak-free" or "game:log-grown-oak-ud"
+            var bed = hitCode is Seedling or SnowySeedling or "game:log-grown-oak-ud"
                 ? target.Copy()
                 : map.GetBlock(target).Fertility > 0
                     ? target.UpCopy()
@@ -146,7 +147,7 @@ namespace VillageSample
                 n.Seed.Item.OnHeldInteractStart(n.Input,this,hit,null,true,ref handling);
                 map.GetBlockEntity(n.Source).MarkDirty(true);
                 if (n.Input.StackSize != n.Count-1 ||
-                    map.GetBlock(n.Bed).Code.ToString() != "game:sapling-oak-free" ||
+                    map.GetBlock(n.Bed).Code.ToString() is not (Seedling or SnowySeedling) ||
                     map.GetBlockEntity(n.Bed) is not BlockEntitySapling { plantedFromSeed:true, stage:EnumTreeGrowthStage.Seed })
                 {
                     nursery = null;
@@ -235,7 +236,7 @@ namespace VillageSample
                 stage = "mature";
                 activity = "Confirmed mature oak tree";
             }
-            else if (code == "game:sapling-oak-free" && be is { plantedFromSeed: true } &&
+            else if (code is Seedling or SnowySeedling && be is { plantedFromSeed: true } &&
                      soil != null && soil.Fertility > 0 && sun > 0)
             {
                 if (be.stage == EnumTreeGrowthStage.Sapling)

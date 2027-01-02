@@ -40,6 +40,10 @@ namespace VillageSample
         internal static bool Enough(IEnumerable<Food> store,double cooked,int people) => people<=AnyLand || Lacks(store,people,Secure)<=cooked;
         // One garden and one field for each twelve of them.
         internal static int Beds(int people) => 1+Math.Max(0,people-1)/AnyLand;
+        // #930. Grain is what keeps until the next harvest, so there are as many fields as it takes to live from them for half of that time. The other half comes
+        // from the pen, the pond, the forest and the garden. Lean: the longest time between two harvests, in days.
+        const double Bread=.5, Harvest=120; // Harvest: for how many days one person lives from the grain of one field. Half of its beds have flax.
+        internal static int Fields(int people,int lean) => Math.Clamp((int)Math.Ceiling(Bread*people*lean/Harvest),Beds(people),3*Beds(people));
         internal static double Lacks(IEnumerable<Food> store,int people,double days=Days) => people*Daily*days-store.Sum(f=>f.Count*f.Satiety);
     }
 

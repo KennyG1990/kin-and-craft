@@ -45,7 +45,9 @@ each of them, from the clay, grass, sticks and wood that all of them brought hom
 
 When all their chests are nearly full, the builder puts up a store: a wall of boards with four chests in front of it, and a
 thatch roof on posts. What they find goes there from then on, and somebody with time carries over what no house needs. A camp has up to
-three of them, and with each one they lay by as much again of everything. For more than twelve people they put up a second garden and a second field.
+three of them, and with each one they lay by as much again of everything. For more than twelve people they put up a second garden.
+The number of fields follows the weather of their land: as many as it takes to live half on bread from one harvest to the next, and at most
+three for each twelve people. In a land with a winter and months of nine days that is three for a camp of twelve. The first one comes early, the others when everything else stands.
 
 While no more than two beds are free and everything for the next house lies there, they build that house already. With more free beds they wait for people.
 
@@ -105,7 +107,7 @@ fills a bowl from the pot, eats at the fire and puts the bowl back into the ches
 Nobody starves. Hungry people walk slower, by a fifth at most, and say so when you ask them what they are doing. When there is nothing to eat
 they go on with their work. Berries do not last through a winter, and meat does when there are enough animals around.
 
-In a village of your own nobody takes food from your chests.
+In a village of your own they eat from the chests that everybody shares. Nobody takes food from a chest that you keep for yourself.
 
 What has rotted does not stay in the chests of a camp. Whoever is free takes it out and drops it 14 to 22 blocks away from the
 fire. Nobody touches a chest of yours.

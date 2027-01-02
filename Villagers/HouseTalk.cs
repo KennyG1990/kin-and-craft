@@ -47,7 +47,7 @@ namespace VillageSample
 
         // What this builder has to finish, their own house first. They take over from somebody who does not live here any more.
         Building Unfinished(Register v, string person) => v.Buildings?.Where(b => !b.Done && !b.Quit && !b.Room && (b.Person == person || v.Active(b.Person, Hour) == null))
-            .OrderBy(b => b.Person != person).FirstOrDefault();
+            .OrderBy(b => b.Person != person).ThenBy(b => !b.Asked).FirstOrDefault();
 
         int ClaimsStamp(int dim, Plan plan, LandClaim[] claims, IPlayer owner)
         {
@@ -135,13 +135,13 @@ namespace VillageSample
             if (request.Action == "ownhouse")
             {
                 Require(int.TryParse(request.Ticket, out int people) && people is >= 1 and <= MostPeople, "I do not know what you mean.");
-                ThinkOfHome(v, person, people);
+                AskForHome(v, person, people);
                 return ("done", "Give me a moment. I will tell you what I have in mind, and where it will stand.");
             }
             if (request.Action == "room")
             {
                 if (string.IsNullOrEmpty(request.Ticket)) return ("homes", Homes(who, v));
-                ThinkOfRoom(v, person, v.Buildings?.FirstOrDefault(b => b.Id == request.Ticket && Extends(b)) ?? throw new InvalidOperationException("Nobody can add a room to that house."));
+                ThinkOfRoom(v, person, v.Buildings?.FirstOrDefault(b => b.Id == request.Ticket && Extends(b)) ?? throw new InvalidOperationException("Nobody can add a room to that house."), asked: true);
                 return ("done", "Give me a moment. I will look at the house, and at the ground beside it.");
             }
             if (Shows(request))
@@ -221,7 +221,7 @@ namespace VillageSample
                     problem = Hindrance(v, owner, plan, ref order);
                 Require(problem == null, problem);
                 Outline(who, null);
-                Store(v, v.Build(house with { Order = order }));
+                Store(v, v.Build(house with { Order = order, Asked = !Alone }));
                 return ("done", Begin(who, person, house.Id));
                 }
                 finally

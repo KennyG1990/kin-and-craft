@@ -7,7 +7,11 @@ people join with the messages of the real game. The founder hires a builder, ask
 any rights stays, first close by and then far away. When the guest leaves too, the builder rests. The server is stopped in
 the middle of the work and started again, and later it is killed. The builder goes on each time that somebody comes, and
 at the end every block is in the chest or in the house, once.
+
+Every trial that uses this file has one folder for its server, its builds and its temporary files. It goes when the trial ends, however it ends. Beside the report only the logs of a trial
+that failed stay, in run/<trial>. With VILLAGE_KEEP=1 the folder stays, for a world that another trial begins with.
 """
+import atexit
 from collections import Counter
 import json
 import os
@@ -16,6 +20,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -76,6 +81,53 @@ def wait(ready, seconds, what, every=.5):
     raise TimeoutError(f"Waited {seconds} s for {what}.")
 
 
+def workshop(home):
+    """The folder of a run. It lies in the folder for the runs of all projects of this computer, or in the one for their temporary files, if there is one."""
+    shared = next((p / ".tmp" for p in ROOT.parents if (p / ".tmp").is_dir()), None)
+    if shared:
+        shared = next((runs for runs in shared.glob("*/runs") if runs.is_dir()), shared)
+    return shared / "kin-craft" / f"{ROOT.name}-{home.name}" if shared else home / "work"
+
+
+def gone(folder, seconds=20):
+    """A server that was stopped holds its files for a moment."""
+    end = time.monotonic() + seconds
+    while folder.exists() and time.monotonic() < end:
+        shutil.rmtree(folder, ignore_errors=True)
+        if folder.exists():
+            time.sleep(.5)
+    return not folder.exists()
+
+
+made, broke = [], []  # The servers of this trial, and the error that ended it.
+
+
+def noted(kind, error, trace, tell=sys.excepthook):
+    broke.append(kind)
+    tell(kind, error, trace)
+
+
+@atexit.register
+def tidy():
+    for s in made:
+        if s.process and s.process.poll() is None:
+            s.process.kill()
+            s.process.wait(30)
+        if os.environ.get("VILLAGE_KEEP") == "1":
+            print(f"Kept: {s.work}", flush=True)
+            continue
+        if broke:
+            for log in (s.data / "Logs").glob("server-*.log"):
+                shutil.copy(log, s.home)
+        else:
+            for log in (*s.home.glob("server-*.log"), *s.home.glob("console-*.txt")):
+                log.unlink()
+        if not gone(s.work):
+            print(f"Still in use, so it stays: {s.work}", flush=True)
+        if s.home.exists() and not any(s.home.iterdir()):
+            s.home.rmdir()
+
+
 class Server:
     stalled = None
     # Of the process. On Windows everything else on the computer goes first, and the simulation inherits that.
@@ -84,16 +136,22 @@ class Server:
     rules = {}  # Of the world, such as whether it has storms.
 
     def __init__(self, engine, home=HOME, port=PORT):
-        self.home, self.data, self.process, self.asked, self.starts = home, home / "data", None, 0, 0
-        if home.exists():
-            shutil.rmtree(home)
+        self.home, self.work, self.process, self.asked, self.starts = home, workshop(home), None, 0, 0
+        self.data = self.work / "data"
+        for folder in (home, self.work):
+            assert gone(folder), f"{folder} is still in use."
         mods = self.data / "Mods"
         mods.mkdir(parents=True)
-        self.package = package(engine, GAME, home)
+        home.mkdir(parents=True, exist_ok=True)
+        (self.work / "temp").mkdir()
+        os.environ["TEMP"] = os.environ["TMP"] = tempfile.tempdir = str(self.work / "temp")  # Also for what the trial starts.
+        sys.excepthook = noted
+        made[:] = [s for s in made if s.work != self.work] + [self]
+        self.package = package(engine, GAME, self.work)
         shutil.copy(self.package, mods)
         for source, name in (ROOT / "tests/live/Site", "villagetestsite"), (ROOT / "tests/live/Host", "villagetesthost"):
             shutil.copytree(source, mods / name, ignore=shutil.ignore_patterns("*.cs"))
-            shutil.copy(compiled(GAME, home / "build" / name, source, name, ("VintagestoryLib.dll",)), mods / name)
+            shutil.copy(compiled(GAME, self.work / "build" / name, source, name, ("VintagestoryLib.dll",)), mods / name)
         if self.villages is not None:
             (self.data / "ModConfig").mkdir()
             (self.data / "ModConfig/villagers.json").write_text(json.dumps(dict(Villages=self.villages)), "utf-8")
@@ -111,7 +169,7 @@ class Server:
         env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("VSLIVE_", "VILLAGE_"))}
         env["VILLAGE_TRIAL_SERVER"] = "1"
         out = (self.home / f"console-{self.starts}.txt").open("w", encoding="utf-8")
-        return subprocess.Popen([str(GAME / "VintagestoryServer.exe"), "--dataPath", str(self.data), *options], cwd=self.home, env=env,
+        return subprocess.Popen([str(GAME / "VintagestoryServer.exe"), "--dataPath", str(self.data), *options], cwd=self.work, env=env,
                                 stdin=subprocess.PIPE, stdout=out, stderr=subprocess.STDOUT, text=True, encoding="utf-8", creationflags=self.flags)
 
     @property
@@ -202,7 +260,7 @@ class Server:
             found = subprocess.run(["powershell", "-NoProfile", "-Command",
                                     "Get-CimInstance Win32_Process -Filter \"Name='dotnet.exe'\" | ForEach-Object { $_.CommandLine }"],
                                    capture_output=True, text=True).stdout
-            return [line for line in found.splitlines() if str(self.home / "x")[:-1] in line]  # Not one whose folder only begins like this one.
+            return [line for line in found.splitlines() if str(self.work / "x")[:-1] in line]  # Not one whose folder only begins like this one.
         wait(lambda: not left(), 20, "the engine to end", 1)
 
     def healthy(self, but=None):

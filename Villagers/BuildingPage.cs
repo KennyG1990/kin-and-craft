@@ -49,6 +49,8 @@ namespace VillageSample
             first=Math.Clamp(Array.IndexOf(Sorted(),near)-Most/2,0,Math.Max(0,Buildings.Length-Most));
         }
         void Choose(int id) { building=id; room=0; floor=-1; named=null; }
+        // From the map of the land.
+        internal void Show(int id) { Choose(id); first=Math.Clamp(Array.FindIndex(Sorted(),b=>b.Id==id)-Most/2,0,Math.Max(0,Buildings.Length-Most)); }
 
         internal bool News => Reply!=null && !ReferenceEquals(Reply,shown);
         // Something that is new since it was drawn. Not while somebody types.

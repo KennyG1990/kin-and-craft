@@ -65,7 +65,20 @@ namespace VillageSample
             return false;
         }
 
+        // #933. Whether the straight way to a place brings somebody closer to something that hits them from so far away.
+        internal static bool Nears((double X, double Z) me, (double X, double Z) to, (double X, double Z) foe, double reach)
+        {
+            double x = to.X - me.X, z = to.Z - me.Z, all = x * x + z * z;
+            double at = all == 0 ? 0 : Math.Clamp(((foe.X - me.X) * x + (foe.Z - me.Z) * z) / all, 0, 1);
+            double Far(double part) => Math.Sqrt(Math.Pow(me.X + x * part - foe.X, 2) + Math.Pow(me.Z + z * part - foe.Z, 2));
+            return Far(at) < Math.Min(reach, Far(0)) - 1;
+        }
+
         // #705. Pick safe refuge over deeper hollows/pits: 1 = better safe spot, 2 = better low fallback, 0 = ignore.
+        // #705. What a place to run to is worth. Off: how far it is from what they run from. Home: how far it is from the closest house, from somebody else, or from the middle of the village.
+        // Far away from all of them nobody hears a call for help. Beyond Lost it makes no difference any more.
+        const double Near = .5, Lost = 60;
+        internal static double Worth(double off, double home) => off - Near * Math.Min(home, Lost);
         internal static int BetterRefuge(double off, bool isLow, double mostSafe, double mostLow) =>
             !isLow ? (off > mostSafe ? 1 : 0) : (off > mostLow ? 2 : 0);
     }

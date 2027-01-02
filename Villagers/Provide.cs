@@ -52,14 +52,15 @@ namespace VillageSample
         bool Gatherers(Register v,IPlayer self) => CreativeConstruction || Members(v).Any(g=>g.Terms.Duty=="arborist") && ToolChest(v,"saw",self)!=null && !Bare(v,self);
         // #409. No tree stands there, or no wood cutter got to one at the last look, and too little timber lies in their chests.
         // Whatever they began now would stand unfinished.
-        bool Bare(Register v,IPlayer self) => (!Wooded(v) || Members(v).Where(g=>g.Terms.Duty=="arborist").All(g=>Loaded(g.Terms.Person)?.Read("treeless")=="yes")) && Trunks(v,self)<Timber;
+        bool Bare(Register v,IPlayer self) => Felled(v) && Trunks(v,self)<Timber;
+        bool Felled(Register v) => !Wooded(v) || Members(v).Where(g=>g.Terms.Duty=="arborist").All(g=>Loaded(g.Terms.Person)?.Read("treeless")=="yes");
         int Trunks(Register v,IPlayer self) => Stores(v,self).SelectMany(s=>s.Goods).Where(g=>g.Code!=null && Handwork.Star(Codes.Short(g.Code),Handwork.Logs) is { Length: >0 }).Sum(g=>g.Count);
 
         // #317. What they lay by for the house after this one. About what a house for two takes.
         const int Timber=48, Straw=400;
 
         // They are going to want another house, and nobody can work on it yet. So nobody waits for the builder.
-        bool Saving(Register v,IPlayer self) => Alone && Rising(v)==null && v.Buildings?.Any(b=>!b.Done && !b.Room && !b.Quit && b.Was!=null)!=true && RoomForMore(v,Members(v),self);
+        bool Saving(Register v,IPlayer self) => Rising(v)==null && v.Buildings?.Any(b=>!b.Done && !b.Room && !b.Quit && b.Was!=null)!=true && RoomForMore(v,Members(v),self);
 
         // #364. Nobody waits for a guest beside full chests. When all that the next house takes lies there, they build it, for whoever comes
         // after that. Where no more grass grows the roof is of boards.
@@ -71,7 +72,7 @@ namespace VillageSample
             if (CreativeConstruction) return true;
             var stores=Timbers(v,self).ToArray();
             if (stores.Length==0) return false;
-            var goods=stores.SelectMany(s=>Resident.Contents(s.Chest)).Where(g=>g.Code!=null).Select(g=>(Code:Codes.Short(g.Code),g.Count)).ToArray();
+            var goods=LaidBy(v,self).Where(g=>g.Code!=null).Select(g=>(Code:Codes.Short(g.Code),g.Count)).ToArray();
             int logs=goods.Where(g=>Handwork.Star(g.Code,Handwork.Logs) is { Length: >0 }).Sum(g=>g.Count), grass=goods.Where(g=>g.Code==Handwork.Grass).Sum(g=>g.Count);
             int maxEmpty=stores.Max(s=>s.Chest.Count(slot=>slot.Empty));
             // Of boards it takes more logs. They fetch those when they know the plan. A full timber chest counts as enough (#685).
@@ -88,9 +89,12 @@ namespace VillageSample
             if (stores.FirstOrDefault(s=>s.Chest.Count(slot=>slot.Empty)>LogRoom) is not { Chest: { } } barn) return false; // The rest is for logs.
             var people=api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray();
             string grass=Codes.Full(Handwork.Grass);
-            int lack=Straw-stores.Sum(s=>Resident.Contents(s.Chest).Where(g=>g.Code==grass).Sum(g=>g.Count))-Bringing(people,barn.At,c=>c==grass);
+            int lack=Straw-LaidBy(v,owner).Where(g=>g.Code==grass).Sum(g=>g.Count)-Bringing(people,barn.At,c=>c==grass);
             return lack>0 && Patch(Look(v),v,who,owner,Handwork.Grass,barn.At,people) is { } patch && who.Gather(duty,owner,barn.At,patch.At,Handwork.Grass,Math.Min(lack,Sheaf));
         }
+
+        // #899. What lies ready for the next house: beside the logs, and in the chests for all of them, where they carry what has no room there.
+        IEnumerable<Stock> LaidBy(Register v,IPlayer owner) => Timbers(v,owner).Select(s=>s.At).Concat(Piles).Distinct().Select(p=>ChestAt(p,owner)).Where(c=>c!=null).SelectMany(c=>Resident.Contents(c));
 
         // Where the wood cutters put their logs. In a camp their tools lie in the chest of the builder.
         IEnumerable<(Workshop Of,Site At,IInventory Chest)> Timbers(Register v,IPlayer owner) => (v.Workplaces ?? Array.Empty<Workshop>())
@@ -122,12 +126,12 @@ namespace VillageSample
         bool Meant(string part) => meantFor.TryGetValue(part,out double until) && Hour<until && until-Hour<=2;
 
         // The house that they gather for.
-        Building Rising(Register v) => Alone ? Open(v).FirstOrDefault(b=>Glasshouse.Gathers(b.Plan,b.Land)) : null;
+        Building Rising(Register v) => Open(v).FirstOrDefault(b=>Glasshouse.Gathers(b.Plan,b.Land));
 
         // True when they began something. Others: a builder gathers for what somebody else builds as well.
         bool Provide(Register v,Resident who,string duty,Workshop home,IPlayer owner,bool others=false)
         {
-            if (Alone && Rising(v)==null && Clear(v,who,duty,owner,api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray())) return true;
+            if (Rising(v)==null && Clear(v,who,duty,owner,api.World.LoadedEntities.Values.OfType<Resident>().Where(r=>r!=who && r.Alive && Ours(r)).ToArray())) return true;
             if (CreativeConstruction) return false;
             if (LayBy(v,who,duty,home,owner)) return true;
             if (Rising(v)==null || Trunk is not { } trunk || ChestAt(trunk,owner) is not { } chest || who.FreePockets(duty)==0) return false;
@@ -195,23 +199,43 @@ namespace VillageSample
             // #604. A ridge is made of the wood of its roof. When no such tree grows here any more it may be of another one.
             bool Ends(string kind,string of) => kind=="roof" && load.Lacks.Keys.Any(k=>Material.Topped(k.Split('.')[0])) && Handwork.Wood(of) is { Length: >0 } wood && NoSuchTree(wood) && Left(wood)<12 && most!=null && most!=wood;
             // #608. What is meant to be of stone becomes of wood when there is not enough stone or clay any more.
-            bool Runs(string of,string rock)
+            bool Runs(string of,string rock) => Enough(of,rock)==null;
+            string Enough(string of,string rock) // The rock that there is enough of for what is missing, or null. Without a rock any will do.
             {
                 int blocks=load.Lacks.Where(l=>(house.Used.GetValueOrDefault(l.Key) ?? house.Used.GetValueOrDefault(l.Key.Split('.')[0]))==of).Sum(l=>l.Value);
-                blocks-=near.GetValueOrDefault(of); if (blocks<=0) return false;
+                blocks-=near.GetValueOrDefault(of); if (blocks<=0) return rock ?? "";
                 var lies=Rubble(v); foreach (var (code,count) in coming) if (Stony(code)) lies[code]=lies.GetValueOrDefault(code)+count;
-                return Masonry.Rock(blocks,lies,rock)==null;
+                return Masonry.Rock(blocks,lies,rock);
             }
             int laid=stores.Where(s=>cut.Contains(s.At)).Sum(s=>s.Goods.Where(g=>g.Code==straw).Sum(g=>g.Count))+coming.GetValueOrDefault(Handwork.Grass);
             // #689. The same for cob and for sod, when there is no earth or no grass left.
             bool Can(string block) => !Handwork.OfEarth(block) || load.Spoil>0 && block!=Handwork.Cob || Earthy(land??=Look(v),block,c=>there.GetValueOrDefault(c)+near.GetValueOrDefault(c)+(c==Handwork.Grass ? laid : coming.GetValueOrDefault(c))+(c==Handwork.Turf ? load.Spoil : 0));
             bool Bare(string kind,string of) => Handwork.OfEarth(of) && (load.Short(kind,house.Used) || kind=="roof" && load.Lacks.Keys.Any(k=>Material.Topped(k.Split('.')[0]))) && !Can(of);
-            var over=built ? Array.Empty<string>() : house.Used.Where(u=>Ends(u.Key,u.Value) || Bare(u.Key,u.Value) || load.Short(u.Key,house.Used) && (Handwork.Rock(u.Value) is { } rock ? Runs(u.Value,rock) : !who.Makes(u.Value,plan.Style) || Handwork.Wood(u.Value) is { Length: >0 } wood && Left(wood)<12 && most!=null && most!=wood)).Select(u=>u.Key).ToArray();
+            // #875. A chimney does not become of wood. When that stone runs out they go on with another one, as soon as there is enough of any.
+            bool Must(string kind) => house.Pattern!=null && Masonry.Must(kind);
+            if (!built && house.Used.FirstOrDefault(u=>Must(u.Key) && load.Short(u.Key,house.Used) && Handwork.Rock(u.Value) is { } rock && Runs(u.Value,rock)).Value is { } gone && Enough(gone,null) is { Length: >0 } instead)
+            {
+                Keep(house with {Used=house.Used.ToDictionary(u=>u.Key,u=>Must(u.Key) && u.Value==gone ? Masonry.Block(instead) : u.Value)});
+                return null;
+            }
+            var over=built ? Array.Empty<string>() : house.Used.Where(u=>Ends(u.Key,u.Value) || Bare(u.Key,u.Value) || load.Short(u.Key,house.Used) && (Handwork.Rock(u.Value) is { } rock ? !Must(u.Key) && Runs(u.Value,rock) : u.Value!=Handwork.Cob && !who.Makes(u.Value,plan.Style) || Handwork.Wood(u.Value) is { Length: >0 } wood && Left(wood)<12 && most!=null && most!=wood)).Select(u=>u.Key).ToArray();
             if (over.Length>0)
             {
                 Keep(house with {Used=house.Used.Where(u=>!over.Contains(u.Key)).ToDictionary(u=>u.Key,u=>u.Value)});
                 return null;
             }
+            // #910. The last tree is felled, and what lies there is not enough for these walls. So they become of stone and clay, or else of cob. The wood is for the floor and the door.
+            if (!built && Works.Home(house) && house.Pattern==null && load.Lacks.Where(l=>l.Key.Split('.')[0]=="wall" && (house.Used.GetValueOrDefault(l.Key) is not { } of || Handwork.Wood(of) is { Length: >0 } w && Left(w)<12)).ToArray() is { Length: >0 } walls &&
+                walls.Sum(l=>l.Value) is var blocks && blocks*4>(most==null ? 0 : Left(most)) && Felled(v) &&
+                (Masonry.Rock(blocks,Untold(v,house.Id)) is { Length: >0 } quarry ? Masonry.Block(quarry) : Can(Handwork.Cob) ? Handwork.Cob : null) is { } wall)
+            {
+                api.Logger.Notification("Village: no tree is left for a house in {0}, so its walls go on with {1}.",v.Name,wall);
+                Keep(house with {Used=house.Used.Where(u=>walls.All(l=>l.Key!=u.Key)).Concat(walls.Select(l=>KeyValuePair.Create(l.Key,wall))).ToDictionary(u=>u.Key,u=>u.Value)});
+                return null;
+            }
+            // #889. The rock of which the most stones lie around, in the chests and on the ground.
+            string stones=null; string Stone() => stones??=(there.Concat(near).Concat(Loose(v).Where(l=>!Barren(l.Key))).Select(l=>(Rock:Handwork.Star(l.Key,"stone-*"),l.Value)).Where(l=>!string.IsNullOrEmpty(l.Rock)).GroupBy(l=>l.Rock)
+                .OrderByDescending(g=>g.Sum(l=>l.Value)).ThenBy(g=>g.Key,StringComparer.Ordinal).Select(g=>g.Key).FirstOrDefault() ?? "");
             bool Has(string tool) => ToolChest(v,tool,owner)!=null; bool HasFor(Handwork.Work work) => ToolChest(v,work,owner)!=null;
             var fetch=new Dictionary<string,int>(); var idle=new Dictionary<string,int>();
             // The logs of the wood cutters, and those that somebody is bringing.
@@ -230,7 +254,7 @@ namespace VillageSample
                     string role=kind.Split('.')[0], roof=role=="lowroof" ? house.Used.GetValueOrDefault("roof")?.Split('-')[1] : null; // The builder lays no thatch below a roof of boards.
                     string Lies() => near.Where(n=>n.Value>0 && Material.Fits(role,n.Key) && (roof==null || n.Key.Split('-')[1]==roof)).OrderByDescending(n=>n.Value).ThenBy(n=>n.Key,StringComparer.Ordinal).FirstOrDefault().Key;
                     // Nobody makes earth, so any that lies there will do. A door or a bed does not have to go with the rest, so one that is there comes before a new one.
-                    if (((role is "door" or "bed" && !house.Used.ContainsKey(kind) ? Lies() : null) ?? Handwork.For(kind,load.Kinds,plan.Style,any,thatch,can:Can,keepGlass:Glasshouse.Is(house.Plan)) ?? Lies() ?? (role=="earth" ? Handwork.Soils.Where(s=>Dug(land??=Look(v),s)).OrderBy(s=>s==Handwork.Turf).FirstOrDefault() : null)) is { } code)
+                    if (((role is "door" or "bed" && !house.Used.ContainsKey(kind) ? Lies() : null) ?? Handwork.For(kind,load.Kinds,plan.Style,any,thatch,can:Can,keepGlass:Glasshouse.Is(house.Plan),stone:role is "parapet" or "halfstone" ? Stone() : null,anyDoor:true) ?? Lies() ?? (role=="earth" ? Handwork.Soils.Where(s=>Dug(land??=Look(v),s)).OrderBy(s=>s==Handwork.Turf).FirstOrDefault() : null)) is { } code)
                         needs[code]=(needs.TryGetValue(code,out int some) ? some : there.GetValueOrDefault(code))+count; // What is there of it already is meant for other parts.
                 }
                 return Handwork.Plan(needs,there,HasFor,any,c=>Stony(c) ? !Barren(c) && Loose(v).GetValueOrDefault(c)>0 : Handwork.Earth(c) ? Dug(land??=Look(v),c) : (land??=Look(v)).Count(c)>0,near:lie,fetch:trees ?? fetch,idle:trees==null ? idle : null);
@@ -337,8 +361,8 @@ namespace VillageSample
         bool NewAxe(Register v,Resident who,string duty,Workshop home,IPlayer owner)
         {
             var tools=home?.Places.GetValueOrDefault("tools");
-            if (!Alone || tools!=null && ChestAt(tools,owner)?.Any(s=>Resident.Fells(s,Trade.Worn))==true || api.World.LoadedEntities.Values.OfType<Resident>().Any(r=>r.Alive && Ours(r) && r.CarriesAxe)) return false;
-            var chests=new[] {tools}.Concat(Kitchen(v)).Append(Trunk).Concat(Piles).Concat(SettlementScan.Stations(api,v.Centre).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityGenericTypedContainer && Grounds(s.At)).Select(s=>Place(s.At)))
+            if (tools!=null && ChestAt(tools,owner)?.Any(s=>Resident.Fells(s,Trade.Worn))==true || api.World.LoadedEntities.Values.OfType<Resident>().Any(r=>r.Alive && Ours(r) && r.CarriesAxe)) return false;
+            var chests=new[] {tools}.Concat(Kitchen(v)).Append(Trunk).Concat(Piles).Concat(SettlementScan.Stations(api,v.Estate).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityGenericTypedContainer && Grounds(s.At)).Select(s=>Place(s.At)))
                 .Where(p=>p!=null).Distinct().Select(p=>(At:p,Chest:ChestAt(p,owner))).Where(c=>c.Chest!=null).ToArray();
             // One in a store they can fetch, and nobody works out of the trunk or a heap. So one in there is of no use to somebody who still looks for a workplace.
             var stores=Stores(v,owner).Select(s=>s.At).ToHashSet();
@@ -362,7 +386,7 @@ namespace VillageSample
 
         Site ToolChest(Register v,Handwork.Work work,IPlayer owner) => ToolChest(v,work.Tool,owner,work.Wear);
         Site ToolChest(Register v,string tool,IPlayer owner,int wear=1) => (v.Workplaces ?? Array.Empty<Workshop>()).Select(w=>w.Places.GetValueOrDefault("tools")).Append(Trunk).Where(p=>p!=null)
-            .Concat(SettlementScan.Stations(api,v.Centre).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityGenericTypedContainer && (!Alone || Grounds(s.At))).Select(s=>Place(s.At))) // Not what a visitor put down beside a camp.
+            .Concat(SettlementScan.Stations(api,v.Estate).Where(s=>s.Entity is Vintagestory.GameContent.BlockEntityGenericTypedContainer && (!Alone || Grounds(s.At))).Select(s=>Place(s.At))) // Not what a visitor put down beside a camp.
             .Distinct().FirstOrDefault(p=>ChestAt(p,owner) is { } c && tool.Split('+').All(t=>c.Any(s=>Resident.IsTool(s,t,wear)))); // #425. All of them in one chest.
 
     }

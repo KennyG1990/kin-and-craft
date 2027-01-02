@@ -13,8 +13,8 @@ namespace VillageSample
     // Something with a higher Rank is taken only if there is nothing better. Order is what an order at this
     // main place needs, when that depends on the place. Barred means that it will not be free later either.
     // Theirs is a station where someone else works who still needs chests. Those around it are for them. Roof is how high the first
-    // ceiling above it is.
-    internal sealed record Part(string Kind,Site At,string Busy=null,Stock[] Goods=null,int Rank=0,Trade Order=null,bool Barred=false,bool Theirs=false,int Roof=int.MaxValue);
+    // ceiling above it is. Room is a closed room that a player built, or 0. Slept: there is a bed in it, and none of the people sleeps there (#902).
+    internal sealed record Part(string Kind,Site At,string Busy=null,Stock[] Goods=null,int Rank=0,Trade Order=null,bool Barred=false,bool Theirs=false,int Roof=int.MaxValue,int Room=0,bool Slept=false);
 
     // Goods that must lie in the chest at Place, in one stack. A tool needs more than Uses left. A Count of 0
     // asks only for Room for that many, and a negative one for nothing.
@@ -33,12 +33,12 @@ namespace VillageSample
         internal bool FreeInputs {get;init;}
         public int Free {get;init;}=1; // Empty slots in the store.
         internal const int Around=12; // How far the things of one workplace stand from its station.
-        // #305. A house stands up to 40 blocks from the middle of a village in each direction, and a chest up to 48. Both are counted in steps.
-        internal const int Anywhere=2*(40+48);
+        // #305. In steps from one end of a large community to the other. What lies outside of its land is left out before.
+        internal const int Anywhere=2*(80+88);
         // #322. As far as the village reaches in both directions. The trees close by are used up after a few days.
-        internal const int Wood=2*48;
+        internal const int Wood=2*64;
         // #413. And as far as the wood cutters of a camp walk when no other tree is left.
-        internal const int Afar=2*(Wilds.Afar+48);
+        internal const int Afar=2*(Wilds.Afar+Wilds.Beyond+88);
         public int Reach {get;init;}=Around;
         public string Only {get;init;} // #604. The one wood that somebody fells just now.
         public int Climb {get;init;}=3;
@@ -50,13 +50,20 @@ namespace VillageSample
         // #444. Nobody fills the chests of a camp for them, so they do not say where a chest should stand. They say what they are missing.
         internal static string AtCamp(string duty,string problem)
         {
-            if (duty is not ("cook" or "baker" or "potter" or "smith" or "glass")) return problem;
+            if (duty is not ("cook" or "baker" or "potter" or "smith" or "glass" or "farmer")) return problem;
             if (problem==Without(All[duty].Name)) return $"There is no {All[duty].Name} here yet, so I help where I can.";
             foreach (string says in new[] {" has no chest with "," still needs "})
                 if (problem.IndexOf(says,StringComparison.Ordinal) is >0 and var at && problem[(at+says.Length)..].Split(" within ")[0].TrimEnd('.') is var list)
                     return $"I still need {list} for my trade, so I help where I can.";
             return problem;
         }
+        // #892. The people gather for a house that they thought of themselves, so it does not sound as if they waited for the player.
+        const string Bring=". Put it into the chest at ";
+        // Nobody makes a door or firewood before somebody fells and saws. Until: what the village waits for, such as "a saw is here".
+        internal static string Gathers(string problem,string until=null) => problem.IndexOf(Bring,StringComparison.Ordinal) is >0 and var at ?
+            $"{problem[..at]}. We gather it ourselves{(until!=null && Wooden.Any(w=>problem[..at].Contains(w,StringComparison.Ordinal)) ? $" as soon as {until}" : "")}, and what you put into the chest at {problem[(at+Bring.Length)..].TrimEnd('.')} helps" : problem;
+        static readonly string[] Wooden={"door","firewood"," log"," board","plank","of wood"};
+        internal static string Awaits(bool cutter,bool saw) => (cutter,saw) switch { (true,true)=>null, (false,true)=>"a wood cutter is here", (true,false)=>"a saw is here", _=>"a wood cutter and a saw are here" };
         static string ChestName(string place) => place switch { "bench" or "tools"=>"tool chest", "store"=>"store chest", _=>"supply chest" };
         // What a villager keeps from one order to the next. A tree is gone afterwards, and any clear floor will do.
         internal IEnumerable<(string Place,string Kind,string Name)> Keeps => Stations.Prepend((Place,Kind,Name)).Where(s=>s.Kind is not ("tree" or "floor" or "site"))
@@ -178,6 +185,51 @@ namespace VillageSample
             return (home,found==null && home?.ContainsKey(trade.Place)==true ? Find(from,trade,parts,location,chosen.With(home)).Problem : problem);
         }
 
+        // #908. The goods lie in a chest that all of them share. The own chest comes first when there are some in it too. Otherwise any near one will do that has room for what comes back.
+        internal const int Harvest=2; // Empty slots.
+        internal static (Dictionary<string,Site> Places,string Problem) Shared(Site from,Trade trade,IEnumerable<Part> seen,
+            Func<Site,string> location,Chosen chosen)
+        {
+            var parts=seen.ToArray();
+            var home=Home(from,trade,parts,location,chosen);
+            if (home.Places?.ContainsKey(trade.Place)!=true || home.Places.ContainsKey(trade.Supply)) return home;
+            var roomy=parts.Where(p=>p.Kind!="chest" || p.Goods?.Count(s=>s.Code==null)>=Harvest);
+            var near=Home(from,trade with {Goods=trade.Goods.Select(g=>g with {Count=0}).ToArray()},roomy,location,chosen);
+            return near.Places?.ContainsKey(trade.Supply)==true ? near :
+                (home.Places,$"We have {List(trade.Goods)}, but no chest with room for the harvest stands within {trade.Reach} blocks of the {trade.Name}");
+        }
+
+        // #943. A player has put this chest right beside a station, with more than half of the goods in it that are worked with there. It is meant for whoever works there.
+        internal static bool Meant(Site chest,IReadOnlyCollection<Stock> goods,IEnumerable<(string Kind,Site At)> stations) => Trade.All.Values.Any(t=>
+            t.Goods.Where(g=>g.Count>0).GroupBy(g=>g.Place).Any(group=>2*group.Count(g=>goods.Any(s=>Is(s,g)))>group.Count()) &&
+            stations.Any(s=>s.Kind==t.Kind && Near(t,chest,s.At) && Away(chest,s.At)<=Beside));
+
+        // #913. The nearest station with an empty chest beside it for each kind of goods that has none yet. Null when everything is there already, when a chest is missing,
+        // or when no other one has room for what they make.
+        internal static Dictionary<string,Site> Begin(Site from,Trade trade,IEnumerable<Part> seen,Func<Site,string> location,Chosen chosen)
+        {
+            var parts=seen.ToArray();
+            if (Find(from,trade,parts,location,chosen).Found!=null) return null;
+            var pick=chosen.GetValueOrDefault(trade.Place);
+            foreach (var main in Mains(trade,parts.Where(p=>!p.Barred),from).Where(p=>pick==null || p.At==pick))
+                if (Fitted(trade,parts,main,Settle(from,trade,parts,chosen.With(new Dictionary<string,Site> {[trade.Place]=main.At}),null)) is { } places) return places;
+            return null;
+        }
+
+        static Dictionary<string,Site> Fitted(Trade trade,Part[] parts,Part main,Dictionary<string,Site> home)
+        {
+            if (home==null) return null;
+            int known=home.Count;
+            var chests=parts.Where(p=>p is {Kind: "chest",Barred: false,Busy: null,Goods: not null} && Near(trade,p,main) && (!p.Slept || p.Room==main.Room))
+                .OrderBy(p=>p.Rank).ThenBy(p=>Away(p.At,main.At)).ThenBy(p=>p.At.X).ThenBy(p=>p.At.Z).ToArray();
+            foreach (string place in trade.Goods.Select(g=>g.Place).Distinct().Where(p=>!home.ContainsKey(p)))
+            {
+                if (chests.FirstOrDefault(p=>p.Goods.All(s=>s.Code==null) && !home.ContainsValue(p.At)) is not { } empty) return null;
+                home[place]=empty.At;
+            }
+            return home.Count>known && (home.ContainsKey("store") || chests.Any(p=>!home.ContainsValue(p.At) && p.Goods.Count(s=>s.Code==null)>=trade.Free)) ? home : null;
+        }
+
         internal static bool StoreReady(Trade trade,IEnumerable<Part> seen,Site store,IEnumerable<Site> used) =>
             !used.Contains(store) &&
             seen.FirstOrDefault(p=>p.Kind=="chest" && p.At==store) is { Barred: false, Busy: null, Goods: { } goods } &&
@@ -297,7 +349,7 @@ namespace VillageSample
                     g.Room>0 && !stock.Any(s=>s.Code==null || Is(s,g) && s.Room>=g.Room) ? -1 : i).ToArray() : Slots(stock,wanted);
                 string name=trade.Keeps.First(o=>o.Place==group.Key).Name;
                 bool Lacks(int slot,int i) => slot<0 && wanted[i].Count>=0;
-                var chests=For(group.Key,"chest",name,out problem).Select(p=>(Part:p,Slots:Inputs(p.Goods))).ToArray();
+                var chests=For(group.Key,"chest",name,out problem).Where(p=>!p.Slept || p.Room==main.Room || chosen.ContainsKey(group.Key)).Select(p=>(Part:p,Slots:Inputs(p.Goods))).ToArray();
                 if (problem!=null) return null;
                 var full=chests.Where(c=>!c.Slots.Where(Lacks).Any()).ToArray();
                 // #871. The tool chest was full, and so the axe lies with their wood. They take it from there.
@@ -341,10 +393,13 @@ namespace VillageSample
             bool Meant(Part p) => !Clear(p) && Trade.All.Values.Where(t=>t.Kind!=trade.Kind)
                 .SelectMany(t=>t.Goods.Where(g=>g.Count>0 && g.Fits==null).GroupBy(g=>g.Place))
                 .Any(goods=>2*goods.Count(g=>p.Goods.Any(s=>Is(s,g)))>goods.Count());
+            // #902. What a player keeps in their house is theirs: in a room with a bed, or between other things, and nobody works in there.
+            var rooms=parts.Where(p=>p.Room!=0 && (p.At==main.At || places.ContainsValue(p.At))).Select(p=>p.Room).ToHashSet();
+            bool Private(Part p) => p.Room!=0 && !rooms.Contains(p.Room) && (p.Slept || !Clear(p));
             var roomy=stores.Where(p=>kept!=null || (Space(p)>=trade.Free && !used.Contains(p.At))).ToArray();
-            problem??=Pick("store",roomy.Where(p=>kept!=null || p.Barred || !(Elsewhere(p) || Meant(p))).OrderBy(p=>!Clear(p)).ToArray(),"store chest",
+            problem??=Pick("store",roomy.Where(p=>kept!=null || p.Barred || !(Private(p) || Elsewhere(p) || Meant(p))).OrderBy(p=>!Clear(p)).ToArray(),"store chest",
                 $"The {where} has no other chest with {room} {around}."+
-                (roomy.Length>0 ? $" The one at {location(roomy[0].At)} {(Meant(roomy[0]) ? "holds things for another trade" : "stands closer to another workplace")}." : ""));
+                (roomy.Length>0 ? $" The one at {location(roomy[0].At)} {(Private(roomy[0]) ? "is in a house and may be yours" : Meant(roomy[0]) ? "holds things for another trade" : "stands closer to another workplace")}." : ""));
             return problem==null ? new(places,slots.ToArray()) : null;
         }
     }

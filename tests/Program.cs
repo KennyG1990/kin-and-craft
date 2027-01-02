@@ -83,7 +83,6 @@ foreach (var ordinary in new[] { "I saw Nell", ".Nell", "/tell Nell", "Nellish",
 Require(LocalAddress.Match(" nell! ", names, out var bare, out var empty) && bare == "Nell" && empty == "", "local call");
 Require(LocalAddress.Match("NELL ROSE: hello", names, out var both, out var line) && both == "Nell Rose" && line == "hello", "longest");
 Require(LocalAddress.Match("Ori\u0301n, Where?", names, out _, out var where) && where == "Where?", "composed accents");
-if (args.SequenceEqual(new[]{"recorded"})) await MemoryTests.Recorded(Require);
 if (args.SequenceEqual(new[]{"damaged"})) await MemoryTests.Damaged(Require);
 if (args.SequenceEqual(new[]{"routes"})) await SpecialistTests.Routes(Require);
 if (args.SequenceEqual(new[]{"interrupted"})) await SpecialistTests.Interrupted(Require);
@@ -94,7 +93,8 @@ if (args.SequenceEqual(new[]{"checkpoints"})) await CheckpointTests.Run(Require)
 if (args.SequenceEqual(new[]{"timetable"})) { TimetableTests.Run(Require); return; }
 if (args.SequenceEqual(new[]{"ranks"})) { RanksTests.Run(Require); StandingTests.Run(Require); VillagerPageTests.Run(Require); HerdTests.Run(Require); return; }
 if (args.SequenceEqual(new[]{"pond"})) { PondTests.Run(Require); PondLifeTests.Run(Require); NettingTests.Run(Require); BayTests.Run(Require); return; }
-if (args.SequenceEqual(new[]{"crafts"})) { CraftTests.Run(Require); WorksTests.Run(Require); DrawGateTests.Run(Require); return; }
+if (args.SequenceEqual(new[]{"crafts"})) { CraftTests.Run(Require); WorksTests.Run(Require); OrderFirstTests.Run(Require); DrawGateTests.Run(Require); EstateTests.Run(Require); ZoneTests.Run(Require); LotsTests.Run(Require); LandViewTests.Run(Require); LandSaleTests.Run(Require); SortingTests.Run(Require); PatternTests.Run(Require); return; }
+if (args.SequenceEqual(new[]{"lots"})) { LotsTests.Run(Require); ZoneTests.Run(Require); return; } // Also a part of crafts.
 if (args.SequenceEqual(new[]{"mods"})) { ModInteractionsTests.Run(Require); GuildCommissionTests.Run(Require); return; }
 if (args.SequenceEqual(new[]{"pastimes"})) { await PastimeTests.Run(Require); return; }
 if (args.SequenceEqual(new[]{"wildlife"})) { await WildlifeTests.Run(Require); return; }

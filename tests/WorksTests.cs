@@ -13,6 +13,9 @@ static class WorksTests
         check(Order(true, B("k", "kiln"), B("a"), B("c", "wall", mends: true)) == "a c k", "but not before a roof for somebody who has none");
         check(Order(true, B("a") with { Razes = true }, B("c", "wall", mends: true)) == "c a", "a house that they pull down is no roof for anybody");
 
+        string Near(string last, params Building[] all) => string.Join(" ", Works.InOrder(all, () => true, b => b.Id == last).Select(b => b.Id));
+        check(Near("b", B("a") with { Asked = true }, B("b"), B("c")) == "b a c" && Near("b", B("b")) == "b", "a house that lacks only its door is finished before any other takes the wood, when the village says so (#910)");
+
         // Every load and every step of a builder writes the building down again. It must not go to the end of the row by that.
         string Id() => Guid.NewGuid().ToString("N");
         var (one, two, three) = (Id(), Id(), Id());
@@ -39,6 +42,12 @@ static class WorksTests
         var stony = new Dictionary<string, string[]> { ["wall"] = new[] { "log-placed-oak-ud" }, ["wall.base"] = new[] { "cobblestone-andesite", "log-placed-oak-ud" } };
         check(Handwork.For("wall.base", null, stony, "birch") is { } low && Handwork.Wood(low) == "birch", "without stones the lowest row is of wood");
         check(Handwork.For("wall.base", null, stony, "birch", rock: "granite") == "cobblestone-granite", "with stones it is of the rock of the land");
+        // #889
+        check(Handwork.For("parapet", null, null, "birch", stone: "andesite") == "drystonefence-andesite-ew-free" && Handwork.For("halfstone", null, null, "birch", stone: "limestone") == "cobblestoneslab-limestone-down-free" &&
+            Handwork.For("parapet", null, null, "birch", stone: "obsidian") == "drystonefence-granite-ew-free" && Handwork.For("parapet", null, null, "birch", stone: "") == "drystonefence-granite-ew-free", "a stone fence and a slab are of the stones that lie there");
+        check(Handwork.Plan(new Dictionary<string, int> { [Handwork.For("parapet", null, null, "birch", stone: "andesite")] = 5 }, new Dictionary<string, int>()).Raw is { Count: 1 } loose889 && loose889["stone-andesite"] == 30, "and those are what somebody goes for");
+        check(new[] { "parapet", "coping", "corbel", "straw", "trunk", "hurdle", "halfboard", "halfstone", "ladder" }.All(r => Handwork.Can(r) && Handwork.For(r, null, null, "birch", stone: "chalk") is { } code && Material.Fits(r, code) && (Handwork.Of(code) != null || Handwork.Star(code, Handwork.Logs) != null)),
+            "villagers make every new part of the pattern book by hand");
         var foot = Building.Drawn(Plan.Draw("home", new[] { new Piece(new(0, 0, 0), "wall.base"), new Piece(new(1, 0, 0), "wall.base"), new Piece(new(0, 1, 0), "wall") }, new[] { new Cell(0, 0, 1) }, new Cell(0, 0, 1), stony, way: "north"));
         var plenty = Lies(("stone-granite", 40), ("clay-blue", 3));
         check(Masonry.Used(foot, false, () => plenty) is { Count: 1 } used && used["wall.base"] == "cobblestone-granite" && Masonry.Used(foot, true, () => plenty).Count == 0, "whoever has no roof does not go for stones first");

@@ -1,4 +1,4 @@
-"""Writes tests/modules/recipes.json from the lists in recipes/. See README.md."""
+"""Writes patterns.json, the pattern book of the mod, from the lists in recipes/. See README.md."""
 import glob, json, os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -30,7 +30,7 @@ def main():
                     raise SystemExit(f'{name}: what is "{key}"?')
             found.append({k: r[k] for k in ORDER if k in r})
     text = '[\n' + ',\n'.join('  ' + json.dumps(r) for r in found) + '\n]\n'
-    open(HERE + '/../recipes.json', 'w', encoding='utf-8', newline='\n').write(text)
+    open(HERE + '/../../../Villagers/assets/kinandcraft/config/villagermodules/patterns.json', 'w', encoding='utf-8', newline='\n').write(text)
     print(len(found), 'recipes')
 
 

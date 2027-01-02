@@ -466,18 +466,19 @@ namespace VillageSample
         void StopForReview(string reason)
         {
             stopReason ??= reason;
+            string doing=Read("activity");
             Halt();
             if (Assigned) Write("job", "blocked");
             Write("activity", "Action suspended. Review required.");
             if (!Alive) World.Logger.Notification("{0} is dead, so this ends: {1}", GetName(), reason);
             // A full chest is nothing that the owner of a server has to repair, and neither is a building that somebody stopped.
             else if (Usual(reason) || Afraid || spoiled!=null) World.Logger.Notification("{0} waits: {1}", GetName(), reason);
-            else World.Logger.Warning("Village Society Sim suspended: {0}{1}", reason, stopReason==reason ? "" : $" ({GetName()}: {stopReason})");
+            else World.Logger.Warning("Village Society Sim suspended: {0}{1}", reason, $" ({GetName()}, {doing}{(stopReason==reason ? "" : ": "+stopReason)})");
             ReleaseExecution();
         }
 
         // #372. This happens in every village now and then.
-        static bool Usual(string reason) => reason != null && (reason.StartsWith("The chest at ", StringComparison.Ordinal) && reason.Contains(" is full") || reason.StartsWith(TookIt, StringComparison.Ordinal) || reason==Unwanted || reason==OtherTree || reason.EndsWith(WorkSurvey.Away, StringComparison.Ordinal) ||
+        static bool Usual(string reason) => reason != null && (reason.StartsWith("The chest at ", StringComparison.Ordinal) && (reason.Contains(" is full") || reason.EndsWith(NotThere, StringComparison.Ordinal)) || reason.StartsWith(TookIt, StringComparison.Ordinal) || reason==Unwanted || reason==OtherTree || reason.EndsWith(WorkSurvey.Away, StringComparison.Ordinal) ||
             reason.Contains(Blocking, StringComparison.Ordinal) || (reason.StartsWith("There is no", StringComparison.Ordinal) || reason.StartsWith("There are no", StringComparison.Ordinal)) && reason.Contains(" left in ") || Parcel.IsShortage(reason) || reason.Contains(StillNeeds, StringComparison.Ordinal)); // #514, #534, #535, #695
         const string StillNeeds=" still needs ";
         const string Blocking=" stands where the next ";

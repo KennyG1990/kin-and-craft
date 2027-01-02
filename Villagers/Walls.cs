@@ -31,7 +31,7 @@ namespace VillageSample
     {
         const int High=SettlementLogic.VerticalRadius-6; // How far above or below the middle of the village it may stand.
         const int Hoped=20; // #539. For so many people they leave room behind the wall.
-        const int WallReach=SettlementLogic.HorizontalRadius+Ringwork.Outskirts-Ringwork.Wide-3;
+        const int WallBeyond=Ringwork.Outskirts-Ringwork.Wide-3; // How far outside of their land its line may run.
         // How far they walk around their middle.
         internal int Walks => TheirWall==null ? 0 : Ringwork.Outskirts;
         internal static int Protects=6; // So many people live there at least. Until the simulation decides about it.
@@ -73,7 +73,7 @@ namespace VillageSample
             }
         }
         // What lies within the wall, or null when there is none.
-        HashSet<(int X,int Z)> Within(Register v) => WallGround is { Count: >0 } line ? Ringwork.Within(line,(v.Centre.X,v.Centre.Z),SettlementLogic.HorizontalRadius+Ringwork.Outskirts+1) : null;
+        HashSet<(int X,int Z)> Within(Register v) => WallGround is { Count: >0 } line ? Ringwork.Within(line,(v.Centre.X,v.Centre.Z),v.Estate.Reach+Ringwork.Outskirts+1) : null;
 
         // Pieces that could not be done. Each one waits for itself, and a little longer each time.
         readonly Dictionary<int,(double Until,int Times)> putOff=new();
@@ -144,7 +144,7 @@ namespace VillageSample
         // True when they think about it or begin a piece. Nothing more urgent is left when this is asked.
         bool WantWall(Register v,Grant[] members,Resident builder,IPlayer self)
         {
-            if (!Alone || Hour<nextWall || members.Length<Protects || !Gatherers(v,self)) return false;
+            if (Hour<nextWall || members.Length<Protects || !Gatherers(v,self)) return false;
             if (TheirWall is { } known)
             {
                 if (wallThinking!=null) return true;
@@ -180,7 +180,7 @@ namespace VillageSample
         // Each second, as for houses.
         void WatchWall()
         {
-            if ((lining!=null || wallThinking!=null) && Read() is { } land) KeepLandOpen(land.Centre,WallReach+Ringwork.Wide+2);
+            if ((lining!=null || wallThinking!=null) && Read() is { } land) KeepLandOpen(land.Centre,land.Estate.Reach+WallBeyond+Ringwork.Wide+2);
             if (lining is { IsCompleted: true } done)
             {
                 lining=null;
@@ -192,6 +192,12 @@ namespace VillageSample
                 if (found!=null && why!=null) api.Logger.Notification("Village: {0} cannot have the wall that it likes best: {1}.",v.Name,why);
                 if (found==null) { nextWall=Hour+Day*3; api.Logger.Notification("Village: {0} has no line for a wall, because {1}.",v.Name,why); return; }
                 TheirWall=found;
+                if (!ReferenceEquals(taken,linedAround) && WallGround.Overlaps(taken.Except(linedAround)))
+                {
+                    TheirWall=null;
+                    api.Logger.Notification("Village: {0} draws its wall again, because somebody has begun to build there.",v.Name);
+                    return;
+                }
                 api.Logger.Notification("Village: {0} wants a wall{2}. It takes {1} pieces of work.",v.Name,found.Parts.Length,found.Parts[0].Kit is { } kit ? $" ({kit})" : "");
             }
             if (wallThinking is not { Work.IsCompleted: true } thought) return;
@@ -210,17 +216,21 @@ namespace VillageSample
         }
 
         // What has to be inside of the wall, and the mines, over which no bank can stand.
+        const int Homestead=32; // As far from the middle a workplace of a player's village comes behind the wall.
         ((int X,int Z)[] Keep,Shaft[] Mines) Enclosed(Register v)
         {
             var c=v.Centre;
             var houses=(v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Room && !b.Quit).Select(Standing).ToArray();
-            var keep=Map.Standing.SelectMany(s=>s.Room.Shape.Floor).Select(f=>(f.X,f.Z)).Concat(houses.SelectMany(h=>h.Space.Concat(h.Yard)).Select(s=>(s.X,s.Z)))
-                .Concat(Members(v).Select(g=>(g.Terms.Bed.X,g.Terms.Bed.Z))).Concat(SettlementScan.Stations(api,c).Where(s=>Grounds(s.At)).Select(s=>(s.At.X,s.At.Z)))
-                .Where(p=>Math.Abs(p.Item1-c.X)<=SettlementLogic.HorizontalRadius && Math.Abs(p.Item2-c.Z)<=SettlementLogic.HorizontalRadius).Distinct().ToArray();
+            var keep=Map.Standing.SelectMany(s=>s.Room.Shape.Floor).Select(f=>(f.X,f.Z)).Concat(theirLots.Where(l=>!l.Long).SelectMany(l=>l.Cells)).Concat(theirPlots).Concat(houses.SelectMany(h=>h.Space.Concat(h.Yard)).Select(s=>(s.X,s.Z)))
+                .Concat(Members(v).Select(g=>(g.Terms.Bed.X,g.Terms.Bed.Z))).Concat(SettlementScan.Stations(api,v.Estate).Where(s=>Grounds(s.At)).Select(s=>(s.At.X,s.At.Z)))
+                // Where a player gave somebody a place to work.
+                .Concat(Alone ? Array.Empty<(int,int)>() : (v.Workplaces ?? Array.Empty<Workshop>()).Where(w=>v.Active(w.Person,Hour)!=null).SelectMany(w=>w.Places.Values).Where(p=>p.Dimension==c.Dimension && Math.Max(Math.Abs(p.X-c.X),Math.Abs(p.Z-c.Z))<=Homestead).Select(p=>(p.X,p.Z)))
+                .Where(p=>v.Estate.Has(p.Item1,p.Item2)).Distinct().ToArray();
             var mines=Mines.All.Select(p=>p.Way).ToArray();
             return (keep,mines);
         }
 
+        HashSet<(int X,int Z)> linedAround=new(); // What others had there when they began to think of the line.
         string[] linedFor=Array.Empty<string>(); // What stood or was planned when they began to think of the line.
         static IEnumerable<string> Planned(Register v) => (v.Buildings ?? Array.Empty<Building>()).Where(b=>!b.Room && !b.Quit).Select(b=>b.Id);
 
@@ -229,12 +239,14 @@ namespace VillageSample
         {
             linedFor=Planned(v).ToArray();
             var c=v.Centre; int dimension=c.Dimension;
-            var (keep,mines)=Enclosed(v);
+            var (keep,mines)=Enclosed(v); var land=v.Estate;
             var map=api.World.GetLockFreeBlockAccessor();
             int further=Groves(v)?.Many ?? 0; // The wood cutter goes there too.
-            KeepLandOpen(c,WallReach+Ringwork.Wide+2);
+            KeepLandOpen(c,v.Estate.Reach+WallBeyond+Ringwork.Wide+2);
             int more=Math.Min(Settings.Now.MostTogether,Settings.Now.Newcomers ? Hoped : 0)-Members(v).Length; // #539. So many can still come.
+            var others=linedAround=taken; // #911. No wall runs over the land of somebody else. It crosses a road or a fence, as far away from the rest of it as it can.
             bool creative=CreativeConstruction; // Read the authoritative mode on the server thread.
+            var zoned=Zoned; System.Func<int,int,int> wish=zoned.All.Count==0 ? null : zoned.Wall;
             var stones=Untold(v); string rock=Masonry.Rock(1,stones) ?? (creative ? "granite" : null);
             var lying=Look(v); int ropes=Handwork.Reeds.Max(r=>Fetchable(v,lying,r,96))/Handwork.All.First(w=>w.Makes==Handwork.Rope).From[0].Count; // A plant gives one or two.
             api.Logger.VerboseDebug("Village: {0} thinks of a wall with reeds for {1} ropes within reach.",v.Name,ropes);
@@ -242,14 +254,14 @@ namespace VillageSample
             var fill=Resident.FillOf(map,dimension);
             lining=Task.Run<(Wall,string)>(async ()=>
             {
-                var ground=new Plain(map,dimension) {Camp=true};
+                var ground=new Plain(map,dimension);
                 var over=mines.SelectMany(m=>m.Ground.Select(g=>(g,m))).ToLookup(m=>m.g,m=>m.m);
                 var open=new Dictionary<(int,int),int?>(); // The search comes back to each column dozens of times.
                 int? Free(int x,int z) => open.TryGetValue((x,z),out var known) ? known : open[(x,z)]=ground.At(x,z);
-                int? Level(int x,int z) => (Free(x,z) ?? ground.Beneath(x,z)) is { } y && Math.Abs(y-c.Y)<=High && !over[(x,z)].Any(m=>m.Below(new(x,y,z))) ? y : null;
+                int? Level(int x,int z) => land.Has(x,z,WallBeyond) && !others.Contains((x,z)) && (Free(x,z) ?? ground.Beneath(x,z)) is { } y && Math.Abs(y-c.Y)<=High && !over[(x,z)].Any(m=>m.Below(new(x,y,z))) ? y : null;
                 bool Tight(int x,int z) => over[(x,z)].Any() || Free(x,z)==null;
-                var paths=(from x in Enumerable.Range(c.X-HomeReach,2*HomeReach+1) from z in Enumerable.Range(c.Z-HomeReach,2*HomeReach+1) where ground.Paved(x,z) select (x,z)).ToArray();
-                if (Ringwork.Roomy((c.X,c.Z),keep,Level,ground.Loam,WallReach,paths,more,out string why,Tight,ground.Wild) is not { } ring) return (null,why);
+                var paths=(from x in Enumerable.Range(c.X-land.Reach,2*land.Reach+1) from z in Enumerable.Range(c.Z-land.Reach,2*land.Reach+1) where land.Has(x,z) && ground.Paved(x,z) select (x,z)).ToArray();
+                if (Ringwork.Roomy((c.X,c.Z),keep,Level,ground.Loam,land.Reach+WallBeyond,paths,more,out string why,Tight,ground.Wild,wish) is not { } ring) return (null,why);
                 var books=await library; string other=null; int trees=ground.Look((c.X,c.Z),HomeReach).Trunks.Count+further;
                 foreach (var (kit,style,made) in FineWalls.Liked(books.Walls,village,rock,creative ? int.MaxValue : ropes))
                 {
@@ -275,7 +287,7 @@ namespace VillageSample
             nextWall=Hour+.25;
             int dimension=v.Centre.Dimension;
             var map=api.World.GetLockFreeBlockAccessor();
-            KeepLandOpen(v.Centre,WallReach+Ringwork.Wide+2);
+            KeepLandOpen(v.Centre,v.Estate.Reach+WallBeyond+Ringwork.Wide+2);
             var fill=Resident.FillOf(map,dimension);
             var bare=Building.Drawn(part.Drawing).Moved(new(part.At.X,part.At.Y,part.At.Z));
             builder.Lacking("Thinking about our wall");
@@ -284,7 +296,7 @@ namespace VillageSample
             if (part.First!=null)
             {
                 // They stand on what they build, and on a block of earth where it is too high.
-                var rows=part.Rows(); var free=Resident.Clear(api.World,map,v.Centre,Rights(v));
+                var rows=part.Rows(); var free=Resident.Clear(api.World,map,v.Centre,Rights(v),v.Estate.Reach);
                 wallThinking=(builder.Read("identity"),part,Task.Run<(int[] Ground,int[] Order)?>(()=>
                 {
                     if (api.Server.IsShuttingDown) throw new OperationCanceledException();
