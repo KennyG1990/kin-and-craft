@@ -161,5 +161,18 @@ internal static class CampToolsTests
         check(Course.LeadsOn(ways, new Cell(13, 3, 13), from) && Course.LeadsOn(ways, new Cell(1, 3, 12), from) &&
             !Course.LeadsOn(ways, new Cell(-8, 3, 8), from) && !Course.LeadsOn(ways, new Cell(-5, 3, 9), from) && !Course.LeadsOn(ways, new Cell(-40, 3, 0), from),
             "#705 whoever flees does not choose the end of a yard when they could run on elsewhere");
+
+        // #944: replanned workshop goods markers survive JSON serialization across restarts and consume once per replan.
+        var movedList = CampTools.RecordMovedWorkshop(null, "smithy");
+        movedList = CampTools.RecordMovedWorkshop(movedList, "bakehouse");
+        var reopened = System.Text.Json.JsonSerializer.Deserialize<string[]>(System.Text.Json.JsonSerializer.Serialize(movedList));
+        check(CampTools.ConsumeMovedWorkshop(reopened, "smithy", out var afterSmithy) &&
+            afterSmithy is { Length: 1 } && afterSmithy[0] == "bakehouse",
+            "#944 persisted moved workshop suppresses duplicate goods after restart while preserving other replanned workshops");
+        check(!CampTools.ConsumeMovedWorkshop(afterSmithy, "smithy", out var stillBakehouse) &&
+            stillBakehouse is { Length: 1 } && stillBakehouse[0] == "bakehouse",
+            "#944 second Bring for smithy is not suppressed after single replan credit is consumed");
+        check(CampTools.ConsumeMovedWorkshop(afterSmithy, "bakehouse", out var emptyMoved) && emptyMoved == null,
+            "#944 consuming the last moved workshop normalizes persisted array to null");
     }
 }

@@ -20,6 +20,9 @@ namespace VillageSample
         // #897. For how many buildings of each kind they have brought along what they cannot make yet.
         [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public Dictionary<string,int> Given {get;init;}
+        // #944. Planned workshops whose goods were already brought before a zone change asked for another place.
+        [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public string[] Moved {get;init;}
     }
     // Tried: how often somebody looked for a place in this world.
     internal sealed record Camps(Camp[] Places,int Tried=0)

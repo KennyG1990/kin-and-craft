@@ -51,7 +51,6 @@ namespace VillageSample
             return new(id,v.Name,v.Centre.X,v.Centre.Y,v.Centre.Z,around,look,more,people,rest,v.Plots ?? v.Estate.Kept,Estate.Due(Living(v),Sales.Length),inside ? places.It : Array.Empty<LandPlace>(),inside ? Wishes.All.ToArray() : Array.Empty<Zone>(),draws,problem,LandSale.Price(Sales.Length),Sales.Length,buys,goods,May(v,who,Right.Stock));
         }
 
-        readonly HashSet<string> moved=new(); // Workshops that look for another place. What belongs into them has been brought already.
         // What they have only planned so far, in a zone that is for something else now, comes to another place. What they have begun stays.
         Register Replan(Register v)
         {
@@ -62,7 +61,8 @@ namespace VillageSample
                     if (plan.Space.All(c=>Zoned.Fits(kind,c.X,c.Z,false)) || Underway(b,plan)) continue;
                     api.Logger.Notification("Village: {0} looks for another place for {1}, because that land is meant for something else now.",v.Name,plan.Name);
                     Forget(b);
-                    if (Villages.Of(api)?.CampOf(v.Id)?.Given?.ContainsKey(b.Plan)==true) moved.Add(b.Plan);
+                    if (Villages.Of(api) is { } all && all.CampOf(v.Id) is { } camp && camp.Given?.ContainsKey(b.Plan)==true)
+                        all.Keep(camp with {Moved=CampTools.RecordMovedWorkshop(camp.Moved,b.Plan)});
                     if (Trade.All.ContainsKey(b.Plan) || kind!=Zones.Homes) sheltered.Remove(b.Plan); else (noPlace,nextLarger)=(0,0);
                     nextHouse=0;
                 }

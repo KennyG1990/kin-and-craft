@@ -74,8 +74,12 @@ namespace VillageSample
         {
             if (Read() is not { } v || Villages.Of(api) is not { } all || all.CampOf(v.Id) is not { } camp) return;
             // #897. A player could give up a building again and again, and keep what they brought for it. So there is that only once for each one that stands.
-            // #911. In a camp a player could build on the place of a planned workshop again and again. It is the same workshop then.
-            if (moved.Remove(craft.Name)) return;
+            // #911, #944. In a camp a player could build on or rezone a planned workshop before it starts. Keep track across restarts so goods come only once.
+            if (CampTools.ConsumeMovedWorkshop(camp.Moved,craft.Name,out var restMoved))
+            {
+                all.Keep(camp with {Moved=restMoved});
+                return;
+            }
             int given=camp.Given?.GetValueOrDefault(craft.Name) ?? 0;
             if (!Alone && given>(v.Buildings?.Count(b=>b.Plan==craft.Name && b.Done && !b.Quit) ?? 0)) return;
             var packs=new Dictionary<string,int>(camp.Packs ?? new());

@@ -83,5 +83,37 @@ namespace VillageSample
             if (maxEmptySlots <= tight && (logs > 0 || grass > 0)) return true;
             return logs >= timber && (grass >= straw || hasGrassPatch?.Invoke() != true);
         }
+
+        // #944. Persist replanned workshops whose goods were already brought so a restart never provisions them twice.
+        internal static string[] RecordMovedWorkshop(string[] moved, string plan)
+        {
+            if (string.IsNullOrWhiteSpace(plan)) return moved is { Length: > 0 } ? moved : null;
+            return (moved ?? Array.Empty<string>()).Append(plan).ToArray();
+        }
+
+        internal static bool ConsumeMovedWorkshop(string[] moved, string plan, out string[] remaining)
+        {
+            if (moved == null || moved.Length == 0 || string.IsNullOrWhiteSpace(plan))
+            {
+                remaining = moved is { Length: > 0 } ? moved : null;
+                return false;
+            }
+            int idx = Array.IndexOf(moved, plan);
+            if (idx < 0)
+            {
+                remaining = moved;
+                return false;
+            }
+            if (moved.Length == 1)
+            {
+                remaining = null;
+                return true;
+            }
+            var next = new string[moved.Length - 1];
+            if (idx > 0) Array.Copy(moved, 0, next, 0, idx);
+            if (idx < moved.Length - 1) Array.Copy(moved, idx + 1, next, idx, moved.Length - idx - 1);
+            remaining = next;
+            return true;
+        }
     }
 }
