@@ -57,12 +57,14 @@ def run(build, engine, older, words, old=False, always=0):
     home, log = WORK / name, LOGS / (name + ".log")
     shutil.rmtree(home, ignore_errors=True)
     (home / "temp").mkdir(parents=True)
-    shutil.copytree(older if old else engine, home / "engine")
+    # upgrade-older starts on the engine players come from and swaps to the new version.
+    upgrade = words == ["upgrade", "older"]
+    shutil.copytree(older if (old or upgrade) else engine, home / "engine")
     env = dict(os.environ, VILLAGE_SOCIETY_HOME=str(home), VILLAGE_SEMANTIC="0", TEMP=str(home / "temp"), TMP=str(home / "temp"))
     began = time.monotonic()
     with open(log, "w", encoding="utf-8") as out:
         try:
-            code = subprocess.run(["dotnet", str(build / "Transport.dll"), *(str(older) if w == "older" else w for w in words)], cwd=HERE.parent, env=env,
+            code = subprocess.run(["dotnet", str(build / "Transport.dll"), *(str(engine) if (upgrade and w == "older") else str(older) if w == "older" else w for w in words)], cwd=HERE.parent, env=env,
                                   stdout=out, stderr=subprocess.STDOUT, timeout=LONG, creationflags=getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)).returncode
         except subprocess.TimeoutExpired:
             code = f"nothing after {LONG} seconds"
