@@ -61,7 +61,7 @@ namespace VillageSample
                     if (plan.Space.All(c=>Zoned.Fits(kind,c.X,c.Z,false)) || Underway(b,plan)) continue;
                     api.Logger.Notification("Village: {0} looks for another place for {1}, because that land is meant for something else now.",v.Name,plan.Name);
                     Forget(b);
-                    if (Villages.Of(api) is { } all && all.CampOf(v.Id) is { } camp && camp.Given?.ContainsKey(b.Plan)==true)
+                    if (Villages.Of(api) is { } all && all.CampOf(v.Id) is { } camp && CampTools.ShouldRecordMovedWorkshop(b.Plan,b.Pattern,camp.Given))
                         all.Keep(camp with {Moved=CampTools.RecordMovedWorkshop(camp.Moved,b.Plan)});
                     if (Trade.All.ContainsKey(b.Plan) || kind!=Zones.Homes) sheltered.Remove(b.Plan); else (noPlace,nextLarger)=(0,0);
                     nextHouse=0;

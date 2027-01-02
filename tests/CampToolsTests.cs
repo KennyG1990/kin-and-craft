@@ -162,7 +162,19 @@ internal static class CampToolsTests
             !Course.LeadsOn(ways, new Cell(-8, 3, 8), from) && !Course.LeadsOn(ways, new Cell(-5, 3, 9), from) && !Course.LeadsOn(ways, new Cell(-40, 3, 0), from),
             "#705 whoever flees does not choose the end of a yard when they could run on elsewhere");
 
-        // #944: replanned workshop goods markers survive JSON serialization across restarts and consume once per replan.
+        // #944: replanned open workshop goods markers survive JSON serialization across restarts and consume once per replan.
+        var givenWorkshops = new Dictionary<string, int> { ["smithy"] = 1, ["bakehouse"] = 0 };
+        check(CampTools.ShouldRecordMovedWorkshop("smithy", pattern: null, givenWorkshops),
+            "#944 open workshop with given goods records a moved marker on replan");
+        check(!CampTools.ShouldRecordMovedWorkshop("smithy", pattern: "pattern-smithy", givenWorkshops),
+            "#944 pattern-book closed workshop does not record a moved marker even when sharing a workshop plan name");
+        check(!CampTools.ShouldRecordMovedWorkshop(null, pattern: null, givenWorkshops) &&
+            !CampTools.ShouldRecordMovedWorkshop("   ", pattern: null, givenWorkshops),
+            "#944 null or blank plan never records a moved marker");
+        check(!CampTools.ShouldRecordMovedWorkshop("pottery", pattern: null, givenWorkshops) &&
+            !CampTools.ShouldRecordMovedWorkshop("bakehouse", pattern: null, givenWorkshops) &&
+            !CampTools.ShouldRecordMovedWorkshop("smithy", pattern: null, null),
+            "#944 missing, zero, or null given counts never record a moved marker");
         var movedList = CampTools.RecordMovedWorkshop(null, "smithy");
         movedList = CampTools.RecordMovedWorkshop(movedList, "bakehouse");
         var reopened = System.Text.Json.JsonSerializer.Deserialize<string[]>(System.Text.Json.JsonSerializer.Serialize(movedList));

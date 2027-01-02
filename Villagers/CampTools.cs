@@ -84,7 +84,12 @@ namespace VillageSample
             return logs >= timber && (grass >= straw || hasGrassPatch?.Invoke() != true);
         }
 
-        // #944. Persist replanned workshops whose goods were already brought so a restart never provisions them twice.
+        // #944. Persist replanned open workshops whose goods were already brought so a restart never provisions them twice.
+        // Pattern-book closed workshops (pattern != null) provision in Furnish() instead of Bring(craft) and must not record moved markers.
+        internal static bool ShouldRecordMovedWorkshop(string plan, string pattern, IReadOnlyDictionary<string, int> given) =>
+            pattern == null && !string.IsNullOrWhiteSpace(plan) &&
+            given != null && given.TryGetValue(plan, out int count) && count > 0;
+
         internal static string[] RecordMovedWorkshop(string[] moved, string plan)
         {
             if (string.IsNullOrWhiteSpace(plan)) return moved is { Length: > 0 } ? moved : null;
